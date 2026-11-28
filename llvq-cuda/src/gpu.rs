@@ -750,14 +750,21 @@ impl Cuda {
         threads: u32,
         shared: u32,
     ) -> Result<(), String> {
+        const {
+            assert!(
+                std::mem::size_of::<T>() == 2,
+                "tv_slot_h: the kernel stores `unsigned short`, so `T` must be two bytes"
+            )
+        };
         let cfg = row_grid(d_out, threads, shared);
         let mut b = self.stream.launch_builder(f);
         b.arg(words).arg(bases).arg(tab).arg(gscale).arg(rscale).arg(tail).arg(x).arg(y)
             .arg(&nblocks).arg(&tail_w);
-        // SAFETY (open): L1: the ten arguments of `tv_slot_h` (`matvec.cu`),
-        // provided `T` is a two-byte type (the kernel stores `unsigned short`);
-        // nothing bounds `T`. L4: `row_grid`. L3 is the caller's; see the
-        // contract on `Inputs`.
+        // SAFETY (open): L1: the ten arguments of `tv_slot_h` (`matvec.cu`);
+        // `T` is two bytes, as the `unsigned short` the kernel stores, by the
+        // `const` assert above, which refuses any other `T` when the call is
+        // compiled (monomorphized), not at run time. L4: `row_grid`. L3 is
+        // the caller's; see the contract on `Inputs`.
         unsafe { b.launch(cfg) }.map_err(|e| format!("tv_slot_h: {e}"))?;
         Ok(())
     }
@@ -873,6 +880,12 @@ impl Cuda {
         x_off: u32,
         threads: u32,
     ) -> Result<(), String> {
+        const {
+            assert!(
+                std::mem::size_of::<T>() == 2,
+                "rot_apply: the kernel reads `unsigned short`, so `T` must be two bytes"
+            )
+        };
         let cfg = LaunchConfig {
             grid_dim: (1, 1, 1),
             block_dim: (threads, 1, 1),
@@ -882,7 +895,8 @@ impl Cuda {
         b.arg(xin).arg(signbits).arg(small).arg(xout).arg(&n).arg(&m).arg(&k).arg(&inv)
             .arg(&x_off);
         // SAFETY (open): L1: the nine arguments of `rot_apply` (`rotate.cu`),
-        // provided `T` is two bytes (the kernel reads `unsigned short`). The
+        // `T` two bytes by the `const` assert above (the kernel reads
+        // `unsigned short`). The
         // shared request is `n * 4`, what the kernel stages, and it is the
         // caller's to keep under what `f` was loaded with (doc above). L3 is
         // the caller's: `xin` holds `x_off + n` values and `xout` `n`; see the
@@ -917,6 +931,12 @@ impl Cuda {
         n_rows: u32,
         threads: u32,
     ) -> Result<(), String> {
+        const {
+            assert!(
+                std::mem::size_of::<T>() == 2,
+                "rot_apply_rows: the kernel reads `unsigned short`, so `T` must be two bytes"
+            )
+        };
         if n_rows == 0 {
             return Err("rot_apply_rows: zero rows".to_string());
         }
@@ -936,7 +956,7 @@ impl Cuda {
         b.arg(xin).arg(signbits).arg(small).arg(xout).arg(&n).arg(&m).arg(&k).arg(&inv)
             .arg(&x_off).arg(&row_stride);
         // SAFETY (open): L1: the ten arguments of `rot_apply_rows`
-        // (`rotate.cu`), `T` two bytes. `xout` holds `n_rows * n` (checked
+        // (`rotate.cu`), `T` two bytes (`const` assert). `xout` holds `n_rows * n` (checked
         // above). Not checked: `xin` holds `x_off + (n_rows - 1) * row_stride
         // + n` values; see the contract on `Inputs`.
         unsafe { b.launch(cfg) }.map_err(|e| format!("rot_apply_rows: {e}"))?;
@@ -967,6 +987,12 @@ impl Cuda {
         x_off: u32,
         threads: u32,
     ) -> Result<(), String> {
+        const {
+            assert!(
+                std::mem::size_of::<T>() == 2,
+                "rot_apply_dev: the kernel reads `unsigned short`, so `T` must be two bytes"
+            )
+        };
         let want = crate::wide::rot_scratch_floats(1, n as usize, m as usize, k as usize);
         if scratch.len() < want {
             return Err(format!(
@@ -983,7 +1009,7 @@ impl Cuda {
         b.arg(xin).arg(signbits).arg(small).arg(xout).arg(scratch).arg(&n).arg(&m).arg(&k)
             .arg(&inv).arg(&x_off);
         // SAFETY (open): L1: the ten arguments of `rot_apply_dev`
-        // (`rotate_wide.cu`), `T` two bytes; `scratch` is long enough (checked
+        // (`rotate_wide.cu`), `T` two bytes (`const` assert); `scratch` is long enough (checked
         // above) and, being `&mut`, cannot alias `xin` or `xout`. Not checked:
         // `xin` holds `x_off + n` values and `xout` `n`; see the contract on
         // `Inputs`.
@@ -1011,6 +1037,12 @@ impl Cuda {
         n_rows: u32,
         threads: u32,
     ) -> Result<(), String> {
+        const {
+            assert!(
+                std::mem::size_of::<T>() == 2,
+                "rot_apply_rows_dev: the kernel reads `unsigned short`, so `T` must be two bytes"
+            )
+        };
         if n_rows == 0 {
             return Err("rot_apply_rows_dev: zero rows".to_string());
         }
@@ -1039,7 +1071,7 @@ impl Cuda {
         b.arg(xin).arg(signbits).arg(small).arg(xout).arg(scratch).arg(&n).arg(&m).arg(&k)
             .arg(&inv).arg(&x_off).arg(&row_stride);
         // SAFETY (open): L1: the eleven arguments of `rot_apply_rows_dev`
-        // (`rotate_wide.cu`), `T` two bytes; `xout` and `scratch` checked
+        // (`rotate_wide.cu`), `T` two bytes (`const` assert); `xout` and `scratch` checked
         // above. Not checked: the extent of `xin`; see the contract on
         // `Inputs`.
         unsafe { b.launch(cfg) }.map_err(|e| format!("rot_apply_rows_dev: {e}"))?;
