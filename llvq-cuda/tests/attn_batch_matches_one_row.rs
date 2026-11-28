@@ -7,7 +7,16 @@
 use std::io::Write;
 use std::process::{Command, Stdio};
 
+/// The probe, compiled once for the two tests of this file. cargo runs them on
+/// two threads: compiled by each, one test's `clang++` rewrites the file the
+/// other is executing, and the launch fails with "Text file busy" (seen on the
+/// CI runner, 2026-11-28).
 fn probe() -> std::path::PathBuf {
+    static PROBE: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+    PROBE.get_or_init(compile_probe).clone()
+}
+
+fn compile_probe() -> std::path::PathBuf {
     let out = std::env::temp_dir().join(format!("llvq_host_attn_batch_{}", std::process::id()));
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
     let st = Command::new("clang++")

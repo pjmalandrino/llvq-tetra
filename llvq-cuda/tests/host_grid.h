@@ -80,7 +80,13 @@ static inline float __fmaf_rn(float a, float b, float c) { return std::fma(a, b,
 // Not the card's rsqrt.approx.f32. Both sides of every host comparison call
 // this same function on the same value, so the stand-in cancels; the card's
 // load-time check compares the real instruction with candle's.
-__attribute__((noinline, unused)) static float rsqrtf(float x) { return 1.0f / std::sqrt(x); }
+// It is defined under its own name and the kernel text reaches it through the
+// macro below: a C library that follows C23 declares `rsqrtf` in <math.h>
+// (glibc on the CI runner does), and a static definition of that name after
+// the library's declaration does not compile. <math.h> is included above, so
+// the macro never renames the library's own declaration.
+__attribute__((noinline, unused)) static float llvq_host_rsqrtf(float x) { return 1.0f / std::sqrt(x); }
+#define rsqrtf llvq_host_rsqrtf
 static inline int __popc(unsigned x) { return __builtin_popcount(x); }
 static inline int __clz(unsigned x) { return x ? __builtin_clz(x) : 32; }
 static inline int __ffs(int x) { return __builtin_ffs(x); }
