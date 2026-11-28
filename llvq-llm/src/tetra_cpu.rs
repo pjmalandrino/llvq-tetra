@@ -58,6 +58,45 @@ const PATHS: usize = 1 << 12;
 const _: () = assert!(ROWS.is_power_of_two() && ROWS == 2 * CLASS_ROWS && CLASS_ROWS == 1 << 11);
 const _: () = assert!((1 << 11) - 1 + CLASS_ROWS - N0_MIXED < ROWS);
 
+// The length guards of the raw-pointer reads below. Every one is computed
+// without wrapping: a product or a sum past `usize::MAX` is refused, where
+// plain arithmetic in a build without overflow checks (`release`, `dist`)
+// would wrap to a small length and let the read through. They run once per
+// row call, never inside a block loop.
+
+/// Whether `len >= count · per + pad`, a wrapping product or sum refused.
+#[inline(always)]
+fn covers(len: usize, count: usize, per: usize, pad: usize) -> bool {
+    count.checked_mul(per).and_then(|v| v.checked_add(pad)).is_some_and(|need| need <= len)
+}
+
+/// Whether `len` floats hold a batch of `n ≥ 1` activations `stride` apart,
+/// each read on its first `nblocks · DIM` floats: `stride ≥ nblocks · DIM`
+/// and `len ≥ (n − 1) · stride + nblocks · DIM`, a wrap refused.
+#[inline(always)]
+fn batch_covers(len: usize, n: usize, stride: usize, nblocks: usize) -> bool {
+    let Some(width) = nblocks.checked_mul(DIM) else { return false };
+    width <= stride
+        && n.checked_sub(1).and_then(|k| k.checked_mul(stride)).and_then(|v| v.checked_add(width)).is_some_and(|need| need <= len)
+}
+
+/// Whether a row of `len` u32 holds the words of its first `grouped` blocks,
+/// `grouped` a multiple of 8 whose blocks fill `3 · grouped / 2` u32. Divided
+/// first, so `grouped / 2 · 3`, the same number, wraps only past what any
+/// slice holds, and is refused there.
+#[cfg(any(target_arch = "x86_64", test))]
+#[inline(always)]
+fn grouped_words_cover(len: usize, grouped: usize) -> bool {
+    covers(len, grouped / 2, 3, 0)
+}
+
+/// Whether an int4 row of `len` bytes is exactly `groups` groups of `half_g`
+/// bytes, a wrapping product refused.
+#[inline(always)]
+fn q4_exact(len: usize, groups: usize, half_g: usize) -> bool {
+    groups.checked_mul(half_g) == Some(len)
+}
+
 /// The candidate table, aligned to a cache line so that the 16-byte entry a
 /// SIMD path loads whole never straddles two lines.
 #[repr(C, align(64))]
@@ -301,19 +340,25 @@ pub struct TetraMatrix {
 
 impl TetraMatrix {
     /// Refuses a stream whose shape does not cover what the loops read.
+    ///
+    /// Every product and sum here is checked, so a shape whose arithmetic
+    /// would wrap is refused. The SIMD rows do not rely on this: they assert
+    /// what they read themselves, so `tetra_matvec` stays sound on a matrix
+    /// no one checked.
     pub fn check(&self) -> Result<(), String> {
-        if self.nblocks * DIM + self.tail_w != self.d_in {
+        if self.nblocks.checked_mul(DIM).and_then(|v| v.checked_add(self.tail_w)) != Some(self.d_in) {
             return Err(format!("{} blocks and a tail of {} for d_in {}", self.nblocks, self.tail_w, self.d_in));
         }
-        // The last block reads u32 `(3(n-1)) >> 1` and the one after it.
-        if self.nblocks > 0 && ((3 * (self.nblocks - 1)) >> 1) + 2 > self.stride {
+        // The last block reads u32 `(3(n-1)) >> 1` and the one after it; the
+        // `+ 2` cannot wrap once the product has not.
+        if self.nblocks > 0 && (self.nblocks - 1).checked_mul(3).is_none_or(|v| (v >> 1) + 2 > self.stride) {
             return Err(format!("row stride {} too short for {} blocks", self.stride, self.nblocks));
         }
         // The loader's stream may carry a pad word past the last row.
-        if self.words.len() < self.d_out * self.stride {
+        if !covers(self.words.len(), self.d_out, self.stride, 0) {
             return Err(format!("{} words for {} rows of {}", self.words.len(), self.d_out, self.stride));
         }
-        if self.rscale.len() != self.d_out || self.tail.len() != self.d_out * self.tail_w {
+        if self.rscale.len() != self.d_out || self.d_out.checked_mul(self.tail_w) != Some(self.tail.len()) {
             return Err(format!("{} row scales and {} tail weights for {} rows", self.rscale.len(), self.tail.len(), self.d_out));
         }
         Ok(())
@@ -597,10 +642,11 @@ mod neon {
     }
 
     pub fn row(t: &Tables, row: &[u32], nblocks: usize, sc: &[f32; 64], x: &[f32]) -> f32 {
-        assert!(x.len() >= nblocks * DIM);
+        assert!(super::covers(x.len(), nblocks, DIM, 0), "{} floats for {nblocks} blocks", x.len());
         // SAFETY: NEON is part of the aarch64 baseline, so the intrinsics are
         // always available; every load reads 24 floats of `x` at block `j`,
-        // inside the length asserted above.
+        // inside the length asserted above, which `covers` forms without
+        // wrapping, so `j * DIM` below it does not wrap either.
         unsafe {
             let mut acc = vdupq_n_f32(0.0);
             for_each_word(row, nblocks, |j, w| {
@@ -625,7 +671,7 @@ mod neon {
     ) {
         let n = out.len();
         assert!(n <= MAX_BATCH && n > 0);
-        assert!(stride >= nblocks * DIM && xs.len() >= (n - 1) * stride + nblocks * DIM);
+        assert!(super::batch_covers(xs.len(), n, stride, nblocks), "{} floats for {n} activations of {nblocks} blocks, {stride} apart", xs.len());
         // SAFETY: as in `row`; activation `r` is read at `r * stride + 24 j`,
         // inside the length asserted above.
         unsafe {
@@ -666,7 +712,7 @@ mod neon {
 
     pub fn nib_row(t: &Tables, nib: &[u8], hdr: &[u8], sc: &[f32; 64], x: &[f32]) -> f32 {
         let n = hdr.len();
-        assert!(x.len() >= n * DIM && nib.len() >= n * super::NIB_BYTES + super::NIB_PAD);
+        assert!(super::covers(x.len(), n, DIM, 0) && super::covers(nib.len(), n, super::NIB_BYTES, super::NIB_PAD));
         // SAFETY: NEON baseline; block `j` reads 16 bytes at `12 j`, inside
         // the pad asserted above, and 24 floats of `x` at `24 j`.
         unsafe {
@@ -682,8 +728,8 @@ mod neon {
 
     pub fn nib_rows(t: &Tables, nib: &[u8], hdr: &[u8], sc: &[f32; 64], xs: &[f32], stride: usize, out: &mut [f32]) {
         let (n, nb) = (out.len(), hdr.len());
-        assert!(n <= MAX_BATCH && n > 0 && nib.len() >= nb * super::NIB_BYTES + super::NIB_PAD);
-        assert!(stride >= nb * DIM && xs.len() >= (n - 1) * stride + nb * DIM);
+        assert!(n <= MAX_BATCH && n > 0 && super::covers(nib.len(), nb, super::NIB_BYTES, super::NIB_PAD));
+        assert!(super::batch_covers(xs.len(), n, stride, nb));
         // SAFETY: as in `nib_row`; activation `r` is read at `r * stride + 24 j`.
         unsafe {
             let mut acc = [vdupq_n_f32(0.0); MAX_BATCH];
@@ -733,7 +779,7 @@ mod neon {
     /// sums kept in lanes and summed once per row.
     pub fn q4_row(bytes: &[u8], scales: &[u16], biases: &[u16], half_g: usize, a: &super::Q4Act) -> f32 {
         let gpr = scales.len();
-        assert!(half_g.is_multiple_of(16) && bytes.len() == gpr * half_g && biases.len() == gpr);
+        assert!(half_g.is_multiple_of(16) && super::q4_exact(bytes.len(), gpr, half_g) && biases.len() == gpr);
         assert!(a.xe.len() >= bytes.len() && a.xo.len() >= bytes.len() && a.gsum.len() >= gpr);
         // SAFETY: NEON baseline; group `g` reads `half_g` bytes and floats of
         // each half at `g · half_g`, inside the lengths asserted above.
@@ -794,14 +840,16 @@ mod avx2 {
     // lengths their raw-pointer reads need, so the CPU is the only obligation
     // their `# Safety` sections put on the caller.
     //
-    // SAFETY (open): those asserts are computed in `usize` without overflow
-    // checks in `release` and `dist`. `nblocks = 0x5555_5555_5555_5558` makes
-    // `nblocks * DIM` wrap to 64 and `3 * grouped / 2` in `each_block` wrap
-    // to 4, so a `TetraMatrix` built by safe code with that `nblocks` (the
-    // fields are public, `tetra_matvec` does not call `check`, and `check`
-    // wraps the same way) passes every assert and `prep8` and `dot` read past
-    // `row` and `x`. The loaders set `nblocks = d_in / DIM`, which cannot
-    // wrap, so no served path reaches it.
+    // SAFETY: the guarantee lives in these functions, not in `TetraMatrix`,
+    // whose fields are public and which `tetra_matvec` does not `check`. Each
+    // public function, and `each_block` for the words, asserts against the
+    // lengths of the slices it is handed, through `covers`, `batch_covers`
+    // and `q4_exact`, which refuse a product or sum that would wrap. A shape
+    // such as `nblocks = 0x5555_5555_5555_5558`, whose `nblocks * DIM` wraps
+    // to 64 in a build without overflow checks, therefore panics before the
+    // first read (`wrapped_shapes_panic_before_any_read`). Once those asserts
+    // hold, every offset formed inside a block loop is below a length that
+    // fits a `usize`, so the `wrapping_mul` there never wraps.
     //
     // The Tetra rows. Per block the scalar path spends most of its
     // instructions forming addresses (`Tables::locate`): about 45 integer
@@ -981,8 +1029,11 @@ mod avx2 {
     ///
     /// # Safety
     /// AVX2. Nothing about `row`'s length: the grouped blocks are asserted
-    /// below and the odd tail goes through `word_at`'s checked indexing, but
-    /// see the open note on the assert at the top of this module.
+    /// below without wrapping (`grouped` is a multiple of 8, so
+    /// `grouped / 2 · 3` is `3 · grouped / 2`), and the odd tail goes through
+    /// `word_at`'s checked indexing. Past the assert, `3 · (start + b)` in
+    /// the loop is below `3 · grouped`, at most twice a `u32` slice length,
+    /// so it does not wrap either.
     #[inline(always)]
     unsafe fn each_block(
         t: &Tables,
@@ -993,7 +1044,7 @@ mod avx2 {
     ) {
         // Blocks `8q .. 8q + 8` fill u32 `12q .. 12q + 12`.
         let grouped = nblocks / 8 * 8;
-        assert!(3 * grouped / 2 <= row.len(), "a row of {} u32 for {nblocks} blocks", row.len());
+        assert!(super::grouped_words_cover(row.len(), grouped), "a row of {} u32 for {nblocks} blocks", row.len());
         let mut wh = std::mem::MaybeUninit::<Where>::uninit();
         let wh = wh.as_mut_ptr().cast::<u32>();
         let mut start = 0;
@@ -1038,7 +1089,7 @@ mod avx2 {
     /// The CPU must have AVX2 and FMA ([`super::Isa::detect`]).
     #[target_feature(enable = "avx2,fma")]
     pub unsafe fn row(t: &Tables, row: &[u32], nblocks: usize, sc: &[f32; 64], x: &[f32]) -> f32 {
-        assert!(x.len() >= nblocks * DIM);
+        assert!(super::covers(x.len(), nblocks, DIM, 0), "{} floats for {nblocks} blocks", x.len());
         let mut acc = _mm256_setzero_ps();
         // `j < nblocks`, so the offsets below stay inside the lengths
         // asserted; `wrapping_mul` spares the overflow check a profile with
@@ -1064,7 +1115,7 @@ mod avx2 {
     ) {
         let n = out.len();
         assert!(n <= MAX_BATCH && n > 0);
-        assert!(stride >= nblocks * DIM && xs.len() >= (n - 1) * stride + nblocks * DIM);
+        assert!(super::batch_covers(xs.len(), n, stride, nblocks), "{} floats for {n} activations of {nblocks} blocks, {stride} apart", xs.len());
         let mut acc = [_mm256_setzero_ps(); MAX_BATCH];
         // As in `row`: every offset is inside the lengths asserted above.
         each_block(t, row, nblocks, sc, |j, f, s| {
@@ -1101,7 +1152,7 @@ mod avx2 {
     #[target_feature(enable = "avx2,fma")]
     pub unsafe fn nib_row(t: &Tables, nib: &[u8], hdr: &[u8], sc: &[f32; 64], x: &[f32]) -> f32 {
         let n = hdr.len();
-        assert!(x.len() >= n * DIM && nib.len() >= n * super::NIB_BYTES + super::NIB_PAD);
+        assert!(super::covers(x.len(), n, DIM, 0) && super::covers(nib.len(), n, super::NIB_BYTES, super::NIB_PAD));
         let mut acc = _mm256_setzero_ps();
         // Block `j` reads 16 bytes at `12 j`, inside the pad asserted above,
         // and 24 floats of `x` at `24 j`.
@@ -1118,8 +1169,8 @@ mod avx2 {
     #[target_feature(enable = "avx2,fma")]
     pub unsafe fn nib_rows(t: &Tables, nib: &[u8], hdr: &[u8], sc: &[f32; 64], xs: &[f32], stride: usize, out: &mut [f32]) {
         let (n, nb) = (out.len(), hdr.len());
-        assert!(n <= MAX_BATCH && n > 0 && nib.len() >= nb * super::NIB_BYTES + super::NIB_PAD);
-        assert!(stride >= nb * DIM && xs.len() >= (n - 1) * stride + nb * DIM);
+        assert!(n <= MAX_BATCH && n > 0 && super::covers(nib.len(), nb, super::NIB_BYTES, super::NIB_PAD));
+        assert!(super::batch_covers(xs.len(), n, stride, nb));
         let mut acc = [_mm256_setzero_ps(); MAX_BATCH];
         for (j, &h) in hdr.iter().enumerate() {
             let f = nib_lanes(t, nib.as_ptr().add(j.wrapping_mul(super::NIB_BYTES)), h);
@@ -1179,7 +1230,7 @@ mod avx2 {
     #[target_feature(enable = "avx2,fma,f16c")]
     pub unsafe fn q4_row(bytes: &[u8], scales: &[u16], biases: &[u16], half_g: usize, a: &super::Q4Act) -> f32 {
         let gpr = scales.len();
-        assert!(half_g.is_multiple_of(16) && bytes.len() == gpr * half_g && biases.len() == gpr);
+        assert!(half_g.is_multiple_of(16) && super::q4_exact(bytes.len(), gpr, half_g) && biases.len() == gpr);
         assert!(a.xe.len() >= bytes.len() && a.xo.len() >= bytes.len() && a.gsum.len() >= gpr);
         let mut acc = _mm256_setzero_ps();
         let mut bias = 0f32;
@@ -1244,8 +1295,8 @@ fn tetra_row(isa: Isa, t: &Tables, row: &[u32], nblocks: usize, sc: &[f32; 64], 
         // SAFETY: an `Isa` naming AVX2 is only produced where the CPU reports
         // AVX2, FMA and F16C (`Isa::detect`, the one constructor of a SIMD path),
         // which is the whole of `avx2::row`'s `# Safety`: it asserts the lengths
-        // it reads itself (the AVX2 contract, top of `mod avx2`, and its open
-        // note on wrapping arithmetic).
+        // it reads itself, without wrapping (the AVX2 contract, top of
+        // `mod avx2`).
         #[cfg(target_arch = "x86_64")]
         Kind::Avx2 => unsafe { avx2::row(t, row, nblocks, sc, x) },
     }
@@ -1814,6 +1865,94 @@ mod tests {
             let natural = tetra.decode(w);
             for (k, &n) in t.order().iter().enumerate() {
                 assert_eq!(trio[k], natural[n], "word {w:#014x}, trio position {k}");
+            }
+        }
+    }
+
+    /// A block count whose `· DIM` wraps to 64 and whose `3 · n / 2` wraps
+    /// to 4 in a build without overflow checks: the shape that passed every
+    /// length assert of the SIMD rows before they were made non-wrapping.
+    const WRAP: usize = 0x5555_5555_5555_5558;
+
+    /// A matrix of one row, four words and 64 inputs that claims `WRAP`
+    /// blocks.
+    fn wrapped() -> TetraMatrix {
+        TetraMatrix {
+            d_out: 1,
+            d_in: 64,
+            nblocks: WRAP,
+            tail_w: 0,
+            stride: 4,
+            words: vec![0; 4],
+            gscale: [1.0; 2],
+            rscale: vec![1.0],
+            tail: vec![],
+        }
+    }
+
+    // What these tests guard against shows only in a build without overflow
+    // checks (`cargo test --release`): in debug, guards written with plain
+    // arithmetic panic on the overflow by themselves.
+
+    #[test]
+    fn the_guards_refuse_wrapped_lengths() {
+        // `nblocks · DIM` wraps to 64 (`row`, `nib_row` for `x`).
+        assert!(!covers(64, WRAP, DIM, 0));
+        // `count · per + pad` wraps on the sum to 3 (`nib_row` for `nib`).
+        assert!(!covers(3, 1, usize::MAX, 4));
+        // `stride ≥ nblocks · DIM` with the product wrapped (`rows`).
+        assert!(!batch_covers(64, 1, 64, WRAP));
+        // `(n − 1) · stride` wraps to 0 (`rows`).
+        assert!(!batch_covers(DIM, 3, 1 << 63, 1));
+        // `3 · grouped / 2` wraps to 4 (`each_block`).
+        assert!(!grouped_words_cover(4, WRAP));
+        // `groups · half_g` wraps to 0 (`q4_row`).
+        assert!(!q4_exact(0, 2, 1 << 63));
+        // And the guards still pass what they passed.
+        assert!(covers(48, 2, DIM, 0) && !covers(47, 2, DIM, 0));
+        assert!(covers(16, 1, NIB_BYTES, NIB_PAD) && !covers(15, 1, NIB_BYTES, NIB_PAD));
+        assert!(batch_covers(2 * 64 + 48, 3, 64, 2) && !batch_covers(2 * 64 + 47, 3, 64, 2) && !batch_covers(1 << 20, 3, 47, 2));
+        assert!(grouped_words_cover(12, 8) && !grouped_words_cover(11, 8));
+        assert!(q4_exact(128, 2, 64) && !q4_exact(127, 2, 64));
+    }
+
+    #[test]
+    fn check_refuses_wrapped_shapes() {
+        // `nblocks · DIM + tail_w` wraps to `d_in`.
+        assert!(wrapped().check().is_err());
+        // The sum wraps: 24 + (2^64 − 24) = 0.
+        let m = TetraMatrix { d_out: 0, d_in: 0, nblocks: 1, tail_w: usize::MAX - (DIM - 1), stride: 2, words: vec![], gscale: [1.0; 2], rscale: vec![], tail: vec![] };
+        assert!(m.check().is_err());
+        // `d_out · stride` wraps to 0 words.
+        let m = TetraMatrix { d_out: 2, d_in: DIM, nblocks: 1, tail_w: 0, stride: 1 << 63, words: vec![], gscale: [1.0; 2], rscale: vec![1.0; 2], tail: vec![] };
+        assert!(m.check().is_err());
+        // `d_out · tail_w` wraps to 0 tail weights.
+        let m = TetraMatrix { d_out: 2, d_in: 1 << 63, nblocks: 0, tail_w: 1 << 63, stride: 0, words: vec![], gscale: [1.0; 2], rscale: vec![1.0; 2], tail: vec![] };
+        assert!(m.check().is_err());
+    }
+
+    #[test]
+    fn wrapped_shapes_panic_before_any_read() {
+        // On guards that wrap, the SIMD rows would read past `row` and `x`
+        // here. Refuse to make the call unless the guards refuse the shape,
+        // so that this test never performs that read.
+        assert!(
+            !covers(64, WRAP, DIM, 0) && !batch_covers(128, 2, 64, WRAP) && !grouped_words_cover(4, WRAP),
+            "the length guards accept a wrapped shape: not calling the matvecs"
+        );
+        let t = Tables::default();
+        let m = wrapped();
+        for isa in available_isas() {
+            let x = vec![0f32; 2 * 64];
+            let one = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                tetra_matvec(isa, &t, &m, &x[..64], &mut [0f32; 1]);
+            }));
+            assert!(one.is_err(), "{isa:?}: tetra_matvec ran a wrapped shape");
+            for n in [1, 2] {
+                let rows = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    tetra_matvec_rows(isa, &t, &m, &x[..n * 64], n, &mut vec![0f32; n]);
+                }));
+                assert!(rows.is_err(), "{isa:?}: tetra_matvec_rows ran a wrapped shape for {n}");
             }
         }
     }
