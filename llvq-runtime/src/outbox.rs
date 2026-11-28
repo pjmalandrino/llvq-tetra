@@ -116,6 +116,33 @@ impl Outbox {
     }
 }
 
+/// Move the parked last events of answers that ended into their channels,
+/// without waiting: an answer whose client took everything, or is gone (past
+/// its send timeout, or closed), leaves the list. The batch engine calls it
+/// at every turn of its loop and at every token of a batch-1 decode, which
+/// runs a whole answer without going back to that loop.
+pub(crate) fn drain(draining: &mut Vec<Outbox>) {
+    draining.retain_mut(|o| o.flush() == Sent::Blocked);
+}
+
+/// `LLVQ_SEND_TIMEOUT`, as `Models::from_env` reads it: unset, empty or blank
+/// is the default; otherwise `keep_alive`'s duration forms, where a negative
+/// value is never, and its part after `-` must itself be a duration, so a
+/// typo is refused by name instead of read as never. `Some` is a timeout.
+pub fn send_timeout(v: Option<&str>) -> Result<Option<Duration>, String> {
+    const NAME: &str = "LLVQ_SEND_TIMEOUT";
+    let Some(v) = v.map(str::trim).filter(|v| !v.is_empty()) else {
+        return Ok(Some(crate::engine::DEFAULT_SEND_TIMEOUT));
+    };
+    match v.strip_prefix('-') {
+        Some(rest) => match crate::engine::duration(NAME, rest) {
+            Ok(Some(_)) if !rest.trim().is_empty() => Ok(None),
+            _ => Err(format!("{NAME} {v:?}: a negative value must be a duration, such as -1 or -1m")),
+        },
+        None => crate::engine::duration(NAME, v),
+    }
+}
+
 /// Answer every job `rx` brings with `msg`, until the engine leaves the list:
 /// what a failed engine does. A queued job's channel is empty, so `try_send`
 /// always finds room, and the thread never waits on a client.
@@ -203,5 +230,26 @@ mod tests {
         assert_eq!(out.flush(), Sent::Gone, "a client given up came back");
         assert!(!out.send(delta("d")));
         assert!(rx.try_recv().is_err());
+    }
+
+    /// `LLVQ_SEND_TIMEOUT`: unset, empty or blank is the default, a zero
+    /// timeout must be written; a negative value is never only when its part
+    /// after `-` is a duration.
+    #[test]
+    fn the_send_timeout_variable_reads_empty_as_the_default_and_refuses_a_bad_negative() {
+        let default = Ok(Some(crate::engine::DEFAULT_SEND_TIMEOUT));
+        assert_eq!(send_timeout(None), default);
+        assert_eq!(send_timeout(Some("")), default);
+        assert_eq!(send_timeout(Some("  ")), default);
+        assert_eq!(send_timeout(Some("0")), Ok(Some(Duration::ZERO)));
+        assert_eq!(send_timeout(Some("90s")), Ok(Some(Duration::from_secs(90))));
+        for never in ["-1", "-1m", " -1h30m ", "-0.5"] {
+            assert_eq!(send_timeout(Some(never)), Ok(None), "{never:?}");
+        }
+        for bad in ["-abc", "-", "--1", "- ", "-1x"] {
+            let e = send_timeout(Some(bad)).unwrap_err();
+            assert!(e.starts_with("LLVQ_SEND_TIMEOUT"), "{bad:?}: {e}");
+        }
+        assert!(send_timeout(Some("abc")).unwrap_err().starts_with("LLVQ_SEND_TIMEOUT"));
     }
 }

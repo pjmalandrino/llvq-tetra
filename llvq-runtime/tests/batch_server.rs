@@ -541,3 +541,83 @@ fn under_the_batch_a_client_that_stops_reading_does_not_stop_the_others() {
     assert_eq!(text, want("one two", 300), "the request held in the pool lost or reordered text");
     assert!(done(&last, 300), "{last:?}");
 }
+
+/// The events of a request, every one, read from its channel; panics past
+/// 60 s without an end.
+fn events_of(mut rx: llvq_runtime::engine::Events, what: &str) -> Vec<llvq_runtime::engine::Event> {
+    let (mut v, t) = (Vec::new(), std::time::Instant::now());
+    loop {
+        match rx.try_recv() {
+            Ok(e) => v.push(e),
+            Err(tokio::sync::mpsc::error::TryRecvError::Disconnected) => return v,
+            Err(tokio::sync::mpsc::error::TryRecvError::Empty) => {
+                assert!(t.elapsed() < std::time::Duration::from_secs(60), "{what}: no end after 60 s");
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+        }
+    }
+}
+
+/// An answer that ended while its client's channel was full keeps its last
+/// event (`done`) in the engine. When the client reads again it gets that
+/// event at once, even while another request decodes alone on the batch-1
+/// path, which runs a whole answer without going back to the batch loop.
+///
+/// The first request is sized so that its 64th event fills the channel and
+/// its `done`, the 65th, does not fit: it ends alone, its `done` parked. The
+/// second, long, starts after it, and the test reads the first request's
+/// channel only once the second one streams, so the engine is inside the
+/// second answer's batch-1 decode from then until that answer's end.
+#[test]
+fn a_parked_done_reaches_its_client_while_another_request_decodes_alone() {
+    use llvq_runtime::engine::{Event, KeepAlive, Models};
+    let m = Models::new(
+        common::store("batch-parked"),
+        Arc::new(BatchLoader::new(2, Arc::new(AtomicUsize::new(0)))),
+        1,
+        KeepAlive::For(std::time::Duration::from_secs(300)),
+    )
+    .with_send_timeout(None);
+    let name = ModelName::parse("tiny:test").unwrap();
+    let text = "the cat sat on the mat";
+    let count = |n: i64| events_of(m.submit(&name, user(text, n), None).unwrap(), "a probe").len();
+    // The shortest answer of 65 events or more: an answer gains at most one
+    // event a token.
+    let (mut lo, mut hi) = (1i64, 900i64);
+    assert!(count(hi) >= 65);
+    while lo < hi {
+        let mid = (lo + hi) / 2;
+        if count(mid) >= 65 {
+            hi = mid
+        } else {
+            lo = mid + 1
+        }
+    }
+    assert_eq!(count(hi), 65, "no answer length gives 65 events");
+    let mut held = m.submit(&name, user(text, hi), None).unwrap();
+    holds(&held, 64, "the held channel");
+    let b_done = Arc::new(AtomicBool::new(false));
+    let (started_tx, started) = std::sync::mpsc::channel();
+    let mut reading = m.submit(&name, user("hello how are you", 900), None).unwrap();
+    let flag = b_done.clone();
+    let reader = std::thread::spawn(move || {
+        let mut started_tx = Some(started_tx);
+        while let Some(e) = reading.blocking_recv() {
+            if matches!(e, Event::Delta { .. }) {
+                if let Some(tx) = started_tx.take() {
+                    let _ = tx.send(());
+                }
+            }
+            if matches!(e, Event::Done(_)) {
+                flag.store(true, Ordering::SeqCst);
+            }
+        }
+    });
+    started.recv_timeout(std::time::Duration::from_secs(60)).expect("the second request never streamed");
+    assert!(matches!(held.try_recv(), Ok(Event::Accepted { .. })));
+    let rest = events_of(held, "the held request");
+    let second_ended = b_done.load(Ordering::SeqCst);
+    assert!(matches!(rest.last(), Some(Event::Done(_))), "{:?}", rest.last());
+    assert!(!second_ended, "the parked `done` waited for the other answer to end");
+    reader.join().unwrap();
+}

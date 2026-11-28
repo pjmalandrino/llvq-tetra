@@ -380,7 +380,7 @@ fn turn(client: &Client, model: &str, history: &[Value], o: &RunOpts) -> anyhow:
     let mut thinking = false;
     let mut done = false;
     let mut out = std::io::stdout();
-    client.stream("/api/chat", &body, &mut |v| {
+    let streamed = client.stream("/api/chat", &body, &mut |v| {
         let m = &v["message"];
         if let Some(t) = m.get("thinking").and_then(Value::as_str).filter(|t| !t.is_empty()) {
             if !thinking {
@@ -426,7 +426,14 @@ fn turn(client: &Client, model: &str, history: &[Value], o: &RunOpts) -> anyhow:
             }
         }
         Ok(())
-    })?;
+    });
+    // A stream that fails or ends inside the reasoning leaves the terminal
+    // dim: reset it before either error goes out.
+    if thinking && !done {
+        let _ = writeln!(out, "\x1b[0m");
+        let _ = out.flush();
+    }
+    streamed?;
     // A stream that ends without `done` was cut: the text so far is not the
     // answer, and the history must not keep it as one.
     anyhow::ensure!(done, "the stream ended before the end of the answer");

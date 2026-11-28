@@ -25,7 +25,7 @@
 
 use crate::chat::{self, Msg, Role, Scan, Segment, TextStream};
 use crate::library::{Backend, ModelName};
-use crate::outbox::{fail_after_panic, refuse_queue, Outbox, Sent, POLL};
+use crate::outbox::{drain, fail_after_panic, refuse_queue, Outbox, Sent, POLL};
 use crate::store::{BlobId, Manifest, Store};
 use crate::tools::{ToolDef, ToolFormat, ToolMsg};
 use llvq_llm::chatfmt::{open_assistant, Marks};
@@ -910,7 +910,7 @@ impl Worker {
         };
         let mut open = true;
         loop {
-            self.draining.retain_mut(|o| o.flush() == Sent::Blocked);
+            drain(&mut self.draining);
             if live.is_empty() && pending.is_empty() {
                 if self.draining.is_empty() {
                     inf.busy.store(false, Ordering::SeqCst);
@@ -1053,6 +1053,9 @@ impl Worker {
         inf: &EngineInfo,
         draining: &mut Vec<Outbox>,
     ) -> bool {
+        // Called at every token of a batch-1 decode: the answers that ended
+        // with their client's channel full go on draining meanwhile.
+        drain(draining);
         let mut arrived = false;
         loop {
             match rx.try_recv() {
@@ -1708,10 +1711,8 @@ impl Models {
             Ok(v) => KeepAlive::parse_str(&v).map_err(|e| anyhow::anyhow!("LLVQ_KEEP_ALIVE: {e}"))?,
             Err(_) => KeepAlive::For(Duration::from_secs(300)),
         };
-        let send_timeout = match std::env::var("LLVQ_SEND_TIMEOUT") {
-            Ok(v) => duration("LLVQ_SEND_TIMEOUT", &v).map_err(anyhow::Error::msg)?,
-            Err(_) => Some(DEFAULT_SEND_TIMEOUT),
-        };
+        let send_timeout =
+            crate::outbox::send_timeout(std::env::var("LLVQ_SEND_TIMEOUT").ok().as_deref()).map_err(anyhow::Error::msg)?;
         Ok(Self::new(store, loader, max_loaded, keep).with_send_timeout(send_timeout))
     }
 
