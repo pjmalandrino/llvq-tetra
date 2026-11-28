@@ -33,14 +33,17 @@ const MASK48: u64 = (1u64 << WORD_BITS) - 1;
 /// in f32 against an f64 sum, the gap is float order, not decode.
 const TOL: f64 = 1e-5;
 
-/// Compile the harness. `tag` is not decoration: cargo runs the tests of this
-/// file as parallel threads of one process, and a shared output path would let
-/// one test execute the binary the other is still writing.
+mod common;
+
+/// Compile the harness, from the probe cache when the same text was built
+/// before (`common`), which renames each binary into place so the parallel
+/// tests of this file never execute one still being written. `tag` names the
+/// harness in a refusal.
 fn build_harness(tag: &str) -> std::path::PathBuf {
-    let out = std::env::temp_dir().join(format!("llvq_host_f1rank_v1_{tag}"));
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
-    let res = Command::new("clang++")
-        .args([
+    let res = common::compile(
+        &common::repo(),
+        &common::strings(&[
             "-std=c++17",
             "-O2",
             // The lane→float step is an FADD the device also issues as one
@@ -50,20 +53,15 @@ fn build_harness(tag: &str) -> std::path::PathBuf {
             "-Wall",
             "-Wextra",
             "-Werror",
-        ])
-        .arg(dir.join("host_f1rank_v1.cpp"))
-        .arg("-o")
-        .arg(&out)
-        .output()
-        .expect("clang++ is on PATH");
-    if !res.status.success() {
+        ]),
+        &dir.join("host_f1rank_v1.cpp"),
+    );
+    res.unwrap_or_else(|stderr| {
         panic!(
-            "tests/host_f1rank_v1.cpp does not compile as host C++ — `kernels/llvq_f1rank_v1.cuh` is absent, \
-             or does not match the API this harness was written against. clang++ said:\n{}",
-            String::from_utf8_lossy(&res.stderr)
-        );
-    }
-    out
+            "tests/host_f1rank_v1.cpp ({tag}) does not compile as host C++ — `kernels/llvq_f1rank_v1.cuh` is absent, \
+             or does not match the API this harness was written against. clang++ said:\n{stderr}"
+        )
+    })
 }
 
 fn run_harness(exe: &std::path::Path, fixture: &[u8], want_floats: usize) -> Vec<f32> {

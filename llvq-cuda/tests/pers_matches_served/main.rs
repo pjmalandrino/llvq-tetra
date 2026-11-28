@@ -51,9 +51,9 @@ use row_forms_4e::{persistent_e1, persistent_e1_twists, persistent_v6, persisten
 
 const KMAX: usize = 32;
 
-fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("workspace root").to_path_buf()
-}
+#[path = "../common/mod.rs"]
+mod common;
+use common::repo;
 
 /// Build one side from the sources under `root` (the repository, or a
 /// mutated copy of the files it needs).
@@ -61,20 +61,13 @@ fn build_side(root: &Path, side: u32, contract: &str, tag: &str) -> PathBuf {
     build_side_with(root, side, contract, tag, &[])
 }
 
-/// [`build_side`] with extra `-D` defines (the 4E row form of the module).
+/// [`build_side`] with extra `-D` defines (the 4E row form of the module),
+/// from the probe cache when the same text was built before (`common`).
 fn build_side_with(root: &Path, side: u32, contract: &str, tag: &str, defines: &[&str]) -> PathBuf {
-    let out = std::env::temp_dir().join(format!("llvq_host_pers_{tag}_{side}_{contract}_{}", std::process::id()));
-    let res = Command::new("clang++")
-        .args(["-std=c++17", "-O2", &format!("-ffp-contract={contract}"), "-Wall", "-Wextra", "-Werror"])
-        .args(defines.iter().map(|d| format!("-D{d}")))
-        .arg(format!("-DPERS_SIDE={side}"))
-        .arg(root.join("llvq-cuda/tests/host_pers.cpp"))
-        .arg("-o")
-        .arg(&out)
-        .output()
-        .expect("clang++ is on PATH (hard rule 10: this test fails, it does not skip)");
-    assert!(res.status.success(), "clang++ refused host_pers.cpp ({tag}, side {side}):\n{}", String::from_utf8_lossy(&res.stderr));
-    out
+    let mut args = common::strings(&["-std=c++17", "-O2", &format!("-ffp-contract={contract}"), "-Wall", "-Wextra", "-Werror"]);
+    args.extend(defines.iter().map(|d| format!("-D{d}")));
+    args.push(format!("-DPERS_SIDE={side}"));
+    common::compile_ok(root, &args, &root.join("llvq-cuda/tests/host_pers.cpp"), &format!("host_pers.cpp ({tag}, side {side})"))
 }
 
 fn served() -> &'static Path {
@@ -106,30 +99,10 @@ fn mutant_many(tag: &str, edits: &[(&str, &str, &str)]) -> PathBuf {
     build_side(&root, 1, "off", tag)
 }
 
-/// The copy [`mutant_many`] builds from, not built: the edited sources only.
-fn mutant_root(tag: &str, edits: &[(&str, &str, &str)]) -> PathBuf {
-    let root = std::env::temp_dir().join(format!("llvq_pers_mutant_{tag}_{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
-    for dir in ["llvq-cuda/kernels", "llvq-cuda/tests", "llvq-llm/kernels"] {
-        let src = repo().join(dir);
-        let dst = root.join(dir);
-        std::fs::create_dir_all(&dst).unwrap();
-        for e in std::fs::read_dir(&src).unwrap() {
-            let p = e.unwrap().path();
-            let ext = p.extension().and_then(|x| x.to_str()).unwrap_or("");
-            if ["cu", "cuh", "h", "cpp", "inc"].contains(&ext) {
-                std::fs::copy(&p, dst.join(p.file_name().unwrap())).unwrap();
-            }
-        }
-    }
-    for &(file, from, to) in edits {
-        let path = root.join(file);
-        let text = std::fs::read_to_string(&path).unwrap();
-        let n = text.matches(from).count();
-        assert_eq!(n, 1, "mutant {tag}: {n} sites for {from:?} in {file}, expected exactly one");
-        std::fs::write(&path, text.replacen(from, to, 1)).unwrap();
-    }
-    root
+/// The copy [`mutant_many`] builds from, not built: the edited sources only,
+/// deleted when the returned tree is dropped.
+fn mutant_root(tag: &str, edits: &[(&str, &str, &str)]) -> common::Tree {
+    common::mutant_tree("pers", tag, edits)
 }
 
 /// The decoder tables and invnorm, as every fixture's header.

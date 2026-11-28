@@ -64,21 +64,15 @@ const SPLIT: [u32; 5] = [3, 2, 1, 8, 2];
 /// tiled pass is held to the untiled one at the same plan. Every phase folds.
 const SPLIT_N1: [u32; 5] = [5, 3, 4, 6, 3];
 
-fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("workspace root").to_path_buf()
-}
+#[path = "../common/mod.rs"]
+mod common;
+use common::repo;
 
+/// The harness built from the tree at `root`, from the probe cache when the
+/// same text was built before (`common`).
 fn build(root: &Path, tag: &str) -> PathBuf {
-    let out = std::env::temp_dir().join(format!("llvq_host_tree_{tag}_{}", std::process::id()));
-    let res = Command::new("clang++")
-        .args(["-std=c++17", "-O2", "-ffp-contract=off", "-Wall", "-Wextra", "-Werror", "-DPERS_4E_ROWS=7u", "-DPERS_SIDE=1"])
-        .arg(root.join("llvq-cuda/tests/host_pers.cpp"))
-        .arg("-o")
-        .arg(&out)
-        .output()
-        .expect("clang++ is on PATH (hard rule 10: this test fails, it does not skip)");
-    assert!(res.status.success(), "clang++ refused host_pers.cpp ({tag}):\n{}", String::from_utf8_lossy(&res.stderr));
-    out
+    let args = common::strings(&["-std=c++17", "-O2", "-ffp-contract=off", "-Wall", "-Wextra", "-Werror", "-DPERS_4E_ROWS=7u", "-DPERS_SIDE=1"]);
+    common::compile_ok(root, &args, &root.join("llvq-cuda/tests/host_pers.cpp"), &format!("host_pers.cpp ({tag})"))
 }
 
 fn host() -> &'static Path {
@@ -92,30 +86,8 @@ type Edit<'a> = (&'a str, &'a str, &'a str);
 /// A copy of the files the harness reads with each edit applied exactly once,
 /// built.
 fn mutant(tag: &str, edits: &[Edit]) -> PathBuf {
-    let root = std::env::temp_dir().join(format!("llvq_tree_mutant_{tag}_{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
-    for dir in ["llvq-cuda/kernels", "llvq-cuda/tests", "llvq-llm/kernels"] {
-        let src = repo().join(dir);
-        let dst = root.join(dir);
-        std::fs::create_dir_all(&dst).unwrap();
-        for e in std::fs::read_dir(&src).unwrap() {
-            let p = e.unwrap().path();
-            let ext = p.extension().and_then(|x| x.to_str()).unwrap_or("");
-            if ["cu", "cuh", "h", "cpp", "inc"].contains(&ext) {
-                std::fs::copy(&p, dst.join(p.file_name().unwrap())).unwrap();
-            }
-        }
-    }
-    for &(file, from, to) in edits {
-        let path = root.join(file);
-        let text = std::fs::read_to_string(&path).unwrap();
-        let n = text.matches(from).count();
-        assert_eq!(n, 1, "mutant {tag}: {n} sites for {from:?} in {file}, expected exactly one");
-        std::fs::write(&path, text.replacen(from, to, 1)).unwrap();
-    }
-    let b = build(&root, tag);
-    let _ = std::fs::remove_dir_all(&root);
-    b
+    let root = common::mutant_tree("tree", tag, edits);
+    build(&root, tag)
 }
 
 /// The decoder tables and invnorm, every command's header.

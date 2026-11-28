@@ -16,18 +16,13 @@ fn probe() -> std::path::PathBuf {
     PROBE.get_or_init(compile_probe).clone()
 }
 
+mod common;
+
+/// From the probe cache when the same text was built before (`common`).
 fn compile_probe() -> std::path::PathBuf {
-    let out = std::env::temp_dir().join(format!("llvq_host_attn_batch_{}", std::process::id()));
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
-    let st = Command::new("clang++")
-        .args(["-std=c++17", "-O2", "-ffp-contract=off", "-Wall", "-Wextra", "-Werror", "-pthread"])
-        .arg(dir.join("host_attn_batch.cpp"))
-        .arg("-o")
-        .arg(&out)
-        .status()
-        .expect("clang++ must be on PATH: the batched attention is checked by it (rule 10)");
-    assert!(st.success(), "attn_dec_batch.cu does not compile as host C++ through host_cta.h");
-    out
+    let args = common::strings(&["-std=c++17", "-O2", "-ffp-contract=off", "-Wall", "-Wextra", "-Werror", "-pthread"]);
+    let src = common::repo().join("llvq-cuda/tests/host_attn_batch.cpp");
+    common::compile_ok(&common::repo(), &args, &src, "attn_dec_batch.cu as host C++ through host_cta.h")
 }
 
 fn run(exe: &std::path::Path, g: u32, n_kv: u32, cap: u32, pos: &[i32], seed: u64) {

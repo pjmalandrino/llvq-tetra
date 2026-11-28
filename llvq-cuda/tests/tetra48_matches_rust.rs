@@ -79,14 +79,18 @@ const MAX_SHELL: u32 = 27;
 /// under cancellation.
 const DOT_TOL: f64 = 1e-5;
 
-/// Compile the harness. `tag` keeps two parallel tests from executing a binary
-/// the other is still writing — an intermittent failure that reads as an
-/// arithmetic fault (`llvq-llm/tests/proj_q4.rs`).
+mod common;
+
+/// Compile the harness, from the probe cache when the same text was built
+/// before (`common`), which renames each binary into place so two parallel
+/// tests never execute a binary the other is still writing (the intermittent
+/// failure of `llvq-llm/tests/proj_q4.rs`). `tag` names the harness in a
+/// refusal.
 fn build_harness(tag: &str) -> std::path::PathBuf {
-    let out = std::env::temp_dir().join(format!("llvq_host_tetra48_{tag}"));
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
-    let res = Command::new("clang++")
-        .args([
+    common::compile_ok(
+        &common::repo(),
+        &common::strings(&[
             "-std=c++17",
             "-O2",
             // NVRTC compiles with `--fmad=true`, but every multiply-add of the
@@ -96,18 +100,10 @@ fn build_harness(tag: &str) -> std::path::PathBuf {
             "-Wall",
             "-Wextra",
             "-Werror",
-        ])
-        .arg(dir.join("host_tetra48.cpp"))
-        .arg("-o")
-        .arg(&out)
-        .output()
-        .expect("clang++ is on PATH — hard rule 10: this test fails, it does not skip");
-    assert!(
-        res.status.success(),
-        "clang++ refused tests/host_tetra48.cpp:\n{}",
-        String::from_utf8_lossy(&res.stderr)
-    );
-    out
+        ]),
+        &dir.join("host_tetra48.cpp"),
+        &format!("tests/host_tetra48.cpp ({tag})"),
+    )
 }
 
 /// The header's own tables, packed the way `f1rankfloor` uploads them: the two
