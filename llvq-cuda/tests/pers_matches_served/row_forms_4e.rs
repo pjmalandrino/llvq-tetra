@@ -52,8 +52,7 @@ fn the_4e_v4_mutants_are_killed() {
         ("v4_start", "            rs = R.rscale[R.r];\n            start(k);", "            rs = R.rscale[R.r];\n            (void)start;"),
         ("v4_row_order", "    for (u32 k = 0; k < nrows; ++k) {\n        const PersTRow R = row_of(k);", "    for (u32 k = nrows; k-- > 0;) {\n        const PersTRow R = row_of(k);"),
     ] {
-        let root = std::env::temp_dir().join(format!("llvq_pers_mutant_{tag}_{}", std::process::id()));
-        let _ = mutant(tag, f, from, to); // copies the tree and applies the edit exactly once
+        let root = mutant_root(tag, &[(f, from, to)]); // the edited copy, built once below with its defines
         let b = build_side_with(&root, 1, "off", &format!("{tag}_v4"), &["PERS_4E_ROWS=2u"]);
         let killed = run_mutant(&b, &v).is_none_or(|o| o != want_v) || run_mutant(&b, &g).is_none_or(|o| o != want_g);
         assert!(killed, "v4 mutant {tag} survived");
@@ -152,8 +151,7 @@ fn the_4e_v6_mutants_are_killed() {
         ("v6_nat_copy", "if (nat) xs[i] = hv;", "if (nat) xs[i] = -hv;"),
         ("v6_rms_loader", "[&](u32 col) { return xs[col]; }", "[&](u32 col) { return __fmul_rn(xs[col], 1.0009765625f); }"),
     ] {
-        let root = std::env::temp_dir().join(format!("llvq_pers_mutant_{tag}_{}", std::process::id()));
-        let _ = mutant(tag, f, from, to); // copies the tree and applies the edit exactly once
+        let root = mutant_root(tag, &[(f, from, to)]); // the edited copy, built once below with its defines
         let b = build_side_with(&root, 1, "off", &format!("{tag}_v6"), &["PERS_4E_ROWS=4u"]);
         let killed = cmds.iter().zip(&want).any(|(c, w)| run_mutant(&b, c).is_none_or(|o| &o != w));
         assert!(killed, "v6 mutant {tag} survived");
@@ -166,8 +164,7 @@ fn the_4e_v6_mutants_are_killed() {
         ("v6_seg_down_k", "pers_load_1rt(A->act, A->signs_i, v, I, A->small_i, A->k_i, ssm);", "pers_load_1rt(A->act, A->signs_i, v, I, A->small_i, A->k_i - 1u, ssm);"),
         ("v6_seg_widen_signs", "pers_load_1rt(A->act, nullptr, v, I, nullptr, 0u, nullptr);", "pers_load_1rt(A->act, A->signs_i, v, I, nullptr, 0u, nullptr);"),
     ] {
-        let root = std::env::temp_dir().join(format!("llvq_pers_mutant_{tag}_{}", std::process::id()));
-        let _ = mutant(tag, "llvq-cuda/kernels/pers_segment.cu", from, to);
+        let root = mutant_root(tag, &[("llvq-cuda/kernels/pers_segment.cu", from, to)]); // the edited copy, built once below with its defines
         let b = build_side_with(&root, 1, "off", &format!("{tag}_v6"), &["PERS_4E_ROWS=4u"]);
         assert!(run_mutant(&b, g).is_none_or(|o| &o != want_g), "v6 segment mutant {tag} survived");
     }
@@ -279,8 +276,7 @@ fn the_4e_v7_mutants_are_killed() {
         ("v7_down_signs", seg, "pers_load_1rt(A->act, v7g, v, I, nullptr, A->k_i, ssm);", "pers_load_1rt(A->act, A->signs_h, v, I, nullptr, A->k_i, ssm);"),
         ("v7_seg_slice", seg, "#define PERS_SEG_DN(i) (IN4E ? v7s[2u + (i)] :", "#define PERS_SEG_DN(i) (IN4E ? v7s[(i)] :"),
     ] {
-        let root = std::env::temp_dir().join(format!("llvq_pers_mutant_{tag}_{}", std::process::id()));
-        let _ = mutant(tag, file, from, to); // copies the tree and applies the edit exactly once
+        let root = mutant_root(tag, &[(file, from, to)]); // the edited copy, built once below with its defines
         let b = build_side_with(&root, 1, "off", &format!("{tag}_v7"), &["PERS_4E_ROWS=5u"]);
         let killed = cmds.iter().zip(&want).any(|(c, w)| run_mutant(&b, c).is_none_or(|o| &o != w));
         assert!(killed, "v7 mutant {tag} survived");
@@ -359,8 +355,7 @@ fn the_4e_v8_mutants_are_killed() {
         // the unit states and q after the whole ring, not after one stage
         ("v8_states_after_ring", "smem + 16u * PERS_STAGE_U4 * PERS_ATTN_RING);", "smem + 16u * PERS_STAGE_U4);"),
     ] {
-        let root = std::env::temp_dir().join(format!("llvq_pers_mutant_{tag}_{}", std::process::id()));
-        let _ = mutant(tag, f, from, to);
+        let root = mutant_root(tag, &[(f, from, to)]); // the edited copy, built once below with its defines
         let b = build_side_with(&root, 1, "off", &format!("{tag}_v8"), &["PERS_4E_ROWS=6u"]);
         let killed = cmds.iter().any(|(c, w)| run_mutant(&b, c).is_none_or(|o| &o != w));
         assert!(killed, "v8 mutant {tag} survived");
@@ -431,8 +426,7 @@ fn the_4e_v9_mutants_are_killed() {
         ("v9_site_o", cuh, ": (unsigned short)0u;\n        const float acc = pers_q4_row_4e<PF>(ow,", ": (unsigned short)0u;\n        const float acc = pers_q4_row<PF>(ow,"),
         ("v9_site_down", seg, "const float acc = pers_q4_row_4e<true>(A->q4w,", "const float acc = pers_q4_row<true>(A->q4w,"),
     ] {
-        let root = std::env::temp_dir().join(format!("llvq_pers_mutant_{tag}_{}", std::process::id()));
-        let _ = mutant(tag, f, from, to);
+        let root = mutant_root(tag, &[(f, from, to)]); // the edited copy, built once below with its defines
         let b = build_side_with(&root, 1, "off", &format!("{tag}_v9"), &["PERS_4E_ROWS=7u"]);
         let killed = cmds.iter().any(|(c, w)| run_mutant(&b, c).is_none_or(|o| &o != w));
         assert!(killed, "v9 mutant {tag} survived");
@@ -450,7 +444,23 @@ pub(super) fn persistent_e1(arm: &str, tag: &str, twist: Option<(&str, &str)>) -
 
 /// [`persistent_e1`] with several twists, each of exactly one site in the
 /// arm's replacement texts, applied in order (a mutant of two sites).
+///
+/// Built once a process for each arm and list of twists: the same pair is
+/// the same sources under the same defines, and `rc.rs` asks for several
+/// arms many times (`tag` names nothing but the build).
 pub(super) fn persistent_e1_twists(arm: &str, tag: &str, twists: &[(&str, &str)]) -> PathBuf {
+    type Built = std::collections::BTreeMap<(String, Vec<(String, String)>), PathBuf>;
+    static BUILT: std::sync::Mutex<Built> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+    let key = (arm.to_string(), twists.iter().map(|&(a, b)| (a.to_string(), b.to_string())).collect::<Vec<_>>());
+    if let Some(b) = BUILT.lock().unwrap_or_else(|e| e.into_inner()).get(&key) {
+        return b.clone();
+    }
+    let b = build_e1(arm, tag, twists);
+    BUILT.lock().unwrap_or_else(|e| e.into_inner()).insert(key, b.clone());
+    b
+}
+
+fn build_e1(arm: &str, tag: &str, twists: &[(&str, &str)]) -> PathBuf {
     let edits = pers::p4e_e1_edits(arm).unwrap();
     let mut files: Vec<(String, String, String)> =
         edits.into_iter().map(|(f, a, b)| (format!("llvq-cuda/kernels/{f}"), a, b)).collect();

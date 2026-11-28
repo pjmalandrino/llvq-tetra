@@ -117,8 +117,7 @@ fn the_4e_verify_mutants_are_killed() {
         ("v_stamp_start", "    if (L.stamps != nullptr && threadIdx.x == 0u) L.stamps[c0] = pers_now();\n", ""),
         ("v_ln_last", "return (r + 2u) * w <= FR ? R + (r + 1u) * w : nullptr;", "return (r + 2u) * w <= FR ? R + r * w : nullptr;"),
     ] {
-        let root = std::env::temp_dir().join(format!("llvq_pers_mutant_{tag}_{}", std::process::id()));
-        let _ = mutant(tag, f, from, to);
+        let root = mutant_root(tag, &[(f, from, to)]); // the edited copy, built once below with its defines
         let b = build_side_with(&root, 1, "off", &format!("{tag}_v9"), &["PERS_4E_ROWS=7u"]);
         let killed = cmds.iter().any(|(c, w)| run_mutant(&b, c).is_none_or(|o| &o != w));
         assert!(killed, "verify mutant {tag} survived");
