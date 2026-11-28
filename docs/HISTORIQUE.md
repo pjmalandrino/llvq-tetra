@@ -1299,15 +1299,15 @@ O13, the number the long-context speed phase took on main the next day.
   decode. A client that reads within the timeout loses no event and gets them in order. Nothing ran on a card: the
   batched engine ran on the CPU reference, and the CUDA and Metal halves were type-checked only.
 - Five route tests of `llvq-runtime/tests/server.rs` slept and timed the engine. They now wait on `/api/ps`, the
-  conversation cache or the reaper, and the file runs in about a minute, 52 to 62 s over eleven runs, against 141 to 170 s over ten
-  (*measured*, debug, shared machine).
+  conversation cache or the reaper, and the file runs in about a minute, 52 to 62 s over eleven runs, against 141 to
+  170 s over ten (*measured*, debug, shared machine).
 
 ## 2026-11-28. The repository is cleaned after an audit; no kernel text and no served config moves, $0
 
 - An audit of the whole repository listed 46 items: 17 bugs, 8 gaps in CI, 10 in the architecture, 11 documents
-  against the code. The cleanup that follows answers most of it. No `.cu`, `.cuh` or `.metal` byte and no `configs/*.json` changed, so the
-  three pinned digests and the served objects are the ones of `2d2979d`. Nothing ran on a card or on a Mac: the CUDA
-  and Metal halves were type-checked from Linux, and no throughput was measured again.
+  against the code. The cleanup that follows answers most of it. No `.cu`, `.cuh` or `.metal` byte and no
+  `configs/*.json` changed, so the three pinned digests and the served objects are the ones of `2d2979d`. Nothing ran
+  on a card or on a Mac: the CUDA and Metal halves were type-checked from Linux, and no throughput was measured again.
 - What a valid input computes does not change; what an invalid one meets does. The `.llvq` reader refuses a record
   whose rotation width is zero or past its bounds, where it panicked or allocated without limit, and the writer checks
   the count it declared. The quantizer refuses a block that holds NaN or infinity. The Inkling engine notices a client
@@ -1319,10 +1319,10 @@ O13, the number the long-context speed phase took on main the next day.
   `llvq-quant`: the rotation and the shape-gain block code the decoder shares with the quantizer live in
   `llvq-search`. `llvq-runtime` names `candle-core` and `tokenizers` only through `llvq-llm`.
 - Each of the 217 `unsafe` sites states the invariant it rests on, written after reading the code. 27 of them, by the
-  review's count, are marked `SAFETY (open)`: the device addresses 4E and the MoE layer hold with no lifetime tie, the embedding gather that
-  reads any token id, the batched attention's slots and positions, eleven launchers of `llvq_cuda::gpu` that do not
-  check buffer extents, and `set_var` inside the running server on Metal. No served path reaches them as far as the
-  code shows, and closing them needs a card or a Mac.
+  review's count, are marked `SAFETY (open)`: the device addresses 4E and the MoE layer hold with no lifetime tie, the
+  embedding gather that reads any token id, the batched attention's slots and positions, eleven launchers of
+  `llvq_cuda::gpu` that do not check buffer extents, and `set_var` inside the running server on Metal. No served path
+  reaches them as far as the code shows, and closing them needs a card or a Mac.
 - CI goes from five jobs to nine: the `llvq-tetra` suite, the CUDA half and the macOS half type-checked, and the host
   tests of `llvq-cuda` against stand-in CUDA libraries that abort if called, in five shards. None of the four has run
   on GitHub yet. On this machine the host suite reads 1,160 passed, 0 failed, 76 ignored at `fcdce78` (*measured*,
