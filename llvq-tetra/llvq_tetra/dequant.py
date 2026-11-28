@@ -57,15 +57,38 @@ def wht_rows(v: np.ndarray) -> None:
     n = v.shape[-1]
     if n & (n - 1):
         raise ValueError(f"the Walsh-Hadamard transform needs a power of two, got {n}")
+    _wht_stages(v, np.empty(v.size // 2, dtype=v.dtype))
+    v *= 1.0 / np.sqrt(float(n))
+
+
+def _wht_stages(v: np.ndarray, scratch: np.ndarray) -> None:
+    """The butterfly stages of `wht_rows`, without the scale, on `scratch`.
+
+    A stage reads `a` and `b`, keeps `a - b` aside, writes `a + b` over `a`,
+    then the difference over `b`. Each output is still the one addition or
+    subtraction Rust performs; only the two copies and two allocations per
+    stage are gone. `scratch` holds at least `v.size // 2` entries of `v.dtype`.
+    """
+    n = v.shape[-1]
+    half = scratch[: v.size // 2]
     length = 1
     while length < n:
         x = v.reshape(*v.shape[:-1], n // (2 * length), 2, length)
-        a = x[..., 0, :].copy()
-        b = x[..., 1, :].copy()
-        x[..., 0, :] = a + b
-        x[..., 1, :] = a - b
+        a = x[..., 0, :]
+        b = x[..., 1, :]
+        diff = half.reshape(a.shape)
+        np.subtract(a, b, out=diff)
+        np.add(a, b, out=a)
+        b[...] = diff
         length <<= 1
-    v *= 1.0 / np.sqrt(float(n))
+
+
+# Rows of `w` un-rotated at a time. The mix, the butterfly and the sign flip run
+# on one block of rows before the next, so the block (32 rows of 9,728 f64 are
+# 2.5 MB) stays in cache across the `k` terms of the mix and the stages of the
+# transform instead of streaming the whole matrix through memory at each one.
+# Rows never interact, so blocking them changes no entry's operations.
+_ROW_BLOCK = 32
 
 
 def unrotate_rows(w: np.ndarray, signs: np.ndarray, small: np.ndarray) -> np.ndarray:
@@ -74,6 +97,11 @@ def unrotate_rows(w: np.ndarray, signs: np.ndarray, small: np.ndarray) -> np.nda
     `Rotation::apply_transpose`: the mix by `Qᵀ`, then the transform per group,
     then the sign flip. `Q = (Q_odd ⊗ H_m) D` with `m` the largest power of two
     dividing `n`, so the groups are the `k = n / m` slices of a row.
+
+    Every entry goes through the operations of the plain array form, in its
+    order: the mix sums `small[t, g] * v[:, t, :]` over `t` from zero, then the
+    butterfly, the scale and the signs. `tests/test_dequant.py` holds the new
+    form to that one byte for byte.
     """
     n = w.shape[1]
     if signs.shape != (n,):
@@ -82,21 +110,35 @@ def unrotate_rows(w: np.ndarray, signs: np.ndarray, small: np.ndarray) -> np.nda
     k = n // m
     if small.shape != (k, k):
         raise ValueError(f"the mix is {small.shape}, want {k} by {k}")
+    rows = w.shape[0]
     if k > 1:
-        v = w.reshape(w.shape[0], k, m)
+        v = w.reshape(rows, k, m)
         acc = np.zeros_like(v)
-        for g in range(k):
-            for t in range(k):
-                # Row-major `small`: Qᵀ[g][t] = Q[t][g], accumulated over t from
-                # zero, which is the order Rust's inner loop takes.
-                acc[:, g, :] += small[t, g] * v[:, t, :]
-        w = acc.reshape(w.shape[0], n)
+        # The product takes the dtype `small[t, g] * v[:, t, :]` takes, so the
+        # product and the sum round exactly as that expression does.
+        prod = np.empty((min(rows, _ROW_BLOCK), m), dtype=(small[0, 0] * v[:1, 0, :1]).dtype)
+        w = acc.reshape(rows, n)
     else:
+        v = None
         w = np.ascontiguousarray(w)
-    view = w.reshape(w.shape[0], k, m)
-    wht_rows(view)
-    w = view.reshape(w.shape[0], n)
-    w *= signs
+    scratch = np.empty(min(rows, _ROW_BLOCK) * n // 2, dtype=w.dtype)
+    scale = 1.0 / np.sqrt(float(m))
+    for r0 in range(0, rows, _ROW_BLOCK):
+        out = w[r0 : r0 + _ROW_BLOCK].reshape(-1, k, m)
+        if v is not None:
+            vb = v[r0 : r0 + _ROW_BLOCK]
+            pb = prod[: vb.shape[0]]
+            for g in range(k):
+                ag = out[:, g, :]
+                for t in range(k):
+                    # Row-major `small`: Qᵀ[g][t] = Q[t][g], accumulated over t
+                    # from zero, which is the order Rust's inner loop takes.
+                    np.multiply(small[t, g], vb[:, t, :], out=pb)
+                    np.add(ag, pb, out=ag)
+        _wht_stages(out, scratch)
+        out *= scale
+        block = out.reshape(-1, n)
+        block *= signs
     return w
 
 
