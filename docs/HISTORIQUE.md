@@ -1327,4 +1327,4 @@ O13, the number the long-context speed phase took on main the next day.
   tests of `llvq-cuda` against stand-in CUDA libraries that abort if called, in five shards. None of the four has run
   on GitHub yet. On this machine the host suite reads 1,160 passed, 0 failed, 76 ignored at `fcdce78` (*measured*,
   debug, `llvq-cuda` and `llvq-metal` excluded; 1,108 before the cleanup), `llvq-cuda`'s library tests 170 passed at
-  `47f1ac2` and `pers_matches_served` 68 of 68 at `27de728` (*measured*, `ci` profile, stand-in libraries).
+  `47f1ac2` and `pers_matches_served` 68 of 68 at `47f1ac2` (*measured*, `ci` profile, stand-in libraries).
