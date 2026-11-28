@@ -56,9 +56,10 @@ ships a copy of the served kernels that `bin/tetratables` makes). `ops/llvqtune`
 `unsafe` is allowed only at hardware boundaries: mmap, kernel launch, reading a device buffer, and the CPU SIMD
 intrinsics (AVX2, NEON) of `llvq-llm/src/tetra_cpu.rs`. The five core crates also set `unsafe_code = "forbid"` under
 `[lints.rust]` in their `Cargo.toml`, which covers their tests and binaries as well as the library. Without
-`--features fast-linalg` the factorization is about 40 times slower for a bit-identical result. The in-house algebra
-(`llvq-quant/src/linalg.rs`) stays the reference: `both_factorizations_agree` requires the same factor as `faer`. Do
-not delete it.
+`--features fast-linalg` the factorization is about 40 times slower, and its factor is not `faer`'s to the bit: the
+same mathematics in another order of operations agrees to rounding, so codes encoded on the two paths may differ
+(`llvq-quant/src/linalg.rs`). The in-house algebra stays the reference: `both_factorizations_agree` requires the two
+factors to agree entry by entry within `1e-8 · max(max|U|, 1)`, on n = 7, 24, 64 and 129. Do not delete it.
 
 The encoder runs offline once per model; the decoder runs at every matvec, in shifts and masks. Never optimize one
 while thinking about the other. The derivations are locked by `classes_reproduce_theta_series` and
