@@ -49,8 +49,9 @@ OS=$(uname -s)
 ARCH=$(uname -m)
 # A shell under Rosetta on Apple Silicon reports x86_64; hw.optional.arm64 is 1 on the hardware itself (as rustup and
 # Ollama read it). The key is absent on Intel Macs, so a failed sysctl means Intel.
+ROSETTA=0
 if [ "$OS/$ARCH" = Darwin/x86_64 ] && [ "$(sysctl -n hw.optional.arm64 2> /dev/null || true)" = 1 ]; then
-  say "this shell runs under Rosetta on Apple Silicon: installing the arm64 build"
+  ROSETTA=1
   ARCH=arm64
 fi
 case "$OS/$ARCH" in
@@ -62,6 +63,12 @@ case "$OS/$ARCH" in
   Darwin/*) die "macOS on $ARCH: archives exist for arm64 and x86_64 only" ;;
   *) die "$OS is not served: Linux x86_64 or arm64, or macOS; build from source (llvq-runtime/README.md)" ;;
 esac
+# Under Rosetta the arm64 build is the default, and the Intel build, which that shell can run, stays a flavor of this
+# system for whoever names it (LLVQ_FLAVOR=macos-x86_64-cpu).
+if [ "$ROSETTA" = 1 ]; then
+  FLAVORS="$FLAVORS macos-x86_64-cpu"
+  [ -n "${LLVQ_FLAVOR:-}" ] || say "this shell runs under Rosetta on Apple Silicon: installing the arm64 build"
+fi
 
 # --- the driver and the card, for the CUDA flavor --------------------------------------------------------------------
 # Returns 1 with WHY set when this machine cannot run the CUDA archive.
