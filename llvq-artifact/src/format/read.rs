@@ -7,6 +7,7 @@ use super::checks::{
 };
 use super::kinds::{CodeKind, FIRST_KINDED_VERSION};
 use super::write::RawMatrix;
+use crate::tetra48::{tetra48_words_from_stream, Tetra48Words};
 use crate::{Error, Result};
 use llvq_core::DIM;
 use llvq_search::pack::BitReader;
@@ -80,6 +81,139 @@ pub(super) fn get_record_head(r: &mut impl Read, version: u32) -> Result<RecordH
 /// `fused/`, `export` — without any of them being touched, and it holds
 /// even for a file whose header under-declares its own [`KindSet`].
 pub(super) fn read_lattice_body(r: &mut impl Read, head: RecordHead) -> Result<RawMatrix> {
+    let LatticePrefix {
+        name,
+        d_out,
+        d_in,
+        shell_cap,
+        kind,
+        ib,
+        gb,
+        centroids,
+        row_scales,
+        tail,
+        rotation_seed,
+    } = read_lattice_prefix(r, head)?;
+    let n_cent = centroids.len();
+    let nblocks = d_out * (d_in / DIM);
+    let bytes = read_code_stream(r, nblocks, ib + gb)?;
+    // One compare a block: a Ball index past `N(cap)` decodes, through the map
+    // of the whole ball, to a point of a shell the record says it does not use.
+    let max_idx = max_index(kind, shell_cap);
+    let mut br = BitReader::new(&bytes);
+    let mut indices = Vec::with_capacity(nblocks.min(PREALLOC_CAP));
+    let mut gains = Vec::with_capacity(nblocks.min(PREALLOC_CAP));
+    for _ in 0..nblocks {
+        let idx = br.read(ib);
+        if idx > max_idx {
+            return Err(Error::IndexOutOfRange {
+                name: name.clone(),
+                index: idx,
+            });
+        }
+        indices.push(idx);
+        // A field of `gb` bits holds ranks up to `2^gb - 1`, past the last
+        // centroid when the count is not a power of two. On Tetra the count
+        // is two and the field one bit, so this never refuses there.
+        let gain = br.read(gb) as u32;
+        if gain as usize >= n_cent {
+            return Err(gain_out_of_range(&name, gain, n_cent));
+        }
+        gains.push(gain);
+    }
+
+    Ok(RawMatrix {
+        name,
+        d_out,
+        d_in,
+        kind,
+        indices,
+        gains,
+        row_scales,
+        centroids,
+        rotation_seed,
+        shell_cap,
+        tail,
+    })
+}
+
+/// A Tetra record read for the served `tetra48` layout: every field of a
+/// [`RawMatrix`] but the codes, and the served words in their place. Its kind
+/// is [`CodeKind::Tetra`] and its `shell_cap` [`TETRA_SHELL_CAP`], the only
+/// values the reader lets through for such a record.
+pub struct Tetra48Matrix {
+    pub name: String,
+    pub d_out: usize,
+    pub d_in: usize,
+    /// The codes, row-strided as [`crate::tetra48`] lays them out, then the
+    /// zero words the caller asked for.
+    pub blocks: Tetra48Words,
+    pub row_scales: Vec<f64>,
+    pub centroids: Vec<f64>,
+    pub rotation_seed: Option<u64>,
+    pub tail: Vec<f64>,
+}
+
+/// The rest of a Tetra record, after [`get_record_head`], read straight into
+/// the served words with `pad_words` zero words after the last row.
+///
+/// Every check [`read_lattice_body`] makes on a Tetra record is made here, by
+/// the same code and in the same order, up to the code stream and including
+/// its length against the dimensions. The two checks it makes per block are
+/// the ones a Tetra record cannot fail: every 47-bit value is a label
+/// ([`max_index`] is `u64::MAX`), and with two centroids the one gain bit
+/// names one of them. `llvq-artifact/tests/tetra48_fast_read.rs` holds the
+/// two readers to the same words and the same refusals.
+pub(super) fn read_tetra48_body(
+    r: &mut impl Read,
+    head: RecordHead,
+    pad_words: usize,
+) -> Result<Tetra48Matrix> {
+    debug_assert_eq!(head.kind, CodeKind::Tetra, "the caller dispatches on the kind");
+    let LatticePrefix {
+        name,
+        d_out,
+        d_in,
+        ib,
+        gb,
+        centroids,
+        row_scales,
+        tail,
+        rotation_seed,
+        ..
+    } = read_lattice_prefix(r, head)?;
+    let nblocks = d_in / DIM;
+    let bytes = read_code_stream(r, d_out * nblocks, ib + gb)?;
+    let blocks = tetra48_words_from_stream(&bytes, d_out, nblocks, pad_words)?;
+    Ok(Tetra48Matrix {
+        name,
+        d_out,
+        d_in,
+        blocks,
+        row_scales,
+        centroids,
+        rotation_seed,
+        tail,
+    })
+}
+
+/// A lattice record up to its code length: the head, the widths its kind
+/// gives, and the side fields, each refused where it is read.
+struct LatticePrefix {
+    name: String,
+    d_out: usize,
+    d_in: usize,
+    shell_cap: u32,
+    kind: CodeKind,
+    ib: u32,
+    gb: u32,
+    centroids: Vec<f64>,
+    row_scales: Vec<f64>,
+    tail: Vec<f64>,
+    rotation_seed: Option<u64>,
+}
+
+fn read_lattice_prefix(r: &mut impl Read, head: RecordHead) -> Result<LatticePrefix> {
     let RecordHead {
         name,
         d_out,
@@ -126,11 +260,27 @@ pub(super) fn read_lattice_body(r: &mut impl Read, head: RecordHead) -> Result<R
     for _ in 0..tail_w {
         tail.push(f32::from_bits(get_u32(r, "tail")?) as f64);
     }
+    Ok(LatticePrefix {
+        name,
+        d_out,
+        d_in,
+        shell_cap,
+        kind,
+        ib,
+        gb,
+        centroids,
+        row_scales,
+        tail,
+        rotation_seed: has_rot.then_some(seed),
+    })
+}
 
+/// The code length and the code stream of a lattice record of `nblocks`
+/// blocks of `width` bits each, refused when it cannot hold them all.
+fn read_code_stream(r: &mut impl Read, nblocks: usize, width: u32) -> Result<Vec<u8>> {
     let nbytes = get_u64(r, "code length")?;
     let bytes = get_bytes(r, nbytes, "code stream")?;
 
-    let nblocks = d_out * (d_in / DIM);
     // The stream must hold every block the dimensions promise. Checked here
     // because `BitReader::read` treats an over-read as a caller bug and
     // panics — its assert is an internal invariant, and the boundary where a
@@ -140,7 +290,7 @@ pub(super) fn read_lattice_body(r: &mut impl Read, head: RecordHead) -> Result<R
     // guard pass), and a bit count that overflows u64 names data no file
     // could hold.
     let need_bits = (nblocks as u64)
-        .checked_mul((ib + gb) as u64)
+        .checked_mul(u64::from(width))
         .ok_or(Error::Truncated {
             reading: "code stream",
         })?;
@@ -149,42 +299,5 @@ pub(super) fn read_lattice_body(r: &mut impl Read, head: RecordHead) -> Result<R
             reading: "code stream",
         });
     }
-    // One compare a block: a Ball index past `N(cap)` decodes, through the map
-    // of the whole ball, to a point of a shell the record says it does not use.
-    let max_idx = max_index(kind, shell_cap);
-    let mut br = BitReader::new(&bytes);
-    let mut indices = Vec::with_capacity(nblocks.min(PREALLOC_CAP));
-    let mut gains = Vec::with_capacity(nblocks.min(PREALLOC_CAP));
-    for _ in 0..nblocks {
-        let idx = br.read(ib);
-        if idx > max_idx {
-            return Err(Error::IndexOutOfRange {
-                name: name.clone(),
-                index: idx,
-            });
-        }
-        indices.push(idx);
-        // A field of `gb` bits holds ranks up to `2^gb - 1`, past the last
-        // centroid when the count is not a power of two. On Tetra the count
-        // is two and the field one bit, so this never refuses there.
-        let gain = br.read(gb) as u32;
-        if gain as usize >= n_cent {
-            return Err(gain_out_of_range(&name, gain, n_cent));
-        }
-        gains.push(gain);
-    }
-
-    Ok(RawMatrix {
-        name,
-        d_out,
-        d_in,
-        kind,
-        indices,
-        gains,
-        row_scales,
-        centroids,
-        rotation_seed: has_rot.then_some(seed),
-        shell_cap,
-        tail,
-    })
+    Ok(bytes)
 }
