@@ -45,6 +45,7 @@ mod tiled;
 mod wide;
 mod verify;
 mod k8;
+mod fiber_switch;
 
 use phases_4e::{attn_cmd, g_cmd_variant};
 use row_forms_4e::{persistent_e1, persistent_e1_twists, persistent_v6, persistent_v8, persistent_v9};
