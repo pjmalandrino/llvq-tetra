@@ -250,6 +250,10 @@ pub struct Inkling {
     /// `final_input.query` (`attn_res.output_query`), `[1, H]`.
     final_query: Tensor,
     norm: Tensor,
+    /// `embed_norm.weight` in f32 on the device, read once at load: the RMS
+    /// norm after the embedding row used to read, widen and upload it from
+    /// the mapping on every forward call.
+    embed_norm: Tensor,
     /// `unembed.weight` rows `0..unpadded_vocab_size`, BF16, `[V, H]`;
     /// `None` when [`LoadOptions::int4_head`] chose the int4 head at load.
     unembed: Option<Tensor>,
@@ -436,7 +440,13 @@ pub fn cuda_events_off(dev: &Device) -> Result<()> {
     if ctx.is_in_multi_stream_mode() {
         candle_core::bail!("events off: the context holds several streams, and that is only safe on one");
     }
-    // Safe: one stream, checked above, orders every access by issue.
+    // SAFETY: cudarc's conditions (no free or use across streams before the
+    // other stream's work ends, no concurrent writes) are vacuous on one
+    // stream, and the context is not in multi-stream mode (checked above).
+    // What this safe `pub` function cannot check: that nothing creates a
+    // second stream on this context afterwards, which would leave every
+    // slice made from here on untracked across streams. Nothing in this crate
+    // does (the same argument as `fused_cuda::load_resolved`'s door).
     unsafe { ctx.disable_event_tracking() };
     Ok(())
 }
@@ -461,6 +471,13 @@ pub const METAL_COMPUTE_PER_BUFFER: &str = "30";
 pub fn new_metal_device() -> Result<Device> {
     const VAR: &str = "CANDLE_METAL_COMPUTE_PER_BUFFER";
     let unset = std::env::var_os(VAR).is_none();
+    // SAFETY (open), no `unsafe` block here because this crate is on edition
+    // 2021, where `set_var` and `remove_var` are safe functions; on 2024 they
+    // are `unsafe` for this reason. Writing the environment while another
+    // thread reads it (`getenv` in libc, the allocator, a logger) is a data
+    // race on POSIX. The doc above asks callers to run this before other
+    // threads read the environment, but it is a safe `pub` function and the
+    // runtime calls it inside the running server (BUG-16).
     if unset {
         std::env::set_var(VAR, METAL_COMPUTE_PER_BUFFER);
     }
@@ -609,6 +626,7 @@ impl Inkling {
             .collect::<Result<Vec<_>>>()?;
         let final_query = ck.f32("attn_res.output_query", dev)?.unsqueeze(0)?;
         let norm = ck.f32("norm.weight", dev)?;
+        let embed_norm = ck.f32("embed_norm.weight", dev)?;
         // Inkling2UnpadVocab: the first `unpadded_vocab_size` rows (lm_head, line 1477)
         let (unembed, out_proj) = match &opts.int4_head {
             None => {
@@ -626,6 +644,7 @@ impl Inkling {
             message_queries,
             final_query,
             norm,
+            embed_norm,
             unembed,
             dev: dev.clone(),
             experts,
@@ -1022,10 +1041,12 @@ impl Inkling {
         }
         let lc = &self.cfg.loop_config;
         layers::phases::mark(&self.dev, layers::phases::Phase::Other)?;
-        let embed = match &self.embed_table {
-            Some(t) => t.embed(&self.ck, &self.cfg, ids, &self.dev)?,
-            None => layers::embed(&self.ck, &self.cfg, ids, &self.dev)?,
+        // `layers::embed` on either rows, with the weight kept from the load.
+        let rows = match &self.embed_table {
+            Some(t) => t.rows(ids, &self.dev)?,
+            None => self.ck.embed_rows(ids, &self.dev)?,
         };
+        let embed = layers::rms_norm(&rows, &self.embed_norm, self.cfg.rms_norm_eps)?;
         layers::phases::mark(&self.dev, layers::phases::Phase::Embed)?;
         let mut visits = vec![];
         let mut h = embed.clone();
@@ -1408,6 +1429,27 @@ mod tests {
             }
         }
         (d, s)
+    }
+
+    /// The normed embedding `forward` hands out, on the checkpoint's rows and
+    /// on a sealed table's, is bit for bit `layers::embed`, which reads
+    /// `embed_norm.weight` from the checkpoint at the call: the weight the
+    /// model keeps from its load is the file's.
+    #[test]
+    fn the_embedding_norm_is_the_checkpoints_on_both_arms() {
+        let mut m = tiny_model();
+        let ids = prompt(9);
+        let bits = |t: &Tensor| row(t).iter().map(|x| x.to_bits()).collect::<Vec<u32>>();
+        let reference = bits(&layers::embed(&m.ck, &m.cfg, &ids, &m.dev).unwrap());
+        let checkpoint_arm = m.forward(&ids, &mut m.new_cache(), false, false).unwrap();
+        assert_eq!(bits(&checkpoint_arm.embed), reference, "checkpoint rows");
+
+        let vocab = m.cfg.vocab_size;
+        let all: Vec<u32> = (0..vocab as u32).collect();
+        let rows = row(&m.ck.embed_rows(&all, &Device::Cpu).unwrap());
+        m.embed_table = Some(tables::EmbedTable::from_rows(rows, vocab, m.cfg.hidden_size).unwrap());
+        let table_arm = m.forward(&ids, &mut m.new_cache(), false, false).unwrap();
+        assert_eq!(bits(&table_arm.embed), reference, "table rows");
     }
 
     #[test]

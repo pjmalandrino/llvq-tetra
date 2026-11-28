@@ -58,6 +58,45 @@ const PATHS: usize = 1 << 12;
 const _: () = assert!(ROWS.is_power_of_two() && ROWS == 2 * CLASS_ROWS && CLASS_ROWS == 1 << 11);
 const _: () = assert!((1 << 11) - 1 + CLASS_ROWS - N0_MIXED < ROWS);
 
+// The length guards of the raw-pointer reads below. Every one is computed
+// without wrapping: a product or a sum past `usize::MAX` is refused, where
+// plain arithmetic in a build without overflow checks (`release`, `dist`)
+// would wrap to a small length and let the read through. They run once per
+// row call, never inside a block loop.
+
+/// Whether `len >= count · per + pad`, a wrapping product or sum refused.
+#[inline(always)]
+fn covers(len: usize, count: usize, per: usize, pad: usize) -> bool {
+    count.checked_mul(per).and_then(|v| v.checked_add(pad)).is_some_and(|need| need <= len)
+}
+
+/// Whether `len` floats hold a batch of `n ≥ 1` activations `stride` apart,
+/// each read on its first `nblocks · DIM` floats: `stride ≥ nblocks · DIM`
+/// and `len ≥ (n − 1) · stride + nblocks · DIM`, a wrap refused.
+#[inline(always)]
+fn batch_covers(len: usize, n: usize, stride: usize, nblocks: usize) -> bool {
+    let Some(width) = nblocks.checked_mul(DIM) else { return false };
+    width <= stride
+        && n.checked_sub(1).and_then(|k| k.checked_mul(stride)).and_then(|v| v.checked_add(width)).is_some_and(|need| need <= len)
+}
+
+/// Whether a row of `len` u32 holds the words of its first `grouped` blocks,
+/// `grouped` a multiple of 8 whose blocks fill `3 · grouped / 2` u32. Divided
+/// first, so `grouped / 2 · 3`, the same number, wraps only past what any
+/// slice holds, and is refused there.
+#[cfg(any(target_arch = "x86_64", test))]
+#[inline(always)]
+fn grouped_words_cover(len: usize, grouped: usize) -> bool {
+    covers(len, grouped / 2, 3, 0)
+}
+
+/// Whether an int4 row of `len` bytes is exactly `groups` groups of `half_g`
+/// bytes, a wrapping product refused.
+#[inline(always)]
+fn q4_exact(len: usize, groups: usize, half_g: usize) -> bool {
+    groups.checked_mul(half_g) == Some(len)
+}
+
 /// The candidate table, aligned to a cache line so that the 16-byte entry a
 /// SIMD path loads whole never straddles two lines.
 #[repr(C, align(64))]
@@ -70,7 +109,8 @@ impl Lut {
     #[inline(always)]
     fn flat(&self) -> &[[u64; 2]; 2 * ROWS] {
         // SAFETY: `[[T; ROWS]; 2]` and `[T; 2 · ROWS]` have the same size,
-        // alignment and element order.
+        // alignment and element order, so the cast pointer addresses the
+        // same initialised bytes, and the returned reference borrows `self`.
         unsafe { &*self.0.as_ptr().cast::<[[u64; 2]; 2 * ROWS]>() }
     }
 }
@@ -300,19 +340,25 @@ pub struct TetraMatrix {
 
 impl TetraMatrix {
     /// Refuses a stream whose shape does not cover what the loops read.
+    ///
+    /// Every product and sum here is checked, so a shape whose arithmetic
+    /// would wrap is refused. The SIMD rows do not rely on this: they assert
+    /// what they read themselves, so `tetra_matvec` stays sound on a matrix
+    /// no one checked.
     pub fn check(&self) -> Result<(), String> {
-        if self.nblocks * DIM + self.tail_w != self.d_in {
+        if self.nblocks.checked_mul(DIM).and_then(|v| v.checked_add(self.tail_w)) != Some(self.d_in) {
             return Err(format!("{} blocks and a tail of {} for d_in {}", self.nblocks, self.tail_w, self.d_in));
         }
-        // The last block reads u32 `(3(n-1)) >> 1` and the one after it.
-        if self.nblocks > 0 && ((3 * (self.nblocks - 1)) >> 1) + 2 > self.stride {
+        // The last block reads u32 `(3(n-1)) >> 1` and the one after it; the
+        // `+ 2` cannot wrap once the product has not.
+        if self.nblocks > 0 && (self.nblocks - 1).checked_mul(3).is_none_or(|v| (v >> 1) + 2 > self.stride) {
             return Err(format!("row stride {} too short for {} blocks", self.stride, self.nblocks));
         }
         // The loader's stream may carry a pad word past the last row.
-        if self.words.len() < self.d_out * self.stride {
+        if !covers(self.words.len(), self.d_out, self.stride, 0) {
             return Err(format!("{} words for {} rows of {}", self.words.len(), self.d_out, self.stride));
         }
-        if self.rscale.len() != self.d_out || self.tail.len() != self.d_out * self.tail_w {
+        if self.rscale.len() != self.d_out || self.d_out.checked_mul(self.tail_w) != Some(self.tail.len()) {
             return Err(format!("{} row scales and {} tail weights for {} rows", self.rscale.len(), self.tail.len(), self.d_out));
         }
         Ok(())
@@ -332,10 +378,10 @@ impl TetraMatrix {
     pub(crate) fn finish(&self, isa: Isa, r: usize, acc: f32, x: &[f32]) -> f32 {
         let tail = &self.tail[r * self.tail_w..(r + 1) * self.tail_w];
         let xt = &x[self.nblocks * DIM..];
-        match isa {
+        match isa.0 {
             // SAFETY: as in `tetra_row`.
             #[cfg(target_arch = "x86_64")]
-            Isa::Avx2 => unsafe { avx2::finish(self.rscale[r], tail, acc, xt) },
+            Kind::Avx2 => unsafe { avx2::finish(self.rscale[r], tail, acc, xt) },
             _ => {
                 let mut s = acc * self.rscale[r];
                 for (&h, &v) in tail.iter().zip(xt) {
@@ -382,9 +428,9 @@ fn for_each_word(row: &[u32], nblocks: usize, mut f: impl FnMut(usize, u64)) {
     }
 }
 
-/// Which SIMD path this CPU takes.
+/// The paths, private so that only [`Isa::detect`] can name a SIMD one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Isa {
+enum Kind {
     Scalar,
     #[cfg(target_arch = "aarch64")]
     Neon,
@@ -392,14 +438,49 @@ pub enum Isa {
     Avx2,
 }
 
+/// Which SIMD path this CPU takes.
+///
+/// The matvecs reach `#[target_feature]` code behind a safe signature, so an
+/// `Isa` naming AVX2 on a CPU without it would be undefined behaviour from
+/// safe code. The variant is therefore private: a SIMD path comes from
+/// [`Isa::detect`] and nowhere else, and [`Isa::scalar`] is the one path any
+/// caller may force. Safe code cannot name a SIMD path the CPU may lack:
+///
+/// ```compile_fail
+/// let _ = llvq_llm::tetra_cpu::Isa::Avx2;
+/// ```
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Isa(Kind);
+
+/// Prints the path as the enum did (`Scalar`, `Avx2`, `Neon`).
+impl std::fmt::Debug for Isa {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
 impl Isa {
+    /// The portable path, which every CPU runs: what a test forces to hold a
+    /// SIMD path against.
+    ///
+    /// ```
+    /// use llvq_llm::tetra_cpu::{available_isas, Isa};
+    /// assert_eq!(Isa::scalar().name(), "scalar");
+    /// assert_eq!(available_isas()[0], Isa::scalar());
+    /// assert_eq!(available_isas().last(), Some(&Isa::detect()));
+    /// ```
+    pub const fn scalar() -> Self {
+        Isa(Kind::Scalar)
+    }
+
     /// The best path this CPU runs.
     pub fn detect() -> Self {
         static ISA: OnceLock<Isa> = OnceLock::new();
         *ISA.get_or_init(|| {
             #[cfg(target_arch = "aarch64")]
             {
-                Isa::Neon
+                // NEON is part of the aarch64 baseline: every such CPU has it.
+                Isa(Kind::Neon)
             }
             #[cfg(target_arch = "x86_64")]
             {
@@ -409,33 +490,33 @@ impl Isa {
                     && std::arch::is_x86_feature_detected!("fma")
                     && std::arch::is_x86_feature_detected!("f16c")
                 {
-                    return Isa::Avx2;
+                    return Isa(Kind::Avx2);
                 }
-                Isa::Scalar
+                Isa(Kind::Scalar)
             }
             #[cfg(not(any(target_arch = "aarch64", target_arch = "x86_64")))]
             {
-                Isa::Scalar
+                Isa(Kind::Scalar)
             }
         })
     }
 
     pub fn name(self) -> &'static str {
-        match self {
-            Isa::Scalar => "scalar",
+        match self.0 {
+            Kind::Scalar => "scalar",
             #[cfg(target_arch = "aarch64")]
-            Isa::Neon => "neon",
+            Kind::Neon => "neon",
             #[cfg(target_arch = "x86_64")]
-            Isa::Avx2 => "avx2+fma",
+            Kind::Avx2 => "avx2+fma",
         }
     }
 }
 
 /// Every path this CPU can run, the best last: what the tests sweep.
 pub fn available_isas() -> Vec<Isa> {
-    let mut v = vec![Isa::Scalar];
+    let mut v = vec![Isa::scalar()];
     let best = Isa::detect();
-    if best != Isa::Scalar {
+    if best != Isa::scalar() {
         v.push(best);
     }
     v
@@ -499,6 +580,12 @@ mod neon {
     /// registers: each table row loads as one `uint64x2` (both candidates),
     /// its mask as one `uint64x1`, and a bit select merges them. Same lanes,
     /// fewer scalar instructions and no general-to-vector move.
+    ///
+    /// # Safety
+    /// Nothing beyond NEON, which every aarch64 CPU has: both loads read
+    /// through references, `lut[rows[k]]` (a checked index, two `u64`) and
+    /// `t.mask[codes[k]]` (one `u64`). `unsafe` only because the intrinsics
+    /// are declared so.
     #[inline(always)]
     unsafe fn sections(t: &Tables, w: u64) -> ([int8x8_t; 3], usize) {
         let (p, rows, codes, g) = t.locate(w);
@@ -512,6 +599,9 @@ mod neon {
     }
 
     /// The 24 lanes of a block as three `int16x8`, and `‖y‖²`.
+    ///
+    /// # Safety
+    /// Nothing beyond NEON (aarch64 baseline): registers only, no memory.
     #[inline(always)]
     unsafe fn widen(s: [int8x8_t; 3]) -> (int16x8_t, int16x8_t, int16x8_t, u32) {
         let a0 = vmovl_s8(s[0]);
@@ -523,17 +613,24 @@ mod neon {
         (a0, a1, a2, vaddvq_s16(sq) as u16 as u32)
     }
 
+    /// # Safety
+    /// Nothing beyond NEON (aarch64 baseline): registers only, no memory.
     #[inline(always)]
     unsafe fn lo(a: int16x8_t) -> float32x4_t {
         vcvtq_f32_s32(vmovl_s16(vget_low_s16(a)))
     }
 
+    /// # Safety
+    /// Nothing beyond NEON (aarch64 baseline): registers only, no memory.
     #[inline(always)]
     unsafe fn hi(a: int16x8_t) -> float32x4_t {
         vcvtq_f32_s32(vmovl_high_s16(a))
     }
 
     /// `<y, x>` over one block, as four lanes still to be summed.
+    ///
+    /// # Safety
+    /// `x` points at 24 readable `f32` (six loads of four).
     #[inline(always)]
     unsafe fn dot(f: &[float32x4_t; 6], x: *const f32) -> float32x4_t {
         let mut d = vmulq_f32(f[0], vld1q_f32(x));
@@ -545,10 +642,11 @@ mod neon {
     }
 
     pub fn row(t: &Tables, row: &[u32], nblocks: usize, sc: &[f32; 64], x: &[f32]) -> f32 {
-        assert!(x.len() >= nblocks * DIM);
+        assert!(super::covers(x.len(), nblocks, DIM, 0), "{} floats for {nblocks} blocks", x.len());
         // SAFETY: NEON is part of the aarch64 baseline, so the intrinsics are
         // always available; every load reads 24 floats of `x` at block `j`,
-        // inside the length asserted above.
+        // inside the length asserted above, which `covers` forms without
+        // wrapping, so `j * DIM` below it does not wrap either.
         unsafe {
             let mut acc = vdupq_n_f32(0.0);
             for_each_word(row, nblocks, |j, w| {
@@ -573,7 +671,7 @@ mod neon {
     ) {
         let n = out.len();
         assert!(n <= MAX_BATCH && n > 0);
-        assert!(stride >= nblocks * DIM && xs.len() >= (n - 1) * stride + nblocks * DIM);
+        assert!(super::batch_covers(xs.len(), n, stride, nblocks), "{} floats for {n} activations of {nblocks} blocks, {stride} apart", xs.len());
         // SAFETY: as in `row`; activation `r` is read at `r * stride + 24 j`,
         // inside the length asserted above.
         unsafe {
@@ -614,7 +712,7 @@ mod neon {
 
     pub fn nib_row(t: &Tables, nib: &[u8], hdr: &[u8], sc: &[f32; 64], x: &[f32]) -> f32 {
         let n = hdr.len();
-        assert!(x.len() >= n * DIM && nib.len() >= n * super::NIB_BYTES + super::NIB_PAD);
+        assert!(super::covers(x.len(), n, DIM, 0) && super::covers(nib.len(), n, super::NIB_BYTES, super::NIB_PAD));
         // SAFETY: NEON baseline; block `j` reads 16 bytes at `12 j`, inside
         // the pad asserted above, and 24 floats of `x` at `24 j`.
         unsafe {
@@ -630,8 +728,8 @@ mod neon {
 
     pub fn nib_rows(t: &Tables, nib: &[u8], hdr: &[u8], sc: &[f32; 64], xs: &[f32], stride: usize, out: &mut [f32]) {
         let (n, nb) = (out.len(), hdr.len());
-        assert!(n <= MAX_BATCH && n > 0 && nib.len() >= nb * super::NIB_BYTES + super::NIB_PAD);
-        assert!(stride >= nb * DIM && xs.len() >= (n - 1) * stride + nb * DIM);
+        assert!(n <= MAX_BATCH && n > 0 && super::covers(nib.len(), nb, super::NIB_BYTES, super::NIB_PAD));
+        assert!(super::batch_covers(xs.len(), n, stride, nb));
         // SAFETY: as in `nib_row`; activation `r` is read at `r * stride + 24 j`.
         unsafe {
             let mut acc = [vdupq_n_f32(0.0); MAX_BATCH];
@@ -652,6 +750,11 @@ mod neon {
     /// `Σ q·x` over one int4 group of `half_g` bytes, `x` deinterleaved:
     /// `xe` the even elements (low nibbles), `xo` the odd ones (high
     /// nibbles). Four lanes still to be summed, from four accumulators.
+    ///
+    /// # Safety
+    /// `half_g` is a multiple of 16, since each step reads 16 bytes and 16
+    /// `f32` of each half from `c`; `bytes` points at `half_g` readable bytes
+    /// and `xe` and `xo` at `half_g` readable `f32` each.
     #[inline(always)]
     unsafe fn q4_group(bytes: *const u8, xe: *const f32, xo: *const f32, half_g: usize) -> float32x4_t {
         let m = vdupq_n_u8(0x0f);
@@ -676,7 +779,7 @@ mod neon {
     /// sums kept in lanes and summed once per row.
     pub fn q4_row(bytes: &[u8], scales: &[u16], biases: &[u16], half_g: usize, a: &super::Q4Act) -> f32 {
         let gpr = scales.len();
-        assert!(half_g.is_multiple_of(16) && bytes.len() == gpr * half_g && biases.len() == gpr);
+        assert!(half_g.is_multiple_of(16) && super::q4_exact(bytes.len(), gpr, half_g) && biases.len() == gpr);
         assert!(a.xe.len() >= bytes.len() && a.xo.len() >= bytes.len() && a.gsum.len() >= gpr);
         // SAFETY: NEON baseline; group `g` reads `half_g` bytes and floats of
         // each half at `g · half_g`, inside the lengths asserted above.
@@ -727,6 +830,27 @@ mod avx2 {
     use super::{word_at, Tables, CLASS_ROWS, DIM, MAX_BATCH, N0_MIXED, PATHS, ROWS};
     use std::arch::x86_64::*;
 
+    // The AVX2 contract. Every `unsafe fn` here needs the CPU features its
+    // `#[target_feature]` names, or, for the `#[inline(always)]` helpers that
+    // carry none, the features of the public function they inline into
+    // (AVX2 implies the SSSE3 and SSE4.1 forms `norm2` and `lanes` use). A
+    // `Kind::Avx2` is built only by `Isa::detect`, after
+    // `is_x86_feature_detected!` reports AVX2, FMA and F16C, so every call
+    // from a `match isa.0` arm meets this. The public functions assert the
+    // lengths their raw-pointer reads need, so the CPU is the only obligation
+    // their `# Safety` sections put on the caller.
+    //
+    // SAFETY: the guarantee lives in these functions, not in `TetraMatrix`,
+    // whose fields are public and which `tetra_matvec` does not `check`. Each
+    // public function, and `each_block` for the words, asserts against the
+    // lengths of the slices it is handed, through `covers`, `batch_covers`
+    // and `q4_exact`, which refuse a product or sum that would wrap. A shape
+    // such as `nblocks = 0x5555_5555_5555_5558`, whose `nblocks * DIM` wraps
+    // to 64 in a build without overflow checks, therefore panics before the
+    // first read (`wrapped_shapes_panic_before_any_read`). Once those asserts
+    // hold, every offset formed inside a block loop is below a length that
+    // fits a `usize`, so the `wrapping_mul` there never wraps.
+    //
     // The Tetra rows. Per block the scalar path spends most of its
     // instructions forming addresses (`Tables::locate`): about 45 integer
     // operations a block, on a core with four integer ALUs, ahead of a long
@@ -842,6 +966,9 @@ mod avx2 {
     /// the scale it indexes is the same; it starts from the bytes, so it does
     /// not wait for the float conversion, and it needs no saturating
     /// float-to-int.
+    ///
+    /// # Safety
+    /// SSSE3 (`pshufb`, `pabsb`), which AVX2 implies: registers only.
     #[inline(always)]
     unsafe fn norm2(s: &[__m128i; 3]) -> u32 {
         let sq = _mm_setr_epi8(0, 1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 0, 0, 0, 0);
@@ -854,6 +981,9 @@ mod avx2 {
     }
 
     /// The eight `i8` lanes of a section as f32, exactly.
+    ///
+    /// # Safety
+    /// AVX2 (`vpmovsxbd`): registers only.
     #[inline(always)]
     unsafe fn lanes(s: __m128i) -> __m256 {
         _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(s))
@@ -898,7 +1028,12 @@ mod avx2 {
     /// site, so that `f` inlines.
     ///
     /// # Safety
-    /// AVX2.
+    /// AVX2. Nothing about `row`'s length: the grouped blocks are asserted
+    /// below without wrapping (`grouped` is a multiple of 8, so
+    /// `grouped / 2 · 3` is `3 · grouped / 2`), and the odd tail goes through
+    /// `word_at`'s checked indexing. Past the assert, `3 · (start + b)` in
+    /// the loop is below `3 · grouped`, at most twice a `u32` slice length,
+    /// so it does not wrap either.
     #[inline(always)]
     unsafe fn each_block(
         t: &Tables,
@@ -909,7 +1044,7 @@ mod avx2 {
     ) {
         // Blocks `8q .. 8q + 8` fill u32 `12q .. 12q + 12`.
         let grouped = nblocks / 8 * 8;
-        assert!(3 * grouped / 2 <= row.len(), "a row of {} u32 for {nblocks} blocks", row.len());
+        assert!(super::grouped_words_cover(row.len(), grouped), "a row of {} u32 for {nblocks} blocks", row.len());
         let mut wh = std::mem::MaybeUninit::<Where>::uninit();
         let wh = wh.as_mut_ptr().cast::<u32>();
         let mut start = 0;
@@ -931,6 +1066,8 @@ mod avx2 {
         }
     }
 
+    /// # Safety
+    /// AVX: registers only.
     #[inline(always)]
     unsafe fn hsum(v: __m256) -> f32 {
         let s = _mm_add_ps(_mm256_castps256_ps128(v), _mm256_extractf128_ps(v, 1));
@@ -938,6 +1075,9 @@ mod avx2 {
         _mm_cvtss_f32(_mm_add_ss(s, _mm_shuffle_ps(s, s, 1)))
     }
 
+    /// # Safety
+    /// AVX2 and FMA; `x` points at 24 readable `f32` (three unaligned loads
+    /// of eight).
     #[inline(always)]
     unsafe fn dot(f: &[__m256; 3], x: *const f32) -> __m256 {
         let d = _mm256_mul_ps(f[0], _mm256_loadu_ps(x));
@@ -949,7 +1089,7 @@ mod avx2 {
     /// The CPU must have AVX2 and FMA ([`super::Isa::detect`]).
     #[target_feature(enable = "avx2,fma")]
     pub unsafe fn row(t: &Tables, row: &[u32], nblocks: usize, sc: &[f32; 64], x: &[f32]) -> f32 {
-        assert!(x.len() >= nblocks * DIM);
+        assert!(super::covers(x.len(), nblocks, DIM, 0), "{} floats for {nblocks} blocks", x.len());
         let mut acc = _mm256_setzero_ps();
         // `j < nblocks`, so the offsets below stay inside the lengths
         // asserted; `wrapping_mul` spares the overflow check a profile with
@@ -975,7 +1115,7 @@ mod avx2 {
     ) {
         let n = out.len();
         assert!(n <= MAX_BATCH && n > 0);
-        assert!(stride >= nblocks * DIM && xs.len() >= (n - 1) * stride + nblocks * DIM);
+        assert!(super::batch_covers(xs.len(), n, stride, nblocks), "{} floats for {n} activations of {nblocks} blocks, {stride} apart", xs.len());
         let mut acc = [_mm256_setzero_ps(); MAX_BATCH];
         // As in `row`: every offset is inside the lengths asserted above.
         each_block(t, row, nblocks, sc, |j, f, s| {
@@ -1012,7 +1152,7 @@ mod avx2 {
     #[target_feature(enable = "avx2,fma")]
     pub unsafe fn nib_row(t: &Tables, nib: &[u8], hdr: &[u8], sc: &[f32; 64], x: &[f32]) -> f32 {
         let n = hdr.len();
-        assert!(x.len() >= n * DIM && nib.len() >= n * super::NIB_BYTES + super::NIB_PAD);
+        assert!(super::covers(x.len(), n, DIM, 0) && super::covers(nib.len(), n, super::NIB_BYTES, super::NIB_PAD));
         let mut acc = _mm256_setzero_ps();
         // Block `j` reads 16 bytes at `12 j`, inside the pad asserted above,
         // and 24 floats of `x` at `24 j`.
@@ -1029,8 +1169,8 @@ mod avx2 {
     #[target_feature(enable = "avx2,fma")]
     pub unsafe fn nib_rows(t: &Tables, nib: &[u8], hdr: &[u8], sc: &[f32; 64], xs: &[f32], stride: usize, out: &mut [f32]) {
         let (n, nb) = (out.len(), hdr.len());
-        assert!(n <= MAX_BATCH && n > 0 && nib.len() >= nb * super::NIB_BYTES + super::NIB_PAD);
-        assert!(stride >= nb * DIM && xs.len() >= (n - 1) * stride + nb * DIM);
+        assert!(n <= MAX_BATCH && n > 0 && super::covers(nib.len(), nb, super::NIB_BYTES, super::NIB_PAD));
+        assert!(super::batch_covers(xs.len(), n, stride, nb));
         let mut acc = [_mm256_setzero_ps(); MAX_BATCH];
         for (j, &h) in hdr.iter().enumerate() {
             let f = nib_lanes(t, nib.as_ptr().add(j.wrapping_mul(super::NIB_BYTES)), h);
@@ -1048,6 +1188,11 @@ mod avx2 {
 
     /// `Σ q·x` over one int4 group of `half_g` bytes, as in `neon`: eight
     /// lanes still to be summed, from four accumulators.
+    ///
+    /// # Safety
+    /// AVX2 and FMA; `half_g` is a multiple of 16, since each step reads 16
+    /// bytes and 16 `f32` of each half from `c`; `bytes` points at `half_g`
+    /// readable bytes and `xe` and `xo` at `half_g` readable `f32` each.
     #[inline(always)]
     unsafe fn q4_group(bytes: *const u8, xe: *const f32, xo: *const f32, half_g: usize) -> __m256 {
         let m = _mm_set1_epi8(0x0f);
@@ -1069,6 +1214,10 @@ mod avx2 {
     /// A binary16 value as f32, exactly, by `vcvtph2ps`. `half`'s own
     /// conversion is a runtime F16C check and an out-of-line call on x86_64,
     /// twice per int4 group; this is one instruction.
+    ///
+    /// # Safety
+    /// F16C (`vcvtph2ps`): registers only. Called from `q4_row` and `finish`,
+    /// the two functions that enable it.
     #[inline(always)]
     unsafe fn h2f(bits: u16) -> f32 {
         _mm_cvtss_f32(_mm_cvtph_ps(_mm_cvtsi32_si128(i32::from(bits))))
@@ -1081,7 +1230,7 @@ mod avx2 {
     #[target_feature(enable = "avx2,fma,f16c")]
     pub unsafe fn q4_row(bytes: &[u8], scales: &[u16], biases: &[u16], half_g: usize, a: &super::Q4Act) -> f32 {
         let gpr = scales.len();
-        assert!(half_g.is_multiple_of(16) && bytes.len() == gpr * half_g && biases.len() == gpr);
+        assert!(half_g.is_multiple_of(16) && super::q4_exact(bytes.len(), gpr, half_g) && biases.len() == gpr);
         assert!(a.xe.len() >= bytes.len() && a.xo.len() >= bytes.len() && a.gsum.len() >= gpr);
         let mut acc = _mm256_setzero_ps();
         let mut bias = 0f32;
@@ -1139,14 +1288,17 @@ mod avx2 {
 }
 
 fn tetra_row(isa: Isa, t: &Tables, row: &[u32], nblocks: usize, sc: &[f32; 64], x: &[f32]) -> f32 {
-    match isa {
-        Isa::Scalar => tetra_row_scalar(t, row, nblocks, sc, x),
+    match isa.0 {
+        Kind::Scalar => tetra_row_scalar(t, row, nblocks, sc, x),
         #[cfg(target_arch = "aarch64")]
-        Isa::Neon => neon::row(t, row, nblocks, sc, x),
-        // SAFETY: `Isa::Avx2` is only produced where the CPU reports both
-        // features (`Isa::detect`).
+        Kind::Neon => neon::row(t, row, nblocks, sc, x),
+        // SAFETY: an `Isa` naming AVX2 is only produced where the CPU reports
+        // AVX2, FMA and F16C (`Isa::detect`, the one constructor of a SIMD path),
+        // which is the whole of `avx2::row`'s `# Safety`: it asserts the lengths
+        // it reads itself, without wrapping (the AVX2 contract, top of
+        // `mod avx2`).
         #[cfg(target_arch = "x86_64")]
-        Isa::Avx2 => unsafe { avx2::row(t, row, nblocks, sc, x) },
+        Kind::Avx2 => unsafe { avx2::row(t, row, nblocks, sc, x) },
     }
 }
 
@@ -1161,13 +1313,13 @@ fn tetra_rows(
     stride: usize,
     out: &mut [f32],
 ) {
-    match isa {
-        Isa::Scalar => tetra_rows_scalar(t, row, nblocks, sc, xs, stride, out),
+    match isa.0 {
+        Kind::Scalar => tetra_rows_scalar(t, row, nblocks, sc, xs, stride, out),
         #[cfg(target_arch = "aarch64")]
-        Isa::Neon => neon::rows(t, row, nblocks, sc, xs, stride, out),
+        Kind::Neon => neon::rows(t, row, nblocks, sc, xs, stride, out),
         // SAFETY: as in `tetra_row`.
         #[cfg(target_arch = "x86_64")]
-        Isa::Avx2 => unsafe { avx2::rows(t, row, nblocks, sc, xs, stride, out) },
+        Kind::Avx2 => unsafe { avx2::rows(t, row, nblocks, sc, xs, stride, out) },
     }
 }
 
@@ -1184,18 +1336,10 @@ fn q4_group_scalar(bytes: &[u8], xe: &[f32], xo: &[f32]) -> f32 {
 // The pool and the whole-matrix calls.
 // ---------------------------------------------------------------------------
 
-/// Threads the CPU backend uses: `LLVQ_THREADS`, or every core.
+/// Threads the CPU backend uses: `LLVQ_THREADS` ([`crate::eval::env_threads`]),
+/// or every core when unset.
 pub fn threads() -> Result<usize, String> {
-    match std::env::var("LLVQ_THREADS") {
-        Ok(s) => {
-            let n: usize = s.trim().parse().map_err(|e| format!("LLVQ_THREADS={s:?} is not a number: {e}"))?;
-            if n == 0 {
-                return Err(format!("LLVQ_THREADS={s:?}: at least one is needed"));
-            }
-            Ok(n)
-        }
-        Err(_) => Ok(std::thread::available_parallelism().map_or(1, |n| n.get())),
-    }
+    crate::eval::env_threads(std::thread::available_parallelism().map_or(1, |n| n.get())).map_err(|e| e.to_string())
 }
 
 /// The pool every matvec of this module runs on, built at first use.
@@ -1394,25 +1538,25 @@ fn nib_rows_scalar(t: &Tables, nib: &[u8], hdr: &[u8], sc: &[f32; 64], xs: &[f32
 }
 
 fn nib_row(isa: Isa, t: &Tables, nib: &[u8], hdr: &[u8], sc: &[f32; 64], x: &[f32]) -> f32 {
-    match isa {
-        Isa::Scalar => nib_row_scalar(t, nib, hdr, sc, x),
+    match isa.0 {
+        Kind::Scalar => nib_row_scalar(t, nib, hdr, sc, x),
         #[cfg(target_arch = "aarch64")]
-        Isa::Neon => neon::nib_row(t, nib, hdr, sc, x),
+        Kind::Neon => neon::nib_row(t, nib, hdr, sc, x),
         // SAFETY: as in `tetra_row`.
         #[cfg(target_arch = "x86_64")]
-        Isa::Avx2 => unsafe { avx2::nib_row(t, nib, hdr, sc, x) },
+        Kind::Avx2 => unsafe { avx2::nib_row(t, nib, hdr, sc, x) },
     }
 }
 
 #[allow(clippy::too_many_arguments)]
 fn nib_rows(isa: Isa, t: &Tables, nib: &[u8], hdr: &[u8], sc: &[f32; 64], xs: &[f32], stride: usize, out: &mut [f32]) {
-    match isa {
-        Isa::Scalar => nib_rows_scalar(t, nib, hdr, sc, xs, stride, out),
+    match isa.0 {
+        Kind::Scalar => nib_rows_scalar(t, nib, hdr, sc, xs, stride, out),
         #[cfg(target_arch = "aarch64")]
-        Isa::Neon => neon::nib_rows(t, nib, hdr, sc, xs, stride, out),
+        Kind::Neon => neon::nib_rows(t, nib, hdr, sc, xs, stride, out),
         // SAFETY: as in `tetra_row`.
         #[cfg(target_arch = "x86_64")]
-        Isa::Avx2 => unsafe { avx2::nib_rows(t, nib, hdr, sc, xs, stride, out) },
+        Kind::Avx2 => unsafe { avx2::nib_rows(t, nib, hdr, sc, xs, stride, out) },
     }
 }
 
@@ -1555,13 +1699,13 @@ fn q4_row(isa: Isa, m: &Q4Matrix, r: usize, a: &Q4Act) -> f32 {
     if !half_g.is_multiple_of(16) {
         return q4_row_scalar(bytes, scales, biases, half_g, a);
     }
-    match isa {
-        Isa::Scalar => q4_row_scalar(bytes, scales, biases, half_g, a),
+    match isa.0 {
+        Kind::Scalar => q4_row_scalar(bytes, scales, biases, half_g, a),
         #[cfg(target_arch = "aarch64")]
-        Isa::Neon => neon::q4_row(bytes, scales, biases, half_g, a),
+        Kind::Neon => neon::q4_row(bytes, scales, biases, half_g, a),
         // SAFETY: as in `tetra_row`.
         #[cfg(target_arch = "x86_64")]
-        Isa::Avx2 => unsafe { avx2::q4_row(bytes, scales, biases, half_g, a) },
+        Kind::Avx2 => unsafe { avx2::q4_row(bytes, scales, biases, half_g, a) },
     }
 }
 
@@ -1646,13 +1790,13 @@ fn bf16_row_scalar(w: &[u16], x: &[f32]) -> f32 {
 }
 
 fn bf16_row(isa: Isa, w: &[u16], x: &[f32]) -> f32 {
-    match isa {
-        Isa::Scalar => bf16_row_scalar(w, x),
+    match isa.0 {
+        Kind::Scalar => bf16_row_scalar(w, x),
         #[cfg(target_arch = "aarch64")]
-        Isa::Neon => neon::bf16_row(w, x),
+        Kind::Neon => neon::bf16_row(w, x),
         // SAFETY: as in `tetra_row`.
         #[cfg(target_arch = "x86_64")]
-        Isa::Avx2 => unsafe { avx2::bf16_row(w, x) },
+        Kind::Avx2 => unsafe { avx2::bf16_row(w, x) },
     }
 }
 
@@ -1721,6 +1865,94 @@ mod tests {
             let natural = tetra.decode(w);
             for (k, &n) in t.order().iter().enumerate() {
                 assert_eq!(trio[k], natural[n], "word {w:#014x}, trio position {k}");
+            }
+        }
+    }
+
+    /// A block count whose `· DIM` wraps to 64 and whose `3 · n / 2` wraps
+    /// to 4 in a build without overflow checks: the shape that passed every
+    /// length assert of the SIMD rows before they were made non-wrapping.
+    const WRAP: usize = 0x5555_5555_5555_5558;
+
+    /// A matrix of one row, four words and 64 inputs that claims `WRAP`
+    /// blocks.
+    fn wrapped() -> TetraMatrix {
+        TetraMatrix {
+            d_out: 1,
+            d_in: 64,
+            nblocks: WRAP,
+            tail_w: 0,
+            stride: 4,
+            words: vec![0; 4],
+            gscale: [1.0; 2],
+            rscale: vec![1.0],
+            tail: vec![],
+        }
+    }
+
+    // What these tests guard against shows only in a build without overflow
+    // checks (`cargo test --release`): in debug, guards written with plain
+    // arithmetic panic on the overflow by themselves.
+
+    #[test]
+    fn the_guards_refuse_wrapped_lengths() {
+        // `nblocks · DIM` wraps to 64 (`row`, `nib_row` for `x`).
+        assert!(!covers(64, WRAP, DIM, 0));
+        // `count · per + pad` wraps on the sum to 3 (`nib_row` for `nib`).
+        assert!(!covers(3, 1, usize::MAX, 4));
+        // `stride ≥ nblocks · DIM` with the product wrapped (`rows`).
+        assert!(!batch_covers(64, 1, 64, WRAP));
+        // `(n − 1) · stride` wraps to 0 (`rows`).
+        assert!(!batch_covers(DIM, 3, 1 << 63, 1));
+        // `3 · grouped / 2` wraps to 4 (`each_block`).
+        assert!(!grouped_words_cover(4, WRAP));
+        // `groups · half_g` wraps to 0 (`q4_row`).
+        assert!(!q4_exact(0, 2, 1 << 63));
+        // And the guards still pass what they passed.
+        assert!(covers(48, 2, DIM, 0) && !covers(47, 2, DIM, 0));
+        assert!(covers(16, 1, NIB_BYTES, NIB_PAD) && !covers(15, 1, NIB_BYTES, NIB_PAD));
+        assert!(batch_covers(2 * 64 + 48, 3, 64, 2) && !batch_covers(2 * 64 + 47, 3, 64, 2) && !batch_covers(1 << 20, 3, 47, 2));
+        assert!(grouped_words_cover(12, 8) && !grouped_words_cover(11, 8));
+        assert!(q4_exact(128, 2, 64) && !q4_exact(127, 2, 64));
+    }
+
+    #[test]
+    fn check_refuses_wrapped_shapes() {
+        // `nblocks · DIM + tail_w` wraps to `d_in`.
+        assert!(wrapped().check().is_err());
+        // The sum wraps: 24 + (2^64 − 24) = 0.
+        let m = TetraMatrix { d_out: 0, d_in: 0, nblocks: 1, tail_w: usize::MAX - (DIM - 1), stride: 2, words: vec![], gscale: [1.0; 2], rscale: vec![], tail: vec![] };
+        assert!(m.check().is_err());
+        // `d_out · stride` wraps to 0 words.
+        let m = TetraMatrix { d_out: 2, d_in: DIM, nblocks: 1, tail_w: 0, stride: 1 << 63, words: vec![], gscale: [1.0; 2], rscale: vec![1.0; 2], tail: vec![] };
+        assert!(m.check().is_err());
+        // `d_out · tail_w` wraps to 0 tail weights.
+        let m = TetraMatrix { d_out: 2, d_in: 1 << 63, nblocks: 0, tail_w: 1 << 63, stride: 0, words: vec![], gscale: [1.0; 2], rscale: vec![1.0; 2], tail: vec![] };
+        assert!(m.check().is_err());
+    }
+
+    #[test]
+    fn wrapped_shapes_panic_before_any_read() {
+        // On guards that wrap, the SIMD rows would read past `row` and `x`
+        // here. Refuse to make the call unless the guards refuse the shape,
+        // so that this test never performs that read.
+        assert!(
+            !covers(64, WRAP, DIM, 0) && !batch_covers(128, 2, 64, WRAP) && !grouped_words_cover(4, WRAP),
+            "the length guards accept a wrapped shape: not calling the matvecs"
+        );
+        let t = Tables::default();
+        let m = wrapped();
+        for isa in available_isas() {
+            let x = vec![0f32; 2 * 64];
+            let one = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                tetra_matvec(isa, &t, &m, &x[..64], &mut [0f32; 1]);
+            }));
+            assert!(one.is_err(), "{isa:?}: tetra_matvec ran a wrapped shape");
+            for n in [1, 2] {
+                let rows = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    tetra_matvec_rows(isa, &t, &m, &x[..n * 64], n, &mut vec![0f32; n]);
+                }));
+                assert!(rows.is_err(), "{isa:?}: tetra_matvec_rows ran a wrapped shape for {n}");
             }
         }
     }

@@ -7,23 +7,24 @@ keeps the ones an agent needs to resume; this page is the complete list.
 Categories: **served** (a config field, the runtime, or a variable refused beside `LLVQ_CONFIG`), **tool** (a knob of
 an encoding or evaluation binary), **mode** (turns a binary into a bench of one thing), **test** (a test fixture or
 archive location). A served config refuses a variable that contradicts it, every name of `BELOW_THE_DOOR`, and, beside
-the persistent decode, every name of `MEASUREMENT_MODES` (`llvq-llm/src/served.rs`). `bin/fusedrun` refuses two of its
-modes set together (`ALONE` in that file).
+the persistent decode, every name of `MEASUREMENT_MODES` (`llvq-llm/src/served.rs`). The runtime's Inkling engine,
+which has no config file, refuses the names of `BELOW_THE_DOOR` and of `REMOVED` at load through `served::check_door`.
+`bin/fusedrun` refuses two of its modes set together (`ALONE` in that file).
 
 ## Served objects and the runtime
 
 | variable | read by | values and default | category |
 |---|---|---|---|
 | `LLVQ_CONFIG` | `served.rs`; `hcapture`, `hratio` refuse it | path to `configs/*.json`; unset = bench | served |
-| `LLVQ_FUSED_LAYOUT` | `fused.rs` | `planes14` (default), `planes12x`, `slot32`, `golay70`, `tetra48` | served (config `layout`) |
-| `LLVQ_EMBED` | `fused.rs` | `f16` (default), `q8`, `q4` | served (config `embed`) |
+| `LLVQ_FUSED_LAYOUT` | `fused/layout.rs` | `planes14` (default), `planes12x`, `slot32`, `golay70`, `tetra48` | served (config `layout`) |
+| `LLVQ_EMBED` | `fused/layout.rs` | `f16` (default), `q8`, `q4` | served (config `embed`) |
 | `LLVQ_ROT_SHARE` | `rotplan.rs` | `0`, `1` | served (config `rot_share`) |
-| `LLVQ_FUSE` | `fused.rs` | `0`, `1` | served (config `fuse`) |
+| `LLVQ_FUSE` | `fused/kernels.rs` | `0`, `1` | served (config `fuse`) |
 | `LLVQ_KV` | `kvq.rs` | `f16` (default), `q8` | served (config `kv`) |
-| `LLVQ_KERNEL_DIR` | `fused.rs`, `fused_cuda.rs`, `llvq-cuda`, `planesbench` | directory of kernel sources read instead of the built-in text | served, refused beside a config |
+| `LLVQ_KERNEL_DIR` | `fused/kernels.rs`, `fused_cuda/`, `llvq-cuda`, `planesbench` | directory of kernel sources read instead of the built-in text | served, refused beside a config |
 | `LLVQ_TILE_BLOCKS` | `llvq-cuda/src/tile.rs` | unset or `auto` = the card's row; power of two in 32..=512 | served, refused beside a config |
 | `LLVQ_PREFILL` | `llvq-cuda/src/tile.rs` | `rows:tile` of the prefill kernel, e.g. `8:64`; unset = served pair | mode, refused beside a config |
-| `LLVQ_METAL_KERNEL` | `fused_metal.rs` | `lut` (served, default), `c3`, `ar`, `u2`, `plain`; anything else refused | mode, refused beside a config |
+| `LLVQ_METAL_KERNEL` | `fused_metal/` | `lut` (served, default), `c3`, `ar`, `u2`, `plain`; anything else refused | mode, refused beside a config |
 | `LLVQ_NVRTC_ARCH` | `llvq-cuda/src/gpu.rs` | `compute_NN`, default `compute_89` | served (names the card, never refused) |
 | `LLVQ_HOME` | `llvq-runtime` store | directory, default `~/.llvq` | served |
 | `LLVQ_HOST` | `llvq-runtime` client and server | `host:port`, default `127.0.0.1:11435` | served |
@@ -31,6 +32,7 @@ modes set together (`ALONE` in that file).
 | `LLVQ_PULL_JOBS` | `llvq-runtime` store | files of a set fetched at once, default `4`; `1` = one after another; `0` or a non-number refused | served |
 | `LLVQ_CPU_WEIGHTS` | `fused_cpu::load_resolved` | how the CPU backend holds the Tetra codes: `packed` (default), the served words decoded at every matvec, 2 bits a weight; `nibbles`, the points decoded once at load into 4.33 bits a weight, the same outputs bit for bit; any other value refused | served |
 | `LLVQ_MAX_LOADED` | `llvq-runtime` engine | count, default `1` | served |
+| `LLVQ_SEND_TIMEOUT` | `llvq-runtime` engine | how long the engine waits on a client that stopped reading before it treats the client as gone; duration in `LLVQ_KEEP_ALIVE`'s forms, default `60s`, also when unset, empty or blank; `0` gives up at the first full channel; negative = never, refused by name when the part after `-` is not a duration | served |
 | `LLVQ_BATCH` | `llvq-runtime` engine | unset or `0` (default); `<n>` or `<n>:<positions>`, n in 1..=128; CUDA only | served |
 | `LLVQ_PROFILE` | `llvq-runtime` library | unset (each model's default config: the 4B on CUDA prefills by the chain since 2026-11-15) or `eager` (the eager prefill: the 4B's `cuda_eager` config, the v9 one); any other value refused by name, `chain` among them | served |
 | `LLVQ_MODULE_CACHE` | `llvq-cuda/src/modcache.rs`, under a config with `"prefill": "chain"` | absolute directory of compiled tree modules; `off`; unset = `$XDG_CACHE_HOME/llvq/modules`, else `~/.cache/llvq/modules`. Keyed by kernel text sha256, NVRTC arch and version, driver version and sm, so it moves no bit of what runs | served (a machine path, never refused) |
@@ -47,7 +49,7 @@ modes set together (`ALONE` in that file).
 | `LLVQ_H_SHRINK` | `smoke`, `hcapture` | Hessian shrink ρ; unset = published | tool |
 | `LLVQ_GAIN_SCALE` | `smoke` | gain multiplier; unset = published | tool |
 | `LLVQ_SEQ_BLOCK` | `smoke` | unset, empty or `0` (default), `1`; any other value refused | tool |
-| `LLVQ_THREADS` | `smoke`, `errmap`, `f1recdump`, `tetra_cpu::pool` | thread count; about ncpu-4 on a shared machine; the CPU backend uses every core when unset | tool |
+| `LLVQ_THREADS` | `eval::env_threads`: `smoke`, `errmap`, `extq`, `inkseal`, `inkwh`, `tetra_cpu::pool`, the example `f1recdump` | a positive integer; empty, `0` or anything else refused by name. Unset is each tool's default: every core for the CPU backend and `smoke`, ncpu-4 for `extq`, 2 for `inkseal` and `inkwh`, one thread for `errmap`. About ncpu-4 on a shared machine | tool |
 | `LLVQ_ARTIFACT` | `smoke` | path of the artifact to write; unset = none | tool |
 | `LLVQ_RESUME` | `smoke` | shard to resume from; requires `LLVQ_ARTIFACT` | tool |
 | `LLVQ_INT4_TYPES` | `smoke` | projection types written int4 g128, comma-separated | tool |
@@ -116,7 +118,7 @@ fails instead of measuring something else.
 | `LLVQ_HF_FIXTURE`, `LLVQ_HF_MINI_FIXTURE` | `llvq-llm/tests/hfpack.rs` | rewrite the packed fixtures |
 | `LLVQ_Q4_WIDE_FIXTURE_WRITE` | `llvq-llm/tests/proj_q4_wide.rs` | rewrite the wide int4 fixture |
 | `LLVQ_ROT_FIXTURE_WRITE` | `llvq-cuda/tests/rotation_matches_rust.rs` | rewrite the rotation fixture |
-| `LLVQ_P4T_DUMP` | `llvq-cuda/src/pers.rs`, a lib test of the tree modules | directory: writes the tree module texts NVRTC compiles (`tree_rows.cu`, `tree_tiled.cu`, `tree_stream.cu`), for an offline nvcc SASS probe; moves no output |
+| `LLVQ_P4T_DUMP` | `llvq-cuda/src/pers/tests.rs`, a lib test of the tree modules | directory: writes the tree module texts NVRTC compiles (`tree_rows.cu`, `tree_tiled.cu`, `tree_stream.cu`), for an offline nvcc SASS probe; moves no output |
 | `LLVQ_TOKENIZER` | `llvq-runtime/examples/overhead.rs` | tokenizer file when no path is given |
 | `LLVQ_UPDATE_OPENAPI` | `llvq-runtime/tests/openapi.rs` | rewrite the committed OpenAPI document |
 | `LLVQ_QWEN3_TOKENIZER` | `llvq-runtime/src/tools.rs`, an ignored lib test | Qwen3's `tokenizer.json`, for the test that holds the per-piece ids of a tool prompt to `transformers`'; default, the Qwen3-4B snapshot of the Hub cache |

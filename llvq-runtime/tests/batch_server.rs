@@ -6,7 +6,7 @@
 
 mod common;
 
-use candle_core::Tensor;
+use llvq_llm::candle::Tensor;
 use llvq_llm::batch::{BatchDevice, BatchProjs, CandleBatch};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use llvq_llm::chatfmt::{open_assistant, turn, Marks};
@@ -40,7 +40,7 @@ impl BatchDevice for Widest {
         pos: &Tensor,
         slots: &Tensor,
         max_len: usize,
-    ) -> candle_core::Result<Tensor> {
+    ) -> llvq_llm::candle::Result<Tensor> {
         self.0.fetch_max(q.dim(0)?, Ordering::SeqCst);
         if q.dim(0)? == 1 {
             self.1.fetch_add(1, Ordering::SeqCst);
@@ -311,12 +311,12 @@ impl BatchDevice for Faulty {
         pos: &Tensor,
         slots: &Tensor,
         max_len: usize,
-    ) -> candle_core::Result<Tensor> {
+    ) -> llvq_llm::candle::Result<Tensor> {
         if self.calls.fetch_add(1, Ordering::SeqCst) + 1 == self.at {
             if self.panics {
                 panic!("the batched step panics");
             }
-            return Err(candle_core::Error::Msg("the batched step fails".into()));
+            return Err(llvq_llm::candle::Error::Msg("the batched step fails".into()));
         }
         CandleBatch.attend(q, k_new, v_new, kc, vc, pos, slots, max_len)
     }
@@ -441,4 +441,183 @@ fn a_failed_batched_step_leaves_the_model_to_its_keep_alive() {
         assert!(t.elapsed() < std::time::Duration::from_secs(5), "the model outlived its keep-alive of one second");
         std::thread::sleep(std::time::Duration::from_millis(50));
     }
+}
+
+/// The answer and the reasoning of a request's `Delta`s, and its last event,
+/// read from the channel `Models::submit` returns; panics past 60 s without
+/// an end.
+fn read_all(mut rx: llvq_runtime::engine::Events, what: &str) -> ((String, String), Option<llvq_runtime::engine::Event>) {
+    use llvq_runtime::engine::Event;
+    let (mut text, mut last) = ((String::new(), String::new()), None);
+    let t = std::time::Instant::now();
+    loop {
+        match rx.try_recv() {
+            Ok(e) => {
+                if let Event::Delta { content, thinking } = &e {
+                    text.0.push_str(content);
+                    text.1.push_str(thinking);
+                }
+                last = Some(e);
+            }
+            Err(tokio::sync::mpsc::error::TryRecvError::Disconnected) => return (text, last),
+            Err(tokio::sync::mpsc::error::TryRecvError::Empty) => {
+                assert!(t.elapsed() < std::time::Duration::from_secs(60), "{what}: no end after 60 s");
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+        }
+    }
+}
+
+fn user(text: &str, max_new: i64) -> llvq_runtime::engine::Request {
+    use llvq_runtime::engine::{Options, Prompt, Request};
+    Request {
+        prompt: Prompt::Chat(vec![llvq_runtime::chat::Msg { role: llvq_runtime::chat::Role::User, content: text.into() }]),
+        think: false,
+        options: Options { temperature: Some(0.0), num_predict: Some(max_new), ..Options::default() },
+    }
+}
+
+/// Wait until `rx` holds at least `n` events unread.
+fn holds(rx: &llvq_runtime::engine::Events, n: usize, what: &str) {
+    let t = std::time::Instant::now();
+    while rx.len() < n {
+        assert!(t.elapsed() < std::time::Duration::from_secs(60), "{what}: fewer than {n} events after 60 s");
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+}
+
+/// Under the batch a client that stops reading does not stop the others: a
+/// request whose channel is full sits the steps out, the others decode on,
+/// and once its client reads again it gets the whole answer, every event in
+/// order. Its client never gives up here (no send timeout), so only an
+/// engine that does not wait on a full channel lets the others run. Two
+/// cases: the held request is alone on the batch-1 path when the reading one
+/// arrives, and the held request fills its channel in the pool, beside a
+/// reading one.
+#[test]
+fn under_the_batch_a_client_that_stops_reading_does_not_stop_the_others() {
+    use llvq_runtime::engine::{Event, KeepAlive, Models};
+    let loader = BatchLoader::new(2, Arc::new(AtomicUsize::new(0)));
+    let m = Models::new(common::store("batch-slow"), Arc::new(loader), 1, KeepAlive::For(std::time::Duration::from_secs(300)))
+        .with_send_timeout(None);
+    let name = ModelName::parse("tiny:test").unwrap();
+    let tok = common::tokenizer();
+    // The ids alone, routed as the engine routes them: the answer, and the
+    // reasoning between `<think>` (3) and `</think>` (4).
+    let want = |text: &str, n: usize| {
+        let (mut content, mut thinking, mut inside) = (Vec::new(), Vec::new(), false);
+        for t in alone(text, n) {
+            match t {
+                3 => inside = true,
+                4 => inside = false,
+                _ if inside => thinking.push(t),
+                _ => content.push(t),
+            }
+        }
+        (tok.decode(&content, false).unwrap(), tok.decode(&thinking, false).unwrap())
+    };
+    let done = |last: &Option<Event>, n: usize| matches!(last, Some(Event::Done(s)) if s.eval_count == n);
+
+    // Alone on the batch-1 path, then a reading request arrives.
+    let held = m.submit(&name, user("the cat sat on the mat", 400), None).expect("queued");
+    holds(&held, 64, "the held channel");
+    let (text, last) = read_all(m.submit(&name, user("why", 20), None).expect("queued"), "the reading request");
+    assert_eq!(text, want("why", 20), "the reading request");
+    assert!(done(&last, 20), "{last:?}");
+    let (text, last) = read_all(held, "the held request, read at last");
+    assert_eq!(text, want("the cat sat on the mat", 400), "the held request lost or reordered text");
+    assert!(done(&last, 400), "{last:?}");
+
+    // In the pool: a reading request decodes, a held one joins it and fills
+    // its channel at a step they share.
+    let reading = m.submit(&name, user("hello how are you", 400), None).expect("queued");
+    holds(&reading, 1, "the reading request");
+    let reader = std::thread::spawn(move || read_all(reading, "the reading request beside the held one"));
+    let held = m.submit(&name, user("one two", 300), None).expect("queued");
+    let (text, last) = reader.join().unwrap();
+    assert_eq!(text, want("hello how are you", 400), "the reading request beside the held one");
+    assert!(done(&last, 400), "{last:?}");
+    let (text, last) = read_all(held, "the request held in the pool, read at last");
+    assert_eq!(text, want("one two", 300), "the request held in the pool lost or reordered text");
+    assert!(done(&last, 300), "{last:?}");
+}
+
+/// The events of a request, every one, read from its channel; panics past
+/// 60 s without an end.
+fn events_of(mut rx: llvq_runtime::engine::Events, what: &str) -> Vec<llvq_runtime::engine::Event> {
+    let (mut v, t) = (Vec::new(), std::time::Instant::now());
+    loop {
+        match rx.try_recv() {
+            Ok(e) => v.push(e),
+            Err(tokio::sync::mpsc::error::TryRecvError::Disconnected) => return v,
+            Err(tokio::sync::mpsc::error::TryRecvError::Empty) => {
+                assert!(t.elapsed() < std::time::Duration::from_secs(60), "{what}: no end after 60 s");
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+        }
+    }
+}
+
+/// An answer that ended while its client's channel was full keeps its last
+/// event (`done`) in the engine. When the client reads again it gets that
+/// event at once, even while another request decodes alone on the batch-1
+/// path, which runs a whole answer without going back to the batch loop.
+///
+/// The first request is sized so that its 64th event fills the channel and
+/// its `done`, the 65th, does not fit: it ends alone, its `done` parked. The
+/// second, long, starts after it, and the test reads the first request's
+/// channel only once the second one streams, so the engine is inside the
+/// second answer's batch-1 decode from then until that answer's end.
+#[test]
+fn a_parked_done_reaches_its_client_while_another_request_decodes_alone() {
+    use llvq_runtime::engine::{Event, KeepAlive, Models};
+    let m = Models::new(
+        common::store("batch-parked"),
+        Arc::new(BatchLoader::new(2, Arc::new(AtomicUsize::new(0)))),
+        1,
+        KeepAlive::For(std::time::Duration::from_secs(300)),
+    )
+    .with_send_timeout(None);
+    let name = ModelName::parse("tiny:test").unwrap();
+    let text = "the cat sat on the mat";
+    let count = |n: i64| events_of(m.submit(&name, user(text, n), None).unwrap(), "a probe").len();
+    // The shortest answer of 65 events or more: an answer gains at most one
+    // event a token.
+    let (mut lo, mut hi) = (1i64, 900i64);
+    assert!(count(hi) >= 65);
+    while lo < hi {
+        let mid = (lo + hi) / 2;
+        if count(mid) >= 65 {
+            hi = mid
+        } else {
+            lo = mid + 1
+        }
+    }
+    assert_eq!(count(hi), 65, "no answer length gives 65 events");
+    let mut held = m.submit(&name, user(text, hi), None).unwrap();
+    holds(&held, 64, "the held channel");
+    let b_done = Arc::new(AtomicBool::new(false));
+    let (started_tx, started) = std::sync::mpsc::channel();
+    let mut reading = m.submit(&name, user("hello how are you", 900), None).unwrap();
+    let flag = b_done.clone();
+    let reader = std::thread::spawn(move || {
+        let mut started_tx = Some(started_tx);
+        while let Some(e) = reading.blocking_recv() {
+            if matches!(e, Event::Delta { .. }) {
+                if let Some(tx) = started_tx.take() {
+                    let _ = tx.send(());
+                }
+            }
+            if matches!(e, Event::Done(_)) {
+                flag.store(true, Ordering::SeqCst);
+            }
+        }
+    });
+    started.recv_timeout(std::time::Duration::from_secs(60)).expect("the second request never streamed");
+    assert!(matches!(held.try_recv(), Ok(Event::Accepted { .. })));
+    let rest = events_of(held, "the held request");
+    let second_ended = b_done.load(Ordering::SeqCst);
+    assert!(matches!(rest.last(), Some(Event::Done(_))), "{:?}", rest.last());
+    assert!(!second_ended, "the parked `done` waited for the other answer to end");
+    reader.join().unwrap();
 }

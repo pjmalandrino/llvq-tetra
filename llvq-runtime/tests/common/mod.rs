@@ -10,7 +10,7 @@
 
 #![allow(dead_code)]
 
-use candle_core::{DType, Device, Tensor};
+use llvq_llm::candle::{DType, Device, Tensor};
 use candle_nn::{Activation, VarBuilder, VarMap};
 use candle_transformers::models::qwen3::Config;
 use llvq_llm::kvq::KvMode;
@@ -30,7 +30,7 @@ pub const WORDS: [&str; 24] = [
 ];
 
 /// A word-level tokenizer with Qwen3's markers as added tokens.
-pub fn tokenizer() -> tokenizers::Tokenizer {
+pub fn tokenizer() -> llvq_llm::tokenizers::Tokenizer {
     let mut vocab = serde_json::Map::new();
     let mut added = Vec::new();
     for (i, s) in SPECIAL.iter().enumerate() {
@@ -47,7 +47,7 @@ pub fn tokenizer() -> tokenizers::Tokenizer {
         "normalizer": null, "pre_tokenizer": {"type": "WhitespaceSplit"}, "post_processor": null,
         "decoder": null, "model": {"type": "WordLevel", "vocab": vocab, "unk_token": "<unk>"}
     });
-    tokenizers::Tokenizer::from_bytes(serde_json::to_vec(&j).unwrap()).expect("the tiny tokenizer builds")
+    llvq_llm::tokenizers::Tokenizer::from_bytes(serde_json::to_vec(&j).unwrap()).expect("the tiny tokenizer builds")
 }
 
 pub fn config() -> Config {
@@ -179,8 +179,17 @@ pub fn serve(store: Arc<Store>, hub: &str) -> String {
 
 /// [`serve`] with another loader.
 pub fn serve_with(store: Arc<Store>, hub: &str, loader: Arc<dyn Loader>) -> String {
+    serve_models(store, hub, loader).0
+}
+
+/// [`serve_with`], and the server's `Models`, so that a test can run the
+/// reaper itself instead of sleeping past its second.
+pub fn serve_models(store: Arc<Store>, hub: &str, loader: Arc<dyn Loader>) -> (String, Arc<Models>) {
     let models = Arc::new(Models::new(store, loader, 1, KeepAlive::For(Duration::from_secs(300))));
-    let state = AppState::new(models, hub.to_string());
+    (serve_state(AppState::new(models.clone(), hub.to_string())), models)
+}
+
+fn serve_state(state: AppState) -> String {
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();

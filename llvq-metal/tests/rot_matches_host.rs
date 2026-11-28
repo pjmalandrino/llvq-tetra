@@ -175,7 +175,7 @@ fn fixture(n: usize, seed: u64, pad: f32) -> Fixture {
     // `Q_odd` is the identity when there is no odd factor, and that is a fact
     // about the transform rather than a shortcut. Both kernels take the
     // scale-out branch at `k == 1` and never read `small`, and
-    // `llvq-quant/src/rotation.rs::mix` returns early at the same point. A
+    // `llvq-search/src/rotation.rs::mix` returns early at the same point. A
     // 1×1 Gram-Schmidt draw is ±1, so drawing one here would make the
     // definition reference disagree with all three by a global sign. It did,
     // at n=4096, which is what the reference is for.
@@ -486,6 +486,9 @@ fn run_metal_named(f: &Fixture, r: &Run, name: &'static str) -> Vec<f32> {
         }
     });
 
+    // SAFETY: `Kernel::read`'s contract: `b_out` holds `n` f32 (`kern.empty::<f32>(f.n)` above),
+    // the dispatch that writes it has returned, and `dispatch`, `time` and
+    // their kin wait for completion before returning; f32 takes any bits.
     unsafe { kern.read::<f32>(&b_out, f.n) }
 }
 
@@ -517,6 +520,9 @@ fn run_metal_rows(f: &Fixture, batch: &[u16], rows: usize, row_stride: usize) ->
         enc.set_bytes(10, 4, &stride as *const u32 as *const c_void);
     });
 
+    // SAFETY: `Kernel::read`'s contract: `b_out` holds `rows * n` f32 (`kern.empty::<f32>(rows * f.n)` above),
+    // the dispatch that writes it has returned, and `dispatch`, `time` and
+    // their kin wait for completion before returning; f32 takes any bits.
     unsafe { kern.read::<f32>(&b_out, rows * f.n) }
 }
 

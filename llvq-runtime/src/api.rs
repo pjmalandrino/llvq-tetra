@@ -188,13 +188,20 @@ pub async fn accepted(rx: &mut crate::engine::Events) -> Result<(), (u16, String
     }
 }
 
-/// The engine's events as a stream, ending after `Done` or `Error`.
+/// What a stream ends with when the engine dropped it before `Done`.
+pub const CUT_SHORT: &str = "the engine stopped before the end of the answer";
+
+/// The engine's events as a stream, ending after `Done` or `Error`. A channel
+/// that closes before either ends with an `Error`: every route then tells its
+/// client the answer was cut (an error line, and `[DONE]` on the SSE routes),
+/// whoever held the request when its sender went, a panic on the batch-1
+/// path included, where no handler can see the request.
 pub fn events(rx: crate::engine::Events) -> impl futures_util::Stream<Item = Event> + Send {
     futures_util::stream::unfold((rx, false), |(mut rx, over)| async move {
         if over {
             return None;
         }
-        let e = rx.recv().await?;
+        let e = rx.recv().await.unwrap_or_else(|| Event::Error { status: 500, message: CUT_SHORT.into() });
         let end = matches!(e, Event::Done(_) | Event::Error { .. });
         Some((e, (rx, end)))
     })
@@ -574,6 +581,21 @@ const TEMPLATE: &str = "<|im_start|>{{role}}\n{{content}}<|im_end|>\n ... <|im_s
 (<think>\n\n</think>\n\n when think is off). Built from token ids by llvq_llm::chatfmt, not from this text. \
 With tools, the official Qwen3 template's text (llvq_runtime::tools), encoded piece by piece.";
 
+/// Inkling 2's chat format, as `llvq_llm::inkchat` renders it.
+const INKLING_TEMPLATE: &str = "<|message_system|><|content_text|>{{system}}<|end_message|> ... \
+<|message_user|><|content_text|>{{content}}<|end_message|> (no generation prompt: the model writes its own \
+<|message_model|> and ends its turn with <|content_model_end_sampling|>). Rendered by llvq_llm::inkchat, held byte \
+for byte to the checkpoint's chat_template.jinja, not from this text; the reasoning effort is a system message.";
+
+/// What `/api/show` reports for a family: the architecture and the template.
+/// Every family but Inkling 2 is loaded as a Qwen3 (`engine::DeviceLoader`).
+fn family_info(family: &str) -> (&'static str, &'static str) {
+    match family {
+        crate::inkling::FAMILY => (crate::inkling::FAMILY, INKLING_TEMPLATE),
+        _ => ("qwen3", TEMPLATE),
+    }
+}
+
 /// A model's manifest, details and served config.
 #[utoipa::path(post, path = "/api/show", tag = "ollama", request_body = ShowRequest,
     responses((status = 200, body = ShowResponse), (status = 404, body = ErrorResponse)))]
@@ -592,10 +614,13 @@ pub async fn show(State(st): State<AppState>, body: Bytes) -> Response {
         Ok(Some(m)) => m,
     };
     let served = library::served_configs(&m.configs, &m.sha256);
+    let (architecture, template) = family_info(&m.family);
     let mut info = Map::new();
-    info.insert("general.architecture".into(), json!("qwen3"));
+    info.insert("general.architecture".into(), json!(architecture));
     info.insert("general.parameter_count_label".into(), json!(m.parameter_size));
     info.insert("llvq.bits_per_param".into(), json!(m.bits_per_param));
+    // Both families think: Qwen3 by its think block, Inkling 2 by the effort
+    // its template writes (`think` sets the template's default).
     let mut capabilities = vec!["completion".to_string()];
     capabilities.push("thinking".into());
     if ToolFormat::of_family(&m.family).is_ok() {
@@ -604,7 +629,7 @@ pub async fn show(State(st): State<AppState>, body: Bytes) -> Response {
     Json(ShowResponse {
         modelfile: String::new(),
         parameters: String::new(),
-        template: TEMPLATE.into(),
+        template: template.into(),
         details: details(&m),
         model_info: info,
         capabilities,
@@ -777,7 +802,7 @@ async fn answer(
             Event::Accepted { .. } => {}
         }
     }
-    error(500, "the engine stopped before the end of the answer")
+    error(500, CUT_SHORT)
 }
 
 /// A chat turn: the whole history in, the answer streamed out.
@@ -1007,7 +1032,7 @@ async fn answer_tools(
         thinking.push_str(&r);
         made.extend(m);
     }
-    error(500, "the engine stopped before the end of the answer")
+    error(500, CUT_SHORT)
 }
 
 /// A completion of one prompt, through the template or raw.
@@ -1290,6 +1315,27 @@ mod tests {
         assert!(check_origin(Some("127.0.0.1:11435"), Some("http://127.0.0.1.evil.example")).is_err());
         assert!(check_origin(Some("192.168.1.20:11435"), Some("http://192.168.1.21:11435")).is_err());
         assert!(check_origin(Some("127.0.0.1:11435"), Some("file:///tmp/x.html")).is_err());
+    }
+
+    /// An engine that drops a request's sender before `Done` (a panic on the
+    /// batch-1 path under `LLVQ_BATCH`, where the request lives on the
+    /// stack) leaves the routes an error to send. The stream used to just
+    /// end, and `llvq run` kept the partial text as a whole answer.
+    #[test]
+    fn a_stream_the_engine_drops_ends_with_an_error() {
+        let rt = tokio::runtime::Builder::new_current_thread().build().unwrap();
+        let (tx, rx) = tokio::sync::mpsc::channel(8);
+        tx.try_send(Event::Delta { content: "half".into(), thinking: String::new() }).unwrap();
+        drop(tx);
+        let got: Vec<Event> = rt.block_on(events(rx).collect());
+        assert_eq!(got.len(), 2, "{got:?}");
+        assert!(matches!(&got[1], Event::Error { status: 500, message } if message == CUT_SHORT), "{got:?}");
+        // A clean end adds nothing.
+        let (tx, rx) = tokio::sync::mpsc::channel(8);
+        tx.try_send(Event::Done(Stats::default())).unwrap();
+        drop(tx);
+        let got: Vec<Event> = rt.block_on(events(rx).collect());
+        assert!(matches!(&got[..], [Event::Done(_)]), "{got:?}");
     }
 
     #[test]

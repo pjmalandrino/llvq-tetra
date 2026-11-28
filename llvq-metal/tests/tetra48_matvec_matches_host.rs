@@ -316,6 +316,10 @@ fn run_named(f: &Fixture, exact: bool, name: &str) -> Vec<f32> {
         }
     });
 
+    // SAFETY: `b_y` is a shared-storage buffer of `d_out` f32 (`k.empty`
+    // above), so `contents()` points at that many aligned floats; `dispatch`
+    // returned after the GPU completed, and the slice is copied out before
+    // `b_y` drops. f32 takes any bits.
     let out = unsafe { std::slice::from_raw_parts(b_y.contents() as *const f32, f.d_out) };
     out.to_vec()
 }
@@ -379,7 +383,7 @@ fn a_different_activation_gives_a_different_answer() {
 /// The pragma, not the compile option, is what carries the arithmetic.
 ///
 /// This matters because the SHIPPED path does not use `new_exact`:
-/// `llvq-llm/src/fused_metal.rs` compiles the same source through candle with
+/// `llvq-llm/src/fused_metal/` compiles the same source through candle with
 /// `None` options, which is Metal's default and has fast math ON. If the
 /// arithmetic depended on the option, the gate and the shipped path would be
 /// two different kernels and this whole file would be judging the wrong one.

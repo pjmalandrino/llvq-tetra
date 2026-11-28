@@ -8,7 +8,7 @@
 #        Linux x86_64 with an NVIDIA card       linux-x86_64-cuda
 #        Linux x86_64 without one               linux-x86_64-cpu
 #        Linux arm64 (aarch64)                  linux-arm64-cpu
-#        macOS on Apple Silicon                 macos-arm64-metal
+#        macOS on Apple Silicon                 macos-arm64-metal (also from a shell under Rosetta)
 #        macOS on Intel                         macos-x86_64-cpu
 #      LLVQ_FLAVOR names one instead; it must be a flavor of this system;
 #   2. for the CUDA flavor, refuses a missing driver, a driver older than LLVQ_MIN_DRIVER, or a card older than Ada
@@ -21,8 +21,8 @@
 # The CUDA archive carries the CUDA run-time libraries the binary loads (lib/, found through an rpath of $ORIGIN/lib).
 # The NVIDIA driver is the one thing it cannot carry: it must be installed already.
 # A CPU archive carries the binary alone. It reads the Tetra codes at every matvec on the SIMD path the CPU reports
-# at run time (AVX2 + FMA or scalar on x86_64, NEON on arm64) and serves the Qwen3 models. Inkling 2 is refused on
-# the CPU: it needs CUDA or Metal.
+# at run time (AVX2 + FMA or scalar on x86_64, NEON on arm64) and serves the Qwen3 models and, since 0.1.3,
+# Inkling 2 Mini, whose measured speed there is in llvq-runtime/README.md.
 #
 # Variables:
 #   LLVQ_VERSION     the release to install, default the one this script shipped with.
@@ -47,6 +47,13 @@ need ln
 
 OS=$(uname -s)
 ARCH=$(uname -m)
+# A shell under Rosetta on Apple Silicon reports x86_64; hw.optional.arm64 is 1 on the hardware itself (as rustup and
+# Ollama read it). The key is absent on Intel Macs, so a failed sysctl means Intel.
+ROSETTA=0
+if [ "$OS/$ARCH" = Darwin/x86_64 ] && [ "$(sysctl -n hw.optional.arm64 2> /dev/null || true)" = 1 ]; then
+  ROSETTA=1
+  ARCH=arm64
+fi
 case "$OS/$ARCH" in
   Linux/x86_64|Linux/amd64) SYSTEM=linux-x86_64; FLAVORS="linux-x86_64-cuda linux-x86_64-cpu" ;;
   Linux/aarch64|Linux/arm64) SYSTEM=linux-arm64; FLAVORS="linux-arm64-cpu" ;;
@@ -56,6 +63,12 @@ case "$OS/$ARCH" in
   Darwin/*) die "macOS on $ARCH: archives exist for arm64 and x86_64 only" ;;
   *) die "$OS is not served: Linux x86_64 or arm64, or macOS; build from source (llvq-runtime/README.md)" ;;
 esac
+# Under Rosetta the arm64 build is the default, and the Intel build, which that shell can run, stays a flavor of this
+# system for whoever names it (LLVQ_FLAVOR=macos-x86_64-cpu).
+if [ "$ROSETTA" = 1 ]; then
+  FLAVORS="$FLAVORS macos-x86_64-cpu"
+  [ -n "${LLVQ_FLAVOR:-}" ] || say "this shell runs under Rosetta on Apple Silicon: installing the arm64 build"
+fi
 
 # --- the driver and the card, for the CUDA flavor --------------------------------------------------------------------
 # Returns 1 with WHY set when this machine cannot run the CUDA archive.
@@ -173,27 +186,40 @@ mkdir -p "$PREFIX/bin" "$PREFIX/lib" || die "cannot write under $PREFIX: set LLV
 rm -rf "$DEST.new"
 cp -R "$TMP/x/llvq" "$DEST.new"
 chmod 755 "$DEST.new/llvq"
+
+# The new binary must start BEFORE it replaces anything: a failed check removes $DEST.new and leaves $DEST as it was.
+if [ -e "$DEST" ]; then KEPT="the previous install in $DEST is untouched"; else KEPT="nothing was installed"; fi
+refuse() { rm -rf "$DEST.new"; die "$1; $KEPT"; }
+if [ "$OS" = Linux ] && command -v ldd > /dev/null 2>&1; then
+  MISSING=$(ldd "$DEST.new/llvq" 2> /dev/null | grep 'not found' || true)
+  if [ -n "$MISSING" ]; then
+    # glibc says "version `GLIBC_2.35' not found"; a missing library says "libssl.so.3 => not found".
+    OLDLIBC=$(printf '%s\n' "$MISSING" | grep 'version .GLIBC_' || true)
+    NOLIB=$(printf '%s\n' "$MISSING" | grep -v 'version .GLIBC_' || true)
+    if [ -n "$OLDLIBC" ]; then
+      say "this system's glibc is older than the archive needs (glibc 2.35 or newer: Ubuntu 22.04, Debian 12 and later):"
+      printf '%s\n' "$OLDLIBC" >&2
+    fi
+    if [ -n "$NOLIB" ]; then
+      case "$FLAVOR" in
+        *-cuda) say "libraries not found (libcuda.so.1 comes with the NVIDIA driver):" ;;
+        *) say "libraries not found (libssl.so.3 and libcrypto.so.3: the libssl3 package):" ;;
+      esac
+      printf '%s\n' "$NOLIB" >&2
+    fi
+    refuse "the new binary cannot load its libraries"
+  fi
+fi
+if [ "$FLAVOR" != linux-x86_64-cuda ] || [ "${LLVQ_SKIP_GPU_CHECK:-0}" != 1 ]; then
+  "$DEST.new/llvq" -v || refuse "the new binary does not start"
+fi
+
 rm -rf "$DEST.old"
 if [ -e "$DEST" ]; then mv "$DEST" "$DEST.old"; fi
 mv "$DEST.new" "$DEST"
 rm -rf "$DEST.old"
 ln -sf "$DEST/llvq" "$PREFIX/bin/llvq"
 say "installed $DEST, linked $PREFIX/bin/llvq"
-
-if [ "$OS" = Linux ] && command -v ldd > /dev/null 2>&1; then
-  MISSING=$(ldd "$DEST/llvq" 2> /dev/null | grep 'not found' || true)
-  if [ -n "$MISSING" ]; then
-    case "$FLAVOR" in
-      *-cuda) say "libraries not found (libcuda.so.1 comes with the NVIDIA driver):" ;;
-      *) say "libraries not found (libssl.so.3 and libcrypto.so.3: the libssl3 package):" ;;
-    esac
-    printf '%s\n' "$MISSING" >&2
-    exit 1
-  fi
-fi
-if [ "$FLAVOR" != linux-x86_64-cuda ] || [ "${LLVQ_SKIP_GPU_CHECK:-0}" != 1 ]; then
-  "$DEST/llvq" -v || die "the installed binary does not start"
-fi
 case ":$PATH:" in
   *":$PREFIX/bin:"*) ;;
   *) say "add $PREFIX/bin to PATH, e.g. echo 'export PATH=\"$PREFIX/bin:\$PATH\"' >> ~/.profile" ;;
@@ -202,6 +228,6 @@ esac
 if [ -t 2 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != dumb ]; then A=$(printf '\033[38;2;180;80;45m'); R=$(printf '\033[0m'); else A=; R=; fi
 printf '%s\n' "   $A/$R$A\\$R" "  $A/$R/\\$A\\$R" " $A/$R//\\\\$A\\$R    tetra" "$A/$R///\\\\\\$A\\$R" >&2
 case "$FLAVOR" in
-  *-cpu) say "done. Next: llvq run qwen3:4b (1.4 GB to download). Inkling 2 needs CUDA or Metal and is refused on the CPU" ;;
+  *-cpu) say "done. Next: llvq run qwen3:4b (1.4 GB to download). Inkling 2 Mini also runs on the CPU, slowly: llvq run inkling2:mini (8 GB)" ;;
   *) say "done. Next: llvq run inkling2:mini (8 GB to download), or llvq run qwen3:4b (1.4 GB)" ;;
 esac

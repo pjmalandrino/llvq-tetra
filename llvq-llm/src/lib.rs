@@ -7,8 +7,17 @@
 //! `unsafe` is allowed here, as in `llvq-cuda` and `llvq-metal`, at hardware
 //! boundaries only: mapping a multi-gigabyte safetensors file (`unsafe` in
 //! `candle` by construction, the file could change underneath the mapping),
-//! launching a kernel, and reading a device buffer. The five core crates keep
-//! `forbid(unsafe_code)`.
+//! launching a kernel, reading a device buffer, and the CPU SIMD intrinsics
+//! (AVX2, NEON) of `tetra_cpu`. The five core crates forbid it for every
+//! target, by `unsafe_code = "forbid"` under `[lints.rust]` in their
+//! `Cargo.toml`.
+
+/// The tensor crate, re-exported so that a crate built on this one (the runtime) names the very
+/// `candle-core` this crate was compiled against and carries no version requirement of its own to keep
+/// in step by hand.
+pub use candle_core as candle;
+/// The tokenizer crate, re-exported for the same reason: one version requirement, here, with its features.
+pub use tokenizers;
 
 pub mod artifact;
 pub mod artifact2;

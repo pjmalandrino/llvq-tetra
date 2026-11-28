@@ -1283,3 +1283,48 @@ O13, the number the long-context speed phase took on main the next day.
   0.8 and moved. The grouped form on the CPU was given one chance in two to be bit for bit, and its
   first token at 2,048 tokens was predicted x1.1 [1.0, 1.4] faster and read x0.997.
 - `CERVEAU.md` gains A9 and A10 and goes from 78 claims to 80.
+
+## 2026-11-28. The runtime's plan catches up with its code; nothing served changes, $0
+
+- `docs/plan-runtime.md` said the engine was batch 1, batched decoding out of scope, and tool calls served for the
+  qwen3 family only. `LLVQ_BATCH` has batched Qwen3 requests on CUDA since 2026-11-08, and the inkling2 family has
+  served tool calls since 2026-11-24; the plan and `llvq-runtime/README.md` now say so.
+
+## 2026-11-28. A client that stops reading no longer holds the engine, $0
+
+- A client that stays connected and stops reading no longer holds the engine. Until today the engine waited on it
+  without limit once its 64-event channel was full, and under `LLVQ_BATCH` the whole pool waited with it (found by the
+  2026-11 runtime audit, not fixed then). The engine now gives such a client `LLVQ_SEND_TIMEOUT`, 60 s by default,
+  then treats it as gone; under `LLVQ_BATCH` a request whose channel is full sits the steps out and the others
+  decode. A client that reads within the timeout loses no event and gets them in order. Nothing ran on a card: the
+  batched engine ran on the CPU reference, and the CUDA and Metal halves were type-checked only.
+- Five route tests of `llvq-runtime/tests/server.rs` slept and timed the engine. They now wait on `/api/ps`, the
+  conversation cache or the reaper, and the file runs in about a minute, 52 to 62 s over eleven runs, against 141 to
+  170 s over ten (*measured*, debug, shared machine).
+
+## 2026-11-28. The repository is cleaned after an audit; no kernel text and no served config moves, $0
+
+- An audit of the whole repository listed 46 items: 17 bugs, 8 gaps in CI, 10 in the architecture, 11 documents
+  against the code. The cleanup that follows answers most of it. No `.cu`, `.cuh` or `.metal` byte and no
+  `configs/*.json` changed, so the three pinned digests and the served objects are the ones of `2d2979d`. Nothing ran
+  on a card or on a Mac: the CUDA and Metal halves were type-checked from Linux, and no throughput was measured again.
+- What a valid input computes does not change; what an invalid one meets does. The `.llvq` reader refuses a record
+  whose rotation width is zero or past its bounds, where it panicked or allocated without limit, and the writer checks
+  the count it declared. The quantizer refuses a block that holds NaN or infinity. The Inkling engine notices a client
+  that left during a silent decode, a stream cut before its last line is an error to `llvq run`, and the CPU matvecs
+  refuse a shape whose length arithmetic wraps before they read.
+- Sixteen files held more than 2,000 lines; one does, `llvq-cuda/src/bin/planesbench/linux/bench.rs`, whose `run` of
+  3,166 lines is left whole because only a card can check its cut. The others became module directories by pure code
+  motion, and their files now name what they import instead of `use super::*`. `llvq-artifact` no longer depends on
+  `llvq-quant`: the rotation and the shape-gain block code the decoder shares with the quantizer live in
+  `llvq-search`. `llvq-runtime` names `candle-core` and `tokenizers` only through `llvq-llm`.
+- Each of the 217 `unsafe` sites states the invariant it rests on, written after reading the code. 27 of them, by the
+  review's count, are marked `SAFETY (open)`: the device addresses 4E and the MoE layer hold with no lifetime tie, the
+  embedding gather that reads any token id, the batched attention's slots and positions, eleven launchers of
+  `llvq_cuda::gpu` that do not check buffer extents, and `set_var` inside the running server on Metal. No served path
+  reaches them as far as the code shows, and closing them needs a card or a Mac.
+- CI goes from five jobs to nine: the `llvq-tetra` suite, the CUDA half and the macOS half type-checked, and the host
+  tests of `llvq-cuda` against stand-in CUDA libraries that abort if called, in five shards. None of the four has run
+  on GitHub yet. On this machine the host suite reads 1,160 passed, 0 failed, 76 ignored at `fcdce78` (*measured*,
+  debug, `llvq-cuda` and `llvq-metal` excluded; 1,108 before the cleanup), `llvq-cuda`'s library tests 170 passed at
+  `47f1ac2` and `pers_matches_served` 68 of 68 at `47f1ac2` (*measured*, `ci` profile, stand-in libraries).

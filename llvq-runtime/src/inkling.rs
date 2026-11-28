@@ -1,7 +1,8 @@
 //! Inkling 2 Mini in the server: the local file that names its parts, and
 //! its engine.
 //!
-//! The file is not published, so it is not a library entry. A small JSON file
+//! The published model is a library entry (`library.json`); a copy on disk is
+//! served without a pull through this file. A small JSON file
 //! ([`LocalModel`]) names the parts `inkchat` and `inkgsm` load: the config,
 //! the checkpoint, the layers' codes, the tokenizer and the two tables.
 //! `llvq serve --local <file>` registers it in the store under its name, with
@@ -43,7 +44,7 @@ use crate::engine::{nanos, total, EngineInfo, Event, Job, Prompt, State, Stats, 
 use crate::library::{Backend, Configs, ModelName};
 use crate::store::{Manifest, Store};
 use crate::tools::inkling2;
-use candle_core::{DType, Device, Tensor};
+use llvq_llm::candle::{DType, Device, Tensor};
 use llvq_llm::inkchat::{Delta, InkChat, Json, Part, TurnParser};
 use llvq_llm::repl::Sampler;
 use serde::{Deserialize, Serialize};
@@ -615,6 +616,12 @@ fn prefix_key(
 
 /// Load the model a local file names, on this build's device.
 pub fn load_local(name: &ModelName, path: &Path, store: &Store) -> anyhow::Result<InkEngine> {
+    // The served door the Qwen3 engine keeps with its config: the expert
+    // kernels read `LLVQ_KERNEL_DIR`, `LLVQ_TILE_BLOCKS` and `LLVQ_PREFILL` on
+    // CUDA and `LLVQ_METAL_KERNEL` on Metal, which would change the served
+    // object with no word.
+    llvq_llm::served::check_door(&format!("the served model {name}"), |v| std::env::var(v).ok())
+        .map_err(anyhow::Error::msg)?;
     let local = LocalModel::read(path)?;
     let backend = Backend::of_build();
     eprintln!("llvq: loading {name} (inkling2, {}) on {}", path.display(), backend.label());
@@ -623,7 +630,7 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store) -> anyhow::Resul
         Backend::Metal => llvq_llm::inkling::new_metal_device()?,
         Backend::Cpu => Device::Cpu,
     };
-    let tok = tokenizers::Tokenizer::from_file(&local.tokenizer)
+    let tok = llvq_llm::tokenizers::Tokenizer::from_file(&local.tokenizer)
         .map_err(|e| anyhow::anyhow!("{}: {e}", local.tokenizer.display()))?;
     let chat = InkChat::new(tok)?;
     // `inkchat` was written against one template: a checkpoint that carries
@@ -723,15 +730,10 @@ pub(crate) fn serve(
         let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| e.0.run(&job, l)));
         if let Err(p) = ran {
             let msg = format!("the engine of {name} panicked: {}", crate::engine::panic_message(&*p));
-            // The weights go now, as in the Qwen3 engine.
+            // The weights go now, as in the Qwen3 engine, and the engine
+            // fails without waiting on a client that stopped reading.
             drop(e);
-            *inf.state.lock().expect("state lock") = State::Failed(msg.clone());
-            let _ = job.events.blocking_send(Event::Error { status: 500, message: msg.clone() });
-            inf.busy.store(false, Ordering::SeqCst);
-            while let Ok(job) = rx.recv() {
-                inf.queue.fetch_sub(1, Ordering::SeqCst);
-                let _ = job.events.blocking_send(Event::Error { status: 500, message: msg.clone() });
-            }
+            crate::outbox::fail_after_panic(job, rx, inf, msg);
             return;
         }
         *inf.expires.lock().expect("expires lock") = job.keep_alive.until(SystemTime::now());
@@ -931,7 +933,9 @@ impl<M: TurnLm> Turns for Worker<M> {
         if tx.is_closed() {
             return;
         }
-        let send = |e: Event| tx.blocking_send(e).is_ok();
+        // A send waits for a client that reads late, up to its send timeout.
+        let out = std::cell::RefCell::new(crate::outbox::Outbox::new(job));
+        let send = |e: Event| out.borrow_mut().send(e);
         if let Err(e) = self.run_inner(job, started, load, &send) {
             // The cache may hold half a feed: the next request starts empty.
             self.lm.reset();
@@ -1152,6 +1156,10 @@ impl<M: TurnLm> Worker<M> {
             match out.deltas(deltas, send) {
                 None => break End::Gone,
                 Some(true) => break End::Stop,
+                // Nothing to send is not nobody to send to: a call's body
+                // streams nothing until its `<|end_message|>`, so no send can
+                // fail while it is written, and the channel is asked.
+                Some(false) if job.events.is_closed() => break End::Gone,
                 Some(false) => {}
             }
             if said.len() >= max_new {
@@ -1419,6 +1427,7 @@ mod tests {
             events: tx,
             keep_alive: crate::engine::KeepAlive::Forever,
             queued_at: Instant::now(),
+            patience: None,
         };
         PICKED.with(|p| p.borrow_mut().clear());
         w.run(&job, Duration::ZERO);
@@ -1506,6 +1515,116 @@ mod tests {
         assert_eq!(r3[0], r2[0], "the logits of the second prompt's end");
         assert_ne!(r3[0], r1[0]);
         assert!(cached3 > cached);
+    }
+
+    /// A scripted model that writes the opening of a tool call, then one
+    /// byte of its body forever, and hangs up for the client: it drops the
+    /// request's receiver at its first decode step.
+    struct Caller {
+        script: Vec<u32>,
+        filler: u32,
+        ctx: usize,
+        /// Decode steps (feeds of one id) since the prompt.
+        steps: usize,
+        rx: Option<tokio::sync::mpsc::Receiver<Event>>,
+    }
+
+    impl TurnLm for Caller {
+        type Mark = usize;
+
+        fn feed(&mut self, ids: &[u32]) -> anyhow::Result<Tensor> {
+            self.ctx += ids.len();
+            if ids.len() == 1 {
+                self.steps += 1;
+                self.rx = None;
+            } else {
+                self.steps = 0;
+            }
+            let next = self.script.get(self.steps).copied().unwrap_or(self.filler);
+            let mut v = vec![0f32; test_ink::VOCAB];
+            v[next as usize] = 10.0;
+            Ok(Tensor::from_vec(v, (1, test_ink::VOCAB), &Device::Cpu)?)
+        }
+
+        fn held(&self) -> usize {
+            self.ctx
+        }
+
+        fn mark(&self) -> usize {
+            self.ctx
+        }
+
+        fn rollback(&mut self, m: &usize) -> anyhow::Result<()> {
+            self.ctx = *m;
+            Ok(())
+        }
+
+        fn reset(&mut self) {
+            self.ctx = 0;
+        }
+    }
+
+    /// While the model writes a call's body nothing streams, because the call
+    /// goes out whole at its `<|end_message|>`, so no send can fail. The
+    /// engine asks the channel instead of decoding to `num_predict` for
+    /// nobody while every other request waits.
+    #[test]
+    fn a_client_that_leaves_during_a_tool_call_stops_the_engine() {
+        let chat = InkChat::new(test_ink::byte_tokenizer()).unwrap();
+        let enc = |s: &str| chat.tokenizer().encode(s, false).unwrap().get_ids().to_vec();
+        let script = enc(r#"<|message_model|>list_dir<|content_invoke_tool_json|>{"name":"list_dir","args":{"path":""#);
+        let filler = enc("a")[0];
+        let (tx, rx) = tokio::sync::mpsc::channel(100_000);
+        let lm = Caller { script, filler, ctx: 0, steps: 0, rx: Some(rx) };
+        let mut w = Worker { lm, chat, context: 4096, backend: "script".into(), config: None, held: Vec::new(), prefix: None };
+        let msgs = FIRST.iter().map(|(role, c)| Msg { role: *role, content: c.to_string() }).collect();
+        let job = Job {
+            request: crate::engine::Request {
+                prompt: Prompt::Chat(msgs),
+                think: false,
+                options: crate::engine::Options { num_predict: Some(400), ..Default::default() },
+            },
+            events: tx,
+            keep_alive: crate::engine::KeepAlive::Forever,
+            queued_at: Instant::now(),
+            patience: None,
+        };
+        w.run(&job, Duration::ZERO);
+        assert!(w.lm.steps <= 2, "the engine decoded {} steps of a call nobody receives", w.lm.steps);
+    }
+
+    /// A client that holds its channel and never reads is given up after its
+    /// send timeout, as one that left: the answer stops where the channel
+    /// filled and the engine returns. The worker runs on its own thread so
+    /// that an engine still waiting fails the test instead of holding it.
+    #[test]
+    fn a_client_that_stops_reading_is_given_up_after_its_send_timeout() {
+        let chat = InkChat::new(test_ink::byte_tokenizer()).unwrap();
+        let enc = |s: &str| chat.tokenizer().encode(s, false).unwrap().get_ids().to_vec();
+        let (script, filler) = (enc("<|message_model|><|content_text|>"), enc("a")[0]);
+        let (tx, rx) = tokio::sync::mpsc::channel(4);
+        let lm = Caller { script, filler, ctx: 0, steps: 0, rx: None };
+        let mut w = Worker { lm, chat, context: 4096, backend: "script".into(), config: None, held: Vec::new(), prefix: None };
+        let msgs = FIRST.iter().map(|(role, c)| Msg { role: *role, content: c.to_string() }).collect();
+        let job = Job {
+            request: crate::engine::Request {
+                prompt: Prompt::Chat(msgs),
+                think: false,
+                options: crate::engine::Options { num_predict: Some(1000), ..Default::default() },
+            },
+            events: tx,
+            keep_alive: crate::engine::KeepAlive::Forever,
+            queued_at: Instant::now(),
+            patience: Some(Duration::from_millis(50)),
+        };
+        let (done, ran) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            w.run(&job, Duration::ZERO);
+            let _ = done.send(w.lm.steps);
+        });
+        let steps = ran.recv_timeout(Duration::from_secs(30)).expect("the engine still waits on a client that stopped reading");
+        assert!(steps < 10, "the engine decoded {steps} steps for a client that read nothing");
+        assert_eq!(rx.len(), 4, "the events that fit before the client stopped reading");
     }
 
     #[test]

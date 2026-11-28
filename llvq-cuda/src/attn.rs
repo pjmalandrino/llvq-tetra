@@ -228,6 +228,12 @@ impl AttnDec {
         c: f32,
         grid_x: Option<usize>,
     ) -> Result<(), String> {
+        const {
+            assert!(
+                std::mem::size_of::<T>() == 2,
+                "attn_dec: the kernel reads and writes `unsigned short`, so `T` must be two bytes"
+            )
+        };
         let grid_x = grid_x.unwrap_or_else(|| Self::eager_grid(pos0, k));
         self.check_call(pos0, k, cap, grid_x)?;
         self.check_lens(q.len(), kc.len(), vc.len(), out.len(), k, cap)?;
@@ -239,6 +245,19 @@ impl AttnDec {
         let Scratch { part, ticket, .. } = &mut *s;
         b.arg(q).arg(&null).arg(&null).arg(kc).arg(vc).arg(&pos0).arg(&k).arg(&cap).arg(&c)
             .arg(part).arg(ticket).arg(out).arg(&ss);
+        // SAFETY (open): L1: the thirteen arguments of `attn_dec_g*_u*`
+        // (`attn_dec.cu`), `k_new` and `v_new` passed as null, which the
+        // kernel tests (`if (k_new != 0)`) before it writes the caches, so the
+        // shared `kc` and `vc` views are only read. L2: the views borrow
+        // their slices for the call, the scratch is held under `s`, and the
+        // module is on candle's stream or a fresh one of its own. L3:
+        // `check_lens` and `check_call` above bound `q`, `out`, `kc`, `vc`
+        // and the rows, counted in elements of `T`, which is right because `T`
+        // is two bytes, as the kernel's `unsigned short`: the `const` assert
+        // above refuses `attend::<u8>` when it is compiled. The
+        // partials hold `s_stride >= eager_grid` splits; a wider `grid_x`
+        // adds splits that start past `pos0 + k`, and assumes those skip the
+        // body (`base < lmax` in `attn_dec_body`) without touching `part`.
         unsafe { b.launch(self.config(grid_x)) }.map_err(|e| format!("{}: {e}", self.name))?;
         Ok(())
     }
@@ -261,6 +280,12 @@ impl AttnDec {
         c: f32,
         grid_x: Option<usize>,
     ) -> Result<(), String> {
+        const {
+            assert!(
+                std::mem::size_of::<T>() == 2,
+                "attn_dec: the kernel reads and writes `unsigned short`, so `T` must be two bytes"
+            )
+        };
         let grid_x = grid_x.unwrap_or_else(|| Self::eager_grid(pos0, k));
         self.check_call(pos0, k, cap, grid_x)?;
         self.check_lens(q.len(), kc.len(), vc.len(), out.len(), k, cap)?;
@@ -275,6 +300,10 @@ impl AttnDec {
         let Scratch { part, ticket, .. } = &mut *s;
         b.arg(q).arg(k_new).arg(v_new).arg(kc).arg(vc).arg(&pos0).arg(&k).arg(&cap).arg(&c)
             .arg(part).arg(ticket).arg(out).arg(&ss);
+        // SAFETY (open): as in `attend`, with the fresh rows: `k_new` and
+        // `v_new` hold `n_kv * k * HD` (checked above) and the kernel writes
+        // them into `kc` and `vc`, which this function borrows `&mut`. `T`
+        // is two bytes by the same `const` assert.
         unsafe { b.launch(self.config(grid_x)) }.map_err(|e| format!("{}: {e}", self.name))?;
         Ok(())
     }

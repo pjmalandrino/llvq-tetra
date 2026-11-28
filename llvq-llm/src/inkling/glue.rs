@@ -22,7 +22,7 @@
 //! Exactness, per kernel (gated by `tests/inkling_glue.rs`):
 //!   - `post_mlp`, and the residual `post_attn` writes, are the reference's
 //!     operations in the reference's order: bit for bit against `short_conv`
-//!     and the residual add of `layers.rs`, on the CPU and on Metal. The
+//!     and the residual add of `inkling/layers/`, on the CPU and on Metal. The
 //!     library is compiled with `fp contract(off)` for that: a fused
 //!     multiply-add would round once where candle rounds twice.
 //!   - `top8` is bit for bit against `route` on the same scores, ties and
@@ -35,7 +35,7 @@
 //! device that the kernel reads and rewrites in place, oldest row replaced,
 //! so no step concatenates.
 //!
-//! `LayerWeights::forward_fused` (`layers.rs`) calls them for a one-row step
+//! `LayerWeights::forward_fused` (`inkling/layers/decoder.rs`) calls them for a one-row step
 //! when `Inkling::set_glue` chose them; a slot then holds its two rings in a
 //! [`FusedRings`]. The inputs are plain tensors, so a change of the layer
 //! structs does not reach this file.
@@ -84,7 +84,7 @@ pub const MAX_RANK: usize = 256;
 pub const MAX_EXPERTS: usize = 1024;
 /// Threads of the per-row kernels' threadgroup.
 const TG: usize = 1024;
-/// The epsilon of `block_attn_res`, fixed in `layers.rs` whatever the config's.
+/// The epsilon of `block_attn_res`, fixed in `inkling/layers/mod.rs` whatever the config's.
 const BAR_EPS: f64 = 1e-6;
 /// Channels one simdgroup of `glue_gate_apply` handles: the grain of that
 /// launch. The result does not depend on it.
@@ -1509,7 +1509,11 @@ impl CustomOp1 for Launch<'_> {
         }
         let alloc_err = |e| candle_core::Error::msg(format!("{}: alloc of the output: {e}", self.name));
         let out = match self.out_dtype {
+            // SAFETY: clause U of the `fused_cuda` launch contract, as the
+            // comment above says; assumes every `ink_glue.cu` kernel stores all
+            // `out_elems` words, not re-derived here kernel by kernel.
             DType::F32 => Out::F(unsafe { stream.alloc::<f32>(self.out_elems) }.map_err(alloc_err)?),
+            // SAFETY: as for the F32 arm above; `u32` takes any bits too.
             DType::U32 => Out::U(unsafe { stream.alloc::<u32>(self.out_elems) }.map_err(alloc_err)?),
             o => candle_core::bail!("{}: an output of {o:?}", self.name),
         };
@@ -1547,6 +1551,12 @@ impl CustomOp1 for Launch<'_> {
         }
         let probe = crate::inkling::probe_begin(|| stream.synchronize().is_ok());
         crate::inkling::count_launch();
+        // SAFETY: the pattern of `attn_dense`'s `Launch`: buffers in parameter
+        // order, then words; the guards in `bound` and the device's stream (`new`)
+        // carry L2; each `Arg::Tensor` has the count `bind` checked. Unverified
+        // here: that each `Launch` this file builds names its kernel's parameters
+        // in order, and that each kernel stays inside those counts; the glue
+        // kernels are many and this review did not walk `ink_glue.cu` one by one.
         unsafe { b.launch(cfg) }.map_err(|e| candle_core::Error::msg(format!("{}: {e}", self.name)))?;
         crate::inkling::probe_end(probe, self.name, || stream.synchronize().is_ok());
         drop(bound);

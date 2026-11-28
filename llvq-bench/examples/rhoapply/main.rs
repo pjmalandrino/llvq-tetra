@@ -1,0 +1,1178 @@
+//! M1 and M1b — the radial correction applied to a finished artifact.
+//!
+//! Two preregistrations, two modes, one code path up to the point where the
+//! artifacts are written. **This bench decides nothing**: it writes files and
+//! prints numbers.
+//!
+//! * **M1**, the default. `proofs/preregistration-m1-rho-2026-09-07.md`
+//!   (sha256 `ac83cdc2…`). Two arms, six controls, and the ρ its §2 fixes.
+//! * **M1b**, `--exact`. `proofs/preregistration-m1b-rho-exact-2026-09-07.md`
+//!   (sha256 `535af730…`). One arm, five controls, and the ρ̃ its §2 derives —
+//!   the exact minimiser of the same objective over the parameter that
+//!   actually moves. It exists because M1's arm B collapsed (MMLU 28.11
+//!   against 53.49 for Tetra) while *improving* `‖ΔW‖²`, and the cause is the
+//!   affine term the paragraph below names.
+//!
+//! ```text
+//!   ρ_i      = ⟨w_i , r_i⟩ / ⟨r_i , r_i⟩          (M1 §2, verbatim)
+//!   ρ_global = Σ_i ⟨w_i, r_i⟩ / Σ_i ⟨r_i, r_i⟩
+//!   ρ̃_i      = ⟨w_i − T_i , B_i⟩ / ⟨B_i , B_i⟩    (M1b §2)
+//!   arm A:  every row scale × ρ_global            (M1)
+//!   arm B:  row scale i × ρ_i                     (M1)
+//!   arm B′: row scale i × ρ̃_i                     (M1b, --exact)
+//! ```
+//!
+//! `w_i` is the checkpoint row, `r_i` the row [`llvq_artifact::decode_matrix`]
+//! rebuilds — both in the **natural** basis, since the decoder undoes the
+//! incoherence rotation on its way out.
+//!
+//! ## What the bench establishes before it computes anything
+//!
+//! The whole design rests on one claim: multiplying `row_scales[i]` by ρ
+//! multiplies row `i` of the decoded matrix by ρ, in the natural basis, and
+//! touches no other row. Step 1 proves it on the real file rather than
+//! asserting it, and the proof turns up the one qualifier the prereg's formula
+//! does not carry:
+//!
+//! **The tail is not scaled.** A record keeps `d_in % 24` trailing columns
+//! unquantized (`tail`), and [`llvq_quant::quantizer::reconstruct_shape_gain`]
+//! — the only consumer of `row_scales` — never sees them. So the decoded row
+//! is *affine* in ρ, not linear:
+//!
+//! ```text
+//!   r_i(ρ) = ρ·B_i + T_i        B_i = the blocks' image, T_i = the tail's
+//! ```
+//!
+//! On Qwen3-4B every matrix has a tail (2560 % 24 = 16, 4096 % 24 = 16,
+//! 9728 % 24 = 8), so `T_i` is never zero. Rows stay independent — the
+//! rotation is applied per row (`Rotation::unrotate_weight_rows`) — so the
+//! bench is sound; but ρ as the prereg defines it is not exactly the minimizer
+//! of `‖ΔW‖²` over the parameter that actually moves. The bias is
+//! `(1−ρ*)·‖T‖²/‖r‖²`, and the bench prints both the prereg's ρ (which is what
+//! the two arms are written with, because the prereg is timestamped) and the
+//! exact optimum `ρ̃_i = ⟨w_i − T_i, B_i⟩ / ⟨B_i, B_i⟩`, so the gap is on the
+//! record instead of in a footnote.
+//!
+//! Because `r_i(ρ)` is affine, every `‖ΔW‖²` below is computed exactly from
+//! `(‖u‖², ⟨u,B⟩, ‖B‖²)` with `u = w − T`, not from a re-decode.
+//!
+//! ## What two adversarial reviews changed here, and what they did not
+//!
+//! Both reviews attack the same joint, and they are right about it: the arms
+//! minimise `‖ΔW‖²`, the encoder minimises `Tr(ΔW H ΔWᵀ)`, and the prereg says
+//! so in one sentence (§7). The quantities that turn that sentence into
+//! numbers are cheap, so they are computed and printed rather than left as a
+//! caveat. Nothing in the two arms changed: the prereg is timestamped, and the
+//! files it fixes are the files that go to MMLU.
+//!
+//! * **"`ρ_global` is not the radial bias."** Taken, and answered by
+//!   measurement instead of subtraction. `ρ_i = L_i · c_i` exactly, row by
+//!   row: a length ratio `‖w‖/‖r‖` and a cosine. The cosine is the quantity M0
+//!   simulated; the length ratio is the one M0 could not see. Where the review
+//!   computes the metric-blind share as `δ̄/δ_I`, it is *assuming* `δ_H = δ̄` —
+//!   giving an unmeasured quantity a measured one's value. That is printed as
+//!   a scenario, under that word, with the split it implies by type.
+//! * **"`δ_H` is not measured and its sign is not pinned."** Correct, and now
+//!   printed with its bound: `δ_H = δ_I − ⟨e_⊥ H rᵀ⟩/⟨r H rᵀ⟩`, the transverse
+//!   ratio, and the cosine the cross term must stay under for arm A to help.
+//!   This is the honest form of the point above, and it *contradicts* it: a
+//!   review cannot call `δ_H` free over a range ten times the stake and also
+//!   assign it a value to three decimals. Both are printed, adjacent, so the
+//!   operator sees the tension rather than one of its halves.
+//! * **"Arm B is mis-named."** Refused as stated. The prereg's arm B is per
+//!   **row**, not per type; the decomposition the review supplies puts 57 % of
+//!   the variance *inside* one matrix, which is per-row structure and is
+//!   precisely what §2 went looking for. What the decomposition does show is
+//!   that 43 % of it is reachable with 252 numbers, so a per-matrix arm C is
+//!   computed — in `‖ΔW‖²` only. It is **not written**: a third artifact is a
+//!   third MMLU job, and that is an operator decision, not a bench's.
+//! * **"80 % of the dispersion is a tail artifact."** The direction is right —
+//!   `sd(ρ̃) < sd(ρ)` was already printed — but the arithmetic is not: the two
+//!   are strongly correlated, so `1 − (sd ρ̃ / sd ρ)²` is not the share of
+//!   anything. The correlation and `sd(ρ − ρ̃)` are printed instead.
+//! * **Clipping.** A clipped arm B′, `ρ_i ≥ 1 − 2δ̄`, is computed for the same
+//!   reason as arm C, and for the same reason is not written.
+//!
+//! ## Usage
+//!
+//! ```text
+//! cargo run --release -p llvq-bench --example rhoapply -- [--exact] <artifact.llvq> [checkpoint] [out-dir]
+//! ```
+//!
+//! `checkpoint` is a local directory or a Hub repo id resolved in the local
+//! cache (default `Qwen/Qwen3-4B`); `out-dir` defaults to the artifact's own
+//! directory. Nothing is re-encoded and no job is launched.
+//!
+//! `--exact` selects M1b: the same steps 1 to 3, then the five controls of its
+//! §4 — size, a byte-by-byte comparison against the source outside the
+//! `row_scales` zones, idempotence, `sd(ρ̃)` under 0.020, and the four
+//! inequalities of §4.5 — and **one** artifact, `q4b-tetra-rhotilde.llvq`.
+//! Arms A and B are not written in that mode, and the M1 mode is untouched.
+
+use std::collections::HashMap;
+use std::fs::File;
+use std::io::{BufReader, BufWriter, Read, Seek, SeekFrom, Write};
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+use llvq_artifact::sha256::Sha256;
+use llvq_artifact::{Codebook, QuantizedMatrix, RawMatrix};
+use llvq_quant::quantizer::BlockCode;
+
+const DIM: usize = 24;
+
+mod checkpoint;
+mod records;
+mod rewrite;
+mod stats;
+
+use checkpoint::*;
+use records::*;
+use rewrite::*;
+use stats::*;
+
+/// The record every probe of this bench uses: layer 0 `gate_proj`, the widest
+/// ρ spread of the file, so a check that passes there passes on the worst
+/// record the artifact has.
+const PROBE_INDEX: usize = 4;
+
+/// M0, `docs/mesures/m0-echelles-2026-09-07.txt`: the optimal row multiplier
+/// on gaussian blocks, and the mean cosine that produced it.
+const M0_RHO: f64 = 0.960745;
+const M0_COS: f64 = 0.960740;
+const M0_DELTA: f64 = 1.0 - M0_COS;
+/// The scenario threshold of adversarial review 1: a shrink `δ` helps under
+/// `H` iff `δ < 2·δ_H`, and the review reads `δ_H` as M0's radial `δ̄`. That
+/// reading is an assumption about an unmeasured quantity, so everything
+/// computed from this constant is printed as a scenario.
+const TIP: f64 = 1.0 - 2.0 * M0_DELTA;
+
+// ---------------------------------------------------------------------------
+
+fn main() {
+    if let Err(e) = run() {
+        eprintln!("rhoapply: {e}");
+        std::process::exit(1);
+    }
+}
+
+fn run() -> Result<(), String> {
+    sha256_selftest();
+    let mut positional: Vec<String> = Vec::new();
+    let mut exact = false;
+    for a in std::env::args().skip(1) {
+        match a.as_str() {
+            "--exact" => exact = true,
+            _ if a.starts_with("--") => {
+                return Err(format!(
+                    "unknown flag {a}: the only one is --exact \
+                     (usage: rhoapply [--exact] <artifact.llvq> [checkpoint] [out-dir])"
+                ));
+            }
+            _ => positional.push(a),
+        }
+    }
+    let mut args = positional.into_iter();
+    let artifact = PathBuf::from(
+        args.next()
+            .ok_or("usage: rhoapply [--exact] <artifact.llvq> [checkpoint] [out-dir]")?,
+    );
+    let ck_spec = args.next().unwrap_or_else(|| {
+        std::env::var("LLVQ_MODEL").unwrap_or_else(|_| "Qwen/Qwen3-4B".to_string())
+    });
+    let out_dir = match args.next() {
+        Some(d) => PathBuf::from(d),
+        None => artifact
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| PathBuf::from(".")),
+    };
+
+    let (src_sha, src_bytes) = sha256_file(&artifact).map_err(|e| e.to_string())?;
+    if exact {
+        println!(
+            "M1b — rhoapply --exact, the single arm of \
+             preregistration-m1b-rho-exact-2026-09-07.md"
+        );
+        println!("      ρ̃_i = ⟨w_i − T_i, B_i⟩ / ⟨B_i, B_i⟩   (§2). Arms A and B are not written.");
+    } else {
+        println!("M1 — rhoapply, arms A and B of preregistration-m1-rho-2026-09-07.md");
+    }
+    println!("source   {}", artifact.display());
+    println!("         {src_bytes} bytes, sha256 {src_sha}");
+    let ck_dir = resolve_checkpoint(&ck_spec)?;
+    println!("checkpoint {} -> {}", ck_spec, ck_dir.display());
+    println!("out-dir  {}\n", out_dir.display());
+
+    let mut r = BufReader::with_capacity(1 << 22, File::open(&artifact).map_err(|e| e.to_string())?);
+    let header = llvq_artifact::read_header(&mut r).map_err(|e| e.to_string())?;
+    println!(
+        "format v{}, {} matrices, default kind {}, kinds {}\n",
+        header.version, header.matrices, header.default_kind, header.kinds
+    );
+    let cb = Codebook::new(header.default_kind).map_err(|e| e.to_string())?;
+
+    // ---- Step 1: the foundation, on the second record (the smallest one).
+    // The second *lattice* record, not the second record: on a mixed file the
+    // second record can be an int4 `v_proj`, which carries no `row_scales` and
+    // would prove nothing about them.
+    let mut seen = 0usize;
+    let probe = loop {
+        match next_raw(&mut r, header.version)? {
+            Some(m) => {
+                seen += 1;
+                if seen == 2 {
+                    break m;
+                }
+            }
+            None => continue,
+        }
+    };
+    drop(r);
+    prove_row_scale(&probe, &cb, &out_dir)?;
+    drop(probe);
+
+    // ---- Step 2: idempotence. ρ = 1 everywhere must give the same bytes.
+    println!("STEP 2 — idempotence: ρ = 1 everywhere");
+    let id_path = out_dir.join("rhoapply-identity.llvq");
+    let t = Instant::now();
+    let (id_sha, id_bytes, id_counts) = rewrite(&artifact, &id_path, &|_, _| 1.0)?;
+    println!("  wrote {} bytes in {:.1?}", id_bytes, t.elapsed());
+    println!(
+        "  {} lattice records, {} row scales multiplied; {} int4 g128 records copied \
+         through by kind, with no row scale to touch",
+        id_counts.lattice, id_counts.scales, id_counts.int4
+    );
+    println!("  sha256 source   {src_sha}");
+    println!("  sha256 rewrite  {id_sha}");
+    if id_sha != src_sha || id_bytes != src_bytes {
+        return Err(format!(
+            "idempotence FAILED: {id_bytes} bytes vs {src_bytes}. The tool does not do what it \
+             says and no number below may be published (prereg §4.3)."
+        ));
+    }
+    std::fs::remove_file(&id_path).map_err(|e| e.to_string())?;
+    println!("  IDENTICAL, byte for byte. The rewrite touches nothing but row_scales.\n");
+
+    // ---- Step 3: the ρ.
+    println!("STEP 3 — ρ_i on the real weights");
+    let ck = Checkpoint::open(&ck_dir)?;
+    let mut r = BufReader::with_capacity(1 << 22, File::open(&artifact).map_err(|e| e.to_string())?);
+    let _ = llvq_artifact::read_header(&mut r).map_err(|e| e.to_string())?;
+
+    // Per matrix, per row: the six accumulators of `RowStat`, from which every
+    // ρ, every cosine and every ‖ΔW‖² below is derived exactly and without a
+    // second decode.
+    let mut rho_of: Vec<Vec<f64>> = Vec::with_capacity(header.matrices as usize);
+    let mut rows: Vec<RowStat> = Vec::new();
+    let mut mats: Vec<MatStat> = Vec::with_capacity(header.matrices as usize);
+    let (mut sum_num, mut sum_den) = (0.0f64, 0.0f64);
+    let (mut sum_uu, mut sum_ub, mut sum_bb) = (0.0f64, 0.0f64, 0.0f64);
+    let mut sum_ww = 0.0f64;
+    let mut dw2_b = 0.0f64;
+    let mut dw2_b_exact = 0.0f64;
+    let mut above_one = 0usize;
+    let t = Instant::now();
+    for mi in 0..header.matrices as usize {
+        // int4 records carry no `row_scales`, so no ρ is defined for them and
+        // none is written. An **empty** row of `rho_of` and not a skipped one:
+        // `rho_of` is indexed by record position, and `rewrite`'s factor is
+        // asked for `(mi, i)`. Dropping the entry would shift every ρ after
+        // the first int4 record onto the wrong matrix — which is a wrong file,
+        // not a crash, on any file whose widths happen to agree.
+        let Some(raw) = next_raw(&mut r, header.version)? else {
+            rho_of.push(Vec::new());
+            continue;
+        };
+        let w = ck.tensor(&raw.name, raw.d_out, raw.d_in)?;
+        let rr = decode_scaled(&raw, &cb, &|_| 1.0);
+        let tt = decode_scaled(&raw, &cb, &|_| 0.0);
+        let (layer, proj) = llvq_artifact::split_name(&raw.name).map_err(|e| e.to_string())?;
+        let n = raw.d_in;
+        if mi == PROBE_INDEX {
+            // The closed form checked against the objective itself, on the
+            // record with the widest ρ spread, before a single ρ̃ is used.
+            println!("\n  the closed form ρ̃ against ‖w − (ρ·B + T)‖² on the vectors");
+            let probes: Vec<usize> = (0..5).map(|k| k * (raw.d_out - 1) / 4).collect();
+            grid_check(&raw.name, &w, &rr, &tt, n, &probes)?;
+        }
+        let first = rows.len();
+        let mut rhos = Vec::with_capacity(raw.d_out);
+        for i in 0..raw.d_out {
+            let wr = &w[i * n..(i + 1) * n];
+            let rv = &rr[i * n..(i + 1) * n];
+            let tv = &tt[i * n..(i + 1) * n];
+            let (mut num, mut den, mut uu, mut ub, mut bb, mut ww) =
+                (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
+            for k in 0..n {
+                let (wk, rk, tk) = (f64::from(wr[k]), f64::from(rv[k]), f64::from(tv[k]));
+                let bk = rk - tk;
+                let uk = wk - tk;
+                num += wk * rk;
+                den += rk * rk;
+                uu += uk * uk;
+                ub += uk * bk;
+                bb += bk * bk;
+                ww += wk * wk;
+            }
+            let st = RowStat { uu, ub, bb, num, den, ww };
+            let rho = st.rho();
+            rhos.push(rho);
+            rows.push(st);
+            sum_num += num;
+            sum_den += den;
+            sum_uu += uu;
+            sum_ub += ub;
+            sum_bb += bb;
+            sum_ww += ww;
+            dw2_b += uu - 2.0 * rho * ub + rho * rho * bb;
+            // What arm B would cost at the tail-exact optimum: the floor of
+            // the per-row objective, and therefore the price of writing the
+            // arms with the prereg's ρ rather than ρ̃.
+            dw2_b_exact += uu - ub * ub / bb;
+            if rho > 1.0 {
+                above_one += 1;
+            }
+        }
+        mats.push(MatStat {
+            name: raw.name.clone(),
+            proj,
+            layer,
+            first,
+            len: raw.d_out,
+        });
+        rho_of.push(rhos);
+        if mi % 28 == 27 || mi + 1 == header.matrices as usize {
+            eprintln!("  {}/{} matrices, {:.0?}", mi + 1, header.matrices, t.elapsed());
+        }
+    }
+    drop(r);
+    let rho_global = sum_num / sum_den;
+    let rho_global_exact = sum_ub / sum_bb;
+    let dw2_orig = sum_uu - 2.0 * sum_ub + sum_bb;
+    let dw2_a = sum_uu - 2.0 * rho_global * sum_ub + rho_global * rho_global * sum_bb;
+    let dw2_a_exact = sum_uu - sum_ub * sum_ub / sum_bb;
+
+    let rho_all: Vec<f64> = rows.iter().map(|s| s.rho()).collect();
+    let rho_tilde_all: Vec<f64> = rows.iter().map(|s| s.rho_tilde()).collect();
+    let cos_all: Vec<f64> = rows.iter().map(|s| s.cos()).collect();
+    let len_all: Vec<f64> = rows.iter().map(|s| s.len_ratio()).collect();
+
+    println!("\n  rows              {}", rows.len());
+    println!("  ρ_global (prereg §2)          {rho_global:.6}");
+    println!("  ρ* of M0, gaussian blocks     {M0_RHO:.6}");
+    println!(
+        "  |Δ|                           {:.6}   (prereg §4.4 flags > 0.02)",
+        (rho_global - M0_RHO).abs()
+    );
+    println!(
+        "  ρ_global, tail-exact optimum  {rho_global_exact:.6}   (diagnostic, not what the arms use)"
+    );
+
+    let mut sorted = rho_all.clone();
+    sorted.sort_by(f64::total_cmp);
+    let (m, sd) = mean_sd(&rho_all);
+    println!("\n  ρ_i distribution over {} rows", rho_all.len());
+    println!(
+        "    mean {m:.6}   sd {sd:.6}   min {:.6}   max {:.6}",
+        sorted[0],
+        sorted[sorted.len() - 1]
+    );
+    print!("    deciles");
+    for d in 1..10 {
+        print!(" {:.4}", quantiles(&sorted, f64::from(d) / 10.0));
+    }
+    println!();
+    let (mt, sdt) = mean_sd(&rho_tilde_all);
+    println!("    tail-exact ρ̃_i: mean {mt:.6}  sd {sdt:.6}  (the arms use ρ_i above)");
+
+    // ---- The shrink, split into the two factors it is actually made of.
+    //
+    // Adversarial review 1 subtracts M0's gaussian number from ρ_global and
+    // calls the remainder "GPTQ compensation". The subtraction is not needed:
+    // ρ_i = L_i·c_i holds row by row and both factors are measurable here. The
+    // cosine is the same quantity M0 simulated; the length ratio is the one M0
+    // could not see, because its scales were taken on the encoded blocks.
+    let wcos = rows.iter().map(|s| s.den * s.cos()).sum::<f64>() / sum_den;
+    let wlen = rows.iter().map(|s| s.den * s.len_ratio()).sum::<f64>() / sum_den;
+    let (mc, sdc) = mean_sd(&cos_all);
+    let (ml, sdl) = mean_sd(&len_all);
+    let delta_i = 1.0 - rho_global;
+    println!("\n  the shrink split into its two factors, measured (adversarial review 1)");
+    println!("    ρ_i = L_i · c_i    L_i = ‖w_i‖/‖r_i‖ (length)   c_i = cos∠(w_i, r_i) (angle)");
+    println!("    plain mean      L {ml:.6} (sd {sdl:.6})   c {mc:.6} (sd {sdc:.6})");
+    println!("    ‖r‖²-weighted   L {wlen:.6}                c {wcos:.6}");
+    println!("    M0, gaussian    L invisible there (scales on the encoded blocks)   c {M0_COS:.6}");
+    println!(
+        "    1 − c = {:.6} (angle) and 1 − L = {:.6} (length) against δ_I = 1 − ρ_global = {delta_i:.6}",
+        1.0 - wcos,
+        1.0 - wlen
+    );
+    println!(
+        "    the measured angle is {:.3}× M0's δ̄ = {M0_DELTA:.6}: the artifact's rows are turned",
+        (1.0 - wcos) / M0_DELTA
+    );
+    println!("    further from w than a gaussian block is from its own encoding target, which is");
+    println!("    what GPTQ's compensation does — it moves the target away from w on purpose.");
+
+    // ---- Per type, with the two factors and the deep-layer cut of review 1.
+    const DEEP: usize = 10; // review 1's cut, kept so its table can be checked
+    let mut types: Vec<&str> = mats.iter().map(|m| m.proj.as_str()).collect();
+    types.sort_unstable();
+    types.dedup();
+    println!("\n  by projection type");
+    println!(
+        "    {:<18} {:>8} {:>10} {:>10} {:>10} {:>10} {:>9} {:>9} {:>11}",
+        "type", "rows", "mean", "sd", "min", "max", "L", "c", "mean L≥10"
+    );
+    let mut deep_delta: HashMap<&str, f64> = HashMap::new();
+    for ty in &types {
+        let mut v: Vec<f64> = Vec::new();
+        let mut lv: Vec<f64> = Vec::new();
+        let mut cv: Vec<f64> = Vec::new();
+        let mut deep: Vec<f64> = Vec::new();
+        for mm in mats.iter().filter(|m| m.proj == *ty) {
+            v.extend_from_slice(mm.slice(&rho_all));
+            lv.extend_from_slice(mm.slice(&len_all));
+            cv.extend_from_slice(mm.slice(&cos_all));
+            if mm.layer >= DEEP {
+                deep.extend_from_slice(mm.slice(&rho_all));
+            }
+        }
+        let (m, sd) = mean_sd(&v);
+        let mn = v.iter().cloned().fold(f64::INFINITY, f64::min);
+        let mx = v.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+        let (mdeep, _) = mean_sd(&deep);
+        deep_delta.insert(ty, 1.0 - mdeep);
+        println!(
+            "    {ty:<18} {:>8} {m:>10.6} {sd:>10.6} {mn:>10.6} {mx:>10.6} {:>9.6} {:>9.6} {mdeep:>11.6}",
+            v.len(),
+            mean_sd(&lv).0,
+            mean_sd(&cv).0
+        );
+    }
+
+    println!("\n  ‖ΔW‖², exact from the affine form (prereg §4.5)");
+    println!("    ‖W‖²                {sum_ww:.6e}");
+    println!("    original (ρ = 1)    {dw2_orig:.9e}   rel {:.6}", dw2_orig / sum_ww);
+    println!("    arm A (ρ_global)    {dw2_a:.9e}   rel {:.6}", dw2_a / sum_ww);
+    println!("    arm B (ρ_i)         {dw2_b:.9e}   rel {:.6}", dw2_b / sum_ww);
+    println!(
+        "    A/orig {:.6}   B/A {:.6}   retention-style 1 − ‖ΔW‖²/‖W‖²: {:.4} → {:.4} → {:.4} %",
+        dw2_a / dw2_orig,
+        dw2_b / dw2_a,
+        100.0 * (1.0 - dw2_orig / sum_ww),
+        100.0 * (1.0 - dw2_a / sum_ww),
+        100.0 * (1.0 - dw2_b / sum_ww)
+    );
+    if !(dw2_b <= dw2_a && dw2_a <= dw2_orig) {
+        return Err(
+            "‖ΔW‖²(B) ≤ ‖ΔW‖²(A) ≤ ‖ΔW‖²(original) is violated: a tool defect, not a result \
+             (prereg §4.5). Nothing is published."
+                .into(),
+        );
+    }
+    println!("    the three inequalities hold — and they hold for ‖ΔW‖², which is H = I.");
+    println!("    They are not a guarantee about Tr(ΔW H ΔWᵀ); the next block says what is.");
+    println!("    at the tail-exact ρ̃ instead: A {dw2_a_exact:.9e}   B {dw2_b_exact:.9e}");
+    println!(
+        "    the prereg's ρ leaves {:.3e} on the table in arm B, {:.4} % of ‖ΔW‖²(B)",
+        dw2_b - dw2_b_exact,
+        100.0 * (dw2_b - dw2_b_exact) / dw2_b
+    );
+    println!(
+        "    rows with ρ_i > 1 (block too short, not too long): {above_one} of {}",
+        rho_all.len()
+    );
+
+    // ---- What the arms do to the objective GPTQ actually minimises.
+    //
+    // Write e = w − r = −δ_I·r + e_⊥ with ⟨e_⊥, r⟩ = 0, which is what defines
+    // δ_I. Then, for a shrink by δ = 1 − ρ,
+    //
+    //   J(ρ) − J(1) = ⟨r H rᵀ⟩ · δ · (δ − 2δ_H)   with   δ_H = δ_I − ⟨e_⊥ H rᵀ⟩/⟨r H rᵀ⟩
+    //
+    // so a shrink helps iff 0 < δ < 2δ_H. Under H = I the cross term vanishes,
+    // δ_H = δ_I, and §4.5's inequalities follow. Under the real H the cross
+    // term is not measured by this bench — it needs a calibration pass, which
+    // prereg §3 puts out of scope. What can be stated without one is a bound.
+    let eperp2 = dw2_orig - delta_i * delta_i * sum_den;
+    let transverse = (eperp2 / sum_den).sqrt();
+    let etot = (dw2_orig / sum_den).sqrt();
+    let cos_h_bound = (delta_i / 2.0) / transverse;
+    println!("\n  Tr(ΔW H ΔWᵀ), which this bench does NOT measure (prereg §7, review 3)");
+    println!("    e = w − r = −δ_I·r + e_⊥,  ⟨e_⊥, r⟩ = 0 by the definition of δ_I");
+    println!("      δ_H = δ_I − ⟨e_⊥ H rᵀ⟩/⟨r H rᵀ⟩      J(ρ) − J(1) = ⟨r H rᵀ⟩·δ·(δ − 2δ_H)");
+    println!("      a shrink helps under H iff 0 < δ < 2δ_H. H = I gives δ_H = δ_I: §4.5.");
+    println!("    δ_I                              {delta_i:.6}");
+    println!("    ‖e‖/‖r‖                          {etot:.6}");
+    println!("    ‖e_⊥‖/‖r‖ (Euclidean)            {transverse:.6}");
+    println!(
+        "    arm A survives any H with cos_H(e_⊥, r) < (δ_I/2)/(‖e_⊥‖_H/‖r‖_H) = {:.2} %",
+        100.0 * cos_h_bound
+    );
+    println!(
+        "    the transverse term is {:.2}× the stake, and GPTQ pushes its sign both ways:",
+        transverse / (delta_i / 2.0)
+    );
+    println!("    back-propagation shrinks ‖e‖_H, and it also correlates e with r on purpose.");
+
+    // ---- The scenario of review 1, printed as a scenario.
+    let capture = delta_i * (2.0 * M0_DELTA - delta_i) / (M0_DELTA * M0_DELTA);
+    println!("\n  SCENARIO, not a measurement: δ_H set equal to M0's radial δ̄ = {M0_DELTA:.6}");
+    println!("    that is review 1's assumption — an unmeasured quantity given a measured one's");
+    println!("    value, and review 3 above says the same quantity is free over a range 10× wider.");
+    println!(
+        "    tipping point δ = 2δ̄ = {:.6}; at δ_I = {delta_i:.6} arm A would capture",
+        2.0 * M0_DELTA
+    );
+    println!(
+        "    δ(2δ̄−δ)/δ̄² = {:.1} % of the gain available under H, and δ/δ̄ = {:.3}.",
+        100.0 * capture,
+        delta_i / M0_DELTA
+    );
+    println!("    {:<18} {:>10} {:>9}  under the scenario", "type (layers ≥ 10)", "δ", "δ/δ̄");
+    let mut deep_types: Vec<&&str> = types.iter().collect();
+    deep_types.sort_by(|a, b| deep_delta[**a].total_cmp(&deep_delta[**b]));
+    for ty in deep_types {
+        let d = deep_delta[*ty];
+        println!(
+            "    {ty:<18} {d:>10.6} {:>9.3}  {}",
+            d / M0_DELTA,
+            if d < 2.0 * M0_DELTA { "gain" } else { "LOSS" }
+        );
+    }
+
+    // ---- Arm B row by row against that threshold, and what the low rows are.
+    let below: Vec<usize> = (0..rows.len()).filter(|&i| rho_all[i] < TIP).collect();
+    let e_below: f64 = below.iter().map(|&i| rows[i].ww).sum::<f64>() / sum_ww;
+    println!("\n  ρ_i against the scenario threshold 1 − 2δ̄ = {TIP:.6} (review 2)");
+    println!(
+        "    rows below            {:>8}  ({:.2} % of rows, {:.2} % of ‖W‖²)",
+        below.len(),
+        100.0 * below.len() as f64 / rows.len() as f64,
+        100.0 * e_below
+    );
+    for cut in [0.8f64, 0.5, 0.3] {
+        let n = rho_all.iter().filter(|&&x| x < cut).count();
+        let e: f64 = rows
+            .iter()
+            .zip(&rho_all)
+            .filter(|(_, &x)| x < cut)
+            .map(|(s, _)| s.ww)
+            .sum::<f64>()
+            / sum_ww;
+        println!(
+            "    below {cut:.2}            {n:>8}  ({:.3} % of rows, {:.4} % of ‖W‖²)",
+            100.0 * n as f64 / rows.len() as f64,
+            100.0 * e
+        );
+    }
+    let logw: Vec<f64> = rows.iter().map(|s| s.ww.max(f64::MIN_POSITIVE).ln()).collect();
+    println!("    corr(ρ_i, log‖w_i‖) over all rows      {:+.4}", corr(&rho_all, &logw));
+    let small: Vec<f64> = rows
+        .iter()
+        .zip(&rho_all)
+        .filter(|(_, &x)| x < 0.8)
+        .map(|(s, _)| s.ww.sqrt())
+        .collect();
+    let big: Vec<f64> = rows
+        .iter()
+        .zip(&rho_all)
+        .filter(|(_, &x)| x >= 0.8)
+        .map(|(s, _)| s.ww.sqrt())
+        .collect();
+    if !small.is_empty() {
+        println!(
+            "    median ‖w_i‖: rows with ρ < 0.8 {:.6} against {:.6} for the rest, ratio {:.3}",
+            median(&small),
+            median(&big),
+            median(&small) / median(&big)
+        );
+    }
+
+    // ---- Where arm B's advantage over arm A lives. Exact, from the affine
+    // form: the per-row difference of the two objectives, not an upper bound.
+    let adv: Vec<f64> = rows.iter().map(|s| s.j(rho_global) - s.j(s.rho())).collect();
+    let adv_total: f64 = adv.iter().sum();
+    let neg: Vec<f64> = adv.iter().copied().filter(|x| *x < 0.0).collect();
+    let mut adv_sorted = adv.clone();
+    adv_sorted.sort_by(|a, b| b.total_cmp(a));
+    println!("\n  where arm B's advantage over arm A lives — exact, per row (review 2)");
+    println!(
+        "    total  {adv_total:.4e}   (= ‖ΔW‖²(A) − ‖ΔW‖²(B) = {:.4e}, check)",
+        dw2_a - dw2_b
+    );
+    println!(
+        "    rows where B is worse than A: {} ({:.2} %), together {:.4e}",
+        neg.len(),
+        100.0 * neg.len() as f64 / rows.len() as f64,
+        neg.iter().sum::<f64>()
+    );
+    for k in [1000usize, 10_000, 100_000] {
+        let s: f64 = adv_sorted[..k].iter().sum();
+        println!(
+            "    top {k:>7} rows ({:>5.2} % of rows) carry {:>6.2} % of it",
+            100.0 * k as f64 / rows.len() as f64,
+            100.0 * s / adv_total
+        );
+    }
+    let mut per_mat: Vec<(f64, usize)> = mats
+        .iter()
+        .enumerate()
+        .map(|(k, m)| (m.slice(&adv).iter().sum::<f64>(), k))
+        .collect();
+    per_mat.sort_by(|a, b| b.0.total_cmp(&a.0));
+    println!("    {:<44} {:>9} {:>9} {:>10}", "matrix", "share", "cumul", "rows<0.8");
+    let mut cum = 0.0;
+    for (v, k) in per_mat.iter().take(8) {
+        cum += v / adv_total;
+        let n = mats[*k].slice(&rho_all).iter().filter(|&&x| x < 0.8).count();
+        println!(
+            "    {:<44} {:>8.2} % {:>8.2} % {n:>10}",
+            mats[*k].name,
+            100.0 * v / adv_total,
+            100.0 * cum
+        );
+    }
+    let adv_below: f64 = below.iter().map(|&i| adv[i]).sum();
+    let adv_small: f64 = adv
+        .iter()
+        .zip(&rho_all)
+        .filter(|(_, &x)| x < 0.8)
+        .map(|(a, _)| a)
+        .sum();
+    println!(
+        "    the {} rows under the scenario threshold carry {:.2} % of it,",
+        below.len(),
+        100.0 * adv_below / adv_total
+    );
+    println!(
+        "    and the {} rows under ρ = 0.8 carry {:.2} % — the row where the prereg's ρ",
+        rho_all.iter().filter(|&&x| x < 0.8).count(),
+        100.0 * adv_small / adv_total
+    );
+    println!("    overshoots ρ̃ the most is a row where B loses, not one where it gains.");
+    // The matrices that hold the pathological rows are not the ones that carry
+    // the advantage, so both lists are printed with the same two statistics.
+    let mut by_small: Vec<(usize, usize)> = mats
+        .iter()
+        .enumerate()
+        .map(|(k, m)| (m.slice(&rho_all).iter().filter(|&&x| x < 0.8).count(), k))
+        .collect();
+    by_small.sort_by_key(|b| std::cmp::Reverse(b.0));
+    println!("    {:<44} {:>9} {:>10} {:>12}", "matrix", "rows<0.8", "share", "corr ρ,log‖w‖");
+    for (n, k) in per_mat
+        .iter()
+        .take(3)
+        .map(|(_, k)| (mats[*k].slice(&rho_all).iter().filter(|&&x| x < 0.8).count(), *k))
+        .chain(by_small.iter().take(3).map(|(n, k)| (*n, *k)))
+    {
+        let lw: Vec<f64> = mats[k].rows(&rows).iter().map(|s| s.ww.ln()).collect();
+        let share = mats[k].slice(&adv).iter().sum::<f64>() / adv_total;
+        println!(
+            "    {:<44} {n:>9} {:>8.2} % {:>+12.4}",
+            mats[k].name,
+            100.0 * share,
+            corr(mats[k].slice(&rho_all), &lw)
+        );
+    }
+
+    // ---- Three levels of variance (review 4), on both ρ and the tail-exact ρ̃.
+    println!("\n  variance of ρ_i, three levels (review 4)");
+    for (tag, v) in [("ρ_i (what the arms use)", &rho_all), ("ρ̃_i (tail-exact)", &rho_tilde_all)] {
+        let (bt, bm, wi, tot) = variance_levels(v, &mats);
+        println!("    {tag}");
+        for (name, x) in [
+            ("between types", bt),
+            ("between matrices, type fixed", bm),
+            ("inside one matrix", wi),
+        ] {
+            println!(
+                "      {name:<32} {x:.6e}  {:>6.2} %  sd {:.6}",
+                100.0 * x / tot,
+                x.sqrt()
+            );
+        }
+        println!(
+            "      {:<32} {tot:.6e}  {:>6.2} %  sd {:.6}   (sum of the three: {:.6e})",
+            "total",
+            100.0,
+            tot.sqrt(),
+            bt + bm + wi
+        );
+    }
+    let diff: Vec<f64> = rho_all.iter().zip(&rho_tilde_all).map(|(a, b)| a - b).collect();
+    let (md, sdd) = mean_sd(&diff);
+    println!(
+        "    ρ_i − ρ̃_i: mean {md:+.6}  sd {sdd:.6}   corr(ρ_i, ρ̃_i) {:+.4}",
+        corr(&rho_all, &rho_tilde_all)
+    );
+    let (_, sdte) = mean_sd(&rho_tilde_all);
+    let cross = sd * sd - sdte * sdte - sdd * sdd;
+    println!("    var(ρ) = var(ρ̃) + var(ρ−ρ̃) + 2cov, exactly:");
+    println!(
+        "      {:.6e} = {:.6e} + {:.6e} + ({:.6e})   shares {:.1} %, {:.1} %, {:.1} %",
+        sd * sd,
+        sdte * sdte,
+        sdd * sdd,
+        cross,
+        100.0 * sdte * sdte / (sd * sd),
+        100.0 * sdd * sdd / (sd * sd),
+        100.0 * cross / (sd * sd)
+    );
+    let (_, _, wi_t, tot_t) = variance_levels(&rho_tilde_all, &mats);
+    println!("    so `1 − (sd ρ̃ / sd ρ)²` is not the share of anything: the cross term is not");
+    println!("    zero. The tail term does dominate the dispersion of the coefficient the arms");
+    println!(
+        "    use, and ρ̃ still keeps {:.1} % of its own variance inside one matrix.",
+        100.0 * wi_t / tot_t
+    );
+
+    // ---- Arms the timestamped prereg does not fix. Computed, NOT written:
+    // a third artifact is a third MMLU job, and that is an operator decision.
+    let mut dw2_c = 0.0f64;
+    for mm in &mats {
+        let (num, den): (f64, f64) = mm
+            .rows(&rows)
+            .iter()
+            .fold((0.0, 0.0), |(n, d), s| (n + s.num, d + s.den));
+        let rho_m = num / den;
+        dw2_c += mm.rows(&rows).iter().map(|s| s.j(rho_m)).sum::<f64>();
+    }
+    let dw2_clip: f64 = rows.iter().map(|s| s.j(s.rho().max(TIP))).sum();
+    println!("\n  arms the prereg does not fix — computed here, NOT written");
+    println!("    C   one ρ per matrix (252 numbers)   ‖ΔW‖² {dw2_c:.9e}   rel {:.6}", dw2_c / sum_ww);
+    println!(
+        "        recovers {:.1} % of what B gains over A, for 252 numbers instead of {}",
+        100.0 * (dw2_a - dw2_c) / (dw2_a - dw2_b),
+        rows.len()
+    );
+    println!(
+        "    B′  arm B clipped at ρ ≥ {TIP:.6}   ‖ΔW‖² {dw2_clip:.9e}   rel {:.6}",
+        dw2_clip / sum_ww
+    );
+    println!(
+        "        keeps {:.1} % of B's gain over A while touching no row below the scenario",
+        100.0 * (dw2_a - dw2_clip) / (dw2_a - dw2_b)
+    );
+    println!("        threshold; costs the same file, and separates the radial bias from the");
+    println!("        scale defect on small rows. Writing either is an operator decision.\n");
+
+    // ---- M1b, --exact: the five controls of its §4, then one artifact.
+    if exact {
+        // The extreme row first. The closed form was checked in step 3 on five
+        // spread rows of the widest record; the row that carries the smallest
+        // ρ̃ of the whole file is the one a formula error would show on, so it
+        // gets the same treatment before anything is written.
+        let (arg_min, _) = rho_tilde_all
+            .iter()
+            .enumerate()
+            .fold((0usize, f64::INFINITY), |(bi, bv), (i, &v)| {
+                if v < bv { (i, v) } else { (bi, bv) }
+            });
+        let mk = mats
+            .iter()
+            .position(|m| arg_min >= m.first && arg_min < m.first + m.len)
+            .ok_or("the row with the smallest ρ̃ belongs to no matrix")?;
+        println!("\n  the closed form on the extreme row of the file");
+        {
+            let mut rs = BufReader::with_capacity(
+                1 << 22,
+                File::open(&artifact).map_err(|e| e.to_string())?,
+            );
+            let hs = llvq_artifact::read_header(&mut rs).map_err(|e| e.to_string())?;
+            let mut got = None;
+            for mi in 0..hs.matrices as usize {
+                let Some(m) = next_raw(&mut rs, hs.version)? else {
+                    continue;
+                };
+                if mi == mk {
+                    got = Some(m);
+                    break;
+                }
+            }
+            let m = got.ok_or("the extreme record is absent")?;
+            let w = ck.tensor(&m.name, m.d_out, m.d_in)?;
+            let rr = decode_scaled(&m, &cb, &|_| 1.0);
+            let tt = decode_scaled(&m, &cb, &|_| 0.0);
+            grid_check(&m.name, &w, &rr, &tt, m.d_in, &[arg_min - mats[mk].first])?;
+        }
+
+        // ---- Control 4: the dispersion, published before the decision to
+        // write. The prereg stops the bench above 0.020.
+        let mut st = rho_tilde_all.clone();
+        st.sort_by(f64::total_cmp);
+        let (mt, sdt) = mean_sd(&rho_tilde_all);
+        println!("CONTROL 4 (prereg §4.4) — the distribution of ρ̃ over {} rows", st.len());
+        println!(
+            "  mean {mt:.6}   sd {sdt:.6}   min {:.6}   max {:.6}",
+            st[0],
+            st[st.len() - 1]
+        );
+        print!("  deciles");
+        for d in 1..10 {
+            print!(" {:.4}", quantiles(&st, f64::from(d) / 10.0));
+        }
+        println!();
+        println!("  the same rows under M1's ρ: sd {sd:.6}, min {:.6}", {
+            let mut s2 = rho_all.clone();
+            s2.sort_by(f64::total_cmp);
+            s2[0]
+        });
+        println!("  by projection type — the column M1 read as per-row structure");
+        println!(
+            "  {:<18} {:>8} {:>10} {:>10} {:>10} {:>10} {:>12} {:>10}",
+            "type", "rows", "mean ρ̃", "sd ρ̃", "min ρ̃", "max ρ̃", "sd ρ (M1)", "min ρ (M1)"
+        );
+        for ty in &types {
+            let mut v: Vec<f64> = Vec::new();
+            let mut vm: Vec<f64> = Vec::new();
+            for mm in mats.iter().filter(|m| m.proj == *ty) {
+                v.extend_from_slice(mm.slice(&rho_tilde_all));
+                vm.extend_from_slice(mm.slice(&rho_all));
+            }
+            let (m, s) = mean_sd(&v);
+            let mn = v.iter().cloned().fold(f64::INFINITY, f64::min);
+            let mx = v.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+            let (_, sm) = mean_sd(&vm);
+            let mnm = vm.iter().cloned().fold(f64::INFINITY, f64::min);
+            println!(
+                "  {ty:<18} {:>8} {m:>10.6} {s:>10.6} {mn:>10.6} {mx:>10.6} {sm:>12.6} {mnm:>10.6}",
+                v.len()
+            );
+        }
+        if sdt > 0.020 {
+            return Err(format!(
+                "CONTROL 4 FAILED: sd(ρ̃) = {sdt:.6} is above 0.020, so the formula in this bench \
+                 is not the one of §2 of the preregistration. No artifact is produced and no \
+                 number above may be published."
+            ));
+        }
+        println!("  sd(ρ̃) = {sdt:.6} is under 0.020: control 4 passes.\n");
+
+        // ---- Control 5: the four inequalities.
+        println!("CONTROL 5 (prereg §4.5) — the four inequalities of the objective");
+        println!("  ‖ΔW‖²(ρ̃)      {dw2_b_exact:.9e}   rel {:.6}", dw2_b_exact / sum_ww);
+        println!("  ‖ΔW‖²(B, M1)  {dw2_b:.9e}   rel {:.6}", dw2_b / sum_ww);
+        println!("  ‖ΔW‖²(A, M1)  {dw2_a:.9e}   rel {:.6}", dw2_a / sum_ww);
+        println!("  ‖ΔW‖²(orig)   {dw2_orig:.9e}   rel {:.6}", dw2_orig / sum_ww);
+        println!("  M1's journal:  orig 2.497121948e5   A 2.396572380e5   B 2.392246240e5");
+        if !(dw2_b_exact <= dw2_b && dw2_b <= dw2_a && dw2_a <= dw2_orig) {
+            return Err(
+                "CONTROL 5 FAILED: ‖ΔW‖²(ρ̃) ≤ ‖ΔW‖²(B) ≤ ‖ΔW‖²(A) ≤ ‖ΔW‖²(original) is \
+                 violated. That is a tool defect and not a result; nothing is published."
+                    .into(),
+            );
+        }
+        println!("  the four hold, in that order. Control 5 passes.");
+        // Row by row as well: §2 says ρ̃ beats M1's ρ on every single row.
+        let worse = rows
+            .iter()
+            .filter(|s| s.j(s.rho_tilde()) > s.j(s.rho()) + 1e-12 * s.uu.abs())
+            .count();
+        println!(
+            "  rows where ρ̃ is worse than M1's ρ on the objective: {worse} of {}\n",
+            rows.len()
+        );
+        if worse != 0 {
+            return Err("ρ̃ does not minimise the per-row objective it is derived from".into());
+        }
+
+        // ---- The artifact.
+        println!("STEP 4 — the artifact");
+        let p_path = out_dir.join("q4b-tetra-rhotilde.llvq");
+        let t = Instant::now();
+        let (p_sha, p_bytes, _) = rewrite(&artifact, &p_path, &|mi, i| {
+            rho_tilde_all[mats[mi].first + i]
+        })?;
+        println!("  written in {:.1?}", t.elapsed());
+        println!("  arm B′  {}", p_path.display());
+        println!("          {p_bytes} bytes, sha256 {p_sha}");
+
+        // Control 1: the size.
+        if p_bytes != src_bytes {
+            return Err(format!(
+                "CONTROL 1 FAILED (prereg §4.2): {p_bytes} bytes against {src_bytes} for the source"
+            ));
+        }
+        println!("  CONTROL 1: {p_bytes} bytes, the size of the source, to the byte.");
+
+        // Control 2: byte by byte, against the row-scale zones of the source.
+        let ranges = row_scale_ranges(&artifact)?;
+        let zone_bytes: u64 = ranges.iter().map(|(a, b)| b - a).sum();
+        let (inside, outside, first, total) = diff_against(&artifact, &p_path, &ranges)?;
+        println!(
+            "  CONTROL 2: {} row-scale zones, {zone_bytes} bytes of {total} ({:.4} % of the file)",
+            ranges.len(),
+            100.0 * zone_bytes as f64 / total as f64
+        );
+        println!(
+            "             bytes that differ from the source: {inside} inside those zones, \
+             {outside} outside"
+        );
+        if outside != 0 {
+            return Err(format!(
+                "CONTROL 2 FAILED (prereg §4.2): {outside} bytes differ outside the row-scale \
+                 zones, the first at offset {}. The rewrite touched something else.",
+                first.unwrap_or(0)
+            ));
+        }
+        println!("             every differing byte is a row scale. Control 2 passes.");
+
+        // The scales on disk are the ones that were asked for. The count of
+        // scales that actually moved comes from here and not from `inside`: a
+        // ρ̃ near 1 changes the low bytes of a double and leaves its sign and
+        // exponent alone, so differing *bytes* undercount differing *scales*.
+        {
+            let mut rr =
+                BufReader::with_capacity(1 << 22, File::open(&p_path).map_err(|e| e.to_string())?);
+            let h = llvq_artifact::read_header(&mut rr).map_err(|e| e.to_string())?;
+            let mut rs = BufReader::with_capacity(
+                1 << 22,
+                File::open(&artifact).map_err(|e| e.to_string())?,
+            );
+            let _ = llvq_artifact::read_header(&mut rs).map_err(|e| e.to_string())?;
+            let mut worst = 0.0f64;
+            let mut moved = 0usize;
+            for mm in &mats {
+                // Both files carry the same records in the same order, so an
+                // int4 on one side is an int4 on the other; skipping the pair
+                // keeps the two walks aligned.
+                let (Some(got), Some(src)) =
+                    (next_raw(&mut rr, h.version)?, next_raw(&mut rs, h.version)?)
+                else {
+                    continue;
+                };
+                for (i, (&g, &s)) in got.row_scales.iter().zip(&src.row_scales).enumerate() {
+                    let expect = s * rho_tilde_all[mm.first + i];
+                    worst = worst.max((g - expect).abs() / expect.abs());
+                    if g.to_bits() != s.to_bits() {
+                        moved += 1;
+                    }
+                }
+            }
+            println!(
+                "  re-read: worst relative row-scale error {worst:.3e}; {moved} of {} scales \
+                 carry a different bit pattern than the source",
+                rows.len()
+            );
+            if worst > 0.0 {
+                return Err("the artifact does not carry the scales it was written with".into());
+            }
+        }
+
+        // ---- Step 5: the file on disk decodes to what the numbers claim.
+        println!("STEP 5 — one record re-decoded out of the written file");
+        let mut rr =
+            BufReader::with_capacity(1 << 22, File::open(&p_path).map_err(|e| e.to_string())?);
+        let h = llvq_artifact::read_header(&mut rr).map_err(|e| e.to_string())?;
+        let mut got = None;
+        for mi in 0..h.matrices as usize {
+            let Some(m) = next_raw(&mut rr, h.version)? else {
+                continue;
+            };
+            if mi == PROBE_INDEX {
+                got = Some(m);
+                break;
+            }
+        }
+        let m = got.ok_or("probe record absent")?;
+        let w = ck.tensor(&m.name, m.d_out, m.d_in)?;
+        let rv = decode_scaled(&m, &cb, &|_| 1.0);
+        let measured: f64 = w
+            .iter()
+            .zip(&rv)
+            .map(|(a, b)| (f64::from(*a) - f64::from(*b)).powi(2))
+            .sum();
+        let src = {
+            let mut rs = BufReader::with_capacity(
+                1 << 22,
+                File::open(&artifact).map_err(|e| e.to_string())?,
+            );
+            let hs = llvq_artifact::read_header(&mut rs).map_err(|e| e.to_string())?;
+            let mut out = None;
+            for mi in 0..hs.matrices as usize {
+                let Some(x) = next_raw(&mut rs, hs.version)? else {
+                    continue;
+                };
+                if mi == PROBE_INDEX {
+                    out = Some(x);
+                    break;
+                }
+            }
+            out.ok_or("probe record absent from the source")?
+        };
+        let rr0 = decode_scaled(&src, &cb, &|_| 1.0);
+        let tt0 = decode_scaled(&src, &cb, &|_| 0.0);
+        let n = src.d_in;
+        let mut predicted = 0.0f64;
+        for i in 0..src.d_out {
+            let rho = rho_tilde_all[mats[PROBE_INDEX].first + i];
+            for k in i * n..(i + 1) * n {
+                let (wk, rk, tk) = (f64::from(w[k]), f64::from(rr0[k]), f64::from(tt0[k]));
+                predicted += (wk - tk - rho * (rk - tk)).powi(2);
+            }
+        }
+        println!(
+            "  {}  ‖ΔW‖² measured {measured:.9e}  predicted {predicted:.9e}  rel {:.3e}",
+            m.name,
+            (measured - predicted).abs() / predicted
+        );
+        if (measured - predicted).abs() / predicted > 1e-6 {
+            return Err(
+                "the file on disk does not decode to what the affine form predicted".into()
+            );
+        }
+        println!("  the written file decodes to the weights the numbers above describe.");
+        println!("\nDone. The bench decides nothing; §5 of the M1b preregistration does, after MMLU.");
+        return Ok(());
+    }
+
+    // ---- Step 4: the two artifacts.
+    println!("STEP 4 — the two artifacts");
+    let a_path = out_dir.join("q4b-tetra-rhoA.llvq");
+    let b_path = out_dir.join("q4b-tetra-rhoB.llvq");
+    let t = Instant::now();
+    let (a_sha, a_bytes, a_counts) = rewrite(&artifact, &a_path, &|_, _| rho_global)?;
+    let (b_sha, b_bytes, b_counts) = rewrite(&artifact, &b_path, &|mi, i| rho_of[mi][i])?;
+    println!("  written in {:.1?}", t.elapsed());
+    // The two arms differ only in the factor, so they must have touched exactly
+    // the same records. A mismatch would mean one of them walked the file
+    // differently, which is the failure a size check cannot see.
+    if (a_counts.lattice, a_counts.int4, a_counts.scales)
+        != (b_counts.lattice, b_counts.int4, b_counts.scales)
+    {
+        return Err(format!(
+            "the two arms touched different records: A {}/{}/{}, B {}/{}/{} \
+             (lattice/int4/scales)",
+            a_counts.lattice,
+            a_counts.int4,
+            a_counts.scales,
+            b_counts.lattice,
+            b_counts.int4,
+            b_counts.scales
+        ));
+    }
+    println!(
+        "  both arms: {} lattice records scaled, {} row scales, {} int4 g128 records \
+         untouched — `v_proj` is never scaled, and it is never scaled by construction",
+        a_counts.lattice, a_counts.scales, a_counts.int4
+    );
+    println!("  arm A  {}", a_path.display());
+    println!("         {a_bytes} bytes, sha256 {a_sha}");
+    println!("  arm B  {}", b_path.display());
+    println!("         {b_bytes} bytes, sha256 {b_sha}");
+    if a_bytes != src_bytes || b_bytes != src_bytes {
+        return Err(format!(
+            "size control FAILED (prereg §4.2): A {a_bytes}, B {b_bytes}, source {src_bytes}"
+        ));
+    }
+    println!("  same size as the source, to the byte. Only row_scales differs.");
+
+    // Re-read both, to state that what is on disk decodes and carries the
+    // scales that were asked for.
+    for (tag, path, per_row) in [("A", &a_path, false), ("B", &b_path, true)] {
+        let mut rr =
+            BufReader::with_capacity(1 << 22, File::open(path).map_err(|e| e.to_string())?);
+        let h = llvq_artifact::read_header(&mut rr).map_err(|e| e.to_string())?;
+        let mut rs =
+            BufReader::with_capacity(1 << 22, File::open(&artifact).map_err(|e| e.to_string())?);
+        let _ = llvq_artifact::read_header(&mut rs).map_err(|e| e.to_string())?;
+        let mut worst = 0.0f64;
+        for rhos in &rho_of {
+            // `rho_of` is indexed by record position and carries an empty row
+            // for an int4 record, so the two walks stay in step: one `rhos`
+            // per record, skipped or not.
+            let (Some(got), Some(src)) =
+                (next_raw(&mut rr, h.version)?, next_raw(&mut rs, h.version)?)
+            else {
+                continue;
+            };
+            for ((&g, &s), &rho) in got.row_scales.iter().zip(&src.row_scales).zip(rhos) {
+                let expect = s * if per_row { rho } else { rho_global };
+                worst = worst.max((g - expect).abs() / expect.abs());
+            }
+        }
+        println!("  arm {tag} re-read: worst relative row-scale error {worst:.3e}");
+        if worst > 0.0 {
+            return Err(format!("arm {tag} does not carry the scales it was written with"));
+        }
+    }
+
+    // ---- Step 5: what is on the disk decodes to what the numbers claim.
+    //
+    // Step 4 checked the field. This checks the weights: one record is decoded
+    // out of each written file and its ‖ΔW‖² compared with the value the
+    // affine form predicted for it. A rewrite that corrupted an index or a
+    // centroid would pass every control above and fail here.
+    println!("STEP 5 — one record re-decoded out of each written file");
+    for (tag, path, per_row) in [("A", &a_path, false), ("B", &b_path, true)] {
+        let mut rr =
+            BufReader::with_capacity(1 << 22, File::open(path).map_err(|e| e.to_string())?);
+        let h = llvq_artifact::read_header(&mut rr).map_err(|e| e.to_string())?;
+        let mut got = None;
+        for mi in 0..h.matrices as usize {
+            let Some(m) = next_raw(&mut rr, h.version)? else {
+                continue;
+            };
+            if mi == PROBE_INDEX {
+                got = Some(m);
+                break;
+            }
+        }
+        let m = got.ok_or("probe record absent")?;
+        let w = ck.tensor(&m.name, m.d_out, m.d_in)?;
+        let rv = decode_scaled(&m, &cb, &|_| 1.0);
+        let measured: f64 = w
+            .iter()
+            .zip(&rv)
+            .map(|(a, b)| (f64::from(*a) - f64::from(*b)).powi(2))
+            .sum();
+        // The same quantity from the affine form, recomputed here for this
+        // record alone.
+        let src = {
+            let mut rs = BufReader::with_capacity(
+                1 << 22,
+                File::open(&artifact).map_err(|e| e.to_string())?,
+            );
+            let hs = llvq_artifact::read_header(&mut rs).map_err(|e| e.to_string())?;
+            let mut out = None;
+            for mi in 0..hs.matrices as usize {
+                let Some(x) = next_raw(&mut rs, hs.version)? else {
+                    continue;
+                };
+                if mi == PROBE_INDEX {
+                    out = Some(x);
+                    break;
+                }
+            }
+            out.ok_or("probe record absent from the source")?
+        };
+        let rr0 = decode_scaled(&src, &cb, &|_| 1.0);
+        let tt0 = decode_scaled(&src, &cb, &|_| 0.0);
+        let n = src.d_in;
+        let mut predicted = 0.0f64;
+        for (i, rho) in rho_of[PROBE_INDEX].iter().enumerate() {
+            let rho = if per_row { *rho } else { rho_global };
+            for k in i * n..(i + 1) * n {
+                let (wk, rk, tk) = (f64::from(w[k]), f64::from(rr0[k]), f64::from(tt0[k]));
+                predicted += (wk - tk - rho * (rk - tk)).powi(2);
+            }
+        }
+        println!(
+            "  arm {tag}  {}  ‖ΔW‖² measured {measured:.9e}  predicted {predicted:.9e}  rel {:.3e}",
+            m.name,
+            (measured - predicted).abs() / predicted
+        );
+        if (measured - predicted).abs() / predicted > 1e-6 {
+            return Err(format!(
+                "arm {tag}: the file on disk does not decode to what the affine form predicted"
+            ));
+        }
+    }
+    println!("  the written files decode to the weights the numbers above describe.");
+
+    println!("\nDone. The bench decides nothing; §5 of the prereg does, after MMLU.");
+    Ok(())
+}

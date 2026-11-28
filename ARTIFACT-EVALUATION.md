@@ -15,13 +15,14 @@ This file is the auditor-facing one.
 
 An independent Rust implementation of Leech-lattice vector quantization
 (LLVQ) for LLM weights, plus the fused CUDA kernel and the VRAM layouts the
-paper is about. Eight crates; the mathematical core (lattice, exact
+paper is about. Nine crates; the mathematical core (lattice, exact
 nearest-neighbour search, bijective indexing, GPTQ, artifact format) has
-**no external dependencies** and can be read end to end.
+**no external dependencies** by default (the GPTQ crate takes `faer` only
+under its optional `fast-linalg` feature) and can be read end to end.
 
 | | |
 |---|---|
-| Code | <https://github.com/pjmalandrino/llvq>, MIT OR Apache-2.0 |
+| Code | <https://github.com/pjmalandrino/llvq-tetra>, MIT OR Apache-2.0 |
 | Published model | <https://huggingface.co/Pier-Jean/Qwen3-4B-LLVQ-2bit> (Apache-2.0) |
 | Paper sources | `paper/`, builds with `make`; submitted to ACM TACO on 2026-08-24 (TACO-2026-428) at commit `e21a8bb` |
 | Measurement journals | `docs/mesures/` (69 files) |
@@ -137,7 +138,7 @@ proceed if a table has drifted from its data (§4).
 No GPU, no network after the clone, no Python.
 
 ```bash
-git clone https://github.com/pjmalandrino/llvq && cd llvq
+git clone https://github.com/pjmalandrino/llvq-tetra && cd llvq-tetra
 cargo test --release
 ```
 
@@ -285,10 +286,11 @@ published value.
 
 ## 7. Known limitations of this artifact
 
-- **No CI on GPU.** The repository's CI covers 6 of 8 crates on a
-  GPU-less runner; the two accelerator crates cannot even be *compiled*
-  there. The header of `.github/workflows/ci.yml` states at length what a
-  green badge does not mean.
+- **No CI on GPU.** The repository's CI builds and tests 7 of 9 crates on a
+  GPU-less runner. The two accelerator crates, and the `cuda` and `metal`
+  features of the crates above them, are type-checked there with stand-in
+  compilers and never run. The header of `.github/workflows/ci.yml` states at
+  length what a green badge does not mean.
 - **One reader.** `llvq-artifact` is the only implementation of the format.
   It is dependency-free and meant to be read, but there is no second
   implementation to cross-check it.

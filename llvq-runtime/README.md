@@ -98,8 +98,8 @@ Ollama: `/api/chat`, `/api/generate`, `/api/tags`, `/api/ps`, `/api/show`, `/api
 document is at `/openapi.json` and committed as `openapi.json`. Embeddings, `create`, `push`,
 blobs and `/v1/responses` answer `501` with the reason.
 
-Tool calls are served on `/v1/chat/completions` and `/api/chat` for the qwen3 family, in its
-official template's format (`src/tools.rs`): `tools` of type `function`, `role: tool` results,
+Tool calls are served on `/v1/chat/completions` and `/api/chat` for the qwen3 and inkling2
+families, each in its own template's format (`src/tools.rs`): `tools` of type `function`, `role: tool` results,
 assistant messages that carry `tool_calls`, and answers with `tool_calls` and, on the OpenAI route,
 `finish_reason: tool_calls`. A call is streamed whole in one chunk, with its `index`, once its
 closing marker has arrived. `tool_choice` `auto` and `none` are served; `none` does not show the
@@ -108,9 +108,10 @@ tools to the model and reads nothing for calls. `tool_choice` `required` or a na
 
 ## Inkling 2 Mini from local files
 
-The Inkling 2 Mini files are not published, so `llvq pull` refuses them. A small JSON file names its
-parts, and `llvq serve --local` registers it in the store under its name, family `inkling2`
-(`src/inkling.rs`). Relative paths are read from the file's own directory.
+Inkling 2 Mini is a library entry since its files were published, and `llvq pull` fetches them. A copy on disk
+can still be served without a pull: a small JSON file names its parts, and `llvq serve --local` registers it
+in the store under its name, family `inkling2` (`src/inkling.rs`). Relative paths are read from the file's own
+directory.
 
 ```json
 {
@@ -203,6 +204,11 @@ By default the engine decodes one sequence at a time, so requests to one model q
 `LLVQ_BATCH=<n>[:<positions>]` on CUDA, `llvq serve` batches continuously through each model's
 `*-4e-v9-batch.json` config: a lone request decodes on 4E, and up to n step together through the
 batched GEMM, greedy only, with no conversation cache. `LLVQ_BATCH` is refused on Metal and the CPU.
+A client that stays connected and stops reading (`llvq run ... | less` left unscrolled) gets 60 s
+(`LLVQ_SEND_TIMEOUT`, in `keep_alive`'s forms, negative for never) once its socket and its
+64-event channel are full. Past that it is treated as gone: its answer stops, and when it reads
+again its stream ends with an error line. Until then it loses nothing. Under `LLVQ_BATCH` the
+other requests decode meanwhile; outside it they queue behind it, as behind any answer.
 On CUDA the three models run 4E, which decodes greedily: a temperature above 0 is refused there.
 The 4B's chain prefill compiles two tree modules on a card's first start, then loads them from
 `LLVQ_MODULE_CACHE` (unset: `$XDG_CACHE_HOME/llvq/modules`, else `~/.cache/llvq/modules`). A chat history is read again
