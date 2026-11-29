@@ -78,9 +78,10 @@ CPU, the CUDA half and the macOS half type-checked by `ops/check-cuda-types.sh` 
 the host tests of `llvq-cuda` through `ops/run-cuda-host-tests.sh`, in eight shards, with their compiled probes in a
 cache CI restores. Since 2026-11-29 four of them, the host tests, the core crates in debug, `faer` and `llvq-tetra`,
 run only when their inputs changed: `ops/ci_changes.py` derives those inputs from the `path =` dependencies of the
-Cargo.toml files plus an explicit table, and a file a test reads that is in neither is seen only by the nightly run,
-which runs every job at 03:17 UTC when `main` received a commit in the last 24 hours. `ci-ok` is the one check that
-says the whole run passed.
+Cargo.toml files plus an explicit table, and compares a push to `main` with the last green run there, so a job runs
+again until it is green on its current inputs. A file a test reads that is in neither the derived set nor the table
+is seen only by the nightly run, which runs every job at 03:17 UTC when `main` received a commit in the last 26
+hours. `ci-ok` is the one check that says the whole run passed.
 
 ```bash
 cargo test                                            # fast loop
