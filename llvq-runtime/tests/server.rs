@@ -649,7 +649,7 @@ fn silences(ids: &[u32]) -> (Vec<bool>, Vec<String>, Vec<bool>) {
     let (mut content, mut thinking, mut inside) = (TextStream::default(), TextStream::default(), false);
     let (mut silent, mut sent, mut held) = (Vec::new(), Vec::new(), Vec::new());
     for &t in ids {
-        sent.push(content.sent.clone());
+        sent.push(content.sent().to_string());
         match t {
             3 => inside = true,
             4 => inside = false,
@@ -664,7 +664,7 @@ fn silences(ids: &[u32]) -> (Vec<bool>, Vec<String>, Vec<bool>) {
         let tf = thinking.full(&tok).unwrap();
         let r = thinking.take(&tf, llvq_llm::repl::printable(&tf).len());
         silent.push(c.is_empty() && r.is_empty());
-        held.push(content.sent != f || thinking.sent != tf);
+        held.push(content.sent() != f || thinking.sent() != tf);
     }
     (silent, sent, held)
 }

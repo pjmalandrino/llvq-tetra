@@ -117,8 +117,10 @@ Runtime:
 2. **Cancel between prefill chunks**, above. It frees the engine sooner, and the tokens stay the same.
 3. **A send deadline**, above. A robustness fix, worth nothing in tok/s.
 
-Below 1% each and not worth a change: the manifest read per request, the double JSON serialization of a chunk, and the
-stop-string scan over the whole text.
+Below 1% each and not worth a change: the manifest read per request and the double JSON serialization of a chunk. The
+stop-string scan over the whole text, quadratic in the answer, now looks only at the bytes a new token can change
+(PERF-RT-01): 0.7 µs a token at 7,936 with 3 stop strings, against 4.5 µs before, with the byte-level stand-in tokenizer
+(*measured*, loaded machine, `overhead` example).
 
 Model and kernel, outside the runtime:
 

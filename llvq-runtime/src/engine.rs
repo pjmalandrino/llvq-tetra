@@ -23,7 +23,7 @@
 //! keeps no conversation cache between requests. No step waits on a client:
 //! a request whose channel is full sits the steps out until its client reads.
 
-use crate::chat::{self, Msg, Role, Scan, Segment, TextStream};
+use crate::chat::{self, Msg, Role, Segment, TextStream};
 use crate::library::{Backend, ModelName};
 use crate::outbox::{drain, fail_after_panic, refuse_queue, Outbox, Sent, POLL};
 use crate::store::{BlobId, Manifest, Store};
@@ -529,29 +529,20 @@ impl Router {
             }
         }
         self.routed = said.len();
-        let ftext = self.content.full(tok)?;
-        let (upto, stop) = match chat::scan(&ftext, stop) {
-            Scan::Safe(n) => (n, false),
-            Scan::Stop(n) => (n, true),
-        };
-        if stop {
-            self.stopped_at = Some(upto);
+        // Each stream scans only the text a new token can change (PERF-RT-01);
+        // the reasoning has no stop string and holds back split characters.
+        let (c, at) = self.content.advance(tok, stop)?;
+        if at.is_some() {
+            self.stopped_at = at;
         }
-        let c = self.content.take(&ftext, upto);
-        let ttext = self.thinking.full(tok)?;
-        let tsafe = llvq_llm::repl::printable(&ttext).len();
-        let r = self.thinking.take(&ttext, tsafe);
-        Ok((c, r, stop))
+        let (r, _) = self.thinking.advance(tok, &[])?;
+        Ok((c, r, at.is_some()))
     }
 
     /// The held tail, when no stop string came: whatever is left of the
     /// decoded text is the answer's.
     fn tail(&mut self, tok: &llvq_llm::tokenizers::Tokenizer) -> anyhow::Result<(String, String)> {
-        let ftext = self.content.full(tok)?;
-        let c = self.content.take(&ftext, ftext.len());
-        let ttext = self.thinking.full(tok)?;
-        let r = self.thinking.take(&ttext, ttext.len());
-        Ok((c, r))
+        Ok((self.content.flush(tok)?, self.thinking.flush(tok)?))
     }
 }
 
@@ -860,11 +851,11 @@ impl Worker {
             // the piece it renders: the calls the client sends back render to
             // the text the model wrote when it wrote them as the template does.
             let key = match &req.prompt {
-                Prompt::ToolChat(p) => Some(p.format.answer_piece(&router.content.sent)),
+                Prompt::ToolChat(p) => Some(p.format.answer_piece(router.content.sent())),
                 _ => None,
             };
             self.memo.push(Segment {
-                msg: Some(Msg { role: Role::Assistant, content: router.content.sent.clone() }),
+                msg: Some(Msg { role: Role::Assistant, content: router.content.sent().to_string() }),
                 key,
                 ids: self.session.ids()[messages_end..].to_vec(),
             });
@@ -1829,6 +1820,84 @@ impl Models {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The router as it shipped, on the reference streams of `chat`: each
+    /// step decodes, scans and compares the whole answer and the whole
+    /// reasoning (PERF-RT-01).
+    #[derive(Default)]
+    struct OldRouter {
+        content: chat::reference::OldStream,
+        thinking: chat::reference::OldStream,
+        routed: usize,
+        in_think: bool,
+        stopped_at: Option<usize>,
+    }
+
+    impl OldRouter {
+        fn step(&mut self, said: &[u32], tok: &llvq_llm::tokenizers::Tokenizer, think: Option<(u32, u32)>, stop: &[String]) -> (String, String, bool) {
+            for &t in &said[self.routed..] {
+                match think {
+                    Some((open, _)) if t == open => self.in_think = true,
+                    Some((_, close)) if t == close => self.in_think = false,
+                    _ if self.in_think => self.thinking.ids.push(t),
+                    _ => self.content.ids.push(t),
+                }
+            }
+            self.routed = said.len();
+            let (c, at) = self.content.step(tok, stop);
+            if at.is_some() {
+                self.stopped_at = at;
+            }
+            let (r, _) = self.thinking.step(tok, &[]);
+            (c, r, at.is_some())
+        }
+
+        fn tail(&mut self, tok: &llvq_llm::tokenizers::Tokenizer) -> (String, String) {
+            (self.content.flush(tok), self.thinking.flush(tok))
+        }
+    }
+
+    /// Every event a client receives, the router as the engine runs it
+    /// against the router as it shipped: answers with reasoning sections
+    /// opened and closed anywhere, even inside a character, stop strings of
+    /// every shape, steps of one to four tokens, and the tail when no stop
+    /// string came. The same deltas at the same steps, the same stop at the
+    /// same byte, the same final text.
+    #[test]
+    fn the_router_sends_what_it_sent_before_perf_rt_01() {
+        use chat::reference::{self, Rng};
+        let tok = reference::byte_tokenizer(false);
+        let think = Some((1u32, 2u32));
+        let mut stopped = 0;
+        for seed in 0..1500u64 {
+            let mut rng = Rng(seed.wrapping_mul(0x9E37_79B9) ^ 0x7);
+            let mut said = Vec::new();
+            for id in reference::ids(&mut rng, 100) {
+                if rng.below(12) == 0 {
+                    said.push(1 + rng.below(2) as u32);
+                }
+                said.push(id);
+            }
+            let stops = reference::stops(&mut rng);
+            let (mut new, mut old) = (Router::default(), OldRouter::default());
+            let mut at = 0;
+            let mut stop = false;
+            while at < said.len() && !stop {
+                at = (at + 1 + rng.below(4)).min(said.len());
+                let got = new.step(&said[..at], &tok, think, &stops).unwrap();
+                assert_eq!(got, old.step(&said[..at], &tok, think, &stops), "seed {seed}, stops {stops:?}, ids {:?}", &said[..at]);
+                assert_eq!(new.stopped_at, old.stopped_at, "seed {seed}");
+                stop = got.2;
+            }
+            stopped += usize::from(stop);
+            if !stop {
+                assert_eq!(new.tail(&tok).unwrap(), old.tail(&tok), "the tail, seed {seed}");
+            }
+            assert_eq!(new.content.sent(), old.content.sent, "the answer's text, seed {seed}");
+            assert_eq!(new.thinking.sent(), old.thinking.sent, "the reasoning's text, seed {seed}");
+        }
+        assert!(stopped > 300, "only {stopped} answers met a stop string");
+    }
 
     /// A job taken off the queue is never seen idle: the eviction of
     /// `Models::submit` would drop the engine as it starts the job, and its

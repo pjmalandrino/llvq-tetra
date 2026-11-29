@@ -1138,7 +1138,7 @@ impl<M: TurnLm> Worker<M> {
         let end_sampling = self.chat.end_sampling;
         let t_eval = Instant::now();
         let mut parser = TurnParser::new(&self.chat);
-        let mut out = Out { stops: &o.stop, text: String::new(), sent: 0 };
+        let mut out = Out { stops: &o.stop, text: String::new(), sent: 0, clean: 0 };
         let mut said: Vec<u32> = Vec::new();
         let end = loop {
             let next = pick(&logits, &mut sampler)?;
@@ -1291,6 +1291,9 @@ struct Out<'a> {
     text: String,
     /// Bytes of `text` sent.
     sent: usize,
+    /// Bytes of `text` scanned with no stop string in them: the next scan
+    /// looks only at what a new delta can complete (PERF-RT-01).
+    clean: usize,
 }
 
 impl Out<'_> {
@@ -1302,8 +1305,11 @@ impl Out<'_> {
                 Delta::Thinking(t) => (String::new(), t),
                 Delta::Text(t) => {
                     self.text.push_str(&t);
-                    let (upto, stop) = match chat::scan(&self.text, self.stops) {
-                        Scan::Safe(n) => (n, false),
+                    let (upto, stop) = match chat::scan_from(&self.text, self.clean, self.stops) {
+                        Scan::Safe(n) => {
+                            self.clean = self.text.len();
+                            (n, false)
+                        }
                         Scan::Stop(n) => (n, true),
                     };
                     let c = self.text.get(self.sent..upto.max(self.sent)).unwrap_or("").to_string();
@@ -1322,6 +1328,7 @@ impl Out<'_> {
                     }
                     self.text.clear();
                     self.sent = 0;
+                    self.clean = 0;
                     (inkling2::call_text(&c.name, &c.arguments), String::new())
                 }
                 Delta::End => continue,
@@ -1829,5 +1836,125 @@ mod tests {
         let store = Store::at(dir.join("home"));
         assert!(format!("{:#}", register(&store, &p).unwrap_err()).contains("config"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// `Out` as it shipped: every text delta rescans the whole text.
+    struct OldOut<'a> {
+        stops: &'a [String],
+        text: String,
+        sent: usize,
+    }
+
+    impl OldOut<'_> {
+        fn deltas(&mut self, deltas: Vec<Delta>, send: &dyn Fn(Event) -> bool) -> Option<bool> {
+            for d in deltas {
+                let (content, thinking) = match d {
+                    Delta::Thinking(t) => (String::new(), t),
+                    Delta::Text(t) => {
+                        self.text.push_str(&t);
+                        let (upto, stop) = match chat::reference::scan(&self.text, self.stops) {
+                            Scan::Safe(n) => (n, false),
+                            Scan::Stop(n) => (n, true),
+                        };
+                        let c = self.text.get(self.sent..upto.max(self.sent)).unwrap_or("").to_string();
+                        self.sent = upto.max(self.sent);
+                        if !c.is_empty() && !send(Event::Delta { content: c, thinking: String::new() }) {
+                            return None;
+                        }
+                        if stop {
+                            return Some(true);
+                        }
+                        continue;
+                    }
+                    Delta::ToolCall(c) => {
+                        if !self.flush(send) {
+                            return None;
+                        }
+                        self.text.clear();
+                        self.sent = 0;
+                        (inkling2::call_text(&c.name, &c.arguments), String::new())
+                    }
+                    Delta::End => continue,
+                };
+                if !send(Event::Delta { content, thinking }) {
+                    return None;
+                }
+            }
+            Some(false)
+        }
+
+        fn flush(&mut self, send: &dyn Fn(Event) -> bool) -> bool {
+            let c = self.text[self.sent..].to_string();
+            self.sent = self.text.len();
+            c.is_empty() || send(Event::Delta { content: c, thinking: String::new() })
+        }
+    }
+
+    /// Every event of an Inkling answer, `Out` as it runs now against `Out` as
+    /// it shipped (PERF-RT-01): text deltas that split stop strings and
+    /// characters' worth of text anywhere, reasoning, tool calls that reset
+    /// the text, a client that leaves, and the flush at the end.
+    #[test]
+    fn out_sends_what_it_sent_before_perf_rt_01() {
+        use chat::reference::{self, Rng};
+        let mut stopped = 0;
+        for seed in 0..2000u64 {
+            let mut rng = Rng(seed ^ 0x1A2B_3C4D);
+            let stops = reference::stops(&mut rng);
+            // The client leaves at this send, or never.
+            let leave = match rng.below(4) {
+                0 => rng.below(40),
+                _ => usize::MAX,
+            };
+            let mut batches = Vec::new();
+            for _ in 0..1 + rng.below(30) {
+                let mut b = Vec::new();
+                for _ in 0..1 + rng.below(3) {
+                    b.push(match rng.below(20) {
+                        0 => Delta::Thinking("th\u{e9}".into()),
+                        1 => Delta::ToolCall(llvq_llm::inkchat::ToolCall { name: "f".into(), arguments: Json::Object(Vec::new()) }),
+                        2 => Delta::End,
+                        _ => {
+                            let bytes: Vec<u8> = reference::ids(&mut rng, 4).into_iter().map(|b| b as u8).collect();
+                            Delta::Text(String::from_utf8_lossy(&bytes).into_owned())
+                        }
+                    });
+                }
+                batches.push(b);
+            }
+            let run = |new: bool| {
+                let events = RefCell::new(Vec::new());
+                let send = |e: Event| {
+                    let mut ev = events.borrow_mut();
+                    ev.push(e);
+                    ev.len() <= leave
+                };
+                let mut results = Vec::new();
+                let mut out = Out { stops: &stops, text: String::new(), sent: 0, clean: 0 };
+                let mut old = OldOut { stops: &stops, text: String::new(), sent: 0 };
+                let mut ended = false;
+                for b in batches.clone() {
+                    let r = match new {
+                        true => out.deltas(b, &send),
+                        false => old.deltas(b, &send),
+                    };
+                    results.push(r);
+                    if r != Some(false) {
+                        ended = true;
+                        break;
+                    }
+                }
+                let flushed = match (ended, new) {
+                    (true, _) => None,
+                    (false, true) => Some(out.flush(&send)),
+                    (false, false) => Some(old.flush(&send)),
+                };
+                (results, flushed, events.into_inner())
+            };
+            let (want, got) = (run(false), run(true));
+            assert_eq!(got, want, "seed {seed}, stops {stops:?}");
+            stopped += usize::from(want.0.last() == Some(&Some(true)));
+        }
+        assert!(stopped > 200, "only {stopped} answers met a stop string");
     }
 }
