@@ -51,6 +51,35 @@ fn the_documented_spellings_still_resolve() {
     ));
 }
 
+/// The arms of the campaign under 2 bits a weight resolve to the gain width
+/// and the shell cap their names spell, with no level cap and no free
+/// magnitude, and each is charged the integer index of its ball plus its gain
+/// bits: 18, 25, 29 and 37 bits a block, which is 0.750, 1.042, 1.208 and
+/// 1.542 b/weight before the row scales (the ideal rates, log2 of the point
+/// count over 24, are 0.733, 1.001, 1.193 and 1.508;
+/// `llvq-search/tests/ball_rates.rs`).
+#[test]
+fn the_low_rate_arms_resolve_to_the_caps_they_name() {
+    for (spec, gain, cap, bits) in [
+        ("leech0c2", 0, 2, 18.0),
+        ("leech0c3", 0, 3, 25.0),
+        ("leech0c4", 0, 4, 29.0),
+        ("leech1c6", 1, 6, 37.0),
+    ] {
+        assert_eq!(
+            shape_gain(spec),
+            (gain, cap, false, llvq_search::generic::MAX_LEVELS_ANY),
+            "{spec}"
+        );
+        let c = parse_codebook(spec).unwrap();
+        assert_eq!(c.block_bits(), bits, "{spec}");
+        assert_eq!(c.block_len(), 24, "{spec}");
+        let line = codebook_line(spec, &c);
+        assert!(line.contains(&format!("shell ≤ {cap},")), "{line}");
+        assert!(line.contains(&format!("{gain} gain bit")), "{line}");
+    }
+}
+
 /// The Tetra arm parses, at one gain bit and nothing else.
 ///
 /// `tetra` and `tetra1` are the same object on purpose — the bare token is

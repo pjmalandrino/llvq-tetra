@@ -141,6 +141,36 @@ fn a_matrix_survives_a_round_trip() {
     }
 }
 
+/// The ball codes of the campaign under 2 bits a weight: caps 2, 3, 4 and 6
+/// with one centroid (0 gain bits) and cap 6 with two. The record stores the
+/// cap, and the reader takes the index width from it (18, 25, 29 and 36 bits)
+/// and the gain width from the centroid count (0 bits for one centroid), so a
+/// low cap is not a new format, only a narrower stream. This pins that the
+/// narrow stream reads back exactly, codes, centroids and decoded weights,
+/// and that the record is charged those widths.
+#[test]
+fn a_low_cap_ball_code_survives_a_round_trip() {
+    let ix = Indexer::new();
+    let mut rng = SplitMix64::new(0x10D2_6001);
+    for (cap, gains, bits) in [(2u32, 1usize, 18u32), (3, 1, 25), (4, 1, 29), (6, 1, 36), (6, 2, 37)] {
+        let (d_out, d_in) = (3usize, 4 * DIM);
+        let m = synthetic(&ix, &mut rng, "model.layers.0.mlp.down_proj.weight", d_out, d_in, cap, gains, Some(5));
+        let shells: Vec<u64> = m.codes.iter().map(|c| llvq_core::Leech::shell_index(&c.point).unwrap()).collect();
+        assert!(shells.iter().all(|&s| s <= cap as u64), "cap {cap}: {shells:?}");
+        let got = round_trip(&m);
+        assert_eq!(got.shell_cap, cap);
+        assert_eq!(got.codes, m.codes, "cap {cap}: codes differ");
+        assert_eq!(got.centroids, m.centroids, "cap {cap}: centroids differ");
+        assert_eq!(got.row_scales, m.row_scales);
+        assert_eq!(decode_matrix(&got), decode_matrix(&m), "cap {cap}: decoded weights differ");
+        let (ib, gb) = llvq_artifact::code_widths(CodeKind::Ball, &m.name, cap, gains).unwrap();
+        assert_eq!(ib + gb, bits, "cap {cap}, {gains} centroid(s)");
+        // The record's accounting: codes at `bits` each, plus 64 bits per row
+        // scale and per centroid (no tail at this width).
+        assert_eq!(m.bits(), m.codes.len() as u64 * u64::from(bits) + 64 * (d_out + gains) as u64);
+    }
+}
+
 #[test]
 fn several_matrices_stream_back_in_order() {
     let ix = Indexer::new();
