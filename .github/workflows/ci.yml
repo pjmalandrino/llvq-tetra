@@ -71,9 +71,10 @@
 # Four jobs run only when their inputs changed: the eight `cuda-host-tests`
 # shards, `core-debug`, `faer` and `llvq-tetra`. The audit of runs 607 to 609
 # (2026-11-29) measured a cold run at 35.4 min of wall time, 89 to 91 % of its
-# 183 to 191 runner-minutes in the cuda-host shards, while about 68 % of the
-# last 90 pushes that triggered CI and 33 % of the last 21 merges touched
-# nothing those shards depend on. `lint`, `python`, `test`, `cuda-types` and
+# 183 to 191 runner-minutes in the cuda-host shards, while 45 of the last 90
+# commits of main that triggered CI, and 8 of its last 21 merges, touched
+# nothing those shards depend on (computed by replaying ops/ci_changes.py on
+# the history, 2026-11-29). `lint`, `python`, `test`, `cuda-types` and
 # `macos-types` run on every event: `test` cannot be filtered, since
 # llvq-llm/tests/env_registry.rs scans every .rs file of the repository.
 #
@@ -503,6 +504,18 @@ jobs:
   # 120 min. Estimated for the runner at about two cores' throughput: every
   # shard 20 to 45 min cold, the pers shards about 10 min warm; measured on
   # the runner on 2026-11-29 (runs 607 to 609), 16 to 35 min a shard, cold.
+  # In run 609 one test bound the run: a12ipg32_chain_prefill_equals_r16_and_r1
+  # ran its seven probes one after the other on one core for 34.2 min while
+  # `tree-prefill` had nothing else left to run. Since 2026-11-29 the tests of
+  # tree_verify_host run their independent probes side by side, one slot a
+  # core for the whole binary (tests/tree_verify_host/main.rs), so a tree
+  # shard is bound by the CPU its tests need and no longer by its longest
+  # test: on the 4-core box the 48 tests need 14,971 CPU seconds and the
+  # binary went from 5,098 s to 4,412 s of wall time (measured). The tree
+  # shards are cut by that CPU: fold_arms 3,741 s, stream_arms 2,655 s,
+  # prefill_groups 2,857 s, full_tile 2,542 s, and `tree-other` (gates,
+  # spec_loop, chain_prefill) 3,175 s. The pers shards are not parallelised
+  # that way, and `pers-b` (24 min in run 609) is the longest shard left.
   # The job runs only when its inputs changed (the header), and passes
   # `--no-fail-fast` for the reason given at `test`. `rest` is the library,
   # the binaries' unit tests and every other file of llvq-cuda/tests, listed
@@ -587,11 +600,11 @@ jobs:
             pers-b) set -- --test pers_matches_served -- --skip row_forms_4e:: --skip k8:: --skip wide:: --skip tiled:: ;;
             tree-fold) set -- --test tree_verify_host -- fold_arms:: ;;
             tree-stream) set -- --test tree_verify_host -- stream_arms:: ;;
-            tree-prefill) set -- --test tree_verify_host -- prefill_groups:: chain_prefill:: ;;
+            tree-prefill) set -- --test tree_verify_host -- prefill_groups:: ;;
             tree-tile) set -- --test tree_verify_host -- full_tile:: ;;
             tree-other)
               set -- --test tree_verify_host --
-              for m in fold_arms stream_arms prefill_groups chain_prefill full_tile; do set -- "$@" --skip "$m::"; done ;;
+              for m in fold_arms stream_arms prefill_groups full_tile; do set -- "$@" --skip "$m::"; done ;;
             rest)
               set -- --lib --bins
               for t in llvq-cuda/tests/*.rs llvq-cuda/tests/*/main.rs; do
