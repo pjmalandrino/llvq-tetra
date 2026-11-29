@@ -13,25 +13,33 @@ not part of this one.
 
 ## Object
 
-Five encodes of Qwen3-4B, one job each through `ops/run.py` with `--features fast-linalg`, the recipe of the base of
-2026-09-18 with two changes: every one of the 252 projections is in the lattice (`LLVQ_INT4_TYPES` unset), and the
+Six encodes of Qwen3-4B on the operator's Mac (M3 Max, 64 GB, Metal, `--features metal,fast-linalg`, $0), run by
+`ops/lowrate-encode.sh`, the recipe of the base of 2026-09-18 with two changes: every one of the 252 projections is in the lattice (`LLVQ_INT4_TYPES` unset), and the
 codebook is the arm's.
 
 ```text
-LLVQ_MODEL=Qwen/Qwen3-4B LLVQ_CALIB=dclm-edu  smoke 64 2048 12 4096 cuda nogs <codebook> 999 rot
+LLVQ_MODEL=Qwen/Qwen3-4B LLVQ_CALIB=dclm-edu  smoke 64 2048 12 4096 metal nogs <codebook> 999 rot
 ```
 
-| arm | codebook | points a block | b/weight on the projections | Gaussian MSE, shipped gain rule |
-|---|---|---|---|---|
-| R20 | `leech1c12` | ball m <= 12, 1 gain bit | 2.000 | 0.078 (the paper's Table 3) |
-| R15 | `leech1c6` | ball m <= 6, 1 gain bit | 1.508 | 0.1527 |
-| R12 | `leech0c4` | ball m <= 4, no gain bit | 1.193 | 0.2346 |
-| R10 | `leech0c3` | ball m <= 3, no gain bit | 1.001 | 0.3093 |
-| R07 | `leech0c2` | shell 2 alone, no gain bit | 0.733 | 0.4563 |
+| arm | codebook | points a block | bits a block | b/weight, projections | Gaussian MSE, shipped rule |
+|---|---|---|---|---|---|
+| R20 | `leech1c12` | ball m <= 12, 1 gain bit | 48 | 2.000 | 0.078 (the paper's Table 3) |
+| R15 | `leech1c6` | ball m <= 6, 1 gain bit | 37 | 1.542 | 0.1512 |
+| R12 | `leech0c4` | ball m <= 4, no gain bit | 29 | 1.208 | 0.2352 |
+| R10 | `leech0c3` | ball m <= 3, no gain bit | 25 | 1.042 | 0.3085 |
+| R10s | `leech0c3`, `LLVQ_GAIN_SCALE=0.86` | the same points | 25 | 1.042 | 0.2864 (rows) |
+| R07 | `leech0c2` | shell 2 alone, no gain bit | 18 | 0.750 | 0.4557 |
 
-The rates are *computed* from the shell cardinalities. The Gaussian figures of R15 to R07 are *measured* on
-2026-11-29 on 2,500 synthetic blocks with the bench's search (`llvq-bench`, one seed), outside any journal yet. No row
-scale is trained, no int4 swap is made, and the embedding is not quantized in the reading.
+The rate is the one the file pays: a ball's index takes a whole number of bits a block, which is what `smoke`
+reports and the artifact writes (*computed*, locked by `llvq-search/tests/ball_rates.rs`). The ideal rates, the
+logarithm of the point counts, are 1.508, 1.193, 1.001 and 0.733. The Gaussian figures of R15 to R07 are *measured*
+on synthetic blocks, one seed ([leech-sous-2-bits-gauss](../docs/mesures/leech-sous-2-bits-gauss-2026-11-29.txt)).
+No row scale is trained, no int4 swap is made, and the embedding is not quantized in the reading.
+
+R10s moves one mechanism against R10. The encoder rounds the block norm and does not shrink the block toward its
+projection (`fit_gain_centroids`, read on 2026-11-29); on Gaussian rows through the production quantizer the best
+multiplier of the centroids at this code is 0.86, 6.8 % less error (*measured*, same journal). Whether that helps a
+model under GPTQ's feedback is what the pair reads.
 
 ## What is read
 
@@ -71,8 +79,9 @@ A first-order model: the log of r grows as the Gaussian error of the code, from 
 - R15: r in [1.7, 2.6], centre 1.9. r <= 1.30: 0.05.
 - R12: r in [2.3, 5], centre 2.7.
 - R10: r in [3, 10], centre 3.6. r <= 1.81: 0.05.
+- R10s against R10: r lower by 3 to 15 %: 0.6. Higher: 0.15.
 - R07: collapsed by the rule's last line, or r above 6: 0.8.
-- The five jobs end on DONE: 0.7. The encoder has never run a shell cap under 12 on a model.
+- The six runs end on DONE: 0.7. The encoder has never run a shell cap under 12 on a model.
 
 If these hold, the base method without gradient loses to the published factorization at 1 bit, and its 1.5-bit point
 sits near that method's 1-bit point. The campaign is worth its cost because the slope it reads decides the next
@@ -80,17 +89,15 @@ lead, whichever way it falls.
 
 ## Cost
 
-Five encodes at $3.55 and 77 minutes each on `rtx-pro-6000` (*measured* on the same recipe at 2 bits,
-`docs/data/jobs.csv`, 2026-11-13): $17.75, *estimated*. Cap: $20. A lower shell cap searches fewer classes, so an arm
-should not cost more than the 2-bit one; this is not measured.
+$0: the Mac encoded the 4B in 2 h 27 with Tetra and in 4 h 01 with the ball at 2 bits (*measured*,
+[tetra-4b](../docs/mesures/tetra-4b-2026-09-06.txt)). Six arms are *estimated* at 15 to 24 hours of that machine, one
+after the other. A lower shell cap searches fewer classes; its speed on a model is not measured. On a card the same
+arm costs $3.55 and 77 minutes (*measured* at 2 bits, `docs/data/jobs.csv`, 2026-11-13).
 
 ## Open points, to close before the stamp
 
 - The operator's thresholds for the rule, and whether R07 is worth its $3.55.
 - NanoQuant's figures were read through a summary of the paper's page, not verbatim. They are read again in the
   paper before the stamp.
-- Whether the fit of the gain centroids already shrinks the block at a low rate. On synthetic blocks a global shrink
-  at zero bits takes a short Tetra word at 1 bit from 0.351 to 0.321 (*measured*, 2026-11-29); if the encoder does not
-  shrink, one more arm with `LLVQ_GAIN_SCALE` is added to R10, and the A/B moves that one mechanism.
-- The job script, and one dry run of `smoke` with `leech0c3` on three blocks of the 0.6B at $0, to see the encoder
-  accept the cap before a paid job meets it.
+- The dry run of `smoke` at these caps on a few blocks of the 0.6B, at $0, to see the encoder accept them before a
+  night of the Mac meets them.
