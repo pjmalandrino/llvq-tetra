@@ -1328,3 +1328,57 @@ O13, the number the long-context speed phase took on main the next day.
   on GitHub yet. On this machine the host suite reads 1,160 passed, 0 failed, 76 ignored at `fcdce78` (*measured*,
   debug, `llvq-cuda` and `llvq-metal` excluded; 1,108 before the cleanup), `llvq-cuda`'s library tests 170 passed at
   `47f1ac2` and `pers_matches_served` 68 of 68 at `47f1ac2` (*measured*, `ci` profile, stand-in libraries).
+
+## 2026-11-28 to 11-29. The host cost is audited and cut: load, runtime, offline tools and the developer's loop; nothing served changes, $0
+
+- A second audit read the code for what it costs outside the kernel: load time, the runtime's host work per token,
+  the offline tools and the developer's loop. Throughput on a card was left out on purpose and waits for an audit of
+  its own. A scorecard was frozen at `a4d06fc` before the first fix and read 5.93 of 10; it reads 8.45 at `ed5b5b1`
+  (the auditor's rubric, both readings taken alone on one 4-core Linux machine). No `.cu`, `.cuh` or `.metal` byte, no
+  `configs/*.json` and no format changed, and nothing ran on a card or on a Mac.
+- A Tetra48 file loads in 1.232 s [1.125, 1.239] where it took 3.169 s [3.111, 3.241] (*measured*, `cpurun` under
+  `configs/qwen3-4b-tetra-e4.json` to its `loaded form:` line, a 4B-shaped file of random weights in the page cache).
+  The reader now takes the 48-bit words straight from the code stream instead of expanding the indices and packing
+  them again; the old route stays as the reference the equality tests compare with, and the Inkling experts still read
+  through it. The int4 embedding is moved instead of copied, and the peak resident memory of the same load goes from
+  1,673.0 to 1,411.8 MB (*measured*). The fast reader has not read a real sealed file: the sealed-archive tests need
+  `~/llvq-q4b.llvq`, which this machine does not hold.
+- The runtime's stop scan costs 0.7 µs a token [0.6, 0.7] against 4.3 µs [4.2, 4.4] with sixteen stop sequences
+  (*measured*, `examples/overhead.rs`): `TextStream` scans only the bytes a new token can complete instead of the whole
+  answer. `store::untar` reads through a 1 MiB buffer and a pull hashes on its own thread; neither was timed. The
+  served tokens do not move: the runtime's token-equality and stop tests pass unchanged.
+- Offline, `Rotation::rotate_hessian` runs on threads and takes 1.159 s [1.121, 1.192] against 5.262 s [4.835, 5.381]
+  at n = 9,728 with the same output digest (*measured*), and `unrotate_rows` of `llvq-tetra` works in place by blocks,
+  1.394 s [1.342, 1.440] against 2.992 s [2.564, 3.045], same digest (*measured*).
+- `CLAUDE.md` and the README said that the factorization without `--features fast-linalg` gives "a bit-identical
+  result". It does not: at n = 512, 129,817 of the 262,144 entries of the two factors differ, by at most 4.2e-15
+  (*measured*, `perfbench factdiff`). The two documents now say that the factors agree to rounding and that codes
+  encoded on the two paths may differ, which is what `both_factorizations_agree` has always tested.
+- The developer's loop loses its two forced rebuilds. `llvq-llm/build.rs` and `llvq-runtime/build.rs` now name what
+  they depend on, so a rebuild after an edit takes 1.23 s against 44.47 s, and 0.192 s against 17.21 s in a worktree
+  (*measured*). 31 binaries of `llvq-llm` that hold no test no longer link a test harness, and the dependencies are
+  built without debug information in the dev profile, which takes a debug test executable from 262 MB to 65 MB
+  (*measured*).
+- The host tests of `llvq-cuda` keep their compiled probes in a content-addressed cache, `LLVQ_HOST_PROBE_CACHE`,
+  keyed by the compiler, its arguments and the preprocessed source. One `pers_matches_served` test run again takes
+  0.317 s [0.313, 0.327] against 13.03 s [12.80, 13.29], and leaves 0 bytes in the temp directory against 965,160
+  (*measured*). The grid harness switches fibers by registers on x86-64 as it did on arm64: one probe run takes 4.88 s
+  [4.68, 5.21] against 15.45 s [14.73, 16.12] under `swapcontext` (*measured*, shared machine), which stays as the
+  fallback under AddressSanitizer and a shadow stack. The whole `pers_matches_served` binary passes 69 of 69 in 695 s
+  on a warm cache against 5,005 s on an empty one (*measured*, shared machine).
+- The `cuda-host-tests` job goes from five shards to eight, cut from the per-test times, and restores the probe cache.
+  On `main` it was red: `tree-other` was cancelled at 120 minutes and `pers` took 107. The new cut is *estimated* at
+  20 to 45 minutes a shard cold and has not run on a GitHub runner.
+- The numbers above have a command in the repository: `perfbench` in `llvq-bench` (`write`, `sha`, `hrot`, `rows`,
+  `factdiff`), `ops/perf_unrotate.py` and `ops/perf_ttfb.py`. `LLVQ_TEST_KEEP_DIRS` keeps the runtime tests' store
+  directories, which are now removed when a test ends.
+- Two slowdowns the scorecard showed were read before the wave was closed, and neither is a change of source. The
+  time to first byte on a long prompt with a cached prefix, 1,464 µs against 1,367, does not reproduce: over 30 rounds
+  an arm in fresh-server sessions it reads 1,419.5 µs [1,340, 1,674] against 1,459.5 [1,358, 1,860] (*measured*), and
+  one session of five rounds cannot resolve 7 %. The weight row rotation reads 0.951 s against 0.891 in the
+  scorecard's binary, built by rustc 1.97, and 0.879 s against 0.943 under the pinned 1.95 (*measured*): `apply`,
+  `apply_transpose` and `mix` hold the same machine code at other addresses, and forcing the alignment of functions
+  closes the gap. No alignment flag was committed.
+- Left open: the 4E module compiled at every start and three other load items that need a card or a Mac, the digest
+  of the Inkling tables computed at every load, the dense head's transpose, and `candle-transformers` as a
+  dependency. The four throughput findings are parked for the throughput audit.
