@@ -21,6 +21,13 @@ llvq-artifact = { path = "../llvq-artifact" }
 [lints.rust]
 unsafe_code = "forbid"
 
+# The scorecard's offline and load measurements as a repository command
+# (fixture writer, SHA-256 throughput, rotations, faer against the reference).
+# In the default build: it is how a regression on those paths is measured.
+[[bin]]
+name = "perfbench"
+path = "src/bin/perfbench/main.rs"
+
 # Measurement-only targets, out of the default build since 2026-11-08
 # (docs/audit-architecture-2026-11.md §2.6, batch 5). Their verdicts are in the
 # journals; `--features archive` builds them, at the same paths, so the

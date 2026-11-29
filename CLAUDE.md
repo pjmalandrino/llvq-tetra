@@ -82,6 +82,7 @@ cargo test                                            # fast loop
 cargo test --release -- --include-ignored             # full suite, before any format commit
 cargo clippy --all-targets                            # zero warnings
 cargo run --release -p llvq-bench --bin llvq-bench    # also: rtbits; the format-v1 era benches (encbench, classhist, ...) need --features archive
+cargo run --release -p llvq-bench --features fast-linalg --bin perfbench -- write|sha|hrot|rows|factdiff   # the perf scorecard's offline and load measurements, 5 rounds, median and range; `write` is a 4B-shaped file of RANDOM weights, for load timings only
 cargo run --release -p llvq-metal --bin thesis        # macOS; also: mslcheck, rankbench; matvec, decreal, p1v0 need --features archive
 cargo run --release -p llvq-cuda --bin planesbench -- <model.llvq>   # Linux + CUDA; also: preflight, nullkbench, attnbench
 LLVQ_MODEL=Qwen/Qwen3-4B LLVQ_CALIB=dclm-edu LLVQ_ARTIFACT=q4b.llvq cargo run --release -p llvq-llm --features metal,fast-linalg --bin smoke -- 64 2048 12 4096 metal nogs leech1c12 999 rot
