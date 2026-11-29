@@ -14,8 +14,8 @@ not part of this one.
 ## Object
 
 Six encodes of Qwen3-4B on the operator's Mac (M3 Max, 64 GB, Metal, `--features metal,fast-linalg`, $0), run by
-`ops/lowrate-encode.sh`, the recipe of the base of 2026-09-18 with two changes: every one of the 252 projections is in the lattice (`LLVQ_INT4_TYPES` unset), and the
-codebook is the arm's.
+`ops/lowrate-encode.sh`, the recipe of the base of 2026-09-18 with two changes: every one of the 252 projections is in
+the lattice (`LLVQ_INT4_TYPES` unset), and the codebook is the arm's.
 
 ```text
 LLVQ_MODEL=Qwen/Qwen3-4B LLVQ_CALIB=dclm-edu  smoke 64 2048 12 4096 metal nogs <codebook> 999 rot
