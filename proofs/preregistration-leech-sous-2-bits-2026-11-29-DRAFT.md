@@ -45,7 +45,7 @@ model under GPTQ's feedback is what the pair reads.
 
 1. In each run, the perplexity of the checkpoint and of the encoded model on WikiText-2 test, 12 windows of 4,096,
    f32, and their ratio r. This is the protocol of every perplexity in `docs/ETAT.md`.
-2. 2. Two rates, both named wherever one is quoted: the bits a block of the table above over 24, and the effective
+2. Two rates, both named wherever one is quoted: the bits a block of the table above over 24, and the effective
    rate `smoke` reports, which counts the tails. On the 4B the tails are 0.47 % of the projection weights and are f32
    on disk, so the reported rate is expected about 0.15 b/weight above the table (*computed*); at 1 bit that is 15 %
    of the file, where it was 7 % at 2 bits. The whole-model b/param is *computed* with the embedding of the sealed
