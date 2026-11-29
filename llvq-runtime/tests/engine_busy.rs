@@ -12,6 +12,26 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
+/// A test's store directory goes when the test ends, also when it panics
+/// (DEV-X2), unless `LLVQ_TEST_KEEP_DIRS` asks to keep it. A thread stands
+/// for the test: libtest runs each test on its own.
+#[test]
+fn a_tests_store_goes_with_its_test_even_after_a_panic() {
+    let keep = std::env::var(common::KEEP_DIRS).is_ok_and(|v| !v.is_empty() && v != "0");
+    let (tx, rx) = std::sync::mpsc::channel();
+    let r = std::thread::spawn(move || {
+        let s = common::store("leftover");
+        tx.send(s.root().to_path_buf()).unwrap();
+        assert!(s.root().exists());
+        panic!("a failing test");
+    })
+    .join();
+    assert!(r.is_err(), "the thread panicked");
+    let root = rx.recv().unwrap();
+    assert_eq!(root.exists(), keep, "{}: kept {}, asked {keep}", root.display(), root.exists());
+    let _ = std::fs::remove_dir_all(root);
+}
+
 /// Two names on the tiny model, under a cap of one, each load taking `delay`.
 fn models(tag: &str, delay: Duration) -> (Models, ModelName, ModelName) {
     let store = common::store(tag);

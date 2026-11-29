@@ -162,11 +162,46 @@ pub fn manifest() -> Manifest {
     }
 }
 
-/// A store under a fresh temporary directory, with `tiny:test` registered.
-pub fn store(tag: &str) -> Arc<Store> {
+/// Set to anything but `0` or empty, the stores of [`store`] stay on disk
+/// after their test, failed or not, for a look at what it left.
+pub const KEEP_DIRS: &str = "LLVQ_TEST_KEEP_DIRS";
+
+/// The directories [`store`] made on one thread, removed when the thread
+/// ends. Each test runs on its own thread, so they go when the test ends,
+/// passed or panicked; the server's threads that still hold the store are
+/// idle by then.
+struct Leftovers(Vec<std::path::PathBuf>);
+
+impl Drop for Leftovers {
+    fn drop(&mut self) {
+        if std::env::var(KEEP_DIRS).is_ok_and(|v| !v.is_empty() && v != "0") {
+            for d in &self.0 {
+                eprintln!("{KEEP_DIRS}: kept {}", d.display());
+            }
+            return;
+        }
+        for d in &self.0 {
+            let _ = std::fs::remove_dir_all(d);
+        }
+    }
+}
+
+thread_local! {
+    static LEFTOVERS: std::cell::RefCell<Leftovers> = const { std::cell::RefCell::new(Leftovers(Vec::new())) };
+}
+
+/// A fresh, empty temporary directory for a test's store, named by `tag` and
+/// the process, removed when the calling thread ends (see [`KEEP_DIRS`]).
+pub fn store_dir(tag: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("llvq-runtime-test-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let s = Store::at(dir);
+    LEFTOVERS.with(|l| l.borrow_mut().0.push(dir.clone()));
+    dir
+}
+
+/// A store under [`store_dir`], with `tiny:test` registered.
+pub fn store(tag: &str) -> Arc<Store> {
+    let s = Store::at(store_dir(tag));
     s.write_manifest(&ModelName::parse("tiny:test").unwrap(), &manifest()).unwrap();
     Arc::new(s)
 }

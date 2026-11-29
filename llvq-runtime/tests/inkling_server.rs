@@ -116,9 +116,7 @@ fn serve(tag: &str) -> (Client, Feeds) {
 
 /// [`serve`], with the switch that makes the model refuse a rollback.
 fn serve_refusing(tag: &str) -> (Client, Feeds, Arc<std::sync::atomic::AtomicBool>) {
-    let dir = std::env::temp_dir().join(format!("llvq-runtime-test-{tag}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    let store = Store::at(dir);
+    let store = Store::at(common::store_dir(tag));
     let m = Manifest {
         schema: 1,
         sha256: "1".repeat(64),

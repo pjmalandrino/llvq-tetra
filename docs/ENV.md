@@ -120,6 +120,7 @@ fails instead of measuring something else.
 | `LLVQ_ROT_FIXTURE_WRITE` | `llvq-cuda/tests/rotation_matches_rust.rs` | rewrite the rotation fixture |
 | `LLVQ_P4T_DUMP` | `llvq-cuda/src/pers/tests.rs`, a lib test of the tree modules | directory: writes the tree module texts NVRTC compiles (`tree_rows.cu`, `tree_tiled.cu`, `tree_stream.cu`), for an offline nvcc SASS probe; moves no output |
 | `LLVQ_TOKENIZER` | `llvq-runtime/examples/overhead.rs` | tokenizer file when no path is given |
+| `LLVQ_TEST_KEEP_DIRS` | `llvq-runtime/tests/common/mod.rs` | set to anything but `0` or empty, the store directories of the runtime's tests stay on disk after their test, passed or failed; unset, each goes when its test ends |
 | `LLVQ_UPDATE_OPENAPI` | `llvq-runtime/tests/openapi.rs` | rewrite the committed OpenAPI document |
 | `LLVQ_QWEN3_TOKENIZER` | `llvq-runtime/src/tools.rs`, an ignored lib test | Qwen3's `tokenizer.json`, for the test that holds the per-piece ids of a tool prompt to `transformers`'; default, the Qwen3-4B snapshot of the Hub cache |
 
