@@ -72,10 +72,15 @@ Two test loops, two orders of magnitude. `cargo test` in debug skips the heavy t
 minutes. The sealed-archive tests carry an unconditional `#[ignore]`, need `~/llvq-q4b.llvq`, and fail naming that file
 if it is missing.
 CI (`.github/workflows/ci.yml`) runs nine jobs in parallel: clippy with the dependency-free and `forbid` checks, the
-Python checks that need no GPU (image lists, big files, the MLX door's refusals, `llvqtune`), the tests under the `ci`
-profile, the core crates in debug, `llvq-quant` with `faer`, the `llvq-tetra` suite on the CPU, the CUDA half
-and the macOS half type-checked by `ops/check-cuda-types.sh` and `ops/check-macos-types.sh`, and the host tests of
-`llvq-cuda` through `ops/run-cuda-host-tests.sh`, in eight shards, with their compiled probes in a cache CI restores.
+Python checks that need no GPU (image lists, big files, the MLX door's refusals, the job filter's tests, `llvqtune`),
+the tests under the `ci` profile, the core crates in debug, `llvq-quant` with `faer`, the `llvq-tetra` suite on the
+CPU, the CUDA half and the macOS half type-checked by `ops/check-cuda-types.sh` and `ops/check-macos-types.sh`, and
+the host tests of `llvq-cuda` through `ops/run-cuda-host-tests.sh`, in eight shards, with their compiled probes in a
+cache CI restores. Since 2026-11-29 four of them, the host tests, the core crates in debug, `faer` and `llvq-tetra`,
+run only when their inputs changed: `ops/ci_changes.py` derives those inputs from the `path =` dependencies of the
+Cargo.toml files plus an explicit table, and a file a test reads that is in neither is seen only by the nightly run,
+which runs every job at 03:17 UTC when `main` received a commit in the last 24 hours. `ci-ok` is the one check that
+says the whole run passed.
 
 ```bash
 cargo test                                            # fast loop
