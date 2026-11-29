@@ -408,14 +408,35 @@ jobs:
       # by the shard's prefix cannot serve a stale probe, whatever changed since.
       # Saved by a step of its own, also when the tests failed or ran out of
       # time, so a cold run that does not finish still warms the next one; once
-      # per content of the kernels and tests, since a cache key is written once.
+      # per compiler and content of the kernels and tests, since a cache key is
+      # written once. The compiler is in the key because it is in every entry's
+      # name: without it, a runner image that brings another clang would leave
+      # the key hit and every probe missed, and nothing would be saved again.
+      - name: Name the compiler for the probe cache's key
+        id: clang
+        run: |
+          set -euo pipefail
+          c="$(readlink -f "$(command -v clang++)")"
+          echo "id=$( { clang++ --version; stat -c '%s %Y' "$c"; } | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
       - name: Restore the probe cache
         id: probes
         uses: actions/cache/restore@v4
         with:
           path: ~/.cache/llvq/host-probes
-          key: cuda-host-probes-${{ matrix.shard }}-${{ hashFiles('llvq-cuda/kernels/**', 'llvq-llm/kernels/**', 'llvq-cuda/tests/**') }}
+          key: cuda-host-probes-${{ matrix.shard }}-${{ steps.clang.outputs.id }}-${{ hashFiles('llvq-cuda/kernels/**', 'llvq-llm/kernels/**', 'llvq-cuda/tests/**') }}
           restore-keys: cuda-host-probes-${{ matrix.shard }}-
+      # A restored entry keeps the modification time it was saved with, which
+      # the cache reads as its last use, and the first compile of a process
+      # deletes the entries unused for 7 days: a week without a change to the
+      # kernels or the tests would empty the restored cache before its first
+      # lookup. Every restored entry is therefore dated two days back, under
+      # that bound and over the one day the step before the save reads as
+      # "not used by this run"; a hit dates its entry now.
+      - name: Date the restored probes two days back
+        run: |
+          set -euo pipefail
+          d="$HOME/.cache/llvq/host-probes"
+          if [ -d "$d" ]; then find "$d" -type f -exec touch -d '2 days ago' {} +; fi
       - name: tests
         timeout-minutes: 80
         run: |
@@ -438,6 +459,17 @@ jobs:
               done ;;
           esac
           ops/run-cuda-host-tests.sh test --locked --profile ci -p llvq-cuda "$@"
+      # When the shard passed, every probe it needs was hit or compiled in this
+      # run, so an entry still dated two days back belongs to an older text and
+      # goes: the saved cache holds this shard's probes and no more. After a
+      # failure or a timeout nothing is dropped, since the run may not have
+      # reached the probes it left untouched.
+      - name: Drop the probes this run did not use
+        if: success() && steps.probes.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          d="$HOME/.cache/llvq/host-probes"
+          if [ -d "$d" ]; then find "$d" -type f -mmin +1440 -delete; fi
       - name: Save the probe cache
         if: always() && steps.probes.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
