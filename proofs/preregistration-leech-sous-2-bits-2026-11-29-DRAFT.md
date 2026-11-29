@@ -101,9 +101,9 @@ rehearsal, not a timing of the object). On a card the same arm costs $3.55 and 7
 
 ## Open points, to close before the stamp
 
-- The operator's thresholds for the rule, and whether R07 is worth its $3.55.
+- The operator's thresholds for the rule, and whether R07 is worth its four hours of the Mac.
 - NanoQuant's figures were read through a summary of the paper's page, not verbatim. They are read again in the
   paper before the stamp.
-- - Done on 2026-11-29: `smoke` goes end to end on the CPU at caps 12, 6, 4, 3 and 2 on blocks of the 0.6B, and a
+- Done on 2026-11-29: `smoke` goes end to end on the CPU at caps 12, 6, 4, 3 and 2 on blocks of the 0.6B, and a
   cap-3 artifact reloads, seals and reads the same perplexity as the in-memory model (a rehearsal; its perplexities
   are not readings). Left: the same rehearsal on the Mac under Metal, through `ops/lowrate-encode.sh --rehearsal`.
