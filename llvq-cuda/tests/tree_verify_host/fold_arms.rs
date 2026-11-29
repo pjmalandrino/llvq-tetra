@@ -11,8 +11,11 @@ use super::*;
 #[cfg_attr(debug_assertions, ignore)]
 fn a8_rows_equal_stream_rows() {
     let t = tree(32, 7, 0x3f6);
-    for split in [SPLIT_N2, SPLIT_N2B] {
-        let n = gate_pair(host(), host(), &Fix { split, ..FIX }, 32768, 128, &t, &[1, 8, 32], 9).unwrap();
+    // the two gates side by side, reported in this order
+    let (splits, t) = ([SPLIT_N2, SPLIT_N2B], &t);
+    let results = par(splits.iter().map(|&split| job(move || gate_pair(host(), host(), &Fix { split, ..FIX }, 32768, 128, t, &[1, 8, 32], 9))).collect());
+    for (split, r) in splits.into_iter().zip(results) {
+        let n = r.unwrap();
         eprintln!("split {split:?}: {n} rows, a8 equals a3 bit for bit");
     }
 }
@@ -23,10 +26,11 @@ fn a8_rows_equal_stream_rows() {
 fn a8_mutant_is_killed() {
     let t = tree(12, 4, 0x3f7);
     let f = Fix { split: SPLIT_N2B, ..FIX };
-    gate_pair(host(), host(), &f, 32768, 128, &t, &[1, 9], 9).expect("the unmutated a8 pass passes its gate");
     let k = "llvq-cuda/kernels/pers_4et_a8.cu";
-    let b = mutant("quarter_off", &[(k, "p4t_epi(g, L, A, n, wrow + 4u * q + e, vq[e], cmax);", "p4t_epi(g, L, A, n, wrow + 4u * q + e, vq[(e + 1u) & 3u], cmax);")]);
-    let r = gate_pair(&b, host(), &f, 32768, 128, &t, &[1, 9], 9);
+    let b = || mutant("quarter_off", &[(k, "p4t_epi(g, L, A, n, wrow + 4u * q + e, vq[e], cmax);", "p4t_epi(g, L, A, n, wrow + 4u * q + e, vq[(e + 1u) & 3u], cmax);")]);
+    // the unmutated gate and the mutant's (built in its thread), side by side
+    let (good, r) = par2(|| gate_pair(host(), host(), &f, 32768, 128, &t, &[1, 9], 9), || gate_pair(&b(), host(), &f, 32768, 128, &t, &[1, 9], 9));
+    good.expect("the unmutated a8 pass passes its gate");
     match r {
         Err(e) => eprintln!("quarter_off: killed by {}", e.lines().next().unwrap_or("")),
         Ok(_) => panic!("a8 mutant quarter_off survived its gate"),
@@ -39,9 +43,11 @@ fn a8_mutant_is_killed() {
 #[cfg_attr(debug_assertions, ignore)]
 fn the_protocol_floor_arms_run() {
     let t = tree(12, 4, 0x3f8);
-    for v in [8192u32, 16384] {
-        let f = Fix { split: SPLIT_N2B, variant: v, ..FIX };
-        let o = exec(host(), &f, None, &[Pass::of(&t, &t.subset(9, 0x6190), 9, 0x7a90)]).unwrap();
+    let passes = [Pass::of(&t, &t.subset(9, 0x6190), 9, 0x7a90)];
+    let vs = [8192u32, 16384];
+    let outs = exec_all(&vs.map(|v| (host(), Fix { split: SPLIT_N2B, variant: v, ..FIX }, None, &passes[..])));
+    for (v, o) in vs.into_iter().zip(outs) {
+        let o = o.unwrap();
         assert!(o.passes[0].iter().all(|r| r.tok < VOCAB), "variant {v}: a floor row wrote no argmax");
     }
 }
@@ -54,13 +60,18 @@ fn the_protocol_floor_arms_run() {
 #[cfg_attr(debug_assertions, ignore)]
 fn a9_rows_equal_stream_rows() {
     let t = tree(32, 7, 0x3f9);
-    for split in [SPLIT_N2, SPLIT_N2B] {
-        let n = gate_pair(host(), host(), &Fix { split, ..FIX }, 65536, 128, &t, &[1, 2, 8, 16, 32], 9).unwrap();
+    let t2 = tree(12, 4, 0x3fa);
+    let f = Fix { form: 2, variant: 16, cap: 288, split: SPLIT_N2B, ..FIX };
+    // the three gates side by side, reported in this order
+    let (splits, t) = ([SPLIT_N2, SPLIT_N2B], &t);
+    let mut jobs: Vec<Job<'_, Result<usize, String>>> = splits.iter().map(|&split| job(move || gate_pair(host(), host(), &Fix { split, ..FIX }, 65536, 128, t, &[1, 2, 8, 16, 32], 9))).collect();
+    jobs.push(job(|| gate_pair(host(), host(), &f, 65536, 128, &t2, &[1, 5], 254)));
+    let mut results = par(jobs).into_iter();
+    for split in splits {
+        let n = results.next().unwrap().unwrap();
         eprintln!("split {split:?}: {n} rows, a9 equals a3 bit for bit");
     }
-    let t = tree(12, 4, 0x3fa);
-    let f = Fix { form: 2, variant: 16, cap: 288, split: SPLIT_N2B, ..FIX };
-    let n = gate_pair(host(), host(), &f, 65536, 128, &t, &[1, 5], 254).unwrap();
+    let n = results.next().unwrap().unwrap();
     eprintln!("8B's parts, form 2: {n} rows, a9 equals a3 bit for bit");
 }
 
@@ -70,7 +81,6 @@ fn a9_rows_equal_stream_rows() {
 fn a9_mutants_are_killed() {
     let t = tree(12, 4, 0x3fb);
     let f = Fix { split: SPLIT_N2B, ..FIX };
-    gate_pair(host(), host(), &f, 65536, 128, &t, &[1, 9], 9).expect("the unmutated a9 pass passes its gate");
     let k = "llvq-cuda/kernels/pers_4et_a9.cu";
     let muts: &[(&str, &[Edit])] = &[
         // the slices added from the last down
@@ -85,9 +95,13 @@ fn a9_mutants_are_killed() {
         ("wait_removed", &[(k, "            P4T_WAIT();\n            p4t_fold_a9(sq, sk, sv", "            p4t_fold_a9(sq, sk, sv")]),
     ];
     let mut killed = 0;
-    for (tag, edits) in muts {
-        let b = mutant(tag, edits);
-        let r = gate_pair(&b, host(), &f, 65536, 128, &t, &[1, 9], 9);
+    // the unmutated gate first, then each mutant built and gated, side by side
+    let (f, t) = (&f, &t);
+    let mut jobs = vec![job(|| gate_pair(host(), host(), f, 65536, 128, t, &[1, 9], 9))];
+    jobs.extend(muts.iter().map(|&(tag, edits)| job(move || gate_pair(&mutant(tag, edits), host(), f, 65536, 128, t, &[1, 9], 9))));
+    let mut results = par(jobs).into_iter();
+    results.next().unwrap().expect("the unmutated a9 pass passes its gate");
+    for ((tag, _), r) in muts.iter().zip(results) {
         match r {
             Err(e) => {
                 killed += 1;
@@ -107,13 +121,18 @@ fn a9_mutants_are_killed() {
 #[cfg_attr(debug_assertions, ignore)]
 fn a10_rows_equal_a9_rows() {
     let t = tree(32, 7, 0x3fc);
-    for split in [SPLIT_N2, SPLIT_N2B] {
-        let n = gate_pair(host(), host(), &Fix { split, ..FIX }, 131072, 65536, &t, &[1, 2, 8, 16, 32], 9).unwrap();
+    let t2 = tree(12, 4, 0x3fd);
+    let f = Fix { form: 2, variant: 16, cap: 288, split: SPLIT_N2B, ..FIX };
+    // the three gates side by side, reported in this order
+    let (splits, t) = ([SPLIT_N2, SPLIT_N2B], &t);
+    let mut jobs: Vec<Job<'_, Result<usize, String>>> = splits.iter().map(|&split| job(move || gate_pair(host(), host(), &Fix { split, ..FIX }, 131072, 65536, t, &[1, 2, 8, 16, 32], 9))).collect();
+    jobs.push(job(|| gate_pair(host(), host(), &f, 131072, 65536, &t2, &[1, 5], 254)));
+    let mut results = par(jobs).into_iter();
+    for split in splits {
+        let n = results.next().unwrap().unwrap();
         eprintln!("split {split:?}: {n} rows, a10 equals a9 bit for bit");
     }
-    let t = tree(12, 4, 0x3fd);
-    let f = Fix { form: 2, variant: 16, cap: 288, split: SPLIT_N2B, ..FIX };
-    let n = gate_pair(host(), host(), &f, 131072, 65536, &t, &[1, 5], 254).unwrap();
+    let n = results.next().unwrap().unwrap();
     eprintln!("8B's parts, form 2: {n} rows, a10 equals a9 bit for bit");
 }
 
@@ -125,7 +144,6 @@ fn a10_rows_equal_a9_rows() {
 fn a10_mutants_are_killed() {
     let t = tree(12, 4, 0x3fe);
     let f = Fix { split: SPLIT_N2B, ..FIX };
-    gate_pair(host(), host(), &f, 131072, 65536, &t, &[1, 9], 9).expect("the unmutated a10 pass passes its gate");
     let k = "llvq-cuda/kernels/pers_4et_a10.cu";
     let muts: &[(&str, &[Edit])] = &[
         ("stale_small", &[(k, "pers_v7_stage_rot(v7a10, M.signs_h, H, M.small_h, M.k_h)", "pers_v7_stage_rot(v7a10, M.signs_h, H, Y.small_a, M.k_h)")]),
@@ -134,9 +152,13 @@ fn a10_mutants_are_killed() {
         ("rows_short", &[(k, "M.small_i, M.k_i));", "M.small_i, M.k_i - 1u));")]),
     ];
     let mut killed = 0;
-    for (tag, edits) in muts {
-        let b = mutant(tag, edits);
-        let r = gate_pair(&b, host(), &f, 131072, 65536, &t, &[1, 9], 9);
+    // the unmutated gate first, then each mutant built and gated, side by side
+    let (f, t) = (&f, &t);
+    let mut jobs = vec![job(|| gate_pair(host(), host(), f, 131072, 65536, t, &[1, 9], 9))];
+    jobs.extend(muts.iter().map(|&(tag, edits)| job(move || gate_pair(&mutant(tag, edits), host(), f, 131072, 65536, t, &[1, 9], 9))));
+    let mut results = par(jobs).into_iter();
+    results.next().unwrap().expect("the unmutated a10 pass passes its gate");
+    for ((tag, _), r) in muts.iter().zip(results) {
         match r {
             Err(e) => {
                 killed += 1;
@@ -156,13 +178,18 @@ fn a10_mutants_are_killed() {
 #[cfg_attr(debug_assertions, ignore)]
 fn a11_rows_equal_a10_rows() {
     let t = tree(32, 7, 0x401);
-    for split in [SPLIT_N2, SPLIT_N2B] {
-        let n = gate_pair(host(), host(), &Fix { split, ..FIX }, 524288, 131072, &t, &[1, 8, 32], 9).unwrap();
+    let t2 = tree(12, 4, 0x402);
+    let f = Fix { form: 2, variant: 16, cap: 288, split: SPLIT_N2B, ..FIX };
+    // the three gates side by side, reported in this order
+    let (splits, t) = ([SPLIT_N2, SPLIT_N2B], &t);
+    let mut jobs: Vec<Job<'_, Result<usize, String>>> = splits.iter().map(|&split| job(move || gate_pair(host(), host(), &Fix { split, ..FIX }, 524288, 131072, t, &[1, 8, 32], 9))).collect();
+    jobs.push(job(|| gate_pair(host(), host(), &f, 524288, 131072, &t2, &[1, 5], 254)));
+    let mut results = par(jobs).into_iter();
+    for split in splits {
+        let n = results.next().unwrap().unwrap();
         eprintln!("split {split:?}: {n} rows, a11 equals a10 bit for bit");
     }
-    let t = tree(12, 4, 0x402);
-    let f = Fix { form: 2, variant: 16, cap: 288, split: SPLIT_N2B, ..FIX };
-    let n = gate_pair(host(), host(), &f, 524288, 131072, &t, &[1, 5], 254).unwrap();
+    let n = results.next().unwrap().unwrap();
     eprintln!("8B's parts, form 2: {n} rows, a11 equals a10 bit for bit");
 }
 
@@ -173,10 +200,11 @@ fn a11_rows_equal_a10_rows() {
 fn a11_prefetch_mutant_is_killed() {
     let t = tree(12, 4, 0x403);
     let f = Fix { split: SPLIT_N2B, ..FIX };
-    gate_pair(host(), host(), &f, 524288, 131072, &t, &[1, 9], 9).expect("the unmutated a11 pass passes its gate");
     let k = "llvq-cuda/kernels/pers_4et_a11.cu";
-    let b = mutant("pf11_range", &[(k, "const u32* p = g.w + ((unsigned long long)tile * nsub + sub_lo) * SW;", "const u32* p = g.w + ((unsigned long long)tile * nsub * 1048576ull + sub_lo) * SW;")]);
-    let r = gate_pair(&b, host(), &f, 524288, 131072, &t, &[1, 9], 9);
+    let b = || mutant("pf11_range", &[(k, "const u32* p = g.w + ((unsigned long long)tile * nsub + sub_lo) * SW;", "const u32* p = g.w + ((unsigned long long)tile * nsub * 1048576ull + sub_lo) * SW;")]);
+    // the unmutated gate and the mutant's (built in its thread), side by side
+    let (good, r) = par2(|| gate_pair(host(), host(), &f, 524288, 131072, &t, &[1, 9], 9), || gate_pair(&b(), host(), &f, 524288, 131072, &t, &[1, 9], 9));
+    good.expect("the unmutated a11 pass passes its gate");
     match r {
         Err(e) => eprintln!("pf11_range: killed by {}", e.lines().next().unwrap_or("")),
         Ok(_) => panic!("a11 mutant pf11_range survived its gate"),
@@ -191,11 +219,19 @@ fn a11_prefetch_mutant_is_killed() {
 #[cfg_attr(debug_assertions, ignore)]
 fn a11i_rows_equal_a11_rows_stamped_or_not() {
     let t = tree(32, 7, 0x3ff);
-    for split in [SPLIT_N2, SPLIT_N2B] {
-        let f = Fix { split, ..FIX };
-        let n = gate_pair(host(), host(), &f, 1048576, 524288, &t, &[1, 8, 32], 9).unwrap();
+    // the four gates side by side, reported in this order
+    let splits = [SPLIT_N2, SPLIT_N2B];
+    let mut jobs: Vec<Job<'_, Result<usize, String>>> = Vec::new();
+    for split in splits {
+        let (f, t) = (Fix { split, ..FIX }, &t);
+        jobs.push(job(move || gate_pair(host(), host(), &f, 1048576, 524288, t, &[1, 8, 32], 9)));
+        jobs.push(job(move || gate_pair(host(), host(), &Fix { variant: 64, ..f }, 1048576 | 64, 524288, t, &[1, 8, 32], 9)));
+    }
+    let mut results = par(jobs).into_iter();
+    for split in splits {
+        let n = results.next().unwrap().unwrap();
         eprintln!("split {split:?}: {n} rows, a11i equals a11 bit for bit");
-        let n = gate_pair(host(), host(), &Fix { variant: 64, ..f }, 1048576 | 64, 524288, &t, &[1, 8, 32], 9).unwrap();
+        let n = results.next().unwrap().unwrap();
         eprintln!("split {split:?}: {n} rows, a11i stamped equals a11 bit for bit");
     }
 }
@@ -208,11 +244,19 @@ fn a11i_rows_equal_a11_rows_stamped_or_not() {
 #[cfg_attr(debug_assertions, ignore)]
 fn row_cap_rows_equal_a10_rows() {
     let t = tree(16, 5, 0x404);
-    for split in [SPLIT_N2, SPLIT_N2B] {
-        let f = Fix { split, ..FIX };
-        let n = gate_pair(host(), host(), &f, 2097152, 131072, &t, &[1, 8], 9).unwrap();
+    // the four gates side by side, reported in this order
+    let splits = [SPLIT_N2, SPLIT_N2B];
+    let mut jobs: Vec<Job<'_, Result<usize, String>>> = Vec::new();
+    for split in splits {
+        let (f, t) = (Fix { split, ..FIX }, &t);
+        jobs.push(job(move || gate_pair(host(), host(), &f, 2097152, 131072, t, &[1, 8], 9)));
+        jobs.push(job(move || gate_pair(host(), host(), &f, 4194304, 131072, t, &[1, 8, 16], 9)));
+    }
+    let mut results = par(jobs).into_iter();
+    for split in splits {
+        let n = results.next().unwrap().unwrap();
         eprintln!("split {split:?}: {n} rows, a10r8 equals a10 bit for bit");
-        let n = gate_pair(host(), host(), &f, 4194304, 131072, &t, &[1, 8, 16], 9).unwrap();
+        let n = results.next().unwrap().unwrap();
         eprintln!("split {split:?}: {n} rows, a10r16 equals a10 bit for bit");
     }
 }
@@ -235,8 +279,8 @@ fn a_row_cap_arm_refuses_rows_past_its_cap() {
 fn gate_threads(f: &Fix, threads: u32, v: u32, t: &Tree, sizes: &[usize], pos0: u32) -> Result<usize, String> {
     let passes: Vec<Pass> =
         sizes.iter().enumerate().map(|(i, &s)| Pass::of(t, &t.subset(s, 0x6300 + i as u64), pos0, 0x7900 + i as u64)).collect();
-    let u = exec(host(), &Fix { variant: 131072, ..*f }, None, &passes)?;
-    let w = exec(host(), &Fix { variant: v, threads, ..*f }, None, &passes)?;
+    let [u, w] = exec_n([(host(), Fix { variant: 131072, ..*f }, None, &passes), (host(), Fix { variant: v, threads, ..*f }, None, &passes)]);
+    let (u, w) = (u?, w?);
     let mut rows = 0;
     for (pi, (a, b)) in u.passes.iter().zip(&w.passes).enumerate() {
         for (s, (ra, rb)) in a.iter().zip(b).enumerate() {
@@ -256,15 +300,27 @@ fn gate_threads(f: &Fix, threads: u32, v: u32, t: &Tree, sizes: &[usize], pos0: 
 fn thread_count_rows_equal_a10_rows() {
     let t = tree(32, 7, 0x406);
     let plans = [[5u32, 8, 5, 19, 5], [6, 9, 6, 17, 6]];
-    for (threads, v) in [(384u32, 8388608u32), (256, 16777216)] {
+    let arms = [(384u32, 8388608u32), (256, 16777216)];
+    for (threads, _) in arms {
         for nw in [threads / 32, 2] {
             let cap = pers::p4t_stream_cap(pers::p4t_area_floats(nw, 32, 9728, 4), nw);
             for split in plans {
                 assert!(split.iter().zip([2560u32, 4096, 2560, 9728, 2560]).all(|(&s, d)| pers::p4t_slice_steps(d, s) <= cap), "{split:?} at {nw} warps");
             }
         }
+    }
+    // the four gates side by side, reported in this order
+    let mut jobs: Vec<Job<'_, Result<usize, String>>> = Vec::new();
+    for (threads, v) in arms {
         for split in plans {
-            let n = gate_threads(&Fix { split, ..FIX }, threads, v, &t, &[1, 8, 32], 9).unwrap();
+            let t = &t;
+            jobs.push(job(move || gate_threads(&Fix { split, ..FIX }, threads, v, t, &[1, 8, 32], 9)));
+        }
+    }
+    let mut results = par(jobs).into_iter();
+    for (threads, _) in arms {
+        for split in plans {
+            let n = results.next().unwrap().unwrap();
             eprintln!("{threads} threads, split {split:?}: {n} rows, equal to a10 at 64 threads bit for bit");
         }
     }
@@ -279,12 +335,26 @@ fn thread_count_rows_equal_a10_rows() {
 fn second_thread_count_rows_equal_a10_rows() {
     let t = tree(32, 7, 0x407);
     let plans = [[5u32, 8, 5, 19, 5], [6, 9, 6, 17, 6]];
-    for (threads, v, sizes) in [(448u32, 33554432u32, &[1usize, 8, 32][..]), (320, 67108864, &[1, 8, 32][..]), (384, 134217728, &[1, 8, 16][..])] {
+    let arms = [(448u32, 33554432u32, &[1usize, 8, 32][..]), (320, 67108864, &[1, 8, 32][..]), (384, 134217728, &[1, 8, 16][..])];
+    for (threads, _, _) in arms {
         let nw = threads / 32;
         let cap = pers::p4t_stream_cap(pers::p4t_area_floats(nw, 32, 9728, 4), nw);
         for split in plans {
             assert!(split.iter().zip([2560u32, 4096, 2560, 9728, 2560]).all(|(&s, d)| pers::p4t_slice_steps(d, s) <= cap), "{split:?} at {nw} warps");
-            let n = gate_threads(&Fix { split, ..FIX }, threads, v, &t, sizes, 9).unwrap();
+        }
+    }
+    // the six gates side by side, reported in this order
+    let mut jobs: Vec<Job<'_, Result<usize, String>>> = Vec::new();
+    for (threads, v, sizes) in arms {
+        for split in plans {
+            let t = &t;
+            jobs.push(job(move || gate_threads(&Fix { split, ..FIX }, threads, v, t, sizes, 9)));
+        }
+    }
+    let mut results = par(jobs).into_iter();
+    for (threads, v, _) in arms {
+        for split in plans {
+            let n = results.next().unwrap().unwrap();
             eprintln!("variant {v} at {threads} threads, split {split:?}: {n} rows, equal to a10 at 64 threads bit for bit");
         }
     }
@@ -309,11 +379,19 @@ fn the_t384r16_arm_refuses_17_rows() {
 #[cfg_attr(debug_assertions, ignore)]
 fn a12_rows_equal_a10_rows_and_its_taps_are_the_residual() {
     let t = tree(16, 5, 0x409);
-    for split in [SPLIT_N2, SPLIT_N2B] {
-        let f = Fix { split, ..FIX };
-        let n = gate_pair(host(), host(), &f, A12, 131072, &t, &[1, 8, 16], 9).unwrap();
+    // the four gates side by side, reported in this order
+    let splits = [SPLIT_N2, SPLIT_N2B];
+    let mut jobs: Vec<Job<'_, Result<usize, String>>> = Vec::new();
+    for split in splits {
+        let (f, t) = (Fix { split, ..FIX }, &t);
+        jobs.push(job(move || gate_pair(host(), host(), &f, A12, 131072, t, &[1, 8, 16], 9)));
+        jobs.push(job(move || gate_taps(host(), &f, t, &[1, 8, 16])));
+    }
+    let mut results = par(jobs).into_iter();
+    for split in splits {
+        let n = results.next().unwrap().unwrap();
         eprintln!("split {split:?}: {n} rows, a12 equals a10 bit for bit");
-        let n = gate_taps(host(), &f, &t, &[1, 8, 16]).unwrap();
+        let n = results.next().unwrap().unwrap();
         eprintln!("split {split:?}: {n} rows, the layer-2 tap is the final residual, slots 3 and 4 zero");
     }
 }
@@ -346,10 +424,11 @@ fn gate_taps(bin: &Path, f: &Fix, t: &Tree, sizes: &[usize]) -> Result<usize, St
 fn a12_tap_mutant_is_killed() {
     let t = tree(12, 4, 0x40a);
     let f = Fix { split: SPLIT_N2B, ..FIX };
-    gate_taps(host(), &f, &t, &[1, 9]).expect("the unmutated taps pass their gate");
     let k = "llvq-cuda/kernels/pers_4et_a12.cu";
-    let b = mutant("tap_layer_off", &[(k, "    const u32 j = p4t_tap_slot_a12(L.pad, l);", "    const u32 j = p4t_tap_slot_a12(L.pad, l + 1u);")]);
-    let r = gate_taps(&b, &f, &t, &[1, 9]);
+    let b = || mutant("tap_layer_off", &[(k, "    const u32 j = p4t_tap_slot_a12(L.pad, l);", "    const u32 j = p4t_tap_slot_a12(L.pad, l + 1u);")]);
+    // the unmutated gate and the mutant's (built in its thread), side by side
+    let (good, r) = par2(|| gate_taps(host(), &f, &t, &[1, 9]), || gate_taps(&b(), &f, &t, &[1, 9]));
+    good.expect("the unmutated taps pass their gate");
     match r {
         Err(e) => eprintln!("tap_layer_off: killed by {}", e.lines().next().unwrap_or("")),
         Ok(_) => panic!("a12 mutant tap_layer_off survived its gate"),
@@ -364,8 +443,8 @@ fn a12_tap_mutant_is_killed() {
 /// (p4t_ip_check on every matrix against its copy) before the passes.
 fn gate_ip(bin: &Path, f: &Fix, t: &Tree, sizes: &[usize]) -> Result<usize, String> {
     let passes: Vec<Pass> = sizes.iter().enumerate().map(|(i, &s)| Pass::of(t, &t.subset(s, 0x6600 + i as u64), 9, 0x7600 + i as u64)).collect();
-    let u = exec(host(), &Fix { variant: f.variant | A12, ..*f }, None, &passes)?;
-    let w = exec(bin, &Fix { variant: f.variant | A12IP, ..*f }, None, &passes)?;
+    let [u, w] = exec_n([(host(), Fix { variant: f.variant | A12, ..*f }, None, &passes), (bin, Fix { variant: f.variant | A12IP, ..*f }, None, &passes)]);
+    let (u, w) = (u?, w?);
     let mut rows = 0;
     for (pi, (a, b)) in u.passes.iter().zip(&w.passes).enumerate() {
         for (s, (ra, rb)) in a.iter().zip(b).enumerate() {
@@ -389,10 +468,13 @@ fn gate_ip(bin: &Path, f: &Fix, t: &Tree, sizes: &[usize]) -> Result<usize, Stri
 #[cfg_attr(debug_assertions, ignore)]
 fn a12ip_rows_equal_a12_rows_on_the_served_words() {
     let t = tree(16, 5, 0x40b);
+    // the four gates side by side, reported in this order
+    let cases = [(SPLIT_N2, 0u32), (SPLIT_N2, 16), (SPLIT_N2B, 0), (SPLIT_N2B, 16)];
+    let t = &t;
+    let mut results = par(cases.iter().map(|&(split, ext)| job(move || gate_ip(host(), &Fix { split, variant: ext, ..FIX }, t, &[1, 8, 16]))).collect()).into_iter();
     for split in [SPLIT_N2, SPLIT_N2B] {
         for ext in [0u32, 16] {
-            let f = Fix { split, variant: ext, ..FIX };
-            let n = gate_ip(host(), &f, &t, &[1, 8, 16]).unwrap();
+            let n = results.next().unwrap().unwrap();
             eprintln!("split {split:?}, variant {ext}: {n} rows, a12ip equals a12 bit for bit, taps included");
         }
     }
@@ -405,13 +487,14 @@ fn a12ip_rows_equal_a12_rows_on_the_served_words() {
 fn a12ip_permutation_mutant_is_killed() {
     let t = tree(12, 4, 0x40c);
     let f = Fix { split: SPLIT_N2B, ..FIX };
-    gate_ip(host(), &f, &t, &[1, 9]).expect("the unmutated a12ip passes its gate");
     let k = "llvq-cuda/kernels/pers_4et_a10rc.cu";
-    let b = mutant(
+    let b = || mutant(
         "ip_no_v9_order",
         &[(k, "    return rowp[(g.kind != 0u && g.tiled != 0u) ? pers_q4_tile_index(wi, sw) : wi];", "    return rowp[(g.kind != 0u && g.tiled == 2u) ? pers_q4_tile_index(wi, sw) : wi];")],
     );
-    let r = gate_ip(&b, &f, &t, &[1, 9]);
+    // the unmutated gate and the mutant's (built in its thread), side by side
+    let (good, r) = par2(|| gate_ip(host(), &f, &t, &[1, 9]), || gate_ip(&b(), &f, &t, &[1, 9]));
+    good.expect("the unmutated a12ip passes its gate");
     match r {
         Err(e) => eprintln!("ip_no_v9_order: killed by {}", e.lines().next().unwrap_or("")),
         Ok(_) => panic!("a12ip mutant ip_no_v9_order survived its gate"),

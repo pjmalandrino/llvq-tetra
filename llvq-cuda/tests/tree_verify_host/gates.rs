@@ -41,8 +41,8 @@ fn gate_grids(bin: &Path, a: &Fix, b: &Fix, t: &Tree, pos0: u32) -> Result<(), S
     let full: Vec<usize> = (0..t.tok.len()).collect();
     let pa = [Pass::of(t, &full, pos0, 0x7e21)];
     let pb = [Pass::of(t, &t.subset(t.tok.len(), 0x5b21), pos0, 0x7e22)];
-    let oa = exec(bin, a, None, &pa)?;
-    let ob = exec(bin, b, None, &pb)?;
+    let [oa, ob] = exec_n([(bin, *a, None, &pa), (bin, *b, None, &pb)]);
+    let (oa, ob) = (oa?, ob?);
     for (s, &node) in t.subset(t.tok.len(), 0x5b21).iter().enumerate() {
         if let Some(what) = diff(&ob.passes[0][s], &oa.passes[0][node]) {
             return Err(format!("grid {}x{} against {}x{}: node {node}'s {what}", b.grid, b.threads, a.grid, a.threads));
@@ -125,10 +125,15 @@ fn tree_rows_keep_their_bits_at_every_r_and_slot() {
 fn tree_rows_keep_their_bits_across_grids_and_parts() {
     let t = tree(12, 4, 0x3e2);
     let b = Fix { grid: 5, threads: 96, ..FIX };
-    gate_grids(host(), &FIX, &b, &t, 9).unwrap();
+    // the three gates side by side, checked in this order
+    let mut jobs = vec![job(|| gate_grids(host(), &FIX, &b, &t, 9))];
     for (form, variant) in [(0u32, 16u32), (2, 0)] {
         let f = Fix { form, variant, cap: 288, ..FIX };
-        gate_subsets(host(), &f, &t, &[1, 5, 9], 254).unwrap();
+        let t = &t;
+        jobs.push(job(move || gate_subsets(host(), &f, t, &[1, 5, 9], 254)));
+    }
+    for r in par(jobs) {
+        r.unwrap();
     }
 }
 
@@ -141,17 +146,19 @@ fn a_tree_row_is_the_root_it_becomes() {
     let check: Vec<usize> = (1..12).filter(|&i| t.depth[i] >= 2).take(4).chain([1]).collect();
     assert_eq!(check.len(), 5, "four nodes at depth 2 or more, and node 1");
     eprintln!("nodes {check:?} at depths {:?}", check.iter().map(|&i| t.depth[i]).collect::<Vec<_>>());
-    gate_chain(host(), &FIX, &t, &check, 9).unwrap();
     let f = Fix { form: 2, variant: 16, cap: 288, ..FIX };
-    gate_chain(host(), &f, &t, &check[..2], 254).unwrap();
+    let (a, b) = par2(|| gate_chain(host(), &FIX, &t, &check, 9), || gate_chain(host(), &f, &t, &check[..2], 254));
+    a.unwrap();
+    b.unwrap();
 }
 
 /// Gate 2: R = 1 within 1e-2 relative RMS of 4E's logits.
 #[test]
 fn one_row_is_close_to_4e() {
-    for (form, variant, tok, pos0) in [(1u32, 0u32, 7u32, 9u32), (0, 0, 517, 30), (2, 16, 1023, 9), (1, 16 | 64, 64, 270)] {
-        let f = Fix { form, variant, cap: 288, ..FIX };
-        let (e, t4e, tt) = gate_close(host(), &f, tok, pos0).unwrap();
+    let cases = [(1u32, 0u32, 7u32, 9u32), (0, 0, 517, 30), (2, 16, 1023, 9), (1, 16 | 64, 64, 270)];
+    let closes = par(cases.iter().map(|&(form, variant, tok, pos0)| job(move || gate_close(host(), &Fix { form, variant, cap: 288, ..FIX }, tok, pos0))).collect());
+    for ((form, variant, tok, pos0), r) in cases.into_iter().zip(closes) {
+        let (e, t4e, tt) = r.unwrap();
         eprintln!("form {form}, variant {variant}, token {tok} at {pos0}: relative RMS {e:.3e}, argmax 4E {t4e}, tree {tt}");
     }
 }
@@ -230,7 +237,6 @@ fn gates(bin: &Path) -> Result<(), String> {
 #[test]
 #[cfg_attr(debug_assertions, ignore)]
 fn tree_verify_mutants_are_killed() {
-    gates(host()).expect("the unmutated pass passes the mutants' gates");
     let f = "llvq-cuda/kernels/pers_4et.cu";
     let muts: &[(&str, &[Edit])] = &[
         // row order: a row's B column read from its neighbour's slot; the
@@ -258,9 +264,13 @@ fn tree_verify_mutants_are_killed() {
             ],
         ),
     ];
-    for (tag, edits) in muts {
-        let b = mutant(tag, edits);
-        let r = gates(&b);
+    // the unmutated pass first, then each mutant built and gated, side by
+    // side; each keeps its gates in order and stops at the first that fails
+    let mut jobs = vec![job(|| gates(host()))];
+    jobs.extend(muts.iter().map(|&(tag, edits)| job(move || gates(&mutant(tag, edits)))));
+    let mut results = par(jobs).into_iter();
+    results.next().unwrap().expect("the unmutated pass passes the mutants' gates");
+    for ((tag, _), r) in muts.iter().zip(results) {
         match r {
             Err(e) => eprintln!("{tag}: killed by {}", e.lines().next().unwrap_or("")),
             Ok(()) => panic!("tree verify mutant {tag} survived every gate"),

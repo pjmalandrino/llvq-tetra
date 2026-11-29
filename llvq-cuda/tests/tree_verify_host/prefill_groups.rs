@@ -14,8 +14,8 @@ pub(super) fn chain_at(toks: &[u32], pos0: u32, seed: u64) -> Pass {
 /// a12ipg (on `bin`) against a12ip (on the unmutated twin) on the same
 /// passes: every row's argmax, logits, residual, K, V and taps bit for bit.
 fn gate_ipg(bin: &Path, f: &Fix, passes: &[Pass]) -> Result<usize, String> {
-    let u = exec(host(), &Fix { variant: f.variant | A12IP, ..*f }, None, passes)?;
-    let w = exec(bin, &Fix { variant: f.variant | A12IPG, ..*f }, None, passes)?;
+    let [u, w] = exec_n([(host(), Fix { variant: f.variant | A12IP, ..*f }, None, passes), (bin, Fix { variant: f.variant | A12IPG, ..*f }, None, passes)]);
+    let (u, w) = (u?, w?);
     let mut rows = 0;
     for (pi, (a, b)) in u.passes.iter().zip(&w.passes).enumerate() {
         for (s, (ra, rb)) in a.iter().zip(b).enumerate() {
@@ -57,11 +57,13 @@ pub(super) const FIX_LONG: Fix = Fix { cap: 1040, split: SPLIT_N2B, ..FIX };
 #[cfg_attr(debug_assertions, ignore)]
 fn a12ipg_rows_equal_a12ip_rows_at_short_and_long_caches() {
     let t = tree(16, 5, 0x8d2);
-    for ext in [0u32, 16] {
-        let f = Fix { variant: ext, ..FIX_LONG };
-        let mut passes = ipg_passes(&[1, 5, 16], &[9, 500, 1000]);
-        passes.push(Pass::of(&t, &t.subset(16, 0x8d3), 1000, 0x8d4));
-        let n = gate_ipg(host(), &f, &passes).unwrap();
+    let mut passes = ipg_passes(&[1, 5, 16], &[9, 500, 1000]);
+    passes.push(Pass::of(&t, &t.subset(16, 0x8d3), 1000, 0x8d4));
+    let (exts, passes) = ([0u32, 16], &passes[..]);
+    // the two gates side by side, reported in this order
+    let gates = par(exts.iter().map(|&ext| job(move || gate_ipg(host(), &Fix { variant: ext, ..FIX_LONG }, passes))).collect());
+    for (ext, r) in exts.into_iter().zip(gates) {
+        let n = r.unwrap();
         eprintln!("variant {ext}: {n} rows over {} passes (pos0 9, 500, 1000; R 1, 5, 16; a tree of 16), a12ipg equals a12ip bit for bit, taps included", passes.len());
     }
 }
@@ -85,9 +87,11 @@ fn a12ipg_chain_prefill_equals_the_one_row_path() {
     let mut g = Lcg(0x8e1);
     let toks: Vec<u32> = (0..37).map(|_| (g.next() % VOCAB as u64) as u32).collect();
     let f = FIX_LONG;
-    let one = exec(host(), &Fix { variant: A12IP, ..f }, None, &chain_passes_at(&toks, 600, 1, 611)).unwrap();
-    for r in [16usize, 5] {
-        let o = exec(host(), &Fix { variant: A12IPG, ..f }, None, &chain_passes_at(&toks, 600, r, 611)).unwrap();
+    let (p1, p16, p5) = (chain_passes_at(&toks, 600, 1, 611), chain_passes_at(&toks, 600, 16, 611), chain_passes_at(&toks, 600, 5, 611));
+    let [one, o16, o5] = exec_n([(host(), Fix { variant: A12IP, ..f }, None, &p1), (host(), Fix { variant: A12IPG, ..f }, None, &p16), (host(), Fix { variant: A12IPG, ..f }, None, &p5)]);
+    let one = one.unwrap();
+    for (r, o) in [(16usize, o16), (5, o5)] {
+        let o = o.unwrap();
         let n = gate_chain_rows(&o, &one, &format!("a12ipg R = {r} against a12ip R = 1")).unwrap();
         eprintln!("a12ipg chain from 600, R = {r}: {n} rows equal to a12ip's R = 1 bit for bit");
     }
@@ -103,7 +107,6 @@ fn a12ipg_chain_prefill_equals_the_one_row_path() {
 fn a12ipg_mutants_are_killed() {
     let f = FIX_LONG;
     let passes = ipg_passes(&[5, 16], &[500, 1000]);
-    gate_ipg(host(), &f, &passes).expect("the unmutated a12ipg passes its gate");
     let k = "llvq-cuda/kernels/pers_4et_a12g.cu";
     let muts: [(&str, &str, &str); 2] = [
         (
@@ -113,11 +116,17 @@ fn a12ipg_mutants_are_killed() {
         ),
         ("ipg_split_past_pos0", "    return pos0 / PERS_SPLIT;", "    return pos0 / PERS_SPLIT + (pos0 >= PERS_SPLIT ? 1u : 0u);"),
     ];
-    for (tag, from, to) in muts {
-        let text = std::fs::read_to_string(repo().join(k)).unwrap();
+    let text = std::fs::read_to_string(repo().join(k)).unwrap();
+    for (tag, from, _) in muts {
         eprintln!("{tag}: {} site(s) in {k}", text.matches(from).count());
-        let b = mutant(tag, &[(k, from, to)]);
-        let r = gate_ipg(&b, &f, &passes);
+    }
+    // the unmutated gate first, then each mutant built and gated, side by side
+    let (f, passes) = (&f, &passes[..]);
+    let mut jobs = vec![job(|| gate_ipg(host(), f, passes))];
+    jobs.extend(muts.iter().map(|&(tag, from, to)| job(move || gate_ipg(&mutant(tag, &[(k, from, to)]), f, passes))));
+    let mut results = par(jobs).into_iter();
+    results.next().unwrap().expect("the unmutated a12ipg passes its gate");
+    for ((tag, _, _), r) in muts.into_iter().zip(results) {
         match r {
             Err(e) => eprintln!("{tag}: killed by {}", e.lines().next().unwrap_or("")),
             Ok(_) => panic!("a12ipg mutant {tag} survived its gate"),
@@ -150,10 +159,22 @@ pub(super) fn g32_prompts() -> (Vec<u32>, Vec<u32>) {
 fn a12ipg32_chain_prefill_equals_r16_and_r1() {
     let (short, long) = g32_prompts();
     let f = FIX_LONG;
-    let one = exec(host(), &Fix { variant: A12IP, ..f }, None, &chain_passes_at(&short, 500, 1, 611)).unwrap();
-    for ext in [0u32, 16] {
-        let r16 = exec(host(), &Fix { variant: ext | A12IPG, ..f }, None, &chain_passes_at(&short, 500, 16, 611)).unwrap();
-        let r32 = exec(host(), &Fix { variant: ext | A12IPG32, ..f }, None, &chain_passes_at(&short, 500, 32, 611)).unwrap();
+    let (s1, s16, s32) = (chain_passes_at(&short, 500, 1, 611), chain_passes_at(&short, 500, 16, 611), chain_passes_at(&short, 500, 32, 611));
+    let (l16, l32) = (chain_passes_at(&long, 250, 16, 611), chain_passes_at(&long, 250, 32, 611));
+    // the seven probes are independent: each command holds its whole prefill
+    let [one, r16_0, r32_0, r16_16, r32_16, lr16, lr32] = exec_n([
+        (host(), Fix { variant: A12IP, ..f }, None, &s1),
+        (host(), Fix { variant: A12IPG, ..f }, None, &s16),
+        (host(), Fix { variant: A12IPG32, ..f }, None, &s32),
+        (host(), Fix { variant: 16 | A12IPG, ..f }, None, &s16),
+        (host(), Fix { variant: 16 | A12IPG32, ..f }, None, &s32),
+        (host(), Fix { variant: A12IPG, ..f }, None, &l16),
+        (host(), Fix { variant: A12IPG32, ..f }, None, &l32),
+    ]);
+    let one = one.unwrap();
+    for (ext, r16, r32) in [(0u32, r16_0, r32_0), (16, r16_16, r32_16)] {
+        let r16 = r16.unwrap();
+        let r32 = r32.unwrap();
         let n = gate_chain_rows(&r32, &r16, &format!("variant {ext}: a12ipg32 R = 32 against a12ipg R = 16, from 500")).unwrap();
         eprintln!("variant {ext}: a12ipg32 chain of 45 from 500, R = 32: {n} rows equal to a12ipg's R = 16 bit for bit");
         if ext == 0 {
@@ -161,8 +182,7 @@ fn a12ipg32_chain_prefill_equals_r16_and_r1() {
             eprintln!("a12ipg32 chain of 45 from 500, R = 32: {n} rows equal to a12ip's R = 1 bit for bit");
         }
     }
-    let r16 = exec(host(), &Fix { variant: A12IPG, ..f }, None, &chain_passes_at(&long, 250, 16, 611)).unwrap();
-    let r32 = exec(host(), &Fix { variant: A12IPG32, ..f }, None, &chain_passes_at(&long, 250, 32, 611)).unwrap();
+    let (r16, r32) = (lr16.unwrap(), lr32.unwrap());
     let n = gate_chain_rows(&r32, &r16, "a12ipg32 R = 32 against a12ipg R = 16, from 250").unwrap();
     eprintln!("a12ipg32 chain of 300 from 250, R = 32: {n} rows equal to a12ipg's R = 16 bit for bit");
 }
@@ -177,12 +197,8 @@ fn a12ipg32_chain_prefill_equals_r16_and_r1() {
 fn a12ipg32_mutants_are_killed() {
     let (short, _) = g32_prompts();
     let f = FIX_LONG;
-    let r16 = exec(host(), &Fix { variant: A12IPG, ..f }, None, &chain_passes_at(&short, 500, 16, 611)).unwrap();
-    let gate = |bin: &Path| -> Result<usize, String> {
-        let o = exec(bin, &Fix { variant: A12IPG32, ..f }, None, &chain_passes_at(&short, 500, 32, 611))?;
-        gate_chain_rows(&o, &r16, "a12ipg32 R = 32 against a12ipg R = 16")
-    };
-    gate(host()).expect("the unmutated a12ipg32 passes its gate");
+    let (s16, s32) = (chain_passes_at(&short, 500, 16, 611), chain_passes_at(&short, 500, 32, 611));
+    let run32 = |bin: &Path| exec(bin, &Fix { variant: A12IPG32, ..f }, None, &s32);
     let rc = "llvq-cuda/kernels/pers_4et_a10rc.cu";
     let g32 = "llvq-cuda/kernels/pers_4et_a12g32.cu";
     let muts: [(&str, &str, &str, &str); 3] = [
@@ -195,11 +211,20 @@ fn a12ipg32_mutants_are_killed() {
         ("g32_acc_not_zeroed", rc, "        for (u32 e = 0; e < 4u; ++e) acc[nt][e] = 0.0f;", "        for (u32 e = 0; e < 4u; ++e) acc[nt][e] = nt < 2u ? 0.0f : acc[nt][e];"),
         ("g32_row_cap_16", g32, "        pers_4et_a12g_body<FORM_, 4u, true>(A, L);", "        pers_4et_a12g_body<FORM_, 2u, true>(A, L);"),
     ];
-    for (tag, k, from, to) in muts {
+    for (tag, k, from, _) in muts {
         let text = std::fs::read_to_string(repo().join(k)).unwrap();
         eprintln!("{tag}: {} site(s) in {k}", text.matches(from).count());
-        let b = mutant(tag, &[(k, from, to)]);
-        let r = gate(&b);
+    }
+    // R = 16, the unmutated R = 32, and each mutant built and run at R = 32,
+    // side by side; the gates then read them in that order
+    let mut jobs = vec![job(|| exec(host(), &Fix { variant: A12IPG, ..f }, None, &s16)), job(|| run32(host()))];
+    jobs.extend(muts.iter().map(|&(tag, k, from, to)| job(move || run32(&mutant(tag, &[(k, from, to)])))));
+    let mut outs = par(jobs).into_iter();
+    let r16 = outs.next().unwrap().unwrap();
+    let gate = |o: Result<Out, String>| -> Result<usize, String> { gate_chain_rows(&o?, &r16, "a12ipg32 R = 32 against a12ipg R = 16") };
+    gate(outs.next().unwrap()).expect("the unmutated a12ipg32 passes its gate");
+    for ((tag, _, _, _), o) in muts.into_iter().zip(outs) {
+        let r = gate(o);
         match r {
             Err(e) => eprintln!("{tag}: killed by {}", e.lines().next().unwrap_or("")),
             Ok(_) => panic!("a12ipg32 mutant {tag} survived its gate"),

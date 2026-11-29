@@ -40,7 +40,7 @@ impl llvq_cuda::spec_loop::Verifier for TwinVerifier {
 #[test]
 #[cfg_attr(debug_assertions, ignore)]
 fn the_loop_on_the_twin_is_the_greedy_decode() {
-    use llvq_cuda::spec_loop::{run, run_with_fault, Fault, NullDrafter, OracleDrafter};
+    use llvq_cuda::spec_loop::{run, run_with_fault, Fault, LoopOut, NullDrafter, OracleDrafter};
     let f = Fix { split: SPLIT_N2B, variant: A12, ..FIX };
     let prompt: Vec<u32> = (0..9).collect();
     let first = 517u32;
@@ -52,10 +52,30 @@ fn the_loop_on_the_twin_is_the_greedy_decode() {
     assert!(v.history.iter().skip(1).all(|p| p.mv.len() == 1), "each pass moves the previous root");
     eprintln!("twin greedy: {:?}", greedy.tokens);
     let truth: Vec<u32> = std::iter::once(first).chain(greedy.tokens.iter().copied()).collect();
-    for correct in [1usize, 3, 7] {
-        let mut v = TwinVerifier { f, history: Vec::new() };
-        let mut d = OracleDrafter { prompt_len: prompt.len(), truth: truth.clone(), correct, vocab: VOCAB };
-        let o = run(&mut v, &mut d, &prompt, first, &[], H, n, None).unwrap();
+    // the three oracles and the two faults side by side, each on a twin and a
+    // history of its own (each loop's passes stay in order), checked in this order
+    let (prompt, truth) = (&prompt, &truth);
+    let corrects = [1usize, 3, 7];
+    let faults = [Fault::AcceptOneMore, Fault::MoveRejected];
+    let mut jobs: Vec<Job<'_, (Result<LoopOut, String>, TwinVerifier)>> = Vec::new();
+    for correct in corrects {
+        jobs.push(job(move || {
+            let mut v = TwinVerifier { f, history: Vec::new() };
+            let mut d = OracleDrafter { prompt_len: prompt.len(), truth: truth.clone(), correct, vocab: VOCAB };
+            (run(&mut v, &mut d, prompt, first, &[], H, n, None), v)
+        }));
+    }
+    for fault in faults {
+        jobs.push(job(move || {
+            let mut v = TwinVerifier { f, history: Vec::new() };
+            let mut d = OracleDrafter { prompt_len: prompt.len(), truth: truth.clone(), correct: 3, vocab: VOCAB };
+            (run_with_fault(&mut v, &mut d, prompt, first, &[], H, n, None, fault), v)
+        }));
+    }
+    let mut results = par(jobs).into_iter();
+    for correct in corrects {
+        let (o, v) = results.next().unwrap();
+        let o = o.unwrap();
         assert_eq!(o.tokens, greedy.tokens, "oracle at {correct}");
         assert!(v.history.len() < n, "oracle at {correct}: {} passes", v.history.len());
         for w in v.history.windows(2) {
@@ -65,10 +85,8 @@ fn the_loop_on_the_twin_is_the_greedy_decode() {
         assert!(o.accepted[..o.accepted.len() - 1].iter().all(|&a| a == correct), "oracle at {correct}: {:?}", o.accepted);
         eprintln!("oracle at {correct}: {} passes, accepted {:?}", v.history.len(), o.accepted);
     }
-    for fault in [Fault::AcceptOneMore, Fault::MoveRejected] {
-        let mut v = TwinVerifier { f, history: Vec::new() };
-        let mut d = OracleDrafter { prompt_len: prompt.len(), truth: truth.clone(), correct: 3, vocab: VOCAB };
-        let o = run_with_fault(&mut v, &mut d, &prompt, first, &[], H, n, None, fault).unwrap();
+    for fault in faults {
+        let o = results.next().unwrap().0.unwrap();
         assert_ne!(o.tokens, greedy.tokens, "fault {fault:?} survived");
         eprintln!("fault {fault:?}: killed, tokens {:?}", o.tokens);
     }

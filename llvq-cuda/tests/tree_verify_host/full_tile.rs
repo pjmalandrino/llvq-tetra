@@ -49,8 +49,8 @@ fn ft_passes(sizes: &[usize]) -> Vec<Pass> {
 /// parent on the unmutated twin, the same variant and passes: every row's
 /// argmax, logits, residual, K, V and taps bit for bit.
 fn gate_ft(bin: &Path, f: &Fix, passes: &[Pass]) -> Result<usize, String> {
-    let u = exec(host(), f, None, passes)?;
-    let w = exec(bin, f, None, passes)?;
+    let [u, w] = exec_n([(host(), *f, None, passes), (bin, *f, None, passes)]);
+    let (u, w) = (u?, w?);
     let mut rows = 0;
     for (pi, (a, b)) in u.passes.iter().zip(&w.passes).enumerate() {
         if a.len() != b.len() {
@@ -78,15 +78,27 @@ fn gate_ft(bin: &Path, f: &Fix, passes: &[Pass]) -> Result<usize, String> {
 #[cfg_attr(debug_assertions, ignore)]
 fn ft_rows_equal_their_guarded_parents() {
     let f = FIX_LONG;
-    for (name, variant, sizes) in [("a12ipft", A12IP, &[1usize, 5, 16][..]), ("a12ipgft", A12IPG, &[1, 5, 16]), ("a12ipg32ft", A12IPG32, &[1, 5, 16, 32])] {
-        let passes = ft_passes(sizes);
-        let n = gate_ft(ft_host(), &Fix { variant, ..f }, &passes).unwrap();
+    let arms = [("a12ipft", A12IP, &[1usize, 5, 16][..]), ("a12ipgft", A12IPG, &[1, 5, 16]), ("a12ipg32ft", A12IPG32, &[1, 5, 16, 32])];
+    let (short, _) = g32_prompts();
+    let chains = [("a12ipgft", A12IPG, 16usize), ("a12ipg32ft", A12IPG32, 32)];
+    let arm_passes: Vec<Vec<Pass>> = arms.iter().map(|&(_, _, sizes)| ft_passes(sizes)).collect();
+    let chain_passes: Vec<Vec<Pass>> = chains.iter().map(|&(_, _, r)| chain_passes_at(&short, 500, r, 611)).collect();
+    // the five gates side by side, each its two probes; reported in this order
+    let ft = ft_host();
+    let mut jobs: Vec<Job<'_, Result<usize, String>>> = Vec::new();
+    for (&(_, variant, _), passes) in arms.iter().zip(&arm_passes) {
+        jobs.push(job(move || gate_ft(ft, &Fix { variant, ..f }, passes)));
+    }
+    for (&(_, variant, _), passes) in chains.iter().zip(&chain_passes) {
+        jobs.push(job(move || gate_ft(ft, &Fix { variant, ..f }, passes)));
+    }
+    let mut results = par(jobs).into_iter();
+    for ((name, _, sizes), passes) in arms.into_iter().zip(&arm_passes) {
+        let n = results.next().unwrap().unwrap();
         eprintln!("{name}: {n} rows over {} passes (pos0 9, 250, 500, 1000; R {sizes:?}) equal to its parent's bit for bit, taps included", passes.len());
     }
-    let (short, _) = g32_prompts();
-    for (name, variant, r) in [("a12ipgft", A12IPG, 16usize), ("a12ipg32ft", A12IPG32, 32)] {
-        let passes = chain_passes_at(&short, 500, r, 611);
-        let n = gate_ft(ft_host(), &Fix { variant, ..f }, &passes).unwrap();
+    for (name, _, r) in chains {
+        let n = results.next().unwrap().unwrap();
         eprintln!("{name}: chain of 45 from 500 at R = {r}: {n} rows equal to its parent's bit for bit");
     }
 }
@@ -100,14 +112,17 @@ fn ft_rows_equal_their_guarded_parents() {
 fn ft_mutants_are_killed() {
     let f = Fix { variant: A12IPG32, ..FIX_LONG };
     let passes = ft_passes(&[1, 5, 32]);
-    gate_ft(ft_host(), &f, &passes).expect("the unmutated a12ipg32ft passes its gate");
     let muts: [(&str, &str, &str); 2] = [
         ("ft_taken_at_7", "    if (nv == PERS_TT) {", "    if (nv + 1u >= PERS_TT) {"),
         ("ft_neighbour_k", "for (u32 j = 0; j < PERS_TT; ++j) kw[j] = ks[j * 16u + l16];", "for (u32 j = 0; j < PERS_TT; ++j) kw[j] = ks[(j == 3u ? 4u : j) * 16u + l16];"),
     ];
-    for (tag, from, to) in muts {
-        let b = ft_build(tag, Some((from, to)));
-        let r = gate_ft(&b, &f, &passes);
+    // the unmutated gate first, then each mutant built and gated, side by side
+    let (f, passes) = (&f, &passes[..]);
+    let mut jobs = vec![job(|| gate_ft(ft_host(), f, passes))];
+    jobs.extend(muts.iter().map(|&(tag, from, to)| job(move || gate_ft(&ft_build(tag, Some((from, to))), f, passes))));
+    let mut results = par(jobs).into_iter();
+    results.next().unwrap().expect("the unmutated a12ipg32ft passes its gate");
+    for ((tag, _, _), r) in muts.into_iter().zip(results) {
         match r {
             Err(e) => eprintln!("{tag}: killed by {}", e.lines().next().unwrap_or("")),
             Ok(_) => panic!("ft mutant {tag} survived its gate"),
