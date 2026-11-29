@@ -190,7 +190,7 @@ fn mismatches(k: &Case, s: &Settings, seed_of: impl Fn(Act) -> u64) -> usize {
     let mut bad = 0;
     for act in Act::ALL {
         let n = act.width(&k.c);
-        let f = factor_hessian(k.hess[&act].clone(), n, Some(seed_of(act)), s.damping).unwrap();
+        let f = factor_hessian(k.hess[&act].clone(), n, Some(seed_of(act)), s.damping, s.threads).unwrap();
         for name in act.consumers() {
             let (o, i, w) = &k.orig[name];
             let e = encode_matrix(w, *o, *i, &f, s, &enc).expect("external chain");
@@ -268,7 +268,7 @@ fn gaussian_w_identity_h_gives_the_documented_tetra_distortion() {
         h[i * d_in + i] = 1.0;
     }
     let s = Settings::sealed_recipe(4);
-    let f = factor_hessian(h.clone(), d_in, Some(ROT), s.damping).unwrap();
+    let f = factor_hessian(h.clone(), d_in, Some(ROT), s.damping, s.threads).unwrap();
     let e = encode_matrix(&w, d_out, d_in, &f, &s, &TetraShapeGain::encoder()).unwrap();
     let (mut num, mut den) = (0.0f64, 0.0f64);
     for (a, b) in w.iter().zip(&e.recon) {

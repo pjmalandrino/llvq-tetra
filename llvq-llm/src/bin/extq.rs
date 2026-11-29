@@ -237,13 +237,13 @@ fn encode_group(
         h_raw.into_iter().map(|v| v * inv).collect()
     };
     let sd = seed(layer, expert, g.group);
-    let fac = match factor_hessian(h.clone(), n, Some(sd), s.damping) {
+    let fac = match factor_hessian(h.clone(), n, Some(sd), s.damping, s.threads) {
         Ok(f) => f,
         Err(e) => {
             eprintln!("expert {expert} {}: factorization failed ({e}); falling back to H = I", g.name);
             flags.push(format!("{}:factor_failed", g.name));
             h = identity(n);
-            factor_hessian(h.clone(), n, Some(sd), s.damping).map_err(|e| anyhow::anyhow!("{e}"))?
+            factor_hessian(h.clone(), n, Some(sd), s.damping, s.threads).map_err(|e| anyhow::anyhow!("{e}"))?
         }
     };
     let t_factor = t0.elapsed().as_secs_f64();
