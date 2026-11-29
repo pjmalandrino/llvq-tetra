@@ -45,8 +45,11 @@ model under GPTQ's feedback is what the pair reads.
 
 1. In each run, the perplexity of the checkpoint and of the encoded model on WikiText-2 test, 12 windows of 4,096,
    f32, and their ratio r. This is the protocol of every perplexity in `docs/ETAT.md`.
-2. The rate of the projections as the run reports it, and the whole-model b/param *computed* with the embedding of
-   the sealed files (int4 g64), tails counted.
+2. 2. Two rates, both named wherever one is quoted: the bits a block of the table above over 24, and the effective
+   rate `smoke` reports, which counts the tails. On the 4B the tails are 0.47 % of the projection weights and are f32
+   on disk, so the reported rate is expected about 0.15 b/weight above the table (*computed*); at 1 bit that is 15 %
+   of the file, where it was 7 % at 2 bits. The whole-model b/param is *computed* with the embedding of the sealed
+   files (int4 g64).
 3. Nothing on a card's memory and nothing on throughput: these codes have no layout a kernel reads, and no figure of
    VRAM is given for them. No MMLU: this stage reads perplexity only.
 
@@ -90,14 +93,17 @@ lead, whichever way it falls.
 ## Cost
 
 $0: the Mac encoded the 4B in 2 h 27 with Tetra and in 4 h 01 with the ball at 2 bits (*measured*,
-[tetra-4b](../docs/mesures/tetra-4b-2026-09-06.txt)). Six arms are *estimated* at 15 to 24 hours of that machine, one
-after the other. A lower shell cap searches fewer classes; its speed on a model is not measured. On a card the same
-arm costs $3.55 and 77 minutes (*measured* at 2 bits, `docs/data/jobs.csv`, 2026-11-13).
+[tetra-4b](../docs/mesures/tetra-4b-2026-09-06.txt)). Six arms are *estimated* at about 24 hours of that machine, one
+after the other, at the ball's 4 hours an arm. A lower shell cap did not make the encode faster in the rehearsal: one
+block of the 0.6B on four shared CPU cores took 202 s at cap 12 and 207 to 306 s at caps 2 to 6 (*measured*, a
+rehearsal, not a timing of the object). On a card the same arm costs $3.55 and 77 minutes (*measured* at 2 bits,
+`docs/data/jobs.csv`, 2026-11-13).
 
 ## Open points, to close before the stamp
 
 - The operator's thresholds for the rule, and whether R07 is worth its $3.55.
 - NanoQuant's figures were read through a summary of the paper's page, not verbatim. They are read again in the
   paper before the stamp.
-- The dry run of `smoke` at these caps on a few blocks of the 0.6B, at $0, to see the encoder accept them before a
-  night of the Mac meets them.
+- - Done on 2026-11-29: `smoke` goes end to end on the CPU at caps 12, 6, 4, 3 and 2 on blocks of the 0.6B, and a
+  cap-3 artifact reloads, seals and reads the same perplexity as the in-memory model (a rehearsal; its perplexities
+  are not readings). Left: the same rehearsal on the Mac under Metal, through `ops/lowrate-encode.sh --rehearsal`.
