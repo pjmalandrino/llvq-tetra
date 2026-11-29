@@ -69,7 +69,6 @@ fn tiled_mutants_are_killed() {
     for (tag, edits) in muts {
         let b = mutant(tag, edits);
         let r = gate_tiled(&b, host(), &f, &t, &[1, 9], 9);
-        let _ = std::fs::remove_file(&b);
         match r {
             Err(e) => {
                 killed += 1;
@@ -168,7 +167,6 @@ fn stream_mutants_are_killed() {
     for (tag, edits) in muts {
         let b = mutant(tag, edits);
         let r = gate_stream(&b, host(), &f, &t, &[1, 9], 9);
-        let _ = std::fs::remove_file(&b);
         match r {
             Err(e) => {
                 killed += 1;
@@ -245,7 +243,6 @@ fn a4_mutants_are_killed() {
     for (tag, edits) in muts {
         let b = mutant(tag, edits);
         let r = gate_a4(&b, host(), &f, &t, &[1, 9], 9);
-        let _ = std::fs::remove_file(&b);
         match r {
             Err(e) => {
                 killed += 1;
@@ -326,7 +323,6 @@ fn a5_prefetch_mutant_is_killed() {
         &[(k, "p4t_pf_lines(g.w + ((unsigned long long)tile * nsub + sub_lo) * SW,", "p4t_pf_lines(g.w + ((unsigned long long)tile * nsub * 1048576ull + sub_lo) * SW,")],
     );
     let r = gate_a5(&b, host(), &f, &t, &[1, 9], 9);
-    let _ = std::fs::remove_file(&b);
     match r {
         Err(e) => eprintln!("pf_range: killed by {}", e.lines().next().unwrap_or("")),
         Ok(_) => panic!("a5 mutant pf_range survived its gate"),
@@ -382,7 +378,6 @@ fn a6_mutant_is_killed() {
     let k = "llvq-cuda/kernels/pers_4et_a6.cu";
     let b = mutant("dn_skip_last", &[(k, "p < total; p += T) {", "p + 1u < total; p += T) {")]);
     let r = gate_pair(&b, host(), &f, 1024, 128, &t, &[1, 9], 9);
-    let _ = std::fs::remove_file(&b);
     match r {
         Err(e) => eprintln!("dn_skip_last: killed by {}", e.lines().next().unwrap_or("")),
         Ok(_) => panic!("a6 mutant dn_skip_last survived its gate"),

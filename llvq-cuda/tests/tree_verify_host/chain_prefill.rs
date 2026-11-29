@@ -130,7 +130,6 @@ fn chain_prefill_mutants_are_killed() {
     let k = "llvq-cuda/kernels/pers_4et_a12.cu";
     let b = mutant("head_never_skipped", &[(k, "    const bool head_on = L.split_head != 0u;", "    const bool head_on = true;")]);
     let r = exec(&b, &Fix { variant: A12IP | HEAD_LAST, ..f }, None, &chain_passes(&toks, 16, None, ChainFault::None)).and_then(|o| gate_head_last(&full, &o));
-    let _ = std::fs::remove_file(&b);
     match r {
         Err(e) => eprintln!("head_never_skipped: killed by {}", e.lines().next().unwrap_or("")),
         Ok(_) => panic!("chain mutant head_never_skipped survived its gate"),

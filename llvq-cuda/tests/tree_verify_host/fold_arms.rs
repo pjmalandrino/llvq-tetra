@@ -27,7 +27,6 @@ fn a8_mutant_is_killed() {
     let k = "llvq-cuda/kernels/pers_4et_a8.cu";
     let b = mutant("quarter_off", &[(k, "p4t_epi(g, L, A, n, wrow + 4u * q + e, vq[e], cmax);", "p4t_epi(g, L, A, n, wrow + 4u * q + e, vq[(e + 1u) & 3u], cmax);")]);
     let r = gate_pair(&b, host(), &f, 32768, 128, &t, &[1, 9], 9);
-    let _ = std::fs::remove_file(&b);
     match r {
         Err(e) => eprintln!("quarter_off: killed by {}", e.lines().next().unwrap_or("")),
         Ok(_) => panic!("a8 mutant quarter_off survived its gate"),
@@ -89,7 +88,6 @@ fn a9_mutants_are_killed() {
     for (tag, edits) in muts {
         let b = mutant(tag, edits);
         let r = gate_pair(&b, host(), &f, 65536, 128, &t, &[1, 9], 9);
-        let _ = std::fs::remove_file(&b);
         match r {
             Err(e) => {
                 killed += 1;
@@ -139,7 +137,6 @@ fn a10_mutants_are_killed() {
     for (tag, edits) in muts {
         let b = mutant(tag, edits);
         let r = gate_pair(&b, host(), &f, 131072, 65536, &t, &[1, 9], 9);
-        let _ = std::fs::remove_file(&b);
         match r {
             Err(e) => {
                 killed += 1;
@@ -180,7 +177,6 @@ fn a11_prefetch_mutant_is_killed() {
     let k = "llvq-cuda/kernels/pers_4et_a11.cu";
     let b = mutant("pf11_range", &[(k, "const u32* p = g.w + ((unsigned long long)tile * nsub + sub_lo) * SW;", "const u32* p = g.w + ((unsigned long long)tile * nsub * 1048576ull + sub_lo) * SW;")]);
     let r = gate_pair(&b, host(), &f, 524288, 131072, &t, &[1, 9], 9);
-    let _ = std::fs::remove_file(&b);
     match r {
         Err(e) => eprintln!("pf11_range: killed by {}", e.lines().next().unwrap_or("")),
         Ok(_) => panic!("a11 mutant pf11_range survived its gate"),
@@ -354,7 +350,6 @@ fn a12_tap_mutant_is_killed() {
     let k = "llvq-cuda/kernels/pers_4et_a12.cu";
     let b = mutant("tap_layer_off", &[(k, "    const u32 j = p4t_tap_slot_a12(L.pad, l);", "    const u32 j = p4t_tap_slot_a12(L.pad, l + 1u);")]);
     let r = gate_taps(&b, &f, &t, &[1, 9]);
-    let _ = std::fs::remove_file(&b);
     match r {
         Err(e) => eprintln!("tap_layer_off: killed by {}", e.lines().next().unwrap_or("")),
         Ok(_) => panic!("a12 mutant tap_layer_off survived its gate"),
@@ -417,7 +412,6 @@ fn a12ip_permutation_mutant_is_killed() {
         &[(k, "    return rowp[(g.kind != 0u && g.tiled != 0u) ? pers_q4_tile_index(wi, sw) : wi];", "    return rowp[(g.kind != 0u && g.tiled == 2u) ? pers_q4_tile_index(wi, sw) : wi];")],
     );
     let r = gate_ip(&b, &f, &t, &[1, 9]);
-    let _ = std::fs::remove_file(&b);
     match r {
         Err(e) => eprintln!("ip_no_v9_order: killed by {}", e.lines().next().unwrap_or("")),
         Ok(_) => panic!("a12ip mutant ip_no_v9_order survived its gate"),
