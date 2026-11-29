@@ -479,21 +479,44 @@ impl Store {
                 done = 0;
             }
             let mut body = resp.into_reader();
-            let mut buf = vec![0u8; 1 << 20];
             let mut th = Throttle { total: pin.size, last: done };
-            loop {
-                let k = body.read(&mut buf)?;
-                if k == 0 {
-                    break;
-                }
-                done += k as u64;
-                anyhow::ensure!(done <= pin.size, "GET {url}: more than the {} bytes pinned; nothing was registered", pin.size);
-                h.update(&buf[..k]);
-                out.write_all(&buf[..k])?;
-                if th.due(done) {
-                    on_bytes(done);
-                }
+            // The digest runs on its own thread, over the pieces in the order
+            // they were written: one thread hashing and writing capped a pull
+            // near 800 MB/s (PERF-RT-03). What reaches the disk, and when, is
+            // as before; the digest is checked below, once the hasher has
+            // every byte.
+            let (full, pieces) = std::sync::mpsc::sync_channel::<(Vec<u8>, usize)>(PULL_PIECES - 1);
+            let (spare, empties) = std::sync::mpsc::channel::<Vec<u8>>();
+            for _ in 0..PULL_PIECES {
+                spare.send(vec![0u8; 1 << 20]).expect("the receiver is here");
             }
+            let mut digest = h;
+            h = std::thread::scope(|s| -> anyhow::Result<Sha256> {
+                let hasher = s.spawn(move || {
+                    for (buf, k) in pieces {
+                        digest.update(&buf[..k]);
+                        // The reader may have left on an error: nothing to give back to.
+                        let _ = spare.send(buf);
+                    }
+                    digest
+                });
+                loop {
+                    let mut buf = empties.recv().map_err(|_| anyhow::anyhow!("GET {url}: the hashing thread stopped"))?;
+                    let k = body.read(&mut buf)?;
+                    if k == 0 {
+                        break;
+                    }
+                    done += k as u64;
+                    anyhow::ensure!(done <= pin.size, "GET {url}: more than the {} bytes pinned; nothing was registered", pin.size);
+                    out.write_all(&buf[..k])?;
+                    full.send((buf, k)).map_err(|_| anyhow::anyhow!("GET {url}: the hashing thread stopped"))?;
+                    if th.due(done) {
+                        on_bytes(done);
+                    }
+                }
+                drop(full);
+                hasher.join().map_err(|_| anyhow::anyhow!("GET {url}: the hashing thread panicked"))
+            })?;
             out.flush()?;
         }
         drop(out);
@@ -838,6 +861,10 @@ pub fn untar(r: &mut dyn Read, to: &Path) -> anyhow::Result<usize> {
         }
     }
 }
+
+/// The pieces of 1 MiB a download moves through, between the reader that
+/// writes them and the thread that hashes them.
+const PULL_PIECES: usize = 4;
 
 /// The piece [`untar`] reads and writes a file's bytes in, and the buffer
 /// of the archive's reader: 385 MiB unpacked in 131 ms against 197 ms in
