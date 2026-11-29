@@ -20,6 +20,10 @@
 # stderr and aborts, so a test that reaches the driver fails loudly and never reads a made-up answer. Nothing in the
 # release build changes: the stand-ins exist only in that directory and only for this cargo invocation. The
 # type-checking counterpart is ops/check-cuda-types.sh.
+#
+# The compiled probes outlive the run: llvq-cuda/tests/common/mod.rs keeps them in a content-addressed cache,
+# LLVQ_HOST_PROBE_CACHE (default ~/.cache/llvq/host-probes, `off` to compile afresh), so a rerun compiles only
+# the texts that changed. A rerun of a test binary without this script finds the same cache.
 set -euo pipefail
 case "$(uname -s)" in
   Linux) ;;

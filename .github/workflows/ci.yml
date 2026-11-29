@@ -97,7 +97,7 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
 
-# Nine jobs in parallel (one of them a matrix of five shards), so the wall time is the slowest one, not the sum.
+# Nine jobs in parallel (one of them a matrix of eight shards), so the wall time is the slowest one, not the sum.
 # Each caches its own target directory under its own key: one profile per
 # job, and actions/cache saves only after a job succeeds. Rust is pinned:
 # `-D warnings` on a floating toolchain turns the tree red overnight on code
@@ -356,21 +356,29 @@ jobs:
   # The ci profile, so the sweeps gated `cfg_attr(debug_assertions, ignore)`
   # run; `--include-ignored` is not passed, since the unconditional #[ignore]
   # tests are dump tools and sweeps of sealed archives no runner has.
-  # Five shards, because two binaries hold almost all the time: their mutant
-  # tests compile the kernel text with clang++ -O2 once per mutant. On a shared
-  # 4-core box (2026-11-28) pers_matches_served took 65 min alone, and
-  # tree_verify_host is split by module. `rest` is the library, the binaries'
-  # unit tests and every other file of llvq-cuda/tests, listed at run time so
-  # that a new test file lands in it; `tree-other` skips the two big modules
-  # rather than naming the small ones, for the same reason.
+  # Eight shards, because two binaries hold almost all the time, cut from the
+  # per-test times of 2026-11-29 (a 4-core box, cold probe cache, register
+  # fiber switch; CPU seconds, about the wall time of each test there):
+  # pers_matches_served's 69 tests take 18,710 s cold, of which compiling 263
+  # probes is most, and 2,262 s warm; tree_verify_host's 48 take 15,877 s and
+  # are bound by running their probes, not compiling them (51 compiles). On
+  # 2026-11-28, before the probe cache and the register switch, the runner
+  # took 107 min for pers_matches_served alone and cancelled tree-other at
+  # 120 min. Estimated for the runner at about two cores' throughput: every
+  # shard 20 to 45 min cold, the pers shards about 10 min warm. Unverified on
+  # a runner at the time of writing. `rest` is the library, the binaries' unit
+  # tests and every other file of llvq-cuda/tests, listed at run time so that a
+  # new test file lands in it; `pers-b` and `tree-other` skip the modules the
+  # named shards run rather than naming their own, for the same reason.
   cuda-host-tests:
     name: llvq-cuda host tests, ${{ matrix.shard }} (clang++, stand-in CUDA libraries)
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # About twice the slowest shard's estimate, cold.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        shard: [rest, pers, tree-fold, tree-stream, tree-other]
+        shard: [rest, pers-a, pers-b, tree-fold, tree-stream, tree-prefill, tree-tile, tree-other]
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust 1.95.0
@@ -392,14 +400,36 @@ jobs:
             target
           key: cuda-host-tests-1.95.0-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: cuda-host-tests-1.95.0-
+      # The compiled probes (llvq-cuda/tests/common/mod.rs, LLVQ_HOST_PROBE_CACHE
+      # at its default). An entry is named by the hash of everything that decides
+      # its binary: the compiler, its flags and the preprocessed source with every
+      # file it includes. An entry restored from an older run is therefore either
+      # the binary this run would build or a name nothing looks up, so restoring
+      # by the shard's prefix cannot serve a stale probe, whatever changed since.
+      # Saved by a step of its own, also when the tests failed or ran out of
+      # time, so a cold run that does not finish still warms the next one; once
+      # per content of the kernels and tests, since a cache key is written once.
+      - name: Restore the probe cache
+        id: probes
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/llvq/host-probes
+          key: cuda-host-probes-${{ matrix.shard }}-${{ hashFiles('llvq-cuda/kernels/**', 'llvq-llm/kernels/**', 'llvq-cuda/tests/**') }}
+          restore-keys: cuda-host-probes-${{ matrix.shard }}-
       - name: tests
+        timeout-minutes: 80
         run: |
           set -euo pipefail
           case "${{ matrix.shard }}" in
-            pers) set -- --test pers_matches_served ;;
+            pers-a) set -- --test pers_matches_served -- row_forms_4e:: k8:: wide:: tiled:: ;;
+            pers-b) set -- --test pers_matches_served -- --skip row_forms_4e:: --skip k8:: --skip wide:: --skip tiled:: ;;
             tree-fold) set -- --test tree_verify_host -- fold_arms:: ;;
             tree-stream) set -- --test tree_verify_host -- stream_arms:: ;;
-            tree-other) set -- --test tree_verify_host -- --skip fold_arms:: --skip stream_arms:: ;;
+            tree-prefill) set -- --test tree_verify_host -- prefill_groups:: chain_prefill:: ;;
+            tree-tile) set -- --test tree_verify_host -- full_tile:: ;;
+            tree-other)
+              set -- --test tree_verify_host --
+              for m in fold_arms stream_arms prefill_groups chain_prefill full_tile; do set -- "$@" --skip "$m::"; done ;;
             rest)
               set -- --lib --bins
               for t in llvq-cuda/tests/*.rs llvq-cuda/tests/*/main.rs; do
@@ -408,6 +438,12 @@ jobs:
               done ;;
           esac
           ops/run-cuda-host-tests.sh test --locked --profile ci -p llvq-cuda "$@"
+      - name: Save the probe cache
+        if: always() && steps.probes.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/llvq/host-probes
+          key: ${{ steps.probes.outputs.cache-primary-key }}
 
   macos-types:
     name: macOS half type-checked (aarch64-apple-darwin, links nothing)
