@@ -182,7 +182,17 @@ pub fn compile_in(dir: &Path, root: &Path, args: &[String], source: &Path) -> Re
 /// diagnostics when it refuses the source.
 pub fn key(root: &Path, args: &[String], source: &Path) -> Result<String, String> {
     let root = root.to_string_lossy().into_owned();
-    let pre = Command::new(&compiler().path).args(args).arg("-E").arg(source).output().expect(MISSING);
+    // The preprocessor uses no argument that speaks to a later stage (`-c`,
+    // `-l`), and a clang that says so turns it into an error under `-Werror`
+    // (the runner's did for `-c` on 2026-11-29, where the same version here
+    // did not). That warning is silenced for this call only: the compile keeps
+    // every warning the test asked for, and the text does not depend on it.
+    let pre = Command::new(&compiler().path)
+        .args(args)
+        .args(["-Wno-unused-command-line-argument", "-E"])
+        .arg(source)
+        .output()
+        .expect(MISSING);
     if !pre.status.success() {
         return Err(String::from_utf8_lossy(&pre.stderr).into_owned());
     }

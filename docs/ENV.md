@@ -134,4 +134,6 @@ fails instead of measuring something else.
 ## Not environment variables
 
 `LLVQ_GOLAY_CUH` and `LLVQ_PLANES12_CUH` are include guards that tests check, and `LLVQ_F1R_V3_NO_SIGN_PRMT` is a `-D`
-macro. They are listed here because they are quoted the same way in the Rust code.
+macro. `LLVQ_HOSTGRID_UCONTEXT` is a `-D` macro of `llvq-cuda/tests/host_grid.h`: it keeps the `swapcontext` fiber
+switch on x86-64, and `pers_matches_served/fiber_switch.rs` builds 4E v9 with and without it. They are listed here
+because they are quoted the same way in the Rust code.
