@@ -90,19 +90,34 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request cancels the run of the older one. On main it
+# does not: main's caches are saved only by main's runs, and a cancelled run
+# saves none. A run that is still pending when a newer one arrives is replaced
+# all the same (GitHub keeps one pending run per group).
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
 
 # Nine jobs in parallel (one of them a matrix of eight shards), so the wall time is the slowest one, not the sum.
 # Each caches its own target directory under its own key: one profile per
-# job, and actions/cache saves only after a job succeeds. Rust is pinned:
+# job, and actions/cache saves only after a job succeeds. The key hashes
+# every Cargo.lock, every Cargo.toml and rust-toolchain.toml: until
+# 2026-11-29 it hashed Cargo.lock alone, so a key hit exactly once was never
+# saved again, even after a profile change in a Cargo.toml forced every
+# dependency to rebuild (lint's clippy measured 76 s against 26 s after PR
+# #62 changed `[profile.dev.package."*"]`). The `restore-keys` prefix still
+# restores the closest older cache. Rust is pinned:
 # `-D warnings` on a floating toolchain turns the tree red overnight on code
 # nobody touched. 1.95.0 is the version the workspace is developed and
 # measured on. Bump deliberately, in every job.
+#
+# Job timeouts, set on 2026-11-29, are at least 1.5 times the slowest cold
+# time measured that day: cuda-host shards 16 to 35 min, test 7 to 9,
+# core-debug 5 to 6, lint 2 to 4, cuda-types and macos-types 2.5, faer 1,
+# llvq-tetra 1.5, python 0.3.
 jobs:
   # The convention, enforced: zero clippy warnings, and the five core crates
   # free of external dependencies (CLAUDE.md, Conventions). Path dependencies render as
@@ -112,7 +127,7 @@ jobs:
   lint:
     name: clippy + dependency-free core
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust 1.95.0
@@ -126,7 +141,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: lint-1.95.0-${{ hashFiles('**/Cargo.lock') }}
+          key: lint-1.95.0-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: lint-1.95.0-
       - name: clippy (zero warnings is the convention)
         run: >
@@ -175,7 +190,7 @@ jobs:
   python:
     name: python (llvqtune, MLX door refusals, image lists)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -201,10 +216,12 @@ jobs:
   # the overflow checks (9 minutes). `--include-ignored` is deliberately NOT
   # passed: the unconditional #[ignore] tests sweep sealed archives no runner
   # has, and llvq-artifact makes a missing archive a hard failure.
+  # `--no-fail-fast` since 2026-11-29, when the first failing test binary
+  # stopped the job and hid what failed behind it.
   test:
     name: tests (ci profile, overflow checks on)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust 1.95.0
@@ -218,11 +235,11 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: test-ci-1.95.0-${{ hashFiles('**/Cargo.lock') }}
+          key: test-ci-1.95.0-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: test-ci-1.95.0-
       - name: tests
         run: >
-          cargo test --locked --profile ci
+          cargo test --locked --profile ci --no-fail-fast
           --workspace --exclude llvq-cuda --exclude llvq-metal
       # The refusal tests that run three archive binaries (classhist, lswap,
       # radixstudy) and one archive example (driftcheck) on a Tetra and a mixed
@@ -240,7 +257,7 @@ jobs:
   core-debug:
     name: core crates (debug assertions)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust 1.95.0
@@ -254,7 +271,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: core-debug-1.95.0-${{ hashFiles('**/Cargo.lock') }}
+          key: core-debug-1.95.0-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: core-debug-1.95.0-
       - name: tests (debug)
         run: >
@@ -268,7 +285,7 @@ jobs:
   faer:
     name: llvq-quant with fast-linalg (faer against the reference)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust 1.95.0
@@ -282,7 +299,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: faer-1.95.0-${{ hashFiles('**/Cargo.lock') }}
+          key: faer-1.95.0-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: faer-1.95.0-
       - name: tests
         run: >
@@ -293,11 +310,14 @@ jobs:
   # The Metal tests skip by themselves on a host without an MPS device (86
   # pass, 25 skip on 2026-11-28; install 17 s and run 21 s on a 4-core Linux
   # box). uv installs the locked set, so torch is the PyPI build with its CUDA
-  # libraries, about 3 GB that the tests never load on a GPU.
+  # libraries, about 3 GB that the tests never load on a GPU. It has no cache:
+  # on 2026-11-29 restoring the 2,670 MB uv cache took 47 s against about 43 s
+  # for a cold install, and the cache held 2.67 GB of the repository's 10 GB
+  # budget.
   llvq-tetra:
     name: llvq-tetra (the transformers reader, CPU)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -305,12 +325,6 @@ jobs:
           python-version: '3.12'
       - name: Install uv
         run: python3 -m pip install --quiet uv==0.11.32
-      # torch and transformers are several GB of wheels: the uv cache is kept
-      # under the lock's hash, so a run downloads them only when the lock moves.
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/uv
-          key: llvq-tetra-uv-0.11.32-${{ hashFiles('llvq-tetra/uv.lock') }}
       - name: pytest
         working-directory: llvq-tetra
         run: uv run --locked --group dev --python 3.12 pytest -rs -p no:cacheprovider
@@ -324,7 +338,7 @@ jobs:
   cuda-types:
     name: CUDA half type-checked (stand-in nvcc, links nothing)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust 1.95.0
@@ -338,7 +352,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: cuda-types-1.95.0-${{ hashFiles('**/Cargo.lock') }}
+          key: cuda-types-1.95.0-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: cuda-types-1.95.0-
       - name: llvq-cuda
         run: ops/check-cuda-types.sh clippy --locked -p llvq-cuda --all-targets -- -D warnings
@@ -365,16 +379,18 @@ jobs:
   # 2026-11-28, before the probe cache and the register switch, the runner
   # took 107 min for pers_matches_served alone and cancelled tree-other at
   # 120 min. Estimated for the runner at about two cores' throughput: every
-  # shard 20 to 45 min cold, the pers shards about 10 min warm. Unverified on
-  # a runner at the time of writing. `rest` is the library, the binaries' unit
-  # tests and every other file of llvq-cuda/tests, listed at run time so that a
-  # new test file lands in it; `pers-b` and `tree-other` skip the modules the
-  # named shards run rather than naming their own, for the same reason.
+  # shard 20 to 45 min cold, the pers shards about 10 min warm; measured on
+  # the runner on 2026-11-29 (runs 607 to 609), 16 to 35 min a shard, cold.
+  # The job passes `--no-fail-fast` for the reason given at `test`. `rest` is
+  # the library, the binaries' unit tests and every other file of
+  # llvq-cuda/tests, listed at run time so that a new test file lands in it;
+  # `pers-b` and `tree-other` skip the modules the named shards run rather
+  # than naming their own, for the same reason.
   cuda-host-tests:
     name: llvq-cuda host tests, ${{ matrix.shard }} (clang++, stand-in CUDA libraries)
     runs-on: ubuntu-latest
-    # About twice the slowest shard's estimate, cold.
-    timeout-minutes: 90
+    # About 1.6 times the slowest shard measured cold on 2026-11-29 (35 min).
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
@@ -398,7 +414,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: cuda-host-tests-1.95.0-${{ hashFiles('**/Cargo.lock') }}
+          key: cuda-host-tests-1.95.0-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: cuda-host-tests-1.95.0-
       # The compiled probes (llvq-cuda/tests/common/mod.rs, LLVQ_HOST_PROBE_CACHE
       # at its default). An entry is named by the hash of everything that decides
@@ -438,7 +454,7 @@ jobs:
           d="$HOME/.cache/llvq/host-probes"
           if [ -d "$d" ]; then find "$d" -type f -exec touch -d '2 days ago' {} +; fi
       - name: tests
-        timeout-minutes: 80
+        timeout-minutes: 50
         run: |
           set -euo pipefail
           case "${{ matrix.shard }}" in
@@ -458,7 +474,7 @@ jobs:
                 case "$n" in pers_matches_served|tree_verify_host) ;; *) set -- "$@" --test "$n" ;; esac
               done ;;
           esac
-          ops/run-cuda-host-tests.sh test --locked --profile ci -p llvq-cuda "$@"
+          ops/run-cuda-host-tests.sh test --locked --profile ci --no-fail-fast -p llvq-cuda "$@"
       # When the shard passed, every probe it needs was hit or compiled in this
       # run, so an entry still dated two days back belongs to an older text and
       # goes: the saved cache holds this shard's probes and no more. After a
@@ -480,7 +496,7 @@ jobs:
   macos-types:
     name: macOS half type-checked (aarch64-apple-darwin, links nothing)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust 1.95.0 and the macOS standard library
@@ -495,7 +511,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: macos-types-1.95.0-${{ hashFiles('**/Cargo.lock') }}
+          key: macos-types-1.95.0-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: macos-types-1.95.0-
       - name: llvq-metal
         run: ops/check-macos-types.sh clippy --locked -p llvq-metal --all-targets -- -D warnings
