@@ -17,6 +17,19 @@ edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/pjmalandrino/llvq-tetra"
 
+# The debug loop (`cargo test`, `cargo build`) without debug info for the
+# dependencies (PERF-DEV-07). Their full DWARF made each debug test executable
+# of llvq-llm weigh about 250 MB, most of it candle, tokenizers and the rest of
+# the registry, and the target directory grew by as much per test binary. The
+# workspace crates keep full debug info: `"*"` names every package that is
+# not a workspace member. What one loses: file and line numbers on the
+# dependency frames of a backtrace, and stepping into a dependency's source in
+# a debugger; the function names stay. For those, build once with
+# `--config 'profile.dev.package."*".debug=true'`. The ci, release and dist
+# profiles are not affected.
+[profile.dev.package."*"]
+debug = false
+
 [profile.release]
 lto = "thin"
 codegen-units = 1
