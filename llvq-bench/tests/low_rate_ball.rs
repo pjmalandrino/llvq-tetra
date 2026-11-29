@@ -48,7 +48,7 @@ const ARMS: [(u32, u32, f64); 5] = [
 ];
 
 #[test]
-#[cfg_attr(debug_assertions, ignore = "ball-13 search on 1,200 blocks, release only")]
+#[cfg_attr(debug_assertions, ignore = "ball-13 search on 3,000 blocks, release only")]
 fn the_capped_ball_quantizer_is_the_bench_and_stays_under_its_cap() {
     let mut rng = SplitMix64::new(0x10D2_2026_1129);
     let train: Vec<[f64; DIM]> = (0..N_TRAIN).map(|_| gauss_block(&mut rng)).collect();

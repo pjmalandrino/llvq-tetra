@@ -1,0 +1,314 @@
+THE LEECH BALLS, TWO BINARY CODES AND SHORT TETRA UNDER 2 BITS A WEIGHT, ON GAUSSIAN BLOCKS (2026-11-29)
+========================================================================================================
+Why:    the draft prereg proofs/preregistration-leech-sous-2-bits-2026-11-29-DRAFT.md prices five encodes of the
+        Qwen3-4B with the ball codes leech1c6, leech0c4, leech0c3 and leech0c2, which no model encode has used, and
+        quotes their Gaussian errors from two studies run that day with no command in the repository. This
+        journal gives those studies a command, re-runs them at the committed code, checks the production
+        quantizer under those caps against the bench, and answers the prereg's open point on the gain.
+Cost:   $0. No model, no network, no GPU. A 4-core Linux container shared with another build (load 3 to 8),
+        rustc stable, `--release`.
+Object: i.i.d. N(0, 1) blocks of 24 weights drawn from SplitMix64. No weight file was read.
+Code:   branch worktree-agent-a694bb5d52aba2ad9, commits da36ec44 (examples), 93498cb8 (tests), 8641e6b2 (gainscale):
+          cargo run --release -p llvq-bench --example lowrate -- 1000 4000
+          cargo run --release -p llvq-bench --example shorttetra -- 1000 4000 32 200
+          cargo run --release -p llvq-bench --example gainscale -- 48 100 c3g0 c2g0 c4g0 c6g1
+          cargo test -p llvq-search --test ball_rates
+          cargo test --release -p llvq-bench --test low_rate_ball -- --include-ignored --nocapture
+          cargo test -p llvq-artifact --test g6_format a_low_cap_ball_code_survives_a_round_trip
+          cargo test -p llvq-llm --bin smoke the_low_rate_arms_resolve_to_the_caps_they_name
+Nature: point counts and rates *computed* (class enumeration and theta series, which agree); every MSE *measured*
+        on one seed per instrument, as a mean over the evaluation blocks, with no range: one draw each.
+
+RATES: TWO ACCOUNTINGS, AND THE FILE PAYS THE INTEGER ONE
+--------------------------------------------------------
+A ball code at cap m pays the integer index `index_bits(m)` plus its gain bits per block, and that is what smoke
+reports and what llvq-artifact writes. The ideal rate, log2 of the point count over 24, is lower by up to one bit
+a block. The draft prereg quotes the ideal rate for R15 to R07 and the integer rate (2.000) for R20, so its column
+mixes two accountings: on the file, leech0c3 is 1.0417 b/weight and not 1.001 (*computed*,
+llvq-search/tests/ball_rates.rs, which recomputes every count from N(m) = 65520/691 (sigma11(m) - tau(m))).
+
+  ball            points               index bits   ideal b/dim   file b/dim at 0 / 1 gain bit
+  m <= 2          196,560                      18        0.7327        0.7500 / 0.7917
+  m <= 3          16,969,680                   25        1.0007        1.0417 / 1.0833
+  m <= 4          415,003,680                  29        1.1929        1.2083 / 1.2500
+  m <= 6          39,462,040,800               36        1.4667        1.5000 / 1.5417
+  m <= 12         111,043,117,458,000          47        1.9441        1.9583 / 2.0000
+  m <= 13         280,974,212,784,720          48        1.9999        2.0000 / 2.0417
+
+Shell 3 alone, 16,773,120 points, fits a 24-bit index; the ball m <= 3 exceeds 2^24 by 192,464 points (the 196,560
+of shell 2) and needs 25. Row scales and the embedding come on top of every figure above.
+
+LOW-RATE TABLE (lowrate, 1000 training / 4000 evaluation blocks, seed 0x64a42026)
+--------------------------------------------------------------------------------
+MSE per weight under the shipped gain rule (Lloyd-Max centroids on the training block norms, each evaluation
+norm rounded to the nearest), direction the exact angular nearest neighbour of the bench's per-shell search. The
+raw output is at the end. At the campaign's arms (*measured*):
+
+  code                   ideal b/dim   file b/dim    MSE      free-gain MSE   prereg figure
+  ball m <= 2, 0 gain       0.7327       0.7500     0.4557       0.3950          0.4563
+  ball m <= 3, 0 gain       1.0007       1.0417     0.3085       0.2725          0.3093
+  ball m <= 4, 0 gain       1.1929       1.2083     0.2352       0.2073          0.2346
+  ball m <= 6, 0 gain       1.4667       1.5000     0.1628       0.1400          0.1634
+  ball m <= 6, 1 gain       1.5083       1.5417     0.1512       0.1400          0.1527
+  ball m <= 13, 1 gain      2.0416       2.0417     0.0728       0.0649          (0.078 is leech1c12, Table 3)
+
+The prereg figures came from another draw; four of five sit within 0.0008 of this one, and leech1c6 is 0.0015
+higher here than in the re-run. The two binary codes are far behind the lattice at the same rate: the 2^24 free
+signs of a binarization read 0.3981 at 1.000 b/dim against 0.3085 for the ball m <= 3 at 1.042 (file), and the
+4,096 Golay sign patterns 0.6689 at 0.500 b/dim.
+
+THE PRODUCTION QUANTIZER UNDER THESE CAPS IS THE BENCH
+-----------------------------------------------------
+`LeechShapeGain::with_shell_cap` at caps 2, 3, 4 and 6 (0 gain bits) and 6 (1 gain bit), levels from the
+production `fit_gain_centroids`, on 3,000 evaluation blocks of a third seed (0x10D2_2026_1129): every chosen point
+is a Leech point on a shell 2 <= m <= cap, `reconstruct(last_code)` is bit for bit what `quantize` returned, and
+each block's error equals the bench's shipped-rule error within 1e-9 relative, on every block
+(llvq-bench/tests/low_rate_ball.rs). The two sides share no search code: production runs the pruned global search
+under `set_shell_cap`, the bench twelve independent per-shell searches. Mean MSE per weight (*measured*):
+
+  cap, gain bits    production   prereg figure   gap in sd of the difference   shells chosen (m = 2, 3, ...)
+  2, 0                0.4557        0.4563              -0.26                  [3000]
+  3, 0                0.3084        0.3093              -0.53                  [59, 2941]
+  4, 0                0.2351        0.2346              +0.37                  [1, 143, 2856]
+  6, 0                0.1623        0.1634              -0.94                  [0, 3, 33, 398, 2566]
+  6, 1                0.1503        0.1527              -2.05                  [0, 3, 33, 398, 2566]
+
+The sd is sqrt(s^2/3000 + s^2/2500), s the per-block spread measured in the test; the test fails above 4. The
+gaps share their sign because the five arms read the same blocks. leech1c6 at -2.05 sd agrees with the re-run of
+lowrate (0.1512) better than with the prereg's 0.1527, which reads as a high draw, not as a disagreement: the
+per-block identity rules out a different rule. With 1,200 blocks instead of 3,000 the same test read -3.58 sd on
+that arm, inside the bound and noted here because it was seen. Mutants seen red: `set_shell_cap` removed (a point
+on shell 12 at cap 2), and the gain rank forced to 0 (block error 5.17 against the bench's 4.81 at cap 6, 1 bit).
+
+The artifact writes these codes without a format change: the record stores the cap, the reader takes the index
+width from it and the gain width from the centroid count (0 bits for one centroid), and a matrix at caps 2, 3, 4,
+6 with one centroid, and 6 with two, reads back with identical codes, centroids, scales and decoded weights
+(llvq-artifact/tests/g6_format.rs, `a_low_cap_ball_code_survives_a_round_trip`). The smoke parser resolves
+leech0c2, leech0c3, leech0c4 and leech1c6 to their gain bits and caps, at 18, 25, 29 and 37 bits a block.
+
+THE GAIN: THE FIT ROUNDS THE NORM AND DOES NOT SHRINK
+----------------------------------------------------
+`fit_gain_centroids` is Lloyd-Max on the block norms relative to the row scale, and `LeechShapeGain::quantize`
+puts the block on the sphere of the level nearest its norm, along the chosen direction; the retraction targets
+that level and changes nothing (`retraction_target` returns None). So the encoder applies the shipped rule of the
+bench: at 0 gain bits the one level is the mean relative norm, about 0.99 here, while the projection on the chosen
+direction is a fraction of the norm (cos theta about 0.85 at m <= 3). Nothing in the block loop shrinks toward
+the projection; only `LLVQ_GAIN_SCALE` (or design C, off) moves the magnitude.
+
+Through the production quantizer (gainscale: 48 Gaussian rows of 100 blocks, one row scale each, levels fitted on
+the same matrix and multiplied by f, as smoke applies LLVQ_GAIN_SCALE), relative squared error (*measured*):
+
+  codebook    f = 1.00   best f on the 0.02 grid   at best f   change   continuous beta at f = 1
+  leech0c3    0.30743           0.86               0.28644     -6.83%          0.8535
+  leech0c2    0.45613           0.78               0.40767    -10.62%          0.7776
+  leech0c4    0.23395           0.90               0.22239     -4.94%          0.8910
+  leech1c6    0.15065           0.92               0.14811     -1.68%          0.9278
+
+The gain grows as the rate falls, because the angular error grows and the norm overshoots the projection more.
+The best f sits within 0.01 of the continuous shrink sum(g t)/sum(g^2) on every arm. This is the GPTQ-free error
+of the quantizer alone: whether f = 0.86 helps a model at leech0c3, where the error feedback and real row scales
+act, is the A/B the prereg's open point names, and this journal does not answer it.
+
+SHORT TETRA (shorttetra, 1000 training / 4000 evaluation blocks, 32 scales, k = 3 brute force on 200 blocks)
+---------------------------------------------------------------------------------------------------------
+Short Tetra is the Tetra word with each class's rank table cut to its first 2^k rows, k in {11, 9, 7, 5, 3, 1,
+0}: 14 + 3k bits a word, k = 11 being the shipped 47-bit label. At 1 b/dim (k = 3 with one gain bit) it reads
+0.3505 under the shipped gain rule and 0.3206 with a global shrink of 0.83, against 0.3085 and 0.2987 for the ball
+m <= 3 at 1.042 and 1.083 b/dim (file), all *measured*. The table is bit for bit the one of the first run of the
+day, so the search is deterministic.
+
+Truncation rule. The class table is sorted by (cost, rho), so the first 2^k rows of a class are a prefix. The end
+sections address rows 0..2^k of their class; the middle section addresses the first 2^k vectors overall in
+(cost, rho) order, class 0 rows 0..N0(k) then class 1 rows 0..2^k - N0(k), the derivation of the shipped mixed
+set. N0(k) = 1240, 216, 56, 24, 1, 1, 1 for k = 11 down to 0, and N0(11) = 1240 = N0_MIXED is asserted.
+
+Search. For each of 32 scales on a log grid (|y| from 3 to 24), the exact nearest short-Tetra point to x/s, then
+the point of largest t = <x, y>/|y| over the scales. The scale grid is the only approximation.
+
+Gate 1, the full word: at k = 11 the search never falls below the production `Encoder` on the 4,000 evaluation
+blocks and exceeds it on 318 (production is not an exact nearest neighbour), its shipped MSE at 1 gain bit reads
+0.08511 against production's 0.08542, and the truncated decoder agrees with `Tetra::decode` on every chosen word
+(an assert). Gate 2, the enumeration: at k = 0, 1 and 3 every word decodes to a distinct Leech point (16,384,
+131,072 and 8,388,608 of them, each count equal to the word count), and an exhaustive max-t over the enumeration
+finds the search below the exact optimum on 0 of 4,000 blocks (k = 0, 1) and 0 of 200 (k = 3), free-gain MSE
+equal to the fifth decimal.
+
+The beta column is the global shrink of the norm centroids fitted on the training blocks; it falls from 0.96 at
+k = 11 to 0.83 at k = 3 and 0.67 at k = 0, the trend the ball codes show above (0.85 at m <= 3, 0.78 at m <= 2).
+The prereg's "0.351 to 0.321" at 1 bit is the k = 3, 1 gain bit row (*measured*, reproduced here).
+
+WHAT THIS DOES NOT SHOW
+-----------------------
+  - Synthetic Gaussian blocks only, one seed per instrument, no range: real weights after rotation are close to
+    Gaussian in the bulk and are not tested here.
+  - No model: no perplexity, no MMLU, no encode time, and no GPTQ error feedback (gainscale is the quantizer
+    alone, which equals GPTQ with an identity Hessian).
+  - No kernel and no VRAM figure for the ball codes: they have no runtime layout a kernel reads. Short Tetra is an
+    example, not a format: no library crate carries it.
+  - The rates are of the projections only; row scales (16 bits a row in smoke's accounting) and the embedding
+    come on top.
+
+RAW OUTPUT
+----------
+Six lines longer than 119 columns are wrapped at a separator, with a four-space continuation; nothing else
+is changed.
+
+$ cargo run --release -p llvq-bench --example lowrate -- 1000 4000
+lowrate: seed 0x64a42026, 1000 training blocks, 4000 evaluation blocks (the next ones)
+code (gain bits)                       b/dim idx b/dim      MSE  Shannon   ret %   free-g
+Leech shell 2 alone = ball m <= 2 (0)  0.7327    0.7500   0.4557   0.3621   77.38   0.3950
+Leech shell 2 alone = ball m <= 2 (1)  0.7744    0.7917   0.4476   0.3418   74.88   0.3950
+Leech shell 3 alone (0)               1.0000    1.0000   0.3094   0.2500   84.63   0.2733
+Leech shell 3 alone (1)               1.0417    1.0417   0.2995   0.2360   83.48   0.2733
+Leech shell 4 alone (0)               1.1903    1.2083   0.2364   0.1920   87.40   0.2084
+Leech shell 4 alone (1)               1.2320    1.2500   0.2258   0.1812   87.13   0.2084
+Leech shell 5 alone (0)               1.3378    1.3750   0.1933   0.1565   88.61   0.1686
+Leech shell 5 alone (1)               1.3795    1.4167   0.1821   0.1477   89.05   0.1686
+Leech shell 6 alone (0)               1.4584    1.5000   0.1655   0.1324   88.97   0.1426
+Leech shell 6 alone (1)               1.5001    1.5417   0.1540   0.1250   89.96   0.1426
+Leech ball m <= 3 (0)                 1.0007    1.0417   0.3085   0.2498   84.77   0.2725
+Leech ball m <= 3 (1)                 1.0424    1.0833   0.2987   0.2357   83.63   0.2725
+Leech ball m <= 4 (0)                 1.1929    1.2083   0.2352   0.1914   87.53   0.2073
+Leech ball m <= 4 (1)                 1.2345    1.2500   0.2246   0.1806   87.27   0.2073
+Leech ball m <= 5 (0)                 1.3430    1.3750   0.1914   0.1554   88.80   0.1669
+Leech ball m <= 5 (1)                 1.3847    1.4167   0.1802   0.1467   89.27   0.1669
+Leech ball m <= 6 (0)                 1.4667    1.5000   0.1628   0.1309   89.28   0.1400
+Leech ball m <= 6 (1)                 1.5083    1.5417   0.1512   0.1236   90.33   0.1400
+Leech ball m <= 13 (0)                1.9999    2.0000   0.0853   0.0625   88.80   0.0649
+Leech ball m <= 13 (1)                2.0416    2.0417   0.0728   0.0590   92.58   0.0649
+Golay sign patterns (4096) (0)        0.5000    0.5000   0.6689   0.5000   58.01   0.5520
+Golay sign patterns (4096) (1)        0.5417    0.5417   0.6635   0.4719   54.63   0.5520
+free signs (2^24), binarization (0)   1.0000    1.0000   0.3981   0.2500   66.44   0.3470
+free signs (2^24), binarization (1)   1.0417    1.0417   0.3893   0.2360   65.33   0.3470
+
+$ target/release/examples/shorttetra 1000 4000 32 200   (built by cargo build --release --example shorttetra)
+shorttetra: seed 0xf1b20260904, 1000 training blocks, 4000 evaluation blocks (the next ones), 32 scales
+N0(k) for k = [11, 9, 7, 5, 3, 1, 0]: [1240, 216, 56, 24, 1, 1, 1]
+distinct pattern bytes per section: 128 128 128
+k=0: 16384 words, 16384 distinct points, all in Leech: true, shells m:
+    {0: 1, 2: 9029, 3: 3544, 4: 2763, 5: 968, 6: 79} (0.0s)
+k=1: 131072 words, 131072 distinct points, all in Leech: true, shells m:
+    {0: 1, 2: 22044, 3: 54136, 4: 29950, 5: 18160, 6: 5836, 7: 920, 8: 25} (0.0s)
+k=3: 8388608 words, 8388608 distinct points, all in Leech: true, shells m:
+    {0: 1, 2: 113952, 3: 3034936, 4: 2628610, 5: 1596688, 6: 856984, 7: 153272, 8: 4165} (1.9s)
+search: 516.8s
+norm centroids: 0 bits [4.847780920340087], 1 bit [4.32984553686059, 5.465668746245448]
+gate 1, k=11, 1 gain bit, same blocks:
+  production encoder: shipped 0.08542  shrink 0.9605 -> 0.08381  free 0.07698
+  this search:        shipped 0.08511  shrink 0.9606 -> 0.08351  free 0.07669
+  blocks where this search's t is below production: 0, above: 318, of 4000
+exact check k=0: 4000 eval blocks, search below exact max-t on 0;
+    free-gain MSE search 0.54614 vs exact 0.54614 (+0.000%)
+exact check k=1: 4000 eval blocks, search below exact max-t on 0;
+    free-gain MSE search 0.47920 vs exact 0.47920 (+0.000%)
+exact check k=3: 200 eval blocks, search below exact max-t on 0;
+    free-gain MSE search 0.31534 vs exact 0.31534 (+0.000%)
+  k  g   bits  b/dim       points     shipped   beta  shrunk      free   Shannon   mean m
+ 11  0     47  1.958         2^47    0.09711 0.9606 0.09566   0.07669   0.06622    11.78
+ 11  1     48  2.000         2^47    0.08511 0.9606 0.08351   0.07669   0.06250    11.78
+  9  0     41  1.708         2^41    0.13050 0.9441 0.12747   0.10912   0.09364     8.52
+  9  1     42  1.750         2^41    0.11901 0.9441 0.11576   0.10912   0.08839     8.52
+  7  0     35  1.458         2^35    0.18027 0.9180 0.17385   0.15637   0.13243     6.15
+  7  1     36  1.500         2^35    0.16957 0.9180 0.16279   0.15637   0.12500     6.15
+  5  0     29  1.208         2^29    0.25195 0.8809 0.23842   0.22199   0.18729     4.46
+  5  1     30  1.250         2^29    0.24226 0.8808 0.22816   0.22199   0.17678     4.46
+  3  0     23  0.958         2^23    0.35863 0.8276 0.32964   0.31487   0.26487     3.21
+  3  1     24  1.000         2^23    0.35049 0.8276 0.32056   0.31487   0.25000     3.21
+  1  0     17  0.708         2^17    0.56918 0.7184 0.49266   0.47920   0.37458     2.47
+  1  1     18  0.750         2^17    0.56432 0.7184 0.48583   0.47920   0.35355     2.47
+  0  0     14  0.583         2^14    0.66392 0.6737 0.55862   0.54614   0.44545     2.11
+  0  1     15  0.625         2^14    0.66031 0.6740 0.55257   0.54614   0.42045     2.11
+(wall time 9m05s on the shared machine)
+
+$ cargo run --release -p llvq-bench --example gainscale -- 48 100 c3g0 c2g0 c4g0 c6g1
+gainscale: seed 0x6a1520261129, 48 rows x 100 blocks of 24 Gaussian weights
+
+leech0c3: fitted levels (relative to the row scale) [0.9897694870769896]
+     f   rel. err    vs f=1
+  1.00    0.30743    +0.00%
+  0.98    0.30208    -1.74%
+  0.96    0.29751    -3.23%
+  0.94    0.29373    -4.46%
+  0.92    0.29073    -5.43%
+  0.90    0.28852    -6.15%
+  0.88    0.28708    -6.62%
+  0.86    0.28644    -6.83%
+  0.84    0.28657    -6.78%
+  0.82    0.28749    -6.48%
+  0.80    0.28920    -5.93%
+  0.78    0.29169    -5.12%
+  0.76    0.29496    -4.06%
+  0.74    0.29901    -2.74%
+  0.72    0.30385    -1.16%
+  0.70    0.30947    +0.67%
+leech0c3: f = 1 gives 0.30743; best f = 0.86 gives 0.28644 (-6.83%); continuous shrink at f = 1: beta = 0.8535
+
+leech0c2: fitted levels (relative to the row scale) [0.9897694870769896]
+     f   rel. err    vs f=1
+  1.00    0.45613    +0.00%
+  0.98    0.44781    -1.82%
+  0.96    0.44027    -3.48%
+  0.94    0.43351    -4.96%
+  0.92    0.42754    -6.27%
+  0.90    0.42235    -7.41%
+  0.88    0.41794    -8.37%
+  0.86    0.41432    -9.17%
+  0.84    0.41148    -9.79%
+  0.82    0.40943   -10.24%
+  0.80    0.40816   -10.52%
+  0.78    0.40767   -10.62%
+  0.76    0.40797   -10.56%
+  0.74    0.40905   -10.32%
+  0.72    0.41092    -9.91%
+  0.70    0.41357    -9.33%
+leech0c2: f = 1 gives 0.45613; best f = 0.78 gives 0.40767 (-10.62%); continuous shrink at f = 1: beta = 0.7776
+
+leech0c4: fitted levels (relative to the row scale) [0.9897694870769896]
+     f   rel. err    vs f=1
+  1.00    0.23395    +0.00%
+  0.98    0.23007    -1.66%
+  0.96    0.22697    -2.98%
+  0.94    0.22466    -3.97%
+  0.92    0.22313    -4.62%
+  0.90    0.22239    -4.94%
+  0.88    0.22242    -4.93%
+  0.86    0.22325    -4.57%
+  0.84    0.22485    -3.89%
+  0.82    0.22724    -2.87%
+  0.80    0.23042    -1.51%
+  0.78    0.23437    +0.18%
+  0.76    0.23911    +2.21%
+  0.74    0.24464    +4.57%
+  0.72    0.25095    +7.27%
+  0.70    0.25804   +10.30%
+leech0c4: f = 1 gives 0.23395; best f = 0.90 gives 0.22239 (-4.94%); continuous shrink at f = 1: beta = 0.8910
+
+leech1c6: fitted levels (relative to the row scale) [0.8810696009564009, 1.1097109039269657]
+     f   rel. err    vs f=1
+  1.00    0.15065    +0.00%
+  0.98    0.14969    -0.64%
+  0.96    0.14900    -1.10%
+  0.94    0.14827    -1.58%
+  0.92    0.14811    -1.68%
+  0.90    0.14823    -1.60%
+  0.88    0.14852    -1.41%
+  0.86    0.14927    -0.91%
+  0.84    0.15037    -0.18%
+  0.82    0.15193    +0.85%
+  0.80    0.15408    +2.28%
+  0.78    0.15692    +4.16%
+  0.76    0.16057    +6.59%
+  0.74    0.16492    +9.48%
+  0.72    0.17015   +12.95%
+  0.70    0.17623   +16.98%
+leech1c6: f = 1 gives 0.15065; best f = 0.92 gives 0.14811 (-1.68%); continuous shrink at f = 1: beta = 0.9278
+
+$ cargo test --release -p llvq-bench --test low_rate_ball -- --include-ignored --nocapture
+running 1 test
+cap 2, 0 gain bit(s): MSE 0.4557 (reference 0.4563, gap -0.26 sd), shells [3000]
+cap 3, 0 gain bit(s): MSE 0.3084 (reference 0.3093, gap -0.53 sd), shells [59, 2941]
+cap 4, 0 gain bit(s): MSE 0.2351 (reference 0.2346, gap +0.37 sd), shells [1, 143, 2856]
+cap 6, 0 gain bit(s): MSE 0.1623 (reference 0.1634, gap -0.94 sd), shells [0, 3, 33, 398, 2566]
+cap 6, 1 gain bit(s): MSE 0.1503 (reference 0.1527, gap -2.05 sd), shells [0, 3, 33, 398, 2566]
+test the_capped_ball_quantizer_is_the_bench_and_stays_under_its_cap ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.55s
