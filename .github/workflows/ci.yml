@@ -4,8 +4,8 @@
 # warning clippy" (CLAUDE.md, Conventions) and a doctrine of lethal tests (hard rule 10). Neither
 # was enforced anywhere until now, and the first machine to compile a pushed
 # tree was a *paid* Hugging Face Space builder. This moves that first compile
-# onto a free runner — and no further. Nothing here publishes, deploys, or
-# spends.
+# onto a free runner, and goes no further than compiling and testing: nothing
+# here publishes, deploys, or spends.
 #
 # ============================================================================
 # WHAT A GREEN CHECK HERE DOES **NOT** MEAN
@@ -29,8 +29,8 @@
 #
 # So this workflow says nothing whatsoever about:
 #
-#   * the fused kernel — `Slot32`, `Planes14`, the 2,03-2,09x and the 4,804
-#     b/weight — on either backend;
+#   * the fused kernel on either backend: `Slot32`, `Planes14`, the
+#     2,03-2,09x and the 4,804 b/weight;
 #   * llvq-llm's `metal`, `cuda` and `cudnn` features, i.e. every code path
 #     `bin/fusedrun` actually takes;
 #   * the CUDA kernels as NVRTC reads them and as a card executes them: the
@@ -64,6 +64,63 @@
 # hard rule 10 of CLAUDE.md is about: an assertion that does not exercise what it appears
 # to cover.
 # ============================================================================
+#
+# ============================================================================
+# WHICH JOBS RUN ON A GIVEN EVENT (since 2026-11-29)
+# ============================================================================
+# Four jobs run only when their inputs changed: the eight `cuda-host-tests`
+# shards, `core-debug`, `faer` and `llvq-tetra`. The audit of runs 607 to 609
+# (2026-11-29) measured a cold run at 35.4 min of wall time, 89 to 91 % of its
+# 183 to 191 runner-minutes in the cuda-host shards, while 45 of the last 90
+# commits of main that triggered CI, and 8 of its last 21 merges, touched
+# nothing those shards depend on (computed by replaying ops/ci_changes.py on
+# the history, 2026-11-29). `lint`, `python`, `test`, `cuda-types` and
+# `macos-types` run on every event: `test` cannot be filtered, since
+# llvq-llm/tests/env_registry.rs scans every .rs file of the repository.
+#
+# The `changes` job decides, with ops/ci_changes.py. A job's inputs are
+# derived on every run from the `path =` dependencies of the Cargo.toml
+# files, not listed: a package the job tests contributes its whole
+# directory, and a crate it reaches only as a dependency contributes what
+# Cargo compiles of it for another crate's tests, its library (the crate
+# minus tests/, examples/, benches/ and src/bin/, plus any file its sources
+# include from there; the whole directory where the script does not
+# understand the layout). On top of that, a short explicit table in the
+# script names what the graph cannot see: kernel text, files a test opens
+# by path outside its crate, the job's own scripts, fixtures. An explicit
+# entry that matches no tracked file fails the `changes` job. A change to
+# this file, to the script, to the root Cargo.toml, to Cargo.lock or to
+# rust-toolchain.toml turns every job on.
+#
+# What a change is compared with. A pull request: from its merge base to its
+# head, so a pull request that touched an input runs the job on every later
+# push. A push to main: from the head commit of the most recent run of this
+# workflow on main that concluded `success` (a push, nightly or manual run,
+# never a pull request's, since a fork's branch can be called main), read
+# with `gh api`, hence `actions: read` below. The argument: a green run at S
+# means every job either passed at S or was skipped because none of its
+# inputs changed since that run's own green base, so by induction the inputs
+# at S are tested; comparing S with the pushed head therefore runs a job
+# again until it has been green on its current inputs, whether the runs
+# after S were red, cancelled or replaced while pending. It fails open, and
+# every job runs, when the API call fails, when no successful run is in the
+# page read, when that run's commit is not in the clone or not an ancestor of
+# the head, and on a manual `workflow_dispatch`.
+#
+# The nightly run, at 03:17 UTC, runs every job on main when main received a
+# commit in the last 26 hours. The window is 26 hours and not 24 so that a
+# scheduled run that starts late cannot leave a gap between its window and
+# the previous night's. A night with no commit in the window compares the
+# last green run with the head as a push does, which runs nothing filtered
+# when the head itself was green (the `changes` job's summary says which).
+#
+# What the filter leaves uncovered, stated plainly: a file a heavy test reads
+# that is in neither the derived input set nor the explicit table turns
+# nothing on, and only the nightly run tests it. `ci-ok` is the one check a
+# branch protection rule should require: it fails when any job failed or was
+# cancelled, when `changes` failed, or when a filtered job's result
+# disagrees with the output that gated it.
+# ============================================================================
 
 name: CI
 
@@ -76,6 +133,9 @@ name: CI
 # `configs/README.md` (llvq-runtime/src/library.rs), and the two banners under
 # `docs/brand/ascii/` (llvq-runtime/src/banner.rs). The order matters: a
 # later positive pattern takes a path back after a negative one.
+# `schedule` is the nightly complete run (see the header), at a minute away
+# from the top of the hour and outside 13:00 to 17:00 UTC; `workflow_dispatch`
+# runs every job by hand. Neither has a `paths` filter.
 on:
   push:
     branches: [main]
@@ -84,26 +144,93 @@ on:
   pull_request:
     paths: ['**', '!**.md', '!docs/**', '!paper/**', '!paper2/**', '!proofs/**', '!site/**',
             'docs/ENV.md', 'configs/README.md', 'docs/brand/ascii/banner.txt', 'docs/brand/ascii/banner.ansi']
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
 
 # Read-only, explicitly. No secret, no write scope, nothing that could push,
-# publish or bill anything.
+# publish or bill anything. `actions: read` lets the `changes` job read the
+# list of this workflow's runs, to find the last green one on main.
 permissions:
   contents: read
+  actions: read
 
+# A newer push to a pull request cancels the run of the older one. On main it
+# does not: main's caches are saved only by main's runs, and a cancelled run
+# saves none. A run that is still pending when a newer one arrives is replaced
+# all the same (GitHub keeps one pending run per group); the next run on main
+# compares from the last green run, so the replaced push's changes are still
+# tested.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
 
-# Nine jobs in parallel (one of them a matrix of eight shards), so the wall time is the slowest one, not the sum.
+# Nine test and check jobs (one of them a matrix of eight shards), plus
+# `changes`, which the four filtered ones wait for, and the `ci-ok`
+# aggregator. The five that always run start at once and the filtered ones
+# a few seconds later, so the wall time is the slowest job, not the sum.
 # Each caches its own target directory under its own key: one profile per
-# job, and actions/cache saves only after a job succeeds. Rust is pinned:
+# job, and actions/cache saves only after a job succeeds. The key hashes
+# every Cargo.lock, every Cargo.toml and rust-toolchain.toml: until
+# 2026-11-29 it hashed Cargo.lock alone, so a key hit exactly once was never
+# saved again, even after a profile change in a Cargo.toml forced every
+# dependency to rebuild (lint's clippy measured 76 s against 26 s after PR
+# #62 changed `[profile.dev.package."*"]`). The `restore-keys` prefix still
+# restores the closest older cache. Rust is pinned:
 # `-D warnings` on a floating toolchain turns the tree red overnight on code
 # nobody touched. 1.95.0 is the version the workspace is developed and
 # measured on. Bump deliberately, in every job.
+#
+# Job timeouts, set on 2026-11-29, are at least 1.5 times the slowest cold
+# time measured that day: cuda-host shards 16 to 35 min, test 7 to 9,
+# core-debug 5 to 6, lint 2 to 4, cuda-types and macos-types 2.5, faer 1,
+# llvq-tetra 1.5, python 0.3.
 jobs:
+  # Which of the four filtered jobs this event needs (ops/ci_changes.py, and
+  # the header above). The whole history is fetched, about 60 MB on
+  # 2026-11-29, so that the merge base of a pull request and the commit of
+  # the last green run on main are there to compare with. On a push and on a
+  # nightly run the step first reads the 50 most recent successful runs of
+  # this workflow on main; a failed call leaves no file, and the script then
+  # runs every job. The step summary names the jobs that run, the files that
+  # turned each on, and why each skipped one was skipped.
+  changes:
+    name: which filtered jobs this change needs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      cuda_host: ${{ steps.decide.outputs.cuda_host }}
+      core_debug: ${{ steps.decide.outputs.core_debug }}
+      faer: ${{ steps.decide.outputs.faer }}
+      llvq_tetra: ${{ steps.decide.outputs.llvq_tetra }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: decide from the changed files
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          AFTER: ${{ github.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          green="$RUNNER_TEMP/green-runs.json"
+          if [ "$EVENT" = push ] || [ "$EVENT" = schedule ]; then
+            if ! gh api "repos/$REPO/actions/workflows/ci.yml/runs?branch=main&status=success&exclude_pull_requests=true&per_page=50" > "$green"; then
+              echo "::warning::the list of green runs on main could not be read; every job runs"
+              rm -f "$green"
+            fi
+          fi
+          python3 ops/ci_changes.py decide --event "$EVENT" --head "$AFTER" \
+            --pr-base "$PR_BASE" --pr-head "$PR_HEAD" \
+            --green-runs "$green" --since-hours 26
+
   # The convention, enforced: zero clippy warnings, and the five core crates
   # free of external dependencies (CLAUDE.md, Conventions). Path dependencies render as
   # `name vX (/abs/path)`; anything from crates.io has no path, so any
@@ -112,7 +239,7 @@ jobs:
   lint:
     name: clippy + dependency-free core
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust 1.95.0
@@ -126,7 +253,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: lint-1.95.0-${{ hashFiles('**/Cargo.lock') }}
+          key: lint-1.95.0-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: lint-1.95.0-
       - name: clippy (zero warnings is the convention)
         run: >
@@ -175,7 +302,7 @@ jobs:
   python:
     name: python (llvqtune, MLX door refusals, image lists)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -187,6 +314,11 @@ jobs:
         run: python3 ops/check_big_files.py
       - name: the MLX door's refusals
         run: python3 ops/mlx_tetra/test_served.py
+      # The script that decides which jobs run, and the wiring of this file to
+      # it: every filtered job waits for `changes` and reads the output the
+      # script prints, and `ci-ok` needs every other job.
+      - name: ops/ci_changes.py and this workflow's wiring
+        run: python3 ops/test_ci_changes.py
       - name: llvqtune, without torch
         working-directory: ops/llvqtune
         run: |
@@ -201,10 +333,12 @@ jobs:
   # the overflow checks (9 minutes). `--include-ignored` is deliberately NOT
   # passed: the unconditional #[ignore] tests sweep sealed archives no runner
   # has, and llvq-artifact makes a missing archive a hard failure.
+  # `--no-fail-fast` since 2026-11-29, when the first failing test binary
+  # stopped the job and hid what failed behind it.
   test:
     name: tests (ci profile, overflow checks on)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust 1.95.0
@@ -218,11 +352,11 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: test-ci-1.95.0-${{ hashFiles('**/Cargo.lock') }}
+          key: test-ci-1.95.0-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: test-ci-1.95.0-
       - name: tests
         run: >
-          cargo test --locked --profile ci
+          cargo test --locked --profile ci --no-fail-fast
           --workspace --exclude llvq-cuda --exclude llvq-metal
       # The refusal tests that run three archive binaries (classhist, lswap,
       # radixstudy) and one archive example (driftcheck) on a Tetra and a mixed
@@ -239,8 +373,10 @@ jobs:
   # debug assertions, where BitWriter::push at width 64 was caught in 2026-08.
   core-debug:
     name: core crates (debug assertions)
+    needs: changes
+    if: needs.changes.outputs.core_debug == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust 1.95.0
@@ -254,7 +390,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: core-debug-1.95.0-${{ hashFiles('**/Cargo.lock') }}
+          key: core-debug-1.95.0-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: core-debug-1.95.0-
       - name: tests (debug)
         run: >
@@ -267,8 +403,10 @@ jobs:
   # keeps faer out of the other caches.
   faer:
     name: llvq-quant with fast-linalg (faer against the reference)
+    needs: changes
+    if: needs.changes.outputs.faer == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust 1.95.0
@@ -282,7 +420,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: faer-1.95.0-${{ hashFiles('**/Cargo.lock') }}
+          key: faer-1.95.0-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: faer-1.95.0-
       - name: tests
         run: >
@@ -293,11 +431,16 @@ jobs:
   # The Metal tests skip by themselves on a host without an MPS device (86
   # pass, 25 skip on 2026-11-28; install 17 s and run 21 s on a 4-core Linux
   # box). uv installs the locked set, so torch is the PyPI build with its CUDA
-  # libraries, about 3 GB that the tests never load on a GPU.
+  # libraries, about 3 GB that the tests never load on a GPU. It has no cache:
+  # on 2026-11-29 restoring the 2,670 MB uv cache took 47 s against about 43 s
+  # for a cold install, and the cache held 2.67 GB of the repository's 10 GB
+  # budget. It runs when llvq-tetra/ or a file its tests read changed.
   llvq-tetra:
     name: llvq-tetra (the transformers reader, CPU)
+    needs: changes
+    if: needs.changes.outputs.llvq_tetra == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -305,12 +448,6 @@ jobs:
           python-version: '3.12'
       - name: Install uv
         run: python3 -m pip install --quiet uv==0.11.32
-      # torch and transformers are several GB of wheels: the uv cache is kept
-      # under the lock's hash, so a run downloads them only when the lock moves.
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/uv
-          key: llvq-tetra-uv-0.11.32-${{ hashFiles('llvq-tetra/uv.lock') }}
       - name: pytest
         working-directory: llvq-tetra
         run: uv run --locked --group dev --python 3.12 pytest -rs -p no:cacheprovider
@@ -324,7 +461,7 @@ jobs:
   cuda-types:
     name: CUDA half type-checked (stand-in nvcc, links nothing)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust 1.95.0
@@ -338,7 +475,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: cuda-types-1.95.0-${{ hashFiles('**/Cargo.lock') }}
+          key: cuda-types-1.95.0-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: cuda-types-1.95.0-
       - name: llvq-cuda
         run: ops/check-cuda-types.sh clippy --locked -p llvq-cuda --all-targets -- -D warnings
@@ -365,16 +502,33 @@ jobs:
   # 2026-11-28, before the probe cache and the register switch, the runner
   # took 107 min for pers_matches_served alone and cancelled tree-other at
   # 120 min. Estimated for the runner at about two cores' throughput: every
-  # shard 20 to 45 min cold, the pers shards about 10 min warm. Unverified on
-  # a runner at the time of writing. `rest` is the library, the binaries' unit
-  # tests and every other file of llvq-cuda/tests, listed at run time so that a
-  # new test file lands in it; `pers-b` and `tree-other` skip the modules the
-  # named shards run rather than naming their own, for the same reason.
+  # shard 20 to 45 min cold, the pers shards about 10 min warm; measured on
+  # the runner on 2026-11-29 (runs 607 to 609), 16 to 35 min a shard, cold.
+  # In run 609 one test bound the run: a12ipg32_chain_prefill_equals_r16_and_r1
+  # ran its seven probes one after the other on one core for 34.2 min while
+  # `tree-prefill` had nothing else left to run. Since 2026-11-29 the tests of
+  # tree_verify_host run their independent probes side by side, one slot a
+  # core for the whole binary (tests/tree_verify_host/main.rs), so a tree
+  # shard is bound by the CPU its tests need and no longer by its longest
+  # test: on the 4-core box the 48 tests need 14,971 CPU seconds and the
+  # binary went from 5,098 s to 4,412 s of wall time (measured). The tree
+  # shards are cut by that CPU: fold_arms 3,741 s, stream_arms 2,655 s,
+  # prefill_groups 2,857 s, full_tile 2,542 s, and `tree-other` (gates,
+  # spec_loop, chain_prefill) 3,175 s. The pers shards are not parallelised
+  # that way, and `pers-b` (24 min in run 609) is the longest shard left.
+  # The job runs only when its inputs changed (the header), and passes
+  # `--no-fail-fast` for the reason given at `test`. `rest` is the library,
+  # the binaries' unit tests and every other file of llvq-cuda/tests, listed
+  # at run time so that a new test file lands in it; `pers-b` and
+  # `tree-other` skip the modules the named shards run rather than naming
+  # their own, for the same reason.
   cuda-host-tests:
     name: llvq-cuda host tests, ${{ matrix.shard }} (clang++, stand-in CUDA libraries)
+    needs: changes
+    if: needs.changes.outputs.cuda_host == 'true'
     runs-on: ubuntu-latest
-    # About twice the slowest shard's estimate, cold.
-    timeout-minutes: 90
+    # About 1.6 times the slowest shard measured cold on 2026-11-29 (35 min).
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
@@ -398,7 +552,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: cuda-host-tests-1.95.0-${{ hashFiles('**/Cargo.lock') }}
+          key: cuda-host-tests-1.95.0-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: cuda-host-tests-1.95.0-
       # The compiled probes (llvq-cuda/tests/common/mod.rs, LLVQ_HOST_PROBE_CACHE
       # at its default). An entry is named by the hash of everything that decides
@@ -438,7 +592,7 @@ jobs:
           d="$HOME/.cache/llvq/host-probes"
           if [ -d "$d" ]; then find "$d" -type f -exec touch -d '2 days ago' {} +; fi
       - name: tests
-        timeout-minutes: 80
+        timeout-minutes: 50
         run: |
           set -euo pipefail
           case "${{ matrix.shard }}" in
@@ -446,11 +600,11 @@ jobs:
             pers-b) set -- --test pers_matches_served -- --skip row_forms_4e:: --skip k8:: --skip wide:: --skip tiled:: ;;
             tree-fold) set -- --test tree_verify_host -- fold_arms:: ;;
             tree-stream) set -- --test tree_verify_host -- stream_arms:: ;;
-            tree-prefill) set -- --test tree_verify_host -- prefill_groups:: chain_prefill:: ;;
+            tree-prefill) set -- --test tree_verify_host -- prefill_groups:: ;;
             tree-tile) set -- --test tree_verify_host -- full_tile:: ;;
             tree-other)
               set -- --test tree_verify_host --
-              for m in fold_arms stream_arms prefill_groups chain_prefill full_tile; do set -- "$@" --skip "$m::"; done ;;
+              for m in fold_arms stream_arms prefill_groups full_tile; do set -- "$@" --skip "$m::"; done ;;
             rest)
               set -- --lib --bins
               for t in llvq-cuda/tests/*.rs llvq-cuda/tests/*/main.rs; do
@@ -458,7 +612,7 @@ jobs:
                 case "$n" in pers_matches_served|tree_verify_host) ;; *) set -- "$@" --test "$n" ;; esac
               done ;;
           esac
-          ops/run-cuda-host-tests.sh test --locked --profile ci -p llvq-cuda "$@"
+          ops/run-cuda-host-tests.sh test --locked --profile ci --no-fail-fast -p llvq-cuda "$@"
       # When the shard passed, every probe it needs was hit or compiled in this
       # run, so an entry still dated two days back belongs to an older text and
       # goes: the saved cache holds this shard's probes and no more. After a
@@ -480,7 +634,7 @@ jobs:
   macos-types:
     name: macOS half type-checked (aarch64-apple-darwin, links nothing)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust 1.95.0 and the macOS standard library
@@ -495,7 +649,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: macos-types-1.95.0-${{ hashFiles('**/Cargo.lock') }}
+          key: macos-types-1.95.0-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: macos-types-1.95.0-
       - name: llvq-metal
         run: ops/check-macos-types.sh clippy --locked -p llvq-metal --all-targets -- -D warnings
@@ -503,3 +657,27 @@ jobs:
         run: ops/check-macos-types.sh clippy --locked -p llvq-llm --features metal --all-targets -- -D warnings
       - name: llvq-runtime --features metal
         run: ops/check-macos-types.sh clippy --locked -p llvq-runtime --features metal --all-targets -- -D warnings
+
+  # The one check a branch protection rule should require. It runs after
+  # every other job, whatever happened to them (`always()`), and
+  # `ops/ci_changes.py verdict` reads their results: it fails when one failed
+  # or was cancelled, when `changes` did not succeed (the filtered jobs then
+  # skip without having been decided), when a job that always runs was
+  # skipped, and when a filtered job ran or skipped against the output that
+  # gated it. A job skipped by its filter passes. Only the script is checked
+  # out.
+  ci-ok:
+    name: ci-ok (every job passed or was skipped by its filter)
+    if: always()
+    needs: [changes, lint, python, test, core-debug, faer, llvq-tetra, cuda-types, cuda-host-tests, macos-types]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ops/ci_changes.py
+          sparse-checkout-cone-mode: false
+      - name: every needed job passed or was skipped by its filter
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 ops/ci_changes.py verdict

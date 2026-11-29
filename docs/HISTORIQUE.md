@@ -1382,3 +1382,44 @@ O13, the number the long-context speed phase took on main the next day.
 - Left open: the 4E module compiled at every start and three other load items that need a card or a Mac, the digest
   of the Inkling tables computed at every load, the dense head's transpose, and `candle-transformers` as a
   dependency. The four throughput findings are parked for the throughput audit.
+
+## 2026-11-29. CI is measured on its runner, repaired and filtered by inputs; no test is removed or weakened, $0
+
+- Merging the host-cost wave left `main` red on two jobs (run 609), and both are repaired. `tests` failed because
+  `llvq-llm/tests/env_registry.rs` found `LLVQ_HOSTGRID_UCONTEXT` quoted in a test and absent from `docs/ENV.md`: the
+  full suite had been run before the last lane was integrated and not after. The `rest` shard failed because the
+  runner's image is Ubuntu 26.04 with clang 21, which refuses under `-Werror` an argument the preprocessor does not
+  use, where the clang 18 of the development machine accepts it; the probe cache's key now preprocesses with
+  `-Wno-unused-command-line-argument`, and a test with `-lm` fails on clang 18 as well when the flag is removed
+  (mutant seen red).
+- The eight shards of `cuda-host-tests` have now run on a GitHub runner, 4 cores: a cold run takes 35.4 min of wall
+  time and 183 to 191 runner-minutes, 89 to 91 % of them in those shards (*measured*, runs 608 and 609). The test
+  steps read 16:17 to 34:28 a shard, where run 607, before the wave, cancelled `tree-other` at 120 min. This replaces
+  the estimate of 20 to 45 minutes written on 2026-11-28.
+- Four jobs now run only when their inputs changed: the `cuda-host-tests` shards, `core-debug`, `faer` and
+  `llvq-tetra`. `ops/ci_changes.py` derives each job's inputs from the `path =` dependencies of the Cargo.toml files
+  plus an explicit table for what the graph cannot see, and fails open: an API error, an unknown base or a manual run
+  turns every job on. Replayed on the last 90 commits of `main` that triggered CI, the cuda-host shards are skipped
+  on 45 and all four jobs on 37 (*computed*, `ops/ci_changes.py` on the history; the audit's first figure of 68 %
+  did not survive the replay). `lint`, `python`, `test`, `cuda-types` and `macos-types` run on every event, and
+  `ci-ok` is the one check that says the run passed: it fails when a job failed or was cancelled, or when a filtered
+  job's result disagrees with the decision that gated it.
+- A push to `main` is compared with the head of the last green run there, not with the previous commit, so a job
+  runs again until it has been green on its current inputs. A nightly run at 03:17 UTC runs every job when `main`
+  received a commit in the last 26 hours; it is what covers a file a heavy test reads that is in neither the derived
+  set nor the table.
+- The tests of `tree_verify_host` run their independent probes side by side, on one slot a core shared by the whole
+  binary, with the same commands, the same comparisons and the first failure reported in the same order. One test,
+  `a12ipg32_chain_prefill_equals_r16_and_r1`, ran seven probes one after the other on one core and bound the whole
+  run at 34.2 min (*measured*, run 609; 1,273 s alone on the 4-core machine). The 48 tests of the binary take 4,412 s
+  of wall time against 5,098 s on that machine (*measured*, one run each); they need 14,971 CPU seconds either way,
+  so the gain is in the shard one test held up, not in the total. `chain_prefill` moves from `tree-prefill` to
+  `tree-other` to even the CPU of the tree shards. The pers shards are not parallelised that way, and `pers-b`, 24
+  min in run 609, is the longest shard left.
+- The workflow's housekeeping changes with it. A newer push cancels the older run of a pull request and no longer a
+  run on `main`, whose caches only `main`'s runs can save. The Rust cache keys hash the Cargo.toml files as well as
+  the lockfiles, the uv cache is removed, the timeouts are sized from the measured cold times (55 min for a cuda-host
+  shard, 5 to 20 for the others), and `cargo test` runs every test binary past the first failure, so one run names
+  every failing binary.
+- Not seen on a runner when this was written: the nightly guard, which first runs on the night after the merge, and
+  the cold time of the new cut, *estimated* at about 25 min of wall time and bound by `pers-b`.

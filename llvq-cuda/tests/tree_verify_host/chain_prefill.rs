@@ -71,18 +71,30 @@ fn chain_prefill_equals_the_one_row_path() {
     let toks: Vec<u32> = (0..37).map(|_| (g.next() % VOCAB as u64) as u32).collect();
     let first = 611u32;
     let f = Fix { split: SPLIT_N2B, variant: A12IP, ..FIX };
-    let one = exec(host(), &f, None, &chain_passes(&toks, 1, Some(first), ChainFault::None)).unwrap();
+    let p1 = chain_passes(&toks, 1, Some(first), ChainFault::None);
+    let p16 = chain_passes(&toks, 16, Some(first), ChainFault::None);
+    let p5 = chain_passes(&toks, 5, Some(first), ChainFault::None);
+    let p16h = chain_passes(&toks, 16, None, ChainFault::None);
+    // the six probes side by side (the last one 4E's and the pass's at
+    // position 0), read in the order the gates below take them
+    let (outs, close) = par2(
+        || exec_all(&[(host(), f, None, &p1), (host(), f, None, &p16), (host(), f, None, &p5), (host(), f, None, &p16h), (host(), Fix { variant: A12IP | HEAD_LAST, ..f }, None, &p16h)]),
+        || gate_close(host(), &Fix { cap: 288, ..f }, toks[0], 0),
+    );
+    let mut outs = outs.into_iter();
+    let mut out = || outs.next().unwrap();
+    let one = out().unwrap();
     for r in [16usize, 5] {
-        let o = exec(host(), &f, None, &chain_passes(&toks, r, Some(first), ChainFault::None)).unwrap();
+        let o = out().unwrap();
         let n = gate_chain_rows(&o, &one, &format!("R = {r} against R = 1")).unwrap();
         eprintln!("chain R = {r}: {n} rows (37 prompt positions and the hand-over) equal to R = 1 bit for bit");
     }
     // the head on the last pass only, as the card runs it
-    let full = exec(host(), &f, None, &chain_passes(&toks, 16, None, ChainFault::None)).unwrap();
-    let last = exec(host(), &Fix { variant: A12IP | HEAD_LAST, ..f }, None, &chain_passes(&toks, 16, None, ChainFault::None)).unwrap();
+    let full = out().unwrap();
+    let last = out().unwrap();
     gate_head_last(&full, &last).unwrap();
     eprintln!("chain R = 16, head on the last pass only: residuals, K and V of the 37 rows and the last row's logits equal; no logit before it");
-    let (e, t4e, tt) = gate_close(host(), &Fix { cap: 288, ..f }, toks[0], 0).unwrap();
+    let (e, t4e, tt) = close.unwrap();
     eprintln!("R = 1 at position 0: relative RMS {e:.3e} against 4E, argmax 4E {t4e}, pass {tt}");
 }
 
@@ -119,17 +131,31 @@ fn chain_prefill_mutants_are_killed() {
     let mut g = Lcg(0x8a2);
     let toks: Vec<u32> = (0..21).map(|_| (g.next() % VOCAB as u64) as u32).collect();
     let f = Fix { split: SPLIT_N2B, variant: A12IP, ..FIX };
-    let one = exec(host(), &f, None, &chain_passes(&toks, 1, Some(5), ChainFault::None)).unwrap();
-    let good = exec(host(), &f, None, &chain_passes(&toks, 16, Some(5), ChainFault::None)).unwrap();
+    let p1 = chain_passes(&toks, 1, Some(5), ChainFault::None);
+    let p16 = chain_passes(&toks, 16, Some(5), ChainFault::None);
+    let p16off = chain_passes(&toks, 16, Some(5), ChainFault::PathOffByOne);
+    let p16h = chain_passes(&toks, 16, None, ChainFault::None);
+    let k = "llvq-cuda/kernels/pers_4et_a12.cu";
+    let fh = Fix { variant: A12IP | HEAD_LAST, ..f };
+    // the five probes side by side (the last one the mutant's, built in its
+    // job), read in the order the gates below take them
+    let mut outs = par(vec![
+        job(|| exec(host(), &f, None, &p1)),
+        job(|| exec(host(), &f, None, &p16)),
+        job(|| exec(host(), &f, None, &p16off)),
+        job(|| exec(host(), &f, None, &p16h)),
+        job(|| exec(&mutant("head_never_skipped", &[(k, "    const bool head_on = L.split_head != 0u;", "    const bool head_on = true;")]), &fh, None, &p16h)),
+    ])
+    .into_iter();
+    let one = outs.next().unwrap().unwrap();
+    let good = outs.next().unwrap().unwrap();
     gate_chain_rows(&good, &one, "unmutated").expect("the unmutated chain passes its gate");
-    match exec(host(), &f, None, &chain_passes(&toks, 16, Some(5), ChainFault::PathOffByOne)).and_then(|o| gate_chain_rows(&o, &one, "path off by one")) {
+    match outs.next().unwrap().and_then(|o| gate_chain_rows(&o, &one, "path off by one")) {
         Err(e) => eprintln!("path_off_by_one: killed by {}", e.lines().next().unwrap_or("")),
         Ok(_) => panic!("chain mutant path_off_by_one survived its gate"),
     }
-    let full = exec(host(), &f, None, &chain_passes(&toks, 16, None, ChainFault::None)).unwrap();
-    let k = "llvq-cuda/kernels/pers_4et_a12.cu";
-    let b = mutant("head_never_skipped", &[(k, "    const bool head_on = L.split_head != 0u;", "    const bool head_on = true;")]);
-    let r = exec(&b, &Fix { variant: A12IP | HEAD_LAST, ..f }, None, &chain_passes(&toks, 16, None, ChainFault::None)).and_then(|o| gate_head_last(&full, &o));
+    let full = outs.next().unwrap().unwrap();
+    let r = outs.next().unwrap().and_then(|o| gate_head_last(&full, &o));
     match r {
         Err(e) => eprintln!("head_never_skipped: killed by {}", e.lines().next().unwrap_or("")),
         Ok(_) => panic!("chain mutant head_never_skipped survived its gate"),

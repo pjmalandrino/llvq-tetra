@@ -123,6 +123,21 @@ fn a_path_in_the_program_text_misses() {
 }
 
 /// A refused source stores nothing and leaves no temporary file.
+/// An argument the preprocessor does not use does not make the key fail
+/// under `-Werror`: `-lm` speaks to the linker, clang says so when it only
+/// preprocesses, and the compile, which links, takes it. The first run of the
+/// cache on a GitHub runner failed this way on `-c` (2026-11-29).
+#[test]
+fn an_argument_for_a_later_stage_does_not_fail_the_key_under_werror() {
+    let mut args = strings(&BASE);
+    args.extend(strings(&["-Werror", "-lm"]));
+    let with = key(&repo(), &args, &repo().join(SRC)).expect("the key is taken although -lm is unused by the preprocessor");
+    assert_ne!(with, k(&repo(), &strings(&BASE)), "the arguments are still in the key");
+    let dir = scratch("laterstage");
+    compile_in(&dir, &repo(), &args, &repo().join(SRC)).expect("the compile links with -lm");
+    assert_eq!(entries(&dir).len(), 1);
+}
+
 #[test]
 fn a_failed_compile_is_not_stored() {
     let cache = scratch("probe_cache_fail");

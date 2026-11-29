@@ -34,8 +34,10 @@ use llvq_search::rotation::Rotation;
 use llvq_search::tetra::Tetra;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::panic::AssertUnwindSafe;
 use std::process::{Command, Stdio};
-use std::sync::OnceLock;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Condvar, Mutex, OnceLock, PoisonError};
 
 mod gates;
 mod stream_arms;
@@ -72,7 +74,123 @@ use common::repo;
 /// same text was built before (`common`).
 fn build(root: &Path, tag: &str) -> PathBuf {
     let args = common::strings(&["-std=c++17", "-O2", "-ffp-contract=off", "-Wall", "-Wextra", "-Werror", "-DPERS_4E_ROWS=7u", "-DPERS_SIDE=1"]);
+    let _slot = slot();
     common::compile_ok(root, &args, &root.join("llvq-cuda/tests/host_pers.cpp"), &format!("host_pers.cpp ({tag})"))
+}
+
+// ---- the probes of one test on the idle cores ----
+//
+// A probe is one single-threaded process (the grid's fibers share one OS
+// thread, `tests/host_grid.h`) that reads its command on stdin and writes its
+// rows on stdout: it opens no file, so two probes never share a path or an
+// output, and a pass's result depends on its command alone. The tests that
+// make several of them used to run them one after the other while libtest's
+// other threads sat idle (34 minutes for one test on a 4-core runner,
+// 2026-11-29); `par` runs them side by side and hands the results back in the
+// order the test asked for them, so every comparison reads the same two
+// outputs as before and the first failure in that order is the one reported.
+
+/// How many probes, and probe builds, this test binary runs at once: one a
+/// core. About 220 MB of resident memory a probe (measured 2026-11-29).
+fn width() -> usize {
+    static W: OnceLock<usize> = OnceLock::new();
+    *W.get_or_init(|| std::thread::available_parallelism().map_or(1, |n| n.get()))
+}
+
+/// One of the [`width`] slots, held while a probe runs or builds. The count
+/// is shared by every test thread of the binary, so a test that fans out
+/// takes the cores of the tests libtest runs beside it instead of
+/// oversubscribing the machine. Nothing holds a slot while it waits for
+/// another, so the slots cannot deadlock.
+struct Slot;
+
+static SLOTS: (Mutex<usize>, Condvar) = (Mutex::new(0), Condvar::new());
+
+fn slot() -> Slot {
+    let (busy, freed) = &SLOTS;
+    let mut n = busy.lock().unwrap_or_else(PoisonError::into_inner);
+    while *n >= width() {
+        n = freed.wait(n).unwrap_or_else(PoisonError::into_inner);
+    }
+    *n += 1;
+    Slot
+}
+
+impl Drop for Slot {
+    fn drop(&mut self) {
+        let (busy, freed) = &SLOTS;
+        *busy.lock().unwrap_or_else(PoisonError::into_inner) -= 1;
+        freed.notify_one();
+    }
+}
+
+/// A unit of work for [`par`].
+type Job<'a, T> = Box<dyn FnOnce() -> T + Send + 'a>;
+
+fn job<'a, T>(f: impl FnOnce() -> T + Send + 'a) -> Job<'a, T> {
+    Box::new(f)
+}
+
+/// Every job run, on at most [`width`] threads, and the results in job
+/// order. A job that panics has its panic raised again here once every job
+/// has finished, the first in job order.
+fn par<T: Send>(jobs: Vec<Job<'_, T>>) -> Vec<T> {
+    let n = jobs.len();
+    if n == 1 {
+        return jobs.into_iter().map(|j| j()).collect();
+    }
+    let jobs: Vec<Mutex<Option<Job<'_, T>>>> = jobs.into_iter().map(|j| Mutex::new(Some(j))).collect();
+    let done: Vec<Mutex<Option<std::thread::Result<T>>>> = (0..n).map(|_| Mutex::new(None)).collect();
+    let next = AtomicUsize::new(0);
+    std::thread::scope(|s| {
+        for _ in 0..width().min(n) {
+            s.spawn(|| loop {
+                let i = next.fetch_add(1, Ordering::Relaxed);
+                if i >= n {
+                    break;
+                }
+                let j = jobs[i].lock().unwrap_or_else(PoisonError::into_inner).take().expect("each job is taken once");
+                let r = std::panic::catch_unwind(AssertUnwindSafe(j));
+                *done[i].lock().unwrap_or_else(PoisonError::into_inner) = Some(r);
+            });
+        }
+    });
+    done.into_iter()
+        .map(|d| match d.into_inner().unwrap_or_else(PoisonError::into_inner).expect("every job ran") {
+            Ok(v) => v,
+            Err(p) => std::panic::resume_unwind(p),
+        })
+        .collect()
+}
+
+/// `a` and `b` side by side, their results; a panic of either is raised
+/// again once both have finished, `a`'s first.
+fn par2<A: Send, B: Send>(a: impl FnOnce() -> A + Send, b: impl FnOnce() -> B + Send) -> (A, B) {
+    std::thread::scope(|s| {
+        let ha = s.spawn(a);
+        let rb = std::panic::catch_unwind(AssertUnwindSafe(b));
+        let ra = ha.join();
+        match (ra, rb) {
+            (Ok(x), Ok(y)) => (x, y),
+            (Err(p), _) | (_, Err(p)) => std::panic::resume_unwind(p),
+        }
+    })
+}
+
+/// One call of [`exec`]: the binary, the fixture, the 4E reference, the passes.
+type Run<'a> = (&'a Path, Fix, Option<(u32, u32)>, &'a [Pass]);
+
+/// [`exec`] of each run, side by side, the outputs in run order.
+fn exec_all(runs: &[Run<'_>]) -> Vec<Result<Out, String>> {
+    par(runs.iter().map(|&(bin, f, reference, passes)| job(move || exec(bin, &f, reference, passes))).collect())
+}
+
+/// [`exec_all`] of a fixed number of runs.
+fn exec_n<const N: usize>(runs: [Run<'_>; N]) -> [Result<Out, String>; N] {
+    match exec_all(&runs).try_into() {
+        Ok(a) => a,
+        Err(_) => unreachable!("exec_all returns one output a run"),
+    }
 }
 
 fn host() -> &'static Path {
@@ -122,6 +240,7 @@ fn header() -> &'static Vec<u8> {
 /// The command's output, or the process's stderr when it failed: a crash or
 /// an abort kills a mutant as surely as a wrong byte.
 fn run(bin: &Path, cmd: &[u8]) -> Result<Vec<u8>, String> {
+    let _slot = slot();
     let mut child = Command::new(bin).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     let mut input = header().clone();
     input.extend_from_slice(cmd);
