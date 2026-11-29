@@ -632,7 +632,7 @@ impl Store {
             on_status(format!("unpacking {}", f.path));
             let to = dir.join(into);
             std::fs::create_dir_all(&to)?;
-            untar(&mut std::io::BufReader::new(std::fs::File::open(&dest)?), &to)
+            untar(&mut std::io::BufReader::with_capacity(UNTAR_CHUNK, std::fs::File::open(&dest)?), &to)
                 .map_err(|err| anyhow::anyhow!("{}: {err}", f.path))?;
             std::fs::write(&marker, &f.sha256)?;
             std::fs::remove_file(&dest)?;
@@ -786,6 +786,9 @@ impl FileIndex {
 pub fn untar(r: &mut dyn Read, to: &Path) -> anyhow::Result<usize> {
     let mut files = 0;
     let mut h = [0u8; 512];
+    // A file's bytes move in pieces of this size: `io::copy` through a
+    // `dyn Read` moves 8 KiB at a time, a write call each (PERF-RT-02).
+    let mut buf = Vec::new();
     loop {
         r.read_exact(&mut h)?;
         if h.iter().all(|&b| b == 0) {
@@ -823,7 +826,10 @@ pub fn untar(r: &mut dyn Read, to: &Path) -> anyhow::Result<usize> {
                 let dest = to.join(rel);
                 std::fs::create_dir_all(dest.parent().expect("a file has a directory"))?;
                 let mut out = std::fs::File::create(&dest)?;
-                let n = std::io::copy(&mut r.take(size), &mut out)?;
+                if buf.is_empty() {
+                    buf = vec![0u8; UNTAR_CHUNK];
+                }
+                let n = copy_upto(r, size, &mut out, &mut buf)?;
                 anyhow::ensure!(n == size, "{name}: {n} bytes of {size}, the archive is cut");
                 std::io::copy(&mut r.take(pad), &mut std::io::sink())?;
                 files += 1;
@@ -831,4 +837,27 @@ pub fn untar(r: &mut dyn Read, to: &Path) -> anyhow::Result<usize> {
             t => anyhow::bail!("{name:?}: entry type {:?}; only plain files and directories are unpacked", t as char),
         }
     }
+}
+
+/// The piece [`untar`] reads and writes a file's bytes in, and the buffer
+/// of the archive's reader: 385 MiB unpacked in 131 ms against 197 ms in
+/// 8 KiB pieces (*measured*, RT lane prototype, loaded machine).
+const UNTAR_CHUNK: usize = 1 << 20;
+
+/// `io::copy` of `r.take(n)` into `out`, in pieces of `buf`: the bytes
+/// copied, fewer than `n` when `r` ends first.
+fn copy_upto(r: &mut dyn Read, n: u64, out: &mut dyn Write, buf: &mut [u8]) -> std::io::Result<u64> {
+    let mut done = 0u64;
+    while done < n {
+        let want = buf.len().min((n - done).try_into().unwrap_or(usize::MAX));
+        let k = match r.read(&mut buf[..want]) {
+            Ok(0) => break,
+            Ok(k) => k,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        };
+        out.write_all(&buf[..k])?;
+        done += k as u64;
+    }
+    Ok(done)
 }

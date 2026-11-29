@@ -306,6 +306,55 @@ fn an_index_or_an_archive_that_leaves_the_model_directory_is_refused() {
     let _ = std::fs::remove_dir_all(&to);
 }
 
+/// Files larger than the piece `untar` copies in (1 MiB), of sizes on and
+/// around it, an empty one and directories, unpacked byte for byte: from a
+/// file through the store's buffered reader, and from a reader that hands
+/// out a few bytes at a time. An archive cut inside a large file is refused
+/// (PERF-RT-02).
+#[test]
+fn large_files_unpack_byte_for_byte() {
+    struct Dribble<'a>(&'a [u8], usize);
+    impl std::io::Read for Dribble<'_> {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            self.1 = self.1 % 4093 + 1;
+            let k = buf.len().min(self.1).min(self.0.len());
+            buf[..k].copy_from_slice(&self.0[..k]);
+            self.0 = &self.0[k..];
+            Ok(k)
+        }
+    }
+    let mib = 1 << 20;
+    let files: Vec<(String, Vec<u8>)> = [(mib, 1), (mib - 1, 2), (mib + 1, 3), (3 * mib + 517, 4), (0, 5), (511, 6)]
+        .iter()
+        .map(|&(n, seed)| (format!("d{}/f{seed}", seed % 2), bytes(seed, n)))
+        .collect();
+    let mut entries: Vec<(&str, Option<&[u8]>)> = vec![("d0/", None), ("d1/", None)];
+    entries.extend(files.iter().map(|(n, b)| (n.as_str(), Some(b.as_slice()))));
+    let archive = tar(&entries);
+    let base = std::env::temp_dir().join(format!("llvq-untar-large-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let path = base.join("a.tar");
+    std::fs::write(&path, &archive).unwrap();
+    for (i, how) in ["file", "dribble"].iter().enumerate() {
+        let to = base.join(format!("to{i}"));
+        let n = match i {
+            0 => untar(&mut std::io::BufReader::with_capacity(1 << 20, std::fs::File::open(&path).unwrap()), &to).unwrap(),
+            _ => untar(&mut Dribble(&archive, 0), &to).unwrap(),
+        };
+        assert_eq!(n, files.len(), "{how}");
+        for (name, b) in &files {
+            assert!(std::fs::read(to.join(name)).unwrap() == *b, "{how}: {name} differs");
+        }
+    }
+    // Cut 1000 bytes into the 3 MiB file's body.
+    let header = (0..archive.len()).step_by(512).find(|&p| archive[p..].starts_with(b"d0/f4\0")).unwrap();
+    let at = header + 512 + 1000;
+    let err = untar(&mut &archive[..at], &base.join("cut")).unwrap_err();
+    assert!(format!("{err:#}").contains("the archive is cut"), "{err:#}");
+    let _ = std::fs::remove_dir_all(&base);
+}
+
 /// An archive made by the system's `tar`, as the layer archives of the card
 /// jobs are, unpacks like the hand-made one. Skipped where no `tar` runs.
 #[test]
