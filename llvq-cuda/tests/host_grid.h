@@ -159,8 +159,30 @@ struct Barrier {
     unsigned gen = 0;
 };
 
+// How a fiber switch is made. On arm64 and x86-64, by a register switch: push
+// the callee-saved registers, swap the stack pointer, pop, return. Elsewhere by
+// `swapcontext`, which also saves and restores the signal mask with a system
+// call at every switch: 156.6 ns a switch against 8.9 ns for the register
+// switch on x86-64 (audit DEV-05, 2026-11-28, `perf/dev/swapbench.cpp`), in a
+// harness that switches at every barrier and shuffle of every thread. On
+// x86-64 `-DLLVQ_HOSTGRID_UCONTEXT` keeps `swapcontext`, and so do
+// AddressSanitizer and a CET shadow stack, which must each be told of a stack
+// switch and know `swapcontext`. Neither switch saves the floating-point
+// control registers: nothing here changes them, so every fiber runs under the
+// mode the process started with.
+#if !defined(__aarch64__) && defined(__x86_64__) && !defined(LLVQ_HOSTGRID_UCONTEXT) && \
+    !defined(__SANITIZE_ADDRESS__) && !(defined(__CET__) && (__CET__ & 2))
+#if defined(__has_feature)
+#if !__has_feature(address_sanitizer)
+#define LLVQ_HOSTGRID_X86_64 1
+#endif
+#else
+#define LLVQ_HOSTGRID_X86_64 1
+#endif
+#endif
+
 struct Fiber {
-#if defined(__aarch64__)
+#if defined(__aarch64__) || defined(LLVQ_HOSTGRID_X86_64)
     void* sp = nullptr;
 #else
     ucontext_t ctx;
@@ -225,6 +247,34 @@ llvq_hostgrid_switch:
     ldp d12, d13, [sp, #128]
     ldp d14, d15, [sp, #144]
     add sp, sp, #160
+    ret
+)");
+static void* sched_sp = nullptr;
+static inline void to_sched(Fiber& f) { hg_switch(&f.sp, sched_sp); }
+static inline void to_fiber(Fiber& f) { hg_switch(&sched_sp, f.sp); }
+#elif defined(LLVQ_HOSTGRID_X86_64)
+// hg_switch(save, load), System V x86-64: push the callee-saved registers
+// (rbp, rbx, r12-r15), store rsp to *save, load rsp from load, pop, return
+// into whatever that stack was switched out from.
+extern "C" void hg_switch(void** save, void* load) asm("llvq_hostgrid_switch");
+asm(R"(
+    .text
+    .p2align 4
+llvq_hostgrid_switch:
+    pushq %rbp
+    pushq %rbx
+    pushq %r12
+    pushq %r13
+    pushq %r14
+    pushq %r15
+    movq %rsp, (%rdi)
+    movq %rsi, %rsp
+    popq %r15
+    popq %r14
+    popq %r13
+    popq %r12
+    popq %rbx
+    popq %rbp
     ret
 )");
 static void* sched_sp = nullptr;
@@ -295,6 +345,16 @@ static inline void make_fiber(Fiber& f) {
     void** frame = (void**)(top - 160);
     std::memset(frame, 0, 160);
     frame[11] = (void*)&trampoline;  // the x30 slot, [sp, #88]
+    f.sp = frame;
+#elif defined(LLVQ_HOSTGRID_X86_64)
+    // The six registers the switch pops (zero), then its return address,
+    // trampoline, then a null return address for trampoline, which never
+    // returns. Entered with rsp = top - 8, as after a call from an aligned
+    // stack: the ABI's alignment at a function's entry.
+    uintptr_t top = ((uintptr_t)(f.stack.data() + f.stack.size())) & ~(uintptr_t)15;
+    void** frame = (void**)(top - 64);
+    std::memset(frame, 0, 64);
+    frame[6] = (void*)&trampoline;
     f.sp = frame;
 #else
     getcontext(&f.ctx);

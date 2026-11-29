@@ -82,19 +82,25 @@ pub struct Factored {
 
 /// Step 1. `h` is dense row-major `n × n`, in the natural basis.
 ///
-/// The same two calls as the loop, in the same order: `rotate_hessian`, then
-/// `GptqFactor::new(.., damping)`. `h_shrink = 1` is the published path and
-/// is skipped there, so it is not offered here.
+/// The same two calls as the loop, in the same order: the rotation of `H`,
+/// then `GptqFactor::new(.., damping)`. `h_shrink = 1` is the published path
+/// and is skipped there, so it is not offered here.
+///
+/// `threads` is the caller's own cap (`Settings::threads`, from
+/// `LLVQ_THREADS`): the rotation would otherwise take every core, and capped
+/// processes side by side would oversubscribe the machine. The rotation is
+/// bit for bit the same at any count.
 pub fn factor_hessian(
     mut h: Vec<f64>,
     n: usize,
     rotation_seed: Option<u64>,
     damping: f64,
+    threads: usize,
 ) -> Result<Factored, NotPositiveDefinite> {
     assert_eq!(h.len(), n * n, "H must be n × n");
     let rotation = rotation_seed.map(|s| Rotation::new(n, s));
     if let Some(q) = &rotation {
-        q.rotate_hessian(&mut h);
+        q.rotate_hessian_threads(&mut h, threads);
     }
     let factor = GptqFactor::new(&h, n, damping)?;
     Ok(Factored {

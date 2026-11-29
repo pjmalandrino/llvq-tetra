@@ -72,9 +72,10 @@ pub use error::Error;
 pub use format::{
     code_stream, code_widths, decode_matrix, decode_raw, read_all, read_header, read_matrix,
     read_matrix_raw, read_matrix_with,
-    read_record, split_name, write_header, write_header_kind, write_header_kinds, write_matrix,
+    read_record, read_record_tetra48, split_name, write_header, write_header_kind, write_header_kinds, write_matrix,
     write_matrix_int4, write_matrix_raw, write_matrix_with, write_record, ArtifactWriter, CodeKind,
     Codebook, Codebooks, Header, Int4Matrix, KindSet, QuantizedMatrix, RawMatrix, Record,
+    ServedRecord, Tetra48Matrix,
     DEFAULT_VERSION, FIRST_FINGERPRINTED_VERSION, FIRST_KINDED_VERSION, INT4G128_BITS,
     INT4G128_GROUP, INT4G128_SHELL_CAP, MAGIC, MAGIC_V1, MAGIC_V2, MAGIC_V3, MAGIC_V4, MAGIC_V5,
     RESERVED_INT4G128_TAG, TETRA_SHELL_CAP, VERSION,

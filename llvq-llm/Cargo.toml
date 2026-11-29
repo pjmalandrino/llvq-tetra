@@ -108,3 +108,133 @@ required-features = ["archive"]
 name = "hratio"
 path = "src/bin/hratio.rs"
 required-features = ["archive"]
+
+# The default-built bins whose sources hold no test (PERF-DEV-08). Each is
+# still discovered and built from its own file; `test = false` only stops
+# `cargo test` from compiling and linking it a second time as an empty test
+# harness. `cargo clippy --all-targets` still checks it, as a bin. A bin that
+# gains a `#[test]` must leave this list, or its tests never run.
+
+[[bin]]
+name = "artstat"
+test = false
+
+[[bin]]
+name = "batchrun"
+test = false
+
+[[bin]]
+name = "calibtokens"
+test = false
+
+[[bin]]
+name = "chat"
+test = false
+
+[[bin]]
+name = "cpurun"
+test = false
+
+[[bin]]
+name = "dflashcheck"
+test = false
+
+[[bin]]
+name = "errmap"
+test = false
+
+[[bin]]
+name = "extq"
+test = false
+
+[[bin]]
+name = "gbench"
+test = false
+
+[[bin]]
+name = "gsm8kpair"
+test = false
+
+[[bin]]
+name = "hcapture"
+test = false
+
+[[bin]]
+name = "hfdense"
+test = false
+
+[[bin]]
+name = "hfpack"
+test = false
+
+[[bin]]
+name = "inkchat"
+test = false
+
+[[bin]]
+name = "inkcpu"
+test = false
+
+[[bin]]
+name = "inkrun"
+test = false
+
+[[bin]]
+name = "inkseal"
+test = false
+
+[[bin]]
+name = "inktable"
+test = false
+
+[[bin]]
+name = "inkwh"
+test = false
+
+[[bin]]
+name = "metalrun"
+test = false
+
+[[bin]]
+name = "oracle"
+test = false
+
+[[bin]]
+name = "prefillbench"
+test = false
+
+[[bin]]
+name = "run"
+test = false
+
+[[bin]]
+name = "specbench"
+test = false
+
+[[bin]]
+name = "specrun"
+test = false
+
+[[bin]]
+name = "tetra_schur"
+test = false
+
+[[bin]]
+name = "tetraentropy"
+test = false
+
+[[bin]]
+name = "tetragather"
+test = false
+
+[[bin]]
+name = "tetratables"
+test = false
+
+[[bin]]
+name = "tetravectors"
+test = false
+
+[[bin]]
+name = "vtreebench"
+test = false

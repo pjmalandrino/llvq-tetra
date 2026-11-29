@@ -261,7 +261,6 @@ fn tree_verify_mutants_are_killed() {
     for (tag, edits) in muts {
         let b = mutant(tag, edits);
         let r = gates(&b);
-        let _ = std::fs::remove_file(&b);
         match r {
             Err(e) => eprintln!("{tag}: killed by {}", e.lines().next().unwrap_or("")),
             Ok(()) => panic!("tree verify mutant {tag} survived every gate"),

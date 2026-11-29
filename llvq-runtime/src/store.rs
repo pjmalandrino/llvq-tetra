@@ -479,21 +479,44 @@ impl Store {
                 done = 0;
             }
             let mut body = resp.into_reader();
-            let mut buf = vec![0u8; 1 << 20];
             let mut th = Throttle { total: pin.size, last: done };
-            loop {
-                let k = body.read(&mut buf)?;
-                if k == 0 {
-                    break;
-                }
-                done += k as u64;
-                anyhow::ensure!(done <= pin.size, "GET {url}: more than the {} bytes pinned; nothing was registered", pin.size);
-                h.update(&buf[..k]);
-                out.write_all(&buf[..k])?;
-                if th.due(done) {
-                    on_bytes(done);
-                }
+            // The digest runs on its own thread, over the pieces in the order
+            // they were written: one thread hashing and writing capped a pull
+            // near 800 MB/s (PERF-RT-03). What reaches the disk, and when, is
+            // as before; the digest is checked below, once the hasher has
+            // every byte.
+            let (full, pieces) = std::sync::mpsc::sync_channel::<(Vec<u8>, usize)>(PULL_PIECES - 1);
+            let (spare, empties) = std::sync::mpsc::channel::<Vec<u8>>();
+            for _ in 0..PULL_PIECES {
+                spare.send(vec![0u8; 1 << 20]).expect("the receiver is here");
             }
+            let mut digest = h;
+            h = std::thread::scope(|s| -> anyhow::Result<Sha256> {
+                let hasher = s.spawn(move || {
+                    for (buf, k) in pieces {
+                        digest.update(&buf[..k]);
+                        // The reader may have left on an error: nothing to give back to.
+                        let _ = spare.send(buf);
+                    }
+                    digest
+                });
+                loop {
+                    let mut buf = empties.recv().map_err(|_| anyhow::anyhow!("GET {url}: the hashing thread stopped"))?;
+                    let k = body.read(&mut buf)?;
+                    if k == 0 {
+                        break;
+                    }
+                    done += k as u64;
+                    anyhow::ensure!(done <= pin.size, "GET {url}: more than the {} bytes pinned; nothing was registered", pin.size);
+                    out.write_all(&buf[..k])?;
+                    full.send((buf, k)).map_err(|_| anyhow::anyhow!("GET {url}: the hashing thread stopped"))?;
+                    if th.due(done) {
+                        on_bytes(done);
+                    }
+                }
+                drop(full);
+                hasher.join().map_err(|_| anyhow::anyhow!("GET {url}: the hashing thread panicked"))
+            })?;
             out.flush()?;
         }
         drop(out);
@@ -632,7 +655,7 @@ impl Store {
             on_status(format!("unpacking {}", f.path));
             let to = dir.join(into);
             std::fs::create_dir_all(&to)?;
-            untar(&mut std::io::BufReader::new(std::fs::File::open(&dest)?), &to)
+            untar(&mut std::io::BufReader::with_capacity(UNTAR_CHUNK, std::fs::File::open(&dest)?), &to)
                 .map_err(|err| anyhow::anyhow!("{}: {err}", f.path))?;
             std::fs::write(&marker, &f.sha256)?;
             std::fs::remove_file(&dest)?;
@@ -786,6 +809,9 @@ impl FileIndex {
 pub fn untar(r: &mut dyn Read, to: &Path) -> anyhow::Result<usize> {
     let mut files = 0;
     let mut h = [0u8; 512];
+    // A file's bytes move in pieces of this size: `io::copy` through a
+    // `dyn Read` moves 8 KiB at a time, a write call each (PERF-RT-02).
+    let mut buf = Vec::new();
     loop {
         r.read_exact(&mut h)?;
         if h.iter().all(|&b| b == 0) {
@@ -823,7 +849,10 @@ pub fn untar(r: &mut dyn Read, to: &Path) -> anyhow::Result<usize> {
                 let dest = to.join(rel);
                 std::fs::create_dir_all(dest.parent().expect("a file has a directory"))?;
                 let mut out = std::fs::File::create(&dest)?;
-                let n = std::io::copy(&mut r.take(size), &mut out)?;
+                if buf.is_empty() {
+                    buf = vec![0u8; UNTAR_CHUNK];
+                }
+                let n = copy_upto(r, size, &mut out, &mut buf)?;
                 anyhow::ensure!(n == size, "{name}: {n} bytes of {size}, the archive is cut");
                 std::io::copy(&mut r.take(pad), &mut std::io::sink())?;
                 files += 1;
@@ -831,4 +860,31 @@ pub fn untar(r: &mut dyn Read, to: &Path) -> anyhow::Result<usize> {
             t => anyhow::bail!("{name:?}: entry type {:?}; only plain files and directories are unpacked", t as char),
         }
     }
+}
+
+/// The pieces of 1 MiB a download moves through, between the reader that
+/// writes them and the thread that hashes them.
+const PULL_PIECES: usize = 4;
+
+/// The piece [`untar`] reads and writes a file's bytes in, and the buffer
+/// of the archive's reader: 385 MiB unpacked in 131 ms against 197 ms in
+/// 8 KiB pieces (*measured*, RT lane prototype, loaded machine).
+const UNTAR_CHUNK: usize = 1 << 20;
+
+/// `io::copy` of `r.take(n)` into `out`, in pieces of `buf`: the bytes
+/// copied, fewer than `n` when `r` ends first.
+fn copy_upto(r: &mut dyn Read, n: u64, out: &mut dyn Write, buf: &mut [u8]) -> std::io::Result<u64> {
+    let mut done = 0u64;
+    while done < n {
+        let want = buf.len().min((n - done).try_into().unwrap_or(usize::MAX));
+        let k = match r.read(&mut buf[..want]) {
+            Ok(0) => break,
+            Ok(k) => k,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        };
+        out.write_all(&buf[..k])?;
+        done += k as u64;
+    }
+    Ok(done)
 }

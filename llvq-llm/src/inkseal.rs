@@ -1394,11 +1394,11 @@ pub fn encode_wh_group(
                 identity()
             }
         };
-        Some(match factor_hessian(h, n, Some(seed), s.damping) {
+        Some(match factor_hessian(h, n, Some(seed), s.damping, s.threads) {
             Ok(f) => f,
             Err(_) => {
                 flags.factor_failed = true;
-                factor_hessian(identity(), n, Some(seed), s.damping).map_err(|e| anyhow::anyhow!("{e}"))?
+                factor_hessian(identity(), n, Some(seed), s.damping, s.threads).map_err(|e| anyhow::anyhow!("{e}"))?
             }
         })
     } else {

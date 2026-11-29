@@ -955,16 +955,22 @@ fn main() -> anyhow::Result<()> {
     for (name, secs, pct) in report.phases.ranked() {
         eprintln!("  {name:<22}{secs:>9.1}s{pct:>7.1} %");
     }
-    // A 40× difference that is otherwise invisible. Measured on one block of
-    // Qwen3-0.6B: factorization 28.4 s without `fast-linalg`, 0.7 s with it,
-    // for a bit-identical perplexity. The feature has to stay opt-in — it is
-    // what keeps `llvq-quant` free of external dependencies, which the project
-    // claims — so the omission is made loud instead.
+    // A difference that is otherwise invisible. This comment has long carried
+    // 28.4 s against 0.7 s for the factorization of one block of Qwen3-0.6B,
+    // without and with `fast-linalg`; no journal of that run was found, and on a
+    // whole 0.6B run the factorization share fell about 4.8 times
+    // (`docs/mesures/gain-ab-gate-0.6b-2026-08-25.txt`). The two factors agree
+    // to rounding, not to the bit (`llvq-quant/src/linalg.rs`), so the codes
+    // of the two builds may differ. The feature has to stay opt-in, since it
+    // is what keeps `llvq-quant` free of external dependencies, which the
+    // project claims, so the omission is made loud instead. The warning's
+    // first words are what the journals grep for: keep them.
     if !cfg!(feature = "fast-linalg") {
         eprintln!(
             "\n  WARNING: compiled WITHOUT `fast-linalg`. The factorization runs on \
-             the reference\n      implementation, ~40× slower than `faer` \
-             for an identical result.\n      Add `--features fast-linalg` \
+             the reference\n      implementation, ~40× slower than `faer`; the \
+             two factors agree to rounding,\n      not to the bit, so the codes \
+             may differ.\n      Add `--features fast-linalg` \
              before paying for hardware."
         );
     }

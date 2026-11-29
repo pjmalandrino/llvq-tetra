@@ -7,7 +7,8 @@ use std::io::Read;
 use super::host::runtime_bytes_of;
 use super::{
     check_kinds, lattice_kind, matrix_side_bytes, seg_kernel_name, segment_matrices, serves_kind, tail_f16_bits,
-    EmbedMode, FuseMode, FusedInt4, FusedLayout, FusedMatrix, FusedModel, RotKey, RotationTables, Transcoder,
+    EmbedMode, FuseMode, FusedInt4, FusedLayout, FusedMatrix, FusedModel, HostStream, RotKey, RotationTables,
+    Transcoder,
 };
 
 fn read_u32(r: &mut impl Read) -> Result<u32, String> {
@@ -49,6 +50,27 @@ pub const PREALLOC_CAP: usize = 1 << 20;
 /// projections that share an activation are spliced into [`FusedGroup`](crate::fused::FusedGroup)s — 72
 /// groups plus 72 lone projections, so 144 matvec launches a token.
 pub fn load_with(path: &str, layout: FusedLayout, fuse: FuseMode) -> Result<FusedModel, String> {
+    load_with_reader(path, layout, fuse, TetraRead::Words)
+}
+
+/// How [`load_with_reader`] gets a Tetra record from the file to its
+/// `tetra48` words.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TetraRead {
+    /// `llvq_artifact::read_record_tetra48`: the code stream straight into the
+    /// words, what [`load_with`] does.
+    Words,
+    /// `llvq_artifact::read_record`, one index and one gain a block, then
+    /// [`Transcoder::stream`]. The route every load took before 2026-11-28,
+    /// kept as the reference the first one is compared with
+    /// (`both_tetra_readers_load_the_same_model`, finding LOAD-02). It cost
+    /// about two thirds of the CPU load of a 4B-shaped file.
+    Bits,
+}
+
+/// [`load_with`] with the reader of Tetra records named. Ball and int4
+/// records are read by the same code under both.
+pub fn load_with_reader(path: &str, layout: FusedLayout, fuse: FuseMode, read: TetraRead) -> Result<FusedModel, String> {
     // Refused here as well as in `fused_cuda::load_with`, and on purpose: this
     // is the side of the boundary a test on a machine without a card reaches.
     // Without it `segment_matrices` would be handed exception-carrying streams
@@ -88,7 +110,14 @@ pub fn load_with(path: &str, layout: FusedLayout, fuse: FuseMode) -> Result<Fuse
         // record as a lattice body whatever its kind tag says, which for an
         // int4 record is not a refusal but a misparse — it would consume the
         // wrong number of bytes and desynchronise every record after it.
-        let rec = llvq_artifact::read_record(&mut r, head.version).map_err(|e| e.to_string())?;
+        //
+        // One pad word after a Tetra matrix's last row: what `pack_plane_bytes`
+        // appends to the `tetra48` bytes on the other route.
+        let rec: llvq_artifact::ServedRecord = match read {
+            TetraRead::Words => llvq_artifact::read_record_tetra48(&mut r, head.version, 1),
+            TetraRead::Bits => llvq_artifact::read_record(&mut r, head.version).map(Into::into),
+        }
+        .map_err(|e| e.to_string())?;
         // The record's own kind, not only the header's set: the set is a
         // declaration, and a file whose header under-reports it would reach
         // the transcoder here with the wrong map in hand.
@@ -101,7 +130,32 @@ pub fn load_with(path: &str, layout: FusedLayout, fuse: FuseMode) -> Result<Fuse
             ));
         }
         let m = match rec {
-            llvq_artifact::Record::Int4(q) => {
+            llvq_artifact::ServedRecord::Tetra48(t) => {
+                // Only `Tetra48` serves a Tetra record, so the layout is
+                // already settled here. The words need no transcoding; the rest
+                // is what the lattice arm below does with the same fields.
+                quantized_weights += t.d_out * t.d_in;
+                let blocks = t.blocks;
+                let side = Side {
+                    name: t.name,
+                    d_out: t.d_out,
+                    d_in: t.d_in,
+                    centroids: &t.centroids,
+                    rotation_seed: t.rotation_seed,
+                    row_scales: &t.row_scales,
+                    tail: &t.tail,
+                };
+                matrices.push(side.matrix(&mut rotations, |_| {
+                    // The payload as `Transcoder::stream` counts it: the
+                    // row-strided bytes, pad rows included, not the pad word.
+                    let payload = (blocks.d_out * blocks.stride_u32 * 4) as u64;
+                    let stride_u32 = u32::try_from(blocks.stride_u32)
+                        .map_err(|_| format!("row stride {} overflows u32", blocks.stride_u32))?;
+                    Ok((HostStream::Tetra48 { words: blocks.words, stride_u32 }, payload))
+                })?);
+                continue;
+            }
+            llvq_artifact::ServedRecord::Int4(q) => {
                 // Nothing to transcode: the kernel reads these bytes. The
                 // weights count toward the model's quantized total exactly as
                 // a lattice matrix's do — they are quantized, just not by us.
@@ -119,57 +173,19 @@ pub fn load_with(path: &str, layout: FusedLayout, fuse: FuseMode) -> Result<Fuse
                 });
                 continue;
             }
-            llvq_artifact::Record::Lattice(m) => m,
+            llvq_artifact::ServedRecord::Lattice(m) => m,
         };
-        // Every lattice decoder hard-codes one gain bit (`hdr >> 9`). A file
-        // with a different gain width would transcode into a coherent stream
-        // and decode into garbage — silently. Lattice-only since 2026-09-09:
-        // an int4 record carries no centroid at all, so this check used to
-        // fire on exactly the record a mixed file most needs.
-        if m.centroids.len() != 2 {
-            return Err(format!(
-                "{}: {} centroids, but the kernels hardcode 1 gain bit",
-                m.name,
-                m.centroids.len()
-            ));
-        }
-        let nblocks = m.d_in / llvq_core::DIM;
-        let tail_w = m.d_in % llvq_core::DIM;
         quantized_weights += m.d_out * m.d_in;
-
-        let rotation = match m.rotation_seed {
-            None => None,
-            Some(seed) => {
-                let key = (m.d_in, seed);
-                // `entry` rather than contains/insert, but not for the reason
-                // clippy gives: `RotationTables::build` runs a Gram–Schmidt and
-                // allocates, and the naive form would do that work on every
-                // matrix sharing a rotation — 252 builds where 144 are owed.
-                if let std::collections::hash_map::Entry::Vacant(e) = rotations.entry(key) {
-                    e.insert(RotationTables::build(m.d_in, seed)?);
-                }
-                Some(key)
-            }
-        };
-
-        let (stream, payload) = tr
-            .stream(&m.indices, &m.gains, m.d_out, nblocks)
-            .map_err(|e| format!("{} : {e}", m.name))?;
-        let bytes = payload + matrix_side_bytes(m.d_out, tail_w);
-
-        matrices.push(FusedMatrix {
+        let side = Side {
             name: m.name,
             d_out: m.d_out,
             d_in: m.d_in,
-            nblocks,
-            tail_w,
-            stream,
-            gscale: [m.centroids[0] as f32, m.centroids[1] as f32],
-            rscale: m.row_scales.iter().map(|&v| v as f32).collect(),
-            tail: tail_f16_bits(&m.tail),
-            rotation,
-            bytes,
-        });
+            centroids: &m.centroids,
+            rotation_seed: m.rotation_seed,
+            row_scales: &m.row_scales,
+            tail: &m.tail,
+        };
+        matrices.push(side.matrix(&mut rotations, |nblocks| tr.stream(&m.indices, &m.gains, m.d_out, nblocks))?);
     }
 
     // The rotation keys must partition the activation sites *before* anything
@@ -234,6 +250,76 @@ pub fn load_with(path: &str, layout: FusedLayout, fuse: FuseMode) -> Result<Fuse
         file_bytes,
         runtime_bytes,
     })
+}
+
+/// The fields of a lattice record a [`FusedMatrix`] is built from beside its
+/// stream, whichever reader brought them.
+struct Side<'a> {
+    name: String,
+    d_out: usize,
+    d_in: usize,
+    centroids: &'a [f64],
+    rotation_seed: Option<u64>,
+    row_scales: &'a [f64],
+    tail: &'a [f64],
+}
+
+impl Side<'_> {
+    /// The matrix, its stream from `stream(nblocks)`, which returns the stream
+    /// and its payload bytes. The checks run in the order they always ran:
+    /// the gain width, the rotation, then the stream.
+    fn matrix(
+        self,
+        rotations: &mut HashMap<RotKey, RotationTables>,
+        stream: impl FnOnce(usize) -> Result<(HostStream, u64), String>,
+    ) -> Result<FusedMatrix, String> {
+        // Every lattice decoder hard-codes one gain bit (`hdr >> 9`). A file
+        // with a different gain width would transcode into a coherent stream
+        // and decode into garbage — silently. Lattice-only since 2026-09-09:
+        // an int4 record carries no centroid at all, so this check used to
+        // fire on exactly the record a mixed file most needs.
+        if self.centroids.len() != 2 {
+            return Err(format!(
+                "{}: {} centroids, but the kernels hardcode 1 gain bit",
+                self.name,
+                self.centroids.len()
+            ));
+        }
+        let nblocks = self.d_in / llvq_core::DIM;
+        let tail_w = self.d_in % llvq_core::DIM;
+
+        let rotation = match self.rotation_seed {
+            None => None,
+            Some(seed) => {
+                let key = (self.d_in, seed);
+                // `entry` rather than contains/insert, but not for the reason
+                // clippy gives: `RotationTables::build` runs a Gram–Schmidt and
+                // allocates, and the naive form would do that work on every
+                // matrix sharing a rotation — 252 builds where 144 are owed.
+                if let std::collections::hash_map::Entry::Vacant(e) = rotations.entry(key) {
+                    e.insert(RotationTables::build(self.d_in, seed)?);
+                }
+                Some(key)
+            }
+        };
+
+        let (stream, payload) = stream(nblocks).map_err(|e| format!("{} : {e}", self.name))?;
+        let bytes = payload + matrix_side_bytes(self.d_out, tail_w);
+
+        Ok(FusedMatrix {
+            name: self.name,
+            d_out: self.d_out,
+            d_in: self.d_in,
+            nblocks,
+            tail_w,
+            stream,
+            gscale: [self.centroids[0] as f32, self.centroids[1] as f32],
+            rscale: self.row_scales.iter().map(|&v| v as f32).collect(),
+            tail: tail_f16_bits(self.tail),
+            rotation,
+            bytes,
+        })
+    }
 }
 
 // ---------------------------------------------------------------------------

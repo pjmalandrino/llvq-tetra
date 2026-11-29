@@ -37,6 +37,8 @@ use llvq_search::fastdec::FastDecoder;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
+mod common;
+
 const GSCALE: [f32; 2] = [0.9, 1.1];
 /// Relative to `Σ|wᵢxᵢ|`. The kernel accumulates four f32 chains, the reference
 /// sums in f64: the gap is float order, not decode.
@@ -70,9 +72,9 @@ fn tab_bytes(recs: &[GpuBlockRec]) -> Vec<u8> {
 #[cfg_attr(debug_assertions, ignore = "compiles C++ and sweeps every class, run in release")]
 fn the_cuda_e1v_decoder_decides_what_the_rust_decoder_decides() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
-    let bin = std::env::temp_dir().join("llvq_host_e1v");
-    let st = Command::new("clang++")
-        .args([
+    let bin = common::compile_ok(
+        &common::repo(),
+        &common::strings(&[
             "-std=c++17",
             "-O2",
             // NVRTC compiles with `--fmad=true`; a host compiler free to
@@ -83,13 +85,10 @@ fn the_cuda_e1v_decoder_decides_what_the_rust_decoder_decides() {
             "-Wall",
             "-Wextra",
             "-Werror",
-        ])
-        .arg(dir.join("host_e1v.cpp"))
-        .arg("-o")
-        .arg(&bin)
-        .status()
-        .expect("clang++ is on PATH");
-    assert!(st.success(), "llvq_e1v.cuh does not compile as host C++");
+        ]),
+        &dir.join("host_e1v.cpp"),
+        "llvq_e1v.cuh as host C++",
+    );
 
     let fd = FastDecoder::new();
     let golay = Golay::new();

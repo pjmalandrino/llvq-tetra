@@ -56,8 +56,7 @@ fn the_4e_tetra_o_and_untied_head_mutants_are_killed() {
         ("o_tetra_resid", "const auto start = [&](u32 k) { xr = __ldcg(x + lo + warp + k * nw); };\n    const auto epi = [&](u32 k, float y) { out[lo", "const auto start = [&](u32 k) { xr = __ldcg(x + lo + warp + k * nw + 1u); };\n    const auto epi = [&](u32 k, float y) { out[lo"),
         ("o_tetra_rows", "    pers_4e_rows(pers_warp_rows(lo, hi, warp, nw), O.t.nblocks", "    pers_4e_rows(pers_warp_rows(lo + 1u, hi, warp, nw), O.t.nblocks"),
     ] {
-        let root = std::env::temp_dir().join(format!("llvq_pers_mutant_{tag}_{}", std::process::id()));
-        let _ = mutant(tag, f, from, to);
+        let root = mutant_root(tag, &[(f, from, to)]); // the edited copy, built once below with its defines
         let b = build_side_with(&root, 1, "off", &format!("{tag}_v9"), &["PERS_4E_ROWS=7u"]);
         let killed = cmds.iter().any(|(c, w)| run_mutant(&b, c).is_none_or(|o| &o != w));
         assert!(killed, "8B mutant {tag} survived");

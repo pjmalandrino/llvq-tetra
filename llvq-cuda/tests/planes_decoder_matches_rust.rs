@@ -32,6 +32,8 @@ use llvq_search::index::N13;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
+mod common;
+
 include!("../src/planes14_host.rs");
 
 const GSCALE: [f32; 2] = [0.625, 1.375];
@@ -92,10 +94,10 @@ fn planes14_is_a_bijection_of_slot32() {
 #[test]
 #[cfg_attr(debug_assertions, ignore = "compiles C++ and sweeps the ball, run in release")]
 fn the_planes_kernel_decides_what_the_rust_decoder_decides() {
-    let out = std::env::temp_dir().join("llvq_host_planes");
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
-    let st = Command::new("clang++")
-        .args([
+    let out = common::compile_ok(
+        &common::repo(),
+        &common::strings(&[
             "-std=c++17",
             "-O2",
             // Contraction off, every load-bearing multiply-add written as an
@@ -105,13 +107,10 @@ fn the_planes_kernel_decides_what_the_rust_decoder_decides() {
             "-Wall",
             "-Wextra",
             "-Werror",
-        ])
-        .arg(dir.join("host_planes.cpp"))
-        .arg("-o")
-        .arg(&out)
-        .status()
-        .expect("clang++ is on PATH");
-    assert!(st.success(), "the Planes14 CUDA sources do not compile as host C++");
+        ]),
+        &dir.join("host_planes.cpp"),
+        "the Planes14 CUDA sources as host C++",
+    );
 
     // ---- fixture ----
     let fd = FastDecoder::new();

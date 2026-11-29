@@ -89,13 +89,16 @@ pub use decode::{decode_matrix, decode_raw, read_matrix, read_matrix_with, split
 pub use header::{
     read_all, read_header, write_header, write_header_kind, write_header_kinds, Header,
 };
-pub use int4::{read_record, write_matrix_int4, write_record, Int4Matrix, Record};
+pub use int4::{
+    read_record, read_record_tetra48, write_matrix_int4, write_record, Int4Matrix, Record,
+    ServedRecord,
+};
 pub use kinds::{
     CodeKind, Codebook, Codebooks, KindSet, DEFAULT_VERSION, FIRST_FINGERPRINTED_VERSION,
     FIRST_KINDED_VERSION, INT4G128_BITS, INT4G128_GROUP, INT4G128_SHELL_CAP, MAGIC, MAGIC_V1,
     MAGIC_V2, MAGIC_V3, MAGIC_V4, MAGIC_V5, RESERVED_INT4G128_TAG, TETRA_SHELL_CAP, VERSION,
 };
-pub use read::read_matrix_raw;
+pub use read::{read_matrix_raw, Tetra48Matrix};
 pub use write::{
     code_stream, code_widths, write_matrix, write_matrix_raw, write_matrix_with, QuantizedMatrix,
     RawMatrix,

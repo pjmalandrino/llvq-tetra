@@ -62,16 +62,17 @@ const N_X: usize = 200;
 /// Relative to the block's `Σ|y_s·x_s|`, floor 1.
 const DOT_TOL: f64 = 1e-5;
 
-/// Compile the harness. `tag` is not decoration: cargo runs the tests of this
-/// file as parallel threads of one process, and a shared output path would let
-/// one test execute the binary the other is still writing — an intermittent
-/// failure that reads as an arithmetic fault (`llvq-llm/tests/proj_q4.rs`).
-/// `defines` are passed through as `-D`.
+mod common;
+
+/// Compile the harness, from the probe cache when the same text and defines
+/// were built before (`common`). The cache renames each binary into place, so
+/// the tests of this file, parallel threads of one process, never execute a
+/// binary another is still writing (the intermittent failure of
+/// `llvq-llm/tests/proj_q4.rs`). `defines` are passed through as `-D`; `tag`
+/// names the harness in a refusal.
 fn build_harness(tag: &str, defines: &[&str]) -> std::path::PathBuf {
-    let out = std::env::temp_dir().join(format!("llvq_host_f1rank_v3_{tag}"));
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
-    let mut cmd = Command::new("clang++");
-    cmd.args([
+    let mut args = common::strings(&[
         "-std=c++17",
         "-O2",
         // NVRTC compiles with `--fmad=true` but every multiply-add of the
@@ -83,18 +84,13 @@ fn build_harness(tag: &str, defines: &[&str]) -> std::path::PathBuf {
         "-Wextra",
         "-Werror",
     ]);
-    for d in defines {
-        cmd.arg(format!("-D{d}"));
-    }
-    let res = cmd.arg(dir.join("host_f1rank_v3.cpp")).arg("-o").arg(&out).output().expect("clang++ is on PATH");
-    if !res.status.success() {
+    args.extend(defines.iter().map(|d| format!("-D{d}")));
+    common::compile(&common::repo(), &args, &dir.join("host_f1rank_v3.cpp")).unwrap_or_else(|stderr| {
         panic!(
-            "tests/host_f1rank_v3.cpp does not compile as host C++ — `kernels/llvq_f1rank_v3.cuh` is absent, \
-             or does not match the API this harness was written against. clang++ said:\n{}",
-            String::from_utf8_lossy(&res.stderr)
-        );
-    }
-    out
+            "tests/host_f1rank_v3.cpp ({tag}) does not compile as host C++ — `kernels/llvq_f1rank_v3.cuh` is absent, \
+             or does not match the API this harness was written against. clang++ said:\n{stderr}"
+        )
+    })
 }
 
 fn run_harness(exe: &std::path::Path, args: &[&str], fixture: &[u8], want_bytes: usize) -> Vec<u8> {

@@ -115,11 +115,14 @@ fn compile_probe() -> std::path::PathBuf {
     PROBE.get_or_init(build_probe).clone()
 }
 
+mod common;
+
+/// From the probe cache when the same text was built before (`common`).
 fn build_probe() -> std::path::PathBuf {
-    let out = std::env::temp_dir().join("llvq_host_golay70");
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
-    let st = Command::new("clang++")
-        .args([
+    common::compile_ok(
+        &common::repo(),
+        &common::strings(&[
             "-std=c++17",
             "-O2",
             // Contraction off, every load-bearing multiply-add an explicit
@@ -129,14 +132,10 @@ fn build_probe() -> std::path::PathBuf {
             "-Wall",
             "-Wextra",
             "-Werror",
-        ])
-        .arg(dir.join("host_golay70.cpp"))
-        .arg("-o")
-        .arg(&out)
-        .status()
-        .expect("clang++ is on PATH");
-    assert!(st.success(), "the Golay70 CUDA sources do not compile as host C++");
-    out
+        ]),
+        &dir.join("host_golay70.cpp"),
+        "the Golay70 CUDA sources as host C++",
+    )
 }
 
 struct ProbeOut {

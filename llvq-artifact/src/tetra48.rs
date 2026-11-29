@@ -62,6 +62,23 @@ pub fn stride_u32(nblocks: usize) -> usize {
     (6 * nblocks).div_ceil(8) * 2
 }
 
+/// [`stride_u32`], checked against the window `f1r_load` opens on the last
+/// block of a row: it reads u32 index `(3(n−1)) >> 1` and the one after it, in
+/// bytes past the row's start. Both builders of the stream call this.
+fn checked_stride(nblocks: usize) -> usize {
+    let stride = stride_u32(nblocks);
+    if nblocks > 0 {
+        let window = 4 * (((3 * (nblocks - 1)) >> 1) + 2);
+        assert!(
+            window <= stride * 4,
+            "nblocks {nblocks}: the last block's two-word window ends at byte {window}, \
+             past a row stride of {} bytes",
+            stride * 4
+        );
+    }
+    stride
+}
+
 /// One matrix, transcoded into the served stream.
 pub struct Tetra48Blocks {
     pub d_out: usize,
@@ -133,18 +150,7 @@ pub fn transcode_tetra48(
         });
     }
 
-    let stride = stride_u32(nblocks);
-    // The window `f1r_load` opens on the last block of a row, in bytes past the
-    // row's start: it reads u32 index `(3(n−1)) >> 1` and the one after it.
-    if nblocks > 0 {
-        let window = 4 * (((3 * (nblocks - 1)) >> 1) + 2);
-        assert!(
-            window <= stride * 4,
-            "nblocks {nblocks}: the last block's two-word window ends at byte {window}, \
-             past a row stride of {} bytes",
-            stride * 4
-        );
-    }
+    let stride = checked_stride(nblocks);
 
     let mut data = vec![0u8; d_out * stride * 4];
     for row in 0..d_out {
@@ -173,6 +179,79 @@ pub fn transcode_tetra48(
         }
     }
     Ok(Tetra48Blocks { d_out, nblocks, stride_u32: stride, data })
+}
+
+/// One matrix in the served stream as the `u32` words a kernel indexes: the
+/// bytes of [`Tetra48Blocks::data`] read four at a time little-endian, then
+/// `pad_words` zero words.
+pub struct Tetra48Words {
+    pub d_out: usize,
+    pub nblocks: usize,
+    /// u32 per row, [`stride_u32`] of `nblocks`.
+    pub stride_u32: usize,
+    /// `d_out · stride_u32 + pad_words` words.
+    pub words: Vec<u32>,
+}
+
+/// A Tetra record's code stream as the file stores it, turned into the served
+/// words in one pass, without unpacking a block into its index and gain.
+///
+/// The words are those of [`transcode_tetra48`] fed by `read_matrix_raw`, read
+/// as little-endian `u32` with `pad_words` zero words appended
+/// (`the_stream_route_gives_the_transcoded_words` here, and
+/// `llvq-artifact/tests/tetra48_fast_read.rs` on whole records). The unpacking
+/// can be skipped because a Tetra block is 48 bits on disk, 47 index bits then
+/// the gain bit, MSB-first ([`llvq_search::pack`]): every block starts on a
+/// byte, and its six bytes read big-endian are `index << 1 | gain`. The served
+/// word is `index | gain << 47`, stored little-endian. Two blocks are twelve
+/// bytes, three words, so a row is written a pair of blocks at a time.
+///
+/// `codes` must hold at least `d_out · nblocks · 6` bytes. The reader checks
+/// the stream against the dimensions before it calls this; a short slice is
+/// still refused here rather than read past. Bytes past that count are
+/// ignored, as the bit reader ignores them.
+pub fn tetra48_words_from_stream(
+    codes: &[u8],
+    d_out: usize,
+    nblocks: usize,
+    pad_words: usize,
+) -> Result<Tetra48Words> {
+    let row_bytes = TETRA48_BYTES * nblocks;
+    let need = d_out
+        .checked_mul(row_bytes)
+        .ok_or(Error::Truncated { reading: "code stream" })?;
+    if codes.len() < need {
+        return Err(Error::Truncated { reading: "code stream" });
+    }
+    let stride = checked_stride(nblocks);
+    let mut words = vec![0u32; d_out * stride + pad_words];
+    if row_bytes == 0 {
+        return Ok(Tetra48Words { d_out, nblocks, stride_u32: stride, words });
+    }
+    // The served word of one block: six big-endian bytes, gain in the lowest bit.
+    let served = |b: &[u8]| -> u64 {
+        let v = b.iter().fold(0u64, |acc, &x| acc << 8 | u64::from(x));
+        v >> 1 | (v & 1) << LABEL_BITS
+    };
+    for (row, src) in words.chunks_exact_mut(stride).zip(codes[..need].chunks_exact(row_bytes)) {
+        let pairs = src.chunks_exact(2 * TETRA48_BYTES);
+        let last = pairs.remainder();
+        for (pair, w) in pairs.zip(row.chunks_exact_mut(3)) {
+            let (a, b) = (served(&pair[..TETRA48_BYTES]), served(&pair[TETRA48_BYTES..]));
+            w[0] = a as u32;
+            w[1] = (a >> 32) as u32 | (b as u32) << 16;
+            w[2] = (b >> 16) as u32;
+        }
+        if !last.is_empty() {
+            // An odd block count: the last pair of words holds one block, and
+            // the upper half of its second word is the row's padding, zero.
+            let a = served(last);
+            let at = 3 * (nblocks / 2);
+            row[at] = a as u32;
+            row[at + 1] = (a >> 32) as u32;
+        }
+    }
+    Ok(Tetra48Words { d_out, nblocks, stride_u32: stride, words })
 }
 
 #[cfg(test)]
@@ -254,6 +333,44 @@ mod tests {
         assert!(transcode_tetra48(&[1 << LABEL_BITS], &[0], 1, 1).is_err(), "index past 47 bits");
         assert!(transcode_tetra48(&[0, 0], &[0], 2, 1).is_err(), "one gain for two indices");
         assert!(transcode_tetra48(&[0], &[0], 2, 3).is_err(), "count against the shape");
+    }
+
+    /// The stream route and the transcode route give the same words, at both
+    /// parities of the block count, with and without a pad, and the stream
+    /// route refuses a stream shorter than the dimensions.
+    #[test]
+    fn the_stream_route_gives_the_transcoded_words() {
+        let mut rng = SplitMix64::new(0x7e_47a4_0002);
+        for &(d_out, nblocks) in &[(3usize, 106usize), (2, 107), (1, 1), (4, 2), (0, 5), (3, 0)] {
+            let n = d_out * nblocks;
+            let idx: Vec<u64> = (0..n).map(|_| rng.next() & (WORD_MASK >> 1)).collect();
+            let gains: Vec<u32> = (0..n).map(|_| (rng.next() & 1) as u32).collect();
+            let mut bw = llvq_search::pack::BitWriter::with_capacity(n as u64 * 48);
+            for (&i, &g) in idx.iter().zip(&gains) {
+                bw.push(i, LABEL_BITS);
+                bw.push(u64::from(g), 1);
+            }
+            let mut codes = bw.finish();
+            codes.push(0xa5); // a byte past the blocks, which both routes ignore
+            let want = transcode_tetra48(&idx, &gains, d_out, nblocks).expect("transcodes");
+            for pad in [0usize, 1, 3] {
+                let got = tetra48_words_from_stream(&codes, d_out, nblocks, pad).expect("reads");
+                assert_eq!(got.stride_u32, want.stride_u32);
+                let mut bytes = want.data.clone();
+                bytes.resize(bytes.len() + 4 * pad, 0);
+                let words: Vec<u32> = bytes
+                    .chunks_exact(4)
+                    .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+                    .collect();
+                assert_eq!(got.words, words, "{d_out} x {nblocks}, pad {pad}");
+            }
+            if n > 0 {
+                assert!(
+                    tetra48_words_from_stream(&codes[..6 * n - 1], d_out, nblocks, 0).is_err(),
+                    "one byte short"
+                );
+            }
+        }
     }
 
     /// The rate includes the pad, because the kernel reads over it.

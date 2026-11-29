@@ -108,7 +108,6 @@ fn ft_mutants_are_killed() {
     for (tag, from, to) in muts {
         let b = ft_build(tag, Some((from, to)));
         let r = gate_ft(&b, &f, &passes);
-        let _ = std::fs::remove_file(&b);
         match r {
             Err(e) => eprintln!("{tag}: killed by {}", e.lines().next().unwrap_or("")),
             Ok(_) => panic!("ft mutant {tag} survived its gate"),

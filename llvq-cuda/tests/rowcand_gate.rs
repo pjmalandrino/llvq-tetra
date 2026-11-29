@@ -46,22 +46,15 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 
-fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("workspace root").to_path_buf()
-}
+mod common;
+use common::repo;
 
+/// One side of the harness, from the probe cache when the same text was
+/// built before (`common`).
 fn build_side(root: &Path, side: u32, tag: &str) -> PathBuf {
-    let out = std::env::temp_dir().join(format!("llvq_rowcand_gate_{tag}_{side}_{}", std::process::id()));
-    let res = Command::new("clang++")
-        .args(["-std=c++17", "-O2", "-ffp-contract=off", "-Wall", "-Wextra", "-Werror"])
-        .arg(format!("-DPERS_SIDE={side}"))
-        .arg(root.join("llvq-cuda/tests/host_pers.cpp"))
-        .arg("-o")
-        .arg(&out)
-        .output()
-        .expect("clang++ is on PATH (hard rule 10: this test fails, it does not skip)");
-    assert!(res.status.success(), "clang++ refused host_pers.cpp ({tag}, side {side}):\n{}", String::from_utf8_lossy(&res.stderr));
-    out
+    let mut args = common::strings(&["-std=c++17", "-O2", "-ffp-contract=off", "-Wall", "-Wextra", "-Werror"]);
+    args.push(format!("-DPERS_SIDE={side}"));
+    common::compile_ok(root, &args, &root.join("llvq-cuda/tests/host_pers.cpp"), &format!("host_pers.cpp ({tag}, side {side})"))
 }
 
 fn served() -> &'static Path {
@@ -79,20 +72,8 @@ fn candidate() -> &'static Path {
 /// the number of sites it matched (always 1, or this panics): a mutant whose
 /// text did not apply cannot be read as a survivor.
 fn mutant(tag: &str, edits: &[(&str, &str, &str)]) -> (PathBuf, Vec<usize>) {
-    let root = std::env::temp_dir().join(format!("llvq_rowcand_mutant_{tag}_{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
-    for dir in ["llvq-cuda/kernels", "llvq-cuda/tests", "llvq-llm/kernels"] {
-        let src = repo().join(dir);
-        let dst = root.join(dir);
-        std::fs::create_dir_all(&dst).unwrap();
-        for e in std::fs::read_dir(&src).unwrap() {
-            let p = e.unwrap().path();
-            let ext = p.extension().and_then(|x| x.to_str()).unwrap_or("");
-            if ["cu", "cuh", "h", "cpp", "inc"].contains(&ext) {
-                std::fs::copy(&p, dst.join(p.file_name().unwrap())).unwrap();
-            }
-        }
-    }
+    // the unedited copy, deleted when `root` drops; the edits are applied here
+    let root = common::mutant_tree("rowcand", tag, &[]);
     let mut sites = Vec::new();
     for &(file, from, to) in edits {
         let path = root.join(file);
@@ -858,17 +839,9 @@ fn the_gate_kills_the_body_mutants() {
 
 /// The persistent side built with extra `-D` defines (the rc bodies' slot count).
 fn build_side_defs(root: &Path, tag: &str, defines: &[&str]) -> PathBuf {
-    let out = std::env::temp_dir().join(format!("llvq_rowcand_gate_{tag}_1_{}", std::process::id()));
-    let res = Command::new("clang++")
-        .args(["-std=c++17", "-O2", "-ffp-contract=off", "-Wall", "-Wextra", "-Werror", "-DPERS_SIDE=1"])
-        .args(defines.iter().map(|d| format!("-D{d}")))
-        .arg(root.join("llvq-cuda/tests/host_pers.cpp"))
-        .arg("-o")
-        .arg(&out)
-        .output()
-        .expect("clang++ is on PATH (hard rule 10: this test fails, it does not skip)");
-    assert!(res.status.success(), "clang++ refused host_pers.cpp ({tag}):\n{}", String::from_utf8_lossy(&res.stderr));
-    out
+    let mut args = common::strings(&["-std=c++17", "-O2", "-ffp-contract=off", "-Wall", "-Wextra", "-Werror", "-DPERS_SIDE=1"]);
+    args.extend(defines.iter().map(|d| format!("-D{d}")));
+    common::compile_ok(root, &args, &root.join("llvq-cuda/tests/host_pers.cpp"), &format!("host_pers.cpp ({tag})"))
 }
 
 /// The candidate side with 96 slots a chunk: every body runs several chunks a CTA slice (flat: 1 row a chunk at

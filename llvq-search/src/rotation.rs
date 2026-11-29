@@ -161,12 +161,101 @@ impl Rotation {
         }
     }
 
-    /// `H ← Q H Qᵀ` for a symmetric `n × n` row-major matrix.
+    /// `H ← Q H Qᵀ` for a symmetric `n × n` row-major matrix, on every core
+    /// the machine reports.
+    ///
+    /// A caller that sizes its own pool (the encoder honours `LLVQ_THREADS`)
+    /// should call [`Self::rotate_hessian_threads`] with that count instead,
+    /// so a run capped on a shared machine stays capped here too.
+    pub fn rotate_hessian(&self, h: &mut [f64]) {
+        let threads = std::thread::available_parallelism().map_or(1, |t| t.get());
+        self.rotate_hessian_threads(h, threads);
+    }
+
+    /// `H ← Q H Qᵀ` on `threads` threads, bit for bit the serial result.
     ///
     /// Two passes of the fast transform (rows, then columns) rather than two
     /// dense products: `O(n² log n)` instead of `O(n³)`, which matters when
-    /// `n = 3072` and this runs once per activation per block.
-    pub fn rotate_hessian(&self, h: &mut [f64]) {
+    /// `n = 9728` and this runs once per activation per block.
+    ///
+    /// Every row, then every column, goes through [`Self::apply`] exactly as
+    /// in the serial loop, so each output entry sees the same floating-point
+    /// operations in the same order; threads only share out rows and columns,
+    /// which never interact within a pass. The thread count therefore cannot
+    /// move a bit, which `parallel_rotate_hessian_is_bit_identical` holds.
+    ///
+    /// The column pass gathers a block of `COL_BLOCK` adjacent columns per
+    /// thread into contiguous scratch (contiguous reads of each row, instead
+    /// of one strided read per entry), transforms them, then scatters the
+    /// batch back with the rows split over the threads. Scratch is
+    /// `threads × COL_BLOCK × n` floats, 20 MB at four threads and `n = 9728`.
+    pub fn rotate_hessian_threads(&self, h: &mut [f64], threads: usize) {
+        let n = self.n;
+        assert_eq!(h.len(), n * n);
+        let threads = threads.clamp(1, n);
+        let rows_per = n.div_ceil(threads);
+
+        // Pass 1: H Qᵀ, one row at a time.
+        std::thread::scope(|sc| {
+            for chunk in h.chunks_mut(rows_per * n) {
+                sc.spawn(move || {
+                    for row in chunk.chunks_mut(n) {
+                        self.apply(row);
+                    }
+                });
+            }
+        });
+
+        // Pass 2: Q (H Qᵀ), one column at a time, `threads × COL_BLOCK`
+        // columns per batch.
+        let batch = threads * COL_BLOCK;
+        let mut scratch = vec![0.0f64; batch.min(n) * n];
+        let mut j0 = 0;
+        while j0 < n {
+            let width = batch.min(n - j0);
+            // Column `j0 + c` lands at `scratch[c * n..(c + 1) * n]`.
+            let cols = &mut scratch[..width * n];
+            let src: &[f64] = h;
+            std::thread::scope(|sc| {
+                for (t, block) in cols.chunks_mut(COL_BLOCK * n).enumerate() {
+                    let c0 = j0 + t * COL_BLOCK;
+                    sc.spawn(move || {
+                        let w = block.len() / n;
+                        for i in 0..n {
+                            let row = &src[i * n + c0..i * n + c0 + w];
+                            for (c, &x) in row.iter().enumerate() {
+                                block[c * n + i] = x;
+                            }
+                        }
+                        for col in block.chunks_mut(n) {
+                            self.apply(col);
+                        }
+                    });
+                }
+            });
+            let cols: &[f64] = cols;
+            std::thread::scope(|sc| {
+                for (r, chunk) in h.chunks_mut(rows_per * n).enumerate() {
+                    let i0 = r * rows_per;
+                    sc.spawn(move || {
+                        for (di, row) in chunk.chunks_mut(n).enumerate() {
+                            let dst = &mut row[j0..j0 + width];
+                            for (c, d) in dst.iter_mut().enumerate() {
+                                *d = cols[c * n + i0 + di];
+                            }
+                        }
+                    });
+                }
+            });
+            j0 += width;
+        }
+    }
+
+    /// The serial transform every thread count must reproduce bit for bit:
+    /// the loop `rotate_hessian` ran before it was parallel, kept verbatim
+    /// as the reference of `parallel_rotate_hessian_is_bit_identical`.
+    #[cfg(test)]
+    fn rotate_hessian_serial(&self, h: &mut [f64]) {
         assert_eq!(h.len(), self.n * self.n);
         for i in 0..self.n {
             self.apply(&mut h[i * self.n..(i + 1) * self.n]);
@@ -184,6 +273,11 @@ impl Rotation {
         }
     }
 }
+
+/// Adjacent columns one thread gathers per batch in the column pass of
+/// [`Rotation::rotate_hessian_threads`]: 32 floats are four cache lines of
+/// each row, read contiguously.
+const COL_BLOCK: usize = 32;
 
 /// In-place Walsh–Hadamard transform, scaled to be orthogonal.
 ///
@@ -230,4 +324,55 @@ fn orthonormal(k: usize, rng: &mut SplitMix64) -> Vec<f64> {
         }
     }
     q
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Any thread count gives the serial transform's bits, entry for entry.
+    ///
+    /// The widths cover a pure power of two, odd factors with and without a
+    /// power-of-two part, widths that are not a multiple of `COL_BLOCK` or of
+    /// a batch, widths smaller than the thread count, and widths spanning
+    /// several column batches at every thread count tried.
+    #[test]
+    fn parallel_rotate_hessian_is_bit_identical() {
+        for &n in &[1usize, 2, 3, 5, 12, 24, 31, 33, 64, 97, 100, 224, 225, 300, 384] {
+            let rot = Rotation::new(n, 0x0ff1_0000 ^ n as u64);
+            let mut rng = SplitMix64::new(n as u64);
+            let general: Vec<f64> = (0..n * n).map(|_| rng.next_gaussian()).collect();
+            // A symmetric input, as every caller passes, and a general one,
+            // so a pass that leaned on symmetry would show.
+            let mut symmetric = general.clone();
+            for i in 0..n {
+                for j in 0..i {
+                    symmetric[i * n + j] = symmetric[j * n + i];
+                }
+            }
+            for input in [&symmetric, &general] {
+                let mut want = input.clone();
+                rot.rotate_hessian_serial(&mut want);
+                for threads in [1usize, 2, 3, 4, 7] {
+                    let mut got = input.clone();
+                    rot.rotate_hessian_threads(&mut got, threads);
+                    for (e, (a, b)) in got.iter().zip(&want).enumerate() {
+                        assert_eq!(
+                            a.to_bits(),
+                            b.to_bits(),
+                            "n = {n}, {threads} threads: entry ({}, {}) differs",
+                            e / n,
+                            e % n
+                        );
+                    }
+                }
+                let mut got = input.clone();
+                rot.rotate_hessian(&mut got);
+                assert!(
+                    got.iter().zip(&want).all(|(a, b)| a.to_bits() == b.to_bits()),
+                    "n = {n}: the default thread count differs"
+                );
+            }
+        }
+    }
 }

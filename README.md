@@ -233,7 +233,8 @@ The earlier `Planes14` 4B of release `v0.0.1` stays at
 | `llvq-runtime` | the `llvq` binary: pull, run, serve, with OpenAI and Ollama routes |
 
 The first five have no external dependency and forbid `unsafe`. Feature flags: `metal`, `cuda` (NVRTC at startup),
-`fast-linalg` (needed in practice to quantize: the dependency-free path is 40 times slower, bit for bit the same).
+`fast-linalg` (needed in practice to quantize: the dependency-free path is 40 times slower, and its factor agrees with
+`faer`'s to rounding, not to the bit).
 Every binary and switch is listed in [`CLAUDE.md`](CLAUDE.md). `cargo test` is the fast loop.
 
 ## Documents

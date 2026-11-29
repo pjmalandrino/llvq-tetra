@@ -118,7 +118,6 @@ fn a12ipg_mutants_are_killed() {
         eprintln!("{tag}: {} site(s) in {k}", text.matches(from).count());
         let b = mutant(tag, &[(k, from, to)]);
         let r = gate_ipg(&b, &f, &passes);
-        let _ = std::fs::remove_file(&b);
         match r {
             Err(e) => eprintln!("{tag}: killed by {}", e.lines().next().unwrap_or("")),
             Ok(_) => panic!("a12ipg mutant {tag} survived its gate"),
@@ -201,7 +200,6 @@ fn a12ipg32_mutants_are_killed() {
         eprintln!("{tag}: {} site(s) in {k}", text.matches(from).count());
         let b = mutant(tag, &[(k, from, to)]);
         let r = gate(&b);
-        let _ = std::fs::remove_file(&b);
         match r {
             Err(e) => eprintln!("{tag}: killed by {}", e.lines().next().unwrap_or("")),
             Ok(_) => panic!("a12ipg32 mutant {tag} survived its gate"),

@@ -23,19 +23,15 @@ use std::sync::OnceLock;
 
 use llvq_cuda::attn_ref::{self, Kv, HD, SPLIT};
 
+mod common;
+
+/// From the probe cache when the same text and flags were built before
+/// (`common`); a sanitizer flag in `extra` is part of the key.
 fn build(tag: &str, extra: &[&str]) -> std::path::PathBuf {
-    let out = std::env::temp_dir().join(format!("llvq_host_attn_dec_{tag}_{}", std::process::id()));
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
-    let st = Command::new("clang++")
-        .args(["-std=c++17", "-O2", "-ffp-contract=off", "-Wall", "-Wextra", "-Werror", "-pthread"])
-        .args(extra)
-        .arg(dir.join("host_attn_dec.cpp"))
-        .arg("-o")
-        .arg(&out)
-        .status()
-        .expect("clang++ must be on PATH: the attention kernel text is checked by it (rule 10)");
-    assert!(st.success(), "attn_dec.cu does not compile as host C++ through host_cta.h ({tag})");
-    out
+    let mut args = common::strings(&["-std=c++17", "-O2", "-ffp-contract=off", "-Wall", "-Wextra", "-Werror", "-pthread"]);
+    args.extend(common::strings(extra));
+    let src = common::repo().join("llvq-cuda/tests/host_attn_dec.cpp");
+    common::compile_ok(&common::repo(), &args, &src, &format!("attn_dec.cu as host C++ through host_cta.h ({tag})"))
 }
 
 /// Build the probe once for the whole test binary: cargo runs these tests as

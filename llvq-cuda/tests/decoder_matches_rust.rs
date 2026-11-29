@@ -23,6 +23,8 @@ use llvq_search::index::N13;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
+mod common;
+
 const GSCALE: [f32; 2] = [0.625, 1.375];
 const TABLE_ENTRIES: usize = 512;
 const REC_WORDS: usize = 6;
@@ -38,10 +40,10 @@ fn le_f32(v: &[f32]) -> Vec<u8> {
 #[test]
 #[cfg_attr(debug_assertions, ignore = "compiles C++ and sweeps the ball, run in release")]
 fn the_cuda_decoder_decides_what_the_rust_decoder_decides() {
-    let out = std::env::temp_dir().join("llvq_host_probe");
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
-    let st = Command::new("clang++")
-        .args([
+    let out = common::compile_ok(
+        &common::repo(),
+        &common::strings(&[
             "-std=c++17",
             "-O2",
             // The one flag that is not a convenience. NVRTC compiles with
@@ -56,26 +58,18 @@ fn the_cuda_decoder_decides_what_the_rust_decoder_decides() {
             "-Wall",
             "-Wextra",
             "-Werror",
-        ])
-        .arg(dir.join("host_probe.cpp"))
-        .arg("-o")
-        .arg(&out)
-        .status()
-        .expect("clang++ is on PATH");
-    assert!(st.success(), "the CUDA sources do not compile as host C++");
+        ]),
+        &dir.join("host_probe.cpp"),
+        "the CUDA sources as host C++",
+    );
 
     // The fused matvec, compile-only. It cannot run here — a single-threaded
     // driver reproduces neither `__syncthreads` nor a warp shuffle — but a
     // syntax or type error in it costs a fifty-minute image rebuild to find,
-    // and this costs a second.
-    let st = Command::new("clang++")
-        .args(["-std=c++17", "-O1", "-Wall", "-Wextra", "-Werror", "-c"])
-        .arg(dir.join("host_matvec.cpp"))
-        .arg("-o")
-        .arg(std::env::temp_dir().join("llvq_host_matvec.o"))
-        .status()
-        .expect("clang++ is on PATH");
-    assert!(st.success(), "the fused matvec kernels do not compile");
+    // and this costs a second. The object is stored like a probe: a hit means
+    // this very text already compiled.
+    let args = common::strings(&["-std=c++17", "-O1", "-Wall", "-Wextra", "-Werror", "-c"]);
+    common::compile_ok(&common::repo(), &args, &dir.join("host_matvec.cpp"), "the fused matvec kernels");
 
     // ---- fixture ----
     let fd = FastDecoder::new();

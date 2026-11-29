@@ -56,9 +56,10 @@ ships a copy of the served kernels that `bin/tetratables` makes). `ops/llvqtune`
 `unsafe` is allowed only at hardware boundaries: mmap, kernel launch, reading a device buffer, and the CPU SIMD
 intrinsics (AVX2, NEON) of `llvq-llm/src/tetra_cpu.rs`. The five core crates also set `unsafe_code = "forbid"` under
 `[lints.rust]` in their `Cargo.toml`, which covers their tests and binaries as well as the library. Without
-`--features fast-linalg` the factorization is about 40 times slower for a bit-identical result. The in-house algebra
-(`llvq-quant/src/linalg.rs`) stays the reference: `both_factorizations_agree` requires the same factor as `faer`. Do
-not delete it.
+`--features fast-linalg` the factorization is about 40 times slower, and its factor is not `faer`'s to the bit: the
+same mathematics in another order of operations agrees to rounding, so codes encoded on the two paths may differ
+(`llvq-quant/src/linalg.rs`). The in-house algebra stays the reference: `both_factorizations_agree` requires the two
+factors to agree entry by entry within `1e-8 · max(max|U|, 1)`, on n = 7, 24, 64 and 129. Do not delete it.
 
 The encoder runs offline once per model; the decoder runs at every matvec, in shifts and masks. Never optimize one
 while thinking about the other. The derivations are locked by `classes_reproduce_theta_series` and
@@ -74,13 +75,14 @@ CI (`.github/workflows/ci.yml`) runs nine jobs in parallel: clippy with the depe
 Python checks that need no GPU (image lists, big files, the MLX door's refusals, `llvqtune`), the tests under the `ci`
 profile, the core crates in debug, `llvq-quant` with `faer`, the `llvq-tetra` suite on the CPU, the CUDA half
 and the macOS half type-checked by `ops/check-cuda-types.sh` and `ops/check-macos-types.sh`, and the host tests of
-`llvq-cuda` through `ops/run-cuda-host-tests.sh`, in five shards.
+`llvq-cuda` through `ops/run-cuda-host-tests.sh`, in eight shards, with their compiled probes in a cache CI restores.
 
 ```bash
 cargo test                                            # fast loop
 cargo test --release -- --include-ignored             # full suite, before any format commit
 cargo clippy --all-targets                            # zero warnings
 cargo run --release -p llvq-bench --bin llvq-bench    # also: rtbits; the format-v1 era benches (encbench, classhist, ...) need --features archive
+cargo run --release -p llvq-bench --features fast-linalg --bin perfbench -- write|sha|hrot|rows|factdiff   # the perf scorecard's offline and load measurements, 5 rounds, median and range; `write` is a 4B-shaped file of RANDOM weights, for load timings only; also `cd llvq-tetra && uv run --group dev python ../ops/perf_unrotate.py` and `uv run ops/perf_ttfb.py` (tiny server's time to first byte)
 cargo run --release -p llvq-metal --bin thesis        # macOS; also: mslcheck, rankbench; matvec, decreal, p1v0 need --features archive
 cargo run --release -p llvq-cuda --bin planesbench -- <model.llvq>   # Linux + CUDA; also: preflight, nullkbench, attnbench
 LLVQ_MODEL=Qwen/Qwen3-4B LLVQ_CALIB=dclm-edu LLVQ_ARTIFACT=q4b.llvq cargo run --release -p llvq-llm --features metal,fast-linalg --bin smoke -- 64 2048 12 4096 metal nogs leech1c12 999 rot
@@ -115,7 +117,7 @@ CUDARC_CUDA_VERSION=12040 cargo clippy --target x86_64-unknown-linux-gnu -p llvq
 ops/check-linux-cuda.sh clippy -p llvq-llm --features cuda --all-targets                          # the cuda half of llvq-llm on a Mac (stand-in nvcc and cc, links nothing)
 ops/check-cuda-types.sh clippy --locked -p llvq-llm --features cuda --all-targets -- -D warnings   # the same on Linux, as CI runs it (stand-in nvcc, links nothing)
 ops/check-macos-types.sh clippy --locked -p llvq-llm --features metal --all-targets -- -D warnings   # the macOS and Metal half from Linux (aarch64-apple-darwin, stand-in C compiler, links nothing)
-ops/run-cuda-host-tests.sh test --locked --profile ci -p llvq-cuda                                   # llvq-cuda's host tests on Linux (stand-in CUDA libraries that abort if called, clang++, no GPU); CI runs it in five shards
+ops/run-cuda-host-tests.sh test --locked --profile ci -p llvq-cuda                                   # llvq-cuda's host tests on Linux (stand-in CUDA libraries that abort if called, clang++, no GPU); CI runs it in eight shards; probes cached in LLVQ_HOST_PROBE_CACHE
 uv run ops/run.py estimate|selftest|publish|oracle|launch|monitor                                   # HF Jobs
 uv run --with opentimestamps ops/otsaudit.py                                                        # state of the .ots anchors
 uv run ops/awq_speed.py … | uv run ops/awq_dequant.py check                                         # AWQ, unpinned revision refused

@@ -516,9 +516,11 @@ impl crate::device::QuantEmbedTable for CpuEmbed {
     }
 }
 
-/// An int4 table as the embedding path reads it.
-fn q4_of(t: &llvq_artifact::RawTensor) -> Result<Q4Matrix> {
-    let llvq_artifact::RawData::Quant(q) = &t.data else {
+/// An int4 table as the embedding path reads it, taking the table's buffers
+/// rather than copying them: a copy held the 4B's table twice at the peak of
+/// the load, about 219 MB (finding LOAD-06 of the 2026-11-28 audit).
+fn q4_of(t: llvq_artifact::RawTensor) -> Result<Q4Matrix> {
+    let llvq_artifact::RawData::Quant(q) = t.data else {
         candle_core::bail!("{}: not a quantized tensor", t.name);
     };
     if q.bits != 4 || t.dims.len() != 2 {
@@ -528,9 +530,9 @@ fn q4_of(t: &llvq_artifact::RawTensor) -> Result<Q4Matrix> {
         d_out: t.dims[0],
         d_in: t.dims[1],
         group: q.group,
-        packed: q.packed.clone(),
-        scales: q.scales.clone(),
-        biases: q.biases.clone(),
+        packed: q.packed,
+        scales: q.scales,
+        biases: q.biases,
     };
     m.check().map_err(|e| candle_core::Error::msg(format!("{}: {e}", t.name)))?;
     Ok(m)
@@ -671,13 +673,14 @@ pub fn load_resolved(
         carried_bytes += t.len() as u64 * dtype.size_in_bytes() as u64;
         tensors.insert(t.name.clone(), Tensor::from_vec(t.to_f32(), t.dims.clone(), &device)?.to_dtype(dtype)?);
     }
-    let quant_embed = match &embed_tables {
+    let quant_embed = match embed_tables {
         None => None,
         Some(tables) => {
             let report = crate::fused::EmbedReport::new(emode, &tables.buffers());
             println!("{}", report.line(&from("LLVQ_EMBED")));
-            let embed = Arc::new(q4_of(&tables.embed)?);
-            let head = match &tables.head {
+            let crate::fused::EmbedTables { embed, head } = tables;
+            let embed = Arc::new(q4_of(embed)?);
+            let head = match head {
                 None => embed.clone(),
                 Some(h) => Arc::new(q4_of(h)?),
             };
@@ -759,7 +762,33 @@ pub fn load_resolved(
 
 #[cfg(test)]
 mod tests {
-    use super::check_token_ids;
+    use super::{check_token_ids, q4_of};
+
+    /// The table moved into the matrix is the table, byte for byte, and what
+    /// the reader refuses is still refused with the same words.
+    #[test]
+    fn the_moved_int4_table_is_the_table() {
+        let (rows, d) = (5usize, 128usize);
+        let q = llvq_artifact::QuantData {
+            bits: 4,
+            group: 64,
+            packed: (0..rows * d / 2).map(|i| (i * 37) as u8).collect(),
+            scales: (0..rows * d / 64).map(|i| 0x1400 + i as u16).collect(),
+            biases: (0..rows * d / 64).map(|i| 0x9400 + i as u16).collect(),
+        };
+        let t = |data| llvq_artifact::RawTensor { name: crate::fused::EMBED_NAME.into(), dims: vec![rows, d], data };
+        let copy = llvq_artifact::QuantData { packed: q.packed.clone(), scales: q.scales.clone(), biases: q.biases.clone(), ..q };
+        let m = q4_of(t(llvq_artifact::RawData::Quant(q))).expect("an int4 table");
+        assert_eq!((m.d_out, m.d_in, m.group), (rows, d, 64));
+        assert_eq!((&m.packed, &m.scales, &m.biases), (&copy.packed, &copy.scales, &copy.biases));
+        let e = q4_of(t(llvq_artifact::RawData::F16(vec![0; rows * d]))).err().expect("f16 refused").to_string();
+        assert!(e.contains("not a quantized tensor"), "{e}");
+        let e = q4_of(t(llvq_artifact::RawData::Quant(llvq_artifact::QuantData { bits: 8, ..copy })))
+            .err()
+            .expect("int8 refused")
+            .to_string();
+        assert!(e.contains("int8 of dims"), "{e}");
+    }
 
     /// A word-level tokenizer of three words and one added token, which the
     /// library numbers 3, past the words.

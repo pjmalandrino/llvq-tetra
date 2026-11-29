@@ -68,11 +68,14 @@ fn build_driver() -> std::path::PathBuf {
     DRIVER.get_or_init(compile_driver).clone()
 }
 
+mod common;
+
+/// From the probe cache when the same text was built before (`common`).
 fn compile_driver() -> std::path::PathBuf {
-    let out = std::env::temp_dir().join("llvq_host_rotate");
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
-    let st = Command::new("clang++")
-        .args([
+    common::compile_ok(
+        &common::repo(),
+        &common::strings(&[
             "-std=c++17",
             "-O2",
             // Same reasoning as `decoder_matches_rust.rs`: NVRTC contracts
@@ -84,14 +87,10 @@ fn compile_driver() -> std::path::PathBuf {
             "-Wall",
             "-Wextra",
             "-Werror",
-        ])
-        .arg(dir.join("host_rotate.cpp"))
-        .arg("-o")
-        .arg(&out)
-        .status()
-        .expect("clang++ is on PATH");
-    assert!(st.success(), "the rotation kernel does not compile as host C++");
-    out
+        ]),
+        &dir.join("host_rotate.cpp"),
+        "the rotation kernel as host C++",
+    )
 }
 
 /// Everything the driver returns for one shape.

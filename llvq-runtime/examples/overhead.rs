@@ -53,14 +53,11 @@ impl Whole {
     }
 }
 
-/// The same step through [`TextStream::full`], as the engine runs it now.
+/// The same step through [`TextStream::advance`], the call of the engine's
+/// router (`Router::step`) on the answer's stream.
 fn step(s: &mut TextStream, tok: &llvq_llm::tokenizers::Tokenizer, new: &[u32], stops: &[String]) -> String {
     s.ids.extend_from_slice(new);
-    let full = s.full(tok).unwrap();
-    let upto = match chat::scan(&full, stops) {
-        Scan::Safe(n) | Scan::Stop(n) => n,
-    };
-    s.take(&full, upto)
+    s.advance(tok, stops).unwrap().0
 }
 
 fn median_us(mut v: Vec<Duration>) -> f64 {
@@ -83,7 +80,10 @@ fn text_part(tok: &llvq_llm::tokenizers::Tokenizer) {
     let n = ids.len();
     println!("text: {n} tokens of the repository's docs");
     let stops = vec!["\n\n\n".to_string(), "</answer>".to_string(), "User:".to_string()];
-    for (label, stops) in [("no stop string", vec![]), ("3 stop strings", stops)] {
+    // The most a request may ask for (16 stop strings, 256 bytes each, the
+    // caps of `api.rs`), none of which the docs hold: the RT lane's worst case.
+    let most: Vec<String> = (0..16).map(|i| format!("{}{i:02}", "z".repeat(254))).collect();
+    for (label, stops) in [("no stop string", vec![]), ("3 stop strings", stops), ("16 x 256 B stops", most)] {
         let mut whole = Whole::default();
         let mut stream = TextStream::default();
         let (mut tw, mut ts) = (Vec::with_capacity(n), Vec::with_capacity(n));

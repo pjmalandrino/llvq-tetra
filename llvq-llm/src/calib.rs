@@ -1252,7 +1252,7 @@ pub fn quantize_model_guided(
                         shrink_off_diagonal(&mut h, n, h_shrink);
                     }
                     if let Some(q) = &rot {
-                        q.rotate_hessian(&mut h);
+                        q.rotate_hessian_threads(&mut h, threads);
                     }
                     let factor = GptqFactor::new(&h, n, damping)
                         .map_err(|e| anyhow::anyhow!("block {t}, {name} row group {k}: {e}"))?;
@@ -1284,12 +1284,14 @@ pub fn quantize_model_guided(
                     shrink_off_diagonal(&mut h, n, h_shrink);
                 }
                 // Quantizing in a rotated basis means the Hessian has to move
-                // with it: H' = Q H Qᵀ, since x' = Q x.
+                // with it: H' = Q H Qᵀ, since x' = Q x. On the encoder's own
+                // thread count, so `LLVQ_THREADS` caps this phase too; the
+                // count cannot move a bit of `H'`.
                 let rot = rotation_seed.map(|s| {
                     Rotation::new(n, effective_rotation_seed(s, t, act))
                 });
                 if let Some(q) = &rot {
-                    q.rotate_hessian(&mut h);
+                    q.rotate_hessian_threads(&mut h, threads);
                 }
                 let factor = GptqFactor::new(&h, n, damping)
                     .map_err(|e| anyhow::anyhow!("block {t}, {act:?}: {e}"))?;

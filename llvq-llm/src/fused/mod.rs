@@ -79,7 +79,7 @@ pub use layout::{
     carried_embed_tables, embed_q4, embed_q8, q4_device_bytes, q8_device_bytes, take_embed_tables, take_embed_tables_at,
     EmbedMode, EmbedReport, EmbedTables, FusedLayout, EMBED_GROUP, EMBED_NAME, HEAD_NAME,
 };
-pub use load::{load, load_with, FusedSealed, PREALLOC_CAP};
+pub use load::{load, load_with, load_with_reader, FusedSealed, TetraRead, PREALLOC_CAP};
 pub use transcode::{golay70_gpu_class_table, golay70_gpu_codewords, Transcoder};
 
 #[cfg(test)]

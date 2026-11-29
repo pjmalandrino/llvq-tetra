@@ -6,7 +6,7 @@ use super::checks::{get_bytes, get_u32, get_u64, put_u32, put_u64};
 use super::kinds::{
     CodeKind, FIRST_KINDED_VERSION, INT4G128_BITS, INT4G128_GROUP, INT4G128_SHELL_CAP,
 };
-use super::read::{get_record_head, read_lattice_body, RecordHead};
+use super::read::{get_record_head, read_lattice_body, read_tetra48_body, RecordHead, Tetra48Matrix};
 use super::write::{put_record_head, write_matrix_raw, RawMatrix};
 use crate::{Error, Result};
 use std::io::{Read, Write};
@@ -136,6 +136,68 @@ pub fn read_record(r: &mut impl Read, version: u32) -> Result<Record> {
     match head.kind {
         CodeKind::Int4G128 => Ok(Record::Int4(read_int4_body(r, head)?)),
         CodeKind::Ball | CodeKind::Tetra => Ok(Record::Lattice(read_lattice_body(r, head)?)),
+    }
+}
+
+/// One record of any kind, a Tetra one already in the served `tetra48`
+/// words ([`read_record_tetra48`]).
+pub enum ServedRecord {
+    /// A lattice record, undecoded, as [`read_record`] gives it.
+    /// [`read_record_tetra48`] puts only Ball records here; one converted
+    /// from a [`Record`] may be Tetra.
+    Lattice(RawMatrix),
+    /// A Tetra record, its codes in the served layout.
+    Tetra48(Tetra48Matrix),
+    Int4(Int4Matrix),
+}
+
+impl From<Record> for ServedRecord {
+    fn from(rec: Record) -> Self {
+        match rec {
+            Record::Lattice(m) => Self::Lattice(m),
+            Record::Int4(m) => Self::Int4(m),
+        }
+    }
+}
+
+impl ServedRecord {
+    pub fn name(&self) -> &str {
+        match self {
+            Self::Lattice(m) => &m.name,
+            Self::Tetra48(m) => &m.name,
+            Self::Int4(m) => &m.name,
+        }
+    }
+
+    pub fn kind(&self) -> CodeKind {
+        match self {
+            Self::Lattice(m) => m.kind,
+            Self::Tetra48(_) => CodeKind::Tetra,
+            Self::Int4(_) => CodeKind::Int4G128,
+        }
+    }
+}
+
+/// [`read_record`] for a loader that serves Tetra in the `tetra48` layout: a
+/// Tetra record comes out as the kernel's words, with `pad_words` zero words
+/// after its last row, instead of one `u64` index and one `u32` gain a block.
+///
+/// Same bytes consumed and same refusals as [`read_record`]; a Ball or int4
+/// record goes through the very same body. What changes is the cost of a Tetra
+/// record: the bit reader, the two vectors and the transcode back to bytes
+/// were the load's largest cost on the CPU (finding LOAD-02 of the
+/// 2026-11-28 audit). `llvq-artifact/tests/tetra48_fast_read.rs` compares
+/// the two readers record by record, refusal by refusal.
+pub fn read_record_tetra48(
+    r: &mut impl Read,
+    version: u32,
+    pad_words: usize,
+) -> Result<ServedRecord> {
+    let head = get_record_head(r, version)?;
+    match head.kind {
+        CodeKind::Int4G128 => Ok(ServedRecord::Int4(read_int4_body(r, head)?)),
+        CodeKind::Ball => Ok(ServedRecord::Lattice(read_lattice_body(r, head)?)),
+        CodeKind::Tetra => Ok(ServedRecord::Tetra48(read_tetra48_body(r, head, pad_words)?)),
     }
 }
 
