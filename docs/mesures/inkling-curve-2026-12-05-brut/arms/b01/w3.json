@@ -1,0 +1,14 @@
+{
+ "window": 3,
+ "kl_mean": 0.0937027707695961,
+ "kl_max": 3.0014069080352783,
+ "top1_agree": 0.8715192675590515,
+ "nll_teacher": 2.0471668243408203,
+ "nll_arm": 2.1107304096221924,
+ "spec": "experts:0+1+2+3+4+5+6+7+8+9+10+11+12+13+14+15+16+17+18+20+21+22+23=dir:/Users/pjmalandrino/llvq-inkling-mini/layers;model.embed_tokens.weight=table:/Users/pjmalandrino/llvq-inkling-mini/lot1-b/tables/embed.q4g64.llvqraw;lm_head.weight=table:/Users/pjmalandrino/llvq-inkling-mini/lot1-b/tables/unembed.q4g64.llvqraw",
+ "spec_sha": "c3cba284d4d1ce97",
+ "tokens_fingerprint_of_8": "f1acc067bf1b610c",
+ "device": "mps",
+ "n_substituted": 2,
+ "sec_job": 172.57604718208313
+}

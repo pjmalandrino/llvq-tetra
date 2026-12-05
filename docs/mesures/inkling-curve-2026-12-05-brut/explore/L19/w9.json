@@ -1,0 +1,14 @@
+{
+ "window": 9,
+ "kl_mean": 0.005235340446233749,
+ "kl_max": 0.3479800820350647,
+ "top1_agree": 0.9716658592224121,
+ "nll_teacher": 2.007553815841675,
+ "nll_arm": 2.015672206878662,
+ "spec": "experts:19=dir:/Users/pjmalandrino/llvq-inkling-mini/layers",
+ "spec_sha": "282b6790ab061606",
+ "tokens_fingerprint_of_8": "f1acc067bf1b610c",
+ "device": "mps",
+ "n_substituted": 0,
+ "sec_job": 111.0176010131836
+}

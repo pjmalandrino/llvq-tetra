@@ -1,0 +1,87 @@
+13:34:23 native: windows [8] KL 0.00000 top1 100.00% in 103s, 0 non-expert tensors substituted
+13:36:29 L00: windows [8, 9] KL 0.00727 top1 95.87% in 126s, 0 non-expert tensors substituted
+13:38:29 L01: windows [8, 9] KL 0.00724 top1 95.77% in 120s, 0 non-expert tensors substituted
+13:40:30 L02: windows [8, 9] KL 0.00742 top1 96.14% in 121s, 0 non-expert tensors substituted
+13:42:24 L03: windows [8, 9] KL 0.00699 top1 96.19% in 114s, 0 non-expert tensors substituted
+13:44:10 L04: windows [8, 9] KL 0.00815 top1 95.51% in 106s, 0 non-expert tensors substituted
+13:46:01 L05: windows [8, 9] KL 0.00902 top1 95.46% in 111s, 0 non-expert tensors substituted
+13:47:52 L06: windows [8, 9] KL 0.00643 top1 96.46% in 111s, 0 non-expert tensors substituted
+13:49:48 L07: windows [8, 9] KL 0.00660 top1 96.07% in 116s, 0 non-expert tensors substituted
+13:51:41 L08: windows [8, 9] KL 0.00852 top1 95.41% in 113s, 0 non-expert tensors substituted
+13:53:34 L09: windows [8, 9] KL 0.00952 top1 95.36% in 113s, 0 non-expert tensors substituted
+13:55:27 L10: windows [8, 9] KL 0.00849 top1 95.51% in 113s, 0 non-expert tensors substituted
+13:57:21 L11: windows [8, 9] KL 0.00761 top1 95.80% in 114s, 0 non-expert tensors substituted
+13:59:13 L12: windows [8, 9] KL 0.00530 top1 96.73% in 112s, 0 non-expert tensors substituted
+14:01:07 L13: windows [8, 9] KL 0.00630 top1 96.43% in 114s, 0 non-expert tensors substituted
+14:03:03 L14: windows [8, 9] KL 0.00579 top1 95.87% in 116s, 0 non-expert tensors substituted
+14:05:00 L15: windows [8, 9] KL 0.00557 top1 96.02% in 117s, 0 non-expert tensors substituted
+14:06:56 L16: windows [8, 9] KL 0.00550 top1 96.90% in 116s, 0 non-expert tensors substituted
+14:08:52 L17: windows [8, 9] KL 0.00545 top1 96.12% in 116s, 0 non-expert tensors substituted
+14:10:45 L18: windows [8, 9] KL 0.00461 top1 97.48% in 113s, 0 non-expert tensors substituted
+14:12:36 L19: windows [8, 9] KL 0.00668 top1 97.12% in 111s, 0 non-expert tensors substituted
+14:14:26 L20: windows [8, 9] KL 0.00617 top1 97.19% in 110s, 0 non-expert tensors substituted
+14:16:16 L21: windows [8, 9] KL 0.00523 top1 97.68% in 110s, 0 non-expert tensors substituted
+14:18:05 L22: windows [8, 9] KL 0.00525 top1 97.41% in 109s, 0 non-expert tensors substituted
+14:19:56 L23: windows [8, 9] KL 0.00450 top1 97.26% in 111s, 0 non-expert tensors substituted
+14:21:48 I20: windows [8, 9] KL 0.00076 top1 99.02% in 112s, 0 non-expert tensors substituted
+14:23:43 I21: windows [8, 9] KL 0.00061 top1 98.90% in 114s, 0 non-expert tensors substituted
+14:25:37 I22: windows [8, 9] KL 0.00067 top1 99.00% in 115s, 0 non-expert tensors substituted
+14:27:29 I23: windows [8, 9] KL 0.00066 top1 98.73% in 112s, 0 non-expert tensors substituted
+14:32:16 k00: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.08795 top1 88.66% in 167s, 2 non-expert tensors substituted
+14:35:21 whole: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.10906 top1 86.93% in 185s, 146 non-expert tensors substituted
+14:38:34 attn_int4: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.10299 top1 87.61% in 193s, 98 non-expert tensors substituted
+14:41:30 attn_lattice: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.09461 top1 88.17% in 176s, 50 non-expert tensors substituted
+14:44:26 k01: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.08285 top1 88.93% in 176s, 2 non-expert tensors substituted
+14:50:25 rival_UD-IQ1_M: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.09777 top1 87.90% in 337s, 645 non-expert tensors substituted
+14:53:50 k03: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.07807 top1 89.19% in 181s, 2 non-expert tensors substituted
+14:57:03 k11: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.05597 top1 90.73% in 193s, 2 non-expert tensors substituted
+15:00:32 k17: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.03841 top1 92.61% in 209s, 2 non-expert tensors substituted
+15:04:08 k24: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.01018 top1 95.83% in 216s, 2 non-expert tensors substituted
+15:07:47 k28: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.00778 top1 96.28% in 219s, 2 non-expert tensors substituted
+15:18:10 rival_UD-IQ3_XXS: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.02447 top1 93.94% in 392s, 645 non-expert tensors substituted
+15:23:57 rival_UD-IQ1_S: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.11178 top1 86.90% in 335s, 645 non-expert tensors substituted
+15:27:14 b03: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.06788 top1 89.64% in 170s, 2 non-expert tensors substituted
+15:30:04 b06: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.05376 top1 90.63% in 170s, 2 non-expert tensors substituted
+15:33:12 b11: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.03716 top1 92.34% in 188s, 2 non-expert tensors substituted
+15:36:40 b18: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.02115 top1 94.42% in 209s, 2 non-expert tensors substituted
+15:40:13 b17: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.02279 top1 94.06% in 213s, 2 non-expert tensors substituted
+15:43:06 b01: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.07992 top1 89.10% in 173s, 2 non-expert tensors substituted
+15:51:58 rival_UD-Q3_K_XL: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.01275 top1 95.60% in 394s, 645 non-expert tensors substituted
+16:00:30 rival_UD-IQ2_XXS: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.08373 top1 88.58% in 349s, 645 non-expert tensors substituted
+16:17:23 rival_UD-Q2_K_XL: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.06509 top1 89.99% in 372s, 645 non-expert tensors substituted
+16:28:15 rival_UD-Q4_K_XL: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.00255 top1 98.19% in 382s, 645 non-expert tensors substituted
+16:35:06 rival_UD-IQ4_XS: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.00320 top1 97.94% in 401s, 645 non-expert tensors substituted
+16:38:41 t24: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.00252 top1 98.28% in 201s, 0 non-expert tensors substituted
+16:41:59 t18: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.01689 top1 95.16% in 198s, 0 non-expert tensors substituted
+17a7ff34acb0e1fe878309962458e0633172c7f93ffe3b1c4f5f6b317dc317db  ~/llvq-inkling-mini/gguf/Inkling-2-Mini-UD-IQ1_S.gguf
+2026-12-05 13:32:05 UD-IQ1_S read FAILED
+2026-12-05 14:50:27 UD-IQ1_M done
+2026-12-05 15:08:33 ours done
+2026-12-05 15:18:12 UD-IQ3_XXS done
+2026-12-05 15:23:58 UD-IQ1_S done
+2026-12-05 15:24:18 rivals done
+2026-12-05 15:51:59 UD-Q3_K_XL done
+2026-12-05 16:00:31 UD-IQ2_XXS done
+2026-12-05 16:08:30 UD-IQ4_XS read FAILED
+2026-12-05 16:17:25 UD-Q2_K_XL done
+2026-12-05 16:17:45 rivals done
+2026-12-05 16:28:17 UD-Q4_K_XL done
+2026-12-05 16:28:37 rivals done
+2026-12-05 16:35:07 UD-IQ4_XS done
+2026-12-05 16:35:27 rivals done
+2f953a44281cf861b19ccfdb2ce65f7648e1e92bda4af3729893604fd907c544  ~/llvq-inkling-mini/gguf/Inkling-2-Mini-UD-IQ2_XXS.gguf
+374970bf6f151fc50da49419751c3e77b82e373a3b9445ded617bd386cd12163  ~/llvq-inkling-mini/gguf/Inkling-2-Mini-UD-IQ4_XS.gguf
+AttributeError: 'NoneType' object has no attribute 'loop_layer_index_start'
+CONTROL C1 PASS: the 8 recorded teacher NLLs are reproduced exactly
+CONTROL C2 PASS: the served file reproduces its 8 rows of 2026-11-22 exactly
+CONTROL C3 PASS: the native arm reads KL 0 and top-1 100 % on window 8
+KeyError: 6
+af7b45e1c0097fb2602d4c69abf72a009cad78e54201da2265853f5ef11a514a  ~/llvq-inkling-mini/gguf/Inkling-2-Mini-UD-IQ1_M.gguf
+b42841608ea380ddde5a3f1125081357128a3c71b80d006246de4e31292fc6c1  ~/llvq-inkling-mini/gguf/Inkling-2-Mini-UD-Q2_K_XL.gguf
+e2d03e8c92ac21cff0e3309b95f40dfd27d1825184f0d2bc09db249797273639  ~/llvq-inkling-mini/gguf/Inkling-2-Mini-UD-Q3_K_XL.gguf
+e64276656f072e9b2197a61723667cbdb71da66a716ffd966e572c21088f3cd3  ~/llvq-inkling-mini/gguf/Inkling-2-Mini-UD-Q4_K_XL.gguf
+fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657  ~/llvq-inkling-mini/gguf/Inkling-2-Mini-UD-IQ3_XXS.gguf
+int4 L20 {'w13_hat': {'rel_fro_err': 0.0962466225028038, 'levels_used': 16}, 'w2_hat': {'rel_fro_err': 0.09990522265434265, 'levels_used': 16}}
+int4 L21 {'w13_hat': {'rel_fro_err': 0.09626339375972748, 'levels_used': 16}, 'w2_hat': {'rel_fro_err': 0.1003405824303627, 'levels_used': 16}}
+int4 L22 {'w13_hat': {'rel_fro_err': 0.0963180661201477, 'levels_used': 16}, 'w2_hat': {'rel_fro_err': 0.10089084506034851, 'levels_used': 16}}
+int4 L23 {'w13_hat': {'rel_fro_err': 0.0963762179017067, 'levels_used': 16}, 'w2_hat': {'rel_fro_err': 0.10217107832431793, 'levels_used': 16}}

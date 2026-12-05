@@ -1423,3 +1423,21 @@ O13, the number the long-context speed phase took on main the next day.
   every failing binary.
 - Not seen on a runner when this was written: the nightly guard, which first runs on the night after the merge, and
   the cold time of the new cut, *estimated* at about 25 min of wall time and bound by `pers-b`.
+
+## 2026-12-05. Inkling 2 Mini's size ladder is read against unsloth's eight files; nothing served changes, $0
+
+- The operator asked for a curve like unsloth's own: top-1 agreement with the native model against file size, with
+  a configuration of ours in front of each of their sizes. It ran on one M3 Max in 3 h 20, under a prereg stamped
+  before the first measurement and five deviations
+  ([`inkling-curve`](../proofs/preregistration-inkling-curve-2026-12-05.md)). No lattice encoding was redone: a rung
+  keeps some expert layers in the lattice code and the others as the native file stores them.
+- Below 8.5 GB a file of ours agrees with the native model as well as unsloth's file of that size or better; from 11
+  to 16 GB unsloth leads by 1.54 to 2.11 points (*measured*, WikiText-2, 8 windows of 2,048 tokens,
+  [inkling-curve](mesures/inkling-curve-2026-12-05.txt)). Only the 8.143 GB point is a sealed and served file. This
+  is claim X4 of `CERVEAU.md`.
+- Three facts came with it. The native file stores the experts of layers 0 to 19 in NVFP4 and of layers 20 to 23 in
+  FP8, and int4 g128 on those four layers costs 0.0006 to 0.0008 of KL a layer. The cost of coding one layer alone
+  does not add up over the first 18 layers. Our int4 g64 tables cap the top of the curve at 96.28 %.
+- unsloth pushed its files again on 2026-11-23 with one message query a loop layer; two files read again give their
+  figures of 2026-11-22. Two defects of our GGUF reader surfaced on those files and are fixed (`ggufmap.py`,
+  `ggufx.py`).

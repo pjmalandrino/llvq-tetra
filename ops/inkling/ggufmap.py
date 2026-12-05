@@ -289,8 +289,12 @@ def load_for_param(path, rows, name, shape):
     if name == "model.message_input.query":
         import ggufx
 
+        from _threads import TEXTONLY
+        from transformers.models.inkling2_loop.configuration_inkling2_loop import Inkling2LoopTextConfig
+
+        # A file that stores one query a loop layer needs the loop's bounds to stack them, as `verify` had them.
         _, tensors, _ = ggufx._open(path)
-        a = _message_queries(path, tensors, None)[0]
+        a = _message_queries(path, tensors, Inkling2LoopTextConfig.from_pretrained(TEXTONLY))[0]
     else:
         a, _ = gguf_array(path, r["gguf"])
         cut = shape[0] if name == "lm_head.weight" else None
