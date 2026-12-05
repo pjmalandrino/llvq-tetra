@@ -33,12 +33,12 @@ XLIM, YLIM = (6.5, 19.5), (85.4, 100.8)
 SERVED = "k00"
 NATIVE_GB = 18.889
 # the rungs that carry a size name, and where the name goes around its point: dx, dy, text-anchor
-RUNGS = {"whole": ("LLVQ_XS", 0, 21, "middle"), "k00": ("LLVQ_S", -9, -9, "end"), "b06": ("LLVQ_M", 10, 16, "start"),
-         "b11": ("LLVQ_L", 10, 16, "start"), "b18": ("LLVQ_XL", 10, 16, "start"), "t24": ("LLVQ_XXL", 0, -13, "middle")}
+RUNGS = {"whole": ("LLVQ_XS", 0, 18, "middle"), "k00": ("LLVQ_S", -8, -7, "end"), "b06": ("LLVQ_M", 8, 14, "start"),
+         "b11": ("LLVQ_L", 8, 14, "start"), "b18": ("LLVQ_XL", 8, 14, "start"), "t24": ("LLVQ_XXL", 0, -10, "middle")}
 # unsloth's names sit under the curve before the two lines cross, and over it after
-NAME_AT = {"IQ1_S": (9, 15, "start"), "IQ1_M": (9, 15, "start"), "IQ2_XXS": (9, 15, "start"),
-           "Q2_K_XL": (-9, -8, "end"), "IQ3_XXS": (-9, -8, "end"), "Q3_K_XL": (-9, -8, "end"),
-           "IQ4_XS": (-9, -8, "end"), "Q4_K_XL": (9, 17, "start")}
+NAME_AT = {"IQ1_S": (7, 13, "start"), "IQ1_M": (7, 13, "start"), "IQ2_XXS": (7, 13, "start"),
+           "Q2_K_XL": (-7, -6, "end"), "IQ3_XXS": (-7, -6, "end"), "Q3_K_XL": (-7, -6, "end"),
+           "IQ4_XS": (-7, -6, "end"), "Q4_K_XL": (7, 14, "start")}
 
 HEAD = "Run Inkling 2 Mini"
 SUB = "Run the 26B Inkling 2 Mini model locally from an 8 GB file."
@@ -144,22 +144,30 @@ def main():
     # right: the whole curve, framed, with the lockup inside it
     o.append(text((X0 + X1) / 2, 468, "Inkling 2 Mini: top-1 agreement vs file size", 15, anchor="middle"))
     o.append(f'<rect x="{X0}" y="{Y0}" width="{X1 - X0}" height="{Y1 - Y0}" fill="{WHITE}"/>')
-    for yv in range(88, 101, 2):
-        o.append(f'<line x1="{X0}" y1="{sy(yv):.1f}" x2="{X1}" y2="{sy(yv):.1f}" stroke="{GRID}" stroke-width="1.2"/>')
-        o.append(text(X0 - 10, f"{sy(yv) + 5:.1f}", str(yv), 14, fill=MUTED, family=MONO, anchor="end"))
-    for xv in range(8, 19, 2):
-        o.append(text(f"{sx(xv):.1f}", Y1 + 24, str(xv), 14, fill=MUTED, family=MONO, anchor="middle"))
+    for yv in range(86, 101):
+        o.append(f'<line x1="{X0}" y1="{sy(yv):.1f}" x2="{X1}" y2="{sy(yv):.1f}" stroke="{GRID}" '
+                 f'stroke-width="{1.2 if yv % 2 == 0 else 0.6}"/>')
+        if yv % 2 == 0:
+            o.append(f'<line x1="{X0 - 5}" y1="{sy(yv):.1f}" x2="{X0}" y2="{sy(yv):.1f}" stroke="{LINE}" stroke-width="1.5"/>')
+            o.append(text(X0 - 10, f"{sy(yv) + 5:.1f}", str(yv), 13.5, fill=MUTED, family=MONO, anchor="end"))
+    for xv in range(7, 20):
+        o.append(f'<line x1="{sx(xv):.1f}" y1="{Y0}" x2="{sx(xv):.1f}" y2="{Y1}" stroke="{GRID}" '
+                 f'stroke-width="{1.2 if xv % 2 == 0 else 0.6}"/>')
+        if xv % 2 == 0:
+            o.append(f'<line x1="{sx(xv):.1f}" y1="{Y1}" x2="{sx(xv):.1f}" y2="{Y1 + 5}" stroke="{LINE}" stroke-width="1.5"/>')
+            o.append(text(f"{sx(xv):.1f}", Y1 + 24, str(xv), 13.5, fill=MUTED, family=MONO, anchor="middle"))
     o.append(text((X0 + X1) / 2, Y1 + 52, "File size (GB)", 14.5, fill=MUTED, anchor="middle"))
     o.append(text(0, 0, "Top-1 token agreement with the native model (%)", 14.5, fill=MUTED, anchor="middle",
                   extra=f'transform="translate({X0 - 48},{(Y0 + Y1) / 2}) rotate(-90)"'))
     o.append(lockup(X1 - 170, Y1 - 78, 44))
-    o.append(line(theirs, THEIRS, 3))
-    o.append(line(ours, OURS, 4))
+    o.append(line(theirs, THEIRS, 1.8))
+    o.append(line(ours, OURS, 2.2))
     o.append(f'<rect x="{X0}" y="{Y0}" width="{X1 - X0}" height="{Y1 - Y0}" fill="none" stroke="{LINE}" stroke-width="1.5"/>')
     for i, (name, color) in enumerate((("LLVQ Tetra", OURS), ("unsloth GGUF", THEIRS))):
         ly = Y0 + 34 + 28 * i
-        o.append(f'<line x1="{X0 + 22}" y1="{ly}" x2="{X0 + 50}" y2="{ly}" stroke="{color}" stroke-width="4" stroke-linecap="round"/>')
-        o.append(text(X0 + 62, ly + 6, name, 16.5, weight=600))
+        o.append(f'<line x1="{X0 + 22}" y1="{ly}" x2="{X0 + 50}" y2="{ly}" stroke="{color}" stroke-width="2.4" stroke-linecap="round"/>')
+        o.append(f'<circle cx="{X0 + 36}" cy="{ly}" r="4" fill="{color}" stroke="{WHITE}" stroke-width="1.2"/>')
+        o.append(text(X0 + 62, ly + 5, name, 15, weight=600))
     nx, ny = sx(NATIVE_GB), sy(100)
     o.append(f'<rect x="{nx - 5:.1f}" y="{ny - 5:.1f}" width="10" height="10" fill="{NEUTRAL}" transform="rotate(45 {nx:.1f} {ny:.1f})"/>')
     o.append(text(f"{nx - 12:.1f}", f"{ny + 4:.1f}", "native", 12.5, fill=MUTED, family=MONO, anchor="end"))
@@ -167,16 +175,20 @@ def main():
         x, y = sx(r["size_gb"]), sy(r["top1_pct"])
         name = r["name"].replace("unsloth UD-", "")
         dx, dy, anchor = NAME_AT[name]
-        o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.5" fill="{THEIRS}" stroke="{WHITE}" stroke-width="2"/>')
-        o.append(text(f"{x + dx:.1f}", f"{y + dy:.1f}", name, 12.5, fill=MUTED, family=MONO, anchor=anchor))
+        o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="{THEIRS}" stroke="{WHITE}" stroke-width="1.2"/>')
+        o.append(text(f"{x + dx:.1f}", f"{y + dy:.1f}", name, 11.5, fill=MUTED, family=MONO, anchor=anchor))
+    for r in shown(ours):  # every measured point of the line is drawn; the rungs without a name are smaller
+        if r["name"] not in RUNGS:
+            o.append(f'<circle cx="{sx(r["size_gb"]):.1f}" cy="{sy(r["top1_pct"]):.1f}" r="3" fill="{WHITE}" '
+                     f'stroke="{OURS}" stroke-width="1.6"/>')
     for key, (name, dx, dy, anchor) in RUNGS.items():
         r = named[key]
         x, y = sx(r["size_gb"]), sy(r["top1_pct"])
         if key == SERVED:
-            o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="8.5" fill="{OURS}" stroke="{WHITE}" stroke-width="2.5"/>')
+            o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="{OURS}" stroke="{WHITE}" stroke-width="1.5"/>')
         else:
-            o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.5" fill="{WHITE}" stroke="{OURS}" stroke-width="2.5"/>')
-        o.append(text(f"{x + dx:.1f}", f"{y + dy:.1f}", name, 12.5, family=MONO, weight=700, anchor=anchor))
+            o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="{WHITE}" stroke="{OURS}" stroke-width="1.8"/>')
+        o.append(text(f"{x + dx:.1f}", f"{y + dy:.1f}", name, 11.5, family=MONO, weight=700, anchor=anchor))
 
     marks = {"dot": f'<tspan fill="{OURS}">●</tspan>', "ring": f'<tspan fill="{OURS}">○</tspan>'}
     for i, s in enumerate(FOOT):
