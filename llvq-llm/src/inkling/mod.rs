@@ -370,6 +370,11 @@ pub struct LoadOptions {
     /// CPU ([`head::Q4CpuHead`]). `None`:
     /// the BF16 head, as [`Inkling::load`].
     pub int4_head: Option<std::path::PathBuf>,
+    /// A directory of attention records (`bin/inkwh`'s `*.llvqrec`): those
+    /// matrices are decoded at load in place of the checkpoint's, which must
+    /// not hold them ([`loader::NativeCheckpoint::open_with_attention`]).
+    /// `None`: every attention matrix comes from the checkpoint.
+    pub attention: Option<std::path::PathBuf>,
 }
 
 /// Prompt rows one launch of the resident lattice kernel takes in the
@@ -601,7 +606,7 @@ impl Inkling {
         attn: AttnKind,
     ) -> anyhow::Result<Self> {
         let cfg = InklingConfig::from_file(config)?;
-        let ck = NativeCheckpoint::open(checkpoint)?;
+        let ck = NativeCheckpoint::open_with_attention(checkpoint, opts.attention.as_deref())?;
         let layers = Self::load_layers(&ck, &cfg, dev, attn)?;
         let n_loop = cfg.loop_config.core_end - cfg.loop_config.core_start;
         // Inkling2LoopMergeMessageQueries (core_model_loading.py 823-853): the file holds
@@ -694,6 +699,23 @@ impl Inkling {
     /// The attention the model was loaded with.
     pub fn attn(&self) -> AttnKind {
         self.attn
+    }
+
+    /// What the load decoded from attention records, as one line a load
+    /// prints; `None` when every attention matrix came from the checkpoint.
+    pub fn coded_attention(&self) -> Option<String> {
+        let names = self.ck.coded_names();
+        if names.is_empty() {
+            return None;
+        }
+        let per: Vec<String> = loader::CODED_ATTENTION
+            .iter()
+            .filter_map(|m| {
+                let n = names.iter().filter(|s| s.split('.').nth(3) == Some(m)).count();
+                (n > 0).then(|| format!("{m} on {n} layers"))
+            })
+            .collect();
+        Some(format!("attention: {} matrices decoded from records, rounded to BF16 ({})", names.len(), per.join(", ")))
     }
 
     /// Bytes of the seven attention matrices of every layer on the device:

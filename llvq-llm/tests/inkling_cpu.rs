@@ -690,6 +690,7 @@ fn load_attn(dir: &Path, attn: AttnKind) -> Inkling {
     let (m, lines) = llvq_llm::inkling::experts_cpu::load_served_with(
         &dir.join("config.json"),
         &dir.join("model.safetensors"),
+        None,
         &dir.join("layers"),
         &dir.join("tables"),
         attn,

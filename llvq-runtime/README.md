@@ -129,7 +129,17 @@ directory.
 
 `stack` is `fused` by default (the stack `inkgsm --stack fused` measures, which reads the int4
 tables) or `candle`. `require_layers` defaults to every layer. On CUDA the experts read a prompt's
-rows in one launch a step. The load takes minutes, so keep the model loaded:
+rows in one launch a step.
+
+A smaller file set stores some attention matrices as records, lattice codes or int4 g128, instead of 16-bit
+tensors. Its local file names their directory in `"attention"`, a flat directory of `*.llvqrec` files as
+`bin/inkwh` writes them, and its checkpoint holds none of those matrices (`ops/inkling/slim_checkpoint.py`
+writes it). The load decodes each record once and rounds it to BF16, so the matrices take the same memory on
+the device as native ones: the download is smaller, the card memory is not. Only `wq_du`, `wk_dv`, `wv_dv`,
+`wo_ud`, `gate_attn` and `wr_du` have a record form, and a matrix given both as a record and in the checkpoint
+is refused by name.
+
+The load takes minutes, so keep the model loaded:
 
 ```bash
 cargo build --release -p llvq-runtime --features metal          # --features cuda on a Linux card

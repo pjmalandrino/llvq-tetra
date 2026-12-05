@@ -575,7 +575,7 @@ fn main() -> Result<()> {
     }
     let mem_before = memory(&dev);
     let t = Instant::now();
-    let opts = llvq_llm::inkling::LoadOptions { int4_head: args.head_table.clone() };
+    let opts = llvq_llm::inkling::LoadOptions { int4_head: args.head_table.clone(), ..Default::default() };
     let mut model = Inkling::load_with_attn(&args.config, &args.checkpoint, &dev, &opts, args.attn)?;
     dev.synchronize()?;
     let seconds_dense = t.elapsed().as_secs_f64();

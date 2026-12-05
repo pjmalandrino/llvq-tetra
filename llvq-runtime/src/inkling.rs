@@ -78,6 +78,11 @@ pub struct LocalModel {
     pub config: PathBuf,
     /// The text model's `model.safetensors`.
     pub checkpoint: PathBuf,
+    /// The directory of the attention records, for a file set that codes
+    /// some attention matrices: they are decoded at load, and the checkpoint
+    /// must not hold them. Absent: every attention matrix is the checkpoint's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attention: Option<PathBuf>,
     /// The directory of the experts' lattice codes.
     pub layers: PathBuf,
     /// `tokenizer.json` of the checkpoint.
@@ -131,6 +136,9 @@ impl LocalModel {
         if let Some(t) = m.tables.as_mut() {
             abs(t);
         }
+        if let Some(a) = m.attention.as_mut() {
+            abs(a);
+        }
         Ok(m)
     }
 
@@ -157,6 +165,9 @@ impl LocalModel {
         ];
         if let Some(t) = &self.tables {
             v.push(("tables", t.as_path()));
+        }
+        if let Some(a) = &self.attention {
+            v.push(("attention", a.as_path()));
         }
         v
     }
@@ -415,7 +426,14 @@ fn load_model_cpu(l: &LocalModel) -> anyhow::Result<(llvq_llm::inkling::Inkling,
     let Some(tables) = &l.tables else {
         anyhow::bail!("the CPU stack reads the int4 tables: name their directory in \"tables\"");
     };
-    let (model, mut lines) = llvq_llm::inkling::experts_cpu::load_served(&l.config, &l.checkpoint, &l.layers, tables)?;
+    let (model, mut lines) = llvq_llm::inkling::experts_cpu::load_served_with(
+        &l.config,
+        &l.checkpoint,
+        l.attention.as_deref(),
+        &l.layers,
+        tables,
+        llvq_llm::inkling::AttnKind::Cpu,
+    )?;
     let resident = model.substituted_layers();
     let need = l.require_layers.unwrap_or(model.cfg.num_hidden_layers);
     anyhow::ensure!(resident.len() >= need, "{} layers on the CPU experts, {need} required", resident.len());
@@ -436,13 +454,15 @@ fn load_model(l: &LocalModel, dev: &Device) -> anyhow::Result<(llvq_llm::inkling
     }
     let fused = l.fused().map_err(anyhow::Error::msg)?;
     let mut lines = Vec::new();
+    let attention = l.attention.clone();
     let mut model = match (&l.tables, fused) {
         (Some(d), true) => {
-            let opts = LoadOptions { int4_head: Some(d.join(tables::UNEMBED_FILE)) };
+            let opts = LoadOptions { int4_head: Some(d.join(tables::UNEMBED_FILE)), attention };
             Inkling::load_with_attn(&l.config, &l.checkpoint, dev, &opts, "fused+scores".parse()?)?
         }
-        _ => Inkling::load(&l.config, &l.checkpoint, dev)?,
+        _ => Inkling::load_with(&l.config, &l.checkpoint, dev, &LoadOptions { int4_head: None, attention })?,
     };
+    lines.extend(model.coded_attention());
     make_resident(&mut model, &l.layers, dev)?;
     if fused {
         model.set_glue("fused".parse()?)?;
@@ -1802,7 +1822,24 @@ mod tests {
         let later = SystemTime::now() + Duration::from_secs(5);
         std::fs::File::options().write(true).open(&f).unwrap().set_modified(later).unwrap();
         assert!(!seen.contains(&files_id(&la).unwrap()), "a later modification time and the id did not move");
+        // a set that codes its attention: the records are a part like the others
+        std::fs::create_dir_all(a.join("attention")).unwrap();
+        std::fs::write(a.join("attention/wq.llvqrec"), b"codes").unwrap();
+        let text = std::fs::read_to_string(a.join("inkling.json")).unwrap().replace(r#""tables": "tables""#, r#""tables": "tables", "attention": "attention""#);
+        std::fs::write(a.join("inkling.json"), text).unwrap();
+        let coded = LocalModel::read(&a.join("inkling.json")).unwrap();
+        assert_eq!(coded.attention, Some(a.join("attention")));
+        assert!(coded.paths().contains(&("attention", a.join("attention").as_path())));
+        let with = files_id(&coded).unwrap();
+        assert_ne!(with, files_id(&la).unwrap(), "the attention records are not in the id");
+        std::fs::write(a.join("attention/wq.llvqrec"), b"other codes").unwrap();
+        assert_ne!(files_id(&coded).unwrap(), with, "a record written again and the id did not move");
+        // a set without records writes no such key: its local file is the one every release wrote
+        assert!(!serde_json::to_string(&la).unwrap().contains("attention"));
+        assert!(serde_json::to_string(&coded).unwrap().contains(r#""attention""#));
         // a part that is gone is an error that names it
+        std::fs::remove_dir_all(a.join("attention")).unwrap();
+        assert!(format!("{:#}", files_id(&coded).unwrap_err()).contains("attention"));
         std::fs::remove_dir_all(a.join("tables")).unwrap();
         assert!(format!("{:#}", files_id(&la).unwrap_err()).contains("tables"));
         let _ = std::fs::remove_dir_all(&root);

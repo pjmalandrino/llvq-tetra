@@ -441,7 +441,7 @@ fn int4_head_chosen_at_load() {
     let dev = metal();
     let d = data_dir();
     let table = need(d.join("lot1-b/tables/unembed.q4g64.llvqraw"));
-    let opts = llvq_llm::inkling::LoadOptions { int4_head: Some(table.clone()) };
+    let opts = llvq_llm::inkling::LoadOptions { int4_head: Some(table.clone()), ..Default::default() };
     let mut m = Inkling::load_with(
         &need(d.join("textonly/config.json")),
         &need(d.join("native/model-00001-of-00001.safetensors")),

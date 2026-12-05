@@ -12,6 +12,14 @@ The directory, as the engine reads it once pulled (llvq-runtime/src/inkling.rs, 
     tables/embed.q4g64.llvqraw       the sealed file's two int4 tables
     tables/unembed.q4g64.llvqraw
     layers/L00.tar ... layers/L23.tar  one plain tar a layer: L00/VERIFIED and L00/codes/e000..e127.llvqrec
+    attention.tar                    optional: the attention records of a smaller size, one plain tar of
+                                     model.layers.{L}.attn.{name}.weight.llvqrec files, unpacked into attention/
+
+A size that codes some attention matrices (LLVQ_XS: wq_du and wk_dv; LLVQ_XXS: all six) carries their records in
+`attention.tar` and a `model.safetensors` without them (`slim_checkpoint.py`): the loader refuses a matrix given
+both ways.
+
+    tar --format ustar -cf <repo>/attention.tar -C <flat dir of the records> .
 
 A layer archive holds the codes only, never the w13_hat/w2_hat reconstructions beside them:
 
@@ -31,6 +39,7 @@ import re
 import sys
 
 LAYER = re.compile(r"^layers/L\d\d\.tar$")
+ATTENTION = "attention.tar"
 PLAIN = {"config.json", "model.safetensors", "tokenizer.json", "chat_template.jinja",
          "tables/embed.q4g64.llvqraw", "tables/unembed.q4g64.llvqraw"}
 REQUIRED = PLAIN - {"chat_template.jinja"}
@@ -55,12 +64,14 @@ def main():
             rel = os.path.relpath(os.path.join(root, n), a.repo).replace(os.sep, "/")
             if rel == "llvq-files.json" or rel.startswith(".") or "/." in rel:
                 continue
-            if rel not in PLAIN and not LAYER.match(rel):
+            if rel not in PLAIN and rel != ATTENTION and not LAYER.match(rel):
                 sys.exit(f"refused: {rel} is neither a part the engine reads nor a layer archive")
             p = os.path.join(a.repo, rel)
             e = {"path": rel, "size": os.path.getsize(p), "sha256": sha256(p)}
             if LAYER.match(rel):
                 e["unpack"] = "layers"
+            if rel == ATTENTION:
+                e["unpack"] = "attention"
             files.append(e)
             seen.add(rel)
     missing = sorted(REQUIRED - seen)
@@ -71,6 +82,8 @@ def main():
     files.sort(key=lambda e: e["path"])
     local = {"config": "config.json", "checkpoint": "model.safetensors", "layers": "layers",
              "tokenizer": "tokenizer.json", "tables": "tables"}
+    if ATTENTION in seen:
+        local["attention"] = "attention"
     if a.context:
         local["context"] = a.context
     index = {"schema": 1, "family": "inkling2", "files": files, "local": local}

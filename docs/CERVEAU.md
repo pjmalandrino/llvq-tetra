@@ -908,7 +908,9 @@ that size or better: 88.17 % of top-1 at 7.747 GB against 86.90 % at 7.764 GB an
 - Standing: supported. Scope: WikiText-2 test, 8 windows of 2,048 tokens, the reference forward pass in float32 on
   MPS, each rival's weights transplanted, not llama.cpp's kernels. Only our 8.143 GB point is a sealed and served
   file; the others are configurations whose sizes are *computed*, and the rungs above it were ordered by groups
-  after the curve's windows were known (deviations 4 and 5 of the prereg).
+  after the curve's windows were known (deviations 4 and 5 of the prereg). Since 2026-12-05 the engine loads the
+  7.748 and 7.134 GB sets from files of those sizes (*measured*), with each decoded attention matrix rounded to
+  BF16; neither was scored through the engine, and neither is published.
 - Evidence: [inkling-curve](mesures/inkling-curve-2026-12-05.txt).
 - Overturn: a task score on those rungs that reverses the order, or a form of ours between 2 and 4 bits read
   between 11 and 16 GB.

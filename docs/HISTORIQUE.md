@@ -1441,3 +1441,27 @@ O13, the number the long-context speed phase took on main the next day.
 - unsloth pushed its files again on 2026-11-23 with one message query a loop layer; two files read again give their
   figures of 2026-11-22. Two defects of our GGUF reader surfaced on those files and are fixed (`ggufmap.py`,
   `ggufx.py`).
+
+## 2026-12-05. The published Inkling file is named LLVQ_S, and the engine loads the two sizes below it; nothing served changes, $0
+
+- The operator wants a range of sizes a model, named as clothes are: LLVQ_XXS, XS, S, M, L, XL and XXL. On Inkling 2
+  Mini the published file is LLVQ_S. Its card on the Hub says so since this day and gives its top-1 agreement with
+  the native model, 88.66 % (*measured*, [inkling-curve](mesures/inkling-curve-2026-12-05.txt)); the card was read
+  back identical to `docs/hub/inkling2-mini-tetra.md`, and the index the runtime pins did not move. The runtime
+  answers `inkling2:mini-s` from its next release. The alias is not `inkling2:s`: Thinking Machines ships an
+  Inkling 2 Small.
+- Of the rungs of the curve only LLVQ_S was a file the engine could load. The two below it code attention matrices,
+  and the engine read every attention matrix from the checkpoint. It now reads a directory of attention records
+  (`NativeCheckpoint::open_with_attention`, the `attention` field of a local file and of a pulled index): each
+  record is decoded once at load and rounded to BF16, and a matrix given both as a record and in the checkpoint is
+  refused by name. `ops/inkling/slim_checkpoint.py` writes the checkpoint without those matrices.
+- LLVQ_XS is 7,749,782,188 bytes to download and LLVQ_XXS 7,136,525,396, against 8,145,313,108 for LLVQ_S
+  (*measured*, the three indexes). The 144 records of 2026-11-22 decode to the reconstructions the curve was scored
+  with, rounded to BF16, on 644,087,808 values (*measured*, `the_real_records_are_their_reconstructions`). Both sets
+  load on Metal through `llvq serve --local` and answer one arithmetic question as LLVQ_S does (*measured*, one
+  prompt each, not a score).
+- What this does not give. The card memory is that of LLVQ_S: the matrices are decoded to 16 bits at load. Neither
+  set was scored through the engine, whose attention kernels hold BF16 where the curve read the f32
+  reconstructions, and neither ran on CUDA or on the CPU build. Neither is published. LLVQ_M and the sizes above
+  it hand expert layers back in int4 g128 or in the native NVFP4, and the engine has no packed kernel for either
+  form.
