@@ -125,13 +125,46 @@ The fused stack is not bit for bit with the dense path: it reads the output tabl
 pieces of 512 tokens. Each was scored on perplexity against the path it replaces: +0.413 % for the 4-bit table,
 and -0.042 % [-0.127, +0.044] for the pieces, on texts up to 4,096 tokens. No text longer than that was scored.
 
+## The 2-bit sizes, against other 2-bit files
+
+<img src="https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra/resolve/main/figures/inkling2-mini-2bit-sizes.png" alt="Top-1 agreement with the native model against file size, for the 2-bit files of Inkling 2 Mini: LLVQ Tetra and unsloth's GGUF files" width="720">
+
+How often a file picks the same next token as the native model, against its size, for every file under 2.9 bits
+per parameter: our sizes and the files of
+[unsloth/Inkling-2-Mini-GGUF](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF). *Measured* 2026-12-05 on
+WikiText-2 test, the same 8 windows of 2,048 tokens for every file, 16,376 positions.
+
+| file | size | top-1 agreement with the native model |
+|---|---|---|
+| LLVQ_XXS, not released | 7.13 GB | 86.93 % |
+| LLVQ_XS, not released | 7.75 GB | 88.17 % |
+| unsloth UD-IQ1_S | 7.76 GB | 86.90 % |
+| unsloth UD-IQ1_M | 8.02 GB | 87.90 % |
+| **LLVQ_S, this repository** | 8.14 GB | 88.66 % |
+| unsloth UD-IQ2_XXS | 8.49 GB | 88.58 % |
+| LLVQ_M, not released | 9.02 GB | 89.64 % |
+| unsloth UD-Q2_K_XL | 9.14 GB | 89.99 % |
+
+How to read it:
+
+- Every file went through one reference forward pass in float32, with its weights put in place. None went through
+  this engine, and unsloth's files did not go through llama.cpp. The figure compares weights, not engines or speeds.
+- Only LLVQ_S is a published file. The hollow points are configurations of ours, scored the same way, whose sizes
+  are *computed*.
+- This is agreement with the native model on one text, not a task score.
+- The figure's top scale divides a file's bytes by the 26.07 billion parameters of the text model, so LLVQ_S reads
+  2.50 there. The size table above divides by 26.4 billion and reads 2.47.
+- Above this class our larger configurations are behind: from 11 to 16 GB unsloth's files lead by 1.5 to 2.1
+  points.
+
 ## What is not done
 
 - The other sizes of the range are not published. They were scored in our reference forward pass, from 7.1 to
-  16.9 GB, and the engine does not load them yet.
+  16.9 GB, and no released engine loads them.
 - Nothing here was run on a 16 GB consumer card. The peak figures above say it should fit; no run says it does.
 - The vision tower and the multi-token-prediction head are absent.
-- No comparison against other 2-bit files of this model was run through this engine.
+- No other 2-bit file of this model was run through this engine: the comparison above reads weights in a
+  reference forward pass.
 
 ## Files
 
