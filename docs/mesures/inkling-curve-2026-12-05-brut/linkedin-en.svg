@@ -1,51 +1,81 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200">
-<defs><clipPath id="plot"><rect x="140" y="444" width="988" height="506"/></clipPath></defs>
-<rect width="1200" height="1200" fill="#17171B"/>
-<g transform="translate(72,64) scale(1.9166666666666667)"><path d="M12 3 L22.392 21 L21.238 21 L12 5 L2.762 21 L1.608 21 Z" fill="#B4502D"></path><path d="M12 6.677 L20.27 21 L19.115 21 L12 8.677 L4.885 21 L3.73 21 Z" fill="#F2F1ED"></path><path d="M12 10.85 L17.86 21 L16.706 21 L12 12.85 L7.294 21 L6.14 21 Z" fill="#F2F1ED"></path><path d="M12 15.8 L15.002 21 L13.848 21 L12 17.8 L10.152 21 L8.998 21 Z" fill="#F2F1ED"></path><path d="M34.467 21Q31.82 21 31.82 18.474V13.111H28.792V11.831H31.82V9.686H33.273V11.831H36.923V13.111H33.273V18.474Q33.273 19.72 34.467 19.72H36.923V21ZM43.601 21.208Q42.304 21.208 41.361 20.619Q40.418 20.031 39.908 18.95Q39.397 17.869 39.397 16.416Q39.397 14.962 39.908 13.89Q40.418 12.817 41.343 12.22Q42.269 11.623 43.532 11.623Q44.726 11.623 45.643 12.186Q46.559 12.748 47.078 13.82Q47.597 14.893 47.597 16.433V16.865H40.92Q41.006 18.336 41.707 19.08Q42.407 19.824 43.601 19.824Q44.501 19.824 45.08 19.4Q45.66 18.976 45.885 18.284L47.442 18.405Q47.078 19.633 46.066 20.42Q45.054 21.208 43.601 21.208ZM40.92 15.585H46.006Q45.902 14.253 45.227 13.63Q44.553 13.007 43.532 13.007Q42.477 13.007 41.793 13.656Q41.11 14.305 40.92 15.585ZM55.227 21Q52.58 21 52.58 18.474V13.111H49.552V11.831H52.58V9.686H54.033V11.831H57.683V13.111H54.033V18.474Q54.033 19.72 55.227 19.72H57.683V21ZM60.624 21V19.72H63.012V13.111H60.624V11.831H64.223L64.327 13.613Q64.759 11.831 66.524 11.831H68.409V13.146H66.541Q65.538 13.146 65.001 13.743Q64.465 14.34 64.465 15.464V19.72H67.371V21ZM73.426 21.208Q72.561 21.208 71.869 20.896Q71.177 20.585 70.779 20.023Q70.382 19.46 70.382 18.716Q70.382 17.54 71.082 16.891Q71.783 16.242 73.288 15.948L76.367 15.326Q76.367 14.149 75.84 13.578Q75.312 13.007 74.326 13.007Q73.374 13.007 72.838 13.431Q72.302 13.855 72.094 14.651L70.555 14.53Q70.814 13.232 71.791 12.428Q72.769 11.623 74.326 11.623Q75.987 11.623 76.904 12.618Q77.821 13.613 77.821 15.36V19.166Q77.821 19.478 77.959 19.599Q78.097 19.72 78.374 19.72H78.962V21Q78.686 21.035 78.201 21.035Q77.475 21.035 77.033 20.741Q76.592 20.446 76.437 19.789L76.419 19.703Q76.056 20.377 75.234 20.792Q74.412 21.208 73.426 21.208ZM73.565 19.927Q74.966 19.927 75.667 19.218Q76.367 18.509 76.367 17.367V16.571L73.565 17.125Q72.631 17.298 72.267 17.652Q71.904 18.007 71.904 18.578Q71.904 19.218 72.345 19.573Q72.786 19.927 73.565 19.927Z" fill="#F2F1ED"></path></g>
-<text x="1128" y="98" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="19" fill="#A3A19B">Inkling 2 Mini</text>
-<text x="72" y="214" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="51" font-weight="600" letter-spacing="-0.8" fill="#F2F1ED">Under 8.5 GB, Tetra stays closest</text>
-<text x="72" y="276" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="51" font-weight="600" letter-spacing="-0.8" fill="#F2F1ED">to the original model.</text>
-<text x="72" y="330" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="22" fill="#A3A19B">Inkling 2 Mini, quantized. Share of next-token choices identical</text>
-<text x="72" y="361" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="22" fill="#A3A19B">to the original model's, by file size.</text>
-<line x1="72" y1="414" x2="106" y2="414" stroke="#B4502D" stroke-width="4" stroke-linecap="round"/>
-<text x="118" y="421" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="600" fill="#F2F1ED">Tetra</text>
-<line x1="224.5" y1="414" x2="258.5" y2="414" stroke="#5A8FE0" stroke-width="4" stroke-linecap="round"/>
-<text x="270.5" y="421" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="600" fill="#F2F1ED">unsloth GGUF</text>
-<line x1="140" y1="889.3" x2="1128" y2="889.3" stroke="#2C2C31" stroke-width="1.5"/>
-<text x="124" y="895.3" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="17" fill="#A3A19B">87 %</text>
-<line x1="140" y1="767.8" x2="1128" y2="767.8" stroke="#2C2C31" stroke-width="1.5"/>
-<text x="124" y="773.8" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="17" fill="#A3A19B">88 %</text>
-<line x1="140" y1="646.3" x2="1128" y2="646.3" stroke="#2C2C31" stroke-width="1.5"/>
-<text x="124" y="652.3" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="17" fill="#A3A19B">89 %</text>
-<line x1="140" y1="524.9" x2="1128" y2="524.9" stroke="#2C2C31" stroke-width="1.5"/>
-<text x="124" y="530.9" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="17" fill="#A3A19B">90 %</text>
-<line x1="140" y1="950" x2="1128" y2="950" stroke="#4A4A52" stroke-width="1.5"/>
-<text x="140.0" y="980" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="17" fill="#A3A19B">7.0</text>
-<text x="345.8" y="980" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="17" fill="#A3A19B">7.5</text>
-<text x="551.7" y="980" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="17" fill="#A3A19B">8.0</text>
-<text x="757.5" y="980" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="17" fill="#A3A19B">8.5</text>
-<text x="963.3" y="980" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="17" fill="#A3A19B">9.0</text>
-<text x="1128" y="1008" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" fill="#A3A19B">file size (GB)</text>
-<polyline points="454.5,901.4 561.5,780.0 751.7,697.4 1020.6,526.1 2059.6,46.3" fill="none" stroke="#5A8FE0" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" clip-path="url(#plot)"/>
-<polyline points="195.2,897.8 358.2,815.2 447.5,747.2 610.5,687.6 739.8,634.2 972.0,568.6 1333.0,448.4" fill="none" stroke="#B4502D" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" clip-path="url(#plot)"/>
-<circle cx="454.5" cy="901.4" r="7" fill="#5A8FE0" stroke="#17171B" stroke-width="2.5"/>
-<text x="466.5" y="927.4" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" fill="#A3A19B">IQ1_S</text>
-<circle cx="561.5" cy="780.0" r="7" fill="#5A8FE0" stroke="#17171B" stroke-width="2.5"/>
-<text x="573.5" y="806.0" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" fill="#A3A19B">IQ1_M</text>
-<circle cx="751.7" cy="697.4" r="7" fill="#5A8FE0" stroke="#17171B" stroke-width="2.5"/>
-<text x="763.7" y="723.4" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" fill="#A3A19B">IQ2_XXS</text>
-<circle cx="1020.6" cy="526.1" r="7" fill="#5A8FE0" stroke="#17171B" stroke-width="2.5"/>
-<text x="1008.6" y="512.1" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" fill="#A3A19B">Q2_K_XL</text>
-<circle cx="195.2" cy="897.8" r="6.5" fill="#17171B" stroke="#B4502D" stroke-width="3"/>
-<circle cx="358.2" cy="815.2" r="6.5" fill="#17171B" stroke="#B4502D" stroke-width="3"/>
-<circle cx="447.5" cy="747.2" r="6.5" fill="#17171B" stroke="#B4502D" stroke-width="3"/>
-<circle cx="610.5" cy="687.6" r="12" fill="#B4502D" stroke="#17171B" stroke-width="3"/>
-<text x="590.5" y="647.6" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="600" fill="#F2F1ED">published file</text>
-<text x="590.5" y="671.6" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" fill="#A3A19B">8.14 GB · 88.7 %</text>
-<circle cx="739.8" cy="634.2" r="6.5" fill="#17171B" stroke="#B4502D" stroke-width="3"/>
-<circle cx="972.0" cy="568.6" r="6.5" fill="#17171B" stroke="#B4502D" stroke-width="3"/>
-<text x="72" y="1052" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="16.5" fill="#A3A19B" xml:space="preserve">Top-1 agreement with the native model on WikiText-2, 16,376 positions, every file read through</text>
-<text x="72" y="1078" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="16.5" fill="#A3A19B" xml:space="preserve">the same forward pass. <tspan fill="#B4502D">●</tspan> published file   <tspan fill="#B4502D">○</tspan> lab configuration, not shipped.</text>
-<text x="72" y="1104" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="16.5" fill="#A3A19B" xml:space="preserve">Above 9 GB, unsloth's larger files lead. Measured 2026-12-05.</text>
-<text x="1128" y="1152" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" fill="#A3A19B">github.com/pjmalandrino/llvq-tetra</text>
+<defs><clipPath id="plot"><rect x="596" y="486" width="540" height="472"/></clipPath></defs>
+<rect width="1200" height="1200" fill="#F2F1ED"/>
+<text x="60" y="160" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="96" font-weight="700" fill="#17171B" text-anchor="start" xml:space="preserve" letter-spacing="-3">Run Inkling 2 Mini</text>
+<text x="64" y="226" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >Run the 26B Inkling 2 Mini model locally from an 8 GB file.</text>
+<text x="64" y="286" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="20.5" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >Inkling 2 Mini is Thinking Machines’ 26B mixture-of-experts model. LLVQ Tetra stores its 3,072 experts</text>
+<text x="64" y="315" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="20.5" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >as <tspan font-weight="700">Leech-lattice codes</tspan>, 48 bits for a block of 24 weights: <tspan font-weight="700">2.47 bits per parameter</tspan>, tables included.</text>
+<text x="64" y="356" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="20.5" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >The weights stay compressed in GPU memory: one CUDA kernel decodes and multiplies them. <tspan font-weight="700">72 tokens/s</tspan></text>
+<text x="64" y="385" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="20.5" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >on an L40S and <tspan font-weight="700">37</tspan> on an L4, with an OpenAI-compatible API and tool calls. Nothing was trained.</text>
+<text x="64" y="482" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="21.5" font-weight="700" fill="#17171B" text-anchor="start" xml:space="preserve" >Inkling 2 Mini hardware requirements</text>
+<text x="64" y="507" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14.5" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >LLVQ Tetra · one NVIDIA card, RTX 40 generation or newer</text>
+<line x1="64" y1="526" x2="470" y2="526" stroke="#DDDBD4" stroke-width="1.5"/>
+<text x="64" y="567" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >download</text>
+<rect x="218" y="557" width="158" height="10" rx="5" fill="#E1DFD8"/>
+<rect x="218" y="557" width="64.4" height="10" rx="5" fill="#B4502D"/>
+<text x="470" y="568" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="700" fill="#17171B" text-anchor="end" xml:space="preserve" >8.15 GB</text>
+<text x="64" y="609" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >GPU, loaded</text>
+<rect x="218" y="599" width="158" height="10" rx="5" fill="#E1DFD8"/>
+<rect x="218" y="599" width="66.4" height="10" rx="5" fill="#B4502D"/>
+<text x="470" y="610" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="700" fill="#17171B" text-anchor="end" xml:space="preserve" >8.4 GB</text>
+<text x="64" y="651" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >GPU, 9k prompt</text>
+<rect x="218" y="641" width="158" height="10" rx="5" fill="#E1DFD8"/>
+<rect x="218" y="641" width="94.8" height="10" rx="5" fill="#B4502D"/>
+<text x="470" y="652" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="700" fill="#17171B" text-anchor="end" xml:space="preserve" >12.0 GB</text>
+<text x="64" y="693" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >native file</text>
+<rect x="218" y="683" width="158" height="10" rx="5" fill="#E1DFD8"/>
+<rect x="218" y="683" width="149.2" height="10" rx="5" fill="#A3A19B"/>
+<text x="470" y="694" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >18.9 GB</text>
+<line x1="64" y1="716" x2="470" y2="716" stroke="#DDDBD4" stroke-width="1.5"/>
+<text x="64" y="790" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="58" font-weight="700" fill="#17171B" text-anchor="start" xml:space="preserve" letter-spacing="-1.5">72</text>
+<text x="64" y="818" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >tokens/s · L40S</text>
+<text x="270" y="790" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="58" font-weight="700" fill="#17171B" text-anchor="start" xml:space="preserve" letter-spacing="-1.5">37</text>
+<text x="270" y="818" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >tokens/s · L4</text>
+<rect x="64" y="866" width="406" height="58" rx="8" fill="#FFFFFF" stroke="#DDDBD4" stroke-width="1.5"/>
+<text x="86" y="901" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="18" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" ><tspan fill="#B4502D">$</tspan> llvq run inkling2:mini</text>
+<text x="866.0" y="468" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="400" fill="#17171B" text-anchor="middle" xml:space="preserve" >Inkling 2 Mini: top-1 agreement vs file size</text>
+<rect x="596" y="486" width="540" height="472" fill="#FFFFFF"/>
+<line x1="596" y1="900.4" x2="1136" y2="900.4" stroke="#ECEAE4" stroke-width="1.2"/>
+<text x="586" y="905.4" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="14" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >87</text>
+<line x1="596" y1="785.3" x2="1136" y2="785.3" stroke="#ECEAE4" stroke-width="1.2"/>
+<text x="586" y="790.3" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="14" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >88</text>
+<line x1="596" y1="670.2" x2="1136" y2="670.2" stroke="#ECEAE4" stroke-width="1.2"/>
+<text x="586" y="675.2" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="14" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >89</text>
+<line x1="596" y1="555.1" x2="1136" y2="555.1" stroke="#ECEAE4" stroke-width="1.2"/>
+<text x="586" y="560.1" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="14" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >90</text>
+<text x="596.0" y="982" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="14" font-weight="400" fill="#6B6A66" text-anchor="middle" xml:space="preserve" >7.0</text>
+<text x="708.5" y="982" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="14" font-weight="400" fill="#6B6A66" text-anchor="middle" xml:space="preserve" >7.5</text>
+<text x="821.0" y="982" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="14" font-weight="400" fill="#6B6A66" text-anchor="middle" xml:space="preserve" >8.0</text>
+<text x="933.5" y="982" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="14" font-weight="400" fill="#6B6A66" text-anchor="middle" xml:space="preserve" >8.5</text>
+<text x="1046.0" y="982" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="14" font-weight="400" fill="#6B6A66" text-anchor="middle" xml:space="preserve" >9.0</text>
+<text x="866.0" y="1010" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14.5" font-weight="400" fill="#6B6A66" text-anchor="middle" xml:space="preserve" >File size (GB)</text>
+<text x="0" y="0" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14.5" font-weight="400" fill="#6B6A66" text-anchor="middle" xml:space="preserve" transform="translate(548,722.0) rotate(-90)">Top-1 token agreement with the native model (%)</text>
+<g transform="translate(968,882) scale(1.8333333333333333)"><path d="M12 3 L22.392 21 L21.238 21 L12 5 L2.762 21 L1.608 21 Z" fill="#B4502D"></path><path d="M12 6.677 L20.27 21 L19.115 21 L12 8.677 L4.885 21 L3.73 21 Z" fill="#17171B"></path><path d="M12 10.85 L17.86 21 L16.706 21 L12 12.85 L7.294 21 L6.14 21 Z" fill="#17171B"></path><path d="M12 15.8 L15.002 21 L13.848 21 L12 17.8 L10.152 21 L8.998 21 Z" fill="#17171B"></path><path d="M34.467 21Q31.82 21 31.82 18.474V13.111H28.792V11.831H31.82V9.686H33.273V11.831H36.923V13.111H33.273V18.474Q33.273 19.72 34.467 19.72H36.923V21ZM43.601 21.208Q42.304 21.208 41.361 20.619Q40.418 20.031 39.908 18.95Q39.397 17.869 39.397 16.416Q39.397 14.962 39.908 13.89Q40.418 12.817 41.343 12.22Q42.269 11.623 43.532 11.623Q44.726 11.623 45.643 12.186Q46.559 12.748 47.078 13.82Q47.597 14.893 47.597 16.433V16.865H40.92Q41.006 18.336 41.707 19.08Q42.407 19.824 43.601 19.824Q44.501 19.824 45.08 19.4Q45.66 18.976 45.885 18.284L47.442 18.405Q47.078 19.633 46.066 20.42Q45.054 21.208 43.601 21.208ZM40.92 15.585H46.006Q45.902 14.253 45.227 13.63Q44.553 13.007 43.532 13.007Q42.477 13.007 41.793 13.656Q41.11 14.305 40.92 15.585ZM55.227 21Q52.58 21 52.58 18.474V13.111H49.552V11.831H52.58V9.686H54.033V11.831H57.683V13.111H54.033V18.474Q54.033 19.72 55.227 19.72H57.683V21ZM60.624 21V19.72H63.012V13.111H60.624V11.831H64.223L64.327 13.613Q64.759 11.831 66.524 11.831H68.409V13.146H66.541Q65.538 13.146 65.001 13.743Q64.465 14.34 64.465 15.464V19.72H67.371V21ZM73.426 21.208Q72.561 21.208 71.869 20.896Q71.177 20.585 70.779 20.023Q70.382 19.46 70.382 18.716Q70.382 17.54 71.082 16.891Q71.783 16.242 73.288 15.948L76.367 15.326Q76.367 14.149 75.84 13.578Q75.312 13.007 74.326 13.007Q73.374 13.007 72.838 13.431Q72.302 13.855 72.094 14.651L70.555 14.53Q70.814 13.232 71.791 12.428Q72.769 11.623 74.326 11.623Q75.987 11.623 76.904 12.618Q77.821 13.613 77.821 15.36V19.166Q77.821 19.478 77.959 19.599Q78.097 19.72 78.374 19.72H78.962V21Q78.686 21.035 78.201 21.035Q77.475 21.035 77.033 20.741Q76.592 20.446 76.437 19.789L76.419 19.703Q76.056 20.377 75.234 20.792Q74.412 21.208 73.426 21.208ZM73.565 19.927Q74.966 19.927 75.667 19.218Q76.367 18.509 76.367 17.367V16.571L73.565 17.125Q72.631 17.298 72.267 17.652Q71.904 18.007 71.904 18.578Q71.904 19.218 72.345 19.573Q72.786 19.927 73.565 19.927Z" fill="#17171B"></path></g>
+<polyline points="767.9,912.0 826.4,796.8 930.4,718.5 1077.3,556.2 1645.2,101.5" fill="none" stroke="#2F6FD0" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" clip-path="url(#plot)"/>
+<polyline points="626.2,908.5 715.2,830.2 764.1,765.7 853.2,709.3 923.8,658.7 1050.7,596.5 1248.0,482.5" fill="none" stroke="#B4502D" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" clip-path="url(#plot)"/>
+<rect x="596" y="486" width="540" height="472" fill="none" stroke="#DDDBD4" stroke-width="1.5"/>
+<line x1="618" y1="520" x2="646" y2="520" stroke="#B4502D" stroke-width="4" stroke-linecap="round"/>
+<text x="658" y="526" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="16.5" font-weight="600" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ Tetra</text>
+<line x1="618" y1="548" x2="646" y2="548" stroke="#2F6FD0" stroke-width="4" stroke-linecap="round"/>
+<text x="658" y="554" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="16.5" font-weight="600" fill="#17171B" text-anchor="start" xml:space="preserve" >unsloth GGUF</text>
+<circle cx="767.9" cy="912.0" r="6" fill="#2F6FD0" stroke="#FFFFFF" stroke-width="2"/>
+<text x="778.9" y="933.0" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="13" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >IQ1_S</text>
+<circle cx="826.4" cy="796.8" r="6" fill="#2F6FD0" stroke="#FFFFFF" stroke-width="2"/>
+<text x="837.4" y="817.8" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="13" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >IQ1_M</text>
+<circle cx="930.4" cy="718.5" r="6" fill="#2F6FD0" stroke="#FFFFFF" stroke-width="2"/>
+<text x="941.4" y="739.5" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="13" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >IQ2_XXS</text>
+<circle cx="1077.3" cy="556.2" r="6" fill="#2F6FD0" stroke="#FFFFFF" stroke-width="2"/>
+<text x="1067.3" y="544.2" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="13" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >Q2_K_XL</text>
+<circle cx="626.2" cy="908.5" r="5.5" fill="#FFFFFF" stroke="#B4502D" stroke-width="2.5"/>
+<circle cx="715.2" cy="830.2" r="5.5" fill="#FFFFFF" stroke="#B4502D" stroke-width="2.5"/>
+<circle cx="764.1" cy="765.7" r="5.5" fill="#FFFFFF" stroke="#B4502D" stroke-width="2.5"/>
+<circle cx="853.2" cy="709.3" r="10" fill="#B4502D" stroke="#FFFFFF" stroke-width="2.5"/>
+<text x="837.2" y="676.3" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="16.5" font-weight="700" fill="#17171B" text-anchor="end" xml:space="preserve" >published file</text>
+<text x="837.2" y="696.3" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="13.5" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >8.1 GB · 88.7 %</text>
+<circle cx="923.8" cy="658.7" r="5.5" fill="#FFFFFF" stroke="#B4502D" stroke-width="2.5"/>
+<circle cx="1050.7" cy="596.5" r="5.5" fill="#FFFFFF" stroke="#B4502D" stroke-width="2.5"/>
+<text x="64" y="1078" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14.5" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >Agreement with the native model: WikiText-2, 16,376 positions, every file read through the same forward pass,</text>
+<text x="64" y="1101" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14.5" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >measured 2026-12-05. <tspan fill="#B4502D">●</tspan> published file   <tspan fill="#B4502D">○</tspan> lab configuration, not shipped. Above 9 GB, unsloth’s larger files lead.</text>
+<text x="64" y="1124" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14.5" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >Sizes are the text model’s. GPU memory on an L40S, at its peak for the 9,000-token prompt. Speeds after a 32-token prompt, batch 1.</text>
+<text x="1136" y="1160" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >github.com/pjmalandrino/llvq-tetra</text>
 </svg>
