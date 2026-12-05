@@ -6,15 +6,14 @@
 
     uv run plot_linkedin.py <curve.csv> <out.svg>
 
-The layout follows the announcement the operator showed on 2026-12-05: a headline, two short paragraphs, what the
-file needs on the left, and on the right the small end of the size ladder, ours against unsloth's GGUF files. The
-curve reads the CSV `curve.py report` writes and keeps the files under 9.4 GB, ours as the best measured point at
-each size. The figures of the text and of the left panel are copies of the published card,
-`docs/hub/inkling2-mini-tetra.md`, and of the journal `docs/mesures/inkling-curve-2026-12-05.txt` for the native
-text model. The footnote says what the card leaves out: only one point of ours is a published file, and above 9 GB
-unsloth's larger files lead. Colours: the brand's ink, paper and terracotta (`docs/brand/LOGO.md`), and a blue for
-the second series validated with it on the white plot by the dataviz method's `validate_palette.js`. The SVG is
-1200 by 1200; a browser turns it into a PNG.
+The layout follows the announcement the operator showed on 2026-12-05: a headline, two short paragraphs, a ladder
+of files with their sizes on the left, and on the right the whole curve, top-1 agreement with the native model
+against file size, ours against unsloth's GGUF files. Our line passes through the best measured point at each
+size; six of those points carry a size name, `LLVQ_XS` to `LLVQ_XXL` (operator, 2026-12-05). Only `LLVQ_S` is a
+published file: the card draws it filled and every other rung hollow, and says so twice. The figures of the text
+are copies of the published card, `docs/hub/inkling2-mini-tetra.md`. Colours: the brand's ink, paper and
+terracotta (`docs/brand/LOGO.md`), and a blue for the second series validated with it on the white plot by the
+dataviz method's `validate_palette.js`. The SVG is 1200 by 1200; a browser turns it into a PNG.
 """
 
 import csv
@@ -29,11 +28,17 @@ SANS = "-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif"
 MONO = "ui-monospace, 'SF Mono', Menlo, monospace"
 W = H = 1200
 M = 64
-X0, X1, Y0, Y1 = 596, 1136, 486, 958
-XLIM, YLIM = (7.0, 9.4), (86.5, 90.6)
+X0, X1, Y0, Y1 = 524, 1136, 486, 958
+XLIM, YLIM = (6.5, 19.5), (85.4, 100.8)
 SERVED = "k00"
-# where each unsloth file's name goes around its point: dx, dy, text-anchor
-NAME_AT = {"Q2_K_XL": (-10, -12, "end")}
+NATIVE_GB = 18.889
+# the rungs that carry a size name, and where the name goes around its point: dx, dy, text-anchor
+RUNGS = {"whole": ("LLVQ_XS", 0, 21, "middle"), "k00": ("LLVQ_S", -9, -9, "end"), "b06": ("LLVQ_M", 10, 16, "start"),
+         "b11": ("LLVQ_L", 10, 16, "start"), "b18": ("LLVQ_XL", 10, 16, "start"), "t24": ("LLVQ_XXL", 0, -13, "middle")}
+# unsloth's names sit under the curve before the two lines cross, and over it after
+NAME_AT = {"IQ1_S": (9, 15, "start"), "IQ1_M": (9, 15, "start"), "IQ2_XXS": (9, 15, "start"),
+           "Q2_K_XL": (-9, -8, "end"), "IQ3_XXS": (-9, -8, "end"), "Q3_K_XL": (-9, -8, "end"),
+           "IQ4_XS": (-9, -8, "end"), "Q4_K_XL": (9, 17, "start")}
 
 HEAD = "Run Inkling 2 Mini"
 SUB = "Run the 26B Inkling 2 Mini model locally from an 8 GB file."
@@ -43,14 +48,11 @@ PARAS = [
     ["The weights stay compressed in GPU memory: one CUDA kernel decodes and multiplies them. <b>72 tokens/s</b>",
      "on an L40S and <b>37</b> on an L4, with an OpenAI-compatible API and tool calls. Nothing was trained."],
 ]
-# label, GB, shown value, ours or not; the scale of the bars is 0 to 20 GB
-BARS = [("download", 8.15, "8.15 GB", True), ("GPU, loaded", 8.4, "8.4 GB", True),
-        ("GPU, 9k prompt", 12.0, "12.0 GB", True), ("native file", 18.889, "18.9 GB", False)]
-SPEEDS = [("72", "tokens/s · L40S"), ("37", "tokens/s · L4")]
 COMMAND = "llvq run inkling2:mini"
-FOOT = ["Agreement with the native model: WikiText-2, 16,376 positions, every file read through the same forward pass,",
-        "measured 2026-12-05. {dot} published file   {ring} lab configuration, not shipped. Above 9 GB, unsloth's larger files lead.",
-        "Sizes are the text model's. GPU memory on an L40S, at its peak for the 9,000-token prompt. Speeds after a 32-token prompt, batch 1."]
+TINT = "#E3B9A6"
+FOOT = ["Top-1 agreement with the native model: WikiText-2, 16,376 positions, every file read through the same forward pass,",
+        "measured 2026-12-05. {dot} published file   {ring} lab configuration, measured and not released, its size computed.",
+        "unsloth: its UD GGUF files on the Hub. Sizes are the text model's. Speeds after a 32-token prompt, one card, batch 1."]
 
 
 def sx(x):
@@ -115,39 +117,42 @@ def main():
             y += 29
         y += 12
 
-    # left: what the published file needs, as bars on one scale of gigabytes
-    px1 = 470
-    o.append(text(M, 482, "Inkling 2 Mini hardware requirements", 21.5, weight=700))
-    o.append(text(M, 507, "LLVQ Tetra · one NVIDIA card, RTX 40 generation or newer", 14.5, fill=MUTED))
-    o.append(f'<line x1="{M}" y1="526" x2="{px1}" y2="526" stroke="{LINE}" stroke-width="1.5"/>')
-    bx0, bx1 = 218, 376
-    for i, (label, gb, value, mine) in enumerate(BARS):
-        by = 562 + 42 * i
-        o.append(text(M, by + 5, label, 16, family=MONO))
-        o.append(f'<rect x="{bx0}" y="{by - 5}" width="{bx1 - bx0}" height="10" rx="5" fill="{TRACK}"/>')
-        o.append(f'<rect x="{bx0}" y="{by - 5}" width="{(bx1 - bx0) * gb / 20:.1f}" height="10" rx="5" '
-                 f'fill="{OURS if mine else NEUTRAL}"/>')
-        o.append(text(px1, by + 6, value, 17, weight=700 if mine else 400, fill=INK if mine else MUTED, anchor="end"))
-    o.append(f'<line x1="{M}" y1="716" x2="{px1}" y2="716" stroke="{LINE}" stroke-width="1.5"/>')
-    for i, (value, label) in enumerate(SPEEDS):
-        tx = M + 206 * i
-        o.append(text(tx, 790, value, 58, weight=700, extra='letter-spacing="-1.5"'))
-        o.append(text(tx, 818, label, 15, fill=MUTED))
-    o.append(f'<rect x="{M}" y="866" width="{px1 - M}" height="58" rx="8" fill="{WHITE}" stroke="{LINE}" stroke-width="1.5"/>')
-    o.append(text(M + 22, 901, f'<tspan fill="{OURS}">$</tspan> {COMMAND}', 18, family=MONO))
+    named = {r["name"]: r for r in ours if r["name"] in RUNGS}
 
-    # right: the curve, framed, with the lockup inside it
+    # left: the ladder, one row a named rung, its size as a bar on one scale of gigabytes
+    px1 = 414
+    o.append(text(M, 482, "Inkling 2 Mini size ladder", 21.5, weight=700))
+    o.append(text(M, 507, "LLVQ Tetra · file size, text model", 14.5, fill=MUTED))
+    o.append(f'<line x1="{M}" y1="526" x2="{px1}" y2="526" stroke="{LINE}" stroke-width="1.5"/>')
+    bx0, bx1 = 178, 322
+    for i, (key, (name, *_)) in enumerate(RUNGS.items()):
+        r, by, mine = named[key], 562 + 41 * i, key == SERVED
+        o.append(text(M, by + 5, name, 16, family=MONO, weight=700 if mine else 400))
+        o.append(f'<rect x="{bx0}" y="{by - 5}" width="{bx1 - bx0}" height="10" rx="5" fill="{TRACK}"/>')
+        o.append(f'<rect x="{bx0}" y="{by - 5}" width="{(bx1 - bx0) * r["size_gb"] / 20:.1f}" height="10" rx="5" '
+                 f'fill="{OURS if mine else TINT}"/>')
+        o.append(text(px1, by + 6, f"{r['size_gb']:.1f} GB", 17, weight=700 if mine else 400, anchor="end"))
+    o.append(f'<rect x="{M}" y="800" width="20" height="10" rx="5" fill="{OURS}"/>')
+    o.append(text(M + 28, 810, "published", 14, fill=MUTED))
+    o.append(f'<rect x="{M + 108}" y="800" width="20" height="10" rx="5" fill="{TINT}"/>')
+    o.append(text(M + 136, 810, "in the lab, not released", 14, fill=MUTED))
+    o.append(f'<line x1="{M}" y1="836" x2="{px1}" y2="836" stroke="{LINE}" stroke-width="1.5"/>')
+    o.append(text(M, 866, "LLVQ_S runs today, with one command", 14.5, fill=MUTED))
+    o.append(f'<rect x="{M}" y="882" width="{px1 - M}" height="56" rx="8" fill="{WHITE}" stroke="{LINE}" stroke-width="1.5"/>')
+    o.append(text(M + 20, 916, f'<tspan fill="{OURS}">$</tspan> {COMMAND}', 17.5, family=MONO))
+
+    # right: the whole curve, framed, with the lockup inside it
     o.append(text((X0 + X1) / 2, 468, "Inkling 2 Mini: top-1 agreement vs file size", 15, anchor="middle"))
     o.append(f'<rect x="{X0}" y="{Y0}" width="{X1 - X0}" height="{Y1 - Y0}" fill="{WHITE}"/>')
-    for yv in range(87, 91):
+    for yv in range(88, 101, 2):
         o.append(f'<line x1="{X0}" y1="{sy(yv):.1f}" x2="{X1}" y2="{sy(yv):.1f}" stroke="{GRID}" stroke-width="1.2"/>')
         o.append(text(X0 - 10, f"{sy(yv) + 5:.1f}", str(yv), 14, fill=MUTED, family=MONO, anchor="end"))
-    for xv in (7.0, 7.5, 8.0, 8.5, 9.0):
-        o.append(text(f"{sx(xv):.1f}", Y1 + 24, f"{xv:.1f}", 14, fill=MUTED, family=MONO, anchor="middle"))
+    for xv in range(8, 19, 2):
+        o.append(text(f"{sx(xv):.1f}", Y1 + 24, str(xv), 14, fill=MUTED, family=MONO, anchor="middle"))
     o.append(text((X0 + X1) / 2, Y1 + 52, "File size (GB)", 14.5, fill=MUTED, anchor="middle"))
     o.append(text(0, 0, "Top-1 token agreement with the native model (%)", 14.5, fill=MUTED, anchor="middle",
                   extra=f'transform="translate({X0 - 48},{(Y0 + Y1) / 2}) rotate(-90)"'))
-    o.append(lockup(X1 - 168, Y1 - 76, 44))
+    o.append(lockup(X1 - 170, Y1 - 78, 44))
     o.append(line(theirs, THEIRS, 3))
     o.append(line(ours, OURS, 4))
     o.append(f'<rect x="{X0}" y="{Y0}" width="{X1 - X0}" height="{Y1 - Y0}" fill="none" stroke="{LINE}" stroke-width="1.5"/>')
@@ -155,21 +160,23 @@ def main():
         ly = Y0 + 34 + 28 * i
         o.append(f'<line x1="{X0 + 22}" y1="{ly}" x2="{X0 + 50}" y2="{ly}" stroke="{color}" stroke-width="4" stroke-linecap="round"/>')
         o.append(text(X0 + 62, ly + 6, name, 16.5, weight=600))
+    nx, ny = sx(NATIVE_GB), sy(100)
+    o.append(f'<rect x="{nx - 5:.1f}" y="{ny - 5:.1f}" width="10" height="10" fill="{NEUTRAL}" transform="rotate(45 {nx:.1f} {ny:.1f})"/>')
+    o.append(text(f"{nx - 12:.1f}", f"{ny + 4:.1f}", "native", 12.5, fill=MUTED, family=MONO, anchor="end"))
     for r in shown(theirs):
         x, y = sx(r["size_gb"]), sy(r["top1_pct"])
         name = r["name"].replace("unsloth UD-", "")
-        dx, dy, anchor = NAME_AT.get(name, (11, 21, "start"))
-        o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="{THEIRS}" stroke="{WHITE}" stroke-width="2"/>')
-        o.append(text(f"{x + dx:.1f}", f"{y + dy:.1f}", name, 13, fill=MUTED, family=MONO, anchor=anchor))
-    for r in shown(ours):
+        dx, dy, anchor = NAME_AT[name]
+        o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.5" fill="{THEIRS}" stroke="{WHITE}" stroke-width="2"/>')
+        o.append(text(f"{x + dx:.1f}", f"{y + dy:.1f}", name, 12.5, fill=MUTED, family=MONO, anchor=anchor))
+    for key, (name, dx, dy, anchor) in RUNGS.items():
+        r = named[key]
         x, y = sx(r["size_gb"]), sy(r["top1_pct"])
-        if r["name"] == SERVED:
-            o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="10" fill="{OURS}" stroke="{WHITE}" stroke-width="2.5"/>')
-            o.append(text(f"{x - 16:.1f}", f"{y - 33:.1f}", "published file", 16.5, weight=700, anchor="end"))
-            o.append(text(f"{x - 16:.1f}", f"{y - 13:.1f}", f"{r['size_gb']:.1f} GB · {r['top1_pct']:.1f} %", 13.5,
-                          fill=MUTED, family=MONO, anchor="end"))
+        if key == SERVED:
+            o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="8.5" fill="{OURS}" stroke="{WHITE}" stroke-width="2.5"/>')
         else:
             o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.5" fill="{WHITE}" stroke="{OURS}" stroke-width="2.5"/>')
+        o.append(text(f"{x + dx:.1f}", f"{y + dy:.1f}", name, 12.5, family=MONO, weight=700, anchor=anchor))
 
     marks = {"dot": f'<tspan fill="{OURS}">●</tspan>', "ring": f'<tspan fill="{OURS}">○</tspan>'}
     for i, s in enumerate(FOOT):

@@ -161,8 +161,10 @@ FILES
   every rung), `curve.csv`, `report.txt`, `summary.json`, `arms/<point>/w{0..7}.json`, `explore/`, `order.json`,
   `order_b.json`, `teacher_check.json`, `log-lines.txt` (sha256 of each file downloaded).
   `linkedin-en.png` and its SVG: a card for a post, on the brand's light ground, laid out like the announcement
-  the operator showed. `ops/inkling/plot_linkedin.py` draws it: the curve under 9.4 GB from `curve.csv`, and the
-  sizes, memory and speeds of the published card (`docs/hub/inkling2-mini-tetra.md`). Its footnote says that one
-  point of ours is a published file and that unsloth's larger files lead above 9 GB.
+  the operator showed. `ops/inkling/plot_linkedin.py` draws it: the whole curve from `curve.csv`, our line through
+  the best measured point at each size, and the text's figures from the published card
+  (`docs/hub/inkling2-mini-tetra.md`). Six rungs carry a size name there, as the operator asked on 2026-12-05:
+  LLVQ_XS `whole`, LLVQ_S `k00`, LLVQ_M `b06`, LLVQ_L `b11`, LLVQ_XL `b18`, LLVQ_XXL `t24`. The names are the
+  card's; only LLVQ_S is a published file, and the card draws the five others hollow and says they are not released.
   Not kept: the unsloth files, the teacher logits (16.4 GB) and the int4 reconstructions (16.3 GB), deleted after
   the run; `curve.py teacher` and `curve.py int4` write them again in 5 and 3 minutes.
