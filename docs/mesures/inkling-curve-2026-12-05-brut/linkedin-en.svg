@@ -20,8 +20,8 @@
 <text x="414" y="609" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="700" fill="#17171B" text-anchor="end" xml:space="preserve" >8.1 GB</text>
 <text x="64" y="649" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_M</text>
 <rect x="178" y="639" width="144" height="10" rx="5" fill="#E1DFD8"/>
-<rect x="178" y="639" width="71.3" height="10" rx="5" fill="#E3B9A6"/>
-<text x="414" y="650" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="400" fill="#17171B" text-anchor="end" xml:space="preserve" >9.9 GB</text>
+<rect x="178" y="639" width="65.0" height="10" rx="5" fill="#E3B9A6"/>
+<text x="414" y="650" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="400" fill="#17171B" text-anchor="end" xml:space="preserve" >9.0 GB</text>
 <text x="64" y="690" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_L</text>
 <rect x="178" y="680" width="144" height="10" rx="5" fill="#E1DFD8"/>
 <rect x="178" y="680" width="82.6" height="10" rx="5" fill="#E3B9A6"/>
@@ -133,7 +133,7 @@
 <circle cx="572.5" cy="890.3" r="3" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.6"/>
 <circle cx="582.7" cy="873.1" r="3" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.6"/>
 <circle cx="616.1" cy="844.6" r="3" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.6"/>
-<circle cx="642.7" cy="828.0" r="3" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.6"/>
+<circle cx="684.0" cy="797.7" r="3" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.6"/>
 <circle cx="846.5" cy="692.6" r="3" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.6"/>
 <circle cx="924.0" cy="658.9" r="3" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.6"/>
 <circle cx="949.9" cy="638.3" r="3" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.6"/>
@@ -141,8 +141,8 @@
 <text x="553.8" y="929.1" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#17171B" text-anchor="middle" xml:space="preserve" >LLVQ_XS</text>
 <circle cx="601.3" cy="858.1" r="6" fill="#B4502D" stroke="#FFFFFF" stroke-width="1.5"/>
 <text x="593.3" y="851.1" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#17171B" text-anchor="end" xml:space="preserve" >LLVQ_S</text>
-<circle cx="684.0" cy="797.7" r="4" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.8"/>
-<text x="692.0" y="811.7" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_M</text>
+<circle cx="642.7" cy="828.0" r="4" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.8"/>
+<text x="650.7" y="842.0" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_M</text>
 <circle cx="757.8" cy="745.3" r="4" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.8"/>
 <text x="765.8" y="759.3" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_L</text>
 <circle cx="861.3" cy="681.5" r="4" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.8"/>

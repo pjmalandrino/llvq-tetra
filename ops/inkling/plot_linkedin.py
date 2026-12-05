@@ -15,9 +15,11 @@ are copies of the published card, `docs/hub/inkling2-mini-tetra.md`. Colours: th
 terracotta (`docs/brand/LOGO.md`), and a blue for the second series validated with it on the white plot by the
 dataviz method's `validate_palette.js`. The SVG is 1200 by 1200; a browser turns it into a PNG.
 
-With `2bit` the card keeps the 2-bit class alone (operator, 2026-12-05): our four rungs whose experts are all
-lattice codes, against unsloth's four files under 2.9 bits per parameter. Their two `IQ1` files are in it, at 2.38
-and 2.46 bits per parameter. A second scale on top of the frame reads the same sizes in bits per parameter of the
+With `2bit` the card keeps the 2-bit class alone (operator, 2026-12-05): every rung of ours and every file of
+unsloth's under 2.9 bits per parameter. Ours are the four rungs whose experts are all lattice codes and the two
+that hand one and three layers back, `b01` and `b03`; the second faces `UD-Q2_K_XL` and carries the name `LLVQ_M`.
+Their two `IQ1` files are in the class, at 2.38 and 2.46 bits per parameter. The left panel lists our named rungs
+alone. A second scale on top of the frame reads the same sizes in bits per parameter of the
 text model, the table's own column: it is the file size times one constant, not a second measure. The published
 file reads 2.50 on that scale and 2.47 in the text, which is the published card's figure for the whole download.
 """
@@ -39,7 +41,7 @@ XLIM, YLIM = (6.5, 19.5), (85.4, 100.8)
 SERVED = "k00"
 NATIVE_GB = 18.889
 # the rungs that carry a size name, and where the name goes around its point: dx, dy, text-anchor
-RUNGS = {"whole": ("LLVQ_XS", 0, 18, "middle"), "k00": ("LLVQ_S", -8, -7, "end"), "b06": ("LLVQ_M", 8, 14, "start"),
+RUNGS = {"whole": ("LLVQ_XS", 0, 18, "middle"), "k00": ("LLVQ_S", -8, -7, "end"), "b03": ("LLVQ_M", 8, 14, "start"),
          "b11": ("LLVQ_L", 8, 14, "start"), "b18": ("LLVQ_XL", 8, 14, "start"), "t24": ("LLVQ_XXL", 0, -10, "middle")}
 # unsloth's names sit under the curve before the two lines cross, and over it after
 NAME_AT = {"IQ1_S": (7, 13, "start"), "IQ1_M": (7, 13, "start"), "IQ2_XXS": (7, 13, "start"),
@@ -57,11 +59,11 @@ PARAS = [
 COMMAND = "llvq run inkling2:mini"
 TINT = "#E3B9A6"
 # the 2-bit card: our rungs with every expert in lattice codes, and the files of unsloth's up to this size
-TWO_BIT = ("whole", "attn_int4", "attn_lattice", "k00")
+TWO_BIT = ("whole", "attn_int4", "attn_lattice", "k00", "b01", "b03")
 TWO_BIT_MAX_GB = 9.3
-XLIM_2, YLIM_2 = (6.3, 9.5), (86.3, 90.5)
-OURS_AT_2 = {"whole": (-8, -8, "end"), "attn_int4": (-8, -6, "end"), "attn_lattice": (-8, -7, "end"),
-             "k00": (-9, -8, "end")}
+XLIM_2, YLIM_2 = (6.3, 9.9), (86.3, 90.5)
+OURS_AT_2 = {"whole": (0, 19, "middle"), "attn_int4": (-8, -6, "end"), "attn_lattice": (-8, -7, "end"),
+             "k00": (-9, -8, "end"), "b01": (-8, -7, "end"), "b03": (10, 17, "start")}
 NAME_AT_2 = {"IQ1_S": (9, 15, "start"), "IQ1_M": (9, 14, "start"), "IQ2_XXS": (9, 14, "start"),
              "Q2_K_XL": (-9, -8, "end")}
 FOOT_2 = ["Top-1 agreement with the native model: WikiText-2, 16,376 positions, every file read through the same forward pass,",
@@ -148,19 +150,17 @@ def main():
     # left: the ladder, one row a named rung, its size as a bar on one scale of gigabytes
     px1 = 414
     o.append(text(M, 482, "Inkling 2 Mini at 2 bits" if two else "Inkling 2 Mini size ladder", 21.5, weight=700))
-    o.append(text(M, 507, "file size, text model" if two else "LLVQ Tetra · file size, text model", 14.5, fill=MUTED))
+    o.append(text(M, 507, "LLVQ Tetra · file size, text model", 14.5, fill=MUTED))
     o.append(f'<line x1="{M}" y1="526" x2="{px1}" y2="526" stroke="{LINE}" stroke-width="1.5"/>')
     bx0, bx1 = 178, 322
-    if two:  # the named files of the class, ours and theirs, by size, on one scale of 10 GB
-        ladder = sorted([(RUNGS[k][0], named[k], OURS if k == SERVED else TINT, k == SERVED) for k in named]
-                        + [(r["name"].replace("unsloth UD-", ""), r, THEIRS, False) for r in theirs],
-                        key=lambda t: t[1]["size_gb"])
-        full = 10
-    else:
-        ladder = [(name, named[key], OURS if key == SERVED else TINT, key == SERVED) for key, (name, *_) in RUNGS.items()]
-        full = 20
+    ladder = [(name, named[key], OURS if key == SERVED else TINT, key == SERVED)
+              for key, (name, *_) in RUNGS.items() if key in named]
+    full, pitch = (10, 78) if two else (20, 41)  # the 2-bit card has three rungs of ours, and room for a second line
     for i, (name, r, color, mine) in enumerate(ladder):
-        by = 562 + 41 * i
+        by = 562 + pitch * i
+        if two:
+            o.append(text(M, by + 31, f"{r['top1_pct']:.2f} % agreement · {r['bits_per_param']:.2f} bits per parameter",
+                          14, fill=MUTED))
         o.append(text(M, by + 5, name, 16, family=MONO, weight=700 if mine else 400))
         o.append(f'<rect x="{bx0}" y="{by - 5}" width="{bx1 - bx0}" height="10" rx="5" fill="{TRACK}"/>')
         o.append(f'<rect x="{bx0}" y="{by - 5}" width="{(bx1 - bx0) * r["size_gb"] / full:.1f}" height="10" rx="5" '
@@ -169,12 +169,7 @@ def main():
     o.append(f'<rect x="{M}" y="800" width="20" height="10" rx="5" fill="{OURS}"/>')
     o.append(text(M + 28, 810, "published", 14, fill=MUTED))
     o.append(f'<rect x="{M + 108}" y="800" width="20" height="10" rx="5" fill="{TINT}"/>')
-    if two:
-        o.append(text(M + 136, 810, "lab, not released", 14, fill=MUTED))
-        o.append(f'<rect x="{M + 262}" y="800" width="20" height="10" rx="5" fill="{THEIRS}"/>')
-        o.append(text(M + 290, 810, "unsloth", 14, fill=MUTED))
-    else:
-        o.append(text(M + 136, 810, "in the lab, not released", 14, fill=MUTED))
+    o.append(text(M + 136, 810, "in the lab, not released", 14, fill=MUTED))
     o.append(f'<line x1="{M}" y1="836" x2="{px1}" y2="836" stroke="{LINE}" stroke-width="1.5"/>')
     o.append(text(M, 866, "LLVQ_S runs today, with one command", 14.5, fill=MUTED))
     o.append(f'<rect x="{M}" y="882" width="{px1 - M}" height="56" rx="8" fill="{WHITE}" stroke="{LINE}" stroke-width="1.5"/>')
@@ -185,7 +180,7 @@ def main():
         o.append(text((X0 + X1) / 2, 424, "Inkling 2 Mini at 2 bits: top-1 agreement vs file size", 15, anchor="middle"))
         o.append(text((X0 + X1) / 2, 452, "Bits per parameter of the text model", 14.5, fill=MUTED, anchor="middle"))
         yticks = [(86.5 + 0.5 * i, i % 2 == 1) for i in range(9)]   # a line every half point, a label every point
-        xticks = [(6.5 + 0.25 * i, i % 2 == 0) for i in range(12)]  # a line every quarter GB, a label every half
+        xticks = [(6.5 + 0.25 * i, i % 2 == 0) for i in range(14)]  # a line every quarter GB, a label every half
     else:
         o.append(text((X0 + X1) / 2, 468, "Inkling 2 Mini: top-1 agreement vs file size", 15, anchor="middle"))
         yticks = [(yv, yv % 2 == 0) for yv in range(86, 101)]
