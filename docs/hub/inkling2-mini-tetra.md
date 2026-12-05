@@ -32,7 +32,7 @@ tags:
 
 <img src="https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra/resolve/main/brand/social-card-1200x630.png" alt="tetra: Leech-lattice quantized LLMs" width="600">
 
-# Inkling 2 Mini, 2-bit quantized: a 26.4B mixture of experts in 8 GB (LLVQ Tetra)
+# Inkling 2 Mini LLVQ_S, 2-bit quantized: a 26.4B mixture of experts in 8 GB (LLVQ Tetra)
 
 [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini), 26.4 billion parameters, with its 3,072
 experts stored as Leech-lattice codes, 48 bits for a block of 24 weights. The weights stay compressed on the card:
@@ -41,6 +41,13 @@ one CUDA kernel decodes and multiplies them, and nothing is ever written out in 
 A 2-bit quantization of Thinking Machines' Inkling 2 Mini, 8.15 GB to download and 8.4 GB of card memory once
 loaded, 2.47 bits per parameter. It decodes at 72 tokens
 per second on an L40S and 37 on an L4, and is served by one command with an OpenAI-compatible API and tool calls.
+
+This file is **LLVQ_S**, one size of a range named by file size, from LLVQ_XXS to LLVQ_XXL. It is the only size
+published today.
+
+The Hub's badge on this page reads 0.7B params in F32 and BF16. It counts `model.safetensors` alone, the 683 million
+parameters outside the experts, kept in 16 bits. The rest of the 26.4 billion are in `layers/` and `tables/`, formats
+the Hub does not read.
 
 **This is a preview.** It is text only: the vision tower is not in this repository. The files are the ones our
 engine reads today, laid out as separate files. Every figure below is ours, measured on the date given, on one
@@ -71,7 +78,7 @@ an answer capped at a few dozen tokens can be all reasoning.
 
 | | bytes | bits per parameter |
 |---|---|---|
-| this repository, what `llvq pull` downloads | 8.15 GB | 2.47, *computed* |
+| LLVQ_S, this repository, what `llvq pull` downloads | 8.15 GB | 2.47, *computed* |
 | the native model, text and vision | 19.53 GB | 5.92, *computed* |
 
 The first upload of this repository was 10.0 GB: its checkpoint carried a 16-bit copy of the input and output
@@ -107,6 +114,7 @@ engine reports on another card.
 | | result |
 |---|---|
 | KL divergence against the native model, WikiText-2 test, 8 windows of 2,048 tokens | 0.0880 nats |
+| top-1 agreement with the native model, same 8 windows, 16,376 positions, 2026-12-05 | 88.66 % |
 | GSM8K, first 200 problems, dense reference path | 191 of 200 |
 | GSM8K, same 200 problems, through the fused kernel stack | 186 of 200 |
 
@@ -119,6 +127,8 @@ and -0.042 % [-0.127, +0.044] for the pieces, on texts up to 4,096 tokens. No te
 
 ## What is not done
 
+- The other sizes of the range are not published. They were scored in our reference forward pass, from 7.1 to
+  16.9 GB, and the engine does not load them yet.
 - Nothing here was run on a 16 GB consumer card. The peak figures above say it should fit; no run says it does.
 - The vision tower and the multi-token-prediction head are absent.
 - No comparison against other 2-bit files of this model was run through this engine.

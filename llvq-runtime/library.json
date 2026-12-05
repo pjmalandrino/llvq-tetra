@@ -59,7 +59,7 @@
     {
       "name": "inkling2",
       "tag": "mini",
-      "aliases": ["latest", "mini-tetra"],
+      "aliases": ["latest", "mini-tetra", "mini-s"],
       "names": ["inklingmini-2-tetra"],
       "kind": "files",
       "repo": "Pier-Jean/Inkling-2-Mini-LLVQ-Tetra",

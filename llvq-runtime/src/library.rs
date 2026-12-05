@@ -370,7 +370,7 @@ mod tests {
     /// never guesses a repository or a digest.
     #[test]
     fn inkling_answers_its_names_and_is_refused_until_published() {
-        for s in ["inkling2:mini", "inkling2", "inkling2:mini-tetra", "inklingmini-2-tetra", "InklingMini-2-Tetra:latest"] {
+        for s in ["inkling2:mini", "inkling2", "inkling2:mini-tetra", "inkling2:mini-s", "inklingmini-2-tetra", "InklingMini-2-Tetra:latest"] {
             let e = find(&ModelName::parse(s).unwrap()).unwrap_or_else(|| panic!("{s} names no entry"));
             assert_eq!(e.model_name().to_string(), "inkling2:mini", "{s}");
             assert_eq!(e.kind, Kind::Files);
