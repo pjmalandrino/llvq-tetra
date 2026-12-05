@@ -160,5 +160,8 @@ FILES
   `inkling-curve-2026-12-05-brut/`: `curve.png` (our best point at each size, as the operator asked; the CSV keeps
   every rung), `curve.csv`, `report.txt`, `summary.json`, `arms/<point>/w{0..7}.json`, `explore/`, `order.json`,
   `order_b.json`, `teacher_check.json`, `log-lines.txt` (sha256 of each file downloaded).
+  `linkedin-en.png`, `linkedin-fr.png` and their SVG: a card for a post, the files under 9.4 GB only, drawn by
+  `ops/inkling/plot_linkedin.py` from `curve.csv`. Its footnote says that one point of ours is a published file
+  and that unsloth's larger files lead above 9 GB.
   Not kept: the unsloth files, the teacher logits (16.4 GB) and the int4 reconstructions (16.3 GB), deleted after
   the run; `curve.py teacher` and `curve.py int4` write them again in 5 and 3 minutes.
