@@ -10,21 +10,26 @@
 <text x="64" y="482" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="21.5" font-weight="700" fill="#17171B" text-anchor="start" xml:space="preserve" >Inkling 2 Mini at 2 bits</text>
 <text x="64" y="507" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14.5" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >LLVQ Tetra · file size, text model</text>
 <line x1="64" y1="526" x2="414" y2="526" stroke="#DDDBD4" stroke-width="1.5"/>
-<text x="64" y="593" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >86.93 % agreement · 2.19 bits per parameter</text>
-<text x="64" y="567" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_XS</text>
+<text x="64" y="591" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >86.93 % agreement · 2.19 bits per parameter</text>
+<text x="64" y="567" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_XXS</text>
 <rect x="178" y="557" width="144" height="10" rx="5" fill="#E1DFD8"/>
 <rect x="178" y="557" width="102.7" height="10" rx="5" fill="#E3B9A6"/>
 <text x="414" y="568" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="400" fill="#17171B" text-anchor="end" xml:space="preserve" >7.1 GB</text>
-<text x="64" y="671" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >88.66 % agreement · 2.50 bits per parameter</text>
-<text x="64" y="645" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" font-weight="700" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_S</text>
-<rect x="178" y="635" width="144" height="10" rx="5" fill="#E1DFD8"/>
-<rect x="178" y="635" width="117.3" height="10" rx="5" fill="#B4502D"/>
-<text x="414" y="646" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="700" fill="#17171B" text-anchor="end" xml:space="preserve" >8.1 GB</text>
-<text x="64" y="749" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >89.64 % agreement · 2.77 bits per parameter</text>
-<text x="64" y="723" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_M</text>
-<rect x="178" y="713" width="144" height="10" rx="5" fill="#E1DFD8"/>
-<rect x="178" y="713" width="129.9" height="10" rx="5" fill="#E3B9A6"/>
-<text x="414" y="724" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="400" fill="#17171B" text-anchor="end" xml:space="preserve" >9.0 GB</text>
+<text x="64" y="651" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >88.17 % agreement · 2.38 bits per parameter</text>
+<text x="64" y="627" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_XS</text>
+<rect x="178" y="617" width="144" height="10" rx="5" fill="#E1DFD8"/>
+<rect x="178" y="617" width="111.6" height="10" rx="5" fill="#E3B9A6"/>
+<text x="414" y="628" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="400" fill="#17171B" text-anchor="end" xml:space="preserve" >7.7 GB</text>
+<text x="64" y="711" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >88.66 % agreement · 2.50 bits per parameter</text>
+<text x="64" y="687" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" font-weight="700" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_S</text>
+<rect x="178" y="677" width="144" height="10" rx="5" fill="#E1DFD8"/>
+<rect x="178" y="677" width="117.3" height="10" rx="5" fill="#B4502D"/>
+<text x="414" y="688" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="700" fill="#17171B" text-anchor="end" xml:space="preserve" >8.1 GB</text>
+<text x="64" y="771" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >89.64 % agreement · 2.77 bits per parameter</text>
+<text x="64" y="747" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_M</text>
+<rect x="178" y="737" width="144" height="10" rx="5" fill="#E1DFD8"/>
+<rect x="178" y="737" width="129.9" height="10" rx="5" fill="#E3B9A6"/>
+<text x="414" y="748" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="400" fill="#17171B" text-anchor="end" xml:space="preserve" >9.0 GB</text>
 <rect x="64" y="800" width="20" height="10" rx="5" fill="#B4502D"/>
 <text x="92" y="810" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >published</text>
 <rect x="172" y="800" width="20" height="10" rx="5" fill="#E3B9A6"/>
@@ -115,12 +120,12 @@
 <text x="997.6" y="535.3" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="12.5" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >Q2_K_XL · 89.99 %</text>
 <circle cx="733.1" cy="810.8" r="3.5" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.6"/>
 <text x="725.1" y="804.8" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="12.5" font-weight="400" fill="#17171B" text-anchor="end" xml:space="preserve" >87.61 %</text>
-<circle cx="770.0" cy="747.8" r="3.5" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.6"/>
-<text x="762.0" y="740.8" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="12.5" font-weight="400" fill="#17171B" text-anchor="end" xml:space="preserve" >88.17 %</text>
 <circle cx="890.7" cy="643.3" r="3.5" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.6"/>
 <text x="882.7" y="636.3" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="12.5" font-weight="400" fill="#17171B" text-anchor="end" xml:space="preserve" >89.10 %</text>
 <circle cx="665.8" cy="887.2" r="4" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.8"/>
-<text x="665.8" y="906.2" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="12.5" font-weight="700" fill="#17171B" text-anchor="middle" xml:space="preserve" >LLVQ_XS · 86.93 %</text>
+<text x="665.8" y="906.2" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="12.5" font-weight="700" fill="#17171B" text-anchor="middle" xml:space="preserve" >LLVQ_XXS · 86.93 %</text>
+<circle cx="770.0" cy="747.8" r="4" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.8"/>
+<text x="762.0" y="740.8" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="12.5" font-weight="700" fill="#17171B" text-anchor="end" xml:space="preserve" >LLVQ_XS · 88.17 %</text>
 <circle cx="837.3" cy="692.8" r="6" fill="#B4502D" stroke="#FFFFFF" stroke-width="1.5"/>
 <text x="828.3" y="684.8" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="12.5" font-weight="700" fill="#17171B" text-anchor="end" xml:space="preserve" >LLVQ_S · 88.66 %</text>
 <circle cx="986.6" cy="582.6" r="4" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.8"/>

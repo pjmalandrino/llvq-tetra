@@ -163,16 +163,17 @@ FILES
   `linkedin-en.png` and its SVG: a card for a post, on the brand's light ground, laid out like the announcement
   the operator showed. `ops/inkling/plot_linkedin.py` draws it: the whole curve from `curve.csv`, our line through
   the best measured point at each size, and the text's figures from the published card
-  (`docs/hub/inkling2-mini-tetra.md`). Six rungs carry a size name there, as the operator asked on 2026-12-05:
-  LLVQ_XS `whole`, LLVQ_S `k00`, LLVQ_M `b03`, LLVQ_L `b11`, LLVQ_XL `b18`, LLVQ_XXL `t24`. The names are the
-  card's; only LLVQ_S is a published file, and the card draws the five others hollow and says they are not released.
+  (`docs/hub/inkling2-mini-tetra.md`). Seven rungs carry a size name there, the list the operator gave on
+  2026-12-05: LLVQ_XXS `whole`, LLVQ_XS `attn_lattice`, LLVQ_S `k00`, LLVQ_M `b03`, LLVQ_L `b11`, LLVQ_XL `b18`,
+  LLVQ_XXL `t24`. Which rung takes which name is the card's choice; only LLVQ_S is a published file, and the card
+  draws the six others hollow and says they are not released.
   `linkedin-2bit-en.png` and its SVG: the same card on the 2-bit class alone, as the operator asked on 2026-12-05
   (`plot_linkedin.py <csv> <svg> 2bit`). It holds every rung of ours and every file of unsloth's under 2.9 bits
   per parameter. Ours are the four rungs whose experts are all lattice codes, `whole`, `attn_int4`, `attn_lattice`
   and `k00`, then `b01` and `b03`, which hand one and three of the 24 layers back in int4 g128 or in the native
   form. `b03` faces UD-Q2_K_XL: 89.64 % at 9.021 GB against 89.99 % at 9.139 GB. It is LLVQ_M on both cards; it
   was `b06` until the operator asked for a rung of that size. unsloth's four are the two IQ1 files, at 2.38 and
-  2.46, UD-IQ2_XXS and UD-Q2_K_XL. The left panel lists our three named rungs alone. Its top scale is the table's
+  2.46, UD-IQ2_XXS and UD-Q2_K_XL. The left panel lists our four named rungs of that class alone. Its top scale is the table's
   `bits_per_param` column, the text model's: the served file reads 2.50 there and 2.47 on the published card, which
   counts the whole download.
   Not kept: the unsloth files, the teacher logits (16.4 GB) and the int4 reconstructions (16.3 GB), deleted after

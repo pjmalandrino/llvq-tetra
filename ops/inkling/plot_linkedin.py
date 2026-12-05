@@ -9,7 +9,7 @@
 The layout follows the announcement the operator showed on 2026-12-05: a headline, two short paragraphs, a ladder
 of files with their sizes on the left, and on the right the whole curve, top-1 agreement with the native model
 against file size, ours against unsloth's GGUF files. Our line passes through the best measured point at each
-size; six of those points carry a size name, `LLVQ_XS` to `LLVQ_XXL` (operator, 2026-12-05). Only `LLVQ_S` is a
+size; seven of those points carry a size name, `LLVQ_XXS` to `LLVQ_XXL` (operator, 2026-12-05). Only `LLVQ_S` is a
 published file: the card draws it filled and every other rung hollow, and says so twice. The figures of the text
 are copies of the published card, `docs/hub/inkling2-mini-tetra.md`. Colours: the brand's ink, paper and
 terracotta (`docs/brand/LOGO.md`), and a blue for the second series validated with it on the white plot by the
@@ -41,8 +41,9 @@ XLIM, YLIM = (6.5, 19.5), (85.4, 100.8)
 SERVED = "k00"
 NATIVE_GB = 18.889
 # the rungs that carry a size name, and where the name goes around its point: dx, dy, text-anchor
-RUNGS = {"whole": ("LLVQ_XS", 0, 18, "middle"), "k00": ("LLVQ_S", -8, -7, "end"), "b03": ("LLVQ_M", 8, 14, "start"),
-         "b11": ("LLVQ_L", 8, 14, "start"), "b18": ("LLVQ_XL", 8, 14, "start"), "t24": ("LLVQ_XXL", 0, -10, "middle")}
+RUNGS = {"whole": ("LLVQ_XXS", 0, 18, "middle"), "attn_lattice": ("LLVQ_XS", -8, -3, "end"),
+         "k00": ("LLVQ_S", -8, -7, "end"), "b03": ("LLVQ_M", 8, 14, "start"), "b11": ("LLVQ_L", 8, 14, "start"),
+         "b18": ("LLVQ_XL", 8, 14, "start"), "t24": ("LLVQ_XXL", 0, -10, "middle")}
 # unsloth's names sit under the curve before the two lines cross, and over it after
 NAME_AT = {"IQ1_S": (7, 13, "start"), "IQ1_M": (7, 13, "start"), "IQ2_XXS": (7, 13, "start"),
            "Q2_K_XL": (-7, -6, "end"), "IQ3_XXS": (-7, -6, "end"), "Q3_K_XL": (-7, -6, "end"),
@@ -155,11 +156,11 @@ def main():
     bx0, bx1 = 178, 322
     ladder = [(name, named[key], OURS if key == SERVED else TINT, key == SERVED)
               for key, (name, *_) in RUNGS.items() if key in named]
-    full, pitch = (10, 78) if two else (20, 41)  # the 2-bit card has three rungs of ours, and room for a second line
+    full, pitch = (10, 60) if two else (20, 35)  # the 2-bit card has four rungs of ours, and room for a second line
     for i, (name, r, color, mine) in enumerate(ladder):
         by = 562 + pitch * i
         if two:
-            o.append(text(M, by + 31, f"{r['top1_pct']:.2f} % agreement · {r['bits_per_param']:.2f} bits per parameter",
+            o.append(text(M, by + 29, f"{r['top1_pct']:.2f} % agreement · {r['bits_per_param']:.2f} bits per parameter",
                           14, fill=MUTED))
         o.append(text(M, by + 5, name, 16, family=MONO, weight=700 if mine else 400))
         o.append(f'<rect x="{bx0}" y="{by - 5}" width="{bx1 - bx0}" height="10" rx="5" fill="{TRACK}"/>')
