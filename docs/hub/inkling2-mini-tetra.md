@@ -143,7 +143,7 @@ the same next token as the native model. *Measured* 2026-12-05 on WikiText-2 tes
 |---|---|---|---|---|---|
 | LLVQ_XXS | 7.14 GB | 2.19 | 86.93 % | lattice codes; the six attention matrices coded too | this repository, `LLVQ_XXS/` |
 | LLVQ_XS | 7.75 GB | 2.38 | 88.17 % | lattice codes; two attention matrices coded too | this repository, `LLVQ_XS/` |
-| **LLVQ_S** | 8.15 GB | 2.50 | 88.66 % | lattice codes; attention in 16 bits | **this repository, the default**, `LLVQ_S/` |
+| **LLVQ_S** | 8.15 GB | 2.50 | 88.66 % | lattice codes; attention in 16 bits | **this repository, the default**: files at the root, index also in `LLVQ_S/` |
 | LLVQ_M | 9.02 GB | 2.77 | 89.64 % | 21 as lattice codes, 2 in 4 bits, 1 native | this repository, `LLVQ_M/` |
 | LLVQ_L | 11.47 GB | 3.52 | 92.34 % | 13 as lattice codes, 4 in 4 bits, 7 native | this repository, `LLVQ_L/` |
 | LLVQ_XL | 13.66 GB | 4.19 | 94.42 % | 6 as lattice codes, 4 in 4 bits, 14 native | this repository, `LLVQ_XL/` |
@@ -156,7 +156,7 @@ How to read it:
 - LLVQ_XXS and LLVQ_XS are LLVQ_S with attention matrices coded. Their agreement above was read in the reference
   forward pass, not through the engine: the engine decodes those matrices once at load and rounds them to 16 bits.
   A development build pulled both from this repository on 2026-12-06 and loaded them on an Apple M-series Mac,
-  where each answered one question. Neither ran on CUDA or on a CPU, and no speed was measured.
+  where each answered one question. Neither ran on a CPU.
 - They take the card memory of LLVQ_S: only the download is smaller. On an NVIDIA L4 the three hold 7,756 MiB
   after the load and decode at 36 tok/s after a short prompt, *measured* 2026-12-06 in a development build.
 - An anonymous pull from this repository took 246 s for LLVQ_XS and 114 s for LLVQ_XXS on one home connection,

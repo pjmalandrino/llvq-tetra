@@ -69,7 +69,7 @@
       "sha256": "1e9314dba89332cb1af444619dc5d31a2a1ed6a50a1112e0ca2b8fc55bb6bfd3",
       "download_size": 8145313108,
       "parameter_size": "26.1B",
-      "bits_per_param": "2.473",
+      "bits_per_param": "2.50",
       "configs": {
         "cuda": null,
         "metal": null,
