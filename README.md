@@ -24,7 +24,7 @@ experts. The `llvq` runtime pulls and serves them, with an OpenAI-compatible rou
 
 ```bash
 curl -fsSL https://github.com/pjmalandrino/llvq-tetra/releases/latest/download/install.sh | sh
-llvq run inkling2:mini-xxs
+llvq run inkling2:mini
 ```
 
 The site, with one page a model and short guides on quantization and card memory:
@@ -39,20 +39,20 @@ per token, and its middle layers run three times. Each expert is stored as Tetra
 card: the kernel decodes and multiplies the routed experts' rows in a few launches a layer. The file is
 [Pier-Jean/Inkling-2-Mini-LLVQ-Tetra](https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra), text only.
 
-It comes in three sizes, the smallest first. Top-1 agreement is with the native model, *measured* on 2026-12-05 in a
+It comes in three sizes. LLVQ_S is the default, and the size the figures below measure. Top-1 agreement is with the native model, *measured* on 2026-12-05 in a
 reference forward pass on WikiText-2 test (16,376 positions), not through the runtime and not a task score.
 
 | command | size | download | bits per parameter | top-1 agreement |
 |---|---|---|---|---|
-| `llvq run inkling2:mini-xxs` | LLVQ_XXS, the smallest | 7.14 GB | 2.19 | 86.93 % |
+| `llvq run inkling2:mini` | LLVQ_S, the default | 8.15 GB | 2.50 | 88.66 % |
 | `llvq run inkling2:mini-xs` | LLVQ_XS | 7.75 GB | 2.38 | 88.17 % |
-| `llvq run inkling2:mini` | LLVQ_S | 8.15 GB | 2.50 | 88.66 % |
+| `llvq run inkling2:mini-xxs` | LLVQ_XXS, the smallest | 7.14 GB | 2.19 | 86.93 % |
 
 LLVQ_XS and LLVQ_XXS are LLVQ_S with attention matrices coded too. The runtime decodes those once at load, so the
 three sizes take the same card memory once loaded and decode at the same speed: on an NVIDIA L4, *measured* on
 2026-12-06, one run a size, each decodes at 36 tok/s and holds 7,756 MiB after the load. Four larger sizes, LLVQ_M to
-LLVQ_XXL (9 to 17 GB), are coming soon. The figures below are LLVQ_S's. `inkling2:mini-xs` and `inkling2:mini-xxs`
-need release v0.1.4 or later of the runtime.
+LLVQ_XXL (9 to 17 GB), are coming soon. `inkling2:mini-xs` and `inkling2:mini-xxs` need release v0.1.4 or later of
+the runtime.
 
 | | NVIDIA L40S | NVIDIA L4 | Apple M3 Max, Metal |
 |---|---|---|---|
@@ -161,8 +161,8 @@ the CUDA libraries it loads.
 
 ```bash
 curl -fsSL https://github.com/pjmalandrino/llvq-tetra/releases/latest/download/install.sh | sh
-llvq run inkling2:mini-xxs            # 7.14 GB, the smallest size, checked against its pinned sha256
-llvq run inkling2:mini                # 8.15 GB, LLVQ_S
+llvq run inkling2:mini                # 8.15 GB, checked against its pinned sha256
+llvq run inkling2:mini-xxs            # 7.14 GB, the smallest size
 llvq run qwen3:4b "Name three primary colours."
 llvq serve                            # OpenAI and Ollama routes on 127.0.0.1:11435, tool calls included
 ```

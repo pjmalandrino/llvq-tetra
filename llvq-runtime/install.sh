@@ -228,6 +228,6 @@ esac
 if [ -t 2 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != dumb ]; then A=$(printf '\033[38;2;180;80;45m'); R=$(printf '\033[0m'); else A=; R=; fi
 printf '%s\n' "   $A/$R$A\\$R" "  $A/$R/\\$A\\$R" " $A/$R//\\\\$A\\$R    tetra" "$A/$R///\\\\\\$A\\$R" >&2
 case "$FLAVOR" in
-  *-cpu) say "done. Next: llvq run qwen3:4b (1.4 GB to download). Inkling 2 Mini also runs on the CPU, slowly: llvq run inkling2:mini-xxs (7 GB)" ;;
-  *) say "done. Next: llvq run inkling2:mini-xxs (7 GB to download), or llvq run qwen3:4b (1.4 GB)" ;;
+  *-cpu) say "done. Next: llvq run qwen3:4b (1.4 GB to download). Inkling 2 Mini also runs on the CPU, slowly: llvq run inkling2:mini (8 GB)" ;;
+  *) say "done. Next: llvq run inkling2:mini (8 GB to download), or llvq run qwen3:4b (1.4 GB)" ;;
 esac
