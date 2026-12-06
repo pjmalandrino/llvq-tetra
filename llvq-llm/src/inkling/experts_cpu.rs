@@ -370,14 +370,17 @@ pub fn make_resident(model: &mut Inkling, layers_dir: &Path) -> anyhow::Result<V
 /// layer from their codes, and the prompt bounds of the runtime's CUDA stack.
 /// Returns the model and the lines its load reports.
 pub fn load_served(config: &Path, checkpoint: &Path, layers: &Path, tables_dir: &Path) -> anyhow::Result<(Inkling, Vec<String>)> {
-    load_served_with(config, checkpoint, layers, tables_dir, AttnKind::Cpu)
+    load_served_with(config, checkpoint, None, layers, tables_dir, AttnKind::Cpu)
 }
 
 /// [`load_served`] with the attention `attn`: [`AttnKind::Cpu`] is the
 /// served one, [`AttnKind::Candle`] the f32 reference its gate reads.
+/// `attention` names the record directory of a file set that codes some of
+/// its attention matrices ([`super::LoadOptions::attention`]).
 pub fn load_served_with(
     config: &Path,
     checkpoint: &Path,
+    attention: Option<&Path>,
     layers: &Path,
     tables_dir: &Path,
     attn: AttnKind,
@@ -385,8 +388,14 @@ pub fn load_served_with(
     use super::{tables, LoadOptions};
     let dev = Device::Cpu;
     let mut lines = Vec::new();
-    let opts = LoadOptions { int4_head: Some(tables_dir.join(tables::UNEMBED_FILE)) };
+    let opts = LoadOptions {
+        int4_head: Some(tables_dir.join(tables::UNEMBED_FILE)),
+        attention: attention.map(Path::to_path_buf),
+    };
     let mut model = Inkling::load_with_attn(config, checkpoint, &dev, &opts, attn)?;
+    if let Some(n) = model.coded_attention() {
+        lines.push(n);
+    }
     let t = tables::load_embed(tables_dir, &model.cfg, true)?;
     lines.push(format!("tables: embed {}, unembed {}", &t.embed_sha256[..16], &t.unembed_sha256[..16]));
     let embed_bytes = t.embed.bytes();

@@ -10,9 +10,9 @@
 //!
 //! The class A gate: the f32 logits of a prefill and of 16 greedy steps, on a
 //! short and a long prompt, equal bit for bit those the untouched code wrote.
-//! `capture_before_*` writes that golden file and is run once, from a build
-//! of the code before any wave 1 edit (`#[ignore]`); `tiny_matches_before_*`
-//! reads it and fails naming it when it is missing.
+//! `capture_before_*` writes that golden file once, from a build of the code
+//! before any wave 1 edit (`#[ignore]`), and only checks it once it exists;
+//! `tiny_matches_before_*` reads it and fails naming it when it is missing.
 
 use std::path::PathBuf;
 
@@ -235,10 +235,18 @@ fn all_rows(dev: &Device) -> Vec<u8> {
     out
 }
 
+/// Writes the golden when it is missing. When it exists it is never rewritten:
+/// the capture then checks it, bit for bit, the contract `tiny_matches_before_*`
+/// already holds, so that `--include-ignored` stays green on a machine that
+/// holds the golden and red on a drift.
 fn capture(dev: &Device, name: &str) {
     let path = golden(name);
+    if path.exists() {
+        compare(dev, name);
+        println!("{} exists and the current code reproduces it bit for bit; not rewritten", path.display());
+        return;
+    }
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    assert!(!path.exists(), "{} exists: the golden is written once, from the untouched code", path.display());
     let bytes = all_rows(dev);
     std::fs::write(&path, &bytes).unwrap();
     println!("wrote {} ({} bytes)", path.display(), bytes.len());
@@ -263,7 +271,7 @@ fn compare(dev: &Device, name: &str) {
 }
 
 #[test]
-#[ignore = "writes the golden; run once on the code before wave 1"]
+#[ignore = "writes the golden when it is missing, run once on the code before wave 1; checks it when it exists"]
 fn capture_before_cpu() {
     capture(&Device::Cpu, "cpu");
 }
@@ -276,7 +284,7 @@ fn tiny_matches_before_cpu() {
 
 #[cfg(feature = "metal")]
 #[test]
-#[ignore = "uses the GPU and writes the golden; run once on the code before wave 1, under the guard's lock"]
+#[ignore = "uses the GPU; writes the golden when it is missing, run once on the code before wave 1, checks it when it exists; under the guard's lock"]
 fn capture_before_metal() {
     capture(&Device::new_metal(0).unwrap(), "metal");
 }

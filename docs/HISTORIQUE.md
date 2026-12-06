@@ -1423,3 +1423,171 @@ O13, the number the long-context speed phase took on main the next day.
   every failing binary.
 - Not seen on a runner when this was written: the nightly guard, which first runs on the night after the merge, and
   the cold time of the new cut, *estimated* at about 25 min of wall time and bound by `pers-b`.
+
+## 2026-12-05. Inkling 2 Mini's size ladder is read against unsloth's eight files; nothing served changes, $0
+
+- The operator asked for a curve like unsloth's own: top-1 agreement with the native model against file size, with
+  a configuration of ours in front of each of their sizes. It ran on one M3 Max in 3 h 20, under a prereg stamped
+  before the first measurement and five deviations
+  ([`inkling-curve`](../proofs/preregistration-inkling-curve-2026-12-05.md)). No lattice encoding was redone: a rung
+  keeps some expert layers in the lattice code and the others as the native file stores them.
+- Below 8.5 GB a file of ours agrees with the native model as well as unsloth's file of that size or better; from 11
+  to 16 GB unsloth leads by 1.54 to 2.11 points (*measured*, WikiText-2, 8 windows of 2,048 tokens,
+  [inkling-curve](mesures/inkling-curve-2026-12-05.txt)). Only the 8.143 GB point is a sealed and served file. This
+  is claim X4 of `CERVEAU.md`.
+- Three facts came with it. The native file stores the experts of layers 0 to 19 in NVFP4 and of layers 20 to 23 in
+  FP8, and int4 g128 on those four layers costs 0.0006 to 0.0008 of KL a layer. The cost of coding one layer alone
+  does not add up over the first 18 layers. Our int4 g64 tables cap the top of the curve at 96.28 %.
+- unsloth pushed its files again on 2026-11-23 with one message query a loop layer; two files read again give their
+  figures of 2026-11-22. Two defects of our GGUF reader surfaced on those files and are fixed (`ggufmap.py`,
+  `ggufx.py`).
+
+## 2026-12-05. The published Inkling file is named LLVQ_S, and the engine loads the two sizes below it; nothing served changes, $0
+
+- The operator wants a range of sizes a model, named as clothes are: LLVQ_XXS, XS, S, M, L, XL and XXL. On Inkling 2
+  Mini the published file is LLVQ_S. Its card on the Hub says so since this day and gives its top-1 agreement with
+  the native model, 88.66 % (*measured*, [inkling-curve](mesures/inkling-curve-2026-12-05.txt)); the card was read
+  back identical to `docs/hub/inkling2-mini-tetra.md`, and the index the runtime pins did not move. The runtime
+  answers `inkling2:mini-s` from its next release. The alias is not `inkling2:s`: Thinking Machines ships an
+  Inkling 2 Small.
+- Of the rungs of the curve only LLVQ_S was a file the engine could load. The two below it code attention matrices,
+  and the engine read every attention matrix from the checkpoint. It now reads a directory of attention records
+  (`NativeCheckpoint::open_with_attention`, the `attention` field of a local file and of a pulled index): each
+  record is decoded once at load and rounded to BF16, and a matrix given both as a record and in the checkpoint is
+  refused by name. `ops/inkling/slim_checkpoint.py` writes the checkpoint without those matrices.
+- LLVQ_XS is 7,749,782,188 bytes to download and LLVQ_XXS 7,136,525,396, against 8,145,313,108 for LLVQ_S
+  (*measured*, the three indexes). The 144 records of 2026-11-22 decode to the reconstructions the curve was scored
+  with, rounded to BF16, on 644,087,808 values (*measured*, `the_real_records_are_their_reconstructions`). Both sets
+  load on Metal through `llvq serve --local` and answer one arithmetic question as LLVQ_S does (*measured*, one
+  prompt each, not a score).
+- What this does not give. The card memory is that of LLVQ_S: the matrices are decoded to 16 bits at load. Neither
+  set was scored through the engine, whose attention kernels hold BF16 where the curve read the f32
+  reconstructions, and neither ran on CUDA or on the CPU build. Neither is published. LLVQ_M and the sizes above
+  it hand expert layers back in int4 g128 or in the native NVFP4, and the engine has no packed kernel for either
+  form.
+
+## 2026-12-06. The Hub card lists the seven sizes of Inkling 2 Mini, and one sentence about 2.47 is corrected; $0
+
+- The card of `Pier-Jean/Inkling-2-Mini-LLVQ-Tetra` carries the range since this day (Hub commit 342c28f9): LLVQ_XXS
+  to LLVQ_XXL with file size, bits per parameter, top-1 agreement and state, the rows of
+  [inkling-curve](mesures/inkling-curve-2026-12-05.txt) (*measured*; sizes *computed* except LLVQ_S). It says that
+  only LLVQ_S is a file, that no engine of ours loads LLVQ_M and above, and where unsloth's files lead. The card was
+  read back identical to `docs/hub/inkling2-mini-tetra.md`, and the index the runtime pins did not move.
+- The card of 2026-12-05 said its 2.47 bits per parameter divide by 26.4 billion parameters. That was wrong. The
+  2.47 is the kernel accounting, 8.059 GB over the 26,070,385,152 parameters of the text model
+  ([whole-model](mesures/inkling2-mini-whole-model-2026-11-22.txt)); the files on disk weigh 8.143 GB and read 2.50
+  over the same parameters. The card now says so.
+
+## 2026-12-06. LLVQ_XS and LLVQ_XXS are on the Hub, in the repository of LLVQ_S; nothing served changes, $0
+
+- The operator chose one Hub repository for every size, as unsloth does, over one repository a size. Each smaller
+  size has a directory in `Pier-Jean/Inkling-2-Mini-LLVQ-Tetra` (Hub commit 5756bb7e): `LLVQ_XS/` and `LLVQ_XXS/`
+  hold an index, a checkpoint without the attention matrices the size codes, and `attention.tar`. The index names
+  the files the size shares with LLVQ_S at the root, so no file is stored twice: the upload was 1.33 GB.
+  `ops/inkling/files_index.py --size` writes such an index, and its run without `--size` wrote the root index again
+  byte for byte. `LLVQ_S/llvq-files.json` is that root index under the size's name (Hub commit 48163af9); the files
+  of LLVQ_S did not move, and the index the released runtimes pin did not change.
+- The library has `inkling2:mini-xs` and `inkling2:mini-xxs`, pinned to commit 5756bb7e. `inkling2:mini`, `latest`
+  and the bare name stay LLVQ_S. No release carries these entries yet: v0.1.3 and the ones before it do not read an
+  `attention` field.
+- Checked before the upload: a pull of both sizes from a local server laid out as the Hub, then a load on Metal and
+  one question each. After it: an anonymous pull from the Hub, 246 s for LLVQ_XS (7,749,782,188 bytes) and 114 s
+  for LLVQ_XXS (7,136,525,396 bytes), every file checked by size and sha256, then the same load and the same answer
+  as LLVQ_S, "The trip lasts 3 hours and 25 minutes." (*measured*, one prompt each, not a score). The library test
+  of the two entries fails under three mutants: the root index as XS's file, `latest` given to XXS, S's digest on XS.
+- What this does not give. Neither size was scored through the engine, ran on CUDA or on a CPU, or had its speed
+  measured. LLVQ_M and the sizes above it are not files.
+
+## 2026-12-06. The seven sizes of Inkling 2 Mini are files on the Hub; the four larger ones run through a slow reference path; $0
+
+- The operator asked for the whole range as files ("je veux toute la gamme"). LLVQ_M, LLVQ_L, LLVQ_XL and LLVQ_XXL
+  are the rungs `b03`, `b11`, `b18` and `t24` of [inkling-curve](mesures/inkling-curve-2026-12-05.txt). They hand
+  expert layers back as int4 g128 (layers 20 to 23) or in the native form (NVFP4, layers 0 to 19), and LLVQ_XXL
+  keeps its two tables in BF16.
+- The engine takes a layer's experts in exactly one of three forms, `layers`, `native` or `int4` of the local file;
+  a layer given twice or nowhere is refused by name (`llvq-llm/src/inkling/expert_files.rs`, commit 1fc741e7). The
+  native and int4 layers are decoded on the host, one expert at a time, and multiplied in f32: a reference path, no
+  new kernel. A fused stack without `tables` reads the embedding and the head in BF16 from the checkpoint. On CUDA
+  and on a CPU the same path compiles and was not run; a CPU build refuses LLVQ_XXL.
+- The files. `native/L00..L19.safetensors` and `int4/L20..L23.tar` sit at the root of the repository and are shared;
+  each size has its index in its directory, and LLVQ_XXL its checkpoint with the BF16 tables. The int4 records
+  decode bit for bit to the reconstructions `curve.py int4` writes, 4,076,863,488 values, 0 differ; the 20 native
+  files are the native checkpoint's tensors byte for byte, 11,466,199,200 bytes (*measured*, `inkint4 check`,
+  `range_files.py check`). Hub commit 9af2a22c, 29 files; every file of the seven indexes is on the Hub with its
+  size and sha256. The indexes of LLVQ_S, LLVQ_XS and LLVQ_XXS did not change.
+- Downloads and one prompt each on Metal, an M3 Max, pulled from a local server laid out as the Hub (*measured*,
+  tokens per second after the first token): LLVQ_M 9,022,839,604 bytes, 5.60 tok/s; LLVQ_L 11,468,639,836 bytes,
+  1.35; LLVQ_XL 13,664,223,092 bytes, 0.72; LLVQ_XXL 16,877,734,598 bytes, 0.64. Each gave the right duration. The
+  rule of the three forms fails under nine mutants.
+- The library names `inkling2:mini-m`, `mini-l`, `mini-xl` and `mini-xxl`, pinned to commit 9af2a22c. The card
+  lists the seven sizes as files and gives these rates (Hub commit 7937d8cc, read back identical).
+- The runtime is 0.1.4 in its sources, with a draft of its notes (`llvq-runtime/release-notes-0.1.4.md`). No tag,
+  no archive and no release exists; nothing was pushed.
+- What this does not give. No size but LLVQ_S was scored through the engine. The four larger sizes are slower than
+  LLVQ_S by a wide margin until a kernel reads int4 g128 and NVFP4 experts, and their card memory was not measured.
+
+## 2026-12-06. The full suite on the Mac before 0.1.4: three tests fixed, and a rotation is not the same bits on macOS and on Linux; $0
+
+- The suite (`cargo test --release --no-fail-fast -- --include-ignored`) gave 1,758 passed and 5 failed on the M3
+  Max, *measured*. Two of the five want inputs and were not at fault: `inkling_coded_attention` passes once given
+  its slim checkpoint, and `inkling_cpu_prefix_real` wants the real model on a CPU and was not run.
+- Fixed. The refusal of an int4 layer named a different expert from one run to the next, since the experts are
+  read in parallel; it now names the first in expert order, 60 runs of 60 (commit 39ff9a81). The capture test of
+  `inkling_wave1` refused a golden that exists; it now checks it bit for bit and never rewrites it (e7028426).
+- `perfbench` `digests_match_the_scorecard` was red on the Mac on `main` too. The cause: `Rotation::new` draws
+  Gaussians through `f64::ln` and `f64::cos` of the system math library (`llvq-core/src/rng.rs`), and Apple's `cos`
+  is one ulp below the correctly rounded value glibc returns on some inputs, `cos(0.5736893364145131)` for `hrot
+  48`. A Python replica with a correctly rounded `cos` gives the Linux digests and with the host's gives the Mac's.
+  The test now pins one value a system (7d332bce); the Linux pins did not move.
+- What that means beyond the test. A rotation is not stored in a file: it is rebuilt from its seed at every read
+  (`llvq-artifact/src/format/decode.rs`, the fused host path, `hfpack`, the Inkling experts). So the same file
+  decodes to rotations that differ by one ulp in places between a Mac and Linux. An agent's scan counts 91 such
+  rotations on the served 4B, 14 on the 8B and 122 on the 14B; the scan was not reread. The size of the effect is
+  one ulp of an f64 entry; "bit for bit" holds within a system and not across the two. Nothing was changed: making
+  the draw independent of the system without moving the Linux bits is an operator decision.
+- `ops/run.py publish` now deletes from the build Space what left the workspace. The Space held 29 sources of older
+  layouts and the CUDA build stopped on a duplicate binary name (981c7af6).
+- The card run of the seven sizes is preregistered and stamped (`proofs/preregistration-inkling-range-card-2026-12-06.md`),
+  its job written and rehearsed on the Mac for one size, the image built from 981c7af6 (Space sha 467a71f8). The
+  launch was refused by the Hub: the prepaid credit is insufficient. Nothing ran, nothing was billed.
+
+## 2026-12-06. The seven sizes of Inkling 2 Mini run on an NVIDIA card; $0.19
+
+- One job on an L4 pulled each size from the Hub by its name, served it with the `llvq` 0.1.4 of our image and asked
+  it one or two questions ([inkling-range-card](mesures/inkling-range-card-2026-12-06.txt), job
+  `6b159900dccc34da945a35d1`). The seven pass, 4 correctness checks of 4 each (*measured*, one run). The prereg was
+  stamped before (`proofs/preregistration-inkling-range-card-2026-12-06.md`); two deviations are written beside it:
+  the job does not print the commit of its image, and a first launch was refused for want of credit.
+- LLVQ_XXS, LLVQ_XS and LLVQ_S decode at 36 tok/s after a short prompt and hold the same card memory, 7,756 MiB
+  after the load and 8,906 after the answers. LLVQ_XXS gives on the L4 the text it gave on the Mac, thinking
+  included.
+- LLVQ_M to LLVQ_XXL run through the host reference path on CUDA for the first time: 3.71, 0.88, 0.51 and 0.45
+  tok/s, with 7,020, 5,068, 3,340 and 2,476 MiB on the card after the load and 5.2 to 12.5 GiB held by the server
+  on the host. The M3 Max gave 5.6, 1.3, 0.7 and 0.6.
+- Against the signed predictions: the three pass predictions held, the rates held, the card memory held for six
+  sizes and missed for LLVQ_XXL (2.42 GiB, 3.5 to 7.5 predicted). The pulls of the small sizes and the length of
+  the job were overestimated.
+- What this does not give. No size but LLVQ_S is scored through the engine. No long prompt was timed. No release
+  archive was installed, and nothing ran on a 16 GB card.
+- Card spend on this model: $9.07 of $25 (*computed*). The card's source says the sizes ran on an L4; the card on
+  the Hub was not changed.
+
+## 2026-12-06. The pull request of the range is reviewed before 0.1.4: no blocker, seven corrections; $0
+
+- An agent that had not seen our reading reviewed the branch (pull request 64) and found no blocker. Each finding
+  was read in the code before it was acted on.
+- Two refusals were missing, and both exist now with a test and a mutant seen red (commit 041533f7). A coded
+  attention record of a layer past the model's last, or of another shape than its layer reads, loaded with no
+  refusal; without the bound the load would panic on the config. A native layer file accepted a stray tensor under
+  its experts' prefix.
+- What the published files give under the new refusals, *measured*: the 144 real attention records pass, and the 20
+  native files on the Hub hold the eight accepted tensors each, read from their headers. A build of the corrected
+  code pulled LLVQ_XXS and LLVQ_M from the Hub on the M3 Max and served them: LLVQ_XXS gives the text it gave
+  before the corrections, and LLVQ_M gives on Metal the text it gave on the L4, 138 tokens, thinking included.
+- The library gave LLVQ_S 2.473 b/param, the kernel's accounting, beside six sizes in file bytes over the text
+  model's parameters. It now reads 2.50 like the card's table (7bc6a91e). The card no longer says the two small
+  sizes never ran on CUDA. The runtime README names the four larger sizes and the `native` and `int4` keys.
+- `perfbench` applies the Apple pins to Apple Silicon alone; an Intel Mac was never measured. A library test whose
+  second half no longer ran is rewritten, and a new one refuses an entry that lacks any one of its four pins.
+- Left as it is: the capture tests of `inkling_wave1` write a golden from the current code when none exists. That
+  predates this branch.

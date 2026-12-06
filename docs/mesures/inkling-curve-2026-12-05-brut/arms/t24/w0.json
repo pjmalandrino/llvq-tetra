@@ -1,0 +1,14 @@
+{
+ "window": 0,
+ "kl_mean": 0.0023209811188280582,
+ "kl_max": 0.10718604922294617,
+ "top1_agree": 0.9877870082855225,
+ "nll_teacher": 1.615234375,
+ "nll_arm": 1.6200182437896729,
+ "spec": "experts:20+21+22+23=dir:/Users/pjmalandrino/llvq-inkling-mini/curve/int4",
+ "spec_sha": "afb7363db369bdcc",
+ "tokens_fingerprint_of_8": "f1acc067bf1b610c",
+ "device": "mps",
+ "n_substituted": 0,
+ "sec_job": 200.52365016937256
+}

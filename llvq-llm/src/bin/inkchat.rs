@@ -182,7 +182,7 @@ fn load(args: &Args, dev: &Device) -> Result<Inkling> {
         _ => None,
     };
     let t = Instant::now();
-    let mut model = Inkling::load_with_attn(&args.config, &args.checkpoint, dev, &LoadOptions { int4_head }, args.attn)?;
+    let mut model = Inkling::load_with_attn(&args.config, &args.checkpoint, dev, &LoadOptions { int4_head, ..Default::default() }, args.attn)?;
     dev.synchronize()?;
     eprintln!("inkchat: dense weights on {} in {:.1} s", args.device, t.elapsed().as_secs_f64());
     let t = Instant::now();

@@ -287,9 +287,20 @@ fn an_index_or_an_archive_that_leaves_the_model_directory_is_refused() {
         assert_eq!(s.get(&n).unwrap(), None);
         let _ = std::fs::remove_dir_all(s.root());
     }
+    for part in ["checkpoint", "attention", "native", "int4"] {
+        let mut idx = index_of(&repo_files());
+        idx.local.insert(part.into(), serde_json::json!("../../etc/passwd"));
+        assert!(idx.check(&setup(&index_of(&repo_files())).2).unwrap_err().contains(part), "{part}");
+    }
+    // A set that codes its attention names the directory its records unpack into.
     let mut idx = index_of(&repo_files());
-    idx.local.insert("checkpoint".into(), serde_json::json!("../../etc/passwd"));
-    assert!(idx.check(&setup(&index_of(&repo_files())).2).unwrap_err().contains("checkpoint"));
+    idx.local.insert("attention".into(), serde_json::json!("attention"));
+    assert_eq!(idx.check(&setup(&index_of(&repo_files())).2), Ok(()));
+    // A larger size names the directories of its native and int4 layers.
+    let mut idx = index_of(&repo_files());
+    idx.local.insert("native".into(), serde_json::json!("native"));
+    idx.local.insert("int4".into(), serde_json::json!("int4"));
+    assert_eq!(idx.check(&setup(&index_of(&repo_files())).2), Ok(()));
 
     // The archive reader: a name that climbs out, a link, a cut archive.
     let to = std::env::temp_dir().join(format!("llvq-untar-{}", std::process::id()));

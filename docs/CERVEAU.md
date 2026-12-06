@@ -30,7 +30,9 @@ On 2026-11-27 the night's three lots (the Qwen3 files served on Metal, the prefi
 whole) added A5 to A8 and corrected A2, which said the CPU backend never ran on x86. The same night two readings
 that serve nothing added A9 (Inkling's sliding layers scoring the window only, with its perplexity band) and A10 (the
 grouped attention on the CPU backend).
-80 claims: 18 established, 2 proved, 50 supported, 6 conjecture, 4 refuted.
+On 2026-12-05 a size ladder of Inkling 2 Mini, read at $0 against unsloth's eight GGUF files, added X4; no
+configuration above the served file is served.
+81 claims: 18 established, 2 proved, 51 supported, 6 conjecture, 4 refuted.
 
 This document lists what we believe to be true about quantizing LLMs on the Leech lattice, each belief with its
 standing. It is not the served state ([`ETAT.md`](ETAT.md)), the history ([`HISTORIQUE.md`](HISTORIQUE.md)) or a plan
@@ -899,6 +901,24 @@ codebook (Q4), and the paper's recipe is not reproduced.
 - Evidence: [leech0c13](mesures/leech0c13-2026-09-07.txt).
 - Overturn: our encoder at the paper's recipe reaching 60.7 within its interval.
 - Checked: 2026-11-12.
+
+**X4.** On Inkling 2 Mini, below 8.5 GB a file of ours agrees with the native model as well as unsloth's GGUF file of
+that size or better: 88.17 % of top-1 at 7.747 GB against 86.90 % at 7.764 GB and 87.90 % at 8.024 GB, and 89.10 % at
+8.457 GB against 88.58 % at 8.486 GB. From 11 to 16 GB unsloth leads by 1.54 to 2.11 points.
+- Standing: supported. Scope: WikiText-2 test, 8 windows of 2,048 tokens, the reference forward pass in float32 on
+  MPS, each rival's weights transplanted, not llama.cpp's kernels. Only our 8.143 GB point is a sealed and served
+  file; the others are configurations whose sizes are *computed*, and the rungs above it were ordered by groups
+  after the curve's windows were known (deviations 4 and 5 of the prereg). Since 2026-12-05 the engine loads the
+  7.748 and 7.134 GB sets from files of those sizes (*measured*), with each decoded attention matrix rounded to
+  BF16; neither was scored through the engine. Both are on the Hub since 2026-12-06, in the repository of the
+  8.143 GB file (`LLVQ_XS/`, `LLVQ_XXS/`, 7.750 and 7.137 GB to download, *measured*); no released runtime
+  pulls them. The four rungs named LLVQ_M to LLVQ_XXL (`b03`, `b11`, `b18`, `t24`) are files there since the same
+  day: their int4 layers decode bit for bit to the weights the curve scored, and the engine serves them through a
+  host reference path at 0.6 to 5.6 tok/s on Metal (*measured*, one prompt each), not scored through it.
+- Evidence: [inkling-curve](mesures/inkling-curve-2026-12-05.txt).
+- Overturn: a task score on those rungs that reverses the order, or a form of ours between 2 and 4 bits read
+  between 11 and 16 GB.
+- Checked: 2026-12-05.
 
 ## A. Metal and MLX
 

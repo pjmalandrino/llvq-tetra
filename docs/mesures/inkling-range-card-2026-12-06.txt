@@ -1,0 +1,64 @@
+THE SEVEN SIZES OF INKLING 2 MINI PULLED BY NAME AND SERVED ON AN NVIDIA L4, 2026-12-06
+
+RESULT
+  The seven sizes pass, each on 4 correctness checks of 4 (*measured*, one run, one L4, job
+  6b159900dccc34da945a35d1). Each was pulled from the Hub with no token by its name, loaded by `llvq serve` on
+  `cuda`, and answered "Paris". The four sizes asked the train question answered 3 hours and 25 minutes.
+  LLVQ_XXS, LLVQ_XS and LLVQ_S decode at 36 tok/s after a short prompt and hold the same card memory, 7,756 MiB
+  after the load. LLVQ_M to LLVQ_XXL run through the host reference path on CUDA as on Metal: 3.7, 0.9, 0.5 and
+  0.45 tok/s. That path had never run on CUDA.
+  This is not a quality score: one or two answers a size. No long prompt was timed.
+  Prereg: `proofs/preregistration-inkling-range-card-2026-12-06.md` (commit 902e3acf, OpenTimestamps). One
+  deviation: `-ECARTS.md` beside it. Raw files: `inkling-range-card-2026-12-06-brut/`.
+  CERVEAU claims touched: none. X4 is a quality claim and this run scores nothing.
+
+THE OBJECT
+  Job `ops/jobs/inkling-range-card.sh` (commit 25e35ec9), checks `ops/inkling/range_checks.py`.
+  Image `hf.co/spaces/Pier-Jean/llvq-runner-cuda` at Space sha 467a71f8a38f433a00227bcbaa570bc29fc40691, built from
+  commit 981c7af6; the launcher checks that sha before it submits. `llvq version 0.1.4 (unknown)`.
+  Card: NVIDIA L4, sm_89, 23,034 MiB, driver 620.73.04. Host: 8 vCPU, 30 GB, 351 GB free on disk.
+  Control: `oracle Qwen/Qwen3-0.6B 64 cuda` printed MATCH, max |delta hidden| = 0.
+  One size at a time: the server is started for it alone and the model is deleted after it.
+
+PER SIZE (*measured*, one run each)
+  Rates are `eval_count` over `eval_duration` of the "Paris" request, 36 to 49 new tokens, thinking included.
+  Card memory is nvidia-smi `memory.used`. Host peak is the server's `VmHWM`.
+
+  size      download   pull   load    prompt 25 tok  rate     card after load  card after answers  host peak
+            GB         s      s       s              tok/s    MiB              MiB                 GiB
+  LLVQ_XXS   7.14      19     45.6     0.44          36.19    7,756            8,906                3.94
+  LLVQ_XS    7.75      19     41.1     0.41          36.01    7,756            8,906                3.86
+  LLVQ_S     8.15      20     36.7     0.42          36.02    7,756            8,906                3.82
+  LLVQ_M     9.02      25     33.3     2.16           3.71    7,020            8,170                5.21
+  LLVQ_L    11.47      37     24.6    19.66           0.88    5,068            6,186                8.20
+  LLVQ_XL   13.66      50     18.1    13.22           0.51    3,340            4,458               11.03
+  LLVQ_XXL  16.88      64      5.6    42.96           0.45    2,476            3,722               12.53
+
+  The train question, at most 400 new tokens: LLVQ_XXS 168 tokens at 36.20 tok/s, LLVQ_XS 138 at 36.07, LLVQ_S 215
+  at 36.03, LLVQ_M 138 at 3.71. Each content is "The trip lasts 3 hours and 25 minutes."
+  LLVQ_XXS gives the same text on the L4 as in the rehearsal of this job on the Mac (M3 Max, Metal, same day), for
+  both questions, thinking included: 46 and 168 tokens (*measured*; the Mac files are not in the raw directory).
+  `/api/ps` gives `size_vram` equal to the bytes of the download, not to the card memory; the card memory is the
+  nvidia-smi column.
+  The load lines: LLVQ_XXS, LLVQ_XS and LLVQ_S keep 24 expert layers resident on the card; LLVQ_M 21, LLVQ_L 13,
+  LLVQ_XL 6, LLVQ_XXL none, with 13.63 GB of native files mapped on the host. The less a size keeps on the card, the more its
+  server holds on the host.
+
+AGAINST THE SIGNED PREDICTIONS
+  Held: LLVQ_S passes (0.9). LLVQ_XXS and LLVQ_XS pass (0.8). The four larger sizes all pass (0.45).
+  Held: card memory after the load, 7.57 GiB for the three small sizes (7.5 to 8.1), 6.86 for LLVQ_M (6.5 to 7.8),
+  4.95 for LLVQ_L (3.5 to 6.5), 3.26 for LLVQ_XL (2.5 to 5.5).
+  Missed: LLVQ_XXL holds 2.42 GiB after the load, below the 3.5 to 7.5 predicted. The cause was not looked for.
+  Held: the rates, 36 tok/s (20 to 45), 3.71 (0.5 to 4), 0.88 (0.15 to 1), 0.51 and 0.45 (0.08 to 0.6).
+  Missed: the pulls of the three small sizes took 19 to 20 s, not 50 to 120. LLVQ_XXL took 64 s, under 5 minutes.
+  Missed: the job ran 14 minutes, not 35 to 70.
+
+WHAT THIS DOES NOT SAY
+  No size but LLVQ_S is scored through the engine. No size ran on a 16 GB consumer card: the L4 has 24 GB. The
+  rates come from one generation of a few dozen tokens on a shared instance. The prompt times of the four larger
+  sizes include the first touch of files mapped from disk, and they are not ordered by size (LLVQ_L 19.66 s,
+  LLVQ_XL 13.22 s). The archive of a release was not installed: the `llvq` is the one of our image.
+
+COST
+  14 minutes billed on l4x1, $0.19 (*measured*, `monitor.txt`: 0.23 h billed). Card spend on this model: $8.88
+  before, $9.07 of $25 after (*computed*, the Inkling card rows of `docs/data/jobs.csv`).

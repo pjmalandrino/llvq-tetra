@@ -1,0 +1,29 @@
+name,who,ladder,size_gb,bits_per_param,kl,kl_lo,kl_hi,top1_pct,ppl_ratio,label,what
+whole,ours,both,7.134,2.189,0.10906,0.09745,0.12000,86.93,1.0908,measured; size computed,lattice experts; coded attention; int4 tables
+attn_int4,ours,both,7.530,2.311,0.10299,0.09209,0.11299,87.61,1.0847,measured; size computed,lattice experts; the four int4 attention matrices; int4 tables
+attn_lattice,ours,both,7.747,2.377,0.09461,0.08422,0.10406,88.17,1.0764,measured; size computed,lattice experts; the two lattice attention matrices; int4 tables
+unsloth UD-IQ1_S,unsloth,,7.764,2.382,0.11178,0.10049,0.12404,86.90,1.0912,measured,unsloth UD-IQ1_S; the whole file; Hub head of 2026-12-05
+unsloth UD-IQ1_M,unsloth,,8.024,2.462,0.09777,0.08825,0.10775,87.90,1.0808,measured,unsloth UD-IQ1_M; the whole file; Hub head of 2026-12-05
+k00,ours,both,8.143,2.499,0.08795,0.07828,0.09694,88.66,1.0680,measured,the served file
+k01,ours,A,8.457,2.595,0.08285,0.07349,0.09217,88.93,1.0621,measured; size computed,experts: lattice on 23 layers; int4 g128 on 0; native on 1; int4 tables
+b01,ours,B,8.457,2.595,0.07992,0.07125,0.08782,89.10,1.0596,measured; size computed,experts: lattice on 23 layers; int4 g128 on 0; native on 1; int4 tables
+unsloth UD-IQ2_XXS,unsloth,,8.486,2.604,0.08373,0.07578,0.09295,88.58,1.0661,measured,unsloth UD-IQ2_XXS; the whole file; Hub head of 2026-12-05
+unsloth UD-IQ2_XXS (2026-11-22),unsloth-2026-11-22,,8.486,2.604,0.08373,0.07578,0.09295,88.58,1.0661,measured,unsloth UD-IQ2_XXS; the file of revision ae9327c5; read on 2026-11-22
+b03,ours,B,9.021,2.768,0.06788,0.06132,0.07381,89.64,1.0476,measured; size computed,experts: lattice on 21 layers; int4 g128 on 2; native on 1; int4 tables
+k03,ours,A,9.084,2.788,0.07807,0.06882,0.08732,89.19,1.0596,measured; size computed,experts: lattice on 21 layers; int4 g128 on 0; native on 3; int4 tables
+unsloth UD-Q2_K_XL,unsloth,,9.139,2.804,0.06509,0.05842,0.07283,89.99,1.0472,measured,unsloth UD-Q2_K_XL; the whole file; Hub head of 2026-12-05
+unsloth UD-Q2_K_XL (2026-11-22),unsloth-2026-11-22,,9.139,2.804,0.06509,0.05842,0.07283,89.99,1.0472,measured,unsloth UD-Q2_K_XL; the file of revision ae9327c5; read on 2026-11-22
+b06,ours,B,9.898,3.037,0.05376,0.04818,0.05889,90.63,1.0356,measured; size computed,experts: lattice on 18 layers; int4 g128 on 4; native on 2; int4 tables
+b11,ours,B,11.467,3.519,0.03716,0.03440,0.03958,92.34,1.0216,measured; size computed,experts: lattice on 13 layers; int4 g128 on 4; native on 7; int4 tables
+k11,ours,A,11.595,3.558,0.05597,0.04924,0.06257,90.73,1.0440,measured; size computed,experts: lattice on 13 layers; int4 g128 on 0; native on 11; int4 tables
+unsloth UD-IQ3_XXS,unsloth,,11.663,3.579,0.02447,0.02180,0.02739,93.94,1.0097,measured,unsloth UD-IQ3_XXS; the whole file; Hub head of 2026-12-05
+b17,ours,B,13.350,4.097,0.02279,0.02073,0.02470,94.06,1.0084,measured; size computed,experts: lattice on 7 layers; int4 g128 on 4; native on 13; int4 tables
+k17,ours,A,13.446,4.126,0.03841,0.03397,0.04332,92.61,1.0277,measured; size computed,experts: lattice on 7 layers; int4 g128 on 1; native on 16; int4 tables
+unsloth UD-Q3_K_XL,unsloth,,13.632,4.183,0.01275,0.01126,0.01426,95.60,1.0045,measured,unsloth UD-Q3_K_XL; the whole file; Hub head of 2026-12-05
+b18,ours,B,13.664,4.193,0.02115,0.01946,0.02280,94.42,1.0058,measured; size computed,experts: lattice on 6 layers; int4 g128 on 4; native on 14; int4 tables
+t18,ours,T,14.996,4.602,0.01689,0.01524,0.01843,95.16,1.0028,measured; size computed,experts: lattice on 6 layers; int4 g128 on 4; native on 14; BF16 tables
+k24,ours,both,15.547,4.771,0.01018,0.00931,0.01104,95.83,1.0064,measured; size computed,experts: lattice on 0 layers; int4 g128 on 4; native on 20; int4 tables
+unsloth UD-IQ4_XS,unsloth,,15.734,4.828,0.00320,0.00263,0.00378,97.94,1.0003,measured,unsloth UD-IQ4_XS; the whole file; Hub head of 2026-12-05
+t24,ours,T,16.879,5.179,0.00252,0.00218,0.00290,98.28,1.0027,measured; size computed,experts: lattice on 0 layers; int4 g128 on 4; native on 20; BF16 tables
+k28,ours,both,17.585,5.396,0.00778,0.00707,0.00840,96.28,1.0033,measured; size computed,experts: lattice on 0 layers; int4 g128 on 0; native on 24; int4 tables
+unsloth UD-Q4_K_XL,unsloth,,17.630,5.410,0.00255,0.00192,0.00321,98.19,1.0001,measured,unsloth UD-Q4_K_XL; the whole file; Hub head of 2026-12-05

@@ -1,0 +1,18 @@
+[stage] SCHEDULING Pulling container image
+[0 min billed · 0.00 $]
+[metrics] stream attached
+[stage] RUNNING 
+[2 min billed · 0.02 $]
+[4 min billed · 0.05 $]
+[6 min billed · 0.08 $]
+[8 min billed · 0.10 $]
+[10 min billed · 0.13 $]
+[12 min billed · 0.16 $]
+[14 min billed · 0.18 $]
+[stage] COMPLETED 
+[14 min billed · 0.19 $]
+
+[end] COMPLETED: 0.23 h billed, 0.19 $
+
+[VRAM] peak 8.906 GB · mean 5.285 GB · p50 4.458 · p95 8.170
+       192 samples over 828 s (4.33 s apart)

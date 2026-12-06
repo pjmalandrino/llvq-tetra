@@ -23,6 +23,7 @@ pub mod attn_dense;
 pub mod attn_scores;
 pub mod config;
 pub mod expert_codes;
+pub mod expert_files;
 pub mod experts_cpu;
 pub mod glue;
 pub mod head;
@@ -260,6 +261,9 @@ pub struct Inkling {
     dev: Device,
     /// One entry per layer; [`LayerExperts::Native`] unless set.
     experts: Vec<LayerExperts>,
+    /// The layers [`Self::set_expert_files`] took from `native` or `int4`
+    /// files, ascending: reference sources, not resident.
+    file_layers: Vec<(usize, expert_files::ExpertForm)>,
     /// When set, the wall time of every MoE call, `(layer, seconds)`, the
     /// device synchronized on both sides. Off by default.
     moe_timing: std::sync::Mutex<Option<Vec<(usize, f64)>>>,
@@ -370,6 +374,11 @@ pub struct LoadOptions {
     /// CPU ([`head::Q4CpuHead`]). `None`:
     /// the BF16 head, as [`Inkling::load`].
     pub int4_head: Option<std::path::PathBuf>,
+    /// A directory of attention records (`bin/inkwh`'s `*.llvqrec`): those
+    /// matrices are decoded at load in place of the checkpoint's, which must
+    /// not hold them ([`loader::NativeCheckpoint::open_with_attention`]).
+    /// `None`: every attention matrix comes from the checkpoint.
+    pub attention: Option<std::path::PathBuf>,
 }
 
 /// Prompt rows one launch of the resident lattice kernel takes in the
@@ -601,7 +610,8 @@ impl Inkling {
         attn: AttnKind,
     ) -> anyhow::Result<Self> {
         let cfg = InklingConfig::from_file(config)?;
-        let ck = NativeCheckpoint::open(checkpoint)?;
+        let ck = NativeCheckpoint::open_with_attention(checkpoint, opts.attention.as_deref())?;
+        ck.check_coded_attention(&cfg)?;
         let layers = Self::load_layers(&ck, &cfg, dev, attn)?;
         let n_loop = cfg.loop_config.core_end - cfg.loop_config.core_start;
         // Inkling2LoopMergeMessageQueries (core_model_loading.py 823-853): the file holds
@@ -648,6 +658,7 @@ impl Inkling {
             unembed,
             dev: dev.clone(),
             experts,
+            file_layers: vec![],
             moe_timing: std::sync::Mutex::new(None),
             out_proj,
             embed_table: None,
@@ -694,6 +705,23 @@ impl Inkling {
     /// The attention the model was loaded with.
     pub fn attn(&self) -> AttnKind {
         self.attn
+    }
+
+    /// What the load decoded from attention records, as one line a load
+    /// prints; `None` when every attention matrix came from the checkpoint.
+    pub fn coded_attention(&self) -> Option<String> {
+        let names = self.ck.coded_names();
+        if names.is_empty() {
+            return None;
+        }
+        let per: Vec<String> = loader::CODED_ATTENTION
+            .iter()
+            .filter_map(|m| {
+                let n = names.iter().filter(|s| s.split('.').nth(3) == Some(m)).count();
+                (n > 0).then(|| format!("{m} on {n} layers"))
+            })
+            .collect();
+        Some(format!("attention: {} matrices decoded from records, rounded to BF16 ({})", names.len(), per.join(", ")))
     }
 
     /// Bytes of the seven attention matrices of every layer on the device:
@@ -950,6 +978,67 @@ impl Inkling {
     /// Take the experts of `layer` from `src` from now on.
     pub fn set_experts(&mut self, layer: usize, src: LayerExperts) {
         self.experts[layer] = src;
+    }
+
+    /// Check the forms of every layer's experts ([`expert_files::expert_forms`]:
+    /// a layer given twice or nowhere is refused by name) and take the layers
+    /// of `native` and `int4` from their files. The lattice layers of `layers`
+    /// are only checked here: the backend's loader makes them resident.
+    /// Returns the line a load prints, `None` when neither directory is given
+    /// and every layer is lattice or the checkpoint's, as before these files.
+    pub fn set_expert_files(
+        &mut self,
+        layers: Option<&Path>,
+        native: Option<&Path>,
+        int4: Option<&Path>,
+    ) -> anyhow::Result<Option<String>> {
+        use expert_files::{native_file, ExpertForm, Int4Layer, NativeLayer};
+        let n = self.cfg.num_hidden_layers;
+        let ck = &self.ck;
+        let forms = expert_files::expert_forms(n, layers, native, int4, &|l| ck.has_experts(l))?;
+        if native.is_none() && int4.is_none() {
+            return Ok(None);
+        }
+        let t = std::time::Instant::now();
+        let (mut nat, mut i4, mut bytes) = (vec![], vec![], 0u64);
+        for (l, &form) in forms.iter().enumerate() {
+            let src: Box<dyn MoeSource> = match (form, native, int4) {
+                (ExpertForm::Native, Some(d), _) => {
+                    let path = native_file(d, l);
+                    bytes += std::fs::metadata(&path)?.len();
+                    let s = NativeLayer::open(&path, l, &self.cfg)?;
+                    nat.push(format!("{l} {}", s.codec()));
+                    Box::new(s)
+                }
+                (ExpertForm::Int4, _, Some(d)) => {
+                    let s = Int4Layer::load_layer(d, l, &self.cfg)?;
+                    bytes += s.bytes();
+                    i4.push(l.to_string());
+                    Box::new(s)
+                }
+                _ => continue,
+            };
+            self.experts[l] = LayerExperts::Source(src);
+            self.file_layers.push((l, form));
+        }
+        let lattice = forms.iter().filter(|&&f| f == ExpertForm::Lattice).count();
+        let ckpt = forms.iter().filter(|&&f| f == ExpertForm::Checkpoint).count();
+        Ok(Some(format!(
+            "experts: lattice on {lattice} layers, native on {} ({}), int4 g128 on {} ({}){}; {:.2} GB of native files mapped and \
+             int4 records read in {:.1} s, decoded on the host one expert at a time (reference path)",
+            nat.len(),
+            nat.join(", "),
+            i4.len(),
+            i4.join(", "),
+            if ckpt > 0 { format!(", the checkpoint's on {ckpt}") } else { String::new() },
+            bytes as f64 / 1e9,
+            t.elapsed().as_secs_f64()
+        )))
+    }
+
+    /// The layers taken from `native` or `int4` files ([`Self::set_expert_files`]).
+    pub fn file_layers(&self) -> &[(usize, expert_files::ExpertForm)] {
+        &self.file_layers
     }
 
     /// The layers whose experts are not the native ones.

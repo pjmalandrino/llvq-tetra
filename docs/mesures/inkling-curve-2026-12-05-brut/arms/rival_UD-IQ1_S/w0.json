@@ -1,0 +1,14 @@
+{
+ "window": 0,
+ "kl_mean": 0.09036993235349655,
+ "kl_max": 4.486145973205566,
+ "top1_agree": 0.8978993892669678,
+ "nll_teacher": 1.615234375,
+ "nll_arm": 1.705134391784668,
+ "spec": "experts:all=gguf:/Users/pjmalandrino/llvq-inkling-mini/gguf/Inkling-2-Mini-UD-IQ1_S.gguf;nonexperts=gguf:/Users/pjmalandrino/llvq-inkling-mini/gguf/Inkling-2-Mini-UD-IQ1_S.gguf",
+ "spec_sha": "8c8b091238813266",
+ "tokens_fingerprint_of_8": "f1acc067bf1b610c",
+ "device": "mps",
+ "n_substituted": 645,
+ "sec_job": 334.6184170246124
+}

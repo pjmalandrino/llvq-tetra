@@ -1,0 +1,60 @@
+PASS mini-xxs pull [correctness] exit 0, 19 s
+PASS mini-xxs load [correctness] HTTP 200, done_reason 'load', 45.596743 s, 
+PASS mini-xxs ps [correctness] state 'ready', backend 'cuda', size_vram 7136525396, error None, 'panicked' in the server log: False
+PASS mini-xxs paris [correctness] HTTP 200, done_reason 'stop', content 'Paris', 1.707154 s, 
+PASS mini-xxs paris-rate [reading] 36.19 tok/s over 46 tokens; prompt 25 tokens in 0.44 s
+PASS mini-xxs train [reading] HTTP 200, done_reason 'stop', content 'The trip lasts 3 hours and 25 minutes.', 36.20 tok/s over 168 tokens, 5.080468 s
+PASS mini-xxs gpu-loaded [reading] 7756 MiB, 23034 MiB
+PASS mini-xxs gpu-after [reading] 8906 MiB, 23034 MiB
+PASS mini-xxs host-peak [reading] VmHWM: 4131152 kB VmRSS: 3990644 kB
+PASS mini-xs pull [correctness] exit 0, 19 s
+PASS mini-xs load [correctness] HTTP 200, done_reason 'load', 41.139748 s, 
+PASS mini-xs ps [correctness] state 'ready', backend 'cuda', size_vram 7749782188, error None, 'panicked' in the server log: False
+PASS mini-xs paris [correctness] HTTP 200, done_reason 'stop', content 'Paris', 1.572398 s, 
+PASS mini-xs paris-rate [reading] 36.01 tok/s over 42 tokens; prompt 25 tokens in 0.41 s
+PASS mini-xs train [reading] HTTP 200, done_reason 'stop', content 'The trip lasts 3 hours and 25 minutes.', 36.07 tok/s over 138 tokens, 4.268114 s
+PASS mini-xs gpu-loaded [reading] 7756 MiB, 23034 MiB
+PASS mini-xs gpu-after [reading] 8906 MiB, 23034 MiB
+PASS mini-xs host-peak [reading] VmHWM: 4048380 kB VmRSS: 3913952 kB
+PASS mini pull [correctness] exit 0, 20 s
+PASS mini load [correctness] HTTP 200, done_reason 'load', 36.70137 s, 
+PASS mini ps [correctness] state 'ready', backend 'cuda', size_vram 8145313108, error None, 'panicked' in the server log: False
+PASS mini paris [correctness] HTTP 200, done_reason 'stop', content 'Paris', 1.555155 s, 
+PASS mini paris-rate [reading] 36.02 tok/s over 41 tokens; prompt 25 tokens in 0.42 s
+PASS mini train [reading] HTTP 200, done_reason 'stop', content 'The trip lasts 3 hours and 25 minutes.', 36.03 tok/s over 215 tokens, 6.415227 s
+PASS mini gpu-loaded [reading] 7756 MiB, 23034 MiB
+PASS mini gpu-after [reading] 8906 MiB, 23034 MiB
+PASS mini host-peak [reading] VmHWM: 4005592 kB VmRSS: 3869604 kB
+PASS mini-m pull [correctness] exit 0, 25 s
+PASS mini-m load [correctness] HTTP 200, done_reason 'load', 33.298249 s, 
+PASS mini-m ps [correctness] state 'ready', backend 'cuda', size_vram 9022839604, error None, 'panicked' in the server log: False
+PASS mini-m paris [correctness] HTTP 200, done_reason 'stop', content 'Paris', 14.278537 s, 
+PASS mini-m paris-rate [reading] 3.71 tok/s over 45 tokens; prompt 25 tokens in 2.16 s
+PASS mini-m train [reading] HTTP 200, done_reason 'stop', content 'The trip lasts 3 hours and 25 minutes.', 3.71 tok/s over 138 tokens, 39.961872 s
+PASS mini-m gpu-loaded [reading] 7020 MiB, 23034 MiB
+PASS mini-m gpu-after [reading] 8170 MiB, 23034 MiB
+PASS mini-m host-peak [reading] VmHWM: 5465248 kB VmRSS: 5465248 kB
+PASS mini-l pull [correctness] exit 0, 37 s
+PASS mini-l load [correctness] HTTP 200, done_reason 'load', 24.606302 s, 
+PASS mini-l ps [correctness] state 'ready', backend 'cuda', size_vram 11468639836, error None, 'panicked' in the server log: False
+PASS mini-l paris [correctness] HTTP 200, done_reason 'stop', content 'Paris', 75.061409 s, 
+PASS mini-l paris-rate [reading] 0.88 tok/s over 49 tokens; prompt 25 tokens in 19.66 s
+PASS mini-l gpu-loaded [reading] 5068 MiB, 23034 MiB
+PASS mini-l gpu-after [reading] 6186 MiB, 23034 MiB
+PASS mini-l host-peak [reading] VmHWM: 8594504 kB VmRSS: 8594504 kB
+PASS mini-xl pull [correctness] exit 0, 50 s
+PASS mini-xl load [correctness] HTTP 200, done_reason 'load', 18.078494 s, 
+PASS mini-xl ps [correctness] state 'ready', backend 'cuda', size_vram 13664223092, error None, 'panicked' in the server log: False
+PASS mini-xl paris [correctness] HTTP 200, done_reason 'stop', content 'Paris', 84.460642 s, 
+PASS mini-xl paris-rate [reading] 0.51 tok/s over 36 tokens; prompt 25 tokens in 13.22 s
+PASS mini-xl gpu-loaded [reading] 3340 MiB, 23034 MiB
+PASS mini-xl gpu-after [reading] 4458 MiB, 23034 MiB
+PASS mini-xl host-peak [reading] VmHWM: 11562756 kB VmRSS: 11562756 kB
+PASS mini-xxl pull [correctness] exit 0, 64 s
+PASS mini-xxl load [correctness] HTTP 200, done_reason 'load', 5.60791 s, 
+PASS mini-xxl ps [correctness] state 'ready', backend 'cuda', size_vram 16877734598, error None, 'panicked' in the server log: False
+PASS mini-xxl paris [correctness] HTTP 200, done_reason 'stop', content 'Paris', 123.648019 s, 
+PASS mini-xxl paris-rate [reading] 0.45 tok/s over 36 tokens; prompt 25 tokens in 42.96 s
+PASS mini-xxl gpu-loaded [reading] 2476 MiB, 23034 MiB
+PASS mini-xxl gpu-after [reading] 3722 MiB, 23034 MiB
+PASS mini-xxl host-peak [reading] VmHWM: 13135700 kB VmRSS: 13135700 kB

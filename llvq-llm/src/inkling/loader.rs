@@ -23,11 +23,28 @@
 //! MXFP8 layout (layers 20 to 23, no `amax` tensor), same op, lines 806-808:
 //! one E4M3 value a byte and one E8M0 scale byte `s` per 32 values; the value
 //! is `e4m3 * 2^(s - 127)` in f32, exact. `w13` is interleaved the same way.
+//!
+//! ## Coded attention
+//!
+//! A smaller file set stores some attention matrices as records instead of
+//! BF16 tensors: the v5 records `bin/inkwh` writes, lattice codes or int4
+//! g128. [`NativeCheckpoint::open_with_attention`] decodes them once at load
+//! and serves them under the names the mapping would have used. A decoded
+//! matrix is rounded to BF16, the precision the mapping stores and the
+//! attention kernels hold, so the f32 and the BF16 reads of one matrix agree
+//! as they do for a native one. Only the six names of [`CODED_ATTENTION`] are
+//! accepted, and a matrix present both as a record and in the mapping is
+//! refused: a file set gives each matrix one value. Once the config is read,
+//! [`NativeCheckpoint::check_coded_attention`] refuses a record of a layer
+//! past the last or of another shape than its layer reads.
 
+use std::collections::HashMap;
 use std::path::Path;
 
 use candle_core::safetensors::MmapedSafetensors;
 use candle_core::{DType, Device, Result, Tensor};
+
+use crate::inkling::config::InklingConfig;
 
 /// The 16 E2M1 values, indexed by the nibble (sign in bit 3).
 pub const E2M1: [f32; 16] = [
@@ -58,10 +75,32 @@ fn e4m3_table() -> [f32; 256] {
     t
 }
 
+/// The attention matrices a record may replace, by their native names:
+/// `layers.{L}.attn.{name}.weight`. `attn_sink_proj` has no record form.
+pub const CODED_ATTENTION: [&str; 6] = ["wq_du", "wk_dv", "wv_dv", "wo_ud", "gate_attn", "wr_du"];
+
+/// `layers.{L}.attn.{name}.weight` for a record named `model.layers.{L}.attn.{name}.weight`
+/// whose `name` is one of [`CODED_ATTENTION`]; `None` for any other name.
+pub fn coded_attention_name(record: &str) -> Option<String> {
+    let rest = record.strip_prefix(crate::inkseal::SEALED_PREFIX)?;
+    let mut it = rest.split('.');
+    let (layers, l, attn, name, weight) = (it.next()?, it.next()?, it.next()?, it.next()?, it.next()?);
+    let ok = layers == "layers"
+        && l.parse::<usize>().is_ok_and(|n| n.to_string() == l)
+        && attn == "attn"
+        && CODED_ATTENTION.contains(&name)
+        && weight == "weight"
+        && it.next().is_none();
+    ok.then(|| rest.to_string())
+}
+
 /// The mapped native file. Names are given without the `model.llm.` prefix.
 pub struct NativeCheckpoint {
     st: MmapedSafetensors,
     prefix: String,
+    /// Matrices decoded from records, on the host in BF16, by the name the
+    /// mapping would have used. Empty unless the file set codes its attention.
+    coded: HashMap<String, Tensor>,
 }
 
 impl NativeCheckpoint {
@@ -77,7 +116,102 @@ impl NativeCheckpoint {
         // writes it (the doc above); another process could, and nothing here can stop it:
         // the boundary every mmap reader in this crate accepts, not a guarantee.
         let st = unsafe { MmapedSafetensors::new(path)? };
-        Ok(Self { st, prefix: "model.llm.".into() })
+        Ok(Self { st, prefix: "model.llm.".into(), coded: HashMap::new() })
+    }
+
+    /// [`Self::open`], then every record file (`*.llvqrec`) of the directory
+    /// `attention` decoded and served in place of the mapping's tensor. `None`
+    /// is [`Self::open`]. Refused by name: a file of the directory that is not
+    /// a record file, a record that is not one of [`CODED_ATTENTION`], a
+    /// matrix given twice, a matrix the mapping also holds, and an empty
+    /// directory.
+    pub fn open_with_attention(path: &Path, attention: Option<&Path>) -> anyhow::Result<Self> {
+        use anyhow::Context;
+        let mut ck = Self::open(path)?;
+        let Some(dir) = attention else { return Ok(ck) };
+        let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(dir)
+            .with_context(|| format!("attention records: {}", dir.display()))?
+            .collect::<std::io::Result<Vec<_>>>()?
+            .into_iter()
+            .map(|e| e.path())
+            .collect();
+        files.sort();
+        let cbs = llvq_artifact::Codebooks::new();
+        for f in &files {
+            anyhow::ensure!(
+                f.extension().is_some_and(|x| x == "llvqrec"),
+                "{}: not a record file; the attention directory holds record files only",
+                f.display()
+            );
+            for rec in crate::inkseal::read_record_file(f)? {
+                let record = rec.name().to_string();
+                let name = coded_attention_name(&record).with_context(|| {
+                    format!("{}: record {record:?} is not one of the attention matrices {CODED_ATTENTION:?}", f.display())
+                })?;
+                anyhow::ensure!(!ck.coded.contains_key(&name), "{}: {record} is given twice", f.display());
+                anyhow::ensure!(
+                    ck.st.get(&ck.full(&name)).is_err(),
+                    "{record} is both a record ({}) and a tensor of {}: a file set gives each matrix one value",
+                    f.display(),
+                    path.display()
+                );
+                let (values, rows, cols) = match rec {
+                    llvq_artifact::Record::Lattice(raw) => {
+                        let m = llvq_artifact::decode_raw(raw, &cbs).with_context(|| record.clone())?;
+                        (llvq_artifact::decode_matrix(&m), m.d_out, m.d_in)
+                    }
+                    llvq_artifact::Record::Int4(q) => (q.to_f32(), q.d_out, q.d_in),
+                };
+                anyhow::ensure!(values.len() == rows * cols, "{record}: {} values for {rows}x{cols}", values.len());
+                anyhow::ensure!(values.iter().all(|v| v.is_finite()), "{record}: a decoded value is not finite");
+                let bf16: Vec<half::bf16> = values.into_iter().map(half::bf16::from_f32).collect();
+                ck.coded.insert(name, Tensor::from_vec(bf16, (rows, cols), &Device::Cpu)?);
+            }
+        }
+        anyhow::ensure!(!ck.coded.is_empty(), "{}: no record file", dir.display());
+        Ok(ck)
+    }
+
+    /// Refuse by name a matrix decoded from a record that `cfg` has no use
+    /// for: a layer past the model's last, or a shape other than the one the
+    /// attention of that layer reads (`wq_du` and `gate_attn` `[heads * head_dim,
+    /// hidden]`, `wk_dv` and `wv_dv` `[kv_heads * head_dim, hidden]`, `wo_ud`
+    /// `[hidden, heads * head_dim]`, `wr_du` `[heads * d_rel, hidden]`). The
+    /// loader runs it before any weight goes to a device.
+    pub fn check_coded_attention(&self, cfg: &InklingConfig) -> anyhow::Result<()> {
+        for name in self.coded_names() {
+            // `layers.{L}.attn.{matrix}.weight`, as `coded_attention_name` built it.
+            let parts: Vec<&str> = name.split('.').collect();
+            let (layer, matrix) = match parts[..] {
+                ["layers", l, "attn", m, "weight"] => (l.parse::<usize>()?, m),
+                _ => anyhow::bail!("{name}: not a coded attention name"),
+            };
+            anyhow::ensure!(
+                layer < cfg.num_hidden_layers,
+                "{name}: a record for layer {layer}, the model has {} layers (0 to {})",
+                cfg.num_hidden_layers,
+                cfg.num_hidden_layers.saturating_sub(1)
+            );
+            let (nh, nkv, hd) = cfg.attn_shape(layer);
+            let h = cfg.hidden_size;
+            let want = match matrix {
+                "wq_du" | "gate_attn" => (nh * hd, h),
+                "wk_dv" | "wv_dv" => (nkv * hd, h),
+                "wo_ud" => (h, nh * hd),
+                "wr_du" => (nh * cfg.d_rel, h),
+                other => anyhow::bail!("{name}: {other} is not one of {CODED_ATTENTION:?}"),
+            };
+            let got = self.coded[name].dims2()?;
+            anyhow::ensure!(got == want, "{name}: the record is {got:?}, layer {layer} wants {want:?}");
+        }
+        Ok(())
+    }
+
+    /// The names served from records, sorted.
+    pub fn coded_names(&self) -> Vec<&str> {
+        let mut v: Vec<&str> = self.coded.keys().map(String::as_str).collect();
+        v.sort_unstable();
+        v
     }
 
     fn full(&self, name: &str) -> String {
@@ -85,18 +219,36 @@ impl NativeCheckpoint {
     }
 
     pub fn has(&self, name: &str) -> bool {
-        self.st.get(&self.full(name)).is_ok()
+        self.coded.contains_key(name) || self.st.get(&self.full(name)).is_ok()
+    }
+
+    /// Every tensor name of the mapping, as the file stores it (with the
+    /// `model.llm.` prefix), sorted. Records decoded at load are not in it.
+    pub fn file_names(&self) -> Vec<String> {
+        let mut v: Vec<String> = self.st.tensors().into_iter().map(|(n, _)| n).collect();
+        v.sort_unstable();
+        v
+    }
+
+    /// Whether the mapping holds the experts of `layer` (its `w13_weight`).
+    pub fn has_experts(&self, layer: usize) -> bool {
+        self.has(&format!("layers.{layer}.mlp.experts.w13_weight"))
     }
 
     /// The tensor `name`, copied out of the mapping, in f32 on `dev`. BF16 and
-    /// F32 widen exactly.
+    /// F32 widen exactly. A matrix decoded from a record is its BF16 rounding,
+    /// widened.
     pub fn f32(&self, name: &str, dev: &Device) -> Result<Tensor> {
-        self.st.load(&self.full(name), dev)?.to_dtype(DType::F32)
+        self.raw(name, dev)?.to_dtype(DType::F32)
     }
 
-    /// The tensor `name` in its file dtype on `dev`.
+    /// The tensor `name` in its file dtype on `dev`; BF16 for a matrix
+    /// decoded from a record.
     pub fn raw(&self, name: &str, dev: &Device) -> Result<Tensor> {
-        self.st.load(&self.full(name), dev)
+        match self.coded.get(name) {
+            Some(t) => t.to_device(dev),
+            None => self.st.load(&self.full(name), dev),
+        }
     }
 
     /// Rows `ids` of the BF16 embedding `embed.weight`, in f32, `[ids.len(), hidden]`.

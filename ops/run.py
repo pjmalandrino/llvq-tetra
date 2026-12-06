@@ -936,6 +936,12 @@ def cmd_publish(args) -> int:
         folder_path=str(args.root),
         allow_patterns=list(UPLOAD_ALLOW),
         ignore_patterns=list(UPLOAD_IGNORE),
+        # A file that left the workspace leaves the Space too. Without this an
+        # upload only adds: on 2026-12-06 the Space still held 29 sources of
+        # older layouts (`llvq-bench/src/bin/rtbits.rs` beside
+        # `rtbits/main.rs`, `llvq-llm/src/model.rs` beside `model/`), and the
+        # build stopped on "found duplicate binary name rtbits".
+        delete_patterns=list(UPLOAD_ALLOW),
         commit_message="LLVQ workspace",
     )
     # The commit these sources came from, shipped with them. Without it the

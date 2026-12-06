@@ -72,12 +72,34 @@ llvq ls; llvq ps; llvq show qwen3:4b; llvq stop qwen3:4b; llvq rm qwen3:4b
 | `qwen3:8b` | `qwen3-8b-sealed-B.bin`, 2.82 GB | 2.6953 | grouped, kernels `lutd+h+pq` | 4E v9 (greedy only) |
 | `qwen3:14b` | `qwen3-14b-sealed.bin`, 5.09 GB | 2.7305 | grouped, kernels `lutd+h+pq` | 4E v9 (greedy only) |
 
-`inkling2:mini` (also `inkling2`, `inklingmini-2-tetra`) is a set of files, not one sealed file. The library
+`inkling2:mini` (also `inkling2`, `inklingmini-2-tetra`, and `inkling2:mini-s` after its size in the range, LLVQ_S)
+is a set of files, not one sealed file. The library
 pins an index, `llvq-files.json`, which pins every file by size and sha256 (`ops/inkling/files_index.py` writes it):
 the text-only checkpoint, the tokenizer, the two int4 tables, and one tar archive per layer of lattice codes. The
 pull fetches four files at once (`LLVQ_PULL_JOBS`, `1` for one after another), checks each one, unpacks them under
 `~/.llvq/models/` and writes the local file below, so `llvq run inkling2:mini` serves it as `llvq serve --local`
 does.
+
+`inkling2:mini-xs` and `inkling2:mini-xxs` are the two sizes below it, LLVQ_XS and LLVQ_XXS, in the same Hub
+repository. Each pins the index of its own directory (`LLVQ_XS/llvq-files.json`): that index lists the files the
+size shares with `inkling2:mini` at the root of the repository, and the two it owns, a checkpoint without the
+attention matrices it codes and `attention.tar`. A pull writes each size into its own directory of the store, so
+the layers shared on the Hub are downloaded once per size pulled.
+
+`inkling2:mini-m`, `inkling2:mini-l`, `inkling2:mini-xl` and `inkling2:mini-xxl` are the four sizes above it,
+LLVQ_M to LLVQ_XXL, pinned the same way (`LLVQ_M/llvq-files.json`). They give some layers' experts as native or
+int4 files instead of lattice codes, and LLVQ_XXL has no lattice layer and no int4 tables. Those layers run on a
+reference path: each expert is decoded on the host when the routing asks for it, so these sizes are slow. One
+short prompt each, on 2026-12-06 (*measured*):
+
+| size | NVIDIA L4, 8 vCPU | Apple M3 Max |
+|---|---|---|
+| `inkling2:mini-m` | 3.7 tok/s | 5.6 tok/s |
+| `inkling2:mini-l` | 0.9 tok/s | 1.3 tok/s |
+| `inkling2:mini-xl` | 0.5 tok/s | 0.7 tok/s |
+| `inkling2:mini-xxl` | 0.45 tok/s | 0.6 tok/s |
+
+A CPU build refuses LLVQ_XXL: the CPU stack reads the int4 tables, and that size has none.
 
 The library is `library.json`: each model pins a Hub commit, a size and a sha256. The served
 configs are compiled in from `configs/`. The server listens on `127.0.0.1:11435`, one port above
@@ -126,9 +148,26 @@ directory.
 }
 ```
 
-`stack` is `fused` by default (the stack `inkgsm --stack fused` measures, which reads the int4
-tables) or `candle`. `require_layers` defaults to every layer. On CUDA the experts read a prompt's
-rows in one launch a step. The load takes minutes, so keep the model loaded:
+`stack` is `fused` (the stack `inkgsm --stack fused` measures) or `candle`, the slower reference path. Left
+out, it is `fused` when `tables` names the int4 tables, and the file is refused when it does not. A
+`"stack": "fused"` with no `tables` takes the embedding and the output head in BF16 from the checkpoint. A CPU
+build serves its own stack whatever `stack` says, and needs `tables`. `require_layers` defaults to every layer.
+On CUDA the experts read a prompt's rows in one launch a step.
+
+A larger size gives a layer's experts in one of three directories: `layers` (lattice codes, `Lxx/`), `native`
+(`Lxx.safetensors`, the layer's expert tensors as the native checkpoint stores them) or `int4` (`Lxx/`, int4
+g128 records). `layers` may be left out when `native` and `int4` give every layer. A layer given in two of
+them, or in none while the checkpoint does not hold its experts, is refused by name at load.
+
+A smaller file set stores some attention matrices as records, lattice codes or int4 g128, instead of 16-bit
+tensors. Its local file names their directory in `"attention"`, a flat directory of `*.llvqrec` files as
+`bin/inkwh` writes them, and its checkpoint holds none of those matrices (`ops/inkling/slim_checkpoint.py`
+writes it). The load decodes each record once and rounds it to BF16, so the matrices take the same memory on
+the device as native ones: the download is smaller, the card memory is not. Only `wq_du`, `wk_dv`, `wv_dv`,
+`wo_ud`, `gate_attn` and `wr_du` have a record form, and a matrix given both as a record and in the checkpoint
+is refused by name.
+
+The load takes minutes, so keep the model loaded:
 
 ```bash
 cargo build --release -p llvq-runtime --features metal          # --features cuda on a Linux card

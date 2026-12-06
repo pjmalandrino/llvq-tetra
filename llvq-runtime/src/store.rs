@@ -791,7 +791,7 @@ impl FileIndex {
                 return Err(format!("local carries {k:?}, which the pull writes"));
             }
         }
-        for k in ["config", "checkpoint", "layers", "tokenizer", "tables"] {
+        for k in ["config", "checkpoint", "attention", "layers", "native", "int4", "tokenizer", "tables"] {
             match self.local.get(k) {
                 None => {}
                 Some(serde_json::Value::String(s)) if plain_relative(s) => {}

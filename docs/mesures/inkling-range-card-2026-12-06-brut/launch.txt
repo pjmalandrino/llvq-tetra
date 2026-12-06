@@ -1,0 +1,6 @@
+image 467a71f8a38f433a00227bcbaa570bc29fc40691
+  bucket: Pier-Jean/jobs-artifacts → /out
+l4x1 at 0.80 $/h = 0.0133 $/min; ceiling 90m → at worst 1.20 $
+inkling-range-card-l4x1 on l4x1: https://huggingface.co/jobs/Pier-Jean/6b159900dccc34da945a35d1
+  id 6b159900dccc34da945a35d1
+follow: uv run ops/run.py monitor 6b159900dccc34da945a35d1 --flavor l4x1

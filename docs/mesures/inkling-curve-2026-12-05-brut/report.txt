@@ -1,0 +1,60 @@
+whole                            both   7.134 GB  2.189 b/param  KL 0.1091 [0.0975, 0.1200]  top-1 86.93 %  ppl x1.0908
+attn_int4                        both   7.530 GB  2.311 b/param  KL 0.1030 [0.0921, 0.1130]  top-1 87.61 %  ppl x1.0847
+attn_lattice                     both   7.747 GB  2.377 b/param  KL 0.0946 [0.0842, 0.1041]  top-1 88.17 %  ppl x1.0764
+unsloth UD-IQ1_S                        7.764 GB  2.382 b/param  KL 0.1118 [0.1005, 0.1240]  top-1 86.90 %  ppl x1.0912
+unsloth UD-IQ1_M                        8.024 GB  2.462 b/param  KL 0.0978 [0.0883, 0.1078]  top-1 87.90 %  ppl x1.0808
+k00                              both   8.143 GB  2.499 b/param  KL 0.0880 [0.0783, 0.0969]  top-1 88.66 %  ppl x1.0680
+k01                              A      8.457 GB  2.595 b/param  KL 0.0828 [0.0735, 0.0922]  top-1 88.93 %  ppl x1.0621
+b01                              B      8.457 GB  2.595 b/param  KL 0.0799 [0.0713, 0.0878]  top-1 89.10 %  ppl x1.0596
+unsloth UD-IQ2_XXS                      8.486 GB  2.604 b/param  KL 0.0837 [0.0758, 0.0930]  top-1 88.58 %  ppl x1.0661
+unsloth UD-IQ2_XXS (2026-11-22)         8.486 GB  2.604 b/param  KL 0.0837 [0.0758, 0.0930]  top-1 88.58 %  ppl x1.0661
+b03                              B      9.021 GB  2.768 b/param  KL 0.0679 [0.0613, 0.0738]  top-1 89.64 %  ppl x1.0476
+k03                              A      9.084 GB  2.788 b/param  KL 0.0781 [0.0688, 0.0873]  top-1 89.19 %  ppl x1.0596
+unsloth UD-Q2_K_XL                      9.139 GB  2.804 b/param  KL 0.0651 [0.0584, 0.0728]  top-1 89.99 %  ppl x1.0472
+unsloth UD-Q2_K_XL (2026-11-22)         9.139 GB  2.804 b/param  KL 0.0651 [0.0584, 0.0728]  top-1 89.99 %  ppl x1.0472
+b06                              B      9.898 GB  3.037 b/param  KL 0.0538 [0.0482, 0.0589]  top-1 90.63 %  ppl x1.0356
+b11                              B     11.467 GB  3.519 b/param  KL 0.0372 [0.0344, 0.0396]  top-1 92.34 %  ppl x1.0216
+k11                              A     11.595 GB  3.558 b/param  KL 0.0560 [0.0492, 0.0626]  top-1 90.73 %  ppl x1.0440
+unsloth UD-IQ3_XXS                     11.663 GB  3.579 b/param  KL 0.0245 [0.0218, 0.0274]  top-1 93.94 %  ppl x1.0097
+b17                              B     13.350 GB  4.097 b/param  KL 0.0228 [0.0207, 0.0247]  top-1 94.06 %  ppl x1.0084
+k17                              A     13.446 GB  4.126 b/param  KL 0.0384 [0.0340, 0.0433]  top-1 92.61 %  ppl x1.0277
+unsloth UD-Q3_K_XL                     13.632 GB  4.183 b/param  KL 0.0128 [0.0113, 0.0143]  top-1 95.60 %  ppl x1.0045
+b18                              B     13.664 GB  4.193 b/param  KL 0.0212 [0.0195, 0.0228]  top-1 94.42 %  ppl x1.0058
+t18                              T     14.996 GB  4.602 b/param  KL 0.0169 [0.0152, 0.0184]  top-1 95.16 %  ppl x1.0028
+k24                              both  15.547 GB  4.771 b/param  KL 0.0102 [0.0093, 0.0110]  top-1 95.83 %  ppl x1.0064
+unsloth UD-IQ4_XS                      15.734 GB  4.828 b/param  KL 0.0032 [0.0026, 0.0038]  top-1 97.94 %  ppl x1.0003
+t24                              T     16.879 GB  5.179 b/param  KL 0.0025 [0.0022, 0.0029]  top-1 98.28 %  ppl x1.0027
+k28                              both  17.585 GB  5.396 b/param  KL 0.0078 [0.0071, 0.0084]  top-1 96.28 %  ppl x1.0033
+unsloth UD-Q4_K_XL                     17.630 GB  5.410 b/param  KL 0.0025 [0.0019, 0.0032]  top-1 98.19 %  ppl x1.0001
+native text model: 18.889 GB, top-1 100 % by definition
+
+PAIRS, ladder A: each unsloth file against our largest rung that is not larger (ours minus theirs, by window)
+unsloth UD-IQ1_S       7.764 GB  against attn_lattice    7.747 GB  dKL -0.0172 [-0.0214, -0.0129]  dtop-1 +1.27 pts [+0.83, +1.71]  ours lower KL on 8 of 8
+unsloth UD-IQ1_M       8.024 GB  against attn_lattice    7.747 GB  dKL -0.0032 [-0.0065, +0.0006]  dtop-1 +0.27 pts [-0.29, +0.78]  ours lower KL on 6 of 8
+unsloth UD-IQ2_XXS     8.486 GB  against k01             8.457 GB  dKL -0.0009 [-0.0041, +0.0028]  dtop-1 +0.35 pts [-0.01, +0.76]  ours lower KL on 6 of 8
+unsloth UD-Q2_K_XL     9.139 GB  against k03             9.084 GB  dKL +0.0130 [+0.0078, +0.0184]  dtop-1 -0.79 pts [-1.41, -0.16]  ours lower KL on 0 of 8
+unsloth UD-IQ3_XXS    11.663 GB  against k11            11.595 GB  dKL +0.0315 [+0.0269, +0.0360]  dtop-1 -3.21 pts [-3.72, -2.72]  ours lower KL on 0 of 8
+unsloth UD-Q3_K_XL    13.632 GB  against k17            13.446 GB  dKL +0.0257 [+0.0218, +0.0300]  dtop-1 -3.00 pts [-3.53, -2.44]  ours lower KL on 0 of 8
+unsloth UD-IQ4_XS     15.734 GB  against k24            15.547 GB  dKL +0.0070 [+0.0064, +0.0076]  dtop-1 -2.11 pts [-2.47, -1.76]  ours lower KL on 0 of 8
+unsloth UD-Q4_K_XL    17.630 GB  against k28            17.585 GB  dKL +0.0052 [+0.0048, +0.0057]  dtop-1 -1.91 pts [-2.34, -1.44]  ours lower KL on 0 of 8
+
+PAIRS, ladder B: each unsloth file against our largest rung that is not larger (ours minus theirs, by window)
+unsloth UD-IQ1_S       7.764 GB  against attn_lattice    7.747 GB  dKL -0.0172 [-0.0214, -0.0129]  dtop-1 +1.27 pts [+0.83, +1.71]  ours lower KL on 8 of 8
+unsloth UD-IQ1_M       8.024 GB  against attn_lattice    7.747 GB  dKL -0.0032 [-0.0065, +0.0006]  dtop-1 +0.27 pts [-0.29, +0.78]  ours lower KL on 6 of 8
+unsloth UD-IQ2_XXS     8.486 GB  against b01             8.457 GB  dKL -0.0038 [-0.0082, +0.0011]  dtop-1 +0.52 pts [+0.12, +0.93]  ours lower KL on 6 of 8
+unsloth UD-Q2_K_XL     9.139 GB  against b03             9.021 GB  dKL +0.0028 [-0.0030, +0.0094]  dtop-1 -0.35 pts [-1.01, +0.34]  ours lower KL on 4 of 8
+unsloth UD-IQ3_XXS    11.663 GB  against b11            11.467 GB  dKL +0.0127 [+0.0112, +0.0145]  dtop-1 -1.61 pts [-2.10, -1.20]  ours lower KL on 0 of 8
+unsloth UD-Q3_K_XL    13.632 GB  against b17            13.350 GB  dKL +0.0100 [+0.0093, +0.0108]  dtop-1 -1.54 pts [-1.90, -1.16]  ours lower KL on 0 of 8
+unsloth UD-IQ4_XS     15.734 GB  against k24            15.547 GB  dKL +0.0070 [+0.0064, +0.0076]  dtop-1 -2.11 pts [-2.47, -1.76]  ours lower KL on 0 of 8
+unsloth UD-Q4_K_XL    17.630 GB  against k28            17.585 GB  dKL +0.0052 [+0.0048, +0.0057]  dtop-1 -1.91 pts [-2.34, -1.44]  ours lower KL on 0 of 8
+
+PAIRS, best: each unsloth file against our rung of lowest KL among those that are not larger (every rung read, deviation 5 included; chosen on the curve's own windows)
+unsloth UD-IQ1_S       7.764 GB  against attn_lattice    7.747 GB  dKL -0.0172 [-0.0214, -0.0129]  dtop-1 +1.27 pts [+0.83, +1.71]  ours lower KL on 8 of 8
+unsloth UD-IQ1_M       8.024 GB  against attn_lattice    7.747 GB  dKL -0.0032 [-0.0065, +0.0006]  dtop-1 +0.27 pts [-0.29, +0.78]  ours lower KL on 6 of 8
+unsloth UD-IQ2_XXS     8.486 GB  against b01             8.457 GB  dKL -0.0038 [-0.0082, +0.0011]  dtop-1 +0.52 pts [+0.12, +0.93]  ours lower KL on 6 of 8
+unsloth UD-Q2_K_XL     9.139 GB  against b03             9.021 GB  dKL +0.0028 [-0.0030, +0.0094]  dtop-1 -0.35 pts [-1.01, +0.34]  ours lower KL on 4 of 8
+unsloth UD-IQ3_XXS    11.663 GB  against b11            11.467 GB  dKL +0.0127 [+0.0112, +0.0145]  dtop-1 -1.61 pts [-2.10, -1.20]  ours lower KL on 0 of 8
+unsloth UD-Q3_K_XL    13.632 GB  against b17            13.350 GB  dKL +0.0100 [+0.0093, +0.0108]  dtop-1 -1.54 pts [-1.90, -1.16]  ours lower KL on 0 of 8
+unsloth UD-IQ4_XS     15.734 GB  against k24            15.547 GB  dKL +0.0070 [+0.0064, +0.0076]  dtop-1 -2.11 pts [-2.47, -1.76]  ours lower KL on 0 of 8
+unsloth UD-Q4_K_XL    17.630 GB  against t24            16.879 GB  dKL -0.0000 [-0.0008, +0.0007]  dtop-1 +0.09 pts [-0.14, +0.32]  ours lower KL on 3 of 8
+wrote /Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/inkling-courbe/docs/mesures/inkling-curve-2026-12-05-brut/curve.csv

@@ -119,3 +119,17 @@ date,seq,card,metric,value,unit,label,config,job_id
 2026-11-27,8,mac,quality_ppl_delta_pct_window_arm,0.022,%,measured,Metal; inkrun --attn-window narrow against full; NOT SERVED and off by default; two joined texts of 6144 tokens; 12286 positions; [-0.045; +0.089]; six single windows +0.015 [-0.047; +0.076] (journal inkling-mac-fenetre-ppl-2026-11-27),
 2026-11-27,8,mac,ttft_s_p8791_server,127.40,s,measured,Metal; llvq serve; cold; prefix cache off; a fresh server each; median of 3 alternated pairs [127.31 127.42] (journal inkling-mac-fenetre-runtime-2026-11-27),
 2026-11-27,8,mac,ttft_s_p8791_server_window_arm,109.24,s,measured,Metal; llvq serve --attn-window narrow; NOT SERVED; hidden and off by default; median of 3 alternated pairs [109.17 109.31]; pair ratio 0.858 [0.857 0.859]; the answer takes another token at the 35th of 46,
+2026-12-06,1,l4,range_decode_tok_s_xxs,36.19,tok/s,measured,LLVQ_XXS pulled by name; llvq serve 0.1.4 of our image; one generation of 46 tokens after a 25-token prompt (journal inkling-range-card-2026-12-06),6b159900dccc34da945a35d1
+2026-12-06,1,l4,range_vram_after_load_mib_xxs,7756,MiB,measured,LLVQ_XXS; nvidia-smi memory.used after the load and before any prompt,6b159900dccc34da945a35d1
+2026-12-06,1,l4,range_decode_tok_s_xs,36.01,tok/s,measured,LLVQ_XS pulled by name; llvq serve 0.1.4 of our image; one generation of 42 tokens after a 25-token prompt (journal inkling-range-card-2026-12-06),6b159900dccc34da945a35d1
+2026-12-06,1,l4,range_vram_after_load_mib_xs,7756,MiB,measured,LLVQ_XS; nvidia-smi memory.used after the load and before any prompt,6b159900dccc34da945a35d1
+2026-12-06,1,l4,range_decode_tok_s_s,36.02,tok/s,measured,LLVQ_S pulled by name; llvq serve 0.1.4 of our image; one generation of 41 tokens after a 25-token prompt (journal inkling-range-card-2026-12-06),6b159900dccc34da945a35d1
+2026-12-06,1,l4,range_vram_after_load_mib_s,7756,MiB,measured,LLVQ_S; nvidia-smi memory.used after the load and before any prompt,6b159900dccc34da945a35d1
+2026-12-06,1,l4,range_decode_tok_s_m,3.71,tok/s,measured,LLVQ_M pulled by name; llvq serve 0.1.4 of our image; one generation of 45 tokens after a 25-token prompt (journal inkling-range-card-2026-12-06),6b159900dccc34da945a35d1
+2026-12-06,1,l4,range_vram_after_load_mib_m,7020,MiB,measured,LLVQ_M; nvidia-smi memory.used after the load and before any prompt,6b159900dccc34da945a35d1
+2026-12-06,1,l4,range_decode_tok_s_l,0.88,tok/s,measured,LLVQ_L pulled by name; llvq serve 0.1.4 of our image; one generation of 49 tokens after a 25-token prompt (journal inkling-range-card-2026-12-06),6b159900dccc34da945a35d1
+2026-12-06,1,l4,range_vram_after_load_mib_l,5068,MiB,measured,LLVQ_L; nvidia-smi memory.used after the load and before any prompt,6b159900dccc34da945a35d1
+2026-12-06,1,l4,range_decode_tok_s_xl,0.51,tok/s,measured,LLVQ_XL pulled by name; llvq serve 0.1.4 of our image; one generation of 36 tokens after a 25-token prompt (journal inkling-range-card-2026-12-06),6b159900dccc34da945a35d1
+2026-12-06,1,l4,range_vram_after_load_mib_xl,3340,MiB,measured,LLVQ_XL; nvidia-smi memory.used after the load and before any prompt,6b159900dccc34da945a35d1
+2026-12-06,1,l4,range_decode_tok_s_xxl,0.45,tok/s,measured,LLVQ_XXL pulled by name; llvq serve 0.1.4 of our image; one generation of 36 tokens after a 25-token prompt (journal inkling-range-card-2026-12-06),6b159900dccc34da945a35d1
+2026-12-06,1,l4,range_vram_after_load_mib_xxl,2476,MiB,measured,LLVQ_XXL; nvidia-smi memory.used after the load and before any prompt,6b159900dccc34da945a35d1

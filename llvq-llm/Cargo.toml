@@ -180,6 +180,10 @@ name = "inkrun"
 test = false
 
 [[bin]]
+name = "inkint4"
+test = false
+
+[[bin]]
 name = "inkseal"
 test = false
 

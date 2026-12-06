@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200">
+<defs><clipPath id="plot"><rect x="524" y="486" width="612" height="472"/></clipPath></defs>
+<rect width="1200" height="1200" fill="#F2F1ED"/>
+<text x="60" y="160" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="96" font-weight="700" fill="#17171B" text-anchor="start" xml:space="preserve" letter-spacing="-3">Run Inkling 2 Mini</text>
+<text x="64" y="226" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >Run the 26B Inkling 2 Mini model locally from an 8 GB file.</text>
+<text x="64" y="286" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="20.5" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >Inkling 2 Mini is Thinking Machines’ 26B mixture-of-experts model. LLVQ Tetra stores its 3,072 experts</text>
+<text x="64" y="315" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="20.5" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >as <tspan font-weight="700">Leech-lattice codes</tspan>, 48 bits for a block of 24 weights: <tspan font-weight="700">2.47 bits per parameter</tspan>, tables included.</text>
+<text x="64" y="356" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="20.5" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >The weights stay compressed in GPU memory: one CUDA kernel decodes and multiplies them. <tspan font-weight="700">72 tokens/s</tspan></text>
+<text x="64" y="385" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="20.5" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >on an L40S and <tspan font-weight="700">37</tspan> on an L4, with an OpenAI-compatible API and tool calls. Nothing was trained.</text>
+<text x="64" y="482" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="21.5" font-weight="700" fill="#17171B" text-anchor="start" xml:space="preserve" >Inkling 2 Mini size ladder</text>
+<text x="64" y="507" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14.5" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >LLVQ Tetra · file size, text model</text>
+<line x1="64" y1="526" x2="414" y2="526" stroke="#DDDBD4" stroke-width="1.5"/>
+<text x="64" y="567" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_XXS</text>
+<rect x="178" y="557" width="144" height="10" rx="5" fill="#E1DFD8"/>
+<rect x="178" y="557" width="51.4" height="10" rx="5" fill="#E3B9A6"/>
+<text x="414" y="568" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="400" fill="#17171B" text-anchor="end" xml:space="preserve" >7.1 GB</text>
+<text x="64" y="602" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_XS</text>
+<rect x="178" y="592" width="144" height="10" rx="5" fill="#E1DFD8"/>
+<rect x="178" y="592" width="55.8" height="10" rx="5" fill="#E3B9A6"/>
+<text x="414" y="603" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="400" fill="#17171B" text-anchor="end" xml:space="preserve" >7.7 GB</text>
+<text x="64" y="637" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" font-weight="700" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_S</text>
+<rect x="178" y="627" width="144" height="10" rx="5" fill="#E1DFD8"/>
+<rect x="178" y="627" width="58.6" height="10" rx="5" fill="#B4502D"/>
+<text x="414" y="638" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="700" fill="#17171B" text-anchor="end" xml:space="preserve" >8.1 GB</text>
+<text x="64" y="672" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_M</text>
+<rect x="178" y="662" width="144" height="10" rx="5" fill="#E1DFD8"/>
+<rect x="178" y="662" width="65.0" height="10" rx="5" fill="#E3B9A6"/>
+<text x="414" y="673" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="400" fill="#17171B" text-anchor="end" xml:space="preserve" >9.0 GB</text>
+<text x="64" y="707" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_L</text>
+<rect x="178" y="697" width="144" height="10" rx="5" fill="#E1DFD8"/>
+<rect x="178" y="697" width="82.6" height="10" rx="5" fill="#E3B9A6"/>
+<text x="414" y="708" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="400" fill="#17171B" text-anchor="end" xml:space="preserve" >11.5 GB</text>
+<text x="64" y="742" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_XL</text>
+<rect x="178" y="732" width="144" height="10" rx="5" fill="#E1DFD8"/>
+<rect x="178" y="732" width="98.4" height="10" rx="5" fill="#E3B9A6"/>
+<text x="414" y="743" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="400" fill="#17171B" text-anchor="end" xml:space="preserve" >13.7 GB</text>
+<text x="64" y="777" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_XXL</text>
+<rect x="178" y="767" width="144" height="10" rx="5" fill="#E1DFD8"/>
+<rect x="178" y="767" width="121.5" height="10" rx="5" fill="#E3B9A6"/>
+<text x="414" y="778" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="400" fill="#17171B" text-anchor="end" xml:space="preserve" >16.9 GB</text>
+<rect x="64" y="800" width="20" height="10" rx="5" fill="#B4502D"/>
+<text x="92" y="810" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >published</text>
+<rect x="172" y="800" width="20" height="10" rx="5" fill="#E3B9A6"/>
+<text x="200" y="810" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >in the lab, not released</text>
+<line x1="64" y1="836" x2="414" y2="836" stroke="#DDDBD4" stroke-width="1.5"/>
+<text x="64" y="866" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14.5" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >LLVQ_S runs today, with one command</text>
+<rect x="64" y="882" width="350" height="56" rx="8" fill="#FFFFFF" stroke="#DDDBD4" stroke-width="1.5"/>
+<text x="84" y="916" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="17.5" font-weight="400" fill="#17171B" text-anchor="start" xml:space="preserve" ><tspan fill="#B4502D">$</tspan> llvq run inkling2:mini</text>
+<text x="830.0" y="468" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="400" fill="#17171B" text-anchor="middle" xml:space="preserve" >Inkling 2 Mini: top-1 agreement vs file size</text>
+<rect x="524" y="486" width="612" height="472" fill="#FFFFFF"/>
+<line x1="524" y1="939.6" x2="1136" y2="939.6" stroke="#ECEAE4" stroke-width="1.2"/>
+<line x1="519" y1="939.6" x2="524" y2="939.6" stroke="#DDDBD4" stroke-width="1.5"/>
+<text x="514" y="944.6" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="13.5" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >86</text>
+<line x1="524" y1="909.0" x2="1136" y2="909.0" stroke="#ECEAE4" stroke-width="0.6"/>
+<line x1="524" y1="878.3" x2="1136" y2="878.3" stroke="#ECEAE4" stroke-width="1.2"/>
+<line x1="519" y1="878.3" x2="524" y2="878.3" stroke="#DDDBD4" stroke-width="1.5"/>
+<text x="514" y="883.3" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="13.5" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >88</text>
+<line x1="524" y1="847.7" x2="1136" y2="847.7" stroke="#ECEAE4" stroke-width="0.6"/>
+<line x1="524" y1="817.0" x2="1136" y2="817.0" stroke="#ECEAE4" stroke-width="1.2"/>
+<line x1="519" y1="817.0" x2="524" y2="817.0" stroke="#DDDBD4" stroke-width="1.5"/>
+<text x="514" y="822.0" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="13.5" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >90</text>
+<line x1="524" y1="786.4" x2="1136" y2="786.4" stroke="#ECEAE4" stroke-width="0.6"/>
+<line x1="524" y1="755.7" x2="1136" y2="755.7" stroke="#ECEAE4" stroke-width="1.2"/>
+<line x1="519" y1="755.7" x2="524" y2="755.7" stroke="#DDDBD4" stroke-width="1.5"/>
+<text x="514" y="760.7" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="13.5" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >92</text>
+<line x1="524" y1="725.1" x2="1136" y2="725.1" stroke="#ECEAE4" stroke-width="0.6"/>
+<line x1="524" y1="694.4" x2="1136" y2="694.4" stroke="#ECEAE4" stroke-width="1.2"/>
+<line x1="519" y1="694.4" x2="524" y2="694.4" stroke="#DDDBD4" stroke-width="1.5"/>
+<text x="514" y="699.4" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="13.5" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >94</text>
+<line x1="524" y1="663.8" x2="1136" y2="663.8" stroke="#ECEAE4" stroke-width="0.6"/>
+<line x1="524" y1="633.1" x2="1136" y2="633.1" stroke="#ECEAE4" stroke-width="1.2"/>
+<line x1="519" y1="633.1" x2="524" y2="633.1" stroke="#DDDBD4" stroke-width="1.5"/>
+<text x="514" y="638.1" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="13.5" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >96</text>
+<line x1="524" y1="602.5" x2="1136" y2="602.5" stroke="#ECEAE4" stroke-width="0.6"/>
+<line x1="524" y1="571.8" x2="1136" y2="571.8" stroke="#ECEAE4" stroke-width="1.2"/>
+<line x1="519" y1="571.8" x2="524" y2="571.8" stroke="#DDDBD4" stroke-width="1.5"/>
+<text x="514" y="576.8" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="13.5" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >98</text>
+<line x1="524" y1="541.2" x2="1136" y2="541.2" stroke="#ECEAE4" stroke-width="0.6"/>
+<line x1="524" y1="510.5" x2="1136" y2="510.5" stroke="#ECEAE4" stroke-width="1.2"/>
+<line x1="519" y1="510.5" x2="524" y2="510.5" stroke="#DDDBD4" stroke-width="1.5"/>
+<text x="514" y="515.5" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="13.5" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >100</text>
+<line x1="547.5" y1="486" x2="547.5" y2="958" stroke="#ECEAE4" stroke-width="0.6"/>
+<line x1="594.6" y1="486" x2="594.6" y2="958" stroke="#ECEAE4" stroke-width="1.2"/>
+<line x1="594.6" y1="958" x2="594.6" y2="963" stroke="#DDDBD4" stroke-width="1.5"/>
+<text x="594.6" y="982" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="13.5" font-weight="400" fill="#6B6A66" text-anchor="middle" xml:space="preserve" >8</text>
+<line x1="641.7" y1="486" x2="641.7" y2="958" stroke="#ECEAE4" stroke-width="0.6"/>
+<line x1="688.8" y1="486" x2="688.8" y2="958" stroke="#ECEAE4" stroke-width="1.2"/>
+<line x1="688.8" y1="958" x2="688.8" y2="963" stroke="#DDDBD4" stroke-width="1.5"/>
+<text x="688.8" y="982" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="13.5" font-weight="400" fill="#6B6A66" text-anchor="middle" xml:space="preserve" >10</text>
+<line x1="735.8" y1="486" x2="735.8" y2="958" stroke="#ECEAE4" stroke-width="0.6"/>
+<line x1="782.9" y1="486" x2="782.9" y2="958" stroke="#ECEAE4" stroke-width="1.2"/>
+<line x1="782.9" y1="958" x2="782.9" y2="963" stroke="#DDDBD4" stroke-width="1.5"/>
+<text x="782.9" y="982" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="13.5" font-weight="400" fill="#6B6A66" text-anchor="middle" xml:space="preserve" >12</text>
+<line x1="830.0" y1="486" x2="830.0" y2="958" stroke="#ECEAE4" stroke-width="0.6"/>
+<line x1="877.1" y1="486" x2="877.1" y2="958" stroke="#ECEAE4" stroke-width="1.2"/>
+<line x1="877.1" y1="958" x2="877.1" y2="963" stroke="#DDDBD4" stroke-width="1.5"/>
+<text x="877.1" y="982" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="13.5" font-weight="400" fill="#6B6A66" text-anchor="middle" xml:space="preserve" >14</text>
+<line x1="924.2" y1="486" x2="924.2" y2="958" stroke="#ECEAE4" stroke-width="0.6"/>
+<line x1="971.2" y1="486" x2="971.2" y2="958" stroke="#ECEAE4" stroke-width="1.2"/>
+<line x1="971.2" y1="958" x2="971.2" y2="963" stroke="#DDDBD4" stroke-width="1.5"/>
+<text x="971.2" y="982" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="13.5" font-weight="400" fill="#6B6A66" text-anchor="middle" xml:space="preserve" >16</text>
+<line x1="1018.3" y1="486" x2="1018.3" y2="958" stroke="#ECEAE4" stroke-width="0.6"/>
+<line x1="1065.4" y1="486" x2="1065.4" y2="958" stroke="#ECEAE4" stroke-width="1.2"/>
+<line x1="1065.4" y1="958" x2="1065.4" y2="963" stroke="#DDDBD4" stroke-width="1.5"/>
+<text x="1065.4" y="982" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="13.5" font-weight="400" fill="#6B6A66" text-anchor="middle" xml:space="preserve" >18</text>
+<line x1="1112.5" y1="486" x2="1112.5" y2="958" stroke="#ECEAE4" stroke-width="0.6"/>
+<text x="830.0" y="1010" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14.5" font-weight="400" fill="#6B6A66" text-anchor="middle" xml:space="preserve" >File size (GB)</text>
+<text x="0" y="0" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14.5" font-weight="400" fill="#6B6A66" text-anchor="middle" xml:space="preserve" transform="translate(476,722.0) rotate(-90)">Top-1 token agreement with the native model (%)</text>
+<g transform="translate(966,880) scale(1.8333333333333333)"><path d="M12 3 L22.392 21 L21.238 21 L12 5 L2.762 21 L1.608 21 Z" fill="#B4502D"></path><path d="M12 6.677 L20.27 21 L19.115 21 L12 8.677 L4.885 21 L3.73 21 Z" fill="#17171B"></path><path d="M12 10.85 L17.86 21 L16.706 21 L12 12.85 L7.294 21 L6.14 21 Z" fill="#17171B"></path><path d="M12 15.8 L15.002 21 L13.848 21 L12 17.8 L10.152 21 L8.998 21 Z" fill="#17171B"></path><path d="M34.467 21Q31.82 21 31.82 18.474V13.111H28.792V11.831H31.82V9.686H33.273V11.831H36.923V13.111H33.273V18.474Q33.273 19.72 34.467 19.72H36.923V21ZM43.601 21.208Q42.304 21.208 41.361 20.619Q40.418 20.031 39.908 18.95Q39.397 17.869 39.397 16.416Q39.397 14.962 39.908 13.89Q40.418 12.817 41.343 12.22Q42.269 11.623 43.532 11.623Q44.726 11.623 45.643 12.186Q46.559 12.748 47.078 13.82Q47.597 14.893 47.597 16.433V16.865H40.92Q41.006 18.336 41.707 19.08Q42.407 19.824 43.601 19.824Q44.501 19.824 45.08 19.4Q45.66 18.976 45.885 18.284L47.442 18.405Q47.078 19.633 46.066 20.42Q45.054 21.208 43.601 21.208ZM40.92 15.585H46.006Q45.902 14.253 45.227 13.63Q44.553 13.007 43.532 13.007Q42.477 13.007 41.793 13.656Q41.11 14.305 40.92 15.585ZM55.227 21Q52.58 21 52.58 18.474V13.111H49.552V11.831H52.58V9.686H54.033V11.831H57.683V13.111H54.033V18.474Q54.033 19.72 55.227 19.72H57.683V21ZM60.624 21V19.72H63.012V13.111H60.624V11.831H64.223L64.327 13.613Q64.759 11.831 66.524 11.831H68.409V13.146H66.541Q65.538 13.146 65.001 13.743Q64.465 14.34 64.465 15.464V19.72H67.371V21ZM73.426 21.208Q72.561 21.208 71.869 20.896Q71.177 20.585 70.779 20.023Q70.382 19.46 70.382 18.716Q70.382 17.54 71.082 16.891Q71.783 16.242 73.288 15.948L76.367 15.326Q76.367 14.149 75.84 13.578Q75.312 13.007 74.326 13.007Q73.374 13.007 72.838 13.431Q72.302 13.855 72.094 14.651L70.555 14.53Q70.814 13.232 71.791 12.428Q72.769 11.623 74.326 11.623Q75.987 11.623 76.904 12.618Q77.821 13.613 77.821 15.36V19.166Q77.821 19.478 77.959 19.599Q78.097 19.72 78.374 19.72H78.962V21Q78.686 21.035 78.201 21.035Q77.475 21.035 77.033 20.741Q76.592 20.446 76.437 19.789L76.419 19.703Q76.056 20.377 75.234 20.792Q74.412 21.208 73.426 21.208ZM73.565 19.927Q74.966 19.927 75.667 19.218Q76.367 18.509 76.367 17.367V16.571L73.565 17.125Q72.631 17.298 72.267 17.652Q71.904 18.007 71.904 18.578Q71.904 19.218 72.345 19.573Q72.786 19.927 73.565 19.927Z" fill="#17171B"></path></g>
+<polyline points="583.5,912.0 595.7,881.4 617.5,860.5 648.2,817.3 767.1,696.3 859.8,645.4 958.7,573.7 1048.0,566.0" fill="none" stroke="#2F6FD0" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" clip-path="url(#plot)"/>
+<polyline points="553.8,911.1 572.5,890.3 582.7,873.1 601.3,858.1 616.1,844.6 642.7,828.0 684.0,797.7 757.8,745.3 846.5,692.6 861.3,681.5 924.0,658.9 949.9,638.3 1012.6,563.2" fill="none" stroke="#B4502D" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" clip-path="url(#plot)"/>
+<rect x="524" y="486" width="612" height="472" fill="none" stroke="#DDDBD4" stroke-width="1.5"/>
+<line x1="546" y1="520" x2="574" y2="520" stroke="#B4502D" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="560" cy="520" r="4" fill="#B4502D" stroke="#FFFFFF" stroke-width="1.2"/>
+<text x="586" y="525" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ Tetra</text>
+<line x1="546" y1="548" x2="574" y2="548" stroke="#2F6FD0" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="560" cy="548" r="4" fill="#2F6FD0" stroke="#FFFFFF" stroke-width="1.2"/>
+<text x="586" y="553" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#17171B" text-anchor="start" xml:space="preserve" >unsloth GGUF</text>
+<rect x="1102.2" y="505.5" width="10" height="10" fill="#A3A19B" transform="rotate(45 1107.2 510.5)"/>
+<text x="1095.2" y="514.5" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="12.5" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >native</text>
+<circle cx="583.5" cy="912.0" r="4" fill="#2F6FD0" stroke="#FFFFFF" stroke-width="1.2"/>
+<text x="590.5" y="925.0" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >IQ1_S</text>
+<circle cx="595.7" cy="881.4" r="4" fill="#2F6FD0" stroke="#FFFFFF" stroke-width="1.2"/>
+<text x="602.7" y="894.4" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >IQ1_M</text>
+<circle cx="617.5" cy="860.5" r="4" fill="#2F6FD0" stroke="#FFFFFF" stroke-width="1.2"/>
+<text x="624.5" y="873.5" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >IQ2_XXS</text>
+<circle cx="648.2" cy="817.3" r="4" fill="#2F6FD0" stroke="#FFFFFF" stroke-width="1.2"/>
+<text x="641.2" y="811.3" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >Q2_K_XL</text>
+<circle cx="767.1" cy="696.3" r="4" fill="#2F6FD0" stroke="#FFFFFF" stroke-width="1.2"/>
+<text x="760.1" y="690.3" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >IQ3_XXS</text>
+<circle cx="859.8" cy="645.4" r="4" fill="#2F6FD0" stroke="#FFFFFF" stroke-width="1.2"/>
+<text x="852.8" y="639.4" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >Q3_K_XL</text>
+<circle cx="958.7" cy="573.7" r="4" fill="#2F6FD0" stroke="#FFFFFF" stroke-width="1.2"/>
+<text x="951.7" y="567.7" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >IQ4_XS</text>
+<circle cx="1048.0" cy="566.0" r="4" fill="#2F6FD0" stroke="#FFFFFF" stroke-width="1.2"/>
+<text x="1055.0" y="580.0" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >Q4_K_XL</text>
+<circle cx="572.5" cy="890.3" r="3" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.6"/>
+<circle cx="616.1" cy="844.6" r="3" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.6"/>
+<circle cx="684.0" cy="797.7" r="3" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.6"/>
+<circle cx="846.5" cy="692.6" r="3" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.6"/>
+<circle cx="924.0" cy="658.9" r="3" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.6"/>
+<circle cx="949.9" cy="638.3" r="3" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.6"/>
+<circle cx="553.8" cy="911.1" r="4" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.8"/>
+<text x="553.8" y="929.1" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#17171B" text-anchor="middle" xml:space="preserve" >LLVQ_XXS</text>
+<circle cx="582.7" cy="873.1" r="4" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.8"/>
+<text x="574.7" y="870.1" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#17171B" text-anchor="end" xml:space="preserve" >LLVQ_XS</text>
+<circle cx="601.3" cy="858.1" r="6" fill="#B4502D" stroke="#FFFFFF" stroke-width="1.5"/>
+<text x="593.3" y="851.1" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#17171B" text-anchor="end" xml:space="preserve" >LLVQ_S</text>
+<circle cx="642.7" cy="828.0" r="4" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.8"/>
+<text x="650.7" y="842.0" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_M</text>
+<circle cx="757.8" cy="745.3" r="4" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.8"/>
+<text x="765.8" y="759.3" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_L</text>
+<circle cx="861.3" cy="681.5" r="4" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.8"/>
+<text x="869.3" y="695.5" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#17171B" text-anchor="start" xml:space="preserve" >LLVQ_XL</text>
+<circle cx="1012.6" cy="563.2" r="4" fill="#FFFFFF" stroke="#B4502D" stroke-width="1.8"/>
+<text x="1012.6" y="553.2" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#17171B" text-anchor="middle" xml:space="preserve" >LLVQ_XXL</text>
+<text x="64" y="1078" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14.5" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >Top-1 agreement with the native model: WikiText-2, 16,376 positions, every file read through the same forward pass,</text>
+<text x="64" y="1101" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14.5" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >measured 2026-12-05. <tspan fill="#B4502D">●</tspan> published file   <tspan fill="#B4502D">○</tspan> lab configuration, measured and not released, its size computed.</text>
+<text x="64" y="1124" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14.5" font-weight="400" fill="#6B6A66" text-anchor="start" xml:space="preserve" >unsloth: its UD GGUF files on the Hub. Sizes are the text model’s. Speeds after a 32-token prompt, one card, batch 1.</text>
+<text x="1136" y="1160" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" font-weight="400" fill="#6B6A66" text-anchor="end" xml:space="preserve" >github.com/pjmalandrino/llvq-tetra</text>
+</svg>

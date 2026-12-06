@@ -1,0 +1,180 @@
+INKLING 2 MINI, THE SIZE LADDER: OURS AGAINST UNSLOTH'S, 2026-12-05
+
+VERDICT
+  Below 8.5 GB a file of ours agrees with the native model as well as unsloth's file of that size or better, with
+  fewer bytes. Their curve crosses ours near 9 GB. From 11 to 16 GB they lead by 1.5 to 2.1 points of top-1
+  agreement. At 17 GB the two meet again, once our tables are kept in 16 bits. (*measured*; our sizes above the
+  served file are *computed*.)
+  Only one point of ours is a file that is sealed and served: 8.143 GB, 88.66 %. Every other point of ours is a
+  configuration read in the reference forward pass. Every point of unsloth's is a file on the Hub.
+
+WHY, AND AT WHAT COST
+  The operator asked on 2026-12-05 for a curve like unsloth's own (top-1 agreement against file size), with a model
+  of ours in front of each of their sizes. $0, the Mac only, 3 h 20 of machine from 13:22 to 16:42. No new lattice
+  encoding. Script `ops/inkling/curve.py`, figure `ops/inkling/plot_curve.py`, queues `ops/inkling/run_curve.sh`.
+  Prereg `proofs/preregistration-inkling-curve-2026-12-05.md` and its five deviations, each timestamped.
+
+MEASURE
+  The harness of 2026-11-22 (`evalfull.py`, journal `inkling2-mini-whole-model-2026-11-22.txt`). WikiText-2 test,
+  windows 0 to 7 of 2,048 tokens (fingerprint f1acc067bf1b610c), 16,376 positions, the reference forward pass of
+  `transformers` 046bdb8cc2 in float32 on MPS. Teacher: the native model. KL is KL(teacher || student) on the next
+  token. Top-1 is the share of positions where both pick the same token. Intervals are 95 % bootstraps over the 8
+  windows, 10,000 draws. A rival file is read by transplanting every one of its tensors into the reference forward
+  pass: its weights are measured, not llama.cpp's kernels.
+
+CONTROLS (*measured*)
+  C1 PASS  the teacher logits computed again reproduce the 8 NLLs recorded on 2026-11-21 exactly.
+  C2 PASS  the served file reproduces its 8 rows of 2026-11-22 exactly (KL 0.0880, top-1 88.66 %).
+  C3 PASS  the native arm reads KL 0 and top-1 100 % on window 8.
+  The 28 single-layer arms all read a KL above zero on windows 8 and 9 (0.0006 to 0.0095).
+  unsloth's UD-IQ2_XXS and UD-Q2_K_XL, downloaded again at today's head, reproduce their rows of 2026-11-22 to the
+  last digit printed: the push of 2026-11-23 renamed tensors and did not change those weights.
+
+THE NATIVE FILE HAS TWO FORMS (*computed* from its header)
+  Layers 0 to 19 store their experts in NVFP4: 4.5 bits a weight, 0.573 GB a layer.
+  Layers 20 to 23 store them in FP8: 8.25 bits a weight, 1.051 GB a layer.
+  The lattice code takes 0.260 GB a layer (2.037 bits). Int4 g128 takes 0.541 GB (4.25 bits).
+  So a layer of 0 to 19 goes from lattice to native for 0.314 GB. A layer of 20 to 23 goes from lattice to int4 for
+  0.282 GB, then from int4 to FP8 for 0.510 GB. That is 28 steps above the served file.
+  Int4 g128 of layers 20 to 23 is written from the FP8 values by `quantize_affine`'s rule, no calibration: relative
+  error 0.096 on `w13` and 0.100 to 0.102 on `w2` (*measured*).
+
+WHICH LAYER COSTS WHAT, ALONE (*measured*, windows 8 and 9, 4,094 positions, never used by the curve)
+  The lattice experts of one layer alone, everything else native, KL:
+    L00 0.0073  L01 0.0072  L02 0.0074  L03 0.0070  L04 0.0082  L05 0.0090
+    L06 0.0064  L07 0.0066  L08 0.0085  L09 0.0095  L10 0.0085  L11 0.0076
+    L12 0.0053  L13 0.0063  L14 0.0058  L15 0.0056  L16 0.0055  L17 0.0054
+    L18 0.0046  L19 0.0067  L20 0.0062  L21 0.0052  L22 0.0053  L23 0.0045
+  Int4 g128 alone: L20 0.0008, L21 0.0006, L22 0.0007, L23 0.0007.
+  Two readings.
+  - Int4 g128 on the four FP8 layers is close to free: 0.0007 KL a layer for 0.510 GB saved, against 0.005 for the
+    lattice code. Their native 8 bits buy 0.0013 KL a GB, the worst bytes of the whole model.
+  - The costs do not add in the first 18 layers. Layers 0 to 5 sum to 0.047 alone and cost 0.0144 together
+    (2026-11-22, windows 0 to 7); the loop sums to 0.081 and costs 0.0378. Layers 18 to 23 sum to 0.0325 against
+    0.0365: there they add. One coded layer early in the stack already costs most of its group. A ladder that
+    gives early layers back one at a time buys little for each.
+  (`order.json` names these fields `..._windows_8_11`; the windows are 8 and 9, deviation 2.)
+
+THE POINTS (*measured*; sizes: unsloth's are the files on disk, ours are 8.143 GB for the served pair plus the
+changed tensors, *computed*; b/param over the 26,070,385,152 parameters of the text model, tables included)
+
+  point           ladder   GB       b/param   KL, 95 % interval          top-1     perplexity
+  whole           both      7.134   2.189     0.1091 [0.0975, 0.1200]   86.93 %   x1.0908
+  attn_int4       both      7.530   2.311     0.1030 [0.0921, 0.1130]   87.61 %   x1.0847
+  attn_lattice    both      7.747   2.377     0.0946 [0.0842, 0.1041]   88.17 %   x1.0764
+  UD-IQ1_S        unsloth   7.764   2.382     0.1118 [0.1005, 0.1240]   86.90 %   x1.0912
+  UD-IQ1_M        unsloth   8.024   2.462     0.0978 [0.0883, 0.1078]   87.90 %   x1.0808
+  k00, served     both      8.143   2.499     0.0880 [0.0783, 0.0969]   88.66 %   x1.0680
+  k01             A         8.457   2.595     0.0828 [0.0735, 0.0922]   88.93 %   x1.0621
+  b01             B         8.457   2.595     0.0799 [0.0713, 0.0878]   89.10 %   x1.0596
+  UD-IQ2_XXS      unsloth   8.486   2.604     0.0837 [0.0758, 0.0930]   88.58 %   x1.0661
+  b03             B         9.021   2.768     0.0679 [0.0613, 0.0738]   89.64 %   x1.0476
+  k03             A         9.084   2.788     0.0781 [0.0688, 0.0873]   89.19 %   x1.0596
+  UD-Q2_K_XL      unsloth   9.139   2.804     0.0651 [0.0584, 0.0728]   89.99 %   x1.0472
+  b06             B         9.898   3.037     0.0538 [0.0482, 0.0589]   90.63 %   x1.0356
+  b11             B        11.467   3.519     0.0372 [0.0344, 0.0396]   92.34 %   x1.0216
+  k11             A        11.595   3.558     0.0560 [0.0492, 0.0626]   90.73 %   x1.0440
+  UD-IQ3_XXS      unsloth  11.663   3.579     0.0245 [0.0218, 0.0274]   93.94 %   x1.0097
+  b17             B        13.350   4.097     0.0228 [0.0207, 0.0247]   94.06 %   x1.0084
+  k17             A        13.446   4.126     0.0384 [0.0340, 0.0433]   92.61 %   x1.0277
+  UD-Q3_K_XL      unsloth  13.632   4.183     0.0128 [0.0113, 0.0143]   95.60 %   x1.0045
+  b18             B        13.664   4.193     0.0212 [0.0195, 0.0228]   94.42 %   x1.0058
+  t18             T        14.996   4.602     0.0169 [0.0152, 0.0184]   95.16 %   x1.0028
+  k24             both     15.547   4.771     0.0102 [0.0093, 0.0110]   95.83 %   x1.0064
+  UD-IQ4_XS       unsloth  15.734   4.828     0.0032 [0.0026, 0.0038]   97.94 %   x1.0003
+  t24             T        16.879   5.179     0.0025 [0.0022, 0.0029]   98.28 %   x1.0027
+  k28             both     17.585   5.396     0.0078 [0.0071, 0.0084]   96.28 %   x1.0033
+  UD-Q4_K_XL      unsloth  17.630   5.410     0.0025 [0.0019, 0.0032]   98.19 %   x1.0001
+  native                   18.889   5.796     0                          100 %     x1
+
+  What a rung of ours is.
+  whole           lattice experts on 24 layers, all six attention matrices coded, int4 g64 tables.
+  attn_int4       the same with the two lattice attention matrices back in 16 bits.
+  attn_lattice    the same with the four int4 attention matrices back in 16 bits.
+  k00             the served file: lattice experts, attention in 16 bits, int4 g64 tables.
+  kNN, ladder A   N steps of `order.json`: the steps by decreasing KL a GB alone. The prereg's rule.
+  bNN, ladder B   N steps of `order_b.json`: the late layers first, then the loop, then layers 0 to 5 (deviation 4).
+  k24, k28        24 and 28 steps, the same state on both ladders: every expert native or int4, then all native.
+  t18, t24        the experts of b18 and of k24, with the tables in BF16 instead of int4 g64 (deviation 5).
+
+EACH UNSLOTH FILE AGAINST OURS (*measured*, paired by window, ours minus theirs; our rung of lowest KL among those
+that are not larger, every rung read)
+
+  their file    GB       ours           GB       dKL, 95 % interval            dtop-1, 95 % interval
+  UD-IQ1_S       7.764   attn_lattice    7.747   -0.0172 [-0.0214, -0.0129]   +1.27 pts [+0.83, +1.71]
+  UD-IQ1_M       8.024   attn_lattice    7.747   -0.0032 [-0.0065, +0.0006]   +0.27 pts [-0.29, +0.78]
+  UD-IQ2_XXS     8.486   b01             8.457   -0.0038 [-0.0082, +0.0011]   +0.52 pts [+0.12, +0.93]
+  UD-Q2_K_XL     9.139   b03             9.021   +0.0028 [-0.0030, +0.0094]   -0.35 pts [-1.01, +0.34]
+  UD-IQ3_XXS    11.663   b11            11.467   +0.0127 [+0.0112, +0.0145]   -1.61 pts [-2.10, -1.20]
+  UD-Q3_K_XL    13.632   b17            13.350   +0.0100 [+0.0093, +0.0108]   -1.54 pts [-1.90, -1.16]
+  UD-IQ4_XS     15.734   k24            15.547   +0.0070 [+0.0064, +0.0076]   -2.11 pts [-2.47, -1.76]
+  UD-Q4_K_XL    17.630   t24            16.879   -0.0000 [-0.0008, +0.0007]   +0.09 pts [-0.14, +0.32]
+
+  Under the prereg's ladder A alone the same pairs read: +1.27, +0.27, +0.35 [-0.01, +0.76], -0.79 [-1.41, -0.16],
+  -3.21, -3.00, -2.11, -1.91 points (`inkling-curve-2026-12-05-brut/report.txt`). The served file itself, 8.143 GB,
+  is 1.5 % larger than UD-IQ1_M and reads 88.66 % against 87.90 %.
+
+WHAT THE CURVE SAYS
+  - Up to 8.5 GB the lattice code holds unsloth's ladder or beats it: ahead of UD-IQ1_S by 1.27 points at the same
+    size, not separated from UD-IQ1_M with 3 % fewer bytes, ahead of UD-IQ2_XXS by 0.52 points on top-1 while the
+    KL interval still crosses zero.
+  - From 9 GB up we have no form between 2 and 4 bits. Our rungs mix 2-bit layers and 4-bit layers; unsloth's 3-bit
+    files spread the bytes over every layer. Their curve gains 0.0161 KL a GB between 9.1 and 11.7 GB, ours 0.0106
+    between 9.9 and 11.5 GB (*computed* from the table).
+  - Our int4 g64 tables cap the top of our curve: with every expert native they leave 96.28 %. Kept in BF16, with
+    int4 on the four FP8 layers, the file reads 98.28 % at 16.879 GB, level with UD-Q4_K_XL at 17.630 GB.
+  - unsloth's own large files keep the 20 NVFP4 layers as shipped: UD-IQ4_XS and UD-Q4_K_XL store 40 expert
+    tensors in NVFP4 (read in their headers).
+
+WHAT THIS DOES NOT SAY
+  - A task. Top-1 and KL measure fidelity to the teacher on one text of 16,376 positions. GSM8K was not run on any
+    rung.
+  - That the rungs above 8.143 GB exist as files. They are not sealed, and our kernel reads neither native NVFP4
+    experts nor int4 experts: serving them is format and kernel work.
+  - A clean choice for ladder B and for t18 and t24. Ladder B orders three groups by figures read on the curve's
+    own windows on 2026-11-22. t18 and t24 were added after the curve was read. The "best" pairs pick our rung on
+    the same windows. Ladder A is the only ladder chosen blind, and it is the weakest.
+  - Speed or memory at run time. File size is the only horizontal axis.
+
+DEVIATIONS (each timestamped beside the prereg)
+  1  the native file has two forms, so int4 g128 is a third form for layers 20 to 23 and steps go by KL a GB.
+  2  the operator asked for the shortest run: order read on two windows, facing rungs only, two unsloth files
+     skipped (UD-Q4_K_M, UD-Q8_K_XL, the second larger than the native model).
+  3  unsloth pushed again on 2026-11-23: all eight files read at today's head `8078d149`.
+  4  ladder B, written after the single-layer arms and before any rung was scored.
+  5  t18 and t24, after the fact.
+  The times written inside deviations 2 and 3 are a few minutes off the clock; the .ots files carry the real ones.
+
+INCIDENTS
+  - `ggufmap.load_for_param` passed no config when a file stores one message query a loop layer; the first read of
+    UD-IQ1_S failed on it. It now passes the text config, as `verify` did. Read again, PASS.
+  - `ggufx.GGML`, the byte table, lacked Q4_0, Q4_1, Q5_0 and Q5_1; UD-IQ4_XS holds three Q5_0 expert tensors and
+    its first read failed. Added, read again, PASS. The dequantization itself is `gguf`'s and did not change.
+  - The single-layer arms took 56 minutes, not 24: each arm reloads the native experts at every visit.
+
+CLAIMS
+  Adds X4 to `docs/CERVEAU.md`, supported. It confirms, weakens or overturns no other claim: no figure of the served
+  file moved.
+
+FILES
+  `inkling-curve-2026-12-05-brut/`: `curve.png` (our best point at each size, as the operator asked; the CSV keeps
+  every rung), `curve.csv`, `report.txt`, `summary.json`, `arms/<point>/w{0..7}.json`, `explore/`, `order.json`,
+  `order_b.json`, `teacher_check.json`, `log-lines.txt` (sha256 of each file downloaded).
+  `linkedin-en.png` and its SVG: a card for a post, on the brand's light ground, laid out like the announcement
+  the operator showed. `ops/inkling/plot_linkedin.py` draws it: the whole curve from `curve.csv`, our line through
+  the best measured point at each size, and the text's figures from the published card
+  (`docs/hub/inkling2-mini-tetra.md`). Seven rungs carry a size name there, the list the operator gave on
+  2026-12-05: LLVQ_XXS `whole`, LLVQ_XS `attn_lattice`, LLVQ_S `k00`, LLVQ_M `b03`, LLVQ_L `b11`, LLVQ_XL `b18`,
+  LLVQ_XXL `t24`. Which rung takes which name is the card's choice; only LLVQ_S is a published file, and the card
+  draws the six others hollow and says they are not released.
+  `linkedin-2bit-en.png` and its SVG: the same card on the 2-bit class alone, as the operator asked on 2026-12-05
+  (`plot_linkedin.py <csv> <svg> 2bit`). It holds every rung of ours and every file of unsloth's under 2.9 bits
+  per parameter. Ours are the four rungs whose experts are all lattice codes, `whole`, `attn_int4`, `attn_lattice`
+  and `k00`, then `b01` and `b03`, which hand one and three of the 24 layers back in int4 g128 or in the native
+  form. `b03` faces UD-Q2_K_XL: 89.64 % at 9.021 GB against 89.99 % at 9.139 GB. It is LLVQ_M on both cards; it
+  was `b06` until the operator asked for a rung of that size. unsloth's four are the two IQ1 files, at 2.38 and
+  2.46, UD-IQ2_XXS and UD-Q2_K_XL. The left panel lists our four named rungs of that class alone. Its top scale is the table's
+  `bits_per_param` column, the text model's: the served file reads 2.50 there and 2.47 on the published card, which
+  counts the whole download.
+  Not kept: the unsloth files, the teacher logits (16.4 GB) and the int4 reconstructions (16.3 GB), deleted after
+  the run; `curve.py teacher` and `curve.py int4` write them again in 5 and 3 minutes.

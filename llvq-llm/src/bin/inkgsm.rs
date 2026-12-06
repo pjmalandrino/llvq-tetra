@@ -611,7 +611,7 @@ fn cmd_run(args: &[String], t_start: Instant) -> Result<i32> {
     let t = Instant::now();
     let mut model = if fused {
         let head = tables_dir.as_ref().expect("checked with --stack").join(llvq_llm::inkling::tables::UNEMBED_FILE);
-        let opts = llvq_llm::inkling::LoadOptions { int4_head: (!f32head).then_some(head) };
+        let opts = llvq_llm::inkling::LoadOptions { int4_head: (!f32head).then_some(head), ..Default::default() };
         Inkling::load_with_attn(&config, &checkpoint, &dev, &opts, "fused+scores".parse()?)?
     } else {
         Inkling::load(&config, &checkpoint, &dev)?

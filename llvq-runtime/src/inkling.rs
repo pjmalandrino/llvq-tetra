@@ -78,12 +78,31 @@ pub struct LocalModel {
     pub config: PathBuf,
     /// The text model's `model.safetensors`.
     pub checkpoint: PathBuf,
-    /// The directory of the experts' lattice codes.
-    pub layers: PathBuf,
+    /// The directory of the attention records, for a file set that codes
+    /// some attention matrices: they are decoded at load, and the checkpoint
+    /// must not hold them. Absent: every attention matrix is the checkpoint's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attention: Option<PathBuf>,
+    /// The directory of the experts' lattice codes. Absent: no layer is
+    /// lattice (LLVQ_XXL), and every layer is given by `native` or `int4`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layers: Option<PathBuf>,
+    /// The directory of the layers whose experts are the native checkpoint's
+    /// own tensors, `Lxx.safetensors` (`llvq_llm::inkling::expert_files`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub native: Option<PathBuf>,
+    /// The directory of the layers whose experts are int4 g128 records,
+    /// `Lxx/codes/eNNN.llvqrec`. A layer is given in exactly one of
+    /// `layers`, `native` and `int4`; one given twice or nowhere is refused
+    /// by name at load.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub int4: Option<PathBuf>,
     /// `tokenizer.json` of the checkpoint.
     pub tokenizer: PathBuf,
-    /// The directory of the sealed file's two int4 tables. Required by the
-    /// fused stack and on a CPU build.
+    /// The directory of the sealed file's two int4 tables. Required on a CPU
+    /// build, and by the fused stack unless the local file names that stack
+    /// explicitly: `"stack": "fused"` without tables takes the embedding and
+    /// the output head in BF16 from the checkpoint (LLVQ_XXL).
     #[serde(default)]
     pub tables: Option<PathBuf>,
     /// `fused` (default): the stack `inkrun` and `inkgsm --stack fused`
@@ -126,10 +145,15 @@ impl LocalModel {
         };
         abs(&mut m.config);
         abs(&mut m.checkpoint);
-        abs(&mut m.layers);
         abs(&mut m.tokenizer);
+        for p in [m.layers.as_mut(), m.native.as_mut(), m.int4.as_mut()].into_iter().flatten() {
+            abs(p);
+        }
         if let Some(t) = m.tables.as_mut() {
             abs(t);
+        }
+        if let Some(a) = m.attention.as_mut() {
+            abs(a);
         }
         Ok(m)
     }
@@ -137,10 +161,13 @@ impl LocalModel {
     /// Whether the stack is the fused one, or why the file is refused.
     pub fn fused(&self) -> Result<bool, String> {
         match self.stack.as_deref() {
-            None | Some("fused") => match self.tables {
+            None => match self.tables {
                 Some(_) => Ok(true),
-                None => Err("the fused stack reads the int4 tables: name their directory in \"tables\"".into()),
+                None => Err("the fused stack reads the int4 tables: name their directory in \"tables\", or name the stack \
+                             \"fused\" to take the BF16 tables of the checkpoint"
+                    .into()),
             },
+            Some("fused") => Ok(true),
             Some("candle") => Ok(false),
             Some(o) => Err(format!("stack {o:?}: fused or candle")),
         }
@@ -149,14 +176,22 @@ impl LocalModel {
     /// Every path the load reads, named, so a missing one is refused before
     /// anything loads.
     fn paths(&self) -> Vec<(&'static str, &Path)> {
-        let mut v = vec![
-            ("config", self.config.as_path()),
-            ("checkpoint", self.checkpoint.as_path()),
-            ("layers", self.layers.as_path()),
-            ("tokenizer", self.tokenizer.as_path()),
-        ];
+        let mut v = vec![("config", self.config.as_path()), ("checkpoint", self.checkpoint.as_path())];
+        if let Some(l) = &self.layers {
+            v.push(("layers", l.as_path()));
+        }
+        v.push(("tokenizer", self.tokenizer.as_path()));
+        if let Some(n) = &self.native {
+            v.push(("native", n.as_path()));
+        }
+        if let Some(i) = &self.int4 {
+            v.push(("int4", i.as_path()));
+        }
         if let Some(t) = &self.tables {
             v.push(("tables", t.as_path()));
+        }
+        if let Some(a) = &self.attention {
+            v.push(("attention", a.as_path()));
         }
         v
     }
@@ -415,13 +450,24 @@ fn load_model_cpu(l: &LocalModel) -> anyhow::Result<(llvq_llm::inkling::Inkling,
     let Some(tables) = &l.tables else {
         anyhow::bail!("the CPU stack reads the int4 tables: name their directory in \"tables\"");
     };
-    let (model, mut lines) = llvq_llm::inkling::experts_cpu::load_served(&l.config, &l.checkpoint, &l.layers, tables)?;
-    let resident = model.substituted_layers();
+    let Some(layers) = &l.layers else {
+        anyhow::bail!("the CPU stack reads lattice layers: name their directory in \"layers\"");
+    };
+    let (mut model, mut lines) = llvq_llm::inkling::experts_cpu::load_served_with(
+        &l.config,
+        &l.checkpoint,
+        l.attention.as_deref(),
+        layers,
+        tables,
+        llvq_llm::inkling::AttnKind::Cpu,
+    )?;
+    lines.extend(model.set_expert_files(Some(layers), l.native.as_deref(), l.int4.as_deref())?);
+    let held = model.substituted_layers();
     let need = l.require_layers.unwrap_or(model.cfg.num_hidden_layers);
-    anyhow::ensure!(resident.len() >= need, "{} layers on the CPU experts, {need} required", resident.len());
+    anyhow::ensure!(held.len() >= need, "{} layers held, {need} required", held.len());
     lines.push(format!(
         "stack cpu, {} layers on the CPU experts, glue {}, attention {}",
-        resident.len(),
+        held.len() - model.file_layers().len(),
         model.glue().name(),
         model.attn().name()
     ));
@@ -436,14 +482,26 @@ fn load_model(l: &LocalModel, dev: &Device) -> anyhow::Result<(llvq_llm::inkling
     }
     let fused = l.fused().map_err(anyhow::Error::msg)?;
     let mut lines = Vec::new();
+    let attention = l.attention.clone();
     let mut model = match (&l.tables, fused) {
         (Some(d), true) => {
-            let opts = LoadOptions { int4_head: Some(d.join(tables::UNEMBED_FILE)) };
+            let opts = LoadOptions { int4_head: Some(d.join(tables::UNEMBED_FILE)), attention };
             Inkling::load_with_attn(&l.config, &l.checkpoint, dev, &opts, "fused+scores".parse()?)?
         }
-        _ => Inkling::load(&l.config, &l.checkpoint, dev)?,
+        (None, true) => {
+            // No int4 tables: the BF16 head on the device and the BF16 embedding rows of the mapping.
+            lines.push("tables: none, the embedding and the output head in BF16 from the checkpoint".into());
+            let opts = LoadOptions { int4_head: None, attention };
+            Inkling::load_with_attn(&l.config, &l.checkpoint, dev, &opts, "fused+scores".parse()?)?
+        }
+        _ => Inkling::load_with(&l.config, &l.checkpoint, dev, &LoadOptions { int4_head: None, attention })?,
     };
-    make_resident(&mut model, &l.layers, dev)?;
+    lines.extend(model.coded_attention());
+    // Refused by name before any upload: a layer given twice or nowhere.
+    lines.extend(model.set_expert_files(l.layers.as_deref(), l.native.as_deref(), l.int4.as_deref())?);
+    if let Some(layers) = &l.layers {
+        make_resident(&mut model, layers, dev)?;
+    }
     if fused {
         model.set_glue("fused".parse()?)?;
         model.set_routing_on_device(true);
@@ -493,7 +551,7 @@ fn load_model(l: &LocalModel, dev: &Device) -> anyhow::Result<(llvq_llm::inkling
     lines.push(format!(
         "stack {}, {} layers resident, glue {}, attention {}",
         if fused { "fused" } else { "candle" },
-        resident.len(),
+        resident.len() - model.file_layers().len(),
         model.glue().name(),
         model.attn().name()
     ));
@@ -1802,7 +1860,24 @@ mod tests {
         let later = SystemTime::now() + Duration::from_secs(5);
         std::fs::File::options().write(true).open(&f).unwrap().set_modified(later).unwrap();
         assert!(!seen.contains(&files_id(&la).unwrap()), "a later modification time and the id did not move");
+        // a set that codes its attention: the records are a part like the others
+        std::fs::create_dir_all(a.join("attention")).unwrap();
+        std::fs::write(a.join("attention/wq.llvqrec"), b"codes").unwrap();
+        let text = std::fs::read_to_string(a.join("inkling.json")).unwrap().replace(r#""tables": "tables""#, r#""tables": "tables", "attention": "attention""#);
+        std::fs::write(a.join("inkling.json"), text).unwrap();
+        let coded = LocalModel::read(&a.join("inkling.json")).unwrap();
+        assert_eq!(coded.attention, Some(a.join("attention")));
+        assert!(coded.paths().contains(&("attention", a.join("attention").as_path())));
+        let with = files_id(&coded).unwrap();
+        assert_ne!(with, files_id(&la).unwrap(), "the attention records are not in the id");
+        std::fs::write(a.join("attention/wq.llvqrec"), b"other codes").unwrap();
+        assert_ne!(files_id(&coded).unwrap(), with, "a record written again and the id did not move");
+        // a set without records writes no such key: its local file is the one every release wrote
+        assert!(!serde_json::to_string(&la).unwrap().contains("attention"));
+        assert!(serde_json::to_string(&coded).unwrap().contains(r#""attention""#));
         // a part that is gone is an error that names it
+        std::fs::remove_dir_all(a.join("attention")).unwrap();
+        assert!(format!("{:#}", files_id(&coded).unwrap_err()).contains("attention"));
         std::fs::remove_dir_all(a.join("tables")).unwrap();
         assert!(format!("{:#}", files_id(&la).unwrap_err()).contains("tables"));
         let _ = std::fs::remove_dir_all(&root);
@@ -1835,6 +1910,52 @@ mod tests {
             .unwrap();
         let store = Store::at(dir.join("home"));
         assert!(format!("{:#}", register(&store, &p).unwrap_err()).contains("config"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The local file of a larger size: `native` and `int4` read from its
+    /// directory, parts of the load and of the files id; no `layers` when no
+    /// layer is lattice; the fused stack named without tables takes the
+    /// checkpoint's BF16 tables, and left unnamed is still refused. A local
+    /// file without these keys writes none of them.
+    #[test]
+    fn a_larger_size_names_its_native_and_int4_layers() {
+        let dir = std::env::temp_dir().join(format!("llvq-local-range-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        for d in ["native", "int4/L20/codes"] {
+            std::fs::create_dir_all(dir.join(d)).unwrap();
+        }
+        for f in ["config.json", "model.safetensors", "tokenizer.json", "native/L19.safetensors", "int4/L20/VERIFIED"] {
+            std::fs::write(dir.join(f), f).unwrap();
+        }
+        let p = dir.join("inkling.json");
+        let xxl = r#"{"name": "inkling2:mini-xxl", "family": "inkling2", "config": "config.json", "checkpoint": "model.safetensors",
+                      "tokenizer": "tokenizer.json", "native": "native", "int4": "int4", "stack": "fused"}"#;
+        std::fs::write(&p, xxl).unwrap();
+        let m = LocalModel::read(&p).unwrap();
+        assert_eq!((m.layers.as_ref(), m.native.as_ref(), m.int4.as_ref()), (None, Some(&dir.join("native")), Some(&dir.join("int4"))));
+        assert_eq!((m.tables.as_ref(), m.fused()), (None, Ok(true)));
+        let names: Vec<&str> = m.paths().iter().map(|(w, _)| *w).collect();
+        assert_eq!(names, ["config", "checkpoint", "tokenizer", "native", "int4"]);
+        let id = files_id(&m).unwrap();
+        std::fs::write(dir.join("native/L19.safetensors"), "written again").unwrap();
+        assert_ne!(files_id(&m).unwrap(), id, "a native layer file written again and the id did not move");
+        let id = files_id(&m).unwrap();
+        std::fs::write(dir.join("int4/L20/VERIFIED"), "written again").unwrap();
+        assert_ne!(files_id(&m).unwrap(), id, "an int4 layer file written again and the id did not move");
+        let text = serde_json::to_string(&m).unwrap();
+        assert!(text.contains(r#""native""#) && text.contains(r#""int4""#) && !text.contains(r#""layers""#), "{text}");
+        // registering refuses a part that is not there, by name
+        std::fs::remove_dir_all(dir.join("int4")).unwrap();
+        let store = Store::at(dir.join("home"));
+        assert!(format!("{:#}", register(&store, &p).unwrap_err()).contains("int4"));
+        // the default stack without tables is still refused
+        std::fs::write(&p, xxl.replace(r#", "stack": "fused""#, "")).unwrap();
+        assert!(format!("{:#}", LocalModel::read(&p).unwrap_err()).contains("tables"));
+        // a local file of LLVQ_S writes none of the new keys
+        let s = local_set(&dir.join("s"));
+        let text = serde_json::to_string(&s).unwrap();
+        assert!(!text.contains(r#""native""#) && !text.contains(r#""int4""#) && text.contains(r#""layers""#), "{text}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
