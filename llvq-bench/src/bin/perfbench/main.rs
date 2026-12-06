@@ -391,13 +391,29 @@ fn factdiff(_: Vec<usize>) -> Result<bool, String> {
 mod tests {
     use super::*;
 
-    /// The digest function, the fill and the card's inputs at once: these are
-    /// the values `cardbench hrot 96`, `hrot 48` and `rows 4 96` printed on
-    /// 2026-11-28. A drift in any of them makes every digest of this tool
-    /// incomparable with the scorecard's.
+    /// The digest function, the fill and the card's inputs at once. A drift in
+    /// any of them makes every digest of this tool incomparable with the
+    /// scorecard's.
+    ///
+    /// Two pins, one per system libm. `Rotation::new` draws its dense block
+    /// from `SplitMix64::next_gaussian`, which calls `f64::ln` and `f64::cos`,
+    /// that is the platform's libm, and libms are not bit-identical. The
+    /// default arm is what `cardbench hrot 96`, `hrot 48` and `rows 4 96`
+    /// printed on Linux x86_64 (glibc) on 2026-11-28; CI on Linux holds it.
+    /// The macOS arm was read on 2026-12-06 on an Apple M3 Max (aarch64),
+    /// in release and in debug alike. They differ where Apple's `cos` is one
+    /// ulp below the correctly rounded value, which glibc returns: for `hrot
+    /// 48` at x = 0.5736893364145131 (Apple 0x1.ae07f1ee6621ep-1, correct
+    /// 0x1.ae07f1ee6621fp-1), for `rows 4 96` at x = 0.40642649134435593.
+    /// No input of `hrot 96` hits such a case, so its pin is shared.
     #[test]
     fn digests_match_the_scorecard() {
-        for (n, want) in [(96, "b270ce983b4ad61c"), (48, "4fc999dc9607859e")] {
+        let (hrot48, rows496) = if cfg!(target_os = "macos") {
+            ("449dbec0a6d22d9a", "121a4db8a6051fed4b898f4b15c1051d")
+        } else {
+            ("4fc999dc9607859e", "1edf351fca787124494578dac5e05944")
+        };
+        for (n, want) in [(96, "b270ce983b4ad61c"), (48, hrot48)] {
             let rot = Rotation::new(n, 0x5eed_0001);
             let mut h = vec![0.0; n * n];
             for threads in [1, 3] {
@@ -406,7 +422,7 @@ mod tests {
         }
         let rot = Rotation::new(96, 0x5eed_0002);
         let mut w = vec![0.0; 4 * 96];
-        assert_eq!(rows_once(&rot, &mut w, 4).1, "1edf351fca787124494578dac5e05944");
+        assert_eq!(rows_once(&rot, &mut w, 4).1, rows496, "rows 4 96");
     }
 
     /// FNV-1a 64 over the f64 bit patterns, value computed independently.
