@@ -34,6 +34,22 @@ resolve requests per 5 minutes for an anonymous client.
 `<size>/model.safetensors` and `<size>/attention.tar`. Every other file is the repository's own, shared with the
 size at its root, so nothing is stored twice. The index goes to `<size>/llvq-files.json`; its paths stay relative
 to the root of the repository, which is what `llvq pull` resolves them against.
+
+The larger sizes (LLVQ_M, LLVQ_L, LLVQ_XL, LLVQ_XXL, the rungs b03, b11, b18 and t24 of
+`docs/mesures/inkling-curve-2026-12-05.txt`, ladder B of `order_b.json`) give some layers back in a richer form,
+from two more shared directories at the root:
+
+    native/L00.safetensors ... native/L19.safetensors   the layer's experts as the native checkpoint stores them
+                                                         (`range_files.py native`), read by the engine as is
+    int4/L20.tar ... int4/L23.tar                        one plain tar a layer, L20/VERIFIED and
+                                                         L20/codes/e000..e127.llvqrec, int4 g128 (`bin/inkint4`),
+                                                         unpacked into int4/
+
+A larger size lists the lattice archives of its lattice layers only, the native files and int4 archives of its other
+layers, and the shared plain files; it owns no file, except LLVQ_XXL, which owns `LLVQ_XXL/model.safetensors` (the
+text-only checkpoint with the two BF16 tables, `range_files.py tables`) and lists no int4 table: its local file
+names the fused stack explicitly, which then reads the tables of the checkpoint. The root index and the indexes of
+LLVQ_XS and LLVQ_XXS list none of these files.
 """
 
 import argparse
@@ -46,6 +62,16 @@ import sys
 LAYER = re.compile(r"^layers/L\d\d\.tar$")
 ATTENTION = "attention.tar"
 SIZE = re.compile(r"^LLVQ_[A-Z]+$")
+NATIVE = re.compile(r"^native/L(\d\d)\.safetensors$")
+INT4 = re.compile(r"^int4/L(\d\d)\.tar$")
+TABLE_FILES = {"tables/embed.q4g64.llvqraw", "tables/unembed.q4g64.llvqraw"}
+# The forms of the larger sizes: ladder B's first 3, 11, 18 and 24 steps (order_b.json), t24 with BF16 tables.
+RANGE = {
+    "LLVQ_M": {"native": [19], "int4": [20, 21], "tables": True},
+    "LLVQ_L": {"native": [7, 8, 9, 10, 11, 18, 19], "int4": [20, 21, 22, 23], "tables": True},
+    "LLVQ_XL": {"native": list(range(6, 20)), "int4": [20, 21, 22, 23], "tables": True},
+    "LLVQ_XXL": {"native": list(range(0, 20)), "int4": [20, 21, 22, 23], "tables": False},
+}
 PLAIN = {"config.json", "model.safetensors", "tokenizer.json", "chat_template.jinja",
          "tables/embed.q4g64.llvqraw", "tables/unembed.q4g64.llvqraw"}
 REQUIRED = PLAIN - {"chat_template.jinja"}
@@ -67,12 +93,21 @@ def main():
     a = ap.parse_args()
     if a.size is not None and not SIZE.match(a.size):
         sys.exit(f"refused: --size {a.size!r}; a name like LLVQ_XS")
-    own = {} if a.size is None else {"model.safetensors": f"{a.size}/model.safetensors", ATTENTION: f"{a.size}/{ATTENTION}"}
+    rng = RANGE.get(a.size)
+    if rng is None:
+        own = {} if a.size is None else {"model.safetensors": f"{a.size}/model.safetensors", ATTENTION: f"{a.size}/{ATTENTION}"}
+        native, int4, keep_tables = set(), set(), True
+    else:
+        own = {} if rng["tables"] else {"model.safetensors": f"{a.size}/model.safetensors"}
+        native, int4, keep_tables = set(rng["native"]), set(rng["int4"]), rng["tables"]
+        for rel in [f"native/L{L:02d}.safetensors" for L in sorted(native)] + [f"int4/L{L:02d}.tar" for L in sorted(int4)]:
+            if not os.path.isfile(os.path.join(a.repo, rel)):
+                sys.exit(f"refused: missing {rel}")
     if a.size is not None:
         for part, rel in own.items():
             if not os.path.isfile(os.path.join(a.repo, rel)):
                 sys.exit(f"refused: missing {rel}")
-        extra = sorted(set(os.listdir(os.path.join(a.repo, a.size))) - {"model.safetensors", ATTENTION, "llvq-files.json"})
+        extra = sorted(set(os.listdir(os.path.join(a.repo, a.size))) - {os.path.basename(r) for r in own.values()} - {"llvq-files.json"})
         if extra:
             sys.exit(f"refused: {a.size}/{extra[0]} is not a file a size owns")
     files, seen = [], set()
@@ -85,8 +120,15 @@ def main():
                 continue  # a size's directory: its two files are taken below, another size's are not this index's
             if rel in ("README.md", ".gitattributes") or rel.startswith(("brand/", "figures/")):
                 continue  # the card and its images, which the engine does not read
-            if rel not in PLAIN and rel != ATTENTION and not LAYER.match(rel):
+            mn, mi = NATIVE.match(rel), INT4.match(rel)
+            if rel not in PLAIN and rel != ATTENTION and not LAYER.match(rel) and not mn and not mi:
                 sys.exit(f"refused: {rel} is neither a part the engine reads nor a layer archive")
+            if mn and int(mn.group(1)) not in native or mi and int(mi.group(1)) not in int4:
+                continue  # a layer form of the larger sizes that this index does not use
+            if LAYER.match(rel) and int(rel[8:10]) in native | int4:
+                continue  # the layer comes in a richer form
+            if rel in TABLE_FILES and not keep_tables:
+                continue  # the tables come in BF16 in the size's checkpoint
             if rel in own:
                 continue  # the size brings its own
             p = os.path.join(a.repo, rel)
@@ -95,6 +137,8 @@ def main():
                 e["unpack"] = "layers"
             if rel == ATTENTION:
                 e["unpack"] = "attention"
+            if mi:
+                e["unpack"] = "int4"
             files.append(e)
             seen.add(rel)
     for part, rel in own.items():
@@ -104,14 +148,27 @@ def main():
             e["unpack"] = f"{a.size}/attention"
         files.append(e)
         seen.add(part)
-    missing = sorted(REQUIRED - seen)
+    missing = sorted(REQUIRED - seen - (set() if keep_tables else TABLE_FILES))
     if missing:
         sys.exit(f"refused: missing {', '.join(missing)}")
-    if not any(LAYER.match(r) for r in seen):
+    lattice = sorted(int(r[8:10]) for r in seen if LAYER.match(r))
+    if not lattice and len(native | int4) < 24:
         sys.exit("refused: no layer archive")
+    given = sorted(lattice + sorted(native) + sorted(int4))
+    if rng is not None and given != list(range(24)):
+        sys.exit(f"refused: layers given {given}, every layer once is 0 to 23")
     files.sort(key=lambda e: e["path"])
     local = {"config": "config.json", "checkpoint": own.get("model.safetensors", "model.safetensors"), "layers": "layers",
              "tokenizer": "tokenizer.json", "tables": "tables"}
+    if not lattice:
+        del local["layers"]
+    if native:
+        local["native"] = "native"
+    if int4:
+        local["int4"] = "int4"
+    if not keep_tables:
+        del local["tables"]
+        local["stack"] = "fused"
     if ATTENTION in seen:
         local["attention"] = "attention" if a.size is None else f"{a.size}/attention"
     if a.context:
