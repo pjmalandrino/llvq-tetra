@@ -41,11 +41,11 @@ down to about 2.5 bits per parameter.</p>
 <p>A model file weighs about <em>parameters × bits per weight ÷ 8</em> bytes. Card memory follows the same rule,
 plus the cache that grows with the prompt.</p>
 <div class="scroll"><table>
-<tr><th>format</th><th>bits per weight</th><th>Inkling 2 Mini, 26.4B</th></tr>
+<tr><th>format</th><th>bits per weight</th><th>Inkling 2 Mini LLVQ_S, 26.4B</th></tr>
 <tr><td>native file, text and vision</td><td>5.92</td><td>19.5 GB</td></tr>
 <tr><td>Tetra</td><td>2.47</td><td>8.15 GB</td></tr>
 </table></div>
-<p class="note">Computed from the files, tables included.</p>
+<p class="note">Computed from the files, tables included. The smallest size, LLVQ_XXS, is a 7.14 GB download run with <code>llvq run inkling2:mini-xxs</code>, and takes the card memory of LLVQ_S once loaded.</p>
 </section>
 
 <section>

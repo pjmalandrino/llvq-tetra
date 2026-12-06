@@ -11,7 +11,7 @@ One command installs `llvq` with the CUDA libraries it needs, from the
 
 ```bash
 curl -fsSL https://github.com/pjmalandrino/llvq-tetra/releases/latest/download/install.sh | sh
-llvq run inkling2:mini
+llvq run inkling2:mini-xxs   # the smallest size, 7.14 GB; also inkling2:mini-xs (7.75 GB) and inkling2:mini (8.15 GB)
 ```
 
 `install.sh` reads the system and refuses, with the reason, what the archive cannot run on:
@@ -87,10 +87,13 @@ attention matrices it codes and `attention.tar`. A pull writes each size into it
 the layers shared on the Hub are downloaded once per size pulled.
 
 `inkling2:mini-m`, `inkling2:mini-l`, `inkling2:mini-xl` and `inkling2:mini-xxl` are the four sizes above it,
-LLVQ_M to LLVQ_XXL, pinned the same way (`LLVQ_M/llvq-files.json`). They give some layers' experts as native or
-int4 files instead of lattice codes, and LLVQ_XXL has no lattice layer and no int4 tables. Those layers run on a
-reference path: each expert is decoded on the host when the routing asks for it, so these sizes are slow. One
-short prompt each, on 2026-12-06 (*measured*):
+LLVQ_M to LLVQ_XXL, pinned the same way (`LLVQ_M/llvq-files.json`). They are coming soon. From 0.1.5 the runtime
+refuses these four names by name: `llvq pull` and `llvq run` do not fetch them, and the chat page does not offer
+them. Their files are on the Hub, and a local copy still loads with `llvq serve --local <file.json>`. They give some
+layers' experts as native or int4 files instead of lattice codes, and LLVQ_XXL has no lattice layer and no int4
+tables. Those layers run on a reference path: each expert is decoded on the host when the routing asks for it, so
+these sizes are slow. One short prompt each, on 2026-12-06, with release 0.1.4, which still pulled them by name
+(*measured*):
 
 | size | NVIDIA L4, 8 vCPU | Apple M3 Max |
 |---|---|---|

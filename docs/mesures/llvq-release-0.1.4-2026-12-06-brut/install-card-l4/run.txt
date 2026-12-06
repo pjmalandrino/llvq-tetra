@@ -1,0 +1,15 @@
+inklingmini-2-tetra:latest is not in the store; pulling it
+[Kpulling manifest
+[Kverifying sha256 digest
+[Kpulling 1e9314dba893…   3% 260 MB / 8.1 GB[Kpulling 1e9314dba893…   6% 519 MB / 8.1 GB[Kpulling 1e9314dba893…  10% 779 MB / 8.1 GB[Kpulling 1e9314dba893…  13% 1.0 GB / 8.1 GB[Kpulling 1e9314dba893…  16% 1.3 GB / 8.1 GB[Kpulling 1e9314dba893…  19% 1.6 GB / 8.1 GB[Kpulling 1e9314dba893…  22% 1.8 GB / 8.1 GB[Kpulling 1e9314dba893…  26% 2.1 GB / 8.1 GB[Kpulling 1e9314dba893…  29% 2.3 GB / 8.1 GB[Kpulling 1e9314dba893…  32% 2.6 GB / 8.1 GB[Kpulling 1e9314dba893…  35% 2.9 GB / 8.1 GB[Kpulling 1e9314dba893…  38% 3.1 GB / 8.1 GB[Kpulling 1e9314dba893…  41% 3.4 GB / 8.1 GB[Kpulling 1e9314dba893…  45% 3.6 GB / 8.1 GB[Kpulling 1e9314dba893…  48% 3.9 GB / 8.1 GB[Kpulling 1e9314dba893…  51% 4.2 GB / 8.1 GB[Kpulling 1e9314dba893…  54% 4.4 GB / 8.1 GB[Kpulling 1e9314dba893…  57% 4.7 GB / 8.1 GB[Kpulling 1e9314dba893…  61% 4.9 GB / 8.1 GB[Kpulling 1e9314dba893…  64% 5.2 GB / 8.1 GB[Kpulling 1e9314dba893…  67% 5.5 GB / 8.1 GB[Kpulling 1e9314dba893…  70% 5.7 GB / 8.1 GB[Kpulling 1e9314dba893…  73% 6.0 GB / 8.1 GB[Kpulling 1e9314dba893…  77% 6.2 GB / 8.1 GB[Kpulling 1e9314dba893…  80% 6.5 GB / 8.1 GB[Kpulling 1e9314dba893…  83% 6.8 GB / 8.1 GB[Kpulling 1e9314dba893… 100% 8.1 GB / 8.1 GB, 9.3 GB/s[Kpulling 1e9314dba893… 100% 8.1 GB / 8.1 GB, 9.3 GB/s[Kwriting manifest
+[Ksuccess
+[2mThinking...
+The user asks for the capital of France, answer with one word. Need answer one word. Capital of France is Paris. Ensure no extra words. Final exactly Paris.
+...done thinking.[0m
+
+Paris
+
+prompt: 25 tokens (0 cached) in 9.94 s
+answer: 41 tokens in 1.12 s, 36.7 tok/s (this client's rate, not a measurement)
+end: stop
+run seconds, load included: 51

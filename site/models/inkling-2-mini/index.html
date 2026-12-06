@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Inkling 2 Mini in 8 GB: 2-bit quantized, run it locally (Tetra)</title>
-<meta name="description" content="Run Inkling 2 Mini locally in 8 GB: a 2-bit quantization of the 26.4B mixture of experts, 72 tok/s on an L40S and 37 on an L4, one command, OpenAI-compatible API.">
+<title>Inkling 2 Mini from 7 GB: 2-bit quantized, run it locally (Tetra)</title>
+<meta name="description" content="Run Inkling 2 Mini locally from a 7.14 GB download: three 2-bit sizes of the 26.4B mixture of experts, 36 tok/s on an NVIDIA L4, one command, OpenAI-compatible API.">
 <link rel="canonical" href="https://pjmalandrino.github.io/llvq-tetra/models/inkling-2-mini/">
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="../../favicon.ico">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Inkling 2 Mini in 8 GB: 2-bit quantized, run it locally (Tetra)">
-<meta property="og:description" content="Run Inkling 2 Mini locally in 8 GB: a 2-bit quantization of the 26.4B mixture of experts, 72 tok/s on an L40S and 37 on an L4, one command, OpenAI-compatible API.">
+<meta property="og:title" content="Inkling 2 Mini from 7 GB: 2-bit quantized, run it locally (Tetra)">
+<meta property="og:description" content="Run Inkling 2 Mini locally from a 7.14 GB download: three 2-bit sizes of the 26.4B mixture of experts, 36 tok/s on an NVIDIA L4, one command, OpenAI-compatible API.">
 <meta property="og:url" content="https://pjmalandrino.github.io/llvq-tetra/models/inkling-2-mini/">
 <meta property="og:image" content="https://pjmalandrino.github.io/llvq-tetra/social-card.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -31,17 +31,33 @@
 </header>
 <main>
 <section class="hero small">
-<h1>Inkling 2 Mini in 8 GB</h1>
-<p class="lead">Thinking Machines' 26.4-billion-parameter mixture of experts, quantized at 2.47 bits per parameter.
-8.15 GB to download against 19.5 GB native. The weights stay compressed on the card.</p>
+<h1>Inkling 2 Mini from 7 GB</h1>
+<p class="lead">Thinking Machines' 26.4-billion-parameter mixture of experts, quantized at about 2 bits per parameter,
+in three sizes. The smallest, LLVQ_XXS, is 7.14 GB to download against 19.5 GB native. The weights stay compressed on
+the card.</p>
 <div class="cmd"><code>curl -fsSL https://github.com/pjmalandrino/llvq-tetra/releases/latest/download/install.sh | sh</code><button type="button" data-copy="curl -fsSL https://github.com/pjmalandrino/llvq-tetra/releases/latest/download/install.sh | sh">Copy</button></div>
-<div class="cmd"><code>llvq run inkling2:mini</code><button type="button" data-copy="llvq run inkling2:mini">Copy</button></div>
+<div class="cmd"><code>llvq run inkling2:mini-xxs</code><button type="button" data-copy="llvq run inkling2:mini-xxs">Copy</button></div>
 <p class="note">Linux with an NVIDIA card, RTX 40 series or newer, driver 550 or newer.
 Files on <a href="https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra">Hugging Face</a>.</p>
 </section>
 
 <section>
-<h2>Speed and memory</h2>
+<h2>Three sizes</h2>
+<div class="scroll"><table>
+<tr><th>command</th><th>size</th><th>download</th><th>bits per parameter</th><th>top-1 agreement</th></tr>
+<tr><td><code>llvq run inkling2:mini-xxs</code></td><td>LLVQ_XXS, the smallest</td><td>7.14 GB</td><td>2.19</td><td>86.93 %</td></tr>
+<tr><td><code>llvq run inkling2:mini-xs</code></td><td>LLVQ_XS</td><td>7.75 GB</td><td>2.38</td><td>88.17 %</td></tr>
+<tr><td><code>llvq run inkling2:mini</code></td><td>LLVQ_S</td><td>8.15 GB</td><td>2.50</td><td>88.66 %</td></tr>
+</table></div>
+<p class="note">Top-1 agreement is how often a size picks the same next token as the native model, measured 2026-12-05
+in a reference forward pass on WikiText-2 test, not through the runtime; it is not a task score. The three sizes take
+the same card memory once loaded and decode at the same speed: on an NVIDIA L4 each read 36 tok/s after a short prompt
+and held 7,756 MiB after the load, measured 2026-12-06, one run a size. Four larger sizes, 9 to 17 GB, are coming
+soon. The two smaller sizes need release v0.1.4 or later.</p>
+</section>
+
+<section>
+<h2>Speed and memory, LLVQ_S</h2>
 <div class="scroll"><table>
 <tr><th></th><th>NVIDIA L40S</th><th>NVIDIA L4</th></tr>
 <tr><td>decode after a 32-token prompt</td><td>72.2 tok/s</td><td>36.9 tok/s</td></tr>
@@ -50,12 +66,12 @@ Files on <a href="https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra">Hu
 <tr><td>peak card memory reading a 9,000-token prompt</td><td>12.0 GB</td><td>11.5 GB</td></tr>
 <tr><td>time to read a 9,000-token prompt</td><td>23.9 s</td><td>77.1 s</td></tr>
 </table></div>
-<p class="note">Measured 2026-11-23 and 2026-11-24, one card, batch 1. The two cards are not to be divided by one
+<p class="note">Measured on LLVQ_S, 2026-11-23 and 2026-11-24, one card, batch 1. The two cards are not to be divided by one
 another, and neither figure compares to another engine on another card.</p>
 </section>
 
 <section>
-<h2>Quality</h2>
+<h2>Quality, LLVQ_S</h2>
 <p>KL divergence against the native model: 0.0880 nats on WikiText-2. GSM8K, first 200 problems: 191 through the
 dense reference path and 186 through the fused kernels, not separated (p = 0.18). Nothing was trained: the codes
 come from a Hessian-weighted search over calibration text.</p>

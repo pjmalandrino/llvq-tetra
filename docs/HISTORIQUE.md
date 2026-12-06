@@ -1591,3 +1591,35 @@ O13, the number the long-context speed phase took on main the next day.
   second half no longer ran is rewritten, and a new one refuses an entry that lacks any one of its four pins.
 - Left as it is: the capture tests of `inkling_wave1` write a golden from the current code when none exists. That
   predates this branch.
+
+## 2026-12-06. Release v0.1.4 of the runtime: seven sizes of Inkling 2 Mini by name; $0.05
+
+- Pull request 64 is merged (a86f2dda) after a green CI. One CI run was red before it: the ignored test on the
+  real attention records read a variable, `LLVQ_INKLING_CONFIG`, that `docs/ENV.md` did not list.
+- The workflow `llvq archives` built the five archives from the merge commit. The release was a pre-release while
+  its archives were installed, so `releases/latest` kept serving v0.1.3, and became the latest after
+  ([llvq-release-0.1.4](mesures/llvq-release-0.1.4-2026-12-06.txt)).
+- NVIDIA: installed as a stranger would on an L4, 13 correctness checks of 13, LLVQ_S pulled in 23 s, 7,786 MiB
+  after the load and 11,210 MiB after the 8,791-token prompt, first token after 81.72 s (*measured*, one run).
+- CPU: installed on 8 vCPU of an EPYC 7R13; Inkling 2 Mini LLVQ_S, Qwen3 4B and Qwen3 8B each answered.
+- Apple Silicon: the workflow's archive pulled and served LLVQ_S, LLVQ_XS and LLVQ_M on the M3 Max; LLVQ_M read
+  5.6 tok/s. The Linux arm64 and macOS Intel archives build and start and served nothing.
+- The card on the Hub names release v0.1.4 and says the sizes ran on an L4 (Hub commit bdbd731e, read back
+  identical; the revisions the library pins still resolve). The collection note names v0.1.4 too.
+- What this does not give. On NVIDIA the archive served LLVQ_S alone: the six other sizes ran on a build of the
+  code before the two refusals of 041533f7. No size but LLVQ_S is scored through the engine or ran on a CPU.
+- Card spend on Inkling 2 Mini: $9.12 of $25 (*computed*).
+
+## 2026-12-06. The range is presented up to LLVQ_S; the four larger sizes are "coming soon" (operator); $0
+
+- Operator decision, the same evening as the release: LLVQ_XXS, LLVQ_XS and LLVQ_S are what is released, and
+  LLVQ_M to LLVQ_XXL are announced as coming soon. The reason is their speed, 0.45 to 3.7 tok/s on an L4 where
+  LLVQ_S reads 36: they answer, and they are not usable.
+- The card says three sizes are available and four are coming soon, in its title, its opening, its table and its
+  limits (Hub commit a0f99ecb, read back identical). The notes and the title of release v0.1.4 say the same, and so
+  does the collection note. The runtime README says the four names are not ready to use.
+- What did not change. The binaries of v0.1.4 know the four names and pull them; the files stay in the Hub
+  repository; the measured agreement of each size stays on the card. Withdrawing the names from the library would
+  take a new release, and it was not asked.
+- The condition for "available": a kernel that reads int4 g128 experts and one that reads the native form, or a
+  rung of LLVQ_M without its native layer. Neither is costed.

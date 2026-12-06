@@ -1,5 +1,5 @@
 {
-  "note": "The models `llvq pull` knows. Each entry pins a Hub commit, a file, its size and its full sha256, read on the Hub on 2026-11-06 and equal to configs/README.md. The three repositories are frozen because paper 2 cites them. `configs` names the served config per backend; the files are compiled into the binary from configs/. An entry of kind `files` pins an index (`llvq-files.json`) that lists every file of the model with its size and sha256; its pins stay empty, and the entry is refused by name, until the operator publishes it. The index of a smaller size of the same model sits in the size's directory of the same repository (`LLVQ_XS/llvq-files.json`) and lists the files it shares with the root.",
+  "note": "The models `llvq pull` knows. Each entry pins a Hub commit, a file, its size and its full sha256, read on the Hub on 2026-11-06 and equal to configs/README.md. The three repositories are frozen because paper 2 cites them. `configs` names the served config per backend; the files are compiled into the binary from configs/. An entry of kind `files` pins an index (`llvq-files.json`) that lists every file of the model with its size and sha256; its pins stay empty, and the entry is refused by name, until the operator publishes it. An entry marked `coming_soon` keeps its pins and is refused by name: its files are on the Hub, and this runtime has no fast path for them yet. The index of a smaller size of the same model sits in the size's directory of the same repository (`LLVQ_XS/llvq-files.json`) and lists the files it shares with the root.",
   "models": [
     {
       "name": "qwen3",
@@ -118,6 +118,7 @@
       "name": "inkling2",
       "tag": "mini-m",
       "aliases": [],
+      "coming_soon": true,
       "kind": "files",
       "repo": "Pier-Jean/Inkling-2-Mini-LLVQ-Tetra",
       "revision": "9af2a22c52b585a587cde06cdfb73ee2b7b33014",
@@ -137,6 +138,7 @@
       "name": "inkling2",
       "tag": "mini-l",
       "aliases": [],
+      "coming_soon": true,
       "kind": "files",
       "repo": "Pier-Jean/Inkling-2-Mini-LLVQ-Tetra",
       "revision": "9af2a22c52b585a587cde06cdfb73ee2b7b33014",
@@ -156,6 +158,7 @@
       "name": "inkling2",
       "tag": "mini-xl",
       "aliases": [],
+      "coming_soon": true,
       "kind": "files",
       "repo": "Pier-Jean/Inkling-2-Mini-LLVQ-Tetra",
       "revision": "9af2a22c52b585a587cde06cdfb73ee2b7b33014",
@@ -175,6 +178,7 @@
       "name": "inkling2",
       "tag": "mini-xxl",
       "aliases": [],
+      "coming_soon": true,
       "kind": "files",
       "repo": "Pier-Jean/Inkling-2-Mini-LLVQ-Tetra",
       "revision": "9af2a22c52b585a587cde06cdfb73ee2b7b33014",

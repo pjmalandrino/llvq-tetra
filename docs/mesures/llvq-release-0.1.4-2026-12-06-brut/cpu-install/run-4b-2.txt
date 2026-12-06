@@ -1,0 +1,22 @@
+```python
+def fibonacci(n):
+    """
+    Returns the n-th Fibonacci number.
+    The Fibonacci sequence is defined as the sum of the two preceding numbers, starting with 0 and 1.
+    This function calculates the n-th number in the sequence efficiently using recursion.
+    """
+    if n <= 0:
+        return 0
+    elif n <= 2:
+        return 1
+    return fibonacci(n-1) + fibonacci(n-2)
+```
+
+**Explanation:**
+- The function `fibonacci(n)` recursively calculates the n-th Fibonacci number.
+- The base cases are handled directly: `fibonacci(0) = 0` and `fibonacci(1) = 1`.
+- The recursive step computes the sum of the two preceding numbers, which is the standard definition of the Fibonacci sequence.
+
+prompt: 31 tokens (3 cached) in 2.11 s
+answer: 168 tokens in 32.15 s, 5.2 tok/s (this client's rate, not a measurement)
+end: stop

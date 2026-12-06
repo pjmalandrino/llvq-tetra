@@ -32,7 +32,7 @@ tags:
 
 <img src="https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra/resolve/main/brand/social-card-1200x630.png" alt="tetra: Leech-lattice quantized LLMs" width="600">
 
-# Inkling 2 Mini in seven sizes, 2-bit quantized from 7 GB: a 26.4B mixture of experts (LLVQ Tetra)
+# Inkling 2 Mini in three sizes, 2-bit quantized from 7 GB: a 26.4B mixture of experts (LLVQ Tetra)
 
 [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini), 26.4 billion parameters, with its 3,072
 experts stored as Leech-lattice codes, 48 bits for a block of 24 weights. The weights stay compressed on the card:
@@ -42,11 +42,11 @@ A 2-bit quantization of Thinking Machines' Inkling 2 Mini, 8.15 GB to download a
 loaded, 2.47 bits per parameter. It decodes at 72 tokens
 per second on an L40S and 37 on an L4, and is served by one command with an OpenAI-compatible API and tool calls.
 
-This repository holds the seven sizes of a range named by file size, from **LLVQ_XXS**, 7.14 GB, to
-**LLVQ_XXL**, 16.88 GB. **LLVQ_S**, 8.15 GB, is the default: the files at the root, and what every figure of this
-card measures unless a row says otherwise. The six other sizes are in the repository since 2026-12-06 and no
-released runtime pulls them yet. The four sizes above LLVQ_S load through a slow reference path today. The range
-is [listed below](#the-range-from-llvq_xxs-to-llvq_xxl).
+This repository holds a range named by file size. Three sizes are available today: **LLVQ_XXS**, 7.14 GB,
+**LLVQ_XS**, 7.75 GB, and **LLVQ_S**, 8.15 GB. LLVQ_S is the default: the files at the root, and what every figure
+of this card measures unless a row says otherwise. Four larger sizes, **LLVQ_M** to **LLVQ_XXL**, 9 to 17 GB, are
+**coming soon**: their files are in the repository, and the engine does not run them at a usable speed yet. The
+range is [listed below](#the-range-from-llvq_xxs-to-llvq_xxl).
 
 The Hub's badge on this page reads 0.7B params in F32 and BF16. It counts `model.safetensors` alone, the 683 million
 parameters outside the experts, kept in 16 bits. The rest of the 26.4 billion are in `layers/` and `tables/`, formats
@@ -66,13 +66,13 @@ curl -fsSL https://github.com/pjmalandrino/llvq-tetra/releases/latest/download/i
 llvq run inkling2:mini
 ```
 
-Tested on 2026-11-24 as a stranger would get it: on an NVIDIA L4, in a machine with no CUDA toolkit and no
-compiler, the install command, an anonymous pull and `llvq run` answered, and the server passed its 13 checks, tool
-calls included.
+Tested on 2026-12-06 with release v0.1.4 as a stranger would get it: on an NVIDIA L4, in a machine with no CUDA
+toolkit and no compiler, the install command, an anonymous pull and `llvq run` answered, and the server passed its
+13 checks, tool calls included.
 
-`llvq run inkling2:mini` is LLVQ_S. The other sizes are `inkling2:mini-xxs`, `mini-xs`, `mini-m`, `mini-l`,
-`mini-xl` and `mini-xxl` from the next release of the runtime; release v0.1.3 and the ones before it do not know
-these names and do not read their files.
+`llvq run inkling2:mini` is LLVQ_S. The two smaller sizes are `inkling2:mini-xs` and `inkling2:mini-xxs`, from
+release v0.1.4 of the runtime; release v0.1.3 and the ones before it do not know these names and do not read their
+files. The sizes above LLVQ_S are coming soon.
 
 Other models of the same method, Qwen3 4B, 8B and 14B, are in the
 [LLVQ Tetra - Qwen](https://huggingface.co/collections/Pier-Jean/llvq-tetra-qwen) collection.
@@ -134,20 +134,21 @@ and -0.042 % [-0.127, +0.044] for the pieces, on texts up to 4,096 tokens. No te
 
 ## The range, from LLVQ_XXS to LLVQ_XXL
 
-Seven sizes of this model, named by file size, all in this repository. Top-1 agreement is how often a size picks
+The sizes of this model, named by file size: three available today and four coming soon, all in this
+repository. Top-1 agreement is how often a size picks
 the same next token as the native model. *Measured* 2026-12-05 on WikiText-2 test, 8 windows of 2,048 tokens,
 16,376 positions, in the reference forward pass described in the next section. The sizes are the downloads,
 *measured*.
 
 | size | file | bits per parameter | top-1 agreement | the 24 layers of experts | state |
 |---|---|---|---|---|---|
-| LLVQ_XXS | 7.14 GB | 2.19 | 86.93 % | lattice codes; the six attention matrices coded too | this repository, `LLVQ_XXS/` |
-| LLVQ_XS | 7.75 GB | 2.38 | 88.17 % | lattice codes; two attention matrices coded too | this repository, `LLVQ_XS/` |
-| **LLVQ_S** | 8.15 GB | 2.50 | 88.66 % | lattice codes; attention in 16 bits | **this repository, the default**: files at the root, index also in `LLVQ_S/` |
-| LLVQ_M | 9.02 GB | 2.77 | 89.64 % | 21 as lattice codes, 2 in 4 bits, 1 native | this repository, `LLVQ_M/` |
-| LLVQ_L | 11.47 GB | 3.52 | 92.34 % | 13 as lattice codes, 4 in 4 bits, 7 native | this repository, `LLVQ_L/` |
-| LLVQ_XL | 13.66 GB | 4.19 | 94.42 % | 6 as lattice codes, 4 in 4 bits, 14 native | this repository, `LLVQ_XL/` |
-| LLVQ_XXL | 16.88 GB | 5.18 | 98.28 % | 4 in 4 bits, 20 native; tables in 16 bits | this repository, `LLVQ_XXL/` |
+| LLVQ_XXS | 7.14 GB | 2.19 | 86.93 % | lattice codes; the six attention matrices coded too | available: `llvq run inkling2:mini-xxs` |
+| LLVQ_XS | 7.75 GB | 2.38 | 88.17 % | lattice codes; two attention matrices coded too | available: `llvq run inkling2:mini-xs` |
+| **LLVQ_S** | 8.15 GB | 2.50 | 88.66 % | lattice codes; attention in 16 bits | **available, the default**: `llvq run inkling2:mini` |
+| LLVQ_M | 9.02 GB | 2.77 | 89.64 % | 21 as lattice codes, 2 in 4 bits, 1 native | coming soon |
+| LLVQ_L | 11.47 GB | 3.52 | 92.34 % | 13 as lattice codes, 4 in 4 bits, 7 native | coming soon |
+| LLVQ_XL | 13.66 GB | 4.19 | 94.42 % | 6 as lattice codes, 4 in 4 bits, 14 native | coming soon |
+| LLVQ_XXL | 16.88 GB | 5.18 | 98.28 % | 4 in 4 bits, 20 native; tables in 16 bits | coming soon |
 | the native model, text only | 18.89 GB | 5.80 | 100 % | native | |
 
 How to read it:
@@ -161,15 +162,17 @@ How to read it:
   after the load and decode at 36 tok/s after a short prompt, *measured* 2026-12-06 in a development build.
 - An anonymous pull from this repository took 246 s for LLVQ_XS and 114 s for LLVQ_XXS on one home connection,
   *measured* 2026-12-06, each file checked by size and SHA-256.
-- LLVQ_M to LLVQ_XXL mix layers of experts in three forms: lattice codes at 2 bits, 4-bit integers, and the native
-  form. They are files since 2026-12-06. Their 4-bit layers decode bit for bit to the weights scored above, on
-  4,076,863,488 values, and their native layers are the native checkpoint's bytes (*measured*).
-- The engine has no kernel for the 4-bit and native layers yet. It decodes them on the host, one expert at a time,
-  and that is slow. On an Apple M3 Max, one prompt, after the first token, *measured* 2026-12-06 in a development
-  build: LLVQ_M 5.6 tok/s, LLVQ_L 1.3, LLVQ_XL 0.7, LLVQ_XXL 0.6. On an NVIDIA L4 with 8 vCPU, the same day:
-  3.7, 0.9, 0.5 and 0.45 tok/s, with 7,020, 5,068, 3,340 and 2,476 MiB on the card after the load and 5 to 13 GiB
-  held on the host. Each answered the question it was asked. None was scored through the engine or run on a CPU,
-  and a CPU build refuses LLVQ_XXL, which has no 4-bit tables.
+- **LLVQ_M to LLVQ_XXL are coming soon.** They mix layers of experts in three forms: lattice codes at 2 bits,
+  4-bit integers, and the native form. Their files are in this repository since 2026-12-06, and the agreement
+  above is measured on those weights: the 4-bit layers decode bit for bit to the weights scored, on 4,076,863,488
+  values, and the native layers are the native checkpoint's bytes (*measured*).
+- What they lack is speed. The engine has no kernel for the 4-bit and native layers yet: it decodes them on the
+  host, one expert at a time. Release v0.1.4 can already pull them by name, `inkling2:mini-m` to `mini-xxl`, and
+  each answered the question it was asked, but slowly. After a short prompt, *measured* 2026-12-06: LLVQ_M 3.7
+  tok/s, LLVQ_L 0.9, LLVQ_XL 0.5 and LLVQ_XXL 0.45 on an NVIDIA L4 with 8 vCPU, where LLVQ_S reads 36; and 5.6,
+  1.3, 0.7 and 0.6 on an Apple M3 Max. They are not ready to use, and they become available when a kernel reads
+  those layers. None was scored through the engine or run on a CPU, and a CPU build refuses LLVQ_XXL, which has
+  no 4-bit tables.
 - Against unsloth's GGUF files scored the same way: up to 8.5 GB our sizes are ahead or level, at 9 GB LLVQ_M is
   0.35 point behind UD-Q2_K_XL and not separated from it, from 11 to 16 GB their files lead by 1.5 to 2.1 points,
   and LLVQ_XXL is level with UD-Q4_K_XL, 98.19 % at 17.63 GB.
@@ -212,11 +215,10 @@ How to read it:
 
 ## What is not done
 
-- No size but LLVQ_S was scored through the engine, and no released runtime pulls the six others. Every speed,
-  memory and GSM8K figure of the tables above is LLVQ_S's.
-- LLVQ_M and the sizes above it run through a reference path, 0.6 to 5.6 tok/s on a Mac and 0.45 to 3.7 on an
-  NVIDIA L4. A kernel for 4-bit experts and one for the native form are not written. Their card memory was read
-  after a short prompt only.
+- No size but LLVQ_S was scored through the engine. Every speed, memory and GSM8K figure of the tables above is
+  LLVQ_S's.
+- LLVQ_M and the sizes above it are not available yet. They run through a reference path, 0.6 to 5.6 tok/s on a
+  Mac and 0.45 to 3.7 on an NVIDIA L4: a kernel for 4-bit experts and one for the native form are not written.
 - Nothing here was run on a 16 GB consumer card. The peak figures above say it should fit; no run says it does.
 - The vision tower and the multi-token-prediction head are absent.
 - No other 2-bit file of this model was run through this engine: the comparison above reads weights in a
@@ -241,8 +243,8 @@ stored twice:
 - `attention.tar`: those matrices as records, lattice codes for two of them and 4-bit integers for the four others
   that LLVQ_XXS also codes.
 
-The four larger sizes share two more directories at the root, and each has its index in `LLVQ_M/`, `LLVQ_L/`,
-`LLVQ_XL/` or `LLVQ_XXL/`:
+The four larger sizes, coming soon, share two more directories at the root, and each has its index in `LLVQ_M/`,
+`LLVQ_L/`, `LLVQ_XL/` or `LLVQ_XXL/`:
 
 - `native/L00.safetensors` to `native/L19.safetensors`: the experts of a layer as the native model stores them,
   byte for byte.

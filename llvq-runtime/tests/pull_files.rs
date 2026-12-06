@@ -201,6 +201,7 @@ fn setup_at(repo: Vec<(String, Vec<u8>, Option<String>)>, index: &FileIndex, rat
         parameter_size: "26.1B".into(),
         bits_per_param: "2.473".into(),
         configs: Configs { cuda: None, metal: None, cpu: None, cuda_batch: None, cuda_eager: None },
+        coming_soon: false,
     };
     (endpoint, h, e)
 }
@@ -416,6 +417,26 @@ fn an_unpublished_entry_is_refused_by_name_and_never_fetched() {
         assert!(s.pull(&n, lib, &endpoint, &mut |_| {}).is_err());
         assert_eq!(h.gets.load(Ordering::SeqCst), 0);
     }
+}
+
+/// An entry marked coming soon is refused by name before any request, its
+/// pins whole: the fake entry marked, and the library's own larger sizes.
+#[test]
+fn a_coming_soon_entry_is_refused_by_name_and_never_fetched() {
+    let (endpoint, h, mut e) = setup(&index_of(&repo_files()));
+    e.coming_soon = true;
+    let s = store("coming-soon");
+    let n = ModelName::parse("inkling2:mini").unwrap();
+    let err = format!("{:#}", s.pull(&n, &e, &endpoint, &mut |_| {}).unwrap_err());
+    assert!(err.contains("inkling2:mini is coming soon"), "{err}");
+    for name in ["inkling2:mini-m", "inkling2:mini-l", "inkling2:mini-xl", "inkling2:mini-xxl"] {
+        let n = ModelName::parse(name).unwrap();
+        let lib = llvq_runtime::library::find(&n).unwrap();
+        let err = format!("{:#}", s.pull(&n, lib, &endpoint, &mut |_| {}).unwrap_err());
+        assert!(err.contains(&format!("{name} is coming soon")), "{err}");
+    }
+    assert_eq!(h.gets.load(Ordering::SeqCst), 0);
+    assert!(!s.root().exists() || s.get(&n).unwrap().is_none());
 }
 
 /// The files of a set go `Store::jobs` at a time, each checked as alone:

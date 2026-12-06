@@ -676,8 +676,8 @@ pub async fn pull(State(st): State<AppState>, body: Bytes) -> Response {
         Err(r) => return r,
     };
     let Some(entry) = library::find(&name) else {
-        let known: Vec<String> = library::entries().iter().map(|e| e.model_name().to_string()).collect();
-        return error(404, format!("model '{name}' is not in the llvq library, which holds {}", known.join(", ")));
+        let known: Vec<String> = library::available().map(|e| e.model_name().to_string()).collect();
+        return error(404, format!("model '{name}' is not in the llvq library, which pulls {}", known.join(", ")));
     };
     let (tx, rx) = tokio::sync::mpsc::channel::<Result<StatusEvent, String>>(64);
     let store = st.models.store.clone();

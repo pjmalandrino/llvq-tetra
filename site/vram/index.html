@@ -43,11 +43,12 @@ after a long one.</p>
 <tr><td>Qwen3 4B</td><td>1.42 GB</td><td>2.01 GB</td><td>5.95 GB</td><td><code>llvq run qwen3:4b</code></td></tr>
 <tr><td>Qwen3 8B</td><td>2.82 GB</td><td>3.42 GB</td><td>7.39 GB</td><td><code>llvq run qwen3:8b</code></td></tr>
 <tr><td>Qwen3 14B</td><td>5.09 GB</td><td>5.71 GB</td><td>10.54 GB</td><td><code>llvq run qwen3:14b</code></td></tr>
-<tr><td>Inkling 2 Mini, 26.4B</td><td>8.15 GB</td><td>8.39 GB</td><td>12.0 GB</td><td><code>llvq run inkling2:mini</code></td></tr>
+<tr><td>Inkling 2 Mini LLVQ_S, 26.4B</td><td>8.15 GB</td><td>8.39 GB</td><td>12.0 GB</td><td><code>llvq run inkling2:mini</code></td></tr>
 </table></div>
 <p class="note">Peak card memory on one NVIDIA L40S, batch 1. Qwen3: after 5 and after 8,192 prompt tokens.
 Inkling 2 Mini: after load and while reading 9,000 tokens. None of these was run on a consumer card; the cards
-supported are the RTX 40 series and newer.</p>
+supported are the RTX 40 series and newer. The Inkling row is LLVQ_S. The smallest size, LLVQ_XXS, is a 7.14 GB
+download run with <code>llvq run inkling2:mini-xxs</code>, and takes the card memory of LLVQ_S once loaded.</p>
 </section>
 
 <section>
