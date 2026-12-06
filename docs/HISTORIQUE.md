@@ -1571,3 +1571,23 @@ O13, the number the long-context speed phase took on main the next day.
   archive was installed, and nothing ran on a 16 GB card.
 - Card spend on this model: $9.07 of $25 (*computed*). The card's source says the sizes ran on an L4; the card on
   the Hub was not changed.
+
+## 2026-12-06. The pull request of the range is reviewed before 0.1.4: no blocker, seven corrections; $0
+
+- An agent that had not seen our reading reviewed the branch (pull request 64) and found no blocker. Each finding
+  was read in the code before it was acted on.
+- Two refusals were missing, and both exist now with a test and a mutant seen red (commit 041533f7). A coded
+  attention record of a layer past the model's last, or of another shape than its layer reads, loaded with no
+  refusal; without the bound the load would panic on the config. A native layer file accepted a stray tensor under
+  its experts' prefix.
+- What the published files give under the new refusals, *measured*: the 144 real attention records pass, and the 20
+  native files on the Hub hold the eight accepted tensors each, read from their headers. A build of the corrected
+  code pulled LLVQ_XXS and LLVQ_M from the Hub on the M3 Max and served them: LLVQ_XXS gives the text it gave
+  before the corrections, and LLVQ_M gives on Metal the text it gave on the L4, 138 tokens, thinking included.
+- The library gave LLVQ_S 2.473 b/param, the kernel's accounting, beside six sizes in file bytes over the text
+  model's parameters. It now reads 2.50 like the card's table (7bc6a91e). The card no longer says the two small
+  sizes never ran on CUDA. The runtime README names the four larger sizes and the `native` and `int4` keys.
+- `perfbench` applies the Apple pins to Apple Silicon alone; an Intel Mac was never measured. A library test whose
+  second half no longer ran is rewritten, and a new one refuses an entry that lacks any one of its four pins.
+- Left as it is: the capture tests of `inkling_wave1` write a golden from the current code when none exists. That
+  predates this branch.

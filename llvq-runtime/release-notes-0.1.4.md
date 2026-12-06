@@ -94,3 +94,7 @@ tests passed and 5 failed.
   inputs of the rotation's random draw. The test pins one value a system; fixed.
 - `capture_before_cpu` refused a golden that exists. It now checks it bit for bit; fixed.
 - `inkling_cpu_prefix_real` wants the real model on a CPU (`INKLING_DIR`). Not run.
+
+A review of the branch on 2026-12-06 found no blocker. Two refusals were added after it: a coded attention record
+of an unknown layer or a wrong shape, and a stray tensor in a native layer file. The published files pass both, and
+a build of the corrected code served LLVQ_XXS and LLVQ_M pulled from the Hub on an M3 Max.
