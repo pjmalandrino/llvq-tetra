@@ -16,7 +16,7 @@
 <meta property="og:image" content="https://pjmalandrino.github.io/llvq-tetra/social-card.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../style.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is Tetra a GGUF format?","acceptedAnswer":{"@type":"Answer","text":"No. Tetra files are read by the llvq runtime, not by llama.cpp, Ollama or LM Studio."}},{"@type":"Question","name":"Is there a GGUF of Inkling 2 Mini here?","acceptedAnswer":{"@type":"Answer","text":"No. The Inkling 2 Mini published here is a Tetra file in three sizes from 7.14 GB, run with llvq run inkling2:mini-xxs for the smallest."}},{"@type":"Question","name":"Can I use llvq with apps made for Ollama or OpenAI?","acceptedAnswer":{"@type":"Answer","text":"Yes. llvq serve listens on 127.0.0.1:11435 with Ollama routes such as /api/chat and /api/tags, and OpenAI routes such as /v1/chat/completions and /v1/models."}},{"@type":"Question","name":"Which is better at 2 bits, Tetra or GGUF IQ2_S?","acceptedAnswer":{"@type":"Answer","text":"Measured on Qwen3 on one NVIDIA L40S. Tetra scores higher on MMLU at the same size, by 9.08 points on the 4B, 4.13 on the 8B and 2.89 on the 14B. llama.cpp with IQ2_S decodes faster and holds 2.4 to 3.6 GB less card memory after an 8,192-token prompt."}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is Tetra a GGUF format?","acceptedAnswer":{"@type":"Answer","text":"No. Tetra files are read by the llvq runtime, not by llama.cpp, Ollama or LM Studio."}},{"@type":"Question","name":"Is there a GGUF of Inkling 2 Mini here?","acceptedAnswer":{"@type":"Answer","text":"No. The Inkling 2 Mini published here is a Tetra file, 8.15 GB by default, run with llvq run inkling2:mini. Two smaller downloads exist, from 7.14 GB."}},{"@type":"Question","name":"Can I use llvq with apps made for Ollama or OpenAI?","acceptedAnswer":{"@type":"Answer","text":"Yes. llvq serve listens on 127.0.0.1:11435 with Ollama routes such as /api/chat and /api/tags, and OpenAI routes such as /v1/chat/completions and /v1/models."}},{"@type":"Question","name":"Which is better at 2 bits, Tetra or GGUF IQ2_S?","acceptedAnswer":{"@type":"Answer","text":"Measured on Qwen3 on one NVIDIA L40S. Tetra scores higher on MMLU at the same size, by 9.08 points on the 4B, 4.13 on the 8B and 2.89 on the 14B. llama.cpp with IQ2_S decodes faster and holds 2.4 to 3.6 GB less card memory after an 8,192-token prompt."}}]}</script>
 </head>
 <body>
 <header>
@@ -63,7 +63,7 @@ memory after a long prompt.</p>
 <h3>Is Tetra a GGUF format?</h3>
 <p>No. Tetra files are read by the llvq runtime, not by llama.cpp, Ollama or LM Studio.</p>
 <h3>Is there a GGUF of Inkling 2 Mini here?</h3>
-<p>No. The Inkling 2 Mini published here is a Tetra file in three sizes from 7.14 GB, run with llvq run inkling2:mini-xxs for the smallest.</p>
+<p>No. The Inkling 2 Mini published here is a Tetra file, 8.15 GB by default, run with llvq run inkling2:mini. Two smaller downloads exist, from 7.14 GB.</p>
 <h3>Can I use llvq with apps made for Ollama or OpenAI?</h3>
 <p>Yes. llvq serve listens on 127.0.0.1:11435 with Ollama routes such as /api/chat and /api/tags, and OpenAI routes such as /v1/chat/completions and /v1/models.</p>
 <h3>Which is better at 2 bits, Tetra or GGUF IQ2_S?</h3>

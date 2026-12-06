@@ -43,8 +43,9 @@ loaded, 2.47 bits per parameter. It decodes at 72 tokens
 per second on an L40S and 37 on an L4, and is served by one command with an OpenAI-compatible API and tool calls.
 
 This repository holds a range named by file size. Three sizes are available today: **LLVQ_XXS**, 7.14 GB,
-**LLVQ_XS**, 7.75 GB, and **LLVQ_S**, 8.15 GB. LLVQ_S is the default: the files at the root, and what every figure
-of this card measures unless a row says otherwise. Four larger sizes, **LLVQ_M** to **LLVQ_XXL**, 9 to 17 GB, are
+**LLVQ_XS**, 7.75 GB, and **LLVQ_S**, 8.15 GB. LLVQ_S is the default and the size we evaluated: the files at the
+root, and what every figure of this card measures unless a row says otherwise. The two smaller sizes are smaller
+downloads of the same model, a little further from the native one. Four larger sizes, **LLVQ_M** to **LLVQ_XXL**, 9 to 17 GB, are
 **coming soon**: their files are in the repository, and the engine does not run them at a usable speed yet. The
 range is [listed below](#the-range-from-llvq_xxs-to-llvq_xxl).
 
@@ -66,13 +67,14 @@ curl -fsSL https://github.com/pjmalandrino/llvq-tetra/releases/latest/download/i
 llvq run inkling2:mini
 ```
 
-Tested on 2026-12-06 with release v0.1.4 as a stranger would get it: on an NVIDIA L4, in a machine with no CUDA
+Tested on 2026-12-06 with release v0.1.5 as a stranger would get it: on an NVIDIA L4, in a machine with no CUDA
 toolkit and no compiler, the install command, an anonymous pull and `llvq run` answered, and the server passed its
 13 checks, tool calls included.
 
-`llvq run inkling2:mini` is LLVQ_S. The two smaller sizes are `inkling2:mini-xs` and `inkling2:mini-xxs`, from
-release v0.1.4 of the runtime; release v0.1.3 and the ones before it do not know these names and do not read their
-files. The sizes above LLVQ_S are coming soon.
+`llvq run inkling2:mini` is LLVQ_S, the default. `inkling2:mini-xs` is LLVQ_XS and `inkling2:mini-xxs` is
+LLVQ_XXS, the smallest. The two smaller names need release v0.1.4 or later of the runtime; release v0.1.3 and the
+ones before it do not know them and do not read their files. The sizes above LLVQ_S are coming soon, and the runtime refuses their
+names from release v0.1.5.
 
 Other models of the same method, Qwen3 4B, 8B and 14B, are in the
 [LLVQ Tetra - Qwen](https://huggingface.co/collections/Pier-Jean/llvq-tetra-qwen) collection.
@@ -158,6 +160,11 @@ How to read it:
   forward pass, not through the engine: the engine decodes those matrices once at load and rounds them to 16 bits.
   A development build pulled both from this repository on 2026-12-06 and loaded them on an Apple M-series Mac,
   where each answered one question. Neither ran on a CPU.
+- Release v0.1.5, installed on an NVIDIA L4, served LLVQ_XXS through the 13 checks LLVQ_S passes, and it passed
+  12 (*measured* 2026-12-06, one run). The one it missed is a follow-up question after an 8,791-token prompt,
+  capped at 256 new tokens: LLVQ_XXS reasoned to the right answer and reached the cap before writing it, where
+  LLVQ_S answers in 76 tokens. It read that prompt in 80.2 s against 82.2 s for LLVQ_S, and the card held 11,338
+  MiB after it against 11,146.
 - They take the card memory of LLVQ_S: only the download is smaller. On an NVIDIA L4 the three hold 7,756 MiB
   after the load and decode at 36 tok/s after a short prompt, *measured* 2026-12-06 in a development build.
 - An anonymous pull from this repository took 246 s for LLVQ_XS and 114 s for LLVQ_XXS on one home connection,
@@ -167,8 +174,9 @@ How to read it:
   above is measured on those weights: the 4-bit layers decode bit for bit to the weights scored, on 4,076,863,488
   values, and the native layers are the native checkpoint's bytes (*measured*).
 - What they lack is speed. The engine has no kernel for the 4-bit and native layers yet: it decodes them on the
-  host, one expert at a time. Release v0.1.4 can already pull them by name, `inkling2:mini-m` to `mini-xxl`, and
-  each answered the question it was asked, but slowly. After a short prompt, *measured* 2026-12-06: LLVQ_M 3.7
+  host, one expert at a time. Release v0.1.4 pulled them by name, `inkling2:mini-m` to `mini-xxl`, and each
+  answered the question it was asked, but slowly; from release v0.1.5 the runtime refuses those names and says
+  they are coming soon. After a short prompt, *measured* 2026-12-06: LLVQ_M 3.7
   tok/s, LLVQ_L 0.9, LLVQ_XL 0.5 and LLVQ_XXL 0.45 on an NVIDIA L4 with 8 vCPU, where LLVQ_S reads 36; and 5.6,
   1.3, 0.7 and 0.6 on an Apple M3 Max. They are not ready to use, and they become available when a kernel reads
   those layers. None was scored through the engine or run on a CPU, and a CPU build refuses LLVQ_XXL, which has

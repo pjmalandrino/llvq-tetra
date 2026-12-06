@@ -1,0 +1,5 @@
+The sky appears blue due to a phenomenon called Rayleigh scattering. Sunlight, which is made of different colors, travels through the Earth's atmosphere. The molecules in the air scatter the shorter wavelengths of light more effectively than the longer wavelengths. Blue light has a shorter wavelength and is scattered more in all directions, making the sky appear blue during the day. This scattering is more pronounced when the sun is high in the sky, as the light travels through more atmosphere. At sunrise or sunset, the sunlight travels through more atmosphere, scattering even more blue light, which is why the sky appears reddish or orange during these times. The combination of these factors gives the sky its familiar blue color.
+
+prompt: 27 tokens (0 cached) in 5.16 s
+answer: 138 tokens in 52.53 s, 2.6 tok/s (this client's rate, not a measurement)
+end: stop

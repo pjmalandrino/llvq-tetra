@@ -11,6 +11,10 @@
 #   DRY_RUN=1 bash ops/jobs/inkling-install-card.sh              parses, launches nothing
 #   PRINT_JOB=1 DRY_RUN=1 bash ops/jobs/inkling-install-card.sh  prints the job body
 #   REL=<release tag> bash ops/jobs/inkling-install-card.sh
+#   REL=<tag> MODEL=inkling2:mini-xxs RUN_NAME=inkling2:mini-xxs bash ops/jobs/inkling-install-card.sh
+#     another size than the default: MODEL is pulled and served, RUN_NAME is what `llvq run` is given
+#   SOON=inkling2:mini-m ...  also asks for a name the release must refuse as coming soon, and saves the answer;
+#     only for a release that refuses it (0.1.5 or later): an older one would download it
 #   INSTALL=image IMAGE=hf.co/spaces/Pier-Jean/llvq-runner-cuda bash ops/jobs/inkling-install-card.sh
 #     the `llvq` of our own image instead of a release: what a branch's library pulls and serves, before a release
 #
@@ -25,6 +29,9 @@ PREREG=${PREREG:-proofs/preregistration-inkling-install-card-2026-11-24.md}
 FLAVOR=${FLAVOR:-l4x1}
 REL=${REL:-}
 INSTALL=${INSTALL:-release}
+MODEL=${MODEL:-inkling2:mini}
+RUN_NAME=${RUN_NAME:-inklingmini-2-tetra}
+SOON=${SOON:-}
 IMAGE=${IMAGE:-nvidia/cuda:12.4.1-base-ubuntu22.04}
 BUCKET=Pier-Jean/jobs-artifacts
 O=/out/inkling-install-card-$FLAVOR-2026-11-24${RETRY:+-r$RETRY}
@@ -45,7 +52,7 @@ if [ "$DRY" != 1 ]; then
 fi
 
 VER=$(sed -n 's/^version = "\(.*\)"/\1/p' llvq-runtime/Cargo.toml | head -n 1)
-PRE=$(printf 'O=%q\nREL=%q\nINSTALL=%q\nVER=%q' "$O" "$REL" "$INSTALL" "$VER")
+PRE=$(printf 'O=%q\nREL=%q\nINSTALL=%q\nVER=%q\nMODEL=%q\nRUN_NAME=%q\nSOON=%q' "$O" "$REL" "$INSTALL" "$VER" "$MODEL" "$RUN_NAME" "$SOON")
 # The helper travels in the command: C is its path inside the container.
 PRE="$PRE"$'\n'"C=/tmp/serve_checks.py"$'\n'"cat > \"\$C\" <<'SERVECHECKS'"$'\n'"$(cat "$CHECKS")"$'\n'"SERVECHECKS"
 
@@ -57,7 +64,7 @@ if [ "$INSTALL" = release ]; then
   apt-get install -y -qq --no-install-recommends curl ca-certificates python3 > /dev/null
 fi
 cp "$C" "$O/serve_checks.py"
-export O MODEL=inkling2:mini
+export O MODEL
 nvidia-smi --query-gpu=name,compute_cap,memory.total,memory.used,driver_version --format=csv,noheader | tee "$O/gpu-before.txt"
 df -h / /tmp | tee "$O/disk.txt"
 echo '== what the machine has before the install =='
@@ -92,14 +99,21 @@ cat "$O/version.json"; echo
 echo '== pull, anonymous =='
 if env | grep -q '^HF_TOKEN='; then echo 'note: HF_TOKEN is set in the job; the repository is public either way'; fi
 T0=$(date +%s)
-llvq pull inkling2:mini 2>&1 | tr '\r' '\n' | tail -5 | tee "$O/pull.txt"
+llvq pull "$MODEL" 2>&1 | tr '\r' '\n' | tail -5 | tee "$O/pull.txt"
 echo "pull seconds: $(( $(date +%s) - T0 ))" | tee -a "$O/pull.txt"
 llvq ls | tee "$O/ls.txt"
+if [ -n "$SOON" ]; then
+  echo '== a name the release must refuse as coming soon =='
+  T0=$(date +%s)
+  { timeout 60 llvq pull "$SOON" 2>&1 || echo "llvq pull exit $?"; } | tr '\r' '\n' | tail -5 | tee "$O/pull-coming-soon.txt"
+  echo "seconds: $(( $(date +%s) - T0 ))" | tee -a "$O/pull-coming-soon.txt"
+  du -sh "$LLVQ_HOME" | tee -a "$O/pull-coming-soon.txt"
+fi
 du -sh "$LLVQ_HOME" | tee -a "$O/pull.txt"
 
 echo '== llvq run, the alias the operator asked for =='
 T0=$(date +%s)
-timeout 10m llvq run inklingmini-2-tetra --verbose "What is the capital of France? Answer with one word." 2>&1 | tee "$O/run.txt" || echo "llvq run exit $?" | tee -a "$O/run.txt"
+timeout 10m llvq run "$RUN_NAME" --verbose "What is the capital of France? Answer with one word." 2>&1 | tee "$O/run.txt" || echo "llvq run exit $?" | tee -a "$O/run.txt"
 echo "run seconds, load included: $(( $(date +%s) - T0 ))" | tee -a "$O/run.txt"
 
 # post <name> <route> <seconds>: the body $O/<name>.req.json, the answer $O/<name>.json, curl's times $O/<name>.time

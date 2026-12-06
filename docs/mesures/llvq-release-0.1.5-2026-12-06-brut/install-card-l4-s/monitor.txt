@@ -1,0 +1,11 @@
+[stage] RUNNING 
+[0 min billed · 0.00 $]
+[metrics] stream attached
+[2 min billed · 0.03 $]
+[stage] COMPLETED 
+[4 min billed · 0.05 $]
+
+[end] COMPLETED: 0.07 h billed, 0.05 $
+
+[VRAM] peak 11.146 GB · mean 7.693 GB · p50 8.970 · p95 11.050
+       63 samples over 186 s (3.01 s apart)

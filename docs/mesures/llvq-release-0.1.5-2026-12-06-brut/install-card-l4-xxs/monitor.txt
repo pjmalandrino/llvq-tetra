@@ -1,0 +1,12 @@
+[stage] SCHEDULING Scheduling
+[0 min billed · 0.00 $]
+[metrics] stream attached
+[stage] RUNNING 
+[2 min billed · 0.03 $]
+[stage] ERROR Job failed with exit code: 1. Reason: Error
+[3 min billed · 0.05 $]
+
+[end] ERROR: 0.06 h billed, 0.05 $
+
+[VRAM] peak 11.338 GB · mean 8.231 GB · p50 9.546 · p95 11.338
+       53 samples over 156 s (3.01 s apart)

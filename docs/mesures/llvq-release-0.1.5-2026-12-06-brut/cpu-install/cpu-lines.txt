@@ -1,0 +1,4 @@
+llvq: inkling2:mini: cpu: avx2+fma SIMD on 8 threads | weights packed | experts 6.17 GB + rotations 0.089 GB on 24 layers, read in 2.8 s
+llvq: inkling2:mini: cpu: attention cpu | BF16 1.29 GB + f32 0.00 GB, int4 embedding 0.26 GB, int4 head 0.26 GB
+cpu: avx2+fma SIMD on 8 threads | weights packed | tetra 168 + int4 84 matrices | 1.38 GB in memory (projections 1.16 + carried 0.22)
+cpu: avx2+fma SIMD on 8 threads | weights packed | tetra 199 + int4 53 matrices | 2.77 GB in memory (projections 2.06 + carried 0.70)

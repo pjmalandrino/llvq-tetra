@@ -1,0 +1,11 @@
+[stage] SCHEDULING Scheduling
+[0 min billed · 0.00 $]
+[stage] RUNNING 
+[2 min billed · 0.00 $]
+[stage] COMPLETED 
+[4 min billed · 0.00 $]
+
+[end] COMPLETED: 0.06 h billed, 0.00 $
+
+[VRAM] no metric received. A Job launched with --detach and observed afterwards
+       has none: the stream is live and the endpoint 500s once the Job is done.
