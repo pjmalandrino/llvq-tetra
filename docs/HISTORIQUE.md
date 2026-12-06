@@ -1465,3 +1465,15 @@ O13, the number the long-context speed phase took on main the next day.
   reconstructions, and neither ran on CUDA or on the CPU build. Neither is published. LLVQ_M and the sizes above
   it hand expert layers back in int4 g128 or in the native NVFP4, and the engine has no packed kernel for either
   form.
+
+## 2026-12-06. The Hub card lists the seven sizes of Inkling 2 Mini, and one sentence about 2.47 is corrected; $0
+
+- The card of `Pier-Jean/Inkling-2-Mini-LLVQ-Tetra` carries the range since this day (Hub commit 342c28f9): LLVQ_XXS
+  to LLVQ_XXL with file size, bits per parameter, top-1 agreement and state, the rows of
+  [inkling-curve](mesures/inkling-curve-2026-12-05.txt) (*measured*; sizes *computed* except LLVQ_S). It says that
+  only LLVQ_S is a file, that no engine of ours loads LLVQ_M and above, and where unsloth's files lead. The card was
+  read back identical to `docs/hub/inkling2-mini-tetra.md`, and the index the runtime pins did not move.
+- The card of 2026-12-05 said its 2.47 bits per parameter divide by 26.4 billion parameters. That was wrong. The
+  2.47 is the kernel accounting, 8.059 GB over the 26,070,385,152 parameters of the text model
+  ([whole-model](mesures/inkling2-mini-whole-model-2026-11-22.txt)); the files on disk weigh 8.143 GB and read 2.50
+  over the same parameters. The card now says so.

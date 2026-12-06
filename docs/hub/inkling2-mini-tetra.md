@@ -43,7 +43,7 @@ loaded, 2.47 bits per parameter. It decodes at 72 tokens
 per second on an L40S and 37 on an L4, and is served by one command with an OpenAI-compatible API and tool calls.
 
 This file is **LLVQ_S**, one size of a range named by file size, from LLVQ_XXS to LLVQ_XXL. It is the only size
-published today.
+published today. The seven sizes are [listed below](#the-range-from-llvq_xxs-to-llvq_xxl).
 
 The Hub's badge on this page reads 0.7B params in F32 and BF16. It counts `model.safetensors` alone, the 683 million
 parameters outside the experts, kept in 16 bits. The rest of the 26.4 billion are in `layers/` and `tables/`, formats
@@ -125,6 +125,35 @@ The fused stack is not bit for bit with the dense path: it reads the output tabl
 pieces of 512 tokens. Each was scored on perplexity against the path it replaces: +0.413 % for the 4-bit table,
 and -0.042 % [-0.127, +0.044] for the pieces, on texts up to 4,096 tokens. No text longer than that was scored.
 
+## The range, from LLVQ_XXS to LLVQ_XXL
+
+Seven sizes of this model, named by file size. One is published. Top-1 agreement is how often a size picks the same
+next token as the native model. *Measured* 2026-12-05 on WikiText-2 test, 8 windows of 2,048 tokens, 16,376
+positions, in the reference forward pass described in the next section. Sizes are *computed*, except LLVQ_S.
+
+| size | file | bits per parameter | top-1 agreement | the 24 layers of experts | state |
+|---|---|---|---|---|---|
+| LLVQ_XXS | 7.13 GB | 2.19 | 86.93 % | lattice codes; the six attention matrices coded too | not released |
+| LLVQ_XS | 7.75 GB | 2.38 | 88.17 % | lattice codes; two attention matrices coded too | not released |
+| **LLVQ_S** | 8.14 GB | 2.50 | 88.66 % | lattice codes; attention in 16 bits | **this repository** |
+| LLVQ_M | 9.02 GB | 2.77 | 89.64 % | 21 as lattice codes, 2 in 4 bits, 1 native | not released |
+| LLVQ_L | 11.47 GB | 3.52 | 92.34 % | 13 as lattice codes, 4 in 4 bits, 7 native | not released |
+| LLVQ_XL | 13.66 GB | 4.19 | 94.42 % | 6 as lattice codes, 4 in 4 bits, 14 native | not released |
+| LLVQ_XXL | 16.88 GB | 5.18 | 98.28 % | 4 in 4 bits, 20 native; tables in 16 bits | not released |
+| the native model, text only | 18.89 GB | 5.80 | 100 % | native | |
+
+How to read it:
+
+- Bits per parameter are a file's bytes over the 26.07 billion parameters of the text model, tables included.
+- LLVQ_XXS and LLVQ_XS are LLVQ_S with attention matrices coded. A development build of the engine loads them. They
+  were not scored through it, and they take the card memory of LLVQ_S: only the download is smaller.
+- LLVQ_M to LLVQ_XXL mix layers of experts in three forms: lattice codes at 2 bits, 4-bit integers, and the native
+  form. No engine of ours loads them. They are configurations scored with their weights put in place, not files.
+- Against unsloth's GGUF files scored the same way: up to 8.5 GB our sizes are ahead or level, at 9 GB LLVQ_M is
+  0.35 point behind UD-Q2_K_XL and not separated from it, from 11 to 16 GB their files lead by 1.5 to 2.1 points,
+  and LLVQ_XXL is level with UD-Q4_K_XL, 98.19 % at 17.63 GB.
+- There is no 3-bit form and no 1-bit form in this range yet.
+
 ## The 2-bit sizes, against other 2-bit files
 
 <img src="https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra/resolve/main/figures/inkling2-mini-2bit-sizes.png" alt="Top-1 agreement with the native model against file size, for the 2-bit files of Inkling 2 Mini: LLVQ Tetra and unsloth's GGUF files" width="720">
@@ -153,7 +182,8 @@ How to read it:
   are *computed*.
 - This is agreement with the native model on one text, not a task score.
 - The figure's top scale divides a file's bytes by the 26.07 billion parameters of the text model, so LLVQ_S reads
-  2.50 there. The size table above divides by 26.4 billion and reads 2.47.
+  2.50 there. The size table at the top reads 2.47 over the same parameters: it counts the 8.06 GB of the kernel's
+  accounting, where the files on disk weigh 8.14 GB.
 - Above this class our larger configurations are behind: from 11 to 16 GB unsloth's files lead by 1.5 to 2.1
   points.
 
