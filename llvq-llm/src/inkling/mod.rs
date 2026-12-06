@@ -1023,8 +1023,8 @@ impl Inkling {
         let lattice = forms.iter().filter(|&&f| f == ExpertForm::Lattice).count();
         let ckpt = forms.iter().filter(|&&f| f == ExpertForm::Checkpoint).count();
         Ok(Some(format!(
-            "experts: lattice on {lattice} layers, native on {} ({}), int4 g128 on {} ({}){}; {:.2} GB of files read in {:.1} s, \
-             the native and int4 layers decoded on the host per expert (reference path)",
+            "experts: lattice on {lattice} layers, native on {} ({}), int4 g128 on {} ({}){}; {:.2} GB of native files mapped and \
+             int4 records read in {:.1} s, decoded on the host one expert at a time (reference path)",
             nat.len(),
             nat.join(", "),
             i4.len(),
