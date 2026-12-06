@@ -113,6 +113,78 @@
         "metal": null,
         "cpu": null
       }
+    },
+    {
+      "name": "inkling2",
+      "tag": "mini-m",
+      "aliases": [],
+      "kind": "files",
+      "repo": "",
+      "revision": "",
+      "file": "LLVQ_M/llvq-files.json",
+      "size": 0,
+      "sha256": "",
+      "parameter_size": "26.1B",
+      "bits_per_param": "2.768",
+      "configs": {
+        "cuda": null,
+        "metal": null,
+        "cpu": null
+      }
+    },
+    {
+      "name": "inkling2",
+      "tag": "mini-l",
+      "aliases": [],
+      "kind": "files",
+      "repo": "",
+      "revision": "",
+      "file": "LLVQ_L/llvq-files.json",
+      "size": 0,
+      "sha256": "",
+      "parameter_size": "26.1B",
+      "bits_per_param": "3.519",
+      "configs": {
+        "cuda": null,
+        "metal": null,
+        "cpu": null
+      }
+    },
+    {
+      "name": "inkling2",
+      "tag": "mini-xl",
+      "aliases": [],
+      "kind": "files",
+      "repo": "",
+      "revision": "",
+      "file": "LLVQ_XL/llvq-files.json",
+      "size": 0,
+      "sha256": "",
+      "parameter_size": "26.1B",
+      "bits_per_param": "4.193",
+      "configs": {
+        "cuda": null,
+        "metal": null,
+        "cpu": null
+      }
+    },
+    {
+      "name": "inkling2",
+      "tag": "mini-xxl",
+      "aliases": [],
+      "kind": "files",
+      "repo": "",
+      "revision": "",
+      "file": "LLVQ_XXL/llvq-files.json",
+      "size": 0,
+      "sha256": "",
+      "parameter_size": "26.1B",
+      "bits_per_param": "5.179",
+      "configs": {
+        "cuda": null,
+        "metal": null,
+        "cpu": null
+      }
     }
   ]
 }

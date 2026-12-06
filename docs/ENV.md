@@ -118,6 +118,7 @@ fails instead of measuring something else.
 | `LLVQ_HF_FIXTURE`, `LLVQ_HF_MINI_FIXTURE` | `llvq-llm/tests/hfpack.rs` | rewrite the packed fixtures |
 | `LLVQ_Q4_WIDE_FIXTURE_WRITE` | `llvq-llm/tests/proj_q4_wide.rs` | rewrite the wide int4 fixture |
 | `LLVQ_ROT_FIXTURE_WRITE` | `llvq-cuda/tests/rotation_matches_rust.rs` | rewrite the rotation fixture |
+| `LLVQ_INKLING_ATTN`, `LLVQ_INKLING_SLIM` | `llvq-llm/tests/inkling_coded_attention.rs`, its ignored test on the real records | the attention record directory (default `~/llvq-inkling-mini/lot1-b/attn`) and the checkpoint without the six coded matrices (required) |
 | `LLVQ_HOST_PROBE_CACHE` | `llvq-cuda/tests/common/mod.rs`, every host test of `llvq-cuda` that compiles kernel text with clang++ | absolute directory of compiled probes; `off` compiles each probe afresh into the temp directory; unset = `$XDG_CACHE_HOME/llvq/host-probes`, else `~/.cache/llvq/host-probes`. Keyed by the compiler (path, size, date, version, driver expansion), clang's environment variables, every argument and the preprocessed source, so a hit is the binary the compile would make; entries unused for 7 days go, then the least recently used beyond 6 GiB |
 | `LLVQ_P4T_DUMP` | `llvq-cuda/src/pers/tests.rs`, a lib test of the tree modules | directory: writes the tree module texts NVRTC compiles (`tree_rows.cu`, `tree_tiled.cu`, `tree_stream.cu`), for an offline nvcc SASS probe; moves no output |
 | `LLVQ_TOKENIZER` | `llvq-runtime/examples/overhead.rs` | tokenizer file when no path is given |

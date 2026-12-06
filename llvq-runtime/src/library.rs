@@ -396,14 +396,41 @@ mod tests {
     #[test]
     fn the_smaller_sizes_are_their_own_entries_of_the_same_repository() {
         let s = find(&ModelName::parse("inkling2:mini").unwrap()).unwrap();
-        for (name, dir) in [("inkling2:mini-xs", "LLVQ_XS"), ("inkling2:mini-xxs", "LLVQ_XXS")] {
+        // The directory with its slash, so that the registry of `LLVQ_*` variables does not read it as one.
+        for (name, dir) in [("inkling2:mini-xs", "LLVQ_XS/"), ("inkling2:mini-xxs", "LLVQ_XXS/")] {
             let e = find(&ModelName::parse(name).unwrap()).unwrap_or_else(|| panic!("{name} names no entry"));
             assert_eq!(e.model_name().to_string(), name);
             assert_eq!((e.kind, e.repo.as_str()), (Kind::Files, s.repo.as_str()), "{name}");
-            assert_eq!(e.file, format!("{dir}/llvq-files.json"), "{name}");
+            assert_eq!(e.file, format!("{dir}llvq-files.json"), "{name}");
             assert_ne!(e.sha256, s.sha256, "{name}: its own index");
             assert!(e.bytes() < s.bytes(), "{name}: a smaller download than LLVQ_S");
             assert!(e.aliases.is_empty() && e.names.is_empty(), "{name}: `latest` and the bare name stay LLVQ_S");
+        }
+    }
+
+    /// The larger sizes of Inkling 2 Mini (LLVQ_M to LLVQ_XXL) are entries of
+    /// their own, each naming the index of its directory, and refused by name
+    /// until the operator fills their pins: nothing guesses a repository or a
+    /// digest, and the chat page does not offer them.
+    #[test]
+    fn the_larger_sizes_are_named_and_refused_until_published() {
+        let page = crate::api::chat_page();
+        for (name, index) in [
+            ("inkling2:mini-m", "LLVQ_M/llvq-files.json"),
+            ("inkling2:mini-l", "LLVQ_L/llvq-files.json"),
+            ("inkling2:mini-xl", "LLVQ_XL/llvq-files.json"),
+            ("inkling2:mini-xxl", "LLVQ_XXL/llvq-files.json"),
+        ] {
+            let e = find(&ModelName::parse(name).unwrap()).unwrap_or_else(|| panic!("{name} names no entry"));
+            assert_eq!(e.model_name().to_string(), name);
+            assert_eq!((e.kind, e.name.as_str()), (Kind::Files, crate::inkling::FAMILY), "{name}");
+            assert_eq!(e.file, index, "{name}");
+            assert!(e.aliases.is_empty() && e.names.is_empty(), "{name}: `latest` and the bare name stay LLVQ_S");
+            if e.repo.is_empty() {
+                let err = e.published().unwrap_err();
+                assert!(err.contains(name) && err.contains("not published"), "{err}");
+            }
+            assert_eq!(page.contains(&format!("\"{name}\"")), e.published().is_ok(), "{name}");
         }
     }
 
