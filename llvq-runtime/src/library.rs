@@ -170,6 +170,11 @@ pub struct Entry {
     pub parameter_size: String,
     pub bits_per_param: String,
     pub configs: Configs,
+    /// An entry whose files are on the Hub but that this runtime has no fast
+    /// path for yet (the larger sizes of Inkling 2 Mini, since 0.1.5). It
+    /// keeps its pins, and [`Entry::published`] refuses it by name.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub coming_soon: bool,
 }
 
 impl Entry {
@@ -184,12 +189,28 @@ impl Entry {
             || self.names.iter().any(|o| ModelName::parse(o).is_ok_and(|o| &o == n))
     }
 
-    /// Whether the entry can be pulled: a Hub repository, a pinned commit,
-    /// a size and a full sha256. An entry whose pins are not filled yet is
-    /// refused by name, never guessed.
-    pub fn published(&self) -> Result<(), String> {
+    /// Whether the four pins are filled: a Hub repository, a pinned commit, a
+    /// size and a full sha256.
+    fn pinned(&self) -> bool {
         let hex = |s: &str, n: usize| s.len() == n && s.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase());
-        if self.repo.is_empty() || !hex(&self.revision, 40) || !hex(&self.sha256, 64) || self.size == 0 {
+        !self.repo.is_empty() && hex(&self.revision, 40) && hex(&self.sha256, 64) && self.size != 0
+    }
+
+    /// Whether the entry can be pulled: not marked coming soon, and its four
+    /// pins filled. A marked entry is refused by name before its pins are
+    /// read; an entry whose pins are not filled yet is refused by name, never
+    /// guessed.
+    pub fn published(&self) -> Result<(), String> {
+        if self.coming_soon {
+            let sizes: Vec<String> = available().filter(|e| e.name == self.name).map(|e| e.model_name().to_string()).collect();
+            return Err(format!(
+                "{} is coming soon: its files are on the Hub, but this runtime has no fast path for them yet, and it \
+                 does not pull them. The sizes available are {}.",
+                self.model_name(),
+                and_list(&sizes)
+            ));
+        }
+        if !self.pinned() {
             return Err(format!(
                 "{} is in the llvq library but not published yet: its Hub repository, revision, size and sha256 \
                  are not filled. Serve it from local files with `llvq serve --local <file.json>`.",
@@ -224,6 +245,20 @@ pub fn entries() -> &'static [Entry] {
         let f: LibraryFile = serde_json::from_str(LIBRARY_JSON).expect("library.json parses");
         f.models
     })
+}
+
+/// The entries `llvq pull` fetches: neither coming soon nor missing a pin.
+pub fn available() -> impl Iterator<Item = &'static Entry> {
+    entries().iter().filter(|e| !e.coming_soon && e.pinned())
+}
+
+/// `a`, `a and b`, `a, b and c`.
+fn and_list(items: &[String]) -> String {
+    match items {
+        [] => "none".into(),
+        [one] => one.clone(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+    }
 }
 
 /// The entry `n` names, if any.
@@ -410,9 +445,11 @@ mod tests {
 
     /// The larger sizes of Inkling 2 Mini (LLVQ_M to LLVQ_XXL) are entries of
     /// their own in the repository of LLVQ_S, each naming the index of its
-    /// directory, published with its pins filled, and offered by the chat page.
+    /// directory with its pins whole, and refused by name as coming soon since
+    /// 0.1.5: the runtime does not pull them, and the chat page does not offer
+    /// them.
     #[test]
-    fn the_larger_sizes_are_published_entries_of_the_same_repository() {
+    fn the_larger_sizes_keep_their_pins_and_are_refused_as_coming_soon() {
         let s = find(&ModelName::parse("inkling2:mini").unwrap()).unwrap();
         let page = crate::api::chat_page();
         for (name, index) in [
@@ -428,9 +465,39 @@ mod tests {
             assert_eq!(e.file, index, "{name}");
             assert_ne!(e.sha256, s.sha256, "{name}: its own index");
             assert!(e.aliases.is_empty() && e.names.is_empty(), "{name}: `latest` and the bare name stay LLVQ_S");
+            assert!(e.coming_soon && e.pinned(), "{name}: marked, its pins kept");
+            let err = e.published().unwrap_err();
+            assert_eq!(
+                err,
+                format!(
+                    "{name} is coming soon: its files are on the Hub, but this runtime has no fast path for them yet, \
+                     and it does not pull them. The sizes available are inkling2:mini, inkling2:mini-xs and \
+                     inkling2:mini-xxs."
+                )
+            );
+            assert!(!err.contains("--local"), "{name}: the refusal does not send the user to local files");
+            assert!(!page.contains(&format!("\"{name}\"")), "{name}: coming soon and offered by the chat page");
+            assert!(available().all(|a| a.model_name().to_string() != name), "{name}: listed as available");
+        }
+    }
+
+    /// The three sizes of Inkling 2 Mini the runtime pulls are published and
+    /// offered by the chat page, and the coming-soon marker is on no other
+    /// entry than the four larger sizes.
+    #[test]
+    fn the_three_available_sizes_are_published_and_offered() {
+        let page = crate::api::chat_page();
+        for name in ["inkling2:mini", "inkling2:mini-xs", "inkling2:mini-xxs"] {
+            let e = find(&ModelName::parse(name).unwrap()).unwrap();
             assert_eq!(e.published(), Ok(()), "{name}");
             assert!(page.contains(&format!("\"{name}\"")), "{name}: published and not offered by the chat page");
         }
+        let marked: Vec<String> = entries().iter().filter(|e| e.coming_soon).map(|e| e.model_name().to_string()).collect();
+        assert_eq!(marked, ["inkling2:mini-m", "inkling2:mini-l", "inkling2:mini-xl", "inkling2:mini-xxl"]);
+        assert_eq!(available().count(), entries().len() - 4);
+        assert_eq!(and_list(&[]), "none");
+        assert_eq!(and_list(&["a".into()]), "a");
+        assert_eq!(and_list(&["a".into(), "b".into()]), "a and b");
     }
 
     /// An entry with any one of its four pins missing is refused by name:
@@ -439,7 +506,7 @@ mod tests {
     /// entry, so that each case lacks that pin only.
     #[test]
     fn an_entry_missing_one_pin_is_refused_by_name() {
-        let good = find(&ModelName::parse("inkling2:mini-m").unwrap()).unwrap();
+        let good = find(&ModelName::parse("inkling2:mini-xs").unwrap()).unwrap();
         assert_eq!(good.published(), Ok(()));
         type Spoil = fn(&mut Entry);
         let cases: [(&str, Spoil); 5] = [
@@ -453,7 +520,7 @@ mod tests {
             let mut e = good.clone();
             spoil(&mut e);
             let err = e.published().expect_err(what);
-            assert!(err.contains("inkling2:mini-m") && err.contains("not published"), "{what}: {err}");
+            assert!(err.contains("inkling2:mini-xs") && err.contains("not published"), "{what}: {err}");
         }
     }
 

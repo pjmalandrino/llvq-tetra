@@ -178,8 +178,8 @@ fn status_to_event(v: &Value) -> PullEvent {
 
 fn entry(n: &ModelName) -> anyhow::Result<&'static library::Entry> {
     library::find(n).ok_or_else(|| {
-        let known: Vec<String> = library::entries().iter().map(|e| e.model_name().to_string()).collect();
-        anyhow::anyhow!("{n} is not in the llvq library, which holds {}", known.join(", "))
+        let known: Vec<String> = library::available().map(|e| e.model_name().to_string()).collect();
+        anyhow::anyhow!("{n} is not in the llvq library, which pulls {}", known.join(", "))
     })
 }
 
