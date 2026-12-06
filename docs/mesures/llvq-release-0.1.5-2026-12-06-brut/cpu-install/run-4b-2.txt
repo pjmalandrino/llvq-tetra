@@ -1,0 +1,19 @@
+```python
+def fibonacci(n):
+    if n <= 0:
+        return 0
+    elif n == 1 or n == 2:
+        return 1
+    else:
+        return fibonacci(n-1) + fibonacci(n-2)
+```
+
+**Explanation:**  
+The function calculates the n-th Fibonacci number using recursion. It handles base cases (n=0, 1, 2) directly, and for larger values, it recursively calls itself to compute the result. This approach is straightforward but inefficient for large n due to repeated calculations.
+
+**Optimization Note:**  
+For large values of n, this recursive approach is inefficient. A more efficient version would use memoization or dynamic programming to store results and reduce computation time.
+
+prompt: 31 tokens (3 cached) in 2.08 s
+answer: 151 tokens in 32.01 s, 4.7 tok/s (this client's rate, not a measurement)
+end: stop

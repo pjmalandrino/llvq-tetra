@@ -1623,3 +1623,27 @@ O13, the number the long-context speed phase took on main the next day.
   take a new release, and it was not asked.
 - The condition for "available": a kernel that reads int4 g128 experts and one that reads the native form, or a
   rung of LLVQ_M without its native layer. Neither is costed.
+
+## 2026-12-06. Release v0.1.5: the runtime stops at LLVQ_S, and LLVQ_S is the default the operator keeps; $0.10
+
+- Runtime 0.1.5 refuses `inkling2:mini-m`, `mini-l`, `mini-xl` and `mini-xxl` by name as coming soon; the entries
+  keep their pins and carry a marker (commit b689df55, one mutant seen red). Pull request 65 carried it with the
+  record of v0.1.4 and is merged (d0a023a9). Release v0.1.5 is the latest
+  ([llvq-release-0.1.5](mesures/llvq-release-0.1.5-2026-12-06.txt)).
+- The operator first put the smallest size forward ("notre modèle phare ce sera le plus petit Inkling"). The site,
+  the READMEs and the installer's hint led with `inkling2:mini-xxs` for about an hour (1aca7494).
+- Then the release was installed on an L4 on LLVQ_XXS, preregistered: 12 correctness checks of 13, where the
+  prereg asked for 13 (*measured*, one run). After an 8,791-token prompt, a follow-up capped at 256 tokens ends in
+  its reasoning with no answer written; LLVQ_S answers it in 76 tokens. The long prompt itself reads as on LLVQ_S:
+  80.2 s to the first token, 11,338 MiB after it.
+- Operator decision on that result: the default shown is the size that was evaluated, LLVQ_S. The site, the
+  READMEs, the installer's hint, the card and the notes run `llvq run inkling2:mini` (28f4c83b); the two smaller
+  downloads stay listed and the four larger sizes stay coming soon. `install.sh` was replaced in the release for
+  its closing hint alone.
+- LLVQ_S on the same release and the same job: 13 checks of 13, 82.2 s to the first token of the long prompt,
+  7,786 MiB after the load and 11,146 after the prompt. The CPU archive served LLVQ_S, Qwen3 4B and Qwen3 8B.
+- The card on the Hub says LLVQ_S is the default and the size evaluated, names release v0.1.5 and gives what
+  LLVQ_XXS did (Hub commit 04381d77, read back identical). The collection note says the same.
+- What this does not give. LLVQ_XXS has no GSM8K score and its failed follow-up is one sample. The Apple Silicon
+  archive of v0.1.5 served no model. A copy of a larger size pulled with v0.1.4 is still served from the store.
+- Card spend on Inkling 2 Mini: $9.22 of $25 (*computed*).

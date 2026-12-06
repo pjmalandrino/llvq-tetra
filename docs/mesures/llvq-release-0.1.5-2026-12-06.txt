@@ -1,0 +1,71 @@
+RELEASE v0.1.5 OF THE RUNTIME: LLVQ_S AND LLVQ_XXS SERVED ON AN L4 BY ITS ARCHIVE, AND THE CPU ARCHIVE, 2026-12-06
+
+RESULT
+  LLVQ_S, the default, passes 13 correctness checks of 13 on an L4 with the release installed as a stranger would
+  (*measured*, one run).
+  LLVQ_XXS passes 12 of 13 on the same job and fails its prereg, which asked for 13. The check it misses is the
+  follow-up after the 8,791-token prompt, capped at 256 new tokens: it reasons to the right answer, "No", and
+  reaches the cap before writing it. LLVQ_S answers that question in 76 tokens.
+  `llvq pull inkling2:mini-m` is refused at once as coming soon, and the store does not grow.
+  The CPU archive serves Inkling 2 Mini LLVQ_S, Qwen3 4B and Qwen3 8B on 8 vCPU.
+  The Apple Silicon archive starts and refuses the four names; it served no model.
+  Preregs: `proofs/preregistration-inkling-install-card-v0.1.5-xxs-2026-12-06.md` (commit 51f7cfbe,
+  OpenTimestamps) for LLVQ_XXS; `preregistration-inkling-install-card-2026-11-24.md` for LLVQ_S under
+  `RETRY=v015s`; `preregistration-llvq-cpu-install-2026-11-25.md` under `RETRY=v015`.
+  Raw files: `llvq-release-0.1.5-2026-12-06-brut/`. CERVEAU claims touched: none.
+
+THE OBJECT
+  Tag `v0.1.5` on commit d0a023a9a5c2, the merge of pull request 65. Five archives built by the workflow
+  `llvq archives` (run 47705356609); their sha256 are in `archives.sha256`. `llvq -v` reads
+  `llvq version 0.1.5 (d0a023a9a5c2)` on every machine.
+  Against v0.1.4 the runtime differs by one thing: the names `inkling2:mini-m`, `mini-l`, `mini-xl` and `mini-xxl`
+  are refused as coming soon.
+  `install.sh` was replaced in the release between the two L4 runs: its closing hint named `inkling2:mini-xxs`
+  for the first run and names `inkling2:mini` since. Nothing else differs between the two files; both sha256 are in
+  `install-sh.sha256`. The tag's tree holds the first.
+
+L4, LLVQ_S (job 6b15de8bdccc34da945b6445)
+  Image nvidia/cuda:12.4.1-base-ubuntu22.04. `install.sh` of the release, pull of `inkling2:mini` in 21 s,
+  `llvq run inklingmini-2-tetra` answered.
+  13 correctness checks of 13. Load 36.5 s. First token of the 8,791-token prompt after 82.20 s, of its repeat
+  after 0.09 s. The follow-up after it: "No.", `stop`.
+  nvidia-smi: 7,786 MiB after the load, 11,146 MiB after the long prompt.
+
+L4, LLVQ_XXS (job 6b15d8dcdccc34da945b4689), `MODEL` and `RUN_NAME` `inkling2:mini-xxs`, `SOON=inkling2:mini-m`
+  Pull in 16 s, 6.7 GB on disk. `llvq run inkling2:mini-xxs` answered "Paris", 46 tokens.
+  12 correctness checks of 13. Passed: models, load, chat, stream, tool call and follow-up on both APIs, the
+  8,791-token prompt (first token after 80.15 s) and its repeat (0.09 s).
+  Failed: `e3-followup`, HTTP 200, `done_reason` `length`, empty content, 256 tokens of reasoning that reach "No"
+  and stop before the answer (`e3.json`). The requests set no temperature. One run: how often it happens is not
+  known.
+  nvidia-smi: 8,906 MiB at the load check, 11,338 MiB after the long prompt. The first is not the memory after a
+  load: `llvq run` had already loaded the model under the same name and answered once, so the load check found it
+  loaded (`load_duration` 0.0 s).
+  The refusal: "inkling2:mini-m is coming soon: its files are on the Hub, but this runtime has no fast path for
+  them yet, and it does not pull them. The sizes available are inkling2:mini, inkling2:mini-xs and
+  inkling2:mini-xxs.", exit 1, 0 s, the store still 6.7 GB.
+
+AGAINST THE SIGNED PREDICTIONS OF THE LLVQ_XXS RUN
+  Missed: 13 checks of 13 (0.85). The check that failed is not the one named as likeliest.
+  Held: the refusal (0.95). The first token of the long prompt, 80.15 s (78 to 86). Its repeat, 0.09 s (under
+  0.5). The pull, 16 s (15 to 30).
+  Missed: 11,338 MiB after the long prompt (11,100 to 11,300).
+  Not read: the memory after the load (7,756 to 7,790 predicted), for the reason above.
+
+CPU, 8 vCPU of an AMD EPYC 7R13 (job 6b15d8de5f905d980062cf05)
+  `install.sh` picked linux-x86_64-cpu. `inkling2:mini` pulled in 10.6 s with four files at a time and 26.5 s with
+  one. Inkling 2 Mini LLVQ_S, Qwen3 4B (three prompts) and Qwen3 8B each answered. Server peak resident memory
+  11.16 GiB (`VmHWM` 11,705,648 kB).
+
+APPLE SILICON
+  The workflow's archive on the M3 Max: `llvq -v` reads the version above, and `llvq pull inkling2:mini-m` is
+  refused with the same text and writes nothing. No model was served with it: another job held the machine. The
+  archive of v0.1.4 served LLVQ_S, LLVQ_XS and LLVQ_M (`llvq-release-0.1.4-2026-12-06.txt`).
+
+WHAT THIS DOES NOT SAY
+  Nothing is a quality score. LLVQ_XS was not served by an archive of this release. LLVQ_XXS has no GSM8K score,
+  and one failed follow-up is one sample.
+
+COST
+  L4, LLVQ_XXS: 3 minutes billed, $0.05. L4, LLVQ_S: 4 minutes, $0.05. CPU: 4 minutes, $0.00 (*measured*,
+  `monitor.txt` of each). Card spend on Inkling 2 Mini: $9.12 before, $9.22 of $25 after (*computed*).

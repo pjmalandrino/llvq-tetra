@@ -1,0 +1,27 @@
+PASS a-models [correctness] GET /v1/models lists ['inkling2:mini-xxs']
+PASS load [correctness] HTTP 200, done_reason 'load', load_duration 0.0 s | 0.00 s
+PASS ps-loaded [correctness] state 'ready', backend 'cuda', error None, size_vram 7136525396, 'panicked' in the server log: False
+PASS b-chat [correctness] HTTP 200, finish 'stop', content 'Paris', usage {'prompt_tokens': 25, 'completion_tokens': 46, 'total_tokens': 71} | 1.24 s
+PASS c-stream [correctness] [DONE] True, chunks 46, finish 'length', errors [], prompt_tokens 26, completion_tokens 48, first chunk 0.01809382438659668 s, first token 0.3817753791809082 s, content 'one, two,' | 0.38 s
+PASS d1-tool-call [correctness] HTTP 200, finish 'tool_calls', calls [{'id': 'call-c8ba5c10c5a00003', 'type': 'function', 'function': {'name': 'get_weather', 'arguments': '{"city": "Paris"}'}}], usage {'prompt_tokens': 143, 'completion_tokens': 55, 'total_tokens': 198} | 2.65 s
+PASS d1-city [reading] city 'Paris'
+PASS d2-tool-followup [correctness] [DONE] True, chunks 30, finish 'stop', errors [], prompt_tokens 207, completion_tokens 34, first chunk 0.02300858497619629 s, first token 0.43416857719421387 s, content 'The weather in Paris right now is 18°C with clear skies.' | 0.43 s
+PASS d2-uses-result [reading] the answer names the 18 degrees of the result
+PASS n1-native-tool-call [correctness] HTTP 200, calls [{'function': {'arguments': {'city': 'Paris'}, 'name': 'get_weather'}}], prompt_eval_count 143, cached 143, eval_count 55 | 1.49 s
+PASS n2-followup [correctness] HTTP 200, content 'The weather in Paris right now is 18°C with clear skies.', done_reason 'stop' | 1.30 s
+PASS n2-reuse-prompt [reading] cached 175 of 207; the first request's prompt was 143 tokens; read 32 tokens in 0.36 s
+PASS n2-reuse-answer [reading] the answer the cache held was reused too when cached > 143
+PASS e1-long [correctness] [DONE] True, chunks 65, finish 'length', errors [], prompt_tokens 8791, completion_tokens 64, first chunk 0.025437593460083008 s, first token 80.15056467056274 s, content '' | 80.15 s
+PASS e1-prompt-size [reading] prompt_tokens 8791, about 9,000 asked
+PASS e2-long [correctness] [DONE] True, chunks 65, finish 'length', errors [], prompt_tokens 8791, completion_tokens 64, first chunk 0.022663593292236328 s, first token 0.0876157283782959 s, content '' | 0.09 s
+PASS e2-prompt-size [reading] prompt_tokens 8791, about 9,000 asked
+PASS e2-repeat-reuse [reading] first token of the repeat over the first: 0.0010931392528351696; inkling.rs reads a repeated prompt of one segment again in full, so FAIL here is what the code predicts, not a fault
+FAIL e3-followup [correctness] HTTP 200, content '', done_reason 'length' | 8.57 s
+PASS e3-reuse-prompt [reading] cached 8791 of 8811; the first request's prompt was 8791 tokens; read 20 tokens in 0.55 s
+FAIL e3-reuse-answer [reading] the answer the cache held was reused too when cached > 8791
+PASS ps-end [correctness] state 'ready', backend 'cuda', error None, size_vram 7136525396, 'panicked' in the server log: False
+INFO gpu-before.txt: NVIDIA L4, 8.9, 23034 MiB, 0 MiB, 620.73.04
+INFO gpu-loaded.txt: 8906 MiB, 23034 MiB
+INFO gpu-after-long.txt: 11338 MiB, 23034 MiB
+INFO gpu-after.txt: 11338 MiB, 23034 MiB
+correctness: 12 PASS, 1 FAIL ['e3-followup']

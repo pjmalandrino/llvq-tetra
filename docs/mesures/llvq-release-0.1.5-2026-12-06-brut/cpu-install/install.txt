@@ -1,0 +1,13 @@
+llvq install: no nvidia-smi: the NVIDIA driver is not installed. Install driver 550 or newer from your distribution (Ubuntu: sudo ubuntu-drivers install), reboot, then run this again. The CUDA toolkit is NOT needed.
+llvq install: installing the CPU flavor instead. For the CUDA one, fix the above and run this again; LLVQ_FLAVOR=linux-x86_64-cuda refuses with the reason instead of falling back.
+llvq install: system: Linux x86_64, archive flavor linux-x86_64-cpu
+llvq install: downloading file:///out/llvq-archives-2026-12-06-v015/llvq-0.1.5-linux-x86_64-cpu.tar.gz
+#                                                                          1.7%######################################################################## 100.0%
+llvq install: sha256 ffe8171199134b2008a4cd77e9d489cb4215b2aa0ca106574122cca586258486
+llvq version 0.1.5 (d0a023a9a5c2)
+llvq install: installed /usr/local/lib/llvq, linked /usr/local/bin/llvq
+   /\
+  //\\
+ ///\\\    tetra
+////\\\\
+llvq install: done. Next: llvq run qwen3:4b (1.4 GB to download). Inkling 2 Mini also runs on the CPU, slowly: llvq run inkling2:mini-xxs (7 GB)

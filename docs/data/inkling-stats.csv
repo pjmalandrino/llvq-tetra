@@ -136,3 +136,7 @@ date,seq,card,metric,value,unit,label,config,job_id
 2026-12-06,2,l4,served_ttft_s_p8791,81.72,s,measured,release v0.1.4 installed by install.sh; LLVQ_S (journal llvq-release-0.1.4-2026-12-06),6b15c60a5f905d9800627a40
 2026-12-06,2,l4,served_vram_after_p8791_mib,11210,MiB,measured,release v0.1.4; nvidia-smi memory.used after the long prompt,6b15c60a5f905d9800627a40
 2026-12-06,2,l4,pull_s,23,s,measured,release v0.1.4; llvq pull inkling2:mini anonymous; 8.15 GB inside the datacentre,6b15c60a5f905d9800627a40
+2026-12-06,3,l4,served_ttft_s_p8791,82.20,s,measured,release v0.1.5 installed by install.sh; LLVQ_S (journal llvq-release-0.1.5-2026-12-06),6b15de8bdccc34da945b6445
+2026-12-06,3,l4,served_vram_after_p8791_mib,11146,MiB,measured,release v0.1.5; LLVQ_S; nvidia-smi memory.used after the long prompt,6b15de8bdccc34da945b6445
+2026-12-06,3,l4,range_ttft_s_p8791_xxs,80.15,s,measured,release v0.1.5 installed by install.sh; LLVQ_XXS; 12 correctness checks of 13,6b15d8dcdccc34da945b4689
+2026-12-06,3,l4,range_vram_after_p8791_mib_xxs,11338,MiB,measured,release v0.1.5; LLVQ_XXS; nvidia-smi memory.used after the long prompt,6b15d8dcdccc34da945b4689

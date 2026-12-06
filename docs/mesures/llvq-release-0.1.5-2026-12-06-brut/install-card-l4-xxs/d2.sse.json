@@ -1,0 +1,18 @@
+{
+ "lines": 62,
+ "chunks": 30,
+ "done": true,
+ "first_chunk_s": 0.02300858497619629,
+ "first_token_s": 0.43416857719421387,
+ "last_s": 1.304060459136963,
+ "content": "The weather in Paris right now is 18\u00b0C with clear skies.",
+ "reasoning": "The tool returned Paris 18C clear. Need answer.",
+ "tool_calls": [],
+ "finish_reason": "stop",
+ "usage": {
+  "completion_tokens": 34,
+  "prompt_tokens": 207,
+  "total_tokens": 241
+ },
+ "errors": []
+}
