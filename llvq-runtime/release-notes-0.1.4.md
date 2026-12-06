@@ -1,8 +1,9 @@
-# v0.1.4: Inkling 2 Mini in seven sizes, and the Mac catches up
+# v0.1.4: Inkling 2 Mini in three sizes, and the Mac catches up
 
 The notes of the release, as published on 2026-12-06.
 
-Inkling 2 Mini now comes in seven sizes, from 7 to 17 GB, all in one Hub repository.
+Inkling 2 Mini now comes in three sizes, 7.14, 7.75 and 8.15 GB, in one Hub repository. Four larger sizes, 9 to
+17 GB, are coming soon.
 
 ```bash
 curl -fsSL https://github.com/pjmalandrino/llvq-tetra/releases/latest/download/install.sh | sh
@@ -13,25 +14,26 @@ llvq run inkling2:mini-xxs    # 7.14 GB
 
 ## The sizes of Inkling 2 Mini
 
-| name | size | download | top-1 agreement with the native model | how it runs |
+| name | size | download | top-1 agreement with the native model | state |
 |---|---|---|---|---|
-| `inkling2:mini-xxs` | LLVQ_XXS | 7.14 GB | 86.93 % | as LLVQ_S |
-| `inkling2:mini-xs` | LLVQ_XS | 7.75 GB | 88.17 % | as LLVQ_S |
-| `inkling2:mini` | LLVQ_S | 8.15 GB | 88.66 % | the served path, unchanged |
-| `inkling2:mini-m` | LLVQ_M | 9.02 GB | 89.64 % | reference path, slow |
-| `inkling2:mini-l` | LLVQ_L | 11.47 GB | 92.34 % | reference path, slow |
-| `inkling2:mini-xl` | LLVQ_XL | 13.66 GB | 94.42 % | reference path, slow |
-| `inkling2:mini-xxl` | LLVQ_XXL | 16.88 GB | 98.28 % | reference path, slow |
+| `inkling2:mini-xxs` | LLVQ_XXS | 7.14 GB | 86.93 % | available, runs as LLVQ_S |
+| `inkling2:mini-xs` | LLVQ_XS | 7.75 GB | 88.17 % | available, runs as LLVQ_S |
+| `inkling2:mini` | LLVQ_S | 8.15 GB | 88.66 % | available, the default, unchanged |
+| `inkling2:mini-m` | LLVQ_M | 9.02 GB | 89.64 % | coming soon |
+| `inkling2:mini-l` | LLVQ_L | 11.47 GB | 92.34 % | coming soon |
+| `inkling2:mini-xl` | LLVQ_XL | 13.66 GB | 94.42 % | coming soon |
+| `inkling2:mini-xxl` | LLVQ_XXL | 16.88 GB | 98.28 % | coming soon |
 
 The agreement is *measured* on 2026-12-05 in a reference forward pass on WikiText-2 test, 16,376 positions, not
 through this runtime. It is not a task score.
 
 - **LLVQ_XS and LLVQ_XXS** code attention matrices that LLVQ_S keeps in 16 bits. The runtime decodes them once at
   load, so only the download is smaller: the memory once loaded is that of LLVQ_S.
-- **LLVQ_M to LLVQ_XXL** hand some expert layers back as 4-bit integers or in the native form. No kernel reads
-  those two forms yet: the runtime decodes them on the host, one expert at a time. On an Apple M3 Max, one prompt,
-  after the first token, *measured* 2026-12-06: LLVQ_M 5.6 tok/s, LLVQ_L 1.3, LLVQ_XL 0.7, LLVQ_XXL 0.6. They are
-  published so the range exists as files; they are not yet a way to get a faster or a practical model.
+- **LLVQ_M to LLVQ_XXL are coming soon.** They hand some expert layers back as 4-bit integers or in the native
+  form, and no kernel reads those two forms yet: the runtime decodes them on the host, one expert at a time. This
+  release can already pull them by name and each answers, but at 0.45 to 3.7 tok/s on an NVIDIA L4, where LLVQ_S
+  reads 36 (*measured* 2026-12-06, one short prompt each). They are not ready to use, and they become available
+  when a kernel reads those layers.
 - Each size is pulled into its own directory, so the layers two sizes share are downloaded once per size pulled.
 
 ## Since v0.1.3

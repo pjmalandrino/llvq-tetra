@@ -87,7 +87,8 @@ attention matrices it codes and `attention.tar`. A pull writes each size into it
 the layers shared on the Hub are downloaded once per size pulled.
 
 `inkling2:mini-m`, `inkling2:mini-l`, `inkling2:mini-xl` and `inkling2:mini-xxl` are the four sizes above it,
-LLVQ_M to LLVQ_XXL, pinned the same way (`LLVQ_M/llvq-files.json`). They give some layers' experts as native or
+LLVQ_M to LLVQ_XXL, pinned the same way (`LLVQ_M/llvq-files.json`). They are not ready to use: the model's card
+lists them as coming soon. They give some layers' experts as native or
 int4 files instead of lattice codes, and LLVQ_XXL has no lattice layer and no int4 tables. Those layers run on a
 reference path: each expert is decoded on the host when the routing asks for it, so these sizes are slow. One
 short prompt each, on 2026-12-06 (*measured*):
