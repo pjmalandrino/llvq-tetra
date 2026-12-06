@@ -183,6 +183,19 @@ impl NativeCheckpoint {
         self.coded.contains_key(name) || self.st.get(&self.full(name)).is_ok()
     }
 
+    /// Every tensor name of the mapping, as the file stores it (with the
+    /// `model.llm.` prefix), sorted. Records decoded at load are not in it.
+    pub fn file_names(&self) -> Vec<String> {
+        let mut v: Vec<String> = self.st.tensors().into_iter().map(|(n, _)| n).collect();
+        v.sort_unstable();
+        v
+    }
+
+    /// Whether the mapping holds the experts of `layer` (its `w13_weight`).
+    pub fn has_experts(&self, layer: usize) -> bool {
+        self.has(&format!("layers.{layer}.mlp.experts.w13_weight"))
+    }
+
     /// The tensor `name`, copied out of the mapping, in f32 on `dev`. BF16 and
     /// F32 widen exactly. A matrix decoded from a record is its BF16 rounding,
     /// widened.
