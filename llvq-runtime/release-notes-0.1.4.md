@@ -87,7 +87,7 @@ tests passed and 5 failed.
 - `inkling_expert_files`: the refusal of an int4 layer named a different expert from one run to the next. Fixed,
   and the case passed 60 runs of 60.
 - `inkling_coded_attention`: wanted `LLVQ_INKLING_SLIM`. Given the slim checkpoint, it passes.
-- `perfbench` `digests_match_the_scorecard`: the digest of `hrot 48` on this Mac is not the one the test pins.
-  It fails the same way on `main` (a015d1b1), and this branch changes none of the crates it reads. Open.
-- `inkling_cpu_prefix_real` wants the real model on a CPU (`INKLING_DIR`), and `capture_before_cpu` refuses to
-  write a golden that exists. Neither was run.
+- `perfbench` `digests_match_the_scorecard`: red on `main` too. Apple's `cos` is one ulp off glibc's on some
+  inputs of the rotation's random draw. The test pins one value a system; fixed.
+- `capture_before_cpu` refused a golden that exists. It now checks it bit for bit; fixed.
+- `inkling_cpu_prefix_real` wants the real model on a CPU (`INKLING_DIR`). Not run.

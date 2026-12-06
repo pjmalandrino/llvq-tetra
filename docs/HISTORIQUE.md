@@ -1525,3 +1525,28 @@ O13, the number the long-context speed phase took on main the next day.
   no archive and no release exists; nothing was pushed.
 - What this does not give. No size but LLVQ_S was scored through the engine. The four larger sizes are slower than
   LLVQ_S by a wide margin until a kernel reads int4 g128 and NVFP4 experts, and their card memory was not measured.
+
+## 2026-12-06. The full suite on the Mac before 0.1.4: three tests fixed, and a rotation is not the same bits on macOS and on Linux; $0
+
+- The suite (`cargo test --release --no-fail-fast -- --include-ignored`) gave 1,758 passed and 5 failed on the M3
+  Max, *measured*. Two of the five want inputs and were not at fault: `inkling_coded_attention` passes once given
+  its slim checkpoint, and `inkling_cpu_prefix_real` wants the real model on a CPU and was not run.
+- Fixed. The refusal of an int4 layer named a different expert from one run to the next, since the experts are
+  read in parallel; it now names the first in expert order, 60 runs of 60 (commit 39ff9a81). The capture test of
+  `inkling_wave1` refused a golden that exists; it now checks it bit for bit and never rewrites it (e7028426).
+- `perfbench` `digests_match_the_scorecard` was red on the Mac on `main` too. The cause: `Rotation::new` draws
+  Gaussians through `f64::ln` and `f64::cos` of the system math library (`llvq-core/src/rng.rs`), and Apple's `cos`
+  is one ulp below the correctly rounded value glibc returns on some inputs, `cos(0.5736893364145131)` for `hrot
+  48`. A Python replica with a correctly rounded `cos` gives the Linux digests and with the host's gives the Mac's.
+  The test now pins one value a system (7d332bce); the Linux pins did not move.
+- What that means beyond the test. A rotation is not stored in a file: it is rebuilt from its seed at every read
+  (`llvq-artifact/src/format/decode.rs`, the fused host path, `hfpack`, the Inkling experts). So the same file
+  decodes to rotations that differ by one ulp in places between a Mac and Linux. An agent's scan counts 91 such
+  rotations on the served 4B, 14 on the 8B and 122 on the 14B; the scan was not reread. The size of the effect is
+  one ulp of an f64 entry; "bit for bit" holds within a system and not across the two. Nothing was changed: making
+  the draw independent of the system without moving the Linux bits is an operator decision.
+- `ops/run.py publish` now deletes from the build Space what left the workspace. The Space held 29 sources of older
+  layouts and the CUDA build stopped on a duplicate binary name (981c7af6).
+- The card run of the seven sizes is preregistered and stamped (`proofs/preregistration-inkling-range-card-2026-12-06.md`),
+  its job written and rehearsed on the Mac for one size, the image built from 981c7af6 (Space sha 467a71f8). The
+  launch was refused by the Hub: the prepaid credit is insufficient. Nothing ran, nothing was billed.
