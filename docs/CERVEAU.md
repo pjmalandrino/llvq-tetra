@@ -912,7 +912,9 @@ that size or better: 88.17 % of top-1 at 7.747 GB against 86.90 % at 7.764 GB an
   7.748 and 7.134 GB sets from files of those sizes (*measured*), with each decoded attention matrix rounded to
   BF16; neither was scored through the engine. Both are on the Hub since 2026-12-06, in the repository of the
   8.143 GB file (`LLVQ_XS/`, `LLVQ_XXS/`, 7.750 and 7.137 GB to download, *measured*); no released runtime
-  pulls them.
+  pulls them. The four rungs named LLVQ_M to LLVQ_XXL (`b03`, `b11`, `b18`, `t24`) are files there since the same
+  day: their int4 layers decode bit for bit to the weights the curve scored, and the engine serves them through a
+  host reference path at 0.6 to 5.6 tok/s on Metal (*measured*, one prompt each), not scored through it.
 - Evidence: [inkling-curve](mesures/inkling-curve-2026-12-05.txt).
 - Overturn: a task score on those rungs that reverses the order, or a form of ours between 2 and 4 bits read
   between 11 and 16 GB.

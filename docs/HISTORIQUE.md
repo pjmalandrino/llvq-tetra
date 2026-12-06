@@ -1497,3 +1497,31 @@ O13, the number the long-context speed phase took on main the next day.
   of the two entries fails under three mutants: the root index as XS's file, `latest` given to XXS, S's digest on XS.
 - What this does not give. Neither size was scored through the engine, ran on CUDA or on a CPU, or had its speed
   measured. LLVQ_M and the sizes above it are not files.
+
+## 2026-12-06. The seven sizes of Inkling 2 Mini are files on the Hub; the four larger ones run through a slow reference path; $0
+
+- The operator asked for the whole range as files ("je veux toute la gamme"). LLVQ_M, LLVQ_L, LLVQ_XL and LLVQ_XXL
+  are the rungs `b03`, `b11`, `b18` and `t24` of [inkling-curve](mesures/inkling-curve-2026-12-05.txt). They hand
+  expert layers back as int4 g128 (layers 20 to 23) or in the native form (NVFP4, layers 0 to 19), and LLVQ_XXL
+  keeps its two tables in BF16.
+- The engine takes a layer's experts in exactly one of three forms, `layers`, `native` or `int4` of the local file;
+  a layer given twice or nowhere is refused by name (`llvq-llm/src/inkling/expert_files.rs`, commit 1fc741e7). The
+  native and int4 layers are decoded on the host, one expert at a time, and multiplied in f32: a reference path, no
+  new kernel. A fused stack without `tables` reads the embedding and the head in BF16 from the checkpoint. On CUDA
+  and on a CPU the same path compiles and was not run; a CPU build refuses LLVQ_XXL.
+- The files. `native/L00..L19.safetensors` and `int4/L20..L23.tar` sit at the root of the repository and are shared;
+  each size has its index in its directory, and LLVQ_XXL its checkpoint with the BF16 tables. The int4 records
+  decode bit for bit to the reconstructions `curve.py int4` writes, 4,076,863,488 values, 0 differ; the 20 native
+  files are the native checkpoint's tensors byte for byte, 11,466,199,200 bytes (*measured*, `inkint4 check`,
+  `range_files.py check`). Hub commit 9af2a22c, 29 files; every file of the seven indexes is on the Hub with its
+  size and sha256. The indexes of LLVQ_S, LLVQ_XS and LLVQ_XXS did not change.
+- Downloads and one prompt each on Metal, an M3 Max, pulled from a local server laid out as the Hub (*measured*,
+  tokens per second after the first token): LLVQ_M 9,022,839,604 bytes, 5.60 tok/s; LLVQ_L 11,468,639,836 bytes,
+  1.35; LLVQ_XL 13,664,223,092 bytes, 0.72; LLVQ_XXL 16,877,734,598 bytes, 0.64. Each gave the right duration. The
+  rule of the three forms fails under nine mutants.
+- The library names `inkling2:mini-m`, `mini-l`, `mini-xl` and `mini-xxl`, pinned to commit 9af2a22c. The card
+  lists the seven sizes as files and gives these rates (Hub commit 7937d8cc, read back identical).
+- The runtime is 0.1.4 in its sources, with a draft of its notes (`llvq-runtime/release-notes-0.1.4.md`). No tag,
+  no archive and no release exists; nothing was pushed.
+- What this does not give. No size but LLVQ_S was scored through the engine. The four larger sizes are slower than
+  LLVQ_S by a wide margin until a kernel reads int4 g128 and NVFP4 experts, and their card memory was not measured.
