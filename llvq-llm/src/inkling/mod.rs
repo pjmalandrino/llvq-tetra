@@ -611,6 +611,7 @@ impl Inkling {
     ) -> anyhow::Result<Self> {
         let cfg = InklingConfig::from_file(config)?;
         let ck = NativeCheckpoint::open_with_attention(checkpoint, opts.attention.as_deref())?;
+        ck.check_coded_attention(&cfg)?;
         let layers = Self::load_layers(&ck, &cfg, dev, attn)?;
         let n_loop = cfg.loop_config.core_end - cfg.loop_config.core_start;
         // Inkling2LoopMergeMessageQueries (core_model_loading.py 823-853): the file holds

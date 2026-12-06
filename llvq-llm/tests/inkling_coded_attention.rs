@@ -218,7 +218,8 @@ fn the_name_rule_accepts_the_six_matrices_and_nothing_else() {
 /// Needs the record directory, named by `LLVQ_INKLING_ATTN` (default
 /// `~/llvq-inkling-mini/lot1-b/attn`), and a checkpoint that holds none of
 /// the six matrices, named by `LLVQ_INKLING_SLIM` (written by
-/// `ops/inkling/slim_checkpoint.py`).
+/// `ops/inkling/slim_checkpoint.py`), and the text config, named by
+/// `LLVQ_INKLING_CONFIG` (default `~/llvq-inkling-mini/textonly/config.json`).
 #[test]
 #[ignore = "needs the attention records of 2026-11-22 and a slim checkpoint"]
 fn the_real_records_are_their_reconstructions() {
@@ -241,6 +242,10 @@ fn the_real_records_are_their_reconstructions() {
     assert_eq!(recon.len(), 24 * CODED_ATTENTION.len(), "records under {}", attn.display());
     let c = NativeCheckpoint::open_with_attention(&slim, Some(&d.join("attention"))).unwrap();
     assert_eq!(c.coded_names().len(), recon.len());
+    // Every record is of a layer and a shape the model's config reads.
+    let config = PathBuf::from(std::env::var("LLVQ_INKLING_CONFIG").unwrap_or(format!("{home}/llvq-inkling-mini/textonly/config.json")));
+    let cfg = llvq_llm::inkling::config::InklingConfig::from_file(&config).unwrap();
+    c.check_coded_attention(&cfg).unwrap();
     let mut values = 0usize;
     for name in c.coded_names() {
         let got = c.raw(name, &Device::Cpu).unwrap().flatten_all().unwrap().to_vec1::<half::bf16>().unwrap();
@@ -256,4 +261,60 @@ fn the_real_records_are_their_reconstructions() {
     }
     println!("{} matrices, {values} values: each the reconstruction rounded to BF16", recon.len());
     std::fs::remove_dir_all(&d).unwrap();
+}
+
+/// A config of 12 layers, hidden 48, 4 heads of 8, 2 key-value heads,
+/// relative width 4: `wq_du` `[32, 48]`, `wv_dv` `[16, 48]`, `wr_du` `[16, 48]`.
+fn tiny_config(dir: &Path) -> llvq_llm::inkling::config::InklingConfig {
+    let json = serde_json::json!({
+        "hidden_size": 48, "num_hidden_layers": 12, "vocab_size": 64, "unpadded_vocab_size": 60,
+        "num_attention_heads": 4, "num_key_value_heads": 2, "head_dim": 8,
+        "swa_head_dim": 8, "swa_num_attention_heads": 4, "swa_num_key_value_heads": 2,
+        "sliding_window_size": 16, "d_rel": 4, "rel_extent": 16,
+        "log_scaling_n_floor": 8192, "log_scaling_alpha": 0.1, "rms_norm_eps": 1e-6,
+        "qk_l2_clip_threshold": 22.6, "rel_l2_clip_threshold": 8.0, "sconv_kernel_size": 4,
+        "final_logit_softcapping": 30.0, "n_layers_per_attn_res_block": 6,
+        "n_routed_experts": 8, "num_experts_per_tok": 2, "intermediate_size": 24,
+        "mlp_gate_softcap": 4.0, "mlp_up_softcap": 25.0, "route_scale": 8.0,
+        "loop_config": {"core_start": 6, "core_end": 12, "num_passes": 3, "gate_rank": 4}
+    });
+    let p = dir.join("config.json");
+    std::fs::write(&p, json.to_string()).unwrap();
+    llvq_llm::inkling::config::InklingConfig::from_file(&p).unwrap()
+}
+
+/// The records `(name, d_out, d_in)` written to a fresh file set, opened, and
+/// checked against the tiny config: `Err` carries the refusal.
+fn check_against_config(tag: &str, records: &[(&str, usize, usize)]) -> Result<(), String> {
+    let d = scratch(tag);
+    let ck = checkpoint(&d, &["norm.weight"]);
+    let cfg = tiny_config(&d);
+    for (i, &(name, rows, cols)) in records.iter().enumerate() {
+        std::fs::write(d.join("attention").join(format!("{name}.llvqrec")), lattice_record(name, rows, cols, 10 + i as u64).0)
+            .unwrap();
+    }
+    let c = NativeCheckpoint::open_with_attention(&ck, Some(&d.join("attention"))).unwrap();
+    let r = c.check_coded_attention(&cfg).map_err(|e| format!("{e:#}"));
+    std::fs::remove_dir_all(&d).unwrap();
+    r
+}
+
+#[test]
+fn a_record_the_config_has_no_use_for_is_refused_by_name() {
+    // the shapes the config wants pass
+    check_against_config(
+        "cfg-ok",
+        &[
+            ("model.layers.0.attn.wq_du.weight", 32, 48),
+            ("model.layers.11.attn.wv_dv.weight", 16, 48),
+            ("model.layers.5.attn.wr_du.weight", 16, 48),
+        ],
+    )
+    .unwrap();
+    // a layer past the last
+    let e = check_against_config("cfg-layer", &[("model.layers.12.attn.wq_du.weight", 32, 48)]).unwrap_err();
+    assert!(e.contains("layers.12.attn.wq_du.weight") && e.contains("layer 12") && e.contains("12 layers"), "{e}");
+    // a shape other than the one the layer reads
+    let e = check_against_config("cfg-shape", &[("model.layers.3.attn.wv_dv.weight", 32, 48)]).unwrap_err();
+    assert!(e.contains("layers.3.attn.wv_dv.weight") && e.contains("(32, 48)") && e.contains("(16, 48)"), "{e}");
 }

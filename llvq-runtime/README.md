@@ -86,6 +86,21 @@ size shares with `inkling2:mini` at the root of the repository, and the two it o
 attention matrices it codes and `attention.tar`. A pull writes each size into its own directory of the store, so
 the layers shared on the Hub are downloaded once per size pulled.
 
+`inkling2:mini-m`, `inkling2:mini-l`, `inkling2:mini-xl` and `inkling2:mini-xxl` are the four sizes above it,
+LLVQ_M to LLVQ_XXL, pinned the same way (`LLVQ_M/llvq-files.json`). They give some layers' experts as native or
+int4 files instead of lattice codes, and LLVQ_XXL has no lattice layer and no int4 tables. Those layers run on a
+reference path: each expert is decoded on the host when the routing asks for it, so these sizes are slow. One
+short prompt each, on 2026-12-06 (*measured*):
+
+| size | NVIDIA L4, 8 vCPU | Apple M3 Max |
+|---|---|---|
+| `inkling2:mini-m` | 3.7 tok/s | 5.6 tok/s |
+| `inkling2:mini-l` | 0.9 tok/s | 1.3 tok/s |
+| `inkling2:mini-xl` | 0.5 tok/s | 0.7 tok/s |
+| `inkling2:mini-xxl` | 0.45 tok/s | 0.6 tok/s |
+
+A CPU build refuses LLVQ_XXL: the CPU stack reads the int4 tables, and that size has none.
+
 The library is `library.json`: each model pins a Hub commit, a size and a sha256. The served
 configs are compiled in from `configs/`. The server listens on `127.0.0.1:11435`, one port above
 Ollama's, so both can run on one machine.
@@ -133,9 +148,16 @@ directory.
 }
 ```
 
-`stack` is `fused` by default (the stack `inkgsm --stack fused` measures, which reads the int4
-tables) or `candle`. `require_layers` defaults to every layer. On CUDA the experts read a prompt's
-rows in one launch a step.
+`stack` is `fused` (the stack `inkgsm --stack fused` measures) or `candle`, the slower reference path. Left
+out, it is `fused` when `tables` names the int4 tables, and the file is refused when it does not. A
+`"stack": "fused"` with no `tables` takes the embedding and the output head in BF16 from the checkpoint. A CPU
+build serves its own stack whatever `stack` says, and needs `tables`. `require_layers` defaults to every layer.
+On CUDA the experts read a prompt's rows in one launch a step.
+
+A larger size gives a layer's experts in one of three directories: `layers` (lattice codes, `Lxx/`), `native`
+(`Lxx.safetensors`, the layer's expert tensors as the native checkpoint stores them) or `int4` (`Lxx/`, int4
+g128 records). `layers` may be left out when `native` and `int4` give every layer. A layer given in two of
+them, or in none while the checkpoint does not hold its experts, is refused by name at load.
 
 A smaller file set stores some attention matrices as records, lattice codes or int4 g128, instead of 16-bit
 tensors. Its local file names their directory in `"attention"`, a flat directory of `*.llvqrec` files as

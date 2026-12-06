@@ -405,10 +405,11 @@ mod tests {
     /// ulp below the correctly rounded value, which glibc returns: for `hrot
     /// 48` at x = 0.5736893364145131 (Apple 0x1.ae07f1ee6621ep-1, correct
     /// 0x1.ae07f1ee6621fp-1), for `rows 4 96` at x = 0.40642649134435593.
-    /// No input of `hrot 96` hits such a case, so its pin is shared.
+    /// No input of `hrot 96` hits such a case, so its pin is shared. An Intel
+    /// Mac was never measured and takes the default pins until a run says otherwise.
     #[test]
     fn digests_match_the_scorecard() {
-        let (hrot48, rows496) = if cfg!(target_os = "macos") {
+        let (hrot48, rows496) = if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
             ("449dbec0a6d22d9a", "121a4db8a6051fed4b898f4b15c1051d")
         } else {
             ("4fc999dc9607859e", "1edf351fca787124494578dac5e05944")

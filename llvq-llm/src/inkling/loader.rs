@@ -34,13 +34,17 @@
 //! attention kernels hold, so the f32 and the BF16 reads of one matrix agree
 //! as they do for a native one. Only the six names of [`CODED_ATTENTION`] are
 //! accepted, and a matrix present both as a record and in the mapping is
-//! refused: a file set gives each matrix one value.
+//! refused: a file set gives each matrix one value. Once the config is read,
+//! [`NativeCheckpoint::check_coded_attention`] refuses a record of a layer
+//! past the last or of another shape than its layer reads.
 
 use std::collections::HashMap;
 use std::path::Path;
 
 use candle_core::safetensors::MmapedSafetensors;
 use candle_core::{DType, Device, Result, Tensor};
+
+use crate::inkling::config::InklingConfig;
 
 /// The 16 E2M1 values, indexed by the nibble (sign in bit 3).
 pub const E2M1: [f32; 16] = [
@@ -166,6 +170,41 @@ impl NativeCheckpoint {
         }
         anyhow::ensure!(!ck.coded.is_empty(), "{}: no record file", dir.display());
         Ok(ck)
+    }
+
+    /// Refuse by name a matrix decoded from a record that `cfg` has no use
+    /// for: a layer past the model's last, or a shape other than the one the
+    /// attention of that layer reads (`wq_du` and `gate_attn` `[heads * head_dim,
+    /// hidden]`, `wk_dv` and `wv_dv` `[kv_heads * head_dim, hidden]`, `wo_ud`
+    /// `[hidden, heads * head_dim]`, `wr_du` `[heads * d_rel, hidden]`). The
+    /// loader runs it before any weight goes to a device.
+    pub fn check_coded_attention(&self, cfg: &InklingConfig) -> anyhow::Result<()> {
+        for name in self.coded_names() {
+            // `layers.{L}.attn.{matrix}.weight`, as `coded_attention_name` built it.
+            let parts: Vec<&str> = name.split('.').collect();
+            let (layer, matrix) = match parts[..] {
+                ["layers", l, "attn", m, "weight"] => (l.parse::<usize>()?, m),
+                _ => anyhow::bail!("{name}: not a coded attention name"),
+            };
+            anyhow::ensure!(
+                layer < cfg.num_hidden_layers,
+                "{name}: a record for layer {layer}, the model has {} layers (0 to {})",
+                cfg.num_hidden_layers,
+                cfg.num_hidden_layers.saturating_sub(1)
+            );
+            let (nh, nkv, hd) = cfg.attn_shape(layer);
+            let h = cfg.hidden_size;
+            let want = match matrix {
+                "wq_du" | "gate_attn" => (nh * hd, h),
+                "wk_dv" | "wv_dv" => (nkv * hd, h),
+                "wo_ud" => (h, nh * hd),
+                "wr_du" => (nh * cfg.d_rel, h),
+                other => anyhow::bail!("{name}: {other} is not one of {CODED_ATTENTION:?}"),
+            };
+            let got = self.coded[name].dims2()?;
+            anyhow::ensure!(got == want, "{name}: the record is {got:?}, layer {layer} wants {want:?}");
+        }
+        Ok(())
     }
 
     /// The names served from records, sorted.

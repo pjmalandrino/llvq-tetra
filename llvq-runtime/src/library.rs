@@ -409,11 +409,11 @@ mod tests {
     }
 
     /// The larger sizes of Inkling 2 Mini (LLVQ_M to LLVQ_XXL) are entries of
-    /// their own, each naming the index of its directory, and refused by name
-    /// until the operator fills their pins: nothing guesses a repository or a
-    /// digest, and the chat page does not offer them.
+    /// their own in the repository of LLVQ_S, each naming the index of its
+    /// directory, published with its pins filled, and offered by the chat page.
     #[test]
-    fn the_larger_sizes_are_named_and_refused_until_published() {
+    fn the_larger_sizes_are_published_entries_of_the_same_repository() {
+        let s = find(&ModelName::parse("inkling2:mini").unwrap()).unwrap();
         let page = crate::api::chat_page();
         for (name, index) in [
             ("inkling2:mini-m", "LLVQ_M/llvq-files.json"),
@@ -424,13 +424,36 @@ mod tests {
             let e = find(&ModelName::parse(name).unwrap()).unwrap_or_else(|| panic!("{name} names no entry"));
             assert_eq!(e.model_name().to_string(), name);
             assert_eq!((e.kind, e.name.as_str()), (Kind::Files, crate::inkling::FAMILY), "{name}");
+            assert_eq!(e.repo, s.repo, "{name}: the repository of LLVQ_S");
             assert_eq!(e.file, index, "{name}");
+            assert_ne!(e.sha256, s.sha256, "{name}: its own index");
             assert!(e.aliases.is_empty() && e.names.is_empty(), "{name}: `latest` and the bare name stay LLVQ_S");
-            if e.repo.is_empty() {
-                let err = e.published().unwrap_err();
-                assert!(err.contains(name) && err.contains("not published"), "{err}");
-            }
-            assert_eq!(page.contains(&format!("\"{name}\"")), e.published().is_ok(), "{name}");
+            assert_eq!(e.published(), Ok(()), "{name}");
+            assert!(page.contains(&format!("\"{name}\"")), "{name}: published and not offered by the chat page");
+        }
+    }
+
+    /// An entry with any one of its four pins missing is refused by name:
+    /// no repository, a revision that is not a full commit, a sha256 that is
+    /// not 64 lowercase hex digits, a size of zero. Built from a published
+    /// entry, so that each case lacks that pin only.
+    #[test]
+    fn an_entry_missing_one_pin_is_refused_by_name() {
+        let good = find(&ModelName::parse("inkling2:mini-m").unwrap()).unwrap();
+        assert_eq!(good.published(), Ok(()));
+        type Spoil = fn(&mut Entry);
+        let cases: [(&str, Spoil); 5] = [
+            ("no repository", |e| e.repo.clear()),
+            ("a branch for a revision", |e| e.revision = "main".into()),
+            ("an uppercase sha256", |e| e.sha256 = e.sha256.to_uppercase()),
+            ("a short sha256", |e| e.sha256.truncate(63)),
+            ("a size of zero", |e| e.size = 0),
+        ];
+        for (what, spoil) in cases {
+            let mut e = good.clone();
+            spoil(&mut e);
+            let err = e.published().expect_err(what);
+            assert!(err.contains("inkling2:mini-m") && err.contains("not published"), "{what}: {err}");
         }
     }
 

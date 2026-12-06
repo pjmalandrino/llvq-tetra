@@ -346,6 +346,15 @@ fn a_native_layer_holds_its_layers_experts_only_and_serves_them_as_the_checkpoin
         let e = refusal(NativeLayer::open(&p, 1, &cfg).map(|_| ()));
         assert!(e.contains(&format!("tensor {extra} is not an expert tensor of layer 1")), "{e}");
     }
+    // a tensor under the layer's expert prefix that is not one of its experts' tensors
+    for stray in ["model.llm.layers.1.mlp.experts.foo", "model.llm.layers.1.mlp.experts.w13_weight_extra"] {
+        let mut t = nvfp4_tensors(1, 0x0A71);
+        t.insert(stray.into(), Tensor::new(&[1.0f32, 2.0], &Device::Cpu).unwrap());
+        let p = d.join("stray.safetensors");
+        candle_core::safetensors::save(&t, &p).unwrap();
+        let e = refusal(NativeLayer::open(&p, 1, &cfg).map(|_| ()));
+        assert!(e.contains(&format!("tensor {stray} is not an expert tensor of layer 1")), "{e}");
+    }
     // a layer of other shapes than the config's
     let mut wide = cfg.clone();
     wide.intermediate_size = 32;

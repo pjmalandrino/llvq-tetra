@@ -165,6 +165,20 @@ pub fn expert_forms(
     Ok(out)
 }
 
+/// The tensors a native layer's experts are made of, after
+/// `layers.{L}.mlp.experts.`: the codes and scales of `w13` and `w2`, and for
+/// NVFP4 their `amax` and denominator (`ExpertMatrix::new` in `loader.rs`).
+const EXPERT_TENSORS: [&str; 8] = [
+    "w13_weight",
+    "w13_weight_scale",
+    "w13_weight_amax",
+    "w13_weight_outer_scale_denominator",
+    "w2_weight",
+    "w2_weight_scale",
+    "w2_weight_amax",
+    "w2_weight_outer_scale_denominator",
+];
+
 /// The experts of one layer from `native/Lxx.safetensors`, evaluated as the
 /// native layers of the checkpoint are: one expert decoded at a time.
 pub struct NativeLayer {
@@ -181,8 +195,12 @@ impl NativeLayer {
         let names = ck.file_names();
         ensure!(!names.is_empty(), "{}: no tensor", path.display());
         let prefix = format!("{}layers.{layer}.mlp.experts.", crate::inkseal::NATIVE_PREFIX);
-        if let Some(n) = names.iter().find(|n| !n.starts_with(&prefix)) {
-            bail!("{}: tensor {n} is not an expert tensor of layer {layer}", path.display());
+        if let Some(n) = names.iter().find(|n| !n.strip_prefix(&prefix).is_some_and(|s| EXPERT_TENSORS.contains(&s))) {
+            bail!(
+                "{}: tensor {n} is not an expert tensor of layer {layer}, which are {prefix}{{{}}}",
+                path.display(),
+                EXPERT_TENSORS.join(",")
+            );
         }
         let ex = ck.experts(layer).with_context(|| format!("{}", path.display()))?;
         let (h, i) = (cfg.hidden_size, cfg.intermediate_size);
