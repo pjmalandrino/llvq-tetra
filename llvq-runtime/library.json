@@ -1,5 +1,5 @@
 {
-  "note": "The models `llvq pull` knows. Each entry pins a Hub commit, a file, its size and its full sha256, read on the Hub on 2026-11-06 and equal to configs/README.md. The three repositories are frozen because paper 2 cites them. `configs` names the served config per backend; the files are compiled into the binary from configs/. An entry of kind `files` pins an index (`llvq-files.json`) that lists every file of the model with its size and sha256; its pins stay empty, and the entry is refused by name, until the operator publishes it.",
+  "note": "The models `llvq pull` knows. Each entry pins a Hub commit, a file, its size and its full sha256, read on the Hub on 2026-11-06 and equal to configs/README.md. The three repositories are frozen because paper 2 cites them. `configs` names the served config per backend; the files are compiled into the binary from configs/. An entry of kind `files` pins an index (`llvq-files.json`) that lists every file of the model with its size and sha256; its pins stay empty, and the entry is refused by name, until the operator publishes it. The index of a smaller size of the same model sits in the size's directory of the same repository (`LLVQ_XS/llvq-files.json`) and lists the files it shares with the root.",
   "models": [
     {
       "name": "qwen3",
@@ -70,6 +70,44 @@
       "download_size": 8145313108,
       "parameter_size": "26.1B",
       "bits_per_param": "2.473",
+      "configs": {
+        "cuda": null,
+        "metal": null,
+        "cpu": null
+      }
+    },
+    {
+      "name": "inkling2",
+      "tag": "mini-xs",
+      "aliases": [],
+      "kind": "files",
+      "repo": "Pier-Jean/Inkling-2-Mini-LLVQ-Tetra",
+      "revision": "5756bb7e7efac255f19ac22c9552e8e9a8c42758",
+      "file": "LLVQ_XS/llvq-files.json",
+      "size": 5580,
+      "sha256": "3304bf62b86d7be3bdd75df5f8ab1dfdec0e43a2919e0de863f5884dfbc8be18",
+      "download_size": 7749782188,
+      "parameter_size": "26.1B",
+      "bits_per_param": "2.35",
+      "configs": {
+        "cuda": null,
+        "metal": null,
+        "cpu": null
+      }
+    },
+    {
+      "name": "inkling2",
+      "tag": "mini-xxs",
+      "aliases": [],
+      "kind": "files",
+      "repo": "Pier-Jean/Inkling-2-Mini-LLVQ-Tetra",
+      "revision": "5756bb7e7efac255f19ac22c9552e8e9a8c42758",
+      "file": "LLVQ_XXS/llvq-files.json",
+      "size": 5585,
+      "sha256": "619a8f1ff0152c871c2f9716edbc3d68033d4bce15205145db4d73ce9fe41ef1",
+      "download_size": 7136525396,
+      "parameter_size": "26.1B",
+      "bits_per_param": "2.16",
       "configs": {
         "cuda": null,
         "metal": null,

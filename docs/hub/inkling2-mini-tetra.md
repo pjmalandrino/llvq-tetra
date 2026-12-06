@@ -32,7 +32,7 @@ tags:
 
 <img src="https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra/resolve/main/brand/social-card-1200x630.png" alt="tetra: Leech-lattice quantized LLMs" width="600">
 
-# Inkling 2 Mini LLVQ_S, 2-bit quantized: a 26.4B mixture of experts in 8 GB (LLVQ Tetra)
+# Inkling 2 Mini, 2-bit quantized in three sizes: a 26.4B mixture of experts in 7 to 8 GB (LLVQ Tetra)
 
 [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini), 26.4 billion parameters, with its 3,072
 experts stored as Leech-lattice codes, 48 bits for a block of 24 weights. The weights stay compressed on the card:
@@ -42,8 +42,10 @@ A 2-bit quantization of Thinking Machines' Inkling 2 Mini, 8.15 GB to download a
 loaded, 2.47 bits per parameter. It decodes at 72 tokens
 per second on an L40S and 37 on an L4, and is served by one command with an OpenAI-compatible API and tool calls.
 
-This file is **LLVQ_S**, one size of a range named by file size, from LLVQ_XXS to LLVQ_XXL. It is the only size
-published today. The seven sizes are [listed below](#the-range-from-llvq_xxs-to-llvq_xxl).
+This repository holds three sizes of a range named by file size: **LLVQ_S**, 8.15 GB, the files at its root and
+what every figure of this card measures unless a row says otherwise; **LLVQ_XS**, 7.75 GB; and **LLVQ_XXS**,
+7.14 GB. The two smaller ones are in the repository since 2026-12-06 and no released runtime pulls them yet. The
+whole range, seven sizes up to LLVQ_XXL, is [listed below](#the-range-from-llvq_xxs-to-llvq_xxl).
 
 The Hub's badge on this page reads 0.7B params in F32 and BF16. It counts `model.safetensors` alone, the 683 million
 parameters outside the experts, kept in 16 bits. The rest of the 26.4 billion are in `layers/` and `tables/`, formats
@@ -66,6 +68,10 @@ llvq run inkling2:mini
 Tested on 2026-11-24 as a stranger would get it: on an NVIDIA L4, in a machine with no CUDA toolkit and no
 compiler, the install command, an anonymous pull and `llvq run` answered, and the server passed its 13 checks, tool
 calls included.
+
+`llvq run inkling2:mini` is LLVQ_S. The two smaller sizes are `inkling2:mini-xs` and `inkling2:mini-xxs` from the
+next release of the runtime; release v0.1.3 and the ones before it do not know these names and do not read their
+files.
 
 Other models of the same method, Qwen3 4B, 8B and 14B, are in the
 [LLVQ Tetra - Qwen](https://huggingface.co/collections/Pier-Jean/llvq-tetra-qwen) collection.
@@ -127,15 +133,16 @@ and -0.042 % [-0.127, +0.044] for the pieces, on texts up to 4,096 tokens. No te
 
 ## The range, from LLVQ_XXS to LLVQ_XXL
 
-Seven sizes of this model, named by file size. One is published. Top-1 agreement is how often a size picks the same
-next token as the native model. *Measured* 2026-12-05 on WikiText-2 test, 8 windows of 2,048 tokens, 16,376
-positions, in the reference forward pass described in the next section. Sizes are *computed*, except LLVQ_S.
+Seven sizes of this model, named by file size. Three are in this repository. Top-1 agreement is how often a size
+picks the same next token as the native model. *Measured* 2026-12-05 on WikiText-2 test, 8 windows of 2,048 tokens,
+16,376 positions, in the reference forward pass described in the next section. The sizes of the three published
+ones are their downloads, *measured*; the others are *computed*.
 
 | size | file | bits per parameter | top-1 agreement | the 24 layers of experts | state |
 |---|---|---|---|---|---|
-| LLVQ_XXS | 7.13 GB | 2.19 | 86.93 % | lattice codes; the six attention matrices coded too | not released |
-| LLVQ_XS | 7.75 GB | 2.38 | 88.17 % | lattice codes; two attention matrices coded too | not released |
-| **LLVQ_S** | 8.14 GB | 2.50 | 88.66 % | lattice codes; attention in 16 bits | **this repository** |
+| LLVQ_XXS | 7.14 GB | 2.19 | 86.93 % | lattice codes; the six attention matrices coded too | this repository, `LLVQ_XXS/` |
+| LLVQ_XS | 7.75 GB | 2.38 | 88.17 % | lattice codes; two attention matrices coded too | this repository, `LLVQ_XS/` |
+| **LLVQ_S** | 8.15 GB | 2.50 | 88.66 % | lattice codes; attention in 16 bits | **this repository, the default**, `LLVQ_S/` |
 | LLVQ_M | 9.02 GB | 2.77 | 89.64 % | 21 as lattice codes, 2 in 4 bits, 1 native | not released |
 | LLVQ_L | 11.47 GB | 3.52 | 92.34 % | 13 as lattice codes, 4 in 4 bits, 7 native | not released |
 | LLVQ_XL | 13.66 GB | 4.19 | 94.42 % | 6 as lattice codes, 4 in 4 bits, 14 native | not released |
@@ -145,8 +152,13 @@ positions, in the reference forward pass described in the next section. Sizes ar
 How to read it:
 
 - Bits per parameter are a file's bytes over the 26.07 billion parameters of the text model, tables included.
-- LLVQ_XXS and LLVQ_XS are LLVQ_S with attention matrices coded. A development build of the engine loads them. They
-  were not scored through it, and they take the card memory of LLVQ_S: only the download is smaller.
+- LLVQ_XXS and LLVQ_XS are LLVQ_S with attention matrices coded. Their agreement above was read in the reference
+  forward pass, not through the engine: the engine decodes those matrices once at load and rounds them to 16 bits.
+  A development build pulled both from this repository on 2026-12-06 and loaded them on an Apple M-series Mac,
+  where each answered one question. Neither ran on CUDA or on a CPU, and no speed was measured.
+- They take the card memory of LLVQ_S: only the download is smaller.
+- An anonymous pull from this repository took 246 s for LLVQ_XS and 114 s for LLVQ_XXS on one home connection,
+  *measured* 2026-12-06, each file checked by size and SHA-256.
 - LLVQ_M to LLVQ_XXL mix layers of experts in three forms: lattice codes at 2 bits, 4-bit integers, and the native
   form. No engine of ours loads them. They are configurations scored with their weights put in place, not files.
 - Against unsloth's GGUF files scored the same way: up to 8.5 GB our sizes are ahead or level, at 9 GB LLVQ_M is
@@ -165,11 +177,11 @@ WikiText-2 test, the same 8 windows of 2,048 tokens for every file, 16,376 posit
 
 | file | size | top-1 agreement with the native model |
 |---|---|---|
-| LLVQ_XXS, not released | 7.13 GB | 86.93 % |
-| LLVQ_XS, not released | 7.75 GB | 88.17 % |
+| LLVQ_XXS, this repository | 7.13 GB | 86.93 % |
+| LLVQ_XS, this repository | 7.75 GB | 88.17 % |
 | unsloth UD-IQ1_S | 7.76 GB | 86.90 % |
 | unsloth UD-IQ1_M | 8.02 GB | 87.90 % |
-| **LLVQ_S, this repository** | 8.14 GB | 88.66 % |
+| **LLVQ_S, this repository, the default** | 8.14 GB | 88.66 % |
 | unsloth UD-IQ2_XXS | 8.49 GB | 88.58 % |
 | LLVQ_M, not released | 9.02 GB | 89.64 % |
 | unsloth UD-Q2_K_XL | 9.14 GB | 89.99 % |
@@ -178,8 +190,10 @@ How to read it:
 
 - Every file went through one reference forward pass in float32, with its weights put in place. None went through
   this engine, and unsloth's files did not go through llama.cpp. The figure compares weights, not engines or speeds.
-- Only LLVQ_S is a published file. The hollow points are configurations of ours, scored the same way, whose sizes
-  are *computed*.
+- The figure was drawn when only LLVQ_S was a published file: its hollow points are configurations of ours, scored
+  the same way, whose sizes were *computed*. LLVQ_XXS and LLVQ_XS are files since 2026-12-06, and their downloads
+  weigh 7.14 and 7.75 GB; LLVQ_S reads 8.14 GB here for its two sealed files and 8.15 GB as a download. LLVQ_M is
+  still a configuration.
 - This is agreement with the native model on one text, not a task score.
 - The figure's top scale divides a file's bytes by the 26.07 billion parameters of the text model, so LLVQ_S reads
   2.50 there. The size table at the top reads 2.47 over the same parameters: it counts the 8.06 GB of the kernel's
@@ -189,8 +203,10 @@ How to read it:
 
 ## What is not done
 
-- The other sizes of the range are not published. They were scored in our reference forward pass, from 7.1 to
-  16.9 GB, and no released engine loads them.
+- LLVQ_XXS and LLVQ_XS were not scored through the engine and no released runtime pulls them. Every speed, memory
+  and GSM8K figure of this card is LLVQ_S's.
+- LLVQ_M and the sizes above it are not published. They were scored in our reference forward pass, from 9.0 to
+  16.9 GB, and no engine of ours loads them.
 - Nothing here was run on a 16 GB consumer card. The peak figures above say it should fit; no run says it does.
 - The vision tower and the multi-token-prediction head are absent.
 - No other 2-bit file of this model was run through this engine: the comparison above reads weights in a
@@ -198,11 +214,22 @@ How to read it:
 
 ## Files
 
-`llvq-files.json` is the index the engine reads: it names every file below with its size and SHA-256.
+`llvq-files.json` is the index the engine reads for LLVQ_S: it names every file below with its size and SHA-256.
 
 - `config.json`, `model.safetensors`, `tokenizer.json`: the text model outside the experts.
 - `tables/`: the input and output tables in 4 bits, groups of 64.
 - `layers/L00.tar` to `layers/L23.tar`: the lattice codes of the 128 experts of each layer.
+
+`LLVQ_S/llvq-files.json` is that same index, byte for byte, under the size's name. The files of LLVQ_S stay at the
+root, where the released runtimes read them.
+
+`LLVQ_XS/` and `LLVQ_XXS/` each hold what their size changes, and share everything else with LLVQ_S, so no file is
+stored twice:
+
+- `llvq-files.json`: the index of that size. It lists the shared files above and the two below.
+- `model.safetensors`: the text model outside the experts, without the attention matrices the size codes.
+- `attention.tar`: those matrices as records, lattice codes for two of them and 4-bit integers for the four others
+  that LLVQ_XXS also codes.
 
 ## Licence
 

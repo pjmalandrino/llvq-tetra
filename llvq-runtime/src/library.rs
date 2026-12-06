@@ -390,6 +390,23 @@ mod tests {
         assert_eq!(page.contains("inkling2:mini"), e.published().is_ok());
     }
 
+    /// The smaller sizes of Inkling 2 Mini are entries of their own in the
+    /// same repository: each pins the index of its directory, and neither
+    /// answers a name of LLVQ_S.
+    #[test]
+    fn the_smaller_sizes_are_their_own_entries_of_the_same_repository() {
+        let s = find(&ModelName::parse("inkling2:mini").unwrap()).unwrap();
+        for (name, dir) in [("inkling2:mini-xs", "LLVQ_XS"), ("inkling2:mini-xxs", "LLVQ_XXS")] {
+            let e = find(&ModelName::parse(name).unwrap()).unwrap_or_else(|| panic!("{name} names no entry"));
+            assert_eq!(e.model_name().to_string(), name);
+            assert_eq!((e.kind, e.repo.as_str()), (Kind::Files, s.repo.as_str()), "{name}");
+            assert_eq!(e.file, format!("{dir}/llvq-files.json"), "{name}");
+            assert_ne!(e.sha256, s.sha256, "{name}: its own index");
+            assert!(e.bytes() < s.bytes(), "{name}: a smaller download than LLVQ_S");
+            assert!(e.aliases.is_empty() && e.names.is_empty(), "{name}: `latest` and the bare name stay LLVQ_S");
+        }
+    }
+
     #[test]
     fn latest_is_the_4b_and_the_digests_are_the_readme_ones() {
         let m = find(&ModelName::parse("qwen3").unwrap()).unwrap();

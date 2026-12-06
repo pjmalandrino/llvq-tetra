@@ -1477,3 +1477,23 @@ O13, the number the long-context speed phase took on main the next day.
   2.47 is the kernel accounting, 8.059 GB over the 26,070,385,152 parameters of the text model
   ([whole-model](mesures/inkling2-mini-whole-model-2026-11-22.txt)); the files on disk weigh 8.143 GB and read 2.50
   over the same parameters. The card now says so.
+
+## 2026-12-06. LLVQ_XS and LLVQ_XXS are on the Hub, in the repository of LLVQ_S; nothing served changes, $0
+
+- The operator chose one Hub repository for every size, as unsloth does, over one repository a size. Each smaller
+  size has a directory in `Pier-Jean/Inkling-2-Mini-LLVQ-Tetra` (Hub commit 5756bb7e): `LLVQ_XS/` and `LLVQ_XXS/`
+  hold an index, a checkpoint without the attention matrices the size codes, and `attention.tar`. The index names
+  the files the size shares with LLVQ_S at the root, so no file is stored twice: the upload was 1.33 GB.
+  `ops/inkling/files_index.py --size` writes such an index, and its run without `--size` wrote the root index again
+  byte for byte. `LLVQ_S/llvq-files.json` is that root index under the size's name (Hub commit 48163af9); the files
+  of LLVQ_S did not move, and the index the released runtimes pin did not change.
+- The library has `inkling2:mini-xs` and `inkling2:mini-xxs`, pinned to commit 5756bb7e. `inkling2:mini`, `latest`
+  and the bare name stay LLVQ_S. No release carries these entries yet: v0.1.3 and the ones before it do not read an
+  `attention` field.
+- Checked before the upload: a pull of both sizes from a local server laid out as the Hub, then a load on Metal and
+  one question each. After it: an anonymous pull from the Hub, 246 s for LLVQ_XS (7,749,782,188 bytes) and 114 s
+  for LLVQ_XXS (7,136,525,396 bytes), every file checked by size and sha256, then the same load and the same answer
+  as LLVQ_S, "The trip lasts 3 hours and 25 minutes." (*measured*, one prompt each, not a score). The library test
+  of the two entries fails under three mutants: the root index as XS's file, `latest` given to XXS, S's digest on XS.
+- What this does not give. Neither size was scored through the engine, ran on CUDA or on a CPU, or had its speed
+  measured. LLVQ_M and the sizes above it are not files.

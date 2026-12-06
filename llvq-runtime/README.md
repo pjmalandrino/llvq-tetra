@@ -80,6 +80,12 @@ pull fetches four files at once (`LLVQ_PULL_JOBS`, `1` for one after another), c
 `~/.llvq/models/` and writes the local file below, so `llvq run inkling2:mini` serves it as `llvq serve --local`
 does.
 
+`inkling2:mini-xs` and `inkling2:mini-xxs` are the two sizes below it, LLVQ_XS and LLVQ_XXS, in the same Hub
+repository. Each pins the index of its own directory (`LLVQ_XS/llvq-files.json`): that index lists the files the
+size shares with `inkling2:mini` at the root of the repository, and the two it owns, a checkpoint without the
+attention matrices it codes and `attention.tar`. A pull writes each size into its own directory of the store, so
+the layers shared on the Hub are downloaded once per size pulled.
+
 The library is `library.json`: each model pins a Hub commit, a size and a sha256. The served
 configs are compiled in from `configs/`. The server listens on `127.0.0.1:11435`, one port above
 Ollama's, so both can run on one machine.
