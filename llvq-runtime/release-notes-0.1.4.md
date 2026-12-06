@@ -1,6 +1,6 @@
 # v0.1.4: Inkling 2 Mini in seven sizes, and the Mac catches up
 
-Draft of the release notes. Not published. The lines marked TO CHECK wait for the runs named in the last section.
+The notes of the release, as published on 2026-12-06.
 
 Inkling 2 Mini now comes in seven sizes, from 7 to 17 GB, all in one Hub repository.
 
@@ -49,15 +49,23 @@ through this runtime. It is not a task score.
   is treated as gone.
 - A Tetra file loads faster on the host; nothing a kernel computes changed.
 
+## What was checked
+
+*Measured* on 2026-12-06, on the archives of this release:
+
+- **NVIDIA.** Installed by `install.sh` on an L4, on a machine with no CUDA toolkit and no compiler. LLVQ_S was
+  pulled with no token in 23 s and answered; the server passed its 13 checks, tool calls and an 8,791-token prompt
+  included. The card held 7,786 MiB after the load and 11,210 MiB after the long prompt.
+- **CPU, Linux x86_64.** Installed on 8 virtual cores of an AMD EPYC 7R13. It served Inkling 2 Mini LLVQ_S, Qwen3
+  4B and Qwen3 8B, and each answered.
+- **Apple Silicon.** On an M3 Max it pulled and served LLVQ_S, LLVQ_XS and LLVQ_M, and each answered.
+
 ## Limits
 
-- TO CHECK. Which archives of this release served a model, and on what machine. Checked so far: an Apple Silicon
-  archive built on an M3 Max from the sources, not by the workflow, pulled LLVQ_S, LLVQ_M and LLVQ_XXL from the Hub
-  with no token and answered one prompt with each (2026-12-06). LLVQ_S gave the 215 tokens the build of the day
-  before gave.
-- Only LLVQ_S was scored through this runtime, on any backend. The six other sizes loaded and answered on Metal
-  and on an NVIDIA L4 (2026-12-06, the `llvq` of our image, not an archive of this release); none of them ran on a
-  CPU.
+- The Linux arm64 and macOS Intel archives build and start; they have not served a model.
+- On NVIDIA, the six sizes other than LLVQ_S were served by a build of this code from our own image, before two
+  refusals were added at load, not by this archive. On a CPU, only LLVQ_S ran.
+- Only LLVQ_S was scored through this runtime, on any backend.
 - LLVQ_M, LLVQ_L, LLVQ_XL and LLVQ_XXL decode their 4-bit and native layers on the host and are slow: 3.7, 0.9, 0.5
   and 0.45 tok/s on an L4 with 8 vCPU, 5.6, 1.3, 0.7 and 0.6 on an M3 Max (*measured*, one short prompt each).
 - A CPU archive refuses LLVQ_XXL, which carries no 4-bit tables.
@@ -73,28 +81,4 @@ through this runtime. It is not a task score.
 | macOS, Apple Silicon | `llvq-0.1.4-macos-arm64-metal.tar.gz` |
 | macOS, Intel | `llvq-0.1.4-macos-x86_64-cpu.tar.gz` |
 
-TO CHECK. The binaries were built by the workflow `llvq archives` from commit `<commit>`.
-
-## What is left before this is a release
-
-1. The branch is pushed and merged into `main`; the workflow `llvq archives` builds the five archives.
-2. The Apple Silicon archive the workflow built is installed on a Mac and serves LLVQ_S, LLVQ_XS and LLVQ_M pulled
-   from the Hub. Done on 2026-12-06 with an archive built on the Mac, for LLVQ_S, LLVQ_M and LLVQ_XXL.
-3. The NVIDIA archive is installed on an L4 as a stranger would (`ops/jobs/inkling-install-card.sh`, about $0.20,
-   *estimated*) and the CPU archive on a CPU instance (`ops/jobs/llvq-cpu-install.sh`, about $0.01).
-4. The release is created with its tag, and the Hub card's sentence on "the next release" names v0.1.4.
-
-The full suite ran on the Mac on 2026-12-06 (`cargo test --release --no-fail-fast -- --include-ignored`): 1,758
-tests passed and 5 failed.
-
-- `inkling_expert_files`: the refusal of an int4 layer named a different expert from one run to the next. Fixed,
-  and the case passed 60 runs of 60.
-- `inkling_coded_attention`: wanted `LLVQ_INKLING_SLIM`. Given the slim checkpoint, it passes.
-- `perfbench` `digests_match_the_scorecard`: red on `main` too. Apple's `cos` is one ulp off glibc's on some
-  inputs of the rotation's random draw. The test pins one value a system; fixed.
-- `capture_before_cpu` refused a golden that exists. It now checks it bit for bit; fixed.
-- `inkling_cpu_prefix_real` wants the real model on a CPU (`INKLING_DIR`). Not run.
-
-A review of the branch on 2026-12-06 found no blocker. Two refusals were added after it: a coded attention record
-of an unknown layer or a wrong shape, and a stray tensor in a native layer file. The published files pass both, and
-a build of the corrected code served LLVQ_XXS and LLVQ_M pulled from the Hub on an M3 Max.
+The binaries were built by the workflow `llvq archives` from commit `a86f2ddadbc5`.

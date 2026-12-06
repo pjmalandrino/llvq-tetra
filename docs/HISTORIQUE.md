@@ -1591,3 +1591,21 @@ O13, the number the long-context speed phase took on main the next day.
   second half no longer ran is rewritten, and a new one refuses an entry that lacks any one of its four pins.
 - Left as it is: the capture tests of `inkling_wave1` write a golden from the current code when none exists. That
   predates this branch.
+
+## 2026-12-06. Release v0.1.4 of the runtime: seven sizes of Inkling 2 Mini by name; $0.05
+
+- Pull request 64 is merged (a86f2dda) after a green CI. One CI run was red before it: the ignored test on the
+  real attention records read a variable, `LLVQ_INKLING_CONFIG`, that `docs/ENV.md` did not list.
+- The workflow `llvq archives` built the five archives from the merge commit. The release was a pre-release while
+  its archives were installed, so `releases/latest` kept serving v0.1.3, and became the latest after
+  ([llvq-release-0.1.4](mesures/llvq-release-0.1.4-2026-12-06.txt)).
+- NVIDIA: installed as a stranger would on an L4, 13 correctness checks of 13, LLVQ_S pulled in 23 s, 7,786 MiB
+  after the load and 11,210 MiB after the 8,791-token prompt, first token after 81.72 s (*measured*, one run).
+- CPU: installed on 8 vCPU of an EPYC 7R13; Inkling 2 Mini LLVQ_S, Qwen3 4B and Qwen3 8B each answered.
+- Apple Silicon: the workflow's archive pulled and served LLVQ_S, LLVQ_XS and LLVQ_M on the M3 Max; LLVQ_M read
+  5.6 tok/s. The Linux arm64 and macOS Intel archives build and start and served nothing.
+- The card on the Hub names release v0.1.4 and says the sizes ran on an L4 (Hub commit bdbd731e, read back
+  identical; the revisions the library pins still resolve). The collection note names v0.1.4 too.
+- What this does not give. On NVIDIA the archive served LLVQ_S alone: the six other sizes ran on a build of the
+  code before the two refusals of 041533f7. No size but LLVQ_S is scored through the engine or ran on a CPU.
+- Card spend on Inkling 2 Mini: $9.12 of $25 (*computed*).

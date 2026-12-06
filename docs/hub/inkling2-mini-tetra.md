@@ -44,9 +44,9 @@ per second on an L40S and 37 on an L4, and is served by one command with an Open
 
 This repository holds the seven sizes of a range named by file size, from **LLVQ_XXS**, 7.14 GB, to
 **LLVQ_XXL**, 16.88 GB. **LLVQ_S**, 8.15 GB, is the default: the files at the root, and what every figure of this
-card measures unless a row says otherwise. The six other sizes are in the repository since 2026-12-06 and no
-released runtime pulls them yet. The four sizes above LLVQ_S load through a slow reference path today. The range
-is [listed below](#the-range-from-llvq_xxs-to-llvq_xxl).
+card measures unless a row says otherwise. The six other sizes are in the repository since 2026-12-06, and the
+runtime pulls them by name from release v0.1.4. The four sizes above LLVQ_S load through a slow reference path
+today. The range is [listed below](#the-range-from-llvq_xxs-to-llvq_xxl).
 
 The Hub's badge on this page reads 0.7B params in F32 and BF16. It counts `model.safetensors` alone, the 683 million
 parameters outside the experts, kept in 16 bits. The rest of the 26.4 billion are in `layers/` and `tables/`, formats
@@ -66,12 +66,12 @@ curl -fsSL https://github.com/pjmalandrino/llvq-tetra/releases/latest/download/i
 llvq run inkling2:mini
 ```
 
-Tested on 2026-11-24 as a stranger would get it: on an NVIDIA L4, in a machine with no CUDA toolkit and no
-compiler, the install command, an anonymous pull and `llvq run` answered, and the server passed its 13 checks, tool
-calls included.
+Tested on 2026-12-06 with release v0.1.4 as a stranger would get it: on an NVIDIA L4, in a machine with no CUDA
+toolkit and no compiler, the install command, an anonymous pull and `llvq run` answered, and the server passed its
+13 checks, tool calls included.
 
 `llvq run inkling2:mini` is LLVQ_S. The other sizes are `inkling2:mini-xxs`, `mini-xs`, `mini-m`, `mini-l`,
-`mini-xl` and `mini-xxl` from the next release of the runtime; release v0.1.3 and the ones before it do not know
+`mini-xl` and `mini-xxl` from release v0.1.4 of the runtime; release v0.1.3 and the ones before it do not know
 these names and do not read their files.
 
 Other models of the same method, Qwen3 4B, 8B and 14B, are in the
@@ -212,8 +212,8 @@ How to read it:
 
 ## What is not done
 
-- No size but LLVQ_S was scored through the engine, and no released runtime pulls the six others. Every speed,
-  memory and GSM8K figure of the tables above is LLVQ_S's.
+- No size but LLVQ_S was scored through the engine. Every speed, memory and GSM8K figure of the tables above is
+  LLVQ_S's.
 - LLVQ_M and the sizes above it run through a reference path, 0.6 to 5.6 tok/s on a Mac and 0.45 to 3.7 on an
   NVIDIA L4. A kernel for 4-bit experts and one for the native form are not written. Their card memory was read
   after a short prompt only.

@@ -1,0 +1,27 @@
+PASS mini pull [correctness] exit 0, 135 s
+PASS mini load [correctness] HTTP 200, done_reason 'load', 17.753619 s, 
+FAIL mini ps [correctness] state 'ready', backend 'metal', size_vram 8145313108, error None, 'panicked' in the server log: False
+PASS mini paris [correctness] HTTP 200, done_reason 'stop', content 'Paris', 10.302811 s, 
+PASS mini paris-rate [reading] 24.82 tok/s over 41 tokens; prompt 25 tokens in 8.65 s
+PASS mini train [reading] HTTP 200, done_reason 'stop', content 'The trip lasts 3 hours and 25 minutes.', 29.43 tok/s over 215 tokens, 8.093077 s
+PASS mini gpu-loaded [reading] mac, no nvidia-smi
+PASS mini gpu-after [reading] mac, no nvidia-smi
+PASS mini host-peak [reading] phys_footprint: 13 GB
+PASS mini-xs pull [correctness] exit 0, 225 s
+PASS mini-xs load [correctness] HTTP 200, done_reason 'load', 19.592468 s, 
+FAIL mini-xs ps [correctness] state 'ready', backend 'metal', size_vram 7749782188, error None, 'panicked' in the server log: False
+PASS mini-xs paris [correctness] HTTP 200, done_reason 'stop', content 'Paris', 2.196888 s, 
+PASS mini-xs paris-rate [reading] 29.53 tok/s over 44 tokens; prompt 25 tokens in 0.71 s
+PASS mini-xs train [reading] HTTP 200, done_reason 'stop', content 'The trip lasts 3 hours and 25 minutes.', 29.01 tok/s over 138 tokens, 5.570779 s
+PASS mini-xs gpu-loaded [reading] mac, no nvidia-smi
+PASS mini-xs gpu-after [reading] mac, no nvidia-smi
+PASS mini-xs host-peak [reading] phys_footprint: 13 GB
+PASS mini-m pull [correctness] exit 0, 133 s
+PASS mini-m load [correctness] HTTP 200, done_reason 'load', 15.293719 s, 
+FAIL mini-m ps [correctness] state 'ready', backend 'metal', size_vram 9022839604, error None, 'panicked' in the server log: False
+PASS mini-m paris [correctness] HTTP 200, done_reason 'stop', content 'Paris', 9.779032 s, 
+PASS mini-m paris-rate [reading] 5.64 tok/s over 45 tokens; prompt 25 tokens in 1.80 s
+PASS mini-m train [reading] HTTP 200, done_reason 'stop', content 'The trip lasts 3 hours and 25 minutes.', 5.57 tok/s over 138 tokens, 26.929995 s
+PASS mini-m gpu-loaded [reading] mac, no nvidia-smi
+PASS mini-m gpu-after [reading] mac, no nvidia-smi
+PASS mini-m host-peak [reading] phys_footprint: 13 GB

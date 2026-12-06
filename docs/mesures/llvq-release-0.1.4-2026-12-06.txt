@@ -1,0 +1,55 @@
+RELEASE v0.1.4 OF THE RUNTIME: ITS ARCHIVES INSTALLED AND SERVING ON AN L4, ON A CPU AND ON A MAC, 2026-12-06
+
+RESULT
+  The three archives that were installed served a model (*measured*, one run each).
+  NVIDIA: 13 correctness checks of 13 on an L4, from `install.sh` to an 8,791-token prompt.
+  CPU, Linux x86_64: Inkling 2 Mini LLVQ_S, Qwen3 4B and Qwen3 8B each answered on 8 vCPU.
+  Apple Silicon: LLVQ_S, LLVQ_XS and LLVQ_M each pulled from the Hub and answered on an M3 Max.
+  The Linux arm64 and macOS Intel archives build and start; they served nothing.
+  Preregs: `proofs/preregistration-inkling-install-card-2026-11-24.md` and
+  `proofs/preregistration-llvq-cpu-install-2026-11-25.md`, rerun under `RETRY=v014`. The Mac run has no prereg: it
+  is the per-size steps of `ops/jobs/inkling-range-card.sh` on the Mac, and it gates nothing.
+  Raw files: `llvq-release-0.1.4-2026-12-06-brut/`. CERVEAU claims touched: none.
+
+THE OBJECT
+  Tag `v0.1.4` on commit a86f2ddadbc5, the merge of pull request 64. Five archives built by the workflow
+  `llvq archives` (run 47696889844) from that commit; their sha256 are in `archives.sha256`. `llvq -v` reads
+  `llvq version 0.1.4 (a86f2ddadbc5)` on the three machines.
+  The release was a pre-release while the two jobs ran, so `releases/latest` kept serving v0.1.3, and became the
+  latest after them.
+
+NVIDIA, L4 (job 6b15c60a5f905d9800627a40, `ops/jobs/inkling-install-card.sh`, REL=v0.1.4)
+  Image nvidia/cuda:12.4.1-base-ubuntu22.04: no cuBLAS, no NVRTC, no compiler, no `llvq`.
+  `install.sh` of the release piped to sh; the archive's sha256 checked by the script.
+  `llvq pull inkling2:mini`, anonymous: 23 s for 7.6 GB on disk. `llvq run inklingmini-2-tetra`: answered.
+  Server: 13 correctness checks of 13 (models, load, chat, stream, tool call and follow-up on both APIs, long
+  prompt, repeat, follow-up). Load 37.1 s. First token of the 8,791-token prompt after 81.72 s, of its repeat
+  after 0.09 s.
+  nvidia-smi: 7,786 MiB after the load, 11,210 MiB after the long prompt.
+  One reading fails, as in the runs of 2026-11-24: the follow-up after the long prompt reuses the prompt and not
+  the answer the cache held (`e3-reuse-answer`). It is a reading, not a gate.
+
+CPU, 8 vCPU of an AMD EPYC 7R13 (job 6b15c60b5f905d9800627a42, `ops/jobs/llvq-cpu-install.sh`)
+  Image ubuntu:22.04. `install.sh` picked linux-x86_64-cpu by itself.
+  `llvq pull inkling2:mini`: 14.8 s with four files at a time, 47.4 s with one.
+  `llvq run inkling2:mini "Hello"` answered. The job's title still says a refusal is expected: that was true of
+  v0.1.2, and the CPU build serves the model since v0.1.3.
+  Qwen3 4B answered three prompts and Qwen3 8B one. The client prints 5.1 to 6.1 tok/s for the 4B and 3.7 for the
+  8B, which it labels as its own rate and not a measurement. Server peak resident memory 11.11 GiB (`VmHWM` 11,649,440 kB), the
+  same value after the 4B and after the 8B: it was reached before them.
+
+APPLE SILICON, M3 Max, the archive the workflow built
+  LLVQ_S: pulled in 135 s, loaded in 17.8 s, "Paris", then 215 tokens at 29.4 tok/s.
+  LLVQ_XS: pulled in 225 s, loaded in 19.6 s, "Paris" at 29.5 tok/s, then 138 tokens at 29.0 tok/s.
+  LLVQ_M: pulled in 133 s, loaded in 15.3 s, "Paris" at 5.64 tok/s, then 138 tokens at 5.57 tok/s.
+  Each answered 3 hours and 25 minutes. The `ps` check of the job reads FAIL on a Mac by construction: it wants
+  the backend `cuda` and reads `metal`.
+
+WHAT THIS DOES NOT SAY
+  On NVIDIA the archive served LLVQ_S alone. The six other sizes ran on an L4 the same day with a build of this
+  code before the two refusals of commit 041533f7 (`inkling-range-card-2026-12-06.txt`). No size but LLVQ_S ran
+  on a CPU. Nothing is a quality score.
+
+COST
+  L4: 4 minutes billed, $0.05. CPU: 4 minutes billed, $0.00 at $0.03 an hour (*measured*, `monitor.txt` of each).
+  Card spend on Inkling 2 Mini: $9.07 before, $9.12 of $25 after (*computed*).
