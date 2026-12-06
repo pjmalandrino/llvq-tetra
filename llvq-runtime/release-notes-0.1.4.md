@@ -55,8 +55,11 @@ through this runtime. It is not a task score.
   archive built on an M3 Max from the sources, not by the workflow, pulled LLVQ_S, LLVQ_M and LLVQ_XXL from the Hub
   with no token and answered one prompt with each (2026-12-06). LLVQ_S gave the 215 tokens the build of the day
   before gave.
-- Only LLVQ_S was scored through this runtime, on any backend. The six other sizes loaded and answered on Metal;
-  none of them ran on an NVIDIA card or on a CPU.
+- Only LLVQ_S was scored through this runtime, on any backend. The six other sizes loaded and answered on Metal
+  and on an NVIDIA L4 (2026-12-06, the `llvq` of our image, not an archive of this release); none of them ran on a
+  CPU.
+- LLVQ_M, LLVQ_L, LLVQ_XL and LLVQ_XXL decode their 4-bit and native layers on the host and are slow: 3.7, 0.9, 0.5
+  and 0.45 tok/s on an L4 with 8 vCPU, 5.6, 1.3, 0.7 and 0.6 on an M3 Max (*measured*, one short prompt each).
 - A CPU archive refuses LLVQ_XXL, which carries no 4-bit tables.
 - No Windows build.
 

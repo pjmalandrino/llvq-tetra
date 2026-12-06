@@ -1,0 +1,1 @@
+{"model": "inkling2:mini-xxl", "stream": false, "keep_alive": -1, "options": {"num_predict": 256, "temperature": 0}, "messages": [{"role": "user", "content": "What is the capital of France? Answer with one word."}]}

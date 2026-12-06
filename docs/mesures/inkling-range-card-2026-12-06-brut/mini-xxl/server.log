@@ -1,0 +1,18 @@
+   /\
+  //\\
+ ///\\\    tetra
+////\\\\
+llvq 0.1.4 (unknown) serving on http://127.0.0.1:11435, backend cuda, store /tmp/llvq-home
+chat in the browser: http://127.0.0.1:11435/
+llvq: loading inkling2:mini-xxl (inkling2, /tmp/llvq-home/models/sha256-616f7552a68fcc245c9d1d885d72ba0a64f83804ba3cd62392372a810ea2d69c/inkling.json) on cuda
+NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+NVRTC bias unit: 1207 bytes, sha256 d1bde215ac61e3f39a20be770e805b71f8d81fa16ccaf437677bfdec74f5e845
+llvq: inkling2:mini-xxl: template: no chat_template.jinja beside the tokenizer; inkchat renders sha256 53a9035f32559457
+llvq: inkling2:mini-xxl: tables: none, the embedding and the output head in BF16 from the checkpoint
+llvq: inkling2:mini-xxl: experts: lattice on 0 layers, native on 20 (0 NVFP4, 1 NVFP4, 2 NVFP4, 3 NVFP4, 4 NVFP4, 5 NVFP4, 6 NVFP4, 7 NVFP4, 8 NVFP4, 9 NVFP4, 10 NVFP4, 11 NVFP4, 12 NVFP4, 13 NVFP4, 14 NVFP4, 15 NVFP4, 16 NVFP4, 17 NVFP4, 18 NVFP4, 19 NVFP4), int4 g128 on 4 (20, 21, 22, 23); 13.63 GB of native files mapped and int4 records read in 2.7 s, decoded on the host one expert at a time (reference path)
+llvq: inkling2:mini-xxl: experts: a prompt's rows in one launch a step
+llvq: inkling2:mini-xxl: prompt: pieces of 512 tokens, scores in chunks of 128 rows, sliding slots bounded with a slack of 1024, bias on the card
+llvq: inkling2:mini-xxl: stack fused, 0 layers resident, glue fused, attention fused+scores
+llvq: inkling2:mini-xxl: prefix cache: off

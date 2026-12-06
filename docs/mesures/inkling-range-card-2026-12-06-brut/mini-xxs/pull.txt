@@ -1,0 +1,6 @@
+[Kpulling 619a8f1ff015… 100% 7.1 GB / 7.1 GB, 371 MB/s
+[Kwriting manifest
+
+[Ksuccess
+rc 0 seconds 19
+6.7G	/tmp/llvq-home

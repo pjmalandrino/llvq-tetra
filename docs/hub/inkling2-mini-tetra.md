@@ -157,7 +157,8 @@ How to read it:
   forward pass, not through the engine: the engine decodes those matrices once at load and rounds them to 16 bits.
   A development build pulled both from this repository on 2026-12-06 and loaded them on an Apple M-series Mac,
   where each answered one question. Neither ran on CUDA or on a CPU, and no speed was measured.
-- They take the card memory of LLVQ_S: only the download is smaller.
+- They take the card memory of LLVQ_S: only the download is smaller. On an NVIDIA L4 the three hold 7,756 MiB
+  after the load and decode at 36 tok/s after a short prompt, *measured* 2026-12-06 in a development build.
 - An anonymous pull from this repository took 246 s for LLVQ_XS and 114 s for LLVQ_XXS on one home connection,
   *measured* 2026-12-06, each file checked by size and SHA-256.
 - LLVQ_M to LLVQ_XXL mix layers of experts in three forms: lattice codes at 2 bits, 4-bit integers, and the native
@@ -165,9 +166,10 @@ How to read it:
   4,076,863,488 values, and their native layers are the native checkpoint's bytes (*measured*).
 - The engine has no kernel for the 4-bit and native layers yet. It decodes them on the host, one expert at a time,
   and that is slow. On an Apple M3 Max, one prompt, after the first token, *measured* 2026-12-06 in a development
-  build: LLVQ_M 5.6 tok/s, LLVQ_L 1.3, LLVQ_XL 0.7, LLVQ_XXL 0.6. Each answered the question it was asked. None
-  was scored through the engine or run on CUDA or on a CPU, and a CPU build refuses LLVQ_XXL, which has no 4-bit
-  tables.
+  build: LLVQ_M 5.6 tok/s, LLVQ_L 1.3, LLVQ_XL 0.7, LLVQ_XXL 0.6. On an NVIDIA L4 with 8 vCPU, the same day:
+  3.7, 0.9, 0.5 and 0.45 tok/s, with 7,020, 5,068, 3,340 and 2,476 MiB on the card after the load and 5 to 13 GiB
+  held on the host. Each answered the question it was asked. None was scored through the engine or run on a CPU,
+  and a CPU build refuses LLVQ_XXL, which has no 4-bit tables.
 - Against unsloth's GGUF files scored the same way: up to 8.5 GB our sizes are ahead or level, at 9 GB LLVQ_M is
   0.35 point behind UD-Q2_K_XL and not separated from it, from 11 to 16 GB their files lead by 1.5 to 2.1 points,
   and LLVQ_XXL is level with UD-Q4_K_XL, 98.19 % at 17.63 GB.
@@ -212,8 +214,9 @@ How to read it:
 
 - No size but LLVQ_S was scored through the engine, and no released runtime pulls the six others. Every speed,
   memory and GSM8K figure of the tables above is LLVQ_S's.
-- LLVQ_M and the sizes above it run through a reference path, 0.6 to 5.6 tok/s on a Mac. A kernel for 4-bit
-  experts and one for the native form are not written. Their card memory was not measured.
+- LLVQ_M and the sizes above it run through a reference path, 0.6 to 5.6 tok/s on a Mac and 0.45 to 3.7 on an
+  NVIDIA L4. A kernel for 4-bit experts and one for the native form are not written. Their card memory was read
+  after a short prompt only.
 - Nothing here was run on a 16 GB consumer card. The peak figures above say it should fit; no run says it does.
 - The vision tower and the multi-token-prediction head are absent.
 - No other 2-bit file of this model was run through this engine: the comparison above reads weights in a

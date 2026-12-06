@@ -1550,3 +1550,24 @@ O13, the number the long-context speed phase took on main the next day.
 - The card run of the seven sizes is preregistered and stamped (`proofs/preregistration-inkling-range-card-2026-12-06.md`),
   its job written and rehearsed on the Mac for one size, the image built from 981c7af6 (Space sha 467a71f8). The
   launch was refused by the Hub: the prepaid credit is insufficient. Nothing ran, nothing was billed.
+
+## 2026-12-06. The seven sizes of Inkling 2 Mini run on an NVIDIA card; $0.19
+
+- One job on an L4 pulled each size from the Hub by its name, served it with the `llvq` 0.1.4 of our image and asked
+  it one or two questions ([inkling-range-card](mesures/inkling-range-card-2026-12-06.txt), job
+  `6b159900dccc34da945a35d1`). The seven pass, 4 correctness checks of 4 each (*measured*, one run). The prereg was
+  stamped before (`proofs/preregistration-inkling-range-card-2026-12-06.md`); two deviations are written beside it:
+  the job does not print the commit of its image, and a first launch was refused for want of credit.
+- LLVQ_XXS, LLVQ_XS and LLVQ_S decode at 36 tok/s after a short prompt and hold the same card memory, 7,756 MiB
+  after the load and 8,906 after the answers. LLVQ_XXS gives on the L4 the text it gave on the Mac, thinking
+  included.
+- LLVQ_M to LLVQ_XXL run through the host reference path on CUDA for the first time: 3.71, 0.88, 0.51 and 0.45
+  tok/s, with 7,020, 5,068, 3,340 and 2,476 MiB on the card after the load and 5.2 to 12.5 GiB held by the server
+  on the host. The M3 Max gave 5.6, 1.3, 0.7 and 0.6.
+- Against the signed predictions: the three pass predictions held, the rates held, the card memory held for six
+  sizes and missed for LLVQ_XXL (2.42 GiB, 3.5 to 7.5 predicted). The pulls of the small sizes and the length of
+  the job were overestimated.
+- What this does not give. No size but LLVQ_S is scored through the engine. No long prompt was timed. No release
+  archive was installed, and nothing ran on a 16 GB card.
+- Card spend on this model: $9.07 of $25 (*computed*). The card's source says the sizes ran on an L4; the card on
+  the Hub was not changed.

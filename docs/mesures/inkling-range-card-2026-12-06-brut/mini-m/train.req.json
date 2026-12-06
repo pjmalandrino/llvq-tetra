@@ -1,0 +1,1 @@
+{"model": "inkling2:mini-m", "stream": false, "keep_alive": -1, "options": {"num_predict": 400, "temperature": 0}, "messages": [{"role": "user", "content": "A train leaves at 9:40 and arrives at 13:05. How long is the trip? Answer in one short sentence."}]}
