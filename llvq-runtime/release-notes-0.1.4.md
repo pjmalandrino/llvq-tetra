@@ -51,7 +51,10 @@ through this runtime. It is not a task score.
 
 ## Limits
 
-- TO CHECK. Which archives of this release served a model, and on what machine.
+- TO CHECK. Which archives of this release served a model, and on what machine. Checked so far: an Apple Silicon
+  archive built on an M3 Max from the sources, not by the workflow, pulled LLVQ_S, LLVQ_M and LLVQ_XXL from the Hub
+  with no token and answered one prompt with each (2026-12-06). LLVQ_S gave the 215 tokens the build of the day
+  before gave.
 - Only LLVQ_S was scored through this runtime, on any backend. The six other sizes loaded and answered on Metal;
   none of them ran on an NVIDIA card or on a CPU.
 - A CPU archive refuses LLVQ_XXL, which carries no 4-bit tables.
@@ -72,7 +75,19 @@ TO CHECK. The binaries were built by the workflow `llvq archives` from commit `<
 ## What is left before this is a release
 
 1. The branch is pushed and merged into `main`; the workflow `llvq archives` builds the five archives.
-2. The Apple Silicon archive is installed on a Mac and serves LLVQ_S, LLVQ_XS and LLVQ_M pulled from the Hub.
+2. The Apple Silicon archive the workflow built is installed on a Mac and serves LLVQ_S, LLVQ_XS and LLVQ_M pulled
+   from the Hub. Done on 2026-12-06 with an archive built on the Mac, for LLVQ_S, LLVQ_M and LLVQ_XXL.
 3. The NVIDIA archive is installed on an L4 as a stranger would (`ops/jobs/inkling-install-card.sh`, about $0.20,
    *estimated*) and the CPU archive on a CPU instance (`ops/jobs/llvq-cpu-install.sh`, about $0.01).
 4. The release is created with its tag, and the Hub card's sentence on "the next release" names v0.1.4.
+
+The full suite ran on the Mac on 2026-12-06 (`cargo test --release --no-fail-fast -- --include-ignored`): 1,758
+tests passed and 5 failed.
+
+- `inkling_expert_files`: the refusal of an int4 layer named a different expert from one run to the next. Fixed,
+  and the case passed 60 runs of 60.
+- `inkling_coded_attention`: wanted `LLVQ_INKLING_SLIM`. Given the slim checkpoint, it passes.
+- `perfbench` `digests_match_the_scorecard`: the digest of `hrot 48` on this Mac is not the one the test pins.
+  It fails the same way on `main` (a015d1b1), and this branch changes none of the crates it reads. Open.
+- `inkling_cpu_prefix_real` wants the real model on a CPU (`INKLING_DIR`), and `capture_before_cpu` refuses to
+  write a golden that exists. Neither was run.

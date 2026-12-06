@@ -299,7 +299,12 @@ impl Int4Layer {
             let [g, u, d]: [llvq_artifact::Int4Matrix; 3] = mats.try_into().map_err(|_| anyhow::anyhow!("three records"))?;
             Ok(([g, u, d], bytes))
         };
-        let read: Vec<_> = (0..experts).into_par_iter().map(read).collect::<Result<Vec<_>>>()?;
+        // Every expert is read, then the first refusal in expert order is the
+        // one returned: a parallel collect into `Result` keeps whichever error
+        // a thread reached first, and the refusal would name a different
+        // expert from one run to the next.
+        let read: Vec<Result<_>> = (0..experts).into_par_iter().map(read).collect();
+        let read: Vec<_> = read.into_iter().collect::<Result<Vec<_>>>()?;
         let bytes = read.iter().map(|(_, b)| b).sum();
         Ok(Self { experts: read.into_iter().map(|(m, _)| m).collect(), hidden, inter, bytes })
     }
