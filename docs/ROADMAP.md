@@ -126,6 +126,18 @@ and the PR go together, from a fork; the drafts are in `upstream/transformers-ll
   ([`plan-debit-inkling2-mini.md`](plan-debit-inkling2-mini.md) §0 and §8). Not done on the published file: a run on a
   16 GB card, the vision tower and the multi-token-prediction head, a comparison with other 2-bit files through this
   engine ([Hub card](hub/inkling2-mini-tetra.md)).
+- **A staged Tetra, allocated along the input axis.** Kept as an idea on 2026-12-07, with no phase open and nothing
+  run. Each block position along the input axis would take one or two Tetra words by the pivots of the GPTQ factor,
+  the same for every row, so the layout stays fixed-width and needs no entropy decode. A second word on the residual
+  of the first reads a relative squared error of 0.0074 at 4.00 b/weight against 0.0100 for int4 g128 at 4.25
+  (*measured*, data-free, not on a Qwen3 file, [olala-second-mot](mesures/olala-second-mot-2026-11-26.txt);
+  [`CERVEAU.md`](CERVEAU.md) C8). The allocation by pivots is the rival idea left untested on 2026-11-14
+  ([recherche-qualite2-r0-contraste](mesures/recherche-qualite2-r0-contraste-2026-11-14.txt)). It is not a new
+  method: CRVQ (arXiv 2412.09282) gives extra additive codebooks to important column groups, GLVQ (arXiv 2510.20984)
+  allocates bits per group on lattices, and Drop-by-Drop (arXiv 2606.12876) and RRQ (arXiv 2608.04048) serve several
+  rates from one file; no paper was found that joins residual Leech words to a fixed-width fused kernel, on six
+  searches and abstracts only. **Gate**, at no encode: the spread of the factor's pivots in the rotated basis on the
+  4B's Hessians; a flat spread closes it. The format and the kernel hold one word a block today.
 - **Prefill by GEMM.** The 4B's first token at 8,192 takes 6.74 s under the served chain prefill (*measured*,
   [chain-prefill-served](mesures/chain-prefill-served-2026-11-15.txt)); the 8B and the 14B still prefill eagerly. Batched prefill moves the logits, so it needs
   the T8 band.
