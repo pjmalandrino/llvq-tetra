@@ -276,7 +276,31 @@ struct Args {
     p1: u32,
     p1_ab: Option<usize>,
     p1_arms: Option<Vec<u32>>,
+    rows_ab: Option<usize>,
+    spec: Option<usize>,
+    spec_prompts: Option<PathBuf>,
+    mtp: Option<PathBuf>,
+    mtp_config: Option<PathBuf>,
+    spec_k: Vec<usize>,
+    spec_max_new: usize,
+    spec_per_kind: usize,
+    spec_dtype: String,
+    spec_moe: String,
+    contexts: Vec<usize>,
+    rows: Vec<usize>,
+    reps: usize,
 }
+
+/// A comma-separated list of counts, or nothing.
+fn list(v: Option<String>, k: &str) -> Result<Vec<usize>> {
+    match v {
+        None => Ok(vec![]),
+        Some(v) => v.split(',').map(|x| x.parse::<usize>().with_context(|| format!("--{k} {v}"))).collect(),
+    }
+}
+
+/// The most rows `--rows-ab` reads in one call: the block of the draft head.
+const ROWS_MAX: usize = 8;
 
 fn usage() -> ! {
     eprintln!(
@@ -286,7 +310,9 @@ fn usage() -> ! {
          [--prompt-len N] [--phases K] [--attn-chunk N] [--prefill-chunk N] [--kv-window full|bounded[=S]] [--peak-probe on] \
          [--rollback-gate on] [--prefill-rows 1|2|4|8] [--head bf16|int4 --head-table <file>] \
          [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--attn-q8 off|on] [--q8-ab R [--q8-kl FILE [--q8-kl-from N] [--q8-kl-n N]]] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
-         [--nll-out <file>] [--save-at N --state-file <file>] [--visit base|fold] [--visit-ab R] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]]"
+         [--nll-out <file>] [--save-at N --state-file <file>] [--visit base|fold] [--visit-ab R] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]] \
+         [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--reps 3]] \
+         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot|union|both]]"
     );
     std::process::exit(2)
 }
@@ -441,6 +467,19 @@ fn parse() -> Result<Args> {
             .map(|v| v.split(',').map(llvq_llm::inkling::p1::parse).collect::<std::result::Result<Vec<_>, _>>())
             .transpose()
             .map_err(anyhow::Error::msg)?,
+        rows_ab: take("rows-ab").map(|v| v.parse()).transpose().context("--rows-ab")?,
+        spec: take("spec").map(|v| v.parse()).transpose().context("--spec")?,
+        spec_prompts: take("spec-prompts").map(PathBuf::from),
+        mtp: take("mtp").map(PathBuf::from),
+        mtp_config: take("mtp-config").map(PathBuf::from),
+        spec_k: list(take("spec-k"), "spec-k")?,
+        spec_max_new: take("spec-max-new").map(|v| v.parse()).transpose().context("--spec-max-new")?.unwrap_or(200),
+        spec_per_kind: take("spec-per-kind").map(|v| v.parse()).transpose().context("--spec-per-kind")?.unwrap_or(1),
+        spec_dtype: take("spec-dtype").unwrap_or_else(|| "bf16".into()),
+        spec_moe: take("spec-moe").unwrap_or_else(|| "slot".into()),
+        contexts: list(take("contexts"), "contexts")?,
+        rows: list(take("rows"), "rows")?,
+        reps: take("reps").map(|v| v.parse()).transpose().context("--reps")?.unwrap_or(0),
     };
     if args.q8_kl.is_some() && args.q8_ab.is_none() {
         bail!("--q8-kl goes with --q8-ab");
@@ -452,15 +491,67 @@ fn parse() -> Result<Args> {
         if r == 0 || args.n < 2 {
             bail!("--q8-ab {r}: at least one round, and --n of at least 2");
         }
-        if args.attn_q8 || args.visit_ab.is_some() || args.visit_fold || args.p1_ab.is_some() || args.save_at.is_some()
+        if args.attn_q8 || args.visit_ab.is_some() || args.visit_fold || args.p1_ab.is_some() || args.rows_ab.is_some() || args.spec.is_some() || args.save_at.is_some()
             || args.routing_out.is_some() || args.routing_steps_out.is_some() || args.phases > 0 || args.prefill_phases
             || args.kernel_times || args.rollback_gate || args.score_from.is_some() || args.score_prompt
         {
-            bail!("--q8-ab is a mode of its own: no --attn-q8, --visit, --visit-ab, --p1-ab, state, routing dump, phases, kernel times, rollback or score");
+            bail!("--q8-ab is a mode of its own: no --attn-q8, --visit, --visit-ab, --p1-ab, --rows-ab, --spec, state, routing dump, phases, kernel times, rollback or score");
         }
     }
     if args.attn_q8 && (args.visit_fold || args.visit_ab.is_some()) {
         bail!("--attn-q8 and the folds of stage A are separate arms");
+    }
+    if args.rows_ab.is_none() && (!args.contexts.is_empty() || !args.rows.is_empty() || args.reps != 0) {
+        bail!("--contexts, --rows and --reps go with --rows-ab");
+    }
+    let mut args = args;
+    if args.rows_ab.is_some() {
+        if args.contexts.is_empty() {
+            args.contexts = vec![500, 4000];
+        }
+        if args.rows.is_empty() {
+            args.rows = vec![1, 2, 3, 4, 8];
+        }
+        if args.reps == 0 {
+            args.reps = 3;
+        }
+    }
+    if let Some(r) = args.rows_ab {
+        if r == 0 || args.rows.is_empty() || args.contexts.is_empty() {
+            bail!("--rows-ab {r}: at least one round, one rep, one row count and one context");
+        }
+        if args.rows.iter().any(|&t| t == 0 || t > ROWS_MAX) {
+            bail!("--rows {:?}: each between 1 and {ROWS_MAX}", args.rows);
+        }
+        if args.visit_ab.is_some() || args.p1_ab.is_some() || args.visit_fold || args.p1 != 0 || args.kernel_times || args.phases > 0 || args.prefill_phases
+            || args.save_at.is_some() || args.routing_out.is_some() || args.routing_steps_out.is_some()
+            || args.rollback_gate || args.score_from.is_some() || args.score_prompt
+        {
+            bail!("--rows-ab is a mode of its own: it sets the several-row switches itself, per arm");
+        }
+    }
+    if args.spec.is_none() && (args.spec_prompts.is_some() || args.mtp.is_some() || args.mtp_config.is_some() || !args.spec_k.is_empty()) {
+        bail!("--spec-prompts, --mtp, --mtp-config and --spec-k go with --spec");
+    }
+    if args.spec.is_some() {
+        if args.spec_k.is_empty() {
+            args.spec_k = vec![3, 5, 7];
+        }
+        if args.spec_k.iter().any(|&k| k == 0 || k >= ROWS_MAX) {
+            bail!("--spec-k {:?}: each between 1 and {}", args.spec_k, ROWS_MAX - 1);
+        }
+        if !matches!(args.spec_moe.as_str(), "slot" | "union" | "both") {
+            bail!("--spec-moe {}: slot, union or both", args.spec_moe);
+        }
+        if args.spec_prompts.is_none() || args.mtp.is_none() || args.mtp_config.is_none() {
+            bail!("--spec needs --spec-prompts, --mtp and --mtp-config");
+        }
+        if args.rows_ab.is_some() || args.visit_ab.is_some() || args.p1_ab.is_some() || args.visit_fold || args.p1 != 0 || args.kernel_times
+            || args.phases > 0 || args.prefill_phases || args.save_at.is_some() || args.routing_out.is_some()
+            || args.routing_steps_out.is_some() || args.rollback_gate || args.score_from.is_some() || args.score_prompt
+        {
+            bail!("--spec is a mode of its own");
+        }
     }
     if args.p1_arms.is_some() && args.p1_ab.is_none() {
         bail!("--p1-arms goes with --p1-ab");
@@ -950,6 +1041,541 @@ fn p1_ab(model: &mut Inkling, args: &Args, dev: &Device, prompt: &[u32], rounds:
     Ok(())
 }
 
+/// One arm of `--rows-ab`.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum RowsArm {
+    /// `ROWS_MAX` one-row decode steps in a row from the held context: the
+    /// served step, the unit of every ratio.
+    Seq,
+    /// One one-row step right after a rollback.
+    D1,
+    /// The prompt path fed `T` tokens, every row's logits, the switches off.
+    Prompt(usize),
+    /// The same call with the lean several-row switches on ([`set_lean`]).
+    Lean(usize),
+    /// The rows step of stage fT (`inkling::rows_step`, CUDA): the one-row
+    /// kernels over `T` rows, every row's logits, then its commit of the `T`.
+    Fused(usize),
+    /// `Fused` with each expert of the rows' union read once
+    /// (`fused_cuda::set_moe_rows_union`).
+    Union(usize),
+}
+
+impl RowsArm {
+    fn name(self) -> String {
+        match self {
+            RowsArm::Seq => "dseq".into(),
+            RowsArm::D1 => "d1".into(),
+            RowsArm::Prompt(t) => format!("p{t}"),
+            RowsArm::Lean(t) => format!("l{t}"),
+            RowsArm::Fused(t) => format!("f{t}"),
+            RowsArm::Union(t) => format!("u{t}"),
+        }
+    }
+}
+
+/// The served prompt path of CUDA (`llvq-runtime/src/inkling.rs`): the
+/// experts of all rows in one launch a step and the score bias built on the
+/// device. Every several-row arm of `--rows-ab` runs on it.
+#[allow(unused_variables)]
+fn set_served_rows(model: &mut Inkling, dev: &Device) -> Result<()> {
+    model.set_moe_batch_rows(true);
+    #[cfg(any(all(target_os = "linux", feature = "cuda"), all(target_os = "macos", feature = "metal")))]
+    {
+        llvq_llm::inkling::attn_bias::set_on_device(Some(dev))?;
+        Ok(())
+    }
+    #[cfg(not(any(all(target_os = "linux", feature = "cuda"), all(target_os = "macos", feature = "metal"))))]
+    bail!("--rows-ab: the served prompt path needs CUDA or Metal")
+}
+
+/// The lean arm's switch over the served prompt path, meant to keep every
+/// bit: each layer's attention matrices widened once and kept
+/// (`attn_dense::set_keep_widened`) instead of widened at every visit.
+fn set_lean(on: bool) {
+    llvq_llm::inkling::attn_dense::set_keep_widened(on);
+}
+
+/// The logits of a call read to the host as f32 rows.
+fn host_rows(logits: &Tensor) -> Result<Vec<Vec<f32>>> {
+    let l = logits.to_dtype(candle_core::DType::F32)?.to_device(&Device::Cpu)?;
+    let v = l.flatten_all()?.to_vec1::<f32>()?;
+    let vocab = *l.dims().last().context("logits without a dimension")?;
+    Ok(v.chunks(vocab).map(<[f32]>::to_vec).collect())
+}
+
+/// The first maximum of a row and the margin to the runner-up.
+fn row_top2(v: &[f32]) -> (u32, f32) {
+    let (mut i1, mut b1, mut b2) = (0usize, f32::NEG_INFINITY, f32::NEG_INFINITY);
+    for (i, &x) in v.iter().enumerate() {
+        if x > b1 {
+            b2 = b1;
+            b1 = x;
+            i1 = i;
+        } else if x > b2 {
+            b2 = x;
+        }
+    }
+    (i1 as u32, b1 - b2)
+}
+
+/// One call of `arm` on the held context, ended on the host: the seconds of
+/// each timed unit (one for a several-row call or `d1`, one a step for
+/// `dseq`) and the logits rows read. The cache is rolled back to `mark`
+/// after it.
+fn rows_call(
+    model: &Inkling,
+    cache: &mut llvq_llm::inkling::InklingCache,
+    mark: &llvq_llm::inkling::InklingMark,
+    arm: RowsArm,
+    g: &[u32],
+) -> Result<(Vec<f64>, Vec<Vec<f32>>)> {
+    let at = cache.len();
+    let mut secs = vec![];
+    let mut rows = vec![];
+    match arm {
+        RowsArm::Seq => {
+            for (i, &tk) in g.iter().take(ROWS_MAX).enumerate() {
+                let t = Instant::now();
+                let l = CausalLm::step(model, tk, at + i, cache)?;
+                let r = host_rows(&l)?;
+                secs.push(t.elapsed().as_secs_f64());
+                rows.extend(r);
+            }
+        }
+        RowsArm::D1 => {
+            let t = Instant::now();
+            let l = CausalLm::step(model, g[0], at, cache)?;
+            rows = host_rows(&l)?;
+            secs.push(t.elapsed().as_secs_f64());
+        }
+        RowsArm::Prompt(n) | RowsArm::Lean(n) => {
+            let t = Instant::now();
+            let out = model.forward(&g[..n], cache, false, true)?;
+            rows = host_rows(&out.logits)?;
+            secs.push(t.elapsed().as_secs_f64());
+        }
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        RowsArm::Fused(n) | RowsArm::Union(n) => {
+            llvq_llm::fused_cuda::set_moe_rows_union(matches!(arm, RowsArm::Union(_)));
+            let t = Instant::now();
+            let out = model.forward_rows(&g[..n], cache, &[]);
+            let out = match out {
+                Ok(o) => o,
+                Err(e) => {
+                    llvq_llm::fused_cuda::set_moe_rows_union(false);
+                    return Err(e.into());
+                }
+            };
+            rows = host_rows(&out.logits)?;
+            model.commit_rows(cache, out, n)?;
+            secs.push(t.elapsed().as_secs_f64());
+            llvq_llm::fused_cuda::set_moe_rows_union(false);
+        }
+        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        RowsArm::Fused(_) | RowsArm::Union(_) => bail!("--rows-ab: the fT arm needs CUDA"),
+    }
+    cache.rollback(mark)?;
+    Ok((secs, rows))
+}
+
+/// `--rows-ab`: what a pass of `T` rows costs after a held context, in
+/// served decode steps (the module's doc and
+/// `proofs/preregistration-inkling-spec-s1-2026-12-11.md`). For each
+/// context: the prompt read in its pieces, the model's next `ROWS_MAX + 1`
+/// greedy tokens decoded by one-row steps (their logits are the reference
+/// rows), a rollback; then one dropped warm-up round and `rounds` rounds, the
+/// arm order rotated by one a round, each arm called `--reps` times and its
+/// median kept. The ratio of an arm is its median over the `dseq` median of
+/// the same round. After the rounds, one drained pass of `d1`, `p4` and `l4`
+/// under the phase clock, then one under the kernel census.
+fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds: usize, provenance: Value) -> Result<()> {
+    let med = |v: &[f64]| -> f64 {
+        let mut v = v.to_vec();
+        v.sort_by(f64::total_cmp);
+        let n = v.len();
+        if n % 2 == 1 { v[n / 2] } else { (v[n / 2 - 1] + v[n / 2]) / 2.0 }
+    };
+    let range = |v: &[f64]| json!([v.iter().copied().fold(f64::INFINITY, f64::min), v.iter().copied().fold(f64::NEG_INFINITY, f64::max)]);
+    let mut arms = vec![RowsArm::Seq, RowsArm::D1];
+    arms.extend(args.rows.iter().map(|&t| RowsArm::Prompt(t)));
+    arms.extend(args.rows.iter().map(|&t| RowsArm::Lean(t)));
+    // Stage fT, where the served one-row configuration allows it.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    let fused_refusal = model.rows_refusal();
+    #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+    let fused_refusal = Some("not a CUDA build".to_string());
+    match &fused_refusal {
+        None => {
+            arms.extend(args.rows.iter().map(|&t| RowsArm::Fused(t)));
+            arms.extend(args.rows.iter().map(|&t| RowsArm::Union(t)));
+        }
+        Some(why) => eprintln!("inkrun: rows-ab: no fT arm: {why}"),
+    }
+    let na = arms.len();
+    set_served_rows(model, dev)?;
+    let mut per_context = vec![];
+    for &n_ctx in &args.contexts {
+        if n_ctx + ROWS_MAX + 1 > text.len() {
+            bail!("--contexts {n_ctx}: the prompt array holds {} ids, {} needed", text.len(), n_ctx + ROWS_MAX + 1);
+        }
+        set_lean(false);
+        let mut cache = model.new_cache();
+        cache.reserve(n_ctx + 2 * ROWS_MAX + 2)?;
+        dev.synchronize()?;
+        let t = Instant::now();
+        let logits = CausalLm::prefill(model, &text[..n_ctx], &mut cache)?;
+        let first = host_rows(&logits)?;
+        let seconds_prefill = t.elapsed().as_secs_f64();
+        let mark = cache.mark();
+        // The model's own greedy continuation g0..g8 and the one-row logits after each: the reference rows.
+        let mut g = vec![row_top2(&first[0]).0];
+        let mut reference: Vec<Vec<f32>> = vec![];
+        for i in 0..ROWS_MAX {
+            let l = CausalLm::step(model, g[i], n_ctx + i, &mut cache)?;
+            let r = host_rows(&l)?.remove(0);
+            g.push(row_top2(&r).0);
+            reference.push(r);
+        }
+        cache.rollback(&mark)?;
+        eprintln!("inkrun: rows-ab context {n_ctx}: prefill {seconds_prefill:.2} s, greedy continuation {g:?}");
+        let mut arm_med: Vec<Vec<f64>> = vec![vec![]; na];
+        let mut ratio: Vec<Vec<f64>> = vec![vec![]; na];
+        let mut first_rows: Vec<Option<Vec<Vec<f32>>>> = vec![None; na];
+        let mut same_as_first = vec![true; na];
+        let mut log: Vec<Value> = vec![];
+        for r in 0..=rounds {
+            let mut round_med = vec![f64::NAN; na];
+            for j in 0..na {
+                let a = (j + r) % na;
+                let arm = arms[a];
+                set_lean(matches!(arm, RowsArm::Lean(_)));
+                let mut s = vec![];
+                for _ in 0..args.reps {
+                    let (secs, rows) = rows_call(model, &mut cache, &mark, arm, &g)?;
+                    s.push(med(&secs));
+                    match &first_rows[a] {
+                        None => first_rows[a] = Some(rows),
+                        Some(f) => same_as_first[a] &= *f == rows,
+                    }
+                }
+                round_med[a] = med(&s);
+                if r > 0 {
+                    log.push(json!({"round": r, "arm": arm.name(), "seconds": s, "median": round_med[a]}));
+                }
+            }
+            if r == 0 {
+                continue; // the warm-up round
+            }
+            for a in 0..na {
+                arm_med[a].push(round_med[a]);
+                ratio[a].push(round_med[a] / round_med[0]);
+            }
+            eprintln!(
+                "inkrun: rows-ab context {n_ctx} round {r}: {}",
+                (0..na).map(|a| format!("{} {:.2} ms", arms[a].name(), 1e3 * round_med[a])).collect::<Vec<_>>().join(", ")
+            );
+        }
+        set_lean(false);
+        // Each several-row arm against the one-row reference rows, and the lean arms against the prompt arms.
+        let mut rows_vs_reference = vec![];
+        let mut lean_identical = serde_json::Map::new();
+        for (a, arm) in arms.iter().enumerate() {
+            let rows = first_rows[a].as_ref().expect("one round at least");
+            let reference_rows: Vec<&Vec<f32>> = match arm {
+                RowsArm::Seq => reference.iter().collect(),
+                _ => reference.iter().take(rows.len()).collect(),
+            };
+            let per_row: Vec<Value> = rows
+                .iter()
+                .zip(&reference_rows)
+                .enumerate()
+                .map(|(i, (x, y))| {
+                    let (ax, _) = row_top2(x);
+                    let (ay, my) = row_top2(y);
+                    let maxdiff = x.iter().zip(y.iter()).map(|(p, q)| (p - q).abs()).fold(0f32, f32::max);
+                    json!({"row": i, "argmax": ax, "reference_argmax": ay, "reference_margin": my,
+                           "same_argmax": ax == ay, "bit_identical": x == *y, "max_abs_diff": maxdiff})
+                })
+                .collect();
+            rows_vs_reference.push(json!({"arm": arm.name(), "rows": per_row}));
+            if let RowsArm::Lean(t) = arm {
+                let p = arms.iter().position(|b| *b == RowsArm::Prompt(*t)).expect("both lists");
+                lean_identical.insert(arm.name(), json!(first_rows[p] == first_rows[a] && same_as_first[a] && same_as_first[p]));
+            }
+        }
+        // fT's commit: keep m of n rows, then one one-row step of g[m]; its
+        // logits must be the reference row m, bit for bit (rings and cache
+        // as m one-row steps leave them).
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        let commit_check: Vec<Value> = if fused_refusal.is_none() {
+            let mut v = vec![];
+            for &n in &args.rows {
+                for m in [0, n / 2, n].into_iter().filter(|&m| m < ROWS_MAX) {
+                    let out = model.forward_rows(&g[..n], &mut cache, &[])?;
+                    model.commit_rows(&mut cache, out, m)?;
+                    let l = CausalLm::step(model, g[m], n_ctx + m, &mut cache)?;
+                    let r = host_rows(&l)?.remove(0);
+                    cache.rollback(&mark)?;
+                    let (ax, _) = row_top2(&r);
+                    v.push(json!({"rows": n, "kept": m, "next_argmax": ax, "reference_argmax": row_top2(&reference[m]).0,
+                                  "bit_identical": r == reference[m]}));
+                }
+            }
+            eprintln!("inkrun: rows-ab context {n_ctx} fT commit check: {}", Value::Array(v.clone()));
+            v
+        } else {
+            vec![]
+        };
+        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        let commit_check: Vec<Value> = vec![];
+        // One drained pass of a few arms under the phase clock, then under the kernel census.
+        let mut phase_split = serde_json::Map::new();
+        let mut census = serde_json::Map::new();
+        let probe: Vec<RowsArm> = [
+            RowsArm::D1,
+            RowsArm::Prompt(4),
+            RowsArm::Lean(4),
+            RowsArm::Fused(4),
+            RowsArm::Union(4),
+            RowsArm::Prompt(8),
+            RowsArm::Lean(8),
+            RowsArm::Fused(8),
+            RowsArm::Union(8),
+        ]
+            .into_iter()
+            .filter(|a| arms.contains(a))
+            .collect();
+        for &arm in &probe {
+            set_lean(matches!(arm, RowsArm::Lean(_)));
+            phases::start(dev)?;
+            let t = Instant::now();
+            rows_call(model, &mut cache, &mark, arm, &g)?;
+            phases::mark(dev, phases::Phase::Readback)?;
+            let acc = phases::stop();
+            let parts: serde_json::Map<String, Value> =
+                phases::ALL.iter().zip(acc).map(|(p, s)| (p.name().to_string(), json!(s))).collect();
+            phase_split.insert(arm.name(), json!({"total": t.elapsed().as_secs_f64(), "parts": parts}));
+            llvq_llm::inkling::take_kernel_times();
+            llvq_llm::inkling::take_kernel_launches();
+            llvq_llm::inkling::set_kernel_profile(true);
+            rows_call(model, &mut cache, &mark, arm, &g)?;
+            llvq_llm::inkling::set_kernel_profile(false);
+            let kt: Vec<Value> = llvq_llm::inkling::take_kernel_times()
+                .into_iter()
+                .map(|(k, n, s)| json!({"kernel": k, "launches": n, "seconds": s}))
+                .collect();
+            census.insert(arm.name(), json!({"counted_launches": llvq_llm::inkling::take_kernel_launches(), "kernels": kt}));
+        }
+        set_lean(false);
+        let arm_reports: Vec<Value> = (0..na)
+            .map(|a| {
+                json!({"arm": arms[a].name(), "rows": match arms[a] { RowsArm::Prompt(t) | RowsArm::Lean(t) | RowsArm::Fused(t) | RowsArm::Union(t) => t, RowsArm::D1 => 1, RowsArm::Seq => 1 },
+                       "round_medians_seconds": arm_med[a], "median_seconds": med(&arm_med[a]),
+                       "ratio_over_dseq": {"per_round": ratio[a], "median": med(&ratio[a]), "range": range(&ratio[a])},
+                       "logits_same_every_call": same_as_first[a]})
+            })
+            .collect();
+        for a in 0..na {
+            eprintln!("inkrun: rows-ab context {n_ctx} {}: {:.2} ms, {:.3} decode steps {}", arms[a].name(),
+                      1e3 * med(&arm_med[a]), med(&ratio[a]), range(&ratio[a]));
+        }
+        eprintln!("inkrun: rows-ab context {n_ctx} lean identical to prompt: {}", Value::Object(lean_identical.clone()));
+        for rv in &rows_vs_reference {
+            if rv["arm"].as_str().is_some_and(|a| a.starts_with('f') || a.starts_with('u')) {
+                let rows = rv["rows"].as_array().map(Vec::as_slice).unwrap_or_default();
+                let bit = rows.iter().all(|r| r["bit_identical"] == json!(true));
+                let arg = rows.iter().all(|r| r["same_argmax"] == json!(true));
+                eprintln!("inkrun: rows-ab context {n_ctx} {} vs one-row reference: bit identical {bit}, same argmax {arg}", rv["arm"]);
+            }
+        }
+        per_context.push(json!({"context": n_ctx, "seconds_prefill": seconds_prefill, "greedy": g,
+                                "arms": arm_reports, "lean_identical_to_prompt": lean_identical,
+                                "rows_vs_one_row_reference": rows_vs_reference, "ft_commit_check": commit_check, "phases": phase_split,
+                                "census": census, "rounds_log": log, "memory_end": memory(dev)}));
+        drop(cache);
+    }
+    let report = json!({
+        "bin": "inkrun", "mode": "rows-ab", "device": args.device,
+        "config": args.config, "checkpoint": args.checkpoint, "layers_dir": args.layers, "tokens_file": args.tokens,
+        "prompt_key": args.prompt_key, "rounds": rounds, "reps": args.reps, "rows": args.rows,
+        "prefill_chunk": model.prefill_piece(), "attn_chunk": model.attn_chunk(),
+        "several_rows": "experts batched, score bias on the device (served); lean arms keep the widened attention matrices; fT arms: the one-row kernels over T rows (inkling::rows_step)",
+        "ft_refusal": fused_refusal,
+        "kv_window": match model.kv_window() { None => json!("full"), Some(s) => json!({"bounded_slack": s}) },
+        "contexts": per_context, "provenance": provenance,
+    });
+    std::fs::write(&args.out, serde_json::to_string_pretty(&report)?).with_context(|| format!("write {}", args.out.display()))?;
+    Ok(())
+}
+
+/// `--spec R`: greedy decoding with the block drafter verified by the rows step (stage S2, CUDA), against plain greedy
+/// decoding. Round 0 runs every arm on every prompt and is the token gate (the drafted tokens equal the plain ones,
+/// prompt by prompt); rounds 1..=R are timed, the arm order rotated by one a round and a prompt. Every round is gated.
+/// The report: tokens per second a kind and arm, the ratio over the plain arm of the same round, acceptance, the
+/// drafter's share, and the memory the drafter adds.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: Value, mem_resident: Value) -> Result<()> {
+    use llvq_llm::inkling::draft::{DraftConfig, Drafter};
+    if let Some(why) = model.rows_refusal() {
+        bail!("--spec: the rows step refuses this model: {why}");
+    }
+    let med = |v: &[f64]| -> f64 {
+        let mut v = v.to_vec();
+        v.sort_by(f64::total_cmp);
+        let n = v.len();
+        if n == 0 { f64::NAN } else if n % 2 == 1 { v[n / 2] } else { (v[n / 2 - 1] + v[n / 2]) / 2.0 }
+    };
+    let pf: Value = serde_json::from_str(&std::fs::read_to_string(args.spec_prompts.as_ref().expect("checked"))?)?;
+    let stop: Vec<u32> = serde_json::from_value(pf["stop"].clone()).context("stop")?;
+    let mut ps: Vec<(String, String, Vec<u32>)> = vec![];
+    for kind in ["reasoning", "code", "chat"] {
+        let mut n = 0;
+        for p in pf["prompts"].as_array().context("prompts")? {
+            if p["kind"] == kind && n < args.spec_per_kind {
+                ps.push((kind.into(), p["id"].as_str().context("id")?.into(), serde_json::from_value(p["ids"].clone())?));
+                n += 1;
+            }
+        }
+    }
+    let dtype = match args.spec_dtype.as_str() {
+        "f32" => candle_core::DType::F32,
+        "f16" => candle_core::DType::F16,
+        "bf16" => candle_core::DType::BF16,
+        v => bail!("--spec-dtype {v}"),
+    };
+    dev.synchronize()?;
+    let mem_before_drafter = memory(dev);
+    let dcfg = DraftConfig::from_config(args.mtp_config.as_ref().expect("checked"))?;
+    let mut drafter = Drafter::load(args.mtp.as_ref().expect("checked"), dcfg, dev, dtype)?;
+    dev.synchronize()?;
+    let mem_after_drafter = memory(dev);
+    eprintln!("inkrun: spec: drafter {:.3} GB of weights in {dtype:?}; {} prompts", drafter.weight_bytes() as f64 / 1e9, ps.len());
+    // Arm codes: 0 plain, k drafted with the experts read once a slot, UNION_ARM + k once an expert of the union.
+    const UNION_ARM: usize = 100;
+    let mut arms: Vec<usize> = vec![0];
+    if args.spec_moe != "union" {
+        arms.extend(args.spec_k.iter().copied());
+    }
+    if args.spec_moe != "slot" {
+        arms.extend(args.spec_k.iter().map(|k| UNION_ARM + k));
+    }
+    let arm_name = |a: usize| if a == 0 { "plain".to_string() } else if a >= UNION_ARM { format!("u{}", a - UNION_ARM) } else { format!("k{a}") };
+    let mut runs = vec![];
+    let mut mismatches = vec![];
+    let mut used_max = 0u64;
+    let mut cache_max = 0usize;
+    // (kind, arm, round) -> (tokens, decode seconds)
+    let mut acc: std::collections::BTreeMap<(String, usize, usize), (usize, f64)> = Default::default();
+    for r in 0..=rounds {
+        for (pi, (kind, id, ids)) in ps.iter().enumerate() {
+            let mut order = arms.clone();
+            order.rotate_left((r + pi) % arms.len());
+            let mut got: std::collections::BTreeMap<usize, llvq_llm::inkling::spec_cuda::GenOut> = Default::default();
+            for &k in &order {
+                let mut cache = model.new_cache();
+                cache.reserve(ids.len() + args.spec_max_new + ROWS_MAX + 2)?;
+                llvq_llm::fused_cuda::set_moe_rows_union(k >= UNION_ARM);
+                let g = if k == 0 {
+                    model.greedy_plain(&mut cache, ids, args.spec_max_new, &stop)
+                } else {
+                    model.greedy_drafted(&mut cache, &mut drafter, ids, args.spec_max_new, &stop, k % UNION_ARM)
+                };
+                llvq_llm::fused_cuda::set_moe_rows_union(false);
+                let g = g?;
+                dev.synchronize()?;
+                if let Some(u) = memory(dev)["used"].as_u64() {
+                    used_max = used_max.max(u);
+                }
+                cache_max = cache_max.max(drafter.cache_bytes());
+                got.insert(k, g);
+                drop(cache);
+            }
+            let plain = got[&0].tokens.clone();
+            for (&k, g) in &got {
+                let n = plain.len().min(g.tokens.len());
+                let d = (0..n).find(|&i| plain[i] != g.tokens[i]).or(if plain.len() != g.tokens.len() { Some(n) } else { None });
+                if let Some(i) = d {
+                    let m = json!({"round": r, "kind": kind, "id": id, "arm": arm_name(k), "first_diff": i, "plain": plain.get(i),
+                                   "drafted": g.tokens.get(i), "plain_len": plain.len(), "drafted_len": g.tokens.len()});
+                    eprintln!("inkrun: spec MISMATCH {m}");
+                    mismatches.push(m);
+                }
+                if r > 0 {
+                    let e = acc.entry((kind.clone(), k, r)).or_default();
+                    e.0 += g.tokens.len();
+                    e.1 += g.decode_s;
+                }
+                let tps = g.tokens.len() as f64 / g.decode_s.max(1e-9);
+                eprintln!("inkrun: spec round {r} {kind} {id} {}: {} tokens, {tps:.1} tok/s, {} passes, accepted {}/{}, draft {:.2} s, same {}",
+                          arm_name(k), g.tokens.len(), g.passes, g.accepted, g.drafted, g.draft_s, d.is_none());
+                runs.push(json!({"round": r, "kind": kind, "id": id, "k": k % UNION_ARM, "arm": arm_name(k), "same_as_plain": d.is_none(),
+                                 "tokens": g.tokens.len(), "first_s": g.first_s, "decode_s": g.decode_s, "passes": g.passes,
+                                 "drafted": g.drafted, "accepted": g.accepted, "draft_s": g.draft_s, "hist": g.hist,
+                                 "tok_per_s": tps, "token_ids": if r == 0 { json!(g.tokens) } else { Value::Null }}));
+            }
+        }
+    }
+    let mut summary = serde_json::Map::new();
+    for kind in ["reasoning", "code", "chat"] {
+        let mut per = serde_json::Map::new();
+        for &k in &arms {
+            let ratios: Vec<f64> = (1..=rounds)
+                .filter_map(|r| {
+                    let (t, s) = acc.get(&(kind.to_string(), k, r))?;
+                    let (t0, s0) = acc.get(&(kind.to_string(), 0, r))?;
+                    Some((*t as f64 / s) / (*t0 as f64 / s0))
+                })
+                .collect();
+            let tps: Vec<f64> = (1..=rounds).filter_map(|r| acc.get(&(kind.to_string(), k, r)).map(|(t, s)| *t as f64 / s)).collect();
+            if ratios.is_empty() {
+                continue;
+            }
+            let (lo, hi) = ratios.iter().fold((f64::MAX, f64::MIN), |(a, b), &x| (a.min(x), b.max(x)));
+            let (dr, ac): (usize, usize) = runs
+                .iter()
+                .filter(|x| x["kind"] == kind && x["arm"] == arm_name(k) && x["round"].as_u64().is_some_and(|r| r > 0))
+                .fold((0, 0), |(a, b), x| (a + x["drafted"].as_u64().unwrap_or(0) as usize, b + x["accepted"].as_u64().unwrap_or(0) as usize));
+            let passes: usize = runs.iter().filter(|x| x["kind"] == kind && x["arm"] == arm_name(k) && x["round"].as_u64().is_some_and(|r| r > 0))
+                .map(|x| x["passes"].as_u64().unwrap_or(0) as usize).sum();
+            let tokens: usize = runs.iter().filter(|x| x["kind"] == kind && x["arm"] == arm_name(k) && x["round"].as_u64().is_some_and(|r| r > 0))
+                .map(|x| x["tokens"].as_u64().unwrap_or(0) as usize).sum();
+            eprintln!("inkrun: spec {kind} {}: {:.1} tok/s, x{:.3} [{lo:.3}, {hi:.3}] over plain, accepted {ac}/{dr}, {:.2} tokens a pass",
+                      arm_name(k), med(&tps), med(&ratios), tokens as f64 / passes.max(1) as f64);
+            per.insert(arm_name(k), json!({"tok_per_s_median": med(&tps), "tok_per_s_rounds": tps, "ratio_median": med(&ratios),
+                                               "ratio_range": [lo, hi], "ratio_rounds": ratios, "drafted": dr, "accepted": ac,
+                                               "tokens_per_pass": tokens as f64 / passes.max(1) as f64}));
+        }
+        summary.insert(kind.into(), Value::Object(per));
+    }
+    let report = json!({
+        "bin": "inkrun", "mode": "spec", "device": args.device, "rounds_timed": rounds, "max_new": args.spec_max_new,
+        "ks": args.spec_k, "moe": args.spec_moe, "arms": arms.iter().map(|&a| arm_name(a)).collect::<Vec<_>>(), "dtype": format!("{dtype:?}"), "stop": stop,
+        "prompts": ps.iter().map(|(k, i, ids)| json!({"kind": k, "id": i, "len": ids.len()})).collect::<Vec<_>>(),
+        "gate_identical": mismatches.is_empty(), "mismatches": mismatches, "summary": summary,
+        "memory": {"after_resident": mem_resident, "before_drafter": mem_before_drafter, "after_drafter": mem_after_drafter,
+                   "used_max_after_a_generation": used_max, "drafter_weight_bytes": drafter.weight_bytes(),
+                   "drafter_cache_bytes_max": cache_max},
+        "prefill_chunk": model.prefill_piece(), "attn_chunk": model.attn_chunk(),
+        "kv_window": match model.kv_window() { None => json!("full"), Some(s) => json!({"bounded_slack": s}) },
+        "provenance": provenance, "runs": runs,
+    });
+    std::fs::write(&args.out, serde_json::to_string_pretty(&report)?).with_context(|| format!("write {}", args.out.display()))?;
+    eprintln!("inkrun: spec: largest memory used after a generation {:.3} GB; drafter weights {:.3} GB, its cache at most {:.1} MB",
+              used_max as f64 / 1e9, drafter.weight_bytes() as f64 / 1e9, cache_max as f64 / 1e6);
+    if report["gate_identical"] == json!(true) {
+        eprintln!("inkrun: spec gate: every drafted generation equals the plain one");
+        Ok(())
+    } else {
+        bail!("inkrun: spec gate: {} drafted generations differ from the plain one", report["mismatches"].as_array().map_or(0, Vec::len))
+    }
+}
+
+#[cfg(not(all(target_os = "linux", feature = "cuda")))]
+fn spec(_: &Inkling, args: &Args, _: &Device, _: usize, _: Value, _: Value) -> Result<()> {
+    bail!("--spec ({} new tokens, {} prompts a kind, drafter in {}, experts {}): the rows step needs CUDA", args.spec_max_new, args.spec_per_kind, args.spec_dtype, args.spec_moe)
+}
+
 /// The bits of a logits row.
 fn bits(logits: &Tensor) -> Result<Vec<u32>> {
     Ok(logits.flatten_all()?.to_dtype(candle_core::DType::F32)?.to_vec1::<f32>()?.iter().map(|x| x.to_bits()).collect())
@@ -1131,6 +1757,12 @@ fn main() -> Result<()> {
     }
     if let Some(rounds) = args.q8_ab {
         return q8_ab(&mut model, &args, &dev, &prompt, rounds, provenance);
+    }
+    if let Some(rounds) = args.rows_ab {
+        return rows_ab(&mut model, &args, &dev, &prompt, rounds, provenance);
+    }
+    if let Some(rounds) = args.spec {
+        return spec(&model, &args, &dev, rounds, provenance, mem_resident);
     }
     if args.score_from.is_some() || args.score_prompt {
         return score(&model, &args, &dev, &prompt, provenance,

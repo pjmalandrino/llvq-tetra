@@ -1,0 +1,176 @@
+//! Stage fT of the draft route on CUDA: T decoded rows after a cached
+//! context in the launches of one step, each row's logits those of T one-row
+//! steps, bit for bit, by construction of the rows kernels (host replay
+//! `llvq-cuda/tests/ink_rows_matches_served.rs`). The weight rows of the
+//! attention and the router are read once for the T rows, each expert once
+//! for the rows that route to it. Nothing is written to a convolution ring
+//! until [`Inkling::commit_rows`] keeps the first `n` rows, so a rejected
+//! draft costs no rollback.
+//!
+//! Served one-row configuration only: the fused glue, the dense attention
+//! with its score kernel, the routing on the device, resident experts, phase
+//! 1 levers and the visit folds off. Anything else is refused by name.
+
+use candle_core::{Result, Tensor};
+
+use super::layers::{self, block_attn_res, MoeSource, RowsPending};
+use super::{glue, p1, Inkling, InklingCache, LayerExperts};
+
+/// What [`Inkling::forward_rows`] returns.
+pub struct RowsOut {
+    /// Softcapped logits `[T, vocab]`.
+    pub logits: Tensor,
+    /// The final normed hidden states `[T, H]`, what the head reads.
+    pub normed: Tensor,
+    /// The hidden state after each visit `forward_rows` was asked for, `[T, H]`, in the order asked.
+    pub taps: Vec<Tensor>,
+    ids: Vec<u32>,
+    len0: usize,
+    pending: Vec<(usize, usize, RowsPending)>,
+}
+
+impl RowsOut {
+    /// Rows of the call.
+    pub fn rows(&self) -> usize {
+        self.ids.len()
+    }
+}
+
+impl Inkling {
+    /// Why [`Self::forward_rows`] would refuse this model, or `None`.
+    pub fn rows_refusal(&self) -> Option<String> {
+        if self.glue.is_none() {
+            return Some("the fused glue is off".into());
+        }
+        if p1::mask() != 0 {
+            return Some(format!("phase 1 levers are on (mask {:#x})", p1::mask()));
+        }
+        if self.visit_fold_on {
+            return Some("the visit folds are on".into());
+        }
+        if !self.routing_on_device {
+            return Some("the routing is read back to the host".into());
+        }
+        for (l, e) in self.experts.iter().enumerate() {
+            if !matches!(e, LayerExperts::Source(_)) {
+                return Some(format!("layer {l} has native experts"));
+            }
+        }
+        None
+    }
+
+    /// `ids` (1 to [`glue::ROWS_MAX`] tokens) at positions `cache.len()..`
+    /// through the rows step. The slots hold their keys and values after the
+    /// call; the cache's length, tokens and convolution rings do not move
+    /// until [`Self::commit_rows`], which must come before any other call on
+    /// `cache`. `taps`: visit indices, in schedule order, whose outputs are kept.
+    pub fn forward_rows(&self, ids: &[u32], cache: &mut InklingCache, taps: &[usize]) -> Result<RowsOut> {
+        if let Some(why) = self.rows_refusal() {
+            candle_core::bail!("forward_rows: {why}");
+        }
+        let t = ids.len();
+        if t == 0 || t > glue::ROWS_MAX {
+            candle_core::bail!("forward_rows: {t} rows, the step takes 1 to {}", glue::ROWS_MAX);
+        }
+        if cache.slots.len() != self.n_slots() {
+            candle_core::bail!("forward_rows: cache has {} slots, the model {}", cache.slots.len(), self.n_slots());
+        }
+        let g = self.glue.as_ref().expect("checked by rows_refusal");
+        let lc = &self.cfg.loop_config;
+        let eps = self.cfg.rms_norm_eps;
+        // The embedding row by row: each row the one-row step's bits.
+        let mut rows = Vec::with_capacity(t);
+        for id in ids {
+            let r = match &self.embed_table {
+                Some(tb) => tb.rows(&[*id], &self.dev)?,
+                None => self.ck.embed_rows(&[*id], &self.dev)?,
+            };
+            rows.push(layers::rms_norm(&r, &self.embed_norm, eps)?);
+        }
+        let mut h = Tensor::cat(&rows, 0)?;
+        let mut bs: Vec<Tensor> = vec![];
+        let mut pre: Option<(Tensor, Vec<Tensor>)> = None;
+        let mut prev: Option<(Vec<Tensor>, Tensor)> = None;
+        let mut kept = vec![None; taps.len()];
+        let mut pending = Vec::with_capacity(self.schedule().len());
+        for (visit, (layer, pass)) in self.schedule().into_iter().enumerate() {
+            let lw = &self.layers[layer];
+            if pass >= 2 && layer == lc.core_start {
+                let (pre_h, pre_bs) = pre.clone().expect("pre-loop states");
+                prev = Some((bs[pre_bs.len() + 1..].to_vec(), h.clone()));
+                h = pre_h;
+                bs = pre_bs;
+            }
+            let messages = if pass >= 2 {
+                let (pbs, ph) = prev.as_ref().expect("previous pass");
+                if pbs.len() > glue::MAX_STATES {
+                    candle_core::bail!("forward_rows: {} block states for the messages", pbs.len());
+                }
+                let queries = &self.message_queries[layer - lc.core_start];
+                let states = pbs.iter().map(|s| s.contiguous()).collect::<Result<Vec<_>>>()?;
+                Some(g.messages_rows(&queries.contiguous()?, &states, &ph.contiguous()?)?)
+            } else {
+                None
+            };
+            let LayerExperts::Source(src) = &self.experts[layer] else { unreachable!("checked by rows_refusal") };
+            let src: &dyn MoeSource = src.as_ref();
+            let slot_i = self.slot(layer, pass);
+            let slot = &mut cache.slots[slot_i];
+            let (next, p) = lw.forward_rows(&self.cfg, &h, &bs, messages.as_ref(), src, slot, g)?;
+            pending.push((slot_i, layer, p));
+            if lw.boundary {
+                bs.push(h.clone());
+            }
+            h = next;
+            if pass == 0 && layer + 1 == lc.core_start {
+                pre = Some((h.clone(), bs.clone()));
+            }
+            for (i, &v) in taps.iter().enumerate() {
+                if v == visit {
+                    kept[i] = Some(h.clone());
+                }
+            }
+        }
+        let taps = kept
+            .into_iter()
+            .zip(taps)
+            .map(|(k, v)| k.ok_or_else(|| candle_core::Error::msg(format!("forward_rows: no visit {v}"))))
+            .collect::<Result<Vec<_>>>()?;
+        // The final input, its norm and the head, row by row: each the one-row step's bits.
+        let mut normed = Vec::with_capacity(t);
+        let mut logits = Vec::with_capacity(t);
+        for r in 0..t {
+            let one = |x: &Tensor| x.narrow(0, r, 1);
+            let rbs = bs.iter().map(one).collect::<Result<Vec<_>>>()?;
+            let hr = block_attn_res(&self.final_query, &rbs, &one(&h)?)?.remove(0);
+            let hr = layers::rms_norm(&hr, &self.norm, eps)?;
+            logits.push(self.head(&hr)?);
+            normed.push(hr);
+        }
+        Ok(RowsOut {
+            logits: Tensor::cat(&logits, 0)?,
+            normed: Tensor::cat(&normed, 0)?,
+            taps,
+            ids: ids.to_vec(),
+            len0: cache.len,
+            pending,
+        })
+    }
+
+    /// Keep the first `n` rows of `out` (0 to its row count): every slot
+    /// forgets the other rows' keys and values, the convolution rings move
+    /// past the `n` kept, and the cache holds `n` more tokens. The state is
+    /// then that of `n` one-row steps.
+    pub fn commit_rows(&self, cache: &mut InklingCache, out: RowsOut, n: usize) -> Result<()> {
+        if n > out.rows() || cache.len != out.len0 {
+            candle_core::bail!("commit_rows: {n} of {} rows at {}, the cache holds {}", out.rows(), out.len0, cache.len);
+        }
+        let g = self.glue.as_ref().expect("forward_rows checked it");
+        for (slot_i, layer, p) in &out.pending {
+            self.layers[*layer].commit_rows(&mut cache.slots[*slot_i], g, p, n)?;
+        }
+        cache.len += n;
+        cache.tokens.extend_from_slice(&out.ids[..n]);
+        Ok(())
+    }
+}

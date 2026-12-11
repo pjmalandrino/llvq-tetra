@@ -165,6 +165,14 @@ const SRC_CUDA: &str = include_str!("../../kernels/ink_attn.cu");
 /// Fold A3 of the visit study: `ad_finish` that also stores the row's key
 /// and value in the cache's buffers (`kernels/ink_attn_fold.cu`), appended
 /// after `ink_attn.cu` in a unit of its own.
+// Stage fT of the draft route: the attention of T rows in the launches of
+// one (`attn_dense_rows.rs`), a child module so it reads the private fields.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[path = "attn_dense_rows.rs"]
+mod rows;
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+pub use rows::StageInRows;
+
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 const SRC_FOLD_CUDA: &str = include_str!("../../kernels/ink_attn_fold.cu");
 /// Lever L1: the int8 g64 twins of `ad_products`, `ad_out` and `ad_widen`
@@ -1009,11 +1017,52 @@ pub struct FusedAttn {
     /// the values where the cache holds them, in one launch.
     pub row: Option<Arc<RowKernel>>,
     dev: Device,
+    /// The seven matrices widened once and kept, while [`set_keep_widened`]
+    /// is on: a several-row call then reads them instead of widening again.
+    kept: std::sync::Mutex<Option<AttnMats>>,
+}
+
+/// Whether a several-row call keeps the widened matrices of each layer for
+/// the next call ([`set_keep_widened`]).
+static KEEP_WIDENED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Keep each layer's widened f32 matrices after its first several-row call
+/// (`true`), or widen them for every call and drop them after it (`false`,
+/// the default). A measurement switch of `inkrun --rows-ab`: the kept copy
+/// holds the values a fresh widening writes, so every product reads the same
+/// numbers, at about twice the BF16 bytes of the attention in device memory.
+/// Turning it off only stops reading the copy: it stays, so the arms of one
+/// process can alternate without widening again.
+pub fn set_keep_widened(on: bool) {
+    KEEP_WIDENED.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether [`set_keep_widened`] is on.
+pub fn keep_widened() -> bool {
+    KEEP_WIDENED.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 impl FusedAttn {
     pub fn new(kernels: Arc<AttnDense>, w: AttnDenseWeights, dev: &Device) -> Self {
-        Self { kernels, w, row: None, dev: dev.clone() }
+        Self { kernels, w, row: None, dev: dev.clone(), kept: std::sync::Mutex::new(None) }
+    }
+
+    /// The matrices of one several-row call: widened now, or the copy kept
+    /// from an earlier call while [`set_keep_widened`] is on.
+    pub fn widen_for_call(&self) -> Result<AttnMats> {
+        if !keep_widened() {
+            return self.widen();
+        }
+        let mut kept = self.kept.lock().expect("no panic holds this lock");
+        if kept.is_none() {
+            *kept = Some(self.widen()?);
+        }
+        Ok(kept.as_ref().expect("filled above").clone())
+    }
+
+    /// Whether a widened copy is kept.
+    pub fn has_kept_widened(&self) -> bool {
+        self.kept.lock().expect("no panic holds this lock").is_some()
     }
 
     /// The seven matrices widened to f32 for one several-row call (each
@@ -1134,6 +1183,9 @@ pub struct AttnDense {
     /// The int8 kernels and their unit, compiled on first use ([`Self::q8`]).
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     q8: std::sync::OnceLock<Q8Pipes>,
+    /// The rows unit of stage fT, compiled on first use ([`Self::rows_kernels`]).
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    rows: std::sync::OnceLock<rows::AttnRowsKernels>,
 }
 
 /// The int8 g64 kernels of `kernels/ink_attn_q8.cu`.
@@ -1202,6 +1254,7 @@ impl AttnDense {
             _module: module,
             fold: std::sync::OnceLock::new(),
             q8: std::sync::OnceLock::new(),
+            rows: std::sync::OnceLock::new(),
         })
     }
 

@@ -22,6 +22,12 @@ use super::{DeviceStream, ExtRotation, FusedProj, FusedRuntime, THREADS};
 
 const MOE_TETRA_CU_EMBED: &str = include_str!("../../kernels/moe_tetra.cu");
 
+// The several-row step of stage fT (`moe_rows.rs`): a child module, so it
+// reads the layer's and the kernels' private fields.
+#[path = "moe_rows.rs"]
+mod rows;
+pub use rows::{moe_rows_union, set_moe_rows_union, MoeRowsKernels, MOE_ROWS_MAX_SLOTS};
+
 /// Routed experts a call can name.
 pub const MOE_MAX_SELECTED: usize = 32;
 /// `u64` of one `MoePtr` of `moe_tetra.cu`.

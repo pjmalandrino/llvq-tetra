@@ -94,6 +94,14 @@ const ELT_GROUP: usize = 256;
 
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 const SRC_CUDA: &str = include_str!("../../kernels/ink_glue.cu");
+
+// Stage fT of the draft route: the glue of T rows in the launches of one
+// (`glue_rows.rs`), a child module so it reads the rings' private fields.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[path = "glue_rows.rs"]
+mod rows;
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+pub use rows::{PostRows, PostRowsOut, PreRows, ROWS_MAX};
 /// Stage A of the visit study: the glue folds, appended after `ink_glue.cu`
 /// in a unit of their own ([`VisitFold`]).
 #[cfg(all(target_os = "linux", feature = "cuda"))]
@@ -859,6 +867,9 @@ pub struct Glue {
     /// The phase 1 unit, compiled on first use ([`Glue::p1_kernels`]).
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     p1: std::sync::OnceLock<P1Glue>,
+    /// The rows unit of stage fT, compiled on first use ([`Glue::rows_kernels`]).
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    rows: std::sync::OnceLock<rows::GlueRows>,
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     dev: Device,
 }
@@ -998,6 +1009,7 @@ impl Glue {
             gate_norm: next(),
             _module: module,
             p1: std::sync::OnceLock::new(),
+            rows: std::sync::OnceLock::new(),
             dev: device.clone(),
         })
     }
