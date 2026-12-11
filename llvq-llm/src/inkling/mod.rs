@@ -24,6 +24,7 @@ pub mod attn_scores;
 #[cfg(all(target_os = "macos", feature = "metal"))]
 pub mod attn_wgemm;
 pub mod config;
+pub mod draft;
 pub mod expert_codes;
 pub mod expert_files;
 pub mod experts_cpu;
@@ -36,6 +37,7 @@ pub mod tables;
 #[cfg(all(target_os = "macos", feature = "metal"))]
 pub mod resident;
 pub mod snapshot;
+pub mod spec;
 #[cfg(ink_glue)]
 pub mod attn_bias;
 #[cfg(all(target_os = "linux", feature = "cuda"))]
@@ -131,7 +133,16 @@ pub struct ForwardOut {
     /// The state the head reads (final block residual and norm), `[T, H]`
     /// for every position; only when the visits are recorded.
     pub final_hidden: Option<Tensor>,
+    /// The four states a block drafter reads at every position, `[T, 4, H]`
+    /// in f32: the inputs of visits 5, 23 and 41, then the final normed
+    /// state. Only when [`Inkling::set_taps`] is on; copies, the forward is
+    /// unchanged.
+    pub taps: Option<Tensor>,
 }
+
+/// The visits whose input a block drafter reads (`mtp_config.target_layer_ids` 5, 23, 41; the fourth, 48, is the
+/// final normed state). Visit `v`'s input is visit `v - 1`'s output when `v` does not start a pass.
+pub const DRAFT_TAP_INPUTS: [usize; 3] = [5, 23, 41];
 
 /// Per-visit caches of one sequence (48 slots), and the tokens they hold.
 #[derive(Debug, Clone)]
@@ -207,6 +218,22 @@ impl InklingCache {
         self.len = n;
         self.tokens.truncate(n);
         Ok(())
+    }
+
+    /// Take back the last `drop` positions of the last call (a draft verify
+    /// pass whose last rows were refused). The call must have read at least
+    /// `drop` rows with [`layers::set_keep_rows`] on; refused otherwise, the
+    /// cache unchanged.
+    pub fn cut_last(&mut self, drop: usize) -> Result<()> {
+        if drop == 0 {
+            return Ok(());
+        }
+        if drop > self.len {
+            candle_core::bail!("cut: {drop} of {} positions", self.len);
+        }
+        let slots = self.slots.iter().map(|s| s.mark_cut(drop)).collect::<Result<Vec<_>>>()?;
+        let m = InklingMark { tokens: self.tokens[..self.len - drop].to_vec(), slots };
+        self.rollback(&m)
     }
 
     pub fn is_empty(&self) -> bool {
@@ -295,6 +322,8 @@ pub struct Inkling {
     /// Whether a fused one-row visit hands its routing to the MoE on the
     /// device ([`Self::set_routing_on_device`]); on by default.
     routing_on_device: bool,
+    /// Whether [`Self::forward`] copies out the drafter's taps ([`ForwardOut::taps`]).
+    taps: std::sync::atomic::AtomicBool,
 }
 
 /// The small steps of a one-row visit: candle's operations (the default) or
@@ -675,6 +704,7 @@ impl Inkling {
             glue: None,
             attn,
             routing_on_device: true,
+            taps: std::sync::atomic::AtomicBool::new(false),
         })
     }
 
@@ -847,6 +877,26 @@ impl Inkling {
                 s.set_batch_rows(on);
             }
         }
+    }
+
+    /// Copy out the drafter's taps at every forward from now on ([`ForwardOut::taps`]), or stop. Nothing the forward
+    /// computes changes: the taps are copies of states it computes anyway.
+    pub fn set_taps(&self, on: bool) {
+        self.taps.store(on, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// The normed embedding of `ids`, `[T, H]`, as [`Self::forward`] computes it.
+    pub fn embed_normed(&self, ids: &[u32]) -> Result<Tensor> {
+        let rows = match &self.embed_table {
+            Some(t) => t.rows(ids, &self.dev)?,
+            None => self.ck.embed_rows(ids, &self.dev)?,
+        };
+        layers::rms_norm(&rows, &self.embed_norm, self.cfg.rms_norm_eps)
+    }
+
+    /// The served head on states `h` `[T, H]` (final normed states, or a drafter's rows): softcapped logits.
+    pub fn head_logits(&self, h: &Tensor) -> Result<Tensor> {
+        self.head(h)
     }
 
     /// Whether [`Self::set_routing_on_device`] is on.
@@ -1147,7 +1197,9 @@ impl Inkling {
         let mut bs: Vec<Tensor> = vec![]; // block states, line 1360
         let mut pre: Option<(Tensor, Vec<Tensor>)> = None;
         let mut prev: Option<(Vec<Tensor>, Tensor)> = None;
-        for (layer, pass) in self.schedule() {
+        let want_taps = self.taps.load(std::sync::atomic::Ordering::Relaxed);
+        let mut taps: Vec<Tensor> = vec![];
+        for (visit, (layer, pass)) in self.schedule().into_iter().enumerate() {
             let lw = &self.layers[layer];
             if pass >= 2 && layer == lc.core_start {
                 // lines 1398-1402: the previous pass's states past the first loop block feed the messages,
@@ -1196,7 +1248,11 @@ impl Inkling {
                     let want_routing = record || !self.routing_on_device;
                     lw.forward_fused(&self.cfg, &h, &bs, messages.as_deref(), src, slot, g, want_routing)?
                 }
-                _ => lw.forward_chunked(&self.cfg, &h, &bs, messages.as_deref(), src, slot, self.attn_chunk)?,
+                // Several rows: the routing stays on the device when that switch is on and nothing records it.
+                g => {
+                    let g = g.as_ref().filter(|_| !record && layers::rows_device_routing());
+                    lw.forward_rows(&self.cfg, &h, &bs, messages.as_deref(), src, slot, self.attn_chunk, g)?
+                }
             };
             #[cfg(not(ink_glue))]
             let (next, routing) =
@@ -1208,6 +1264,10 @@ impl Inkling {
                 bs.push(h.clone());
             }
             h = next;
+            if want_taps && DRAFT_TAP_INPUTS.contains(&(visit + 1)) {
+                // A copy in a buffer of its own: a later fused step may write where `h` lives.
+                taps.push(h.to_dtype(DType::F32)?.copy()?);
+            }
             if pass == 0 && layer + 1 == lc.core_start {
                 pre = Some((h.clone(), bs.clone())); // line 1378
             }
@@ -1221,11 +1281,20 @@ impl Inkling {
         let h = block_attn_res(&self.final_query, &bs, &h)?.remove(0);
         let h = layers::rms_norm(&h, &self.norm, self.cfg.rms_norm_eps)?;
         let final_hidden = if record { Some(h.clone()) } else { None };
+        let taps = if want_taps {
+            if taps.len() != DRAFT_TAP_INPUTS.len() {
+                candle_core::bail!("taps: {} of {} visits seen", taps.len(), DRAFT_TAP_INPUTS.len());
+            }
+            taps.push(h.to_dtype(DType::F32)?.copy()?);
+            Some(Tensor::stack(&taps, 1)?)
+        } else {
+            None
+        };
         let h = if all_logits { h } else { h.narrow(0, h.dim(0)? - 1, 1)? };
         layers::phases::mark(&self.dev, layers::phases::Phase::NormsGates)?;
         let logits = self.head(&h)?;
         layers::phases::mark(&self.dev, layers::phases::Phase::Head)?;
-        Ok(ForwardOut { embed, visits, logits, final_hidden })
+        Ok(ForwardOut { embed, visits, logits, final_hidden, taps })
     }
 
     /// `lm_head` then the softcap (lines 1477-1478 and 751-757), the BF16

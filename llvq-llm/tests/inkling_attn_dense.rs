@@ -313,6 +313,7 @@ fn conv_rows(s: &ConvState) -> Tensor {
             let v: Vec<Tensor> = (0..n).map(|j| rows[(head + j) % n].clone()).collect();
             Tensor::cat(&v, 0).unwrap()
         }
+        ConvState::Rows { ctx, t } => ctx.narrow(0, *t, ctx.dim(0).unwrap() - t).unwrap(),
         ConvState::Empty => panic!("a state after a step is never empty"),
     }
 }

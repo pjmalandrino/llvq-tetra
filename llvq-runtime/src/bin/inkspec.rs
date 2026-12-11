@@ -1,0 +1,241 @@
+//! `inkspec`: measurement only, never served. Greedy decoding of Inkling 2 Mini with its block drafter, in the
+//! engine (`llvq_llm::inkling::spec`), against plain greedy decoding, the model loaded as `llvq serve` loads it.
+//!
+//! ```text
+//! inkspec ident --model <inkling.json> --mtp <mtp.safetensors> --mtp-config <config.json> --prompts <jsonl>
+//!               --out <report.json> [--kinds math,code,chat] [--per-kind 1] [--max-new 200] [--k 3,5,7]
+//!               [--level 1|2] [--dtype f32|f16|bf16]
+//! inkspec bench --model ... --mtp ... --mtp-config ... --prompts ... --out <report.json> [--kinds math,code,chat]
+//!               [--per-kind 2] [--skip 1] [--max-new 200] [--k 3,5,7] [--rounds 5] [--level 1|2] [--dtype f32]
+//! ```
+//!
+//! `ident` decodes each prompt plainly, then drafted at every K, and compares the token lists: the gate is that
+//! every list is the plain one. `bench` runs the arms plain, k3, k5, k7 for each prompt in alternated rounds (one
+//! warm-up round dropped, arm order rotated a round), keeps every run's tokens against the round's plain run, and
+//! gives per kind the decode speed of each arm over the plain arm of the same round, median of the rounds [min, max].
+//! `--level` sets the several-row path of the verify calls: 1 the bf16 products in place, the experts of all rows in
+//! one launch and the score bias on the device; 2 also the grouped scores. All are bit-identical to the reference
+//! several-row path (`inkverify ident`).
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
+use anyhow::{bail, ensure, Context, Result};
+use llvq_llm::candle::{DType, Device};
+use llvq_llm::inkchat::{InkChat, Json};
+use llvq_llm::inkling::draft::{DraftConfig, Drafter};
+use llvq_llm::inkling::spec::{greedy_drafted, greedy_plain, GenOut};
+use llvq_llm::inkling::Inkling;
+use serde_json::{json, Value};
+
+fn main() -> Result<()> {
+    let mut args = std::env::args().skip(1);
+    let mode = args.next().unwrap_or_default();
+    let o = Opts::parse(&args.collect::<Vec<_>>())?;
+    match mode.as_str() {
+        "ident" => run(&o, false),
+        "bench" => run(&o, true),
+        _ => bail!("usage: inkspec ident|bench ... (see the file's head)"),
+    }
+}
+
+struct Opts(BTreeMap<String, String>);
+
+impl Opts {
+    fn parse(a: &[String]) -> Result<Self> {
+        let mut one = BTreeMap::new();
+        let mut it = a.iter();
+        while let Some(k) = it.next() {
+            let Some(name) = k.strip_prefix("--") else { bail!("{k}: expected --key value") };
+            let v = it.next().with_context(|| format!("--{name} needs a value"))?.clone();
+            ensure!(one.insert(name.to_string(), v).is_none(), "--{name} given twice");
+        }
+        Ok(Opts(one))
+    }
+    fn path(&self, k: &str) -> Result<PathBuf> {
+        Ok(self.0.get(k).with_context(|| format!("--{k} is required"))?.into())
+    }
+    fn num(&self, k: &str, d: usize) -> Result<usize> {
+        self.0.get(k).map(|v| v.parse().with_context(|| format!("--{k} {v}"))).unwrap_or(Ok(d))
+    }
+    fn list(&self, k: &str, d: &str) -> Vec<String> {
+        self.0.get(k).map(String::as_str).unwrap_or(d).split(',').map(str::to_string).collect()
+    }
+}
+
+/// The several-row path of the verify calls, for the process.
+fn set_level(model: &mut Inkling, dev: &Device, level: u8) -> Result<()> {
+    ensure!(level == 1 || level == 2, "--level {level}: 1 or 2");
+    model.set_moe_batch_rows(true);
+    llvq_llm::inkling::attn_bias::set_on_device(Some(dev))?;
+    llvq_llm::inkling::layers::set_bf16_products(true);
+    llvq_llm::inkling::layers::set_grouped_rows(level == 2);
+    Ok(())
+}
+
+/// The prompts of the chosen kinds, `per` of each after skipping `skip`, in file order: (kind, id, text).
+fn prompts(path: &PathBuf, kinds: &[String], skip: usize, per: usize) -> Result<Vec<(String, String, String)>> {
+    let mut out = vec![];
+    let text = std::fs::read_to_string(path).with_context(|| path.display().to_string())?;
+    for kind in kinds {
+        let mut n = 0;
+        for line in text.lines() {
+            let j: Value = serde_json::from_str(line)?;
+            if j.get("_comment").is_some() || j["kind"].as_str() != Some(kind) {
+                continue;
+            }
+            n += 1;
+            if n <= skip {
+                continue;
+            }
+            if n > skip + per {
+                break;
+            }
+            out.push((kind.clone(), j["id"].as_str().context("id")?.into(), j["prompt"].as_str().context("prompt")?.into()));
+        }
+    }
+    ensure!(!out.is_empty(), "no prompt of kinds {kinds:?}");
+    Ok(out)
+}
+
+fn gen_json(g: &GenOut) -> Value {
+    json!({"tokens": g.tokens.len(), "first_s": g.first_s, "decode_s": g.decode_s, "passes": g.passes,
+           "drafted": g.drafted, "accepted": g.accepted, "draft_s": g.draft_s, "hist": g.hist,
+           "tok_per_s": if g.decode_s > 0.0 { g.tokens.len() as f64 / g.decode_s } else { 0.0 }})
+}
+
+/// The index of the first differing token, or `None` when the lists are equal.
+fn first_diff(a: &[u32], b: &[u32]) -> Option<usize> {
+    let n = a.len().min(b.len());
+    (0..n).find(|&i| a[i] != b[i]).or(if a.len() != b.len() { Some(n) } else { None })
+}
+
+fn median(v: &[f64]) -> f64 {
+    let mut s = v.to_vec();
+    s.sort_by(f64::total_cmp);
+    let n = s.len();
+    if n % 2 == 1 {
+        s[n / 2]
+    } else {
+        (s[n / 2 - 1] + s[n / 2]) / 2.0
+    }
+}
+
+fn run(o: &Opts, bench: bool) -> Result<()> {
+    let kinds = o.list("kinds", "math,code,chat");
+    let ks: Vec<usize> = o.list("k", "3,5,7").iter().map(|s| s.parse()).collect::<std::result::Result<_, _>>()?;
+    let max_new = o.num("max-new", 200)?;
+    let level = o.num("level", 1)? as u8;
+    let dtype = match o.0.get("dtype").map(String::as_str).unwrap_or("f32") {
+        "f32" => DType::F32,
+        "f16" => DType::F16,
+        "bf16" => DType::BF16,
+        v => bail!("--dtype {v}"),
+    };
+    let ps = prompts(&o.path("prompts")?, &kinds, o.num("skip", 0)?, o.num("per-kind", if bench { 2 } else { 1 })?)?;
+    let (mut model, dev, chat, lines): (Inkling, Device, InkChat, Vec<String>) =
+        llvq_runtime::inkling::load_for_measurement(&o.path("model")?)?;
+    set_level(&mut model, &dev, level)?;
+    let dcfg = DraftConfig::from_config(&o.path("mtp-config")?)?;
+    let mut drafter = Drafter::load(&o.path("mtp")?, dcfg, &dev, dtype)?;
+    let stop = chat.stop_ids();
+    let ids: Vec<Vec<u32>> = ps
+        .iter()
+        .map(|(_, _, p)| -> Result<Vec<u32>> {
+            let msg = Json::parse(&json!({"role": "user", "content": p}).to_string())?;
+            Ok(chat.render(&[msg], &[], None)?.ids)
+        })
+        .collect::<Result<_>>()?;
+    let arms: Vec<usize> = std::iter::once(0).chain(ks.iter().copied()).collect();
+    let rounds = if bench { o.num("rounds", 5)? + 1 } else { 1 };
+    let mut runs: Vec<Value> = vec![];
+    let mut mismatches: Vec<Value> = vec![];
+    // per kind, arm, round: (tokens, decode seconds)
+    let mut acc: BTreeMap<(String, usize, usize), (usize, f64)> = BTreeMap::new();
+    for r in 0..rounds {
+        for (pi, (kind, id, _)) in ps.iter().enumerate() {
+            let mut order = arms.clone();
+            if bench {
+                order.rotate_left((r + pi) % arms.len());
+            }
+            let mut got: BTreeMap<usize, GenOut> = BTreeMap::new();
+            for &k in &order {
+                let mut cache = model.new_cache();
+                let g = if k == 0 {
+                    greedy_plain(&model, &mut cache, &ids[pi], max_new, &stop)?
+                } else {
+                    greedy_drafted(&model, &mut cache, &mut drafter, &ids[pi], max_new, &stop, k)?
+                };
+                got.insert(k, g);
+            }
+            let plain = got[&0].tokens.clone();
+            for (&k, g) in &got {
+                let d = first_diff(&plain, &g.tokens);
+                if let Some(i) = d {
+                    let m = json!({"round": r, "kind": kind, "id": id, "k": k, "first_diff": i,
+                                   "plain": plain.get(i), "drafted": g.tokens.get(i),
+                                   "plain_len": plain.len(), "drafted_len": g.tokens.len()});
+                    eprintln!("MISMATCH {m}");
+                    mismatches.push(m);
+                }
+                if !bench || r > 0 {
+                    let e = acc.entry((kind.clone(), k, r)).or_default();
+                    e.0 += g.tokens.len();
+                    e.1 += g.decode_s;
+                }
+                eprintln!(
+                    "round {r} {kind} {id} k{k}: {} tokens, {:.1} tok/s, {} passes, accepted {}/{}, draft {:.2} s, same {}",
+                    g.tokens.len(),
+                    g.tokens.len() as f64 / g.decode_s.max(1e-9),
+                    g.passes,
+                    g.accepted,
+                    g.drafted,
+                    g.draft_s,
+                    d.is_none()
+                );
+                runs.push(json!({"round": r, "kind": kind, "id": id, "k": k, "same_as_plain": d.is_none(), "gen": gen_json(g)}));
+            }
+            if !bench {
+                runs.push(json!({"round": r, "kind": kind, "id": id, "plain_tokens": plain}));
+            }
+        }
+    }
+    let mut summary = BTreeMap::new();
+    let timed: Vec<usize> = if bench { (1..rounds).collect() } else { vec![0] };
+    for kind in &kinds {
+        let mut per = BTreeMap::new();
+        for &k in &arms {
+            let ratios: Vec<f64> = timed
+                .iter()
+                .filter_map(|&r| {
+                    let (t, s) = acc.get(&(kind.clone(), k, r))?;
+                    let (t0, s0) = acc.get(&(kind.clone(), 0, r))?;
+                    Some((*t as f64 / s) / (*t0 as f64 / s0))
+                })
+                .collect();
+            let tps: Vec<f64> =
+                timed.iter().filter_map(|&r| acc.get(&(kind.clone(), k, r)).map(|(t, s)| *t as f64 / s)).collect();
+            if ratios.is_empty() {
+                continue;
+            }
+            let (lo, hi) = ratios.iter().fold((f64::MAX, f64::MIN), |(a, b), &x| (a.min(x), b.max(x)));
+            eprintln!("{kind} k{k}: x{:.3} [{lo:.3}, {hi:.3}] over plain, {:.1} tok/s", median(&ratios), median(&tps));
+            per.insert(format!("k{k}"), json!({"ratio_median": median(&ratios), "ratio_min": lo, "ratio_max": hi,
+                                                "ratio_rounds": ratios, "tok_per_s_median": median(&tps)}));
+        }
+        summary.insert(kind.clone(), per);
+    }
+    let report = json!({"mode": if bench { "bench" } else { "ident" }, "load": lines, "level": level,
+                        "dtype": format!("{dtype:?}"), "max_new": max_new, "ks": ks, "rounds_timed": timed.len(),
+                        "prompts": ps.iter().map(|(k, i, _)| json!([k, i])).collect::<Vec<_>>(),
+                        "drafter_weight_bytes": drafter.weight_bytes(), "drafter_cache_bytes_last": drafter.cache_bytes(),
+                        "mismatches": mismatches, "summary": summary, "runs": runs});
+    std::fs::write(o.path("out")?, serde_json::to_string(&report)?)?;
+    eprintln!("drafter weights {:.3} GB", drafter.weight_bytes() as f64 / 1e9);
+    if mismatches.is_empty() {
+        eprintln!("inkspec: every drafted generation equals the plain one");
+        Ok(())
+    } else {
+        bail!("inkspec: {} drafted generations differ from the plain one", mismatches.len())
+    }
+}

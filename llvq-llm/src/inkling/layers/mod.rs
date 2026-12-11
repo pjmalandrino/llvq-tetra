@@ -41,11 +41,12 @@ mod decoder;
 mod moe;
 
 pub use attn::{
-    bf16_product_calls, bf16_products, score_bias_host, set_bf16_products, set_window_scores, window_score_chunks, AttnMats, AttnWeights, CpuAttnProj, KvConv,
+    bf16_product_calls, bf16_products, rows_device_routing, score_bias_host, set_bf16_products, set_grouped_rows,
+    set_rows_device_routing, set_window_scores, window_score_chunks, AttnMats, AttnWeights, CpuAttnProj, KvConv,
     DEFAULT_ATTN_CHUNK,
 };
 pub use cache::{SlotCache, SlotMark, DEFAULT_KV_SLACK};
-pub use conv::{dynamic_conv, short_conv, ConvState};
+pub use conv::{dynamic_conv, set_keep_rows, short_conv, ConvState};
 pub use decoder::{LayerWeights, MessageGate, MessageGates};
 pub use moe::{experts_forward, route, ExpertSource, MoeSource, Routing};
 

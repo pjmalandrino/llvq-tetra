@@ -155,11 +155,33 @@ impl Arm {
 /// The several-row path: `lean` reads the attention matrices in BF16 in place, sends the rows' experts through
 /// one launch a step for the layer, and builds the score bias on the device; otherwise each is the reference it
 /// replaces. Every switch is meant to keep every bit (class A); `ident` is the gate.
+///
+/// The lean level (`--level`, default 1) is set once for the process: 1 the three switches above; 2 also scores
+/// the query heads of a key-value head as one matrix (no `repeat_kv` copy, in pieces under 16 rows); 3 also routes
+/// the rows' experts on the device row by row (no read back to the host).
 fn set_path(model: &mut Inkling, dev: &Device, lean: bool) -> Result<()> {
+    let level = if lean { LEVEL.load(std::sync::atomic::Ordering::Relaxed) } else { 0 };
     model.set_moe_batch_rows(lean);
     llvq_llm::inkling::attn_bias::set_on_device(lean.then_some(dev))?;
     llvq_llm::inkling::layers::set_bf16_products(lean);
+    llvq_llm::inkling::layers::set_rows_device_routing(level >= 3);
+    llvq_llm::inkling::layers::set_grouped_rows(level >= 2);
     Ok(())
+}
+
+/// The lean level of [`set_path`].
+static LEVEL: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(1);
+
+/// `--level 1|2|3`, for the process.
+fn read_level(o: &Opts) -> Result<u8> {
+    let l = match o.one.get("level").map(String::as_str) {
+        None | Some("1") => 1,
+        Some("2") => 2,
+        Some("3") => 3,
+        Some(v) => bail!("--level {v}: 1, 2 or 3"),
+    };
+    LEVEL.store(l, std::sync::atomic::Ordering::Relaxed);
+    Ok(l)
 }
 
 /// One call of `arm` on the held context, ended on the host, then the rollback; its seconds.
@@ -211,6 +233,7 @@ fn verify(o: &Opts) -> Result<()> {
     let t = Instant::now();
     let (mut model, dev, _chat, lines) = llvq_runtime::inkling::load_for_measurement(&o.path("model")?)?;
     let load_s = t.elapsed().as_secs_f64();
+    let level = read_level(o)?;
     let lean = match o.one.get("lean").map(String::as_str) {
         None | Some("off") => false,
         Some("on") => true,
@@ -281,7 +304,7 @@ fn verify(o: &Opts) -> Result<()> {
                         "rounds_ms": rows.iter().map(|m| m.iter().map(|(k, v)| (k.clone(), json!(v * 1e3))).collect::<serde_json::Map<_, _>>()).collect::<Vec<_>>(),
                         "arms": summary, "phases": phased}));
     }
-    let report = json!({"mode": "verify", "lean": lean, "bf16_product_calls": llvq_llm::inkling::layers::bf16_product_calls(),
+    let report = json!({"mode": "verify", "lean": lean, "level": level, "bf16_product_calls": llvq_llm::inkling::layers::bf16_product_calls(),
                         "load_s": load_s, "load": lines, "rounds": rounds, "reps": reps,
                         "kmax": kmax, "contexts": out});
     std::fs::write(o.path("out")?, serde_json::to_string_pretty(&report)?)?;
@@ -296,6 +319,8 @@ struct DiagCfg {
     bias: bool,
     keep: bool,
     inplace: bool,
+    route: bool,
+    grouped: bool,
 }
 
 fn apply_cfg(model: &mut Inkling, dev: &Device, c: DiagCfg) -> Result<()> {
@@ -303,6 +328,8 @@ fn apply_cfg(model: &mut Inkling, dev: &Device, c: DiagCfg) -> Result<()> {
     llvq_llm::inkling::attn_bias::set_on_device(c.bias.then_some(dev))?;
     llvq_llm::inkling::attn_dense::set_keep_wide(c.keep);
     llvq_llm::inkling::layers::set_bf16_products(c.inplace);
+    llvq_llm::inkling::layers::set_rows_device_routing(c.route);
+    llvq_llm::inkling::layers::set_grouped_rows(c.grouped);
     Ok(())
 }
 
@@ -335,15 +362,18 @@ fn diag(o: &Opts) -> Result<()> {
     let n = o.num("ctx", 500)?;
     let (rounds, reps) = (o.num("rounds", 3)?, o.num("reps", 3)?);
     let ts: Vec<usize> = o.one.get("rows").map(String::as_str).unwrap_or("2,4,8").split(',').map(str::parse).collect::<Result<_, _>>()?;
-    let c = |name, rows, bias, keep, inplace| DiagCfg { name, rows, bias, keep, inplace };
+    let c = |name, rows, bias, keep, inplace, route, grouped| DiagCfg { name, rows, bias, keep, inplace, route, grouped };
     let all = [
-        c("base", false, false, false, false),
-        c("rows", true, false, false, false),
-        c("bias", false, true, false, false),
-        c("inplace", false, false, false, true),
-        c("keep", false, false, true, false),
-        c("lean", true, true, false, true),
-        c("rows+bias", true, true, false, false),
+        c("base", false, false, false, false, false, false),
+        c("rows", true, false, false, false, false, false),
+        c("bias", false, true, false, false, false, false),
+        c("inplace", false, false, false, true, false, false),
+        c("keep", false, false, true, false, false, false),
+        c("lean", true, true, false, true, false, false),
+        c("rows+bias", true, true, false, false, false, false),
+        c("lean+route", true, true, false, true, true, false),
+        c("lean+grouped", true, true, false, true, false, true),
+        c("lean2", true, true, false, true, true, true),
     ];
     let want: Vec<String> = o.one.get("cfgs").map(String::as_str).unwrap_or("base,rows,bias,inplace,lean").split(',').map(str::to_string).collect();
     let cfgs: Vec<DiagCfg> = want.iter().map(|w| all.iter().find(|c| c.name == w).copied().with_context(|| format!("--cfgs {w}"))).collect::<Result<_>>()?;
@@ -473,6 +503,7 @@ fn ident(o: &Opts) -> Result<()> {
         .collect::<Result<_>>()?;
     let ts: Vec<usize> = o.one.get("rows").map(String::as_str).unwrap_or("2,3,4,8").split(',').map(str::parse).collect::<Result<_, _>>()?;
     let kmax = *ts.iter().max().context("--rows")?;
+    let level = read_level(o)?;
     let ctx_ids: Vec<u32> = {
         let v: Value = serde_json::from_str(&std::fs::read_to_string(o.path("context")?)?)?;
         serde_json::from_value(v["ids"].clone()).context("--context: an object with ids")?
@@ -523,7 +554,7 @@ fn ident(o: &Opts) -> Result<()> {
         out.push(json!({"window": [a, b], "greedy": g, "compare": rows}));
     }
     let calls = llvq_llm::inkling::layers::bf16_product_calls() - calls0;
-    let report = json!({"mode": "ident", "load": lines, "bf16_product_calls": calls, "windows": out, "differences": bad});
+    let report = json!({"mode": "ident", "level": level, "load": lines, "bf16_product_calls": calls, "windows": out, "differences": bad});
     std::fs::write(o.path("out")?, serde_json::to_string_pretty(&report)?)?;
     ensure!(calls > 0, "the lean path never reached the in-place products");
     ensure!(bad.is_empty(), "{} pairs differ; first: {}", bad.len(), bad[0]);
@@ -536,6 +567,7 @@ fn ident(o: &Opts) -> Result<()> {
 /// host, reference against lean, alternated (the first arm of a round alternates), one warm-up round dropped.
 fn ttft(o: &Opts) -> Result<()> {
     let (n, rounds) = (o.num("n", 2000)?, o.num("rounds", 7)?);
+    let level = read_level(o)?;
     let ctx_ids: Vec<u32> = {
         let v: Value = serde_json::from_str(&std::fs::read_to_string(o.path("context")?)?)?;
         serde_json::from_value(v["ids"].clone()).context("--context: an object with ids")?
@@ -574,7 +606,7 @@ fn ttft(o: &Opts) -> Result<()> {
     let refs: Vec<f64> = rows.iter().map(|m| m["reference"]).collect();
     let leans: Vec<f64> = rows.iter().map(|m| m["lean"]).collect();
     let same = bits.get(&false) == bits.get(&true);
-    let report = json!({"mode": "ttft", "load": lines, "n": n, "rounds": rounds,
+    let report = json!({"mode": "ttft", "level": level, "load": lines, "n": n, "rounds": rounds,
         "reference_s_median": median(&refs), "lean_s_median": median(&leans),
         "ratio_median": median(&ratio), "ratio_min": ratio.iter().cloned().fold(f64::INFINITY, f64::min),
         "ratio_max": ratio.iter().cloned().fold(0.0, f64::max), "ratio_rounds": ratio, "same_logits": same,

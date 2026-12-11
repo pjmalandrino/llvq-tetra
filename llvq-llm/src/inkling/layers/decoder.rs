@@ -265,6 +265,29 @@ impl LayerWeights {
         cache: &mut SlotCache,
         attn_chunk: usize,
     ) -> Result<(Tensor, Routing)> {
+        self.forward_rows(cfg, h, block_states, messages, experts, cache, attn_chunk, None)
+    }
+
+    /// [`Self::forward_chunked`], with `glue` given when a call of several
+    /// rows routes on the device ([`super::rows_device_routing`]): each row's
+    /// top 8 by the fused glue's `top8` on the router scores candle computes,
+    /// and its experts by the source's one-row path with the routing on the
+    /// device, the rows put back in order. No read back to the host; the
+    /// returned routing is then empty. Meant to be the same bits as the host
+    /// routing and the several-row MoE.
+    #[allow(clippy::too_many_arguments)]
+    pub fn forward_rows(
+        &self,
+        cfg: &InklingConfig,
+        h: &Tensor,
+        block_states: &[Tensor],
+        messages: Option<&[Tensor]>,
+        experts: &dyn MoeSource,
+        cache: &mut SlotCache,
+        attn_chunk: usize,
+        #[cfg(ink_glue)] glue: Option<&std::sync::Arc<super::glue::Glue>>,
+        #[cfg(not(ink_glue))] glue: Option<&()>,
+    ) -> Result<(Tensor, Routing)> {
         let eps = cfg.rms_norm_eps;
         let dev = h.device();
         let gates = match (messages, &self.message_gates) {
@@ -344,17 +367,60 @@ impl LayerWeights {
             Ok((residual, xn))
         })?;
         mark(dev, Phase::NormsGates)?;
-        let routing = timed(ROUTER, || {
-            route_host_bias(&xn, &self.router_w, &self.router_bias_host, cfg.num_experts_per_tok, cfg.route_scale)
-        })?;
-        mark(dev, Phase::Routing)?;
-        let m = experts.moe(&xn, &routing, cfg)?;
+        #[cfg(ink_glue)]
+        let on_device = match glue {
+            Some(g) if xn.dim(0)? >= 2 => self.moe_rows_on_device(cfg, &xn, experts, g)?,
+            _ => None,
+        };
+        #[cfg(not(ink_glue))]
+        let on_device: Option<Tensor> = {
+            let _ = glue;
+            None
+        };
+        let (m, routing) = match on_device {
+            Some(m) => (m, Routing { indices: vec![], weights: vec![], margin: vec![], scores: vec![] }),
+            None => {
+                let routing = timed(ROUTER, || {
+                    route_host_bias(&xn, &self.router_w, &self.router_bias_host, cfg.num_experts_per_tok, cfg.route_scale)
+                })?;
+                mark(dev, Phase::Routing)?;
+                (experts.moe(&xn, &routing, cfg)?, routing)
+            }
+        };
         mark(dev, Phase::Moe)?;
         let m = timed(CONVS, || short_conv(&m, &self.post_mlp_convolution, &mut cache.conv_mlp))?;
         mark(dev, Phase::Convolutions)?;
         let out = timed(GLUE, || residual + m)?;
         mark(dev, Phase::NormsGates)?;
         Ok((out, routing))
+    }
+
+    /// The MoE of the rows of `xn` with the routing kept on the device (see
+    /// [`Self::forward_rows`]): the router product and sigmoid as
+    /// `route_host_bias` computes them, then per row `top8`, `sel` and the
+    /// source's one-row routed path. `None` when the source has no such path.
+    #[cfg(ink_glue)]
+    fn moe_rows_on_device(
+        &self,
+        cfg: &InklingConfig,
+        xn: &Tensor,
+        experts: &dyn MoeSource,
+        g: &std::sync::Arc<super::glue::Glue>,
+    ) -> Result<Option<Tensor>> {
+        let scores = candle_nn::ops::sigmoid(&linear(xn, &self.router_w)?)?;
+        let (t, e) = scores.dims2()?;
+        let k = cfg.num_experts_per_tok;
+        let mut rows = Vec::with_capacity(t);
+        for r in 0..t {
+            let top = g.top8(&scores.narrow(0, r, 1)?.reshape(e)?, &self.router_bias, k, cfg.route_scale)?;
+            let sel = g.sel(&top, k)?;
+            match experts.moe_routed_on_device(&xn.narrow(0, r, 1)?, &sel, e, cfg)? {
+                Some(y) => rows.push(y),
+                None => return Ok(None),
+            }
+        }
+        mark(xn.device(), Phase::Routing)?;
+        Tensor::cat(&rows, 0).map(Some)
     }
 
     /// [`Self::forward_chunked`] for one row on Metal, its small steps

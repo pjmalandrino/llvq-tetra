@@ -176,6 +176,34 @@ pub fn window_score_chunks() -> usize {
 /// moves a quarter of the bytes and allocates nothing. For a process.
 static BF16_PRODUCTS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// Whether the scores of a several-row call read each key-value head once
+/// for the query heads that share it (`true`: the query rows of a group as one
+/// matrix, no `repeat_kv` copy, the values read where the cache holds them),
+/// or repeat the keys and values per query head (`false`, the default). The
+/// same products of the same values, the same bits while the grouped rows stay
+/// under 16 (checked per call; above, the repeat). For a process.
+static GROUPED_ROWS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Turn the grouped scores of [`GROUPED_ROWS`] on or off.
+pub fn set_grouped_rows(on: bool) {
+    GROUPED_ROWS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether a several-row call routes its experts on the device (read by the
+/// model's forward, which hands the decoder its glue; `layers::decoder`).
+static ROWS_DEVICE_ROUTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Route a several-row call's experts on the device, row by row (`true`), or
+/// on the host (`false`, the default). Meant to be the same bits.
+pub fn set_rows_device_routing(on: bool) {
+    ROWS_DEVICE_ROUTING.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether [`set_rows_device_routing`] is on.
+pub fn rows_device_routing() -> bool {
+    ROWS_DEVICE_ROUTING.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// Products of a several-row call read in place, since the process started.
 static BF16_PRODUCT_CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
@@ -378,15 +406,25 @@ impl AttnWeights {
         let (nh, nkv, hd) = (self.heads, self.kv_heads, self.head_dim);
         let window = if self.sliding { Some(cfg.sliding_window_size) } else { None };
         let rep = nh / nkv;
+        // Grouped only where both products keep candle's tile: its GEMM takes the same 32 x 32 tile, and so the
+        // same sums for every output, at every row count under 16 (`select_tile_config`), and changes tile at 16.
+        // So a call of fewer than 16 rows is grouped in pieces of at most 15 / rep rows: every product, grouped or
+        // not, whole or in pieces, stays under 16 rows. A row's scores never read another row.
+        let rows = if chunk == 0 { t } else { chunk.min(t) };
+        let grouped = GROUPED_ROWS.load(std::sync::atomic::Ordering::Relaxed) && rows < 16 && rep <= 15;
+        let rows = if grouped { rows.min(15 / rep) } else { rows };
         // The repeat copies the views into contiguous `[nh, hd, S]` and `[nh, S, hd]`: the
-        // matrices the score and value products read before, with no transpose copy.
+        // matrices the score and value products read before, with no transpose copy. Grouped,
+        // the keys are copied once a key-value head and the values read in place.
         let (kt, v) = timed(ATTN_CACHE, || -> Result<(Tensor, Tensor)> {
+            if grouped {
+                return Ok((kt.contiguous()?, v.clone()));
+            }
             Ok((repeat_kv(kt, rep)?.contiguous()?, repeat_kv(v, rep)?.contiguous()?))
         })?;
         mark(dev, Phase::CacheCopies)?;
         let sinks = sinks()?;
         let a = timed(ATTN_SCORES, || -> Result<Tensor> {
-            let rows = if chunk == 0 { t } else { chunk.min(t) };
             let mut parts = Vec::with_capacity(t.div_ceil(rows));
             let mut r0 = 0;
             while r0 < t {
@@ -397,10 +435,21 @@ impl AttnWeights {
                     (q.narrow(1, r0, n)?.contiguous()?, rel_logits.narrow(1, r0, n)?, sinks.narrow(1, r0, n)?)
                 };
                 let bias = score_bias(&rc, offset + r0, s, self.rel_extent, window)?;
-                let scores = (qc.matmul(&kt)? * (hd as f64).powf(-0.5))?.add(&bias)?;
+                // Grouped: head `g * rep + j` is row block `j` of group `g`, so the reshapes are views.
+                let qk = if grouped {
+                    qc.contiguous()?.reshape((nkv, rep * n, hd))?.matmul(&kt)?.reshape((nh, n, s))?
+                } else {
+                    qc.matmul(&kt)?
+                };
+                let scores = (qk * (hd as f64).powf(-0.5))?.add(&bias)?;
                 let probs =
                     candle_nn::ops::softmax_last_dim(&Tensor::cat(&[&scores, &sc], 2)?.contiguous()?)?.narrow(2, 0, s)?;
-                parts.push(probs.contiguous()?.matmul(&v)?.transpose(0, 1)?.reshape((n, nh * hd))?);
+                let pv = if grouped {
+                    probs.contiguous()?.reshape((nkv, rep * n, s))?.matmul(&v)?.reshape((nh, n, hd))?
+                } else {
+                    probs.contiguous()?.matmul(&v)?
+                };
+                parts.push(pv.transpose(0, 1)?.reshape((n, nh * hd))?);
                 r0 += n;
             }
             Ok(if parts.len() == 1 { parts.pop().expect("one part") } else { Tensor::cat(&parts, 0)? })

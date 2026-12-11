@@ -203,6 +203,21 @@ impl SlotCache {
     /// Refused when `m` holds more positions than the slot, and, in a bounded
     /// slot, when a row at `m.len()` would see a key the slot has dropped: a
     /// rollback deeper than the slack.
+    /// A mark `drop` positions before the end, taken right after a call of at
+    /// least `drop` rows made with [`super::set_keep_rows`] on: the convolution
+    /// states are those after the row that stays last. Refused otherwise.
+    pub fn mark_cut(&self, drop: usize) -> Result<SlotMark> {
+        if drop > self.len {
+            candle_core::bail!("slot cut: {drop} of {} positions", self.len);
+        }
+        #[cfg(ink_glue)]
+        if drop > 0 && (self.fused.is_some() || self.attn.is_some()) {
+            candle_core::bail!("slot cut: the last call was a one-row step");
+        }
+        let [k, v, a, m] = self.conv_states()?;
+        Ok(SlotMark { len: self.len - drop, conv: [k.cut(drop)?, v.cut(drop)?, a.cut(drop)?, m.cut(drop)?] })
+    }
+
     pub fn check_rollback(&self, m: &SlotMark) -> Result<()> {
         if m.len > self.len {
             candle_core::bail!("slot rollback: the mark holds {} positions, the slot {}", m.len, self.len);
@@ -430,6 +445,7 @@ impl SlotCache {
                 ConvState::Empty => None,
                 ConvState::Block(t) => Some(t.clone()),
                 ConvState::Ring { rows, .. } => c.block(rows.len() + 1)?,
+                ConvState::Rows { ctx, t } => c.block(ctx.dim(0)? - t + 1)?,
             };
             match block {
                 None => put_u8(w, 0)?,
