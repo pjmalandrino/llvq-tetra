@@ -7,15 +7,19 @@
 #   main     : `--rows-ab 5` at contexts of 500 and 4,000 tokens of WikiText-2 (windows w0 then w1, joined), rows 1,
 #              2, 3, 4, 8, three calls an arm a round, the arm order rotated a round: medians, round ranges, the ratio
 #              over the served step, lean against prompt byte for byte, every row against the one-row reference, a
-#              drained phase split and the kernel census of d1, p4, l4, p8, l8.
-# FLAVOR=l4x1 (default) or l40sx1. Preregistered: proofs/preregistration-inkling-spec-s1-2026-12-11.md.
-# Cost, estimated: 10 to 16 minutes, $0.13 to $0.21 on l4x1; 8 to 13 minutes, $0.24 to $0.39 on l40sx1;
+#              drained phase split and the kernel census of d1, p4, l4, f4, p8, l8, f8.
+#   arm fT   : the same rows through the fused one-row kernels (`Inkling::forward_rows`), each row against the
+#              one-row reference bit for bit, and the commit check (keep m of T rows, then one one-row step).
+# FLAVOR=l4x1 (default) or l40sx1. Preregistered: proofs/preregistration-inkling-spec-s1-2026-12-11.md, its
+# deviation file, and proofs/preregistration-inkling-spec-ft-2026-12-11.md for arm fT.
+# Cost, estimated: 12 to 19 minutes, $0.16 to $0.25 on l4x1; 10 to 16 minutes, $0.30 to $0.48 on l40sx1;
 # 30-minute timeout.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$REPO"
 
 PREREG=proofs/preregistration-inkling-spec-s1-2026-12-11.md
+PREREG_FT=proofs/preregistration-inkling-spec-ft-2026-12-11.md
 FLAVOR=${FLAVOR:-l4x1}
 UNEMBED_TABLE_SHA=cb26ce0c6145d35db52886b378185910b4adaf3de8024cb28e1e6f0062abcbb7
 W0_SHA=89ea14b9f41b5c2b4b9aa9bb88929b4a3c0dfde763fe4f30ece25f2d7e400dfb
@@ -42,8 +46,13 @@ if [ "$DRY" != 1 ]; then
   for v in TEXTONLY_SHA CONFIG_SHA TOKENS_SHA MANIFEST_SHA; do
     [ -n "${!v}" ] || { echo "refused: $v unset; ops/inkling/stage-first-card.sh prints it" >&2; exit 1; }
   done
-  { test -f "$PREREG" && test -f "$PREREG.ots"; } || { echo "refused: $PREREG(.ots) missing" >&2; exit 1; }
-  git diff --quiet HEAD -- "$PREREG" || { echo "refused: $PREREG differs from its commit" >&2; exit 1; }
+  for P in "$PREREG" "$PREREG_FT"; do
+    { test -f "$P" && test -f "$P.ots"; } || { echo "refused: $P(.ots) missing" >&2; exit 1; }
+    git diff --quiet HEAD -- "$P" "$P.ots" || { echo "refused: $P differs from its commit" >&2; exit 1; }
+    git ls-files --error-unmatch "$P" "$P.ots" > /dev/null 2>&1 || { echo "refused: $P(.ots) not committed" >&2; exit 1; }
+  done
+  git ls-files --error-unmatch "${PREREG%.md}-ECARTS.md" > /dev/null 2>&1 && git diff --quiet HEAD -- "${PREREG%.md}-ECARTS.md" \
+    || { echo "refused: the S1 deviation file is not committed as is" >&2; exit 1; }
   # every input in the bucket, by name and size, before a card is rented
   LS=$(hf buckets ls "hf://buckets/$BUCKET/${IN#/out/}/" 2>/dev/null || true)
   for f in config.json model.safetensors tokens.json codes.sha256; do
@@ -73,6 +82,7 @@ command -v inkrun > /dev/null || { echo 'STOP: no inkrun in the image (rebuild w
 # inkrun exits 1 on this refusal by design: read the message, not the exit code (stage A deviation 1)
 { inkrun --config x --checkpoint x --layers x --tokens x --device cuda --out x --rows-ab 0 2>&1 || true; } | grep -q -- '--rows-ab 0: at least one round' \
   || { echo 'STOP: this inkrun has no --rows-ab (an image before stage S1)' >&2; exit 1; }
+grep -a -q 'fT commit check' "$(command -v inkrun)" || { echo 'STOP: this inkrun has no arm fT (an image before d61cdd83)' >&2; exit 1; }
 nvidia-smi --query-gpu=name,compute_cap,memory.total,memory.used,driver_version --format=csv,noheader | tee "$O/gpu-before.txt"
 df -h "${SCRATCH:-/scratch}" /tmp | tee "$O/disk.txt"
 echo '== control 1: oracle on this backend =='
@@ -128,6 +138,8 @@ run() {
 # the preflight: every arm runs at a short context, or nothing else runs
 run pre --tokens "$L/tokens.json" --rows-ab 1 --contexts 16 --rows 1,4 --reps 1
 [ "$RC" = 0 ] || { echo "STOP: preflight failed" | tee -a "$O/summary.txt"; exit "$RC"; }
+if grep -q 'no fT arm' "$O/inkrun-pre.txt"; then echo "STOP: the preflight ran no fT arm" | tee -a "$O/summary.txt"; exit 1; fi
+grep 'fT commit check\|vs one-row reference' "$O/inkrun-pre.txt" | tee -a "$O/summary.txt" || true
 run main --tokens "$L/ctx.json" --prompt-key ids --rows-ab "$ROUNDS" --contexts 500,4000 --rows 1,2,3,4,8 --reps 3
 nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader | tee "$O/gpu-after.txt"
 python3 - "$O" <<'PY' | tee -a "$O/summary.txt"
@@ -137,6 +149,7 @@ p = os.path.join(o, "inkrun-main.json")
 if not os.path.exists(p):
     print("no main report"); sys.exit(0)
 r = json.load(open(p))
+print(f"== fT refusal: {r.get('ft_refusal')}")
 for c in r["contexts"]:
     n = c["context"]
     print(f"== context {n}: prefill {c['seconds_prefill']:.2f} s, memory at the end {c['memory_end'].get('used', 0) / 1e9:.3f} GB")
@@ -145,6 +158,9 @@ for c in r["contexts"]:
         print(f"  {a['arm']:5s} {1e3 * a['median_seconds']:8.2f} ms  {q['median']:7.3f} decode steps  range "
               f"[{q['range'][0]:.3f}, {q['range'][1]:.3f}]  same logits every call {a['logits_same_every_call']}")
     print(f"  lean identical to prompt: {c['lean_identical_to_prompt']}")
+    for x in c.get("ft_commit_check", []):
+        print(f"  fT commit: rows {x['rows']} kept {x['kept']}: next argmax {x['next_argmax']} vs {x['reference_argmax']}, "
+              f"bit-identical {x['bit_identical']}")
     for x in c["rows_vs_one_row_reference"]:
         rows = x["rows"]
         print(f"  {x['arm']:5s} vs one-row: argmax equal {sum(r['same_argmax'] for r in rows)}/{len(rows)}, "
