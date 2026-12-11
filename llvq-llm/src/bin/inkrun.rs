@@ -69,9 +69,12 @@
 //! the int4 g64 table on Metal and never puts the BF16 output rows on the
 //! device (plan item D4). `--head bf16` is the default.
 //!
-//! `--glue candle|fused` chooses the small steps of a one-row visit: candle's
-//! operations (default) or the fused glue kernels (Metal only, class B). A
-//! prompt of several rows runs candle's either way.
+//! `--glue candle|fused|chain` chooses the small steps of a one-row visit:
+//! candle's operations (default), the fused glue kernels (Metal and CUDA,
+//! class B), or the chained glue (CUDA only, NOT SERVED): the fused glue's
+//! values in fewer launches, stage 1 of `docs/plan-inkling-4e.md`, taken by a
+//! decode step whose routing stays on the device (a recorded step runs the
+//! fused glue's launches). A prompt of several rows runs candle's either way.
 //!
 //! `--attn candle|fused` chooses, at load, the attention products of a
 //! one-row visit: candle's operations on f32 matrices (default), or the
@@ -227,7 +230,7 @@ fn usage() -> ! {
          [--resident verified|none] [--require-layers N] [--logits-out <file>] [--prompt-key <key>] \
          [--prompt-len N] [--phases K] [--attn-chunk N] [--prefill-chunk N] [--kv-window full|bounded[=S]] [--peak-probe on] \
          [--rollback-gate on] [--prefill-rows 1|2|4|8] [--head bf16|int4 --head-table <file>] \
-         [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
+         [--glue candle|fused|chain] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>]"
     );
     std::process::exit(2)

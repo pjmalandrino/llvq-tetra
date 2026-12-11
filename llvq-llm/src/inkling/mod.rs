@@ -292,12 +292,16 @@ pub struct Inkling {
     routing_on_device: bool,
 }
 
-/// The small steps of a one-row visit: candle's operations (the default) or
-/// the fused glue kernels of [`glue`] (Metal only, class B).
+/// The small steps of a one-row visit: candle's operations (the default),
+/// the fused glue kernels of [`glue`] (Metal and CUDA, class B), or the
+/// chained glue (CUDA only): the fused glue's values in fewer launches, stage 1
+/// of `docs/plan-inkling-4e.md`. NOT SERVED until its card measurement:
+/// [`GlueKind::check_served`] refuses it at every served door.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GlueKind {
     Candle,
     Fused,
+    Chain,
 }
 
 impl GlueKind {
@@ -305,6 +309,20 @@ impl GlueKind {
         match self {
             GlueKind::Candle => "candle",
             GlueKind::Fused => "fused",
+            GlueKind::Chain => "chain",
+        }
+    }
+
+    /// What a served door calls before it loads: the chained glue is refused
+    /// by name until its card measurement (`docs/plan-inkling-4e.md`, stage 1)
+    /// is read and the operator serves it.
+    pub fn check_served(self) -> anyhow::Result<()> {
+        match self {
+            GlueKind::Candle | GlueKind::Fused => Ok(()),
+            GlueKind::Chain => anyhow::bail!(
+                "glue chain: NOT SERVED, stage 1 of docs/plan-inkling-4e.md has not been measured on a card; \
+                 it runs in inkrun only"
+            ),
         }
     }
 }
@@ -315,7 +333,8 @@ impl std::str::FromStr for GlueKind {
         match s {
             "candle" => Ok(GlueKind::Candle),
             "fused" => Ok(GlueKind::Fused),
-            o => anyhow::bail!("glue {o}: candle or fused"),
+            "chain" => Ok(GlueKind::Chain),
+            o => anyhow::bail!("glue {o}: candle, fused or chain"),
         }
     }
 }
@@ -797,6 +816,16 @@ impl Inkling {
             }
             #[cfg(not(ink_glue))]
             GlueKind::Fused => candle_core::bail!("the fused glue needs a macOS build with metal or a Linux build with cuda"),
+            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            GlueKind::Chain => {
+                if !self.dev.is_cuda() {
+                    candle_core::bail!("the chained glue runs on CUDA only, the model is on {:?}", self.dev);
+                }
+                self.glue = Some(std::sync::Arc::new(glue::Glue::new_chained(&self.dev)?));
+                Ok(())
+            }
+            #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+            GlueKind::Chain => candle_core::bail!("the chained glue runs on CUDA only: a Linux build with cuda"),
         }
     }
 
@@ -852,8 +881,8 @@ impl Inkling {
     /// The glue a one-row forward runs.
     pub fn glue(&self) -> GlueKind {
         #[cfg(ink_glue)]
-        if self.glue.is_some() {
-            return GlueKind::Fused;
+        if let Some(g) = &self.glue {
+            return if g.chained() { GlueKind::Chain } else { GlueKind::Fused };
         }
         GlueKind::Candle
     }
@@ -1152,7 +1181,30 @@ impl Inkling {
                 h = pre_h;
                 bs = pre_bs;
             }
-            let messages = if pass >= 2 {
+            // The chained glue takes a one-row visit whose routing nobody reads
+            // back, and computes the messages of a loop visit in its own launch.
+            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            let chain = match &self.glue {
+                Some(g) if g.chained() && ids.len() == 1 && !record && self.routing_on_device => Some(g),
+                _ => None,
+            };
+            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            let msg_src = match (chain, pass >= 2) {
+                (Some(_), true) => {
+                    let (pbs, ph) = prev.as_ref().expect("previous pass");
+                    if pbs.len() > glue::MAX_STATES {
+                        candle_core::bail!("the chained glue takes at most {} block states, the pass holds {}", glue::MAX_STATES, pbs.len());
+                    }
+                    let states = pbs.iter().map(|s| s.contiguous()).collect::<Result<Vec<_>>>()?;
+                    Some((self.message_queries[layer - lc.core_start].contiguous()?, states, ph.contiguous()?))
+                }
+                _ => None,
+            };
+            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            let skip_messages = chain.is_some();
+            #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+            let skip_messages = false;
+            let messages = if pass >= 2 && !skip_messages {
                 let (pbs, ph) = prev.as_ref().expect("previous pass");
                 // line 1407: `message_input`, the four queries of this loop layer
                 let queries = &self.message_queries[layer - lc.core_start];
@@ -1185,13 +1237,27 @@ impl Inkling {
             let timed = TimedMoe { inner: src, dev: &self.dev, layer, out: &self.moe_timing };
             let src: &dyn MoeSource = if timing_on { &timed } else { src };
             let slot = &mut cache.slots[self.slot(layer, pass)];
+            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            let chained = match chain {
+                Some(g) => {
+                    let src_msgs = msg_src
+                        .as_ref()
+                        .map(|(queries, states, partial)| glue::MsgSources { queries, states, partial });
+                    let out = lw.forward_chain(&self.cfg, &h, &bs, src_msgs.as_ref(), src, slot, g)?;
+                    Some((out, Routing { indices: vec![], weights: vec![], margin: vec![], scores: vec![] }))
+                }
+                None => None,
+            };
+            #[cfg(all(ink_glue, not(all(target_os = "linux", feature = "cuda"))))]
+            let chained: Option<(Tensor, Routing)> = None;
             #[cfg(ink_glue)]
-            let (next, routing) = match &self.glue {
-                Some(g) if ids.len() == 1 => {
+            let (next, routing) = match (chained, &self.glue) {
+                (Some(done), _) => done,
+                (None, Some(g)) if ids.len() == 1 => {
                     let want_routing = record || !self.routing_on_device;
                     lw.forward_fused(&self.cfg, &h, &bs, messages.as_deref(), src, slot, g, want_routing)?
                 }
-                _ => lw.forward_chunked(&self.cfg, &h, &bs, messages.as_deref(), src, slot, self.attn_chunk)?,
+                (None, _) => lw.forward_chunked(&self.cfg, &h, &bs, messages.as_deref(), src, slot, self.attn_chunk)?,
             };
             #[cfg(not(ink_glue))]
             let (next, routing) =
@@ -1477,6 +1543,22 @@ mod tests {
         }
         let _ = std::fs::remove_dir_all(&dir);
         m
+    }
+
+    /// The chained glue parses, every served door refuses it by name, and a
+    /// model off CUDA refuses it and keeps its glue.
+    #[test]
+    fn the_chained_glue_is_refused_at_served_doors_and_off_cuda() {
+        let g: GlueKind = "chain".parse().unwrap();
+        assert_eq!((g, g.name()), (GlueKind::Chain, "chain"));
+        assert!("chained".parse::<GlueKind>().is_err());
+        assert!(GlueKind::Candle.check_served().is_ok() && GlueKind::Fused.check_served().is_ok());
+        let e = g.check_served().unwrap_err().to_string();
+        assert!(e.contains("NOT SERVED") && e.contains("plan-inkling-4e"), "{e}");
+        let mut m = tiny_model();
+        let e = m.set_glue(GlueKind::Chain).unwrap_err().to_string();
+        assert!(e.contains("CUDA"), "{e}");
+        assert_eq!(m.glue(), GlueKind::Candle);
     }
 
     fn prompt(n: usize) -> Vec<u32> {
