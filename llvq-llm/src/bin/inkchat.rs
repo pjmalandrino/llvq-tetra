@@ -208,6 +208,8 @@ fn load(args: &Args, dev: &Device) -> Result<Inkling> {
         }
         eprintln!("inkchat: the two vocabulary tables of the sealed file from {}", d.display());
     }
+    // A chat is a served door: the chained glue is refused here until measured.
+    args.glue.check_served()?;
     model.set_glue(args.glue)?;
     model.take_launches();
     Ok(model)

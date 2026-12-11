@@ -91,9 +91,18 @@ const BAR_EPS: f64 = 1e-6;
 const GATE_CHANNELS: usize = 16;
 /// Threads a threadgroup of `post_mlp` and of the ring read.
 const ELT_GROUP: usize = 256;
+/// Channels one warp of `glue_gate_tail` handles (the chained glue): smaller
+/// than [`GATE_CHANNELS`] so its blocks of `TG` threads still spread over the
+/// card. The result does not depend on it.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+const GATE_TAIL_CHANNELS: usize = 4;
 
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 const SRC_CUDA: &str = include_str!("../../kernels/ink_glue.cu");
+/// Stage 1 of `docs/plan-inkling-4e.md`, compiled after [`SRC_CUDA`] in a unit
+/// of its own, only when [`Glue::new_chained`] asks for it.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+const SRC_CUDA_CHAIN: &str = include_str!("../../kernels/ink_glue_chain.cu");
 
 #[cfg(all(target_os = "macos", feature = "metal"))]
 const SRC: &str = r#"
@@ -832,6 +841,59 @@ impl ConvRing {
     }
 }
 
+/// The kernels of the chained glue (`kernels/ink_glue_chain.cu`), and the
+/// ticket their tails share: one word on the device, 0 between launches, which
+/// every launch of the stream finds reset by the one before it.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+struct Chain {
+    pre_msg: Pipe,
+    gate_tail: Pipe,
+    route: Pipe,
+    ticket: Buf,
+    _module: llvq_cuda::gpu::Cuda,
+}
+
+/// The outputs of [`Glue::post_attn_route`].
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+pub struct ChainRoute {
+    /// The residual after attention `[1, H]`: what `post_mlp` adds to.
+    pub residual: Tensor,
+    /// The normed MLP input `[1, H]`.
+    pub xn: Tensor,
+    /// The routing as [`Glue::sel`] writes it, `[2k]` u32 on the device.
+    pub sel: Tensor,
+    /// The output of [`Glue::top8`] as u32 bits `[E + 2k + 1]`, for a reader on the host.
+    pub top_bits: Tensor,
+    /// The expert count `E`.
+    pub experts: usize,
+}
+
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+impl ChainRoute {
+    /// The routing read back to the host, as [`Top8::read`] reads it.
+    pub fn read(&self, k: usize) -> Result<TopRead> {
+        let v: Vec<f32> = self.top_bits.to_vec1::<u32>()?.into_iter().map(f32::from_bits).collect();
+        let e = self.experts;
+        if v.len() != e + 2 * k + 1 {
+            candle_core::bail!("route: {} values for {e} experts and k = {k}", v.len());
+        }
+        let ids = v[e + k + 1..].iter().map(|&x| x as u32).collect();
+        Ok(TopRead { sel: v[..e].to_vec(), weights: v[e..e + k].to_vec(), margin: v[e + k], ids })
+    }
+}
+
+/// Where the four message inputs of a loop visit come from, for
+/// [`Glue::pre_chain`], which computes them in its own launch: what
+/// [`Glue::messages`] reads.
+pub struct MsgSources<'a> {
+    /// The four message queries `[4, H]`: query, key, value, MLP.
+    pub queries: &'a Tensor,
+    /// The previous pass's block states past its first loop block, each `[1, H]`.
+    pub states: &'a [Tensor],
+    /// The previous pass's hidden state `[1, H]`.
+    pub partial: &'a Tensor,
+}
+
 /// The compiled kernels.
 pub struct Glue {
     pre: Pipe,
@@ -848,6 +910,9 @@ pub struct Glue {
     /// The module the functions live in.
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     _module: llvq_cuda::gpu::Cuda,
+    /// The chained glue, when [`Self::new_chained`] compiled it.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    chain: Option<Chain>,
 }
 
 const NAMES: [&str; 11] = [
@@ -914,7 +979,42 @@ impl Glue {
             gate_apply: next(),
             gate_norm: next(),
             _module: module,
+            chain: None,
         })
+    }
+
+    /// [`Self::new`] and the chained glue of `kernels/ink_glue_chain.cu`
+    /// (stage 1 of `docs/plan-inkling-4e.md`), compiled in a unit of its own
+    /// after `ink_glue.cu`, so the unit [`Self::new`] compiles keeps its bytes.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    pub fn new_chained(device: &Device) -> Result<Self> {
+        let mut g = Self::new(device)?;
+        let Device::Cuda(dev) = device else { candle_core::bail!("the chained glue wants a CUDA device") };
+        let define = format!("#define GLUE_TG {TG}u\n");
+        let src = llvq_cuda::gpu::KernelSource::new(&[define.as_str(), SRC_CUDA, SRC_CUDA_CHAIN]);
+        println!("NVRTC chained glue unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
+        let module = llvq_cuda::gpu::Cuda::on_stream(dev.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
+        let f = |n: &str| module.func(n).map_err(candle_core::Error::msg);
+        let (pre_msg, gate_tail, route) = (f("glue_pre_msg")?, f("glue_gate_tail")?, f("glue_route")?);
+        let ticket = dev
+            .cuda_stream()
+            .clone_htod(&[0f32])
+            .map_err(|e| candle_core::Error::msg(format!("chained glue: the ticket: {e}")))?;
+        g.chain = Some(Chain { pre_msg, gate_tail, route, ticket, _module: module });
+        Ok(g)
+    }
+
+    /// Whether [`Self::new_chained`] built these kernels.
+    pub fn chained(&self) -> bool {
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        return self.chain.is_some();
+        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        false
+    }
+
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    fn chain(&self) -> Result<&Chain> {
+        self.chain.as_ref().ok_or_else(|| candle_core::Error::msg("the chained glue was not compiled: Glue::new_chained"))
     }
 
     /// Compile the kernels for a Metal device.
@@ -1113,36 +1213,9 @@ impl Glue {
         norms: &[&Tensor],
         eps: f64,
     ) -> Result<Tensor> {
-        if n == 0 || n > 3 || msgs.len() != n || gates.len() != n || norms.is_empty() || norms.len() > 3 {
-            candle_core::bail!("gates: {n} rows, {} messages, {} gates, {} norms", msgs.len(), gates.len(), norms.len());
-        }
-        if xa.elem_count() != n * h + 2 * n {
-            candle_core::bail!("gates: stage A wrote {} values for {n} rows of {h}", xa.elem_count());
-        }
-        // GateArgs: h, rank, n, n_norms, eps, inv_h, per.
-        let args = || {
-            Words::default().u(h).u(rank).u(n).u(norms.len()).f(eps as f32).f((1.0 / h as f64) as f32).u(GATE_CHANNELS)
-        };
+        let g = self.gate_down(xa, n, h, rank, msgs, gates, norms, eps)?;
+        let args = || gate_args(h, rank, n, norms.len(), eps, GATE_CHANNELS);
         let at = |i: usize| i.min(n - 1);
-        let mut v: Vec<Arg> = vec![Arg::Primary];
-        for i in 0..3 {
-            v.push(Arg::Tensor(msgs[at(i)], h));
-        }
-        for i in 0..3 {
-            v.push(Arg::Tensor(gates[at(i)].down, rank * 2 * h));
-        }
-        v.push(Arg::Out);
-        v.push(Arg::Bytes(args()));
-        let down = Launch {
-            name: "glue-gate-down",
-            pipe: &self.gate_down,
-            args: v,
-            out_elems: n * rank,
-            out_shape: Shape::from(n * rank),
-            out_dtype: DType::F32,
-            grid: Grid::Simd(n * rank),
-        };
-        let g = xa.apply_op1_no_bwd(&down)?;
         let mut v: Vec<Arg> = vec![Arg::Primary, Arg::Tensor(&g, n * rank)];
         for i in 0..3 {
             v.push(Arg::Tensor(msgs[at(i)], h));
@@ -1183,6 +1256,49 @@ impl Glue {
         x.apply_op1_no_bwd(&norm)
     }
 
+    /// The first of the three launches of [`Self::gates_split`], which the
+    /// chained glue keeps: `g = down [rms-normed row, rms-normed message]`,
+    /// one simdgroup a row of `down`, `[n * rank]`. Checks what both callers read.
+    #[allow(clippy::too_many_arguments)]
+    fn gate_down(
+        &self,
+        xa: &Tensor,
+        n: usize,
+        h: usize,
+        rank: usize,
+        msgs: &[&Tensor],
+        gates: &[GateW],
+        norms: &[&Tensor],
+        eps: f64,
+    ) -> Result<Tensor> {
+        if n == 0 || n > 3 || msgs.len() != n || gates.len() != n || norms.is_empty() || norms.len() > 3 {
+            candle_core::bail!("gates: {n} rows, {} messages, {} gates, {} norms", msgs.len(), gates.len(), norms.len());
+        }
+        if xa.elem_count() != n * h + 2 * n {
+            candle_core::bail!("gates: stage A wrote {} values for {n} rows of {h}", xa.elem_count());
+        }
+        let at = |i: usize| i.min(n - 1);
+        let mut v: Vec<Arg> = vec![Arg::Primary];
+        for i in 0..3 {
+            v.push(Arg::Tensor(msgs[at(i)], h));
+        }
+        for i in 0..3 {
+            v.push(Arg::Tensor(gates[at(i)].down, rank * 2 * h));
+        }
+        v.push(Arg::Out);
+        v.push(Arg::Bytes(gate_args(h, rank, n, norms.len(), eps, GATE_CHANNELS)));
+        let down = Launch {
+            name: "glue-gate-down",
+            pipe: &self.gate_down,
+            args: v,
+            out_elems: n * rank,
+            out_shape: Shape::from(n * rank),
+            out_dtype: DType::F32,
+            grid: Grid::Simd(n * rank),
+        };
+        xa.apply_op1_no_bwd(&down)
+    }
+
     /// The post-attention half up to the router's scores; `ring` is the
     /// post-attention convolution state, advanced by one row.
     pub fn post_attn(&self, a: &PostAttnInputs, ring: &mut ConvRing) -> Result<PostAttn> {
@@ -1197,11 +1313,47 @@ impl Glue {
     /// bandwidth. `false` is the reference of the split's gate.
     pub fn post_attn_with(&self, a: &PostAttnInputs, ring: &mut ConvRing, split: bool) -> Result<PostAttn> {
         let h = a.h.elem_count();
-        check_h(h)?;
         #[cfg(all(target_os = "linux", feature = "cuda"))]
         if !split {
             candle_core::bail!("post_attn: the CUDA kernels carry the split gate and router only");
         }
+        let (out, rank, experts) = self.post_attn_launch(a, ring, split)?;
+        let gate_split = a.gate.is_some() && split;
+        let xn = match (&a.gate, gate_split) {
+            (Some((m, g)), true) => {
+                let xa = out.narrow(0, h, h + 2)?;
+                self.gates_split(&xa, 1, h, rank, &[*m], &[*g], &[a.norm], a.eps)?.reshape(h)?
+            }
+            _ => out.narrow(0, h, h)?,
+        };
+        let scores = if split {
+            let op = Launch {
+                name: "glue-router",
+                pipe: &self.router,
+                args: vec![
+                    Arg::Primary,
+                    Arg::Tensor(a.router_w, experts * h),
+                    Arg::Out,
+                    Arg::Bytes(Words::default().u(h).u(experts)),
+                ],
+                out_elems: experts,
+                out_shape: Shape::from(experts),
+                out_dtype: DType::F32,
+                grid: Grid::Simd(experts),
+            };
+            xn.apply_op1_no_bwd(&op)?
+        } else {
+            out.narrow(0, 2 * h, experts)?
+        };
+        Ok(PostAttn { residual: out.narrow(0, 0, h)?.reshape((1, h))?, xn: xn.reshape((1, h))?, scores })
+    }
+
+    /// The launch of `glue_post_attn`, the ring advanced: its whole output,
+    /// the gate's rank (0 without a gate) and the expert count. `split`: the
+    /// gate and the router's scores are left to launches of their own.
+    fn post_attn_launch(&self, a: &PostAttnInputs, ring: &mut ConvRing, split: bool) -> Result<(Tensor, usize, usize)> {
+        let h = a.h.elem_count();
+        check_h(h)?;
         let k = a.conv_w.dims2()?.1;
         check_ring(ring, k, h)?;
         let n_states = a.states.len();
@@ -1276,33 +1428,7 @@ impl Glue {
         };
         let out = a.attn_out.apply_op1_no_bwd(&op)?;
         ring.pos = (ring.pos + 1) % (k - 1);
-        let xn = match (&a.gate, gate_split) {
-            (Some((m, g)), true) => {
-                let xa = out.narrow(0, h, h + 2)?;
-                self.gates_split(&xa, 1, h, rank, &[*m], &[*g], &[a.norm], a.eps)?.reshape(h)?
-            }
-            _ => out.narrow(0, h, h)?,
-        };
-        let scores = if split {
-            let op = Launch {
-                name: "glue-router",
-                pipe: &self.router,
-                args: vec![
-                    Arg::Primary,
-                    Arg::Tensor(a.router_w, experts * h),
-                    Arg::Out,
-                    Arg::Bytes(Words::default().u(h).u(experts)),
-                ],
-                out_elems: experts,
-                out_shape: Shape::from(experts),
-                out_dtype: DType::F32,
-                grid: Grid::Simd(experts),
-            };
-            xn.apply_op1_no_bwd(&op)?
-        } else {
-            out.narrow(0, 2 * h, experts)?
-        };
-        Ok(PostAttn { residual: out.narrow(0, 0, h)?.reshape((1, h))?, xn: xn.reshape((1, h))?, scores })
+        Ok((out, rank, experts))
     }
 
     /// `score + bias`, the top `k` and their weights, as `layers::route` on one row.
@@ -1379,6 +1505,202 @@ impl Glue {
         ring.pos = (ring.pos + 1) % (k - 1);
         Ok(out)
     }
+}
+
+/// The chained glue (stage 1 of `docs/plan-inkling-4e.md`, CUDA only): the
+/// same values as the split launches above, in fewer launches.
+///
+/// A loop visit with messages: [`Self::pre_chain`] (messages and stage A of
+/// `pre`), `glue_gate_down`, `glue_gate_tail` (the gate and the norm) for the
+/// attention inputs; after the attention, [`Self::post_attn_route`]:
+/// `glue_post_attn`, `glue_gate_down`, `glue_gate_tail` for the MLP input,
+/// then `glue_route` (scores, top k, routing words). 8 launches where the split
+/// form takes 13. A visit without messages: [`Self::pre`], then
+/// `glue_post_attn` and `glue_route`: 3 where it takes 5. `post_mlp` is the
+/// same launch in both forms.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+impl Glue {
+    /// The four messages of a loop visit and its normed attention inputs:
+    /// [`Self::messages`] then [`Self::pre`] with gates, in three launches
+    /// instead of five. `a.gates` must be `None`: the messages come from `m`,
+    /// the gates from `gates` (query, key, value). Returns the inputs `[3, H]`
+    /// and the messages `[4, H]` (query, key, value, MLP).
+    pub fn pre_chain(&self, a: &PreInputs, m: &MsgSources, gates: [GateW; 3]) -> Result<(Tensor, Tensor)> {
+        let c = self.chain()?;
+        let h = a.h.elem_count();
+        check_h(h)?;
+        if a.gates.is_some() {
+            candle_core::bail!("pre_chain: the messages are computed here, not given");
+        }
+        let n_states = a.states.len();
+        let n_prev = m.states.len();
+        if n_states > MAX_STATES || n_prev > MAX_STATES {
+            candle_core::bail!("pre_chain: {n_states} block states and {n_prev} of the previous pass, at most {MAX_STATES}");
+        }
+        if m.queries.dims2()? != (4, h) || m.partial.elem_count() != h {
+            candle_core::bail!("pre_chain: message queries {:?} and a partial state of {} for a hidden size of {h}", m.queries.dims(), m.partial.elem_count());
+        }
+        let nq = match a.queries {
+            Some(q) => q.dims2()?.0,
+            None => 0,
+        };
+        let (want_q, want_n) = if a.sliding { (1, 1) } else { (3, 3) };
+        if nq != 0 && nq != want_q {
+            candle_core::bail!("pre_chain: {nq} queries for a layer that takes {want_q}");
+        }
+        if a.norms.len() != want_n {
+            candle_core::bail!("pre_chain: {} norms for a layer that takes {want_n}", a.norms.len());
+        }
+        let rank = gate_rank(gates[0].down, h)?;
+        // h, n_states, nq, n_prev, eps, bar_eps, inv_h, bar_scale
+        let args = Words::default()
+            .u(h)
+            .u(n_states)
+            .u(nq)
+            .u(n_prev)
+            .f(a.eps as f32)
+            .f(BAR_EPS as f32)
+            .f((1.0 / h as f64) as f32)
+            .f((h as f64).powf(-0.5) as f32);
+        let mut v: Vec<Arg> = vec![Arg::Primary];
+        for i in 0..MAX_STATES {
+            v.push(Arg::Tensor(a.states.get(i).unwrap_or(a.h), h));
+        }
+        v.push(match a.queries {
+            Some(q) => Arg::Tensor(q, nq * h),
+            None => Arg::Tensor(a.h, h),
+        });
+        v.push(Arg::Tensor(m.partial, h));
+        for i in 0..MAX_STATES {
+            v.push(Arg::Tensor(m.states.get(i).unwrap_or(m.partial), h));
+        }
+        v.push(Arg::Tensor(m.queries, 4 * h));
+        v.push(Arg::Out);
+        v.push(Arg::Bytes(args));
+        let stage_a = 3 * h + 6;
+        let n = stage_a + 4 * h;
+        let op = Launch {
+            name: "glue-pre-msg",
+            pipe: &c.pre_msg,
+            args: v,
+            out_elems: n,
+            out_shape: Shape::from(n),
+            out_dtype: DType::F32,
+            grid: Grid::Groups(4),
+        };
+        let out = a.h.apply_op1_no_bwd(&op)?;
+        let xa = out.narrow(0, 0, stage_a)?;
+        let msgs = out.narrow(0, stage_a, 4 * h)?.reshape((4, h))?;
+        let rows = (0..3).map(|i| msgs.narrow(0, i, 1)).collect::<Result<Vec<_>>>()?;
+        let norms: Vec<&Tensor> = a.norms.iter().collect();
+        let x = self.gates_chain(&xa, 3, h, rank, &[&rows[0], &rows[1], &rows[2]], &gates, &norms, a.eps)?;
+        Ok((x, msgs))
+    }
+
+    /// [`Self::gates_split`] in two launches: `glue_gate_down`, then
+    /// `glue_gate_tail`, the gate over every warp and the norms in the last
+    /// block. Returns `[n, H]`.
+    #[allow(clippy::too_many_arguments)]
+    fn gates_chain(
+        &self,
+        xa: &Tensor,
+        n: usize,
+        h: usize,
+        rank: usize,
+        msgs: &[&Tensor],
+        gates: &[GateW],
+        norms: &[&Tensor],
+        eps: f64,
+    ) -> Result<Tensor> {
+        let c = self.chain()?;
+        let g = self.gate_down(xa, n, h, rank, msgs, gates, norms, eps)?;
+        let at = |i: usize| i.min(n - 1);
+        let mut v: Vec<Arg> = vec![Arg::Primary, Arg::Tensor(&g, n * rank)];
+        for i in 0..3 {
+            v.push(Arg::Tensor(msgs[at(i)], h));
+        }
+        for i in 0..3 {
+            v.push(Arg::Tensor(gates[at(i)].forget, h * rank));
+        }
+        for i in 0..3 {
+            v.push(Arg::Tensor(gates[at(i)].gain, h * rank));
+        }
+        for i in 0..3 {
+            v.push(Arg::Tensor(norms[i % norms.len()], h));
+        }
+        v.push(Arg::Owned(&c.ticket, true));
+        v.push(Arg::Out);
+        v.push(Arg::Bytes(gate_args(h, rank, n, norms.len(), eps, GATE_TAIL_CHANNELS)));
+        let warps = n * h.div_ceil(GATE_TAIL_CHANNELS);
+        let tail = Launch {
+            name: "glue-gate-tail",
+            pipe: &c.gate_tail,
+            args: v,
+            // the normed rows, then the gated rows the last block reads back
+            out_elems: 2 * n * h,
+            out_shape: Shape::from(2 * n * h),
+            out_dtype: DType::F32,
+            grid: Grid::Groups(warps.div_ceil(TG / 32)),
+        };
+        xa.apply_op1_no_bwd(&tail)?.narrow(0, 0, n * h)?.reshape((n, h))
+    }
+
+    /// [`Self::post_attn`] with its gate and router, then [`Self::top8`] and
+    /// [`Self::sel`] on `bias`, in two launches without a gate (four with
+    /// one) instead of four (six): `glue_post_attn`, the gate's two, then
+    /// `glue_route`. The routing stays on the device, as `sel` hands it on.
+    pub fn post_attn_route(
+        &self,
+        a: &PostAttnInputs,
+        ring: &mut ConvRing,
+        bias: &Tensor,
+        k: usize,
+        scale: f64,
+    ) -> Result<ChainRoute> {
+        let c = self.chain()?;
+        let h = a.h.elem_count();
+        let (out, rank, experts) = self.post_attn_launch(a, ring, true)?;
+        if experts > MAX_EXPERTS || k == 0 || k >= experts || bias.elem_count() != experts {
+            candle_core::bail!("route: {k} of {experts} experts, a bias of {} (at most {MAX_EXPERTS}, and k < experts)", bias.elem_count());
+        }
+        let xn = match &a.gate {
+            Some((m, g)) => {
+                let xa = out.narrow(0, h, h + 2)?;
+                self.gates_chain(&xa, 1, h, rank, &[*m], &[*g], &[a.norm], a.eps)?.reshape(h)?
+            }
+            None => out.narrow(0, h, h)?,
+        };
+        let n = 2 * k + experts + experts + 2 * k + 1;
+        let op = Launch {
+            name: "glue-route",
+            pipe: &c.route,
+            args: vec![
+                Arg::Primary,
+                Arg::Tensor(a.router_w, experts * h),
+                Arg::Tensor(bias, experts),
+                Arg::Owned(&c.ticket, true),
+                Arg::Out,
+                Arg::Bytes(Words::default().u(h).u(experts).u(k).f(scale as f32)),
+            ],
+            out_elems: n,
+            out_shape: Shape::from(n),
+            out_dtype: DType::U32,
+            grid: Grid::Simd(experts),
+        };
+        let r = xn.apply_op1_no_bwd(&op)?;
+        Ok(ChainRoute {
+            residual: out.narrow(0, 0, h)?.reshape((1, h))?,
+            xn: xn.reshape((1, h))?,
+            sel: r.narrow(0, 0, 2 * k)?,
+            top_bits: r.narrow(0, 2 * k + experts, experts + 2 * k + 1)?,
+            experts,
+        })
+    }
+}
+
+/// The words of `GateArgs`: h, rank, n, n_norms, eps, inv_h, per.
+fn gate_args(h: usize, rank: usize, n: usize, n_norms: usize, eps: f64, per: usize) -> Words {
+    Words::default().u(h).u(rank).u(n).u(n_norms).f(eps as f32).f((1.0 / h as f64) as f32).u(per)
 }
 
 fn check_h(h: usize) -> Result<()> {

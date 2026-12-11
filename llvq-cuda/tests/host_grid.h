@@ -433,14 +433,20 @@ void launch_coop(unsigned grid, unsigned threads, size_t smem_bytes, uint64_t se
     body_fn = nullptr;
 }
 
-// A normal launch: CTAs one after the other, as host_cta.h runs them.
+// A normal launch: CTAs one after the other, as host_cta.h runs them, in the
+// order `order` gives (a permutation of 0..grid-1), so a kernel whose last CTA
+// to finish runs a tail is not always finished by the CTA of the last id.
 template <class F>
-void launch_seq(unsigned grid, unsigned threads, F body) {
+void launch_seq_order(unsigned grid, unsigned threads, const std::vector<unsigned>& order, F body) {
+    if (order.size() != grid) {
+        std::fprintf(stderr, "host_grid: an order of %zu CTAs for a grid of %u\n", order.size(), grid);
+        std::abort();
+    }
     gridDim = {grid, 1, 1};
     setup(1, threads, 0);
     const std::function<void()> fn = body;
     body_fn = &fn;
-    for (unsigned c = 0; c < grid; ++c) {
+    for (unsigned c : order) {
         for (unsigned t = 0; t < threads; ++t) {
             fibers[t].cta = 0;
             make_fiber(fibers[t]);
@@ -474,6 +480,14 @@ void launch_seq(unsigned grid, unsigned threads, F body) {
         }
     }
     body_fn = nullptr;
+}
+
+// A normal launch: CTAs one after the other, in grid order.
+template <class F>
+void launch_seq(unsigned grid, unsigned threads, F body) {
+    std::vector<unsigned> order(grid);
+    for (unsigned c = 0; c < grid; ++c) order[c] = c;
+    launch_seq_order(grid, threads, order, body);
 }
 
 }  // namespace hostgrid

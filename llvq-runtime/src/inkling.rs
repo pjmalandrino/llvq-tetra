@@ -169,7 +169,12 @@ impl LocalModel {
             },
             Some("fused") => Ok(true),
             Some("candle") => Ok(false),
-            Some(o) => Err(format!("stack {o:?}: fused or candle")),
+            // A glue the engine knows and does not serve (the chained glue,
+            // until its card measurement) is refused with its reason.
+            Some(o) => match o.parse::<llvq_llm::inkling::GlueKind>().map(|g| g.check_served()) {
+                Ok(Err(e)) => Err(format!("stack {o:?}: {e}")),
+                _ => Err(format!("stack {o:?}: fused or candle")),
+            },
         }
     }
 
@@ -1899,6 +1904,14 @@ mod tests {
         assert_eq!(m.config, dir.join("textonly/config.json"));
         assert_eq!(m.tables, Some(dir.join("tables")));
         assert_eq!(m.fused(), Ok(true));
+        // the chained glue is refused by name, NOT SERVED until its card measurement; an unknown stack by the list
+        let chain = r#"{"name": "x:y", "family": "inkling2", "stack": "chain", "config": "c", "checkpoint": "k", "layers": "l", "tokenizer": "t"}"#;
+        std::fs::write(&p, chain).unwrap();
+        let e = format!("{:#}", LocalModel::read(&p).unwrap_err());
+        assert!(e.contains("\"chain\"") && e.contains("NOT SERVED"), "{e}");
+        std::fs::write(&p, chain.replace("chain", "eager")).unwrap();
+        let e = format!("{:#}", LocalModel::read(&p).unwrap_err());
+        assert!(e.contains("fused or candle") && !e.contains("NOT SERVED"), "{e}");
         std::fs::write(&p, r#"{"name": "x:y", "family": "qwen3", "config": "c", "checkpoint": "k", "layers": "l", "tokenizer": "t"}"#)
             .unwrap();
         assert!(format!("{:#}", LocalModel::read(&p).unwrap_err()).contains("inkling2"));

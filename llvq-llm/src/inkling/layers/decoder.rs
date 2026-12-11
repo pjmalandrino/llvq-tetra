@@ -494,4 +494,111 @@ impl LayerWeights {
         mark(dev, Phase::Convolutions)?;
         Ok((out, routing))
     }
+
+    /// [`Self::forward_fused`] through the chained glue (stage 1 of
+    /// `docs/plan-inkling-4e.md`, CUDA only), the routing handed to the
+    /// experts on the device: the same values in fewer launches. A loop visit
+    /// of a pass after the first gets the sources of its four messages
+    /// (`msg_src`), which [`super::super::glue::Glue::pre_chain`] computes in
+    /// its own launch, where [`Self::forward_fused`] is given them computed.
+    /// Experts without an on-device path get the routing read back, as there.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[allow(clippy::too_many_arguments)]
+    pub fn forward_chain(
+        &self,
+        cfg: &InklingConfig,
+        h: &Tensor,
+        block_states: &[Tensor],
+        msg_src: Option<&super::super::glue::MsgSources>,
+        experts: &dyn MoeSource,
+        cache: &mut SlotCache,
+        glue: &std::sync::Arc<super::super::glue::Glue>,
+    ) -> Result<Tensor> {
+        use super::super::glue::{FusedRings, GateW, PostAttnInputs, PreInputs};
+        fn gw(g: &MessageGate) -> GateW<'_> {
+            GateW { down: &g.down, forget: &g.forget, gain: &g.gain }
+        }
+        let eps = cfg.rms_norm_eps;
+        let dev = h.device();
+        if h.dim(0)? != 1 {
+            candle_core::bail!("layer {}: the chained glue takes one row, not {}", self.index, h.dim(0)?);
+        }
+        let gates = match (msg_src, &self.message_gates) {
+            (None, _) => None,
+            (Some(m), Some(g)) => Some((m, g)),
+            _ => candle_core::bail!("layer {}: messages given to a layer without message gates", self.index),
+        };
+        let c = self.post_attention_convolution.dim(0)?;
+        let (k_attn, k_mlp) = (self.post_attention_convolution.dim(1)?, self.post_mlp_convolution.dim(1)?);
+        if cache.fused.is_none() {
+            let a = cache.conv_attn.block(k_attn)?;
+            let m = cache.conv_mlp.block(k_mlp)?;
+            cache.fused = Some(FusedRings::new(glue.clone(), dev, c, k_attn, a.as_ref(), k_mlp, m.as_ref())?);
+        }
+        let h = h.contiguous()?;
+        let states = block_states.iter().map(|s| s.contiguous()).collect::<Result<Vec<_>>>()?;
+
+        let pre = PreInputs {
+            h: &h,
+            states: &states,
+            queries: self.attention_input.as_ref(),
+            norms: &self.norms_in,
+            gates: None,
+            sliding: self.sliding,
+            eps,
+        };
+        let (x, msgs) = match gates {
+            Some((src, g)) => {
+                let (x, m) = glue.pre_chain(&pre, src, [gw(&g.q), gw(&g.k), gw(&g.v)])?;
+                (x, Some(m))
+            }
+            None => (glue.pre(&pre)?, None),
+        };
+        mark(dev, Phase::NormsGates)?;
+        let attn_out = if x.dim(0)? == 1 {
+            self.attn.forward_chunked(cfg, &x, &x, &x, cache, DEFAULT_ATTN_CHUNK)?
+        } else {
+            let (xq, xk, xv) = (x.narrow(0, 0, 1)?, x.narrow(0, 1, 1)?, x.narrow(0, 2, 1)?);
+            self.attn.forward_chunked(cfg, &xq, &xk, &xv, cache, DEFAULT_ATTN_CHUNK)?
+        };
+        let attn_out = attn_out.contiguous()?;
+
+        let mlp_msg = match &msgs {
+            Some(m) => Some(m.narrow(0, 3, 1)?),
+            None => None,
+        };
+        let rings = cache.fused.as_mut().expect("filled above");
+        let post = PostAttnInputs {
+            attn_out: &attn_out,
+            h: &h,
+            states: &states,
+            boundary: self.boundary,
+            conv_w: &self.post_attention_convolution,
+            mlp_query: &self.mlp_input,
+            gate: match (&mlp_msg, gates) {
+                (Some(m), Some((_, g))) => Some((m, gw(&g.mlp))),
+                _ => None,
+            },
+            norm: &self.post_attention_layernorm,
+            router_w: &self.router_w,
+            eps,
+        };
+        let k = cfg.num_experts_per_tok;
+        let r = glue.post_attn_route(&post, &mut rings.attn, &self.router_bias, k, cfg.route_scale)?;
+        mark(dev, Phase::Routing)?;
+        let m = match experts.moe_routed_on_device(&r.xn, &r.sel, r.experts, cfg)? {
+            Some(m) => m.contiguous()?,
+            None => {
+                let t = r.read(k)?;
+                let routing =
+                    Routing { indices: vec![t.ids], weights: vec![t.weights], margin: vec![t.margin], scores: vec![t.sel] };
+                experts.moe(&r.xn, &routing, cfg)?.contiguous()?
+            }
+        };
+        mark(dev, Phase::Moe)?;
+        let rings = cache.fused.as_mut().expect("filled above");
+        let out = glue.post_mlp(&m, &r.residual, &self.post_mlp_convolution, &mut rings.mlp)?;
+        mark(dev, Phase::Convolutions)?;
+        Ok(out)
+    }
 }
