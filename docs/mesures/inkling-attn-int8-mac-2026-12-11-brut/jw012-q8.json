@@ -1,0 +1,67 @@
+{
+  "attn_chunk": 128,
+  "bin": "inkrun",
+  "device": "metal",
+  "kv_window": {
+    "bounded_slack": 1024
+  },
+  "mean_nll": 1.96209634418332,
+  "memory": {
+    "end": {
+      "kind": "metal currentAllocatedSize",
+      "used": 36665081856
+    },
+    "load": {
+      "after_dense": {
+        "kind": "metal currentAllocatedSize",
+        "used": 4558602240
+      },
+      "after_resident": {
+        "kind": "metal currentAllocatedSize",
+        "used": 13383041024
+      },
+      "before_load": {
+        "kind": "metal currentAllocatedSize",
+        "used": 475136
+      }
+    }
+  },
+  "mode": "score-prompt",
+  "nll_file": "docs/mesures/inkling-attn-int8-mac-2026-12-11-brut/jw012-q8.nll.json",
+  "ppl": 7.1142253086221166,
+  "prefill_chunk": 512,
+  "prompt_key": "ids",
+  "provenance": {
+    "attention_matrix_bytes": {
+      "bf16": 0,
+      "f32": 2581659648
+    },
+    "attn": "candle",
+    "attn_bias": "host",
+    "attn_q8": {
+      "bf16_inexact_in_f16": 137169,
+      "digest": "d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71",
+      "matrices": 176,
+      "weights": 646004736
+    },
+    "attn_window": "full",
+    "bf16_head_on_device": false,
+    "events": "on",
+    "glue": "fused",
+    "head": "int4",
+    "head_table": "/Users/pjmalandrino/llvq-inkling-mini/lot1-b/tables/unembed.q4g64.llvqraw",
+    "moe": "four",
+    "moe_act": "fused",
+    "moe_down": "default",
+    "moe_rows": "chunk",
+    "prefill_rows": 8,
+    "routing_on_device": true
+  },
+  "score_from": null,
+  "scored": 6143,
+  "seconds": 199.764606958,
+  "seconds_prefill": 199.68445375,
+  "steps": 0,
+  "text_tokens": 6144,
+  "tokens_file": "docs/mesures/inkling-mac-fenetre-ppl-2026-11-27-brut/joined_w012_6144.json"
+}

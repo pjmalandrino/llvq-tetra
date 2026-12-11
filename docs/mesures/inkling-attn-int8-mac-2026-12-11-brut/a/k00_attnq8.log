@@ -1,0 +1,2 @@
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+14:51:08 k00_attnq8: windows [0, 1, 2, 3, 4, 5, 6, 7] KL 0.08750 top1 88.63% in 199s, 178 non-expert tensors substituted
