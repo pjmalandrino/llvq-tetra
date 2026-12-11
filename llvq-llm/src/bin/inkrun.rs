@@ -170,6 +170,26 @@
 //! `base`, byte for byte; `--logits-out P` writes round 0 of each arm to
 //! `P.base` and `P.fold`.
 //!
+//! `--attn-q8 on`: the attention rows in int8 g64 (lever L1,
+//! `inkling::attn_q8`). With `--attn candle`, every matrix through its int8
+//! round trip in f32 (the Mac reading of 2026-12-11). With `--attn fused` or
+//! `fused+scores` on CUDA, the dense kernels read the int8 codes and pairs
+//! (`kernels/ink_attn_q8.cu`) and the BF16 buffers are dropped: the memory
+//! of the candidate served form. Both print the SHA-256 of the decoded values
+//! in one order, the Mac's `d4cb2bf2...` on the native file.
+//! `--q8-ab R` (CUDA, dense attention): both forms held, the BF16 arm (`base`)
+//! and the int8 arm (`q8`) alternated round by round as `--visit-ab` does,
+//! `--p1 LIST` applied to both. The report gives each arm's round medians,
+//! their ranges, the per-round ratio of base's median step over q8's, the
+//! greedy tokens of round 0 of each arm and their first difference, whether
+//! each arm repeats its own round 0 logits in every round, and the bytes the
+//! int8 kernels read a token. `--q8-kl FILE` adds a teacher-forced pass of
+//! both arms on the `ids` array of FILE: prefill of `--q8-kl-from` tokens
+//! (default 32), then `--q8-kl-n` (default 300) one-row steps fed the true
+//! tokens, each arm on its own cache, and per position the KL divergence of
+//! q8 from base (f64, on the logits as the step returns them), the largest
+//! |logit difference| and the top-1 agreement.
+//!
 //! `--logits-out` writes the f32 logits of the prefill's last position and
 //! of every step, as read back by the greedy choice: raw little-endian f32,
 //! one row of `vocab` values a position, prefill first, no header. The
@@ -238,6 +258,10 @@ struct Args {
     attn_window_narrow: bool,
     /// Measurement only: the attention matrices through their int8 g64 round trip ([`Inkling::round_attention_q8`]).
     attn_q8: bool,
+    q8_ab: Option<usize>,
+    q8_kl: Option<PathBuf>,
+    q8_kl_from: usize,
+    q8_kl_n: usize,
     moe_four: bool,
     routing_steps_out: Option<PathBuf>,
     events_off: bool,
@@ -261,7 +285,7 @@ fn usage() -> ! {
          [--resident verified|none] [--require-layers N] [--logits-out <file>] [--prompt-key <key>] \
          [--prompt-len N] [--phases K] [--attn-chunk N] [--prefill-chunk N] [--kv-window full|bounded[=S]] [--peak-probe on] \
          [--rollback-gate on] [--prefill-rows 1|2|4|8] [--head bf16|int4 --head-table <file>] \
-         [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--attn-q8 off|on] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
+         [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--attn-q8 off|on] [--q8-ab R [--q8-kl FILE [--q8-kl-from N] [--q8-kl-n N]]] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>] [--visit base|fold] [--visit-ab R] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]]"
     );
     std::process::exit(2)
@@ -360,6 +384,10 @@ fn parse() -> Result<Args> {
             Some("on") => true,
             Some(o) => bail!("--attn-q8 {o}: off or on"),
         },
+        q8_ab: take("q8-ab").map(|v| v.parse()).transpose().context("--q8-ab")?,
+        q8_kl: take("q8-kl").map(PathBuf::from),
+        q8_kl_from: take("q8-kl-from").map(|v| v.parse()).transpose().context("--q8-kl-from")?.unwrap_or(32),
+        q8_kl_n: take("q8-kl-n").map(|v| v.parse()).transpose().context("--q8-kl-n")?.unwrap_or(300),
         prefill_phases: match take("prefill-phases").as_deref() {
             None | Some("off") => false,
             Some("on") => true,
@@ -414,6 +442,26 @@ fn parse() -> Result<Args> {
             .transpose()
             .map_err(anyhow::Error::msg)?,
     };
+    if args.q8_kl.is_some() && args.q8_ab.is_none() {
+        bail!("--q8-kl goes with --q8-ab");
+    }
+    if args.q8_kl_from == 0 || args.q8_kl_n < 2 {
+        bail!("--q8-kl-from {} and --q8-kl-n {}: a prompt of one token at least, and two rows", args.q8_kl_from, args.q8_kl_n);
+    }
+    if let Some(r) = args.q8_ab {
+        if r == 0 || args.n < 2 {
+            bail!("--q8-ab {r}: at least one round, and --n of at least 2");
+        }
+        if args.attn_q8 || args.visit_ab.is_some() || args.visit_fold || args.p1_ab.is_some() || args.save_at.is_some()
+            || args.routing_out.is_some() || args.routing_steps_out.is_some() || args.phases > 0 || args.prefill_phases
+            || args.kernel_times || args.rollback_gate || args.score_from.is_some() || args.score_prompt
+        {
+            bail!("--q8-ab is a mode of its own: no --attn-q8, --visit, --visit-ab, --p1-ab, state, routing dump, phases, kernel times, rollback or score");
+        }
+    }
+    if args.attn_q8 && (args.visit_fold || args.visit_ab.is_some()) {
+        bail!("--attn-q8 and the folds of stage A are separate arms");
+    }
     if args.p1_arms.is_some() && args.p1_ab.is_none() {
         bail!("--p1-arms goes with --p1-ab");
     }
@@ -551,6 +599,7 @@ fn top2(logits: &Tensor, sink: Option<&mut Vec<u8>>) -> Result<(u32, f32)> {
 /// What one arm of one round of `--visit-ab` returns.
 struct ArmRun {
     logits: Vec<u8>,
+    tokens: Vec<u32>,
     steps: Vec<f64>,
     issue: Vec<f64>,
     launches: Vec<u64>,
@@ -566,6 +615,7 @@ fn visit_arm(model: &Inkling, prompt: &[u32], n: usize, dev: &Device) -> Result<
     let mut rows = Vec::new();
     let logits = CausalLm::prefill(model, prompt, &mut cache)?;
     let (mut next, _) = top2(&logits, Some(&mut rows))?;
+    let mut tokens = vec![next];
     llvq_llm::inkling::take_kernel_launches();
     let (mut steps, mut issue, mut launches) = (vec![], vec![], vec![]);
     for i in 0..n - 1 {
@@ -575,8 +625,9 @@ fn visit_arm(model: &Inkling, prompt: &[u32], n: usize, dev: &Device) -> Result<
         (next, _) = top2(&logits, Some(&mut rows))?;
         steps.push(t.elapsed().as_secs_f64());
         launches.push(llvq_llm::inkling::take_kernel_launches());
+        tokens.push(next);
     }
-    Ok(ArmRun { logits: rows, steps, issue, launches })
+    Ok(ArmRun { logits: rows, tokens, steps, issue, launches })
 }
 
 /// `--visit-ab`: the served visit and the folded one alternated round by
@@ -598,7 +649,7 @@ fn visit_ab(model: &mut Inkling, args: &Args, dev: &Device, prompt: &[u32], roun
         let mut round_med = [0.0f64; 2];
         for arm in order {
             model.set_visit_fold(arm == 1)?;
-            let ArmRun { logits, steps, issue, launches } = visit_arm(model, prompt, args.n, dev)?;
+            let ArmRun { logits, steps, issue, launches, .. } = visit_arm(model, prompt, args.n, dev)?;
             let same = match &reference {
                 None => {
                     reference = Some(logits.clone());
@@ -655,6 +706,150 @@ fn visit_ab(model: &mut Inkling, args: &Args, dev: &Device, prompt: &[u32], roun
     Ok(())
 }
 
+/// `--q8-ab`: the BF16 attention rows and their int8 form alternated round
+/// by round in one process (the module's doc).
+fn q8_ab(model: &mut Inkling, args: &Args, dev: &Device, prompt: &[u32], rounds: usize, provenance: Value) -> Result<()> {
+    use llvq_llm::inkling::attn_q8;
+    let med = |v: &[f64]| -> f64 {
+        let mut v = v.to_vec();
+        v.sort_by(f64::total_cmp);
+        v[v.len() / 2]
+    };
+    let names = ["base", "q8"];
+    let mut first: [Option<ArmRun>; 2] = [None, None];
+    let mut repeat = [true, true];
+    let mut rows: Vec<Value> = vec![];
+    let (mut med_step, mut med_issue) = ([vec![], vec![]], [vec![], vec![]]);
+    let mut ratios = vec![];
+    for r in 0..rounds {
+        let order = if r % 2 == 0 { [0usize, 1] } else { [1, 0] };
+        let mut round_med = [0.0f64; 2];
+        for arm in order {
+            attn_q8::set_on(arm == 1);
+            let run = visit_arm(model, prompt, args.n, dev)?;
+            let same = match &first[arm] {
+                None => true,
+                Some(f) => f.logits == run.logits,
+            };
+            repeat[arm] &= same;
+            let (ms, mi) = (med(&run.steps), med(&run.issue));
+            round_med[arm] = ms;
+            med_step[arm].push(ms);
+            med_issue[arm].push(mi);
+            eprintln!("inkrun: q8-ab round {r} {}: step median {:.2} ms, issue median {:.2} ms, logits as its round 0: {same}", names[arm], 1e3 * ms, 1e3 * mi);
+            rows.push(json!({"round": r, "arm": names[arm], "step_seconds": run.steps, "issue_seconds": run.issue,
+                             "kernel_launches_per_step": run.launches, "step_median": ms, "issue_median": mi,
+                             "logits_equal_own_round0": same}));
+            if first[arm].is_none() {
+                first[arm] = Some(run);
+            }
+        }
+        // tok/s of q8 over tok/s of base
+        ratios.push(round_med[0] / round_med[1]);
+    }
+    attn_q8::set_on(true);
+    let bytes = model.attention_q8_bytes_per_token();
+    attn_q8::set_on(false);
+    let (b0, q0) = (first[0].as_ref().expect("one round"), first[1].as_ref().expect("one round"));
+    let first_diff = b0.tokens.iter().zip(&q0.tokens).position(|(a, b)| a != b);
+    let mut files = serde_json::Map::new();
+    if let Some(p) = &args.logits_out {
+        for (arm, name) in names.iter().enumerate() {
+            let path = PathBuf::from(format!("{}.{name}", p.display()));
+            let buf = &first[arm].as_ref().expect("one round").logits;
+            std::fs::write(&path, buf).with_context(|| format!("write {}", path.display()))?;
+            files.insert(name.to_string(), json!({"path": path, "bytes": buf.len()}));
+        }
+    }
+    let kl = match &args.q8_kl {
+        None => Value::Null,
+        Some(f) => {
+            let v: Value = serde_json::from_slice(&std::fs::read(f).with_context(|| format!("read {}", f.display()))?)?;
+            let ids = ids(&v, "ids")?.ok_or_else(|| anyhow::anyhow!("{}: no array ids", f.display()))?;
+            q8_kl(model, &ids, args.q8_kl_from, args.q8_kl_n, f)?
+        }
+    };
+    let range = |v: &[f64]| json!([v.iter().copied().fold(f64::INFINITY, f64::min), v.iter().copied().fold(f64::NEG_INFINITY, f64::max)]);
+    let arm = |i: usize| {
+        let tps: Vec<f64> = med_step[i].iter().map(|s| 1.0 / s).collect();
+        json!({"round_step_medians": med_step[i], "round_issue_medians": med_issue[i],
+               "step_median_of_rounds": med(&med_step[i]), "issue_median_of_rounds": med(&med_issue[i]),
+               "tokens_per_second_median": med(&tps), "tokens_per_second_round_range": range(&tps),
+               "logits_repeat_own_round0": repeat[i], "tokens_round0": first[i].as_ref().map(|a| a.tokens.clone())})
+    };
+    let report = json!({
+        "bin": "inkrun", "mode": "q8-ab", "device": args.device,
+        "config": args.config, "checkpoint": args.checkpoint, "layers_dir": args.layers, "tokens_file": args.tokens,
+        "prompt_tokens": prompt.len(), "steps_per_arm": args.n - 1, "rounds": rounds,
+        "kv_window": match model.kv_window() { None => json!("full"), Some(s) => json!({"bounded_slack": s}) },
+        "p1": llvq_llm::inkling::p1::name(args.p1),
+        "base": arm(0), "q8": arm(1),
+        "ratio_q8_over_base_tokens_per_second": {"per_round": ratios, "median": med(&ratios), "range": range(&ratios)},
+        "tokens_equal_round0": first_diff.is_none(), "first_token_difference": first_diff,
+        "q8_bytes_per_token": bytes.map(|(p, o)| json!({"ad_products_q8": p, "ad_out_q8": o})),
+        "kl": kl, "logits_files": files,
+        "rows": rows, "provenance": provenance,
+    });
+    std::fs::write(&args.out, serde_json::to_string_pretty(&report)?).with_context(|| format!("write {}", args.out.display()))?;
+    eprintln!("inkrun: q8-ab ratio q8 over base median {:.4} range {}, tokens equal in round 0: {}", med(&ratios), range(&ratios), first_diff.is_none());
+    Ok(())
+}
+
+/// Log-softmax of one logits row, in f64.
+fn log_softmax(v: &[f32]) -> Vec<f64> {
+    let m = v.iter().copied().fold(f32::NEG_INFINITY, f32::max) as f64;
+    let z: f64 = v.iter().map(|&x| (x as f64 - m).exp()).sum();
+    let lz = m + z.ln();
+    v.iter().map(|&x| x as f64 - lz).collect()
+}
+
+/// The teacher-forced pass of `--q8-kl`: both arms on caches of their own,
+/// a prefill of `from` tokens then one-row steps fed the true tokens, the two
+/// logits rows of each position compared.
+fn q8_kl(model: &Inkling, ids: &[u32], from: usize, n: usize, file: &std::path::Path) -> Result<Value> {
+    use llvq_llm::inkling::attn_q8;
+    if ids.len() < from + n - 1 {
+        bail!("--q8-kl {}: {} tokens, {from} + {} wanted", file.display(), ids.len(), n - 1);
+    }
+    let row = |t: &Tensor| -> Result<Vec<f32>> { Ok(t.flatten_all()?.to_dtype(candle_core::DType::F32)?.to_vec1::<f32>()?) };
+    let mut caches = [model.new_cache(), model.new_cache()];
+    for c in caches.iter_mut() {
+        c.reserve(from + n)?;
+    }
+    let (mut kl, mut dmax, mut agree) = (vec![], vec![], 0usize);
+    let t = Instant::now();
+    for i in 0..n {
+        let mut r: [Vec<f32>; 2] = [vec![], vec![]];
+        for arm in 0..2 {
+            attn_q8::set_on(arm == 1);
+            let logits = if i == 0 {
+                CausalLm::prefill(model, &ids[..from], &mut caches[arm])?
+            } else {
+                CausalLm::step(model, ids[from + i - 1], from + i - 1, &mut caches[arm])?
+            };
+            r[arm] = row(&logits)?;
+        }
+        let (lb, lq) = (log_softmax(&r[0]), log_softmax(&r[1]));
+        kl.push(lb.iter().zip(&lq).map(|(a, b)| a.exp() * (a - b)).sum::<f64>());
+        dmax.push(r[0].iter().zip(&r[1]).map(|(a, b)| (a - b).abs()).fold(0f32, f32::max) as f64);
+        let am = |v: &[f32]| v.iter().enumerate().fold((0usize, f32::NEG_INFINITY), |m, (j, &x)| if x > m.1 { (j, x) } else { m }).0;
+        if am(&r[0]) == am(&r[1]) {
+            agree += 1;
+        }
+    }
+    attn_q8::set_on(false);
+    let mean = kl.iter().sum::<f64>() / n as f64;
+    let mut sorted = kl.clone();
+    sorted.sort_by(f64::total_cmp);
+    let dm = dmax.iter().copied().fold(0f64, f64::max);
+    eprintln!("inkrun: q8-kl {n} positions: KL mean {mean:.6}, max {:.6}, top-1 agreement {agree}/{n}, max |dlogit| {dm:.4}",
+              sorted[n - 1]);
+    Ok(json!({"file": file, "from": from, "positions": n, "kl_mean": mean, "kl_median": sorted[n / 2],
+              "kl_p95": sorted[(n * 95) / 100], "kl_max": sorted[n - 1], "top1_agree": agree,
+              "max_abs_dlogit": dm, "kl_per_position": kl, "max_abs_dlogit_per_position": dmax,
+              "seconds": t.elapsed().as_secs_f64()}))
+}
+
 /// `--p1-ab`: the served visit and the phase 1 arms alternated round by
 /// round in one process (the module's doc).
 fn p1_ab(model: &mut Inkling, args: &Args, dev: &Device, prompt: &[u32], rounds: usize, provenance: Value) -> Result<()> {
@@ -685,7 +880,7 @@ fn p1_ab(model: &mut Inkling, args: &Args, dev: &Device, prompt: &[u32], rounds:
         for j in 0..na {
             let arm = (j + r) % na;
             model.set_phase1(masks[arm])?;
-            let ArmRun { logits, steps, issue, launches } = visit_arm(model, prompt, args.n, dev)?;
+            let ArmRun { logits, steps, issue, launches, .. } = visit_arm(model, prompt, args.n, dev)?;
             // Round 0 runs base first: it sets the reference.
             let same = match &reference {
                 None => {
@@ -864,10 +1059,22 @@ fn main() -> Result<()> {
     let seconds_dense = t.elapsed().as_secs_f64();
     let mem_dense = memory(&dev);
     eprintln!("inkrun: dense weights on {} in {seconds_dense:.1} s", args.device);
-    let attn_q8 = if args.attn_q8 {
+    let attn_q8 = if args.q8_ab.is_some() || (args.attn_q8 && args.attn != llvq_llm::inkling::AttnKind::Candle) {
+        use llvq_llm::inkling::attn_q8::Q8Mode;
+        let mode = if args.q8_ab.is_some() { Q8Mode::Both } else { Q8Mode::On };
+        let t = Instant::now();
+        let (digest, s) = model.set_attention_q8(mode)?;
+        let secs = t.elapsed().as_secs_f64();
+        eprintln!(
+            "inkrun: attention int8 g64 kernels ({}): {} matrices, {} weights, {} BF16 values inexact in binary16, {} device bytes, sha256 {digest}, {secs:.1} s",
+            mode.name(), s.matrices, s.weights, s.inexact, s.bytes
+        );
+        json!({"kernels": mode.name(), "digest": digest, "matrices": s.matrices, "weights": s.weights,
+               "bf16_inexact_in_f16": s.inexact, "device_bytes": s.bytes, "seconds": secs, "memory_after": memory(&dev)})
+    } else if args.attn_q8 {
         let (digest, mats, weights, inexact) = model.round_attention_q8()?;
         eprintln!("inkrun: attention int8 g64 round trip: {mats} matrices, {weights} weights, {inexact} BF16 values inexact in binary16, sha256 {digest}");
-        json!({"digest": digest, "matrices": mats, "weights": weights, "bf16_inexact_in_f16": inexact})
+        json!({"round_trip": "f32", "digest": digest, "matrices": mats, "weights": weights, "bf16_inexact_in_f16": inexact})
     } else {
         Value::Null
     };
@@ -914,12 +1121,16 @@ fn main() -> Result<()> {
         "head": if args.head_table.is_some() { "int4" } else { "bf16" }, "head_table": args.head_table,
         "bf16_head_on_device": model.has_bf16_head(), "attn": model.attn().name(),
         "routing_on_device": model.routing_on_device(), "visit": if args.visit_fold { "fold" } else { "base" }, "p1": llvq_llm::inkling::p1::name(args.p1), "moe": if args.moe_four { "four" } else { "one" }, "events": if args.events_off { "off" } else { "on" }, "moe_act": if args.moe_act { "fused" } else { "candle" },
-        "attention_matrix_bytes": {"f32": model.attention_matrix_bytes().0, "bf16": model.attention_matrix_bytes().1}});
+        "attention_matrix_bytes": {"f32": model.attention_matrix_bytes().0, "bf16": model.attention_matrix_bytes().1},
+        "attention_q8_bytes_per_token": model.attention_q8_bytes_per_token()});
     if let Some(rounds) = args.visit_ab {
         return visit_ab(&mut model, &args, &dev, &prompt, rounds, provenance);
     }
     if let Some(rounds) = args.p1_ab {
         return p1_ab(&mut model, &args, &dev, &prompt, rounds, provenance);
+    }
+    if let Some(rounds) = args.q8_ab {
+        return q8_ab(&mut model, &args, &dev, &prompt, rounds, provenance);
     }
     if args.score_from.is_some() || args.score_prompt {
         return score(&model, &args, &dev, &prompt, provenance,

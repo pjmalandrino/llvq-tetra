@@ -20,6 +20,7 @@
 //! the reference (`ops/inkling/dump_ref.py`).
 
 pub mod attn_dense;
+pub mod attn_q8;
 pub mod attn_scores;
 pub mod config;
 pub mod expert_codes;
@@ -288,6 +289,8 @@ pub struct Inkling {
     glue: Option<std::sync::Arc<glue::Glue>>,
     /// The attention chosen at load ([`Self::load_with_attn`]).
     attn: AttnKind,
+    /// The int8 form of the dense attention ([`Self::set_attention_q8`]).
+    attn_q8: attn_q8::Q8Mode,
     /// Whether a fused one-row visit hands its routing to the MoE on the
     /// device ([`Self::set_routing_on_device`]); on by default.
     routing_on_device: bool,
@@ -703,6 +706,7 @@ impl Inkling {
             #[cfg(ink_glue)]
             glue: None,
             attn,
+            attn_q8: attn_q8::Q8Mode::Off,
             routing_on_device: true,
             #[cfg(all(target_os = "linux", feature = "cuda"))]
             visit_fold: None,
@@ -786,33 +790,87 @@ impl Inkling {
                 let (rows, cols) = t.dims2().map_err(|e| anyhow::anyhow!("layer {l} {name}: {e}"))?;
                 anyhow::ensure!(t.dtype() == DType::F32, "layer {l} {name}: {:?}, expected f32", t.dtype());
                 let v = t.flatten_all()?.to_device(&Device::Cpu)?.to_vec1::<f32>()?;
-                let mut bits16 = Vec::with_capacity(v.len());
+                let mut bits = Vec::with_capacity(v.len());
                 for &x in &v {
                     anyhow::ensure!(x.to_bits() & 0xffff == 0, "layer {l} {name}: {x} is not a widened BF16");
-                    let y = half::f16::from_f32(x);
-                    anyhow::ensure!(y.is_finite(), "layer {l} {name}: {x} overflows binary16");
-                    if y.to_f32() != x {
-                        inexact += 1;
-                    }
-                    bits16.push(y.to_bits());
+                    bits.push((x.to_bits() >> 16) as u16);
                 }
-                let raw = llvq_artifact::RawTensor {
-                    name: format!("layers.{l}.{name}"),
-                    dims: vec![rows, cols],
-                    data: llvq_artifact::RawData::F16(bits16),
-                };
-                let back = crate::embedquant::quantize_affine(&raw, 8, 64)?.to_f32();
-                let mut bytes = Vec::with_capacity(4 * back.len());
-                for x in &back {
-                    bytes.extend_from_slice(&x.to_bits().to_le_bytes());
-                }
-                h.update(&bytes);
+                let p = attn_q8::pack(&format!("layers.{l}.{name}"), &bits, rows, cols)?;
+                inexact += p.inexact;
+                let back = attn_q8::decode(&p);
+                h.update(&attn_q8::le_bytes(&back));
                 *t = Tensor::from_vec(back, (rows, cols), t.device())?;
                 mats += 1;
                 weights += rows * cols;
             }
         }
         Ok((h.finish(), mats, weights, inexact))
+    }
+
+    /// Lever L1 on the dense kernels (CUDA): every layer's attention rows
+    /// and `wo` put in int8 g64 by [`attn_q8::pack`], read back from the
+    /// kernels' BF16 buffers. [`attn_q8::Q8Mode::On`] drops the BF16 buffers
+    /// (the int8 form is then the only one, its VRAM is the candidate's);
+    /// [`attn_q8::Q8Mode::Both`] keeps them, and [`attn_q8::set_on`] picks
+    /// the form at each launch (an A/B in one process). Refused with the
+    /// folds of stage A, which read `wo` in BF16. Returns the SHA-256 of the
+    /// decoded values in the order of [`Self::round_attention_q8`] (the Mac
+    /// reading's `d4cb2bf2...` on the native file), the matrices, weights,
+    /// BF16 values inexact in binary16, and the int8 form's device bytes.
+    pub fn set_attention_q8(&mut self, mode: attn_q8::Q8Mode) -> anyhow::Result<(String, attn_q8::Q8Stats)> {
+        anyhow::ensure!(mode != attn_q8::Q8Mode::Off, "set_attention_q8: on or both");
+        anyhow::ensure!(self.attn_q8 == attn_q8::Q8Mode::Off, "set_attention_q8: the int8 form is already built");
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        {
+            anyhow::ensure!(!self.visit_fold_on, "the int8 attention and the folds of stage A are separate arms");
+            anyhow::ensure!(
+                matches!(self.attn, AttnKind::Fused | AttnKind::FusedScores),
+                "the int8 kernels are the dense attention's; this model runs attention {}",
+                self.attn.name()
+            );
+            let mut h = llvq_artifact::sha256::Sha256::new();
+            let mut tot = attn_q8::Q8Stats::default();
+            for lw in self.layers.iter_mut() {
+                let l = lw.index;
+                let Some(d) = lw.attn.dense.as_mut() else { anyhow::bail!("layer {l}: no dense attention") };
+                let s = d.w.to_q8(&self.dev, mode == attn_q8::Q8Mode::Both, &mut h).map_err(|e| anyhow::anyhow!("layer {l}: {e}"))?;
+                tot.matrices += s.matrices;
+                tot.weights += s.weights;
+                tot.inexact += s.inexact;
+                tot.bytes += s.bytes;
+            }
+            self.dev.synchronize()?;
+            self.attn_q8 = mode;
+            attn_q8::set_on(mode == attn_q8::Q8Mode::On);
+            Ok((h.finish(), tot))
+        }
+        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        {
+            anyhow::bail!("the int8 attention kernels need a Linux build with cuda")
+        }
+    }
+
+    /// What [`Self::set_attention_q8`] built.
+    pub fn attention_q8(&self) -> attn_q8::Q8Mode {
+        self.attn_q8
+    }
+
+    /// Bytes the int8 attention kernels read a token, `(ad_products_q8,
+    /// ad_out_q8)`, summed over the visits of [`Self::schedule`], when they
+    /// read the int8 form; `None` otherwise.
+    pub fn attention_q8_bytes_per_token(&self) -> Option<(usize, usize)> {
+        #[cfg(ink_glue)]
+        {
+            let (mut p, mut o) = (0, 0);
+            for (l, _) in self.schedule() {
+                let (a, b) = self.layers[l].attn.dense.as_ref()?.w.q8_bytes()?;
+                p += a;
+                o += b;
+            }
+            Some((p, o))
+        }
+        #[cfg(not(ink_glue))]
+        None
     }
 
     /// The attention the model was loaded with.
@@ -853,7 +911,7 @@ impl Inkling {
             }
             #[cfg(ink_glue)]
             if let Some(d) = &a.dense {
-                bf16_bytes += d.w.matrix_bytes();
+                bf16_bytes += d.w.held_bytes().0;
             }
             if let Some(c) = &a.cpu {
                 bf16_bytes += c.bytes() as usize;
@@ -1020,6 +1078,9 @@ impl Inkling {
             if on && self.visit_fold.is_none() {
                 if !self.dev.is_cuda() {
                     candle_core::bail!("the visit folds run on CUDA, the model is on {:?}", self.dev);
+                }
+                if self.attn_q8 != attn_q8::Q8Mode::Off {
+                    candle_core::bail!("the visit folds read the attention in BF16; this model holds the int8 form");
                 }
                 self.visit_fold = Some(std::sync::Arc::new(glue::VisitFold::new(&self.dev)?));
             }

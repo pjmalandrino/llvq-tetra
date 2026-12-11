@@ -81,7 +81,46 @@ type Buf = Arc<Buffer>;
 pub enum Buf {
     U16(CudaSlice<u16>),
     F32(CudaSlice<f32>),
+    /// int8 codes (`attn_q8`).
+    U8(CudaSlice<u8>),
+    /// int8 scale and bias pairs (`attn_q8`).
+    U32(CudaSlice<u32>),
 }
+
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+impl Buf {
+    /// The device address.
+    fn addr(&self, st: &std::sync::Arc<candle_core::cuda_backend::cudarc::driver::CudaStream>) -> u64 {
+        match self {
+            Buf::U16(s) => s.device_ptr(st).0,
+            Buf::F32(s) => s.device_ptr(st).0,
+            Buf::U8(s) => s.device_ptr(st).0,
+            Buf::U32(s) => s.device_ptr(st).0,
+        }
+    }
+
+    /// Bytes on the device.
+    fn bytes(&self) -> usize {
+        match self {
+            Buf::U16(s) => 2 * s.len(),
+            Buf::F32(s) => 4 * s.len(),
+            Buf::U8(s) => s.len(),
+            Buf::U32(s) => 4 * s.len(),
+        }
+    }
+}
+
+/// The int8 g64 form of a layer's attention rows (`attn_q8`): the codes and
+/// pairs of the rows `ad_products` reads, then of `wo`.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+pub struct Q8Bufs {
+    rows_codes: Buf,
+    rows_pairs: Buf,
+    wo_codes: Buf,
+    wo_pairs: Buf,
+}
+
+pub use super::attn_q8::Q8Stats;
 
 #[cfg(all(target_os = "macos", feature = "metal"))]
 fn up_u16(device: &Device, v: &[u16]) -> Result<Buf> {
@@ -128,6 +167,12 @@ const SRC_CUDA: &str = include_str!("../../kernels/ink_attn.cu");
 /// after `ink_attn.cu` in a unit of its own.
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 const SRC_FOLD_CUDA: &str = include_str!("../../kernels/ink_attn_fold.cu");
+/// Lever L1: the int8 g64 twins of `ad_products`, `ad_out` and `ad_widen`
+/// (`kernels/ink_attn_q8.cu`), appended after `ink_attn.cu` in a unit of its own.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+const SRC_Q8_CUDA: &str = include_str!("../../kernels/ink_attn_q8.cu");
+/// Widest `wo` input `ad_out_q8` stages in shared memory.
+pub const Q8_MAX_DIN: usize = 4096;
 
 #[cfg(all(target_os = "macos", feature = "metal"))]
 const SRC: &str = r#"
@@ -421,7 +466,7 @@ kernel void ad_widen(
 "#;
 
 /// A constant struct of the MSL as its 4-byte words, in field order.
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct Words(Vec<u32>);
 
 impl Words {
@@ -486,10 +531,14 @@ pub struct AttnDenseWeights {
     eps: f32,
     log_alpha: f64,
     log_floor: f64,
-    /// Every row read from an attention input, in launch-1 order.
-    rows: Buf,
-    /// `wo` `[hidden, heads * head_dim]`.
-    wo: Buf,
+    /// Every row read from an attention input, in launch-1 order. `None`
+    /// once the int8 form replaced it (`Q8Mode::On`).
+    rows: Option<Buf>,
+    /// `wo` `[hidden, heads * head_dim]`; `None` as `rows`.
+    wo: Option<Buf>,
+    /// The int8 g64 form, when `Inkling::set_attention_q8` built it.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    q8: Option<Q8Bufs>,
     /// `q_scale | rel_scale | rel_proj | key conv | value conv`.
     small: Buf,
     lay: Offsets,
@@ -551,9 +600,12 @@ impl AttnDenseWeights {
     /// kernel of another unit that reads it (fold A9, `ink_visit.cu`).
     pub fn wo_addr(&self, device: &Device) -> Result<u64> {
         let Device::Cuda(dev) = device else { candle_core::bail!("wo_addr wants a CUDA device") };
+        if self.use_q8() {
+            candle_core::bail!("wo_addr: this layer reads wo in int8; fold A9 reads BF16 only");
+        }
         match &self.wo {
-            Buf::U16(s) => Ok(s.device_ptr(&dev.cuda_stream()).0),
-            Buf::F32(_) => candle_core::bail!("wo_addr: wo is not BF16"),
+            Some(Buf::U16(s)) => Ok(s.device_ptr(&dev.cuda_stream()).0),
+            _ => candle_core::bail!("wo_addr: wo is not BF16"),
         }
     }
 
@@ -562,10 +614,73 @@ impl AttnDenseWeights {
     pub fn rows_addr(&self, device: &Device) -> Result<(u64, usize)> {
         let Device::Cuda(dev) = device else { candle_core::bail!("rows_addr wants a CUDA device") };
         let st = dev.cuda_stream();
-        Ok(match &self.rows {
-            Buf::U16(s) => (s.device_ptr(&st).0, 2 * s.len()),
-            Buf::F32(s) => (s.device_ptr(&st).0, 4 * s.len()),
-        })
+        let b = self.rows_buf()?;
+        Ok((b.addr(&st), b.bytes()))
+    }
+
+    /// The buffer `ad_products` streams: the int8 codes or the BF16 rows.
+    fn rows_buf(&self) -> Result<&Buf> {
+        match (self.use_q8(), &self.q8, &self.rows) {
+            (true, Some(q), _) => Ok(&q.rows_codes),
+            (false, _, Some(r)) => Ok(r),
+            _ => candle_core::bail!("attn_dense: no rows buffer"),
+        }
+    }
+
+    /// Build this layer's int8 g64 form from its BF16 buffers (read back
+    /// from the device), drop the BF16 ones unless `keep_bf16`, and feed
+    /// `digest` the decoded values in the order of
+    /// `Inkling::round_attention_q8` (`wq`, `wr`, sink, `gate`, `wk`, `wv`,
+    /// `wo`, then the key and value `weight_proj` when dynamic), the order
+    /// whose SHA-256 the Mac reading recorded.
+    pub fn to_q8(&mut self, device: &Device, keep_bf16: bool, digest: &mut llvq_artifact::sha256::Sha256) -> anyhow::Result<Q8Stats> {
+        use super::attn_q8::{decode_rows, le_bytes, pack};
+        let Device::Cuda(dev) = device else { anyhow::bail!("the int8 attention runs on CUDA, the model is on {device:?}") };
+        anyhow::ensure!(self.q8.is_none(), "this layer already holds its int8 form");
+        let st = dev.cuda_stream();
+        let back = |b: &Option<Buf>| -> anyhow::Result<Vec<u16>> {
+            match b {
+                Some(Buf::U16(s)) => st.clone_dtoh(s).map_err(|e| anyhow::anyhow!("attn q8: read back: {e}")),
+                _ => anyhow::bail!("attn q8: the BF16 buffers are gone"),
+            }
+        };
+        let (h, din, c) = (self.hidden, self.heads * self.head_dim, self.kv_heads * self.head_dim);
+        anyhow::ensure!(din <= Q8_MAX_DIN, "attn q8: wo input {din} wider than {Q8_MAX_DIN}");
+        let l = self.lay;
+        let rows = pack("attention rows", &back(&self.rows)?, l.rows, h)?;
+        let wo = pack("wo", &back(&self.wo)?, h, din)?;
+        let mut parts: Vec<(&super::attn_q8::Q8Pack, usize, usize)> = vec![
+            (&rows, 0, din),
+            (&rows, l.off_r, self.heads * self.d_rel),
+            (&rows, l.off_s, self.heads),
+            (&rows, l.off_g, din),
+            (&rows, l.off_k, c),
+            (&rows, l.off_v, c),
+            (&wo, 0, h),
+        ];
+        if self.dynamic {
+            parts.push((&rows, l.off_pk, l.off_v - l.off_pk));
+            parts.push((&rows, l.off_pv, l.rows - l.off_pv));
+        }
+        let mut s = Q8Stats { inexact: rows.inexact + wo.inexact, bytes: rows.bytes() + wo.bytes(), ..Default::default() };
+        for (p, r0, n) in parts {
+            digest.update(&le_bytes(&decode_rows(p, r0, n)));
+            s.matrices += 1;
+            s.weights += n * p.cols;
+        }
+        let up8 = |v: &[u8]| -> anyhow::Result<Buf> { Ok(Buf::U8(st.clone_htod(v).map_err(|e| anyhow::anyhow!("attn q8: upload: {e}"))?)) };
+        let up32 = |v: &[u32]| -> anyhow::Result<Buf> { Ok(Buf::U32(st.clone_htod(v).map_err(|e| anyhow::anyhow!("attn q8: upload: {e}"))?)) };
+        self.q8 = Some(Q8Bufs {
+            rows_codes: up8(&rows.codes)?,
+            rows_pairs: up32(&rows.pairs)?,
+            wo_codes: up8(&wo.codes)?,
+            wo_pairs: up32(&wo.pairs)?,
+        });
+        if !keep_bf16 {
+            self.rows = None;
+            self.wo = None;
+        }
+        Ok(s)
     }
 }
 
@@ -726,20 +841,87 @@ impl AttnDenseWeights {
             eps: cfg.rms_norm_eps as f32,
             log_alpha: cfg.log_scaling_alpha,
             log_floor: cfg.log_scaling_n_floor,
-            rows: up_u16(device, &rows)?,
-            wo: up_u16(device, &bf16_bits("wo", w.wo)?)?,
+            rows: Some(up_u16(device, &rows)?),
+            wo: Some(up_u16(device, &bf16_bits("wo", w.wo)?)?),
+            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            q8: None,
             small: up_u16(device, &small)?,
             lay,
         })
     }
 
-    /// Weight bytes one visit reads: every BF16 element once.
+    /// Whether the kernels read this layer's int8 form: always when it is
+    /// the only form, when [`super::attn_q8::on`] says so when both are
+    /// held, never on Metal.
+    pub fn use_q8(&self) -> bool {
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        {
+            match (&self.rows, &self.q8) {
+                (_, None) => false,
+                (None, Some(_)) => true,
+                (Some(_), Some(_)) => super::attn_q8::on(),
+            }
+        }
+        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        {
+            false
+        }
+    }
+
+    /// What [`FusedAttn::widen`] reads: the rows' and `wo`'s int8 form when
+    /// the kernels read it, else their BF16 buffers.
+    fn widen_sources(&self) -> Result<(WidenSrc<'_>, WidenSrc<'_>)> {
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        if self.use_q8() {
+            let q = self.q8.as_ref().expect("use_q8");
+            return Ok((WidenSrc::Q8(&q.rows_codes, &q.rows_pairs), WidenSrc::Q8(&q.wo_codes, &q.wo_pairs)));
+        }
+        Ok((WidenSrc::Bf16(self.bf16_rows()?), WidenSrc::Bf16(self.bf16_wo()?)))
+    }
+
+    /// The BF16 rows, `ad_products`' buffer.
+    fn bf16_rows(&self) -> Result<&Buf> {
+        self.rows.as_ref().ok_or_else(|| candle_core::Error::msg("attn_dense: the BF16 rows were dropped for the int8 form"))
+    }
+
+    /// The BF16 `wo`.
+    fn bf16_wo(&self) -> Result<&Buf> {
+        self.wo.as_ref().ok_or_else(|| candle_core::Error::msg("attn_dense: the BF16 wo was dropped for the int8 form"))
+    }
+
+    /// Weight bytes one visit reads: every BF16 element once, or the int8
+    /// codes and pairs of the rows and `wo` when the kernels read those.
     pub fn bytes_read(&self) -> usize {
         let l = &self.lay;
-        2 * (l.rows * self.hidden
-            + self.hidden * self.heads * self.head_dim
-            + l.so_vc
-            + self.kv_heads * self.head_dim * self.taps)
+        let small = 2 * (l.so_vc + self.kv_heads * self.head_dim * self.taps);
+        if let Some((p, o)) = self.q8_bytes() {
+            return p + o + small;
+        }
+        2 * (l.rows * self.hidden + self.hidden * self.heads * self.head_dim) + small
+    }
+
+    /// Device bytes of the int8 form the kernels read, `(ad_products_q8,
+    /// ad_out_q8)`, when they read it.
+    pub fn q8_bytes(&self) -> Option<(usize, usize)> {
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        if self.use_q8() {
+            let q = self.q8.as_ref().expect("use_q8");
+            return Some((q.rows_codes.bytes() + q.rows_pairs.bytes(), q.wo_codes.bytes() + q.wo_pairs.bytes()));
+        }
+        None
+    }
+
+    /// Device bytes of the attention matrices this layer holds:
+    /// `(BF16 rows and wo, int8 codes and pairs)`.
+    pub fn held_bytes(&self) -> (usize, usize) {
+        #[allow(unused_mut)]
+        let mut q8 = 0;
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        if let Some(q) = &self.q8 {
+            q8 = q.rows_codes.bytes() + q.rows_pairs.bytes() + q.wo_codes.bytes() + q.wo_pairs.bytes();
+        }
+        let bf = if self.rows.is_some() { self.matrix_bytes() } else { 0 };
+        (bf, q8)
     }
 
     /// Bytes of the seven attention matrices in these buffers (`wq`, `wr`,
@@ -842,28 +1024,53 @@ impl FusedAttn {
         let w = &self.w;
         let l = &w.lay;
         let (h, din, c) = (w.hidden, w.heads * w.head_dim, w.kv_heads * w.head_dim);
-        let one = |buf: &Buf, first_row: usize, rows: usize, cols: usize| -> Result<Tensor> {
+        let one = |src: &WidenSrc, first_row: usize, rows: usize, cols: usize| -> Result<Tensor> {
             let n = rows * cols;
-            let op = Launch {
-                name: "attn-dense-widen",
-                pipe: &self.kernels.widen,
-                args: vec![Arg::Owned(buf, false), Arg::Out, Arg::Bytes(Words::default().u(first_row * cols).u(n))],
-                out_elems: n,
-                out_shape: Shape::from((rows, cols)),
-                grid: (n.div_ceil(256), 256),
+            let op = match src {
+                WidenSrc::Bf16(buf) => Launch {
+                    name: "attn-dense-widen",
+                    pipe: &self.kernels.widen,
+                    args: vec![Arg::Owned(buf, false), Arg::Out, Arg::Bytes(Words::default().u(first_row * cols).u(n))],
+                    out_elems: n,
+                    out_shape: Shape::from((rows, cols)),
+                    grid: (n.div_ceil(256), 256),
+                },
+                #[cfg(all(target_os = "linux", feature = "cuda"))]
+                WidenSrc::Q8(codes, pairs) => Launch {
+                    name: "attn-dense-widen-q8",
+                    pipe: &self.kernels.q8(&self.dev)?.widen,
+                    args: vec![
+                        Arg::Owned(codes, false),
+                        Arg::Owned(pairs, false),
+                        Arg::Out,
+                        Arg::Bytes(Words::default().u(first_row * cols).u(n).u(cols)),
+                    ],
+                    out_elems: n,
+                    out_shape: Shape::from((rows, cols)),
+                    grid: (n.div_ceil(256), 256),
+                },
             };
             like.apply_op1_no_bwd(&op)
         };
+        let (rs, os) = w.widen_sources()?;
         Ok(AttnMats {
-            wq: one(&w.rows, 0, din, h)?,
-            wr: one(&w.rows, l.off_r, w.heads * w.d_rel, h)?,
-            sink: one(&w.rows, l.off_s, w.heads, h)?,
-            gate: one(&w.rows, l.off_g, din, h)?,
-            wk: one(&w.rows, l.off_k, c, h)?,
-            wv: one(&w.rows, l.off_v, c, h)?,
-            wo: one(&w.wo, 0, h, din)?,
+            wq: one(&rs, 0, din, h)?,
+            wr: one(&rs, l.off_r, w.heads * w.d_rel, h)?,
+            sink: one(&rs, l.off_s, w.heads, h)?,
+            gate: one(&rs, l.off_g, din, h)?,
+            wk: one(&rs, l.off_k, c, h)?,
+            wv: one(&rs, l.off_v, c, h)?,
+            wo: one(&os, 0, h, din)?,
         })
     }
+}
+
+/// One source of [`FusedAttn::widen`].
+enum WidenSrc<'a> {
+    Bf16(&'a Buf),
+    /// int8 codes and pairs.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    Q8(&'a Buf, &'a Buf),
 }
 
 /// The key and value convolution states of one cache slot while the kernels
@@ -924,6 +1131,18 @@ pub struct AttnDense {
     /// `ad_finish_kv` and its unit, compiled on first use ([`Self::stage_in_kv`]).
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     fold: std::sync::OnceLock<(llvq_cuda::gpu::Cuda, Pipe)>,
+    /// The int8 kernels and their unit, compiled on first use ([`Self::q8`]).
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    q8: std::sync::OnceLock<Q8Pipes>,
+}
+
+/// The int8 g64 kernels of `kernels/ink_attn_q8.cu`.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+pub struct Q8Pipes {
+    products: Pipe,
+    out: Pipe,
+    widen: Pipe,
+    _module: llvq_cuda::gpu::Cuda,
 }
 
 const NAMES: [&str; 5] = ["ad_products", "ad_finish", "ad_out", "ad_ring_state", "ad_widen"];
@@ -982,7 +1201,26 @@ impl AttnDense {
             widen: next(),
             _module: module,
             fold: std::sync::OnceLock::new(),
+            q8: std::sync::OnceLock::new(),
         })
+    }
+
+    /// The int8 kernels (`kernels/ink_attn_q8.cu` after `ink_attn.cu`), a
+    /// unit of their own compiled on first use: the served unit's text does
+    /// not change.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    pub fn q8(&self, device: &Device) -> Result<&Q8Pipes> {
+        if self.q8.get().is_none() {
+            let Device::Cuda(dev) = device else { candle_core::bail!("the int8 attention kernels want a CUDA device") };
+            let define = format!("#define MV_TG {MV_TG}u\n#define FIN_TG {FIN_TG}u\n#define Q8_MAX_DIN {Q8_MAX_DIN}u\n");
+            let src = llvq_cuda::gpu::KernelSource::new(&[define.as_str(), SRC_CUDA, SRC_Q8_CUDA]);
+            println!("NVRTC attn q8 unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
+            let module = llvq_cuda::gpu::Cuda::on_stream(dev.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
+            let f = |n: &str| module.func(n).map_err(candle_core::Error::msg);
+            let p = Q8Pipes { products: f("ad_products_q8")?, out: f("ad_out_q8")?, widen: f("ad_widen_q8")?, _module: module };
+            let _ = self.q8.set(p);
+        }
+        Ok(self.q8.get().expect("set above"))
     }
 
     /// Compile the kernels for a Metal device.
@@ -1077,20 +1315,45 @@ impl AttnDense {
         }
         let l = &w.lay;
         let pargs = Words::default().u(h).u(l.rows).u(l.q_rows).u(l.k_rows);
-        let prod = Launch {
-            name: "attn-dense-products",
-            pipe: &self.products,
-            args: vec![
-                Arg::Primary,
-                Arg::Tensor(xk, h),
-                Arg::Tensor(xv, h),
-                Arg::Owned(&w.rows, false),
-                Arg::Out,
-                Arg::Bytes(pargs),
-            ],
-            out_elems: l.rows,
-            out_shape: Shape::from(l.rows),
-            grid: (l.rows.div_ceil(MV_TG / 32), MV_TG),
+        #[allow(unused_mut)]
+        let mut prod = None;
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        if w.use_q8() {
+            let q = w.q8.as_ref().expect("use_q8");
+            prod = Some(Launch {
+                name: "attn-dense-products-q8",
+                pipe: &self.q8(xq.device())?.products,
+                args: vec![
+                    Arg::Primary,
+                    Arg::Tensor(xk, h),
+                    Arg::Tensor(xv, h),
+                    Arg::Owned(&q.rows_codes, false),
+                    Arg::Owned(&q.rows_pairs, false),
+                    Arg::Out,
+                    Arg::Bytes(pargs.clone()),
+                ],
+                out_elems: l.rows,
+                out_shape: Shape::from(l.rows),
+                grid: (l.rows.div_ceil(MV_TG / 32), MV_TG),
+            });
+        }
+        let prod = match prod {
+            Some(p) => p,
+            None => Launch {
+                name: "attn-dense-products",
+                pipe: &self.products,
+                args: vec![
+                    Arg::Primary,
+                    Arg::Tensor(xk, h),
+                    Arg::Tensor(xv, h),
+                    Arg::Owned(w.bf16_rows()?, false),
+                    Arg::Out,
+                    Arg::Bytes(pargs),
+                ],
+                out_elems: l.rows,
+                out_shape: Shape::from(l.rows),
+                grid: (l.rows.div_ceil(MV_TG / 32), MV_TG),
+            },
         };
         if xq.elem_count() != h {
             candle_core::bail!("stage_in: query input of {} elements, want {h}", xq.elem_count());
@@ -1178,10 +1441,30 @@ impl AttnDense {
             candle_core::bail!("stage_out: attention output of {} elements, want {din}", a.elem_count());
         }
         let args = Words::default().u(din).u(w.hidden);
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        if w.use_q8() {
+            let q = w.q8.as_ref().expect("use_q8");
+            let op = Launch {
+                name: "attn-dense-out-q8",
+                pipe: &self.q8(a.device())?.out,
+                args: vec![
+                    Arg::Primary,
+                    Arg::Tensor(gate, din),
+                    Arg::Owned(&q.wo_codes, false),
+                    Arg::Owned(&q.wo_pairs, false),
+                    Arg::Out,
+                    Arg::Bytes(args),
+                ],
+                out_elems: w.hidden,
+                out_shape: Shape::from((1, w.hidden)),
+                grid: (w.hidden.div_ceil(MV_TG / 32), MV_TG),
+            };
+            return a.apply_op1_no_bwd(&op);
+        }
         let op = Launch {
             name: "attn-dense-out",
             pipe: &self.out,
-            args: vec![Arg::Primary, Arg::Tensor(gate, din), Arg::Owned(&w.wo, false), Arg::Out, Arg::Bytes(args)],
+            args: vec![Arg::Primary, Arg::Tensor(gate, din), Arg::Owned(w.bf16_wo()?, false), Arg::Out, Arg::Bytes(args)],
             out_elems: w.hidden,
             out_shape: Shape::from((1, w.hidden)),
             grid: (w.hidden.div_ceil(MV_TG / 32), MV_TG),
@@ -1282,6 +1565,7 @@ impl CustomOp1 for Launch<'_> {
         // Uninitialised: every kernel writes every word of its output.
         // SAFETY: clause U of the `fused_cuda` launch contract, as the line above
         // says; assumes each of the five `ad_*` kernels (`kernels/ink_attn.cu`)
+        // and the three `ad_*_q8` kernels (`kernels/ink_attn_q8.cu`)
         // stores all `out_elems` words of its output, which this file does not
         // re-derive from the kernel text.
         let out = unsafe { stream.alloc::<f32>(self.out_elems) }
@@ -1297,10 +1581,7 @@ impl CustomOp1 for Launch<'_> {
                     let Storage::Cuda(c) = &*b.guard else { unreachable!("checked at bind") };
                     ptrs.push(f32_addr(c, b.offset / 4)?);
                 }
-                Arg::Owned(b, _) => ptrs.push(match b {
-                    Buf::U16(s) => s.device_ptr(&stream).0,
-                    Buf::F32(s) => s.device_ptr(&stream).0,
-                }),
+                Arg::Owned(b, _) => ptrs.push(b.addr(&stream)),
                 Arg::Out => ptrs.push(out.device_ptr(&stream).0),
                 Arg::Bytes(w) => words.extend_from_slice(&w.0),
             }
@@ -1318,7 +1599,8 @@ impl CustomOp1 for Launch<'_> {
         crate::inkling::count_launch();
         // SAFETY: L1: every `Launch` of this file lists its buffers in the kernel's
         // parameter order and then its words, one `u32` each (floats as their bits);
-        // checked by reading for the five `ad_*` kernels. L2: the tensors are held
+        // checked by reading for the five `ad_*` kernels and the three `ad_*_q8`
+        // (codes and pairs two buffers, in that order). L2: the tensors are held
         // by the read guards in `bound` until after the launch, the owned buffers by
         // `self`, and the module is on the device's stream (`AttnDense::new`), so
         // any free is ordered after the kernel. L3: each `Arg::Tensor` has the
