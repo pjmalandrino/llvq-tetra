@@ -1,0 +1,83 @@
+inkrun pre-none-p4 exit 0
+inkrun pre-all-p4 exit 0
+preflight: all writes the logits of none, byte for byte
+inkrun ab-p32-full exit 0
+inkrun none-p32-bounded exit 0
+inkrun none-p2000-bounded exit 0
+inkrun all-p32-bounded exit 0
+inkrun all-p2000-bounded exit 0
+inkrun ktimes-all-p32 exit 0
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-phase1-l4x1-2026-12-11/logits-ab-p32-full.f32.all
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-phase1-l4x1-2026-12-11/logits-ab-p32-full.f32.bar
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-phase1-l4x1-2026-12-11/logits-ab-p32-full.f32.base
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-phase1-l4x1-2026-12-11/logits-ab-p32-full.f32.bf16w
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-phase1-l4x1-2026-12-11/logits-ab-p32-full.f32.downslot
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-phase1-l4x1-2026-12-11/logits-ab-p32-full.f32.gate1
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-phase1-l4x1-2026-12-11/logits-ab-p32-full.f32.msghoist
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-phase1-l4x1-2026-12-11/logits-ab-p32-full.f32.prefetch
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-phase1-l4x1-2026-12-11/logits-ab-p32-full.f32.rotreg
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-phase1-l4x1-2026-12-11/logits-ab-p32-full.f32.top8
+ad2e86472796351ff0643bbdee3b2b54a05998906eeb869429438c830621a709  /out/inkling-phase1-l4x1-2026-12-11/logits-all-p2000-bounded.f32
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-phase1-l4x1-2026-12-11/logits-all-p32-bounded.f32
+ad2e86472796351ff0643bbdee3b2b54a05998906eeb869429438c830621a709  /out/inkling-phase1-l4x1-2026-12-11/logits-none-p2000-bounded.f32
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-phase1-l4x1-2026-12-11/logits-none-p32-bounded.f32
+c79e38c0816dfdcb8992d34b3bbac1364b723437b8c394bc81170d10347e532c  /out/inkling-phase1-l4x1-2026-12-11/logits-pre-all-p4.f32
+c79e38c0816dfdcb8992d34b3bbac1364b723437b8c394bc81170d10347e532c  /out/inkling-phase1-l4x1-2026-12-11/logits-pre-none-p4.f32
+GATE all-p32-bounded vs none-p32-bounded: IDENTICAL (25607424 and 25607424 bytes)
+GATE all-p2000-bounded vs none-p2000-bounded: IDENTICAL (25607424 and 25607424 bytes)
+GATE ab base: every round as round 0 of base True, round 0 file IDENTICAL
+GATE ab gate1: every round as round 0 of base True, round 0 file IDENTICAL
+GATE ab msghoist: every round as round 0 of base True, round 0 file IDENTICAL
+GATE ab top8: every round as round 0 of base True, round 0 file IDENTICAL
+GATE ab bf16w: every round as round 0 of base True, round 0 file IDENTICAL
+GATE ab bar: every round as round 0 of base True, round 0 file IDENTICAL
+GATE ab prefetch: every round as round 0 of base True, round 0 file IDENTICAL
+GATE ab rotreg: every round as round 0 of base True, round 0 file IDENTICAL
+GATE ab downslot: every round as round 0 of base True, round 0 file IDENTICAL
+GATE ab all: every round as round 0 of base True, round 0 file IDENTICAL
+GATE overall: IDENTICAL
+AB base     : 36.23 tok/s median of 5 round medians, round range [36.09, 36.31]; step 27.60 ms, host issue 4.73 ms; ratio over base median 1.0000 range [1.0, 1.0]
+AB gate1    : 36.45 tok/s median of 5 round medians, round range [36.43, 36.57]; step 27.43 ms, host issue 4.70 ms; ratio over base median 1.0081 range [1.0031, 1.0101]; rule: DROP
+AB msghoist : 36.52 tok/s median of 5 round medians, round range [36.37, 36.6]; step 27.38 ms, host issue 4.66 ms; ratio over base median 1.0090 range [1.0016, 1.0116]; rule: DROP
+AB top8     : 36.60 tok/s median of 5 round medians, round range [36.57, 36.72]; step 27.32 ms, host issue 4.79 ms; ratio over base median 1.0114 range [1.0098, 1.0144]; rule: DROP
+AB bf16w    : 36.61 tok/s median of 5 round medians, round range [36.48, 36.63]; step 27.32 ms, host issue 4.80 ms; ratio over base median 1.0108 range [1.0088, 1.0117]; rule: DROP
+AB bar      : 36.00 tok/s median of 5 round medians, round range [35.92, 36.05]; step 27.77 ms, host issue 4.74 ms; ratio over base median 0.9947 range [0.9893, 0.9964]; rule: DROP
+AB prefetch : 35.99 tok/s median of 5 round medians, round range [35.93, 36.11]; step 27.78 ms, host issue 4.92 ms; ratio over base median 0.9944 range [0.9918, 0.9979]; rule: DROP
+AB rotreg   : 36.58 tok/s median of 5 round medians, round range [36.44, 36.65]; step 27.34 ms, host issue 4.79 ms; ratio over base median 1.0096 range [1.0091, 1.011]; rule: DROP
+AB downslot : 34.29 tok/s median of 5 round medians, round range [34.12, 34.36]; step 29.16 ms, host issue 4.81 ms; ratio over base median 0.9463 range [0.9441, 0.9494]; rule: DROP
+AB all      : 35.17 tok/s median of 5 round medians, round range [34.92, 35.34]; step 28.43 ms, host issue 4.73 ms; ratio over base median 0.9700 range [0.9669, 0.9767]; rule: NOT SERVED
+AB base: counted launches a step [889]; host issue below the step in every round: True
+AB gate1: counted launches a step [889]; host issue below the step in every round: True
+AB msghoist: counted launches a step [867]; host issue below the step in every round: True
+AB top8: counted launches a step [889]; host issue below the step in every round: True
+AB bf16w: counted launches a step [889]; host issue below the step in every round: True
+AB bar: counted launches a step [889]; host issue below the step in every round: True
+AB prefetch: counted launches a step [889]; host issue below the step in every round: True
+AB rotreg: counted launches a step [889]; host issue below the step in every round: True
+AB downslot: counted launches a step [889]; host issue below the step in every round: True
+AB all: counted launches a step [867]; host issue below the step in every round: True
+none-p32-bounded: prompt 32, median step 0.0278 s, 35.97 tok/s, GB at the end 8.835, p1 base
+all-p32-bounded: prompt 32, median step 0.0287 s, 34.79 tok/s, GB at the end 8.902, p1 all
+none-p2000-bounded: prompt 2000, median step 0.0295 s, 33.86 tok/s, GB at the end 11.050, p1 base
+all-p2000-bounded: prompt 2000, median step 0.0305 s, 32.74 tok/s, GB at the end 11.184, p1 all
+CENSUS all: 867.0 counted launches a step, 31.11 ms of drained kernels a step
+  attn-dense-products        48.0 a step    158.7 us each    7.62 ms a step
+  moe_tetra_down_slot        48.0 a step     86.3 us each    4.14 ms a step
+  moe_tetra_gu               48.0 a step     69.5 us each    3.34 ms a step
+  attn-dense-out             48.0 a step     66.6 us each    3.20 ms a step
+  moe_rot_p1                 96.0 a step     30.4 us each    2.92 ms a step
+  glue-post-attn             48.0 a step     30.6 us each    1.47 ms a step
+  tv_emb_q4_xf                1.0 a step   1132.1 us each    1.13 ms a step
+  attn_row                   48.0 a step     22.1 us each    1.06 ms a step
+  glue-gate-down             48.0 a step     20.6 us each    0.99 ms a step
+  attn-dense-finish          48.0 a step     16.3 us each    0.78 ms a step
+  glue-pre-a                 24.0 a step     28.2 us each    0.68 ms a step
+  glue-pre                   24.0 a step     25.1 us each    0.60 ms a step
+  glue-gate-apply            48.0 a step     12.1 us each    0.58 ms a step
+  glue-router                48.0 a step     11.0 us each    0.53 ms a step
+  glue-top8                  48.0 a step      9.9 us each    0.48 ms a step
+  glue-post-mlp              48.0 a step      9.6 us each    0.46 ms a step
+  glue-gate-norm             48.0 a step      8.5 us each    0.41 ms a step
+  glue-sel                   48.0 a step      6.9 us each    0.33 ms a step
+  moe_act                    48.0 a step      6.9 us each    0.33 ms a step
+  glue-msg                    2.0 a step     30.2 us each    0.06 ms a step

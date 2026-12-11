@@ -1,0 +1,73 @@
+inkrun: cudarc event tracking off (one stream, ordered by issue), before any upload
+NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC head unit: 34116 bytes, sha256 26384fd83eca392bc9011a6a9d5e9fc4d6a7bbd7f57c5b3e0787a5ab25e93897
+inkrun: dense weights on cuda in 3.2 s
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+inkrun: 24 layers resident in 30.1 s: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+inkrun: p1-ab round 0 base: step median 27.64 ms, issue median 4.77 ms, logits as round 0 base: true
+NVRTC phase 1 glue unit: 32896 bytes, sha256 e7013f961260f246f90ea42c9b1753ff33c5a3b591b09833571a58d34730e5f4
+inkrun: p1-ab round 0 gate1: step median 27.42 ms, issue median 4.99 ms, logits as round 0 base: true
+inkrun: p1-ab round 0 msghoist: step median 27.32 ms, issue median 4.75 ms, logits as round 0 base: true
+inkrun: p1-ab round 0 top8: step median 27.24 ms, issue median 4.87 ms, logits as round 0 base: true
+inkrun: p1-ab round 0 bf16w: step median 27.32 ms, issue median 5.00 ms, logits as round 0 base: true
+inkrun: p1-ab round 0 bar: step median 27.74 ms, issue median 4.65 ms, logits as round 0 base: true
+NVRTC moe phase 1 unit: 115510 bytes, sha256 8eb7af4442b9289be0110ed3cd18c768272c8371ead8b7a5fab033b1dc8c6d06 (11 parts)
+inkrun: p1-ab round 0 prefetch: step median 27.70 ms, issue median 5.09 ms, logits as round 0 base: true
+inkrun: p1-ab round 0 rotreg: step median 27.34 ms, issue median 4.69 ms, logits as round 0 base: true
+inkrun: p1-ab round 0 downslot: step median 29.11 ms, issue median 4.81 ms, logits as round 0 base: true
+inkrun: p1-ab round 0 all: step median 28.30 ms, issue median 4.73 ms, logits as round 0 base: true
+inkrun: p1-ab round 1 gate1: step median 27.45 ms, issue median 4.70 ms, logits as round 0 base: true
+inkrun: p1-ab round 1 msghoist: step median 27.50 ms, issue median 4.72 ms, logits as round 0 base: true
+inkrun: p1-ab round 1 top8: step median 27.23 ms, issue median 4.69 ms, logits as round 0 base: true
+inkrun: p1-ab round 1 bf16w: step median 27.30 ms, issue median 4.80 ms, logits as round 0 base: true
+inkrun: p1-ab round 1 bar: step median 27.84 ms, issue median 4.74 ms, logits as round 0 base: true
+inkrun: p1-ab round 1 prefetch: step median 27.69 ms, issue median 4.92 ms, logits as round 0 base: true
+inkrun: p1-ab round 1 rotreg: step median 27.29 ms, issue median 4.78 ms, logits as round 0 base: true
+inkrun: p1-ab round 1 downslot: step median 29.10 ms, issue median 4.86 ms, logits as round 0 base: true
+inkrun: p1-ab round 1 all: step median 28.39 ms, issue median 4.85 ms, logits as round 0 base: true
+inkrun: p1-ab round 1 base: step median 27.54 ms, issue median 4.69 ms, logits as round 0 base: true
+inkrun: p1-ab round 2 msghoist: step median 27.35 ms, issue median 4.61 ms, logits as round 0 base: true
+inkrun: p1-ab round 2 top8: step median 27.34 ms, issue median 4.74 ms, logits as round 0 base: true
+inkrun: p1-ab round 2 bf16w: step median 27.30 ms, issue median 4.77 ms, logits as round 0 base: true
+inkrun: p1-ab round 2 bar: step median 27.75 ms, issue median 4.86 ms, logits as round 0 base: true
+inkrun: p1-ab round 2 prefetch: step median 27.78 ms, issue median 4.91 ms, logits as round 0 base: true
+inkrun: p1-ab round 2 rotreg: step median 27.35 ms, issue median 4.83 ms, logits as round 0 base: true
+inkrun: p1-ab round 2 downslot: step median 29.16 ms, issue median 4.85 ms, logits as round 0 base: true
+inkrun: p1-ab round 2 all: step median 28.43 ms, issue median 4.77 ms, logits as round 0 base: true
+inkrun: p1-ab round 2 base: step median 27.60 ms, issue median 4.73 ms, logits as round 0 base: true
+inkrun: p1-ab round 2 gate1: step median 27.35 ms, issue median 4.70 ms, logits as round 0 base: true
+inkrun: p1-ab round 3 top8: step median 27.32 ms, issue median 4.79 ms, logits as round 0 base: true
+inkrun: p1-ab round 3 bf16w: step median 27.35 ms, issue median 4.71 ms, logits as round 0 base: true
+inkrun: p1-ab round 3 bar: step median 27.77 ms, issue median 4.68 ms, logits as round 0 base: true
+inkrun: p1-ab round 3 prefetch: step median 27.82 ms, issue median 4.95 ms, logits as round 0 base: true
+inkrun: p1-ab round 3 rotreg: step median 27.32 ms, issue median 4.88 ms, logits as round 0 base: true
+inkrun: p1-ab round 3 downslot: step median 29.23 ms, issue median 4.80 ms, logits as round 0 base: true
+inkrun: p1-ab round 3 all: step median 28.54 ms, issue median 4.68 ms, logits as round 0 base: true
+inkrun: p1-ab round 3 base: step median 27.59 ms, issue median 4.69 ms, logits as round 0 base: true
+inkrun: p1-ab round 3 gate1: step median 27.44 ms, issue median 4.95 ms, logits as round 0 base: true
+inkrun: p1-ab round 3 msghoist: step median 27.38 ms, issue median 4.66 ms, logits as round 0 base: true
+inkrun: p1-ab round 4 bf16w: step median 27.41 ms, issue median 5.01 ms, logits as round 0 base: true
+inkrun: p1-ab round 4 bar: step median 27.84 ms, issue median 4.93 ms, logits as round 0 base: true
+inkrun: p1-ab round 4 prefetch: step median 27.83 ms, issue median 4.86 ms, logits as round 0 base: true
+inkrun: p1-ab round 4 rotreg: step median 27.45 ms, issue median 4.79 ms, logits as round 0 base: true
+inkrun: p1-ab round 4 downslot: step median 29.31 ms, issue median 4.81 ms, logits as round 0 base: true
+inkrun: p1-ab round 4 all: step median 28.63 ms, issue median 4.72 ms, logits as round 0 base: true
+inkrun: p1-ab round 4 base: step median 27.71 ms, issue median 4.76 ms, logits as round 0 base: true
+inkrun: p1-ab round 4 gate1: step median 27.43 ms, issue median 4.68 ms, logits as round 0 base: true
+inkrun: p1-ab round 4 msghoist: step median 27.46 ms, issue median 4.61 ms, logits as round 0 base: true
+inkrun: p1-ab round 4 top8: step median 27.35 ms, issue median 4.82 ms, logits as round 0 base: true
+inkrun: p1-ab base: logits identical true, ratio median 1.0000 range [1.0,1.0]
+inkrun: p1-ab gate1: logits identical true, ratio median 1.0081 range [1.003145869079845,1.010114515518363]
+inkrun: p1-ab msghoist: logits identical true, ratio median 1.0090 range [1.0015949064826821,1.0115723001659995]
+inkrun: p1-ab top8: logits identical true, ratio median 1.0114 range [1.0097841059721357,1.0144063881705678]
+inkrun: p1-ab bf16w: logits identical true, ratio median 1.0108 range [1.008771745389384,1.0117092749004393]
+inkrun: p1-ab bar: logits identical true, ratio median 0.9947 range [0.9893371337393544,0.9963802414917253]
+inkrun: p1-ab prefetch: logits identical true, ratio median 0.9944 range [0.9917942409190307,0.9978953372024371]
+inkrun: p1-ab rotreg: logits identical true, ratio median 1.0096 range [1.0090912936028058,1.0109749924014162]
+inkrun: p1-ab downslot: logits identical true, ratio median 0.9463 range [0.944083362849105,0.9493855284218546]
+inkrun: p1-ab all: logits identical true, ratio median 0.9700 range [0.9669078614148978,0.9767066762410035]
+inkrun: p1-ab logits identical across arms and rounds: true
