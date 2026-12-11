@@ -23,6 +23,7 @@ pub struct Q4HeadF32 {
     scales: CudaSlice<u16>,
     biases: CudaSlice<u16>,
     f: CudaFunction,
+    f_rows: CudaFunction,
     _module: llvq_cuda::gpu::Cuda,
 }
 
@@ -57,6 +58,7 @@ impl FusedRuntime {
         println!("NVRTC head unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
         let module = llvq_cuda::gpu::Cuda::on_stream(self.device.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
         let f = module.func_dynamic_shared("tv_emb_q4_xf", (d * 4) as u32).map_err(candle_core::Error::msg)?;
+        let f_rows = module.func("tv_emb_q4_xf_rows").map_err(candle_core::Error::msg)?;
         let up = |e: String| candle_core::Error::msg(format!("{name}: {e}"));
         Ok(Q4HeadF32 {
             name: name.to_string(),
@@ -67,6 +69,7 @@ impl FusedRuntime {
             scales: module.up_u16(scales).map_err(up)?,
             biases: module.up_u16(biases).map_err(up)?,
             f,
+            f_rows,
             _module: module,
         })
     }
@@ -120,6 +123,32 @@ impl candle_core::CustomOp1 for HeadF32Op<'_> {
             shared_mem_bytes: (t.d * 4) as u32,
         };
         let (d, gpr) = (t.d as u32, t.gpr);
+        // The wide rows (`super::rows_wide`): up to HEAD_ROWS_MAX rows a
+        // launch, each row's activation read as 16-byte loads, so its start
+        // must be a multiple of 4 floats (`d` is a multiple of 64).
+        if super::rows_wide() && n > 1 && start % 4 == 0 {
+            const HEAD_ROWS_MAX: usize = 8;
+            let cfg = LaunchConfig { grid_dim: ((t.rows as u32) * 32 / THREADS, 1, 1), block_dim: (THREADS, 1, 1), shared_mem_bytes: 0 };
+            let vocab = t.rows as u32;
+            for r0 in (0..n).step_by(HEAD_ROWS_MAX) {
+                let nr = HEAD_ROWS_MAX.min(n - r0) as u32;
+                let (x_off, y_off) = ((start + r0 * t.d) as u32, (r0 * t.rows) as u32);
+                let mut b = stream.launch_builder(&t.f_rows);
+                b.arg(&t.wq).arg(&t.scales).arg(&t.biases).arg(x).arg(&mut y).arg(&d).arg(&gpr).arg(&x_off).arg(&y_off).arg(&nr).arg(&vocab);
+                let probe = crate::inkling::probe_begin(|| stream.synchronize().is_ok());
+                crate::inkling::count_launch();
+                // SAFETY: as the one-row launches below, for rows r0 .. r0 + nr:
+                // the eleven arguments of `tv_emb_q4_xf_rows`; row r0 + i reads
+                // `x[x_off + i d .. + d]` (16-byte aligned: the slice's start
+                // and `start % 4 == 0`, `d % 64 == 0`) and writes
+                // `y[y_off + i rows + row]` for every `row < rows`.
+                unsafe { b.launch(cfg) }.map_err(|e| candle_core::Error::msg(format!("tv_emb_q4_xf_rows: {e}")))?;
+                crate::inkling::probe_end(probe, "tv_emb_q4_xf_rows", || stream.synchronize().is_ok());
+            }
+            let mut dims = layout.dims().to_vec();
+            *dims.last_mut().expect("rank >= 1") = t.rows;
+            return Ok((CudaStorage::wrap_cuda_slice(y, self.rt.device.clone()), Shape::from(dims)));
+        }
         for r in 0..n {
             let (x_off, y_off) = ((start + r * t.d) as u32, (r * t.rows) as u32);
             let mut b = stream.launch_builder(&t.f);

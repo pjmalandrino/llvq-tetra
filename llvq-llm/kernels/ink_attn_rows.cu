@@ -246,3 +246,118 @@ extern "C" __global__ void ad_kv_commit(
     for (u32 j = 0; j < k1; j++) { v[j] = kv_hist(ring, P, p_stride, off, n + j, ch, C, k1, pos); }
     for (u32 j = 0; j < k1; j++) { ring[j * C + ch] = v[j]; }
 }
+
+// ---------------------------------------------------------------------------
+// The wide forms (2026-12-12). On the L4 the four-row products cost 1.43 and
+// the four-row output projection 2.58 times one row's (job
+// 6b1c83a5cc12545d65635ba8), with one weight read for all rows. A lane takes
+// eight consecutive activations a row and a chunk, and lanes sit 32 bytes
+// apart, so each four-byte load of the kernels above touches 32 sectors of L1
+// for 128 useful bytes: 8 loads a row and a chunk for the products, 16 for
+// the output projection, whose gate is a second array. At four rows that
+// sector traffic, not DRAM, sets the time (*computed*: 230 us against 240
+// measured for the products, 160 against 168 for the output).
+//
+// Here each row's activation (for the output, `a * gate`, formed by the same
+// rounded product) is first packed into a contiguous, 16-byte-aligned buffer
+// by `ad_pack_rows`; the matvecs then read a chunk as two 16-byte loads a row.
+// Same chunks, same lanes, same `dot8` on the same values in the same order,
+// same `wsum`: each row's output is the one-row kernel's, bit for bit.
+
+// out[t * n + i] = a[t * a_stride + i] (mul 0) or __fmul_rn(a[...],
+// b[t * b_stride + i]) (mul 1), for t < nrows, i < n. One thread a value.
+extern "C" __global__ void ad_pack_rows(
+    const float* a,
+    const float* b,
+    float* out,
+    u32 n, u32 nrows, u32 a_stride, u32 b_stride, u32 mul)
+{
+    const u32 i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n * nrows) { return; }
+    const u32 t = i / n;
+    const u32 c = i - t * n;
+    const float v = a[(unsigned long long)t * a_stride + c];
+    out[i] = mul ? __fmul_rn(v, b[(unsigned long long)t * b_stride + c]) : v;
+}
+
+// Eight activations of a packed row, two 16-byte loads.
+__device__ __forceinline__ void x8_load(const float* p, float x[8])
+{
+    const float4 u = reinterpret_cast<const float4*>(p)[0];
+    const float4 v = reinterpret_cast<const float4*>(p)[1];
+    x[0] = u.x; x[1] = u.y; x[2] = u.z; x[3] = u.w;
+    x[4] = v.x; x[5] = v.y; x[6] = v.z; x[7] = v.w;
+}
+
+// `ad_products_rows` on a packed x: row t's inputs at x + t * x_stride, which
+// with xk_off and xv_off is a multiple of 4.
+extern "C" __global__ void ad_products_rows_w(
+    const float* x,
+    const u32* w,
+    float* out,
+    u32 h, u32 rows, u32 q_rows, u32 k_rows,
+    u32 nrows, u32 x_stride, u32 xk_off, u32 xv_off)
+{
+    const u32 lane = threadIdx.x & 31u;
+    const u32 r = blockIdx.x * NSG + (threadIdx.x >> 5);
+    if (r >= rows) { return; }
+    const u32 xo = r < q_rows ? 0u : (r < q_rows + k_rows ? xk_off : xv_off);
+    const u32 n8 = h / 8u;
+    const uint4* wr = reinterpret_cast<const uint4*>(w + (unsigned long long)r * n8 * 4u);
+    float acc[ROWS_MAX];
+#pragma unroll
+    for (u32 t = 0; t < ROWS_MAX; t++) { acc[t] = 0.0f; }
+    for (u32 i = lane; i < n8; i += 32u) {
+        const uint4 wv = wr[i];
+#pragma unroll
+        for (u32 t = 0; t < ROWS_MAX; t++) {
+            if (t < nrows) {
+                float xv8[8];
+                x8_load(x + (unsigned long long)t * x_stride + xo + 8u * i, xv8);
+                acc[t] = dot8(wv, xv8, acc[t]);
+            }
+        }
+    }
+#pragma unroll
+    for (u32 t = 0; t < ROWS_MAX; t++) {
+        if (t < nrows) {
+            float a = wsum(acc[t]);
+            if (lane == 0u) { out[(unsigned long long)t * rows + r] = a; }
+        }
+    }
+}
+
+// `ad_out_rows` on the packed gated rows xg [nrows, din] (`ad_pack_rows`, mul 1).
+extern "C" __global__ void ad_out_rows_w(
+    const float* xg,
+    const u32* w,
+    float* out,
+    u32 din, u32 rows, u32 nrows)
+{
+    const u32 lane = threadIdx.x & 31u;
+    const u32 r = blockIdx.x * NSG + (threadIdx.x >> 5);
+    if (r >= rows) { return; }
+    const u32 n8 = din / 8u;
+    const uint4* wr = reinterpret_cast<const uint4*>(w + (unsigned long long)r * n8 * 4u);
+    float acc[ROWS_MAX];
+#pragma unroll
+    for (u32 t = 0; t < ROWS_MAX; t++) { acc[t] = 0.0f; }
+    for (u32 i = lane; i < n8; i += 32u) {
+        const uint4 wv = wr[i];
+#pragma unroll
+        for (u32 t = 0; t < ROWS_MAX; t++) {
+            if (t < nrows) {
+                float x[8];
+                x8_load(xg + (unsigned long long)t * din + 8u * i, x);
+                acc[t] = dot8(wv, x, acc[t]);
+            }
+        }
+    }
+#pragma unroll
+    for (u32 t = 0; t < ROWS_MAX; t++) {
+        if (t < nrows) {
+            float s = wsum(acc[t]);
+            if (lane == 0u) { out[(unsigned long long)t * rows + r] = s; }
+        }
+    }
+}

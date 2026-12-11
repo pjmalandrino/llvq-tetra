@@ -106,6 +106,24 @@ pub use load::{load_resolved, load_with, FusedSealed};
 pub use moe::{MoeExpertRefs, MoeFoldKernels, MoeKernels, MoeLayer, MoePost, MoeRowsKernels, MOE_MAX_SELECTED, MOE_ROWS_MAX_SLOTS};
 pub use moe::DOWN2_MAX;
 pub use moe::{moe_rows_union, set_moe_rows_union};
+
+static ROWS_WIDE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The wide kernels of the verification rows (2026-12-12): the routed experts
+/// two output rows a warp over every slot (`moe_slots_wide`), the dense
+/// attention on packed rows and 16-byte loads (`ad_*_rows_w`, `ad_*_rows_q8w`),
+/// and the int4 head in one launch for the rows (`tv_emb_q4_xf_rows`). The
+/// same bits as the default rows kernels, which are the one-row kernels' bits,
+/// on the host replays (`llvq-cuda/tests/ink_rows_matches_served.rs`,
+/// `ink_rows_q8_matches_q8.rs`). Off by default.
+pub fn set_rows_wide(on: bool) {
+    ROWS_WIDE.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether [`set_rows_wide`] is on.
+pub fn rows_wide() -> bool {
+    ROWS_WIDE.load(std::sync::atomic::Ordering::Relaxed)
+}
 pub use ops::QuantEmbed;
 pub use runtime::FusedRuntime;
 

@@ -194,7 +194,22 @@ fn out_rows_equal_the_one_row_kernel() {
     }
 }
 
+/// The same case through the wide form (`p`, `o`): packed rows, 16-byte loads.
+fn wide(mut c: Case) -> Case {
+    c.cmd[0] = c.cmd[0].to_ascii_lowercase();
+    c.name = format!("wide {}", c.name);
+    c
+}
+
+#[test]
+fn wide_rows_equal_the_one_row_kernel() {
+    for c in product_cases().into_iter().chain(out_cases()) {
+        check(&wide(c));
+    }
+}
+
 const R: &str = "llvq-llm/kernels/ink_attn_rows_q8.cu";
+const RB: &str = "llvq-llm/kernels/ink_attn_rows.cu";
 
 /// A mutant's tag, its edits (file, text, replacement) and the cases that must turn red.
 type Mutant = (&'static str, Vec<(&'static str, &'static str, &'static str)>, Vec<Case>);
@@ -204,13 +219,23 @@ type Mutant = (&'static str, Vec<(&'static str, &'static str, &'static str)>, Ve
 fn every_rows_q8_kernel_has_a_killed_mutant() {
     let p = || vec![products(H, 37, 12, 9, 8, 3, 11), products(H, 21, 7, 7, 4, 1, 12)];
     let o = || vec![out(DIN, 24, 8, DIN + 64, DIN + 320, 21), out(1088, 13, 3, 1088, 1600, 22)];
+    let pw = || p().into_iter().map(wide).collect::<Vec<_>>();
+    let ow = || o().into_iter().map(wide).collect::<Vec<_>>();
     let mutants: Vec<Mutant> = vec![
+        // the wide products: every row reads row 0's input
+        ("w_row_stride", vec![(R, "x16_load(x + (unsigned long long)t * x_stride + xo + 16u * i, xv16);", "x16_load(x + xo + 16u * i, xv16);")], pw()),
+        // the wide load swaps two activations of a chunk
+        ("w_x16", vec![(R, "x[4u * i + 2u] = v.z;", "x[4u * i + 2u] = v.w;")], pw()),
+        // the wide output projection: every row reads row 0's packed row
+        ("w_out_row", vec![(R, "x16_load(xg + (unsigned long long)t * din + 16u * i, x);", "x16_load(xg + 16u * i, x);")], ow()),
+        // the pack takes the gates at the attention outputs' stride
+        ("w_pack_stride", vec![(RB, "b[(unsigned long long)t * b_stride + c]", "b[(unsigned long long)t * a_stride + c]")], ow()),
         // the key rows read the value input
         ("select", vec![(R, "(r < q_rows + k_rows ? xk_off : xv_off)", "(r <= q_rows + k_rows ? xk_off : xv_off)")], p()),
         // every row reads the query input
-        ("input_off", vec![(R, "x + (unsigned long long)t * x_stride + xo + 16u * i", "x + (unsigned long long)t * x_stride + 16u * i")], p()),
+        ("input_off", vec![(R, "q8_dot16(w, p, x + (unsigned long long)t * x_stride + xo + 16u * i", "q8_dot16(w, p, x + (unsigned long long)t * x_stride + 16u * i")], p()),
         // every row reads row 0's input
-        ("row_stride", vec![(R, "x + (unsigned long long)t * x_stride + xo + 16u * i", "x + xo + 16u * i")], p()),
+        ("row_stride", vec![(R, "q8_dot16(w, p, x + (unsigned long long)t * x_stride + xo + 16u * i", "q8_dot16(w, p, x + xo + 16u * i")], p()),
         // the pair of the group one chunk later
         ("group", vec![(R, "const u32 p = pr[i >> 2];", "const u32 p = pr[(i + 1u) >> 2];")], p()),
         // the last row never computed

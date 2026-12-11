@@ -45,6 +45,7 @@ pub struct MoeRowsKernels {
     f_ugu: CudaFunction,
     f_udown: CudaFunction,
     f_ucombine: CudaFunction,
+    f_wide: CudaFunction,
 }
 
 impl FusedRuntime {
@@ -81,7 +82,8 @@ impl FusedRuntime {
         let f = |n: &str| cuda.func(n).map_err(candle_core::Error::msg);
         let (f_ubuild, f_ugu, f_udown, f_ucombine) =
             (f("moe_union_build")?, f("moe_union_gu")?, f("moe_union_down")?, f("moe_union_combine")?);
-        let k = MoeRowsKernels { cuda, f_rot, f_down, f_ubuild, f_ugu, f_udown, f_ucombine };
+        let f_wide = f("moe_slots_wide")?;
+        let k = MoeRowsKernels { cuda, f_rot, f_down, f_ubuild, f_ugu, f_udown, f_ucombine, f_wide };
         Ok(self.moe_rows.get_or_init(|| k))
     }
 
@@ -121,6 +123,15 @@ impl FusedRuntime {
             let yd = ar.apply_op2_no_bwd(&tab, &op(RowsStep::UnionDown { nsel }))?;
             return yd.apply_op2_no_bwd(&per_row, &op(RowsStep::Combine { rows: t, k }));
         }
+        if super::super::rows_wide() {
+            // Every slot in one launch a matrix kind, two output rows a warp;
+            // down a slot, then each row's slots added in ascending order.
+            let gu = xr.apply_op2_no_bwd(&flat, &op(RowsStep::Wide { down: false }))?;
+            let a = act(served, &gu)?;
+            let ar = a.apply_op2_no_bwd(&flat, &op(RowsStep::RotDown))?;
+            let yd = ar.apply_op2_no_bwd(&flat, &op(RowsStep::Wide { down: true }))?;
+            return yd.apply_op2_no_bwd(&per_row, &op(RowsStep::Combine { rows: t, k }));
+        }
         let gu = xr.apply_op2_no_bwd(&flat, &op(RowsStep::GateUp))?;
         let a = act(served, &gu)?;
         let ar = a.apply_op2_no_bwd(&flat, &op(RowsStep::RotDown))?;
@@ -138,6 +149,7 @@ enum RowsStep {
     UnionGu { nsel: usize },
     UnionDown { nsel: usize },
     Combine { rows: usize, k: usize },
+    Wide { down: bool },
 }
 
 struct MoeRowsOp<'a> {
@@ -249,6 +261,38 @@ impl candle_core::CustomOp2 for MoeRowsOp<'_> {
             }
             RowsStep::UnionBuild | RowsStep::UnionGu { .. } | RowsStep::UnionDown { .. } | RowsStep::Combine { .. } => {
                 unreachable!("taken by union_step")
+            }
+            RowsStep::Wide { down } => {
+                let nsel = words / 2;
+                let (d_in, d_out, (stride, nblocks, tail_w)) =
+                    if down { (l.inter, l.hidden, l.down) } else { (l.hidden, l.inter, l.gu) };
+                // The kernel reads a slot's blocks as 16-byte loads: rows of a
+                // multiple of 4 floats from the start of a fresh allocation.
+                if x0 != 0 || len != nsel * d_in || nsel == 0 || nsel > MOE_ROWS_MAX_SLOTS || d_in % 4 != 0 || d_out % 2 != 0 {
+                    candle_core::bail!("moe rows wide: {len} values at {x0} for {nsel} slots of {d_in} into {d_out}");
+                }
+                let x = xs.as_cuda_slice::<f32>()?;
+                let (mat0, nmat) = if down { (2u32, 1u32) } else { (0u32, 2u32) };
+                let n_out = nmat as usize * nsel * d_out;
+                let mut out = alloc(n_out)?;
+                let cfg = LaunchConfig { grid_dim: ((n_out as u32).div_ceil(16), 1, 1), block_dim: (THREADS, 1, 1), shared_mem_bytes: 0 };
+                let (d_out32, nsel32) = (d_out as u32, nsel as u32);
+                let mut b = self.rk.cuda.stream().launch_builder(&self.rk.f_wide);
+                b.arg(&l.ptr).arg(&sel).arg(&stride).arg(&tabs.rows).arg(&tabs.prefixes).arg(&tabs.branches).arg(&tabs.suffixes)
+                    .arg(&tabs.invnorm).arg(x).arg(&mut out).arg(&nblocks).arg(&tail_w).arg(&d_out32).arg(&nsel32).arg(&mat0).arg(&nmat);
+                let name = if down { "moe_slots_wide_down" } else { "moe_slots_wide_gu" };
+                let probe = crate::inkling::probe_begin(|| stream.synchronize().is_ok());
+                crate::inkling::count_launch();
+                // SAFETY (open): the sixteen arguments of `moe_slots_wide`;
+                // `x` holds `nsel` rows of `d_in` f32 at 0 (checked), `sel`
+                // `2 nsel` words, `out` `nmat nsel d_out`: warp w writes words
+                // 2w and 2w + 1 below that count and the warps past it return
+                // (`THREADS` = 256, 8 warps a block, so `n_out / 16` blocks
+                // rounded up cover every pair).
+                unsafe { b.launch(cfg) }.map_err(launch_err("moe_slots_wide"))?;
+                crate::inkling::probe_end(probe, name, || stream.synchronize().is_ok());
+                let shape = if down { Shape::from((nsel, d_out)) } else { Shape::from((2, nsel, d_out)) };
+                Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), shape))
             }
             RowsStep::Down { rows: t, k } => {
                 if x0 != 0 || len != t * k * l.inter || words != 2 * t * k {

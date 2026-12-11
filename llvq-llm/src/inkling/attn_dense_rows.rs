@@ -23,6 +23,9 @@ pub struct AttnRowsKernels {
     finish: Pipe,
     out: Pipe,
     commit: Pipe,
+    pack: Pipe,
+    products_w: Pipe,
+    out_w: Pipe,
     _module: llvq_cuda::gpu::Cuda,
 }
 
@@ -30,6 +33,8 @@ pub struct AttnRowsKernels {
 pub struct AttnRowsQ8Kernels {
     products: Pipe,
     out: Pipe,
+    products_w: Pipe,
+    out_w: Pipe,
     _module: llvq_cuda::gpu::Cuda,
 }
 
@@ -103,6 +108,9 @@ impl AttnDense {
             finish: f("ad_finish_rows")?,
             out: f("ad_out_rows")?,
             commit: f("ad_kv_commit")?,
+            pack: f("ad_pack_rows")?,
+            products_w: f("ad_products_rows_w")?,
+            out_w: f("ad_out_rows_w")?,
             _module: module,
         };
         Ok(self.rows.get_or_init(|| k))
@@ -119,7 +127,13 @@ impl AttnDense {
         println!("NVRTC attn rows q8 unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
         let module = llvq_cuda::gpu::Cuda::on_stream(dev.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
         let f = |n: &str| module.func(n).map_err(candle_core::Error::msg);
-        let k = AttnRowsQ8Kernels { products: f("ad_products_rows_q8")?, out: f("ad_out_rows_q8")?, _module: module };
+        let k = AttnRowsQ8Kernels {
+            products: f("ad_products_rows_q8")?,
+            out: f("ad_out_rows_q8")?,
+            products_w: f("ad_products_rows_q8w")?,
+            out_w: f("ad_out_rows_q8w")?,
+            _module: module,
+        };
         Ok(self.rows_q8.get_or_init(|| k))
     }
 
@@ -146,6 +160,34 @@ impl AttnDense {
         let x = x.contiguous()?;
         let (xk, xv) = if nout == 3 { (h, 2 * h) } else { (0, 0) };
         let pargs = Words::default().u(h).u(l.rows).u(l.q_rows).u(l.k_rows).u(t).u(nout * h).u(xk).u(xv);
+        if crate::fused_cuda::rows_wide() {
+            // The rows packed from a fresh allocation, then the products on
+            // 16-byte loads (`ink_attn_rows.cu`, the wide forms).
+            let n = nout * h;
+            let xp = x.apply_op1_no_bwd(&pack_launch(k, "attn-dense-pack-rows", n, t, n, 0, false, None))?;
+            let prod = if w.use_q8() {
+                let q = w.q8.as_ref().expect("use_q8");
+                Launch {
+                    name: "attn-dense-products-rows-q8w",
+                    pipe: &self.rows_q8_kernels(x.device())?.products_w,
+                    args: vec![Arg::Primary, Arg::Owned(&q.rows_codes, false), Arg::Owned(&q.rows_pairs, false), Arg::Out, Arg::Bytes(pargs)],
+                    out_elems: t * l.rows,
+                    out_shape: Shape::from(t * l.rows),
+                    grid: (l.rows.div_ceil(MV_TG / 32), MV_TG),
+                }
+            } else {
+                Launch {
+                    name: "attn-dense-products-rows-w",
+                    pipe: &k.products_w,
+                    args: vec![Arg::Primary, Arg::Owned(w.bf16_rows()?, false), Arg::Out, Arg::Bytes(pargs)],
+                    out_elems: t * l.rows,
+                    out_shape: Shape::from(t * l.rows),
+                    grid: (l.rows.div_ceil(MV_TG / 32), MV_TG),
+                }
+            };
+            let p = xp.apply_op1_no_bwd(&prod)?;
+            return self.finish_rows(w, p, t, pos0, rings, k);
+        }
         let prod = if w.use_q8() {
             let q = w.q8.as_ref().expect("use_q8");
             Launch {
@@ -167,6 +209,13 @@ impl AttnDense {
             }
         };
         let p = x.apply_op1_no_bwd(&prod)?;
+        self.finish_rows(w, p, t, pos0, rings, k)
+    }
+
+    /// Launch 2 for T rows on the products `p` of launch 1.
+    fn finish_rows(&self, w: &AttnDenseWeights, p: Tensor, t: usize, pos0: usize, rings: &KvRings, k: &AttnRowsKernels) -> Result<StageInRows> {
+        let KvRings { k: ring_k, v: ring_v } = rings;
+        let l = &w.lay;
         let (nh, nkv, hd) = (w.heads, w.kv_heads, w.head_dim);
         let conv_scale = if w.dynamic {
             1.0 / ((2 * w.taps + 1) as f64).sqrt()
@@ -252,6 +301,34 @@ impl AttnDense {
             candle_core::bail!("stage_out_rows: {} values for {t} rows of stride {a_stride}", a.elem_count());
         }
         let gate = st.from(st.oo_g)?;
+        if crate::fused_cuda::rows_wide() {
+            // Each row's `a * gate` packed by the same rounded product, then
+            // the projection on 16-byte loads.
+            let k = self.rows_kernels(a.device())?;
+            let xg = a.contiguous()?.apply_op1_no_bwd(&pack_launch(k, "attn-dense-pack-gate-rows", din, t, a_stride, st.out, true, Some(&gate)))?;
+            let args = Words::default().u(din).u(w.hidden).u(t);
+            let op = if w.use_q8() {
+                let q = w.q8.as_ref().expect("use_q8");
+                Launch {
+                    name: "attn-dense-out-rows-q8w",
+                    pipe: &self.rows_q8_kernels(a.device())?.out_w,
+                    args: vec![Arg::Primary, Arg::Owned(&q.wo_codes, false), Arg::Owned(&q.wo_pairs, false), Arg::Out, Arg::Bytes(args)],
+                    out_elems: t * w.hidden,
+                    out_shape: Shape::from((t, w.hidden)),
+                    grid: (w.hidden.div_ceil(MV_TG / 32), MV_TG),
+                }
+            } else {
+                Launch {
+                    name: "attn-dense-out-rows-w",
+                    pipe: &k.out_w,
+                    args: vec![Arg::Primary, Arg::Owned(w.bf16_wo()?, false), Arg::Out, Arg::Bytes(args)],
+                    out_elems: t * w.hidden,
+                    out_shape: Shape::from((t, w.hidden)),
+                    grid: (w.hidden.div_ceil(MV_TG / 32), MV_TG),
+                }
+            };
+            return xg.apply_op1_no_bwd(&op);
+        }
         let args = Words::default().u(din).u(w.hidden).u(t).u(a_stride).u(st.out);
         let op = if w.use_q8() {
             let q = w.q8.as_ref().expect("use_q8");
@@ -312,5 +389,34 @@ impl AttnDense {
         };
         one(&mut rings.k, l.off_k)?;
         one(&mut rings.v, l.off_v)
+    }
+}
+
+/// `ad_pack_rows`: `nrows` rows of `n` floats, row t of the primary at
+/// `t * a_stride`, times (mul) row t of `b` at `t * b_stride`, into a fresh
+/// `[nrows * n]` whose rows start on 16 bytes when `n % 4 == 0`.
+#[allow(clippy::too_many_arguments)]
+fn pack_launch<'a>(
+    k: &'a AttnRowsKernels,
+    name: &'static str,
+    n: usize,
+    nrows: usize,
+    a_stride: usize,
+    b_stride: usize,
+    mul: bool,
+    b: Option<&'a Tensor>,
+) -> Launch<'a> {
+    let words = Words::default().u(n).u(nrows).u(a_stride).u(b_stride).u(mul as usize);
+    let second = match b {
+        Some(t) => Arg::Tensor(t, t.elem_count()),
+        None => Arg::Primary,
+    };
+    Launch {
+        name,
+        pipe: &k.pack,
+        args: vec![Arg::Primary, second, Arg::Out, Arg::Bytes(words)],
+        out_elems: n * nrows,
+        out_shape: Shape::from(n * nrows),
+        grid: ((n * nrows).div_ceil(256), 256),
     }
 }

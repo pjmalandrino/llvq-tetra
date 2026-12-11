@@ -67,7 +67,23 @@ extern "C" __global__ void moe_tetra_down_rows(const MoePtr* __restrict__ ptr,
 // warp sum, the served tail and rounding. Down writes each slot's rounded row;
 // `moe_union_combine` then sums each row's k slots in ascending slot order
 // from +0, as `moe_tetra_down` does. The activation is read from global
-// memory where the served kernel stages it in shared memory: the same values.
+// memory where the served kernel stages it in shared memory: the same values,
+// six 16-byte loads a block since 2026-12-12 (24 four-byte loads before).
+
+// Block j of an activation row (24 floats) into registers, six 16-byte loads
+// (the wide kernels' header below says why). The row starts on 16 bytes.
+__device__ __forceinline__ void x24_load(const float* __restrict__ xb, float xr[24])
+{
+    const float4* __restrict__ p = reinterpret_cast<const float4*>(xb);
+#pragma unroll
+    for (u32 i = 0; i < 6u; ++i) {
+        const float4 v = p[i];
+        xr[4u * i] = v.x;
+        xr[4u * i + 1u] = v.y;
+        xr[4u * i + 2u] = v.z;
+        xr[4u * i + 3u] = v.w;
+    }
+}
 
 #define UNION_MAX_ROWS 8u
 #define UNION_W (2u + UNION_MAX_ROWS)
@@ -145,7 +161,8 @@ __device__ __forceinline__ void moe_union_row(const MoePtr* __restrict__ o,
 #pragma unroll
             for (u32 p = 0u; p < UNION_MAX_ROWS; ++p) {
                 if (p < cnt) {
-                    const float* __restrict__ xb = xp[p] + (unsigned long long)j * LLVQ_DIM;
+                    float xb[24];
+                    x24_load(xp[p] + (unsigned long long)j * LLVQ_DIM, xb);
                     float a = 0.0f;
 #pragma unroll
                     for (u32 i = 0; i < 6u; ++i) {
@@ -247,4 +264,112 @@ extern "C" __global__ void moe_union_combine(const float* __restrict__ yd,
         out = __fadd_rn(out, __fmul_rn(yd[((unsigned long long)t * kk + j) * d_out + row], w));
     }
     y[i] = out;
+}
+
+// ---------------------------------------------------------------------------
+// The wide rows kernels (2026-12-12). The census of the L4 (job
+// 6b1c83a5cc12545d65635ba8) put gate-up and down of four rows at 3.8 and 3.5
+// times one row's. The served kernels stage the activation tile by tile
+// behind two barriers and walk the experts of a row one after the other, and
+// a block's shared footprint is what their occupancy pays for. Here a warp
+// owns two output rows of one matrix of one slot, as `moe_tetra_gu2` does,
+// over every slot of the T rows in one launch; down writes each slot's rounded
+// row and `moe_union_combine` adds each row's k slots in ascending slot order
+// from +0, the served sum. No shared memory, no barrier, so the grid is sized
+// to the slots and a block holds 8 warps whatever T is.
+//
+// The activation block j of a slot is read as six 16-byte loads into
+// registers, not 24 four-byte loads: lanes 96 bytes apart made each four-byte
+// load touch 32 sectors for 128 useful bytes, which is what bound the union
+// kernels (the arm u1, one row and no expert shared, cost 0.29 decode steps
+// more than f1). Each lane's sum still runs over its blocks j = lane,
+// lane + 32, ... in ascending order, the served order for every tile that is a
+// multiple of 32 blocks; each block's 24 products in `tetra48_dot`'s order;
+// the same scales, warp sum, tail and rounding. The host owes rows of
+// `d_in % 4 == 0` floats starting on 16 bytes, and `d_out` a multiple of 16.
+
+// `tetra48_dot` on a block held in registers: the same quads, the same 24
+// fused products in the same order, `acc * gscale[g] * invnorm[m]` as it
+// returns it.
+__device__ __forceinline__ float tetra48_dot_reg(u32 lo,
+                                                 u32 hi16,
+                                                 const F1rTables& t,
+                                                 const float xr[24],
+                                                 const float* __restrict__ gscale,
+                                                 const float* __restrict__ invnorm)
+{
+    u32 q[6];
+    f1r_v3_quads(lo, hi16, t, q);
+    float acc = 0.0f;
+#pragma unroll
+    for (u32 i = 0; i < 6u; ++i) {
+#pragma unroll
+        for (u32 j = 0; j < 4u; ++j) {
+            acc = __fmaf_rn(f1r_v3_float(q[i], j), xr[TETRA48_ORDER[4u * i + j]], acc);
+        }
+    }
+    u32 m = (tetra48_n2(q) >> 4) & (TETRA48_SHELLS - 1u);
+    u32 g = (hi16 >> 15) & 1u;
+    return acc * gscale[g] * invnorm[m];
+}
+
+// Matrices `mat0 .. mat0 + nmat` of every slot of `sel` (ids [nsel], the
+// weights unread): warp w computes rows `row`, `row + 1` of matrix
+// `mat0 + mi` of slot `kk`, g = 2 w = (mi * nsel + kk) * d_out + row, and
+// stores y[g], y[g + 1], each `tv_tetra48_h`'s binary16 widened. Gate and up
+// (mat0 0, nmat 2) give the served flat layout [2, nsel, d_out]; down (mat0 2,
+// nmat 1) gives [nsel, d_out], each slot's row before its routing weight.
+// Grid: ceil(nmat * nsel * d_out / 16) blocks of 256 threads; d_out even.
+extern "C" __global__ void moe_slots_wide(const MoePtr* __restrict__ ptr,
+                                          const u32* __restrict__ sel,
+                                          u32 row_stride_u32,
+                                          const u32* __restrict__ rows,
+                                          const unsigned char* __restrict__ prefixes,
+                                          const unsigned short* __restrict__ branches,
+                                          const unsigned char* __restrict__ suffixes,
+                                          const float* __restrict__ invnorm,
+                                          const float* __restrict__ xall,
+                                          float* __restrict__ y,
+                                          u32 nblocks,
+                                          u32 tail_w,
+                                          u32 d_out,
+                                          u32 nsel,
+                                          u32 mat0,
+                                          u32 nmat)
+{
+    const u32 lane = threadIdx.x & 31u;
+    const u32 g = 2u * ((blockIdx.x * blockDim.x + threadIdx.x) >> 5);
+    const u32 per_mat = nsel * d_out;
+    // No barrier below: a warp past the last pair of rows may leave.
+    if (g >= nmat * per_mat) { return; }
+    const u32 mi = g / per_mat;
+    const u32 kk = (g - mi * per_mat) / d_out;
+    const u32 row = g - mi * per_mat - kk * d_out;
+    const u32 mat = mat0 + mi;
+    const MoePtr* o = ptr + sel[kk];
+    const u32* w0 = o->words[mat] + row * row_stride_u32;
+    const u32* w1 = w0 + row_stride_u32;
+    const float* gscale = o->gscale[mat];
+    const float* x = xall + (unsigned long long)kk * (nblocks * LLVQ_DIM + tail_w);
+    F1rTables tab = { rows, prefixes, branches, suffixes };
+    float acc0 = 0.0f, acc1 = 0.0f;
+    for (u32 j = lane; j < nblocks; j += 32u) {
+        u32 lo0, hi0, lo1, hi1;
+        f1r_load(w0, j, lo0, hi0);
+        f1r_load(w1, j, lo1, hi1);
+        float xr[24];
+        x24_load(x + j * LLVQ_DIM, xr);
+        acc0 += tetra48_dot_reg(lo0, hi0, tab, xr, gscale, invnorm);
+        acc1 += tetra48_dot_reg(lo1, hi1, tab, xr, gscale, invnorm);
+    }
+    acc0 = warp_sum(acc0);
+    acc1 = warp_sum(acc1);
+    if (lane == 0) {
+        const float* rscale = o->rscale[mat];
+        const unsigned short* tail = o->tail[mat];
+        float tv0 = tail_dot_h(tail, x + nblocks * LLVQ_DIM, row, tail_w);
+        y[g] = rot_h2f(f2h(acc0 * rscale[row] + tv0));
+        float tv1 = tail_dot_h(tail, x + nblocks * LLVQ_DIM, row + 1u, tail_w);
+        y[g + 1u] = rot_h2f(f2h(acc1 * rscale[row + 1u] + tv1));
+    }
 }

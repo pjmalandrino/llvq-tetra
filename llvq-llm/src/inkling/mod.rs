@@ -1385,6 +1385,24 @@ impl Inkling {
     /// `all_logits` computes the logits of every position, else the last.
     /// The experts of each layer are those [`Self::set_experts`] chose.
     pub fn forward(&self, ids: &[u32], cache: &mut InklingCache, record: bool, all_logits: bool) -> Result<ForwardOut> {
+        Ok(self.forward_tapped(ids, cache, record, all_logits, &[])?.0)
+    }
+
+    /// [`Self::forward`] that also keeps the outputs of the visits `taps`
+    /// (indices in [`Self::schedule`]'s order) and the final normed states,
+    /// without recording: the path and its bits are the unrecorded forward's,
+    /// the kept tensors are references to states it computes anyway (a plain
+    /// step that still feeds a block drafter, `spec_cuda`). The kept list is
+    /// `taps.len() + 1` tensors `[T, H]`, empty when `taps` is.
+    pub fn forward_tapped(
+        &self,
+        ids: &[u32],
+        cache: &mut InklingCache,
+        record: bool,
+        all_logits: bool,
+        taps: &[usize],
+    ) -> Result<(ForwardOut, Vec<Tensor>)> {
+        let mut kept: Vec<Option<Tensor>> = vec![None; taps.len()];
         if cache.slots.len() != self.n_slots() {
             candle_core::bail!("cache has {} slots, the model {}", cache.slots.len(), self.n_slots());
         }
@@ -1404,7 +1422,7 @@ impl Inkling {
         let mut prev: Option<(Vec<Tensor>, Tensor)> = None;
         #[cfg(all(target_os = "linux", feature = "cuda"))]
         let mut hoisted: Option<Tensor> = None;
-        for (layer, pass) in self.schedule() {
+        for (visit, (layer, pass)) in self.schedule().into_iter().enumerate() {
             let lw = &self.layers[layer];
             if pass >= 2 && layer == lc.core_start {
                 // lines 1398-1402: the previous pass's states past the first loop block feed the messages,
@@ -1465,6 +1483,11 @@ impl Inkling {
                 h = next;
                 if pass == 0 && layer + 1 == lc.core_start {
                     pre = Some((h.clone(), bs.clone()));
+                }
+                for (i, &v) in taps.iter().enumerate() {
+                    if v == visit {
+                        kept[i] = Some(h.clone());
+                    }
                 }
                 continue;
             }
@@ -1540,6 +1563,11 @@ impl Inkling {
             if record {
                 visits.push(Visit { layer, pass, hidden: h.clone(), routing });
             }
+            for (i, &v) in taps.iter().enumerate() {
+                if v == visit {
+                    kept[i] = Some(h.clone());
+                }
+            }
         }
         cache.len += ids.len();
         cache.tokens.extend_from_slice(ids);
@@ -1547,11 +1575,18 @@ impl Inkling {
         let h = block_attn_res(&self.final_query, &bs, &h)?.remove(0);
         let h = layers::rms_norm(&h, &self.norm, self.cfg.rms_norm_eps)?;
         let final_normed = if record { Some(h.clone()) } else { None };
+        let mut tapped = vec![];
+        if !taps.is_empty() {
+            for (k, v) in kept.into_iter().zip(taps) {
+                tapped.push(k.ok_or_else(|| candle_core::Error::msg(format!("forward_tapped: no visit {v}")))?);
+            }
+            tapped.push(h.clone());
+        }
         let h = if all_logits { h } else { h.narrow(0, h.dim(0)? - 1, 1)? };
         layers::phases::mark(&self.dev, layers::phases::Phase::NormsGates)?;
         let logits = self.head(&h)?;
         layers::phases::mark(&self.dev, layers::phases::Phase::Head)?;
-        Ok(ForwardOut { embed, visits, logits, final_normed })
+        Ok((ForwardOut { embed, visits, logits, final_normed }, tapped))
     }
 
     /// `lm_head` then the softcap (lines 1477-1478 and 751-757), the BF16

@@ -277,4 +277,67 @@ impl Drafter {
         }
         Ok(out)
     }
+
+    /// The drafts of [`Self::draft`] one at a time, each with the drafter's own confidence: [`DraftRun::next`] gives
+    /// draft `s` and the largest probability of the softmax of its logits. Same layers, same recurrent head; the
+    /// token is the head's first maximum as `draft` takes it.
+    pub fn begin(&self, anchor: u32, embed: &dyn Fn(u32) -> Result<Tensor>) -> Result<DraftRun> {
+        let c = &self.cfg;
+        let last = self.last.as_ref().ok_or_else(|| candle_core::Error::msg("draft: no committed position"))?;
+        let hb = self.block(&embed(anchor)?)?;
+        let f_rnn = self.mix(last, c.layers, "markov_head.dflare_norm.weight")?;
+        let state = Tensor::zeros((1, c.rank), self.dtype, &self.dev)?;
+        Ok(DraftRun { hb, f_rnn, state, prev: anchor, s: 0 })
+    }
+}
+
+/// A block of drafts in progress ([`Drafter::begin`]).
+pub struct DraftRun {
+    hb: Tensor,
+    f_rnn: Tensor,
+    state: Tensor,
+    prev: u32,
+    s: usize,
+}
+
+impl DraftRun {
+    /// Drafts made so far.
+    pub fn len(&self) -> usize {
+        self.s
+    }
+
+    /// Whether no draft was made yet.
+    pub fn is_empty(&self) -> bool {
+        self.s == 0
+    }
+
+    /// The next draft and the drafter's probability of it, `max softmax(logits)`.
+    pub fn next(&mut self, d: &Drafter, head: &dyn Fn(&Tensor) -> Result<Tensor>) -> Result<(u32, f32)> {
+        let c = &d.cfg;
+        let s = self.s + 1;
+        if s >= c.block {
+            candle_core::bail!("draft: {s} drafts from a block of {}", c.block);
+        }
+        let w1 = d.wt("markov_head.markov_w1.weight");
+        let (rp, rpb) = (d.wt("markov_head.rnn_proj.weight"), d.wt("markov_head.rnn_proj.bias"));
+        let (ho, hob) = (d.wt("markov_head.hidden_out.weight"), d.wt("markov_head.hidden_out.bias"));
+        let row = self.hb.narrow(0, s, 1)?;
+        let inp = Tensor::cat(&[&self.state, &w1.narrow(0, self.prev as usize, 1)?, &row, &self.f_rnn], 1)?;
+        let proj = lin(&inp, rp)?.broadcast_add(&rpb.to_dtype(d.dtype)?)?;
+        let g = candle_nn::ops::sigmoid(&proj.narrow(1, 0, c.rank)?)?;
+        let cc = proj.narrow(1, c.rank, c.rank)?.tanh()?;
+        let o = proj.narrow(1, 2 * c.rank, c.rank)?.tanh()?;
+        self.state = ((&g * &self.state)? + ((1.0 - &g)? * cc)?)?;
+        let delta = lin(&o, ho)?.broadcast_add(&hob.to_dtype(d.dtype)?)?;
+        let x = (row + delta)?.to_dtype(DType::F32)?;
+        let logits = head(&x)?.to_dtype(DType::F32)?;
+        let m = logits.max_keepdim(D::Minus1)?;
+        let z = logits.broadcast_sub(&m)?.exp()?.sum_keepdim(D::Minus1)?;
+        let t = logits.argmax_keepdim(D::Minus1)?.to_dtype(DType::F32)?;
+        let v = Tensor::cat(&[&t, &z], 1)?.flatten_all()?.to_vec1::<f32>()?;
+        let (tok, p) = (v[0] as u32, 1.0 / v[1]);
+        self.prev = tok;
+        self.s = s;
+        Ok((tok, p))
+    }
 }

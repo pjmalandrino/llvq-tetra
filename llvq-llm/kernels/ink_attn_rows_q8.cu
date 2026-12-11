@@ -96,3 +96,102 @@ extern "C" __global__ void ad_out_rows_q8(
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// The wide forms (2026-12-12), for `ink_attn_rows.cu`'s reason: a lane reads
+// sixteen consecutive activations a row and a chunk, lanes 64 bytes apart, so
+// sixteen four-byte loads touch 32 sectors each. Here the rows come packed by
+// `ad_pack_rows` (16-byte aligned, the gate product formed there by the same
+// `__fmul_rn`) and a chunk is four 16-byte loads a row. Same chunks, lanes,
+// `q8_dot16` and `wsum`: the one-row kernel's bits.
+
+// Sixteen activations of a packed row, four 16-byte loads.
+__device__ __forceinline__ void x16_load(const float* p, float x[16])
+{
+#pragma unroll
+    for (u32 i = 0; i < 4u; i++) {
+        const float4 v = reinterpret_cast<const float4*>(p)[i];
+        x[4u * i] = v.x;
+        x[4u * i + 1u] = v.y;
+        x[4u * i + 2u] = v.z;
+        x[4u * i + 3u] = v.w;
+    }
+}
+
+// `ad_products_rows_q8` on a packed x.
+extern "C" __global__ void ad_products_rows_q8w(
+    const float* x,
+    const u32* codes,
+    const u32* pairs,
+    float* out,
+    u32 h, u32 rows, u32 q_rows, u32 k_rows,
+    u32 nrows, u32 x_stride, u32 xk_off, u32 xv_off)
+{
+    const u32 lane = threadIdx.x & 31u;
+    const u32 r = blockIdx.x * NSG + (threadIdx.x >> 5);
+    if (r >= rows) { return; }
+    const u32 xo = r < q_rows ? 0u : (r >= q_rows + k_rows ? xv_off : xk_off);
+    const u32 n16 = h / 16u;
+    const uint4* wr = reinterpret_cast<const uint4*>(codes + (unsigned long long)r * (h / 4u));
+    const u32* pr = pairs + (unsigned long long)r * (h / 64u);
+    float acc[Q8_ROWS_MAX];
+#pragma unroll
+    for (u32 t = 0; t < Q8_ROWS_MAX; t++) { acc[t] = 0.0f; }
+    for (u32 i = lane; i < n16; i += 32u) {
+        const uint4 w = wr[i];
+        const u32 pw = pr[i >> 2];
+#pragma unroll
+        for (u32 t = 0; t < Q8_ROWS_MAX; t++) {
+            if (t < nrows) {
+                float xv16[16];
+                x16_load(x + (unsigned long long)t * x_stride + xo + 16u * i, xv16);
+                acc[t] = q8_dot16(w, pw, xv16, acc[t]);
+            }
+        }
+    }
+#pragma unroll
+    for (u32 t = 0; t < Q8_ROWS_MAX; t++) {
+        if (t < nrows) {
+            const float sw = wsum(acc[t]);
+            if (lane == 0u) { out[(unsigned long long)t * rows + r] = sw; }
+        }
+    }
+}
+
+// `ad_out_rows_q8` on the packed gated rows xg [nrows, din].
+extern "C" __global__ void ad_out_rows_q8w(
+    const float* xg,
+    const u32* codes,
+    const u32* pairs,
+    float* out,
+    u32 din, u32 rows, u32 nrows)
+{
+    const u32 lane = threadIdx.x & 31u;
+    const u32 r = blockIdx.x * NSG + (threadIdx.x >> 5);
+    if (r >= rows) { return; }
+    const u32 n16 = din / 16u;
+    const uint4* wr = reinterpret_cast<const uint4*>(codes + (unsigned long long)(din / 4u) * r);
+    const u32* pr = pairs + (unsigned long long)r * (din / 64u);
+    float acc[Q8_ROWS_MAX];
+#pragma unroll
+    for (u32 t = 0; t < Q8_ROWS_MAX; t++) { acc[t] = 0.0f; }
+    for (u32 i = lane; i < n16; i += 32u) {
+        const uint4 wv = wr[i];
+        const u32 pv = pr[i >> 2];
+#pragma unroll
+        for (u32 t = 0; t < Q8_ROWS_MAX; t++) {
+            if (t < nrows) {
+                float x[16];
+                x16_load(xg + (unsigned long long)t * din + 16u * i, x);
+                acc[t] = q8_dot16(wv, pv, x, acc[t]);
+            }
+        }
+    }
+#pragma unroll
+    for (u32 t = 0; t < Q8_ROWS_MAX; t++) {
+        if (t < nrows) {
+            const float s = wsum(acc[t]);
+            if (lane == 0u) { out[(unsigned long long)t * rows + r] = s; }
+        }
+    }
+}

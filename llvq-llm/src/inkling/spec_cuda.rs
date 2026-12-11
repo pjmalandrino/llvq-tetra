@@ -55,6 +55,67 @@ pub struct GenOut {
     pub draft_s: f64,
     /// `hist[a]`: passes that kept `a` drafts.
     pub hist: Vec<usize>,
+    /// `--spec-k auto` only: `chosen[k]`, passes run with `k` drafts (0: a plain step).
+    pub chosen: Vec<usize>,
+}
+
+/// The knobs of `--spec-k auto` ([`Inkling::greedy_auto`]).
+#[derive(Debug, Clone, Copy)]
+pub struct AutoK {
+    /// Drafts a pass at most (1 to 7).
+    pub kmax: usize,
+    /// Drafting stops after a draft whose calibrated probability is under this.
+    pub stop_p: f32,
+    /// Plain steps taken in a row once two drafted passes in a row did not pay.
+    pub plain_run: usize,
+}
+
+impl Default for AutoK {
+    fn default() -> Self {
+        AutoK { kmax: 6, stop_p: 0.25, plain_run: 8 }
+    }
+}
+
+/// A running mean that forgets: the first value, then 0.8 old + 0.2 new.
+#[derive(Debug, Clone, Copy, Default)]
+struct Ema {
+    v: f64,
+    n: usize,
+}
+
+impl Ema {
+    fn add(&mut self, x: f64) {
+        self.v = if self.n == 0 { x } else { 0.8 * self.v + 0.2 * x };
+        self.n += 1;
+    }
+}
+
+/// What a pass costs, in seconds, measured as the loop runs: a plain step (its taps given to the drafter
+/// included), a rows pass of T rows (its commit and the drafter's append included). A T not run yet is priced
+/// from the plain step by a prior ratio, scaled by how the rows run so far compare with theirs.
+struct Costs {
+    plain: Ema,
+    rows: [Ema; 9],
+    fit: Ema,
+}
+
+/// Prior cost of a rows pass of T rows over a plain step (T = 1..8), the order of the wide rows on the L4.
+const ROWS_PRIOR: [f64; 9] = [1.0, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3.0, 3.3];
+
+impl Costs {
+    fn rows(&self, t: usize) -> f64 {
+        if self.rows[t].n > 0 {
+            self.rows[t].v
+        } else {
+            self.plain.v * ROWS_PRIOR[t] * if self.fit.n > 0 { self.fit.v } else { 1.0 }
+        }
+    }
+    fn add_rows(&mut self, t: usize, s: f64) {
+        self.rows[t].add(s);
+        if self.plain.n > 0 {
+            self.fit.add(s / (self.plain.v * ROWS_PRIOR[t]));
+        }
+    }
 }
 
 impl Inkling {
@@ -156,6 +217,149 @@ impl Inkling {
             self.commit_rows(cache, f, a + 1)?;
             drafter.append(&kept)?;
             for &d in &drafts[..a] {
+                if stop.contains(&d) || out.tokens.len() == max_new {
+                    break 'gen;
+                }
+                out.tokens.push(d);
+            }
+            anchor = picks[a];
+        }
+        out.decode_s = t1.elapsed().as_secs_f64();
+        Ok(out)
+    }
+
+    /// One served one-row step of `id` that also hands its taps to the drafter: the plain loop's logits, bit for
+    /// bit (the unrecorded path, [`Inkling::forward_tapped`]). Returns the pick.
+    fn plain_tapped(&self, cache: &mut InklingCache, drafter: &mut Drafter, id: u32) -> Result<u32> {
+        let (o, taps) = self.forward_tapped(&[id], cache, false, false, &TAP_VISITS)?;
+        let next = host_picks(&o.logits)?[0];
+        drafter.append(&Tensor::stack(&taps, 1)?.to_dtype(DType::F32)?)?;
+        Ok(next)
+    }
+
+    /// Greedy decoding with the number of drafts chosen pass by pass (`--spec-k auto`), verified by the rows step
+    /// as [`Self::greedy_drafted`], so the tokens are the plain loop's whatever is chosen.
+    ///
+    /// Each pass drafts one token at a time with the drafter's probability of it, calibrated by the ratio of the
+    /// drafts kept to the probabilities of the drafts verified so far. With `P_i` the product of the first `i`
+    /// calibrated probabilities, `1 + P_1 + .. + P_i` tokens are expected from a rows pass of `i` drafts; the pass
+    /// keeps the `i` (0 to `kmax`) with the most tokens a second, a rows pass of `i + 1` rows priced at its measured
+    /// cost and `i = 0` at a plain step's. Drafting stops after a draft under `stop_p`. `i = 0` takes a plain step.
+    /// Two passes in a row that delivered fewer tokens a second, drafting included, than a plain step would have
+    /// switch to `plain_run` plain steps, then the loop drafts again. The first step is plain: it prices the rest.
+    pub fn greedy_auto(
+        &self,
+        cache: &mut InklingCache,
+        drafter: &mut Drafter,
+        prompt: &[u32],
+        max_new: usize,
+        stop: &[u32],
+        auto: AutoK,
+    ) -> Result<GenOut> {
+        let kmax = auto.kmax;
+        if kmax == 0 || kmax + 1 > super::glue::ROWS_MAX {
+            candle_core::bail!("greedy_auto: {kmax} drafts at most, the rows step takes 1 to {}", super::glue::ROWS_MAX - 1);
+        }
+        drafter.reset()?;
+        let t0 = Instant::now();
+        let (logits, taps) = self.read_prompt(cache, prompt)?;
+        for t in &taps {
+            drafter.append(t)?;
+        }
+        let mut anchor = host_picks(&logits)?[0];
+        let mut out =
+            GenOut { first_s: t0.elapsed().as_secs_f64(), hist: vec![0; kmax + 1], chosen: vec![0; kmax + 1], ..Default::default() };
+        let t1 = Instant::now();
+        let embed = |t: u32| self.embed_normed(t);
+        let head = |h: &Tensor| self.head(h);
+        let mut costs = Costs { plain: Ema::default(), rows: [Ema::default(); 9], fit: Ema::default() };
+        // Calibration of the drafter's probabilities: kept drafts over predicted, from two pseudo-trials.
+        let (mut kept_sum, mut pred_sum) = (2.0f64, 2.0f64);
+        let (mut plain_left, mut misses) = (0usize, 0usize);
+        'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
+            out.tokens.push(anchor);
+            if out.tokens.len() == max_new {
+                break;
+            }
+            if plain_left > 0 || costs.plain.n == 0 {
+                let tp = Instant::now();
+                anchor = self.plain_tapped(cache, drafter, anchor)?;
+                costs.plain.add(tp.elapsed().as_secs_f64());
+                plain_left = plain_left.saturating_sub(1);
+                out.passes += 1;
+                out.chosen[0] += 1;
+                continue;
+            }
+            let td = Instant::now();
+            let c = kept_sum / pred_sum;
+            let mut run = drafter.begin(anchor, &embed)?;
+            let mut drafts: Vec<(u32, f32)> = vec![];
+            let (mut p_run, mut expect) = (1.0f64, 1.0f64);
+            let (mut best_k, mut best_rate) = (0usize, 1.0 / costs.plain.v);
+            while drafts.len() < kmax {
+                let (tok, p) = run.next(drafter, &head)?;
+                let q = (c * p as f64).min(1.0);
+                p_run *= q;
+                expect += p_run;
+                drafts.push((tok, p));
+                let i = drafts.len();
+                let rate = expect / costs.rows(i + 1);
+                if rate > best_rate {
+                    (best_k, best_rate) = (i, rate);
+                }
+                if q < auto.stop_p as f64 {
+                    break;
+                }
+            }
+            let draft_s = td.elapsed().as_secs_f64();
+            out.draft_s += draft_s;
+            out.chosen[best_k] += 1;
+            if best_k == 0 {
+                // The drafts are not worth a rows pass: a plain step, the drafting lost.
+                let tp = Instant::now();
+                anchor = self.plain_tapped(cache, drafter, anchor)?;
+                let s = tp.elapsed().as_secs_f64();
+                costs.plain.add(s);
+                out.passes += 1;
+                misses += 1;
+                if misses >= 2 {
+                    (plain_left, misses) = (auto.plain_run, 0);
+                }
+                continue;
+            }
+            let tr = Instant::now();
+            let mut rows = Vec::with_capacity(best_k + 1);
+            rows.push(anchor);
+            rows.extend(drafts[..best_k].iter().map(|d| d.0));
+            let f = self.forward_rows(&rows, cache, &TAP_VISITS)?;
+            out.passes += 1;
+            let picks = host_picks(&f.logits)?;
+            let a = rows[1..].iter().zip(&picks).take_while(|(d, p)| d == p).count();
+            out.drafted += best_k;
+            out.accepted += a;
+            out.hist[a] += 1;
+            // Each verified draft is a trial: those kept, and the first refused.
+            for (j, d) in drafts[..best_k].iter().enumerate().take(a + 1) {
+                pred_sum += d.1 as f64;
+                kept_sum += (j < a) as u32 as f64;
+            }
+            let mut t: Vec<Tensor> = f.taps.clone();
+            t.push(f.normed.clone());
+            let kept = Tensor::stack(&t, 1)?.to_dtype(DType::F32)?.narrow(0, 0, a + 1)?;
+            self.commit_rows(cache, f, a + 1)?;
+            drafter.append(&kept)?;
+            costs.add_rows(best_k + 1, tr.elapsed().as_secs_f64());
+            // Did the pass, drafting included, beat a plain step?
+            let rate = (a + 1) as f64 / (draft_s + tr.elapsed().as_secs_f64());
+            if rate < 1.0 / costs.plain.v {
+                misses += 1;
+                if misses >= 2 {
+                    (plain_left, misses) = (auto.plain_run, 0);
+                }
+            } else {
+                misses = 0;
+            }
+            for &d in &rows[1..=a] {
                 if stop.contains(&d) || out.tokens.len() == max_new {
                     break 'gen;
                 }

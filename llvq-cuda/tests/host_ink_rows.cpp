@@ -40,6 +40,8 @@
 #include "../kernels/llvq_tetra48.cuh"
 #include "../../llvq-llm/kernels/tv_tetra48_h.cu"
 #include "../../llvq-llm/kernels/moe_tetra.cu"
+#include "../../llvq-llm/kernels/emb_q4.cu"
+#include "../../llvq-llm/kernels/ink_head.cu"
 namespace rm {
 #include "gen_moe_tetra.cu"
 #include "../../llvq-llm/kernels/moe_rows_step.cu"
@@ -606,6 +608,54 @@ static void cmd_attn(Out& o) {
     hostgrid::launch_seq((C + 255) / 256, 256, [&] { ia::ad_kv_commit(rv2.data(), P.data(), C, taps, (k1 - 1) % k1, n, rows, off_v); });
     o.ro(rk2);
     o.ro(rv2);
+    // the wide forms: each row's activation packed (the gate product formed by
+    // the pack), then the products and the output projection on 16-byte loads
+    auto xw = poison_f((size_t)T * nout * h);
+    hostgrid::launch_seq((T * nout * h + 255) / 256, 256, [&] {
+        ia::ad_pack_rows(x.data(), x.data(), xw.data(), nout * h, T, nout * h, 0u, 0u);
+    });
+    auto Pw = poison_f((size_t)T * rows);
+    hostgrid::launch_seq((rows + 7) / 8, MV_TG, [&] {
+        ia::ad_products_rows_w(xw.data(), w.data(), Pw.data(), h, rows, q_rows, k_rows, T, nout * h, xk, xv);
+    });
+    o.s(s_p);
+    o.ro(Pw);
+    auto xg = poison_f((size_t)T * din);
+    hostgrid::launch_seq((T * din + 255) / 256, 256, [&] {
+        ia::ad_pack_rows(a.data(), fin.data() + oo_g, xg.data(), din, T, a_stride, nfin, 1u);
+    });
+    auto yw = poison_f((size_t)T * h);
+    hostgrid::launch_seq((h + 7) / 8, MV_TG, [&] { ia::ad_out_rows_w(xg.data(), wo.data(), yw.data(), din, h, T); });
+    o.s(s_out);
+    o.ro(yw);
+}
+
+// ---- 'H': the int4 g64 head of an f32 model -----------------------------------
+// d, vocab, T, seed. Served: tv_emb_q4_xf once a row. Rows: tv_emb_q4_xf_rows
+// once for the T rows.
+static void cmd_head(Out& o) {
+    const u32 d = rd1<u32>(), vocab = rd1<u32>(), T = rd1<u32>();
+    const uint64_t seed = rd1<uint64_t>();
+    Rng r(seed);
+    const u32 gpr = d / 64;
+    std::vector<u32> wq((size_t)vocab * d / 8);
+    for (auto& v : wq) v = (u32)r.next();
+    std::vector<unsigned short> sc((size_t)vocab * gpr), bi((size_t)vocab * gpr);
+    for (auto& v : sc) v = r.h16(9, 13);
+    for (auto& v : bi) v = r.h16(9, 13);
+    auto x = r.vec((size_t)T * d, 120, 128, true);
+    auto ys = poison_f((size_t)T * vocab);
+    for (u32 t = 0; t < T; ++t) {
+        hostgrid::launch_seq(vocab / 8, 256, [&] {
+            tv_emb_q4_xf(wq.data(), sc.data(), bi.data(), x.data(), ys.data(), d, gpr, t * d, t * vocab);
+        });
+    }
+    o.s(ys);
+    auto yr = poison_f((size_t)T * vocab);
+    hostgrid::launch_seq(vocab / 8, 256, [&] {
+        tv_emb_q4_xf_rows(wq.data(), sc.data(), bi.data(), x.data(), yr.data(), d, gpr, 0u, 0u, T, vocab);
+    });
+    o.ro(yr);
 }
 
 // ---- 'M': the routed experts ---------------------------------------------------
@@ -809,6 +859,24 @@ static void cmd_moe(Out& o) {
     hostgrid::launch_seq((T * hidden + 255) / 256, 256, [&] { rm::moe_union_combine(yd.data(), tok.data(), y_u.data(), k, hidden, T); });
     o.s(s_y);
     o.ro(y_u);
+    // the wide kernels: gate and up over every slot in one launch, then down a
+    // slot and the combine, against the served flat call and the served rows
+    auto gu_w = poison_f(2 * (size_t)nsel * inter);
+    hostgrid::launch_seq((2 * nsel * inter + 15) / 16, 256, [&] {
+        rm::moe_slots_wide(rptr, flat.data(), m0.stride, tb.rows, tb.prefixes, tb.branches, tb.suffixes, g_inv.data(),
+                           xr.data(), gu_w.data(), m0.nblocks, m0.tail_w, inter, nsel, 0u, 2u);
+    });
+    o.s(s_gu_flat);
+    o.ro(gu_w);
+    auto yd_w = poison_f((size_t)nsel * hidden);
+    hostgrid::launch_seq((nsel * hidden + 15) / 16, 256, [&] {
+        rm::moe_slots_wide(rptr, flat.data(), m2.stride, tb.rows, tb.prefixes, tb.branches, tb.suffixes, g_inv.data(),
+                           ar.data(), yd_w.data(), m2.nblocks, m2.tail_w, hidden, nsel, 2u, 1u);
+    });
+    auto y_w = poison_f((size_t)T * hidden);
+    hostgrid::launch_seq((T * hidden + 255) / 256, 256, [&] { rm::moe_union_combine(yd_w.data(), tok.data(), y_w.data(), k, hidden, T); });
+    o.s(s_y);
+    o.ro(y_w);
     (void)s_act;
 }
 
@@ -825,6 +893,7 @@ int main() {
         case 'C': cmd_post(o); break;
         case 'A': cmd_attn(o); break;
         case 'M': cmd_moe(o); break;
+        case 'H': cmd_head(o); break;
         default:
             std::fprintf(stderr, "host_ink_rows: unknown command %u\n", tag);
             return 2;

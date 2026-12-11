@@ -21,7 +21,14 @@
 //!   - `M` the routed experts: the input rotation of each row's slots, gate
 //!     and up on the flat routing, the down rotation, and each row's weighted
 //!     sum of its own slots; then the union path (each expert read once for
-//!     the slots naming it), gate and up and each row's output.
+//!     the slots naming it), gate and up and each row's output; then the
+//!     wide kernels (two output rows a warp over every slot, 16-byte
+//!     activation loads), gate and up and each row's output;
+//!   - `H` the int4 head: one launch for T rows against a launch a row.
+//!
+//! `A` also runs the wide attention forms: each row's activation packed by
+//! `ad_pack_rows` (the gate product formed there), then the products and the
+//! output projection on 16-byte loads.
 //!
 //! What this establishes: the rows text computes, for each row, the one-row
 //! values on a correct compiler, in the same order. What it does not: what
@@ -275,10 +282,22 @@ fn moe_rows_match_one_row_steps() {
     check("M eight rows share experts", &moe(48 + 8, 24, 3, 2, 8, 63));
 }
 
+fn head(d: u32, vocab: u32, t: u32, seed: u64) -> Vec<u8> {
+    Cmd::new(b'H').u32s(&[d, vocab, t]).u64(seed).0
+}
+
+#[test]
+fn head_rows_match_one_row_launches() {
+    for (i, t) in [1u32, 2, 3, 4, 8].into_iter().enumerate() {
+        check(&format!("H rows {t}"), &head(192, 64, t, 70 + i as u64));
+    }
+}
+
 const GR: &str = "llvq-llm/kernels/ink_glue_rows.cu";
 const AR: &str = "llvq-llm/kernels/ink_attn_rows.cu";
 const SR: &str = "llvq-llm/kernels/ink_scores_rows.cu";
 const MR: &str = "llvq-llm/kernels/moe_rows_step.cu";
+const HD: &str = "llvq-llm/kernels/ink_head.cu";
 
 type Mutant = (&'static str, Vec<(&'static str, &'static str, &'static str)>, Vec<Vec<u8>>);
 
@@ -289,6 +308,7 @@ fn every_rows_family_has_a_killed_mutant() {
     let c = || vec![post(256, 3, 0, 2, 40, 8, 4, 1, 4, 1, 22), post(256, 3, 0, 0, 40, 8, 4, 0, 4, 2, 20)];
     let a = || vec![attn(4, 0, 0, 1, 5, 4, 4, 2, 40), attn(4, 1, 1, 3, 7, 0, 3, 3, 41)];
     let m = || vec![moe(128 + 8, 64 + 16, 5, 3, 3, 61)];
+    let h = || vec![head(192, 64, 4, 72)];
     let mutants: Vec<Mutant> = vec![
         // the history reads the ring one row late
         ("conv_hist", vec![(GR, "return s < k1 ? ring[((pos + s) % k1) * h + c]", "return s < k1 ? ring[((pos + s + 1u) % k1) * h + c]")], c()),
@@ -322,6 +342,20 @@ fn every_rows_family_has_a_killed_mutant() {
         ("union_rows", vec![(MR, "xp[p] = xall + (unsigned long long)ent[2u + (p < cnt ? p : 0u)] * din;", "xp[p] = xall + (unsigned long long)ent[2u] * din;")], m()),
         // each row's slots summed in descending order
         ("union_combine", vec![(MR, "yd[((unsigned long long)t * kk + j) * d_out + row], w)", "yd[((unsigned long long)t * kk + (kk - 1u - j)) * d_out + row], __uint_as_float(s[kk + kk - 1u - j]))")], m()),
+        // the wide gate/up: a warp's second row reads its first row's words
+        ("wide_row", vec![(MR, "const u32* w1 = w0 + row_stride_u32;", "const u32* w1 = w0;")], m()),
+        // the wide kernels read every slot's activation from slot 0
+        ("wide_slot", vec![(MR, "const float* x = xall + (unsigned long long)kk * (nblocks * LLVQ_DIM + tail_w);\n    F1rTables tab = { rows, prefixes, branches, suffixes };\n    float acc0", "const float* x = xall;\n    F1rTables tab = { rows, prefixes, branches, suffixes };\n    float acc0")], m()),
+        // the 16-byte block load swaps two activations
+        ("x24", vec![(MR, "xr[4u * i + 1u] = v.y;", "xr[4u * i + 1u] = v.z;")], m()),
+        // the pack forgets the gate
+        ("pack_gate", vec![(AR, "out[i] = mul ? __fmul_rn(v, b[(unsigned long long)t * b_stride + c]) : v;", "out[i] = v;")], a()),
+        // the wide products of every row read row 0's inputs
+        ("products_w", vec![(AR, "x8_load(x + (unsigned long long)t * x_stride + xo + 8u * i, xv8);", "x8_load(x + xo + 8u * i, xv8);")], a()),
+        // the wide output projection of every row reads row 0
+        ("out_w", vec![(AR, "x8_load(xg + (unsigned long long)t * din + 8u * i, x);", "x8_load(xg + 8u * i, x);")], a()),
+        // the head rows take a word's columns in reverse order
+        ("head_rows", vec![(HD, "acc[t] = __fmaf_rn(wv[k], xs8[k], acc[t]);", "acc[t] = __fmaf_rn(wv[7u - k], xs8[7u - k], acc[t]);")], h()),
     ];
     let mut survivors = vec![];
     for (tag, edits, cmds) in &mutants {

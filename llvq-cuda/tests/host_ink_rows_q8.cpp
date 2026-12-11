@@ -11,6 +11,9 @@
 //       f32 x[t * x_stride]; u8 codes[rows*h]; u32 pairs[rows*h/64]
 //   'O' u32 din, rows, t, av_stride, g_stride;
 //       f32 av[t * av_stride], gate[t * g_stride]; u8 codes[rows*din]; u32 pairs[rows*din/64]
+//   'p', 'o' the same arguments; the rows side is the wide form: the rows
+//       packed by `ad_pack_rows` (`ink_attn_rows.cu`), then
+//       `ad_products_rows_q8w` or `ad_out_rows_q8w`
 // stdout: u64 count of the rows output's words still holding the poison,
 //         u64 the same for the one-row outputs, then the rows output (f32,
 //         t * rows), then the one-row outputs (f32, t * rows).
@@ -31,6 +34,7 @@ namespace ia {
 #include "../../llvq-llm/kernels/ink_attn.cu"
 #include "../../llvq-llm/kernels/ink_attn_q8.cu"
 #include "../../llvq-llm/kernels/ink_attn_rows_q8.cu"
+#include "../../llvq-llm/kernels/ink_attn_rows.cu"
 }  // namespace ia
 #undef __shared__
 #define __shared__
@@ -89,7 +93,8 @@ static std::vector<float> poisoned(size_t n) {
 
 int main() {
     const unsigned char tag = rd1<unsigned char>();
-    if (tag == 'P') {
+    const bool wide = tag == 'p' || tag == 'o';
+    if (tag == 'P' || tag == 'p') {
         const u32 h = rd1<u32>(), rows = rd1<u32>(), q_rows = rd1<u32>(), k_rows = rd1<u32>();
         const u32 t = rd1<u32>(), x_stride = rd1<u32>(), xk_off = rd1<u32>(), xv_off = rd1<u32>();
         auto x = rd<float>((size_t)t * x_stride);
@@ -97,10 +102,21 @@ int main() {
         auto pairs = rd<u32>((size_t)rows * h / 64);
         const u32* c = reinterpret_cast<const u32*>(codes.data());
         auto rows_out = poisoned((size_t)t * rows);
-        hostgrid::launch_seq((rows + 7) / 8, MV_TG, [&] {
-            ia::ad_products_rows_q8(x.data(), c, pairs.data(), rows_out.data(), h, rows, q_rows, k_rows, t, x_stride, xk_off,
-                                    xv_off);
-        });
+        if (wide) {
+            auto xw = poisoned((size_t)t * x_stride);
+            hostgrid::launch_seq((t * x_stride + 255) / 256, 256, [&] {
+                ia::ad_pack_rows(x.data(), x.data(), xw.data(), x_stride, t, x_stride, 0u, 0u);
+            });
+            hostgrid::launch_seq((rows + 7) / 8, MV_TG, [&] {
+                ia::ad_products_rows_q8w(xw.data(), c, pairs.data(), rows_out.data(), h, rows, q_rows, k_rows, t, x_stride,
+                                         xk_off, xv_off);
+            });
+        } else {
+            hostgrid::launch_seq((rows + 7) / 8, MV_TG, [&] {
+                ia::ad_products_rows_q8(x.data(), c, pairs.data(), rows_out.data(), h, rows, q_rows, k_rows, t, x_stride,
+                                        xk_off, xv_off);
+            });
+        }
         auto one = poisoned((size_t)t * rows);
         for (u32 i = 0; i < t; i++) {
             const float* xq = x.data() + (size_t)i * x_stride;
@@ -110,7 +126,7 @@ int main() {
             });
         }
         emit(rows_out, one);
-    } else if (tag == 'O') {
+    } else if (tag == 'O' || tag == 'o') {
         const u32 din = rd1<u32>(), rows = rd1<u32>(), t = rd1<u32>(), av_stride = rd1<u32>(), g_stride = rd1<u32>();
         auto av = rd<float>((size_t)t * av_stride);
         auto gate = rd<float>((size_t)t * g_stride);
@@ -118,9 +134,20 @@ int main() {
         auto pairs = rd<u32>((size_t)rows * din / 64);
         const u32* c = reinterpret_cast<const u32*>(codes.data());
         auto rows_out = poisoned((size_t)t * rows);
-        hostgrid::launch_seq((rows + 7) / 8, MV_TG, [&] {
-            ia::ad_out_rows_q8(av.data(), gate.data(), c, pairs.data(), rows_out.data(), din, rows, t, av_stride, g_stride);
-        });
+        if (wide) {
+            auto xg = poisoned((size_t)t * din);
+            hostgrid::launch_seq((t * din + 255) / 256, 256, [&] {
+                ia::ad_pack_rows(av.data(), gate.data(), xg.data(), din, t, av_stride, g_stride, 1u);
+            });
+            hostgrid::launch_seq((rows + 7) / 8, MV_TG, [&] {
+                ia::ad_out_rows_q8w(xg.data(), c, pairs.data(), rows_out.data(), din, rows, t);
+            });
+        } else {
+            hostgrid::launch_seq((rows + 7) / 8, MV_TG, [&] {
+                ia::ad_out_rows_q8(av.data(), gate.data(), c, pairs.data(), rows_out.data(), din, rows, t, av_stride,
+                                   g_stride);
+            });
+        }
         auto one = poisoned((size_t)t * rows);
         for (u32 i = 0; i < t; i++) {
             hostgrid::launch_seq((rows + 7) / 8, MV_TG, [&] {

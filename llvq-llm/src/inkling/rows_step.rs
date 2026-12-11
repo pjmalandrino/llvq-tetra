@@ -141,17 +141,24 @@ impl Inkling {
         // The final input, its norm and the head, row by row: each the one-row step's bits.
         let mut normed = Vec::with_capacity(t);
         let mut logits = Vec::with_capacity(t);
+        let wide = crate::fused_cuda::rows_wide() && self.out_proj.is_some();
         for r in 0..t {
             let one = |x: &Tensor| x.narrow(0, r, 1);
             let rbs = bs.iter().map(one).collect::<Result<Vec<_>>>()?;
             let hr = block_attn_res(&self.final_query, &rbs, &one(&h)?)?.remove(0);
             let hr = layers::rms_norm(&hr, &self.norm, eps)?;
-            logits.push(self.head(&hr)?);
+            if !wide {
+                logits.push(self.head(&hr)?);
+            }
             normed.push(hr);
         }
+        let normed = Tensor::cat(&normed, 0)?;
+        // The wide rows: one int4 head launch for the rows (`tv_emb_q4_xf_rows`,
+        // each row's logits the one-row launch's) and one softcap, elementwise.
+        let logits = if wide { self.head(&normed)? } else { Tensor::cat(&logits, 0)? };
         Ok(RowsOut {
-            logits: Tensor::cat(&logits, 0)?,
-            normed: Tensor::cat(&normed, 0)?,
+            logits,
+            normed,
             taps,
             ids: ids.to_vec(),
             len0: cache.len,
