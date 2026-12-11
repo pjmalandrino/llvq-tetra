@@ -675,3 +675,119 @@ impl LayerWeights {
         Ok(out)
     }
 }
+
+/// What [`LayerWeights::forward_rows`] leaves for [`LayerWeights::commit_rows`]:
+/// the rows the four convolution rings take, and where the slot stood.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+pub struct RowsPending {
+    /// The attention outputs `[T, H]`: the post-attention ring's inputs.
+    attn_out: Tensor,
+    /// The routed experts' outputs `[T, H]`: the post-MLP ring's inputs.
+    moe: Tensor,
+    /// The attention products, what the key and value rings take.
+    p: Tensor,
+    len0: usize,
+    t: usize,
+}
+
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+impl LayerWeights {
+    /// [`Self::forward_fused`] of T rows in the launches of one, the routing
+    /// on the device (stage fT of the draft route): `h` and each block state
+    /// `[T, H]`, `messages` `[T, 4, H]`. The keys and values of the T rows
+    /// are appended to the slot; its four convolution rings are read, not
+    /// moved, until [`Self::commit_rows`]. Each row's output is the one-row
+    /// visit's, bit for bit, by construction of the kernels (host replay
+    /// `llvq-cuda/tests/ink_rows_matches_served.rs`); phase 1 levers and the
+    /// visit folds are off, the caller checked it.
+    #[allow(clippy::too_many_arguments)]
+    pub fn forward_rows(
+        &self,
+        cfg: &InklingConfig,
+        h: &Tensor,
+        block_states: &[Tensor],
+        messages: Option<&Tensor>,
+        experts: &dyn MoeSource,
+        cache: &mut SlotCache,
+        glue: &std::sync::Arc<super::glue::Glue>,
+    ) -> Result<(Tensor, RowsPending)> {
+        use super::glue::{FusedRings, GateW, PostRows, PreRows};
+        fn gw(g: &MessageGate) -> GateW<'_> {
+            GateW { down: &g.down, forget: &g.forget, gain: &g.gain }
+        }
+        let eps = cfg.rms_norm_eps;
+        let dev = h.device();
+        let t = h.dim(0)?;
+        let gates = match (messages, &self.message_gates) {
+            (None, _) => None,
+            (Some(m), Some(g)) => Some((m, g)),
+            _ => candle_core::bail!("layer {}: messages given to a layer without message gates", self.index),
+        };
+        let c = self.post_attention_convolution.dim(0)?;
+        let (k_attn, k_mlp) = (self.post_attention_convolution.dim(1)?, self.post_mlp_convolution.dim(1)?);
+        if cache.fused.is_none() {
+            let a = cache.conv_attn.block(k_attn)?;
+            let m = cache.conv_mlp.block(k_mlp)?;
+            cache.fused = Some(FusedRings::new(glue.clone(), dev, c, k_attn, a.as_ref(), k_mlp, m.as_ref())?);
+        }
+        let h = h.contiguous()?;
+        let states = block_states.iter().map(|s| s.contiguous()).collect::<Result<Vec<_>>>()?;
+        let msgs = match gates {
+            Some((m, _)) => Some(m.contiguous()?),
+            None => None,
+        };
+        let pre = PreRows {
+            h: &h,
+            states: &states,
+            queries: self.attention_input.as_ref(),
+            norms: &self.norms_in,
+            gates: match (&msgs, gates) {
+                (Some(m), Some((_, g))) => Some((m, [gw(&g.q), gw(&g.k), gw(&g.v)])),
+                _ => None,
+            },
+            sliding: self.sliding,
+            eps,
+        };
+        let x = glue.pre_rows(&pre)?;
+        let len0 = cache.len();
+        let (attn_out, p) = self.attn.forward_dense_rows(cfg, &x, cache)?;
+        let attn_out = attn_out.contiguous()?;
+        let post = PostRows {
+            attn_out: &attn_out,
+            h: &h,
+            states: &states,
+            boundary: self.boundary,
+            conv_w: &self.post_attention_convolution,
+            mlp_query: &self.mlp_input,
+            gate: match (&msgs, gates) {
+                (Some(m), Some((_, g))) => Some((m, gw(&g.mlp))),
+                _ => None,
+            },
+            norm: &self.post_attention_layernorm,
+            router_w: &self.router_w,
+            eps,
+        };
+        let rings = cache.fused.as_ref().expect("filled above");
+        let pa = glue.post_attn_rows(&post, &rings.attn)?;
+        let k = cfg.num_experts_per_tok;
+        let top = glue.top8_rows(&pa.scores, &self.router_bias, k, cfg.route_scale)?;
+        let sel = glue.sel_rows(&top, k)?;
+        let Some(m) = experts.moe_rows_on_device(&pa.xn, &sel, t, pa.scores.dim(1)?, cfg)? else {
+            candle_core::bail!("layer {}: the experts have no rows path on the device", self.index)
+        };
+        let m = m.contiguous()?;
+        let rings = cache.fused.as_ref().expect("filled above");
+        let out = glue.post_mlp_rows(&m, &pa.raw, pa.stride, &self.post_mlp_convolution, &rings.mlp)?;
+        Ok((out, RowsPending { attn_out, moe: m, p, len0, t }))
+    }
+
+    /// Keep the first `n` rows of a [`Self::forward_rows`] call: the slot
+    /// forgets the others' keys and values, and its four convolution rings
+    /// move past the `n` kept, as `n` one-row visits leave them.
+    pub fn commit_rows(&self, cache: &mut SlotCache, glue: &super::glue::Glue, p: &RowsPending, n: usize) -> Result<()> {
+        self.attn.commit_rows(cache, &p.p, p.len0, p.t, n)?;
+        let Some(rings) = cache.fused.as_mut() else { candle_core::bail!("layer {}: commit without the glue rings", self.index) };
+        glue.ring_commit(&mut rings.attn, &p.attn_out, n)?;
+        glue.ring_commit(&mut rings.mlp, &p.moe, n)
+    }
+}

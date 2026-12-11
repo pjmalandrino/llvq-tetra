@@ -579,6 +579,65 @@ impl AttnWeights {
     }
 }
 
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+impl AttnWeights {
+    /// [`Self::forward_dense`] of T rows in the launches of one (stage fT of
+    /// the draft route): `x` `[T, nout, hidden]`, the rows at positions
+    /// `cache.len()..`. Their keys and values are appended to the cache; the
+    /// key and value rings are read, not moved. Returns the outputs
+    /// `[T, hidden]` and the products the ring commit reads
+    /// ([`Self::commit_rows`]). Each row's output is the one-row call's, bit
+    /// for bit, when the block has the dense and the score kernels.
+    pub(crate) fn forward_dense_rows(&self, cfg: &InklingConfig, x: &Tensor, cache: &mut SlotCache) -> Result<(Tensor, Tensor)> {
+        let Some(d) = &self.dense else { candle_core::bail!("rows attention: the block has no dense kernels") };
+        let Some(row) = &d.row else { candle_core::bail!("rows attention: the block has no score kernel") };
+        let offset = cache.len();
+        if cache.attn.is_none() {
+            let k = cache.conv_k.block(d.w.taps)?;
+            let v = cache.conv_v.block(d.w.taps)?;
+            cache.attn = Some(super::attn_dense::AttnSlot::new(d, k.as_ref(), v.as_ref())?);
+        }
+        let rings = &cache.attn.as_ref().expect("filled above").rings;
+        let st = d.kernels.stage_in_rows(&d.w, x, offset, rings)?;
+        let t = st.t;
+        let (kt, v) = cache.append_kv(&st.k()?, &st.v()?)?;
+        let pos0 = offset - cache.base();
+        let window = if self.sliding { Some(cfg.sliding_window_size) } else { None };
+        let keys = kt.transpose(1, 2)?;
+        let (q, rel, sinks) = st.q_rel_sinks()?;
+        let (a, a_stride) = row.forward_rows(&super::attn_scores::RowsInputs {
+            q: &q,
+            rel: &rel,
+            sinks: &sinks,
+            stride: st.stride(),
+            heads: d.w.heads,
+            extent: d.w.extent,
+            keys: &keys,
+            values: &v,
+            pos0,
+            rows: t,
+            window,
+        })?;
+        drop((kt, v, keys));
+        let out = d.kernels.stage_out_rows(&d.w, &a, a_stride, &st)?;
+        cache.settle_window()?;
+        Ok((out, st.p))
+    }
+
+    /// Keep the first `n` of the `t` rows [`Self::forward_dense_rows`]
+    /// appended at `len0`: the cache forgets the others and the key and value
+    /// rings move past the `n` kept.
+    pub(crate) fn commit_rows(&self, cache: &mut SlotCache, p: &Tensor, len0: usize, t: usize, n: usize) -> Result<()> {
+        let Some(d) = &self.dense else { candle_core::bail!("rows attention: the block has no dense kernels") };
+        if cache.len() != len0 + t || n > t {
+            candle_core::bail!("rows attention commit: {n} of {t} rows at {len0}, the slot holds {}", cache.len());
+        }
+        let Some(slot) = cache.attn.as_mut() else { candle_core::bail!("rows attention commit: no rings") };
+        d.kernels.kv_commit(&d.w, &mut slot.rings, p, t, n)?;
+        cache.truncate_kv(len0 + n)
+    }
+}
+
 /// One attention matrix as a candle attention call reads it: an f32
 /// tensor (candle's matmul) or a BF16 matrix of the CPU path.
 #[derive(Clone, Copy)]

@@ -126,6 +126,14 @@ const SRC_CUDA: &str = include_str!("../../kernels/ink_attn.cu");
 /// Fold A3 of the visit study: `ad_finish` that also stores the row's key
 /// and value in the cache's buffers (`kernels/ink_attn_fold.cu`), appended
 /// after `ink_attn.cu` in a unit of its own.
+// Stage fT of the draft route: the attention of T rows in the launches of
+// one (`attn_dense_rows.rs`), a child module so it reads the private fields.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[path = "attn_dense_rows.rs"]
+mod rows;
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+pub use rows::StageInRows;
+
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 const SRC_FOLD_CUDA: &str = include_str!("../../kernels/ink_attn_fold.cu");
 
@@ -965,6 +973,9 @@ pub struct AttnDense {
     /// `ad_finish_kv` and its unit, compiled on first use ([`Self::stage_in_kv`]).
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     fold: std::sync::OnceLock<(llvq_cuda::gpu::Cuda, Pipe)>,
+    /// The rows unit of stage fT, compiled on first use ([`Self::rows_kernels`]).
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    rows: std::sync::OnceLock<rows::AttnRowsKernels>,
 }
 
 const NAMES: [&str; 5] = ["ad_products", "ad_finish", "ad_out", "ad_ring_state", "ad_widen"];
@@ -1023,6 +1034,7 @@ impl AttnDense {
             widen: next(),
             _module: module,
             fold: std::sync::OnceLock::new(),
+            rows: std::sync::OnceLock::new(),
         })
     }
 

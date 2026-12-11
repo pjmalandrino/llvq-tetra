@@ -230,7 +230,17 @@ pub struct AttnRow {
     pipe: Pipe,
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     _module: llvq_cuda::gpu::Cuda,
+    /// The rows unit of stage fT, compiled on first use.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    rows: std::sync::OnceLock<(llvq_cuda::gpu::Cuda, Pipe)>,
 }
+
+// Stage fT of the draft route: the scores of T rows in one launch.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[path = "attn_scores_rows.rs"]
+mod rows;
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+pub use rows::RowsInputs;
 
 impl AttnRow {
     /// Compile the kernel for a CUDA device (`kernels/ink_scores.cu`, NVRTC).
@@ -242,7 +252,7 @@ impl AttnRow {
         println!("NVRTC scores unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
         let module = llvq_cuda::gpu::Cuda::on_stream(dev.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
         let pipe = module.func("attn_row").map_err(candle_core::Error::msg)?;
-        Ok(Self { pipe, _module: module })
+        Ok(Self { pipe, _module: module, rows: std::sync::OnceLock::new() })
     }
 
     /// Compile the kernel for a Metal device.

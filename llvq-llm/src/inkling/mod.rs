@@ -39,6 +39,8 @@ pub mod snapshot;
 pub mod attn_bias;
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 pub mod resident_cuda;
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+pub mod rows_step;
 
 use std::path::Path;
 

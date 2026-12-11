@@ -385,6 +385,19 @@ impl SlotCache {
         Ok((kb.narrow(2, 0, held)?, vb.narrow(1, 0, held)?))
     }
 
+    /// Forget the positions from `len` on (stage fT of the draft route: the
+    /// rows a verification appended past the last one it accepts). The
+    /// convolution states are the caller's to move. Refused past what the
+    /// slot holds or below what a bounded slot keeps.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    pub(super) fn truncate_kv(&mut self, len: usize) -> Result<()> {
+        if len > self.len || len < self.base {
+            candle_core::bail!("slot truncate: to {len} positions, the slot holds {}..{}", self.base, self.len);
+        }
+        self.len = len;
+        Ok(())
+    }
+
     /// Grow or relocate the buffers so that `t` more rows fit; the buffer
     /// row the first goes to.
     fn make_room(&mut self, nkv: usize, t: usize, d: usize, k: &Tensor) -> Result<usize> {

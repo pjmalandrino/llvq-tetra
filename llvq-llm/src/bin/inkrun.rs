@@ -809,6 +809,9 @@ enum RowsArm {
     Prompt(usize),
     /// The same call with the lean several-row switches on ([`set_lean`]).
     Lean(usize),
+    /// The rows step of stage fT (`inkling::rows_step`, CUDA): the one-row
+    /// kernels over `T` rows, every row's logits, then its commit of the `T`.
+    Fused(usize),
 }
 
 impl RowsArm {
@@ -818,6 +821,7 @@ impl RowsArm {
             RowsArm::D1 => "d1".into(),
             RowsArm::Prompt(t) => format!("p{t}"),
             RowsArm::Lean(t) => format!("l{t}"),
+            RowsArm::Fused(t) => format!("f{t}"),
         }
     }
 }
@@ -903,6 +907,16 @@ fn rows_call(
             rows = host_rows(&out.logits)?;
             secs.push(t.elapsed().as_secs_f64());
         }
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        RowsArm::Fused(n) => {
+            let t = Instant::now();
+            let out = model.forward_rows(&g[..n], cache, &[])?;
+            rows = host_rows(&out.logits)?;
+            model.commit_rows(cache, out, n)?;
+            secs.push(t.elapsed().as_secs_f64());
+        }
+        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        RowsArm::Fused(_) => bail!("--rows-ab: the fT arm needs CUDA"),
     }
     cache.rollback(mark)?;
     Ok((secs, rows))
@@ -929,6 +943,15 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
     let mut arms = vec![RowsArm::Seq, RowsArm::D1];
     arms.extend(args.rows.iter().map(|&t| RowsArm::Prompt(t)));
     arms.extend(args.rows.iter().map(|&t| RowsArm::Lean(t)));
+    // Stage fT, where the served one-row configuration allows it.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    let fused_refusal = model.rows_refusal();
+    #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+    let fused_refusal = Some("not a CUDA build".to_string());
+    match &fused_refusal {
+        None => arms.extend(args.rows.iter().map(|&t| RowsArm::Fused(t))),
+        Some(why) => eprintln!("inkrun: rows-ab: no fT arm: {why}"),
+    }
     let na = arms.len();
     set_served_rows(model, dev)?;
     let mut per_context = vec![];
@@ -1021,10 +1044,43 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
                 lean_identical.insert(arm.name(), json!(first_rows[p] == first_rows[a] && same_as_first[a] && same_as_first[p]));
             }
         }
+        // fT's commit: keep m of n rows, then one one-row step of g[m]; its
+        // logits must be the reference row m, bit for bit (rings and cache
+        // as m one-row steps leave them).
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        let commit_check: Vec<Value> = if fused_refusal.is_none() {
+            let mut v = vec![];
+            for &n in &args.rows {
+                for m in [0, n / 2, n].into_iter().filter(|&m| m < ROWS_MAX) {
+                    let out = model.forward_rows(&g[..n], &mut cache, &[])?;
+                    model.commit_rows(&mut cache, out, m)?;
+                    let l = CausalLm::step(model, g[m], n_ctx + m, &mut cache)?;
+                    let r = host_rows(&l)?.remove(0);
+                    cache.rollback(&mark)?;
+                    let (ax, _) = row_top2(&r);
+                    v.push(json!({"rows": n, "kept": m, "next_argmax": ax, "reference_argmax": row_top2(&reference[m]).0,
+                                  "bit_identical": r == reference[m]}));
+                }
+            }
+            eprintln!("inkrun: rows-ab context {n_ctx} fT commit check: {}", Value::Array(v.clone()));
+            v
+        } else {
+            vec![]
+        };
+        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        let commit_check: Vec<Value> = vec![];
         // One drained pass of a few arms under the phase clock, then under the kernel census.
         let mut phase_split = serde_json::Map::new();
         let mut census = serde_json::Map::new();
-        let probe: Vec<RowsArm> = [RowsArm::D1, RowsArm::Prompt(4), RowsArm::Lean(4), RowsArm::Prompt(8), RowsArm::Lean(8)]
+        let probe: Vec<RowsArm> = [
+            RowsArm::D1,
+            RowsArm::Prompt(4),
+            RowsArm::Lean(4),
+            RowsArm::Fused(4),
+            RowsArm::Prompt(8),
+            RowsArm::Lean(8),
+            RowsArm::Fused(8),
+        ]
             .into_iter()
             .filter(|a| arms.contains(a))
             .collect();
@@ -1052,7 +1108,7 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         set_lean(false);
         let arm_reports: Vec<Value> = (0..na)
             .map(|a| {
-                json!({"arm": arms[a].name(), "rows": match arms[a] { RowsArm::Prompt(t) | RowsArm::Lean(t) => t, RowsArm::D1 => 1, RowsArm::Seq => 1 },
+                json!({"arm": arms[a].name(), "rows": match arms[a] { RowsArm::Prompt(t) | RowsArm::Lean(t) | RowsArm::Fused(t) => t, RowsArm::D1 => 1, RowsArm::Seq => 1 },
                        "round_medians_seconds": arm_med[a], "median_seconds": med(&arm_med[a]),
                        "ratio_over_dseq": {"per_round": ratio[a], "median": med(&ratio[a]), "range": range(&ratio[a])},
                        "logits_same_every_call": same_as_first[a]})
@@ -1063,9 +1119,17 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
                       1e3 * med(&arm_med[a]), med(&ratio[a]), range(&ratio[a]));
         }
         eprintln!("inkrun: rows-ab context {n_ctx} lean identical to prompt: {}", Value::Object(lean_identical.clone()));
+        for rv in &rows_vs_reference {
+            if rv["arm"].as_str().is_some_and(|a| a.starts_with('f')) {
+                let rows = rv["rows"].as_array().map(Vec::as_slice).unwrap_or_default();
+                let bit = rows.iter().all(|r| r["bit_identical"] == json!(true));
+                let arg = rows.iter().all(|r| r["same_argmax"] == json!(true));
+                eprintln!("inkrun: rows-ab context {n_ctx} {} vs one-row reference: bit identical {bit}, same argmax {arg}", rv["arm"]);
+            }
+        }
         per_context.push(json!({"context": n_ctx, "seconds_prefill": seconds_prefill, "greedy": g,
                                 "arms": arm_reports, "lean_identical_to_prompt": lean_identical,
-                                "rows_vs_one_row_reference": rows_vs_reference, "phases": phase_split,
+                                "rows_vs_one_row_reference": rows_vs_reference, "ft_commit_check": commit_check, "phases": phase_split,
                                 "census": census, "rounds_log": log, "memory_end": memory(dev)}));
         drop(cache);
     }
@@ -1074,7 +1138,8 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         "config": args.config, "checkpoint": args.checkpoint, "layers_dir": args.layers, "tokens_file": args.tokens,
         "prompt_key": args.prompt_key, "rounds": rounds, "reps": args.reps, "rows": args.rows,
         "prefill_chunk": model.prefill_piece(), "attn_chunk": model.attn_chunk(),
-        "several_rows": "experts batched, score bias on the device (served); lean arms keep the widened attention matrices",
+        "several_rows": "experts batched, score bias on the device (served); lean arms keep the widened attention matrices; fT arms: the one-row kernels over T rows (inkling::rows_step)",
+        "ft_refusal": fused_refusal,
         "kv_window": match model.kv_window() { None => json!("full"), Some(s) => json!({"bounded_slack": s}) },
         "contexts": per_context, "provenance": provenance,
     });

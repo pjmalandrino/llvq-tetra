@@ -71,6 +71,22 @@ pub trait MoeSource {
         Ok(None)
     }
 
+    /// The routed experts of `t` rows `x` `[t, H]` on a routing already on
+    /// the device (`Glue::sel_rows`: `[ids t*k | weights t*k]`, then each
+    /// row's `[ids k | weights k]`), `[t, H]`: each row the bits of
+    /// [`Self::moe_routed_on_device`] on that row's routing (stage fT of the
+    /// draft route). `None` when this source has no such path.
+    fn moe_rows_on_device(
+        &self,
+        _x: &Tensor,
+        _sel: &Tensor,
+        _t: usize,
+        _experts: usize,
+        _cfg: &InklingConfig,
+    ) -> Result<Option<Tensor>> {
+        Ok(None)
+    }
+
     /// [`Self::moe_routed_on_device`] through the folds of stage A of the
     /// visit study (A2, A5, A4), ending with the post-MLP convolution and the
     /// residual of `post`: returns the visit's output `[1, H]`, the bits of

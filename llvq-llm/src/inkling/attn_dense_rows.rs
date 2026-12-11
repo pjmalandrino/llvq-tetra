@@ -1,0 +1,263 @@
+//! The dense attention launches of T decoded rows (stage fT of the draft
+//! route on CUDA): `kernels/ink_attn_rows.cu` after `ink_attn.cu`, in a unit
+//! of its own built on first use. The products and the output projection
+//! read each BF16 weight row once for the T rows; each row's values are those
+//! of the one-row launches, bit for bit, on the host replay
+//! (`llvq-cuda/tests/ink_rows_matches_served.rs`). The key and value rings
+//! are read, not moved: [`AttnDense::kv_commit`] moves them past the rows a
+//! caller accepts.
+
+use candle_core::{Device, Result, Shape, Tensor};
+
+use super::{tau_of, Arg, AttnDense, AttnDenseWeights, KvRing, KvRings, Launch, Pipe, Words, CLIP_EPS, FIN_TG, MV_TG, SRC_CUDA};
+
+/// Rows a call holds (`ROWS_MAX` of the kernels).
+pub const ROWS_MAX: usize = 8;
+
+const SRC_ROWS_CUDA: &str = include_str!("../../kernels/ink_attn_rows.cu");
+
+/// The functions of `ink_attn_rows.cu`, compiled for one device.
+pub struct AttnRowsKernels {
+    products: Pipe,
+    finish: Pipe,
+    out: Pipe,
+    commit: Pipe,
+    _module: llvq_cuda::gpu::Cuda,
+}
+
+/// What [`AttnDense::stage_in_rows`] returns: the products and the finished
+/// rows, flat.
+pub struct StageInRows {
+    /// `[T * rows]`: row t's products at `t * rows`, what the commits read.
+    pub p: Tensor,
+    /// `[T * out]`: row t's query, key, value, relative logits, sinks and
+    /// gate at `t * out` (`out` = [`Self::stride`]).
+    pub o: Tensor,
+    pub t: usize,
+    rows: usize,
+    out: usize,
+    oo_k: usize,
+    oo_v: usize,
+    oo_rel: usize,
+    oo_s: usize,
+    oo_g: usize,
+    kv: (usize, usize),
+}
+
+impl StageInRows {
+    /// Values a row of [`Self::o`] holds.
+    pub fn stride(&self) -> usize {
+        self.out
+    }
+
+    /// The keys `[kv_heads, T, head_dim]`, as `SlotCache::append_kv` takes them.
+    pub fn k(&self) -> Result<Tensor> {
+        let (nkv, hd) = self.kv;
+        self.o.reshape((self.t, self.out))?.narrow(1, self.oo_k, nkv * hd)?.reshape((self.t, nkv, hd))?.transpose(0, 1)
+    }
+
+    /// The values `[kv_heads, T, head_dim]`.
+    pub fn v(&self) -> Result<Tensor> {
+        let (nkv, hd) = self.kv;
+        self.o.reshape((self.t, self.out))?.narrow(1, self.oo_v, nkv * hd)?.reshape((self.t, nkv, hd))?.transpose(0, 1)
+    }
+
+    /// `[T * out - off]` from `off`: the view whose row t starts at `t * out`.
+    fn from(&self, off: usize) -> Result<Tensor> {
+        self.o.narrow(0, off, self.o.elem_count() - off)
+    }
+
+    /// The queries' view (offset 0), the relative logits', the sinks'.
+    pub fn q_rel_sinks(&self) -> Result<(Tensor, Tensor, Tensor)> {
+        Ok((self.from(0)?, self.from(self.oo_rel)?, self.from(self.oo_s)?))
+    }
+
+    /// Products a row of [`Self::p`] holds.
+    pub fn rows(&self) -> usize {
+        self.rows
+    }
+}
+
+impl AttnDense {
+    /// Compile `ink_attn_rows.cu` after `ink_attn.cu`, once.
+    pub fn rows_kernels(&self, device: &Device) -> Result<&AttnRowsKernels> {
+        if let Some(k) = self.rows.get() {
+            return Ok(k);
+        }
+        let Device::Cuda(dev) = device else { candle_core::bail!("the attention rows want a CUDA device") };
+        let define = format!("#define MV_TG {MV_TG}u\n#define FIN_TG {FIN_TG}u\n");
+        let src = llvq_cuda::gpu::KernelSource::new(&[define.as_str(), SRC_CUDA, SRC_ROWS_CUDA]);
+        println!("NVRTC attn rows unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
+        let module = llvq_cuda::gpu::Cuda::on_stream(dev.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
+        let f = |n: &str| module.func(n).map_err(candle_core::Error::msg);
+        let k = AttnRowsKernels {
+            products: f("ad_products_rows")?,
+            finish: f("ad_finish_rows")?,
+            out: f("ad_out_rows")?,
+            commit: f("ad_kv_commit")?,
+            _module: module,
+        };
+        Ok(self.rows.get_or_init(|| k))
+    }
+
+    /// Launches 1 and 2 for T rows at absolute positions `pos0..pos0 + T`:
+    /// `x` `[T, nout, hidden]` (`nout` 1: one input; 3: query, key, value).
+    /// The rings are read, not moved.
+    pub fn stage_in_rows(&self, w: &AttnDenseWeights, x: &Tensor, pos0: usize, rings: &KvRings) -> Result<StageInRows> {
+        let (t, nout, h) = x.dims3()?;
+        if t == 0 || t > ROWS_MAX || !(nout == 1 || nout == 3) || h != w.hidden {
+            candle_core::bail!("stage_in_rows: inputs {:?} for {} hidden", x.dims(), w.hidden);
+        }
+        if w.taps - 1 > ROWS_MAX {
+            candle_core::bail!("stage_in_rows: {} taps, the commit holds {ROWS_MAX} history rows", w.taps);
+        }
+        let KvRings { k: ring_k, v: ring_v } = rings;
+        let c = w.conv_channels();
+        for (name, r) in [("key", ring_k), ("value", ring_v)] {
+            if r.taps != w.taps || r.c != c {
+                candle_core::bail!("stage_in_rows: {name} ring of {} taps over {} for {} over {c}", r.taps, r.c, w.taps);
+            }
+        }
+        let k = self.rows_kernels(x.device())?;
+        let l = &w.lay;
+        let x = x.contiguous()?;
+        let (xk, xv) = if nout == 3 { (h, 2 * h) } else { (0, 0) };
+        let pargs = Words::default().u(h).u(l.rows).u(l.q_rows).u(l.k_rows).u(t).u(nout * h).u(xk).u(xv);
+        let prod = Launch {
+            name: "attn-dense-products-rows",
+            pipe: &k.products,
+            args: vec![Arg::Primary, Arg::Owned(&w.rows, false), Arg::Out, Arg::Bytes(pargs)],
+            out_elems: t * l.rows,
+            out_shape: Shape::from(t * l.rows),
+            grid: (l.rows.div_ceil(MV_TG / 32), MV_TG),
+        };
+        let p = x.apply_op1_no_bwd(&prod)?;
+        let (nh, nkv, hd) = (w.heads, w.kv_heads, w.head_dim);
+        let conv_scale = if w.dynamic {
+            1.0 / ((2 * w.taps + 1) as f64).sqrt()
+        } else {
+            1.0 / ((w.taps + 1) as f64).sqrt()
+        } as f32;
+        let mut fargs = Words::default()
+            .u(nh)
+            .u(nkv)
+            .u(hd)
+            .u(w.d_rel)
+            .u(w.extent)
+            .u(w.taps)
+            .u(w.dynamic as usize)
+            .u(!w.sliding as usize)
+            .u(ring_k.pos)
+            .u(ring_v.pos)
+            .u(l.off_r)
+            .u(l.off_s)
+            .u(l.off_g)
+            .u(l.off_k)
+            .u(l.off_pk)
+            .u(l.off_v)
+            .u(l.off_pv)
+            .u(l.so_rs)
+            .u(l.so_rp)
+            .u(l.so_kc)
+            .u(l.so_vc)
+            .u(l.oo_k)
+            .u(l.oo_v)
+            .u(l.oo_rel)
+            .u(l.oo_s)
+            .u(l.oo_g)
+            .f(w.qk_thr)
+            .f(w.rel_thr)
+            .f(CLIP_EPS as f32)
+            .f(w.eps)
+            .f((1.0 / hd as f64) as f32)
+            .f(conv_scale)
+            .u(l.rows)
+            .u(l.out);
+        // Each row's log scale, at its own position (1 in sliding layers, unread there).
+        for i in 0..ROWS_MAX {
+            fargs = fargs.f(if w.sliding || i >= t { 1.0 } else { tau_of(w.log_alpha, w.log_floor, pos0 + i) });
+        }
+        let fin = Launch {
+            name: "attn-dense-finish-rows",
+            pipe: &k.finish,
+            args: vec![
+                Arg::Primary,
+                Arg::Owned(&w.small, false),
+                Arg::Owned(&ring_k.buf, false),
+                Arg::Owned(&ring_v.buf, false),
+                Arg::Out,
+                Arg::Bytes(fargs),
+            ],
+            out_elems: t * l.out,
+            out_shape: Shape::from(t * l.out),
+            grid: ((nh + 2 * nkv) * t, FIN_TG),
+        };
+        let o = p.apply_op1_no_bwd(&fin)?;
+        Ok(StageInRows {
+            p,
+            o,
+            t,
+            rows: l.rows,
+            out: l.out,
+            oo_k: l.oo_k,
+            oo_v: l.oo_v,
+            oo_rel: l.oo_rel,
+            oo_s: l.oo_s,
+            oo_g: l.oo_g,
+            kv: (nkv, hd),
+        })
+    }
+
+    /// `(a_t * gate_t) @ wo.T` for T rows, `[T, hidden]`: `a` the score
+    /// launch's output, row t's attention output at `t * a_stride`.
+    pub fn stage_out_rows(&self, w: &AttnDenseWeights, a: &Tensor, a_stride: usize, st: &StageInRows) -> Result<Tensor> {
+        let din = w.heads * w.head_dim;
+        let t = st.t;
+        if a.elem_count() < (t - 1) * a_stride + din || a_stride < din {
+            candle_core::bail!("stage_out_rows: {} values for {t} rows of stride {a_stride}", a.elem_count());
+        }
+        let k = self.rows_kernels(a.device())?;
+        let gate = st.from(st.oo_g)?;
+        let args = Words::default().u(din).u(w.hidden).u(t).u(a_stride).u(st.out);
+        let op = Launch {
+            name: "attn-dense-out-rows",
+            pipe: &k.out,
+            args: vec![Arg::Primary, Arg::Tensor(&gate, gate.elem_count()), Arg::Owned(&w.wo, false), Arg::Out, Arg::Bytes(args)],
+            out_elems: t * w.hidden,
+            out_shape: Shape::from((t, w.hidden)),
+            grid: (w.hidden.div_ceil(MV_TG / 32), MV_TG),
+        };
+        a.contiguous()?.apply_op1_no_bwd(&op)
+    }
+
+    /// Move both rings past the first `n` rows of `st`: the states n one-row
+    /// steps leave, each oldest row at 0.
+    pub fn kv_commit(&self, w: &AttnDenseWeights, rings: &mut KvRings, st_p: &Tensor, t: usize, n: usize) -> Result<()> {
+        if n > t {
+            candle_core::bail!("kv_commit: {n} of {t} rows");
+        }
+        if n == 0 {
+            return Ok(());
+        }
+        let k = self.rows_kernels(st_p.device())?;
+        let l = &w.lay;
+        let one = |ring: &mut KvRing, off: usize| -> Result<()> {
+            let args = Words::default().u(ring.c).u(ring.taps).u(ring.pos).u(n).u(l.rows).u(off);
+            // The launch writes the ring. Its output is one word the kernel
+            // never writes and nobody reads: `Launch` always allocates one.
+            let op = Launch {
+                name: "attn-dense-kv-commit",
+                pipe: &k.commit,
+                args: vec![Arg::Owned(&ring.buf, true), Arg::Primary, Arg::Bytes(args)],
+                out_elems: 1,
+                out_shape: Shape::from(1),
+                grid: (ring.c.div_ceil(256), 256),
+            };
+            let _ = st_p.apply_op1_no_bwd(&op)?;
+            ring.pos = 0;
+            Ok(())
+        };
+        one(&mut rings.k, l.off_k)?;
+        one(&mut rings.v, l.off_v)
+    }
+}

@@ -602,6 +602,39 @@ impl MoeSource for ResidentExperts {
         self.four_launches(layer, x, sel, cfg).map(Some)
     }
 
+    fn moe_rows_on_device(&self, x: &Tensor, sel: &Tensor, t: usize, experts: usize, cfg: &InklingConfig) -> Result<Option<Tensor>> {
+        let Some(layer) = self.moe.as_ref() else {
+            return Ok(None);
+        };
+        let k = cfg.num_experts_per_tok;
+        if !self.fused.load(Ordering::Relaxed)
+            || x.dims() != [t, cfg.hidden_size]
+            || experts != self.experts.len()
+            || sel.dtype() != DType::U32
+            || sel.elem_count() != 4 * t * k
+            || t * k > crate::fused_cuda::MOE_ROWS_MAX_SLOTS
+        {
+            return Ok(None);
+        }
+        // The activation of `four_launches`, on the t * k slots: the kernel or candle's operations.
+        let fused_act = self.fused_act.load(Ordering::Relaxed);
+        let act = |kern: &MoeKernels, gu: &Tensor| -> Result<Tensor> {
+            if fused_act {
+                self.rt.moe_activation(kern, gu, cfg.mlp_gate_softcap, cfg.mlp_up_softcap)
+            } else {
+                let (g, u) = (gu.get(0)?, gu.get(1)?);
+                softcap(&g, cfg.mlp_gate_softcap)?
+                    .mul(&candle_nn::ops::sigmoid(&g)?)?
+                    .mul(&softcap(&u, cfg.mlp_up_softcap)?)?
+                    .to_dtype(DType::F16)?
+                    .contiguous()
+            }
+        };
+        let y = self.rt.moe_rows_forward(layer, &x.contiguous()?, sel, t, k, &act)?;
+        self.bump(6);
+        Ok(Some(y))
+    }
+
     fn moe_folded_on_device(
         &self,
         x: &Tensor,
