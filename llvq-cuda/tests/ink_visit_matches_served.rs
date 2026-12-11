@@ -308,10 +308,13 @@ const V: &str = "llvq-llm/kernels/ink_visit.cu";
 const AF: &str = "llvq-llm/kernels/ink_attn_fold.cu";
 const MF: &str = "llvq-llm/kernels/moe_tetra_fold.cu";
 
+/// A mutant's tag, its edits (file, text, replacement) and the commands that must turn red.
+type Mutant = (&'static str, Vec<(&'static str, &'static str, &'static str)>, Vec<Vec<u8>>);
+
 #[test]
 #[cfg_attr(debug_assertions, ignore)]
 fn every_fold_family_has_a_killed_mutant() {
-    let mutants: Vec<(&str, Vec<(&str, &str, &str)>, Vec<Vec<u8>>)> = vec![
+    let mutants: Vec<Mutant> = vec![
         // A6: the message's factor from another tree
         ("a6_factor", vec![(V, "float im = inv_rms(X, h, inv_h, eps, scr, tid, lane, sg);", "float im = inv_rms(X, h, inv_h, bar_eps, scr, tid, lane, sg);")], vec![msg_pre(2, 3, 2, 13, 0, H)]),
         // A6: the pre blocks read the wrong query row
