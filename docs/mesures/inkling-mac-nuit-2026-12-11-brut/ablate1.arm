@@ -1,0 +1,1 @@
+ --n 505 --alternate none,skip_moe,skip_attn,skip_scores,skip_attn_out,skip_pre,skip_post_attn,skip_post_mlp,skip_head --alt-block 8

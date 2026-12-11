@@ -1226,6 +1226,9 @@ impl Inkling {
     /// rows widened to f32 a chunk at a time, or the logits of `out_proj`
     /// when it is set.
     fn head(&self, h: &Tensor) -> Result<Tensor> {
+        if layers::phases::switch("skip_head") {
+            return Tensor::zeros((h.dim(0)?, self.cfg.unpadded_vocab_size), DType::F32, h.device());
+        }
         if let Some(p) = &self.out_proj {
             let logits = p.project(h)?;
             let cap = self.cfg.final_logit_softcapping;

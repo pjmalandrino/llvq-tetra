@@ -1,0 +1,64 @@
+INKLING 2 MINI ON THE MAC, THE ONE-ROW DECODE STEP, NIGHT OF 2026-12-11
+
+RESULT (in progress)
+  Prereg: proofs/preregistration-inkling-mac-nuit-2026-12-11.md (commit f3ea510d, OpenTimestamps, sha256 71fbf9ca).
+  Deviations: proofs/preregistration-inkling-mac-nuit-2026-12-11-ECARTS.md. Raw files: inkling-mac-nuit-2026-12-11-brut/
+  (the *.logits.f32 stay out of git; logits.sha256 pins them). Every figure *measured* unless labelled, M3 Max, Metal,
+  `inkrun` release build, served LLVQ_S files (~/.llvq/models/sha256-1e9314db...), the served settings of
+  `llvq-runtime` (`arm.sh`). The machine was shared all night: another session measured on the same GPU under the
+  guard, and processes outside the guard loaded it at times. Each arm waited inside the guard for six samples of GPU
+  utilisation under 15 % (`<label>.machine`), but a load that starts during a run is not seen.
+
+THE PHASE TABLE (before the prereg)
+  base1: 32-token prompt, 128 steps, served path: step median 38.87 ms (25.73 tok/s), the host done issuing a step's
+  operations after 4.13 ms of it (`issue_seconds`). Memory after the experts are resident 8.03 GB, after the prompt
+  9.42 GB. logits sha256 f7dd72c5..., the same in base0 (a run with phase marks, whose times are not used: each mark
+  drains the device).
+  ablate1: each part replaced by zeros of its shape, blocks of 8 steps, 7 rounds, one process. Reference 34.39 ms.
+    MoE call             -10.48 ms [-11.89, -10.05]   7/7 rounds
+    attention whole      -12.82 [-14.67, -11.04]      7/7
+      of which scores     -2.35
+      of which output     -1.87
+    glue pre             -2.39
+    glue post_attn       -3.71 (gates and router included)
+    glue post_mlp        +0.40
+    head int4            -0.68
+  The remainder, about 3.9 ms, is routing, messages, embedding, final norm, the read back and the host's gap.
+  A dependent dispatch costs 1.6 to 2.0 us on this GPU whether or not it opens a new encoder (Swift, 960 dispatches,
+  5 rounds): merging encoders is worth nothing by itself.
+  Duplicating one kernel's dispatch a step (dup1, dup2) was too disturbed by outside load to read (reference 38 to
+  76 ms); not used.
+
+LEVERS 1 AND 6: `gu_dev` AND `bar_merged`
+  gu_dev: gate and up of the fused MoE call read the activation from device memory, no tile and no barrier
+  (`moe_tetra_gu_dev_metal`). bar_merged: the glue's block residual takes every source's sums in one pass and one
+  reduction (`glue_pre`, `glue_post_attn`, `glue_msg` compiled with BAR_MERGED).
+  Twins: `decode_variants_are_one_row_*` (every f32 of the call against the one-expert path, both down kernels, both
+  gate/up kernels, model shapes and small layers with tails) and `bar_merged_is_bit_exact` (pre, messages,
+  post_attn, gates split and not, 0 to 6 states, real and tiny widths, 52 cases): green (`twin-gu.log`,
+  `twin-bar.log`). Mutants, one site each, counted: gu_dev `warp_sum` -> `simd_sum`, bar_merged dot `a + q*s` ->
+  `fma(q, s, a)`: both red (`mutant-gu.log`, `mutant-bar.log`), then reverted.
+  A TRAP, logged here because it cost an hour: `cargo test --test X` relinks the package's binaries, so the mutant
+  build replaced target/release/inkrun. The first alternated run (ab1) and the first one-lever runs (id-*) ran that
+  mutant binary, and their logits moved from step 4 on. In-model probes then showed the two kernels equal on every
+  visit, a rebuild without mutants gave equal logits (id2-*), and ab2 below was run on the clean binary. ab1 and id-*
+  are kept in brut/ and not used. From here on, inkrun is rebuilt after every test build.
+  ab2: 4 arms in blocks of 4 steps, 16 rounds, one process, 256 steps. Identity: the logits file of the whole
+  alternated run has the sha256 of the all-off run of the same length, acc472f2... (ref257): class A holds for both
+  levers, alone and together, on every step.
+    arm                     median     delta, rounds           ratio, rounds             faster
+    reference               41.82 ms   [37.41, 49.15]
+    gu_dev                  40.98      -1.21 [-4.64, +31.45]   0.9723 [0.8931, 1.7674]   12/16
+    bar_merged              42.44      +0.32 [-5.09, +32.92]   1.0078 [0.8826, 1.8031]    7/16
+    both                    41.44      -1.04 [-4.63, +7.10]    0.9749 [0.9042, 1.1733]   11/16
+  The reference is 7 ms slower than ablate1's: the machine was loaded during this run.
+  Rule (prereg): kept when the median ratio is at most 0.99 and at least 70 % of the rounds are faster.
+  gu_dev: 0.9723 and 75 %: kept, now the default. Predicted 0.8 to 2.5 ms, measured 1.21 ms: inside.
+  bar_merged: 1.0078 and 44 %: not kept, stays off. Predicted 0.2 to 1.0 ms for lever 6: refuted. The glue's
+  barriers are not where pre and post_attn spend their time.
+  The kernel bench (`decode_variants_kernel_bench`, 400 chained calls, 7 rounds, synthetic experts at the model's
+  shapes, `kbench-gu.log`) reads gate and up at 167.19 us a call served [166.00, 170.53] against 129.42 [127.85,
+  131.29] for gu_dev, 7 rounds of 7. 37.8 us a visit, 1.81 ms a token over 48 visits (*computed*), against 1.21
+  measured in the model. The same bench: down 82.98 us, input rotation 12.71 us, whole call with the tiled gate and
+  up 269.40 us.
+  The twin test now draws gain scales with full mantissas (E3); the served kernels and gu_dev pass it (`twin-gu2.log`).

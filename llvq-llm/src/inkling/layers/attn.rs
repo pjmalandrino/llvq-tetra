@@ -7,7 +7,7 @@ use candle_core::{Result, Tensor};
 use crate::fused_cpu::phases::{timed, ATTN_CACHE, ATTN_PROJ, ATTN_SCORES, CONVS};
 use crate::inkling::config::InklingConfig;
 
-use super::phases::{mark, Phase};
+use super::phases::{mark, switch, Phase};
 use super::{dynamic_conv, l2_clip, linear, log_scale, rms_unweighted, short_conv, ConvState, SlotCache};
 
 /// The convolution of a key or value projection (lines 495-508).
@@ -484,6 +484,7 @@ impl AttnWeights {
         let pos = offset - cache.base();
         mark(dev, Phase::CacheCopies)?;
         let a = match &d.row {
+            _ if switch("skip_scores") => st.gate.zeros_like()?,
             // One launch over the cache in place (`super::attn_scores`): no
             // repeat of the key-value heads, no mask built on the host.
             Some(row) => {
@@ -507,7 +508,11 @@ impl AttnWeights {
             }
         };
         drop((kt, v));
-        let out = d.kernels.stage_out(&d.w, &a.contiguous()?, &st.gate)?;
+        let out = if switch("skip_attn_out") {
+            Tensor::zeros((1, xq.dim(1)?), candle_core::DType::F32, dev)?
+        } else {
+            d.kernels.stage_out(&d.w, &a.contiguous()?, &st.gate)?
+        };
         mark(dev, Phase::AttnProducts)?;
         cache.settle_window()?;
         Ok(out)

@@ -40,7 +40,7 @@ pub(super) fn source_of(name: &str) -> Result<&'static str> {
         "tv_tetra48_metal_lutdrf" => Ok(SRC_TETRA_ROWS_F32),
         "tv_emb_q4_metal_xf" => Ok(SRC_E4_XF),
         "moe_rot_metal" => Ok(SRC_MOE_ROT),
-        "moe_tetra_gu_metal" | "moe_tetra_down_metal" | "moe_tetra_down_sg_metal" => Ok(SRC_MOE_TETRA),
+        "moe_tetra_gu_metal" | "moe_tetra_gu_dev_metal" | "moe_tetra_down_metal" | "moe_tetra_down_sg_metal" => Ok(SRC_MOE_TETRA),
         "moe_rows_lutdrf" | "moe_pairs_sum" => Ok(SRC_MOE_ROWS),
         other => candle_core::bail!("no Metal source carries {other}"),
     }

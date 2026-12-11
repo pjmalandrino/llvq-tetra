@@ -14,6 +14,11 @@
 //! input rotation, 9.80 against 9.83 on the down one and nothing on the whole
 //! call (`docs/mesures/inkling-mac-decode-2026-11-26-brut/kbench-1.log`), so it
 //! was removed.
+//!
+//! The night of 2026-12-11 (prereg `proofs/preregistration-inkling-mac-nuit-2026-12-11.md`) added lever `gu_dev`:
+//! gate and up reading the activation from device memory, no tile, no barrier (`moe_tetra_gu_dev_metal`), now the
+//! default. The twins run every arm of both switches; the bench reads 167.19 against 129.42 us a call
+//! (`docs/mesures/inkling-mac-nuit-2026-12-11-brut/kbench-gu.log`).
 
 #![cfg(all(target_os = "macos", feature = "metal"))]
 
@@ -27,6 +32,7 @@ use llvq_core::{SplitMix64, DIM};
 use llvq_llm::fused::RotationTables;
 use llvq_llm::fused_metal::{MetalRuntime, MoeHostExpert, MoeHostProj};
 use llvq_llm::inkling::config::InklingConfig;
+use llvq_llm::inkling::layers::phases::set_switches;
 use llvq_llm::inkling::layers::Routing;
 use llvq_llm::inkling::resident::{self, ResidentExperts};
 
@@ -81,7 +87,9 @@ fn rec(name: String, seed: u64, d_out: usize, nblocks: usize, tail_w: usize) -> 
     let words = s.data.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
     let rscale = (0..d_out).map(|_| (0.002 + 0.004 * rng.next_gaussian().abs()) as f32).collect();
     let tail = (0..d_out * tail_w).map(|_| half::f16::from_f32(0.05 * rng.next_gaussian() as f32).to_bits()).collect();
-    let g0 = 0.5 + 0.25 * (rng.next() % 4) as f32;
+    // Gain scales with full mantissas, as a model's are: a dyadic scale (0.5, 1.25) makes `acc * g * inv` and
+    // `acc * (g * inv)` round alike far more often, and hid a reassociation on 2026-12-11.
+    let g0 = (0.31 + 0.17 * rng.next_gaussian().abs()) as f32;
     MoeHostProj {
         name,
         d_out,
@@ -89,7 +97,7 @@ fn rec(name: String, seed: u64, d_out: usize, nblocks: usize, tail_w: usize) -> 
         nblocks,
         row_stride_u32: s.stride_u32,
         words,
-        gscale: [g0, g0 + 0.75],
+        gscale: [g0, g0 * 1.618_034],
         rscale,
         tail,
     }
@@ -147,9 +155,18 @@ fn arms_against_one_row(rt: &MetalRuntime, layer: &ResidentExperts, cfg: &Inklin
         let want = to_vec(&layer.forward_one_row(&x, &r, cfg).unwrap().expect("distinct experts"));
         assert!(want.iter().any(|v| *v != 0.0), "zeros would pass every equality");
         for sg in ARMS {
-            rt.set_moe_down_sg(sg);
-            let got = to_vec(&layer.forward_one_row_fused(&x, &r, cfg).unwrap().expect("the fused path runs"));
-            assert_eq!(first_difference(&got, &want), None, "routing {i} {:?}, down_sg {sg}", r.indices[0]);
+            for gu_flip in ARMS {
+                rt.set_moe_down_sg(sg);
+                set_switches(&if gu_flip { vec!["flip_gu_dev".to_string()] } else { vec![] });
+                let got = to_vec(&layer.forward_one_row_fused(&x, &r, cfg).unwrap().expect("the fused path runs"));
+                set_switches(&[]);
+                assert_eq!(
+                    first_difference(&got, &want),
+                    None,
+                    "routing {i} {:?}, down_sg {sg}, gu_dev flipped {gu_flip}",
+                    r.indices[0]
+                );
+            }
         }
     }
     rt.set_moe_down_sg(llvq_llm::fused_metal::MOE_DOWN_SG_DEFAULT);
@@ -168,7 +185,7 @@ fn decode_variants_are_one_row_at_model_shapes() {
     assert!(layer.fused_available(), "a uniform slab on the served tuning has a fused path");
     arms_against_one_row(&rt, &layer, &cfg, &dev, 0xDC10, 24);
     let p = rt.compiled_pipelines();
-    for k in ["moe_tetra_down_metal", "moe_tetra_down_sg_metal"] {
+    for k in ["moe_tetra_down_metal", "moe_tetra_down_sg_metal", "moe_tetra_gu_metal", "moe_tetra_gu_dev_metal"] {
         assert!(p.contains(&k), "{k} did not run");
     }
 }
@@ -218,6 +235,7 @@ fn decode_variants_kernel_bench() {
     let sel = Tensor::from_vec(sel, 2 * k, &dev).unwrap();
     let x16 = Tensor::from_slice(&values(0xDB11, h), (1, h), &dev).unwrap().to_dtype(candle_core::DType::F16).unwrap();
     let ar = Tensor::from_slice(&values(0xDB13, k * inter), (k, inter), &dev).unwrap();
+    let xr = rt.moe_rotate(slab, false, &x16, &sel).unwrap();
     let (reps, rounds) = (400usize, 7usize);
     let time = |f: &dyn Fn() -> Tensor| -> f64 {
         let _ = f();
@@ -240,6 +258,11 @@ fn decode_variants_kernel_bench() {
     let launches: Vec<Launch> = vec![
         ("rotation in, n 2304 (no switch: the served kernel twice)", Box::new(|_| ()), Box::new(|| rt.moe_rotate(slab, false, &x16, &sel).unwrap())),
         ("down and sum, 2304 rows", Box::new(|on| rt.set_moe_down_sg(on)), Box::new(|| rt.moe_down_sum(slab, &ar, &sel).unwrap())),
+        (
+            "gate and up, 2 x 8 x 1152 rows (served: gu_dev; variant: the tiled kernel)",
+            Box::new(|on| set_switches(&if on { vec!["flip_gu_dev".to_string()] } else { vec![] })),
+            Box::new(|| rt.moe_gate_up(slab, &xr, &sel).unwrap()),
+        ),
     ];
     for (name, set, f) in &launches {
         let (mut a, mut b) = (vec![], vec![]);

@@ -264,10 +264,12 @@ impl CustomOp1 for Int4Op<'_> {
             enc.use_resource(b, objc2_metal::MTLResourceUsage::Read);
         }
         enc.use_resource(&*out, objc2_metal::MTLResourceUsage::Write);
-        enc.dispatch_threads(
-            objc2_metal::MTLSize { width: p.d_out * LANES, height: 1, depth: 1 },
-            objc2_metal::MTLSize { width: group, height: 1, depth: 1 },
-        );
+        for _ in 0..crate::inkling::layers::phases::dups("head-int4") {
+            enc.dispatch_threads(
+                objc2_metal::MTLSize { width: p.d_out * LANES, height: 1, depth: 1 },
+                objc2_metal::MTLSize { width: group, height: 1, depth: 1 },
+            );
+        }
         let mut dims = layout.dims().to_vec();
         *dims.last_mut().expect("rank >= 1") = p.d_out;
         Ok((MetalStorage::new(out, dev, p.d_out, io), Shape::from(dims)))

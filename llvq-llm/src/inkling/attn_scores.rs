@@ -461,10 +461,12 @@ impl CustomOp1 for Launch<'_> {
         enc.set_buffer(5, Some(&out), 0);
         enc.use_resource(&*out, MTLResourceUsage::Write);
         enc.set_bytes_directly(6, 4 * self.words.len(), self.words.as_ptr() as *const std::ffi::c_void);
-        enc.dispatch_thread_groups(
-            MTLSize { width: self.nh, height: 1, depth: 1 },
-            MTLSize { width: TG, height: 1, depth: 1 },
-        );
+        for _ in 0..crate::inkling::layers::phases::dups("attn-scores") {
+            enc.dispatch_thread_groups(
+                MTLSize { width: self.nh, height: 1, depth: 1 },
+                MTLSize { width: TG, height: 1, depth: 1 },
+            );
+        }
         drop(enc);
         drop(bound);
         Ok((MetalStorage::new(out, dev, self.out_elems, DType::F32), Shape::from(self.out_elems)))

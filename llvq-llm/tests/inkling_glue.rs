@@ -601,6 +601,81 @@ fn router_split_is_bit_exact() -> Result<()> {
     Ok(())
 }
 
+/// Lever `bar_merged` (prereg `inkling-mac-nuit-2026-12-11`): `pre`, `messages` and `post_attn` with the block
+/// residual's sums of every source taken in one pass and one reduction, against the served kernels. Every output
+/// bit for bit, on every kind of visit, gates split and not, 0 to 6 states, at the real and the tiny widths.
+#[test]
+fn bar_merged_is_bit_exact() -> Result<()> {
+    use llvq_llm::inkling::layers::phases::set_switches;
+    let flip = |on: bool| set_switches(&if on { vec!["flip_bar_merged".to_string()] } else { vec![] });
+    let dev = metal();
+    let glue = Glue::new(&dev)?;
+    let mut checked = 0usize;
+    for d in [REAL, TINY] {
+        for (name, v) in pre_cases(d) {
+            let g = v.to(&dev);
+            for split in [false, true] {
+                flip(false);
+                let a = glue.pre_with(&g.pre_inputs(), split)?;
+                flip(true);
+                let b = glue.pre_with(&g.pre_inputs(), split)?;
+                flip(false);
+                assert!(host(&a).iter().any(|x| *x != 0.0), "h {} {name}: zeros would pass", d.h);
+                let (same, n, gap) = compare(&b, &a);
+                assert_eq!(same, n, "h {} pre {name} split {split}: merged differs by {gap:e}", d.h);
+                checked += 1;
+            }
+        }
+        for (case, n_states) in [0usize, 1, 3, 6].into_iter().enumerate() {
+            let mut rng = Rng(0x4241_5200 ^ ((d.h as u64) << 8) ^ case as u64);
+            let queries = mv(&rng.t(&[4, d.h], 0.0, 1.0), &dev);
+            let states: Vec<Tensor> = (0..n_states).map(|i| mv(&rng.t(&[1, d.h], 0.0, 0.5 + i as f32), &dev)).collect();
+            let partial = mv(&rng.t(&[1, d.h], 0.1, 2.0), &dev);
+            flip(false);
+            let a = glue.messages(&queries, &states, &partial)?;
+            flip(true);
+            let b = glue.messages(&queries, &states, &partial)?;
+            flip(false);
+            let (same, n, gap) = compare(&b, &a);
+            assert_eq!(same, n, "h {} messages states {n_states}: merged differs by {gap:e}", d.h);
+            checked += 1;
+        }
+        let s = d.h as u64;
+        let cases = [
+            ("sliding", Visit::new(s ^ 41, d, true, true, false, 2, false, true)),
+            ("boundary", Visit::new(s ^ 42, d, true, true, false, 2, true, true)),
+            ("boundary no state", Visit::new(s ^ 43, d, true, true, false, 0, true, false)),
+            ("full msgs", Visit::new(s ^ 44, d, false, true, true, 3, false, true)),
+            ("full msgs boundary", Visit::new(s ^ 45, d, false, true, true, 3, true, true)),
+            ("sliding six states", Visit::new(s ^ 46, d, true, true, true, 6, false, true)),
+        ];
+        for (name, v) in cases {
+            let g = v.to(&dev);
+            for split in [false, true] {
+                let mut ring_a = ConvRing::new(&dev, d.k, d.h, g.conv_attn_state.as_ref())?;
+                let mut ring_b = ConvRing::new(&dev, d.k, d.h, g.conv_attn_state.as_ref())?;
+                flip(false);
+                let a = glue.post_attn_with(&g.post_attn_inputs(), &mut ring_a, split)?;
+                flip(true);
+                let b = glue.post_attn_with(&g.post_attn_inputs(), &mut ring_b, split)?;
+                flip(false);
+                for (what, x, y) in [
+                    ("scores", &b.scores, &a.scores),
+                    ("residual", &b.residual, &a.residual),
+                    ("normed input", &b.xn, &a.xn),
+                    ("ring", &ring_b.state(&glue, &g.h)?, &ring_a.state(&glue, &g.h)?),
+                ] {
+                    let (same, n, gap) = compare(x, y);
+                    assert_eq!(same, n, "h {} post_attn {name} split {split}: {what} differ by {gap:e}", d.h);
+                }
+                checked += 1;
+            }
+        }
+    }
+    assert_eq!(checked, 2 * (10 + 4 + 12), "cases run");
+    Ok(())
+}
+
 fn candle_visit(v: &Visit, d: Dims, st_a: &mut ConvState, st_m: &mut ConvState) -> Result<Tensor> {
     let x = v.ref_pre()?;
     let _ = &x;

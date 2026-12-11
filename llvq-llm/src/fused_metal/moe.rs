@@ -313,6 +313,61 @@ inline float moe_dot_lut_dev(uint lo,
     return acc * gscale[g] * invnorm[m];
 }
 
+// moe_tetra_gu_dev_metal: moe_tetra_gu_metal with the activation read from
+// device memory (the same floats, through moe_dot_lut_dev), no tile and no
+// barrier. Each simdgroup computes the same row with the same lanes in the
+// same order: the tile is a multiple of 32 blocks, so lane j's blocks come
+// in the same sequence with or without it, and the butterfly is the same.
+kernel void moe_tetra_gu_dev_metal(const device uint*         slab           [[buffer(0)]],
+                                   const device float*        slabf          [[buffer(1)]],
+                                   const device half*         slabh          [[buffer(2)]],
+                                   const device MoeExpertOff* off            [[buffer(3)]],
+                                   const device uint*         sel            [[buffer(4)]],
+                                   const device uint*         rows           [[buffer(5)]],
+                                   const device uchar*        prefixes       [[buffer(6)]],
+                                   const device ushort*       branches       [[buffer(7)]],
+                                   const device uchar*        suffixes       [[buffer(8)]],
+                                   const device float*        invnorm        [[buffer(9)]],
+                                   const device float*        xall           [[buffer(10)]],
+                                   device float*              y              [[buffer(11)]],
+                                   constant uint&             row_stride_u32 [[buffer(12)]],
+                                   constant uint&             nblocks        [[buffer(13)]],
+                                   constant uint&             tail_w         [[buffer(14)]],
+                                   constant uint&             d_out          [[buffer(15)]],
+                                   constant uint&             nsel           [[buffer(16)]],
+                                   uint gid  [[thread_position_in_grid]],
+                                   uint lane [[thread_index_in_simdgroup]])
+{
+    uint g = gid >> 5;
+    uint per_mat = nsel * d_out;
+    uint mat = g / per_mat;
+    uint kk = (g - mat * per_mat) / d_out;
+    uint row = g - mat * per_mat - kk * d_out;
+    MoeExpertOff o = off[sel[kk]];
+    const device uint* words = slab + o.words[mat];
+    const device float* gscale = slabf + o.gscale[mat];
+    const device float* rscale = slabf + o.rscale[mat];
+    const device half* tail = slabh + o.tail[mat];
+    const device float* x = xall + kk * (nblocks * 24u + tail_w);
+    const device uint* wrow = words + row * row_stride_u32;
+    F1rTables tab = { rows, prefixes, branches, suffixes };
+    float acc = 0.0f;
+    for (uint j = lane; j < nblocks; j += 32u) {
+        uint lo, hi16;
+        f1r_load(wrow, j, lo, hi16);
+        acc += moe_dot_lut_dev(lo, hi16, tab, x + j * 24u, gscale, invnorm);
+    }
+    acc = warp_sum(acc);
+    if (lane == 0u) {
+        float tv = 0.0f;
+        const device float* xt = x + nblocks * 24u;
+        for (uint i = 0u; i < tail_w; ++i) {
+            tv = fma(float(tail[row * tail_w + i]), xt[i], tv);
+        }
+        y[g] = fma(acc, rscale[row], tv);
+    }
+}
+
 // moe_tetra_down_sg_metal: moe_tetra_down_metal with the selected experts
 // side by side. One threadgroup an output row, `nsel` simdgroups, simdgroup
 // kk the row of slot kk's expert: the same lane order and butterfly as the
@@ -831,10 +886,12 @@ impl CustomOp2 for MoeRotOp<'_> {
         for b in [&*out, &*scratch] {
             enc.use_resource(b, objc2_metal::MTLResourceUsage::Write);
         }
-        enc.dispatch_threads(
-            objc2_metal::MTLSize { width: threads * nsel, height: 1, depth: 1 },
-            objc2_metal::MTLSize { width: threads, height: 1, depth: 1 },
-        );
+        for _ in 0..crate::inkling::layers::phases::dups(if self.down { "moe-rot-down" } else { "moe-rot-in" }) {
+            enc.dispatch_threads(
+                objc2_metal::MTLSize { width: threads * nsel, height: 1, depth: 1 },
+                objc2_metal::MTLSize { width: threads, height: 1, depth: 1 },
+            );
+        }
         Ok((MetalStorage::new(out, dev, nsel * n, DType::F32), Shape::from((nsel, n))))
     }
 }
@@ -879,6 +936,8 @@ impl CustomOp2 for MoeTetraOp<'_> {
             ("moe_tetra_down_sg_metal", d_out, Shape::from((1, d_out)))
         } else if self.down {
             ("moe_tetra_down_metal", d_out, Shape::from((1, d_out)))
+        } else if crate::inkling::layers::phases::lever("gu_dev") {
+            ("moe_tetra_gu_dev_metal", 2 * nsel * d_out, Shape::from((2, nsel, d_out)))
         } else {
             ("moe_tetra_gu_metal", 2 * nsel * d_out, Shape::from((2, nsel, d_out)))
         };
@@ -906,7 +965,7 @@ impl CustomOp2 for MoeTetraOp<'_> {
         set_param(&enc, 14, tw as u32);
         set_param(&enc, 15, d_out as u32);
         set_param(&enc, 16, nsel as u32);
-        if !sg {
+        if !sg && kname != "moe_tetra_gu_dev_metal" {
             enc.set_threadgroup_memory_length(0, self.rt.tile * llvq_core::DIM * DType::F32.size_in_bytes());
         }
         for b in [&*self.slab.slab, &*self.slab.offsets, sel.buffer(), &*t.rows, &*t.prefixes, &*t.branches, &*t.suffixes, &*t.invnorm, x.buffer()] {
@@ -920,16 +979,20 @@ impl CustomOp2 for MoeTetraOp<'_> {
                 candle_core::bail!("moe_tetra_down_sg_metal: {nsel} slots want {tg} threads, the pipeline allows {}",
                     pipe.max_total_threads_per_threadgroup());
             }
-            enc.dispatch_threads(
-                objc2_metal::MTLSize { width: d_out * tg, height: 1, depth: 1 },
-                objc2_metal::MTLSize { width: tg, height: 1, depth: 1 },
-            );
+            for _ in 0..crate::inkling::layers::phases::dups(kname) {
+                enc.dispatch_threads(
+                    objc2_metal::MTLSize { width: d_out * tg, height: 1, depth: 1 },
+                    objc2_metal::MTLSize { width: tg, height: 1, depth: 1 },
+                );
+            }
         } else {
             let rows = if self.down { d_out } else { 2 * nsel * d_out };
-            enc.dispatch_threads(
-                objc2_metal::MTLSize { width: rows * LANES, height: 1, depth: 1 },
-                objc2_metal::MTLSize { width: GROUP, height: 1, depth: 1 },
-            );
+            for _ in 0..crate::inkling::layers::phases::dups(kname) {
+                enc.dispatch_threads(
+                    objc2_metal::MTLSize { width: rows * LANES, height: 1, depth: 1 },
+                    objc2_metal::MTLSize { width: GROUP, height: 1, depth: 1 },
+                );
+            }
         }
         Ok((MetalStorage::new(out, dev, out_len, DType::F32), shape))
     }

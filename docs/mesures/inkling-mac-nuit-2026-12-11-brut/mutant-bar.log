@@ -1,0 +1,20 @@
+
+running 1 test
+test bar_merged_is_bit_exact ... FAILED
+
+failures:
+
+---- bar_merged_is_bit_exact stdout ----
+
+thread 'bar_merged_is_bit_exact' (29214636) panicked at llvq-llm/tests/inkling_glue.rs:625:17:
+assertion `left == right` failed: h 2304 pre sliding q split false: merged differs by 2.676331613812574e-7
+  left: 568
+ right: 2304
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    bar_merged_is_bit_exact
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.37s
+

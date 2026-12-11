@@ -389,6 +389,75 @@ kernel void ad_out(
     if (lane == 0u) { out[r] = acc; }
 }
 
+// Lever attn_q8 (class B, night of 2026-12-11): the rows of launch 1 and of
+// stage_out as int8, one f32 scale a group of 128 weights along the input.
+// Sixteen weights (one uint4) against sixteen activations, in index order.
+static inline float dot16q(uint4 w, float4 x0, float4 x1, float4 x2, float4 x3) {
+    float4 a = float4(as_type<char4>(w.x));
+    float4 b = float4(as_type<char4>(w.y));
+    float4 c = float4(as_type<char4>(w.z));
+    float4 d = float4(as_type<char4>(w.w));
+    return dot(a, x0) + dot(b, x1) + dot(c, x2) + dot(d, x3);
+}
+
+kernel void ad_products_q8(
+    device const float *xq [[buffer(0)]],
+    device const float *xk [[buffer(1)]],
+    device const float *xv [[buffer(2)]],
+    device const uint4 *w [[buffer(3)]],
+    device const float *sc [[buffer(4)]],
+    device float *out [[buffer(5)]],
+    constant ProdArgs &a [[buffer(6)]],
+    uint tg [[threadgroup_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]])
+{
+    const uint r = tg * NSG + sg;
+    if (r >= a.rows) { return; }
+    device const float *x = r < a.q_rows ? xq : (r < a.q_rows + a.k_rows ? xk : xv);
+    device const packed_float4 *x4 = (device const packed_float4 *)x;
+    const uint n16 = a.h / 16u;
+    device const uint4 *wr = w + (ulong)r * n16;
+    device const float *sr = sc + (ulong)r * (a.h / 128u);
+    float acc = 0.0f;
+    for (uint i = lane; i < n16; i += 32u) {
+        float d = dot16q(wr[i], float4(x4[4u * i]), float4(x4[4u * i + 1u]), float4(x4[4u * i + 2u]), float4(x4[4u * i + 3u]));
+        acc = fma(d, sr[i >> 3], acc);
+    }
+    acc = simd_sum(acc);
+    if (lane == 0u) { out[r] = acc; }
+}
+
+kernel void ad_out_q8(
+    device const float *av [[buffer(0)]],
+    device const float *gate [[buffer(1)]],
+    device const uint4 *w [[buffer(2)]],
+    device const float *sc [[buffer(3)]],
+    device float *out [[buffer(4)]],
+    constant OutArgs &p [[buffer(5)]],
+    uint tg [[threadgroup_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]])
+{
+    const uint r = tg * NSG + sg;
+    if (r >= p.rows) { return; }
+    device const packed_float4 *a4 = (device const packed_float4 *)av;
+    device const packed_float4 *g4 = (device const packed_float4 *)gate;
+    const uint n16 = p.din / 16u;
+    device const uint4 *wr = w + (ulong)r * n16;
+    device const float *sr = sc + (ulong)r * (p.din / 128u);
+    float acc = 0.0f;
+    for (uint i = lane; i < n16; i += 32u) {
+        float4 x0 = float4(a4[4u * i]) * float4(g4[4u * i]);
+        float4 x1 = float4(a4[4u * i + 1u]) * float4(g4[4u * i + 1u]);
+        float4 x2 = float4(a4[4u * i + 2u]) * float4(g4[4u * i + 2u]);
+        float4 x3 = float4(a4[4u * i + 3u]) * float4(g4[4u * i + 3u]);
+        acc = fma(dot16q(wr[i], x0, x1, x2, x3), sr[i >> 3], acc);
+    }
+    acc = simd_sum(acc);
+    if (lane == 0u) { out[r] = acc; }
+}
+
 // A ring in logical order, oldest row first: what SlotCache holds.
 kernel void ad_ring_state(
     device const float *ring [[buffer(0)]],
@@ -488,6 +557,31 @@ pub struct AttnDenseWeights {
     /// `q_scale | rel_scale | rel_proj | key conv | value conv`.
     small: Buf,
     lay: Offsets,
+    /// Lever `attn_q8` (measurement, night of 2026-12-11): `rows` and `wo` as int8 with one f32 scale a group of
+    /// 128 weights along the input, made at load only when `LLVQ_NIGHT_ATTN_Q8` is set. Metal only.
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    q8: Option<[Buf; 4]>,
+}
+
+/// Int8 rows with one scale a group of 128 along the row: `scale = max|w| / 127`, `q = round(w / scale)`. The
+/// weights are BF16 bits; a zero group gets scale 0 and zero codes.
+#[cfg(all(target_os = "macos", feature = "metal"))]
+fn quantize_q8(bits: &[u16], width: usize) -> (Vec<u8>, Vec<f32>) {
+    assert!(width.is_multiple_of(128) && bits.len().is_multiple_of(width));
+    let mut q = vec![0u8; bits.len()];
+    let mut sc = Vec::with_capacity(bits.len() / 128);
+    for (g, chunk) in bits.chunks_exact(128).enumerate() {
+        let vals: Vec<f32> = chunk.iter().map(|b| f32::from_bits((*b as u32) << 16)).collect();
+        let m = vals.iter().fold(0f32, |m, v| m.max(v.abs()));
+        let s = m / 127.0;
+        sc.push(s);
+        if s > 0.0 {
+            for (i, v) in vals.iter().enumerate() {
+                q[g * 128 + i] = ((v / s).round().clamp(-127.0, 127.0) as i8) as u8;
+            }
+        }
+    }
+    (q, sc)
 }
 
 /// The tensors of one attention block, borrowed, for
@@ -697,6 +791,15 @@ impl AttnDenseWeights {
             eps: cfg.rms_norm_eps as f32,
             log_alpha: cfg.log_scaling_alpha,
             log_floor: cfg.log_scaling_n_floor,
+            #[cfg(all(target_os = "macos", feature = "metal"))]
+            q8: if std::env::var_os("LLVQ_NIGHT_ATTN_Q8").is_some() {
+                let Device::Metal(dev) = device else { candle_core::bail!("attn_dense wants a Metal device") };
+                let (rq, rs) = quantize_q8(&rows, hidden);
+                let (oq, os) = quantize_q8(&bf16_bits("wo", w.wo)?, din);
+                Some([dev.new_buffer_with_data(&rq)?, up_f32(device, &rs)?, dev.new_buffer_with_data(&oq)?, up_f32(device, &os)?])
+            } else {
+                None
+            },
             rows: up_u16(device, &rows)?,
             wo: up_u16(device, &bf16_bits("wo", w.wo)?)?,
             small: up_u16(device, &small)?,
@@ -889,6 +992,9 @@ pub struct AttnDense {
     out: Pipe,
     ring_state: Pipe,
     widen: Pipe,
+    /// `ad_products_q8` and `ad_out_q8` (lever `attn_q8`).
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    q8: [Pipe; 2],
     /// The module the functions live in.
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     _module: llvq_cuda::gpu::Cuda,
@@ -897,11 +1003,10 @@ pub struct AttnDense {
 const NAMES: [&str; 5] = ["ad_products", "ad_finish", "ad_out", "ad_ring_state", "ad_widen"];
 
 #[cfg(all(target_os = "macos", feature = "metal"))]
-fn compile(dev: &candle_core::MetalDevice) -> Result<Vec<ComputePipeline>> {
+fn compile(dev: &candle_core::MetalDevice, names: &[&str]) -> Result<Vec<ComputePipeline>> {
     use objc2_metal::{MTLCompileOptions, MTLMathFloatingPointFunctions, MTLMathMode};
     let raw = dev.device().clone();
     let src = format!("#define MV_TG {MV_TG}u\n#define FIN_TG {FIN_TG}u\n{SRC}");
-    let names = NAMES;
     let built = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let opts = MTLCompileOptions::new();
         opts.setMathMode(MTLMathMode::Safe);
@@ -949,9 +1054,13 @@ impl AttnDense {
     #[cfg(all(target_os = "macos", feature = "metal"))]
     pub fn new(device: &Device) -> Result<Self> {
         let Device::Metal(dev) = device else { candle_core::bail!("the attn_dense kernels want a Metal device") };
-        let mut p = compile(dev)?.into_iter();
-        let mut next = || p.next().expect("five pipelines");
-        let k = Self { products: next(), finish: next(), out: next(), ring_state: next(), widen: next() };
+        let mut names = NAMES.to_vec();
+        names.extend(["ad_products_q8", "ad_out_q8"]);
+        let mut p = compile(dev, &names)?.into_iter();
+        let mut next = || p.next().expect("seven pipelines");
+        let (products, finish, out, ring_state, widen) = (next(), next(), next(), next(), next());
+        let q8 = [next(), next()];
+        let k = Self { products, finish, out, ring_state, widen, q8 };
         for (name, pipe, tg) in
             [("ad_products", &k.products, MV_TG), ("ad_finish", &k.finish, FIN_TG), ("ad_out", &k.out, MV_TG)]
         {
@@ -985,17 +1094,36 @@ impl AttnDense {
         }
         let l = &w.lay;
         let pargs = Words::default().u(h).u(l.rows).u(l.q_rows).u(l.k_rows);
+        #[cfg(all(target_os = "macos", feature = "metal"))]
+        let q8 = w.q8.as_ref().filter(|_| super::layers::phases::lever("attn_q8"));
+        #[cfg(not(all(target_os = "macos", feature = "metal")))]
+        let q8: Option<&[Buf; 4]> = None;
         let prod = Launch {
             name: "attn-dense-products",
-            pipe: &self.products,
-            args: vec![
-                Arg::Primary,
-                Arg::Tensor(xk, h),
-                Arg::Tensor(xv, h),
-                Arg::Owned(&w.rows, false),
-                Arg::Out,
-                Arg::Bytes(pargs),
-            ],
+            pipe: match q8 {
+                #[cfg(all(target_os = "macos", feature = "metal"))]
+                Some(_) => &self.q8[0],
+                _ => &self.products,
+            },
+            args: match q8 {
+                Some(b) => vec![
+                    Arg::Primary,
+                    Arg::Tensor(xk, h),
+                    Arg::Tensor(xv, h),
+                    Arg::Owned(&b[0], false),
+                    Arg::Owned(&b[1], false),
+                    Arg::Out,
+                    Arg::Bytes(pargs),
+                ],
+                None => vec![
+                    Arg::Primary,
+                    Arg::Tensor(xk, h),
+                    Arg::Tensor(xv, h),
+                    Arg::Owned(&w.rows, false),
+                    Arg::Out,
+                    Arg::Bytes(pargs),
+                ],
+            },
             out_elems: l.rows,
             out_shape: Shape::from(l.rows),
             grid: (l.rows.div_ceil(MV_TG / 32), MV_TG),
@@ -1080,10 +1208,28 @@ impl AttnDense {
             candle_core::bail!("stage_out: attention output of {} elements, want {din}", a.elem_count());
         }
         let args = Words::default().u(din).u(w.hidden);
+        #[cfg(all(target_os = "macos", feature = "metal"))]
+        let q8 = w.q8.as_ref().filter(|_| super::layers::phases::lever("attn_q8"));
+        #[cfg(not(all(target_os = "macos", feature = "metal")))]
+        let q8: Option<&[Buf; 4]> = None;
         let op = Launch {
             name: "attn-dense-out",
-            pipe: &self.out,
-            args: vec![Arg::Primary, Arg::Tensor(gate, din), Arg::Owned(&w.wo, false), Arg::Out, Arg::Bytes(args)],
+            pipe: match q8 {
+                #[cfg(all(target_os = "macos", feature = "metal"))]
+                Some(_) => &self.q8[1],
+                _ => &self.out,
+            },
+            args: match q8 {
+                Some(b) => vec![
+                    Arg::Primary,
+                    Arg::Tensor(gate, din),
+                    Arg::Owned(&b[2], false),
+                    Arg::Owned(&b[3], false),
+                    Arg::Out,
+                    Arg::Bytes(args),
+                ],
+                None => vec![Arg::Primary, Arg::Tensor(gate, din), Arg::Owned(&w.wo, false), Arg::Out, Arg::Bytes(args)],
+            },
             out_elems: w.hidden,
             out_shape: Shape::from((1, w.hidden)),
             grid: (w.hidden.div_ceil(MV_TG / 32), MV_TG),
@@ -1277,10 +1423,12 @@ impl CustomOp1 for Launch<'_> {
             }
         }
         let (groups, threads) = self.grid;
-        enc.dispatch_thread_groups(
-            MTLSize { width: groups, height: 1, depth: 1 },
-            MTLSize { width: threads, height: 1, depth: 1 },
-        );
+        for _ in 0..crate::inkling::layers::phases::dups(self.name) {
+            enc.dispatch_thread_groups(
+                MTLSize { width: groups, height: 1, depth: 1 },
+                MTLSize { width: threads, height: 1, depth: 1 },
+            );
+        }
         drop(enc);
         drop(bound);
         Ok((MetalStorage::new(out, dev, self.out_elems, DType::F32), self.out_shape.clone()))

@@ -143,6 +143,54 @@ static float inv_rms(P x, uint n, float inv_n, float eps, threadgroup float *scr
     return 1.0f / sqrt(ms);
 }
 
+#ifndef BAR_MERGED
+#define BAR_MERGED 0
+#endif
+#if BAR_MERGED
+#define SCR_N ((MAX_STATES + 2u) * NSG)
+#else
+#define SCR_N 32u
+#endif
+
+#if BAR_MERGED
+// tg_sum of n values at once: each value goes through the same simd_sum,
+// the same slot of its own row of scr and the same second simd_sum as
+// tg_sum would give it, with two barriers for the n instead of two each.
+static void tg_sum_n(thread float *v, uint n, threadgroup float *scr, uint lane, uint sg) {
+    for (uint i = 0; i < n; i++) {
+        float s = simd_sum(v[i]);
+        if (lane == 0) { scr[i * NSG + sg] = s; }
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint i = 0; i < n; i++) {
+        float t = lane < NSG ? scr[i * NSG + lane] : 0.0f;
+        v[i] = simd_sum(t);
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+}
+
+// inv_rms of two vectors in one pass and one reduction: each sum in
+// inv_rms's own order.
+template <typename P, typename Q>
+static float2 inv_rms2(P x, Q y, uint n, float inv_n, float eps, threadgroup float *scr, uint tid, uint lane, uint sg) {
+    float acc[2] = { 0.0f, 0.0f };
+    for (uint c = tid; c < n; c += GLUE_TG) {
+        float v = x[c];
+        acc[0] = acc[0] + v * v;
+        float u = y[c];
+        acc[1] = acc[1] + u * u;
+    }
+    tg_sum_n(acc, 2u, scr, lane, sg);
+    float r[2];
+    for (uint i = 0; i < 2u; i++) {
+        float ms = acc[i] * inv_n;
+        ms = ms + eps;
+        r[i] = 1.0f / sqrt(ms);
+    }
+    return float2(r[0], r[1]);
+}
+#endif
+
 // Block residual attention for one query over n sources (block_attn_res):
 // every source unweighted-normed, logits q.s * h^-0.5, softmax, weighted sum.
 template <typename S>
@@ -151,12 +199,34 @@ static void bar_one(device const float *q, S src, uint n, uint h, float inv_h,
                     uint tid, uint lane, uint sg) {
     float inv[MAX_STATES + 2];
     float w[MAX_STATES + 2];
+#if BAR_MERGED
+    // Every source's sums in one pass and one reduction, each in its own
+    // order: the bits of the loop below, with 4 barriers instead of 4n.
+    for (uint i = 0; i < n; i++) { inv[i] = 0.0f; }
+    for (uint c = tid; c < h; c += GLUE_TG) {
+        for (uint i = 0; i < n; i++) { float v = src[i][c]; inv[i] = inv[i] + v * v; }
+    }
+    tg_sum_n(inv, n, scr, lane, sg);
+    for (uint i = 0; i < n; i++) {
+        float ms = inv[i] * inv_h;
+        ms = ms + eps;
+        inv[i] = 1.0f / sqrt(ms);
+    }
+    for (uint i = 0; i < n; i++) { w[i] = 0.0f; }
+    for (uint c = tid; c < h; c += GLUE_TG) {
+        float qc = q[c];
+        for (uint i = 0; i < n; i++) { float s = src[i][c] * inv[i]; w[i] = w[i] + qc * s; }
+    }
+    tg_sum_n(w, n, scr, lane, sg);
+    for (uint i = 0; i < n; i++) { w[i] = w[i] * scale; }
+#else
     for (uint i = 0; i < n; i++) { inv[i] = inv_rms(src[i], h, inv_h, eps, scr, tid, lane, sg); }
     for (uint i = 0; i < n; i++) {
         float acc = 0.0f;
         for (uint c = tid; c < h; c += GLUE_TG) { float s = src[i][c] * inv[i]; acc = acc + q[c] * s; }
         w[i] = tg_sum(acc, scr, lane, sg) * scale;
     }
+#endif
     float m = w[0];
     for (uint i = 1; i < n; i++) { m = max(m, w[i]); }
     float z = 0.0f;
@@ -176,8 +246,14 @@ static void gate_inplace(threadgroup float *X, device const float *m, device con
                          device const float *forget, device const float *gain, uint h, uint rank,
                          float inv_h, float eps, threadgroup float *G, threadgroup float *scr,
                          uint tid, uint lane, uint sg) {
+#if BAR_MERGED
+    float2 ixm = inv_rms2(X, m, h, inv_h, eps, scr, tid, lane, sg);
+    float ix = ixm.x;
+    float im = ixm.y;
+#else
     float ix = inv_rms(X, h, inv_h, eps, scr, tid, lane, sg);
     float im = inv_rms(m, h, inv_h, eps, scr, tid, lane, sg);
+#endif
     for (uint r = sg; r < rank; r += NSG) {
         device const float *row = down + r * 2u * h;
         float acc = 0.0f;
@@ -233,7 +309,7 @@ kernel void glue_pre(
 {
     threadgroup float X[MAX_H];
     threadgroup float G[MAX_RANK];
-    threadgroup float scr[32];
+    threadgroup float scr[SCR_N];
     const uint h = a.h;
     if (a.nq == 0u) {
         for (uint c = tid; c < h; c += GLUE_TG) { X[c] = hin[c]; }
@@ -250,8 +326,14 @@ kernel void glue_pre(
         // The gate runs in launches of its own (glue_gate_down, glue_gate_apply,
         // glue_gate_norm): hand them X and the two factors gate_inplace starts with.
         device const float *m = j == 0u ? msg0 : (j == 1u ? msg1 : msg2);
+#if BAR_MERGED
+        float2 ixm = inv_rms2(X, m, h, a.inv_h, a.eps, scr, tid, lane, sg);
+        float ix = ixm.x;
+        float im = ixm.y;
+#else
         float ix = inv_rms(X, h, a.inv_h, a.eps, scr, tid, lane, sg);
         float im = inv_rms(m, h, a.inv_h, a.eps, scr, tid, lane, sg);
+#endif
         for (uint c = tid; c < h; c += GLUE_TG) { out[j * h + c] = X[c]; }
         if (tid == 0u) {
             out[3u * h + 2u * j] = ix;
@@ -288,7 +370,7 @@ kernel void glue_msg(
     uint sg [[simdgroup_index_in_threadgroup]])
 {
     threadgroup float X[MAX_H];
-    threadgroup float scr[32];
+    threadgroup float scr[SCR_N];
     const uint h = a.h;
     device const float *src[MAX_STATES + 2];
     device const float *st[MAX_STATES] = { s0, s1, s2, s3, s4, s5 };
@@ -338,7 +420,7 @@ kernel void glue_post_attn(
 {
     threadgroup float X[MAX_H];
     threadgroup float G[MAX_RANK];
-    threadgroup float scr[32];
+    threadgroup float scr[SCR_N];
     const uint h = a.h;
     for (uint c = tid; c < h; c += GLUE_TG) {
         float v = conv_ring(ring, conv_w, attn[c], c, h, a.k, a.pos, a.conv_scale);
@@ -354,8 +436,14 @@ kernel void glue_post_attn(
     bar_one(mlp_q, src, n, h, a.inv_h, a.bar_eps, a.bar_scale, X, scr, tid, lane, sg);
     if (a.has_msg == 2u) {
         // The gate, the norm and the scores run in launches of their own.
+#if BAR_MERGED
+        float2 ixm = inv_rms2(X, msg, h, a.inv_h, a.eps, scr, tid, lane, sg);
+        float ix = ixm.x;
+        float im = ixm.y;
+#else
         float ix = inv_rms(X, h, a.inv_h, a.eps, scr, tid, lane, sg);
         float im = inv_rms(msg, h, a.inv_h, a.eps, scr, tid, lane, sg);
+#endif
         for (uint c = tid; c < h; c += GLUE_TG) { out[h + c] = X[c]; }
         if (tid == 0u) {
             out[2u * h] = ix;
@@ -478,7 +566,7 @@ kernel void glue_gate_norm(
     uint lane [[thread_index_in_simdgroup]],
     uint sg [[simdgroup_index_in_threadgroup]])
 {
-    threadgroup float scr[32];
+    threadgroup float scr[SCR_N];
     const uint h = a.h;
     device const float *X = x + j * h;
     uint ni = a.n_norms == 3u ? j : 0u;
@@ -845,6 +933,10 @@ pub struct Glue {
     gate_down: Pipe,
     gate_apply: Pipe,
     gate_norm: Pipe,
+    /// `glue_pre`, `glue_post_attn` and `glue_msg` compiled with `BAR_MERGED`: the block residual's sums of every
+    /// source in one pass and one reduction, the same bits (lever `bar_merged`, night of 2026-12-11).
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    merged: [Pipe; 3],
     /// The module the functions live in.
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     _module: llvq_cuda::gpu::Cuda,
@@ -856,11 +948,10 @@ const NAMES: [&str; 11] = [
 ];
 
 #[cfg(all(target_os = "macos", feature = "metal"))]
-fn compile(dev: &candle_core::MetalDevice) -> Result<Vec<ComputePipeline>> {
+fn compile(dev: &candle_core::MetalDevice, merged: bool, names: &[&str]) -> Result<Vec<ComputePipeline>> {
     use objc2_metal::{MTLCompileOptions, MTLMathFloatingPointFunctions, MTLMathMode};
     let raw = dev.device().clone();
-    let src = format!("#define GLUE_TG {TG}u\n{SRC}");
-    let names = NAMES;
+    let src = format!("#define GLUE_TG {TG}u\n#define BAR_MERGED {}\n{SRC}", merged as u8);
     let built = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let opts = MTLCompileOptions::new();
         opts.setMathMode(MTLMathMode::Safe);
@@ -921,18 +1012,40 @@ impl Glue {
     #[cfg(all(target_os = "macos", feature = "metal"))]
     pub fn new(device: &Device) -> Result<Self> {
         let Device::Metal(dev) = device else { candle_core::bail!("the glue kernels want a Metal device") };
-        let mut p = compile(dev)?.into_iter();
+        let mut p = compile(dev, false, &NAMES)?.into_iter();
         let mut next = || p.next().expect("eleven pipelines");
-        let g = Self { pre: next(), post_attn: next(), top8: next(), post_mlp: next(), ring_state: next(), sel: next(), msg: next(), router: next(), gate_down: next(), gate_apply: next(), gate_norm: next() };
-        for (name, pipe) in
-            [("glue_pre", &g.pre), ("glue_post_attn", &g.post_attn), ("glue_top8", &g.top8), ("glue_msg", &g.msg), ("glue_gate_norm", &g.gate_norm)]
-        {
+        let (pre, post_attn, top8, post_mlp, ring_state, sel, msg, router, gate_down, gate_apply, gate_norm) =
+            (next(), next(), next(), next(), next(), next(), next(), next(), next(), next(), next());
+        let mut m = compile(dev, true, &["glue_pre", "glue_post_attn", "glue_msg"])?.into_iter();
+        let mut nm = || m.next().expect("three pipelines");
+        let merged = [nm(), nm(), nm()];
+        let g = Self { pre, post_attn, top8, post_mlp, ring_state, sel, msg, router, gate_down, gate_apply, gate_norm, merged };
+        for (name, pipe) in [
+            ("glue_pre", &g.pre),
+            ("glue_post_attn", &g.post_attn),
+            ("glue_top8", &g.top8),
+            ("glue_msg", &g.msg),
+            ("glue_gate_norm", &g.gate_norm),
+            ("glue_pre merged", &g.merged[0]),
+            ("glue_post_attn merged", &g.merged[1]),
+            ("glue_msg merged", &g.merged[2]),
+        ] {
             let max = pipe.max_total_threads_per_threadgroup();
             if max < TG {
                 candle_core::bail!("{name}: the pipeline takes {max} threads a threadgroup, the kernel needs {TG}");
             }
         }
         Ok(g)
+    }
+
+    /// `served`, or its `BAR_MERGED` twin (`merged[i]`) when lever `bar_merged` is on. CUDA has no twin.
+    fn bar_pipe<'a>(&'a self, served: &'a Pipe, i: usize) -> &'a Pipe {
+        #[cfg(all(target_os = "macos", feature = "metal"))]
+        if crate::inkling::layers::phases::lever("bar_merged") {
+            return &self.merged[i];
+        }
+        let _ = i;
+        served
     }
 
     /// The message inputs of a loop visit, `[nq, H]`: `layers::block_attn_res`
@@ -971,7 +1084,7 @@ impl Glue {
         v.push(Arg::Bytes(args));
         let op = Launch {
             name: "glue-msg",
-            pipe: &self.msg,
+            pipe: self.bar_pipe(&self.msg, 2),
             args: v,
             out_elems: nq * h,
             out_shape: Shape::from((nq, h)),
@@ -1070,7 +1183,7 @@ impl Glue {
             let n = nout * h + 2 * nout;
             let op = Launch {
                 name: "glue-pre-a",
-                pipe: &self.pre,
+                pipe: self.bar_pipe(&self.pre, 0),
                 args: v,
                 out_elems: n,
                 out_shape: Shape::from(n),
@@ -1083,7 +1196,7 @@ impl Glue {
         }
         let op = Launch {
             name: "glue-pre",
-            pipe: &self.pre,
+            pipe: self.bar_pipe(&self.pre, 0),
             args: v,
             out_elems: nout * h,
             out_shape: Shape::from((nout, h)),
@@ -1267,7 +1380,7 @@ impl Glue {
         };
         let op = Launch {
             name: "glue-post-attn",
-            pipe: &self.post_attn,
+            pipe: self.bar_pipe(&self.post_attn, 1),
             args: v,
             out_elems: n,
             out_shape: Shape::from(n),
@@ -1610,19 +1723,21 @@ impl CustomOp1 for Launch<'_> {
                 Arg::Bytes(w) => enc.set_bytes_directly(i, 4 * w.0.len(), w.0.as_ptr() as *const std::ffi::c_void),
             }
         }
-        match self.grid {
-            Grid::Groups(n) => enc.dispatch_thread_groups(
-                MTLSize { width: n, height: 1, depth: 1 },
-                MTLSize { width: TG, height: 1, depth: 1 },
-            ),
-            Grid::Threads(n) => enc.dispatch_threads(
-                MTLSize { width: n, height: 1, depth: 1 },
-                MTLSize { width: ELT_GROUP, height: 1, depth: 1 },
-            ),
-            Grid::Simd(n) => enc.dispatch_thread_groups(
-                MTLSize { width: n, height: 1, depth: 1 },
-                MTLSize { width: 32, height: 1, depth: 1 },
-            ),
+        for _ in 0..crate::inkling::layers::phases::dups(self.name) {
+            match self.grid {
+                Grid::Groups(n) => enc.dispatch_thread_groups(
+                    MTLSize { width: n, height: 1, depth: 1 },
+                    MTLSize { width: TG, height: 1, depth: 1 },
+                ),
+                Grid::Threads(n) => enc.dispatch_threads(
+                    MTLSize { width: n, height: 1, depth: 1 },
+                    MTLSize { width: ELT_GROUP, height: 1, depth: 1 },
+                ),
+                Grid::Simd(n) => enc.dispatch_thread_groups(
+                    MTLSize { width: n, height: 1, depth: 1 },
+                    MTLSize { width: 32, height: 1, depth: 1 },
+                ),
+            }
         }
         drop(enc);
         drop(bound);
