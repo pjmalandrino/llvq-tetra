@@ -9,12 +9,13 @@
 
 use candle_core::{Device, Result, Shape, Tensor};
 
-use super::{tau_of, Arg, AttnDense, AttnDenseWeights, KvRing, KvRings, Launch, Pipe, Words, CLIP_EPS, FIN_TG, MV_TG, SRC_CUDA};
+use super::{tau_of, Arg, AttnDense, AttnDenseWeights, KvRing, KvRings, Launch, Pipe, Words, CLIP_EPS, FIN_TG, MV_TG, Q8_MAX_DIN, SRC_CUDA, SRC_Q8_CUDA};
 
 /// Rows a call holds (`ROWS_MAX` of the kernels).
 pub const ROWS_MAX: usize = 8;
 
 const SRC_ROWS_CUDA: &str = include_str!("../../kernels/ink_attn_rows.cu");
+const SRC_ROWS_Q8_CUDA: &str = include_str!("../../kernels/ink_attn_rows_q8.cu");
 
 /// The functions of `ink_attn_rows.cu`, compiled for one device.
 pub struct AttnRowsKernels {
@@ -22,6 +23,13 @@ pub struct AttnRowsKernels {
     finish: Pipe,
     out: Pipe,
     commit: Pipe,
+    _module: llvq_cuda::gpu::Cuda,
+}
+
+/// The functions of `ink_attn_rows_q8.cu`, compiled for one device.
+pub struct AttnRowsQ8Kernels {
+    products: Pipe,
+    out: Pipe,
     _module: llvq_cuda::gpu::Cuda,
 }
 
@@ -100,6 +108,21 @@ impl AttnDense {
         Ok(self.rows.get_or_init(|| k))
     }
 
+    /// Compile `ink_attn_q8.cu` and `ink_attn_rows_q8.cu` after `ink_attn.cu`, once.
+    pub fn rows_q8_kernels(&self, device: &Device) -> Result<&AttnRowsQ8Kernels> {
+        if let Some(k) = self.rows_q8.get() {
+            return Ok(k);
+        }
+        let Device::Cuda(dev) = device else { candle_core::bail!("the int8 attention rows want a CUDA device") };
+        let define = format!("#define MV_TG {MV_TG}u\n#define FIN_TG {FIN_TG}u\n#define Q8_MAX_DIN {Q8_MAX_DIN}u\n");
+        let src = llvq_cuda::gpu::KernelSource::new(&[define.as_str(), SRC_CUDA, SRC_Q8_CUDA, SRC_ROWS_Q8_CUDA]);
+        println!("NVRTC attn rows q8 unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
+        let module = llvq_cuda::gpu::Cuda::on_stream(dev.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
+        let f = |n: &str| module.func(n).map_err(candle_core::Error::msg);
+        let k = AttnRowsQ8Kernels { products: f("ad_products_rows_q8")?, out: f("ad_out_rows_q8")?, _module: module };
+        Ok(self.rows_q8.get_or_init(|| k))
+    }
+
     /// Launches 1 and 2 for T rows at absolute positions `pos0..pos0 + T`:
     /// `x` `[T, nout, hidden]` (`nout` 1: one input; 3: query, key, value).
     /// The rings are read, not moved.
@@ -118,21 +141,30 @@ impl AttnDense {
                 candle_core::bail!("stage_in_rows: {name} ring of {} taps over {} for {} over {c}", r.taps, r.c, w.taps);
             }
         }
-        if w.use_q8() {
-            candle_core::bail!("stage_in_rows: this layer reads its attention rows in int8, the rows step reads BF16 only");
-        }
         let k = self.rows_kernels(x.device())?;
         let l = &w.lay;
         let x = x.contiguous()?;
         let (xk, xv) = if nout == 3 { (h, 2 * h) } else { (0, 0) };
         let pargs = Words::default().u(h).u(l.rows).u(l.q_rows).u(l.k_rows).u(t).u(nout * h).u(xk).u(xv);
-        let prod = Launch {
-            name: "attn-dense-products-rows",
-            pipe: &k.products,
-            args: vec![Arg::Primary, Arg::Owned(w.bf16_rows()?, false), Arg::Out, Arg::Bytes(pargs)],
-            out_elems: t * l.rows,
-            out_shape: Shape::from(t * l.rows),
-            grid: (l.rows.div_ceil(MV_TG / 32), MV_TG),
+        let prod = if w.use_q8() {
+            let q = w.q8.as_ref().expect("use_q8");
+            Launch {
+                name: "attn-dense-products-rows-q8",
+                pipe: &self.rows_q8_kernels(x.device())?.products,
+                args: vec![Arg::Primary, Arg::Owned(&q.rows_codes, false), Arg::Owned(&q.rows_pairs, false), Arg::Out, Arg::Bytes(pargs)],
+                out_elems: t * l.rows,
+                out_shape: Shape::from(t * l.rows),
+                grid: (l.rows.div_ceil(MV_TG / 32), MV_TG),
+            }
+        } else {
+            Launch {
+                name: "attn-dense-products-rows",
+                pipe: &k.products,
+                args: vec![Arg::Primary, Arg::Owned(w.bf16_rows()?, false), Arg::Out, Arg::Bytes(pargs)],
+                out_elems: t * l.rows,
+                out_shape: Shape::from(t * l.rows),
+                grid: (l.rows.div_ceil(MV_TG / 32), MV_TG),
+            }
         };
         let p = x.apply_op1_no_bwd(&prod)?;
         let (nh, nkv, hd) = (w.heads, w.kv_heads, w.head_dim);
@@ -219,16 +251,34 @@ impl AttnDense {
         if a.elem_count() < (t - 1) * a_stride + din || a_stride < din {
             candle_core::bail!("stage_out_rows: {} values for {t} rows of stride {a_stride}", a.elem_count());
         }
-        let k = self.rows_kernels(a.device())?;
         let gate = st.from(st.oo_g)?;
         let args = Words::default().u(din).u(w.hidden).u(t).u(a_stride).u(st.out);
-        let op = Launch {
-            name: "attn-dense-out-rows",
-            pipe: &k.out,
-            args: vec![Arg::Primary, Arg::Tensor(&gate, gate.elem_count()), Arg::Owned(w.bf16_wo()?, false), Arg::Out, Arg::Bytes(args)],
-            out_elems: t * w.hidden,
-            out_shape: Shape::from((t, w.hidden)),
-            grid: (w.hidden.div_ceil(MV_TG / 32), MV_TG),
+        let op = if w.use_q8() {
+            let q = w.q8.as_ref().expect("use_q8");
+            Launch {
+                name: "attn-dense-out-rows-q8",
+                pipe: &self.rows_q8_kernels(a.device())?.out,
+                args: vec![
+                    Arg::Primary,
+                    Arg::Tensor(&gate, gate.elem_count()),
+                    Arg::Owned(&q.wo_codes, false),
+                    Arg::Owned(&q.wo_pairs, false),
+                    Arg::Out,
+                    Arg::Bytes(args),
+                ],
+                out_elems: t * w.hidden,
+                out_shape: Shape::from((t, w.hidden)),
+                grid: (w.hidden.div_ceil(MV_TG / 32), MV_TG),
+            }
+        } else {
+            Launch {
+                name: "attn-dense-out-rows",
+                pipe: &self.rows_kernels(a.device())?.out,
+                args: vec![Arg::Primary, Arg::Tensor(&gate, gate.elem_count()), Arg::Owned(w.bf16_wo()?, false), Arg::Out, Arg::Bytes(args)],
+                out_elems: t * w.hidden,
+                out_shape: Shape::from((t, w.hidden)),
+                grid: (w.hidden.div_ceil(MV_TG / 32), MV_TG),
+            }
         };
         a.contiguous()?.apply_op1_no_bwd(&op)
     }

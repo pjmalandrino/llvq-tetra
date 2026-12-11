@@ -1186,6 +1186,9 @@ pub struct AttnDense {
     /// The rows unit of stage fT, compiled on first use ([`Self::rows_kernels`]).
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     rows: std::sync::OnceLock<rows::AttnRowsKernels>,
+    /// The int8 rows unit, compiled on first use ([`Self::rows_q8_kernels`]).
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    rows_q8: std::sync::OnceLock<rows::AttnRowsQ8Kernels>,
 }
 
 /// The int8 g64 kernels of `kernels/ink_attn_q8.cu`.
@@ -1255,6 +1258,7 @@ impl AttnDense {
             fold: std::sync::OnceLock::new(),
             q8: std::sync::OnceLock::new(),
             rows: std::sync::OnceLock::new(),
+            rows_q8: std::sync::OnceLock::new(),
         })
     }
 
@@ -1618,7 +1622,9 @@ impl CustomOp1 for Launch<'_> {
         // Uninitialised: every kernel writes every word of its output.
         // SAFETY: clause U of the `fused_cuda` launch contract, as the line above
         // says; assumes each of the five `ad_*` kernels (`kernels/ink_attn.cu`)
-        // and the three `ad_*_q8` kernels (`kernels/ink_attn_q8.cu`)
+        // and the three `ad_*_q8` kernels (`kernels/ink_attn_q8.cu`), and of
+        // the two `ad_*_rows_q8` (`kernels/ink_attn_rows_q8.cu`, whose host
+        // replay checks no word is left unwritten),
         // stores all `out_elems` words of its output, which this file does not
         // re-derive from the kernel text.
         let out = unsafe { stream.alloc::<f32>(self.out_elems) }
@@ -1652,8 +1658,8 @@ impl CustomOp1 for Launch<'_> {
         crate::inkling::count_launch();
         // SAFETY: L1: every `Launch` of this file lists its buffers in the kernel's
         // parameter order and then its words, one `u32` each (floats as their bits);
-        // checked by reading for the five `ad_*` kernels and the three `ad_*_q8`
-        // (codes and pairs two buffers, in that order). L2: the tensors are held
+        // checked by reading for the five `ad_*` kernels, the three `ad_*_q8`
+        // and the two `ad_*_rows_q8` (codes and pairs two buffers, in that order). L2: the tensors are held
         // by the read guards in `bound` until after the launch, the owned buffers by
         // `self`, and the module is on the device's stream (`AttnDense::new`), so
         // any free is ordered after the kernel. L3: each `Arg::Tensor` has the
