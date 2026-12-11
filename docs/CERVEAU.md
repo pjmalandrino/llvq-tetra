@@ -32,7 +32,9 @@ that serve nothing added A9 (Inkling's sliding layers scoring the window only, w
 grouped attention on the CPU backend).
 On 2026-12-05 a size ladder of Inkling 2 Mini, read at $0 against unsloth's eight GGUF files, added X4; no
 configuration above the served file is served.
-81 claims: 18 established, 2 proved, 51 supported, 6 conjecture, 4 refuted.
+On 2026-12-11 stage A of the visit study, a card job a card, added K11: fewer launches do not make Inkling 2 Mini's
+CUDA step faster.
+82 claims: 18 established, 2 proved, 52 supported, 6 conjecture, 4 refuted.
 
 This document lists what we believe to be true about quantizing LLMs on the Leech lattice, each belief with its
 standing. It is not the served state ([`ETAT.md`](ETAT.md)), the history ([`HISTORIQUE.md`](HISTORIQUE.md)) or a plan
@@ -615,6 +617,17 @@ the card (*measured*).
 - Overturn: a decoder with fewer instructions, on the same read pattern, above ×1.22 of the served row.
 - Checked: 2026-11-12, against the journals. The earlier wording, a third of the rows' time lost in situ at about
   260 GB/s, described 4E v2 and is in `HISTORIQUE.md`.
+
+**K11.** Launch count does not hold Inkling 2 Mini's decode step on CUDA. Folding 889 counted launches a step into
+529, with every logit bit kept, decodes at 0.9304 [0.9284, 0.9324] of the plain step on an L40S and 0.9508
+[0.9495, 0.9541] on an L4. The host issues the plain step in 4.68 ms of 13.80, so the step is device-bound. The folds
+behind a ticket cost more device time than the kernels they replace; the gate fold alone adds about 1 ms a step.
+- Standing: supported. Scope: Inkling 2 Mini, the fused stack through `inkrun` (lattice experts, int4 head, events
+  off), 32-token prompt, one job a card, five alternated rounds; drained times compared across two days.
+- Evidence: [inkling-visite-a](mesures/inkling-visite-a-2026-12-11.txt), against the census of
+  [inkling-cuda-kernels](mesures/inkling-cuda-kernels-2026-11-24.txt).
+- Overturn: a bit-identical fold set of the same step above ×1.05 on the L40S, round ranges disjoint.
+- Checked: 2026-12-11.
 
 ## C. The code and its rate-distortion
 

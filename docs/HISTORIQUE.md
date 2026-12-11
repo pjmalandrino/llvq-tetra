@@ -1647,3 +1647,24 @@ O13, the number the long-context speed phase took on main the next day.
 - What this does not give. LLVQ_XXS has no GSM8K score and its failed follow-up is one sample. The Apple Silicon
   archive of v0.1.5 served no model. A copy of a larger size pulled with v0.1.4 is still served from the store.
 - Card spend on Inkling 2 Mini: $9.22 of $25 (*computed*).
+
+## 2026-12-11. Inkling 2 Mini on CUDA: one visit in fewer kernels keeps every bit and decodes slower; stage A closed; $0.46
+
+- A desk study counted the launches of a decode step of the fused stack (889 counted, plus 175 to 235 the counter
+  does not see) and proposed nine folds of the glue into its neighbour kernels, with the same operations in the same
+  order ([inkling-visite-etude](mesures/inkling-visite-etude-2026-12-11.txt)). They were built behind
+  `inkrun --visit fold`, held byte for byte on the Mac by a host replay with 17 mutants killed, and preregistered
+  (`proofs/preregistration-inkling-visite-a-2026-12-11.md`, stamped).
+- One job a card ran them against the served path ([inkling-visite-a](mesures/inkling-visite-a-2026-12-11.txt)).
+  Every logits file is identical, at 32 and 2,000 tokens, full and bounded cache, rollback included. The step falls
+  from 889 counted launches to 529. It decodes at 0.9304 [0.9284, 0.9324] of the plain step on the L40S, 67.31
+  against 72.46 tok/s, and at 0.9508 on the L4 (*measured*, five alternated rounds). The rule asked for 1.05: stage
+  A is closed (`ETAT.md` §6), and CERVEAU gains K11.
+- The step is device-bound, now measured: the host issues the plain step in 4.68 ms of 13.80 on the L40S. The folds
+  that run behind a ticket cost more device time than the kernels they replace, the gate fold about 1 ms a step;
+  the two epilogues and the merged message kernel gain. The prediction of 75 to 84 tok/s on the L40S was the fifth
+  on this path to be too high, and the first with the wrong sign.
+- The first attempts stopped at the job script's image guard, which read `inkrun`'s exit code under `pipefail`
+  (deviation 1 beside the prereg). Five jobs, $0.46 (*computed*); card spend on Inkling 2 Mini $9.68 of $25.
+- The code stays on branch `debit/inkling-visite-2026-12-11`, behind its switch, off by default; nothing served
+  changes.

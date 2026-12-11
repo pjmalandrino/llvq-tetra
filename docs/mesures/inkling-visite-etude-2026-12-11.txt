@@ -1,5 +1,8 @@
 INKLING 2 MINI ON CUDA: ONE LAYER VISIT IN FEWER KERNELS, AT THE BIT. A DESK STUDY, 2026-12-11
 
+STATUS (added 2026-12-11, after the card run): stage A was built and run, and is closed; see
+`inkling-visite-a-2026-12-11.txt`. The text below is the study as written before it.
+
 RESULT
   A decode step of the fused stack issues the 889 counted launches of the census, 15 for a visit without messages
   and 22 for a visit with them, plus 175 to 235 candle launches the counter does not see (*computed* from the code

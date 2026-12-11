@@ -1,0 +1,127 @@
+INKLING 2 MINI ON CUDA, STAGE A OF THE VISIT STUDY: 360 FEWER LAUNCHES A STEP, SAME LOGITS, SLOWER. 2026-12-11
+
+RESULT
+  Stage A closes by its prereg's rule: every logits file is identical, but the folded visit decodes slower on both
+  cards (*measured*, `inkrun --visit-ab 5`, 32-token prompt, full cache, median of five round medians, round range):
+    card    base tok/s             fold tok/s             fold over base, per round      step base / fold    host issue base / fold
+    L40S    72.46 [70.90, 72.50]   67.31 [66.11, 67.43]   0.9304 [0.9284, 0.9324]        13.80 / 14.86 ms    4.68 / 2.85 ms
+    L4      35.53 [35.35, 35.59]   33.80 [33.71, 33.84]   0.9508 [0.9495, 0.9541]        28.15 / 29.58 ms    4.89 / 2.91 ms
+  The fold issues 529 counted launches a step against 889, and the host finishes issuing them 1.83 ms sooner on the
+  L40S. The step still grows by 1.06 ms, because the host was never what held it: base issues its step in 34 % of
+  the step's time. The loss sits in the device time of the folds that run behind a ticket. The gate fold alone
+  (A7, `visit-gates`) costs 1.05 ms a step more than the three kernels it replaces on the L40S, about the whole loss.
+  The code stays on the branch behind `inkrun --visit fold`; the default, `--visit base`, is the served path.
+
+THE OBJECT
+  The fused stack of `inkling-cuda-kernels-2026-11-24.txt`, as the prereg names it: `--moe four --glue fused --attn
+  fused+scores --head int4 --events off`, experts of the 24 layers in lattice codes, int4 g64 head, tile 64 (the
+  measured row for sm_89). Inputs from `inkling2-mini-inputs-2026-11-22`, the same `files.sha256` on both cards.
+  Image `822149da8102f68553def2e658cc71cfad650f95`, built at the prereg's commit 33a51987; job script at e4e23791,
+  one commit later (deviation 1 of the `-ECARTS.md`). Arms: `--visit base` (889 launches a visit set, the served
+  path) and `--visit fold` (the nine folds A1 to A9 of `inkling-visite-etude-2026-12-11.txt` §3).
+
+THE RUNS (`Pier-Jean/llvq-runner-cuda`, raw `hf jobs inspect` in `-brut/jobs-inspect/`)
+  job                        flavor   running   cost (*computed*, billed seconds)   what
+  6b1bfe867e960a4a63398796   l40sx1   0 s       $0                                   canceled while waiting for a card
+  6b1bfe947e960a4a63398812   l4x1     17 s      $0.004                               stopped at the image guard
+  6b1c007c1d2c2e31c0b774d0   l4x1     4 s       $0.001                               stopped at the image guard
+  6b1c00f51d2c2e31c0b777f3   l40sx1   607 s     $0.30                                every arm, `-r2`
+  6b1c00f81d2c2e31c0b77802   l4x1     705 s     $0.16                                every arm, `-r2`
+  Total $0.46 at 1.80 and 0.80 $/h, against $0.56 to $0.75 estimated. Card spend on Inkling 2 Mini after them:
+  $9.68 of $25 (*computed*, the cost column of `jobs.csv`). The guard failures are deviation 1 of the prereg.
+  Outputs in the bucket `Pier-Jean/jobs-artifacts`, `inkling-visite-a-<flavor>-2026-12-11-r2/`. The eleven logits
+  files of each card (25,607,424 bytes each) stay in the bucket; their sha256 are in `-brut/<card>-r2/summary.txt`.
+  Oracle first on both cards: MATCH, max |dhidden| 0.
+
+THE GATE (*measured*, sha256 and byte comparison in the job)
+  On each card the fold's logits equal the base's, byte for byte, in every pair:
+    32-token prompt, full cache and bounded cache       IDENTICAL on both cards
+    2,000 tokens of WikiText-2 window 0, full and bounded   IDENTICAL on both cards
+    fold with the rollback gate, bounded, 32 tokens     IDENTICAL, rollback bit for bit, no row differs
+    the A/B, both arms, all five rounds                 IDENTICAL to the base file of the same prompt
+  sha256 on the L40S: 43e9ed9f... (32 tokens), 9c1624ad... (2,000 tokens); on the L4: 6518fb4b... and ad2e8647....
+  The two cards differ from each other, as they did before stage A. The tokens part from the Mac's reference at
+  index 4, as every run of this stack since 2026-11-23 (the int4 head).
+
+SINGLE RUNS, ONE ARM EACH (*measured*, median of 31 steps, not alternated, so not a comparison by METHODE §2)
+                                  L40S base / fold        L4 base / fold
+  32 tokens, full cache           71.04 / 66.23           35.87 / 33.95
+  32 tokens, bounded cache        70.98 / 66.15           35.80 / 33.74
+  2,000 tokens, full cache        66.96 / 62.64           33.68 / 31.72
+  2,000 tokens, bounded cache     66.65 / 62.65           33.36 / 31.59
+  The fold reads 6 to 7 % slower on the L40S and 5 to 6 % on the L4 at both prompt lengths, as in the A/B. Memory
+  at the end of the 2,000-token full run reads 11.346 GB for fold against 11.077 for base on the L40S, and 10.815
+  for both on the L4; one run each, not explained.
+
+AGAINST THE SIGNED PREDICTIONS
+  quantity                                  predicted             measured                        inside
+  logits, every compared file               byte-identical        byte-identical, both cards      yes
+  counted launches a step, fold             529 (+-10)            529, both cards                 yes
+  L40S, fold, tok/s at 32 tokens            75 to 84              67.31 [66.11, 67.43]            no, below
+  L4, fold, tok/s at 32 tokens              38.0 to 40.3          33.80 [33.71, 33.84]            no, below
+  host issue time, both arms                below the step        4.68 and 2.85 of 13.80, 14.86   yes
+                                                                  ms (L40S); 4.89 and 2.91 of
+                                                                  28.15, 29.58 ms (L4)
+  Decision rule: ADOPT needed identical logits AND a ratio of at least 1.05 on the L40S with disjoint round
+  ranges. The ratio reads 0.9304, so: CLOSE stage A. The speed prediction is the fifth on this path to be too
+  high, and the first to have the wrong sign.
+
+THE READING
+  1. The step is device-bound, now measured. The host issue time (step start to the return of `CausalLm::step`,
+     before the read back, no drain) is 4.68 ms of a 13.80 ms step for base on the L40S and 4.89 of 28.15 on the
+     L4. The study's section 2 inferred it from three indirect readings; this settles it. Fewer launches give back
+     host time (1.83 ms on the L40S, 1.98 on the L4) that the step never waited for.
+  2. What the folds cost on the device. The fold census (`--kernel-times on`, each launch drained) against the
+     2026-11-24 census of the same stack on the same card types (`inkling-cuda-kernels-2026-11-24.txt`, image
+     aa13a34; another day and another instance of each card, so read to the microsecond, not finer):
+       fold                                  replaces                         L40S, us each          L4, us each
+                                                                              before -> fold          before -> fold
+       A7   visit-gates (ticket a gate)      gate-down, gate-apply, gate-norm   43.7 -> 65.5  +21.8    52.9 -> 80.9  +28.0
+       A9   visit-out-post-attn (ticket)     ad_out, glue-post-attn             48.5 -> 44.1   -4.4    92.6 -> 102.7 +10.1
+       A1+A8 visit-router-top8 (ticket)      glue-router, glue-top8, glue-sel   33.4 -> 26.5   -6.9    37.5 -> 32.4   -5.1
+       A4   moe_tetra_down_post (epilogue)   moe_tetra_down, glue-post-mlp      40.1 -> 31.9   -8.2    63.0 -> 58.4   -4.6
+       A5   moe_tetra_gu_act (epilogue)      moe_tetra_gu, moe_act              38.0 -> 29.8   -8.2    80.8 -> 71.2   -9.6
+       A6   visit-msg-pre-a (block roles)    glue-msg, glue-pre-a               31.2 -> 17.4  -13.8    36.5 -> 20.1  -16.4
+       A2   moe_rot_in_f32                   moe_rot (input) + uncounted cast   18.2 -> 19.2   +1.0    21.0 -> 22.5   +1.5
+       A3   attn-dense-finish-kv             ad_finish + 2 uncounted copies     14.0 -> 14.0    0.0    16.2 -> 16.4   +0.2
+     (*measured* each side, the differences *computed*. A7, A9 and A1+A8 run 48 a step, A6 24. The 2026-11-24
+     census gives one mean for the two rotations; after stage A the down rotation reads 17.3 us on the L40S. The
+     cast and the two copies were never timed.)
+     A drained time carries one host round trip a launch, so a fold that merges n kernels gets n - 1 round trips
+     off for free in this table. In the plain step only the device time counts. With the round trip of 4.8 us
+     fitted in the study (section 2, L40S only), the device time a launch reads (*computed*):
+       A7     29.3 -> 60.7 us   +31.4 us, +1.51 ms a step     loses
+       A1+A8  19.0 -> 21.7 us    +2.7 us, +0.13 ms a step     loses
+       A9     38.9 -> 39.3 us    +0.4 us, +0.02 ms a step     ties
+       A4     30.5 -> 27.1 us    -3.4 us, -0.16 ms a step     gains
+       A5     28.4 -> 25.0 us    -3.4 us, -0.16 ms a step     gains
+       A6     21.6 -> 12.6 us    -9.0 us, -0.22 ms a step     gains
+     The three folds behind a ticket lose or tie on the L40S; on the L4, A7 and A9 lose even in drained time
+     (+1.34 and +0.48 ms a step). The two epilogues and the block-role merge gain, 0.54 ms a step on the L40S
+     together. A7 is the loss: its design recomputes gate-down's warps in every block of 1,024 threads and orders
+     the gate-norm by a ticket a gate (study §3), so a chain that ran once runs in every block. A9 grew ad_out's
+     blocks to 1,024 threads; on the L4, where ad_out reads its rows at the card's pace, that costs 10 us a visit.
+  3. The sums agree with the step. On the L40S the device-time change of the table adds to +1.17 ms a step, less
+     0.29 to 0.43 ms for the 144 uncounted launches removed at 2 to 3 us each (study §1): +0.74 to +0.88 ms against
+     +1.06 ms measured (*computed*). The drained census sums 17.09 ms in 529 launches against 17.69 in 889 on
+     2026-11-24 (*measured*): 360 fewer round trips should have taken about 1.73 ms off, and 0.60 came off.
+  4. What it says for the next stage. Launch count does not hold this step on CUDA. A fold pays only if the
+     merged kernel's device time is below the sum of the parts; a ticket serializes the tail behind the slowest
+     block, and a chain recomputed in every block multiplies it. Stage A' (shorter chains inside the same kernels)
+     and stage B (one persistent launch) both rested on the boundary cost of 1.5 to 3.5 us; B also rested on
+     tickets and on chains run by one CTA. Neither is costed now.
+
+WHAT THIS DOES NOT GIVE
+  No fold was timed alone in the plain step; the attribution above rests on drained times from two days. A stage A
+  without A7, A9 and A1+A8 (the three gaining folds alone, about 0.5 ms a step on the L40S by the table) was not
+  run. No runtime door (`llvq serve`) was timed: `inkrun` only.
+
+CLAIMS
+  CERVEAU K11 added (supported): launch count does not hold Inkling 2 Mini's decode step on CUDA. ETAT §6: stage A
+  closed. The study note `inkling-visite-etude-2026-12-11.txt` stays as written; its status is this journal.
+
+SOURCES
+  Prereg `proofs/preregistration-inkling-visite-a-2026-12-11.md` (stamped) and its `-ECARTS.md`; job script
+  `ops/jobs/inkling-visite-a.sh` at e4e23791; code `inkrun --visit`, `llvq-cuda/tests/ink_visit_matches_served.rs`;
+  raw files in `inkling-visite-a-2026-12-11-brut/` (summaries, inkrun logs, A/B and census reports, oracle,
+  `hf jobs inspect` of the five jobs); earlier census in `inkling-cuda-kernels-2026-11-24-brut/ktimes-*-rwide/`.

@@ -1,0 +1,61 @@
+inkrun base-p32-full exit 0
+inkrun base-p32-bounded exit 0
+inkrun base-p2000-full exit 0
+inkrun base-p2000-bounded exit 0
+inkrun fold-p32-full exit 0
+inkrun fold-p32-bounded exit 0
+inkrun fold-p2000-full exit 0
+inkrun fold-p2000-bounded exit 0
+inkrun fold-p32-bounded-rollback exit 0
+inkrun ab-p32-full exit 0
+inkrun ktimes-fold-p32 exit 0
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-visite-a-l4x1-2026-12-11-r2/logits-ab-p32-full.f32.base
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-visite-a-l4x1-2026-12-11-r2/logits-ab-p32-full.f32.fold
+ad2e86472796351ff0643bbdee3b2b54a05998906eeb869429438c830621a709  /out/inkling-visite-a-l4x1-2026-12-11-r2/logits-base-p2000-bounded.f32
+ad2e86472796351ff0643bbdee3b2b54a05998906eeb869429438c830621a709  /out/inkling-visite-a-l4x1-2026-12-11-r2/logits-base-p2000-full.f32
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-visite-a-l4x1-2026-12-11-r2/logits-base-p32-bounded.f32
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-visite-a-l4x1-2026-12-11-r2/logits-base-p32-full.f32
+ad2e86472796351ff0643bbdee3b2b54a05998906eeb869429438c830621a709  /out/inkling-visite-a-l4x1-2026-12-11-r2/logits-fold-p2000-bounded.f32
+ad2e86472796351ff0643bbdee3b2b54a05998906eeb869429438c830621a709  /out/inkling-visite-a-l4x1-2026-12-11-r2/logits-fold-p2000-full.f32
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-visite-a-l4x1-2026-12-11-r2/logits-fold-p32-bounded-rollback.f32
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-visite-a-l4x1-2026-12-11-r2/logits-fold-p32-bounded.f32
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-visite-a-l4x1-2026-12-11-r2/logits-fold-p32-full.f32
+GATE fold-p32-full vs base-p32-full: IDENTICAL (25607424 and 25607424 bytes)
+GATE fold-p32-bounded vs base-p32-bounded: IDENTICAL (25607424 and 25607424 bytes)
+GATE fold-p2000-full vs base-p2000-full: IDENTICAL (25607424 and 25607424 bytes)
+GATE fold-p2000-bounded vs base-p2000-bounded: IDENTICAL (25607424 and 25607424 bytes)
+GATE fold-p32-bounded-rollback vs base-p32-bounded: IDENTICAL (25607424 and 25607424 bytes)
+GATE logits-ab-p32-full.f32.base vs base-p32-full: IDENTICAL
+GATE logits-ab-p32-full.f32.fold vs base-p32-full: IDENTICAL
+GATE rollback on the bounded cache, fold: bit for bit True, rows differing []
+GATE ab rounds: logits identical across arms and rounds True
+GATE overall: IDENTICAL
+base-p32-full: prompt 32, median step 0.0279 s, 35.87 tok/s, counted launches a step [889], GB at the end 8.399, visit base
+fold-p32-full: prompt 32, median step 0.0295 s, 33.95 tok/s, counted launches a step [529], GB at the end 8.399, visit fold
+fold-p32-bounded: prompt 32, median step 0.0296 s, 33.74 tok/s, counted launches a step [529], GB at the end 8.835, visit fold
+base-p2000-full: prompt 2000, median step 0.0297 s, 33.68 tok/s, counted launches a step [889], GB at the end 10.815, visit base
+fold-p2000-full: prompt 2000, median step 0.0315 s, 31.72 tok/s, counted launches a step [529], GB at the end 10.815, visit fold
+base-p2000-bounded: prompt 2000, median step 0.0300 s, 33.36 tok/s, counted launches a step [889], GB at the end 11.050, visit base
+fold-p2000-bounded: prompt 2000, median step 0.0317 s, 31.59 tok/s, counted launches a step [529], GB at the end 11.050, visit fold
+fold-p32-bounded-rollback: prompt 32, median step 0.0298 s, 33.59 tok/s, counted launches a step [529], GB at the end 8.835, visit fold
+base-p32-bounded: prompt 32, median step 0.0279 s, 35.80 tok/s, counted launches a step [889], GB at the end 8.835, visit base
+AB base: 35.53 tok/s median of 5 round medians, round range [35.35, 35.59]; step 28.15 ms, host issue 4.89 ms
+AB fold: 33.80 tok/s median of 5 round medians, round range [33.71, 33.84]; step 29.58 ms, host issue 2.91 ms
+AB ratio fold over base: median 0.9508, round range [0.9495, 0.9541], per round [0.9538, 0.9541, 0.9507, 0.9508, 0.9495]
+AB round ranges disjoint (fold above base): False
+AB base: counted launches a step [889]; host issue below the step in every round: True
+AB fold: counted launches a step [529]; host issue below the step in every round: True
+CENSUS fold: 529.0 counted launches a step, 30.70 ms of drained kernels a step
+  attn-dense-products        48.0 a step    167.4 us each    8.03 ms a step
+  visit-out-post-attn        48.0 a step    102.7 us each    4.93 ms a step
+  visit-gates                48.0 a step     80.9 us each    3.88 ms a step
+  moe_tetra_gu_act           48.0 a step     71.2 us each    3.42 ms a step
+  moe_tetra_down_post        48.0 a step     58.4 us each    2.81 ms a step
+  visit-router-top8          48.0 a step     32.4 us each    1.56 ms a step
+  tv_emb_q4_xf                1.0 a step   1133.0 us each    1.13 ms a step
+  attn_row                   48.0 a step     23.1 us each    1.11 ms a step
+  moe_rot_in_f32             48.0 a step     22.5 us each    1.08 ms a step
+  moe_rot                    48.0 a step     20.1 us each    0.96 ms a step
+  attn-dense-finish-kv       48.0 a step     16.4 us each    0.79 ms a step
+  glue-pre                   24.0 a step     21.5 us each    0.52 ms a step
+  visit-msg-pre-a            24.0 a step     20.1 us each    0.48 ms a step
