@@ -1,0 +1,2 @@
+window 0:500: {"after4":{"differ":0,"equal":true,"max_abs":0.0,"same_argmax":true,"words":200058},"x4":{"differ":0,"equal":true,"max_abs":0.0,"same_argmax":true,"words":800232}}
+xident: every pair equal

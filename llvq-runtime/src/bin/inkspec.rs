@@ -24,7 +24,7 @@ use anyhow::{bail, ensure, Context, Result};
 use llvq_llm::candle::{DType, Device};
 use llvq_llm::inkchat::{InkChat, Json};
 use llvq_llm::inkling::draft::{DraftConfig, Drafter};
-use llvq_llm::inkling::spec::{greedy_drafted, greedy_plain, GenOut};
+use llvq_llm::inkling::spec::{greedy_drafted, greedy_plain, GenOut, Verify};
 use llvq_llm::inkling::Inkling;
 use serde_json::{json, Value};
 
@@ -100,7 +100,7 @@ fn prompts(path: &PathBuf, kinds: &[String], skip: usize, per: usize) -> Result<
 
 fn gen_json(g: &GenOut) -> Value {
     json!({"tokens": g.tokens.len(), "first_s": g.first_s, "decode_s": g.decode_s, "passes": g.passes,
-           "drafted": g.drafted, "accepted": g.accepted, "draft_s": g.draft_s, "hist": g.hist,
+           "drafted": g.drafted, "accepted": g.accepted, "draft_s": g.draft_s, "hist": g.hist, "replays": g.replays,
            "tok_per_s": if g.decode_s > 0.0 { g.tokens.len() as f64 / g.decode_s } else { 0.0 }})
 }
 
@@ -123,9 +123,19 @@ fn median(v: &[f64]) -> f64 {
 
 fn run(o: &Opts, bench: bool) -> Result<()> {
     let kinds = o.list("kinds", "math,code,chat");
-    let ks: Vec<usize> = o.list("k", "3,5,7").iter().map(|s| s.parse()).collect::<std::result::Result<_, _>>()?;
+    // `--k none`: plain decoding only, the drafter not loaded (the footprint of plain decoding).
+    let ks: Vec<usize> = if o.0.get("k").map(String::as_str) == Some("none") {
+        vec![]
+    } else {
+        o.list("k", "3,5,7").iter().map(|s| s.parse()).collect::<std::result::Result<_, _>>()?
+    };
     let max_new = o.num("max-new", 200)?;
     let level = o.num("level", 1)? as u8;
+    let verify = match o.0.get("verify").map(String::as_str).unwrap_or("exact") {
+        "exact" => Verify::Exact,
+        "prompt" => Verify::Prompt,
+        v => bail!("--verify {v}: exact or prompt"),
+    };
     let dtype = match o.0.get("dtype").map(String::as_str).unwrap_or("f32") {
         "f32" => DType::F32,
         "f16" => DType::F16,
@@ -136,8 +146,14 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
     let (mut model, dev, chat, lines): (Inkling, Device, InkChat, Vec<String>) =
         llvq_runtime::inkling::load_for_measurement(&o.path("model")?)?;
     set_level(&mut model, &dev, level)?;
+    let rk = match o.0.get("rows-kernels").map(String::as_str) {
+        None | Some("off") => false,
+        Some("on") => true,
+        Some(v) => bail!("--rows-kernels {v}: on or off"),
+    };
+    llvq_llm::inkling::layers::set_rows_kernels(rk);
     let dcfg = DraftConfig::from_config(&o.path("mtp-config")?)?;
-    let mut drafter = Drafter::load(&o.path("mtp")?, dcfg, &dev, dtype)?;
+    let mut drafter = if ks.is_empty() { None } else { Some(Drafter::load(&o.path("mtp")?, dcfg, &dev, dtype)?) };
     let stop = chat.stop_ids();
     let ids: Vec<Vec<u32>> = ps
         .iter()
@@ -164,7 +180,7 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
                 let g = if k == 0 {
                     greedy_plain(&model, &mut cache, &ids[pi], max_new, &stop)?
                 } else {
-                    greedy_drafted(&model, &mut cache, &mut drafter, &ids[pi], max_new, &stop, k)?
+                    greedy_drafted(&model, &mut cache, drafter.as_mut().expect("loaded when K is given"), &ids[pi], max_new, &stop, k, verify)?
                 };
                 got.insert(k, g);
             }
@@ -174,6 +190,8 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
                 if let Some(i) = d {
                     let m = json!({"round": r, "kind": kind, "id": id, "k": k, "first_diff": i,
                                    "plain": plain.get(i), "drafted": g.tokens.get(i),
+                                   "plain_margin": got[&0].margins.get(i), "drafted_margin": g.margins.get(i),
+                                   "plain_min_margin_before": got[&0].margins[..i.min(got[&0].margins.len())].iter().cloned().fold(f32::MAX, f32::min),
                                    "plain_len": plain.len(), "drafted_len": g.tokens.len()});
                     eprintln!("MISMATCH {m}");
                     mismatches.push(m);
@@ -226,12 +244,15 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
         summary.insert(kind.clone(), per);
     }
     let report = json!({"mode": if bench { "bench" } else { "ident" }, "load": lines, "level": level,
+                        "verify": format!("{verify:?}"),
                         "dtype": format!("{dtype:?}"), "max_new": max_new, "ks": ks, "rounds_timed": timed.len(),
                         "prompts": ps.iter().map(|(k, i, _)| json!([k, i])).collect::<Vec<_>>(),
-                        "drafter_weight_bytes": drafter.weight_bytes(), "drafter_cache_bytes_last": drafter.cache_bytes(),
+                        "drafter_weight_bytes": drafter.as_ref().map(|d| d.weight_bytes()), "drafter_cache_bytes_last": drafter.as_ref().map(|d| d.cache_bytes()),
                         "mismatches": mismatches, "summary": summary, "runs": runs});
     std::fs::write(o.path("out")?, serde_json::to_string(&report)?)?;
-    eprintln!("drafter weights {:.3} GB", drafter.weight_bytes() as f64 / 1e9);
+    if let Some(d) = &drafter {
+        eprintln!("drafter weights {:.3} GB", d.weight_bytes() as f64 / 1e9);
+    }
     if mismatches.is_empty() {
         eprintln!("inkspec: every drafted generation equals the plain one");
         Ok(())

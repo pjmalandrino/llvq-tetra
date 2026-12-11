@@ -1,0 +1,10 @@
+round 0 chat chat-00 k0: 60 tokens, 21.0 tok/s, 59 passes, accepted 0/0, draft 0.00 s, same true
+MISMATCH {"drafted":154689,"drafted_len":60,"drafted_margin":0.003696441650390625,"first_diff":42,"id":"chat-00","k":3,"kind":"chat","plain":183370,"plain_len":60,"plain_margin":0.005878448486328125,"plain_min_margin_before":0.010280609130859375,"round":0}
+round 0 chat chat-00 k3: 60 tokens, 10.1 tok/s, 28 passes, accepted 32/84, draft 0.32 s, same false
+MISMATCH {"drafted":154689,"drafted_len":60,"drafted_margin":0.0037555694580078125,"first_diff":42,"id":"chat-00","k":5,"kind":"chat","plain":183370,"plain_len":60,"plain_margin":0.005878448486328125,"plain_min_margin_before":0.010280609130859375,"round":0}
+round 0 chat chat-00 k5: 60 tokens, 9.2 tok/s, 25 passes, accepted 35/125, draft 0.37 s, same false
+chat k0: x1.000 [1.000, 1.000] over plain, 21.0 tok/s
+chat k3: x0.480 [0.480, 0.480] over plain, 10.1 tok/s
+chat k5: x0.439 [0.439, 0.439] over plain, 9.2 tok/s
+drafter weights 1.272 GB
+Error: inkspec: 2 drafted generations differ from the plain one

@@ -48,6 +48,8 @@ pub use attn::{
 pub use cache::{SlotCache, SlotMark, DEFAULT_KV_SLACK};
 pub use conv::{dynamic_conv, set_keep_rows, short_conv, ConvState};
 pub use decoder::{LayerWeights, MessageGate, MessageGates};
+#[cfg(ink_glue)]
+pub use decoder::{rows_kernels, set_rows_kernels};
 pub use moe::{experts_forward, route, ExpertSource, MoeSource, Routing};
 
 /// Wall time of a forward split by part, for the measurement flag of

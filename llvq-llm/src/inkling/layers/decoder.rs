@@ -423,6 +423,272 @@ impl LayerWeights {
         Tensor::cat(&rows, 0).map(Some)
     }
 
+    /// One visit of several rows, each row bit for bit what
+    /// [`Self::forward_fused`] gives it as a one-row call, the slot stepping
+    /// one row after the other: `h[r]` `[1, H]`, its block states and
+    /// messages. The routing stays on the device.
+    #[cfg(ink_glue)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn forward_fused_rows(
+        &self,
+        cfg: &InklingConfig,
+        h: &[Tensor],
+        block_states: &[Vec<Tensor>],
+        messages: &[Option<Vec<Tensor>>],
+        experts: &dyn MoeSource,
+        cache: &mut SlotCache,
+        glue: &std::sync::Arc<super::glue::Glue>,
+    ) -> Result<Vec<Tensor>> {
+        if !ROWS_KERNELS.load(std::sync::atomic::Ordering::Relaxed) {
+            let mut out = Vec::with_capacity(h.len());
+            for r in 0..h.len() {
+                let (y, _) =
+                    self.forward_fused(cfg, &h[r], &block_states[r], messages[r].as_deref(), experts, cache, glue, false)?;
+                out.push(y);
+            }
+            return Ok(out);
+        }
+        self.fused_rows_inner(cfg, h, block_states, messages, experts, cache, glue)
+    }
+
+    /// [`Self::forward_fused`] for `n` rows held stacked: `h` and every block state `[n, H]`, the messages
+    /// `[n, 4, H]` (q, k, v, mlp). Every step one launch for the rows (the rings advanced in the kernel, row
+    /// after row); each row bit for bit what the one-row step gives it. `[n, H]`.
+    #[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
+    #[allow(clippy::too_many_arguments)]
+    pub fn forward_fused_stacked(
+        &self,
+        cfg: &InklingConfig,
+        h: &Tensor,
+        states: &[Tensor],
+        msgs: Option<&Tensor>,
+        experts: &dyn MoeSource,
+        cache: &mut SlotCache,
+        glue: &std::sync::Arc<super::glue::Glue>,
+    ) -> Result<(Tensor, [(Tensor, usize); 4])> {
+        use super::glue::{FusedRings, GateW, PostAttnRows, PreRows};
+        fn gw(g: &MessageGate) -> GateW<'_> {
+            GateW { down: &g.down, forget: &g.forget, gain: &g.gain }
+        }
+        let (n, hd) = h.dims2()?;
+        let eps = cfg.rms_norm_eps;
+        let dev = h.device();
+        let c = self.post_attention_convolution.dim(0)?;
+        let (k_attn, k_mlp) = (self.post_attention_convolution.dim(1)?, self.post_mlp_convolution.dim(1)?);
+        if cache.fused.is_none() {
+            let a = cache.conv_attn.block(k_attn)?;
+            let m = cache.conv_mlp.block(k_mlp)?;
+            cache.fused = Some(FusedRings::new(glue.clone(), dev, c, k_attn, a.as_ref(), k_mlp, m.as_ref())?);
+        }
+        let gates = match (msgs, &self.message_gates) {
+            (None, _) => None,
+            (Some(m), Some(g)) => Some((m, g)),
+            _ => candle_core::bail!("layer {}: messages given to a layer without message gates", self.index),
+        };
+        let pre = PreRows {
+            n,
+            h,
+            states,
+            queries: self.attention_input.as_ref(),
+            norms: &self.norms_in,
+            gates: gates.map(|(m, g)| (m, [gw(&g.q), gw(&g.k), gw(&g.v)])),
+            sliding: self.sliding,
+            eps,
+        };
+        let x = glue.pre_rows(&pre)?;
+        mark(dev, Phase::NormsGates)?;
+        let nout = x.dim(1)?;
+        let (xq, xk, xv) = if nout == 1 {
+            let x = x.reshape((n, hd))?;
+            (x.clone(), x.clone(), x)
+        } else {
+            (x.narrow(1, 0, 1)?.contiguous()?, x.narrow(1, 1, 1)?.contiguous()?, x.narrow(1, 2, 1)?.contiguous()?)
+        };
+        let Some((a, [kin, vin])) = self.attn.forward_dense_rows(cfg, &xq, &xk, &xv, cache)? else {
+            candle_core::bail!("layer {}: the stacked rows need the fused attention kernels", self.index)
+        };
+        mark(dev, Phase::AttnProducts)?;
+        let rings = cache.fused.as_mut().expect("filled above");
+        let post = PostAttnRows {
+            n,
+            attn_out: &a,
+            h,
+            states,
+            boundary: self.boundary,
+            conv_w: &self.post_attention_convolution,
+            mlp_query: &self.mlp_input,
+            gate: gates.map(|(m, g)| (m, gw(&g.mlp))),
+            norm: &self.post_attention_layernorm,
+            router_w: &self.router_w,
+            eps,
+        };
+        let pa = glue.post_attn_rows(&post, &mut rings.attn)?;
+        let k = cfg.num_experts_per_tok;
+        let e = pa.scores.dim(1)?;
+        let sel = glue.route_rows(&pa.scores, &self.router_bias, k, cfg.route_scale, n)?;
+        mark(dev, Phase::Routing)?;
+        let xn = if pa.xs == hd && pa.xo == 0 {
+            pa.xn.reshape((n, hd))?
+        } else {
+            pa.xn.reshape((n, pa.xs))?.narrow(1, pa.xo, hd)?.contiguous()?
+        };
+        let Some(m) = experts.moe_routed_rows_on_device(&xn, &sel, k, e, cfg)? else {
+            candle_core::bail!("layer {}: the stacked rows need the MoE routed on the device", self.index)
+        };
+        mark(dev, Phase::Moe)?;
+        let rings = cache.fused.as_mut().expect("filled above");
+        let m = m.contiguous()?;
+        let out = glue.post_mlp_rows(&m, &pa.blocks, 2 * hd + 2, &self.post_mlp_convolution, &mut rings.mlp, n)?;
+        mark(dev, Phase::Convolutions)?;
+        Ok((out, [kin, vin, (a, k_attn - 1), (m, k_mlp - 1)]))
+    }
+
+    /// The steps of [`Self::forward_fused`], each over the rows: the attention in one launch a kernel, the rest
+    /// one row after the other in the one-row order.
+    #[cfg(ink_glue)]
+    #[allow(clippy::too_many_arguments)]
+    fn fused_rows_inner(
+        &self,
+        cfg: &InklingConfig,
+        h: &[Tensor],
+        block_states: &[Vec<Tensor>],
+        messages: &[Option<Vec<Tensor>>],
+        experts: &dyn MoeSource,
+        cache: &mut SlotCache,
+        glue: &std::sync::Arc<super::glue::Glue>,
+    ) -> Result<Vec<Tensor>> {
+        use super::glue::{FusedRings, GateW, PostAttnInputs, PreInputs};
+        fn gw(g: &MessageGate) -> GateW<'_> {
+            GateW { down: &g.down, forget: &g.forget, gain: &g.gain }
+        }
+        let n = h.len();
+        let eps = cfg.rms_norm_eps;
+        let dev = h[0].device();
+        let c = self.post_attention_convolution.dim(0)?;
+        let (k_attn, k_mlp) = (self.post_attention_convolution.dim(1)?, self.post_mlp_convolution.dim(1)?);
+        if cache.fused.is_none() {
+            let a = cache.conv_attn.block(k_attn)?;
+            let m = cache.conv_mlp.block(k_mlp)?;
+            cache.fused = Some(FusedRings::new(glue.clone(), dev, c, k_attn, a.as_ref(), k_mlp, m.as_ref())?);
+        }
+        let mut hs = Vec::with_capacity(n);
+        let mut states_all = Vec::with_capacity(n);
+        let mut msgs_all = Vec::with_capacity(n);
+        let mut xs = Vec::with_capacity(n);
+        for r in 0..n {
+            let gates = match (messages[r].as_deref(), &self.message_gates) {
+                (None, _) => None,
+                (Some(m), Some(g)) if m.len() == 4 => Some((m, g)),
+                _ => candle_core::bail!("layer {}: messages given to a layer without message gates", self.index),
+            };
+            let hr = h[r].contiguous()?;
+            let states = block_states[r].iter().map(|s| s.contiguous()).collect::<Result<Vec<_>>>()?;
+            let msgs = match gates {
+                Some((m, _)) => Some(m.iter().map(|t| t.contiguous()).collect::<Result<Vec<_>>>()?),
+                None => None,
+            };
+            let pre = PreInputs {
+                h: &hr,
+                states: &states,
+                queries: self.attention_input.as_ref(),
+                norms: &self.norms_in,
+                gates: match (&msgs, gates) {
+                    (Some(m), Some((_, g))) => Some(([&m[0], &m[1], &m[2]], [gw(&g.q), gw(&g.k), gw(&g.v)])),
+                    _ => None,
+                },
+                sliding: self.sliding,
+                eps,
+            };
+            xs.push(glue.pre(&pre)?);
+            hs.push(hr);
+            states_all.push(states);
+            msgs_all.push(msgs);
+        }
+        mark(dev, Phase::NormsGates)?;
+        let pick = |x: &Tensor, i: usize| -> Result<Tensor> { if x.dim(0)? == 1 { Ok(x.clone()) } else { x.narrow(0, i, 1) } };
+        let cat = |i: usize| -> Result<Tensor> { Tensor::cat(&xs.iter().map(|x| pick(x, i)).collect::<Result<Vec<_>>>()?, 0) };
+        #[cfg(all(target_os = "macos", feature = "metal"))]
+        let rows_out = self.attn.forward_dense_rows(cfg, &cat(0)?, &cat(1)?, &cat(2)?, cache)?.map(|r| r.0);
+        #[cfg(not(all(target_os = "macos", feature = "metal")))]
+        let rows_out: Option<Tensor> = None;
+        let attn_outs: Vec<Tensor> = match rows_out {
+            Some(a) => (0..n).map(|r| a.narrow(0, r, 1)?.contiguous()).collect::<Result<_>>()?,
+            None => {
+                let mut v = Vec::with_capacity(n);
+                for x in &xs {
+                    let a = if x.dim(0)? == 1 {
+                        self.attn.forward_chunked(cfg, x, x, x, cache, DEFAULT_ATTN_CHUNK)?
+                    } else {
+                        let (xq, xk, xv) = (x.narrow(0, 0, 1)?, x.narrow(0, 1, 1)?, x.narrow(0, 2, 1)?);
+                        self.attn.forward_chunked(cfg, &xq, &xk, &xv, cache, DEFAULT_ATTN_CHUNK)?
+                    };
+                    v.push(a.contiguous()?);
+                }
+                v
+            }
+        };
+        mark(dev, Phase::AttnProducts)?;
+        let k = cfg.num_experts_per_tok;
+        let mut pas = Vec::with_capacity(n);
+        let mut sels = Vec::with_capacity(n);
+        for r in 0..n {
+            let gates = match (messages[r].as_deref(), &self.message_gates) {
+                (Some(m), Some(g)) if m.len() == 4 => Some((m, g)),
+                _ => None,
+            };
+            let rings = cache.fused.as_mut().expect("filled above");
+            let post = PostAttnInputs {
+                attn_out: &attn_outs[r],
+                h: &hs[r],
+                states: &states_all[r],
+                boundary: self.boundary,
+                conv_w: &self.post_attention_convolution,
+                mlp_query: &self.mlp_input,
+                gate: match (&msgs_all[r], gates) {
+                    (Some(m), Some((_, g))) => Some((&m[3], gw(&g.mlp))),
+                    _ => None,
+                },
+                norm: &self.post_attention_layernorm,
+                router_w: &self.router_w,
+                eps,
+            };
+            let pa = glue.post_attn(&post, &mut rings.attn)?;
+            let top = glue.top8(&pa.scores, &self.router_bias, k, cfg.route_scale)?;
+            sels.push(glue.sel(&top, k)?);
+            pas.push(pa);
+        }
+        mark(dev, Phase::Routing)?;
+        let experts_n = pas[0].scores.elem_count();
+        let moe_rows = if n > 1 {
+            let xs = Tensor::cat(&pas.iter().map(|p| p.xn.reshape((1, ()))).collect::<Result<Vec<_>>>()?, 0)?;
+            let sel_all = Tensor::stack(&sels, 0)?.reshape((n, 2, k))?.transpose(0, 1)?.contiguous()?.flatten_all()?;
+            experts.moe_routed_rows_on_device(&xs, &sel_all, k, experts_n, cfg)?
+        } else {
+            None
+        };
+        let ms: Vec<Tensor> = match moe_rows {
+            Some(y) => (0..n).map(|r| y.narrow(0, r, 1)?.contiguous()).collect::<Result<_>>()?,
+            None => {
+                let mut v = Vec::with_capacity(n);
+                for r in 0..n {
+                    match experts.moe_routed_on_device(&pas[r].xn, &sels[r], experts_n, cfg)? {
+                        Some(m) => v.push(m.contiguous()?),
+                        None => candle_core::bail!("layer {}: the exact rows need the MoE routed on the device", self.index),
+                    }
+                }
+                v
+            }
+        };
+        mark(dev, Phase::Moe)?;
+        let mut out = Vec::with_capacity(n);
+        for r in 0..n {
+            let rings = cache.fused.as_mut().expect("filled above");
+            out.push(glue.post_mlp(&ms[r], &pas[r].residual, &self.post_mlp_convolution, &mut rings.mlp)?);
+        }
+        mark(dev, Phase::Convolutions)?;
+        Ok(out)
+    }
+
     /// [`Self::forward_chunked`] for one row on Metal, its small steps
     /// through the fused glue kernels (`super::glue`, plan item D7): `pre`
     /// for the block residual, message gates and input norms; the attention
@@ -545,4 +811,22 @@ impl LayerWeights {
         mark(dev, Phase::Convolutions)?;
         Ok((out, routing))
     }
+}
+
+/// Whether [`LayerWeights::forward_fused_rows`] runs its rows through the several-row kernels (`true`) or one
+/// row after the other through [`LayerWeights::forward_fused`] (`false`, the default). Meant to be the same bits;
+/// `inkverify xident` is the gate. For a process.
+#[cfg(ink_glue)]
+pub static ROWS_KERNELS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Turn [`ROWS_KERNELS`] on or off.
+#[cfg(ink_glue)]
+pub fn set_rows_kernels(on: bool) {
+    ROWS_KERNELS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether [`ROWS_KERNELS`] is on.
+#[cfg(ink_glue)]
+pub fn rows_kernels() -> bool {
+    ROWS_KERNELS.load(std::sync::atomic::Ordering::Relaxed)
 }

@@ -63,6 +63,7 @@ fn main() -> Result<()> {
         "diag" => diag(&Opts::parse(&rest)?),
         "ident" => ident(&Opts::parse(&rest)?),
         "ttft" => ttft(&Opts::parse(&rest)?),
+        "xident" => xident(&Opts::parse(&rest)?),
         _ => bail!("usage: inkverify verify|gen|union|head|ident|diag|ttft ... (see the file's head)"),
     }
 }
@@ -139,6 +140,8 @@ enum Arm {
     V(usize),
     /// `V` through the lean several-row path ([`set_path`]).
     L(usize),
+    /// `V` through `Inkling::forward_rows_exact`: every row bit for bit the one-row step.
+    X(usize),
 }
 
 impl Arm {
@@ -148,6 +151,7 @@ impl Arm {
             Arm::C1 => "c1".into(),
             Arm::V(k) => format!("v{k}"),
             Arm::L(k) => format!("l{k}"),
+            Arm::X(k) => format!("x{k}"),
         }
     }
 }
@@ -181,6 +185,12 @@ fn read_level(o: &Opts) -> Result<u8> {
         Some(v) => bail!("--level {v}: 1, 2 or 3"),
     };
     LEVEL.store(l, std::sync::atomic::Ordering::Relaxed);
+    let rk = match o.one.get("rows-kernels").map(String::as_str) {
+        None | Some("off") => false,
+        Some("on") => true,
+        Some(v) => bail!("--rows-kernels {v}: on or off"),
+    };
+    llvq_llm::inkling::layers::set_rows_kernels(rk);
     Ok(l)
 }
 
@@ -200,9 +210,12 @@ fn call(model: &mut Inkling, cache: &mut InklingCache, dev: &Device, g: &[u32], 
     let t0 = Instant::now();
     let ids: &[u32] = match arm {
         Arm::D1 | Arm::C1 => &g[..1],
-        Arm::V(k) | Arm::L(k) => &g[..k],
+        Arm::V(k) | Arm::L(k) | Arm::X(k) => &g[..k],
     };
-    let logits = model.forward_pieces(ids, cache, ids.len() > 1)?;
+    let logits = match arm {
+        Arm::X(_) => model.forward_rows_exact(ids, cache)?.logits,
+        _ => model.forward_pieces(ids, cache, ids.len() > 1)?,
+    };
     let picks = host_argmax(&logits)?;
     let s = t0.elapsed().as_secs_f64();
     let acc = if phased {
@@ -243,6 +256,10 @@ fn verify(o: &Opts) -> Result<()> {
     arms.extend((2..=kmax).map(Arm::V));
     if lean {
         arms.extend((2..=kmax).map(Arm::L));
+    }
+    let exact = o.one.get("exact").map(String::as_str) == Some("on");
+    if exact {
+        arms.extend((2..=kmax).map(Arm::X));
     }
     let mut out = vec![];
     for &n in &ctxs {
@@ -293,6 +310,9 @@ fn verify(o: &Opts) -> Result<()> {
         let mut phase_arms = vec![Arm::D1, Arm::C1, Arm::V(3), Arm::V(4), Arm::V(kmax)];
         if lean {
             phase_arms.extend([Arm::L(3), Arm::L(4), Arm::L(kmax)]);
+        }
+        if exact {
+            phase_arms.extend([Arm::X(4), Arm::X(kmax)]);
         }
         for arm in phase_arms {
             let (s, acc) = call(&mut model, &mut cache, &dev, &g, arm, true)?;
@@ -559,6 +579,98 @@ fn ident(o: &Opts) -> Result<()> {
     ensure!(calls > 0, "the lean path never reached the in-place products");
     ensure!(bad.is_empty(), "{} pairs differ; first: {}", bad.len(), bad[0]);
     eprintln!("ident: every pair equal, {calls} products read in place");
+    Ok(())
+}
+
+/// `inkverify xident --model <inkling.json> --context <ids.json> --out <report.json> [--ctxs 0:500,2000:2500,0:4000]
+/// [--rows 2,4,8]`: the identity gate of `Inkling::forward_rows_exact`. For each window, read through the prompt
+/// path at the lean level, then the next greedy tokens; for each row count, the tokens read by that many one-row
+/// steps (every row's logits kept, f32 bits) against one exact rows call on the same held context, and then the
+/// cache each leaves: one more one-row step after each, compared too. Fails on the first difference.
+fn xident(o: &Opts) -> Result<()> {
+    let windows: Vec<(usize, usize)> = o
+        .one
+        .get("ctxs")
+        .map(String::as_str)
+        .unwrap_or("0:500,2000:2500,0:4000")
+        .split(',')
+        .map(|w| {
+            let (a, b) = w.split_once(':').with_context(|| format!("--ctxs {w}: a:b"))?;
+            Ok((a.parse()?, b.parse()?))
+        })
+        .collect::<Result<_>>()?;
+    let ts: Vec<usize> = o.one.get("rows").map(String::as_str).unwrap_or("2,4,8").split(',').map(str::parse).collect::<Result<_, _>>()?;
+    let kmax = *ts.iter().max().context("--rows")? + 1;
+    let level = read_level(o)?;
+    let ctx_ids: Vec<u32> = {
+        let v: Value = serde_json::from_str(&std::fs::read_to_string(o.path("context")?)?)?;
+        serde_json::from_value(v["ids"].clone()).context("--context: an object with ids")?
+    };
+    let (mut model, dev, _chat, lines) = llvq_runtime::inkling::load_for_measurement(&o.path("model")?)?;
+    set_path(&mut model, &dev, true)?;
+    let bits = |l: &Tensor| -> Result<Vec<u32>> {
+        Ok(l.to_dtype(DType::F32)?.to_device(&Device::Cpu)?.flatten_all()?.to_vec1::<f32>()?.iter().map(|x| x.to_bits()).collect())
+    };
+    let mut out = vec![];
+    let mut bad = vec![];
+    for &(a, b) in &windows {
+        ensure!(a < b && b <= ctx_ids.len(), "--ctxs {a}:{b}: the context file holds {} ids", ctx_ids.len());
+        let mut cache = model.new_cache();
+        let l = model.forward_pieces(&ctx_ids[a..b], &mut cache, false)?;
+        let m0 = cache.mark();
+        let mut g = vec![host_argmax(&l)?[0]];
+        while g.len() < kmax {
+            let l = model.forward_pieces(&g[g.len() - 1..], &mut cache, false)?;
+            g.push(host_argmax(&l)?[0]);
+        }
+        cache.rollback(&m0)?;
+        let mut rows = serde_json::Map::new();
+        for &t in &ts {
+            // t one-row steps, then one more
+            let mut one = vec![];
+            for &id in &g[..t] {
+                one.extend(bits(&model.forward_pieces(&[id], &mut cache, false)?)?);
+            }
+            let after_one = bits(&model.forward_pieces(&[g[t]], &mut cache, false)?)?;
+            cache.rollback(&m0)?;
+            let x = bits(&model.forward_rows_exact(&g[..t], &mut cache)?.logits)?;
+            let after_x = bits(&model.forward_pieces(&[g[t]], &mut cache, false)?)?;
+            cache.rollback(&m0)?;
+            let d = differ(&one, &x, t);
+            let d2 = differ(&after_one, &after_x, 1);
+            if d["equal"] != json!(true) {
+                bad.push(format!("window {a}:{b}, {t} rows: {d}"));
+            }
+            if d2["equal"] != json!(true) {
+                bad.push(format!("window {a}:{b}, step after {t} rows: {d2}"));
+            }
+            rows.insert(format!("x{t}"), d);
+            rows.insert(format!("after{t}"), d2);
+            // The stacked call cut back to `keep` rows, then the next step: the one-row step at `keep`.
+            if t >= 2 && llvq_llm::inkling::layers::rows_kernels() {
+                let v = one.len() / t;
+                let mut keeps = vec![1, t - 1];
+                keeps.dedup();
+                for keep in keeps {
+                    model.forward_rows_exact(&g[..t], &mut cache)?;
+                    cache.advance_rows(&m0, keep)?;
+                    let c = bits(&model.forward_pieces(&[g[keep]], &mut cache, false)?)?;
+                    cache.rollback(&m0)?;
+                    let d3 = differ(&one[keep * v..(keep + 1) * v], &c, 1);
+                    if d3["equal"] != json!(true) {
+                        bad.push(format!("window {a}:{b}, {t} rows cut to {keep}: {d3}"));
+                    }
+                    rows.insert(format!("cut{t}to{keep}"), d3);
+                }
+            }
+        }
+        eprintln!("window {a}:{b}: {}", serde_json::to_string(&rows)?);
+        out.push(json!({"window": [a, b], "greedy": g, "compare": rows}));
+    }
+    let report = json!({"mode": "xident", "level": level, "load": lines, "windows": out, "differences": bad});
+    std::fs::write(o.path("out")?, serde_json::to_string_pretty(&report)?)?;
+    ensure!(bad.is_empty(), "{} pairs differ; first: {}", bad.len(), bad[0]);
+    eprintln!("xident: every pair equal");
     Ok(())
 }
 

@@ -29,9 +29,32 @@ pub fn first_max(v: &[f32]) -> u32 {
 
 /// Every row's first maximum, the logits read to the host.
 pub fn host_picks(logits: &Tensor) -> Result<Vec<u32>> {
+    Ok(host_picks_margins(logits)?.into_iter().map(|(t, _)| t).collect())
+}
+
+/// Every row's first maximum and its margin over the second largest logit.
+pub fn host_picks_margins(logits: &Tensor) -> Result<Vec<(u32, f32)>> {
     let l = logits.to_dtype(DType::F32)?.to_device(&Device::Cpu)?;
     let l = if l.rank() == 1 { l.unsqueeze(0)? } else { l };
-    Ok(l.to_vec2::<f32>()?.iter().map(|r| first_max(r)).collect())
+    Ok(l.to_vec2::<f32>()?
+        .iter()
+        .map(|r| {
+            let t = first_max(r);
+            let second = r.iter().enumerate().filter(|&(i, _)| i != t as usize).map(|(_, &x)| x).fold(f32::NEG_INFINITY, f32::max);
+            (t, r[t as usize] - second)
+        })
+        .collect())
+}
+
+/// How a drafted pass reads its rows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verify {
+    /// The prompt path (several-row products): fast, but its logits differ in their low bits from the one-row
+    /// step's, so a near tie can flip a token.
+    Prompt,
+    /// [`Inkling::forward_rows_exact`]: every row bit for bit the one-row step. Refused rows are taken back by a
+    /// rollback to the pass's start and a second call on the rows kept.
+    Exact,
 }
 
 /// What one generation did.
@@ -51,6 +74,10 @@ pub struct GenOut {
     pub draft_s: f64,
     /// Accepted drafts per pass, for every pass: `hist[a]` passes kept `a` drafts.
     pub hist: Vec<usize>,
+    /// For every emitted token, the margin of its pick over the second logit on the row that picked it.
+    pub margins: Vec<f32>,
+    /// Calls that read again the rows kept after a refusal ([`Verify::Exact`]).
+    pub replays: usize,
 }
 
 /// Read `prompt` in the model's pieces; the last row's logits, and the taps of every position when they are on.
@@ -71,17 +98,18 @@ fn read_prompt(model: &Inkling, cache: &mut InklingCache, prompt: &[u32]) -> Res
 pub fn greedy_plain(model: &Inkling, cache: &mut InklingCache, prompt: &[u32], max_new: usize, stop: &[u32]) -> Result<GenOut> {
     let t0 = Instant::now();
     let (logits, _) = read_prompt(model, cache, prompt)?;
-    let mut next = host_picks(&logits)?[0];
+    let (mut next, mut margin) = host_picks_margins(&logits)?[0];
     let mut out = GenOut { first_s: t0.elapsed().as_secs_f64(), ..Default::default() };
     let t1 = Instant::now();
     while out.tokens.len() < max_new && !stop.contains(&next) {
         out.tokens.push(next);
+        out.margins.push(margin);
         if out.tokens.len() == max_new {
             break;
         }
         let l = model.forward(&[next], cache, false, false)?.logits;
         out.passes += 1;
-        next = host_picks(&l)?[0];
+        (next, margin) = host_picks_margins(&l)?[0];
     }
     out.decode_s = t1.elapsed().as_secs_f64();
     Ok(out)
@@ -89,6 +117,7 @@ pub fn greedy_plain(model: &Inkling, cache: &mut InklingCache, prompt: &[u32], m
 
 /// Greedy decoding with `k` drafts a pass. The model's taps and the convolution rows are turned on for the call and
 /// off after it; `drafter` is reset first.
+#[allow(clippy::too_many_arguments)]
 pub fn greedy_drafted(
     model: &Inkling,
     cache: &mut InklingCache,
@@ -97,9 +126,10 @@ pub fn greedy_drafted(
     max_new: usize,
     stop: &[u32],
     k: usize,
+    verify: Verify,
 ) -> Result<GenOut> {
     model.set_taps(true);
-    let r = drafted_inner(model, cache, drafter, prompt, max_new, stop, k);
+    let r = drafted_inner(model, cache, drafter, prompt, max_new, stop, k, verify);
     model.set_taps(false);
     super::layers::set_keep_rows(false);
     r
@@ -114,6 +144,7 @@ fn drafted_inner(
     max_new: usize,
     stop: &[u32],
     k: usize,
+    verify: Verify,
 ) -> Result<GenOut> {
     drafter.reset()?;
     let t0 = Instant::now();
@@ -121,13 +152,14 @@ fn drafted_inner(
     for t in &taps {
         drafter.append(t)?;
     }
-    let mut anchor = host_picks(&logits)?[0];
+    let (mut anchor, mut margin) = host_picks_margins(&logits)?[0];
     let mut out = GenOut { first_s: t0.elapsed().as_secs_f64(), hist: vec![0; k + 1], ..Default::default() };
     let t1 = Instant::now();
     let embed = |t: u32| model.embed_normed(&[t]);
     let head = |h: &Tensor| model.head_logits(h);
     'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
         out.tokens.push(anchor);
+        out.margins.push(margin);
         if out.tokens.len() == max_new {
             break;
         }
@@ -137,25 +169,54 @@ fn drafted_inner(
         let mut rows = Vec::with_capacity(k + 1);
         rows.push(anchor);
         rows.extend_from_slice(&drafts);
-        super::layers::set_keep_rows(rows.len() > 1);
-        let f = model.forward(&rows, cache, false, true)?;
-        super::layers::set_keep_rows(false);
+        let start = if verify == Verify::Exact { Some(cache.mark()) } else { None };
+        let f = match verify {
+            Verify::Prompt => {
+                super::layers::set_keep_rows(rows.len() > 1);
+                let f = model.forward(&rows, cache, false, true);
+                super::layers::set_keep_rows(false);
+                f?
+            }
+            #[cfg(ink_glue)]
+            Verify::Exact => model.forward_rows_exact(&rows, cache)?,
+            #[cfg(not(ink_glue))]
+            Verify::Exact => candle_core::bail!("exact rows need the fused glue"),
+        };
         out.passes += 1;
-        let picks = host_picks(&f.logits)?;
+        let pm = host_picks_margins(&f.logits)?;
+        let picks: Vec<u32> = pm.iter().map(|p| p.0).collect();
         let a = drafts.iter().zip(&picks).take_while(|(d, p)| d == p).count();
         out.drafted += drafts.len();
         out.accepted += a;
         out.hist[a] += 1;
-        cache.cut_last(drafts.len() - a)?;
+        match (&start, a < drafts.len()) {
+            #[cfg(ink_glue)]
+            (Some(m), true) if super::layers::rows_kernels() && rows.len() > 1 => {
+                // The stacked call kept every row's convolution inputs: rebuild the states after row `a`.
+                cache.advance_rows(m, a + 1)?;
+            }
+            (Some(m), true) => {
+                // Back to the pass's start, then the rows kept once more: the same bits as in the pass.
+                cache.rollback(m)?;
+                model.set_taps(false);
+                #[cfg(ink_glue)]
+                model.forward_rows_exact(&rows[..a + 1], cache)?;
+                model.set_taps(true);
+                out.replays += 1;
+            }
+            (None, _) => cache.cut_last(drafts.len() - a)?,
+            (Some(_), false) => {}
+        }
         let taps = f.taps.ok_or_else(|| candle_core::Error::msg("no taps from the verify call"))?;
         drafter.append(&taps.narrow(0, 0, a + 1)?)?;
-        for &d in &drafts[..a] {
+        for (i, &d) in drafts[..a].iter().enumerate() {
             if stop.contains(&d) || out.tokens.len() == max_new {
                 break 'gen;
             }
             out.tokens.push(d);
+            out.margins.push(pm[i].1);
         }
-        anchor = picks[a];
+        (anchor, margin) = pm[a];
     }
     out.decode_s = t1.elapsed().as_secs_f64();
     Ok(out)

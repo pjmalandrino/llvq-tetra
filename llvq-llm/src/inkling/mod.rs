@@ -150,6 +150,9 @@ pub struct InklingCache {
     slots: Vec<SlotCache>,
     len: usize,
     tokens: Vec<u32>,
+    /// Per slot, the convolution inputs of the last stacked call (`Inkling::forward_rows_exact` with the rows
+    /// kernels on), for [`Self::advance_rows`]; empty otherwise.
+    rows_in: Vec<[(Tensor, usize); 4]>,
 }
 
 /// What [`crate::lm::CausalLm::mark`] keeps for [`Inkling`]: the tokens held
@@ -224,6 +227,23 @@ impl InklingCache {
     /// pass whose last rows were refused). The call must have read at least
     /// `drop` rows with [`layers::set_keep_rows`] on; refused otherwise, the
     /// cache unchanged.
+    /// After a stacked call of `n` rows made right after `mark`: the cache as if only the first `keep` of them
+    /// had been read, without reading them again (the keys and values stay, the convolution states are rebuilt
+    /// from the mark and the rows' inputs). Refused when the last call was not a stacked one.
+    pub fn advance_rows(&mut self, mark: &InklingMark, keep: usize) -> Result<()> {
+        if self.rows_in.len() != self.slots.len() || mark.slots.len() != self.slots.len() {
+            candle_core::bail!("advance_rows: the last call was not a stacked one");
+        }
+        let n0 = mark.tokens.len();
+        if n0 + keep > self.len {
+            candle_core::bail!("advance_rows: {keep} rows past a mark of {n0}, the cache holds {}", self.len);
+        }
+        let slots = mark.slots.iter().zip(&self.rows_in).map(|(m, r)| m.after_rows(r, keep)).collect::<Result<Vec<_>>>()?;
+        let m = InklingMark { tokens: self.tokens[..n0 + keep].to_vec(), slots };
+        self.rows_in.clear();
+        self.rollback(&m)
+    }
+
     pub fn cut_last(&mut self, drop: usize) -> Result<()> {
         if drop == 0 {
             return Ok(());
@@ -587,6 +607,17 @@ impl MoeSource for TimedMoe<'_> {
             }
         }
         Ok(y)
+    }
+
+    fn moe_routed_rows_on_device(
+        &self,
+        x: &Tensor,
+        sel: &Tensor,
+        kper: usize,
+        experts: usize,
+        cfg: &InklingConfig,
+    ) -> Result<Option<Tensor>> {
+        self.inner.moe_routed_rows_on_device(x, sel, kper, experts, cfg)
     }
 
     fn take_launches(&self) -> usize {
@@ -963,7 +994,7 @@ impl Inkling {
                 }
             }
         }
-        InklingCache { slots, len: 0, tokens: vec![] }
+        InklingCache { slots, len: 0, tokens: vec![], rows_in: vec![] }
     }
 
     /// A cache that holds what [`InklingCache::write_state`] wrote, its slots
@@ -1295,6 +1326,209 @@ impl Inkling {
         let logits = self.head(&h)?;
         layers::phases::mark(&self.dev, layers::phases::Phase::Head)?;
         Ok(ForwardOut { embed, visits, logits, final_hidden, taps })
+    }
+
+    /// `ids` read as [`Self::forward`] would read them one at a time, in one
+    /// pass over the 48 visits: every row's logits and states are, bit for
+    /// bit, those of a one-row call at its position, the slots stepping one
+    /// row after the other inside each visit. The rows of a visit go through
+    /// [`layers::LayerWeights::forward_fused_rows`]. Fused glue only, never
+    /// recorded; the logits of every row, `[T, vocab]`, and the drafter's
+    /// taps when they are on.
+    #[cfg(ink_glue)]
+    pub fn forward_rows_exact(&self, ids: &[u32], cache: &mut InklingCache) -> Result<ForwardOut> {
+        let g = self.glue.as_ref().ok_or_else(|| candle_core::Error::msg("forward_rows_exact: no fused glue"))?;
+        if cache.slots.len() != self.n_slots() {
+            candle_core::bail!("cache has {} slots, the model {}", cache.slots.len(), self.n_slots());
+        }
+        if !self.routing_on_device {
+            candle_core::bail!("forward_rows_exact: the routing must stay on the device");
+        }
+        #[cfg(all(target_os = "macos", feature = "metal"))]
+        if ids.len() > 1 && layers::rows_kernels() {
+            return self.forward_rows_stacked(ids, cache, g);
+        }
+        let lc = &self.cfg.loop_config;
+        let n = ids.len();
+        let mut embeds = Vec::with_capacity(n);
+        for &id in ids {
+            let rows = match &self.embed_table {
+                Some(t) => t.rows(&[id], &self.dev)?,
+                None => self.ck.embed_rows(&[id], &self.dev)?,
+            };
+            embeds.push(layers::rms_norm(&rows, &self.embed_norm, self.cfg.rms_norm_eps)?);
+        }
+        layers::phases::mark(&self.dev, layers::phases::Phase::Embed)?;
+        let mut h: Vec<Tensor> = embeds.clone();
+        let mut bs: Vec<Vec<Tensor>> = vec![vec![]; n];
+        let mut pre: Vec<Option<(Tensor, Vec<Tensor>)>> = vec![None; n];
+        let mut prev: Vec<Option<(Vec<Tensor>, Tensor)>> = vec![None; n];
+        let want_taps = self.taps.load(std::sync::atomic::Ordering::Relaxed);
+        let mut taps: Vec<Vec<Tensor>> = vec![vec![]; n];
+        for (visit, (layer, pass)) in self.schedule().into_iter().enumerate() {
+            let lw = &self.layers[layer];
+            let mut messages: Vec<Option<Vec<Tensor>>> = Vec::with_capacity(n);
+            for r in 0..n {
+                if pass >= 2 && layer == lc.core_start {
+                    let (pre_h, pre_bs) = pre[r].clone().expect("pre-loop states");
+                    prev[r] = Some((bs[r][pre_bs.len() + 1..].to_vec(), h[r].clone()));
+                    h[r] = pre_h;
+                    bs[r] = pre_bs;
+                }
+                messages.push(if pass >= 2 {
+                    let (pbs, ph) = prev[r].as_ref().expect("previous pass");
+                    let queries = &self.message_queries[layer - lc.core_start];
+                    let m = if pbs.len() <= glue::MAX_STATES {
+                        let states = pbs.iter().map(|s| s.contiguous()).collect::<Result<Vec<_>>>()?;
+                        let out = g.messages(&queries.contiguous()?, &states, &ph.contiguous()?)?;
+                        (0..queries.dim(0)?).map(|i| out.narrow(0, i, 1)).collect::<Result<Vec<_>>>()?
+                    } else {
+                        block_attn_res(queries, pbs, ph)?
+                    };
+                    Some(m)
+                } else {
+                    None
+                });
+            }
+            layers::phases::mark(&self.dev, layers::phases::Phase::NormsGates)?;
+            let native;
+            let src: &dyn MoeSource = match &self.experts[layer] {
+                LayerExperts::Native => {
+                    native = self.ck.experts(layer)?;
+                    &native
+                }
+                LayerExperts::Source(s) => s.as_ref(),
+            };
+            let slot = &mut cache.slots[self.slot(layer, pass)];
+            let next = lw.forward_fused_rows(&self.cfg, &h, &bs, &messages, src, slot, g)?;
+            for r in 0..n {
+                if lw.boundary {
+                    bs[r].push(h[r].clone());
+                }
+            }
+            h = next;
+            for r in 0..n {
+                if want_taps && DRAFT_TAP_INPUTS.contains(&(visit + 1)) {
+                    taps[r].push(h[r].to_dtype(DType::F32)?.copy()?);
+                }
+                if pass == 0 && layer + 1 == lc.core_start {
+                    pre[r] = Some((h[r].clone(), bs[r].clone()));
+                }
+            }
+        }
+        cache.len += n;
+        cache.tokens.extend_from_slice(ids);
+        let mut logits = Vec::with_capacity(n);
+        for r in 0..n {
+            let hr = block_attn_res(&self.final_query, &bs[r], &h[r])?.remove(0);
+            let hr = layers::rms_norm(&hr, &self.norm, self.cfg.rms_norm_eps)?;
+            if want_taps {
+                taps[r].push(hr.to_dtype(DType::F32)?.copy()?);
+            }
+            logits.push(self.head(&hr)?);
+        }
+        layers::phases::mark(&self.dev, layers::phases::Phase::Head)?;
+        let taps = if want_taps {
+            Some(Tensor::cat(&taps.into_iter().map(|t| Tensor::stack(&t, 1)).collect::<Result<Vec<_>>>()?, 0)?)
+        } else {
+            None
+        };
+        Ok(ForwardOut { embed: Tensor::cat(&embeds, 0)?, visits: vec![], logits: Tensor::cat(&logits, 0)?, final_hidden: None, taps })
+    }
+
+    /// [`Self::forward_rows_exact`] with the rows held stacked through the visits and each step one launch
+    /// for the rows ([`layers::LayerWeights::forward_fused_stacked`]). Meant to be the same bits.
+    #[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
+    fn forward_rows_stacked(&self, ids: &[u32], cache: &mut InklingCache, g: &std::sync::Arc<glue::Glue>) -> Result<ForwardOut> {
+        let lc = &self.cfg.loop_config;
+        let n = ids.len();
+        let mut embeds = Vec::with_capacity(n);
+        for &id in ids {
+            let rows = match &self.embed_table {
+                Some(t) => t.rows(&[id], &self.dev)?,
+                None => self.ck.embed_rows(&[id], &self.dev)?,
+            };
+            embeds.push(layers::rms_norm(&rows, &self.embed_norm, self.cfg.rms_norm_eps)?);
+        }
+        layers::phases::mark(&self.dev, layers::phases::Phase::Embed)?;
+        let mut h = Tensor::cat(&embeds, 0)?.to_dtype(DType::F32)?.contiguous()?;
+        let mut bs: Vec<Tensor> = vec![];
+        let mut pre: Option<(Tensor, Vec<Tensor>)> = None;
+        let mut prev: Option<(Vec<Tensor>, Tensor)> = None;
+        let want_taps = self.taps.load(std::sync::atomic::Ordering::Relaxed);
+        let mut taps: Vec<Tensor> = vec![];
+        let mut rows_in = vec![None; cache.slots.len()];
+        for (visit, (layer, pass)) in self.schedule().into_iter().enumerate() {
+            let lw = &self.layers[layer];
+            if pass >= 2 && layer == lc.core_start {
+                let (pre_h, pre_bs) = pre.clone().expect("pre-loop states");
+                prev = Some((bs[pre_bs.len() + 1..].to_vec(), h.clone()));
+                h = pre_h;
+                bs = pre_bs;
+            }
+            let msgs = if pass >= 2 {
+                let (pbs, ph) = prev.as_ref().expect("previous pass");
+                let queries = &self.message_queries[layer - lc.core_start];
+                if pbs.len() <= glue::MAX_STATES {
+                    Some(g.messages_rows(&queries.contiguous()?, pbs, ph, n)?)
+                } else {
+                    let mut rows = Vec::with_capacity(n);
+                    for r in 0..n {
+                        let pr = pbs.iter().map(|s| s.narrow(0, r, 1)).collect::<Result<Vec<_>>>()?;
+                        let m = block_attn_res(queries, &pr, &ph.narrow(0, r, 1)?)?;
+                        rows.push(Tensor::cat(&m, 0)?);
+                    }
+                    Some(Tensor::stack(&rows, 0)?.contiguous()?)
+                }
+            } else {
+                None
+            };
+            layers::phases::mark(&self.dev, layers::phases::Phase::NormsGates)?;
+            let native;
+            let src: &dyn MoeSource = match &self.experts[layer] {
+                LayerExperts::Native => {
+                    native = self.ck.experts(layer)?;
+                    &native
+                }
+                LayerExperts::Source(s) => s.as_ref(),
+            };
+            let si = self.slot(layer, pass);
+            let slot = &mut cache.slots[si];
+            let (next, ins) = lw.forward_fused_stacked(&self.cfg, &h, &bs, msgs.as_ref(), src, slot, g)?;
+            rows_in[si] = Some(ins);
+            if lw.boundary {
+                bs.push(h.clone());
+            }
+            h = next;
+            if want_taps && DRAFT_TAP_INPUTS.contains(&(visit + 1)) {
+                taps.push(h.copy()?);
+            }
+            if pass == 0 && layer + 1 == lc.core_start {
+                pre = Some((h.clone(), bs.clone()));
+            }
+        }
+        cache.len += n;
+        cache.tokens.extend_from_slice(ids);
+        cache.rows_in = rows_in.into_iter().collect::<Option<Vec<_>>>().unwrap_or_default();
+        let mut logits = Vec::with_capacity(n);
+        let mut finals = Vec::with_capacity(n);
+        for r in 0..n {
+            let br = bs.iter().map(|s| s.narrow(0, r, 1)).collect::<Result<Vec<_>>>()?;
+            let hr = block_attn_res(&self.final_query, &br, &h.narrow(0, r, 1)?)?.remove(0);
+            let hr = layers::rms_norm(&hr, &self.norm, self.cfg.rms_norm_eps)?;
+            if want_taps {
+                finals.push(hr.to_dtype(DType::F32)?.copy()?);
+            }
+            logits.push(self.head(&hr)?);
+        }
+        layers::phases::mark(&self.dev, layers::phases::Phase::Head)?;
+        let taps = if want_taps {
+            taps.push(Tensor::cat(&finals, 0)?);
+            Some(Tensor::stack(&taps, 1)?)
+        } else {
+            None
+        };
+        Ok(ForwardOut { embed: Tensor::cat(&embeds, 0)?, visits: vec![], logits: Tensor::cat(&logits, 0)?, final_hidden: None, taps })
     }
 
     /// `lm_head` then the softcap (lines 1477-1478 and 751-757), the BF16

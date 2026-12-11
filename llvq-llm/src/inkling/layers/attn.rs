@@ -535,6 +535,50 @@ impl AttnWeights {
     /// for the gated output. The key and value states move into the slot's
     /// rings, filled from what it held (a prompt's block, a candle step's
     /// ring, or zeros). Class B against the candle attention.
+    /// [`Self::forward_dense`] for `n` rows of one call, `xq`, `xk`, `xv` `[n, hidden]`: one launch per kernel,
+    /// every row bit for bit what `forward_dense` gives it at its position. `None` when this block holds no
+    /// fused kernels or no row kernel.
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    pub fn forward_dense_rows(
+        &self,
+        cfg: &InklingConfig,
+        xq: &Tensor,
+        xk: &Tensor,
+        xv: &Tensor,
+        cache: &mut SlotCache,
+    ) -> Result<Option<(Tensor, RingInputs<2>)>> {
+        let (Some(d), true) = (&self.dense, true) else { return Ok(None) };
+        let Some(row) = &d.row else { return Ok(None) };
+        let n = xq.dim(0)?;
+        let offset = cache.len();
+        if cache.attn.is_none() {
+            let k = cache.conv_k.block(d.w.taps)?;
+            let v = cache.conv_v.block(d.w.taps)?;
+            cache.attn = Some(super::attn_dense::AttnSlot::new(d, k.as_ref(), v.as_ref())?);
+        }
+        let (xq, xk, xv) = (xq.contiguous()?, xk.contiguous()?, xv.contiguous()?);
+        let rings = &mut cache.attn.as_mut().expect("filled above").rings;
+        let (fin, stride, p) = d.kernels.stage_in_rows(&d.w, &xq, &xk, &xv, offset, n, rings)?;
+        let (off_k, off_v, prow) = super::attn_dense::AttnDense::ring_inputs(&d.w);
+        let cc = d.w.conv_channels();
+        let p = p.reshape((n, prow))?;
+        let ins = [(p.narrow(1, off_k, cc)?, d.w.taps - 1), (p.narrow(1, off_v, cc)?, d.w.taps - 1)];
+        let (oo_k, oo_v, oo_rel, oo_s, _) = super::attn_dense::AttnDense::finish_offsets(&d.w);
+        let (nh, nkv, hd) = (self.heads, self.kv_heads, self.head_dim);
+        let blocks = fin.reshape((n, stride))?;
+        let k = blocks.narrow(1, oo_k, nkv * hd)?.reshape((n, nkv, hd))?.transpose(0, 1)?;
+        let v = blocks.narrow(1, oo_v, nkv * hd)?.reshape((n, nkv, hd))?.transpose(0, 1)?;
+        let (kt, vv) = cache.append_kv(&k, &v)?;
+        let pos = offset - cache.base();
+        let window = if self.sliding { Some(cfg.sliding_window_size) } else { None };
+        let keys = kt.transpose(1, 2)?;
+        let a = row.forward_rows(&fin, &keys, &vv, nh, d.w.extent, pos, n, window, stride, oo_rel, oo_s)?;
+        drop((kt, vv, keys));
+        let out = d.kernels.stage_out_rows(&d.w, &a.contiguous()?, &fin, n, stride)?;
+        cache.settle_window()?;
+        Ok(Some((out, ins)))
+    }
+
     #[cfg(ink_glue)]
     #[allow(clippy::too_many_arguments)]
     fn forward_dense(
@@ -680,3 +724,7 @@ impl AttnMats {
         }
     }
 }
+
+/// The convolution inputs of a stacked call, each `[n, C]` with its ring's `K - 1`.
+#[cfg(all(target_os = "macos", feature = "metal"))]
+pub type RingInputs<const N: usize> = [(Tensor, usize); N];

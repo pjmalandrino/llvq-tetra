@@ -375,6 +375,69 @@ kernel void moe_tetra_down_sg_metal(const device uint*         slab           [[
         y[row] = out;
     }
 }
+// moe_tetra_down_sg_rows_metal: moe_tetra_down_sg_metal for several rows of one
+// call, each with its own `kper` slots. Threadgroup tg is row tg / d_out of the
+// call and output row tg % d_out; slot s = row * kper + kk of the routing buffer
+// (all ids, then all weights); the body and the sum are the served kernel's.
+kernel void moe_tetra_down_sg_rows_metal(const device uint*         slab           [[buffer(0)]],
+                                         const device float*        slabf          [[buffer(1)]],
+                                         const device half*         slabh          [[buffer(2)]],
+                                         const device MoeExpertOff* off            [[buffer(3)]],
+                                         const device uint*         sel            [[buffer(4)]],
+                                         const device uint*         rows           [[buffer(5)]],
+                                         const device uchar*        prefixes       [[buffer(6)]],
+                                         const device ushort*       branches       [[buffer(7)]],
+                                         const device uchar*        suffixes       [[buffer(8)]],
+                                         const device float*        invnorm        [[buffer(9)]],
+                                         const device float*        xall           [[buffer(10)]],
+                                         device float*              y              [[buffer(11)]],
+                                         constant uint&             row_stride_u32 [[buffer(12)]],
+                                         constant uint&             nblocks        [[buffer(13)]],
+                                         constant uint&             tail_w         [[buffer(14)]],
+                                         constant uint&             d_out          [[buffer(15)]],
+                                         constant uint&             nsel           [[buffer(16)]],
+                                         constant uint&             kper           [[buffer(17)]],
+                                         uint tg   [[threadgroup_position_in_grid]],
+                                         uint kk   [[simdgroup_index_in_threadgroup]],
+                                         uint lane [[thread_index_in_simdgroup]])
+{
+    threadgroup float part[32];
+    const uint call_row = tg / d_out;
+    const uint row = tg - call_row * d_out;
+    const uint s = call_row * kper + kk;
+    F1rTables tab = { rows, prefixes, branches, suffixes };
+    MoeExpertOff o = off[sel[s]];
+    const device uint* words = slab + o.words[2];
+    const device float* gscale = slabf + o.gscale[2];
+    const device float* rscale = slabf + o.rscale[2];
+    const device half* tail = slabh + o.tail[2];
+    const device float* x = xall + s * (nblocks * 24u + tail_w);
+    const device uint* wrow = words + row * row_stride_u32;
+    float acc = 0.0f;
+    for (uint j = lane; j < nblocks; j += 32u) {
+        uint lo, hi16;
+        f1r_load(wrow, j, lo, hi16);
+        acc += moe_dot_lut_dev(lo, hi16, tab, x + j * 24u, gscale, invnorm);
+    }
+    acc = warp_sum(acc);
+    if (lane == 0u) {
+        float tv = 0.0f;
+        const device float* xt = x + nblocks * 24u;
+        for (uint i = 0u; i < tail_w; ++i) {
+            tv = fma(float(tail[row * tail_w + i]), xt[i], tv);
+        }
+        float yv = fma(acc, rscale[row], tv);
+        part[kk] = yv * as_type<float>(sel[nsel + s]);
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (kk == 0u && lane == 0u) {
+        float out = moe_zero_plus(part[0]);
+        for (uint i = 1u; i < kper; ++i) {
+            out = out + part[i];
+        }
+        y[call_row * d_out + row] = out;
+    }
+}
 "#
     };
 }
@@ -738,22 +801,57 @@ impl MetalRuntime {
     /// then their weights' f32 bits, as u32. The kernel does not bound the
     /// ids: the caller checks them against [`MetalMoeSlab::experts`].
     pub fn moe_rotate(&self, slab: &MetalMoeSlab, down: bool, x: &Tensor, sel: &Tensor) -> Result<Tensor> {
-        x.apply_op2_no_bwd(sel, &MoeRotOp { rt: self, slab, down })
+        x.apply_op2_no_bwd(sel, &MoeRotOp { rt: self, slab, down, kper: 0 })
     }
 
     /// Launch b: gate and up of the selected experts on their rotated rows
     /// `xr` f32 `[nsel, hidden]`. f32 `[2, nsel, inter]`, gate first; each row
     /// is what `matvec` returns for that expert alone.
     pub fn moe_gate_up(&self, slab: &MetalMoeSlab, xr: &Tensor, sel: &Tensor) -> Result<Tensor> {
-        xr.apply_op2_no_bwd(sel, &MoeTetraOp { rt: self, slab, down: false })
+        xr.apply_op2_no_bwd(sel, &MoeTetraOp { rt: self, slab, down: false, kper: 0 })
     }
 
     /// Launch d: down of the selected experts on their rotated rows `ar` f32
     /// `[nsel, inter]`, each times its weight, summed in ascending slot order
     /// from +0. f32 `[1, hidden]`.
     pub fn moe_down_sum(&self, slab: &MetalMoeSlab, ar: &Tensor, sel: &Tensor) -> Result<Tensor> {
-        ar.apply_op2_no_bwd(sel, &MoeTetraOp { rt: self, slab, down: true })
+        ar.apply_op2_no_bwd(sel, &MoeTetraOp { rt: self, slab, down: true, kper: 0 })
     }
+
+    /// [`Self::moe_rotate`] for the slots of several rows of one call: `sel` holds every row's `kper` ids,
+    /// then every row's weights; `x` is f16 `[nsel, n]`, one row a slot (a call row repeated over its slots
+    /// for the input rotation). Each slot bit for bit what the one-row call gives it.
+    pub fn moe_rotate_rows(&self, slab: &MetalMoeSlab, down: bool, x: &Tensor, sel: &Tensor, kper: usize) -> Result<Tensor> {
+        x.apply_op2_no_bwd(sel, &MoeRotOp { rt: self, slab, down, kper })
+    }
+
+    /// [`Self::moe_gate_up`] for the slots of several rows (see [`Self::moe_rotate_rows`]).
+    pub fn moe_gate_up_rows(&self, slab: &MetalMoeSlab, xr: &Tensor, sel: &Tensor, kper: usize) -> Result<Tensor> {
+        xr.apply_op2_no_bwd(sel, &MoeTetraOp { rt: self, slab, down: false, kper })
+    }
+
+    /// [`Self::moe_down_sum`] for several rows of `kper` slots each: f32 `[nsel / kper, hidden]`, row `j` the
+    /// sum of its own slots in the served order. Needs the one-simdgroup-a-slot down.
+    pub fn moe_down_sum_rows(&self, slab: &MetalMoeSlab, ar: &Tensor, sel: &Tensor, kper: usize) -> Result<Tensor> {
+        ar.apply_op2_no_bwd(sel, &MoeTetraOp { rt: self, slab, down: true, kper })
+    }
+}
+
+/// [`moe_nsel`] with the bound of a several-row call: `kper` slots a row, up to 8 rows.
+fn moe_nsel_rows(sel: &MetalStorage, l: &Layout, kper: usize) -> Result<(usize, usize)> {
+    if kper == 0 {
+        return moe_nsel(sel, l);
+    }
+    if sel.dtype() != DType::U32 {
+        candle_core::bail!("moe rows: the routing buffer is u32, got {:?}", sel.dtype());
+    }
+    let (start, end) =
+        l.contiguous_offsets().ok_or_else(|| candle_core::Error::msg("moe rows: a strided routing buffer"))?;
+    let len = end - start;
+    if len == 0 || !len.is_multiple_of(2 * kper) || len / 2 > 8 * MOE_MAX_SELECTED || kper > 32 {
+        candle_core::bail!("moe rows: a routing buffer of {len} words for {kper} slots a row");
+    }
+    Ok((len / 2, start * 4))
 }
 
 /// The selected count, from the routing buffer `sel` (`2 * nsel` u32).
@@ -778,6 +876,8 @@ struct MoeRotOp<'a> {
     rt: &'a MetalRuntime,
     slab: &'a MetalMoeSlab,
     down: bool,
+    /// Slots a call row; 0 for the one-row call.
+    kper: usize,
 }
 
 impl CustomOp2 for MoeRotOp<'_> {
@@ -791,7 +891,7 @@ impl CustomOp2 for MoeRotOp<'_> {
 
     fn metal_fwd(&self, x: &MetalStorage, lx: &Layout, sel: &MetalStorage, ls: &Layout) -> Result<(MetalStorage, Shape)> {
         let s = moe_shape(self.slab)?;
-        let (nsel, sel_off) = moe_nsel(sel, ls)?;
+        let (nsel, sel_off) = moe_nsel_rows(sel, ls, self.kper)?;
         if x.dtype() != DType::F16 {
             candle_core::bail!("moe rotation: the rotation reads f16, got {:?}", x.dtype());
         }
@@ -800,7 +900,7 @@ impl CustomOp2 for MoeRotOp<'_> {
             .ok_or_else(|| candle_core::Error::msg("moe rotation: a strided activation"))?;
         let (n, m, k, inv, threads) = if self.down { s.rot_down } else { s.rot_in };
         let n = n as usize;
-        let (rows_in, row_stride) = if self.down { (nsel, n) } else { (1, 0) };
+        let (rows_in, row_stride) = if self.down || self.kper > 0 { (nsel, n) } else { (1, 0) };
         if end - start != rows_in * n {
             candle_core::bail!("moe rotation: {} values for {rows_in} rows of {n}", end - start);
         }
@@ -843,6 +943,8 @@ struct MoeTetraOp<'a> {
     rt: &'a MetalRuntime,
     slab: &'a MetalMoeSlab,
     down: bool,
+    /// Slots a call row; 0 for the one-row call.
+    kper: usize,
 }
 
 impl CustomOp2 for MoeTetraOp<'_> {
@@ -856,7 +958,7 @@ impl CustomOp2 for MoeTetraOp<'_> {
 
     fn metal_fwd(&self, x: &MetalStorage, lx: &Layout, sel: &MetalStorage, ls: &Layout) -> Result<(MetalStorage, Shape)> {
         let s = moe_shape(self.slab)?;
-        let (nsel, sel_off) = moe_nsel(sel, ls)?;
+        let (nsel, sel_off) = moe_nsel_rows(sel, ls, self.kper)?;
         if x.dtype() != DType::F32 {
             candle_core::bail!("moe products: f32 rows only, got {:?}", x.dtype());
         }
@@ -875,7 +977,14 @@ impl CustomOp2 for MoeTetraOp<'_> {
             candle_core::bail!("moe products: d_out {d_out} is not a multiple of {} rows", GROUP / LANES);
         }
         let sg = self.down && self.rt.moe_down_sg();
-        let (kname, out_len, shape) = if sg {
+        let rows_down = self.down && self.kper > 0;
+        if rows_down && !sg {
+            candle_core::bail!("moe rows: the several-row down needs the one-simdgroup-a-slot down");
+        }
+        let calls = if rows_down { nsel / self.kper } else { 1 };
+        let (kname, out_len, shape) = if rows_down {
+            ("moe_tetra_down_sg_rows_metal", calls * d_out, Shape::from((calls, d_out)))
+        } else if sg {
             ("moe_tetra_down_sg_metal", d_out, Shape::from((1, d_out)))
         } else if self.down {
             ("moe_tetra_down_metal", d_out, Shape::from((1, d_out)))
@@ -906,6 +1015,9 @@ impl CustomOp2 for MoeTetraOp<'_> {
         set_param(&enc, 14, tw as u32);
         set_param(&enc, 15, d_out as u32);
         set_param(&enc, 16, nsel as u32);
+        if rows_down {
+            set_param(&enc, 17, self.kper as u32);
+        }
         if !sg {
             enc.set_threadgroup_memory_length(0, self.rt.tile * llvq_core::DIM * DType::F32.size_in_bytes());
         }
@@ -913,7 +1025,16 @@ impl CustomOp2 for MoeTetraOp<'_> {
             enc.use_resource(b, objc2_metal::MTLResourceUsage::Read);
         }
         enc.use_resource(&*out, objc2_metal::MTLResourceUsage::Write);
-        if sg {
+        if rows_down {
+            let tg = self.kper * LANES;
+            if tg > pipe.max_total_threads_per_threadgroup() {
+                candle_core::bail!("moe_tetra_down_sg_rows_metal: {} slots want {tg} threads", self.kper);
+            }
+            enc.dispatch_threads(
+                objc2_metal::MTLSize { width: calls * d_out * tg, height: 1, depth: 1 },
+                objc2_metal::MTLSize { width: tg, height: 1, depth: 1 },
+            );
+        } else if sg {
             // One threadgroup an output row, one simdgroup a selected slot.
             let tg = nsel * LANES;
             if tg > pipe.max_total_threads_per_threadgroup() {

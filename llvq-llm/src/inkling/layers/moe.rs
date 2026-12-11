@@ -56,6 +56,20 @@ pub trait MoeSource {
         Ok(None)
     }
 
+    /// [`Self::moe_routed_on_device`] for `n` rows of one call in one pass of launches: `x` `[n, hidden]`,
+    /// `sel` the rows' `kper` ids each, then their weights' bits (`[2 * n * kper]` u32). Row `j` bit for bit
+    /// what the one-row call gives row `j` alone; `[n, hidden]`. `None` when this source has no such path.
+    fn moe_routed_rows_on_device(
+        &self,
+        _x: &Tensor,
+        _sel: &Tensor,
+        _kper: usize,
+        _experts: usize,
+        _cfg: &InklingConfig,
+    ) -> Result<Option<Tensor>> {
+        Ok(None)
+    }
+
     /// For a source with a fused one-row path: run its activation in one
     /// launch (`true`) or through candle's operations, the reference of that
     /// launch's gate. The same bits either way; nothing to do elsewhere.

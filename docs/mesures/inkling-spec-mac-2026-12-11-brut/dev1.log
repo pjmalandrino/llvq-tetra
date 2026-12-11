@@ -1,0 +1,9 @@
+[heavy] 23:00:55 waiting for: inkling-mac-nuit: inkrun dup1 | wrapper=48523 pgid=48725 | since 2026-12-11 23:00:48
+[heavy] 23:01:25 waiting for: inkling-mac-nuit: inkrun dup1 | wrapper=48523 pgid=48725 | since 2026-12-11 23:00:48
+[heavy] 23:01:55 waiting for: inkling-mac-nuit: inkrun dup1 | wrapper=48523 pgid=48725 | since 2026-12-11 23:00:48
+round 0 math gsm8k-test-0000 k0: 40 tokens, 14.6 tok/s, 39 passes, accepted 0/0, draft 0.00 s, same true
+round 0 math gsm8k-test-0000 k3: 40 tokens, 10.4 tok/s, 13 passes, accepted 28/39, draft 0.33 s, same true
+math k0: x1.000 [1.000, 1.000] over plain, 14.6 tok/s
+math k3: x0.712 [0.712, 0.712] over plain, 10.4 tok/s
+drafter weights 1.272 GB
+inkspec: every drafted generation equals the plain one

@@ -116,6 +116,26 @@ pub struct SlotMark {
 }
 
 impl SlotMark {
+    /// The mark of the slot after the first `keep` rows of a stacked call made right after `self`: the four
+    /// convolution inputs of that call's rows `rows` (`[n, C]`, with `K - 1`), appended to the states of
+    /// `self` and cut back to row `keep`. The keys and values of those rows stay where the call wrote them.
+    pub fn after_rows(&self, rows: &[(Tensor, usize); 4], keep: usize) -> Result<SlotMark> {
+        let mut conv: [ConvState; 4] = Default::default();
+        for (j, (x, k1)) in rows.iter().enumerate() {
+            let n = x.dim(0)?;
+            if keep > n {
+                candle_core::bail!("slot after_rows: keep {keep} of {n} rows");
+            }
+            let old = match self.conv[j].block(k1 + 1)? {
+                Some(b) => b.to_dtype(candle_core::DType::F32)?,
+                None => Tensor::zeros((*k1, x.dim(1)?), candle_core::DType::F32, x.device())?,
+            };
+            let ctx = Tensor::cat(&[&old, &x.to_dtype(candle_core::DType::F32)?], 0)?;
+            conv[j] = ConvState::Rows { ctx, t: n }.cut(n - keep)?;
+        }
+        Ok(SlotMark { len: self.len + keep, conv })
+    }
+
     pub fn len(&self) -> usize {
         self.len
     }

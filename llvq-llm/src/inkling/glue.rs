@@ -613,6 +613,366 @@ kernel void glue_ring_state(
     uint c = i % a.h;
     out[i] = ring[((a.pos + t) % k1) * a.h + c];
 }
+// ---- Several rows of one call (additive): each row bit for bit the one-row kernel's, its inputs at
+// row * stride in stacked buffers. RowsGlue: rows, per (groups or gates a row), hs (stride of h and the
+// states), ms (stride of the messages), mo (first message read, in rows of h), xs, xo (stride and offset
+// of a stacked input), os (stride of the output). ----
+struct RowsGlue { uint n; uint per; uint hs; uint ms; uint mo; uint xs; uint xo; uint os; };
+
+kernel void glue_pre_rows(
+    device const float *hin [[buffer(0)]],
+    device const float *s0 [[buffer(1)]], device const float *s1 [[buffer(2)]],
+    device const float *s2 [[buffer(3)]], device const float *s3 [[buffer(4)]],
+    device const float *s4 [[buffer(5)]], device const float *s5 [[buffer(6)]],
+    device const float *queries [[buffer(7)]],
+    device const float *norm0 [[buffer(8)]], device const float *norm1 [[buffer(9)]],
+    device const float *norm2 [[buffer(10)]],
+    device const float *msgs [[buffer(11)]],
+    device float *out [[buffer(12)]],
+    constant PreArgs &a [[buffer(13)]],
+    constant RowsGlue &rg [[buffer(14)]],
+    uint tg [[threadgroup_position_in_grid]],
+    uint tid [[thread_index_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]])
+{
+    threadgroup float X[MAX_H];
+    threadgroup float scr[32];
+    const uint h = a.h;
+    const uint row = tg / rg.per;
+    const uint j = tg % rg.per;
+    device const float *hr = hin + (ulong)row * rg.hs;
+    if (a.nq == 0u) {
+        for (uint c = tid; c < h; c += GLUE_TG) { X[c] = hr[c]; }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    } else {
+        device const float *src[MAX_STATES + 2];
+        device const float *st[MAX_STATES] = { s0, s1, s2, s3, s4, s5 };
+        for (uint i = 0; i < a.n_states; i++) { src[i] = st[i] + (ulong)row * rg.hs; }
+        src[a.n_states] = hr;
+        uint qi = a.nq == 3u ? j : 0u;
+        bar_one(queries + qi * h, src, a.n_states + 1u, h, a.inv_h, a.bar_eps, a.bar_scale, X, scr, tid, lane, sg);
+    }
+    if (a.has_msg == 2u) {
+        device const float *m = msgs + (ulong)row * rg.ms + (rg.mo + j) * h;
+        device float *blk = out + (ulong)row * rg.os;
+        float ix = inv_rms(X, h, a.inv_h, a.eps, scr, tid, lane, sg);
+        float im = inv_rms(m, h, a.inv_h, a.eps, scr, tid, lane, sg);
+        for (uint c = tid; c < h; c += GLUE_TG) { blk[j * h + c] = X[c]; }
+        if (tid == 0u) {
+            blk[rg.per * h + 2u * j] = ix;
+            blk[rg.per * h + 2u * j + 1u] = im;
+        }
+        return;
+    }
+    uint ni = a.n_norms == 3u ? j : 0u;
+    device const float *w = ni == 0u ? norm0 : (ni == 1u ? norm1 : norm2);
+    float inv = inv_rms(X, h, a.inv_h, a.eps, scr, tid, lane, sg);
+    device float *blk = out + (ulong)row * rg.os;
+    for (uint c = tid; c < h; c += GLUE_TG) { float v = X[c] * inv; blk[j * h + c] = v * w[c]; }
+}
+
+kernel void glue_msg_rows(
+    device const float *partial [[buffer(0)]],
+    device const float *s0 [[buffer(1)]], device const float *s1 [[buffer(2)]],
+    device const float *s2 [[buffer(3)]], device const float *s3 [[buffer(4)]],
+    device const float *s4 [[buffer(5)]], device const float *s5 [[buffer(6)]],
+    device const float *queries [[buffer(7)]],
+    device float *out [[buffer(8)]],
+    constant PreArgs &a [[buffer(9)]],
+    constant RowsGlue &rg [[buffer(10)]],
+    uint tg [[threadgroup_position_in_grid]],
+    uint tid [[thread_index_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]])
+{
+    threadgroup float X[MAX_H];
+    threadgroup float scr[32];
+    const uint h = a.h;
+    const uint row = tg / rg.per;
+    const uint j = tg % rg.per;
+    device const float *src[MAX_STATES + 2];
+    device const float *st[MAX_STATES] = { s0, s1, s2, s3, s4, s5 };
+    for (uint i = 0; i < a.n_states; i++) { src[i] = st[i] + (ulong)row * rg.hs; }
+    src[a.n_states] = partial + (ulong)row * rg.hs;
+    bar_one(queries + j * h, src, a.n_states + 1u, h, a.inv_h, a.bar_eps, a.bar_scale, X, scr, tid, lane, sg);
+    device float *blk = out + (ulong)row * rg.os;
+    for (uint c = tid; c < h; c += GLUE_TG) { blk[j * h + c] = X[c]; }
+}
+
+kernel void glue_post_attn_rows(
+    device const float *attn [[buffer(0)]],
+    device float *ring [[buffer(1)]],
+    device const float *conv_w [[buffer(2)]],
+    device const float *hin [[buffer(3)]],
+    device const float *s0 [[buffer(4)]], device const float *s1 [[buffer(5)]],
+    device const float *s2 [[buffer(6)]], device const float *s3 [[buffer(7)]],
+    device const float *s4 [[buffer(8)]], device const float *s5 [[buffer(9)]],
+    device const float *mlp_q [[buffer(10)]],
+    device const float *msgs [[buffer(11)]],
+    device const float *norm_w [[buffer(12)]],
+    device float *out0 [[buffer(13)]],
+    constant PostArgs &a [[buffer(14)]],
+    constant RowsGlue &rg [[buffer(15)]],
+    uint tid [[thread_index_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]])
+{
+    threadgroup float X[MAX_H];
+    threadgroup float scr[32];
+    const uint h = a.h;
+    const uint k1 = a.k - 1u;
+    for (uint row = 0; row < rg.n; row++) {
+        device const float *at = attn + (ulong)row * h;
+        device const float *hr = hin + (ulong)row * rg.hs;
+        device float *out = out0 + (ulong)row * rg.os;
+        const uint pos = (a.pos + row) % k1;
+        for (uint c = tid; c < h; c += GLUE_TG) {
+            float v = conv_ring(ring, conv_w, at[c], c, h, a.k, pos, a.conv_scale);
+            out[c] = a.boundary != 0u ? v : hr[c] + v;
+        }
+        threadgroup_barrier(mem_flags::mem_device | mem_flags::mem_threadgroup);
+        device const float *src[MAX_STATES + 2];
+        device const float *st[MAX_STATES] = { s0, s1, s2, s3, s4, s5 };
+        uint n = 0;
+        for (uint i = 0; i < a.n_states; i++) { src[n++] = st[i] + (ulong)row * rg.hs; }
+        if (a.boundary != 0u) { src[n++] = hr; }
+        src[n++] = out;
+        bar_one(mlp_q, src, n, h, a.inv_h, a.bar_eps, a.bar_scale, X, scr, tid, lane, sg);
+        if (a.has_msg == 2u) {
+            device const float *msg = msgs + (ulong)row * rg.ms + rg.mo * h;
+            float ix = inv_rms(X, h, a.inv_h, a.eps, scr, tid, lane, sg);
+            float im = inv_rms(msg, h, a.inv_h, a.eps, scr, tid, lane, sg);
+            for (uint c = tid; c < h; c += GLUE_TG) { out[h + c] = X[c]; }
+            if (tid == 0u) {
+                out[2u * h] = ix;
+                out[2u * h + 1u] = im;
+            }
+        } else {
+            float inv = inv_rms(X, h, a.inv_h, a.eps, scr, tid, lane, sg);
+            for (uint c = tid; c < h; c += GLUE_TG) {
+                float v = X[c] * inv;
+                v = v * norm_w[c];
+                X[c] = v;
+                out[h + c] = v;
+            }
+        }
+        threadgroup_barrier(mem_flags::mem_device | mem_flags::mem_threadgroup);
+    }
+}
+
+kernel void glue_gate_down_rows(
+    device const float *xa [[buffer(0)]],
+    device const float *msgs [[buffer(1)]],
+    device const float *down0 [[buffer(2)]], device const float *down1 [[buffer(3)]],
+    device const float *down2 [[buffer(4)]],
+    device float *out [[buffer(5)]],
+    constant GateArgs &a [[buffer(6)]],
+    constant RowsGlue &rg [[buffer(7)]],
+    uint s [[threadgroup_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]])
+{
+    const uint h = a.h;
+    const uint gi = s / a.rank;
+    const uint r = s % a.rank;
+    const uint row = gi / rg.per;
+    const uint j = gi % rg.per;
+    device const float *blk = xa + (ulong)row * rg.xs + rg.xo;
+    device const float *X = blk + j * h;
+    device const float *m = msgs + (ulong)row * rg.ms + (rg.mo + j) * h;
+    device const float *dw = j == 0u ? down0 : (j == 1u ? down1 : down2);
+    const float ix = blk[rg.per * h + 2u * j];
+    const float im = blk[rg.per * h + 2u * j + 1u];
+    device const float *wr = dw + r * 2u * h;
+    float acc = 0.0f;
+    for (uint c = lane; c < h; c += 32u) { float v = X[c] * ix; acc = acc + wr[c] * v; }
+    for (uint c = lane; c < h; c += 32u) { float v = m[c] * im; acc = acc + wr[h + c] * v; }
+    acc = simd_sum(acc);
+    if (lane == 0) { out[s] = acc; }
+}
+
+kernel void glue_gate_apply_rows(
+    device const float *xa [[buffer(0)]],
+    device const float *g [[buffer(1)]],
+    device const float *msgs [[buffer(2)]],
+    device const float *forget0 [[buffer(3)]], device const float *forget1 [[buffer(4)]],
+    device const float *forget2 [[buffer(5)]],
+    device const float *gain0 [[buffer(6)]], device const float *gain1 [[buffer(7)]],
+    device const float *gain2 [[buffer(8)]],
+    device float *out [[buffer(9)]],
+    constant GateArgs &a [[buffer(10)]],
+    constant RowsGlue &rg [[buffer(11)]],
+    uint s [[threadgroup_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]])
+{
+    const uint h = a.h;
+    const uint rank = a.rank;
+    const uint groups = (h + a.per - 1u) / a.per;
+    const uint gi = s / groups;
+    const uint c0 = (s % groups) * a.per;
+    const uint row = gi / rg.per;
+    const uint j = gi % rg.per;
+    device const float *X = xa + (ulong)row * rg.xs + rg.xo + j * h;
+    device const float *m = msgs + (ulong)row * rg.ms + (rg.mo + j) * h;
+    device const float *fw = j == 0u ? forget0 : (j == 1u ? forget1 : forget2);
+    device const float *gw = j == 0u ? gain0 : (j == 1u ? gain1 : gain2);
+    device const float *G = g + gi * rank;
+    for (uint c = c0; c < min(c0 + a.per, h); c++) {
+        float af = 0.0f;
+        float ag = 0.0f;
+        for (uint r = lane; r < rank; r += 32u) {
+            af = af + fw[c * rank + r] * G[r];
+            ag = ag + gw[c * rank + r] * G[r];
+        }
+        af = simd_sum(af);
+        ag = simd_sum(ag);
+        if (lane == 0) {
+            float f = tanh(af);
+            float gg = tanh(ag);
+            float keep = 1.0f - f;
+            float p = keep * X[c];
+            float q = gg * m[c];
+            out[gi * h + c] = p + q;
+        }
+    }
+}
+
+kernel void glue_gate_norm_rows(
+    device const float *x [[buffer(0)]],
+    device const float *norm0 [[buffer(1)]], device const float *norm1 [[buffer(2)]],
+    device const float *norm2 [[buffer(3)]],
+    device float *out [[buffer(4)]],
+    constant GateArgs &a [[buffer(5)]],
+    constant RowsGlue &rg [[buffer(6)]],
+    uint gi [[threadgroup_position_in_grid]],
+    uint tid [[thread_index_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]])
+{
+    threadgroup float scr[32];
+    const uint h = a.h;
+    const uint j = gi % rg.per;
+    device const float *X = x + gi * h;
+    uint ni = a.n_norms == 3u ? j : 0u;
+    device const float *w = ni == 0u ? norm0 : (ni == 1u ? norm1 : norm2);
+    float inv = inv_rms(X, h, a.inv_h, a.eps, scr, tid, lane, sg);
+    for (uint c = tid; c < h; c += GLUE_TG) { float v = X[c] * inv; out[gi * h + c] = v * w[c]; }
+}
+
+kernel void glue_router_rows(
+    device const float *xn [[buffer(0)]],
+    device const float *router_w [[buffer(1)]],
+    device float *out [[buffer(2)]],
+    constant RouterArgs &a [[buffer(3)]],
+    constant RowsGlue &rg [[buffer(4)]],
+    uint s [[threadgroup_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]])
+{
+    const uint h = a.h;
+    const uint row = s / a.experts;
+    const uint e = s % a.experts;
+    device const float *x = xn + (ulong)row * rg.xs + rg.xo;
+    device const float *wr = router_w + e * h;
+    float acc = 0.0f;
+    for (uint c = lane; c < h; c += 32u) { acc = acc + wr[c] * x[c]; }
+    acc = simd_sum(acc);
+    if (lane == 0) {
+        float z = exp(-acc) + 1.0f;
+        out[s] = 1.0f / z;
+    }
+}
+
+kernel void glue_top8_rows(
+    device const float *scores0 [[buffer(0)]],
+    device const float *bias [[buffer(1)]],
+    device float *out0 [[buffer(2)]],
+    constant TopArgs &a [[buffer(3)]],
+    uint row [[threadgroup_position_in_grid]],
+    uint tid [[thread_index_in_threadgroup]])
+{
+    threadgroup float SEL[MAX_EXPERTS];
+    threadgroup int KEY[MAX_EXPERTS];
+    threadgroup uint RANK[MAX_EXPERTS];
+    const uint e = a.experts;
+    const uint k = a.k;
+    device const float *scores = scores0 + (ulong)row * e;
+    device float *out = out0 + (ulong)row * (e + 2u * k + 1u);
+    for (uint i = tid; i < e; i += GLUE_TG) {
+        float v = scores[i] + bias[i];
+        SEL[i] = v;
+        KEY[i] = total_key(v);
+        out[i] = v;
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint i = tid; i < e; i += GLUE_TG) {
+        int ki = KEY[i];
+        uint r = 0;
+        for (uint j = 0; j < e; j++) {
+            int kj = KEY[j];
+            r += (kj > ki || (kj == ki && j < i)) ? 1u : 0u;
+        }
+        RANK[i] = r;
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (tid == 0) {
+        float sum = -0.0f;
+        float last = 0.0f;
+        float next = 0.0f;
+        for (uint i = 0; i < e; i++) {
+            uint r = RANK[i];
+            if (r < k) { sum = sum + scores[i]; }
+            if (r == k - 1u) { last = SEL[i]; }
+            if (r == k) { next = SEL[i]; }
+        }
+        sum = sum + 1e-20f;
+        uint n = 0;
+        for (uint i = 0; i < e; i++) {
+            if (RANK[i] < k) {
+                float w = precise::divide(scores[i], sum);
+                out[e + n] = w * a.scale;
+                out[e + k + 1u + n] = float(i);
+                n++;
+            }
+        }
+        out[e + k] = last - next;
+    }
+}
+
+// Every row's ids, then every row's weight bits: the routing buffer of the several-row MoE.
+kernel void glue_sel_rows(
+    device const float *top [[buffer(0)]],
+    device uint *out [[buffer(1)]],
+    constant TopArgs &a [[buffer(2)]],
+    constant RowsGlue &rg [[buffer(3)]],
+    uint i [[thread_position_in_grid]])
+{
+    const uint e = a.experts;
+    const uint k = a.k;
+    if (i >= rg.n * k) { return; }
+    const uint row = i / k;
+    const uint ii = i % k;
+    device const float *t = top + (ulong)row * (e + 2u * k + 1u);
+    out[i] = uint(t[e + k + 1u + ii]);
+    out[rg.n * k + i] = as_type<uint>(t[e + ii]);
+}
+
+kernel void glue_post_mlp_rows(
+    device const float *m [[buffer(0)]],
+    device float *ring [[buffer(1)]],
+    device const float *conv_w [[buffer(2)]],
+    device const float *residual [[buffer(3)]],
+    device float *out [[buffer(4)]],
+    constant ConvArgs &a [[buffer(5)]],
+    constant RowsGlue &rg [[buffer(6)]],
+    uint c [[thread_position_in_grid]])
+{
+    if (c >= a.h) { return; }
+    const uint k1 = a.k - 1u;
+    for (uint row = 0; row < rg.n; row++) {
+        float v = conv_ring(ring, conv_w, m[(ulong)row * a.h + c], c, a.h, a.k, (a.pos + row) % k1, a.conv_scale);
+        out[(ulong)row * a.h + c] = residual[(ulong)row * rg.xs + c] + v;
+    }
+}
 "#;
 
 /// A constant struct of the MSL as its 4-byte words, in field order: `u32`
@@ -845,6 +1205,9 @@ pub struct Glue {
     gate_down: Pipe,
     gate_apply: Pipe,
     gate_norm: Pipe,
+    /// The several-row kernels, in [`ROW_NAMES`] order.
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    rows: Vec<Pipe>,
     /// The module the functions live in.
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     _module: llvq_cuda::gpu::Cuda,
@@ -855,12 +1218,19 @@ const NAMES: [&str; 11] = [
     "glue_gate_down", "glue_gate_apply", "glue_gate_norm",
 ];
 
+/// The several-row entry points, Metal only.
+#[cfg(all(target_os = "macos", feature = "metal"))]
+const ROW_NAMES: [&str; 10] = [
+    "glue_pre_rows", "glue_msg_rows", "glue_post_attn_rows", "glue_gate_down_rows", "glue_gate_apply_rows",
+    "glue_gate_norm_rows", "glue_router_rows", "glue_top8_rows", "glue_sel_rows", "glue_post_mlp_rows",
+];
+
 #[cfg(all(target_os = "macos", feature = "metal"))]
 fn compile(dev: &candle_core::MetalDevice) -> Result<Vec<ComputePipeline>> {
     use objc2_metal::{MTLCompileOptions, MTLMathFloatingPointFunctions, MTLMathMode};
     let raw = dev.device().clone();
     let src = format!("#define GLUE_TG {TG}u\n{SRC}");
-    let names = NAMES;
+    let names: Vec<&str> = NAMES.iter().chain(ROW_NAMES.iter()).copied().collect();
     let built = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let opts = MTLCompileOptions::new();
         opts.setMathMode(MTLMathMode::Safe);
@@ -923,7 +1293,7 @@ impl Glue {
         let Device::Metal(dev) = device else { candle_core::bail!("the glue kernels want a Metal device") };
         let mut p = compile(dev)?.into_iter();
         let mut next = || p.next().expect("eleven pipelines");
-        let g = Self { pre: next(), post_attn: next(), top8: next(), post_mlp: next(), ring_state: next(), sel: next(), msg: next(), router: next(), gate_down: next(), gate_apply: next(), gate_norm: next() };
+        let g = Self { pre: next(), post_attn: next(), top8: next(), post_mlp: next(), ring_state: next(), sel: next(), msg: next(), router: next(), gate_down: next(), gate_apply: next(), gate_norm: next(), rows: p.by_ref().collect() };
         for (name, pipe) in
             [("glue_pre", &g.pre), ("glue_post_attn", &g.post_attn), ("glue_top8", &g.top8), ("glue_msg", &g.msg), ("glue_gate_norm", &g.gate_norm)]
         {
@@ -1627,5 +1997,396 @@ impl CustomOp1 for Launch<'_> {
         drop(enc);
         drop(bound);
         Ok((MetalStorage::new(out, dev, self.out_elems, self.out_dtype), self.out_shape.clone()))
+    }
+}
+
+/// The stacked inputs of [`Glue::pre_rows`]: row `r` of each at `r * H`.
+#[cfg(all(target_os = "macos", feature = "metal"))]
+pub struct PreRows<'a> {
+    pub n: usize,
+    pub h: &'a Tensor,
+    pub states: &'a [Tensor],
+    pub queries: Option<&'a Tensor>,
+    pub norms: &'a [Tensor],
+    /// `[n, 4, H]` messages (q, k, v, mlp) and the q, k, v gates.
+    pub gates: Option<(&'a Tensor, [GateW<'a>; 3])>,
+    pub sliding: bool,
+    pub eps: f64,
+}
+
+/// The stacked inputs of [`Glue::post_attn_rows`].
+#[cfg(all(target_os = "macos", feature = "metal"))]
+pub struct PostAttnRows<'a> {
+    pub n: usize,
+    pub attn_out: &'a Tensor,
+    pub h: &'a Tensor,
+    pub states: &'a [Tensor],
+    pub boundary: bool,
+    pub conv_w: &'a Tensor,
+    pub mlp_query: &'a Tensor,
+    /// `[n, 4, H]` messages (the mlp one is the fourth) and the mlp gate.
+    pub gate: Option<(&'a Tensor, GateW<'a>)>,
+    pub norm: &'a Tensor,
+    pub router_w: &'a Tensor,
+    pub eps: f64,
+}
+
+/// What [`Glue::post_attn_rows`] gives: the blocks (`[n * (2H + 2)]`, residual first), the normed rows
+/// (`xn`, rows of `xs` from `xo`) and the router's scores `[n, E]`.
+#[cfg(all(target_os = "macos", feature = "metal"))]
+pub struct PostAttnRowsOut {
+    pub blocks: Tensor,
+    pub xn: Tensor,
+    pub xs: usize,
+    pub xo: usize,
+    pub scores: Tensor,
+}
+
+#[cfg(all(target_os = "macos", feature = "metal"))]
+#[allow(clippy::too_many_arguments)]
+fn rows_words(n: usize, per: usize, hs: usize, ms: usize, mo: usize, xs: usize, xo: usize, os: usize) -> Words {
+    Words::default().u(n).u(per).u(hs).u(ms).u(mo).u(xs).u(xo).u(os)
+}
+
+#[cfg(all(target_os = "macos", feature = "metal"))]
+impl Glue {
+    /// [`Self::messages`] for `n` rows: `states` and `partial` `[n, H]`; `[n, nq, H]`, each row bit for bit.
+    pub fn messages_rows(&self, queries: &Tensor, states: &[Tensor], partial: &Tensor, n: usize) -> Result<Tensor> {
+        let (nq, h) = queries.dims2()?;
+        check_h(h)?;
+        if states.len() > MAX_STATES || partial.elem_count() != n * h {
+            candle_core::bail!("messages_rows: {} states, partial of {}", states.len(), partial.elem_count());
+        }
+        let args = Words::default()
+            .u(h)
+            .u(states.len())
+            .u(nq)
+            .u(0)
+            .u(0)
+            .u(0)
+            .f(0.0)
+            .f(BAR_EPS as f32)
+            .f((1.0 / h as f64) as f32)
+            .f((h as f64).powf(-0.5) as f32);
+        let mut v: Vec<Arg> = vec![Arg::Primary];
+        for i in 0..MAX_STATES {
+            v.push(Arg::Tensor(states.get(i).unwrap_or(partial), n * h));
+        }
+        v.push(Arg::Tensor(queries, nq * h));
+        v.push(Arg::Out);
+        v.push(Arg::Bytes(args));
+        v.push(Arg::Bytes(rows_words(n, nq, h, 0, 0, 0, 0, nq * h)));
+        let op = Launch {
+            name: "glue-msg-rows",
+            pipe: &self.rows[1],
+            args: v,
+            out_elems: n * nq * h,
+            out_shape: Shape::from((n, nq, h)),
+            out_dtype: DType::F32,
+            grid: Grid::Groups(n * nq),
+        };
+        partial.apply_op1_no_bwd(&op)
+    }
+
+    /// [`Self::pre`] for `n` stacked rows (split gates): `[n, nout, H]`.
+    pub fn pre_rows(&self, a: &PreRows) -> Result<Tensor> {
+        let n = a.n;
+        let h = a.h.elem_count() / n.max(1);
+        check_h(h)?;
+        let n_states = a.states.len();
+        if n_states > MAX_STATES || a.h.elem_count() != n * h {
+            candle_core::bail!("pre_rows: {n_states} states, h of {}", a.h.elem_count());
+        }
+        let nq = match a.queries {
+            Some(q) => q.dims2()?.0,
+            None => 0,
+        };
+        let has_msg = a.gates.is_some();
+        let want_n = if a.sliding { 1 } else { 3 };
+        let nout = if a.sliding && !has_msg { 1 } else { 3 };
+        let rank = match &a.gates {
+            Some((_, g)) => gate_rank(g[0].down, h)?,
+            None => 0,
+        };
+        let args = Words::default()
+            .u(h)
+            .u(n_states)
+            .u(nq)
+            .u(if has_msg { 2 } else { 0 })
+            .u(want_n)
+            .u(rank)
+            .f(a.eps as f32)
+            .f(BAR_EPS as f32)
+            .f((1.0 / h as f64) as f32)
+            .f((h as f64).powf(-0.5) as f32);
+        let os = if has_msg { nout * h + 2 * nout } else { nout * h };
+        let mut v: Vec<Arg> = vec![Arg::Primary];
+        for i in 0..MAX_STATES {
+            v.push(Arg::Tensor(a.states.get(i).unwrap_or(a.h), n * h));
+        }
+        v.push(match a.queries {
+            Some(q) => Arg::Tensor(q, nq * h),
+            None => Arg::Tensor(a.h, n * h),
+        });
+        for i in 0..3 {
+            v.push(Arg::Tensor(&a.norms[i % a.norms.len()], h));
+        }
+        v.push(match &a.gates {
+            Some((m, _)) => Arg::Tensor(m, n * 4 * h),
+            None => Arg::Tensor(a.h, n * h),
+        });
+        v.push(Arg::Out);
+        v.push(Arg::Bytes(args));
+        v.push(Arg::Bytes(rows_words(n, nout, h, 4 * h, 0, 0, 0, os)));
+        let op = Launch {
+            name: "glue-pre-rows",
+            pipe: &self.rows[0],
+            args: v,
+            out_elems: n * os,
+            out_shape: Shape::from(n * os),
+            out_dtype: DType::F32,
+            grid: Grid::Groups(n * nout),
+        };
+        let xa = a.h.apply_op1_no_bwd(&op)?;
+        match &a.gates {
+            None => xa.reshape((n, nout, h)),
+            Some((m, g)) => {
+                let norms: Vec<&Tensor> = a.norms.iter().collect();
+                let x = self.gates_split_rows(&xa, n, nout, h, rank, (os, 0), m, 0, g, &norms, a.eps)?;
+                x.reshape((n, nout, h))
+            }
+        }
+    }
+
+    /// [`Self::gates_split`] for `n` rows of `per` gates: row `r`'s stage A block at `r * xso.0 + xso.1`,
+    /// laid out as the one-row stage A (`per` rows, then two factors a gate); gate `j` of row `r` reads message
+    /// `mo + j` of row `r` in `msgs` `[n, 4, H]`. `[n * per, H]`.
+    #[allow(clippy::too_many_arguments)]
+    fn gates_split_rows(
+        &self,
+        xa: &Tensor,
+        n: usize,
+        per: usize,
+        h: usize,
+        rank: usize,
+        xso: (usize, usize),
+        msgs: &Tensor,
+        mo: usize,
+        gates: &[GateW],
+        norms: &[&Tensor],
+        eps: f64,
+    ) -> Result<Tensor> {
+        if gates.len() != per || norms.is_empty() || norms.len() > 3 {
+            candle_core::bail!("gates_split_rows: {per} gates a row, {} weights, {} norms", gates.len(), norms.len());
+        }
+        let ng = n * per;
+        let args = || {
+            Words::default().u(h).u(rank).u(per).u(norms.len()).f(eps as f32).f((1.0 / h as f64) as f32).u(GATE_CHANNELS)
+        };
+        let rw = || rows_words(n, per, h, 4 * h, mo, xso.0, xso.1, 0);
+        let at = |i: usize| i.min(per - 1);
+        let xa_len = xa.elem_count();
+        let mut v: Vec<Arg> = vec![Arg::Primary, Arg::Tensor(msgs, n * 4 * h)];
+        for i in 0..3 {
+            v.push(Arg::Tensor(gates[at(i)].down, rank * 2 * h));
+        }
+        v.push(Arg::Out);
+        v.push(Arg::Bytes(args()));
+        v.push(Arg::Bytes(rw()));
+        let down = Launch {
+            name: "glue-gate-down-rows",
+            pipe: &self.rows[3],
+            args: v,
+            out_elems: ng * rank,
+            out_shape: Shape::from(ng * rank),
+            out_dtype: DType::F32,
+            grid: Grid::Simd(ng * rank),
+        };
+        let g = xa.apply_op1_no_bwd(&down)?;
+        let mut v: Vec<Arg> = vec![Arg::Primary, Arg::Tensor(&g, ng * rank), Arg::Tensor(msgs, n * 4 * h)];
+        for i in 0..3 {
+            v.push(Arg::Tensor(gates[at(i)].forget, h * rank));
+        }
+        for i in 0..3 {
+            v.push(Arg::Tensor(gates[at(i)].gain, h * rank));
+        }
+        v.push(Arg::Out);
+        v.push(Arg::Bytes(args()));
+        v.push(Arg::Bytes(rw()));
+        let apply = Launch {
+            name: "glue-gate-apply-rows",
+            pipe: &self.rows[4],
+            args: v,
+            out_elems: ng * h,
+            out_shape: Shape::from(ng * h),
+            out_dtype: DType::F32,
+            grid: Grid::Simd(ng * h.div_ceil(GATE_CHANNELS)),
+        };
+        let _ = xa_len;
+        let x = xa.apply_op1_no_bwd(&apply)?;
+        let mut v: Vec<Arg> = vec![Arg::Primary];
+        for i in 0..3 {
+            v.push(Arg::Tensor(norms[i % norms.len()], h));
+        }
+        v.push(Arg::Out);
+        v.push(Arg::Bytes(args()));
+        v.push(Arg::Bytes(rw()));
+        let norm = Launch {
+            name: "glue-gate-norm-rows",
+            pipe: &self.rows[5],
+            args: v,
+            out_elems: ng * h,
+            out_shape: Shape::from((ng, h)),
+            out_dtype: DType::F32,
+            grid: Grid::Groups(ng),
+        };
+        x.apply_op1_no_bwd(&norm)
+    }
+
+    /// [`Self::post_attn`] for `n` stacked rows (split gate and router), `ring` advanced `n` rows.
+    pub fn post_attn_rows(&self, a: &PostAttnRows, ring: &mut ConvRing) -> Result<PostAttnRowsOut> {
+        let n = a.n;
+        let h = a.h.elem_count() / n.max(1);
+        check_h(h)?;
+        let k = a.conv_w.dims2()?.1;
+        check_ring(ring, k, h)?;
+        let n_states = a.states.len();
+        let experts = a.router_w.dims2()?.0;
+        if n_states > MAX_STATES || experts > MAX_EXPERTS || a.attn_out.elem_count() != n * h {
+            candle_core::bail!("post_attn_rows: {n_states} states, {experts} experts");
+        }
+        let rank = match &a.gate {
+            Some((_, g)) => gate_rank(g.down, h)?,
+            None => 0,
+        };
+        let args = Words::default()
+            .u(h)
+            .u(n_states)
+            .u(a.boundary as usize)
+            .u(if a.gate.is_some() { 2 } else { 0 })
+            .u(rank)
+            .u(0)
+            .u(k)
+            .u(ring.pos)
+            .f(a.eps as f32)
+            .f(BAR_EPS as f32)
+            .f((1.0 / h as f64) as f32)
+            .f((h as f64).powf(-0.5) as f32)
+            .f(conv_scale(k));
+        let os = 2 * h + 2;
+        let mut v: Vec<Arg> =
+            vec![Arg::Primary, Arg::Owned(&ring.buf, true), Arg::Tensor(a.conv_w, h * k), Arg::Tensor(a.h, n * h)];
+        for i in 0..MAX_STATES {
+            v.push(Arg::Tensor(a.states.get(i).unwrap_or(a.h), n * h));
+        }
+        v.push(Arg::Tensor(a.mlp_query, h));
+        v.push(match &a.gate {
+            Some((m, _)) => Arg::Tensor(m, n * 4 * h),
+            None => Arg::Tensor(a.h, n * h),
+        });
+        v.push(Arg::Tensor(a.norm, h));
+        v.push(Arg::Out);
+        v.push(Arg::Bytes(args));
+        v.push(Arg::Bytes(rows_words(n, 1, h, 4 * h, 3, 0, 0, os)));
+        let op = Launch {
+            name: "glue-post-attn-rows",
+            pipe: &self.rows[2],
+            args: v,
+            out_elems: n * os,
+            out_shape: Shape::from(n * os),
+            out_dtype: DType::F32,
+            grid: Grid::Groups(1),
+        };
+        let blocks = a.attn_out.apply_op1_no_bwd(&op)?;
+        ring.pos = (ring.pos + n) % (k - 1);
+        let (xn, xs, xo) = match &a.gate {
+            Some((m, g)) => {
+                let x = self.gates_split_rows(&blocks, n, 1, h, rank, (os, h), m, 3, std::slice::from_ref(g), &[a.norm], a.eps)?;
+                (x, h, 0)
+            }
+            None => (blocks.clone(), os, h),
+        };
+        let rop = Launch {
+            name: "glue-router-rows",
+            pipe: &self.rows[6],
+            args: vec![
+                Arg::Primary,
+                Arg::Tensor(a.router_w, experts * h),
+                Arg::Out,
+                Arg::Bytes(Words::default().u(h).u(experts)),
+                Arg::Bytes(rows_words(n, 1, 0, 0, 0, xs, xo, 0)),
+            ],
+            out_elems: n * experts,
+            out_shape: Shape::from((n, experts)),
+            out_dtype: DType::F32,
+            grid: Grid::Simd(n * experts),
+        };
+        let scores = xn.apply_op1_no_bwd(&rop)?;
+        Ok(PostAttnRowsOut { blocks, xn, xs, xo, scores })
+    }
+
+    /// [`Self::top8`] then [`Self::sel`] for `n` rows of scores `[n, E]`: every row's `k` ids, then every
+    /// row's weight bits, `[2 n k]` u32.
+    pub fn route_rows(&self, scores: &Tensor, bias: &Tensor, k: usize, scale: f64, n: usize) -> Result<Tensor> {
+        let e = scores.elem_count() / n.max(1);
+        if e > MAX_EXPERTS || k == 0 || k >= e || scores.elem_count() != n * e {
+            candle_core::bail!("route_rows: {k} of {e} experts over {n} rows");
+        }
+        let args = || Words::default().u(e).u(k).f(scale as f32);
+        let w = e + 2 * k + 1;
+        let op = Launch {
+            name: "glue-top8-rows",
+            pipe: &self.rows[7],
+            args: vec![Arg::Primary, Arg::Tensor(bias, e), Arg::Out, Arg::Bytes(args())],
+            out_elems: n * w,
+            out_shape: Shape::from(n * w),
+            out_dtype: DType::F32,
+            grid: Grid::Groups(n),
+        };
+        let top = scores.apply_op1_no_bwd(&op)?;
+        let op = Launch {
+            name: "glue-sel-rows",
+            pipe: &self.rows[8],
+            args: vec![
+                Arg::Primary,
+                Arg::Out,
+                Arg::Bytes(Words::default().u(e).u(k).f(0.0)),
+                Arg::Bytes(rows_words(n, 1, 0, 0, 0, 0, 0, 0)),
+            ],
+            out_elems: 2 * n * k,
+            out_shape: Shape::from(2 * n * k),
+            out_dtype: DType::U32,
+            grid: Grid::Threads(n * k),
+        };
+        top.apply_op1_no_bwd(&op)
+    }
+
+    /// [`Self::post_mlp`] for `n` rows: `moe` `[n, H]`, the residuals in `blocks` at `r * rs`; `[n, H]`, `ring`
+    /// advanced `n` rows.
+    pub fn post_mlp_rows(&self, moe: &Tensor, blocks: &Tensor, rs: usize, conv_w: &Tensor, ring: &mut ConvRing, n: usize) -> Result<Tensor> {
+        let h = moe.elem_count() / n.max(1);
+        let k = conv_w.dims2()?.1;
+        check_ring(ring, k, h)?;
+        let args = Words::default().u(h).u(k).u(ring.pos).f(conv_scale(k));
+        let op = Launch {
+            name: "glue-post-mlp-rows",
+            pipe: &self.rows[9],
+            args: vec![
+                Arg::Primary,
+                Arg::Owned(&ring.buf, true),
+                Arg::Tensor(conv_w, h * k),
+                Arg::Tensor(blocks, blocks.elem_count()),
+                Arg::Out,
+                Arg::Bytes(args),
+                Arg::Bytes(rows_words(n, 1, 0, 0, 0, rs, 0, 0)),
+            ],
+            out_elems: n * h,
+            out_shape: Shape::from((n, h)),
+            out_dtype: DType::F32,
+            grid: Grid::Threads(h),
+        };
+        let out = moe.apply_op1_no_bwd(&op)?;
+        ring.pos = (ring.pos + n) % (k - 1);
+        Ok(out)
     }
 }

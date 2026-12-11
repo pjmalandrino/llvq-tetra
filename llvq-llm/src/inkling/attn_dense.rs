@@ -413,6 +413,177 @@ kernel void ad_widen(
     if (i >= a.y) { return; }
     out[i] = as_type<float>(uint(src[a.x + i]) << 16);
 }
+// ---- Several rows, each bit for bit the one-row kernels above (additive). ----
+
+struct ProdRowsArgs { uint h; uint rows; uint q_rows; uint k_rows; uint nrows; uint tiles; };
+
+// ad_products for nrows rows: x* are [nrows, h]; out [nrows, rows]. Threadgroup tg is
+// row tg / tiles, weight rows (tg % tiles) * NSG + sg, the same sums as ad_products.
+kernel void ad_products_rows(
+    device const float *xq [[buffer(0)]],
+    device const float *xk [[buffer(1)]],
+    device const float *xv [[buffer(2)]],
+    device const uint4 *w [[buffer(3)]],
+    device float *out [[buffer(4)]],
+    constant ProdRowsArgs &a [[buffer(5)]],
+    uint tg [[threadgroup_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]])
+{
+    const uint j = tg / a.tiles;
+    const uint r = (tg % a.tiles) * NSG + sg;
+    if (j >= a.nrows || r >= a.rows) { return; }
+    device const float *x = r < a.q_rows ? xq : (r < a.q_rows + a.k_rows ? xk : xv);
+    device const packed_float4 *x4 = (device const packed_float4 *)(x + (ulong)j * a.h);
+    const uint n8 = a.h / 8u;
+    device const uint4 *wr = w + (ulong)r * n8;
+    float acc = 0.0f;
+    for (uint i = lane; i < n8; i += 32u) {
+        acc = dot8(wr[i], float4(x4[2u * i]), float4(x4[2u * i + 1u]), acc);
+    }
+    acc = simd_sum(acc);
+    if (lane == 0u) { out[(ulong)j * a.rows + r] = acc; }
+}
+
+struct FinRowsArgs { FinArgs b; uint nrows; uint p_stride; uint o_stride; float taus[8]; };
+
+// ad_finish for nrows rows in order, each as ad_finish with its own products,
+// output block, tau and ring positions; a channel's ring entries are read and
+// written by the same thread from row to row.
+kernel void ad_finish_rows(
+    device const float *P0 [[buffer(0)]],
+    device const ushort *small [[buffer(1)]],
+    device float *ring_k [[buffer(2)]],
+    device float *ring_v [[buffer(3)]],
+    device float *out0 [[buffer(4)]],
+    constant FinRowsArgs &ra [[buffer(5)]],
+    uint g [[threadgroup_position_in_grid]],
+    uint tid [[thread_index_in_threadgroup]])
+{
+    threadgroup float X[MAX_HD];
+    threadgroup float SQ[MAX_HD];
+    threadgroup float R[MAX_DREL];
+    threadgroup float RS[MAX_DREL];
+    threadgroup float FAC[2];
+    constant FinArgs &a = ra.b;
+    const uint hd = a.hd;
+    const uint k1 = a.taps - 1u;
+    for (uint row = 0; row < ra.nrows; row++) {
+        device const float *P = P0 + (ulong)row * ra.p_stride;
+        device float *out = out0 + (ulong)row * ra.o_stride;
+        const float tau = ra.taus[row];
+        if (g < a.nh) {
+            const uint h = g;
+            for (uint c = tid; c < hd; c += FIN_TG) {
+                float v = P[h * hd + c] * bfv(small, h * hd + c);
+                X[c] = v;
+                SQ[c] = v * v;
+            }
+            for (uint j = tid; j < a.dr; j += FIN_TG) {
+                float v = P[a.off_r + h * a.dr + j] * bfv(small, a.so_rs + h * a.dr + j);
+                R[j] = v;
+                RS[j] = v * v;
+            }
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+            if (tid == 0u) {
+                FAC[0] = clip_factor(SQ, hd, a.qk_thr, a.clip_eps);
+                FAC[1] = clip_factor(RS, a.dr, a.rel_thr, a.clip_eps);
+            }
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+            for (uint c = tid; c < hd; c += FIN_TG) {
+                float q = X[c] * FAC[0];
+                if (a.has_tau != 0u) { q = q * tau; }
+                out[h * hd + c] = q;
+            }
+            for (uint j = tid; j < a.dr; j += FIN_TG) {
+                float r = R[j] * FAC[1];
+                if (a.has_tau != 0u) { r = r * tau; }
+                R[j] = r;
+            }
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+            for (uint e = tid; e < a.ext; e += FIN_TG) {
+                float acc = 0.0f;
+                for (uint j = 0; j < a.dr; j++) {
+                    float p = R[j] * bfv(small, a.so_rp + j * a.ext + e);
+                    acc = acc + p;
+                }
+                out[a.oo_rel + h * a.ext + e] = acc;
+            }
+            if (tid == 0u) { out[a.oo_s + h] = P[a.off_s + h]; }
+            for (uint c = tid; c < hd; c += FIN_TG) {
+                float v = P[a.off_g + h * hd + c];
+                float z = precise::exp(-v);
+                z = z + 1.0f;
+                out[a.oo_g + h * hd + c] = precise::divide(1.0f, z);
+            }
+        } else {
+            const bool is_k = g < a.nh + a.nkv;
+            const uint hh = is_k ? g - a.nh : g - a.nh - a.nkv;
+            const uint C = a.nkv * hd;
+            device float *ring = is_k ? ring_k : ring_v;
+            const uint pos = ((is_k ? a.pos_k : a.pos_v) + row) % k1;
+            const uint off = is_k ? a.off_k : a.off_v;
+            const uint offp = is_k ? a.off_pk : a.off_pv;
+            const uint so = is_k ? a.so_kc : a.so_vc;
+            for (uint c = tid; c < hd; c += FIN_TG) {
+                const uint ch = hh * hd + c;
+                float x = P[off + ch];
+                float y = a.dyn != 0u
+                    ? conv_dyn(ring, small, so, P + offp + hh * a.taps, x, ch, C, a.taps, pos, a.conv_scale)
+                    : conv_static(ring, small, so, x, ch, C, a.taps, pos, a.conv_scale);
+                X[c] = y;
+                SQ[c] = y * y;
+            }
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+            if (tid == 0u) {
+                if (is_k) {
+                    FAC[0] = clip_factor(SQ, hd, a.qk_thr, a.clip_eps);
+                } else {
+                    float s = cpu_sum(SQ, hd);
+                    float ms = s * a.inv_hd;
+                    ms = ms + 0.0f;
+                    ms = ms * 1.0f;
+                    ms = ms + a.eps;
+                    FAC[0] = precise::divide(1.0f, precise::sqrt(ms));
+                }
+            }
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+            const uint oo = is_k ? a.oo_k : a.oo_v;
+            for (uint c = tid; c < hd; c += FIN_TG) { out[oo + hh * hd + c] = X[c] * FAC[0]; }
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
+    }
+}
+
+struct OutRowsArgs { uint din; uint rows; uint nrows; uint tiles; uint g_off; uint g_stride; };
+
+// ad_out for nrows rows: av [nrows, din]; the gate of row j at fin[j * g_stride + g_off].
+kernel void ad_out_rows(
+    device const float *av [[buffer(0)]],
+    device const float *fin [[buffer(1)]],
+    device const uint4 *w [[buffer(2)]],
+    device float *out [[buffer(3)]],
+    constant OutRowsArgs &p [[buffer(4)]],
+    uint tg [[threadgroup_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]])
+{
+    const uint j = tg / p.tiles;
+    const uint r = (tg % p.tiles) * NSG + sg;
+    if (j >= p.nrows || r >= p.rows) { return; }
+    device const packed_float4 *a4 = (device const packed_float4 *)(av + (ulong)j * p.din);
+    device const packed_float4 *g4 = (device const packed_float4 *)(fin + (ulong)j * p.g_stride + p.g_off);
+    const uint n8 = p.din / 8u;
+    device const uint4 *wr = w + (ulong)r * n8;
+    float acc = 0.0f;
+    for (uint i = lane; i < n8; i += 32u) {
+        float4 x0 = float4(a4[2u * i]) * float4(g4[2u * i]);
+        float4 x1 = float4(a4[2u * i + 1u]) * float4(g4[2u * i + 1u]);
+        acc = dot8(wr[i], x0, x1, acc);
+    }
+    acc = simd_sum(acc);
+    if (lane == 0u) { out[(ulong)j * p.rows + r] = acc; }
+}
 "#;
 
 /// A constant struct of the MSL as its 4-byte words, in field order.
@@ -967,19 +1138,25 @@ pub struct AttnDense {
     /// compiled at the first several-row call that asks for it.
     #[cfg(all(target_os = "macos", feature = "metal"))]
     wgemm: std::sync::OnceLock<std::result::Result<super::attn_wgemm::WGemm, String>>,
+    /// The several-row kernels: products, finish, out.
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    rows_pipes: [Pipe; 3],
     /// The module the functions live in.
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     _module: llvq_cuda::gpu::Cuda,
 }
 
 const NAMES: [&str; 5] = ["ad_products", "ad_finish", "ad_out", "ad_ring_state", "ad_widen"];
+/// The several-row entry points, Metal only.
+#[cfg(all(target_os = "macos", feature = "metal"))]
+const ROW_NAMES: [&str; 3] = ["ad_products_rows", "ad_finish_rows", "ad_out_rows"];
 
 #[cfg(all(target_os = "macos", feature = "metal"))]
 fn compile(dev: &candle_core::MetalDevice) -> Result<Vec<ComputePipeline>> {
     use objc2_metal::{MTLCompileOptions, MTLMathFloatingPointFunctions, MTLMathMode};
     let raw = dev.device().clone();
     let src = format!("#define MV_TG {MV_TG}u\n#define FIN_TG {FIN_TG}u\n{SRC}");
-    let names = NAMES;
+    let names: Vec<&str> = NAMES.iter().chain(ROW_NAMES.iter()).copied().collect();
     let built = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let opts = MTLCompileOptions::new();
         opts.setMathMode(MTLMathMode::Safe);
@@ -1028,7 +1205,7 @@ impl AttnDense {
     pub fn new(device: &Device) -> Result<Self> {
         let Device::Metal(dev) = device else { candle_core::bail!("the attn_dense kernels want a Metal device") };
         let mut p = compile(dev)?.into_iter();
-        let mut next = || p.next().expect("five pipelines");
+        let mut next = || p.next().expect("eight pipelines");
         let k = Self {
             products: next(),
             finish: next(),
@@ -1036,6 +1213,7 @@ impl AttnDense {
             ring_state: next(),
             widen: next(),
             wgemm: std::sync::OnceLock::new(),
+            rows_pipes: [next(), next(), next()],
         };
         for (name, pipe, tg) in
             [("ad_products", &k.products, MV_TG), ("ad_finish", &k.finish, FIN_TG), ("ad_out", &k.out, MV_TG)]
@@ -1155,6 +1333,154 @@ impl AttnDense {
             sinks: o.narrow(0, l.oo_s, nh)?.reshape((nh, 1, 1))?,
             gate: o.narrow(0, l.oo_g, nh * hd)?.reshape((1, nh * hd))?,
         })
+    }
+
+    /// [`Self::stage_in`] for `n` rows at absolute positions `pos..pos + n`, in one launch each:
+    /// `xq`, `xk`, `xv` are `[n, hidden]` contiguous. Every row bit for bit what `stage_in` gives it, the
+    /// rings advanced `n` rows. The finish output `[n * out]`, row `j` at `j * out`, laid out as
+    /// `stage_in`'s single row, and that row length.
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    #[allow(clippy::too_many_arguments)]
+    pub fn stage_in_rows(
+        &self,
+        w: &AttnDenseWeights,
+        xq: &Tensor,
+        xk: &Tensor,
+        xv: &Tensor,
+        pos: usize,
+        n: usize,
+        rings: &mut KvRings,
+    ) -> Result<(Tensor, usize, Tensor)> {
+        let KvRings { k: ring_k, v: ring_v } = rings;
+        let h = w.hidden;
+        let c = w.conv_channels();
+        if n == 0 || n > 8 {
+            candle_core::bail!("stage_in_rows: {n} rows, 1 to 8");
+        }
+        for (name, r) in [("key", &*ring_k), ("value", &*ring_v)] {
+            if r.taps != w.taps || r.c != c {
+                candle_core::bail!("stage_in_rows: {name} ring of {} taps over {} for {} over {c}", r.taps, r.c, w.taps);
+            }
+        }
+        if xq.elem_count() != n * h {
+            candle_core::bail!("stage_in_rows: query input of {} elements, want {}", xq.elem_count(), n * h);
+        }
+        let l = &w.lay;
+        let tiles = l.rows.div_ceil(MV_TG / 32);
+        let pargs = Words::default().u(h).u(l.rows).u(l.q_rows).u(l.k_rows).u(n).u(tiles);
+        let prod = Launch {
+            name: "attn-dense-products-rows",
+            pipe: &self.rows_pipes[0],
+            args: vec![
+                Arg::Primary,
+                Arg::Tensor(xk, n * h),
+                Arg::Tensor(xv, n * h),
+                Arg::Owned(&w.rows, false),
+                Arg::Out,
+                Arg::Bytes(pargs),
+            ],
+            out_elems: n * l.rows,
+            out_shape: Shape::from(n * l.rows),
+            grid: (n * tiles, MV_TG),
+        };
+        let p = xq.apply_op1_no_bwd(&prod)?;
+        let (nh, nkv, hd) = (w.heads, w.kv_heads, w.head_dim);
+        let conv_scale = if w.dynamic {
+            1.0 / ((2 * w.taps + 1) as f64).sqrt()
+        } else {
+            1.0 / ((w.taps + 1) as f64).sqrt()
+        } as f32;
+        let mut fargs = Words::default()
+            .u(nh)
+            .u(nkv)
+            .u(hd)
+            .u(w.d_rel)
+            .u(w.extent)
+            .u(w.taps)
+            .u(w.dynamic as usize)
+            .u(!w.sliding as usize)
+            .u(ring_k.pos)
+            .u(ring_v.pos)
+            .u(l.off_r)
+            .u(l.off_s)
+            .u(l.off_g)
+            .u(l.off_k)
+            .u(l.off_pk)
+            .u(l.off_v)
+            .u(l.off_pv)
+            .u(l.so_rs)
+            .u(l.so_rp)
+            .u(l.so_kc)
+            .u(l.so_vc)
+            .u(l.oo_k)
+            .u(l.oo_v)
+            .u(l.oo_rel)
+            .u(l.oo_s)
+            .u(l.oo_g)
+            .f(w.qk_thr)
+            .f(w.rel_thr)
+            .f(CLIP_EPS as f32)
+            .f(w.eps)
+            .f((1.0 / hd as f64) as f32)
+            .f(1.0)
+            .f(conv_scale)
+            .u(n)
+            .u(l.rows)
+            .u(l.out);
+        for j in 0..8 {
+            fargs = fargs.f(if w.sliding || j >= n { 1.0 } else { tau_of(w.log_alpha, w.log_floor, pos + j) });
+        }
+        let fin = Launch {
+            name: "attn-dense-finish-rows",
+            pipe: &self.rows_pipes[1],
+            args: vec![
+                Arg::Primary,
+                Arg::Owned(&w.small, false),
+                Arg::Owned(&ring_k.buf, true),
+                Arg::Owned(&ring_v.buf, true),
+                Arg::Out,
+                Arg::Bytes(fargs),
+            ],
+            out_elems: n * l.out,
+            out_shape: Shape::from(n * l.out),
+            grid: (nh + 2 * nkv, FIN_TG),
+        };
+        let o = p.apply_op1_no_bwd(&fin)?;
+        ring_k.pos = (ring_k.pos + n) % (w.taps - 1);
+        ring_v.pos = (ring_v.pos + n) % (w.taps - 1);
+        Ok((o, l.out, p))
+    }
+
+    /// Where the key and value rings' inputs sit in a products row: `(off_k, off_v, row length)`.
+    pub fn ring_inputs(w: &AttnDenseWeights) -> (usize, usize, usize) {
+        (w.lay.off_k, w.lay.off_v, w.lay.rows)
+    }
+
+    /// Offsets in a finish row: `(oo_k, oo_v, oo_rel, oo_s, oo_g)`.
+    pub fn finish_offsets(w: &AttnDenseWeights) -> (usize, usize, usize, usize, usize) {
+        let l = &w.lay;
+        (l.oo_k, l.oo_v, l.oo_rel, l.oo_s, l.oo_g)
+    }
+
+    /// [`Self::stage_out`] for `n` rows: `a` `[n, heads * head_dim]` contiguous, the gates read in `fin` (the
+    /// output of [`Self::stage_in_rows`], rows of `stride`); `[n, hidden]`.
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    pub fn stage_out_rows(&self, w: &AttnDenseWeights, a: &Tensor, fin: &Tensor, n: usize, stride: usize) -> Result<Tensor> {
+        let din = w.heads * w.head_dim;
+        if a.elem_count() != n * din {
+            candle_core::bail!("stage_out_rows: attention output of {} elements, want {}", a.elem_count(), n * din);
+        }
+        let tiles = w.hidden.div_ceil(MV_TG / 32);
+        let args = Words::default().u(din).u(w.hidden).u(n).u(tiles).u(w.lay.oo_g).u(stride);
+        let op = Launch {
+            name: "attn-dense-out-rows",
+            pipe: &self.rows_pipes[2],
+            args: vec![Arg::Primary, Arg::Tensor(fin, n * stride), Arg::Owned(&w.wo, false), Arg::Out, Arg::Bytes(args)],
+            out_elems: n * w.hidden,
+            out_shape: Shape::from((n, w.hidden)),
+            grid: (n * tiles, MV_TG),
+        };
+        a.apply_op1_no_bwd(&op)
     }
 
     /// `(a * gate) @ wo.T`, `[1, hidden]`: `a` is the attention output
