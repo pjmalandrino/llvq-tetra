@@ -383,6 +383,7 @@ impl LayerWeights {
         cache: &mut SlotCache,
         glue: &std::sync::Arc<super::glue::Glue>,
         want_routing: bool,
+        p1: Option<&super::glue::P1Layer>,
     ) -> Result<(Tensor, Routing)> {
         use super::glue::{FusedRings, GateW, PostAttnInputs, PreInputs};
         fn gw(g: &MessageGate) -> GateW<'_> {
@@ -424,7 +425,14 @@ impl LayerWeights {
             sliding: self.sliding,
             eps,
         };
-        let x = glue.pre(&pre)?;
+        // Phase 1 (`inkling::p1`): what its levers read; nothing when they are off.
+        #[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(unused_mut))]
+        let mut p1x = p1.map(|l| l.extra()).unwrap_or_default();
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        if let Some(d) = &self.attn.dense {
+            p1x.rows = Some(d.w.rows_addr(dev)?);
+        }
+        let x = glue.pre_x(&pre, true, &p1x)?;
         mark(dev, Phase::NormsGates)?;
         let attn_out = if x.dim(0)? == 1 {
             self.attn.forward_chunked(cfg, &x, &x, &x, cache, DEFAULT_ATTN_CHUNK)?
@@ -450,7 +458,7 @@ impl LayerWeights {
             router_w: &self.router_w,
             eps,
         };
-        let pa = glue.post_attn(&post, &mut rings.attn)?;
+        let pa = glue.post_attn_x(&post, &mut rings.attn, true, &p1x)?;
         mark(dev, Phase::NormsGates)?;
         let k = cfg.num_experts_per_tok;
         let top = glue.top8(&pa.scores, &self.router_bias, k, cfg.route_scale)?;

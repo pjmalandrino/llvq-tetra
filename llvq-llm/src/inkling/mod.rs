@@ -30,6 +30,7 @@ pub mod head;
 pub mod layers;
 pub mod loader;
 pub mod moe_act;
+pub mod p1;
 pub mod tables;
 #[cfg(all(target_os = "macos", feature = "metal"))]
 pub mod resident;
@@ -296,6 +297,13 @@ pub struct Inkling {
     visit_fold: Option<std::sync::Arc<glue::VisitFold>>,
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     visit_fold_on: bool,
+    /// Phase 1 ([`Self::set_phase1`]): the BF16 copies of each layer's router
+    /// and gates (`bf16w`), and the message queries of every loop layer as
+    /// one `[4 n_loop, H]` tensor (`msghoist`); built on first use, kept.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    p1_layers: Vec<Option<glue::P1Layer>>,
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    p1_queries: Option<Tensor>,
 }
 
 /// The small steps of a one-row visit: candle's operations (the default) or
@@ -700,6 +708,10 @@ impl Inkling {
             visit_fold: None,
             #[cfg(all(target_os = "linux", feature = "cuda"))]
             visit_fold_on: false,
+            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            p1_layers: vec![],
+            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            p1_queries: None,
         })
     }
 
@@ -871,6 +883,56 @@ impl Inkling {
             if let LayerExperts::Source(s) = e {
                 s.set_batch_rows(on);
             }
+        }
+    }
+
+    /// Turn the levers of phase 1 on (`mask`, [`p1`]) or off (0, the served
+    /// path). Each is meant to keep every bit. Builds what the levers read
+    /// on first use and keeps it, so a process can alternate the arms: the
+    /// phase 1 glue unit, the BF16 copies of the routers and gates (refused
+    /// unless exact), the hoisted message queries. Applies to one-row visits
+    /// with the fused glue on CUDA; a non-zero mask is refused elsewhere and
+    /// with the folds of stage A on.
+    pub fn set_phase1(&mut self, mask: u32) -> Result<()> {
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        {
+            if mask != 0 {
+                let Some(g) = &self.glue else {
+                    candle_core::bail!("phase 1 levers want the fused glue (--glue fused)");
+                };
+                if self.visit_fold_on {
+                    candle_core::bail!("phase 1 levers and the folds of stage A are separate arms");
+                }
+                g.p1_kernels()?;
+            }
+            if mask & p1::BF16W != 0 && self.p1_layers.is_empty() {
+                let mut v = Vec::with_capacity(self.layers.len());
+                for lw in &self.layers {
+                    let gates = lw.message_gates.as_ref().map(|g| {
+                        [&g.q, &g.k, &g.v, &g.mlp].map(|m| [&m.down, &m.forget, &m.gain])
+                    });
+                    v.push(Some(glue::P1Layer::new(&lw.router_w, gates)?));
+                }
+                self.p1_layers = v;
+            }
+            if mask & p1::MSGHOIST != 0 && self.p1_queries.is_none() {
+                for q in &self.message_queries {
+                    if q.dim(0)? != 4 {
+                        candle_core::bail!("msghoist: message queries {:?}, want 4 rows a layer", q.dims());
+                    }
+                }
+                self.p1_queries = Some(Tensor::cat(&self.message_queries, 0)?.contiguous()?);
+            }
+            p1::store(mask);
+            Ok(())
+        }
+        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        {
+            if mask != 0 {
+                candle_core::bail!("the phase 1 levers need a Linux build with cuda");
+            }
+            p1::store(0);
+            Ok(())
         }
     }
 
@@ -1200,6 +1262,8 @@ impl Inkling {
         let mut bs: Vec<Tensor> = vec![]; // block states, line 1360
         let mut pre: Option<(Tensor, Vec<Tensor>)> = None;
         let mut prev: Option<(Vec<Tensor>, Tensor)> = None;
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        let mut hoisted: Option<Tensor> = None;
         for (layer, pass) in self.schedule() {
             let lw = &self.layers[layer];
             if pass >= 2 && layer == lc.core_start {
@@ -1209,6 +1273,19 @@ impl Inkling {
                 prev = Some((bs[pre_bs.len() + 1..].to_vec(), h.clone()));
                 h = pre_h;
                 bs = pre_bs;
+                // Phase 1, `msghoist`: the messages of every loop layer of this
+                // pass in one launch; they read only what the pass starts from.
+                #[cfg(all(target_os = "linux", feature = "cuda"))]
+                {
+                    hoisted = None;
+                    if let (Some(g), Some(q), true) = (&self.glue, &self.p1_queries, p1::on(p1::MSGHOIST)) {
+                        let (pbs, ph) = prev.as_ref().expect("set above");
+                        if ids.len() == 1 && !self.visit_fold_on && pbs.len() <= glue::MAX_STATES {
+                            let states = pbs.iter().map(|s| s.contiguous()).collect::<Result<Vec<_>>>()?;
+                            hoisted = Some(g.messages(q, &states, &ph.contiguous()?)?);
+                        }
+                    }
+                }
             }
             // Stage A of the visit study: the folded visit computes its
             // messages itself (fold A6), so they are not computed here.
@@ -1255,10 +1332,21 @@ impl Inkling {
                 let (pbs, ph) = prev.as_ref().expect("previous pass");
                 // line 1407: `message_input`, the four queries of this loop layer
                 let queries = &self.message_queries[layer - lc.core_start];
+                #[cfg(all(target_os = "linux", feature = "cuda"))]
+                let from_hoist = match &hoisted {
+                    Some(all) => {
+                        let at = 4 * (layer - lc.core_start);
+                        Some((0..4).map(|i| all.narrow(0, at + i, 1)).collect::<Result<Vec<_>>>()?)
+                    }
+                    None => None,
+                };
+                #[cfg(all(ink_glue, not(all(target_os = "linux", feature = "cuda"))))]
+                let from_hoist: Option<Vec<Tensor>> = None;
                 #[cfg(ink_glue)]
-                let m = match &self.glue {
+                let m = match (&self.glue, from_hoist) {
+                    (_, Some(m)) => m,
                     // One launch for the four queries, with the fused glue's sums (class B, as `pre`).
-                    Some(g) if ids.len() == 1 && pbs.len() <= glue::MAX_STATES => {
+                    (Some(g), None) if ids.len() == 1 && pbs.len() <= glue::MAX_STATES => {
                         let states = pbs.iter().map(|s| s.contiguous()).collect::<Result<Vec<_>>>()?;
                         let out = g.messages(&queries.contiguous()?, &states, &ph.contiguous()?)?;
                         (0..queries.dim(0)?).map(|i| out.narrow(0, i, 1)).collect::<Result<Vec<_>>>()?
@@ -1288,7 +1376,11 @@ impl Inkling {
             let (next, routing) = match &self.glue {
                 Some(g) if ids.len() == 1 => {
                     let want_routing = record || !self.routing_on_device;
-                    lw.forward_fused(&self.cfg, &h, &bs, messages.as_deref(), src, slot, g, want_routing)?
+                    #[cfg(all(target_os = "linux", feature = "cuda"))]
+                    let p1l = self.p1_layers.get(layer).and_then(|l| l.as_ref());
+                    #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+                    let p1l = None;
+                    lw.forward_fused(&self.cfg, &h, &bs, messages.as_deref(), src, slot, g, want_routing, p1l)?
                 }
                 _ => lw.forward_chunked(&self.cfg, &h, &bs, messages.as_deref(), src, slot, self.attn_chunk)?,
             };

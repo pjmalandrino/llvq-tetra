@@ -891,3 +891,236 @@ impl candle_core::CustomOp2 for MoeFoldOp<'_> {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// Phase 1 of the Inkling decode step (`crate::inkling::p1`): the expert
+// rotations with their Walsh-Hadamard stages in registers (`rotreg`) and idle
+// blocks that ask L2 for the next launch's rows (`prefetch`), and the down
+// projection one warp a routed expert (`downslot`). A unit of its own,
+// `moe_tetra_p1.cu` after the served parts, built on first use; the values
+// are those of `moe_rot` and `moe_tetra_down`, bit for bit, on the host
+// replay (`llvq-cuda/tests/ink_visit_matches_served.rs`).
+// ---------------------------------------------------------------------------
+
+const MOE_P1_CU_EMBED: &str = include_str!("../../kernels/moe_tetra_p1.cu");
+
+/// Output rows a block of `moe_tetra_down_slot` takes.
+const DOWN_SLOT_RPB: u32 = 8;
+/// The shared memory a launch may ask for without an opt-in.
+const SHARED_PLAIN: u32 = 48 * 1024;
+/// `LLVQ_DIM` of the kernels: the values of one lattice block.
+const LLVQ_DIM: u32 = 24;
+
+/// The two functions of `moe_tetra_p1.cu`, compiled for one runtime.
+pub struct MoeP1Kernels {
+    cuda: llvq_cuda::gpu::Cuda,
+    f_rot: CudaFunction,
+    f_down: CudaFunction,
+}
+
+impl FusedRuntime {
+    /// Compile `moe_tetra_p1.cu` after the parts of the served MoE unit.
+    pub fn moe_p1_kernels(&self) -> candle_core::Result<&MoeP1Kernels> {
+        if let Some(k) = self.moe_p1.get() {
+            return Ok(k);
+        }
+        let k = self.compile_moe_p1()?;
+        Ok(self.moe_p1.get_or_init(|| k))
+    }
+
+    fn compile_moe_p1(&self) -> candle_core::Result<MoeP1Kernels> {
+        if self.tetra_tabs.is_none() {
+            candle_core::bail!("moe_p1_kernels needs a runtime built for tetra48");
+        }
+        let base = llvq_cuda::load_sources_many(&["llvq_slot.cuh", "matvec.cu", "llvq_rot.cuh", "rotate.cu"])
+            .map_err(candle_core::Error::msg)?;
+        let (planes, _) = load_planes_sources(FusedLayout::Tetra48).map_err(candle_core::Error::msg)?;
+        let defines = format!("{}{}", self.tile.define(), self.prefill.defines());
+        let parts: Vec<&str> = std::iter::once(defines.as_str())
+            .chain(base.parts.iter().map(String::as_str))
+            .chain(planes.iter().map(String::as_str))
+            .chain([MOE_TETRA_CU_EMBED, MOE_P1_CU_EMBED])
+            .collect();
+        let src = llvq_cuda::gpu::KernelSource::new(&parts);
+        println!("NVRTC moe phase 1 unit: {} bytes, sha256 {} ({} parts)", src.text.len(), src.sha256, parts.len());
+        let cuda = llvq_cuda::gpu::Cuda::on_stream(self.device.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
+        let rot_bytes = self.rotations.keys().map(|k| llvq_cuda::shared::rot_bytes(k.0)).max().unwrap_or(0);
+        let f_rot = cuda.func_dynamic_shared("moe_rot_p1", rot_bytes as u32).map_err(candle_core::Error::msg)?;
+        let f_down = cuda.func("moe_tetra_down_slot").map_err(candle_core::Error::msg)?;
+        Ok(MoeP1Kernels { cuda, f_rot, f_down })
+    }
+
+    /// [`Self::moe_rotate`] through `moe_rot_p1`: `reg` takes the
+    /// Walsh-Hadamard stages in registers where the rotation's shape allows
+    /// it, `prefetch` adds blocks that ask L2 for the matrices the next launch
+    /// streams (gate and up after the input rotation, down after the down
+    /// one). The same output.
+    #[allow(clippy::too_many_arguments)]
+    pub fn moe_rotate_p1(
+        &self,
+        k: &MoeP1Kernels,
+        layer: &MoeLayer,
+        down: bool,
+        x: &Tensor,
+        sel: &Tensor,
+        reg: bool,
+        prefetch: bool,
+    ) -> candle_core::Result<Tensor> {
+        x.apply_op2_no_bwd(sel, &MoeP1Op { rt: self, k, layer, step: P1Step::Rot { down, reg, prefetch } })
+    }
+
+    /// Whether [`Self::moe_down_slot`] takes this layer for `nsel` experts.
+    pub fn moe_down_slot_fits(&self, layer: &MoeLayer, nsel: usize) -> bool {
+        let nb = layer.down.1 as usize * LLVQ_DIM as usize;
+        (1..=MOE_MAX_SELECTED).contains(&nsel) && 4 * (nsel * nb + DOWN_SLOT_RPB as usize * nsel) <= SHARED_PLAIN as usize
+    }
+
+    /// [`Self::moe_down_sum`] through `moe_tetra_down_slot`: one warp a
+    /// routed expert, the weighted rows summed in ascending expert order
+    /// from zero. The same output.
+    pub fn moe_down_slot(&self, k: &MoeP1Kernels, layer: &MoeLayer, ar: &Tensor, sel: &Tensor) -> candle_core::Result<Tensor> {
+        ar.apply_op2_no_bwd(sel, &MoeP1Op { rt: self, k, layer, step: P1Step::DownSlot })
+    }
+}
+
+/// The rotation's register form: `m * k == n`, `m / 32` in {1, 2, 4, 8} and
+/// `k` warps; `None` where it does not apply.
+fn reg_threads(n: u32, m: u32, k: u32) -> Option<u32> {
+    (m * k == n && matches!(m / 32, 1 | 2 | 4 | 8) && m.is_multiple_of(32) && k * 32 <= 1024).then_some(32 * k)
+}
+
+#[derive(Clone, Copy)]
+enum P1Step {
+    Rot { down: bool, reg: bool, prefetch: bool },
+    DownSlot,
+}
+
+struct MoeP1Op<'a> {
+    rt: &'a FusedRuntime,
+    k: &'a MoeP1Kernels,
+    layer: &'a MoeLayer,
+    step: P1Step,
+}
+
+impl candle_core::CustomOp2 for MoeP1Op<'_> {
+    fn name(&self) -> &'static str {
+        "llvq-moe-p1"
+    }
+
+    fn cpu_fwd(
+        &self,
+        _: &candle_core::CpuStorage,
+        _: &Layout,
+        _: &candle_core::CpuStorage,
+        _: &Layout,
+    ) -> candle_core::Result<(candle_core::CpuStorage, Shape)> {
+        candle_core::bail!("the routed-experts launches have no CPU path")
+    }
+
+    fn cuda_fwd(
+        &self,
+        xs: &CudaStorage,
+        xl: &Layout,
+        ss: &CudaStorage,
+        sl: &Layout,
+    ) -> candle_core::Result<(CudaStorage, Shape)> {
+        let l = self.layer;
+        let sel = ss.as_cuda_slice::<u32>()?;
+        let (s0, s1) = sl.contiguous_offsets().ok_or_else(|| candle_core::Error::msg("moe p1: non-contiguous routing"))?;
+        let nsel = (s1 - s0) / 2;
+        if s0 != 0 || (s1 - s0) % 2 != 0 || nsel == 0 || nsel > MOE_MAX_SELECTED {
+            candle_core::bail!("moe p1: a routing of {} words at offset {s0}, which wants 2 x 1..={MOE_MAX_SELECTED} at 0", s1 - s0);
+        }
+        let (x0, x1) = xl.contiguous_offsets().ok_or_else(|| candle_core::Error::msg("moe p1: non-contiguous input"))?;
+        let len = x1 - x0;
+        let stream = self.rt.device.cuda_stream();
+        let alloc = |n: usize| {
+            // SAFETY: clause U of the launch contract (`fused_cuda` module
+            // doc): `moe_rot_p1` writes `[0, n)` of each of its `nsel` rows
+            // as `moe_rot` does, and `moe_tetra_down_slot` stores every row
+            // below `hidden` from a block of the exact grid.
+            unsafe { stream.alloc::<f32>(n) }.map_err(|e| candle_core::Error::msg(format!("moe p1: alloc of {n} floats: {e}")))
+        };
+        let nsel32 = nsel as u32;
+        match self.step {
+            P1Step::Rot { down, reg, prefetch } => {
+                let (n, m, k, inv, threads) = if down { l.rot_down } else { l.rot_in };
+                let (rows, stride) = if down { (nsel, n) } else { (1, 0) };
+                if len != rows * n as usize {
+                    candle_core::bail!("moe p1 rotation: {len} values for {rows} rows of {n}");
+                }
+                let rt = if reg { reg_threads(n, m, k) } else { None };
+                let threads = rt.unwrap_or(threads);
+                let reg32 = rt.is_some() as u32;
+                // Gate and up (matrices 0 and 1) after the input rotation, down (2) after the down one.
+                let (lo, hi, bytes) = if down {
+                    (2u32, 3u32, 4 * l.hidden as u64 * l.down.0 as u64)
+                } else {
+                    (0u32, 2u32, 4 * l.inter as u64 * l.gu.0 as u64)
+                };
+                let npf = if prefetch {
+                    crate::inkling::p1::pf_blocks(nsel * (hi - lo) as usize * bytes as usize, threads as usize) as u32
+                } else {
+                    0
+                };
+                let x = xs.as_cuda_slice::<f16>()?;
+                let mut out = alloc(nsel * n as usize)?;
+                let cfg = LaunchConfig { grid_dim: (nsel32 + npf, 1, 1), block_dim: (threads, 1, 1), shared_mem_bytes: n * 4 };
+                let (x_off, which) = (x0 as u32, down as u32);
+                let mut b = self.k.cuda.stream().launch_builder(&self.k.f_rot);
+                b.arg(x).arg(&l.ptr).arg(sel).arg(&mut out).arg(&n).arg(&m).arg(&k).arg(&inv).arg(&x_off).arg(&stride).arg(&which);
+                b.arg(&reg32).arg(&nsel32).arg(&lo).arg(&hi).arg(&bytes);
+                let probe = crate::inkling::probe_begin(|| self.k.cuda.stream().synchronize().is_ok());
+                crate::inkling::count_launch();
+                // SAFETY (open): L1 holds (the sixteen arguments of
+                // `moe_rot_p1`, `kernels/moe_tetra_p1.cu`), and L3 for `x`,
+                // `out` and `sel` as for `moe_rot`; the register form gets
+                // the `32 * k` threads and the shape `reg_threads` checked.
+                // The prefetch blocks read the expert addresses through
+                // `l.ptr` (see the open note on `MoeLayer`) and write nothing.
+                unsafe { b.launch(cfg) }.map_err(|e| candle_core::Error::msg(format!("moe_rot_p1: {e}")))?;
+                crate::inkling::probe_end(probe, "moe_rot_p1", || self.k.cuda.stream().synchronize().is_ok());
+                Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), Shape::from((nsel, n as usize))))
+            }
+            P1Step::DownSlot => {
+                if x0 != 0 || len != nsel * l.inter {
+                    candle_core::bail!("moe down slot: {len} values at offset {x0} for {nsel} rows of {}", l.inter);
+                }
+                if !self.rt.moe_down_slot_fits(l, nsel) {
+                    candle_core::bail!("moe down slot: {nsel} experts of {} do not fit its shared memory", l.inter);
+                }
+                let x = xs.as_cuda_slice::<f32>()?;
+                let tabs = self
+                    .rt
+                    .tetra_tabs
+                    .as_ref()
+                    .ok_or_else(|| candle_core::Error::msg("moe p1: a runtime without the tetra tables"))?;
+                let (stride, nblocks, tail_w) = l.down;
+                let nb = nblocks * LLVQ_DIM;
+                let rows = l.hidden as u32;
+                let mut out = alloc(rows as usize)?;
+                let shared = 4 * (nsel32 * nb + DOWN_SLOT_RPB * nsel32);
+                let cfg = LaunchConfig {
+                    grid_dim: (rows.div_ceil(DOWN_SLOT_RPB), 1, 1),
+                    block_dim: (32 * nsel32, 1, 1),
+                    shared_mem_bytes: shared,
+                };
+                let rpb = DOWN_SLOT_RPB;
+                let mut b = self.k.cuda.stream().launch_builder(&self.k.f_down);
+                b.arg(&l.ptr).arg(sel).arg(&stride).arg(&tabs.rows).arg(&tabs.prefixes).arg(&tabs.branches).arg(&tabs.suffixes)
+                    .arg(&tabs.invnorm).arg(x).arg(&mut out).arg(&nblocks).arg(&tail_w).arg(&nsel32).arg(&rows).arg(&rpb);
+                let probe = crate::inkling::probe_begin(|| self.k.cuda.stream().synchronize().is_ok());
+                crate::inkling::count_launch();
+                // SAFETY (open): L1 holds (the fifteen arguments of
+                // `moe_tetra_down_slot`); L3 for `x` (`nsel * inter` f32 at
+                // offset 0, checked above) and `out` (`hidden`); the shared
+                // request is what the kernel stages, within the plain 48 KiB
+                // (`moe_down_slot_fits`). The weights are read through
+                // `l.ptr`: see the open note on `MoeLayer`.
+                unsafe { b.launch(cfg) }.map_err(|e| candle_core::Error::msg(format!("moe_tetra_down_slot: {e}")))?;
+                crate::inkling::probe_end(probe, "moe_tetra_down_slot", || self.k.cuda.stream().synchronize().is_ok());
+                Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), Shape::from((1, l.hidden))))
+            }
+        }
+    }
+}

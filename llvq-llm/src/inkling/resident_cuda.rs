@@ -319,9 +319,17 @@ impl ResidentExperts {
     /// The four launches on a routing already on the device: `sel` is `[2k]`
     /// u32, the routed ids ascending and distinct, then their weights' bits.
     fn four_launches(&self, layer: &MoeLayer, x: &Tensor, sel: &Tensor, cfg: &InklingConfig) -> Result<Tensor> {
+        use crate::inkling::p1;
         let k = self.rt.moe_kernels()?;
+        // Phase 1: `rotreg` and `prefetch` take the rotations, `downslot` down.
+        let (reg, pf) = (p1::on(p1::ROTREG), p1::on(p1::PREFETCH));
+        let kp = if reg || pf || p1::on(p1::DOWNSLOT) { Some(self.rt.moe_p1_kernels()?) } else { None };
+        let rotate = |down: bool, x: &Tensor| match kp {
+            Some(kp) if reg || pf => self.rt.moe_rotate_p1(kp, layer, down, x, sel, reg, pf),
+            _ => self.rt.moe_rotate(k, layer, down, x, sel),
+        };
         let xh = x.to_device(&self.dev)?.to_dtype(DType::F16)?.contiguous()?;
-        let xr = self.rt.moe_rotate(k, layer, false, &xh, sel)?;
+        let xr = rotate(false, &xh)?;
         let gu = self.rt.moe_gate_up(k, layer, &xr, sel)?;
         // line 771: softcap(gate) * sigmoid(gate) * softcap(up)
         let act = if self.fused_act.load(Ordering::Relaxed) {
@@ -334,8 +342,13 @@ impl ResidentExperts {
                 .to_dtype(DType::F16)?
                 .contiguous()?
         };
-        let ar = self.rt.moe_rotate(k, layer, true, &act, sel)?;
-        let y = self.rt.moe_down_sum(k, layer, &ar, sel)?;
+        let ar = rotate(true, &act)?;
+        let y = match kp {
+            Some(kp) if p1::on(p1::DOWNSLOT) && self.rt.moe_down_slot_fits(layer, sel.elem_count() / 2) => {
+                self.rt.moe_down_slot(kp, layer, &ar, sel)?
+            }
+            _ => self.rt.moe_down_sum(k, layer, &ar, sel)?,
+        };
         self.bump(4);
         y.to_device(x.device())
     }

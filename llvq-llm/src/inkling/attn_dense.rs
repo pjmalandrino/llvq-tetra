@@ -556,6 +556,17 @@ impl AttnDenseWeights {
             Buf::F32(_) => candle_core::bail!("wo_addr: wo is not BF16"),
         }
     }
+
+    /// The device address and bytes of the rows `ad_products` streams, for
+    /// the prefetch blocks of phase 1 (`inkling::p1`).
+    pub fn rows_addr(&self, device: &Device) -> Result<(u64, usize)> {
+        let Device::Cuda(dev) = device else { candle_core::bail!("rows_addr wants a CUDA device") };
+        let st = dev.cuda_stream();
+        Ok(match &self.rows {
+            Buf::U16(s) => (s.device_ptr(&st).0, 2 * s.len()),
+            Buf::F32(s) => (s.device_ptr(&st).0, 4 * s.len()),
+        })
+    }
 }
 
 impl AttnDenseWeights {

@@ -509,6 +509,11 @@ static inline float __shfl_sync(unsigned m, float v, int src, int w = 32) {
     if (w != 32) std::abort();
     return hostgrid::shfl(m, v, (unsigned)src, "__shfl_sync");
 }
+static inline unsigned __ballot_sync(unsigned m, int p) {
+    unsigned b = p != 0 ? 1u << hostgrid::lane() : 0u;
+    for (int o = 1; o < 32; o <<= 1) b |= __shfl_xor_sync(m, b, o);
+    return b;
+}
 static inline int __any_sync(unsigned m, int p) {
     unsigned any = (unsigned)(p != 0);
     for (int o = 1; o < 32; o <<= 1) any |= __shfl_xor_sync(m, any, o);

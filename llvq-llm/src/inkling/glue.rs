@@ -98,6 +98,10 @@ const SRC_CUDA: &str = include_str!("../../kernels/ink_glue.cu");
 /// in a unit of their own ([`VisitFold`]).
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 const SRC_VISIT_CUDA: &str = include_str!("../../kernels/ink_visit.cu");
+/// Phase 1: the glue levers (`crate::inkling::p1`), appended after
+/// `ink_glue.cu` in a unit of their own ([`P1Glue`]).
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+const SRC_P1_CUDA: &str = include_str!("../../kernels/ink_p1.cu");
 
 #[cfg(all(target_os = "macos", feature = "metal"))]
 const SRC: &str = r#"
@@ -852,6 +856,81 @@ pub struct Glue {
     /// The module the functions live in.
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     _module: llvq_cuda::gpu::Cuda,
+    /// The phase 1 unit, compiled on first use ([`Glue::p1_kernels`]).
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    p1: std::sync::OnceLock<P1Glue>,
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    dev: Device,
+}
+
+/// The functions of `ink_p1.cu`, compiled for one device.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+pub struct P1Glue {
+    pre: Pipe,
+    post_attn: Pipe,
+    msg: Pipe,
+    top8: Pipe,
+    gate_down_bf: Pipe,
+    gate_apply_bf: Pipe,
+    router_bf: Pipe,
+    _module: llvq_cuda::gpu::Cuda,
+}
+
+/// What the phase 1 levers of a visit read beyond the served inputs; all
+/// `None` is the served visit.
+#[derive(Default, Clone, Copy)]
+pub struct P1Extra<'a> {
+    /// The device address and bytes of the attention product rows (`prefetch` in `pre`).
+    pub rows: Option<(u64, usize)>,
+    /// BF16 copies (down, forget, gain) of the query, key and value gates (`bf16w`).
+    pub pre_gates_bf: Option<[[&'a Tensor; 3]; 3]>,
+    /// BF16 copies (down, forget, gain) of the MLP gate (`bf16w`).
+    pub mlp_gate_bf: Option<[&'a Tensor; 3]>,
+    /// The BF16 copy of the router (`bf16w`).
+    pub router_bf: Option<&'a Tensor>,
+}
+
+/// The BF16 copies of one layer's router and message gates (lever `bf16w`):
+/// the words the file stores, made from the f32 copies and refused unless
+/// they widen back to them exactly.
+pub struct P1Layer {
+    pub router: Tensor,
+    /// Query, key, value, MLP; each (down, forget, gain).
+    pub gates: Option<[[Tensor; 3]; 4]>,
+}
+
+impl P1Layer {
+    pub fn new(router: &Tensor, gates: Option<[[&Tensor; 3]; 4]>) -> Result<Self> {
+        fn bf(t: &Tensor) -> Result<Tensor> {
+            let b = t.to_dtype(DType::BF16)?.contiguous()?;
+            let back = b.to_dtype(DType::F32)?;
+            let same = t.eq(&back)?.flatten_all()?.min(0)?.to_scalar::<u8>()?;
+            if same != 1 {
+                candle_core::bail!("bf16w: a weight of {:?} is not a BF16 value; the lever would round it", t.dims());
+            }
+            Ok(b)
+        }
+        let three = |w: [&Tensor; 3]| -> Result<[Tensor; 3]> { Ok([bf(w[0])?, bf(w[1])?, bf(w[2])?]) };
+        let gates = match gates {
+            Some([q, k, v, m]) => Some([three(q)?, three(k)?, three(v)?, three(m)?]),
+            None => None,
+        };
+        Ok(Self { router: bf(router)?, gates })
+    }
+
+    /// The extra inputs of a visit: the gates of `pre`, of the MLP, the router.
+    pub fn extra(&self) -> P1Extra<'_> {
+        let g = |i: usize| self.gates.as_ref().map(|g| [&g[i][0], &g[i][1], &g[i][2]]);
+        P1Extra {
+            rows: None,
+            pre_gates_bf: match (g(0), g(1), g(2)) {
+                (Some(q), Some(k), Some(v)) => Some([q, k, v]),
+                _ => None,
+            },
+            mlp_gate_bf: g(3),
+            router_bf: Some(&self.router),
+        }
+    }
 }
 
 const NAMES: [&str; 11] = [
@@ -918,6 +997,8 @@ impl Glue {
             gate_apply: next(),
             gate_norm: next(),
             _module: module,
+            p1: std::sync::OnceLock::new(),
+            dev: device.clone(),
         })
     }
 
@@ -937,6 +1018,31 @@ impl Glue {
             }
         }
         Ok(g)
+    }
+
+    /// Compile `ink_p1.cu` after `ink_glue.cu`, once.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    pub fn p1_kernels(&self) -> Result<&P1Glue> {
+        if let Some(k) = self.p1.get() {
+            return Ok(k);
+        }
+        let Device::Cuda(dev) = &self.dev else { candle_core::bail!("the phase 1 glue wants a CUDA device") };
+        let define = format!("#define GLUE_TG {TG}u\n");
+        let src = llvq_cuda::gpu::KernelSource::new(&[define.as_str(), SRC_CUDA, SRC_P1_CUDA]);
+        println!("NVRTC phase 1 glue unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
+        let module = llvq_cuda::gpu::Cuda::on_stream(dev.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
+        let f = |n: &str| module.func(n).map_err(candle_core::Error::msg);
+        let k = P1Glue {
+            pre: f("p1_pre")?,
+            post_attn: f("p1_post_attn")?,
+            msg: f("p1_msg")?,
+            top8: f("p1_top8")?,
+            gate_down_bf: f("p1_gate_down_bf")?,
+            gate_apply_bf: f("p1_gate_apply_bf")?,
+            router_bf: f("p1_router_bf")?,
+            _module: module,
+        };
+        Ok(self.p1.get_or_init(|| k))
     }
 
     /// The message inputs of a loop visit, `[nq, H]`: `layers::block_attn_res`
@@ -972,10 +1078,18 @@ impl Glue {
         }
         v.push(Arg::Tensor(queries, nq * h));
         v.push(Arg::Out);
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        let (args, pipe) = if crate::inkling::p1::on(crate::inkling::p1::BAR) {
+            (args.u(1), &self.p1_kernels()?.msg)
+        } else {
+            (args, &self.msg)
+        };
+        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        let pipe = &self.msg;
         v.push(Arg::Bytes(args));
         let op = Launch {
             name: "glue-msg",
-            pipe: &self.msg,
+            pipe,
             args: v,
             out_elems: nq * h,
             out_shape: Shape::from((nq, h)),
@@ -988,7 +1102,7 @@ impl Glue {
     /// The normed attention inputs `[n, H]`: `n` is 1 for a sliding visit
     /// without messages, 3 otherwise (query, key, value rows).
     pub fn pre(&self, a: &PreInputs) -> Result<Tensor> {
-        self.pre_with(a, true)
+        self.pre_x(a, true, &P1Extra::default())
     }
 
     /// [`Self::pre`] with the message gates spread over threadgroups
@@ -997,6 +1111,12 @@ impl Glue {
     /// reference of the split's gate. A visit without messages is one launch
     /// either way.
     pub fn pre_with(&self, a: &PreInputs, split_gates: bool) -> Result<Tensor> {
+        self.pre_x(a, split_gates, &P1Extra::default())
+    }
+
+    /// [`Self::pre_with`] with what the phase 1 levers read (`x`); the
+    /// levers that are off ignore it.
+    pub fn pre_x(&self, a: &PreInputs, split_gates: bool, x: &P1Extra) -> Result<Tensor> {
         let h = a.h.elem_count();
         check_h(h)?;
         let n_states = a.states.len();
@@ -1068,31 +1188,59 @@ impl Glue {
             }
         }
         v.push(Arg::Out);
+        // Phase 1: `p1_pre` when `bar` is on, or `prefetch` with rows to ask for.
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        let (args, pipe, grid) = {
+            use crate::inkling::p1;
+            let pf = if p1::on(p1::PREFETCH) { x.rows.map(|(a, b)| (a, b.min(p1::PF_ROWS_CAP))) } else { None };
+            if p1::on(p1::BAR) || pf.is_some() {
+                let (addr, bytes) = pf.unwrap_or((0, 0));
+                v.push(Arg::Raw(addr));
+                for _ in 0..3 {
+                    v.push(Arg::Raw(0));
+                }
+                v.push(Arg::Raw(bytes as u64));
+                for _ in 0..3 {
+                    v.push(Arg::Raw(0));
+                }
+                let npf = if pf.is_some() { p1::pf_blocks(bytes, TG) } else { 0 };
+                let flags = p1::on(p1::BAR) as usize | (pf.is_some() as usize) << 1;
+                (args.u(flags).u(nout), &self.p1_kernels()?.pre, nout + npf)
+            } else {
+                (args, &self.pre, nout)
+            }
+        };
+        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        let (pipe, grid) = {
+            let _ = x;
+            (&self.pre, nout)
+        };
         v.push(Arg::Bytes(args));
         if let (Some((m, g)), true) = (&a.gates, split_gates) {
             // Stage A: the rows before their gate, then the two factors a gate starts with.
             let n = nout * h + 2 * nout;
             let op = Launch {
                 name: "glue-pre-a",
-                pipe: &self.pre,
+                pipe,
                 args: v,
                 out_elems: n,
                 out_shape: Shape::from(n),
                 out_dtype: DType::F32,
-                grid: Grid::Groups(nout),
+                grid: Grid::Groups(grid),
             };
             let xa = a.h.apply_op1_no_bwd(&op)?;
             let norms: Vec<&Tensor> = a.norms.iter().collect();
-            return self.gates_split(&xa, nout, h, rank, m, g, &norms, a.eps);
+            let bf = x.pre_gates_bf.as_ref().map(|b| &b[..nout]);
+            return self.gates_split(&xa, nout, h, rank, m, g, &norms, a.eps, bf);
         }
         let op = Launch {
             name: "glue-pre",
-            pipe: &self.pre,
+            pipe,
             args: v,
             out_elems: nout * h,
             out_shape: Shape::from((nout, h)),
             out_dtype: DType::F32,
-            grid: Grid::Groups(nout),
+            grid: Grid::Groups(grid),
         };
         a.h.apply_op1_no_bwd(&op)
     }
@@ -1116,6 +1264,7 @@ impl Glue {
         gates: &[GateW],
         norms: &[&Tensor],
         eps: f64,
+        bf: Option<&[[&Tensor; 3]]>,
     ) -> Result<Tensor> {
         if n == 0 || n > 3 || msgs.len() != n || gates.len() != n || norms.is_empty() || norms.len() > 3 {
             candle_core::bail!("gates: {n} rows, {} messages, {} gates, {} norms", msgs.len(), gates.len(), norms.len());
@@ -1123,23 +1272,45 @@ impl Glue {
         if xa.elem_count() != n * h + 2 * n {
             candle_core::bail!("gates: stage A wrote {} values for {n} rows of {h}", xa.elem_count());
         }
-        // GateArgs: h, rank, n, n_norms, eps, inv_h, per.
-        let args = || {
-            Words::default().u(h).u(rank).u(n).u(norms.len()).f(eps as f32).f((1.0 / h as f64) as f32).u(GATE_CHANNELS)
+        // Phase 1: `gate1` takes one channel a warp; `bf16w` the BF16 copies.
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        let (per, bf) = {
+            use crate::inkling::p1;
+            let per = if p1::on(p1::GATE1) { 1 } else { GATE_CHANNELS };
+            let bf = if p1::on(p1::BF16W) { bf.filter(|b| b.len() == n) } else { None };
+            (per, bf)
         };
+        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        let (per, bf) = (GATE_CHANNELS, bf.filter(|_| false));
+        // GateArgs: h, rank, n, n_norms, eps, inv_h, per.
+        let args = || Words::default().u(h).u(rank).u(n).u(norms.len()).f(eps as f32).f((1.0 / h as f64) as f32).u(per);
         let at = |i: usize| i.min(n - 1);
         let mut v: Vec<Arg> = vec![Arg::Primary];
         for i in 0..3 {
             v.push(Arg::Tensor(msgs[at(i)], h));
         }
         for i in 0..3 {
-            v.push(Arg::Tensor(gates[at(i)].down, rank * 2 * h));
+            v.push(match bf {
+                #[cfg(all(target_os = "linux", feature = "cuda"))]
+                Some(b) => Arg::Half(b[at(i)][0], rank * 2 * h),
+                _ => Arg::Tensor(gates[at(i)].down, rank * 2 * h),
+            });
         }
         v.push(Arg::Out);
         v.push(Arg::Bytes(args()));
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        let (pipe_down, pipe_apply) = match bf {
+            Some(_) => {
+                let k = self.p1_kernels()?;
+                (&k.gate_down_bf, &k.gate_apply_bf)
+            }
+            None => (&self.gate_down, &self.gate_apply),
+        };
+        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        let (pipe_down, pipe_apply) = (&self.gate_down, &self.gate_apply);
         let down = Launch {
             name: "glue-gate-down",
-            pipe: &self.gate_down,
+            pipe: pipe_down,
             args: v,
             out_elems: n * rank,
             out_shape: Shape::from(n * rank),
@@ -1152,21 +1323,29 @@ impl Glue {
             v.push(Arg::Tensor(msgs[at(i)], h));
         }
         for i in 0..3 {
-            v.push(Arg::Tensor(gates[at(i)].forget, h * rank));
+            v.push(match bf {
+                #[cfg(all(target_os = "linux", feature = "cuda"))]
+                Some(b) => Arg::Half(b[at(i)][1], h * rank),
+                _ => Arg::Tensor(gates[at(i)].forget, h * rank),
+            });
         }
         for i in 0..3 {
-            v.push(Arg::Tensor(gates[at(i)].gain, h * rank));
+            v.push(match bf {
+                #[cfg(all(target_os = "linux", feature = "cuda"))]
+                Some(b) => Arg::Half(b[at(i)][2], h * rank),
+                _ => Arg::Tensor(gates[at(i)].gain, h * rank),
+            });
         }
         v.push(Arg::Out);
         v.push(Arg::Bytes(args()));
         let apply = Launch {
             name: "glue-gate-apply",
-            pipe: &self.gate_apply,
+            pipe: pipe_apply,
             args: v,
             out_elems: n * h,
             out_shape: Shape::from(n * h),
             out_dtype: DType::F32,
-            grid: Grid::Simd(n * h.div_ceil(GATE_CHANNELS)),
+            grid: Grid::Simd(n * h.div_ceil(per)),
         };
         let x = xa.apply_op1_no_bwd(&apply)?;
         let mut v: Vec<Arg> = vec![Arg::Primary];
@@ -1190,7 +1369,7 @@ impl Glue {
     /// The post-attention half up to the router's scores; `ring` is the
     /// post-attention convolution state, advanced by one row.
     pub fn post_attn(&self, a: &PostAttnInputs, ring: &mut ConvRing) -> Result<PostAttn> {
-        self.post_attn_with(a, ring, true)
+        self.post_attn_x(a, ring, true, &P1Extra::default())
     }
 
     /// [`Self::post_attn`] with the message gate and the router's scores in
@@ -1200,6 +1379,11 @@ impl Glue {
     /// one threadgroup reads those weights at a fraction of the device's
     /// bandwidth. `false` is the reference of the split's gate.
     pub fn post_attn_with(&self, a: &PostAttnInputs, ring: &mut ConvRing, split: bool) -> Result<PostAttn> {
+        self.post_attn_x(a, ring, split, &P1Extra::default())
+    }
+
+    /// [`Self::post_attn_with`] with what the phase 1 levers read (`x`).
+    pub fn post_attn_x(&self, a: &PostAttnInputs, ring: &mut ConvRing, split: bool, x: &P1Extra) -> Result<PostAttn> {
         let h = a.h.elem_count();
         check_h(h)?;
         #[cfg(all(target_os = "linux", feature = "cuda"))]
@@ -1261,6 +1445,67 @@ impl Glue {
         v.push(Arg::Tensor(a.norm, h));
         v.push(Arg::Tensor(a.router_w, experts * h));
         v.push(Arg::Out);
+        // Phase 1: `p1_post_attn` when `bar` is on, or `prefetch`: its other
+        // blocks ask for the router and the MLP gate, the next launches' rows.
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        let bf16w = crate::inkling::p1::on(crate::inkling::p1::BF16W);
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        let (router_bf, mlp_bf) = if bf16w { (x.router_bf, x.mlp_gate_bf) } else { (None, None) };
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        let (args, pipe, grid) = {
+            use crate::inkling::p1;
+            let pf = split && p1::on(p1::PREFETCH);
+            if p1::on(p1::BAR) || pf {
+                let mut bytes = [0usize; 4];
+                if pf {
+                    match router_bf {
+                        Some(r) => {
+                            v.push(Arg::Half(r, experts * h));
+                            bytes[0] = 2 * experts * h;
+                        }
+                        None => {
+                            v.push(Arg::Tensor(a.router_w, experts * h));
+                            bytes[0] = 4 * experts * h;
+                        }
+                    }
+                    match (&a.gate, mlp_bf) {
+                        (Some(_), Some(b)) => {
+                            v.push(Arg::Half(b[0], rank * 2 * h));
+                            v.push(Arg::Half(b[1], h * rank));
+                            v.push(Arg::Half(b[2], h * rank));
+                            bytes[1..].copy_from_slice(&[4 * rank * h, 2 * h * rank, 2 * h * rank]);
+                        }
+                        (Some((_, g)), None) => {
+                            v.push(Arg::Tensor(g.down, rank * 2 * h));
+                            v.push(Arg::Tensor(g.forget, h * rank));
+                            v.push(Arg::Tensor(g.gain, h * rank));
+                            bytes[1..].copy_from_slice(&[8 * rank * h, 4 * h * rank, 4 * h * rank]);
+                        }
+                        _ => {
+                            for _ in 0..3 {
+                                v.push(Arg::Raw(0));
+                            }
+                        }
+                    }
+                } else {
+                    for _ in 0..4 {
+                        v.push(Arg::Raw(0));
+                    }
+                }
+                for b in bytes {
+                    v.push(Arg::Raw(b as u64));
+                }
+                let npf = if pf { p1::pf_blocks(bytes.iter().sum(), TG) } else { 0 };
+                (args.u(p1::on(p1::BAR) as usize), &self.p1_kernels()?.post_attn, 1 + npf)
+            } else {
+                (args, &self.post_attn, 1)
+            }
+        };
+        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        let (pipe, grid) = {
+            let _ = x;
+            (&self.post_attn, 1)
+        };
         v.push(Arg::Bytes(args));
         let gate_split = a.gate.is_some() && split;
         let n = match (split, gate_split) {
@@ -1271,29 +1516,40 @@ impl Glue {
         };
         let op = Launch {
             name: "glue-post-attn",
-            pipe: &self.post_attn,
+            pipe,
             args: v,
             out_elems: n,
             out_shape: Shape::from(n),
             out_dtype: DType::F32,
-            grid: Grid::Groups(1),
+            grid: Grid::Groups(grid),
         };
         let out = a.attn_out.apply_op1_no_bwd(&op)?;
         ring.pos = (ring.pos + 1) % (k - 1);
         let xn = match (&a.gate, gate_split) {
             (Some((m, g)), true) => {
                 let xa = out.narrow(0, h, h + 2)?;
-                self.gates_split(&xa, 1, h, rank, &[*m], &[*g], &[a.norm], a.eps)?.reshape(h)?
+                #[cfg(all(target_os = "linux", feature = "cuda"))]
+                let bf = mlp_bf.map(|b| [b]);
+                #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+                let bf: Option<[[&Tensor; 3]; 1]> = None;
+                self.gates_split(&xa, 1, h, rank, &[*m], &[*g], &[a.norm], a.eps, bf.as_ref().map(|b| &b[..]))?.reshape(h)?
             }
             _ => out.narrow(0, h, h)?,
         };
         let scores = if split {
+            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            let (pipe, w) = match router_bf {
+                Some(r) => (&self.p1_kernels()?.router_bf, Arg::Half(r, experts * h)),
+                None => (&self.router, Arg::Tensor(a.router_w, experts * h)),
+            };
+            #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+            let (pipe, w) = (&self.router, Arg::Tensor(a.router_w, experts * h));
             let op = Launch {
                 name: "glue-router",
-                pipe: &self.router,
+                pipe,
                 args: vec![
                     Arg::Primary,
-                    Arg::Tensor(a.router_w, experts * h),
+                    w,
                     Arg::Out,
                     Arg::Bytes(Words::default().u(h).u(experts)),
                 ],
@@ -1317,9 +1573,14 @@ impl Glue {
         }
         let args = Words::default().u(e).u(k).f(scale as f32);
         let n = e + 2 * k + 1;
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        let pipe =
+            if crate::inkling::p1::on(crate::inkling::p1::TOP8) { &self.p1_kernels()?.top8 } else { &self.top8 };
+        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        let pipe = &self.top8;
         let op = Launch {
             name: "glue-top8",
-            pipe: &self.top8,
+            pipe,
             args: vec![Arg::Primary, Arg::Tensor(bias, e), Arg::Out, Arg::Bytes(args)],
             out_elems: n,
             out_shape: Shape::from(n),
@@ -1424,6 +1685,9 @@ enum Arg<'a> {
     /// A device address another module owns, passed as it is.
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     Raw(u64),
+    /// A BF16 tensor on the device, contiguous, of this many elements (phase 1, `bf16w`).
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    Half(&'a Tensor, usize),
 }
 
 enum Grid {
@@ -1462,9 +1726,13 @@ impl Bound<'_> {
 }
 
 fn bind<'a>(op: &str, i: usize, t: &'a Tensor, want: usize) -> Result<Bound<'a>> {
+    bind_as(op, i, t, want, DType::F32)
+}
+
+fn bind_as<'a>(op: &str, i: usize, t: &'a Tensor, want: usize, dtype: DType) -> Result<Bound<'a>> {
     let (guard, layout) = t.storage_and_layout();
-    if t.dtype() != DType::F32 {
-        candle_core::bail!("{op}: buffer {i} is {:?}, the kernels take f32", t.dtype());
+    if t.dtype() != dtype {
+        candle_core::bail!("{op}: buffer {i} is {:?}, the kernel takes {dtype:?}", t.dtype());
     }
     if !layout.is_contiguous() {
         candle_core::bail!("{op}: buffer {i} is not contiguous");
@@ -1479,7 +1747,7 @@ fn bind<'a>(op: &str, i: usize, t: &'a Tensor, want: usize) -> Result<Bound<'a>>
     if !here {
         candle_core::bail!("{op}: buffer {i} is not on the device of the kernels");
     }
-    let offset = layout.start_offset() * DType::F32.size_in_bytes();
+    let offset = layout.start_offset() * dtype.size_in_bytes();
     Ok(Bound { guard, offset })
 }
 
@@ -1506,6 +1774,8 @@ impl CustomOp1 for Launch<'_> {
         for (i, a) in self.args.iter().enumerate() {
             bound.push(match a {
                 Arg::Tensor(t, want) => Some(bind(self.name, i, t, *want)?),
+                #[cfg(all(target_os = "linux", feature = "cuda"))]
+                Arg::Half(t, want) => Some(bind_as(self.name, i, t, *want, DType::BF16)?),
                 _ => None,
             });
         }
@@ -1534,6 +1804,11 @@ impl CustomOp1 for Launch<'_> {
                     let b = bound[i].as_ref().expect("bound above");
                     let Storage::Cuda(c) = &*b.guard else { unreachable!("checked at bind") };
                     ptrs.push(f32_addr(c, b.offset / 4)?);
+                }
+                Arg::Half(..) => {
+                    let b = bound[i].as_ref().expect("bound above");
+                    let Storage::Cuda(c) = &*b.guard else { unreachable!("checked at bind") };
+                    ptrs.push(c.as_cuda_slice::<half::bf16>()?.device_ptr(&stream).0 + b.offset as u64);
                 }
                 Arg::Owned(b, _) => ptrs.push(b.device_ptr(&stream).0),
                 Arg::Raw(p) => ptrs.push(*p),
@@ -1586,6 +1861,8 @@ impl CustomOp1 for Launch<'_> {
         for (i, a) in self.args.iter().enumerate() {
             bound.push(match a {
                 Arg::Tensor(t, want) => Some(bind(self.name, i, t, *want)?),
+                #[cfg(all(target_os = "linux", feature = "cuda"))]
+                Arg::Half(t, want) => Some(bind_as(self.name, i, t, *want, DType::BF16)?),
                 _ => None,
             });
         }

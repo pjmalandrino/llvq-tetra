@@ -149,6 +149,16 @@
 //! `LayerWeights::forward_folded`). Meant to be the same bits; `base` is the
 //! reference. Applies with `--glue fused`, the routing on the device and the
 //! dense attention kernels; any other visit runs the served path.
+//! `--p1 LIST`: on CUDA, the levers of phase 1 of the decode step
+//! (`llvq_llm::inkling::p1`, `proofs/preregistration-inkling-phase1-2026-12-11.md`):
+//! `none` (the default, the served path), `all`, or lever names joined by
+//! `+`. Each is meant to keep every bit. `--p1-ab R` times arms in one
+//! process as `--visit-ab` does: `base`, each lever alone, then `all`, or
+//! the masks of `--p1-arms A,B,...` (each a `--p1` list; `base` is always
+//! first), the order rotated by one arm each round. The report gives each
+//! arm's round medians and their range, the per-round ratio of base's
+//! median step over the arm's, and whether every arm wrote the logits of
+//! round 0 of `base`, byte for byte.
 //! `--visit-ab R` times the two arms in one process instead of one run: `R`
 //! rounds, each a new cache, the prefill and `--n - 1` steps of `base` and
 //! of `fold`, the first arm alternating round by round. Per arm and round:
@@ -237,6 +247,9 @@ struct Args {
     state_file: Option<PathBuf>,
     visit_fold: bool,
     visit_ab: Option<usize>,
+    p1: u32,
+    p1_ab: Option<usize>,
+    p1_arms: Option<Vec<u32>>,
 }
 
 fn usage() -> ! {
@@ -247,7 +260,7 @@ fn usage() -> ! {
          [--prompt-len N] [--phases K] [--attn-chunk N] [--prefill-chunk N] [--kv-window full|bounded[=S]] [--peak-probe on] \
          [--rollback-gate on] [--prefill-rows 1|2|4|8] [--head bf16|int4 --head-table <file>] \
          [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
-         [--nll-out <file>] [--save-at N --state-file <file>] [--visit base|fold] [--visit-ab R]"
+         [--nll-out <file>] [--save-at N --state-file <file>] [--visit base|fold] [--visit-ab R] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]]"
     );
     std::process::exit(2)
 }
@@ -387,12 +400,32 @@ fn parse() -> Result<Args> {
             Some(o) => bail!("--visit {o}: base or fold"),
         },
         visit_ab: take("visit-ab").map(|v| v.parse()).transpose().context("--visit-ab")?,
+        p1: llvq_llm::inkling::p1::parse(take("p1").as_deref().unwrap_or("none")).map_err(anyhow::Error::msg)?,
+        p1_ab: take("p1-ab").map(|v| v.parse()).transpose().context("--p1-ab")?,
+        p1_arms: take("p1-arms")
+            .map(|v| v.split(',').map(llvq_llm::inkling::p1::parse).collect::<std::result::Result<Vec<_>, _>>())
+            .transpose()
+            .map_err(anyhow::Error::msg)?,
     };
+    if args.p1_arms.is_some() && args.p1_ab.is_none() {
+        bail!("--p1-arms goes with --p1-ab");
+    }
+    if let Some(r) = args.p1_ab {
+        if r == 0 || args.n < 2 {
+            bail!("--p1-ab {r}: at least one round, and --n of at least 2");
+        }
+        if args.visit_ab.is_some() || args.visit_fold || args.p1 != 0 {
+            bail!("--p1-ab is a mode of its own: no --visit, --visit-ab or --p1");
+        }
+    }
+    if args.p1 != 0 && args.visit_fold {
+        bail!("--p1 and --visit fold are separate arms");
+    }
     if let Some(r) = args.visit_ab {
         if r == 0 || args.n < 2 {
             bail!("--visit-ab {r}: at least one round, and --n of at least 2");
         }
-        if args.visit_fold || args.save_at.is_some() || args.routing_out.is_some() || args.routing_steps_out.is_some()
+        if args.visit_fold || args.p1 != 0 || args.save_at.is_some() || args.routing_out.is_some() || args.routing_steps_out.is_some()
             || args.phases > 0 || args.prefill_phases || args.kernel_times || args.rollback_gate
             || args.score_from.is_some() || args.score_prompt
         {
@@ -615,6 +648,106 @@ fn visit_ab(model: &mut Inkling, args: &Args, dev: &Device, prompt: &[u32], roun
     Ok(())
 }
 
+/// `--p1-ab`: the served visit and the phase 1 arms alternated round by
+/// round in one process (the module's doc).
+fn p1_ab(model: &mut Inkling, args: &Args, dev: &Device, prompt: &[u32], rounds: usize, provenance: Value) -> Result<()> {
+    use llvq_llm::inkling::p1;
+    let med = |v: &[f64]| -> f64 {
+        let mut v = v.to_vec();
+        v.sort_by(f64::total_cmp);
+        v[v.len() / 2]
+    };
+    let mut masks = vec![0u32];
+    match &args.p1_arms {
+        Some(a) => masks.extend(a.iter().copied().filter(|&m| m != 0)),
+        None => {
+            masks.extend(p1::LEVERS.iter().map(|l| l.1));
+            masks.push(p1::ALL);
+        }
+    }
+    let na = masks.len();
+    let names: Vec<String> = masks.iter().map(|&m| p1::name(m)).collect();
+    let mut reference: Option<Vec<u8>> = None;
+    let mut first: Vec<Option<Vec<u8>>> = vec![None; na];
+    let mut same_arm = vec![true; na];
+    let mut rows: Vec<Value> = vec![];
+    let (mut med_step, mut med_issue) = (vec![vec![]; na], vec![vec![]; na]);
+    let mut ratios = vec![vec![]; na];
+    for r in 0..rounds {
+        let mut round_med = vec![0.0f64; na];
+        for j in 0..na {
+            let arm = (j + r) % na;
+            model.set_phase1(masks[arm])?;
+            let ArmRun { logits, steps, issue, launches } = visit_arm(model, prompt, args.n, dev)?;
+            // Round 0 runs base first: it sets the reference.
+            let same = match &reference {
+                None => {
+                    reference = Some(logits.clone());
+                    true
+                }
+                Some(b) => *b == logits,
+            };
+            same_arm[arm] &= same;
+            if first[arm].is_none() {
+                first[arm] = Some(logits);
+            }
+            let (ms, mi) = (med(&steps), med(&issue));
+            round_med[arm] = ms;
+            med_step[arm].push(ms);
+            med_issue[arm].push(mi);
+            eprintln!(
+                "inkrun: p1-ab round {r} {}: step median {:.2} ms, issue median {:.2} ms, logits as round 0 base: {same}",
+                names[arm],
+                1e3 * ms,
+                1e3 * mi
+            );
+            rows.push(json!({"round": r, "arm": names[arm], "mask": masks[arm], "step_seconds": steps, "issue_seconds": issue,
+                             "kernel_launches_per_step": launches, "step_median": ms, "issue_median": mi,
+                             "logits_equal_reference": same}));
+        }
+        for a in 0..na {
+            // tok/s of the arm over tok/s of base, this round
+            ratios[a].push(round_med[0] / round_med[a]);
+        }
+    }
+    model.set_phase1(0)?;
+    let mut files = serde_json::Map::new();
+    if let Some(p) = &args.logits_out {
+        for a in 0..na {
+            let path = PathBuf::from(format!("{}.{}", p.display(), names[a]));
+            let buf = first[a].as_ref().expect("one round at least");
+            std::fs::write(&path, buf).with_context(|| format!("write {}", path.display()))?;
+            files.insert(names[a].clone(), json!({"path": path, "bytes": buf.len()}));
+        }
+    }
+    let range = |v: &[f64]| json!([v.iter().copied().fold(f64::INFINITY, f64::min), v.iter().copied().fold(f64::NEG_INFINITY, f64::max)]);
+    let arms: Vec<Value> = (0..na)
+        .map(|i| {
+            let tps: Vec<f64> = med_step[i].iter().map(|s| 1.0 / s).collect();
+            json!({"arm": names[i], "mask": masks[i], "logits_identical": same_arm[i],
+                   "round_step_medians": med_step[i], "round_issue_medians": med_issue[i],
+                   "step_median_of_rounds": med(&med_step[i]), "issue_median_of_rounds": med(&med_issue[i]),
+                   "tokens_per_second_median": med(&tps), "tokens_per_second_round_range": range(&tps),
+                   "ratio_over_base_tokens_per_second": {"per_round": ratios[i], "median": med(&ratios[i]), "range": range(&ratios[i])}})
+        })
+        .collect();
+    let identical = same_arm.iter().all(|&s| s);
+    let report = json!({
+        "bin": "inkrun", "mode": "p1-ab", "device": args.device,
+        "config": args.config, "checkpoint": args.checkpoint, "layers_dir": args.layers, "tokens_file": args.tokens,
+        "prompt_tokens": prompt.len(), "steps_per_arm": args.n - 1, "rounds": rounds,
+        "kv_window": match model.kv_window() { None => json!("full"), Some(s) => json!({"bounded_slack": s}) },
+        "arms": arms, "logits_identical": identical, "logits_files": files,
+        "rows": rows, "provenance": provenance,
+    });
+    std::fs::write(&args.out, serde_json::to_string_pretty(&report)?).with_context(|| format!("write {}", args.out.display()))?;
+    for (i, n) in names.iter().enumerate() {
+        eprintln!("inkrun: p1-ab {n}: logits identical {}, ratio median {:.4} range {}", same_arm[i], med(&ratios[i]), range(&ratios[i]));
+    }
+    eprintln!("inkrun: p1-ab logits identical across arms and rounds: {identical}");
+    Ok(())
+}
+
 /// The bits of a logits row.
 fn bits(logits: &Tensor) -> Result<Vec<u32>> {
     Ok(logits.flatten_all()?.to_dtype(candle_core::DType::F32)?.to_vec1::<f32>()?.iter().map(|x| x.to_bits()).collect())
@@ -754,6 +887,7 @@ fn main() -> Result<()> {
     model.set_moe_four_launches(args.moe_four);
     model.set_moe_batch_rows(args.moe_rows_batch);
     model.set_visit_fold(args.visit_fold)?;
+    model.set_phase1(args.p1)?;
     llvq_llm::inkling::layers::set_window_scores(args.attn_window_narrow);
     #[cfg(any(all(target_os = "linux", feature = "cuda"), all(target_os = "macos", feature = "metal")))]
     llvq_llm::inkling::attn_bias::set_on_device(args.attn_bias_device.then_some(&dev))?;
@@ -765,10 +899,13 @@ fn main() -> Result<()> {
         "moe_down": match args.moe_down_sg { None => "default", Some(true) => "sg", Some(false) => "serial" }, "moe_rows": if args.moe_rows_batch { "batch" } else { "chunk" }, "attn_bias": if args.attn_bias_device { "device" } else { "host" }, "attn_window": if args.attn_window_narrow { "narrow" } else { "full" }, "glue": model.glue().name(),
         "head": if args.head_table.is_some() { "int4" } else { "bf16" }, "head_table": args.head_table,
         "bf16_head_on_device": model.has_bf16_head(), "attn": model.attn().name(),
-        "routing_on_device": model.routing_on_device(), "visit": if args.visit_fold { "fold" } else { "base" }, "moe": if args.moe_four { "four" } else { "one" }, "events": if args.events_off { "off" } else { "on" }, "moe_act": if args.moe_act { "fused" } else { "candle" },
+        "routing_on_device": model.routing_on_device(), "visit": if args.visit_fold { "fold" } else { "base" }, "p1": llvq_llm::inkling::p1::name(args.p1), "moe": if args.moe_four { "four" } else { "one" }, "events": if args.events_off { "off" } else { "on" }, "moe_act": if args.moe_act { "fused" } else { "candle" },
         "attention_matrix_bytes": {"f32": model.attention_matrix_bytes().0, "bf16": model.attention_matrix_bytes().1}});
     if let Some(rounds) = args.visit_ab {
         return visit_ab(&mut model, &args, &dev, &prompt, rounds, provenance);
+    }
+    if let Some(rounds) = args.p1_ab {
+        return p1_ab(&mut model, &args, &dev, &prompt, rounds, provenance);
     }
     if args.score_from.is_some() || args.score_prompt {
         return score(&model, &args, &dev, &prompt, provenance,
