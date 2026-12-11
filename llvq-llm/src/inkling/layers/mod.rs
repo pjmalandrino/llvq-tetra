@@ -47,7 +47,9 @@ pub use attn::{
 pub use cache::{SlotCache, SlotMark, DEFAULT_KV_SLACK};
 pub use conv::{dynamic_conv, short_conv, ConvState};
 pub use decoder::{LayerWeights, MessageGate, MessageGates};
-pub use moe::{experts_forward, route, ExpertSource, MoeSource, Routing};
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+pub use decoder::MsgSrc;
+pub use moe::{experts_forward, route, ExpertSource, MoeSource, Routing, VisitPost};
 
 /// Wall time of a forward split by part, for the measurement flag of
 /// `inkrun`. Off by default: then [`mark`] is one atomic load and changes

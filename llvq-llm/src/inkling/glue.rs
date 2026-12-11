@@ -94,6 +94,10 @@ const ELT_GROUP: usize = 256;
 
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 const SRC_CUDA: &str = include_str!("../../kernels/ink_glue.cu");
+/// Stage A of the visit study: the glue folds, appended after `ink_glue.cu`
+/// in a unit of their own ([`VisitFold`]).
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+const SRC_VISIT_CUDA: &str = include_str!("../../kernels/ink_visit.cu");
 
 #[cfg(all(target_os = "macos", feature = "metal"))]
 const SRC: &str = r#"
@@ -633,7 +637,7 @@ impl Words {
 
 /// The scale of `short_conv`: `out / sqrt(K + 1)` is candle's `affine` with
 /// `mul = 1 / sqrt(K + 1)` in f64, narrowed to f32 by the kernel.
-fn conv_scale(k: usize) -> f32 {
+pub fn conv_scale(k: usize) -> f32 {
     (1.0 / ((k + 1) as f64).sqrt()) as f32
 }
 
@@ -1417,6 +1421,9 @@ enum Arg<'a> {
     Out,
     /// A small constant struct.
     Bytes(Words),
+    /// A device address another module owns, passed as it is.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    Raw(u64),
 }
 
 enum Grid {
@@ -1529,6 +1536,7 @@ impl CustomOp1 for Launch<'_> {
                     ptrs.push(f32_addr(c, b.offset / 4)?);
                 }
                 Arg::Owned(b, _) => ptrs.push(b.device_ptr(&stream).0),
+                Arg::Raw(p) => ptrs.push(*p),
                 Arg::Out => ptrs.push(match &out {
                     Out::F(o) => o.device_ptr(&stream).0,
                     Out::U(o) => o.device_ptr(&stream).0,
@@ -1627,5 +1635,300 @@ impl CustomOp1 for Launch<'_> {
         drop(enc);
         drop(bound);
         Ok((MetalStorage::new(out, dev, self.out_elems, self.out_dtype), self.out_shape.clone()))
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Stage A of `docs/mesures/inkling-visite-etude-2026-12-11.txt` (section 3):
+// the glue folds of a one-row visit on CUDA (`kernels/ink_visit.cu`). Each
+// method does the work of two or three launches above, with the same
+// operations in the same order, so the same bits
+// (`llvq-cuda/tests/ink_visit_matches_served.rs`). Selected by
+// `Inkling::set_visit_fold`; the served path does not call them.
+// ---------------------------------------------------------------------------
+
+/// The convolution ring as a kernel of another unit reads it.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+impl ConvRing {
+    /// The device address of the ring, `[k - 1, c]` f32.
+    pub fn device_addr(&self, device: &Device) -> Result<u64> {
+        let Device::Cuda(dev) = device else { candle_core::bail!("ConvRing::device_addr wants a CUDA device") };
+        Ok(self.buf.device_ptr(&dev.cuda_stream()).0)
+    }
+
+    /// The physical row of the oldest input.
+    pub fn pos(&self) -> usize {
+        self.pos
+    }
+
+    /// Taps of the kernel the ring serves, and its channels.
+    pub fn shape(&self) -> (usize, usize) {
+        (self.k, self.c)
+    }
+
+    /// After a kernel of another unit replaced the oldest row.
+    pub fn advance(&mut self) {
+        self.pos = (self.pos + 1) % (self.k - 1);
+    }
+}
+
+/// The compiled folds, and the counters of their tickets.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+pub struct VisitFold {
+    msg_pre: Pipe,
+    gates: Pipe,
+    router_top8: Pipe,
+    out_post: Pipe,
+    /// Four words, zero at rest: each ticket kernel resets what it takes.
+    ticket: Buf,
+    _module: llvq_cuda::gpu::Cuda,
+}
+
+/// What [`VisitFold::out_post_attn`] returns: views of one device buffer.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+pub struct FoldPost {
+    /// The residual after attention `[1, H]`.
+    pub residual: Tensor,
+    /// The normed MLP input `[H]` without a message; with one, stage A of its
+    /// gate `[H + 2]` (the row and the two factors).
+    pub xa: Tensor,
+}
+
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+impl VisitFold {
+    pub fn new(device: &Device) -> Result<Self> {
+        let Device::Cuda(dev) = device else { candle_core::bail!("the visit folds want a CUDA device") };
+        let define = format!("#define GLUE_TG {TG}u\n");
+        let src = llvq_cuda::gpu::KernelSource::new(&[define.as_str(), SRC_CUDA, SRC_VISIT_CUDA]);
+        println!("NVRTC visit glue unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
+        let module = llvq_cuda::gpu::Cuda::on_stream(dev.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
+        let f = |n: &str| module.func(n).map_err(candle_core::Error::msg);
+        let (msg_pre, gates, router_top8, out_post) =
+            (f("iv_msg_pre_a")?, f("iv_gates")?, f("iv_router_top8")?, f("iv_out_post_attn")?);
+        let ticket = dev
+            .cuda_stream()
+            .alloc_zeros::<f32>(4)
+            .map_err(|e| candle_core::Error::msg(format!("visit fold: ticket: {e}")))?;
+        Ok(Self { msg_pre, gates, router_top8, out_post, ticket, _module: module })
+    }
+
+    /// Fold A6: the `nm` messages of a loop visit (`Glue::messages` on
+    /// `mqueries`, `pstates` and `partial`) and stage A of `Glue::pre` with
+    /// messages, `nout = 3` rows, in one launch. Returns the messages `[nm,
+    /// H]` and stage A `[3H + 6]`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn msg_pre_a(
+        &self,
+        h: &Tensor,
+        states: &[Tensor],
+        queries: Option<&Tensor>,
+        eps: f64,
+        partial: &Tensor,
+        pstates: &[Tensor],
+        mqueries: &Tensor,
+    ) -> Result<(Tensor, Tensor)> {
+        let hw = h.elem_count();
+        check_h(hw)?;
+        if states.len() > MAX_STATES || pstates.len() > MAX_STATES {
+            candle_core::bail!("msg_pre_a: {} and {} block states, at most {MAX_STATES}", states.len(), pstates.len());
+        }
+        let nq = match queries {
+            Some(q) => q.dims2()?.0,
+            None => 0,
+        };
+        let (nm, qh) = mqueries.dims2()?;
+        if nm < 3 || qh != hw || partial.elem_count() != hw {
+            candle_core::bail!("msg_pre_a: {nm} message queries of {qh} for a hidden size of {hw}");
+        }
+        let nout = 3;
+        let mut v: Vec<Arg> = vec![Arg::Primary];
+        for i in 0..MAX_STATES {
+            v.push(Arg::Tensor(states.get(i).unwrap_or(h), hw));
+        }
+        v.push(match queries {
+            Some(q) => Arg::Tensor(q, nq * hw),
+            None => Arg::Tensor(h, hw),
+        });
+        v.push(Arg::Tensor(partial, hw));
+        for i in 0..MAX_STATES {
+            v.push(Arg::Tensor(pstates.get(i).unwrap_or(partial), hw));
+        }
+        v.push(Arg::Tensor(mqueries, nm * hw));
+        v.push(Arg::Out);
+        v.push(Arg::Bytes(
+            Words::default()
+                .u(hw)
+                .u(states.len())
+                .u(nq)
+                .u(nout)
+                .u(nm)
+                .u(pstates.len())
+                .f(eps as f32)
+                .f(BAR_EPS as f32)
+                .f((1.0 / hw as f64) as f32)
+                .f((hw as f64).powf(-0.5) as f32),
+        ));
+        let n = nm * hw + nout * hw + 2 * nout;
+        let op = Launch {
+            name: "visit-msg-pre-a",
+            pipe: &self.msg_pre,
+            args: v,
+            out_elems: n,
+            out_shape: Shape::from(n),
+            out_dtype: DType::F32,
+            grid: Grid::Groups(nm + nout),
+        };
+        let out = h.apply_op1_no_bwd(&op)?;
+        Ok((out.narrow(0, 0, nm * hw)?.reshape((nm, hw))?, out.narrow(0, nm * hw, nout * hw + 2 * nout)?))
+    }
+
+    /// Fold A7: `Glue::gates_split` in one launch. `xa` is stage A of `n`
+    /// rows `[nH + 2n]`; returns `[n, H]`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn gates(&self, xa: &Tensor, n: usize, h: usize, msgs: &[&Tensor], gates: &[GateW], norms: &[&Tensor], eps: f64) -> Result<Tensor> {
+        if n == 0 || n > 3 || msgs.len() != n || gates.len() != n || norms.is_empty() || norms.len() > 3 {
+            candle_core::bail!("visit gates: {n} rows, {} messages, {} gates, {} norms", msgs.len(), gates.len(), norms.len());
+        }
+        if xa.elem_count() != n * h + 2 * n {
+            candle_core::bail!("visit gates: stage A of {} values for {n} rows of {h}", xa.elem_count());
+        }
+        let rank = gate_rank(gates[0].down, h)?;
+        let at = |i: usize| i.min(n - 1);
+        let mut v: Vec<Arg> = vec![Arg::Primary];
+        for i in 0..3 {
+            v.push(Arg::Tensor(msgs[at(i)], h));
+        }
+        for i in 0..3 {
+            v.push(Arg::Tensor(gates[at(i)].down, rank * 2 * h));
+        }
+        for i in 0..3 {
+            v.push(Arg::Tensor(gates[at(i)].forget, h * rank));
+        }
+        for i in 0..3 {
+            v.push(Arg::Tensor(gates[at(i)].gain, h * rank));
+        }
+        for i in 0..3 {
+            v.push(Arg::Tensor(norms[i % norms.len()], h));
+        }
+        v.push(Arg::Out);
+        v.push(Arg::Owned(&self.ticket, true));
+        let bpg = h.div_ceil(GATE_CHANNELS).div_ceil(TG / 32);
+        v.push(Arg::Bytes(
+            Words::default()
+                .u(h)
+                .u(rank)
+                .u(n)
+                .u(norms.len())
+                .f(eps as f32)
+                .f((1.0 / h as f64) as f32)
+                .u(GATE_CHANNELS)
+                .u(bpg),
+        ));
+        let op = Launch {
+            name: "visit-gates",
+            pipe: &self.gates,
+            args: v,
+            out_elems: 2 * n * h,
+            out_shape: Shape::from(2 * n * h),
+            out_dtype: DType::F32,
+            grid: Grid::Groups(n * bpg),
+        };
+        xa.apply_op1_no_bwd(&op)?.narrow(0, 0, n * h)?.reshape((n, h))
+    }
+
+    /// Fold A9: `AttnDense::stage_out` then stage A of `Glue::post_attn`
+    /// (split), in one launch. `av` is the attention output `[1, din]`,
+    /// `gate` its gate, `wo` the address of `wo` `[H, din]` BF16
+    /// (`AttnDenseWeights::wo_addr`). `ring` advances one row.
+    #[allow(clippy::too_many_arguments)]
+    pub fn out_post_attn(&self, av: &Tensor, gate: &Tensor, wo: u64, a: &PostAttnInputs, ring: &mut ConvRing) -> Result<FoldPost> {
+        let h = a.h.elem_count();
+        check_h(h)?;
+        let din = av.elem_count();
+        if din == 0 || !din.is_multiple_of(8) || gate.elem_count() != din {
+            candle_core::bail!("visit out: an attention output of {din} and a gate of {}", gate.elem_count());
+        }
+        let k = a.conv_w.dims2()?.1;
+        check_ring(ring, k, h)?;
+        if a.states.len() > MAX_STATES {
+            candle_core::bail!("visit out: {} block states, at most {MAX_STATES}", a.states.len());
+        }
+        let mut v: Vec<Arg> = vec![
+            Arg::Primary,
+            Arg::Tensor(gate, din),
+            Arg::Raw(wo),
+            Arg::Owned(&ring.buf, true),
+            Arg::Tensor(a.conv_w, h * k),
+            Arg::Tensor(a.h, h),
+        ];
+        for i in 0..MAX_STATES {
+            v.push(Arg::Tensor(a.states.get(i).unwrap_or(a.h), h));
+        }
+        v.push(Arg::Tensor(a.mlp_query, h));
+        v.push(Arg::Tensor(a.gate.map_or(a.h, |(m, _)| m), h));
+        v.push(Arg::Tensor(a.norm, h));
+        v.push(Arg::Out);
+        v.push(Arg::Owned(&self.ticket, true));
+        let has_msg = a.gate.is_some();
+        v.push(Arg::Bytes(
+            Words::default()
+                .u(din)
+                .u(h)
+                .u(h)
+                .u(a.states.len())
+                .u(a.boundary as usize)
+                .u(has_msg as usize)
+                .u(k)
+                .u(ring.pos)
+                .f(a.eps as f32)
+                .f(BAR_EPS as f32)
+                .f((1.0 / h as f64) as f32)
+                .f((h as f64).powf(-0.5) as f32)
+                .f(conv_scale(k)),
+        ));
+        let npost = 2 * h + if has_msg { 2 } else { 0 };
+        let op = Launch {
+            name: "visit-out-post-attn",
+            pipe: &self.out_post,
+            args: v,
+            out_elems: h + npost,
+            out_shape: Shape::from(h + npost),
+            out_dtype: DType::F32,
+            grid: Grid::Groups(h.div_ceil(TG / 32)),
+        };
+        let out = av.apply_op1_no_bwd(&op)?;
+        ring.pos = (ring.pos + 1) % (k - 1);
+        Ok(FoldPost {
+            residual: out.narrow(0, h, h)?.reshape((1, h))?,
+            xa: out.narrow(0, 2 * h, npost - h)?,
+        })
+    }
+
+    /// Folds A8 and A1: the router's scores, `Glue::top8` and `Glue::sel`
+    /// in one launch. Returns the routing `[2k]` u32 as `Glue::sel` writes it.
+    pub fn router_top8(&self, xn: &Tensor, router_w: &Tensor, bias: &Tensor, k: usize, scale: f64) -> Result<Tensor> {
+        let h = xn.elem_count();
+        let (e, wh) = router_w.dims2()?;
+        if wh != h || e > MAX_EXPERTS || k == 0 || k >= e || bias.elem_count() != e {
+            candle_core::bail!("visit router: {k} of {e} experts over {wh} for a row of {h}");
+        }
+        let n = 2 * k + e + e + 2 * k + 1;
+        let op = Launch {
+            name: "visit-router-top8",
+            pipe: &self.router_top8,
+            args: vec![
+                Arg::Primary,
+                Arg::Tensor(router_w, e * h),
+                Arg::Tensor(bias, e),
+                Arg::Out,
+                Arg::Owned(&self.ticket, true),
+                Arg::Bytes(Words::default().u(h).u(e).u(k).f(scale as f32)),
+            ],
+            out_elems: n,
+            out_shape: Shape::from(n),
+            out_dtype: DType::U32,
+            grid: Grid::Simd(e),
+        };
+        xn.apply_op1_no_bwd(&op)?.narrow(0, 0, 2 * k)
     }
 }

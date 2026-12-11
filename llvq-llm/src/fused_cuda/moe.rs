@@ -633,3 +633,261 @@ impl candle_core::CustomOp2 for MoeRowsOp<'_> {
         Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), Shape::from((nmat, npairs, d_out))))
     }
 }
+
+// ---------------------------------------------------------------------------
+// Stage A of the visit study (`docs/mesures/inkling-visite-etude-2026-12-11.txt`
+// §3): the routed experts of one decoded token with folds A2, A5 and A4
+// (`moe_tetra_fold.cu`), the cast into the input rotation, the activation
+// into gate and up, the post-MLP convolution and the residual into down. A
+// unit of its own, built on first use: the served unit does not move. The
+// values are those of the launches they replace, bit for bit
+// (`llvq-cuda/tests/ink_visit_matches_served.rs`).
+// ---------------------------------------------------------------------------
+
+const MOE_FOLD_CU_EMBED: &str = include_str!("../../kernels/moe_tetra_fold.cu");
+
+/// The three folded functions of `moe_tetra_fold.cu`, compiled for one runtime.
+pub struct MoeFoldKernels {
+    cuda: llvq_cuda::gpu::Cuda,
+    f_rot_in: CudaFunction,
+    f_gu_act: CudaFunction,
+    f_down_post: CudaFunction,
+}
+
+/// What the folded down launch ends with: `glue_post_mlp` on the post-MLP
+/// ring. `ring`: the device address of the ring `[taps - 1, hidden]` f32
+/// (a buffer the glue owns), its oldest row at `pos`; `conv_w` `[hidden,
+/// taps]` and `residual` `[1, hidden]` f32 contiguous on the device.
+pub struct MoePost<'a> {
+    pub ring: u64,
+    pub taps: u32,
+    pub pos: u32,
+    pub conv_scale: f32,
+    pub conv_w: &'a Tensor,
+    pub residual: &'a Tensor,
+}
+
+impl FusedRuntime {
+    /// Compile `moe_tetra_fold.cu` after the parts of the served MoE unit, on
+    /// the same stream.
+    pub fn moe_fold_kernels(&self) -> candle_core::Result<&MoeFoldKernels> {
+        if let Some(k) = self.moe_fold.get() {
+            return Ok(k);
+        }
+        let k = self.compile_moe_fold()?;
+        Ok(self.moe_fold.get_or_init(|| k))
+    }
+
+    fn compile_moe_fold(&self) -> candle_core::Result<MoeFoldKernels> {
+        if self.tetra_tabs.is_none() {
+            candle_core::bail!("moe_fold_kernels needs a runtime built for tetra48");
+        }
+        let base = llvq_cuda::load_sources_many(&["llvq_slot.cuh", "matvec.cu", "llvq_rot.cuh", "rotate.cu"])
+            .map_err(candle_core::Error::msg)?;
+        let (planes, _) = load_planes_sources(FusedLayout::Tetra48).map_err(candle_core::Error::msg)?;
+        let defines = format!("{}{}", self.tile.define(), self.prefill.defines());
+        let parts: Vec<&str> = std::iter::once(defines.as_str())
+            .chain(base.parts.iter().map(String::as_str))
+            .chain(planes.iter().map(String::as_str))
+            .chain([MOE_TETRA_CU_EMBED, MOE_FOLD_CU_EMBED])
+            .collect();
+        let src = llvq_cuda::gpu::KernelSource::new(&parts);
+        println!("NVRTC moe fold unit: {} bytes, sha256 {} ({} parts)", src.text.len(), src.sha256, parts.len());
+        let cuda = llvq_cuda::gpu::Cuda::on_stream(self.device.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
+        let rot_bytes = self.rotations.keys().map(|k| llvq_cuda::shared::rot_bytes(k.0)).max().unwrap_or(0);
+        let f_rot_in = cuda.func_dynamic_shared("moe_rot_in_f32", rot_bytes as u32).map_err(candle_core::Error::msg)?;
+        let f_gu_act = cuda.func("moe_tetra_gu_act").map_err(candle_core::Error::msg)?;
+        let f_down_post = cuda.func("moe_tetra_down_post").map_err(candle_core::Error::msg)?;
+        Ok(MoeFoldKernels { cuda, f_rot_in, f_gu_act, f_down_post })
+    }
+
+    /// Fold A2: `x` f32 `[1, hidden]` into the basis of each routed expert,
+    /// rounded to binary16 at the load as the cast did: f32 `[nsel, hidden]`.
+    pub fn moe_rotate_in_f32(&self, k: &MoeFoldKernels, layer: &MoeLayer, x: &Tensor, sel: &Tensor) -> candle_core::Result<Tensor> {
+        x.apply_op2_no_bwd(sel, &MoeFoldOp { rt: self, k, layer, step: FoldStep::RotIn })
+    }
+
+    /// Fold A5: gate, up and the activation of the routed experts on their
+    /// rotated rows `xr` f32 `[nsel, hidden]`: f16 `[nsel, inter]`, the
+    /// output of [`Self::moe_activation`] on [`Self::moe_gate_up`]'s.
+    pub fn moe_gate_up_act(&self, k: &MoeFoldKernels, layer: &MoeLayer, xr: &Tensor, sel: &Tensor, cap_gate: f64, cap_up: f64) -> candle_core::Result<Tensor> {
+        let caps = [cap_gate as f32, cap_up as f32, (1.0 / cap_gate) as f32, (1.0 / cap_up) as f32];
+        xr.apply_op2_no_bwd(sel, &MoeFoldOp { rt: self, k, layer, step: FoldStep::GateUpAct(caps) })
+    }
+
+    /// Fold A4: down of the routed experts on their rotated activations `ar`
+    /// f32 `[nsel, inter]`, weighted and summed, then `glue_post_mlp` on
+    /// `post`: f32 `[1, hidden]`, the visit's output. The ring advances one
+    /// row on the device; the caller moves its position.
+    pub fn moe_down_post(&self, k: &MoeFoldKernels, layer: &MoeLayer, ar: &Tensor, sel: &Tensor, post: &MoePost<'_>) -> candle_core::Result<Tensor> {
+        ar.apply_op2_no_bwd(sel, &MoeFoldOp { rt: self, k, layer, step: FoldStep::DownPost(post) })
+    }
+}
+
+enum FoldStep<'a> {
+    RotIn,
+    /// cap_gate, cap_up, 1 / cap_gate, 1 / cap_up.
+    GateUpAct([f32; 4]),
+    DownPost(&'a MoePost<'a>),
+}
+
+struct MoeFoldOp<'a> {
+    rt: &'a FusedRuntime,
+    k: &'a MoeFoldKernels,
+    layer: &'a MoeLayer,
+    step: FoldStep<'a>,
+}
+
+/// The device address of `t`, f32 contiguous with `want` elements, and the
+/// guard that keeps its storage alive across the launch.
+fn f32_tensor_addr<'t>(
+    name: &str,
+    t: &'t Tensor,
+    want: usize,
+    stream: &std::sync::Arc<candle_core::cuda_backend::cudarc::driver::CudaStream>,
+) -> candle_core::Result<(std::sync::RwLockReadGuard<'t, candle_core::Storage>, u64)> {
+    let (guard, layout) = t.storage_and_layout();
+    if t.dtype() != candle_core::DType::F32 || !layout.is_contiguous() || t.elem_count() != want {
+        candle_core::bail!("{name}: want {want} contiguous f32, got {:?} {:?}", t.dtype(), t.dims());
+    }
+    let candle_core::Storage::Cuda(c) = &*guard else { candle_core::bail!("{name}: not on the CUDA device") };
+    let addr = dev_addr(c.as_cuda_slice::<f32>()?, stream) + 4 * layout.start_offset() as u64;
+    Ok((guard, addr))
+}
+
+impl candle_core::CustomOp2 for MoeFoldOp<'_> {
+    fn name(&self) -> &'static str {
+        "llvq-moe-fold"
+    }
+
+    fn cpu_fwd(
+        &self,
+        _: &candle_core::CpuStorage,
+        _: &Layout,
+        _: &candle_core::CpuStorage,
+        _: &Layout,
+    ) -> candle_core::Result<(candle_core::CpuStorage, Shape)> {
+        candle_core::bail!("the folded routed-experts launches have no CPU path")
+    }
+
+    fn cuda_fwd(
+        &self,
+        xs: &CudaStorage,
+        xl: &Layout,
+        ss: &CudaStorage,
+        sl: &Layout,
+    ) -> candle_core::Result<(CudaStorage, Shape)> {
+        let l = self.layer;
+        let sel = ss.as_cuda_slice::<u32>()?;
+        let (s0, s1) = sl.contiguous_offsets().ok_or_else(|| candle_core::Error::msg("moe fold: non-contiguous routing"))?;
+        let nsel = (s1 - s0) / 2;
+        if s0 != 0 || (s1 - s0) % 2 != 0 || nsel == 0 || nsel > MOE_MAX_SELECTED {
+            candle_core::bail!("moe fold: a routing of {} words at offset {s0}, which wants 2 x 1..={MOE_MAX_SELECTED} at 0", s1 - s0);
+        }
+        let (x0, x1) = xl.contiguous_offsets().ok_or_else(|| candle_core::Error::msg("moe fold: non-contiguous input"))?;
+        let len = x1 - x0;
+        let stream = self.rt.device.cuda_stream();
+        let tabs = self
+            .rt
+            .tetra_tabs
+            .as_ref()
+            .ok_or_else(|| candle_core::Error::msg("moe fold: a runtime without the tetra tables"))?;
+        let shared = self.rt.tile.shared_bytes();
+        let (nsel32, per_block) = (nsel as u32, THREADS / 32);
+        let x = xs.as_cuda_slice::<f32>()?;
+        match &self.step {
+            FoldStep::RotIn => {
+                let (n, m, k, inv, threads) = l.rot_in;
+                if len != n as usize || n as usize != l.hidden {
+                    candle_core::bail!("moe fold rotation: {len} values for one row of {n}");
+                }
+                // SAFETY: clause U of the launch contract (`fused_cuda` module
+                // doc): `moe_rot_in_f32` writes `[0, n)` of each of its `nsel` rows.
+                let mut out = unsafe { stream.alloc::<f32>(nsel * n as usize) }
+                    .map_err(|e| candle_core::Error::msg(format!("moe fold: alloc: {e}")))?;
+                let cfg = LaunchConfig { grid_dim: (nsel32, 1, 1), block_dim: (threads, 1, 1), shared_mem_bytes: n * 4 };
+                let x_off = x0 as u32;
+                let mut b = self.k.cuda.stream().launch_builder(&self.k.f_rot_in);
+                b.arg(x).arg(&l.ptr).arg(sel).arg(&mut out).arg(&n).arg(&m).arg(&k).arg(&inv).arg(&x_off);
+                let probe = crate::inkling::probe_begin(|| self.k.cuda.stream().synchronize().is_ok());
+                crate::inkling::count_launch();
+                // SAFETY (open): L1 holds (the nine arguments of
+                // `moe_rot_in_f32`, `kernels/moe_tetra_fold.cu`); L3 for `x`
+                // (`n` f32 from `x_off`, checked above), `out` (`nsel * n`) and
+                // `sel` (`2 * nsel` words); the shared request `n * 4` is below
+                // `rot_bytes` of the widest key the function was loaded with.
+                // The rotation tables are read through `l.ptr`: see the open
+                // note on `MoeLayer`.
+                unsafe { b.launch(cfg) }.map_err(|e| candle_core::Error::msg(format!("moe_rot_in_f32: {e}")))?;
+                crate::inkling::probe_end(probe, "moe_rot_in_f32", || self.k.cuda.stream().synchronize().is_ok());
+                Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), Shape::from((nsel, n as usize))))
+            }
+            FoldStep::GateUpAct(caps) => {
+                if x0 != 0 || len != nsel * l.hidden {
+                    candle_core::bail!("moe fold gate/up: {len} values at offset {x0} for {nsel} rows of {}", l.hidden);
+                }
+                let (stride, nblocks, tail_w) = l.gu;
+                let rows = nsel32 * l.inter as u32;
+                // SAFETY: clause U of the launch contract: one warp a channel
+                // of a slot over an exact grid (`inter` a multiple of 8,
+                // `moe_layer`), lane 0 stores its `act[g]`.
+                let mut out = unsafe { stream.alloc::<f16>(rows as usize) }
+                    .map_err(|e| candle_core::Error::msg(format!("moe fold: alloc: {e}")))?;
+                let cfg = LaunchConfig { grid_dim: (rows / per_block, 1, 1), block_dim: (THREADS, 1, 1), shared_mem_bytes: shared };
+                let d_out = l.inter as u32;
+                let [cap_g, cap_u, inv_g, inv_u] = *caps;
+                let mut b = self.k.cuda.stream().launch_builder(&self.k.f_gu_act);
+                b.arg(&l.ptr).arg(sel).arg(&stride).arg(&tabs.rows).arg(&tabs.prefixes).arg(&tabs.branches).arg(&tabs.suffixes)
+                    .arg(&tabs.invnorm).arg(x).arg(&mut out).arg(&nblocks).arg(&tail_w).arg(&d_out).arg(&nsel32)
+                    .arg(&inv_g).arg(&cap_g).arg(&inv_u).arg(&cap_u);
+                let probe = crate::inkling::probe_begin(|| self.k.cuda.stream().synchronize().is_ok());
+                crate::inkling::count_launch();
+                // SAFETY (open): L1 holds (the eighteen arguments of
+                // `moe_tetra_gu_act`); L3 for `x` (`nsel * hidden` f32 at
+                // offset 0, checked above) and `out` (`nsel * inter` halves);
+                // L4: `inter` a multiple of 8 (`moe_layer`). The weights are
+                // read through `l.ptr`: see the open note on `MoeLayer`.
+                unsafe { b.launch(cfg) }.map_err(|e| candle_core::Error::msg(format!("moe_tetra_gu_act: {e}")))?;
+                crate::inkling::probe_end(probe, "moe_tetra_gu_act", || self.k.cuda.stream().synchronize().is_ok());
+                Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), Shape::from((nsel, l.inter))))
+            }
+            FoldStep::DownPost(post) => {
+                if x0 != 0 || len != nsel * l.inter {
+                    candle_core::bail!("moe fold down: {len} values at offset {x0} for {nsel} rows of {}", l.inter);
+                }
+                if post.taps < 2 {
+                    candle_core::bail!("moe fold down: a convolution of {} taps has no ring", post.taps);
+                }
+                let (stride, nblocks, tail_w) = l.down;
+                let rows = l.hidden as u32;
+                let (gw, conv_w) = f32_tensor_addr("moe fold conv_w", post.conv_w, l.hidden * post.taps as usize, &stream)?;
+                let (gr, residual) = f32_tensor_addr("moe fold residual", post.residual, l.hidden, &stream)?;
+                // SAFETY: clause U of the launch contract: one warp an output
+                // row over an exact grid (`hidden` a multiple of 8), lane 0
+                // stores `y[row]`.
+                let mut out = unsafe { stream.alloc::<f32>(rows as usize) }
+                    .map_err(|e| candle_core::Error::msg(format!("moe fold: alloc: {e}")))?;
+                let cfg = LaunchConfig { grid_dim: (rows / per_block, 1, 1), block_dim: (THREADS, 1, 1), shared_mem_bytes: shared };
+                let (ring, h32) = (post.ring, l.hidden as u32);
+                let mut b = self.k.cuda.stream().launch_builder(&self.k.f_down_post);
+                b.arg(&l.ptr).arg(sel).arg(&stride).arg(&tabs.rows).arg(&tabs.prefixes).arg(&tabs.branches).arg(&tabs.suffixes)
+                    .arg(&tabs.invnorm).arg(x).arg(&mut out).arg(&nblocks).arg(&tail_w).arg(&nsel32)
+                    .arg(&ring).arg(&conv_w).arg(&residual).arg(&h32).arg(&post.taps).arg(&post.pos).arg(&post.conv_scale);
+                let probe = crate::inkling::probe_begin(|| self.k.cuda.stream().synchronize().is_ok());
+                crate::inkling::count_launch();
+                // SAFETY (open): L1 holds (the twenty arguments of
+                // `moe_tetra_down_post`); L3 for `x` (`nsel * inter` f32 at
+                // offset 0, checked above), `out` (`hidden`), `conv_w` and
+                // `residual` (their counts checked by `f32_tensor_addr`, their
+                // guards held to the end of this arm). `ring` is a raw address
+                // of the caller's ring of `(taps - 1) * hidden` f32, which this
+                // op cannot check: `MoePost`'s contract. The weights are read
+                // through `l.ptr`: see the open note on `MoeLayer`.
+                unsafe { b.launch(cfg) }.map_err(|e| candle_core::Error::msg(format!("moe_tetra_down_post: {e}")))?;
+                crate::inkling::probe_end(probe, "moe_tetra_down_post", || self.k.cuda.stream().synchronize().is_ok());
+                drop((gw, gr));
+                Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), Shape::from((1, l.hidden))))
+            }
+        }
+    }
+}

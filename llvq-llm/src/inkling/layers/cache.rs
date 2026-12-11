@@ -355,6 +355,39 @@ impl SlotCache {
 
     pub(super) fn append_kv(&mut self, k: &Tensor, v: &Tensor) -> Result<(Tensor, Tensor)> {
         let (nkv, t, d) = k.dims3()?;
+        let at = self.make_room(nkv, t, d, k)?;
+        let (kb, vb) = (self.k_buf.as_ref().expect("allocated above"), self.v_buf.as_ref().expect("allocated above"));
+        kb.slice_set(&k.transpose(1, 2)?.contiguous()?, 2, at)?;
+        vb.slice_set(&v.contiguous()?, 1, at)?;
+        self.commit_kv(t)
+    }
+
+    /// The first half of [`Self::append_kv`] for a writer that stores the
+    /// rows itself (stage A of the visit study, fold A3: `ad_finish_kv`):
+    /// grow or relocate as `append_kv` does for `t` rows of `nkv` heads of
+    /// `d`, `like` giving the dtype and the device, and return the buffer row
+    /// the first of them goes to, with the key buffer `[nkv, d, capacity]`
+    /// and the value buffer `[nkv, capacity, d]`, whole. The writer then
+    /// calls [`Self::commit_kv`].
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    pub(super) fn room_kv(&mut self, nkv: usize, t: usize, d: usize, like: &Tensor) -> Result<(usize, Tensor, Tensor)> {
+        let at = self.make_room(nkv, t, d, like)?;
+        let (kb, vb) = (self.k_buf.as_ref().expect("allocated above"), self.v_buf.as_ref().expect("allocated above"));
+        Ok((at, kb.clone(), vb.clone()))
+    }
+
+    /// The second half of [`Self::append_kv`]: count the `t` rows stored at
+    /// the row [`Self::room_kv`] returned, and return the held views.
+    pub(super) fn commit_kv(&mut self, t: usize) -> Result<(Tensor, Tensor)> {
+        let (kb, vb) = (self.k_buf.as_ref().expect("allocated above"), self.v_buf.as_ref().expect("allocated above"));
+        self.len += t;
+        let held = self.held();
+        Ok((kb.narrow(2, 0, held)?, vb.narrow(1, 0, held)?))
+    }
+
+    /// Grow or relocate the buffers so that `t` more rows fit; the buffer
+    /// row the first goes to.
+    fn make_room(&mut self, nkv: usize, t: usize, d: usize, k: &Tensor) -> Result<usize> {
         if self.held() + t > self.capacity() {
             match self.bound {
                 None => {
@@ -370,13 +403,7 @@ impl SlotCache {
                 }
             }
         }
-        let at = self.held();
-        let (kb, vb) = (self.k_buf.as_ref().expect("allocated above"), self.v_buf.as_ref().expect("allocated above"));
-        kb.slice_set(&k.transpose(1, 2)?.contiguous()?, 2, at)?;
-        vb.slice_set(&v.contiguous()?, 1, at)?;
-        self.len += t;
-        let held = self.held();
-        Ok((kb.narrow(2, 0, held)?, vb.narrow(1, 0, held)?))
+        Ok(self.held())
     }
 
     /// After a call on a bounded slot whose buffers outgrew the settled

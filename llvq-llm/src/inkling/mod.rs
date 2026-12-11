@@ -290,6 +290,12 @@ pub struct Inkling {
     /// Whether a fused one-row visit hands its routing to the MoE on the
     /// device ([`Self::set_routing_on_device`]); on by default.
     routing_on_device: bool,
+    /// Stage A of the visit study ([`Self::set_visit_fold`]): the compiled
+    /// folds, kept once built, and whether a one-row visit takes them.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    visit_fold: Option<std::sync::Arc<glue::VisitFold>>,
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    visit_fold_on: bool,
 }
 
 /// The small steps of a one-row visit: candle's operations (the default) or
@@ -555,6 +561,26 @@ impl MoeSource for TimedMoe<'_> {
         Ok(y)
     }
 
+    fn moe_folded_on_device(
+        &self,
+        x: &Tensor,
+        sel: &Tensor,
+        experts: usize,
+        cfg: &InklingConfig,
+        post: &layers::VisitPost<'_>,
+    ) -> Result<Option<Tensor>> {
+        self.dev.synchronize()?;
+        let t = std::time::Instant::now();
+        let y = self.inner.moe_folded_on_device(x, sel, experts, cfg, post)?;
+        self.dev.synchronize()?;
+        if y.is_some() {
+            if let Some(v) = self.out.lock().expect("no panic holds this lock").as_mut() {
+                v.push((self.layer, t.elapsed().as_secs_f64()));
+            }
+        }
+        Ok(y)
+    }
+
     fn take_launches(&self) -> usize {
         self.inner.take_launches()
     }
@@ -670,6 +696,10 @@ impl Inkling {
             glue: None,
             attn,
             routing_on_device: true,
+            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            visit_fold: None,
+            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            visit_fold_on: false,
         })
     }
 
@@ -841,6 +871,34 @@ impl Inkling {
             if let LayerExperts::Source(s) = e {
                 s.set_batch_rows(on);
             }
+        }
+    }
+
+    /// Take the folds of stage A of the visit study
+    /// (`docs/mesures/inkling-visite-etude-2026-12-11.txt` section 3) in a
+    /// one-row visit (`true`), or the served launches (`false`, the default).
+    /// Meant to be the same bits; compiled on the first `true` and kept, so
+    /// a process can alternate the two arms. Applies where the fused glue,
+    /// the routing on the device and the dense attention kernels already
+    /// apply; any other visit takes the served path. CUDA only.
+    pub fn set_visit_fold(&mut self, on: bool) -> Result<()> {
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        {
+            if on && self.visit_fold.is_none() {
+                if !self.dev.is_cuda() {
+                    candle_core::bail!("the visit folds run on CUDA, the model is on {:?}", self.dev);
+                }
+                self.visit_fold = Some(std::sync::Arc::new(glue::VisitFold::new(&self.dev)?));
+            }
+            self.visit_fold_on = on;
+            Ok(())
+        }
+        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        {
+            if on {
+                candle_core::bail!("the visit folds need a Linux build with cuda");
+            }
+            Ok(())
         }
     }
 
@@ -1151,6 +1209,47 @@ impl Inkling {
                 prev = Some((bs[pre_bs.len() + 1..].to_vec(), h.clone()));
                 h = pre_h;
                 bs = pre_bs;
+            }
+            // Stage A of the visit study: the folded visit computes its
+            // messages itself (fold A6), so they are not computed here.
+            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            let fold = match (&self.glue, &self.visit_fold, self.visit_fold_on) {
+                (Some(_), Some(f), true)
+                    if ids.len() == 1
+                        && !record
+                        && self.routing_on_device
+                        && matches!(self.experts[layer], LayerExperts::Source(_)) =>
+                {
+                    lw.can_fold(&bs, prev.as_ref().map(|(p, _)| p.len()).filter(|_| pass >= 2)).then_some(f)
+                }
+                _ => None,
+            };
+            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            if let (Some(f), Some(g)) = (fold, &self.glue) {
+                let msg = if pass >= 2 {
+                    let (pbs, ph) = prev.as_ref().expect("previous pass");
+                    Some(layers::MsgSrc { queries: &self.message_queries[layer - lc.core_start], pstates: pbs, partial: ph })
+                } else {
+                    None
+                };
+                let LayerExperts::Source(src) = &self.experts[layer] else { unreachable!("checked above") };
+                let src: &dyn MoeSource = src.as_ref();
+                let timing_on = self.moe_timing.lock().expect("no panic holds this lock").is_some();
+                let timed = TimedMoe { inner: src, dev: &self.dev, layer, out: &self.moe_timing };
+                let src: &dyn MoeSource = if timing_on { &timed } else { src };
+                let slot = &mut cache.slots[self.slot(layer, pass)];
+                let next = lw.forward_folded(&self.cfg, &h, &bs, msg, src, slot, g, f)?;
+                if let Some(p) = self.visit_probe.lock().expect("no panic holds this lock").as_mut() {
+                    p();
+                }
+                if lw.boundary {
+                    bs.push(h.clone());
+                }
+                h = next;
+                if pass == 0 && layer + 1 == lc.core_start {
+                    pre = Some((h.clone(), bs.clone()));
+                }
+                continue;
             }
             let messages = if pass >= 2 {
                 let (pbs, ph) = prev.as_ref().expect("previous pass");

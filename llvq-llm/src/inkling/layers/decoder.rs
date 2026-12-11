@@ -480,3 +480,190 @@ impl LayerWeights {
         Ok((out, routing))
     }
 }
+
+/// The message inputs of a loop visit, for [`LayerWeights::forward_folded`]
+/// (fold A6): the four message queries of the layer, the previous pass's
+/// block states past the first loop block and its hidden state.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+pub struct MsgSrc<'a> {
+    pub queries: &'a Tensor,
+    pub pstates: &'a [Tensor],
+    pub partial: &'a Tensor,
+}
+
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+impl LayerWeights {
+    /// Whether [`Self::forward_folded`] takes this visit: dense attention
+    /// kernels, block states within the glue's bound, and with messages
+    /// (`pstates`: the previous pass's count) the four gates.
+    pub fn can_fold(&self, states: &[Tensor], pstates: Option<usize>) -> bool {
+        use super::glue::MAX_STATES;
+        self.attn.dense.is_some()
+            && states.len() <= MAX_STATES
+            && match pstates {
+                None => true,
+                Some(n) => n <= MAX_STATES && self.message_gates.is_some(),
+            }
+    }
+
+    /// [`Self::forward_fused`] of one row with the routing on the device,
+    /// through the folds of stage A of the visit study
+    /// (`docs/mesures/inkling-visite-etude-2026-12-11.txt` section 3): the
+    /// messages and stage A of `pre` in one launch (A6), each gate group in
+    /// one (A7), the key and value stored by the attention's second launch
+    /// (A3), the output projection and stage A of the post-attention glue in
+    /// one (A9), the router, the top eight and the routing in one (A8, A1),
+    /// and the routed experts with the cast, the activation and the post-MLP
+    /// step folded in (A2, A5, A4). Ten launches a visit without messages,
+    /// twelve with, against the served path's count; the same values, bit
+    /// for bit, on the host replay (`llvq-cuda/tests/ink_visit_matches_served.rs`).
+    /// The caller checked [`Self::can_fold`].
+    #[allow(clippy::too_many_arguments)]
+    pub fn forward_folded(
+        &self,
+        cfg: &InklingConfig,
+        h: &Tensor,
+        block_states: &[Tensor],
+        msg: Option<MsgSrc<'_>>,
+        experts: &dyn MoeSource,
+        cache: &mut SlotCache,
+        glue: &std::sync::Arc<super::glue::Glue>,
+        fold: &super::glue::VisitFold,
+    ) -> Result<Tensor> {
+        use super::glue::{conv_scale, FusedRings, GateW, PostAttnInputs, PreInputs};
+        fn gw(g: &MessageGate) -> GateW<'_> {
+            GateW { down: &g.down, forget: &g.forget, gain: &g.gain }
+        }
+        let eps = cfg.rms_norm_eps;
+        let dev = h.device();
+        if h.dim(0)? != 1 {
+            candle_core::bail!("layer {}: the visit folds take one row, not {}", self.index, h.dim(0)?);
+        }
+        let gates = match (msg, &self.message_gates) {
+            (None, _) => None,
+            (Some(m), Some(g)) => Some((m, g)),
+            _ => candle_core::bail!("layer {}: messages given to a layer without message gates", self.index),
+        };
+        let Some(dense) = &self.attn.dense else {
+            candle_core::bail!("layer {}: the visit folds want the dense attention kernels", self.index)
+        };
+        let c = self.post_attention_convolution.dim(0)?;
+        let (k_attn, k_mlp) = (self.post_attention_convolution.dim(1)?, self.post_mlp_convolution.dim(1)?);
+        if cache.fused.is_none() {
+            let a = cache.conv_attn.block(k_attn)?;
+            let m = cache.conv_mlp.block(k_mlp)?;
+            cache.fused = Some(FusedRings::new(glue.clone(), dev, c, k_attn, a.as_ref(), k_mlp, m.as_ref())?);
+        }
+        let h = h.contiguous()?;
+        let hw = h.elem_count();
+        let states = block_states.iter().map(|s| s.contiguous()).collect::<Result<Vec<_>>>()?;
+
+        // A6 and A7, or the served `pre` (one launch) without messages.
+        let (x, mlp_msg) = match &gates {
+            None => {
+                let pre = PreInputs {
+                    h: &h,
+                    states: &states,
+                    queries: self.attention_input.as_ref(),
+                    norms: &self.norms_in,
+                    gates: None,
+                    sliding: self.sliding,
+                    eps,
+                };
+                (glue.pre(&pre)?, None)
+            }
+            Some((src, g)) => {
+                let pstates = src.pstates.iter().map(|s| s.contiguous()).collect::<Result<Vec<_>>>()?;
+                let (msgs, xa) = fold.msg_pre_a(
+                    &h,
+                    &states,
+                    self.attention_input.as_ref(),
+                    eps,
+                    &src.partial.contiguous()?,
+                    &pstates,
+                    &src.queries.contiguous()?,
+                )?;
+                let m = (0..msgs.dim(0)?).map(|i| msgs.narrow(0, i, 1)).collect::<Result<Vec<_>>>()?;
+                if m.len() != 4 {
+                    candle_core::bail!("layer {}: {} messages, want 4", self.index, m.len());
+                }
+                let norms: Vec<&Tensor> = self.norms_in.iter().collect();
+                let x = fold.gates(&xa, 3, hw, &[&m[0], &m[1], &m[2]], &[gw(&g.q), gw(&g.k), gw(&g.v)], &norms, eps)?;
+                (x, Some(m[3].clone()))
+            }
+        };
+        mark(dev, Phase::NormsGates)?;
+
+        // A3: the attention up to its output projection.
+        let (xq, xk, xv) = if x.dim(0)? == 1 {
+            (x.clone(), x.clone(), x.clone())
+        } else {
+            (x.narrow(0, 0, 1)?, x.narrow(0, 1, 1)?, x.narrow(0, 2, 1)?)
+        };
+        let Some((av, gate)) = self.attn.forward_dense_fold(cfg, &xq, &xk, &xv, cache, DEFAULT_ATTN_CHUNK)? else {
+            candle_core::bail!("layer {}: the folded attention takes one row with dense kernels", self.index)
+        };
+
+        // A9: the output projection and stage A of the post-attention glue.
+        let wo = dense.w.wo_addr(dev)?;
+        let post = PostAttnInputs {
+            attn_out: &av,
+            h: &h,
+            states: &states,
+            boundary: self.boundary,
+            conv_w: &self.post_attention_convolution,
+            mlp_query: &self.mlp_input,
+            gate: match (&mlp_msg, &gates) {
+                (Some(m), Some((_, g))) => Some((m, gw(&g.mlp))),
+                _ => None,
+            },
+            norm: &self.post_attention_layernorm,
+            router_w: &self.router_w,
+            eps,
+        };
+        let rings = cache.fused.as_mut().expect("filled above");
+        let fp = fold.out_post_attn(&av, &gate, wo, &post, &mut rings.attn)?;
+        mark(dev, Phase::AttnProducts)?;
+        cache.settle_window()?;
+        let xn = match (&mlp_msg, &gates) {
+            (Some(m), Some((_, g))) => {
+                fold.gates(&fp.xa, 1, hw, &[m], &[gw(&g.mlp)], &[&self.post_attention_layernorm], eps)?
+            }
+            _ => fp.xa.clone(),
+        }
+        .reshape((1, hw))?;
+        mark(dev, Phase::NormsGates)?;
+
+        // A8 and A1: the routing on the device.
+        let k = cfg.num_experts_per_tok;
+        let sel = fold.router_top8(&xn, &self.router_w, &self.router_bias, k, cfg.route_scale)?;
+        mark(dev, Phase::Routing)?;
+
+        // A2, A5, A4: the routed experts and the post-MLP step.
+        let e = self.router_w.dim(0)?;
+        let rings = cache.fused.as_mut().expect("filled above");
+        let (taps, _) = rings.mlp.shape();
+        let vp = super::moe::VisitPost {
+            ring: rings.mlp.device_addr(dev)?,
+            taps,
+            pos: rings.mlp.pos(),
+            conv_scale: conv_scale(taps),
+            conv_w: &self.post_mlp_convolution,
+            residual: &fp.residual,
+        };
+        let out = match experts.moe_folded_on_device(&xn, &sel, e, cfg, &vp)? {
+            Some(y) => {
+                rings.mlp.advance();
+                y
+            }
+            None => {
+                let m = experts.moe_routed_on_device(&xn, &sel, e, cfg)?.ok_or_else(|| {
+                    candle_core::Error::msg(format!("layer {}: the visit folds want an expert source on the device", self.index))
+                })?;
+                glue.post_mlp(&m.contiguous()?, &fp.residual, &self.post_mlp_convolution, &mut rings.mlp)?
+            }
+        };
+        mark(dev, Phase::Moe)?;
+        Ok(out)
+    }
+}

@@ -512,6 +512,69 @@ impl AttnWeights {
         cache.settle_window()?;
         Ok(out)
     }
+
+    /// [`Self::forward_dense`] of one row up to the output projection, with
+    /// fold A3 of the visit study: the second launch stores the row's key
+    /// and value in the cache's buffers, so the two `slice_set` copies go.
+    /// Returns the attention output `[1, heads * head_dim]` and its gate,
+    /// for `VisitFold::out_post_attn`, which does the output projection;
+    /// the caller then calls `cache.settle_window()`. `None` when the block
+    /// has no dense kernels or the row is not one.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    pub(super) fn forward_dense_fold(
+        &self,
+        cfg: &InklingConfig,
+        xq: &Tensor,
+        xk: &Tensor,
+        xv: &Tensor,
+        cache: &mut SlotCache,
+        chunk: usize,
+    ) -> Result<Option<(Tensor, Tensor)>> {
+        let Some(d) = &self.dense else { return Ok(None) };
+        if xq.dim(0)? != 1 {
+            return Ok(None);
+        }
+        let dev = xq.device();
+        let offset = cache.len();
+        if cache.attn.is_none() {
+            let k = cache.conv_k.block(d.w.taps)?;
+            let v = cache.conv_v.block(d.w.taps)?;
+            cache.attn = Some(super::attn_dense::AttnSlot::new(d, k.as_ref(), v.as_ref())?);
+        }
+        let (xq, xk, xv) = (xq.contiguous()?, xk.contiguous()?, xv.contiguous()?);
+        let (at, kb, vb) = cache.room_kv(d.w.kv_heads, 1, d.w.head_dim, &xq)?;
+        mark(dev, Phase::CacheCopies)?;
+        let rings = &mut cache.attn.as_mut().expect("filled above").rings;
+        let st = d.kernels.stage_in_kv(&d.w, &xq, &xk, &xv, offset, rings, &kb, &vb, at)?;
+        drop((kb, vb));
+        mark(dev, Phase::AttnProducts)?;
+        let (kt, v) = cache.commit_kv(1)?;
+        let s = v.dim(1)?;
+        let pos = offset - cache.base();
+        let a = match &d.row {
+            Some(row) => {
+                let window = if self.sliding { Some(cfg.sliding_window_size) } else { None };
+                let keys = kt.transpose(1, 2)?;
+                let a = row.forward(&super::attn_scores::RowInputs {
+                    q: &st.q,
+                    rel: &st.rel_logits,
+                    sinks: &st.sinks,
+                    keys: &keys,
+                    values: &v,
+                    pos,
+                    window,
+                })?;
+                mark(dev, Phase::AttnScores)?;
+                a
+            }
+            None => {
+                let sinks = || Ok(st.sinks.clone());
+                self.scores(cfg, &st.q, &kt, &v, &st.rel_logits, sinks, pos, s, 1, chunk)?
+            }
+        };
+        drop((kt, v));
+        Ok(Some((a.contiguous()?, st.gate)))
+    }
 }
 
 /// One attention matrix as a candle attention call reads it: an f32
