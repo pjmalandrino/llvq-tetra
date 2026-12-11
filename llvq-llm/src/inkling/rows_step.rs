@@ -8,13 +8,18 @@
 //! draft costs no rollback.
 //!
 //! Served one-row configuration only: the fused glue, the dense attention
-//! with its score kernel, the routing on the device, resident experts, phase
-//! 1 levers and the visit folds off. Anything else is refused by name.
+//! with its score kernel, the routing on the device, resident experts, the
+//! visit folds off. Anything else is refused by name. The phase 1 levers
+//! (`inkling::p1`) may be on: they switch one-row launches only, each meant
+//! to keep every bit, and the rows kernels read none of them, so the rows
+//! keep the served one-row bits and a run with `--p1` is gated against plain
+//! decode under the same mask. The int8 attention (`--attn-q8 on`) is read
+//! by the rows twins of its kernels (`kernels/ink_attn_rows_q8.cu`).
 
 use candle_core::{Result, Tensor};
 
 use super::layers::{self, block_attn_res, MoeSource, RowsPending};
-use super::{glue, p1, Inkling, InklingCache, LayerExperts};
+use super::{glue, Inkling, InklingCache, LayerExperts};
 
 /// What [`Inkling::forward_rows`] returns.
 pub struct RowsOut {
@@ -41,9 +46,6 @@ impl Inkling {
     pub fn rows_refusal(&self) -> Option<String> {
         if self.glue.is_none() {
             return Some("the fused glue is off".into());
-        }
-        if p1::mask() != 0 {
-            return Some(format!("phase 1 levers are on (mask {:#x})", p1::mask()));
         }
         if self.visit_fold_on {
             return Some("the visit folds are on".into());
