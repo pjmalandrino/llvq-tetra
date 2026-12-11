@@ -143,6 +143,23 @@
 //! file's bytes and the seconds of the write and of the load, inside the
 //! prefill's time.
 //!
+//! `--visit base|fold`: on CUDA, a one-row visit through the served launches
+//! (`base`, the default) or through the folds of stage A of the visit study
+//! (`fold`, `docs/mesures/inkling-visite-etude-2026-12-11.txt` section 3,
+//! `LayerWeights::forward_folded`). Meant to be the same bits; `base` is the
+//! reference. Applies with `--glue fused`, the routing on the device and the
+//! dense attention kernels; any other visit runs the served path.
+//! `--visit-ab R` times the two arms in one process instead of one run: `R`
+//! rounds, each a new cache, the prefill and `--n - 1` steps of `base` and
+//! of `fold`, the first arm alternating round by round. Per arm and round:
+//! the step seconds (each ends on reading its logits back), the host issue
+//! seconds (from the step's start until `CausalLm::step` returns, before the
+//! read back: no drain), and the kernel launches a step. The report gives
+//! each arm's round medians, their range, the per-round ratio of the medians,
+//! and whether every round of either arm wrote the logits of round 0 of
+//! `base`, byte for byte; `--logits-out P` writes round 0 of each arm to
+//! `P.base` and `P.fold`.
+//!
 //! `--logits-out` writes the f32 logits of the prefill's last position and
 //! of every step, as read back by the greedy choice: raw little-endian f32,
 //! one row of `vocab` values a position, prefill first, no header. The
@@ -218,6 +235,8 @@ struct Args {
     nll_out: Option<PathBuf>,
     save_at: Option<usize>,
     state_file: Option<PathBuf>,
+    visit_fold: bool,
+    visit_ab: Option<usize>,
 }
 
 fn usage() -> ! {
@@ -228,7 +247,7 @@ fn usage() -> ! {
          [--prompt-len N] [--phases K] [--attn-chunk N] [--prefill-chunk N] [--kv-window full|bounded[=S]] [--peak-probe on] \
          [--rollback-gate on] [--prefill-rows 1|2|4|8] [--head bf16|int4 --head-table <file>] \
          [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
-         [--nll-out <file>] [--save-at N --state-file <file>]"
+         [--nll-out <file>] [--save-at N --state-file <file>] [--visit base|fold] [--visit-ab R]"
     );
     std::process::exit(2)
 }
@@ -362,7 +381,24 @@ fn parse() -> Result<Args> {
         nll_out: take("nll-out").map(PathBuf::from),
         save_at: take("save-at").map(|v| v.parse()).transpose().context("--save-at")?,
         state_file: take("state-file").map(PathBuf::from),
+        visit_fold: match take("visit").as_deref() {
+            None | Some("base") => false,
+            Some("fold") => true,
+            Some(o) => bail!("--visit {o}: base or fold"),
+        },
+        visit_ab: take("visit-ab").map(|v| v.parse()).transpose().context("--visit-ab")?,
     };
+    if let Some(r) = args.visit_ab {
+        if r == 0 || args.n < 2 {
+            bail!("--visit-ab {r}: at least one round, and --n of at least 2");
+        }
+        if args.visit_fold || args.save_at.is_some() || args.routing_out.is_some() || args.routing_steps_out.is_some()
+            || args.phases > 0 || args.prefill_phases || args.kernel_times || args.rollback_gate
+            || args.score_from.is_some() || args.score_prompt
+        {
+            bail!("--visit-ab is a mode of its own: no --visit, state, routing dump, phases, kernel times, rollback or score");
+        }
+    }
     if args.save_at.is_some() != args.state_file.is_some() {
         bail!("--save-at and --state-file go together");
     }
@@ -470,6 +506,113 @@ fn top2(logits: &Tensor, sink: Option<&mut Vec<u8>>) -> Result<(u32, f32)> {
         bail!("logits without a finite maximum");
     }
     Ok((i1 as u32, b1 - b2))
+}
+
+/// What one arm of one round of `--visit-ab` returns.
+struct ArmRun {
+    logits: Vec<u8>,
+    steps: Vec<f64>,
+    issue: Vec<f64>,
+    launches: Vec<u64>,
+}
+
+/// One arm of `--visit-ab` in one round: a new cache, the prefill, then
+/// `n - 1` steps. Returns the logits bytes, the step seconds, the host issue
+/// seconds and the kernel launches of each step.
+fn visit_arm(model: &Inkling, prompt: &[u32], n: usize, dev: &Device) -> Result<ArmRun> {
+    let mut cache = model.new_cache();
+    cache.reserve(prompt.len() + n)?;
+    dev.synchronize()?;
+    let mut rows = Vec::new();
+    let logits = CausalLm::prefill(model, prompt, &mut cache)?;
+    let (mut next, _) = top2(&logits, Some(&mut rows))?;
+    llvq_llm::inkling::take_kernel_launches();
+    let (mut steps, mut issue, mut launches) = (vec![], vec![], vec![]);
+    for i in 0..n - 1 {
+        let t = Instant::now();
+        let logits = CausalLm::step(model, next, prompt.len() + i, &mut cache)?;
+        issue.push(t.elapsed().as_secs_f64());
+        (next, _) = top2(&logits, Some(&mut rows))?;
+        steps.push(t.elapsed().as_secs_f64());
+        launches.push(llvq_llm::inkling::take_kernel_launches());
+    }
+    Ok(ArmRun { logits: rows, steps, issue, launches })
+}
+
+/// `--visit-ab`: the served visit and the folded one alternated round by
+/// round in one process (the module's doc).
+fn visit_ab(model: &mut Inkling, args: &Args, dev: &Device, prompt: &[u32], rounds: usize, provenance: Value) -> Result<()> {
+    let med = |v: &[f64]| -> f64 {
+        let mut v = v.to_vec();
+        v.sort_by(f64::total_cmp);
+        v[v.len() / 2]
+    };
+    let mut reference: Option<Vec<u8>> = None;
+    let mut first: [Option<Vec<u8>>; 2] = [None, None];
+    let mut identical = true;
+    let mut rows: Vec<Value> = vec![];
+    let (mut med_step, mut med_issue) = ([vec![], vec![]], [vec![], vec![]]);
+    let mut ratios = vec![];
+    for r in 0..rounds {
+        let order = if r % 2 == 0 { [0usize, 1] } else { [1, 0] };
+        let mut round_med = [0.0f64; 2];
+        for arm in order {
+            model.set_visit_fold(arm == 1)?;
+            let ArmRun { logits, steps, issue, launches } = visit_arm(model, prompt, args.n, dev)?;
+            let same = match &reference {
+                None => {
+                    reference = Some(logits.clone());
+                    true
+                }
+                Some(b) => *b == logits,
+            };
+            identical &= same;
+            if first[arm].is_none() {
+                first[arm] = Some(logits);
+            }
+            let (ms, mi) = (med(&steps), med(&issue));
+            round_med[arm] = ms;
+            med_step[arm].push(ms);
+            med_issue[arm].push(mi);
+            let name = if arm == 0 { "base" } else { "fold" };
+            eprintln!("inkrun: visit-ab round {r} {name}: step median {:.2} ms, issue median {:.2} ms, logits as round 0 base: {same}", 1e3 * ms, 1e3 * mi);
+            rows.push(json!({"round": r, "arm": name, "step_seconds": steps, "issue_seconds": issue,
+                             "kernel_launches_per_step": launches, "step_median": ms, "issue_median": mi,
+                             "logits_equal_reference": same}));
+        }
+        // tok/s of fold over tok/s of base
+        ratios.push(round_med[0] / round_med[1]);
+    }
+    model.set_visit_fold(false)?;
+    let mut files = serde_json::Map::new();
+    if let Some(p) = &args.logits_out {
+        for (arm, name) in [(0usize, "base"), (1, "fold")] {
+            let path = PathBuf::from(format!("{}.{name}", p.display()));
+            let buf = first[arm].as_ref().expect("one round at least");
+            std::fs::write(&path, buf).with_context(|| format!("write {}", path.display()))?;
+            files.insert(name.into(), json!({"path": path, "bytes": buf.len()}));
+        }
+    }
+    let range = |v: &[f64]| json!([v.iter().copied().fold(f64::INFINITY, f64::min), v.iter().copied().fold(f64::NEG_INFINITY, f64::max)]);
+    let arm = |i: usize| {
+        let tps: Vec<f64> = med_step[i].iter().map(|s| 1.0 / s).collect();
+        json!({"round_step_medians": med_step[i], "round_issue_medians": med_issue[i],
+               "step_median_of_rounds": med(&med_step[i]), "issue_median_of_rounds": med(&med_issue[i]),
+               "tokens_per_second_median": med(&tps), "tokens_per_second_round_range": range(&tps)})
+    };
+    let report = json!({
+        "bin": "inkrun", "mode": "visit-ab", "device": args.device,
+        "config": args.config, "checkpoint": args.checkpoint, "layers_dir": args.layers, "tokens_file": args.tokens,
+        "prompt_tokens": prompt.len(), "steps_per_arm": args.n - 1, "rounds": rounds,
+        "kv_window": match model.kv_window() { None => json!("full"), Some(s) => json!({"bounded_slack": s}) },
+        "base": arm(0), "fold": arm(1),
+        "ratio_fold_over_base_tokens_per_second": {"per_round": ratios, "median": med(&ratios), "range": range(&ratios)},
+        "logits_identical": identical, "logits_files": files,
+        "rows": rows, "provenance": provenance,
+    });
+    std::fs::write(&args.out, serde_json::to_string_pretty(&report)?).with_context(|| format!("write {}", args.out.display()))?;
+    eprintln!("inkrun: visit-ab logits identical across arms and rounds: {identical}");
+    Ok(())
 }
 
 /// The bits of a logits row.
@@ -610,6 +753,7 @@ fn main() -> Result<()> {
     model.set_moe_act(args.moe_act);
     model.set_moe_four_launches(args.moe_four);
     model.set_moe_batch_rows(args.moe_rows_batch);
+    model.set_visit_fold(args.visit_fold)?;
     llvq_llm::inkling::layers::set_window_scores(args.attn_window_narrow);
     #[cfg(any(all(target_os = "linux", feature = "cuda"), all(target_os = "macos", feature = "metal")))]
     llvq_llm::inkling::attn_bias::set_on_device(args.attn_bias_device.then_some(&dev))?;
@@ -621,8 +765,11 @@ fn main() -> Result<()> {
         "moe_down": match args.moe_down_sg { None => "default", Some(true) => "sg", Some(false) => "serial" }, "moe_rows": if args.moe_rows_batch { "batch" } else { "chunk" }, "attn_bias": if args.attn_bias_device { "device" } else { "host" }, "attn_window": if args.attn_window_narrow { "narrow" } else { "full" }, "glue": model.glue().name(),
         "head": if args.head_table.is_some() { "int4" } else { "bf16" }, "head_table": args.head_table,
         "bf16_head_on_device": model.has_bf16_head(), "attn": model.attn().name(),
-        "routing_on_device": model.routing_on_device(), "moe": if args.moe_four { "four" } else { "one" }, "events": if args.events_off { "off" } else { "on" }, "moe_act": if args.moe_act { "fused" } else { "candle" },
+        "routing_on_device": model.routing_on_device(), "visit": if args.visit_fold { "fold" } else { "base" }, "moe": if args.moe_four { "four" } else { "one" }, "events": if args.events_off { "off" } else { "on" }, "moe_act": if args.moe_act { "fused" } else { "candle" },
         "attention_matrix_bytes": {"f32": model.attention_matrix_bytes().0, "bf16": model.attention_matrix_bytes().1}});
+    if let Some(rounds) = args.visit_ab {
+        return visit_ab(&mut model, &args, &dev, &prompt, rounds, provenance);
+    }
     if args.score_from.is_some() || args.score_prompt {
         return score(&model, &args, &dev, &prompt, provenance,
             json!({"before_load": mem_before, "after_dense": mem_dense, "after_resident": mem_resident}));
