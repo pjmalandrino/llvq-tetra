@@ -250,7 +250,22 @@ struct Args {
     p1: u32,
     p1_ab: Option<usize>,
     p1_arms: Option<Vec<u32>>,
+    rows_ab: Option<usize>,
+    contexts: Vec<usize>,
+    rows: Vec<usize>,
+    reps: usize,
 }
+
+/// A comma-separated list of counts, or nothing.
+fn list(v: Option<String>, k: &str) -> Result<Vec<usize>> {
+    match v {
+        None => Ok(vec![]),
+        Some(v) => v.split(',').map(|x| x.parse::<usize>().with_context(|| format!("--{k} {v}"))).collect(),
+    }
+}
+
+/// The most rows `--rows-ab` reads in one call: the block of the draft head.
+const ROWS_MAX: usize = 8;
 
 fn usage() -> ! {
     eprintln!(
@@ -260,7 +275,8 @@ fn usage() -> ! {
          [--prompt-len N] [--phases K] [--attn-chunk N] [--prefill-chunk N] [--kv-window full|bounded[=S]] [--peak-probe on] \
          [--rollback-gate on] [--prefill-rows 1|2|4|8] [--head bf16|int4 --head-table <file>] \
          [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
-         [--nll-out <file>] [--save-at N --state-file <file>] [--visit base|fold] [--visit-ab R] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]]"
+         [--nll-out <file>] [--save-at N --state-file <file>] [--visit base|fold] [--visit-ab R] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]] \
+         [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--reps 3]]"
     );
     std::process::exit(2)
 }
@@ -406,7 +422,40 @@ fn parse() -> Result<Args> {
             .map(|v| v.split(',').map(llvq_llm::inkling::p1::parse).collect::<std::result::Result<Vec<_>, _>>())
             .transpose()
             .map_err(anyhow::Error::msg)?,
+        rows_ab: take("rows-ab").map(|v| v.parse()).transpose().context("--rows-ab")?,
+        contexts: list(take("contexts"), "contexts")?,
+        rows: list(take("rows"), "rows")?,
+        reps: take("reps").map(|v| v.parse()).transpose().context("--reps")?.unwrap_or(0),
     };
+    if args.rows_ab.is_none() && (!args.contexts.is_empty() || !args.rows.is_empty() || args.reps != 0) {
+        bail!("--contexts, --rows and --reps go with --rows-ab");
+    }
+    let mut args = args;
+    if args.rows_ab.is_some() {
+        if args.contexts.is_empty() {
+            args.contexts = vec![500, 4000];
+        }
+        if args.rows.is_empty() {
+            args.rows = vec![1, 2, 3, 4, 8];
+        }
+        if args.reps == 0 {
+            args.reps = 3;
+        }
+    }
+    if let Some(r) = args.rows_ab {
+        if r == 0 || args.rows.is_empty() || args.contexts.is_empty() {
+            bail!("--rows-ab {r}: at least one round, one rep, one row count and one context");
+        }
+        if args.rows.iter().any(|&t| t == 0 || t > ROWS_MAX) {
+            bail!("--rows {:?}: each between 1 and {ROWS_MAX}", args.rows);
+        }
+        if args.visit_ab.is_some() || args.p1_ab.is_some() || args.visit_fold || args.p1 != 0 || args.kernel_times || args.phases > 0 || args.prefill_phases
+            || args.save_at.is_some() || args.routing_out.is_some() || args.routing_steps_out.is_some()
+            || args.rollback_gate || args.score_from.is_some() || args.score_prompt
+        {
+            bail!("--rows-ab is a mode of its own: it sets the several-row switches itself, per arm");
+        }
+    }
     if args.p1_arms.is_some() && args.p1_ab.is_none() {
         bail!("--p1-arms goes with --p1-ab");
     }
@@ -748,6 +797,291 @@ fn p1_ab(model: &mut Inkling, args: &Args, dev: &Device, prompt: &[u32], rounds:
     Ok(())
 }
 
+/// One arm of `--rows-ab`.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum RowsArm {
+    /// `ROWS_MAX` one-row decode steps in a row from the held context: the
+    /// served step, the unit of every ratio.
+    Seq,
+    /// One one-row step right after a rollback.
+    D1,
+    /// The prompt path fed `T` tokens, every row's logits, the switches off.
+    Prompt(usize),
+    /// The same call with the lean several-row switches on ([`set_lean`]).
+    Lean(usize),
+}
+
+impl RowsArm {
+    fn name(self) -> String {
+        match self {
+            RowsArm::Seq => "dseq".into(),
+            RowsArm::D1 => "d1".into(),
+            RowsArm::Prompt(t) => format!("p{t}"),
+            RowsArm::Lean(t) => format!("l{t}"),
+        }
+    }
+}
+
+/// The served prompt path of CUDA (`llvq-runtime/src/inkling.rs`): the
+/// experts of all rows in one launch a step and the score bias built on the
+/// device. Every several-row arm of `--rows-ab` runs on it.
+#[allow(unused_variables)]
+fn set_served_rows(model: &mut Inkling, dev: &Device) -> Result<()> {
+    model.set_moe_batch_rows(true);
+    #[cfg(any(all(target_os = "linux", feature = "cuda"), all(target_os = "macos", feature = "metal")))]
+    {
+        llvq_llm::inkling::attn_bias::set_on_device(Some(dev))?;
+        Ok(())
+    }
+    #[cfg(not(any(all(target_os = "linux", feature = "cuda"), all(target_os = "macos", feature = "metal"))))]
+    bail!("--rows-ab: the served prompt path needs CUDA or Metal")
+}
+
+/// The lean arm's switch over the served prompt path, meant to keep every
+/// bit: each layer's attention matrices widened once and kept
+/// (`attn_dense::set_keep_widened`) instead of widened at every visit.
+fn set_lean(on: bool) {
+    llvq_llm::inkling::attn_dense::set_keep_widened(on);
+}
+
+/// The logits of a call read to the host as f32 rows.
+fn host_rows(logits: &Tensor) -> Result<Vec<Vec<f32>>> {
+    let l = logits.to_dtype(candle_core::DType::F32)?.to_device(&Device::Cpu)?;
+    let v = l.flatten_all()?.to_vec1::<f32>()?;
+    let vocab = *l.dims().last().context("logits without a dimension")?;
+    Ok(v.chunks(vocab).map(<[f32]>::to_vec).collect())
+}
+
+/// The first maximum of a row and the margin to the runner-up.
+fn row_top2(v: &[f32]) -> (u32, f32) {
+    let (mut i1, mut b1, mut b2) = (0usize, f32::NEG_INFINITY, f32::NEG_INFINITY);
+    for (i, &x) in v.iter().enumerate() {
+        if x > b1 {
+            b2 = b1;
+            b1 = x;
+            i1 = i;
+        } else if x > b2 {
+            b2 = x;
+        }
+    }
+    (i1 as u32, b1 - b2)
+}
+
+/// One call of `arm` on the held context, ended on the host: the seconds of
+/// each timed unit (one for a several-row call or `d1`, one a step for
+/// `dseq`) and the logits rows read. The cache is rolled back to `mark`
+/// after it.
+fn rows_call(
+    model: &Inkling,
+    cache: &mut llvq_llm::inkling::InklingCache,
+    mark: &llvq_llm::inkling::InklingMark,
+    arm: RowsArm,
+    g: &[u32],
+) -> Result<(Vec<f64>, Vec<Vec<f32>>)> {
+    let at = cache.len();
+    let mut secs = vec![];
+    let mut rows = vec![];
+    match arm {
+        RowsArm::Seq => {
+            for (i, &tk) in g.iter().take(ROWS_MAX).enumerate() {
+                let t = Instant::now();
+                let l = CausalLm::step(model, tk, at + i, cache)?;
+                let r = host_rows(&l)?;
+                secs.push(t.elapsed().as_secs_f64());
+                rows.extend(r);
+            }
+        }
+        RowsArm::D1 => {
+            let t = Instant::now();
+            let l = CausalLm::step(model, g[0], at, cache)?;
+            rows = host_rows(&l)?;
+            secs.push(t.elapsed().as_secs_f64());
+        }
+        RowsArm::Prompt(n) | RowsArm::Lean(n) => {
+            let t = Instant::now();
+            let out = model.forward(&g[..n], cache, false, true)?;
+            rows = host_rows(&out.logits)?;
+            secs.push(t.elapsed().as_secs_f64());
+        }
+    }
+    cache.rollback(mark)?;
+    Ok((secs, rows))
+}
+
+/// `--rows-ab`: what a pass of `T` rows costs after a held context, in
+/// served decode steps (the module's doc and
+/// `proofs/preregistration-inkling-spec-s1-2026-12-11.md`). For each
+/// context: the prompt read in its pieces, the model's next `ROWS_MAX + 1`
+/// greedy tokens decoded by one-row steps (their logits are the reference
+/// rows), a rollback; then one dropped warm-up round and `rounds` rounds, the
+/// arm order rotated by one a round, each arm called `--reps` times and its
+/// median kept. The ratio of an arm is its median over the `dseq` median of
+/// the same round. After the rounds, one drained pass of `d1`, `p4` and `l4`
+/// under the phase clock, then one under the kernel census.
+fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds: usize, provenance: Value) -> Result<()> {
+    let med = |v: &[f64]| -> f64 {
+        let mut v = v.to_vec();
+        v.sort_by(f64::total_cmp);
+        let n = v.len();
+        if n % 2 == 1 { v[n / 2] } else { (v[n / 2 - 1] + v[n / 2]) / 2.0 }
+    };
+    let range = |v: &[f64]| json!([v.iter().copied().fold(f64::INFINITY, f64::min), v.iter().copied().fold(f64::NEG_INFINITY, f64::max)]);
+    let mut arms = vec![RowsArm::Seq, RowsArm::D1];
+    arms.extend(args.rows.iter().map(|&t| RowsArm::Prompt(t)));
+    arms.extend(args.rows.iter().map(|&t| RowsArm::Lean(t)));
+    let na = arms.len();
+    set_served_rows(model, dev)?;
+    let mut per_context = vec![];
+    for &n_ctx in &args.contexts {
+        if n_ctx + ROWS_MAX + 1 > text.len() {
+            bail!("--contexts {n_ctx}: the prompt array holds {} ids, {} needed", text.len(), n_ctx + ROWS_MAX + 1);
+        }
+        set_lean(false);
+        let mut cache = model.new_cache();
+        cache.reserve(n_ctx + 2 * ROWS_MAX + 2)?;
+        dev.synchronize()?;
+        let t = Instant::now();
+        let logits = CausalLm::prefill(model, &text[..n_ctx], &mut cache)?;
+        let first = host_rows(&logits)?;
+        let seconds_prefill = t.elapsed().as_secs_f64();
+        let mark = cache.mark();
+        // The model's own greedy continuation g0..g8 and the one-row logits after each: the reference rows.
+        let mut g = vec![row_top2(&first[0]).0];
+        let mut reference: Vec<Vec<f32>> = vec![];
+        for i in 0..ROWS_MAX {
+            let l = CausalLm::step(model, g[i], n_ctx + i, &mut cache)?;
+            let r = host_rows(&l)?.remove(0);
+            g.push(row_top2(&r).0);
+            reference.push(r);
+        }
+        cache.rollback(&mark)?;
+        eprintln!("inkrun: rows-ab context {n_ctx}: prefill {seconds_prefill:.2} s, greedy continuation {g:?}");
+        let mut arm_med: Vec<Vec<f64>> = vec![vec![]; na];
+        let mut ratio: Vec<Vec<f64>> = vec![vec![]; na];
+        let mut first_rows: Vec<Option<Vec<Vec<f32>>>> = vec![None; na];
+        let mut same_as_first = vec![true; na];
+        let mut log: Vec<Value> = vec![];
+        for r in 0..=rounds {
+            let mut round_med = vec![f64::NAN; na];
+            for j in 0..na {
+                let a = (j + r) % na;
+                let arm = arms[a];
+                set_lean(matches!(arm, RowsArm::Lean(_)));
+                let mut s = vec![];
+                for _ in 0..args.reps {
+                    let (secs, rows) = rows_call(model, &mut cache, &mark, arm, &g)?;
+                    s.push(med(&secs));
+                    match &first_rows[a] {
+                        None => first_rows[a] = Some(rows),
+                        Some(f) => same_as_first[a] &= *f == rows,
+                    }
+                }
+                round_med[a] = med(&s);
+                if r > 0 {
+                    log.push(json!({"round": r, "arm": arm.name(), "seconds": s, "median": round_med[a]}));
+                }
+            }
+            if r == 0 {
+                continue; // the warm-up round
+            }
+            for a in 0..na {
+                arm_med[a].push(round_med[a]);
+                ratio[a].push(round_med[a] / round_med[0]);
+            }
+            eprintln!(
+                "inkrun: rows-ab context {n_ctx} round {r}: {}",
+                (0..na).map(|a| format!("{} {:.2} ms", arms[a].name(), 1e3 * round_med[a])).collect::<Vec<_>>().join(", ")
+            );
+        }
+        set_lean(false);
+        // Each several-row arm against the one-row reference rows, and the lean arms against the prompt arms.
+        let mut rows_vs_reference = vec![];
+        let mut lean_identical = serde_json::Map::new();
+        for (a, arm) in arms.iter().enumerate() {
+            let rows = first_rows[a].as_ref().expect("one round at least");
+            let reference_rows: Vec<&Vec<f32>> = match arm {
+                RowsArm::Seq => reference.iter().collect(),
+                _ => reference.iter().take(rows.len()).collect(),
+            };
+            let per_row: Vec<Value> = rows
+                .iter()
+                .zip(&reference_rows)
+                .enumerate()
+                .map(|(i, (x, y))| {
+                    let (ax, _) = row_top2(x);
+                    let (ay, my) = row_top2(y);
+                    let maxdiff = x.iter().zip(y.iter()).map(|(p, q)| (p - q).abs()).fold(0f32, f32::max);
+                    json!({"row": i, "argmax": ax, "reference_argmax": ay, "reference_margin": my,
+                           "same_argmax": ax == ay, "bit_identical": x == *y, "max_abs_diff": maxdiff})
+                })
+                .collect();
+            rows_vs_reference.push(json!({"arm": arm.name(), "rows": per_row}));
+            if let RowsArm::Lean(t) = arm {
+                let p = arms.iter().position(|b| *b == RowsArm::Prompt(*t)).expect("both lists");
+                lean_identical.insert(arm.name(), json!(first_rows[p] == first_rows[a] && same_as_first[a] && same_as_first[p]));
+            }
+        }
+        // One drained pass of a few arms under the phase clock, then under the kernel census.
+        let mut phase_split = serde_json::Map::new();
+        let mut census = serde_json::Map::new();
+        let probe: Vec<RowsArm> = [RowsArm::D1, RowsArm::Prompt(4), RowsArm::Lean(4), RowsArm::Prompt(8), RowsArm::Lean(8)]
+            .into_iter()
+            .filter(|a| arms.contains(a))
+            .collect();
+        for &arm in &probe {
+            set_lean(matches!(arm, RowsArm::Lean(_)));
+            phases::start(dev)?;
+            let t = Instant::now();
+            rows_call(model, &mut cache, &mark, arm, &g)?;
+            phases::mark(dev, phases::Phase::Readback)?;
+            let acc = phases::stop();
+            let parts: serde_json::Map<String, Value> =
+                phases::ALL.iter().zip(acc).map(|(p, s)| (p.name().to_string(), json!(s))).collect();
+            phase_split.insert(arm.name(), json!({"total": t.elapsed().as_secs_f64(), "parts": parts}));
+            llvq_llm::inkling::take_kernel_times();
+            llvq_llm::inkling::take_kernel_launches();
+            llvq_llm::inkling::set_kernel_profile(true);
+            rows_call(model, &mut cache, &mark, arm, &g)?;
+            llvq_llm::inkling::set_kernel_profile(false);
+            let kt: Vec<Value> = llvq_llm::inkling::take_kernel_times()
+                .into_iter()
+                .map(|(k, n, s)| json!({"kernel": k, "launches": n, "seconds": s}))
+                .collect();
+            census.insert(arm.name(), json!({"counted_launches": llvq_llm::inkling::take_kernel_launches(), "kernels": kt}));
+        }
+        set_lean(false);
+        let arm_reports: Vec<Value> = (0..na)
+            .map(|a| {
+                json!({"arm": arms[a].name(), "rows": match arms[a] { RowsArm::Prompt(t) | RowsArm::Lean(t) => t, RowsArm::D1 => 1, RowsArm::Seq => 1 },
+                       "round_medians_seconds": arm_med[a], "median_seconds": med(&arm_med[a]),
+                       "ratio_over_dseq": {"per_round": ratio[a], "median": med(&ratio[a]), "range": range(&ratio[a])},
+                       "logits_same_every_call": same_as_first[a]})
+            })
+            .collect();
+        for a in 0..na {
+            eprintln!("inkrun: rows-ab context {n_ctx} {}: {:.2} ms, {:.3} decode steps {}", arms[a].name(),
+                      1e3 * med(&arm_med[a]), med(&ratio[a]), range(&ratio[a]));
+        }
+        eprintln!("inkrun: rows-ab context {n_ctx} lean identical to prompt: {}", Value::Object(lean_identical.clone()));
+        per_context.push(json!({"context": n_ctx, "seconds_prefill": seconds_prefill, "greedy": g,
+                                "arms": arm_reports, "lean_identical_to_prompt": lean_identical,
+                                "rows_vs_one_row_reference": rows_vs_reference, "phases": phase_split,
+                                "census": census, "rounds_log": log, "memory_end": memory(dev)}));
+        drop(cache);
+    }
+    let report = json!({
+        "bin": "inkrun", "mode": "rows-ab", "device": args.device,
+        "config": args.config, "checkpoint": args.checkpoint, "layers_dir": args.layers, "tokens_file": args.tokens,
+        "prompt_key": args.prompt_key, "rounds": rounds, "reps": args.reps, "rows": args.rows,
+        "prefill_chunk": model.prefill_piece(), "attn_chunk": model.attn_chunk(),
+        "several_rows": "experts batched, score bias on the device (served); lean arms keep the widened attention matrices",
+        "kv_window": match model.kv_window() { None => json!("full"), Some(s) => json!({"bounded_slack": s}) },
+        "contexts": per_context, "provenance": provenance,
+    });
+    std::fs::write(&args.out, serde_json::to_string_pretty(&report)?).with_context(|| format!("write {}", args.out.display()))?;
+    Ok(())
+}
+
 /// The bits of a logits row.
 fn bits(logits: &Tensor) -> Result<Vec<u32>> {
     Ok(logits.flatten_all()?.to_dtype(candle_core::DType::F32)?.to_vec1::<f32>()?.iter().map(|x| x.to_bits()).collect())
@@ -906,6 +1240,9 @@ fn main() -> Result<()> {
     }
     if let Some(rounds) = args.p1_ab {
         return p1_ab(&mut model, &args, &dev, &prompt, rounds, provenance);
+    }
+    if let Some(rounds) = args.rows_ab {
+        return rows_ab(&mut model, &args, &dev, &prompt, rounds, provenance);
     }
     if args.score_from.is_some() || args.score_prompt {
         return score(&model, &args, &dev, &prompt, provenance,

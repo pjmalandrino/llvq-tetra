@@ -82,7 +82,9 @@ impl CpuAttnProj {
 }
 
 /// The seven f32 matrices of one attention block, owned: what a several-row
-/// call reads when the loader kept them in BF16 only.
+/// call reads when the loader kept them in BF16 only. A clone shares the
+/// tensors.
+#[derive(Clone)]
 pub struct AttnMats {
     pub wq: Tensor,
     pub wr: Tensor,
@@ -237,7 +239,7 @@ impl AttnWeights {
             // Several rows: the key and value states come back from the
             // rings, and the matrices are widened for this call only.
             cache.settle_attn()?;
-            let m = d.widen()?;
+            let m = d.widen_for_call()?;
             return self.forward_mats(cfg, &m.refs(), xq, xk, xv, cache, chunk);
         }
         if let Some(c) = &self.cpu {

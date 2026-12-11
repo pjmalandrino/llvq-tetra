@@ -1,0 +1,184 @@
+#!/usr/bin/env bash
+# Inkling 2 Mini on CUDA, stage S1 of the draft route: what a pass of T rows costs after a held context, in served
+# decode steps, through the served prompt path (`inkrun --rows-ab`), with and without the lean switch (each layer's
+# attention matrices widened once and kept), and how far each row's logits sit from the one-row step's.
+#   preflight: `--rows-ab 1` at a 16-token context of the 32-token prompt, rows 1 and 4, one rep; the job stops on
+#              any failure.
+#   main     : `--rows-ab 5` at contexts of 500 and 4,000 tokens of WikiText-2 (windows w0 then w1, joined), rows 1,
+#              2, 3, 4, 8, three calls an arm a round, the arm order rotated a round: medians, round ranges, the ratio
+#              over the served step, lean against prompt byte for byte, every row against the one-row reference, a
+#              drained phase split and the kernel census of d1, p4, l4, p8, l8.
+# FLAVOR=l4x1 (default) or l40sx1. Preregistered: proofs/preregistration-inkling-spec-s1-2026-12-11.md.
+# Cost, estimated: 10 to 16 minutes, $0.13 to $0.21 on l4x1; 8 to 13 minutes, $0.24 to $0.39 on l40sx1;
+# 30-minute timeout.
+set -euo pipefail
+REPO=$(cd "$(dirname "$0")/../.." && pwd)
+cd "$REPO"
+
+PREREG=proofs/preregistration-inkling-spec-s1-2026-12-11.md
+FLAVOR=${FLAVOR:-l4x1}
+UNEMBED_TABLE_SHA=cb26ce0c6145d35db52886b378185910b4adaf3de8024cb28e1e6f0062abcbb7
+W0_SHA=89ea14b9f41b5c2b4b9aa9bb88929b4a3c0dfde763fe4f30ece25f2d7e400dfb
+W1_SHA=a35f1f08071c37fe0a09124afb349f5af6d1ba53d00a2dd5bd2c01d91024af43
+OUT_NAME=inkling-spec-s1-$FLAVOR-2026-12-11
+EVENTS=${EVENTS:-off}
+ROUNDS=${ROUNDS:-5}
+IMAGE_SHA=${IMAGE_SHA:-}
+BUCKET=Pier-Jean/jobs-artifacts
+IN=/out/inkling2-mini-inputs-2026-11-22
+O=/out/$OUT_NAME${RETRY:+-r$RETRY}
+DRY=${DRY_RUN:-0}
+TIMEOUT=${TIMEOUT:-30m}
+NTOK=32
+LAYERS=24
+# Pinned by the staging script, which prints these values; refused below while a pin is unset.
+TEXTONLY_SHA=${TEXTONLY_SHA:-}
+CONFIG_SHA=${CONFIG_SHA:-}
+TOKENS_SHA=${TOKENS_SHA:-}
+MANIFEST_SHA=${MANIFEST_SHA:-}
+TEXTONLY_BYTES=3218968280
+
+if [ "$DRY" != 1 ]; then
+  for v in TEXTONLY_SHA CONFIG_SHA TOKENS_SHA MANIFEST_SHA; do
+    [ -n "${!v}" ] || { echo "refused: $v unset; ops/inkling/stage-first-card.sh prints it" >&2; exit 1; }
+  done
+  { test -f "$PREREG" && test -f "$PREREG.ots"; } || { echo "refused: $PREREG(.ots) missing" >&2; exit 1; }
+  git diff --quiet HEAD -- "$PREREG" || { echo "refused: $PREREG differs from its commit" >&2; exit 1; }
+  # every input in the bucket, by name and size, before a card is rented
+  LS=$(hf buckets ls "hf://buckets/$BUCKET/${IN#/out/}/" 2>/dev/null || true)
+  for f in config.json model.safetensors tokens.json codes.sha256; do
+    echo "$LS" | grep -q "/$f\$" || { echo "refused: $f absent from ${IN#/out/}/" >&2; exit 1; }
+  done
+  echo "$LS" | awk -v n=/model.safetensors 'substr($NF, length($NF) - length(n) + 1) == n {print $1}' \
+    | grep -qx "$TEXTONLY_BYTES" || { echo "refused: model.safetensors is not $TEXTONLY_BYTES B in the bucket" >&2; exit 1; }
+  NT=$(hf buckets ls "hf://buckets/$BUCKET/${IN#/out/}/layers/" 2>/dev/null | grep -c '/L[0-9][0-9]\.tar$' || true)
+  [ "$NT" = "$LAYERS" ] || { echo "refused: $NT layer archives in the bucket, $LAYERS expected" >&2; exit 1; }
+  if hf buckets ls "hf://buckets/$BUCKET/${O#/out/}/" 2>/dev/null | grep -v '^(empty)$' | grep -q .; then
+    echo "refused: ${O#/out/}/ already exists" >&2; exit 1
+  fi
+  IMAGE_SHA=${IMAGE_SHA:?IMAGE_SHA=<the Space sha of the rebuild at the commit of this prereg>}
+  NOW=$(uv run --quiet --with huggingface_hub python -c \
+    'from huggingface_hub import HfApi; print(HfApi().space_info("Pier-Jean/llvq-runner-cuda").sha)')
+  [ "$NOW" = "$IMAGE_SHA" ] || { echo "refused: the Space is at $NOW, expected $IMAGE_SHA" >&2; exit 1; }
+  echo "bucket inputs present; image $NOW"
+fi
+
+PRE=$(printf 'EVENTS=%q\nROUNDS=%q\nW0_SHA=%q\nW1_SHA=%q\nUNEMBED_TABLE_SHA=%q\nO=%q\nIN=%q\nNTOK=%q\nLAYERS=%q\nTEXTONLY_SHA=%q\nCONFIG_SHA=%q\nTOKENS_SHA=%q\nMANIFEST_SHA=%q\nTEXTONLY_BYTES=%q\nexport HF_HOME=/tmp/hf' \
+  "$EVENTS" "$ROUNDS" "$W0_SHA" "$W1_SHA" "$UNEMBED_TABLE_SHA" "$O" "$IN" "$NTOK" "$LAYERS" "$TEXTONLY_SHA" "$CONFIG_SHA" "$TOKENS_SHA" "$MANIFEST_SHA" "$TEXTONLY_BYTES")
+
+IFS= read -r -d '' BODY <<'JOB' || true
+mkdir -p "$O"
+if env | grep -q '^LLVQ_'; then echo 'refused: LLVQ_* set in the job env' >&2; exit 1; fi
+command -v inkrun > /dev/null || { echo 'STOP: no inkrun in the image (rebuild with ops/Dockerfile.cuda)' >&2; exit 1; }
+# inkrun exits 1 on this refusal by design: read the message, not the exit code (stage A deviation 1)
+{ inkrun --config x --checkpoint x --layers x --tokens x --device cuda --out x --rows-ab 0 2>&1 || true; } | grep -q -- '--rows-ab 0: at least one round' \
+  || { echo 'STOP: this inkrun has no --rows-ab (an image before stage S1)' >&2; exit 1; }
+nvidia-smi --query-gpu=name,compute_cap,memory.total,memory.used,driver_version --format=csv,noheader | tee "$O/gpu-before.txt"
+df -h "${SCRATCH:-/scratch}" /tmp | tee "$O/disk.txt"
+echo '== control 1: oracle on this backend =='
+timeout 5m oracle Qwen/Qwen3-0.6B 64 cuda 2>&1 | tee "$O/oracle.txt" | tail -2
+grep -q MATCH "$O/oracle.txt"
+echo '== control 2: inputs to local disk, at their pins =='
+L=${SCRATCH:-/scratch}/inkling
+mkdir -p "$L/layers"
+date -u
+cp "$IN/config.json" "$IN/model.safetensors" "$IN/tokens.json" "$IN/codes.sha256" "$L/"
+test "$(stat -c %s "$L/model.safetensors")" = "$TEXTONLY_BYTES"
+for i in $(seq 0 $((LAYERS - 1))); do tar -xf "$IN/layers/L$(printf %02d "$i").tar" -C "$L/layers"; done
+date -u
+test "$(sha256sum "$L/config.json" | cut -d' ' -f1)" = "$CONFIG_SHA"
+test "$(sha256sum "$L/model.safetensors" | cut -d' ' -f1)" = "$TEXTONLY_SHA"
+test "$(sha256sum "$L/tokens.json" | cut -d' ' -f1)" = "$TOKENS_SHA"
+test "$(sha256sum "$L/codes.sha256" | cut -d' ' -f1)" = "$MANIFEST_SHA"
+(cd "$L/layers" && sha256sum --quiet -c ../codes.sha256) 2>&1 | tee "$O/codes-check.txt"
+test "$(grep -c . "$L/codes.sha256")" = "$((LAYERS * 129))"
+sha256sum "$L/config.json" "$L/model.safetensors" "$L/tokens.json" "$L/codes.sha256" | tee "$O/files.sha256"
+cp "$IN/tables/unembed.q4g64.llvqraw" "$L/"
+test "$(sha256sum "$L/unembed.q4g64.llvqraw" | cut -d' ' -f1)" = "$UNEMBED_TABLE_SHA"
+cp "$IN/windows/w0.json" "$IN/windows/w1.json" "$L/"
+test "$(sha256sum "$L/w0.json" | cut -d' ' -f1)" = "$W0_SHA"
+test "$(sha256sum "$L/w1.json" | cut -d' ' -f1)" = "$W1_SHA"
+# the 4,000-token context: the ids of w0, then those of w1
+python3 - "$L" <<'PY' | tee "$O/context.txt"
+import json, sys
+d = sys.argv[1]
+ids = json.load(open(f"{d}/w0.json"))["ids"] + json.load(open(f"{d}/w1.json"))["ids"]
+assert len(ids) >= 4009, len(ids)
+json.dump({"ids": ids}, open(f"{d}/ctx.json", "w"))
+print(f"context file: {len(ids)} ids, w0 then w1")
+PY
+sha256sum "$L/ctx.json" | tee -a "$O/files.sha256"
+date -u
+RC=0
+run() {
+  local arm=$1; shift
+  echo "== inkrun $arm ($*) =="
+  set +e
+  timeout 14m inkrun --config "$L/config.json" --checkpoint "$L/model.safetensors" --layers "$L/layers" \
+    --device cuda --require-layers "$LAYERS" --moe four --glue fused --attn fused+scores \
+    --head int4 --head-table "$L/unembed.q4g64.llvqraw" --events "$EVENTS" \
+    --kv-window bounded=1024 --prefill-chunk 512 --attn-chunk 128 "$@" \
+    --out "$O/inkrun-$arm.json" > "$O/inkrun-$arm.txt" 2>&1
+  local r=$?
+  set -e
+  tail -4 "$O/inkrun-$arm.txt"
+  echo "inkrun $arm exit $r" | tee -a "$O/summary.txt"
+  [ "$r" = 0 ] || RC=$r
+}
+# the preflight: every arm runs at a short context, or nothing else runs
+run pre --tokens "$L/tokens.json" --rows-ab 1 --contexts 16 --rows 1,4 --reps 1
+[ "$RC" = 0 ] || { echo "STOP: preflight failed" | tee -a "$O/summary.txt"; exit "$RC"; }
+run main --tokens "$L/ctx.json" --prompt-key ids --rows-ab "$ROUNDS" --contexts 500,4000 --rows 1,2,3,4,8 --reps 3
+nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader | tee "$O/gpu-after.txt"
+python3 - "$O" <<'PY' | tee -a "$O/summary.txt"
+import json, os, sys
+o = sys.argv[1]
+p = os.path.join(o, "inkrun-main.json")
+if not os.path.exists(p):
+    print("no main report"); sys.exit(0)
+r = json.load(open(p))
+for c in r["contexts"]:
+    n = c["context"]
+    print(f"== context {n}: prefill {c['seconds_prefill']:.2f} s, memory at the end {c['memory_end'].get('used', 0) / 1e9:.3f} GB")
+    for a in c["arms"]:
+        q = a["ratio_over_dseq"]
+        print(f"  {a['arm']:5s} {1e3 * a['median_seconds']:8.2f} ms  {q['median']:7.3f} decode steps  range "
+              f"[{q['range'][0]:.3f}, {q['range'][1]:.3f}]  same logits every call {a['logits_same_every_call']}")
+    print(f"  lean identical to prompt: {c['lean_identical_to_prompt']}")
+    for x in c["rows_vs_one_row_reference"]:
+        rows = x["rows"]
+        print(f"  {x['arm']:5s} vs one-row: argmax equal {sum(r['same_argmax'] for r in rows)}/{len(rows)}, "
+              f"bit-identical {sum(r['bit_identical'] for r in rows)}/{len(rows)}, max |diff| "
+              f"{max(r['max_abs_diff'] for r in rows):.4g}, smallest reference margin {min(r['reference_margin'] for r in rows):.4g}")
+    for arm, ph in c["phases"].items():
+        parts = sorted(ph["parts"].items(), key=lambda kv: -kv[1])
+        print(f"  phases {arm}: total {1e3 * ph['total']:.1f} ms; " + ", ".join(f"{k} {1e3 * v:.1f}" for k, v in parts if v > 0))
+    for arm, ce in c["census"].items():
+        ks = sorted(ce["kernels"], key=lambda k: -k["seconds"])[:8]
+        print(f"  census {arm}: {ce['counted_launches']} counted launches; " + ", ".join(
+            f"{k['kernel']} {k['launches']}x {1e3 * k['seconds']:.2f} ms" for k in ks))
+PY
+ls -la "$O"
+exit $RC
+JOB
+
+if [ "$DRY" = 1 ]; then
+  JOBSCRIPT="set -euo pipefail
+$PRE
+$BODY"
+  if [ "${PRINT_JOB:-0}" = 1 ]; then printf '%s\n' "$JOBSCRIPT"; exit 0; fi
+  printf '%s\n' "$JOBSCRIPT" | bash -n && echo "DRY_RUN: job script parses; nothing launched" >&2
+  grep -q -- '--bin inkrun' ops/Dockerfile.cuda && grep -q '/src/target/release/inkrun' ops/Dockerfile.cuda \
+    || { echo "DRY_RUN: inkrun is not in both lists of ops/Dockerfile.cuda" >&2; exit 1; }
+  python3 -I ops/check_image_lists.py
+  exit 0
+fi
+
+# l4x1 is not in BENCH_FLAVORS (a bench ratio there is not comparable to the Metal one); this job compares arms on
+# one card, never across cards, hence --any-flavor.
+uv run ops/run.py bench \
+  --image hf.co/spaces/Pier-Jean/llvq-runner-cuda \
+  --flavor "$FLAVOR" --any-flavor --timeout "$TIMEOUT" \
+  --bucket "$BUCKET" --out-mount /out \
+  --name "inkling-spec-s1-$FLAVOR${RETRY:+-r$RETRY}" \
+  "$PRE" "$BODY"
