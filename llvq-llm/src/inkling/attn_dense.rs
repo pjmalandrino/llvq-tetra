@@ -81,6 +81,21 @@ type Buf = Arc<Buffer>;
 pub enum Buf {
     U16(CudaSlice<u16>),
     F32(CudaSlice<f32>),
+    /// Code words of a coded matrix (`super::attn_coded`).
+    U32(CudaSlice<u32>),
+    /// A table of runs of `ink_attn_coded.cu` (`AdcSeg`).
+    U64(CudaSlice<u64>),
+}
+
+/// The device address of `b`, as a kernel parameter or a table entry takes it.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+pub(super) fn buf_addr(b: &Buf, stream: &std::sync::Arc<candle_core::cuda_backend::cudarc::driver::CudaStream>) -> u64 {
+    match b {
+        Buf::U16(s) => s.device_ptr(stream).0,
+        Buf::F32(s) => s.device_ptr(stream).0,
+        Buf::U32(s) => s.device_ptr(stream).0,
+        Buf::U64(s) => s.device_ptr(stream).0,
+    }
 }
 
 #[cfg(all(target_os = "macos", feature = "metal"))]
@@ -94,12 +109,12 @@ fn up_f32(device: &Device, v: &[f32]) -> Result<Buf> {
     dev.new_buffer_with_data(v)
 }
 #[cfg(all(target_os = "linux", feature = "cuda"))]
-fn up_u16(device: &Device, v: &[u16]) -> Result<Buf> {
+pub(super) fn up_u16(device: &Device, v: &[u16]) -> Result<Buf> {
     let Device::Cuda(dev) = device else { candle_core::bail!("attn_dense wants a CUDA device") };
     Ok(Buf::U16(dev.cuda_stream().clone_htod(v).map_err(|e| candle_core::Error::msg(format!("attn_dense: upload: {e}")))?))
 }
 #[cfg(all(target_os = "linux", feature = "cuda"))]
-fn up_f32(device: &Device, v: &[f32]) -> Result<Buf> {
+pub(super) fn up_f32(device: &Device, v: &[f32]) -> Result<Buf> {
     let Device::Cuda(dev) = device else { candle_core::bail!("attn_dense wants a CUDA device") };
     Ok(Buf::F32(dev.cuda_stream().clone_htod(v).map_err(|e| candle_core::Error::msg(format!("attn_dense: upload: {e}")))?))
 }
@@ -109,9 +124,9 @@ use super::layers::{AttnMats, AttnWeights, KvConv};
 
 /// Threads a threadgroup of the two matrix-vector kernels: 8 SIMD-groups,
 /// one weight row each.
-const MV_TG: usize = 256;
+pub(super) const MV_TG: usize = 256;
 /// Threads a threadgroup of `ad_finish`.
-const FIN_TG: usize = 128;
+pub(super) const FIN_TG: usize = 128;
 /// Largest head width `ad_finish` stages in threadgroup memory.
 pub const MAX_HD: usize = 256;
 /// Largest relative width.
@@ -417,10 +432,10 @@ kernel void ad_widen(
 
 /// A constant struct of the MSL as its 4-byte words, in field order.
 #[derive(Default)]
-struct Words(Vec<u32>);
+pub(super) struct Words(Vec<u32>);
 
 impl Words {
-    fn u(mut self, v: usize) -> Self {
+    pub(super) fn u(mut self, v: usize) -> Self {
         self.0.push(u32::try_from(v).expect("a kernel argument fits u32"));
         self
     }
@@ -481,13 +496,38 @@ pub struct AttnDenseWeights {
     eps: f32,
     log_alpha: f64,
     log_floor: f64,
-    /// Every row read from an attention input, in launch-1 order.
-    rows: Buf,
-    /// `wo` `[hidden, heads * head_dim]`.
-    wo: Buf,
+    /// Every row read from an attention input, in launch-1 order. With
+    /// [`Self::coded`], the rows of the BF16 matrices only, in the same order.
+    pub(super) rows: Buf,
+    /// `wo` `[hidden, heads * head_dim]`; one placeholder word when `wo` is coded.
+    pub(super) wo: Buf,
     /// `q_scale | rel_scale | rel_proj | key conv | value conv`.
     small: Buf,
     lay: Offsets,
+    /// The matrices the card holds as the file set's records
+    /// (`super::attn_coded`), read by the kernels of `ink_attn_coded.cu`.
+    /// `None`: every matrix in BF16, the kernels of `ink_attn.cu`.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    pub(super) coded: Option<super::attn_coded::CodedAttn>,
+}
+
+/// The records a layer's file set holds for its attention matrices, by the
+/// matrix they replace: what [`AttnDenseWeights::new_coded`] puts on the card
+/// as stored. A `None` keeps the matrix in BF16.
+#[derive(Default, Clone, Copy)]
+pub struct CodedMats<'a> {
+    pub wq: Option<&'a llvq_artifact::Record>,
+    pub wr: Option<&'a llvq_artifact::Record>,
+    pub gate: Option<&'a llvq_artifact::Record>,
+    pub wk: Option<&'a llvq_artifact::Record>,
+    pub wv: Option<&'a llvq_artifact::Record>,
+    pub wo: Option<&'a llvq_artifact::Record>,
+}
+
+impl CodedMats<'_> {
+    pub fn is_empty(&self) -> bool {
+        [self.wq, self.wr, self.gate, self.wk, self.wv, self.wo].iter().all(Option::is_none)
+    }
 }
 
 /// The tensors of one attention block, borrowed, for
@@ -517,27 +557,27 @@ pub struct DenseParts<'a> {
 type ConvBits = (Vec<u16>, Option<Vec<u16>>, usize, bool);
 
 #[derive(Clone, Copy, Debug)]
-struct Offsets {
-    q_rows: usize,
-    k_rows: usize,
-    rows: usize,
-    off_r: usize,
-    off_s: usize,
-    off_g: usize,
-    off_k: usize,
-    off_pk: usize,
-    off_v: usize,
-    off_pv: usize,
-    so_rs: usize,
-    so_rp: usize,
-    so_kc: usize,
-    so_vc: usize,
-    oo_k: usize,
-    oo_v: usize,
-    oo_rel: usize,
-    oo_s: usize,
-    oo_g: usize,
-    out: usize,
+pub(super) struct Offsets {
+    pub(super) q_rows: usize,
+    pub(super) k_rows: usize,
+    pub(super) rows: usize,
+    pub(super) off_r: usize,
+    pub(super) off_s: usize,
+    pub(super) off_g: usize,
+    pub(super) off_k: usize,
+    pub(super) off_pk: usize,
+    pub(super) off_v: usize,
+    pub(super) off_pv: usize,
+    pub(super) so_rs: usize,
+    pub(super) so_rp: usize,
+    pub(super) so_kc: usize,
+    pub(super) so_vc: usize,
+    pub(super) oo_k: usize,
+    pub(super) oo_v: usize,
+    pub(super) oo_rel: usize,
+    pub(super) oo_s: usize,
+    pub(super) oo_g: usize,
+    pub(super) out: usize,
 }
 
 impl AttnDenseWeights {
@@ -545,7 +585,27 @@ impl AttnDenseWeights {
     /// BF16 (any other value is refused). `cfg` gives the thresholds and the
     /// norm epsilon.
     pub fn new(w: &AttnWeights, cfg: &InklingConfig, device: &Device) -> Result<Self> {
-        let parts = DenseParts {
+        Self::from_parts(&Self::parts(w), cfg, device)
+    }
+
+    /// [`Self::new`] with the matrices of `coded` held on the card as their
+    /// records and read by the kernels of `ink_attn_coded.cu` (compiled in
+    /// `kernels` on first use). The BF16 tensors of `w` for those matrices are
+    /// the loader's decode of the same records: a several-row call widens
+    /// from them ([`FusedAttn::widen`]). CUDA only; refused on Metal by name.
+    /// An empty `coded` is [`Self::new`].
+    pub fn new_coded(
+        w: &AttnWeights,
+        cfg: &InklingConfig,
+        device: &Device,
+        kernels: &AttnDense,
+        coded: &CodedMats,
+    ) -> Result<Self> {
+        Self::from_parts_coded(&Self::parts(w), cfg, device, Some((kernels, coded)))
+    }
+
+    fn parts(w: &AttnWeights) -> DenseParts<'_> {
+        DenseParts {
             heads: w.heads,
             kv_heads: w.kv_heads,
             head_dim: w.head_dim,
@@ -563,14 +623,24 @@ impl AttnDenseWeights {
             rel_proj: &w.rel_proj,
             k_conv: &w.k_conv,
             v_conv: &w.v_conv,
-        };
-        Self::from_parts(&parts, cfg, device)
+        }
     }
 
     /// [`Self::new`] from the tensors one by one, in BF16 or in f32 holding
     /// BF16 values, on any device: what the loader hands when no f32 copy of
     /// the matrices is to be kept.
     pub fn from_parts(w: &DenseParts, cfg: &InklingConfig, device: &Device) -> Result<Self> {
+        Self::from_parts_coded(w, cfg, device, None)
+    }
+
+    fn from_parts_coded<'c>(
+        w: &DenseParts,
+        cfg: &InklingConfig,
+        device: &Device,
+        coded: Option<(&AttnDense, &CodedMats<'c>)>,
+    ) -> Result<Self> {
+        let coded = coded.filter(|(_, c)| !c.is_empty());
+        let rec = |pick: fn(&CodedMats<'c>) -> Option<&'c llvq_artifact::Record>| coded.and_then(|(_, c)| pick(c));
         let (nh, nkv, hd) = (w.heads, w.kv_heads, w.head_dim);
         let (hidden, din) = (w.wq.dim(1)?, nh * hd);
         let dr = w.rel_scale.dim(1)?;
@@ -634,18 +704,30 @@ impl AttnDenseWeights {
         let off_v = off_pk + np;
         let off_pv = off_v + c;
         let rows_n = off_pv + np;
+        // The BF16 rows: every matrix in launch-1 order, a coded one left out.
         let mut rows: Vec<u16> = Vec::with_capacity(rows_n * hidden);
-        for (name, t) in [("wq", w.wq), ("wr", w.wr), ("sink", w.sink), ("gate", w.gate), ("wk", w.wk)] {
-            rows.extend(bf16_bits(name, t)?);
+        let first = [
+            ("wq", w.wq, rec(|c| c.wq)),
+            ("wr", w.wr, rec(|c| c.wr)),
+            ("sink", w.sink, None),
+            ("gate", w.gate, rec(|c| c.gate)),
+            ("wk", w.wk, rec(|c| c.wk)),
+        ];
+        for (name, t, r) in first {
+            if r.is_none() {
+                rows.extend(bf16_bits(name, t)?);
+            }
         }
         if let Some(p) = &kp {
             rows.extend_from_slice(p);
         }
-        rows.extend(bf16_bits("wv", w.wv)?);
+        if rec(|c| c.wv).is_none() {
+            rows.extend(bf16_bits("wv", w.wv)?);
+        }
         if let Some(p) = &vp {
             rows.extend_from_slice(p);
         }
-        debug_assert_eq!(rows.len(), rows_n * hidden);
+        debug_assert!(coded.is_some() || rows.len() == rows_n * hidden);
         let so_rs = nh * hd;
         let so_rp = so_rs + nh * dr;
         let so_kc = so_rp + dr * ext;
@@ -682,6 +764,20 @@ impl AttnDenseWeights {
             oo_g,
             out: oo_g + din,
         };
+        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        if coded.is_some() {
+            candle_core::bail!("attn_dense: attention matrices held as records on the device are served on CUDA only");
+        }
+        // A coded `wo` leaves one placeholder word here, never read.
+        let wo_bits = if rec(|c| c.wo).is_some() { vec![0u16] } else { bf16_bits("wo", w.wo)? };
+        let rows = up_u16(device, &rows)?;
+        let wo = up_u16(device, &wo_bits)?;
+        // The coded runs, whose tables point into the two buffers above.
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        let coded = match coded {
+            Some((k, c)) => Some(super::attn_coded::CodedAttn::build(device, k, w, c, &lay, (&rows, &wo))?),
+            None => None,
+        };
         Ok(Self {
             heads: nh,
             kv_heads: nkv,
@@ -697,16 +793,23 @@ impl AttnDenseWeights {
             eps: cfg.rms_norm_eps as f32,
             log_alpha: cfg.log_scaling_alpha,
             log_floor: cfg.log_scaling_n_floor,
-            rows: up_u16(device, &rows)?,
-            wo: up_u16(device, &bf16_bits("wo", w.wo)?)?,
+            rows,
+            wo,
             small: up_u16(device, &small)?,
             lay,
+            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            coded,
         })
     }
 
-    /// Weight bytes one visit reads: every BF16 element once.
+    /// Weight bytes one visit reads: every BF16 element once, and every byte
+    /// of a coded matrix once.
     pub fn bytes_read(&self) -> usize {
         let l = &self.lay;
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        if let Some(c) = &self.coded {
+            return c.bytes_read(self.hidden) + 2 * (l.so_vc + self.kv_heads * self.head_dim * self.taps);
+        }
         2 * (l.rows * self.hidden
             + self.hidden * self.heads * self.head_dim
             + l.so_vc
@@ -715,8 +818,13 @@ impl AttnDenseWeights {
 
     /// Bytes of the seven attention matrices in these buffers (`wq`, `wr`,
     /// `sink`, `gate`, `wk`, `wv`, `wo`), BF16: half their f32 size.
+    /// With matrices held as records, their bytes on the card count instead.
     pub fn matrix_bytes(&self) -> usize {
         let (din, c, h) = (self.heads * self.head_dim, self.kv_heads * self.head_dim, self.hidden);
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        if let Some(k) = &self.coded {
+            return k.matrix_bytes(h);
+        }
         2 * ((2 * din + self.heads * self.d_rel + self.heads + 2 * c) * h + h * din)
     }
 
@@ -767,6 +875,7 @@ impl KvRing {
             out_elems: n,
             out_shape: Shape::from((self.taps - 1, self.c)),
             grid: (n.div_ceil(256), 256),
+            shared: 0,
         };
         like.apply_op1_no_bwd(&op)
     }
@@ -809,6 +918,10 @@ impl FusedAttn {
     /// BF16 value widens exactly, so the call reads the values the f32 copies
     /// held). Dropped by the caller after the call.
     pub fn widen(&self) -> Result<AttnMats> {
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        if let Some(c) = &self.w.coded {
+            return c.widen(&self.kernels, &self.w, &self.dev);
+        }
         let like = Tensor::zeros(1, DType::F32, &self.dev)?;
         let w = &self.w;
         let l = &w.lay;
@@ -822,6 +935,7 @@ impl FusedAttn {
                 out_elems: n,
                 out_shape: Shape::from((rows, cols)),
                 grid: (n.div_ceil(256), 256),
+                shared: 0,
             };
             like.apply_op1_no_bwd(&op)
         };
@@ -892,6 +1006,14 @@ pub struct AttnDense {
     /// The module the functions live in.
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     _module: llvq_cuda::gpu::Cuda,
+    /// The device, for the unit of `ink_attn_coded.cu`.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    device: Device,
+    /// The unit of `ink_attn_coded.cu`, compiled when the first layer that
+    /// holds a matrix as its record is loaded ([`Self::coded_kernels`]); never
+    /// for a file set whose attention is all BF16.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    coded: std::sync::OnceLock<super::attn_coded::CodedKernels>,
 }
 
 const NAMES: [&str; 5] = ["ad_products", "ad_finish", "ad_out", "ad_ring_state", "ad_widen"];
@@ -942,7 +1064,32 @@ impl AttnDense {
             .collect::<Result<Vec<_>>>()?
             .into_iter();
         let mut next = || p.next().expect("five functions");
-        Ok(Self { products: next(), finish: next(), out: next(), ring_state: next(), widen: next(), _module: module })
+        Ok(Self {
+            products: next(),
+            finish: next(),
+            out: next(),
+            ring_state: next(),
+            widen: next(),
+            _module: module,
+            device: device.clone(),
+            coded: std::sync::OnceLock::new(),
+        })
+    }
+
+    /// `ad_widen`, for the BF16 runs of a layer whose other matrices are records.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    pub(super) fn widen_pipe(&self) -> &Pipe {
+        &self.widen
+    }
+
+    /// The kernels of `ink_attn_coded.cu`, compiled on first use.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    pub(super) fn coded_kernels(&self) -> Result<&super::attn_coded::CodedKernels> {
+        if let Some(k) = self.coded.get() {
+            return Ok(k);
+        }
+        let k = super::attn_coded::CodedKernels::new(&self.device)?;
+        Ok(self.coded.get_or_init(|| k))
     }
 
     /// Compile the kernels for a Metal device.
@@ -999,10 +1146,17 @@ impl AttnDense {
             out_elems: l.rows,
             out_shape: Shape::from(l.rows),
             grid: (l.rows.div_ceil(MV_TG / 32), MV_TG),
+            shared: 0,
         };
         if xq.elem_count() != h {
             candle_core::bail!("stage_in: query input of {} elements, want {h}", xq.elem_count());
         }
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        let p = match &w.coded {
+            Some(c) => c.products(self.coded_kernels()?, xq, xk, xv, h, l.rows)?,
+            None => xq.apply_op1_no_bwd(&prod)?,
+        };
+        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
         let p = xq.apply_op1_no_bwd(&prod)?;
         let (nh, nkv, hd) = (w.heads, w.kv_heads, w.head_dim);
         let conv_scale = if w.dynamic {
@@ -1058,6 +1212,7 @@ impl AttnDense {
             out_elems: l.out,
             out_shape: Shape::from(l.out),
             grid: (nh + 2 * nkv, FIN_TG),
+            shared: 0,
         };
         let o = p.apply_op1_no_bwd(&fin)?;
         ring_k.pos = (ring_k.pos + 1) % (w.taps - 1);
@@ -1087,7 +1242,12 @@ impl AttnDense {
             out_elems: w.hidden,
             out_shape: Shape::from((1, w.hidden)),
             grid: (w.hidden.div_ceil(MV_TG / 32), MV_TG),
+            shared: 0,
         };
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        if let Some(c) = &w.coded {
+            return c.out(self.coded_kernels()?, a, gate, din, w.hidden);
+        }
         a.apply_op1_no_bwd(&op)
     }
 }
@@ -1095,7 +1255,7 @@ impl AttnDense {
 /// One buffer argument of a launch, in buffer-index order.
 // On CUDA a pointer carries no usage, so `Owned`'s flag is read on Metal only.
 #[cfg_attr(all(target_os = "linux", feature = "cuda"), allow(dead_code))]
-enum Arg<'a> {
+pub(super) enum Arg<'a> {
     /// The tensor the op is applied to.
     Primary,
     /// Another f32 tensor on the device, contiguous, of this many elements.
@@ -1109,13 +1269,17 @@ enum Arg<'a> {
 }
 
 /// One kernel launch as a candle op; `grid` is (threadgroups, threads a group).
-struct Launch<'a> {
-    name: &'static str,
-    pipe: &'a Pipe,
-    args: Vec<Arg<'a>>,
-    out_elems: usize,
-    out_shape: Shape,
-    grid: (usize, usize),
+pub(super) struct Launch<'a> {
+    pub(super) name: &'static str,
+    pub(super) pipe: &'a Pipe,
+    pub(super) args: Vec<Arg<'a>>,
+    pub(super) out_elems: usize,
+    pub(super) out_shape: Shape,
+    pub(super) grid: (usize, usize),
+    /// Dynamic shared memory a group, in bytes. CUDA only; every kernel of
+    /// `ink_attn.cu` takes 0.
+    #[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+    pub(super) shared: u32,
 }
 
 struct Bound<'a> {
@@ -1199,16 +1363,14 @@ impl CustomOp1 for Launch<'_> {
                     let Storage::Cuda(c) = &*b.guard else { unreachable!("checked at bind") };
                     ptrs.push(f32_addr(c, b.offset / 4)?);
                 }
-                Arg::Owned(b, _) => ptrs.push(match b {
-                    Buf::U16(s) => s.device_ptr(&stream).0,
-                    Buf::F32(s) => s.device_ptr(&stream).0,
-                }),
+                Arg::Owned(b, _) => ptrs.push(buf_addr(b, &stream)),
                 Arg::Out => ptrs.push(out.device_ptr(&stream).0),
                 Arg::Bytes(w) => words.extend_from_slice(&w.0),
             }
         }
         let (groups, threads) = self.grid;
-        let cfg = LaunchConfig { grid_dim: (groups as u32, 1, 1), block_dim: (threads as u32, 1, 1), shared_mem_bytes: 0 };
+        let cfg =
+            LaunchConfig { grid_dim: (groups as u32, 1, 1), block_dim: (threads as u32, 1, 1), shared_mem_bytes: self.shared };
         let mut b = stream.launch_builder(self.pipe);
         for p in &ptrs {
             b.arg(p);
