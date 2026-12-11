@@ -11,16 +11,27 @@
 # FLAVOR=l4x1 (default) or l40sx1. Preregistered: proofs/preregistration-inkling-phase1-2026-12-11.md.
 # Cost, estimated: 10 to 15 minutes, $0.13 to $0.20 on l4x1; 8 to 12 minutes, $0.24 to $0.36 on l40sx1;
 # 35-minute timeout.
+# ARMS=<list> is the short job: the preflight on base and each arm, then `--p1-ab ROUNDS --p1-arms ARMS` (base
+# first, then the arms, comma-separated `--p1` lists), nothing else; 7 rounds by default. ARMS=five is preregistered
+# in proofs/preregistration-inkling-phase1-five-2026-12-11.md: 6 to 8 minutes, $0.08 to $0.11 on l4x1, $0.18 to
+# $0.24 on l40sx1, 15-minute timeout.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$REPO"
 
-PREREG=proofs/preregistration-inkling-phase1-2026-12-11.md
+ARMS=${ARMS:-}
+case "$ARMS" in
+  "") PREREG=proofs/preregistration-inkling-phase1-2026-12-11.md ;;
+  five) PREREG=proofs/preregistration-inkling-phase1-five-2026-12-11.md ;;
+  *) PREREG=${PREREG:?ARMS=$ARMS has no prereg of its own: set PREREG=<its stamped file>} ;;
+esac
+case "$ARMS" in *[!a-z0-9+,]*) echo "refused: ARMS=$ARMS, lever lists joined by + and separated by ," >&2; exit 1 ;; esac
 FLAVOR=${FLAVOR:-l4x1}
 UNEMBED_TABLE_SHA=cb26ce0c6145d35db52886b378185910b4adaf3de8024cb28e1e6f0062abcbb7
 W0_SHA=89ea14b9f41b5c2b4b9aa9bb88929b4a3c0dfde763fe4f30ece25f2d7e400dfb
-OUT_NAME=inkling-phase1-$FLAVOR-2026-12-11
+OUT_NAME=inkling-phase1${ARMS:+-$(printf %s "$ARMS" | tr ',+' '__')}-$FLAVOR-2026-12-11
 EVENTS=${EVENTS:-off}
+if [ -n "$ARMS" ]; then ROUNDS=${ROUNDS:-7}; TIMEOUT=${TIMEOUT:-15m}; fi
 ROUNDS=${ROUNDS:-5}
 IMAGE_SHA=${IMAGE_SHA:-}
 BUCKET=Pier-Jean/jobs-artifacts
@@ -62,16 +73,17 @@ if [ "$DRY" != 1 ]; then
   echo "bucket inputs present; image $NOW"
 fi
 
-PRE=$(printf 'EVENTS=%q\nROUNDS=%q\nW0_SHA=%q\nUNEMBED_TABLE_SHA=%q\nO=%q\nIN=%q\nNTOK=%q\nLAYERS=%q\nTEXTONLY_SHA=%q\nCONFIG_SHA=%q\nTOKENS_SHA=%q\nMANIFEST_SHA=%q\nTEXTONLY_BYTES=%q\nexport HF_HOME=/tmp/hf' \
-  "$EVENTS" "$ROUNDS" "$W0_SHA" "$UNEMBED_TABLE_SHA" "$O" "$IN" "$NTOK" "$LAYERS" "$TEXTONLY_SHA" "$CONFIG_SHA" "$TOKENS_SHA" "$MANIFEST_SHA" "$TEXTONLY_BYTES")
+PRE=$(printf 'ARMS=%q\nEVENTS=%q\nROUNDS=%q\nW0_SHA=%q\nUNEMBED_TABLE_SHA=%q\nO=%q\nIN=%q\nNTOK=%q\nLAYERS=%q\nTEXTONLY_SHA=%q\nCONFIG_SHA=%q\nTOKENS_SHA=%q\nMANIFEST_SHA=%q\nTEXTONLY_BYTES=%q\nexport HF_HOME=/tmp/hf' \
+  "$ARMS" "$EVENTS" "$ROUNDS" "$W0_SHA" "$UNEMBED_TABLE_SHA" "$O" "$IN" "$NTOK" "$LAYERS" "$TEXTONLY_SHA" "$CONFIG_SHA" "$TOKENS_SHA" "$MANIFEST_SHA" "$TEXTONLY_BYTES")
 
 IFS= read -r -d '' BODY <<'JOB' || true
 mkdir -p "$O"
 if env | grep -q '^LLVQ_'; then echo 'refused: LLVQ_* set in the job env' >&2; exit 1; fi
 command -v inkrun > /dev/null || { echo 'STOP: no inkrun in the image (rebuild with ops/Dockerfile.cuda)' >&2; exit 1; }
 # inkrun exits 1 on this refusal by design: read the message, not the exit code (stage A deviation 1)
-{ inkrun --config x --checkpoint x --layers x --tokens x --device cuda --out x --p1-ab 0 2>&1 || true; } | grep -q -- '--p1-ab 0: at least one round' \
-  || { echo 'STOP: this inkrun has no --p1-ab (an image before phase 1)' >&2; exit 1; }
+{ inkrun --config x --checkpoint x --layers x --tokens x --device cuda --out x --p1-ab 0 --p1-arms five 2>&1 || true; } \
+  | grep -q -- '--p1-ab 0: at least one round' \
+  || { echo 'STOP: this inkrun has no --p1-ab with the set five (an image before phase 1 five)' >&2; exit 1; }
 nvidia-smi --query-gpu=name,compute_cap,memory.total,memory.used,driver_version --format=csv,noheader | tee "$O/gpu-before.txt"
 df -h "${SCRATCH:-/scratch}" /tmp | tee "$O/disk.txt"
 echo '== control 1: oracle on this backend =='
@@ -116,28 +128,33 @@ run() {
 P4="--tokens $L/tokens.json --prompt-len 4"
 P32="--tokens $L/tokens.json"
 P2K="--tokens $L/w0.json --prompt-key ids --prompt-len 2000"
-# the preflight: every lever compiles, launches and keeps the bits on a short prompt, or nothing else runs
-for V in none all; do
+# the preflight: every arm compiles, launches and keeps the bits on a short prompt, or nothing else runs
+PF="none ${ARMS:-all}"
+for V in ${PF//,/ }; do
   run "pre-$V-p4" 4 $P4 --kv-window full --p1 "$V" --logits-out "$O/logits-pre-$V-p4.f32"
   [ "$RC" = 0 ] || { echo "STOP: preflight $V failed" | tee -a "$O/summary.txt"; exit "$RC"; }
+  cmp "$O/logits-pre-none-p4.f32" "$O/logits-pre-$V-p4.f32" \
+    || { echo "STOP: preflight logits differ, $V against none" | tee -a "$O/summary.txt"; exit 1; }
 done
-cmp "$O/logits-pre-none-p4.f32" "$O/logits-pre-all-p4.f32" \
-  || { echo 'STOP: preflight logits differ, all against none' | tee -a "$O/summary.txt"; exit 1; }
-echo 'preflight: all writes the logits of none, byte for byte' | tee -a "$O/summary.txt"
-# the speed and the per-lever gate: every arm alternated in one process
-run ab-p32-full "$NTOK" $P32 --kv-window full --p1-ab "$ROUNDS" --logits-out "$O/logits-ab-p32-full.f32"
-# the gate on the served cache, and at 2,000 tokens
-for V in none all; do
-  run "$V-p32-bounded" "$NTOK" $P32 --kv-window bounded --p1 "$V" --logits-out "$O/logits-$V-p32-bounded.f32"
-  run "$V-p2000-bounded" "$NTOK" $P2K --kv-window bounded --p1 "$V" --logits-out "$O/logits-$V-p2000-bounded.f32"
-done
-# the census
-run ktimes-all-p32 "$NTOK" $P32 --kv-window full --p1 all --kernel-times on
+echo "preflight: $PF write the logits of none, byte for byte" | tee -a "$O/summary.txt"
+# the speed and the per-arm gate: every arm alternated in one process
+run ab-p32-full "$NTOK" $P32 --kv-window full --p1-ab "$ROUNDS" ${ARMS:+--p1-arms "$ARMS"} --logits-out "$O/logits-ab-p32-full.f32"
+if [ -z "$ARMS" ]; then
+  # the gate on the served cache, and at 2,000 tokens
+  for V in none all; do
+    run "$V-p32-bounded" "$NTOK" $P32 --kv-window bounded --p1 "$V" --logits-out "$O/logits-$V-p32-bounded.f32"
+    run "$V-p2000-bounded" "$NTOK" $P2K --kv-window bounded --p1 "$V" --logits-out "$O/logits-$V-p2000-bounded.f32"
+  done
+  # the census
+  run ktimes-all-p32 "$NTOK" $P32 --kv-window full --p1 all --kernel-times on
+fi
 nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader | tee "$O/gpu-after.txt"
 sha256sum "$O"/logits-*.f32* | tee -a "$O/summary.txt"
-python3 - "$O" <<'PY' | tee -a "$O/summary.txt"
+python3 - "$O" "$ARMS" <<'PY' | tee -a "$O/summary.txt"
 import json, os, sys
-o = sys.argv[1]
+o, short = sys.argv[1], bool(sys.argv[2])
+# the short job's rule (ARMS=five prereg): an arm passes at a median ratio of 1.03 with every round above 1.00
+bar = 1.03 if short else 1.05
 def rd(p):
     p = os.path.join(o, p)
     return open(p, "rb").read() if os.path.exists(p) else None
@@ -145,7 +162,7 @@ def rep(a):
     p = os.path.join(o, f"inkrun-{a}.json")
     return json.load(open(p)) if os.path.exists(p) else None
 ok = True
-for c in ("p32-bounded", "p2000-bounded"):
+for c in () if short else ("p32-bounded", "p2000-bounded"):
     lb, lf = rd(f"logits-none-{c}.f32"), rd(f"logits-all-{c}.f32")
     same = lb is not None and lb == lf
     ok &= same
@@ -167,8 +184,13 @@ if ab:
         q = a["ratio_over_base_tokens_per_second"]
         lo, hi = q["range"]
         keep = a["arm"] != "base" and a["logits_identical"] and q["median"] >= 1.02 and lo > 1.0
-        rule = "" if a["arm"] == "base" else (
-            f"; rule: {'SERVE' if a['arm'] == 'all' and a['logits_identical'] and q['median'] >= 1.05 and lo > 1.0 else ('KEEP' if keep and a['arm'] != 'all' else ('NOT SERVED' if a['arm'] == 'all' else 'DROP'))}")
+        serve = a["logits_identical"] and q["median"] >= bar and lo > 1.0
+        if a["arm"] == "base":
+            rule = ""
+        elif short or a["arm"] == "all":
+            rule = f"; rule (x{bar}): {'SERVE' if serve else 'NOT SERVED'}"
+        else:
+            rule = f"; rule: {'KEEP' if keep else 'DROP'}"
         print(f"AB {a['arm']:9s}: {a['tokens_per_second_median']:.2f} tok/s median of {ab['rounds']} round medians, "
               f"round range {[round(v, 2) for v in a['tokens_per_second_round_range']]}; step {1e3 * a['step_median_of_rounds']:.2f} ms, "
               f"host issue {1e3 * a['issue_median_of_rounds']:.2f} ms; ratio over base median {q['median']:.4f} "

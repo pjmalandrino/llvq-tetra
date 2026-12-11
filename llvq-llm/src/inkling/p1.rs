@@ -29,6 +29,11 @@ pub const PREFETCH: u32 = 32;
 pub const ROTREG: u32 = 64;
 pub const DOWNSLOT: u32 = 128;
 pub const ALL: u32 = 255;
+/// The five levers that each gained alone on the L4 on 2026-12-11
+/// (`docs/mesures/inkling-phase1-l4-2026-12-11.txt`): gate1, msghoist, top8,
+/// bf16w, rotreg. Preregistered as one arm in
+/// `proofs/preregistration-inkling-phase1-five-2026-12-11.md`.
+pub const FIVE: u32 = GATE1 | MSGHOIST | TOP8 | BF16W | ROTREG;
 
 /// The levers by name, in the order of the prereg's table.
 pub const LEVERS: [(&str, u32); 8] = [
@@ -64,28 +69,30 @@ pub(crate) fn store(mask: u32) {
     MASK.store(mask, Ordering::Relaxed);
 }
 
-/// `none`, `all`, or lever names separated by `+` or `,`; any other word refused.
+/// `none`, `all`, `five`, or lever names separated by `+`; any other word refused.
 pub fn parse(s: &str) -> Result<u32, String> {
     match s {
         "none" | "base" => return Ok(0),
         "all" => return Ok(ALL),
+        "five" => return Ok(FIVE),
         _ => {}
     }
     let mut m = 0;
     for w in s.split(['+', ',']) {
         match LEVERS.iter().find(|(n, _)| *n == w) {
             Some((_, b)) => m |= b,
-            None => return Err(format!("phase 1 lever {w:?}: one of none, all, {}", LEVERS.map(|l| l.0).join(", "))),
+            None => return Err(format!("phase 1 lever {w:?}: one of none, all, five, {}", LEVERS.map(|l| l.0).join(", "))),
         }
     }
     Ok(m)
 }
 
-/// The mask's name: `base`, `all`, or the levers joined by `+`.
+/// The mask's name: `base`, `all`, `five`, or the levers joined by `+`.
 pub fn name(mask: u32) -> String {
     match mask {
         0 => "base".into(),
         ALL => "all".into(),
+        FIVE => "five".into(),
         m => LEVERS.iter().filter(|(_, b)| m & b != 0).map(|(n, _)| *n).collect::<Vec<_>>().join("+"),
     }
 }
@@ -113,6 +120,8 @@ mod tests {
             assert_eq!(parse(n).unwrap(), b);
         }
         assert_eq!(name(ALL), "all");
+        assert_eq!(parse("five").unwrap(), parse("gate1+msghoist+top8+bf16w+rotreg").unwrap());
+        assert_eq!(name(FIVE), "five");
         assert_eq!(name(0), "base");
         assert_eq!(LEVERS.iter().fold(0, |m, l| m | l.1), ALL);
     }
