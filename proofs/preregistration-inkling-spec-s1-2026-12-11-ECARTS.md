@@ -19,3 +19,12 @@ What changes for S1:
 
 Nothing of the S1 decision rule, controls or predictions changes. Its second row ("S2 verifies through a several-row
 form of the fused one-row step") is now arm fT of the same job.
+
+## 2. Stage S2 runs in the same job, after the rows arms (2026-12-11, before any card job of S1)
+
+The coordinator builds one image for the rows arms and `--spec K`. After the `--rows-ab` run, the job runs
+`inkrun --spec 3` (preregistered in `preregistration-inkling-spec-s2-2026-12-11.md`), with its own preflight after
+the rows preflight. The drafter file comes from the bucket at its sha256. The timeout goes from 30 to 40 minutes; the
+estimate of the whole job becomes 16 to 25 minutes on `l4x1` ($0.21 to $0.33) and 13 to 20 minutes on `l40sx1`
+($0.39 to $0.60). Nothing of the rows arms changes; the same holds for arm fT
+(`preregistration-inkling-spec-ft-2026-12-11.md`), whose cost line this replaces.

@@ -251,6 +251,14 @@ struct Args {
     p1_ab: Option<usize>,
     p1_arms: Option<Vec<u32>>,
     rows_ab: Option<usize>,
+    spec: Option<usize>,
+    spec_prompts: Option<PathBuf>,
+    mtp: Option<PathBuf>,
+    mtp_config: Option<PathBuf>,
+    spec_k: Vec<usize>,
+    spec_max_new: usize,
+    spec_per_kind: usize,
+    spec_dtype: String,
     contexts: Vec<usize>,
     rows: Vec<usize>,
     reps: usize,
@@ -276,7 +284,8 @@ fn usage() -> ! {
          [--rollback-gate on] [--prefill-rows 1|2|4|8] [--head bf16|int4 --head-table <file>] \
          [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>] [--visit base|fold] [--visit-ab R] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]] \
-         [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--reps 3]]"
+         [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--reps 3]] \
+         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32]]"
     );
     std::process::exit(2)
 }
@@ -423,6 +432,14 @@ fn parse() -> Result<Args> {
             .transpose()
             .map_err(anyhow::Error::msg)?,
         rows_ab: take("rows-ab").map(|v| v.parse()).transpose().context("--rows-ab")?,
+        spec: take("spec").map(|v| v.parse()).transpose().context("--spec")?,
+        spec_prompts: take("spec-prompts").map(PathBuf::from),
+        mtp: take("mtp").map(PathBuf::from),
+        mtp_config: take("mtp-config").map(PathBuf::from),
+        spec_k: list(take("spec-k"), "spec-k")?,
+        spec_max_new: take("spec-max-new").map(|v| v.parse()).transpose().context("--spec-max-new")?.unwrap_or(200),
+        spec_per_kind: take("spec-per-kind").map(|v| v.parse()).transpose().context("--spec-per-kind")?.unwrap_or(1),
+        spec_dtype: take("spec-dtype").unwrap_or_else(|| "bf16".into()),
         contexts: list(take("contexts"), "contexts")?,
         rows: list(take("rows"), "rows")?,
         reps: take("reps").map(|v| v.parse()).transpose().context("--reps")?.unwrap_or(0),
@@ -454,6 +471,26 @@ fn parse() -> Result<Args> {
             || args.rollback_gate || args.score_from.is_some() || args.score_prompt
         {
             bail!("--rows-ab is a mode of its own: it sets the several-row switches itself, per arm");
+        }
+    }
+    if args.spec.is_none() && (args.spec_prompts.is_some() || args.mtp.is_some() || args.mtp_config.is_some() || !args.spec_k.is_empty()) {
+        bail!("--spec-prompts, --mtp, --mtp-config and --spec-k go with --spec");
+    }
+    if args.spec.is_some() {
+        if args.spec_k.is_empty() {
+            args.spec_k = vec![3, 5, 7];
+        }
+        if args.spec_k.iter().any(|&k| k == 0 || k >= ROWS_MAX) {
+            bail!("--spec-k {:?}: each between 1 and {}", args.spec_k, ROWS_MAX - 1);
+        }
+        if args.spec_prompts.is_none() || args.mtp.is_none() || args.mtp_config.is_none() {
+            bail!("--spec needs --spec-prompts, --mtp and --mtp-config");
+        }
+        if args.rows_ab.is_some() || args.visit_ab.is_some() || args.p1_ab.is_some() || args.visit_fold || args.p1 != 0 || args.kernel_times
+            || args.phases > 0 || args.prefill_phases || args.save_at.is_some() || args.routing_out.is_some()
+            || args.routing_steps_out.is_some() || args.rollback_gate || args.score_from.is_some() || args.score_prompt
+        {
+            bail!("--spec is a mode of its own");
         }
     }
     if args.p1_arms.is_some() && args.p1_ab.is_none() {
@@ -1147,6 +1184,161 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
     Ok(())
 }
 
+/// `--spec R`: greedy decoding with the block drafter verified by the rows step (stage S2, CUDA), against plain greedy
+/// decoding. Round 0 runs every arm on every prompt and is the token gate (the drafted tokens equal the plain ones,
+/// prompt by prompt); rounds 1..=R are timed, the arm order rotated by one a round and a prompt. Every round is gated.
+/// The report: tokens per second a kind and arm, the ratio over the plain arm of the same round, acceptance, the
+/// drafter's share, and the memory the drafter adds.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: Value, mem_resident: Value) -> Result<()> {
+    use llvq_llm::inkling::draft::{DraftConfig, Drafter};
+    if let Some(why) = model.rows_refusal() {
+        bail!("--spec: the rows step refuses this model: {why}");
+    }
+    let med = |v: &[f64]| -> f64 {
+        let mut v = v.to_vec();
+        v.sort_by(f64::total_cmp);
+        let n = v.len();
+        if n == 0 { f64::NAN } else if n % 2 == 1 { v[n / 2] } else { (v[n / 2 - 1] + v[n / 2]) / 2.0 }
+    };
+    let pf: Value = serde_json::from_str(&std::fs::read_to_string(args.spec_prompts.as_ref().expect("checked"))?)?;
+    let stop: Vec<u32> = serde_json::from_value(pf["stop"].clone()).context("stop")?;
+    let mut ps: Vec<(String, String, Vec<u32>)> = vec![];
+    for kind in ["reasoning", "code", "chat"] {
+        let mut n = 0;
+        for p in pf["prompts"].as_array().context("prompts")? {
+            if p["kind"] == kind && n < args.spec_per_kind {
+                ps.push((kind.into(), p["id"].as_str().context("id")?.into(), serde_json::from_value(p["ids"].clone())?));
+                n += 1;
+            }
+        }
+    }
+    let dtype = match args.spec_dtype.as_str() {
+        "f32" => candle_core::DType::F32,
+        "f16" => candle_core::DType::F16,
+        "bf16" => candle_core::DType::BF16,
+        v => bail!("--spec-dtype {v}"),
+    };
+    dev.synchronize()?;
+    let mem_before_drafter = memory(dev);
+    let dcfg = DraftConfig::from_config(args.mtp_config.as_ref().expect("checked"))?;
+    let mut drafter = Drafter::load(args.mtp.as_ref().expect("checked"), dcfg, dev, dtype)?;
+    dev.synchronize()?;
+    let mem_after_drafter = memory(dev);
+    eprintln!("inkrun: spec: drafter {:.3} GB of weights in {dtype:?}; {} prompts", drafter.weight_bytes() as f64 / 1e9, ps.len());
+    let arms: Vec<usize> = std::iter::once(0).chain(args.spec_k.iter().copied()).collect();
+    let mut runs = vec![];
+    let mut mismatches = vec![];
+    let mut used_max = 0u64;
+    let mut cache_max = 0usize;
+    // (kind, arm, round) -> (tokens, decode seconds)
+    let mut acc: std::collections::BTreeMap<(String, usize, usize), (usize, f64)> = Default::default();
+    for r in 0..=rounds {
+        for (pi, (kind, id, ids)) in ps.iter().enumerate() {
+            let mut order = arms.clone();
+            order.rotate_left((r + pi) % arms.len());
+            let mut got: std::collections::BTreeMap<usize, llvq_llm::inkling::spec_cuda::GenOut> = Default::default();
+            for &k in &order {
+                let mut cache = model.new_cache();
+                cache.reserve(ids.len() + args.spec_max_new + ROWS_MAX + 2)?;
+                let g = if k == 0 {
+                    model.greedy_plain(&mut cache, ids, args.spec_max_new, &stop)?
+                } else {
+                    model.greedy_drafted(&mut cache, &mut drafter, ids, args.spec_max_new, &stop, k)?
+                };
+                dev.synchronize()?;
+                if let Some(u) = memory(dev)["used"].as_u64() {
+                    used_max = used_max.max(u);
+                }
+                cache_max = cache_max.max(drafter.cache_bytes());
+                got.insert(k, g);
+                drop(cache);
+            }
+            let plain = got[&0].tokens.clone();
+            for (&k, g) in &got {
+                let n = plain.len().min(g.tokens.len());
+                let d = (0..n).find(|&i| plain[i] != g.tokens[i]).or(if plain.len() != g.tokens.len() { Some(n) } else { None });
+                if let Some(i) = d {
+                    let m = json!({"round": r, "kind": kind, "id": id, "k": k, "first_diff": i, "plain": plain.get(i),
+                                   "drafted": g.tokens.get(i), "plain_len": plain.len(), "drafted_len": g.tokens.len()});
+                    eprintln!("inkrun: spec MISMATCH {m}");
+                    mismatches.push(m);
+                }
+                if r > 0 {
+                    let e = acc.entry((kind.clone(), k, r)).or_default();
+                    e.0 += g.tokens.len();
+                    e.1 += g.decode_s;
+                }
+                let tps = g.tokens.len() as f64 / g.decode_s.max(1e-9);
+                eprintln!("inkrun: spec round {r} {kind} {id} k{k}: {} tokens, {tps:.1} tok/s, {} passes, accepted {}/{}, draft {:.2} s, same {}",
+                          g.tokens.len(), g.passes, g.accepted, g.drafted, g.draft_s, d.is_none());
+                runs.push(json!({"round": r, "kind": kind, "id": id, "k": k, "same_as_plain": d.is_none(),
+                                 "tokens": g.tokens.len(), "first_s": g.first_s, "decode_s": g.decode_s, "passes": g.passes,
+                                 "drafted": g.drafted, "accepted": g.accepted, "draft_s": g.draft_s, "hist": g.hist,
+                                 "tok_per_s": tps, "token_ids": if r == 0 { json!(g.tokens) } else { Value::Null }}));
+            }
+        }
+    }
+    let mut summary = serde_json::Map::new();
+    for kind in ["reasoning", "code", "chat"] {
+        let mut per = serde_json::Map::new();
+        for &k in &arms {
+            let ratios: Vec<f64> = (1..=rounds)
+                .filter_map(|r| {
+                    let (t, s) = acc.get(&(kind.to_string(), k, r))?;
+                    let (t0, s0) = acc.get(&(kind.to_string(), 0, r))?;
+                    Some((*t as f64 / s) / (*t0 as f64 / s0))
+                })
+                .collect();
+            let tps: Vec<f64> = (1..=rounds).filter_map(|r| acc.get(&(kind.to_string(), k, r)).map(|(t, s)| *t as f64 / s)).collect();
+            if ratios.is_empty() {
+                continue;
+            }
+            let (lo, hi) = ratios.iter().fold((f64::MAX, f64::MIN), |(a, b), &x| (a.min(x), b.max(x)));
+            let (dr, ac): (usize, usize) = runs
+                .iter()
+                .filter(|x| x["kind"] == kind && x["k"] == k && x["round"].as_u64().is_some_and(|r| r > 0))
+                .fold((0, 0), |(a, b), x| (a + x["drafted"].as_u64().unwrap_or(0) as usize, b + x["accepted"].as_u64().unwrap_or(0) as usize));
+            let passes: usize = runs.iter().filter(|x| x["kind"] == kind && x["k"] == k && x["round"].as_u64().is_some_and(|r| r > 0))
+                .map(|x| x["passes"].as_u64().unwrap_or(0) as usize).sum();
+            let tokens: usize = runs.iter().filter(|x| x["kind"] == kind && x["k"] == k && x["round"].as_u64().is_some_and(|r| r > 0))
+                .map(|x| x["tokens"].as_u64().unwrap_or(0) as usize).sum();
+            eprintln!("inkrun: spec {kind} k{k}: {:.1} tok/s, x{:.3} [{lo:.3}, {hi:.3}] over plain, accepted {ac}/{dr}, {:.2} tokens a pass",
+                      med(&tps), med(&ratios), tokens as f64 / passes.max(1) as f64);
+            per.insert(format!("k{k}"), json!({"tok_per_s_median": med(&tps), "tok_per_s_rounds": tps, "ratio_median": med(&ratios),
+                                               "ratio_range": [lo, hi], "ratio_rounds": ratios, "drafted": dr, "accepted": ac,
+                                               "tokens_per_pass": tokens as f64 / passes.max(1) as f64}));
+        }
+        summary.insert(kind.into(), Value::Object(per));
+    }
+    let report = json!({
+        "bin": "inkrun", "mode": "spec", "device": args.device, "rounds_timed": rounds, "max_new": args.spec_max_new,
+        "ks": args.spec_k, "dtype": format!("{dtype:?}"), "stop": stop,
+        "prompts": ps.iter().map(|(k, i, ids)| json!({"kind": k, "id": i, "len": ids.len()})).collect::<Vec<_>>(),
+        "gate_identical": mismatches.is_empty(), "mismatches": mismatches, "summary": summary,
+        "memory": {"after_resident": mem_resident, "before_drafter": mem_before_drafter, "after_drafter": mem_after_drafter,
+                   "used_max_after_a_generation": used_max, "drafter_weight_bytes": drafter.weight_bytes(),
+                   "drafter_cache_bytes_max": cache_max},
+        "prefill_chunk": model.prefill_piece(), "attn_chunk": model.attn_chunk(),
+        "kv_window": match model.kv_window() { None => json!("full"), Some(s) => json!({"bounded_slack": s}) },
+        "provenance": provenance, "runs": runs,
+    });
+    std::fs::write(&args.out, serde_json::to_string_pretty(&report)?).with_context(|| format!("write {}", args.out.display()))?;
+    eprintln!("inkrun: spec: largest memory used after a generation {:.3} GB; drafter weights {:.3} GB, its cache at most {:.1} MB",
+              used_max as f64 / 1e9, drafter.weight_bytes() as f64 / 1e9, cache_max as f64 / 1e6);
+    if report["gate_identical"] == json!(true) {
+        eprintln!("inkrun: spec gate: every drafted generation equals the plain one");
+        Ok(())
+    } else {
+        bail!("inkrun: spec gate: {} drafted generations differ from the plain one", report["mismatches"].as_array().map_or(0, Vec::len))
+    }
+}
+
+#[cfg(not(all(target_os = "linux", feature = "cuda")))]
+fn spec(_: &Inkling, args: &Args, _: &Device, _: usize, _: Value, _: Value) -> Result<()> {
+    bail!("--spec ({} new tokens, {} prompts a kind, drafter in {}): the rows step needs CUDA", args.spec_max_new, args.spec_per_kind, args.spec_dtype)
+}
+
 /// The bits of a logits row.
 fn bits(logits: &Tensor) -> Result<Vec<u32>> {
     Ok(logits.flatten_all()?.to_dtype(candle_core::DType::F32)?.to_vec1::<f32>()?.iter().map(|x| x.to_bits()).collect())
@@ -1308,6 +1500,9 @@ fn main() -> Result<()> {
     }
     if let Some(rounds) = args.rows_ab {
         return rows_ab(&mut model, &args, &dev, &prompt, rounds, provenance);
+    }
+    if let Some(rounds) = args.spec {
+        return spec(&model, &args, &dev, rounds, provenance, mem_resident);
     }
     if args.score_from.is_some() || args.score_prompt {
         return score(&model, &args, &dev, &prompt, provenance,

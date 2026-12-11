@@ -22,6 +22,7 @@
 pub mod attn_dense;
 pub mod attn_scores;
 pub mod config;
+pub mod draft;
 pub mod expert_codes;
 pub mod expert_files;
 pub mod experts_cpu;
@@ -41,6 +42,8 @@ pub mod attn_bias;
 pub mod resident_cuda;
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 pub mod rows_step;
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+pub mod spec_cuda;
 
 use std::path::Path;
 
@@ -129,6 +132,9 @@ pub struct ForwardOut {
     /// Softcapped logits, `[T, vocab]` (or `[1, vocab]` for the last
     /// position only), over the unpadded vocabulary.
     pub logits: Tensor,
+    /// The final normed states of every position, `[T, H]`, what the head
+    /// reads: only when the visits are recorded (a block drafter's fourth tap).
+    pub final_normed: Option<Tensor>,
 }
 
 /// Per-visit caches of one sequence (48 slots), and the tokens they hold.
@@ -1408,11 +1414,12 @@ impl Inkling {
         // line 1442-1443: `final_input` over the block states, then the norm
         let h = block_attn_res(&self.final_query, &bs, &h)?.remove(0);
         let h = layers::rms_norm(&h, &self.norm, self.cfg.rms_norm_eps)?;
+        let final_normed = if record { Some(h.clone()) } else { None };
         let h = if all_logits { h } else { h.narrow(0, h.dim(0)? - 1, 1)? };
         layers::phases::mark(&self.dev, layers::phases::Phase::NormsGates)?;
         let logits = self.head(&h)?;
         layers::phases::mark(&self.dev, layers::phases::Phase::Head)?;
-        Ok(ForwardOut { embed, visits, logits })
+        Ok(ForwardOut { embed, visits, logits, final_normed })
     }
 
     /// `lm_head` then the softcap (lines 1477-1478 and 751-757), the BF16
