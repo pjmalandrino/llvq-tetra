@@ -69,7 +69,7 @@ IFS= read -r -d '' BODY <<'JOB' || true
 mkdir -p "$O"
 if env | grep -q '^LLVQ_'; then echo 'refused: LLVQ_* set in the job env' >&2; exit 1; fi
 command -v inkrun > /dev/null || { echo 'STOP: no inkrun in the image (rebuild with ops/Dockerfile.cuda)' >&2; exit 1; }
-inkrun --config x --checkpoint x --layers x --tokens x --device cuda --out x --visit-ab 0 2>&1 | grep -q -- '--visit-ab 0: at least one round' \
+{ inkrun --config x --checkpoint x --layers x --tokens x --device cuda --out x --visit-ab 0 2>&1 || true; } | grep -q -- '--visit-ab 0: at least one round' \
   || { echo 'STOP: this inkrun has no --visit-ab (an image before stage A)' >&2; exit 1; }
 nvidia-smi --query-gpu=name,compute_cap,memory.total,memory.used,driver_version --format=csv,noheader | tee "$O/gpu-before.txt"
 df -h "${SCRATCH:-/scratch}" /tmp | tee "$O/disk.txt"
