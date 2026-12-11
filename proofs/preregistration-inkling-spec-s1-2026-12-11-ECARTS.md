@@ -28,3 +28,15 @@ the rows preflight. The drafter file comes from the bucket at its sha256. The ti
 estimate of the whole job becomes 16 to 25 minutes on `l4x1` ($0.21 to $0.33) and 13 to 20 minutes on `l40sx1`
 ($0.39 to $0.60). Nothing of the rows arms changes; the same holds for arm fT
 (`preregistration-inkling-spec-ft-2026-12-11.md`), whose cost line this replaces.
+
+## 3. Arms uT and the union spec arms (2026-12-11, before any card job of S1)
+
+The coordinator asked for the next lever in the same image: each expert of the rows' union read once. Arms uT (T in
+1, 2, 3, 4, 8) are fT with `fused_cuda::set_moe_rows_union(true)`: a device-built table of the union, gate and up
+and down reading each union expert's words once for every slot naming it, and each row's weighted sum in the served
+order. On the host replay the union's outputs equal the served one-row steps byte for byte (command `M`, three new
+mutants killed). They run in the same rotation and census (u4, u8) and are compared to the reference rows like fT.
+The spec run takes `--spec-moe both`: arms k3, k5, k7 (once a slot) and u3, u5, u7 (union), all under the token
+gate. Estimate of the whole job: 18 to 28 minutes on `l4x1` ($0.24 to $0.37), 15 to 23 minutes on `l40sx1`
+($0.45 to $0.69), under the 40-minute timeout. Prediction (this agent, L40S): c(u4) 0.1 to 0.5 below c(f4), c(u8)
+0.4 to 1.2 below c(f8); every u row bit-identical to the reference; uK above kK by 0.05 to 0.25 in the ratio over plain.

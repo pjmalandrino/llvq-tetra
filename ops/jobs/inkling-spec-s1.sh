@@ -16,7 +16,8 @@
 # FLAVOR=l4x1 (default) or l40sx1. Preregistered: proofs/preregistration-inkling-spec-s1-2026-12-11.md, its
 # deviation file, proofs/preregistration-inkling-spec-ft-2026-12-11.md for arm fT and
 # proofs/preregistration-inkling-spec-s2-2026-12-11.md for the spec run.
-# Cost, estimated: 16 to 25 minutes, $0.21 to $0.33 on l4x1; 13 to 20 minutes, $0.39 to $0.60 on l40sx1;
+#   union    : arms uT and the spec arms uK read each expert of the rows' union once (same bits on the host replay).
+# Cost, estimated: 18 to 28 minutes, $0.24 to $0.37 on l4x1; 15 to 23 minutes, $0.45 to $0.69 on l40sx1;
 # 40-minute timeout.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
@@ -164,10 +165,10 @@ run pre --tokens "$L/tokens.json" --rows-ab 1 --contexts 16 --rows 1,4 --reps 1
 if grep -q 'no fT arm' "$O/inkrun-pre.txt"; then echo "STOP: the preflight ran no fT arm" | tee -a "$O/summary.txt"; exit 1; fi
 grep 'fT commit check\|vs one-row reference' "$O/inkrun-pre.txt" | tee -a "$O/summary.txt" || true
 SPEC=(--spec-prompts "$L/spec-prompts.json" --mtp "$L/mtp.safetensors" --mtp-config "$L/mtp-config.json")
-run spre --tokens "$L/tokens.json" --spec 0 --spec-max-new 16 --spec-k 3 "${SPEC[@]}"
+run spre --tokens "$L/tokens.json" --spec 0 --spec-max-new 16 --spec-k 3 --spec-moe both "${SPEC[@]}"
 [ "$RC" = 0 ] || { echo "STOP: spec preflight failed" | tee -a "$O/summary.txt"; exit "$RC"; }
 run main --tokens "$L/ctx.json" --prompt-key ids --rows-ab "$ROUNDS" --contexts 500,4000 --rows 1,2,3,4,8 --reps 3
-run spec --tokens "$L/tokens.json" --spec "$SPEC_ROUNDS" --spec-k 3,5,7 --spec-max-new 200 "${SPEC[@]}"
+run spec --tokens "$L/tokens.json" --spec "$SPEC_ROUNDS" --spec-k 3,5,7 --spec-max-new 200 --spec-moe both "${SPEC[@]}"
 grep 'inkrun: spec ' "$O/inkrun-spec.txt" | grep -v 'spec round' | tee -a "$O/summary.txt" || true
 nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader | tee "$O/gpu-after.txt"
 python3 - "$O" <<'PY' | tee -a "$O/summary.txt"

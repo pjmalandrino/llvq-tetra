@@ -20,7 +20,8 @@
 //!     value ring commits;
 //!   - `M` the routed experts: the input rotation of each row's slots, gate
 //!     and up on the flat routing, the down rotation, and each row's weighted
-//!     sum of its own slots.
+//!     sum of its own slots; then the union path (each expert read once for
+//!     the slots naming it), gate and up and each row's output.
 //!
 //! What this establishes: the rows text computes, for each row, the one-row
 //! values on a correct compiler, in the same order. What it does not: what
@@ -315,6 +316,12 @@ fn every_rows_family_has_a_killed_mutant() {
         ("moe_rot", vec![(MR, "(r / per_row) * in_stride", "(r % per_row) * in_stride")], m()),
         // down sums another row's slots
         ("moe_down", vec![(MR, "sel_rows + (unsigned long long)t * 2u * kk", "sel_rows")], m()),
+        // the union keeps only the last slot naming an expert
+        ("union_build", vec![(MR, "ent[2u + ent[1]] = r;", "ent[2u] = r;")], m()),
+        // every slot of an expert dots the first slot's activations
+        ("union_rows", vec![(MR, "xp[p] = xall + (unsigned long long)ent[2u + (p < cnt ? p : 0u)] * din;", "xp[p] = xall + (unsigned long long)ent[2u] * din;")], m()),
+        // each row's slots summed in descending order
+        ("union_combine", vec![(MR, "yd[((unsigned long long)t * kk + j) * d_out + row], w)", "yd[((unsigned long long)t * kk + (kk - 1u - j)) * d_out + row], __uint_as_float(s[kk + kk - 1u - j]))")], m()),
     ];
     let mut survivors = vec![];
     for (tag, edits, cmds) in &mutants {

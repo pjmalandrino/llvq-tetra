@@ -789,6 +789,26 @@ static void cmd_moe(Out& o) {
                                 g_inv.data(), ar.data(), y.data(), m2.nblocks, m2.tail_w, k, hidden);
     });
     o.ro(y);
+    // the union: each expert read once for the slots that name it; gate and up
+    // against the served flat call, each row's output against the served rows
+    std::vector<u32> utab(1 + (size_t)nsel * (2 + 8), 0xdeadbeefu);
+    hostgrid::launch_seq(1, 32, [&] { rm::moe_union_build(flat.data(), nsel, utab.data()); });
+    auto gu_u = poison_f(2 * (size_t)nsel * inter);
+    hostgrid::launch_seq(2 * nsel * inter / rpb, 256, [&] {
+        rm::moe_union_gu(rptr, utab.data(), m0.stride, tb.rows, tb.prefixes, tb.branches, tb.suffixes, g_inv.data(),
+                         xr.data(), gu_u.data(), m0.nblocks, m0.tail_w, inter, nsel);
+    });
+    o.s(s_gu_flat);
+    o.ro(gu_u);
+    auto yd = poison_f((size_t)nsel * hidden);
+    hostgrid::launch_seq(nsel * hidden / rpb, 256, [&] {
+        rm::moe_union_down(rptr, utab.data(), m2.stride, tb.rows, tb.prefixes, tb.branches, tb.suffixes, g_inv.data(),
+                           ar.data(), yd.data(), m2.nblocks, m2.tail_w, hidden, nsel);
+    });
+    auto y_u = poison_f((size_t)T * hidden);
+    hostgrid::launch_seq((T * hidden + 255) / 256, 256, [&] { rm::moe_union_combine(yd.data(), tok.data(), y_u.data(), k, hidden, T); });
+    o.s(s_y);
+    o.ro(y_u);
     (void)s_act;
 }
 

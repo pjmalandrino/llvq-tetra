@@ -259,6 +259,7 @@ struct Args {
     spec_max_new: usize,
     spec_per_kind: usize,
     spec_dtype: String,
+    spec_moe: String,
     contexts: Vec<usize>,
     rows: Vec<usize>,
     reps: usize,
@@ -285,7 +286,7 @@ fn usage() -> ! {
          [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>] [--visit base|fold] [--visit-ab R] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]] \
          [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--reps 3]] \
-         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32]]"
+         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot|union|both]]"
     );
     std::process::exit(2)
 }
@@ -440,6 +441,7 @@ fn parse() -> Result<Args> {
         spec_max_new: take("spec-max-new").map(|v| v.parse()).transpose().context("--spec-max-new")?.unwrap_or(200),
         spec_per_kind: take("spec-per-kind").map(|v| v.parse()).transpose().context("--spec-per-kind")?.unwrap_or(1),
         spec_dtype: take("spec-dtype").unwrap_or_else(|| "bf16".into()),
+        spec_moe: take("spec-moe").unwrap_or_else(|| "slot".into()),
         contexts: list(take("contexts"), "contexts")?,
         rows: list(take("rows"), "rows")?,
         reps: take("reps").map(|v| v.parse()).transpose().context("--reps")?.unwrap_or(0),
@@ -482,6 +484,9 @@ fn parse() -> Result<Args> {
         }
         if args.spec_k.iter().any(|&k| k == 0 || k >= ROWS_MAX) {
             bail!("--spec-k {:?}: each between 1 and {}", args.spec_k, ROWS_MAX - 1);
+        }
+        if !matches!(args.spec_moe.as_str(), "slot" | "union" | "both") {
+            bail!("--spec-moe {}: slot, union or both", args.spec_moe);
         }
         if args.spec_prompts.is_none() || args.mtp.is_none() || args.mtp_config.is_none() {
             bail!("--spec needs --spec-prompts, --mtp and --mtp-config");
@@ -849,6 +854,9 @@ enum RowsArm {
     /// The rows step of stage fT (`inkling::rows_step`, CUDA): the one-row
     /// kernels over `T` rows, every row's logits, then its commit of the `T`.
     Fused(usize),
+    /// `Fused` with each expert of the rows' union read once
+    /// (`fused_cuda::set_moe_rows_union`).
+    Union(usize),
 }
 
 impl RowsArm {
@@ -859,6 +867,7 @@ impl RowsArm {
             RowsArm::Prompt(t) => format!("p{t}"),
             RowsArm::Lean(t) => format!("l{t}"),
             RowsArm::Fused(t) => format!("f{t}"),
+            RowsArm::Union(t) => format!("u{t}"),
         }
     }
 }
@@ -945,15 +954,24 @@ fn rows_call(
             secs.push(t.elapsed().as_secs_f64());
         }
         #[cfg(all(target_os = "linux", feature = "cuda"))]
-        RowsArm::Fused(n) => {
+        RowsArm::Fused(n) | RowsArm::Union(n) => {
+            llvq_llm::fused_cuda::set_moe_rows_union(matches!(arm, RowsArm::Union(_)));
             let t = Instant::now();
-            let out = model.forward_rows(&g[..n], cache, &[])?;
+            let out = model.forward_rows(&g[..n], cache, &[]);
+            let out = match out {
+                Ok(o) => o,
+                Err(e) => {
+                    llvq_llm::fused_cuda::set_moe_rows_union(false);
+                    return Err(e.into());
+                }
+            };
             rows = host_rows(&out.logits)?;
             model.commit_rows(cache, out, n)?;
             secs.push(t.elapsed().as_secs_f64());
+            llvq_llm::fused_cuda::set_moe_rows_union(false);
         }
         #[cfg(not(all(target_os = "linux", feature = "cuda")))]
-        RowsArm::Fused(_) => bail!("--rows-ab: the fT arm needs CUDA"),
+        RowsArm::Fused(_) | RowsArm::Union(_) => bail!("--rows-ab: the fT arm needs CUDA"),
     }
     cache.rollback(mark)?;
     Ok((secs, rows))
@@ -986,7 +1004,10 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
     #[cfg(not(all(target_os = "linux", feature = "cuda")))]
     let fused_refusal = Some("not a CUDA build".to_string());
     match &fused_refusal {
-        None => arms.extend(args.rows.iter().map(|&t| RowsArm::Fused(t))),
+        None => {
+            arms.extend(args.rows.iter().map(|&t| RowsArm::Fused(t)));
+            arms.extend(args.rows.iter().map(|&t| RowsArm::Union(t)));
+        }
         Some(why) => eprintln!("inkrun: rows-ab: no fT arm: {why}"),
     }
     let na = arms.len();
@@ -1114,9 +1135,11 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
             RowsArm::Prompt(4),
             RowsArm::Lean(4),
             RowsArm::Fused(4),
+            RowsArm::Union(4),
             RowsArm::Prompt(8),
             RowsArm::Lean(8),
             RowsArm::Fused(8),
+            RowsArm::Union(8),
         ]
             .into_iter()
             .filter(|a| arms.contains(a))
@@ -1145,7 +1168,7 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         set_lean(false);
         let arm_reports: Vec<Value> = (0..na)
             .map(|a| {
-                json!({"arm": arms[a].name(), "rows": match arms[a] { RowsArm::Prompt(t) | RowsArm::Lean(t) | RowsArm::Fused(t) => t, RowsArm::D1 => 1, RowsArm::Seq => 1 },
+                json!({"arm": arms[a].name(), "rows": match arms[a] { RowsArm::Prompt(t) | RowsArm::Lean(t) | RowsArm::Fused(t) | RowsArm::Union(t) => t, RowsArm::D1 => 1, RowsArm::Seq => 1 },
                        "round_medians_seconds": arm_med[a], "median_seconds": med(&arm_med[a]),
                        "ratio_over_dseq": {"per_round": ratio[a], "median": med(&ratio[a]), "range": range(&ratio[a])},
                        "logits_same_every_call": same_as_first[a]})
@@ -1157,7 +1180,7 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         }
         eprintln!("inkrun: rows-ab context {n_ctx} lean identical to prompt: {}", Value::Object(lean_identical.clone()));
         for rv in &rows_vs_reference {
-            if rv["arm"].as_str().is_some_and(|a| a.starts_with('f')) {
+            if rv["arm"].as_str().is_some_and(|a| a.starts_with('f') || a.starts_with('u')) {
                 let rows = rv["rows"].as_array().map(Vec::as_slice).unwrap_or_default();
                 let bit = rows.iter().all(|r| r["bit_identical"] == json!(true));
                 let arg = rows.iter().all(|r| r["same_argmax"] == json!(true));
@@ -1226,7 +1249,16 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     dev.synchronize()?;
     let mem_after_drafter = memory(dev);
     eprintln!("inkrun: spec: drafter {:.3} GB of weights in {dtype:?}; {} prompts", drafter.weight_bytes() as f64 / 1e9, ps.len());
-    let arms: Vec<usize> = std::iter::once(0).chain(args.spec_k.iter().copied()).collect();
+    // Arm codes: 0 plain, k drafted with the experts read once a slot, UNION_ARM + k once an expert of the union.
+    const UNION_ARM: usize = 100;
+    let mut arms: Vec<usize> = vec![0];
+    if args.spec_moe != "union" {
+        arms.extend(args.spec_k.iter().copied());
+    }
+    if args.spec_moe != "slot" {
+        arms.extend(args.spec_k.iter().map(|k| UNION_ARM + k));
+    }
+    let arm_name = |a: usize| if a == 0 { "plain".to_string() } else if a >= UNION_ARM { format!("u{}", a - UNION_ARM) } else { format!("k{a}") };
     let mut runs = vec![];
     let mut mismatches = vec![];
     let mut used_max = 0u64;
@@ -1241,11 +1273,14 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
             for &k in &order {
                 let mut cache = model.new_cache();
                 cache.reserve(ids.len() + args.spec_max_new + ROWS_MAX + 2)?;
+                llvq_llm::fused_cuda::set_moe_rows_union(k >= UNION_ARM);
                 let g = if k == 0 {
-                    model.greedy_plain(&mut cache, ids, args.spec_max_new, &stop)?
+                    model.greedy_plain(&mut cache, ids, args.spec_max_new, &stop)
                 } else {
-                    model.greedy_drafted(&mut cache, &mut drafter, ids, args.spec_max_new, &stop, k)?
+                    model.greedy_drafted(&mut cache, &mut drafter, ids, args.spec_max_new, &stop, k % UNION_ARM)
                 };
+                llvq_llm::fused_cuda::set_moe_rows_union(false);
+                let g = g?;
                 dev.synchronize()?;
                 if let Some(u) = memory(dev)["used"].as_u64() {
                     used_max = used_max.max(u);
@@ -1259,7 +1294,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                 let n = plain.len().min(g.tokens.len());
                 let d = (0..n).find(|&i| plain[i] != g.tokens[i]).or(if plain.len() != g.tokens.len() { Some(n) } else { None });
                 if let Some(i) = d {
-                    let m = json!({"round": r, "kind": kind, "id": id, "k": k, "first_diff": i, "plain": plain.get(i),
+                    let m = json!({"round": r, "kind": kind, "id": id, "arm": arm_name(k), "first_diff": i, "plain": plain.get(i),
                                    "drafted": g.tokens.get(i), "plain_len": plain.len(), "drafted_len": g.tokens.len()});
                     eprintln!("inkrun: spec MISMATCH {m}");
                     mismatches.push(m);
@@ -1270,9 +1305,9 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                     e.1 += g.decode_s;
                 }
                 let tps = g.tokens.len() as f64 / g.decode_s.max(1e-9);
-                eprintln!("inkrun: spec round {r} {kind} {id} k{k}: {} tokens, {tps:.1} tok/s, {} passes, accepted {}/{}, draft {:.2} s, same {}",
-                          g.tokens.len(), g.passes, g.accepted, g.drafted, g.draft_s, d.is_none());
-                runs.push(json!({"round": r, "kind": kind, "id": id, "k": k, "same_as_plain": d.is_none(),
+                eprintln!("inkrun: spec round {r} {kind} {id} {}: {} tokens, {tps:.1} tok/s, {} passes, accepted {}/{}, draft {:.2} s, same {}",
+                          arm_name(k), g.tokens.len(), g.passes, g.accepted, g.drafted, g.draft_s, d.is_none());
+                runs.push(json!({"round": r, "kind": kind, "id": id, "k": k % UNION_ARM, "arm": arm_name(k), "same_as_plain": d.is_none(),
                                  "tokens": g.tokens.len(), "first_s": g.first_s, "decode_s": g.decode_s, "passes": g.passes,
                                  "drafted": g.drafted, "accepted": g.accepted, "draft_s": g.draft_s, "hist": g.hist,
                                  "tok_per_s": tps, "token_ids": if r == 0 { json!(g.tokens) } else { Value::Null }}));
@@ -1297,15 +1332,15 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
             let (lo, hi) = ratios.iter().fold((f64::MAX, f64::MIN), |(a, b), &x| (a.min(x), b.max(x)));
             let (dr, ac): (usize, usize) = runs
                 .iter()
-                .filter(|x| x["kind"] == kind && x["k"] == k && x["round"].as_u64().is_some_and(|r| r > 0))
+                .filter(|x| x["kind"] == kind && x["arm"] == arm_name(k) && x["round"].as_u64().is_some_and(|r| r > 0))
                 .fold((0, 0), |(a, b), x| (a + x["drafted"].as_u64().unwrap_or(0) as usize, b + x["accepted"].as_u64().unwrap_or(0) as usize));
-            let passes: usize = runs.iter().filter(|x| x["kind"] == kind && x["k"] == k && x["round"].as_u64().is_some_and(|r| r > 0))
+            let passes: usize = runs.iter().filter(|x| x["kind"] == kind && x["arm"] == arm_name(k) && x["round"].as_u64().is_some_and(|r| r > 0))
                 .map(|x| x["passes"].as_u64().unwrap_or(0) as usize).sum();
-            let tokens: usize = runs.iter().filter(|x| x["kind"] == kind && x["k"] == k && x["round"].as_u64().is_some_and(|r| r > 0))
+            let tokens: usize = runs.iter().filter(|x| x["kind"] == kind && x["arm"] == arm_name(k) && x["round"].as_u64().is_some_and(|r| r > 0))
                 .map(|x| x["tokens"].as_u64().unwrap_or(0) as usize).sum();
-            eprintln!("inkrun: spec {kind} k{k}: {:.1} tok/s, x{:.3} [{lo:.3}, {hi:.3}] over plain, accepted {ac}/{dr}, {:.2} tokens a pass",
-                      med(&tps), med(&ratios), tokens as f64 / passes.max(1) as f64);
-            per.insert(format!("k{k}"), json!({"tok_per_s_median": med(&tps), "tok_per_s_rounds": tps, "ratio_median": med(&ratios),
+            eprintln!("inkrun: spec {kind} {}: {:.1} tok/s, x{:.3} [{lo:.3}, {hi:.3}] over plain, accepted {ac}/{dr}, {:.2} tokens a pass",
+                      arm_name(k), med(&tps), med(&ratios), tokens as f64 / passes.max(1) as f64);
+            per.insert(arm_name(k), json!({"tok_per_s_median": med(&tps), "tok_per_s_rounds": tps, "ratio_median": med(&ratios),
                                                "ratio_range": [lo, hi], "ratio_rounds": ratios, "drafted": dr, "accepted": ac,
                                                "tokens_per_pass": tokens as f64 / passes.max(1) as f64}));
         }
@@ -1313,7 +1348,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     }
     let report = json!({
         "bin": "inkrun", "mode": "spec", "device": args.device, "rounds_timed": rounds, "max_new": args.spec_max_new,
-        "ks": args.spec_k, "dtype": format!("{dtype:?}"), "stop": stop,
+        "ks": args.spec_k, "moe": args.spec_moe, "arms": arms.iter().map(|&a| arm_name(a)).collect::<Vec<_>>(), "dtype": format!("{dtype:?}"), "stop": stop,
         "prompts": ps.iter().map(|(k, i, ids)| json!({"kind": k, "id": i, "len": ids.len()})).collect::<Vec<_>>(),
         "gate_identical": mismatches.is_empty(), "mismatches": mismatches, "summary": summary,
         "memory": {"after_resident": mem_resident, "before_drafter": mem_before_drafter, "after_drafter": mem_after_drafter,
@@ -1336,7 +1371,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
 
 #[cfg(not(all(target_os = "linux", feature = "cuda")))]
 fn spec(_: &Inkling, args: &Args, _: &Device, _: usize, _: Value, _: Value) -> Result<()> {
-    bail!("--spec ({} new tokens, {} prompts a kind, drafter in {}): the rows step needs CUDA", args.spec_max_new, args.spec_per_kind, args.spec_dtype)
+    bail!("--spec ({} new tokens, {} prompts a kind, drafter in {}, experts {}): the rows step needs CUDA", args.spec_max_new, args.spec_per_kind, args.spec_dtype, args.spec_moe)
 }
 
 /// The bits of a logits row.
