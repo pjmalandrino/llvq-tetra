@@ -841,7 +841,8 @@ static KEEP_WIDENED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBo
 /// the default). A measurement switch of `inkrun --rows-ab`: the kept copy
 /// holds the values a fresh widening writes, so every product reads the same
 /// numbers, at about twice the BF16 bytes of the attention in device memory.
-/// Turning it off drops what was kept.
+/// Turning it off only stops reading the copy: it stays, so the arms of one
+/// process can alternate without widening again.
 pub fn set_keep_widened(on: bool) {
     KEEP_WIDENED.store(on, std::sync::atomic::Ordering::Relaxed);
 }
@@ -859,11 +860,10 @@ impl FusedAttn {
     /// The matrices of one several-row call: widened now, or the copy kept
     /// from an earlier call while [`set_keep_widened`] is on.
     pub fn widen_for_call(&self) -> Result<AttnMats> {
-        let mut kept = self.kept.lock().expect("no panic holds this lock");
         if !keep_widened() {
-            *kept = None;
             return self.widen();
         }
+        let mut kept = self.kept.lock().expect("no panic holds this lock");
         if kept.is_none() {
             *kept = Some(self.widen()?);
         }
