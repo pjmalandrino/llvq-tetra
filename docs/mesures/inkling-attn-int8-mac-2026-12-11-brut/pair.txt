@@ -1,0 +1,47 @@
+w0: 2047 positions, ppl served 5.40918, q8 5.41074; 2047 differ; largest |d| 0.6754 at 1675, ratio +0.0287 % [-0.2262, +0.2843]
+w1: 2047 positions, ppl served 8.67316, q8 8.67475; 2047 differ; largest |d| 0.8261 at 437, ratio +0.0183 % [-0.2399, +0.2771]
+w2: 2047 positions, ppl served 9.64696, q8 9.64905; 2047 differ; largest |d| 0.6410 at 72, ratio +0.0217 % [-0.2189, +0.2629]
+w3: 2047 positions, ppl served 8.32511, q8 8.32937; 2047 differ; largest |d| 0.5211 at 206, ratio +0.0512 % [-0.2209, +0.3240]
+w4: 2047 positions, ppl served 6.99228, q8 6.99541; 2047 differ; largest |d| 1.0207 at 1000, ratio +0.0448 % [-0.2620, +0.3525]
+w5: 2047 positions, ppl served 5.91186, q8 5.92309; 2047 differ; largest |d| 1.3203 at 1208, ratio +0.1898 % [-0.1575, +0.5383]
+jw012: 6143 positions, ppl served 7.11483, q8 7.11423; 6143 differ; largest |d| 0.6873 at 4686, ratio -0.0085 % [-0.1463, +0.1295]
+jw345: 6143 positions, ppl served 6.09247, q8 6.09446; 6143 differ; largest |d| 1.3312 at 2540, ratio +0.0327 % [-0.1432, +0.2090]
+
+secondary (single windows pooled): 12282 positions, ratio +0.0591 % [-0.0563, +0.1745]
+secondary (single windows pooled) band +-0.12 %: point inside, interval not inside
+primary (joined texts pooled): 12286 positions, ratio +0.0121 % [-0.0997, +0.1240]
+primary (joined texts pooled) band +-0.12 %: point inside, interval not inside
+
+jw012: position-wise
+  modulo 128: 128 residues, 47 positions each or so; overall mean -0.00008, sd of one difference 0.0552, so a residue mean's standard error about 0.0080
+    largest |mean| residues: 125: +0.0199, 78: +0.0181, 74: -0.0176, 56: +0.0160, 86: +0.0149
+    boundary residues (0, 1, 127): 0: -0.0110, 1: +0.0000, 127: -0.0039
+  modulo 512: 512 residues, 11 positions each or so; overall mean -0.00008, sd of one difference 0.0552, so a residue mean's standard error about 0.0159
+    largest |mean| residues: 78: +0.0580, 302: +0.0515, 312: +0.0515, 372: -0.0482, 332: -0.0478
+    boundary residues (0, 1, 511): 0: +0.0077, 1: +0.0012, 511: -0.0086
+  largest |d| 0.6873 (d +0.6873) at position 4686 (mod 128 = 78, mod 512 = 78); 6143 of 6143 positions differ; 0 above 1.0
+jw345: position-wise
+  modulo 128: 128 residues, 47 positions each or so; overall mean +0.00033, sd of one difference 0.0704, so a residue mean's standard error about 0.0102
+    largest |mean| residues: 108: +0.0314, 78: -0.0266, 41: +0.0257, 76: +0.0252, 84: +0.0241
+    boundary residues (0, 1, 127): 0: +0.0079, 1: -0.0143, 127: -0.0154
+  modulo 512: 512 residues, 11 positions each or so; overall mean +0.00033, sd of one difference 0.0704, so a residue mean's standard error about 0.0203
+    largest |mean| residues: 492: +0.1140, 76: +0.0815, 84: +0.0652, 206: -0.0650, 258: -0.0640
+    boundary residues (0, 1, 511): 0: -0.0022, 1: -0.0058, 511: +0.0016
+  largest |d| 1.3312 (d +1.3312) at position 2540 (mod 128 = 108, mod 512 = 492); 6143 of 6143 positions differ; 1 above 1.0
+
+w0-served: read 49.65 s, scored 2047, ppl 5.40918, attn candle, attn_q8 None
+w0-q8: read 35.39 s, scored 2047, ppl 5.41074, attn candle, attn_q8 {'bf16_inexact_in_f16': 137169, 'digest': 'd4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71', 'matrices': 176, 'weights': 646004736}
+w1-served: read 31.42 s, scored 2047, ppl 8.67316, attn candle, attn_q8 None
+w1-q8: read 29.22 s, scored 2047, ppl 8.67475, attn candle, attn_q8 {'bf16_inexact_in_f16': 137169, 'digest': 'd4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71', 'matrices': 176, 'weights': 646004736}
+w2-served: read 27.84 s, scored 2047, ppl 9.64696, attn candle, attn_q8 None
+w2-q8: read 28.23 s, scored 2047, ppl 9.64905, attn candle, attn_q8 {'bf16_inexact_in_f16': 137169, 'digest': 'd4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71', 'matrices': 176, 'weights': 646004736}
+w3-served: read 27.10 s, scored 2047, ppl 8.32511, attn candle, attn_q8 None
+w3-q8: read 26.56 s, scored 2047, ppl 8.32937, attn candle, attn_q8 {'bf16_inexact_in_f16': 137169, 'digest': 'd4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71', 'matrices': 176, 'weights': 646004736}
+w4-served: read 26.27 s, scored 2047, ppl 6.99228, attn candle, attn_q8 None
+w4-q8: read 26.42 s, scored 2047, ppl 6.99541, attn candle, attn_q8 {'bf16_inexact_in_f16': 137169, 'digest': 'd4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71', 'matrices': 176, 'weights': 646004736}
+w5-served: read 26.18 s, scored 2047, ppl 5.91186, attn candle, attn_q8 None
+w5-q8: read 26.24 s, scored 2047, ppl 5.92309, attn candle, attn_q8 {'bf16_inexact_in_f16': 137169, 'digest': 'd4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71', 'matrices': 176, 'weights': 646004736}
+jw012-served: read 106.41 s, scored 6143, ppl 7.11483, attn candle, attn_q8 None
+jw012-q8: read 199.68 s, scored 6143, ppl 7.11423, attn candle, attn_q8 {'bf16_inexact_in_f16': 137169, 'digest': 'd4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71', 'matrices': 176, 'weights': 646004736}
+jw345-served: read 196.74 s, scored 6143, ppl 6.09247, attn candle, attn_q8 None
+jw345-q8: read 149.06 s, scored 6143, ppl 6.09446, attn candle, attn_q8 {'bf16_inexact_in_f16': 137169, 'digest': 'd4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71', 'matrices': 176, 'weights': 646004736}

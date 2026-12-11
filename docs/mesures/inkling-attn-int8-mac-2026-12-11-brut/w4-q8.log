@@ -1,0 +1,23 @@
+inkrun: dense weights on metal in 0.3 s
+inkrun: attention int8 g64 round trip: 176 matrices, 646004736 weights, 137169 BF16 values inexact in binary16, sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71
+inkrun: fused MoE down one simdgroup a slot
+inkrun: 24 layers resident in 14.1 s: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+inkrun: scored 2047 positions (prompt), ppl 6.9954, 26.4 s, report docs/mesures/inkling-attn-int8-mac-2026-12-11-brut/w4-q8.json
+       53.50 real        30.49 user        14.91 sys
+         17234182144  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1185289  page reclaims
+                   4  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   1  voluntary context switches
+              132280  involuntary context switches
+        641889549876  instructions retired
+        158356457804  cycles elapsed
+         23628643544  peak memory footprint

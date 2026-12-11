@@ -1,0 +1,35 @@
+all: start 2026-12-11 14:55:34 at 0f41024fcfed410640cfcddeb5da32ec1d9b4370; binary d3e3b2e66e6b8052c373ab51a48ae3193eea1233d85b796a40ac7dd8a832ce1b
+all: tree 
+2026-12-11 14:55:34 load1 2.77 gpu 91% memfree 76%
+all: w0-served rc=0 inkrun: scored 2047 positions (prompt), ppl 5.4092, 49.7 s, report docs/mesures/inkling-attn-int8-mac-2026-12-11-brut/w0-served.json 
+2026-12-11 14:57:28 load1 2.11 gpu 96% memfree 79%
+all: w0-q8 rc=0 inkrun: scored 2047 positions (prompt), ppl 5.4107, 35.4 s, report docs/mesures/inkling-attn-int8-mac-2026-12-11-brut/w0-q8.json sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71
+2026-12-11 14:59:17 load1 1.88 gpu 97% memfree 82%
+all: w1-served rc=0 inkrun: scored 2047 positions (prompt), ppl 8.6732, 31.4 s, report docs/mesures/inkling-attn-int8-mac-2026-12-11-brut/w1-served.json 
+2026-12-11 15:00:49 load1 2.03 gpu 97% memfree 81%
+all: w1-q8 rc=0 inkrun: scored 2047 positions (prompt), ppl 8.6747, 29.2 s, report docs/mesures/inkling-attn-int8-mac-2026-12-11-brut/w1-q8.json sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71
+2026-12-11 15:02:32 load1 3.32 gpu 96% memfree 82%
+all: w2-served rc=0 inkrun: scored 2047 positions (prompt), ppl 9.6470, 27.8 s, report docs/mesures/inkling-attn-int8-mac-2026-12-11-brut/w2-served.json 
+2026-12-11 15:04:01 load1 1.82 gpu 97% memfree 81%
+all: w2-q8 rc=0 inkrun: scored 2047 positions (prompt), ppl 9.6491, 28.2 s, report docs/mesures/inkling-attn-int8-mac-2026-12-11-brut/w2-q8.json sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71
+2026-12-11 15:05:43 load1 2.96 gpu 92% memfree 81%
+all: w3-served rc=0 inkrun: scored 2047 positions (prompt), ppl 8.3251, 27.1 s, report docs/mesures/inkling-attn-int8-mac-2026-12-11-brut/w3-served.json 
+2026-12-11 15:07:12 load1 1.82 gpu 96% memfree 83%
+all: w3-q8 rc=0 inkrun: scored 2047 positions (prompt), ppl 8.3294, 26.6 s, report docs/mesures/inkling-attn-int8-mac-2026-12-11-brut/w3-q8.json sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71
+2026-12-11 15:08:52 load1 2.87 gpu 95% memfree 84%
+all: w4-served rc=0 inkrun: scored 2047 positions (prompt), ppl 6.9923, 26.3 s, report docs/mesures/inkling-attn-int8-mac-2026-12-11-brut/w4-served.json 
+2026-12-11 15:10:18 load1 2.79 gpu 97% memfree 84%
+all: w4-q8 rc=0 inkrun: scored 2047 positions (prompt), ppl 6.9954, 26.4 s, report docs/mesures/inkling-attn-int8-mac-2026-12-11-brut/w4-q8.json sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71
+2026-12-11 15:11:57 load1 1.81 gpu 97% memfree 84%
+all: w5-served rc=0 inkrun: scored 2047 positions (prompt), ppl 5.9119, 26.2 s, report docs/mesures/inkling-attn-int8-mac-2026-12-11-brut/w5-served.json 
+2026-12-11 15:13:23 load1 1.92 gpu 97% memfree 85%
+all: w5-q8 rc=0 inkrun: scored 2047 positions (prompt), ppl 5.9231, 26.2 s, report docs/mesures/inkling-attn-int8-mac-2026-12-11-brut/w5-q8.json sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71
+2026-12-11 15:15:01 load1 3.32 gpu 89% memfree 82%
+all: jw012-served rc=0 inkrun: scored 6143 positions (prompt), ppl 7.1148, 106.5 s, report docs/mesures/inkling-attn-int8-mac-2026-12-11-brut/jw012-served.json 
+2026-12-11 15:17:50 load1 5.25 gpu 96% memfree 81%
+all: jw012-q8 rc=0 inkrun: scored 6143 positions (prompt), ppl 7.1142, 199.8 s, report docs/mesures/inkling-attn-int8-mac-2026-12-11-brut/jw012-q8.json sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71
+2026-12-11 15:22:26 load1 4.28 gpu 96% memfree 82%
+all: jw345-served rc=0 inkrun: scored 6143 positions (prompt), ppl 6.0925, 196.8 s, report docs/mesures/inkling-attn-int8-mac-2026-12-11-brut/jw345-served.json 
+2026-12-11 15:26:46 load1 5.50 gpu 97% memfree 84%
+all: jw345-q8 rc=0 inkrun: scored 6143 positions (prompt), ppl 6.0945, 149.1 s, report docs/mesures/inkling-attn-int8-mac-2026-12-11-brut/jw345-q8.json sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71
+all: done 2026-12-11 15:29:51

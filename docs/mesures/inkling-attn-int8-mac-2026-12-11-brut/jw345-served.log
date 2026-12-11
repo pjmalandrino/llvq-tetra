@@ -1,0 +1,22 @@
+inkrun: dense weights on metal in 0.4 s
+inkrun: fused MoE down one simdgroup a slot
+inkrun: 24 layers resident in 16.6 s: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+inkrun: scored 6143 positions (prompt), ppl 6.0925, 196.8 s, report docs/mesures/inkling-attn-int8-mac-2026-12-11-brut/jw345-served.json
+      215.01 real        34.71 user        56.49 sys
+         14805778432  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             2276051  page reclaims
+                 387  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                3082  voluntary context switches
+              472263  involuntary context switches
+        860189760058  instructions retired
+        250765194926  cycles elapsed
+         48056439856  peak memory footprint
