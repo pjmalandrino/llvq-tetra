@@ -81,6 +81,14 @@
 //! also runs the scores of the row over the cache in one launch
 //! (`inkling::attn_scores`), reading the keys and values in place.
 //!
+//! `--attention <dir>`: the file set's attention records (`*.llvqrec`), decoded
+//! at load in place of the checkpoint's matrices, as `llvq run` loads a size
+//! that codes its attention. `--attn-codes bf16|card` chooses where they are
+//! read from: decoded to BF16 (default, the served path), or held on the card
+//! as stored and read by `kernels/ink_attn_coded.cu` (`inkling::attn_coded`;
+//! CUDA, `--attn fused|fused+scores`, NOT SERVED). `card` without
+//! `--attention` is refused.
+//!
 //! `--routing device|host`: with the fused glue, a one-row visit hands its
 //! routing to the experts on the device (default), or reads it back to the
 //! host first as before. Same logits, bit for bit; `host` is the reference.
@@ -202,6 +210,8 @@ struct Args {
     head_table: Option<PathBuf>,
     glue: llvq_llm::inkling::GlueKind,
     attn: llvq_llm::inkling::AttnKind,
+    attention: Option<PathBuf>,
+    attn_codes: llvq_llm::inkling::AttnCodes,
     routing_on_device: bool,
     moe_act: bool,
     moe_rows_batch: bool,
@@ -227,7 +237,7 @@ fn usage() -> ! {
          [--resident verified|none] [--require-layers N] [--logits-out <file>] [--prompt-key <key>] \
          [--prompt-len N] [--phases K] [--attn-chunk N] [--prefill-chunk N] [--kv-window full|bounded[=S]] [--peak-probe on] \
          [--rollback-gate on] [--prefill-rows 1|2|4|8] [--head bf16|int4 --head-table <file>] \
-         [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
+         [--glue candle|fused] [--attn candle|fused|fused+scores] [--attention <dir>] [--attn-codes bf16|card] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>]"
     );
     std::process::exit(2)
@@ -301,6 +311,8 @@ fn parse() -> Result<Args> {
         },
         glue: take("glue").as_deref().unwrap_or("candle").parse()?,
         attn: take("attn").as_deref().unwrap_or("candle").parse()?,
+        attention: take("attention").map(PathBuf::from),
+        attn_codes: take("attn-codes").as_deref().unwrap_or("bf16").parse()?,
         routing_on_device: match take("routing").as_deref() {
             None | Some("device") => true,
             Some("host") => false,
@@ -575,8 +587,12 @@ fn main() -> Result<()> {
     }
     let mem_before = memory(&dev);
     let t = Instant::now();
-    let opts = llvq_llm::inkling::LoadOptions { int4_head: args.head_table.clone(), ..Default::default() };
-    let mut model = Inkling::load_with_attn(&args.config, &args.checkpoint, &dev, &opts, args.attn)?;
+    let opts = llvq_llm::inkling::LoadOptions { int4_head: args.head_table.clone(), attention: args.attention.clone() };
+    let mut model =
+        Inkling::load_with_attn_codes(&args.config, &args.checkpoint, &dev, &opts, args.attn, args.attn_codes)?;
+    if let Some(line) = model.coded_attention() {
+        eprintln!("inkrun: {line}, read as {}", args.attn_codes.name());
+    }
     dev.synchronize()?;
     let seconds_dense = t.elapsed().as_secs_f64();
     let mem_dense = memory(&dev);
@@ -621,6 +637,7 @@ fn main() -> Result<()> {
         "moe_down": match args.moe_down_sg { None => "default", Some(true) => "sg", Some(false) => "serial" }, "moe_rows": if args.moe_rows_batch { "batch" } else { "chunk" }, "attn_bias": if args.attn_bias_device { "device" } else { "host" }, "attn_window": if args.attn_window_narrow { "narrow" } else { "full" }, "glue": model.glue().name(),
         "head": if args.head_table.is_some() { "int4" } else { "bf16" }, "head_table": args.head_table,
         "bf16_head_on_device": model.has_bf16_head(), "attn": model.attn().name(),
+        "attention_records": args.attention, "attn_codes": args.attn_codes.name(),
         "routing_on_device": model.routing_on_device(), "moe": if args.moe_four { "four" } else { "one" }, "events": if args.events_off { "off" } else { "on" }, "moe_act": if args.moe_act { "fused" } else { "candle" },
         "attention_matrix_bytes": {"f32": model.attention_matrix_bytes().0, "bf16": model.attention_matrix_bytes().1}});
     if args.score_from.is_some() || args.score_prompt {

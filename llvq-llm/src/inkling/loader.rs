@@ -101,6 +101,27 @@ pub struct NativeCheckpoint {
     /// Matrices decoded from records, on the host in BF16, by the name the
     /// mapping would have used. Empty unless the file set codes its attention.
     coded: HashMap<String, Tensor>,
+    /// The records themselves, by the same names, when the load asked to keep
+    /// them ([`Self::open_with_attention_records`]): what the card holds when
+    /// the attention kernels read the codes (`super::attn_coded`).
+    records: HashMap<String, llvq_artifact::Record>,
+}
+
+/// A copy of a lattice record (`RawMatrix` is not `Clone`): field by field.
+fn copy_raw(r: &llvq_artifact::RawMatrix) -> llvq_artifact::RawMatrix {
+    llvq_artifact::RawMatrix {
+        name: r.name.clone(),
+        d_out: r.d_out,
+        d_in: r.d_in,
+        kind: r.kind,
+        indices: r.indices.clone(),
+        gains: r.gains.clone(),
+        row_scales: r.row_scales.clone(),
+        centroids: r.centroids.clone(),
+        rotation_seed: r.rotation_seed,
+        shell_cap: r.shell_cap,
+        tail: r.tail.clone(),
+    }
 }
 
 impl NativeCheckpoint {
@@ -116,7 +137,7 @@ impl NativeCheckpoint {
         // writes it (the doc above); another process could, and nothing here can stop it:
         // the boundary every mmap reader in this crate accepts, not a guarantee.
         let st = unsafe { MmapedSafetensors::new(path)? };
-        Ok(Self { st, prefix: "model.llm.".into(), coded: HashMap::new() })
+        Ok(Self { st, prefix: "model.llm.".into(), coded: HashMap::new(), records: HashMap::new() })
     }
 
     /// [`Self::open`], then every record file (`*.llvqrec`) of the directory
@@ -126,6 +147,13 @@ impl NativeCheckpoint {
     /// matrix given twice, a matrix the mapping also holds, and an empty
     /// directory.
     pub fn open_with_attention(path: &Path, attention: Option<&Path>) -> anyhow::Result<Self> {
+        Self::open_with_attention_records(path, attention, false)
+    }
+
+    /// [`Self::open_with_attention`], and with `keep` every record kept beside
+    /// its decode ([`Self::attention_records`]). The decodes are the same
+    /// either way.
+    pub fn open_with_attention_records(path: &Path, attention: Option<&Path>, keep: bool) -> anyhow::Result<Self> {
         use anyhow::Context;
         let mut ck = Self::open(path)?;
         let Some(dir) = attention else { return Ok(ck) };
@@ -157,10 +185,19 @@ impl NativeCheckpoint {
                 );
                 let (values, rows, cols) = match rec {
                     llvq_artifact::Record::Lattice(raw) => {
+                        if keep {
+                            ck.records.insert(name.clone(), llvq_artifact::Record::Lattice(copy_raw(&raw)));
+                        }
                         let m = llvq_artifact::decode_raw(raw, &cbs).with_context(|| record.clone())?;
                         (llvq_artifact::decode_matrix(&m), m.d_out, m.d_in)
                     }
-                    llvq_artifact::Record::Int4(q) => (q.to_f32(), q.d_out, q.d_in),
+                    llvq_artifact::Record::Int4(q) => {
+                        let v = (q.to_f32(), q.d_out, q.d_in);
+                        if keep {
+                            ck.records.insert(name.clone(), llvq_artifact::Record::Int4(q));
+                        }
+                        v
+                    }
                 };
                 anyhow::ensure!(values.len() == rows * cols, "{record}: {} values for {rows}x{cols}", values.len());
                 anyhow::ensure!(values.iter().all(|v| v.is_finite()), "{record}: a decoded value is not finite");
@@ -233,6 +270,17 @@ impl NativeCheckpoint {
     /// Whether the mapping holds the experts of `layer` (its `w13_weight`).
     pub fn has_experts(&self, layer: usize) -> bool {
         self.has(&format!("layers.{layer}.mlp.experts.w13_weight"))
+    }
+
+    /// The record kept for `name` (`layers.{L}.attn.{matrix}.weight`), when
+    /// the load kept them; `None` for a matrix of the mapping.
+    pub fn attention_record(&self, name: &str) -> Option<&llvq_artifact::Record> {
+        self.records.get(name)
+    }
+
+    /// Whether the load kept the records ([`Self::open_with_attention_records`]).
+    pub fn attention_records(&self) -> bool {
+        !self.records.is_empty()
     }
 
     /// The tensor `name`, copied out of the mapping, in f32 on `dev`. BF16 and

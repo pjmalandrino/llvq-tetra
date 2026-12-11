@@ -19,6 +19,8 @@
 //! `tests/inkling_oracle.rs` compares the hidden states against f32 dumps of
 //! the reference (`ops/inkling/dump_ref.py`).
 
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+pub mod attn_coded;
 pub mod attn_dense;
 pub mod attn_scores;
 pub mod config;
@@ -381,6 +383,42 @@ pub struct LoadOptions {
     pub attention: Option<std::path::PathBuf>,
 }
 
+/// Where the attention matrices a file set holds as records are read from
+/// ([`Inkling::load_with_attn_codes`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum AttnCodes {
+    /// Decoded to BF16 at load, read in BF16: the served path, and the only
+    /// one for a file set whose attention is all BF16.
+    #[default]
+    Bf16,
+    /// Held on the card as the records store them and read by the kernels of
+    /// `kernels/ink_attn_coded.cu` (`attn_coded`): int4 matrices give the
+    /// BF16 path's products bit for bit, lattice matrices the product of
+    /// their reconstruction without the BF16 rounding. CUDA, with the fused
+    /// attention, on a file set that holds records only; NOT SERVED.
+    Card,
+}
+
+impl AttnCodes {
+    pub fn name(self) -> &'static str {
+        match self {
+            AttnCodes::Bf16 => "bf16",
+            AttnCodes::Card => "card",
+        }
+    }
+}
+
+impl std::str::FromStr for AttnCodes {
+    type Err = anyhow::Error;
+    fn from_str(s: &str) -> anyhow::Result<Self> {
+        match s {
+            "bf16" => Ok(AttnCodes::Bf16),
+            "card" => Ok(AttnCodes::Card),
+            other => anyhow::bail!("attention codes {other:?}: bf16 or card"),
+        }
+    }
+}
+
 /// Prompt rows one launch of the resident lattice kernel takes in the
 /// Inkling runtime ([`resident_runtime`]): the f32 rows kernel of plan item
 /// P1, each row bit for bit the one-row matvec's.
@@ -609,8 +647,41 @@ impl Inkling {
         opts: &LoadOptions,
         attn: AttnKind,
     ) -> anyhow::Result<Self> {
+        Self::load_with_attn_codes(config, checkpoint, dev, opts, attn, AttnCodes::Bf16)
+    }
+
+    /// [`Self::load_with_attn`] with the attention records read as `codes`
+    /// says. [`AttnCodes::Card`] is refused by name without a record
+    /// directory, off CUDA, and beside an attention other than the fused one.
+    pub fn load_with_attn_codes(
+        config: &Path,
+        checkpoint: &Path,
+        dev: &Device,
+        opts: &LoadOptions,
+        attn: AttnKind,
+        codes: AttnCodes,
+    ) -> anyhow::Result<Self> {
+        if codes == AttnCodes::Card {
+            anyhow::ensure!(
+                opts.attention.is_some(),
+                "attention codes on the card: the file set holds no attention record (no record directory)"
+            );
+            anyhow::ensure!(
+                dev.is_cuda(),
+                "attention codes on the card: served by the CUDA kernels only, the model is on {dev:?}"
+            );
+            anyhow::ensure!(
+                matches!(attn, AttnKind::Fused | AttnKind::FusedScores),
+                "attention codes on the card: read by the fused attention only, not {}",
+                attn.name()
+            );
+        }
         let cfg = InklingConfig::from_file(config)?;
-        let ck = NativeCheckpoint::open_with_attention(checkpoint, opts.attention.as_deref())?;
+        let ck = NativeCheckpoint::open_with_attention_records(
+            checkpoint,
+            opts.attention.as_deref(),
+            codes == AttnCodes::Card,
+        )?;
         ck.check_coded_attention(&cfg)?;
         let layers = Self::load_layers(&ck, &cfg, dev, attn)?;
         let n_loop = cfg.loop_config.core_end - cfg.loop_config.core_start;

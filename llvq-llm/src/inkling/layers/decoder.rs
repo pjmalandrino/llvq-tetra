@@ -100,7 +100,22 @@ impl LayerWeights {
     ) -> Result<Self> {
         let mut lw = Self::load_impl(ck, cfg, l, dev, true)?;
         let a = &mut lw.attn;
-        let w = super::attn_dense::AttnDenseWeights::new(a, cfg, dev)?;
+        // Records kept by the load (`AttnCodes::Card`): those matrices stay
+        // coded on the card (`super::attn_coded`); otherwise the BF16 path.
+        let w = if ck.attention_records() {
+            let rec = |m: &str| ck.attention_record(&format!("layers.{l}.attn.{m}.weight"));
+            let coded = super::attn_dense::CodedMats {
+                wq: rec("wq_du"),
+                wr: rec("wr_du"),
+                gate: rec("gate_attn"),
+                wk: rec("wk_dv"),
+                wv: rec("wv_dv"),
+                wo: rec("wo_ud"),
+            };
+            super::attn_dense::AttnDenseWeights::new_coded(a, cfg, dev, kernels, &coded)?
+        } else {
+            super::attn_dense::AttnDenseWeights::new(a, cfg, dev)?
+        };
         let empty = Tensor::zeros(0, DType::F32, &Device::Cpu)?;
         for m in [&mut a.wq, &mut a.wr, &mut a.sink, &mut a.gate, &mut a.wk, &mut a.wv, &mut a.wo] {
             *m = empty.clone();
