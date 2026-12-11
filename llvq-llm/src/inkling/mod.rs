@@ -126,6 +126,9 @@ pub struct ForwardOut {
     /// Softcapped logits, `[T, vocab]` (or `[1, vocab]` for the last
     /// position only), over the unpadded vocabulary.
     pub logits: Tensor,
+    /// The state the head reads (final block residual and norm), `[T, H]`
+    /// for every position; only when the visits are recorded.
+    pub final_hidden: Option<Tensor>,
 }
 
 /// Per-visit caches of one sequence (48 slots), and the tokens they hold.
@@ -1215,11 +1218,12 @@ impl Inkling {
         // line 1442-1443: `final_input` over the block states, then the norm
         let h = block_attn_res(&self.final_query, &bs, &h)?.remove(0);
         let h = layers::rms_norm(&h, &self.norm, self.cfg.rms_norm_eps)?;
+        let final_hidden = if record { Some(h.clone()) } else { None };
         let h = if all_logits { h } else { h.narrow(0, h.dim(0)? - 1, 1)? };
         layers::phases::mark(&self.dev, layers::phases::Phase::NormsGates)?;
         let logits = self.head(&h)?;
         layers::phases::mark(&self.dev, layers::phases::Phase::Head)?;
-        Ok(ForwardOut { embed, visits, logits })
+        Ok(ForwardOut { embed, visits, logits, final_hidden })
     }
 
     /// `lm_head` then the softcap (lines 1477-1478 and 751-757), the BF16

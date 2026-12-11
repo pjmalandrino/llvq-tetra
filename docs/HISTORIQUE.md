@@ -1647,3 +1647,13 @@ O13, the number the long-context speed phase took on main the next day.
 - What this does not give. LLVQ_XXS has no GSM8K score and its failed follow-up is one sample. The Apple Silicon
   archive of v0.1.5 served no model. A copy of a larger size pulled with v0.1.4 is still served from the store.
 - Card spend on Inkling 2 Mini: $9.22 of $25 (*computed*).
+
+## 2026-12-11. Inkling 2 Mini's own block drafter, measured on the Mac: accepted often enough, verified too dearly; $0
+
+- The checkpoint's `mtp.safetensors` (317.9 M BF16 parameters, a 3-layer block drafter of 8 positions fed by four
+  hidden states of the target) was downloaded on the operator's go and replayed offline on the served LLVQ_S model's
+  own taps. Tokens a pass at K = 7: chat 2.19, code 3.14, reasoning 3.62 (*measured*).
+- The engine's 3-row step costs 5.01 decode steps at 500 tokens of context and 9.29 at 4,000 (*measured*), because
+  its several-row path widens the attention matrices to f32 at every call; every block length projects under x1
+  (*computed*). Gate: not worth building on this evidence, the verify step failed
+  ([inkling-brouillon-mac](mesures/inkling-brouillon-mac-2026-12-11.txt), claim D5).
