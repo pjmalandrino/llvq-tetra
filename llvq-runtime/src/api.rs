@@ -202,9 +202,38 @@ pub fn events(rx: crate::engine::Events) -> impl futures_util::Stream<Item = Eve
             return None;
         }
         let e = rx.recv().await.unwrap_or_else(|| Event::Error { status: 500, message: CUT_SHORT.into() });
+        if let Event::Done(s) = &e {
+            if let Some(l) = done_line(s) {
+                eprintln!("{l}");
+            }
+        }
         let end = matches!(e, Event::Done(_) | Event::Error { .. });
         Some((e, (rx, end)))
     })
+}
+
+/// The server log's line for one finished answer, the figures of its last
+/// chunk: the counts and durations the engine measured, not a client's clock.
+/// `None` for a load or an unload, which answer nothing. The prefill rate is
+/// over the tokens evaluated, the prompt less its cached prefix.
+pub fn done_line(s: &Stats) -> Option<String> {
+    if matches!(s.done_reason.as_str(), "load" | "unload") {
+        return None;
+    }
+    let secs = |ns: u64| ns as f64 / 1e9;
+    let rate = |n: usize, ns: u64| if ns == 0 { None } else { Some(n as f64 / secs(ns)) };
+    let fmt = |r: Option<f64>| r.map_or_else(|| "-".to_string(), |r| format!("{r:.1}"));
+    let evaluated = s.prompt_eval_count.saturating_sub(s.prompt_eval_cached_count);
+    Some(format!(
+        "llvq: done: prompt {} tok ({} cached) -> {} tok in {:.2} s, decode {} tok/s, prefill {} tok/s, finish={}",
+        s.prompt_eval_count,
+        s.prompt_eval_cached_count,
+        s.eval_count,
+        secs(s.total_duration),
+        fmt(rate(s.eval_count, s.eval_duration)),
+        fmt(rate(evaluated, s.prompt_eval_duration)),
+        s.done_reason
+    ))
 }
 
 fn ndjson(s: impl futures_util::Stream<Item = Value> + Send + 'static) -> Response {
@@ -1336,6 +1365,32 @@ mod tests {
         drop(tx);
         let got: Vec<Event> = rt.block_on(events(rx).collect());
         assert!(matches!(&got[..], [Event::Done(_)]), "{got:?}");
+    }
+
+    #[test]
+    fn done_line_reads_the_engine_figures() {
+        let s = crate::engine::Stats {
+            done_reason: "stop".into(),
+            total_duration: 42_000_000_000,
+            load_duration: 0,
+            prompt_eval_count: 1_576,
+            prompt_eval_cached_count: 576,
+            prompt_eval_duration: 2_000_000_000,
+            eval_count: 2_457,
+            eval_duration: 40_000_000_000,
+        };
+        assert_eq!(
+            done_line(&s).as_deref(),
+            Some(
+                "llvq: done: prompt 1576 tok (576 cached) -> 2457 tok in 42.00 s, decode 61.4 tok/s, \
+                 prefill 500.0 tok/s, finish=stop"
+            )
+        );
+        let zero = crate::engine::Stats { done_reason: "length".into(), ..Default::default() };
+        assert!(done_line(&zero).unwrap().contains("decode - tok/s, prefill - tok/s"));
+        for r in ["load", "unload"] {
+            assert_eq!(done_line(&crate::engine::Stats { done_reason: r.into(), ..Default::default() }), None);
+        }
     }
 
     #[test]
