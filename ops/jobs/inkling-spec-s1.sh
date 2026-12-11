@@ -68,7 +68,7 @@ if [ "$DRY" != 1 ]; then
   git ls-files --error-unmatch "${PREREG%.md}-ECARTS.md" > /dev/null 2>&1 && git diff --quiet HEAD -- "${PREREG%.md}-ECARTS.md" \
     || { echo "refused: the S1 deviation file is not committed as is" >&2; exit 1; }
   # every input in the bucket, by name and size, before a card is rented
-  LS=$(hf buckets ls "hf://buckets/$BUCKET/${IN#/out/}/" 2>/dev/null || true)
+  LS=$(hf buckets ls -R "hf://buckets/$BUCKET/${IN#/out/}/" 2>/dev/null || true)
   for f in config.json model.safetensors tokens.json codes.sha256 mtp/mtp.safetensors; do
     echo "$LS" | grep -q "/$f\$" || { echo "refused: $f absent from ${IN#/out/}/" >&2; exit 1; }
   done
