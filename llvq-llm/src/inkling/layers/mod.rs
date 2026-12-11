@@ -41,7 +41,7 @@ mod decoder;
 mod moe;
 
 pub use attn::{
-    score_bias_host, set_window_scores, window_score_chunks, AttnMats, AttnWeights, CpuAttnProj, KvConv,
+    bf16_product_calls, bf16_products, score_bias_host, set_bf16_products, set_window_scores, window_score_chunks, AttnMats, AttnWeights, CpuAttnProj, KvConv,
     DEFAULT_ATTN_CHUNK,
 };
 pub use cache::{SlotCache, SlotMark, DEFAULT_KV_SLACK};

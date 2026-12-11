@@ -169,6 +169,32 @@ pub fn window_score_chunks() -> usize {
     WINDOW_SCORE_CHUNKS.load(std::sync::atomic::Ordering::Relaxed)
 }
 
+/// Whether a several-row call on Metal reads the seven attention matrices in
+/// BF16 where the one-row kernels hold them (`super::attn_wgemm`, `true`), or
+/// widens them to f32 for the call (`false`, the default). The same bits
+/// either way (class A, `tests/inkling_attn_wgemm.rs`); the in-place read
+/// moves a quarter of the bytes and allocates nothing. For a process.
+static BF16_PRODUCTS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Products of a several-row call read in place, since the process started.
+static BF16_PRODUCT_CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Turn the in-place read of [`BF16_PRODUCTS`] on or off.
+pub fn set_bf16_products(on: bool) {
+    BF16_PRODUCTS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether [`set_bf16_products`] is on.
+pub fn bf16_products() -> bool {
+    BF16_PRODUCTS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Products read in place since the process started: what a test reads to
+/// see that the switch reached the products.
+pub fn bf16_product_calls() -> usize {
+    BF16_PRODUCT_CALLS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// The first key a query row at `pos` sees in a sliding layer of `window`
 /// keys: the mask of [`score_bias`] keeps distances `0..window`.
 fn first_visible(pos: usize, window: usize) -> usize {
@@ -235,9 +261,14 @@ impl AttnWeights {
                 return self.forward_dense(cfg, d, xq, xk, xv, cache, chunk);
             }
             // Several rows: the key and value states come back from the
-            // rings, and the matrices are widened for this call only.
+            // rings, and the matrices are read in BF16 where the kernels hold
+            // them, or widened for this call only.
             cache.settle_attn()?;
-            let m = d.widen()?;
+            #[cfg(all(target_os = "macos", feature = "metal"))]
+            if bf16_products() {
+                return self.forward_mats(cfg, &MatRefs::in_place(d), xq, xk, xv, cache, chunk);
+            }
+            let m = d.widen_for_call()?;
             return self.forward_mats(cfg, &m.refs(), xq, xk, xv, cache, chunk);
         }
         if let Some(c) = &self.cpu {
@@ -520,6 +551,9 @@ impl AttnWeights {
 enum Proj<'a> {
     F32(&'a Tensor),
     Cpu(&'a crate::fused_cpu::CpuBf16),
+    /// A matrix the one-row kernels hold in BF16, read there.
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    InPlace(&'a super::attn_dense::FusedAttn, super::attn_dense::AttnMat),
 }
 
 impl Proj<'_> {
@@ -528,6 +562,29 @@ impl Proj<'_> {
         match self {
             Proj::F32(w) => linear(x, w),
             Proj::Cpu(w) => w.forward(x),
+            #[cfg(all(target_os = "macos", feature = "metal"))]
+            // An input laid out otherwise than the in-place product reads it
+            // goes to the widened matrix, as the reference reads it.
+            Proj::InPlace(d, m) => match d.product_in_place(m, x)? {
+                Some(y) => {
+                    BF16_PRODUCT_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    Ok(y)
+                }
+                None => {
+                    use super::attn_dense::AttnMat;
+                    let w = d.widen()?;
+                    let t = match m {
+                        AttnMat::Q => &w.wq,
+                        AttnMat::R => &w.wr,
+                        AttnMat::Sink => &w.sink,
+                        AttnMat::Gate => &w.gate,
+                        AttnMat::K => &w.wk,
+                        AttnMat::V => &w.wv,
+                        AttnMat::O => &w.wo,
+                    };
+                    linear(x, t)
+                }
+            },
         }
     }
 }
@@ -541,6 +598,23 @@ struct MatRefs<'a> {
     wk: Proj<'a>,
     wv: Proj<'a>,
     wo: Proj<'a>,
+}
+
+#[cfg(all(target_os = "macos", feature = "metal"))]
+impl<'a> MatRefs<'a> {
+    /// The seven matrices of `d`, read in place.
+    fn in_place(d: &'a super::attn_dense::FusedAttn) -> Self {
+        use super::attn_dense::AttnMat;
+        MatRefs {
+            wq: Proj::InPlace(d, AttnMat::Q),
+            wr: Proj::InPlace(d, AttnMat::R),
+            sink: Proj::InPlace(d, AttnMat::Sink),
+            gate: Proj::InPlace(d, AttnMat::Gate),
+            wk: Proj::InPlace(d, AttnMat::K),
+            wv: Proj::InPlace(d, AttnMat::V),
+            wo: Proj::InPlace(d, AttnMat::O),
+        }
+    }
 }
 
 #[cfg(ink_glue)]

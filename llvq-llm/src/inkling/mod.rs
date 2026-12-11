@@ -21,6 +21,8 @@
 
 pub mod attn_dense;
 pub mod attn_scores;
+#[cfg(all(target_os = "macos", feature = "metal"))]
+pub mod attn_wgemm;
 pub mod config;
 pub mod expert_codes;
 pub mod expert_files;

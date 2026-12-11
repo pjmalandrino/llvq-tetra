@@ -9,7 +9,14 @@
 //!                  [--max-new 400] [--target 2000]
 //! inkverify head   --model <inkling.json> --out <unembed.f32>
 //! inkverify union  --gen <gen.json> --out <union.json> [--kmax 8] [--boot 2000]
+//! inkverify ident  --model <inkling.json> --context <ids.json> --out <report.json> [--ctxs 0:500,2000:2500,0:4000] [--rows 2,3,4,8]
+//! inkverify diag   --model <inkling.json> --context <ids.json> --out <report.json> [--ctx 500] [--rows 2,4,8] [--cfgs ...]
+//! inkverify ttft   --model <inkling.json> --context <ids.json> --out <report.json> [--n 2000] [--rounds 7]
 //! ```
+//!
+//! `verify --lean on` adds the arms `l2`.. : the same several-row calls through the lean path ([`set_path`]),
+//! for `proofs/preregistration-inkling-verif-lignes-2026-12-11.md`. `ident` is that prereg's identity gate,
+//! `diag` its attribution by switch, `ttft` its prompt read.
 //!
 //! `verify` reads the first N ids of `--context` (a JSON object with `ids`) through the prompt path, decodes the
 //! model's next `kmax` greedy tokens g0.. by one-row steps, and rolls the cache back to the end of the context. Each
@@ -53,7 +60,10 @@ fn main() -> Result<()> {
         "gen" => gen(&Opts::parse(&rest)?),
         "union" => union(&Opts::parse(&rest)?),
         "head" => head(&Opts::parse(&rest)?),
-        _ => bail!("usage: inkverify verify|gen|union ... (see the file's head)"),
+        "diag" => diag(&Opts::parse(&rest)?),
+        "ident" => ident(&Opts::parse(&rest)?),
+        "ttft" => ttft(&Opts::parse(&rest)?),
+        _ => bail!("usage: inkverify verify|gen|union|head|ident|diag|ttft ... (see the file's head)"),
     }
 }
 
@@ -127,6 +137,8 @@ enum Arm {
     D1,
     C1,
     V(usize),
+    /// `V` through the lean several-row path ([`set_path`]).
+    L(usize),
 }
 
 impl Arm {
@@ -135,8 +147,19 @@ impl Arm {
             Arm::D1 => "d1".into(),
             Arm::C1 => "c1".into(),
             Arm::V(k) => format!("v{k}"),
+            Arm::L(k) => format!("l{k}"),
         }
     }
+}
+
+/// The several-row path: `lean` reads the attention matrices in BF16 in place, sends the rows' experts through
+/// one launch a step for the layer, and builds the score bias on the device; otherwise each is the reference it
+/// replaces. Every switch is meant to keep every bit (class A); `ident` is the gate.
+fn set_path(model: &mut Inkling, dev: &Device, lean: bool) -> Result<()> {
+    model.set_moe_batch_rows(lean);
+    llvq_llm::inkling::attn_bias::set_on_device(lean.then_some(dev))?;
+    llvq_llm::inkling::layers::set_bf16_products(lean);
+    Ok(())
 }
 
 /// One call of `arm` on the held context, ended on the host, then the rollback; its seconds.
@@ -145,6 +168,9 @@ fn call(model: &mut Inkling, cache: &mut InklingCache, dev: &Device, g: &[u32], 
     if arm == Arm::C1 {
         model.set_glue(GlueKind::Candle)?;
     }
+    if let Arm::L(_) = arm {
+        set_path(model, dev, true)?;
+    }
     dev.synchronize()?;
     if phased {
         phases::start(dev)?;
@@ -152,7 +178,7 @@ fn call(model: &mut Inkling, cache: &mut InklingCache, dev: &Device, g: &[u32], 
     let t0 = Instant::now();
     let ids: &[u32] = match arm {
         Arm::D1 | Arm::C1 => &g[..1],
-        Arm::V(k) => &g[..k],
+        Arm::V(k) | Arm::L(k) => &g[..k],
     };
     let logits = model.forward_pieces(ids, cache, ids.len() > 1)?;
     let picks = host_argmax(&logits)?;
@@ -168,6 +194,9 @@ fn call(model: &mut Inkling, cache: &mut InklingCache, dev: &Device, g: &[u32], 
     if arm == Arm::C1 {
         model.set_glue(GlueKind::Fused)?;
     }
+    if let Arm::L(_) = arm {
+        set_path(model, dev, false)?;
+    }
     Ok((s, acc))
 }
 
@@ -182,8 +211,16 @@ fn verify(o: &Opts) -> Result<()> {
     let t = Instant::now();
     let (mut model, dev, _chat, lines) = llvq_runtime::inkling::load_for_measurement(&o.path("model")?)?;
     let load_s = t.elapsed().as_secs_f64();
+    let lean = match o.one.get("lean").map(String::as_str) {
+        None | Some("off") => false,
+        Some("on") => true,
+        Some(v) => bail!("--lean {v}: on or off"),
+    };
     let mut arms = vec![Arm::D1, Arm::C1];
     arms.extend((2..=kmax).map(Arm::V));
+    if lean {
+        arms.extend((2..=kmax).map(Arm::L));
+    }
     let mut out = vec![];
     for &n in &ctxs {
         ensure!(n <= ctx_ids.len(), "--ctx {n}: the context file holds {} ids", ctx_ids.len());
@@ -230,7 +267,11 @@ fn verify(o: &Opts) -> Result<()> {
             );
         }
         let mut phased = serde_json::Map::new();
-        for arm in [Arm::D1, Arm::C1, Arm::V(3), Arm::V(kmax)] {
+        let mut phase_arms = vec![Arm::D1, Arm::C1, Arm::V(3), Arm::V(4), Arm::V(kmax)];
+        if lean {
+            phase_arms.extend([Arm::L(3), Arm::L(4), Arm::L(kmax)]);
+        }
+        for arm in phase_arms {
             let (s, acc) = call(&mut model, &mut cache, &dev, &g, arm, true)?;
             let parts: serde_json::Map<String, Value> =
                 phases::ALL.iter().zip(acc).map(|(p, s)| (p.name().to_string(), json!(s * 1e3))).collect();
@@ -240,9 +281,306 @@ fn verify(o: &Opts) -> Result<()> {
                         "rounds_ms": rows.iter().map(|m| m.iter().map(|(k, v)| (k.clone(), json!(v * 1e3))).collect::<serde_json::Map<_, _>>()).collect::<Vec<_>>(),
                         "arms": summary, "phases": phased}));
     }
-    let report = json!({"mode": "verify", "load_s": load_s, "load": lines, "rounds": rounds, "reps": reps,
+    let report = json!({"mode": "verify", "lean": lean, "bf16_product_calls": llvq_llm::inkling::layers::bf16_product_calls(),
+                        "load_s": load_s, "load": lines, "rounds": rounds, "reps": reps,
                         "kmax": kmax, "contexts": out});
     std::fs::write(o.path("out")?, serde_json::to_string_pretty(&report)?)?;
+    Ok(())
+}
+
+/// The engine switches a diagnostic configuration sets before its calls.
+#[derive(Clone, Copy, Debug)]
+struct DiagCfg {
+    name: &'static str,
+    rows: bool,
+    bias: bool,
+    keep: bool,
+    inplace: bool,
+}
+
+fn apply_cfg(model: &mut Inkling, dev: &Device, c: DiagCfg) -> Result<()> {
+    model.set_moe_batch_rows(c.rows);
+    llvq_llm::inkling::attn_bias::set_on_device(c.bias.then_some(dev))?;
+    llvq_llm::inkling::attn_dense::set_keep_wide(c.keep);
+    llvq_llm::inkling::layers::set_bf16_products(c.inplace);
+    Ok(())
+}
+
+/// One several-row call on the held context, ended on the host; its seconds and its logits as f32 bits.
+fn call_rows(model: &mut Inkling, cache: &mut InklingCache, dev: &Device, ids: &[u32], phased: bool) -> Result<(f64, Vec<u32>, [f64; 11])> {
+    let m = cache.mark();
+    dev.synchronize()?;
+    if phased {
+        phases::start(dev)?;
+    }
+    let t0 = Instant::now();
+    let logits = model.forward_pieces(ids, cache, ids.len() > 1)?;
+    let l = logits.to_dtype(DType::F32)?.to_device(&Device::Cpu)?.flatten_all()?.to_vec1::<f32>()?;
+    let s = t0.elapsed().as_secs_f64();
+    let acc = if phased {
+        phases::mark(dev, phases::Phase::Readback)?;
+        phases::stop()
+    } else {
+        [0.0; 11]
+    };
+    cache.rollback(&m)?;
+    Ok((s, l.iter().map(|x| x.to_bits()).collect(), acc))
+}
+
+/// `inkverify diag --model <inkling.json> --context <ids.json> --out <report.json> [--ctx 500] [--rows 2,4,8]
+/// [--rounds 3] [--reps 3] [--cfgs base,rows,bias,inplace,lean]` (also `keep`, `rows+bias`): the time of a several-row call under
+/// engine switches that keep every bit, against the one-row step, round by round; and whether each switch kept
+/// the logits of the base configuration.
+fn diag(o: &Opts) -> Result<()> {
+    let n = o.num("ctx", 500)?;
+    let (rounds, reps) = (o.num("rounds", 3)?, o.num("reps", 3)?);
+    let ts: Vec<usize> = o.one.get("rows").map(String::as_str).unwrap_or("2,4,8").split(',').map(str::parse).collect::<Result<_, _>>()?;
+    let c = |name, rows, bias, keep, inplace| DiagCfg { name, rows, bias, keep, inplace };
+    let all = [
+        c("base", false, false, false, false),
+        c("rows", true, false, false, false),
+        c("bias", false, true, false, false),
+        c("inplace", false, false, false, true),
+        c("keep", false, false, true, false),
+        c("lean", true, true, false, true),
+        c("rows+bias", true, true, false, false),
+    ];
+    let want: Vec<String> = o.one.get("cfgs").map(String::as_str).unwrap_or("base,rows,bias,inplace,lean").split(',').map(str::to_string).collect();
+    let cfgs: Vec<DiagCfg> = want.iter().map(|w| all.iter().find(|c| c.name == w).copied().with_context(|| format!("--cfgs {w}"))).collect::<Result<_>>()?;
+    let ctx_ids: Vec<u32> = {
+        let v: Value = serde_json::from_str(&std::fs::read_to_string(o.path("context")?)?)?;
+        serde_json::from_value(v["ids"].clone()).context("--context: an object with ids")?
+    };
+    let (mut model, dev, _chat, lines) = llvq_runtime::inkling::load_for_measurement(&o.path("model")?)?;
+    let mut cache = model.new_cache();
+    let mut logits = model.forward_pieces(&ctx_ids[..n], &mut cache, false)?;
+    let kmax = *ts.iter().max().context("--rows")?;
+    let mut g = vec![];
+    let m0 = cache.mark();
+    for _ in 0..kmax {
+        let tok = host_argmax(&logits)?[0];
+        g.push(tok);
+        logits = model.forward_pieces(&[tok], &mut cache, false)?;
+    }
+    cache.rollback(&m0)?;
+    let mut base_bits: BTreeMap<usize, Vec<u32>> = BTreeMap::new();
+    let mut same: BTreeMap<String, bool> = BTreeMap::new();
+    let mut rows_out: Vec<BTreeMap<String, f64>> = vec![];
+    for r in 0..=rounds {
+        let mut med = BTreeMap::new();
+        let mut d1 = vec![];
+        for _ in 0..reps {
+            d1.push(call(&mut model, &mut cache, &dev, &g, Arm::D1, false)?.0);
+        }
+        med.insert("d1".to_string(), median(&d1));
+        for c in round_order(&cfgs, r) {
+            apply_cfg(&mut model, &dev, c)?;
+            for &t in &ts {
+                let mut v = vec![];
+                for _ in 0..reps {
+                    let (s, bits, _) = call_rows(&mut model, &mut cache, &dev, &g[..t], false)?;
+                    v.push(s);
+                    match base_bits.get(&t) {
+                        None if c.name == "base" => {
+                            base_bits.insert(t, bits);
+                        }
+                        Some(b) => {
+                            let k = format!("{} v{t}", c.name);
+                            let ok = *b == bits;
+                            same.entry(k).and_modify(|x| *x &= ok).or_insert(ok);
+                        }
+                        None => {}
+                    }
+                }
+                med.insert(format!("{} v{t}", c.name), median(&v));
+            }
+        }
+        apply_cfg(&mut model, &dev, all[0])?;
+        eprintln!("round {r}: {}", med.iter().map(|(k, v)| format!("{k} {:.1}", v * 1e3)).collect::<Vec<_>>().join(", "));
+        if r > 0 {
+            rows_out.push(med);
+        }
+    }
+    let mut summary = serde_json::Map::new();
+    for k in rows_out[0].keys() {
+        let ratio: Vec<f64> = rows_out.iter().map(|m| m[k] / m["d1"]).collect();
+        let ms: Vec<f64> = rows_out.iter().map(|m| m[k] * 1e3).collect();
+        summary.insert(k.clone(), json!({"ms_median": median(&ms), "ratio_median": median(&ratio),
+            "ratio_min": ratio.iter().cloned().fold(f64::INFINITY, f64::min), "ratio_max": ratio.iter().cloned().fold(0.0, f64::max)}));
+    }
+    let mut phased = serde_json::Map::new();
+    for c in &cfgs {
+        apply_cfg(&mut model, &dev, *c)?;
+        let t = 4.min(kmax);
+        let (s, _, acc) = call_rows(&mut model, &mut cache, &dev, &g[..t], true)?;
+        let parts: serde_json::Map<String, Value> =
+            phases::ALL.iter().zip(acc).map(|(p, s)| (p.name().to_string(), json!(s * 1e3))).collect();
+        phased.insert(format!("{} v{t}", c.name), json!({"ms_total_drained": s * 1e3, "ms_by_phase": parts}));
+    }
+    apply_cfg(&mut model, &dev, all[0])?;
+    let (s, acc) = call(&mut model, &mut cache, &dev, &g, Arm::D1, true)?;
+    let parts: serde_json::Map<String, Value> = phases::ALL.iter().zip(acc).map(|(p, s)| (p.name().to_string(), json!(s * 1e3))).collect();
+    phased.insert("d1".into(), json!({"ms_total_drained": s * 1e3, "ms_by_phase": parts}));
+    for (k, v) in &summary {
+        eprintln!("{k}: ratio {:.3} [{:.3}, {:.3}], {:.1} ms", v["ratio_median"].as_f64().unwrap_or(0.0), v["ratio_min"].as_f64().unwrap_or(0.0), v["ratio_max"].as_f64().unwrap_or(0.0), v["ms_median"].as_f64().unwrap_or(0.0));
+    }
+    eprintln!("same bits as base: {same:?}");
+    let report = json!({"mode": "diag", "load": lines, "ctx": n, "greedy": g, "rounds": rounds, "reps": reps,
+                        "summary": summary, "same_bits_as_base": same, "phases": phased,
+                        "rounds_ms": rows_out.iter().map(|m| m.iter().map(|(k, v)| (k.clone(), json!(v * 1e3))).collect::<serde_json::Map<_, _>>()).collect::<Vec<_>>()});
+    std::fs::write(o.path("out")?, serde_json::to_string_pretty(&report)?)?;
+    Ok(())
+}
+
+/// The logits of `ids` read on the held context as f32 bits, then the rollback.
+fn logits_bits(model: &mut Inkling, cache: &mut InklingCache, ids: &[u32]) -> Result<Vec<u32>> {
+    let m = cache.mark();
+    let l = model.forward_pieces(ids, cache, ids.len() > 1)?;
+    let v = l.to_dtype(DType::F32)?.to_device(&Device::Cpu)?.flatten_all()?.to_vec1::<f32>()?;
+    cache.rollback(&m)?;
+    Ok(v.iter().map(|x| x.to_bits()).collect())
+}
+
+/// How two logits vectors of `rows` rows differ: words that differ, the largest absolute difference, whether each
+/// row's first maximum agrees.
+fn differ(a: &[u32], b: &[u32], rows: usize) -> Value {
+    let vocab = (a.len() / rows.max(1)).max(1);
+    let n = a.iter().zip(b).filter(|(x, y)| x != y).count();
+    let max = a.iter().zip(b).map(|(x, y)| (f32::from_bits(*x) - f32::from_bits(*y)).abs()).fold(0f32, f32::max);
+    let fa: Vec<f32> = a.iter().map(|x| f32::from_bits(*x)).collect();
+    let fb: Vec<f32> = b.iter().map(|x| f32::from_bits(*x)).collect();
+    let same_argmax = fa.chunks(vocab).zip(fb.chunks(vocab)).all(|(x, y)| first_max(x) == first_max(y));
+    json!({"equal": a == b && a.len() == b.len(), "words": a.len(), "differ": n, "max_abs": max, "same_argmax": same_argmax})
+}
+
+/// `inkverify ident --model <inkling.json> --context <ids.json> --out <report.json> [--ctxs 0:500,2000:2500,0:4000]
+/// [--rows 2,3,4,8]`: the identity gate of the lean several-row path (G1). For each context window `a:b` of the
+/// ids: the window read through the prompt path by each path (logits of its last position), then the model's next
+/// greedy tokens by one-row steps, then for each row count the several-row call on the held context by each path,
+/// every logit compared as f32 bits. Fails, naming the first difference, unless every pair is equal and the lean
+/// path reached the in-place products.
+fn ident(o: &Opts) -> Result<()> {
+    let windows: Vec<(usize, usize)> = o
+        .one
+        .get("ctxs")
+        .map(String::as_str)
+        .unwrap_or("0:500,2000:2500,0:4000")
+        .split(',')
+        .map(|w| {
+            let (a, b) = w.split_once(':').with_context(|| format!("--ctxs {w}: a:b"))?;
+            Ok((a.parse()?, b.parse()?))
+        })
+        .collect::<Result<_>>()?;
+    let ts: Vec<usize> = o.one.get("rows").map(String::as_str).unwrap_or("2,3,4,8").split(',').map(str::parse).collect::<Result<_, _>>()?;
+    let kmax = *ts.iter().max().context("--rows")?;
+    let ctx_ids: Vec<u32> = {
+        let v: Value = serde_json::from_str(&std::fs::read_to_string(o.path("context")?)?)?;
+        serde_json::from_value(v["ids"].clone()).context("--context: an object with ids")?
+    };
+    let (mut model, dev, _chat, lines) = llvq_runtime::inkling::load_for_measurement(&o.path("model")?)?;
+    let mut out = vec![];
+    let mut bad = vec![];
+    let calls0 = llvq_llm::inkling::layers::bf16_product_calls();
+    for &(a, b) in &windows {
+        ensure!(a < b && b <= ctx_ids.len(), "--ctxs {a}:{b}: the context file holds {} ids", ctx_ids.len());
+        let ids = &ctx_ids[a..b];
+        let mut read = |lean: bool| -> Result<(Vec<u32>, InklingCache)> {
+            set_path(&mut model, &dev, lean)?;
+            let mut cache = model.new_cache();
+            let l = model.forward_pieces(ids, &mut cache, false)?;
+            let v = l.to_dtype(DType::F32)?.to_device(&Device::Cpu)?.flatten_all()?.to_vec1::<f32>()?;
+            set_path(&mut model, &dev, false)?;
+            Ok((v.iter().map(|x| x.to_bits()).collect(), cache))
+        };
+        let (ref_read, mut cache) = read(false)?;
+        let (lean_read, _) = read(true)?;
+        let d = differ(&ref_read, &lean_read, 1);
+        if d["equal"] != json!(true) {
+            bad.push(format!("window {a}:{b}, prompt read: {d}"));
+        }
+        let mut rows = serde_json::Map::new();
+        rows.insert("read".into(), d);
+        // The next greedy tokens by the served one-row step, then back to the end of the window.
+        let m0 = cache.mark();
+        let mut g = vec![first_max(&ref_read.iter().map(|x| f32::from_bits(*x)).collect::<Vec<_>>()) as u32];
+        while g.len() < kmax {
+            let l = model.forward_pieces(&g[g.len() - 1..], &mut cache, false)?;
+            g.push(host_argmax(&l)?[0]);
+        }
+        cache.rollback(&m0)?;
+        for &t in &ts {
+            let r = logits_bits(&mut model, &mut cache, &g[..t])?;
+            set_path(&mut model, &dev, true)?;
+            let l = logits_bits(&mut model, &mut cache, &g[..t]);
+            set_path(&mut model, &dev, false)?;
+            let d = differ(&r, &l?, t);
+            if d["equal"] != json!(true) {
+                bad.push(format!("window {a}:{b}, {t} rows: {d}"));
+            }
+            rows.insert(format!("v{t}"), d);
+        }
+        eprintln!("window {a}:{b}: {}", serde_json::to_string(&rows)?);
+        out.push(json!({"window": [a, b], "greedy": g, "compare": rows}));
+    }
+    let calls = llvq_llm::inkling::layers::bf16_product_calls() - calls0;
+    let report = json!({"mode": "ident", "load": lines, "bf16_product_calls": calls, "windows": out, "differences": bad});
+    std::fs::write(o.path("out")?, serde_json::to_string_pretty(&report)?)?;
+    ensure!(calls > 0, "the lean path never reached the in-place products");
+    ensure!(bad.is_empty(), "{} pairs differ; first: {}", bad.len(), bad[0]);
+    eprintln!("ident: every pair equal, {calls} products read in place");
+    Ok(())
+}
+
+/// `inkverify ttft --model <inkling.json> --context <ids.json> --out <report.json> [--n 2000] [--rounds 7]`: the
+/// time to read a prompt of `n` ids through the served prompt path (pieces of 512) and take its first token on the
+/// host, reference against lean, alternated (the first arm of a round alternates), one warm-up round dropped.
+fn ttft(o: &Opts) -> Result<()> {
+    let (n, rounds) = (o.num("n", 2000)?, o.num("rounds", 7)?);
+    let ctx_ids: Vec<u32> = {
+        let v: Value = serde_json::from_str(&std::fs::read_to_string(o.path("context")?)?)?;
+        serde_json::from_value(v["ids"].clone()).context("--context: an object with ids")?
+    };
+    ensure!(n <= ctx_ids.len(), "--n {n}: the context file holds {} ids", ctx_ids.len());
+    let (mut model, dev, _chat, lines) = llvq_runtime::inkling::load_for_measurement(&o.path("model")?)?;
+    let mut rows = vec![];
+    let mut bits: BTreeMap<bool, Vec<u32>> = BTreeMap::new();
+    for r in 0..=rounds {
+        let order = if r % 2 == 0 { [false, true] } else { [true, false] };
+        let mut row = BTreeMap::new();
+        for lean in order {
+            set_path(&mut model, &dev, lean)?;
+            let mut cache = model.new_cache();
+            dev.synchronize()?;
+            let t0 = Instant::now();
+            let l = model.forward_pieces(&ctx_ids[..n], &mut cache, false)?;
+            let v = l.to_dtype(DType::F32)?.to_device(&Device::Cpu)?.flatten_all()?.to_vec1::<f32>()?;
+            let s = t0.elapsed().as_secs_f64();
+            set_path(&mut model, &dev, false)?;
+            let b: Vec<u32> = v.iter().map(|x| x.to_bits()).collect();
+            match bits.get(&lean) {
+                Some(prev) => ensure!(*prev == b, "round {r}: the {} read changed its logits", if lean { "lean" } else { "reference" }),
+                None => {
+                    bits.insert(lean, b);
+                }
+            }
+            row.insert(if lean { "lean" } else { "reference" }, s);
+        }
+        eprintln!("ttft round {r}: reference {:.2} s, lean {:.2} s", row["reference"], row["lean"]);
+        if r > 0 {
+            rows.push(row);
+        }
+    }
+    let ratio: Vec<f64> = rows.iter().map(|m| m["lean"] / m["reference"]).collect();
+    let refs: Vec<f64> = rows.iter().map(|m| m["reference"]).collect();
+    let leans: Vec<f64> = rows.iter().map(|m| m["lean"]).collect();
+    let same = bits.get(&false) == bits.get(&true);
+    let report = json!({"mode": "ttft", "load": lines, "n": n, "rounds": rounds,
+        "reference_s_median": median(&refs), "lean_s_median": median(&leans),
+        "ratio_median": median(&ratio), "ratio_min": ratio.iter().cloned().fold(f64::INFINITY, f64::min),
+        "ratio_max": ratio.iter().cloned().fold(0.0, f64::max), "ratio_rounds": ratio, "same_logits": same,
+        "rounds_s": rows.iter().map(|m| json!(m)).collect::<Vec<_>>()});
+    std::fs::write(o.path("out")?, serde_json::to_string_pretty(&report)?)?;
+    eprintln!("ttft: lean / reference {:.3} [{:.3}, {:.3}], same logits {same}", median(&ratio), report["ratio_min"], report["ratio_max"]);
     Ok(())
 }
 

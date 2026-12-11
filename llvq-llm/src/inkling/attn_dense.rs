@@ -798,11 +798,73 @@ pub struct FusedAttn {
     /// the values where the cache holds them, in one launch.
     pub row: Option<Arc<RowKernel>>,
     dev: Device,
+    /// The widened matrices kept between several-row calls while
+    /// [`set_keep_wide`] is on: a measurement arm, never served.
+    kept: std::sync::Mutex<Option<Arc<AttnMats>>>,
+}
+
+/// Whether a several-row call keeps the widened f32 matrices for the next
+/// call ([`FusedAttn::widen_for_call`]). Off by default and in every served
+/// path: on, the process holds an f32 copy of every attention matrix.
+static KEEP_WIDE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Keep the widened matrices between several-row calls (`true`), or widen
+/// them for each call and drop them after it (`false`, the default). The
+/// same f32 values either way.
+pub fn set_keep_wide(on: bool) {
+    KEEP_WIDE.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
 impl FusedAttn {
     pub fn new(kernels: Arc<AttnDense>, w: AttnDenseWeights, dev: &Device) -> Self {
-        Self { kernels, w, row: None, dev: dev.clone() }
+        Self { kernels, w, row: None, dev: dev.clone(), kept: std::sync::Mutex::new(None) }
+    }
+
+    /// `x @ m.T` for one of the seven matrices, read in BF16 where the
+    /// kernels hold it (`super::attn_wgemm`): the bits of the widened
+    /// product. `None` when `x` is not laid out as that product reads it.
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    pub fn product_in_place(&self, mat: AttnMat, x: &Tensor) -> Result<Option<Tensor>> {
+        let g = self
+            .kernels
+            .wgemm
+            .get_or_init(|| super::attn_wgemm::WGemm::new(&self.dev).map_err(|e| e.to_string()))
+            .as_ref()
+            .map_err(|e| candle_core::Error::msg(e.clone()))?;
+        let w = &self.w;
+        let l = &w.lay;
+        let (din, c) = (w.heads * w.head_dim, w.kv_heads * w.head_dim);
+        let (buf, first, rows) = match mat {
+            AttnMat::Q => (&w.rows, 0, din),
+            AttnMat::R => (&w.rows, l.off_r, w.heads * w.d_rel),
+            AttnMat::Sink => (&w.rows, l.off_s, w.heads),
+            AttnMat::Gate => (&w.rows, l.off_g, din),
+            AttnMat::K => (&w.rows, l.off_k, c),
+            AttnMat::V => (&w.rows, l.off_v, c),
+            AttnMat::O => (&w.wo, 0, w.hidden),
+        };
+        let k = if mat == AttnMat::O { din } else { w.hidden };
+        if x.dim(x.rank().saturating_sub(1))? != k {
+            candle_core::bail!("product_in_place: {mat:?} reads {k} columns, the input has {:?}", x.dims());
+        }
+        g.linear(x, buf, first, rows)
+    }
+
+    /// The seven f32 matrices for one several-row call: widened now, or the
+    /// copy kept by an earlier call while [`set_keep_wide`] is on. Turning
+    /// the switch off drops the kept copy at the next call.
+    pub fn widen_for_call(&self) -> Result<Arc<AttnMats>> {
+        let mut kept = self.kept.lock().expect("no panic holds this lock");
+        if !KEEP_WIDE.load(std::sync::atomic::Ordering::Relaxed) {
+            *kept = None;
+            return Ok(Arc::new(self.widen()?));
+        }
+        if let Some(m) = kept.as_ref() {
+            return Ok(m.clone());
+        }
+        let m = Arc::new(self.widen()?);
+        *kept = Some(m.clone());
+        Ok(m)
     }
 
     /// The seven matrices widened to f32 for one several-row call (each
@@ -835,6 +897,18 @@ impl FusedAttn {
             wo: one(&w.wo, 0, h, din)?,
         })
     }
+}
+
+/// One of the seven attention matrices, as [`FusedAttn::product_in_place`] names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AttnMat {
+    Q,
+    R,
+    Sink,
+    Gate,
+    K,
+    V,
+    O,
 }
 
 /// The key and value convolution states of one cache slot while the kernels
@@ -889,6 +963,10 @@ pub struct AttnDense {
     out: Pipe,
     ring_state: Pipe,
     widen: Pipe,
+    /// candle's GEMM over the BF16 rows in place (`super::attn_wgemm`),
+    /// compiled at the first several-row call that asks for it.
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    wgemm: std::sync::OnceLock<std::result::Result<super::attn_wgemm::WGemm, String>>,
     /// The module the functions live in.
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     _module: llvq_cuda::gpu::Cuda,
@@ -951,7 +1029,14 @@ impl AttnDense {
         let Device::Metal(dev) = device else { candle_core::bail!("the attn_dense kernels want a Metal device") };
         let mut p = compile(dev)?.into_iter();
         let mut next = || p.next().expect("five pipelines");
-        let k = Self { products: next(), finish: next(), out: next(), ring_state: next(), widen: next() };
+        let k = Self {
+            products: next(),
+            finish: next(),
+            out: next(),
+            ring_state: next(),
+            widen: next(),
+            wgemm: std::sync::OnceLock::new(),
+        };
         for (name, pipe, tg) in
             [("ad_products", &k.products, MV_TG), ("ad_finish", &k.finish, FIN_TG), ("ad_out", &k.out, MV_TG)]
         {
