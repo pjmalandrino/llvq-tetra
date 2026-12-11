@@ -206,3 +206,139 @@ extern "C" __global__ void moe_tetra_down_slot(const MoePtr* __restrict__ ptr,
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// Phase 2 of the decode step: the expert matrices with memory in flight
+// (`inkling::p1` switches `down2` and `gu2`). The served kernels stage the
+// activations tile by tile behind two `__syncthreads` and walk one row (and,
+// for down, one expert) at a time. Each lane's sum still runs over its blocks
+// j = lane, lane + 32, ... in ascending order, which is the served order for
+// every tile that is a multiple of 32 blocks, so the values are the served
+// ones bit for bit. The activations are read where they are (a few KB, hot in
+// L1 and L2); no shared memory, so the grid fits in one wave.
+// ---------------------------------------------------------------------------
+
+// Routed experts `moe_tetra_down2` takes at most; the host keeps the served
+// kernel above it.
+#define DOWN2_MAX 8u
+
+// `moe_tetra_down`, one warp an output row as served, the `nsel` experts' word
+// loads of a block issued before their products, one accumulator an expert.
+// Grid: d_out / 8 blocks of 256 threads; the host owes `nsel <= DOWN2_MAX`.
+extern "C" __global__ void moe_tetra_down2(const MoePtr* __restrict__ ptr,
+                                           const u32* __restrict__ sel,
+                                           u32 row_stride_u32,
+                                           const u32* __restrict__ rows,
+                                           const unsigned char* __restrict__ prefixes,
+                                           const unsigned short* __restrict__ branches,
+                                           const unsigned char* __restrict__ suffixes,
+                                           const float* __restrict__ invnorm,
+                                           const float* __restrict__ xall,
+                                           float* __restrict__ y,
+                                           u32 nblocks,
+                                           u32 tail_w,
+                                           u32 nsel)
+{
+    const u32 lane = threadIdx.x & 31u;
+    const u32 row = (blockIdx.x * blockDim.x + threadIdx.x) >> 5;
+    const u32 d_in = nblocks * LLVQ_DIM + tail_w;
+    F1rTables tab = { rows, prefixes, branches, suffixes };
+    const u32* wrow[DOWN2_MAX];
+    const float* gsc[DOWN2_MAX];
+    float acc[DOWN2_MAX];
+#pragma unroll
+    for (u32 kk = 0; kk < DOWN2_MAX; ++kk) {
+        wrow[kk] = 0;
+        gsc[kk] = 0;
+        acc[kk] = 0.0f;
+        if (kk < nsel) {
+            const MoePtr* o = ptr + sel[kk];
+            wrow[kk] = o->words[2] + row * row_stride_u32;
+            gsc[kk] = o->gscale[2];
+        }
+    }
+    for (u32 j = lane; j < nblocks; j += 32u) {
+        u32 lo[DOWN2_MAX], hi16[DOWN2_MAX];
+#pragma unroll
+        for (u32 kk = 0; kk < DOWN2_MAX; ++kk) {
+            lo[kk] = 0u;
+            hi16[kk] = 0u;
+            if (kk < nsel) { f1r_load(wrow[kk], j, lo[kk], hi16[kk]); }
+        }
+#pragma unroll
+        for (u32 kk = 0; kk < DOWN2_MAX; ++kk) {
+            if (kk < nsel) {
+                acc[kk] += tetra48_dot(lo[kk], hi16[kk], tab, xall + (unsigned long long)kk * d_in + j * LLVQ_DIM, gsc[kk], invnorm);
+            }
+        }
+    }
+    float out = 0.0f;
+#pragma unroll
+    for (u32 kk = 0; kk < DOWN2_MAX; ++kk) {
+        if (kk < nsel) {
+            const float a = warp_sum(acc[kk]);
+            if (lane == 0) {
+                const MoePtr* o = ptr + sel[kk];
+                const float* x = xall + (unsigned long long)kk * d_in;
+                float tv = tail_dot_h(o->tail[2], x + nblocks * LLVQ_DIM, row, tail_w);
+                float yv = rot_h2f(f2h(a * o->rscale[2][row] + tv));
+                float w = __uint_as_float(sel[nsel + kk]);
+                out = __fadd_rn(out, __fmul_rn(yv, w));
+            }
+        }
+    }
+    if (lane == 0) {
+        y[row] = out;
+    }
+}
+
+// `moe_tetra_gu`, two consecutive output rows a warp (the same matrix and the
+// same expert, since the host owes an even `d_out`), the two rows' word loads
+// issued before their products. Warp w stores y[2w] and y[2w + 1].
+// Grid: 2 * nsel * d_out / 16 blocks of 256 threads.
+extern "C" __global__ void moe_tetra_gu2(const MoePtr* __restrict__ ptr,
+                                         const u32* __restrict__ sel,
+                                         u32 row_stride_u32,
+                                         const u32* __restrict__ rows,
+                                         const unsigned char* __restrict__ prefixes,
+                                         const unsigned short* __restrict__ branches,
+                                         const unsigned char* __restrict__ suffixes,
+                                         const float* __restrict__ invnorm,
+                                         const float* __restrict__ xall,
+                                         float* __restrict__ y,
+                                         u32 nblocks,
+                                         u32 tail_w,
+                                         u32 d_out,
+                                         u32 nsel)
+{
+    const u32 lane = threadIdx.x & 31u;
+    const u32 g = 2u * ((blockIdx.x * blockDim.x + threadIdx.x) >> 5);
+    const u32 per_mat = nsel * d_out;
+    const u32 mat = g / per_mat;
+    const u32 kk = (g - mat * per_mat) / d_out;
+    const u32 row = g - mat * per_mat - kk * d_out;
+    const MoePtr* o = ptr + sel[kk];
+    const u32* w0 = o->words[mat] + row * row_stride_u32;
+    const u32* w1 = w0 + row_stride_u32;
+    const float* gscale = o->gscale[mat];
+    const float* x = xall + (unsigned long long)kk * (nblocks * LLVQ_DIM + tail_w);
+    F1rTables tab = { rows, prefixes, branches, suffixes };
+    float acc0 = 0.0f, acc1 = 0.0f;
+    for (u32 j = lane; j < nblocks; j += 32u) {
+        u32 lo0, hi0, lo1, hi1;
+        f1r_load(w0, j, lo0, hi0);
+        f1r_load(w1, j, lo1, hi1);
+        acc0 += tetra48_dot(lo0, hi0, tab, x + j * LLVQ_DIM, gscale, invnorm);
+        acc1 += tetra48_dot(lo1, hi1, tab, x + j * LLVQ_DIM, gscale, invnorm);
+    }
+    acc0 = warp_sum(acc0);
+    acc1 = warp_sum(acc1);
+    if (lane == 0) {
+        const float* rscale = o->rscale[mat];
+        const unsigned short* tail = o->tail[mat];
+        float tv0 = tail_dot_h(tail, x + nblocks * LLVQ_DIM, row, tail_w);
+        y[g] = rot_h2f(f2h(acc0 * rscale[row] + tv0));
+        float tv1 = tail_dot_h(tail, x + nblocks * LLVQ_DIM, row + 1u, tail_w);
+        y[g + 1u] = rot_h2f(f2h(acc1 * rscale[row + 1u] + tv1));
+    }
+}

@@ -323,14 +323,19 @@ impl ResidentExperts {
         let k = self.rt.moe_kernels()?;
         // Phase 1: `rotreg` and `prefetch` take the rotations, `downslot` down.
         let (reg, pf) = (p1::on(p1::ROTREG), p1::on(p1::PREFETCH));
-        let kp = if reg || pf || p1::on(p1::DOWNSLOT) { Some(self.rt.moe_p1_kernels()?) } else { None };
+        let (down2, gu2) = (p1::on(p1::DOWN2), p1::on(p1::GU2));
+        let kp = if reg || pf || p1::on(p1::DOWNSLOT) || down2 || gu2 { Some(self.rt.moe_p1_kernels()?) } else { None };
         let rotate = |down: bool, x: &Tensor| match kp {
             Some(kp) if reg || pf => self.rt.moe_rotate_p1(kp, layer, down, x, sel, reg, pf),
             _ => self.rt.moe_rotate(k, layer, down, x, sel),
         };
         let xh = x.to_device(&self.dev)?.to_dtype(DType::F16)?.contiguous()?;
         let xr = rotate(false, &xh)?;
-        let gu = self.rt.moe_gate_up(k, layer, &xr, sel)?;
+        // Phase 2: `gu2` takes gate and up two rows a warp.
+        let gu = match kp {
+            Some(kp) if gu2 => self.rt.moe_gate_up2(kp, layer, &xr, sel)?,
+            _ => self.rt.moe_gate_up(k, layer, &xr, sel)?,
+        };
         // line 771: softcap(gate) * sigmoid(gate) * softcap(up)
         let act = if self.fused_act.load(Ordering::Relaxed) {
             self.rt.moe_activation(k, &gu, cfg.mlp_gate_softcap, cfg.mlp_up_softcap)?
@@ -343,8 +348,11 @@ impl ResidentExperts {
                 .contiguous()?
         };
         let ar = rotate(true, &act)?;
+        let nsel = sel.elem_count() / 2;
         let y = match kp {
-            Some(kp) if p1::on(p1::DOWNSLOT) && self.rt.moe_down_slot_fits(layer, sel.elem_count() / 2) => {
+            // Phase 2: `down2` first; above its expert count the served kernel.
+            Some(kp) if down2 && nsel <= crate::fused_cuda::DOWN2_MAX => self.rt.moe_down2(kp, layer, &ar, sel)?,
+            Some(kp) if p1::on(p1::DOWNSLOT) && self.rt.moe_down_slot_fits(layer, nsel) => {
                 self.rt.moe_down_slot(kp, layer, &ar, sel)?
             }
             _ => self.rt.moe_down_sum(k, layer, &ar, sel)?,

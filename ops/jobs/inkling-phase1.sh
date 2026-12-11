@@ -15,6 +15,9 @@
 # first, then the arms, comma-separated `--p1` lists), nothing else; 7 rounds by default. ARMS=five is preregistered
 # in proofs/preregistration-inkling-phase1-five-2026-12-11.md: 6 to 8 minutes, $0.08 to $0.11 on l4x1, $0.18 to
 # $0.24 on l40sx1, 15-minute timeout.
+# ARMS=five,down2,gu2,best is phase 2 (proofs/preregistration-inkling-phase2-experts-2026-12-11.md): the preflight on
+# none and best (PREFLIGHT), the five arms alternated, then the census of best (CENSUS); 8 to 11 minutes, $0.11 to
+# $0.15 on l4x1, $0.24 to $0.33 on l40sx1, 15-minute timeout.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$REPO"
@@ -23,9 +26,15 @@ ARMS=${ARMS:-}
 case "$ARMS" in
   "") PREREG=proofs/preregistration-inkling-phase1-2026-12-11.md ;;
   five) PREREG=proofs/preregistration-inkling-phase1-five-2026-12-11.md ;;
+  five,down2,gu2,best) PREREG=proofs/preregistration-inkling-phase2-experts-2026-12-11.md
+    PREFLIGHT=${PREFLIGHT:-best}; CENSUS=${CENSUS:-best} ;;
   *) PREREG=${PREREG:?ARMS=$ARMS has no prereg of its own: set PREREG=<its stamped file>} ;;
 esac
-case "$ARMS" in *[!a-z0-9+,]*) echo "refused: ARMS=$ARMS, lever lists joined by + and separated by ," >&2; exit 1 ;; esac
+PREFLIGHT=${PREFLIGHT:-${ARMS:-all}}
+CENSUS=${CENSUS:-}
+for v in "$ARMS" "$PREFLIGHT" "$CENSUS"; do
+  case "$v" in *[!a-z0-9+,]*) echo "refused: $v, lever lists joined by + and separated by ," >&2; exit 1 ;; esac
+done
 FLAVOR=${FLAVOR:-l4x1}
 UNEMBED_TABLE_SHA=cb26ce0c6145d35db52886b378185910b4adaf3de8024cb28e1e6f0062abcbb7
 W0_SHA=89ea14b9f41b5c2b4b9aa9bb88929b4a3c0dfde763fe4f30ece25f2d7e400dfb
@@ -73,17 +82,17 @@ if [ "$DRY" != 1 ]; then
   echo "bucket inputs present; image $NOW"
 fi
 
-PRE=$(printf 'ARMS=%q\nEVENTS=%q\nROUNDS=%q\nW0_SHA=%q\nUNEMBED_TABLE_SHA=%q\nO=%q\nIN=%q\nNTOK=%q\nLAYERS=%q\nTEXTONLY_SHA=%q\nCONFIG_SHA=%q\nTOKENS_SHA=%q\nMANIFEST_SHA=%q\nTEXTONLY_BYTES=%q\nexport HF_HOME=/tmp/hf' \
-  "$ARMS" "$EVENTS" "$ROUNDS" "$W0_SHA" "$UNEMBED_TABLE_SHA" "$O" "$IN" "$NTOK" "$LAYERS" "$TEXTONLY_SHA" "$CONFIG_SHA" "$TOKENS_SHA" "$MANIFEST_SHA" "$TEXTONLY_BYTES")
+PRE=$(printf 'ARMS=%q\nPREFLIGHT=%q\nCENSUS=%q\nEVENTS=%q\nROUNDS=%q\nW0_SHA=%q\nUNEMBED_TABLE_SHA=%q\nO=%q\nIN=%q\nNTOK=%q\nLAYERS=%q\nTEXTONLY_SHA=%q\nCONFIG_SHA=%q\nTOKENS_SHA=%q\nMANIFEST_SHA=%q\nTEXTONLY_BYTES=%q\nexport HF_HOME=/tmp/hf' \
+  "$ARMS" "$PREFLIGHT" "$CENSUS" "$EVENTS" "$ROUNDS" "$W0_SHA" "$UNEMBED_TABLE_SHA" "$O" "$IN" "$NTOK" "$LAYERS" "$TEXTONLY_SHA" "$CONFIG_SHA" "$TOKENS_SHA" "$MANIFEST_SHA" "$TEXTONLY_BYTES")
 
 IFS= read -r -d '' BODY <<'JOB' || true
 mkdir -p "$O"
 if env | grep -q '^LLVQ_'; then echo 'refused: LLVQ_* set in the job env' >&2; exit 1; fi
 command -v inkrun > /dev/null || { echo 'STOP: no inkrun in the image (rebuild with ops/Dockerfile.cuda)' >&2; exit 1; }
 # inkrun exits 1 on this refusal by design: read the message, not the exit code (stage A deviation 1)
-{ inkrun --config x --checkpoint x --layers x --tokens x --device cuda --out x --p1-ab 0 --p1-arms five 2>&1 || true; } \
+{ inkrun --config x --checkpoint x --layers x --tokens x --device cuda --out x --p1-ab 0 --p1-arms best 2>&1 || true; } \
   | grep -q -- '--p1-ab 0: at least one round' \
-  || { echo 'STOP: this inkrun has no --p1-ab with the set five (an image before phase 1 five)' >&2; exit 1; }
+  || { echo 'STOP: this inkrun has no --p1-ab with the set best (an image before phase 2)' >&2; exit 1; }
 nvidia-smi --query-gpu=name,compute_cap,memory.total,memory.used,driver_version --format=csv,noheader | tee "$O/gpu-before.txt"
 df -h "${SCRATCH:-/scratch}" /tmp | tee "$O/disk.txt"
 echo '== control 1: oracle on this backend =='
@@ -129,7 +138,7 @@ P4="--tokens $L/tokens.json --prompt-len 4"
 P32="--tokens $L/tokens.json"
 P2K="--tokens $L/w0.json --prompt-key ids --prompt-len 2000"
 # the preflight: every arm compiles, launches and keeps the bits on a short prompt, or nothing else runs
-PF="none ${ARMS:-all}"
+PF="none $PREFLIGHT"
 for V in ${PF//,/ }; do
   run "pre-$V-p4" 4 $P4 --kv-window full --p1 "$V" --logits-out "$O/logits-pre-$V-p4.f32"
   [ "$RC" = 0 ] || { echo "STOP: preflight $V failed" | tee -a "$O/summary.txt"; exit "$RC"; }
@@ -147,14 +156,17 @@ if [ -z "$ARMS" ]; then
   done
   # the census
   run ktimes-all-p32 "$NTOK" $P32 --kv-window full --p1 all --kernel-times on
+elif [ -n "$CENSUS" ]; then
+  run "ktimes-$CENSUS-p32" "$NTOK" $P32 --kv-window full --p1 "$CENSUS" --kernel-times on
 fi
 nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader | tee "$O/gpu-after.txt"
 sha256sum "$O"/logits-*.f32* | tee -a "$O/summary.txt"
 python3 - "$O" "$ARMS" <<'PY' | tee -a "$O/summary.txt"
 import json, os, sys
 o, short = sys.argv[1], bool(sys.argv[2])
-# the short job's rule (ARMS=five prereg): an arm passes at a median ratio of 1.03 with every round above 1.00
-bar = 1.03 if short else 1.05
+# the short job's rule: five's prereg asks 1.03, phase 2's prereg 1.02 for each of its arms; every round above 1.00
+def bar_of(arm):
+    return (1.03 if arm == "five" else 1.02) if short else 1.05
 def rd(p):
     p = os.path.join(o, p)
     return open(p, "rb").read() if os.path.exists(p) else None
@@ -184,6 +196,7 @@ if ab:
         q = a["ratio_over_base_tokens_per_second"]
         lo, hi = q["range"]
         keep = a["arm"] != "base" and a["logits_identical"] and q["median"] >= 1.02 and lo > 1.0
+        bar = bar_of(a["arm"])
         serve = a["logits_identical"] and q["median"] >= bar and lo > 1.0
         if a["arm"] == "base":
             rule = ""
@@ -206,11 +219,12 @@ for a in ("none-p32-bounded", "all-p32-bounded", "none-p2000-bounded", "all-p200
         print(f"{a}: no report"); continue
     print(f"{a}: prompt {r['prompt_tokens']}, median step {r['step_seconds_median']:.4f} s, {r['tokens_per_second_median_step']:.2f} tok/s, "
           f"GB at the end {r['memory']['end'].get('used', 0) / 1e9:.3f}, p1 {r['provenance'].get('p1')}")
-r = rep("ktimes-all-p32")
+r = rep("ktimes-all-p32") or next((rep(f[len("inkrun-"):-len(".json")]) for f in sorted(os.listdir(o))
+                                    if f.startswith("inkrun-ktimes-") and f.endswith(".json")), None)
 if r:
     steps = len(r["step_seconds"]); kt = r.get("kernel_times", [])
     tot = sum(k["seconds"] for k in kt)
-    print(f"CENSUS all: {sum(k['launches'] for k in kt) / max(steps, 1):.1f} counted launches a step, {1e3 * tot / max(steps, 1):.2f} ms of drained kernels a step")
+    print(f"CENSUS {r['provenance'].get('p1')}: {sum(k['launches'] for k in kt) / max(steps, 1):.1f} counted launches a step, {1e3 * tot / max(steps, 1):.2f} ms of drained kernels a step")
     for k in sorted(kt, key=lambda k: -k["seconds"]):
         print(f"  {k['kernel']:24s} {k['launches'] / steps:6.1f} a step  {1e6 * k['seconds'] / k['launches']:7.1f} us each  "
               f"{1e3 * k['seconds'] / steps:6.2f} ms a step")

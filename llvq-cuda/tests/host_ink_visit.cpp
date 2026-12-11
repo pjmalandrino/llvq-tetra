@@ -994,6 +994,45 @@ static void cmd_p1_down(Out& o) {
     o.fo(b);
 }
 
+// 'E': moe_tetra_gu against moe_tetra_gu2, moe_tetra_down against
+// moe_tetra_down2 (levers gu2 and down2), on the same rotated rows.
+static void cmd_p2_expert(Out& o) {
+    const u32 hidden = rd1<u32>(), inter = rd1<u32>(), nsel = rd1<u32>();
+    const uint64_t seed = rd1<uint64_t>();
+    std::vector<u32> signs(1, 0);
+    std::vector<float> small(1, 0.0f);
+    Experts ex = experts(hidden, inter, nsel + 4, nsel, seed, signs, small, signs, small);
+    const F1rTables t = tables();
+    Rng r(seed ^ 0xe2);
+    const u32 rpb = 256 / 32;
+    auto xr = r.vec((size_t)nsel * hidden, 118, 129, true);
+    const TMat& m0 = ex.mats[0];
+    auto a = poison_f(2 * (size_t)nsel * inter), b = poison_f(2 * (size_t)nsel * inter);
+    hostgrid::launch_seq(2 * nsel * inter / rpb, 256, [&] {
+        moe_tetra_gu(ex.ptr.data(), ex.sel.data(), m0.stride, t.rows, t.prefixes, t.branches, t.suffixes,
+                     g_inv.data(), xr.data(), a.data(), m0.nblocks, m0.tail_w, inter, nsel);
+    });
+    hostgrid::launch_seq(2 * nsel * inter / (2 * rpb), 256, [&] {
+        moe_tetra_gu2(ex.ptr.data(), ex.sel.data(), m0.stride, t.rows, t.prefixes, t.branches, t.suffixes,
+                      g_inv.data(), xr.data(), b.data(), m0.nblocks, m0.tail_w, inter, nsel);
+    });
+    o.s(a);
+    o.fo(b);
+    auto ar = r.vec((size_t)nsel * inter, 118, 128, true);
+    const TMat& m2 = ex.mats[2];
+    auto c = poison_f(hidden), d = poison_f(hidden);
+    hostgrid::launch_seq(hidden / rpb, 256, [&] {
+        moe_tetra_down(ex.ptr.data(), ex.sel.data(), m2.stride, t.rows, t.prefixes, t.branches, t.suffixes,
+                       g_inv.data(), ar.data(), c.data(), m2.nblocks, m2.tail_w, nsel);
+    });
+    hostgrid::launch_seq(hidden / rpb, 256, [&] {
+        moe_tetra_down2(ex.ptr.data(), ex.sel.data(), m2.stride, t.rows, t.prefixes, t.branches, t.suffixes,
+                        g_inv.data(), ar.data(), d.data(), m2.nblocks, m2.tail_w, nsel);
+    });
+    o.s(c);
+    o.fo(d);
+}
+
 int main() {
     g_rows = rd<u32>(4096);
     g_pref = rd<unsigned char>(128);
@@ -1015,6 +1054,7 @@ int main() {
         case 'B': cmd_p1_bf(o); break;
         case 'W': cmd_p1_rot(o); break;
         case 'D': cmd_p1_down(o); break;
+        case 'E': cmd_p2_expert(o); break;
         default:
             std::fprintf(stderr, "host_ink_visit: unknown command %u\n", tag);
             return 2;

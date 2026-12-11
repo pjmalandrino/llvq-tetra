@@ -911,12 +911,18 @@ const SHARED_PLAIN: u32 = 48 * 1024;
 /// `LLVQ_DIM` of the kernels: the values of one lattice block.
 const LLVQ_DIM: u32 = 24;
 
-/// The two functions of `moe_tetra_p1.cu`, compiled for one runtime.
+/// The functions of `moe_tetra_p1.cu`, compiled for one runtime.
 pub struct MoeP1Kernels {
     cuda: llvq_cuda::gpu::Cuda,
     f_rot: CudaFunction,
     f_down: CudaFunction,
+    /// Phase 2: `moe_tetra_down2` and `moe_tetra_gu2`.
+    f_down2: CudaFunction,
+    f_gu2: CudaFunction,
 }
+
+/// Routed experts `moe_tetra_down2` takes at most (`DOWN2_MAX` of the kernel).
+pub const DOWN2_MAX: usize = 8;
 
 impl FusedRuntime {
     /// Compile `moe_tetra_p1.cu` after the parts of the served MoE unit.
@@ -947,7 +953,9 @@ impl FusedRuntime {
         let rot_bytes = self.rotations.keys().map(|k| llvq_cuda::shared::rot_bytes(k.0)).max().unwrap_or(0);
         let f_rot = cuda.func_dynamic_shared("moe_rot_p1", rot_bytes as u32).map_err(candle_core::Error::msg)?;
         let f_down = cuda.func("moe_tetra_down_slot").map_err(candle_core::Error::msg)?;
-        Ok(MoeP1Kernels { cuda, f_rot, f_down })
+        let f_down2 = cuda.func("moe_tetra_down2").map_err(candle_core::Error::msg)?;
+        let f_gu2 = cuda.func("moe_tetra_gu2").map_err(candle_core::Error::msg)?;
+        Ok(MoeP1Kernels { cuda, f_rot, f_down, f_down2, f_gu2 })
     }
 
     /// [`Self::moe_rotate`] through `moe_rot_p1`: `reg` takes the
@@ -981,6 +989,19 @@ impl FusedRuntime {
     pub fn moe_down_slot(&self, k: &MoeP1Kernels, layer: &MoeLayer, ar: &Tensor, sel: &Tensor) -> candle_core::Result<Tensor> {
         ar.apply_op2_no_bwd(sel, &MoeP1Op { rt: self, k, layer, step: P1Step::DownSlot })
     }
+
+    /// [`Self::moe_down_sum`] through `moe_tetra_down2` (phase 2, `down2`):
+    /// one warp a row, every expert's loads in flight. The same output; the
+    /// caller keeps the served kernel above [`DOWN2_MAX`] experts.
+    pub fn moe_down2(&self, k: &MoeP1Kernels, layer: &MoeLayer, ar: &Tensor, sel: &Tensor) -> candle_core::Result<Tensor> {
+        ar.apply_op2_no_bwd(sel, &MoeP1Op { rt: self, k, layer, step: P1Step::Down2 })
+    }
+
+    /// [`Self::moe_gate_up`] through `moe_tetra_gu2` (phase 2, `gu2`): two
+    /// rows a warp. The same output.
+    pub fn moe_gate_up2(&self, k: &MoeP1Kernels, layer: &MoeLayer, xr: &Tensor, sel: &Tensor) -> candle_core::Result<Tensor> {
+        xr.apply_op2_no_bwd(sel, &MoeP1Op { rt: self, k, layer, step: P1Step::Gu2 })
+    }
 }
 
 /// The rotation's register form: `m * k == n`, `m / 32` in {1, 2, 4, 8} and
@@ -993,6 +1014,8 @@ fn reg_threads(n: u32, m: u32, k: u32) -> Option<u32> {
 enum P1Step {
     Rot { down: bool, reg: bool, prefetch: bool },
     DownSlot,
+    Down2,
+    Gu2,
 }
 
 struct MoeP1Op<'a> {
@@ -1081,6 +1104,70 @@ impl candle_core::CustomOp2 for MoeP1Op<'_> {
                 unsafe { b.launch(cfg) }.map_err(|e| candle_core::Error::msg(format!("moe_rot_p1: {e}")))?;
                 crate::inkling::probe_end(probe, "moe_rot_p1", || self.k.cuda.stream().synchronize().is_ok());
                 Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), Shape::from((nsel, n as usize))))
+            }
+            P1Step::Down2 => {
+                if x0 != 0 || len != nsel * l.inter {
+                    candle_core::bail!("moe down2: {len} values at offset {x0} for {nsel} rows of {}", l.inter);
+                }
+                if nsel > DOWN2_MAX {
+                    candle_core::bail!("moe down2: {nsel} experts, the kernel takes {DOWN2_MAX} at most");
+                }
+                let x = xs.as_cuda_slice::<f32>()?;
+                let tabs = self
+                    .rt
+                    .tetra_tabs
+                    .as_ref()
+                    .ok_or_else(|| candle_core::Error::msg("moe p1: a runtime without the tetra tables"))?;
+                let (stride, nblocks, tail_w) = l.down;
+                let rows = l.hidden as u32;
+                let mut out = alloc(rows as usize)?;
+                let cfg = LaunchConfig { grid_dim: (rows / (THREADS / 32), 1, 1), block_dim: (THREADS, 1, 1), shared_mem_bytes: 0 };
+                let mut b = self.k.cuda.stream().launch_builder(&self.k.f_down2);
+                b.arg(&l.ptr).arg(sel).arg(&stride).arg(&tabs.rows).arg(&tabs.prefixes).arg(&tabs.branches).arg(&tabs.suffixes)
+                    .arg(&tabs.invnorm).arg(x).arg(&mut out).arg(&nblocks).arg(&tail_w).arg(&nsel32);
+                let probe = crate::inkling::probe_begin(|| self.k.cuda.stream().synchronize().is_ok());
+                crate::inkling::count_launch();
+                // SAFETY (open): L1 holds (the thirteen arguments of
+                // `moe_tetra_down2`, those of `moe_tetra_down`); L3 for `x`
+                // (`nsel * inter` f32 at offset 0, checked above) and `out`
+                // (`hidden`); L4: `hidden` a multiple of 8 (`moe_layer`), and
+                // `nsel <= DOWN2_MAX` checked above. No shared memory. The
+                // weights are read through `l.ptr`: see the open note on `MoeLayer`.
+                unsafe { b.launch(cfg) }.map_err(|e| candle_core::Error::msg(format!("moe_tetra_down2: {e}")))?;
+                crate::inkling::probe_end(probe, "moe_tetra_down2", || self.k.cuda.stream().synchronize().is_ok());
+                Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), Shape::from((1, l.hidden))))
+            }
+            P1Step::Gu2 => {
+                if x0 != 0 || len != nsel * l.hidden {
+                    candle_core::bail!("moe gu2: {len} values at offset {x0} for {nsel} rows of {}", l.hidden);
+                }
+                let x = xs.as_cuda_slice::<f32>()?;
+                let tabs = self
+                    .rt
+                    .tetra_tabs
+                    .as_ref()
+                    .ok_or_else(|| candle_core::Error::msg("moe p1: a runtime without the tetra tables"))?;
+                let (stride, nblocks, tail_w) = l.gu;
+                let rows = 2 * nsel32 * l.inter as u32;
+                let mut out = alloc(rows as usize)?;
+                // two rows a warp: 2 * (THREADS / 32) rows a block; `inter` is a multiple of 8, so the grid is exact
+                let cfg = LaunchConfig { grid_dim: (rows / (2 * (THREADS / 32)), 1, 1), block_dim: (THREADS, 1, 1), shared_mem_bytes: 0 };
+                let d_out = l.inter as u32;
+                let mut b = self.k.cuda.stream().launch_builder(&self.k.f_gu2);
+                b.arg(&l.ptr).arg(sel).arg(&stride).arg(&tabs.rows).arg(&tabs.prefixes).arg(&tabs.branches).arg(&tabs.suffixes)
+                    .arg(&tabs.invnorm).arg(x).arg(&mut out).arg(&nblocks).arg(&tail_w).arg(&d_out).arg(&nsel32);
+                let probe = crate::inkling::probe_begin(|| self.k.cuda.stream().synchronize().is_ok());
+                crate::inkling::count_launch();
+                // SAFETY (open): L1 holds (the fourteen arguments of
+                // `moe_tetra_gu2`, those of `moe_tetra_gu`); L3 for `x`
+                // (`nsel * hidden` f32 at offset 0, checked above) and `out`
+                // (`2 * nsel * inter`); L4: `inter` a multiple of 8
+                // (`moe_layer`), so the two rows of a warp share a matrix and
+                // an expert. No shared memory. The weights are read through
+                // `l.ptr`: see the open note on `MoeLayer`.
+                unsafe { b.launch(cfg) }.map_err(|e| candle_core::Error::msg(format!("moe_tetra_gu2: {e}")))?;
+                crate::inkling::probe_end(probe, "moe_tetra_gu2", || self.k.cuda.stream().synchronize().is_ok());
+                Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), Shape::from((2, nsel, l.inter))))
             }
             P1Step::DownSlot => {
                 if x0 != 0 || len != nsel * l.inter {

@@ -151,7 +151,7 @@
 //! dense attention kernels; any other visit runs the served path.
 //! `--p1 LIST`: on CUDA, the levers of phase 1 of the decode step
 //! (`llvq_llm::inkling::p1`, `proofs/preregistration-inkling-phase1-2026-12-11.md`):
-//! `none` (the default, the served path), `all`, `five` (`p1::FIVE`), or lever names joined by
+//! `none` (the default, the served path), `all`, `five` (`p1::FIVE`), `best` (`p1::BEST`), or lever names joined by
 //! `+`. Each is meant to keep every bit. `--p1-ab R` times arms in one
 //! process as `--visit-ab` does: `base`, each lever alone, then `all`, or
 //! the masks of `--p1-arms A,B,...` (each a `--p1` list; `base` is always

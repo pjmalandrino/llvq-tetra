@@ -14,6 +14,9 @@
 //!     rotations ask L2 for the rows the next launches stream.
 //!   - `rotreg`: the expert rotations' Walsh-Hadamard stages in registers.
 //!   - `downslot`: the down projection of the routed experts, one warp a slot.
+//!   - `down2` (phase 2): the down projection one warp a row as served, every
+//!     routed expert's loads in flight, the activations read without staging.
+//!   - `gu2` (phase 2): gate and up two rows a warp, the same treatment.
 //!
 //! The switches are a process-wide mask, read at each launch. CUDA only:
 //! `Inkling::set_phase1` refuses a non-zero mask elsewhere.
@@ -28,15 +31,23 @@ pub const BAR: u32 = 16;
 pub const PREFETCH: u32 = 32;
 pub const ROTREG: u32 = 64;
 pub const DOWNSLOT: u32 = 128;
+/// Phase 2 (`proofs/preregistration-inkling-phase2-experts-2026-12-11.md`):
+/// `moe_tetra_down` one warp a row with every expert's loads in flight.
+pub const DOWN2: u32 = 256;
+/// Phase 2: `moe_tetra_gu` two rows a warp, both rows' loads in flight.
+pub const GU2: u32 = 512;
+/// The eight levers of phase 1, as its prereg names them.
 pub const ALL: u32 = 255;
 /// The five levers that each gained alone on the L4 on 2026-12-11
 /// (`docs/mesures/inkling-phase1-l4-2026-12-11.txt`): gate1, msghoist, top8,
 /// bf16w, rotreg. Preregistered as one arm in
 /// `proofs/preregistration-inkling-phase1-five-2026-12-11.md`.
 pub const FIVE: u32 = GATE1 | MSGHOIST | TOP8 | BF16W | ROTREG;
+/// `five` with the two expert kernels of phase 2.
+pub const BEST: u32 = FIVE | DOWN2 | GU2;
 
 /// The levers by name, in the order of the prereg's table.
-pub const LEVERS: [(&str, u32); 8] = [
+pub const LEVERS: [(&str, u32); 10] = [
     ("gate1", GATE1),
     ("msghoist", MSGHOIST),
     ("top8", TOP8),
@@ -45,6 +56,8 @@ pub const LEVERS: [(&str, u32); 8] = [
     ("prefetch", PREFETCH),
     ("rotreg", ROTREG),
     ("downslot", DOWNSLOT),
+    ("down2", DOWN2),
+    ("gu2", GU2),
 ];
 
 /// Bytes of the attention product rows a visit's `pre` prefetches at most:
@@ -69,19 +82,20 @@ pub(crate) fn store(mask: u32) {
     MASK.store(mask, Ordering::Relaxed);
 }
 
-/// `none`, `all`, `five`, or lever names separated by `+`; any other word refused.
+/// `none`, `all`, `five`, `best`, or lever names separated by `+`; any other word refused.
 pub fn parse(s: &str) -> Result<u32, String> {
     match s {
         "none" | "base" => return Ok(0),
         "all" => return Ok(ALL),
         "five" => return Ok(FIVE),
+        "best" => return Ok(BEST),
         _ => {}
     }
     let mut m = 0;
     for w in s.split(['+', ',']) {
         match LEVERS.iter().find(|(n, _)| *n == w) {
             Some((_, b)) => m |= b,
-            None => return Err(format!("phase 1 lever {w:?}: one of none, all, five, {}", LEVERS.map(|l| l.0).join(", "))),
+            None => return Err(format!("phase 1 lever {w:?}: one of none, all, five, best, {}", LEVERS.map(|l| l.0).join(", "))),
         }
     }
     Ok(m)
@@ -93,6 +107,7 @@ pub fn name(mask: u32) -> String {
         0 => "base".into(),
         ALL => "all".into(),
         FIVE => "five".into(),
+        BEST => "best".into(),
         m => LEVERS.iter().filter(|(_, b)| m & b != 0).map(|(n, _)| *n).collect::<Vec<_>>().join("+"),
     }
 }
@@ -123,7 +138,9 @@ mod tests {
         assert_eq!(parse("five").unwrap(), parse("gate1+msghoist+top8+bf16w+rotreg").unwrap());
         assert_eq!(name(FIVE), "five");
         assert_eq!(name(0), "base");
-        assert_eq!(LEVERS.iter().fold(0, |m, l| m | l.1), ALL);
+        assert_eq!(LEVERS.iter().fold(0, |m, l| m | l.1), ALL | DOWN2 | GU2);
+        assert_eq!(parse("best").unwrap(), parse("gate1+msghoist+top8+bf16w+rotreg+down2+gu2").unwrap());
+        assert_eq!(name(BEST), "best");
     }
 
     #[test]

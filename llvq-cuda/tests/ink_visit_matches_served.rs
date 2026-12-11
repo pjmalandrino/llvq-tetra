@@ -537,3 +537,47 @@ fn every_p1_lever_has_a_killed_mutant() {
     }
     assert!(survivors.is_empty(), "mutants survived: {survivors:?} of {}", mutants.len());
 }
+
+// ---- phase 2: the expert matrices with memory in flight (`down2`, `gu2`) ----
+
+fn p2_expert(hidden: u32, inter: u32, nsel: u32, seed: u64) -> Vec<u8> {
+    Cmd::new(b'E').u32(hidden).u32(inter).u32(nsel).u64(seed).0
+}
+
+#[test]
+fn p2_gu2_and_down2_match_the_served_expert_kernels() {
+    check("gu2 down2 model shapes", &p2_expert(H, INTER, 8, 201));
+    check("gu2 down2 tails, 3 experts", &p2_expert(128 + 8, 64 + 16, 3, 202));
+    check("gu2 down2 one expert", &p2_expert(H, INTER, 1, 203));
+    check("gu2 down2 wide rows, 5 experts", &p2_expert(4096 + 16, 2048 + 8, 5, 204));
+}
+
+#[test]
+#[cfg_attr(debug_assertions, ignore)]
+fn every_p2_lever_has_a_killed_mutant() {
+    let model = p2_expert(H, INTER, 8, 201);
+    let tails = p2_expert(128 + 8, 64 + 16, 3, 202);
+    let mutants: Vec<Mutant> = vec![
+        // down2: the last expert's words never loaded
+        ("down2_loads", vec![(MP1, "if (kk < nsel) { f1r_load(wrow[kk], j, lo[kk], hi16[kk]); }", "if (kk + 1u < nsel) { f1r_load(wrow[kk], j, lo[kk], hi16[kk]); }")], vec![model.clone()]),
+        // down2: every expert reads the first expert's activations
+        ("down2_x", vec![(MP1, "tab, xall + (unsigned long long)kk * d_in + j * LLVQ_DIM, gsc[kk], invnorm);", "tab, xall + j * LLVQ_DIM, gsc[kk], invnorm);")], vec![model.clone()]),
+        // down2: the routing weight of the next expert
+        ("down2_weight", vec![(MP1, "                float w = __uint_as_float(sel[nsel + kk]);", "                float w = __uint_as_float(sel[nsel + (kk + 1u) % nsel]);")], vec![model.clone()]),
+        // down2: the experts added from the last
+        ("down2_order", vec![(MP1, "    for (u32 kk = 0; kk < DOWN2_MAX; ++kk) {\n        if (kk < nsel) {\n            const float a = warp_sum(acc[kk]);", "    for (u32 q = 0; q < DOWN2_MAX; ++q) {\n        const u32 kk = DOWN2_MAX - 1u - q;\n        if (kk < nsel) {\n            const float a = warp_sum(acc[kk]);")], vec![model.clone()]),
+        // gu2: the second row reads the first row's words
+        ("gu2_stride", vec![(MP1, "const u32* w1 = w0 + row_stride_u32;", "const u32* w1 = w0;")], vec![model.clone()]),
+        // gu2: the second row's tail of the first row
+        ("gu2_tail", vec![(MP1, "float tv1 = tail_dot_h(tail, x + nblocks * LLVQ_DIM, row + 1u, tail_w);", "float tv1 = tail_dot_h(tail, x + nblocks * LLVQ_DIM, row, tail_w);")], vec![tails.clone()]),
+        // gu2: each lane's blocks summed from the last
+        ("gu2_order", vec![(MP1, "    for (u32 j = lane; j < nblocks; j += 32u) {\n        u32 lo0, hi0, lo1, hi1;", "    for (u32 jj = lane; jj < nblocks; jj += 32u) {\n        const u32 j = lane + (nblocks - 1u - lane) / 32u * 32u - (jj - lane);\n        u32 lo0, hi0, lo1, hi1;")], vec![model.clone()]),
+    ];
+    let mut survivors = vec![];
+    for (tag, edits, cmds) in &mutants {
+        if !mutant_killed(tag, edits, cmds) {
+            survivors.push(*tag);
+        }
+    }
+    assert!(survivors.is_empty(), "mutants survived: {survivors:?} of {}", mutants.len());
+}
