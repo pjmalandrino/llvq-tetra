@@ -236,6 +236,8 @@ struct Args {
     prefill_phases: bool,
     attn_bias_device: bool,
     attn_window_narrow: bool,
+    /// Measurement only: the attention matrices through their int8 g64 round trip ([`Inkling::round_attention_q8`]).
+    attn_q8: bool,
     moe_four: bool,
     routing_steps_out: Option<PathBuf>,
     events_off: bool,
@@ -259,7 +261,7 @@ fn usage() -> ! {
          [--resident verified|none] [--require-layers N] [--logits-out <file>] [--prompt-key <key>] \
          [--prompt-len N] [--phases K] [--attn-chunk N] [--prefill-chunk N] [--kv-window full|bounded[=S]] [--peak-probe on] \
          [--rollback-gate on] [--prefill-rows 1|2|4|8] [--head bf16|int4 --head-table <file>] \
-         [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
+         [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--attn-q8 off|on] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>] [--visit base|fold] [--visit-ab R] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]]"
     );
     std::process::exit(2)
@@ -352,6 +354,11 @@ fn parse() -> Result<Args> {
             None | Some("full") => false,
             Some("narrow") => true,
             Some(o) => bail!("--attn-window {o}: full or narrow"),
+        },
+        attn_q8: match take("attn-q8").as_deref() {
+            None | Some("off") => false,
+            Some("on") => true,
+            Some(o) => bail!("--attn-q8 {o}: off or on"),
         },
         prefill_phases: match take("prefill-phases").as_deref() {
             None | Some("off") => false,
@@ -857,6 +864,13 @@ fn main() -> Result<()> {
     let seconds_dense = t.elapsed().as_secs_f64();
     let mem_dense = memory(&dev);
     eprintln!("inkrun: dense weights on {} in {seconds_dense:.1} s", args.device);
+    let attn_q8 = if args.attn_q8 {
+        let (digest, mats, weights, inexact) = model.round_attention_q8()?;
+        eprintln!("inkrun: attention int8 g64 round trip: {mats} matrices, {weights} weights, {inexact} BF16 values inexact in binary16, sha256 {digest}");
+        json!({"digest": digest, "matrices": mats, "weights": weights, "bf16_inexact_in_f16": inexact})
+    } else {
+        Value::Null
+    };
 
     let t = Instant::now();
     let upload = make_resident(&mut model, &args, &dev)?;
@@ -896,7 +910,7 @@ fn main() -> Result<()> {
         bail!("--attn-bias device: CUDA or Metal only");
     }
     let provenance = json!({"prefill_rows": args.prefill_rows,
-        "moe_down": match args.moe_down_sg { None => "default", Some(true) => "sg", Some(false) => "serial" }, "moe_rows": if args.moe_rows_batch { "batch" } else { "chunk" }, "attn_bias": if args.attn_bias_device { "device" } else { "host" }, "attn_window": if args.attn_window_narrow { "narrow" } else { "full" }, "glue": model.glue().name(),
+        "moe_down": match args.moe_down_sg { None => "default", Some(true) => "sg", Some(false) => "serial" }, "moe_rows": if args.moe_rows_batch { "batch" } else { "chunk" }, "attn_bias": if args.attn_bias_device { "device" } else { "host" }, "attn_window": if args.attn_window_narrow { "narrow" } else { "full" }, "attn_q8": attn_q8, "glue": model.glue().name(),
         "head": if args.head_table.is_some() { "int4" } else { "bf16" }, "head_table": args.head_table,
         "bf16_head_on_device": model.has_bf16_head(), "attn": model.attn().name(),
         "routing_on_device": model.routing_on_device(), "visit": if args.visit_fold { "fold" } else { "base" }, "p1": llvq_llm::inkling::p1::name(args.p1), "moe": if args.moe_four { "four" } else { "one" }, "events": if args.events_off { "off" } else { "on" }, "moe_act": if args.moe_act { "fused" } else { "candle" },

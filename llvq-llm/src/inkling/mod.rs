@@ -744,6 +744,77 @@ impl Inkling {
         }
     }
 
+    /// Measurement only (lever L1 of `inkling-150-etude-2026-12-11.txt`):
+    /// every attention matrix the CUDA kernels `ad_products` and `ad_out`
+    /// read (`wq`, `wr`, the sink, `gate_attn`, `wk`, `wv`, `wo`, and the
+    /// key and value `weight_proj` of the dynamic layers) replaced by its
+    /// int8 round trip: the BF16 value narrowed to binary16, quantized by
+    /// [`crate::embedquant::quantize_affine`] at 8 bits in groups of 64 along
+    /// the input, and decoded as [`llvq_artifact::RawTensor::to_f32`]
+    /// decodes. Candle's attention only, whose matrices are f32 on the
+    /// device; any other value than a widened BF16 is refused. Returns the
+    /// SHA-256 of every decoded value in layer order (the order above, f32
+    /// little-endian), the number of matrices, of weights, and of BF16 values
+    /// that binary16 does not hold exactly.
+    pub fn round_attention_q8(&mut self) -> anyhow::Result<(String, usize, usize, usize)> {
+        anyhow::ensure!(
+            self.attn == AttnKind::Candle,
+            "the int8 round trip of the attention reads candle's f32 matrices; this model runs attention {}",
+            self.attn.name()
+        );
+        let mut h = llvq_artifact::sha256::Sha256::new();
+        let (mut mats, mut weights, mut inexact) = (0usize, 0usize, 0usize);
+        for lw in self.layers.iter_mut() {
+            let l = lw.index;
+            let a = &mut lw.attn;
+            let mut list: Vec<(&str, &mut Tensor)> = vec![
+                ("wq", &mut a.wq),
+                ("wr", &mut a.wr),
+                ("sink", &mut a.sink),
+                ("gate", &mut a.gate),
+                ("wk", &mut a.wk),
+                ("wv", &mut a.wv),
+                ("wo", &mut a.wo),
+            ];
+            if let layers::KvConv::Dynamic { weight_proj, .. } = &mut a.k_conv {
+                list.push(("k_weight_proj", weight_proj));
+            }
+            if let layers::KvConv::Dynamic { weight_proj, .. } = &mut a.v_conv {
+                list.push(("v_weight_proj", weight_proj));
+            }
+            for (name, t) in list {
+                let (rows, cols) = t.dims2().map_err(|e| anyhow::anyhow!("layer {l} {name}: {e}"))?;
+                anyhow::ensure!(t.dtype() == DType::F32, "layer {l} {name}: {:?}, expected f32", t.dtype());
+                let v = t.flatten_all()?.to_device(&Device::Cpu)?.to_vec1::<f32>()?;
+                let mut bits16 = Vec::with_capacity(v.len());
+                for &x in &v {
+                    anyhow::ensure!(x.to_bits() & 0xffff == 0, "layer {l} {name}: {x} is not a widened BF16");
+                    let y = half::f16::from_f32(x);
+                    anyhow::ensure!(y.is_finite(), "layer {l} {name}: {x} overflows binary16");
+                    if y.to_f32() != x {
+                        inexact += 1;
+                    }
+                    bits16.push(y.to_bits());
+                }
+                let raw = llvq_artifact::RawTensor {
+                    name: format!("layers.{l}.{name}"),
+                    dims: vec![rows, cols],
+                    data: llvq_artifact::RawData::F16(bits16),
+                };
+                let back = crate::embedquant::quantize_affine(&raw, 8, 64)?.to_f32();
+                let mut bytes = Vec::with_capacity(4 * back.len());
+                for x in &back {
+                    bytes.extend_from_slice(&x.to_bits().to_le_bytes());
+                }
+                h.update(&bytes);
+                *t = Tensor::from_vec(back, (rows, cols), t.device())?;
+                mats += 1;
+                weights += rows * cols;
+            }
+        }
+        Ok((h.finish(), mats, weights, inexact))
+    }
+
     /// The attention the model was loaded with.
     pub fn attn(&self) -> AttnKind {
         self.attn
