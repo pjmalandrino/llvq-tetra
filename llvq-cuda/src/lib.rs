@@ -87,6 +87,10 @@ pub mod tile;
 // objects where they are, so it is tested where tests are free.
 pub mod wide;
 
+// Portable for the reason `sha256` is: the served kernels' text turned into
+// device functions for the several-row step, the same text on the Mac host
+// test and on the card.
+pub mod bodies;
 // Portable so the Mac host test and the card hash with the same code.
 pub mod sha256;
 // Portable for the reason `tile` is: the compiled-module cache's key, file
