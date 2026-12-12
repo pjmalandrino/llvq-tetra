@@ -268,3 +268,24 @@ Predictions against this job. The projection given to the operator before the jo
 (estimated): measured 125.5 in base and 133.7 under q8+five. The int8 attention was expected at x1.05 to x1.10 on
 this card: measured x1.174. A 4-row pass was expected to cost fewer steps than on the L4 (1.87): measured 1.79 in
 base and 1.98 under q8+five, so the pass is not cheaper here; the gain on reasoning comes from the tokens a pass.
+
+13. The cleaned branch on a card (job 6b1d1ece83f78225c4a0da88, L4, 2026-12-12)
+
+The refactoring pass of this branch (13 commits after 9a371844: two fixes, the dead code out, one ROWS_MAX, one auto
+rule) was proven on the host only. This job is the same `ops/jobs/inkling-headline-levers.sh`, FLAVOR=l4x1, on an
+image built from commit 060e75e2 (Space sha 4821872b60323140aa3f32fc3587f21e952f78cf). It is a rerun of a preregistered job on new code, not a new
+question: no figure of it replaces a headline. 1,712 s on the card, 28.5 minutes billed, $0.38 (computed, 0.80 $/h).
+Raw files: `inkling-nuit-cuda-2026-12-12-brut/inkling-headline-levers-l4x1-2026-12-12/`. All measured.
+
+- Token gate: 0 mismatches on the 6 prompts in the three configurations.
+- Bits: the commit check passes 24 cases of 24 in base and under q8+five, the full 8-row commit included since
+  e7f5fea1; every w, s and o arm is bit-identical to the one-row step.
+- Speed, one timed round: base plain 35.4 / 35.5 / 35.2 (reasoning / code / chat), auto 56.8 (x1.602) / 44.0
+  (x1.239) / 37.4 (x1.063); q8+five plain 41.7 / 41.8 / 41.7, auto 56.8 (x1.360) / 44.9 (x1.074) / 41.9 (x1.004).
+  The night's job on the old code read 58.6 (x1.605), 45.7 (x1.265), 37.6 (x1.060) in base: the ratios agree to
+  0.03, the absolute speeds are 2 to 4 % lower, one round each, two jobs, not separated.
+- The rows levers on the L4: x0.983 to x0.998 over the old rows. Not kept, as on the L40S (section 12).
+- Memory, 2,000-token prompt, drafter loaded: peak 11.587 GB in base, 10.949 GB under q8+five. This is the L4
+  measurement the night's job lost to the credit; the 12.4 GB computed that night was too high.
+- The verifier pass at 500 tokens, decode steps: w4 1.863 [1.834, 1.891], s4 2.040 [2.023, 2.057] in base; w4 2.083,
+  s4 2.302 under q8+five.
