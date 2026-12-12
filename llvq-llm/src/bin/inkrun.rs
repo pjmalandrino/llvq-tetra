@@ -193,6 +193,12 @@
 //! round by round. Off (the default), no arm and no check: the run is the one
 //! it was.
 //!
+//! `--draft-path old|prep|fused` (with `--spec` and `--spec-auto`, not with
+//! `--draft-levers`) sets the drafter's path of every arm that drafts, `old`
+//! by default: no arm is added and no lever check runs, so `plain` and
+//! `auto` on `fused` are timed alone, under the same token gate. The report
+//! names the path (`draft_path`).
+//!
 //! `--spec-draft head,copy,copy+head,copy-follow,copy-follow+head` (with
 //! `--spec` and `--spec-auto`) names the draft sources of the auto arms: `head`
 //! is the block drafter, the `auto` arm as it was; each other source adds one
@@ -315,6 +321,8 @@ struct Args {
     rows_levers: bool,
     /// `--draft-levers old,prep,fused`: the drafter's paths timed and checked under `--spec` (`old` first).
     draft_levers: Vec<llvq_llm::inkling::draft::DraftLever>,
+    /// `--draft-path old|prep|fused`: the drafter's path of every drafted arm, with no arm added (default `old`).
+    draft_path: llvq_llm::inkling::draft::DraftLever,
     /// `--spec-draft head,copy-follow,...`: the draft sources of the auto arms; the sources other than `head`, each
     /// an arm beside `auto` (empty: none).
     spec_draft: Vec<llvq_llm::inkling::spec_auto::DraftSource>,
@@ -340,7 +348,7 @@ fn usage() -> ! {
          [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--attn-q8 off|on] [--q8-ab R [--q8-kl FILE [--q8-kl-from N] [--q8-kl-n N]]] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]] \
          [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--rows-kinds f,u,w,s,o] [--reps 3]] \
-         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on] [--draft-levers old,prep,fused] [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head]]"
+         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on] [--draft-levers old,prep,fused] [--draft-path old|prep|fused] [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head]]"
     );
     std::process::exit(2)
 }
@@ -535,6 +543,10 @@ fn parse() -> Result<Args> {
             None => vec![],
             Some(v) => llvq_llm::inkling::draft::DraftLever::parse_list(&v).map_err(|e| anyhow::anyhow!("--draft-levers {e}"))?,
         },
+        draft_path: match take("draft-path") {
+            None => llvq_llm::inkling::draft::DraftLever::Old,
+            Some(v) => llvq_llm::inkling::draft::DraftLever::parse(&v).map_err(|e| anyhow::anyhow!("--draft-path {e}"))?,
+        },
         spec_draft: match take("spec-draft") {
             None => vec![],
             Some(v) => {
@@ -648,6 +660,14 @@ fn parse() -> Result<Args> {
     }
     if !args.spec_draft.is_empty() && (args.spec.is_none() || args.spec_auto.is_none()) {
         bail!("--spec-draft: the sources of the auto arms of --spec, so --spec and --spec-auto");
+    }
+    if args.draft_path != llvq_llm::inkling::draft::DraftLever::Old {
+        if args.spec.is_none() || args.spec_auto.is_none() {
+            bail!("--draft-path: the drafter of the auto arms of --spec, so --spec and --spec-auto");
+        }
+        if !args.draft_levers.is_empty() {
+            bail!("--draft-path with --draft-levers: the levers time each path against old, the path sets one for every arm");
+        }
     }
     if args.draft_levers.len() == 1 {
         bail!("--draft-levers old alone: no arm to compare with the published path");
@@ -1556,12 +1576,12 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     }
     // the fused path compiles its unit now, before any timing
     let mut fused_unit = None;
-    if args.draft_levers.contains(&DraftLever::Fused) {
+    if args.draft_levers.contains(&DraftLever::Fused) || args.draft_path == DraftLever::Fused {
         drafter.set_lever(DraftLever::Fused)?;
         fused_unit = drafter.fused_unit();
         drafter.set_lever(DraftLever::Old)?;
         if model.head_raw().is_none() {
-            bail!("--draft-levers fused: the fused pick reads the int4 head (--head-table), and this model has the BF16 rows");
+            bail!("--draft-levers or --draft-path fused: the fused pick reads the int4 head (--head-table), and this model has the BF16 rows");
         }
     }
     let auto = args.spec_auto;
@@ -1599,7 +1619,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                 let adaptive = k == AUTO_ARM || k == TRACE_ARM || lever || copy_arm;
                 llvq_llm::fused_cuda::set_rows_wide((WIDE_ARM..AUTO_ARM).contains(&k) || (k > SHARED_ARM && !lever && !copy_arm) || (adaptive && auto_wide));
                 llvq_llm::fused_cuda::set_rows_shared((k > SHARED_ARM && !lever && !copy_arm) || (adaptive && auto_shared));
-                drafter.set_lever(if lever { args.draft_levers[k - LEVER_ARM] } else { DraftLever::Old })?;
+                drafter.set_lever(if lever { args.draft_levers[k - LEVER_ARM] } else { args.draft_path })?;
                 let g = if k == 0 {
                     model.greedy_plain(&mut cache, ids, args.spec_max_new, &stop)
                 } else if k == TRACE_ARM {
@@ -1769,7 +1789,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
         "ks": args.spec_k, "auto": args.spec_auto.map(|a| json!({"kmax": a.kmax, "stop_p": a.stop_p, "plain_run": a.plain_run, "kmin": a.kmin, "prior": a.prior, "count_draft": a.count_draft})), "trace_k": args.spec_trace, "moe": args.spec_moe, "rows_levers": args.rows_levers, "arms": arms.iter().map(|&a| arm_name(a)).collect::<Vec<_>>(), "dtype": format!("{dtype:?}"), "stop": stop,
         "prompts": ps.iter().map(|(k, i, ids)| json!({"kind": k, "id": i, "len": ids.len()})).collect::<Vec<_>>(),
         "gate_identical": mismatches.is_empty(), "mismatches": mismatches, "summary": summary,
-        "draft_levers": args.draft_levers.iter().map(|l| l.name()).collect::<Vec<_>>(), "draft_fused_unit_sha256": fused_unit,
+        "draft_levers": args.draft_levers.iter().map(|l| l.name()).collect::<Vec<_>>(), "draft_path": args.draft_path.name(), "draft_fused_unit_sha256": fused_unit,
         "spec_draft": args.spec_draft.iter().map(|d| d.name()).collect::<Vec<_>>(),
         "draft_identical": if args.draft_levers.is_empty() { Value::Null } else { json!(draft_mismatches.is_empty()) },
         "draft_mismatches": draft_mismatches, "draft_check_positions": lever_positions,
