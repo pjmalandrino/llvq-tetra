@@ -1,0 +1,142 @@
+//! The kernels the CUDA path of Inkling selects for each lever configuration the card jobs run, recorded by reading
+//! the code at commit 39cdf0d4, before the seven process-wide switches became per-model state (audit S8,
+//! `docs/archive/audit-code-2026-12-12.md`). Data only: the test of `levers.rs` compares the selection made from a
+//! configuration value with this list, so a change of what a flag selects fails on every build.
+//!
+//! The four configurations are those of `ops/jobs/inkling-copy-gate.sh` and `inkling-headline-final.sh`: base, and
+//! `--attn-q8 on --p1 five`; each with the plain arm (one-row visits only) and the auto arms on the fused drafter,
+//! with or without the copy gate (`--spec-moe shared --spec-k auto`, rows wide and shared, rows levers off,
+//! `inkrun.rs:1633-1638`). Both auto arms select the same kernels: the copy gate decides on the host which drafts a
+//! pass verifies, not how.
+//!
+//! Each site names where the choice was made at 39cdf0d4:
+//!
+//! | site | where | switch read |
+//! |---|---|---|
+//! | `glue gates` | `glue.rs:2146-2175` (`gates_split`) | `p1::GATE1` (channels a warp), `p1::BF16W` (pipes) |
+//! | `glue router` | `glue.rs:2316`, `2364-2368` (`post_attn_x`) | `p1::BF16W` |
+//! | `glue top8` | `glue.rs:2411` (`top8`) | `p1::TOP8` |
+//! | `glue messages` | `mod.rs:1610` (`forward_tapped`) | `p1::MSGHOIST` |
+//! | `moe rotations` | `resident_cuda.rs:325` (`four_launches`) | `p1::ROTREG` |
+//! | `attn` | `attn_dense.rs:1563-1570` (`use_q8`), `:2162`, `:2458` | `attn_q8::on` (with both forms held) |
+//! | `rows moe` | `moe_rows.rs:117`, `:128`, `:139` (`moe_rows_forward`) | `UNION`, `ROWS_WIDE`, `ROWS_SHARED` |
+//! | `rows moe down rotation` | `moe_rows.rs:231` | `ROWS_LEVERS` and `p1::ROTREG` |
+//! | `rows head` | `rows_step.rs:157`, `fused_cuda/head.rs:129` | `ROWS_WIDE` |
+//! | `rows glue router` | `glue_rows.rs:454` | `ROWS_WIDE` |
+//! | `rows attn` | `attn_dense_rows.rs:166-174`, `:309-318` | `ROWS_WIDE`, `ROWS_LEVERS`, `use_q8` |
+//!
+//! `KERNEL_PROFILE` (`mod.rs:604`) selects no kernel: it drains the stream around each launch.
+//!
+//! The units are the pinned NVRTC units of `units.rs` a configuration compiles, by the prefix `units_are_pinned`
+//! holds: the attention unit always (`AttnDense::new`), the glue unit always (`Glue::new`), the phase 1 glue unit
+//! when a phase 1 lever is on (`Inkling::set_phase1` calls `Glue::p1_kernels`), the int8 attention unit under
+//! `--attn-q8 on` (`AttnDense::q8`), the attention rows unit when a rows pass runs (`AttnDense::rows_kernels`, which
+//! the int8 rows also call for `ad_pack_rows`), and the drafter's unit on the fused drafter.
+
+/// One configuration of a card job and what it selected at 39cdf0d4.
+pub(crate) struct Recorded {
+    /// `base` or `q8five`, then the arm: `plain` or `auto` (the fused drafter, with or without the copy gate).
+    pub config: &'static str,
+    /// `(site, kernel)`, sorted by site; a site absent was not reached by the configuration.
+    pub kernels: &'static [(&'static str, &'static str)],
+    /// `(unit, sha256 prefix)` of the pinned units compiled.
+    pub units: &'static [(&'static str, &'static str)],
+}
+
+const ONE_ROW_BASE: [(&str, &str); 6] = [
+    ("attn", "ad_products ad_out"),
+    ("glue gates", "glue_gate_down glue_gate_apply/16"),
+    ("glue messages", "glue_msg a visit"),
+    ("glue router", "glue_router"),
+    ("glue top8", "glue_top8"),
+    ("moe rotations", "moe_rot"),
+];
+
+const ONE_ROW_Q8FIVE: [(&str, &str); 6] = [
+    ("attn", "ad_products_q8 ad_out_q8"),
+    ("glue gates", "p1_gate_down_bf p1_gate_apply_bf/1"),
+    ("glue messages", "glue_msg a pass"),
+    ("glue router", "p1_router_bf"),
+    ("glue top8", "p1_top8"),
+    ("moe rotations", "moe_rot_p1"),
+];
+
+pub(crate) const RECORDED: [Recorded; 4] = [
+    Recorded { config: "base plain", kernels: &ONE_ROW_BASE, units: &[("attn", "52fcac0a"), ("glue", "83b2073f")] },
+    Recorded {
+        config: "base auto",
+        kernels: &[
+            ONE_ROW_BASE[0],
+            ONE_ROW_BASE[1],
+            ONE_ROW_BASE[2],
+            ONE_ROW_BASE[3],
+            ONE_ROW_BASE[4],
+            ONE_ROW_BASE[5],
+            ("rows attn", "ad_pack_rows ad_products_rows_w ad_out_rows_w"),
+            ("rows glue router", "glue_router_rows_w"),
+            ("rows head", "tv_emb_q4_xf_rows"),
+            ("rows moe", "moe_rot_rows moe_union_build moe_shared_wide moe_union_combine"),
+            ("rows moe down rotation", "moe_rot"),
+        ],
+        units: &[("attn", "52fcac0a"), ("attn rows", "cc33d1d4"), ("draft", "b1702bfa"), ("glue", "83b2073f")],
+    },
+    Recorded {
+        config: "q8five plain",
+        kernels: &ONE_ROW_Q8FIVE,
+        units: &[("attn", "52fcac0a"), ("attn q8", "bd8772a9"), ("glue", "83b2073f"), ("phase 1 glue", "e7013f96")],
+    },
+    Recorded {
+        config: "q8five auto",
+        kernels: &[
+            ONE_ROW_Q8FIVE[0],
+            ONE_ROW_Q8FIVE[1],
+            ONE_ROW_Q8FIVE[2],
+            ONE_ROW_Q8FIVE[3],
+            ONE_ROW_Q8FIVE[4],
+            ONE_ROW_Q8FIVE[5],
+            ("rows attn", "ad_pack_rows ad_products_rows_q8w ad_out_rows_q8w"),
+            ("rows glue router", "glue_router_rows_w"),
+            ("rows head", "tv_emb_q4_xf_rows"),
+            ("rows moe", "moe_rot_rows moe_union_build moe_shared_wide moe_union_combine"),
+            ("rows moe down rotation", "moe_rot"),
+        ],
+        units: &[
+            ("attn", "52fcac0a"),
+            ("attn q8", "bd8772a9"),
+            ("attn rows", "cc33d1d4"),
+            ("draft", "b1702bfa"),
+            ("glue", "83b2073f"),
+            ("phase 1 glue", "e7013f96"),
+        ],
+    },
+];
+
+#[cfg(test)]
+mod tests {
+    use super::super::units::{attn, glue, AttnUnit, DRAFT_CU};
+    use super::RECORDED;
+
+    /// Each recorded unit prefix is the one its text hashes to at this commit, and every list is sorted with no
+    /// site twice: the recording is well formed before anything is compared with it.
+    #[test]
+    fn the_recording_names_the_units_compiled_today() {
+        for r in &RECORDED {
+            for w in r.kernels.windows(2) {
+                assert!(w[0].0 < w[1].0, "{}: sites {:?} and {:?} out of order or twice", r.config, w[0].0, w[1].0);
+            }
+            for &(name, want) in r.units {
+                let text = match name {
+                    "glue" => glue(false),
+                    "phase 1 glue" => glue(true),
+                    "attn" => attn(AttnUnit::Attn),
+                    "attn q8" => attn(AttnUnit::Q8),
+                    "attn rows" => attn(AttnUnit::Rows),
+                    "draft" => DRAFT_CU.to_string(),
+                    other => panic!("{}: unit {other:?} unknown", r.config),
+                };
+                let got = llvq_artifact::sha256::sha256_hex(text.as_bytes());
+                assert!(got.starts_with(want), "{}: {name} unit sha256 {got}, recorded {want}", r.config);
+            }
+        }
+    }
+}

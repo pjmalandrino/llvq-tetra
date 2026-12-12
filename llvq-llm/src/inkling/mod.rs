@@ -39,6 +39,8 @@ pub mod moe_act;
 pub mod p1;
 pub mod tables;
 pub mod units;
+#[cfg(test)]
+mod levers_recorded;
 #[cfg(all(target_os = "macos", feature = "metal"))]
 pub mod resident;
 pub mod snapshot;
