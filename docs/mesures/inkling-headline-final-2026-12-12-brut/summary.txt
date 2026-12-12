@@ -1,0 +1,33 @@
+inkrun mem-q8five exit 0 (14:26:45)
+/out/inkling-headline-final-l40sx1-2026-12-12/inkrun-mem-q8five.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto'], fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+inkrun held-q8five exit 0 (14:30:08)
+/out/inkling-headline-final-l40sx1-2026-12-12/inkrun-held-q8five.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto'], fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+inkrun edit-q8five exit 0 (14:39:26)
+/out/inkling-headline-final-l40sx1-2026-12-12/inkrun-edit-q8five.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto'], fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+inkrun held-base exit 0 (14:42:37)
+/out/inkling-headline-final-l40sx1-2026-12-12/inkrun-held-base.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto'], fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+inkrun edit-base exit 0 (14:54:57)
+/out/inkling-headline-final-l40sx1-2026-12-12/inkrun-edit-base.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto'], fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+inkrun peak-q8five exit 0 (14:57:55)
+/out/inkling-headline-final-l40sx1-2026-12-12/inkrun-peak-q8five.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto'], fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+inkrun peak-base exit 0 (15:02:17)
+/out/inkling-headline-final-l40sx1-2026-12-12/inkrun-peak-base.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto'], fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+inkrun mem-base exit 0 (15:04:09)
+/out/inkling-headline-final-l40sx1-2026-12-12/inkrun-mem-base.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto'], fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+== the headline: plain and auto on the fused drafter, rule 5,0.8,0,0,8,0, shared rows; medians of 3 timed rounds,
+   ratio ranges formed round by round; peak: largest used (total minus free), drafter loaded (measured)
+configuration usage       plain    auto  ratio [range]            tok/pass  peak GB
+base          edit         67.3   155.2  x2.305 [2.303, 2.306]         5.10   11.790
+base          reasoning    72.5   135.1  x1.865 [1.863, 1.866]         3.67   11.715
+base          code         72.8   103.7  x1.424 [1.421, 1.424]         2.50   11.715
+base          chat         72.6    80.6  x1.111 [1.109, 1.114]         1.79   11.715
+q8+five       edit         78.7   153.6  x1.953 [1.949, 1.961]         4.76   11.220
+q8+five       reasoning    85.0   143.1  x1.686 [1.684, 1.686]         3.77   11.077
+q8+five       code         85.3   110.3  x1.296 [1.292, 1.301]         2.43   11.077
+q8+five       chat         84.9    89.5  x1.054 [1.048, 1.057]         1.78   11.077
+   peak of edit: the Python edit prompt with 2,400 new tokens (4,509 positions); of reasoning, code, chat: the
+   2,000-token prompt with 64 new tokens, an upper bound for their contexts of at most 350 positions
+== mem-q8five: peak 11.077 GB, used after a generation 10.784 GB, after the drafter 8.487 GB: inside 16 GB
+== peak-q8five: peak 11.220 GB, used after a generation 10.851 GB, after the drafter 8.487 GB: inside 16 GB
+== mem-base: peak 11.715 GB, used after a generation 11.321 GB, after the drafter 9.024 GB: inside 16 GB
+== peak-base: peak 11.790 GB, used after a generation 11.119 GB, after the drafter 9.024 GB: inside 16 GB

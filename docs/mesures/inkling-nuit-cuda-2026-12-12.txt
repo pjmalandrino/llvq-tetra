@@ -289,3 +289,41 @@ Raw files: `inkling-nuit-cuda-2026-12-12-brut/inkling-headline-levers-l4x1-2026-
   measurement the night's job lost to the credit; the 12.4 GB computed that night was too high.
 - The verifier pass at 500 tokens, decode steps: w4 1.863 [1.834, 1.891], s4 2.040 [2.023, 2.057] in base; w4 2.083,
   s4 2.302 under q8+five.
+
+14. The consolidated headline (job 6b1d568183f78225c4a16dde, L40S, 2026-12-12)
+
+Prereg `proofs/preregistration-inkling-headline-final-2026-12-12.md`, script `ops/jobs/inkling-headline-final.sh`,
+FLAVOR=l40sx1, image built from commit 35a71754 (Space sha c6f83646261923429d9d9feaed3d2b3fa458d1ba). One table with
+everything kept: `--spec-k auto` (rule 5,0.8,0,0,8,0), shared rows, the fused drafter (`--draft-path fused`, unit
+b1702bfa), in base and under `--attn-q8 on --p1 five`. 2,562 s on the card, 42.7 minutes billed, $1.28 (computed,
+1.80 $/h; announced $1.35). Raw files: `inkling-headline-final-2026-12-12-brut/`. All measured, medians of 3 timed
+rounds, ratio ranges formed round by round.
+
+- Token gate: 0 mismatches in the eight runs; every drafted generation equals the plain one of its configuration.
+- Speed, tok/s, plain then auto:
+
+  configuration usage       plain    auto  ratio [range]            tok/pass  peak GB
+  base          edit         67.3   155.2  x2.305 [2.303, 2.306]         5.10   11.790
+  base          reasoning    72.5   135.1  x1.865 [1.863, 1.866]         3.67   11.715
+  base          code         72.8   103.7  x1.424 [1.421, 1.424]         2.50   11.715
+  base          chat         72.6    80.6  x1.111 [1.109, 1.114]         1.79   11.715
+  q8+five       edit         78.7   153.6  x1.953 [1.949, 1.961]         4.76   11.220
+  q8+five       reasoning    85.0   143.1  x1.686 [1.684, 1.686]         3.77   11.077
+  q8+five       code         85.3   110.3  x1.296 [1.292, 1.301]         2.43   11.077
+  q8+five       chat         84.9    89.5  x1.054 [1.048, 1.057]         1.78   11.077
+
+  Edit is two whole-file prompts (Python, TypeScript) with 2,400 new tokens; reasoning, code and chat are the six
+  held-out prompts at 200 tokens.
+- The int8 attention does not help the edit usage: 153.6 against 155.2. It raises the plain step from 67.3 to 78.7,
+  and the pass accepts fewer tokens (4.76 against 5.10 a pass). On edit the base configuration, which changes no
+  logit, is the faster one.
+- Memory, drafter loaded, largest used during the run: 11.790 GB in base and 11.220 GB under q8+five at 4,509
+  positions (the Python edit); 11.715 and 11.077 GB at the 2,000-token prompt with 64 new tokens. The peaks published
+  before this job (11.58 to 11.72 GB in base, 11.01 under q8+five) were read after a generation; this job reads
+  the largest value during it, and it moves them by under 0.1 GB. All inside 16 GB.
+- After the 2,000-token prompt, 64 new tokens, one reasoning prompt: auto 63.3 tok/s, x0.921 of plain, 15 drafts
+  accepted of 33. One prompt and 64 tokens, so this is a reading and not a figure; it says the rule can lose just
+  after a long prompt, and it is not explained.
+
+Predictions against this job. Edit under q8+five was given 155 to 172 tok/s with 0.85 for 150 or more: measured
+153.6, over 150 and under the range. Peaks at 4,509 positions were given 11.7 to 12.9 GB: measured 11.22 and 11.79.
