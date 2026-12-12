@@ -642,6 +642,18 @@ fn parse() -> Result<Args> {
     if args.rows_levers && args.spec.is_none() {
         bail!("--rows-levers on: the rows passes of --spec, so --spec");
     }
+    // Each rows lever reads a switch of its own: without it the lever is a no-op, refused rather than run silently.
+    if args.rows_levers {
+        if !args.attn_q8 {
+            bail!("--rows-levers on without --attn-q8 on: the dequantize-once rows read the int8 attention only");
+        }
+        if args.p1 & llvq_llm::inkling::p1::ROTREG == 0 {
+            bail!("--rows-levers on without rotreg in --p1 ({}): the rows' down rotation in registers follows that lever", llvq_llm::inkling::p1::name(args.p1));
+        }
+        if let Some(m) = args.spec_moe.split(',').find(|m| !matches!(*m, "wide" | "shared")) {
+            bail!("--rows-levers on with --spec-moe {m}: the dequantize-once attention rows run on the wide rows kernels only (wide, shared)");
+        }
+    }
     if args.p1_arms.is_some() && args.p1_ab.is_none() {
         bail!("--p1-arms goes with --p1-ab");
     }
