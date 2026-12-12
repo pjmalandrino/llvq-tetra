@@ -385,14 +385,50 @@ impl SlotCache {
         Ok((kb.narrow(2, 0, held)?, vb.narrow(1, 0, held)?))
     }
 
+    /// Whether a rows pass of `t` rows (stage fT of the draft route) may run on
+    /// this slot. A bounded slot keeps `window + slack` positions once the
+    /// pass's rows are in; the commit of fewer rows must leave every key the
+    /// next row sees, which holds for any commit when `slack + 1 >= t`. A
+    /// smaller slack is refused by name, the slot unchanged.
+    pub fn check_rows(&self, t: usize) -> Result<()> {
+        if let Some(b) = self.bound {
+            if b.slack + 1 < t {
+                candle_core::bail!(
+                    "slot rows: a pass of {t} rows on a bounded sliding slot of slack {} (window {}): a commit of \
+                     fewer rows could drop keys the next row sees; a slack of at least {} is needed \
+                     (inkrun --kv-window bounded=<slack>)",
+                    b.slack,
+                    b.window,
+                    t - 1
+                );
+            }
+        }
+        Ok(())
+    }
+
     /// Forget the positions from `len` on (stage fT of the draft route: the
     /// rows a verification appended past the last one it accepts). The
     /// convolution states are the caller's to move. Refused past what the
-    /// slot holds or below what a bounded slot keeps.
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    /// slot holds, below what a bounded slot keeps, and, as
+    /// [`Self::check_rollback`] refuses, when a row at `len` would see a key a
+    /// bounded slot has dropped. [`Self::check_rows`] refuses the passes
+    /// whose commit could come to that.
+    #[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
     pub(super) fn truncate_kv(&mut self, len: usize) -> Result<()> {
         if len > self.len || len < self.base {
             candle_core::bail!("slot truncate: to {len} positions, the slot holds {}..{}", self.base, self.len);
+        }
+        if let Some(b) = self.bound {
+            let need_from = (len + 1).saturating_sub(b.window);
+            if len > 0 && need_from < self.base {
+                candle_core::bail!(
+                    "slot truncate: too deep for a bounded sliding slot: a row at position {len} needs keys from \
+                     position {need_from}, the slot keeps them from {} (window {}, slack {})",
+                    self.base,
+                    b.window,
+                    b.slack
+                );
+            }
         }
         self.len = len;
         Ok(())
@@ -562,5 +598,62 @@ impl SlotCache {
             attn: None,
         };
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `t` rows of keys and values for one head of 2 channels, each row its position.
+    fn rows(from: usize, t: usize) -> (Tensor, Tensor) {
+        let v: Vec<f32> = (from..from + t).flat_map(|p| [p as f32, -(p as f32)]).collect();
+        let k = Tensor::from_vec(v, (1, t, 2), &Device::Cpu).unwrap();
+        (k.clone(), k)
+    }
+
+    /// A bounded sliding slot of window `w` and slack `s` that has seen `len` positions one row at a time.
+    fn slot(w: usize, s: usize, len: usize) -> SlotCache {
+        let mut c = SlotCache::default();
+        c.bound(w, s).unwrap();
+        for p in 0..len {
+            let (k, v) = rows(p, 1);
+            c.append_kv(&k, &v).unwrap();
+            c.settle_window().unwrap();
+        }
+        c
+    }
+
+    /// A rows pass of `t` rows on a bounded sliding slot, then a commit of `n`: what the rows step does
+    /// (`AttnWeights::forward_dense_rows` appends then settles, `commit_rows` truncates). Whatever the slot's
+    /// state before the pass, the commit either leaves every key a row at `len0 + n` sees, or is refused.
+    /// With a slack below `t - 1` some state makes the commit of none drop keys: the pass is refused up front
+    /// by name ([`SlotCache::check_rows`]) and, past that check, the truncation is refused.
+    #[test]
+    fn bounded_rows_commit_keeps_the_window_or_is_refused() {
+        let (w, s) = (4, 2);
+        for t in 1..=6 {
+            let mut refused = 0;
+            for len0 in 20..20 + w + 2 * s + 1 {
+                let mut c = slot(w, s, len0);
+                assert_eq!(c.check_rows(t).is_ok(), s + 1 >= t, "check_rows({t}) with slack {s}");
+                let (k, v) = rows(len0, t);
+                c.append_kv(&k, &v).unwrap();
+                c.settle_window().unwrap();
+                match c.truncate_kv(len0) {
+                    Ok(()) => {
+                        assert_eq!(c.len(), len0);
+                        let need_from = len0 + 1 - w;
+                        assert!(c.base() <= need_from, "t {t}, len0 {len0}: the slot keeps keys from {}, a row at {len0} needs them from {need_from}", c.base());
+                    }
+                    Err(e) => {
+                        assert!(e.to_string().contains("too deep for a bounded sliding slot"), "{e}");
+                        refused += 1;
+                    }
+                }
+            }
+            // The refusals are exactly the passes check_rows refuses up front: none within the slack, some past it.
+            assert_eq!(refused > 0, s + 1 < t, "t {t}: {refused} commits refused");
+        }
     }
 }

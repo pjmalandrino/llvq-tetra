@@ -77,6 +77,10 @@ impl Inkling {
         if cache.slots.len() != self.n_slots() {
             candle_core::bail!("forward_rows: cache has {} slots, the model {}", cache.slots.len(), self.n_slots());
         }
+        // A bounded slot whose slack is below t - 1 could keep fewer than its window after the commit.
+        for s in &cache.slots {
+            s.check_rows(t).map_err(|e| candle_core::Error::msg(format!("forward_rows: {e}")))?;
+        }
         let g = self.glue.as_ref().expect("checked by rows_refusal");
         let lc = &self.cfg.loop_config;
         let eps = self.cfg.rms_norm_eps;

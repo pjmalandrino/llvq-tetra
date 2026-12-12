@@ -603,6 +603,11 @@ fn parse() -> Result<Args> {
             bail!("--rows-ab is a mode of its own: it sets the several-row switches itself, per arm");
         }
     }
+    if let (Some(slack), true) = (args.kv_slack, args.spec.is_some() || args.rows_ab.is_some()) {
+        if slack + 1 < ROWS_MAX {
+            bail!("--kv-window bounded={slack}: a rows pass of up to {ROWS_MAX} rows needs a slack of at least {} (--spec, --rows-ab)", ROWS_MAX - 1);
+        }
+    }
     if args.spec.is_none() && (args.spec_prompts.is_some() || args.mtp.is_some() || args.mtp_config.is_some() || !args.spec_k.is_empty() || args.spec_auto.is_some() || args.spec_trace.is_some()) {
         bail!("--spec-prompts, --mtp, --mtp-config and --spec-k go with --spec");
     }
