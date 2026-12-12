@@ -1,0 +1,121 @@
+W1212 21:23:10.175000 49914 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/645 [00:00<?, ?it/s]Loading weights:   8%|▊         | 49/645 [00:01<00:19, 30.84it/s]Loading weights: 100%|██████████| 645/645 [00:02<00:00, 376.67it/s]Loading weights: 100%|██████████| 645/645 [00:02<00:00, 299.97it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+  visit 00 L00 p0  load   2.7s  total    6.7s  ( 1707.0 tok/s this visit) | mps 12.3 GB
+  visit 01 L01 p0  load   2.2s  total    5.8s  ( 1975.1 tok/s this visit) | mps 12.3 GB
+  visit 02 L02 p0  load   2.0s  total    5.8s  ( 1987.5 tok/s this visit) | mps 12.3 GB
+  visit 03 L03 p0  load   2.0s  total    5.9s  ( 1955.1 tok/s this visit) | mps 12.3 GB
+  visit 04 L04 p0  load   2.0s  total    5.8s  ( 1980.5 tok/s this visit) | mps 12.3 GB
+  visit 05 L05 p0  load   2.0s  total    5.9s  ( 1941.7 tok/s this visit) | mps 12.3 GB
+  visit 06 L06 p1  load   2.0s  total    5.4s  ( 2110.5 tok/s this visit) | mps 12.3 GB
+  visit 07 L07 p1  load   2.1s  total    5.6s  ( 2063.0 tok/s this visit) | mps 12.3 GB
+  visit 08 L08 p1  load   2.1s  total    5.3s  ( 2161.1 tok/s this visit) | mps 12.3 GB
+  visit 09 L09 p1  load   2.5s  total    6.0s  ( 1932.5 tok/s this visit) | mps 12.3 GB
+  visit 10 L10 p1  load   2.1s  total    5.5s  ( 2109.3 tok/s this visit) | mps 12.3 GB
+  visit 11 L11 p1  load   2.2s  total    5.5s  ( 2087.4 tok/s this visit) | mps 12.3 GB
+  visit 12 L12 p1  load   2.3s  total    5.9s  ( 1963.8 tok/s this visit) | mps 12.3 GB
+  visit 13 L13 p1  load   2.1s  total    5.6s  ( 2047.3 tok/s this visit) | mps 12.3 GB
+  visit 14 L14 p1  load   2.1s  total    5.5s  ( 2106.2 tok/s this visit) | mps 12.3 GB
+  visit 15 L15 p1  load   2.2s  total    5.3s  ( 2165.4 tok/s this visit) | mps 12.3 GB
+  visit 16 L16 p1  load   2.2s  total    5.4s  ( 2123.1 tok/s this visit) | mps 12.3 GB
+  visit 17 L17 p1  load   2.1s  total    4.4s  ( 2614.5 tok/s this visit) | mps 12.3 GB
+  visit 18 L06 p2  load   1.8s  total    5.4s  ( 2148.6 tok/s this visit) | mps 12.3 GB
+  visit 19 L07 p2  load   1.7s  total    5.2s  ( 2202.0 tok/s this visit) | mps 12.3 GB
+  visit 20 L08 p2  load   1.8s  total    5.2s  ( 2221.4 tok/s this visit) | mps 12.3 GB
+  visit 21 L09 p2  load   1.8s  total    5.3s  ( 2176.5 tok/s this visit) | mps 12.3 GB
+  visit 22 L10 p2  load   1.8s  total    5.3s  ( 2172.0 tok/s this visit) | mps 12.3 GB
+  visit 23 L11 p2  load   1.8s  total    5.2s  ( 2196.8 tok/s this visit) | mps 13.4 GB
+  visit 24 L12 p2  load   1.9s  total    5.6s  ( 2044.8 tok/s this visit) | mps 13.4 GB
+  visit 25 L13 p2  load   1.8s  total    5.5s  ( 2104.1 tok/s this visit) | mps 13.4 GB
+  visit 26 L14 p2  load   1.8s  total    5.4s  ( 2126.9 tok/s this visit) | mps 13.4 GB
+  visit 27 L15 p2  load   1.8s  total    5.2s  ( 2193.2 tok/s this visit) | mps 13.4 GB
+  visit 28 L16 p2  load   1.8s  total    5.3s  ( 2182.1 tok/s this visit) | mps 13.4 GB
+  visit 29 L17 p2  load   1.8s  total    4.6s  ( 2493.9 tok/s this visit) | mps 13.4 GB
+  visit 30 L06 p3  load   1.8s  total    5.8s  ( 1987.3 tok/s this visit) | mps 13.4 GB
+  visit 31 L07 p3  load   1.9s  total    5.7s  ( 2010.4 tok/s this visit) | mps 13.4 GB
+  visit 32 L08 p3  load   1.9s  total    5.5s  ( 2107.5 tok/s this visit) | mps 13.4 GB
+  visit 33 L09 p3  load   1.9s  total    5.5s  ( 2100.4 tok/s this visit) | mps 13.4 GB
+  visit 34 L10 p3  load   2.0s  total    5.6s  ( 2062.5 tok/s this visit) | mps 13.4 GB
+  visit 35 L11 p3  load   1.9s  total    5.6s  ( 2044.2 tok/s this visit) | mps 13.4 GB
+  visit 36 L12 p3  load   1.9s  total    5.8s  ( 1984.5 tok/s this visit) | mps 13.4 GB
+  visit 37 L13 p3  load   1.9s  total    5.6s  ( 2035.9 tok/s this visit) | mps 13.4 GB
+  visit 38 L14 p3  load   2.0s  total    5.7s  ( 2017.2 tok/s this visit) | mps 13.4 GB
+  visit 39 L15 p3  load   2.0s  total    5.6s  ( 2041.8 tok/s this visit) | mps 13.4 GB
+  visit 40 L16 p3  load   1.9s  total    5.7s  ( 2027.1 tok/s this visit) | mps 13.4 GB
+  visit 41 L17 p3  load   1.9s  total    5.8s  ( 1996.5 tok/s this visit) | mps 13.4 GB
+  visit 42 L18 p0  load   2.4s  total    5.3s  ( 2151.4 tok/s this visit) | mps 13.4 GB
+  visit 43 L19 p0  load   2.3s  total    5.8s  ( 1974.2 tok/s this visit) | mps 13.4 GB
+  visit 44 L20 p0  load   1.6s  total    5.1s  ( 2246.2 tok/s this visit) | mps 13.4 GB
+  visit 45 L21 p0  load   1.7s  total    5.3s  ( 2160.5 tok/s this visit) | mps 13.4 GB
+  visit 46 L22 p0  load   1.8s  total    5.6s  ( 2056.9 tok/s this visit) | mps 13.4 GB
+  visit 47 L23 p0  load   1.6s  total    5.8s  ( 1986.7 tok/s this visit) | mps 13.4 GB
+  run: 18 x 639 tokens in 268.1s = 42.91 tok/s | mps 13.5 GB
+  visit 00 L00 p0  load   2.5s  total    3.0s  (   84.8 tok/s this visit) | mps 13.5 GB
+  visit 01 L01 p0  load   2.4s  total    2.7s  (   96.5 tok/s this visit) | mps 13.5 GB
+  visit 02 L02 p0  load   2.4s  total    2.6s  (   97.8 tok/s this visit) | mps 13.5 GB
+  visit 03 L03 p0  load   2.4s  total    2.7s  (   95.3 tok/s this visit) | mps 13.5 GB
+  visit 04 L04 p0  load   2.5s  total    2.8s  (   91.6 tok/s this visit) | mps 13.5 GB
+  visit 05 L05 p0  load   2.6s  total    2.9s  (   89.2 tok/s this visit) | mps 13.5 GB
+  visit 06 L06 p1  load   2.3s  total    2.6s  (  100.0 tok/s this visit) | mps 13.5 GB
+  visit 07 L07 p1  load   2.5s  total    2.8s  (   93.7 tok/s this visit) | mps 13.5 GB
+  visit 08 L08 p1  load   2.3s  total    2.5s  (  104.1 tok/s this visit) | mps 13.5 GB
+  visit 09 L09 p1  load   2.3s  total    2.6s  (   97.8 tok/s this visit) | mps 13.5 GB
+  visit 10 L10 p1  load   2.3s  total    2.5s  (  104.3 tok/s this visit) | mps 13.5 GB
+  visit 11 L11 p1  load   2.2s  total    2.5s  (  105.2 tok/s this visit) | mps 13.5 GB
+  visit 12 L12 p1  load   2.2s  total    2.5s  (  104.3 tok/s this visit) | mps 13.5 GB
+  visit 13 L13 p1  load   2.2s  total    2.4s  (  106.0 tok/s this visit) | mps 13.5 GB
+  visit 14 L14 p1  load   2.3s  total    2.5s  (  103.3 tok/s this visit) | mps 13.5 GB
+  visit 15 L15 p1  load   2.3s  total    2.5s  (  104.3 tok/s this visit) | mps 13.5 GB
+  visit 16 L16 p1  load   2.3s  total    2.5s  (  103.1 tok/s this visit) | mps 13.5 GB
+  visit 17 L17 p1  load   2.4s  total    2.5s  (  101.6 tok/s this visit) | mps 13.5 GB
+  visit 18 L06 p2  load   1.9s  total    2.3s  (  112.0 tok/s this visit) | mps 13.5 GB
+  visit 19 L07 p2  load   1.8s  total    2.0s  (  126.6 tok/s this visit) | mps 13.5 GB
+  visit 20 L08 p2  load   1.8s  total    2.0s  (  129.0 tok/s this visit) | mps 13.5 GB
+  visit 21 L09 p2  load   1.8s  total    2.1s  (  124.5 tok/s this visit) | mps 13.5 GB
+  visit 22 L10 p2  load   1.8s  total    2.0s  (  128.9 tok/s this visit) | mps 13.5 GB
+  visit 23 L11 p2  load   1.8s  total    2.2s  (  117.9 tok/s this visit) | mps 13.5 GB
+  visit 24 L12 p2  load   1.9s  total    2.1s  (  122.8 tok/s this visit) | mps 13.5 GB
+  visit 25 L13 p2  load   2.0s  total    2.2s  (  118.6 tok/s this visit) | mps 13.5 GB
+  visit 26 L14 p2  load   1.9s  total    2.1s  (  121.1 tok/s this visit) | mps 13.5 GB
+  visit 27 L15 p2  load   1.9s  total    2.1s  (  123.5 tok/s this visit) | mps 13.5 GB
+  visit 28 L16 p2  load   1.9s  total    2.1s  (  122.7 tok/s this visit) | mps 13.5 GB
+  visit 29 L17 p2  load   2.1s  total    2.3s  (  112.5 tok/s this visit) | mps 13.5 GB
+  visit 30 L06 p3  load   2.1s  total    2.3s  (  110.8 tok/s this visit) | mps 13.5 GB
+  visit 31 L07 p3  load   2.0s  total    2.2s  (  114.8 tok/s this visit) | mps 13.5 GB
+  visit 32 L08 p3  load   2.0s  total    2.2s  (  115.7 tok/s this visit) | mps 13.5 GB
+  visit 33 L09 p3  load   2.0s  total    2.2s  (  118.5 tok/s this visit) | mps 13.5 GB
+  visit 34 L10 p3  load   2.0s  total    2.2s  (  114.7 tok/s this visit) | mps 13.5 GB
+  visit 35 L11 p3  load   2.1s  total    2.3s  (  112.9 tok/s this visit) | mps 13.5 GB
+  visit 36 L12 p3  load   2.0s  total    2.2s  (  115.1 tok/s this visit) | mps 13.5 GB
+  visit 37 L13 p3  load   2.1s  total    2.3s  (  113.0 tok/s this visit) | mps 13.5 GB
+  visit 38 L14 p3  load   2.1s  total    2.3s  (  112.5 tok/s this visit) | mps 13.5 GB
+  visit 39 L15 p3  load   2.1s  total    2.3s  (  113.3 tok/s this visit) | mps 13.5 GB
+  visit 40 L16 p3  load   2.1s  total    2.3s  (  111.8 tok/s this visit) | mps 13.5 GB
+  visit 41 L17 p3  load   2.1s  total    2.3s  (  111.1 tok/s this visit) | mps 13.5 GB
+  visit 42 L18 p0  load   2.4s  total    2.5s  (  103.2 tok/s this visit) | mps 13.5 GB
+  visit 43 L19 p0  load   2.4s  total    2.6s  (   98.5 tok/s this visit) | mps 13.5 GB
+  visit 44 L20 p0  load   1.6s  total    1.8s  (  144.1 tok/s this visit) | mps 13.5 GB
+  visit 45 L21 p0  load   1.7s  total    1.9s  (  138.7 tok/s this visit) | mps 13.5 GB
+  visit 46 L22 p0  load   1.8s  total    1.9s  (  133.8 tok/s this visit) | mps 13.5 GB
+  visit 47 L23 p0  load   1.4s  total    1.6s  (  156.8 tok/s this visit) | mps 13.5 GB
+  run: 1 x 258 tokens in 112.6s = 2.29 tok/s | mps 13.5 GB
+CONTROL {"id": "gsm8k-test-0001", "positions": 258, "argmax_equal": 258, "max_abs_logit_diff": 0.0001068115234375, "logit_absmax": 29.782011032104492}
+      393.52 real       356.54 user       248.51 sys
+         10162061312  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+            42520194  page reclaims
+             2077040  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                  39  messages sent
+                  39  messages received
+                   1  signals received
+                3232  voluntary context switches
+             3373528  involuntary context switches
+           254725053  instructions retired
+           145047255  cycles elapsed
+            70632024  peak memory footprint
+rc=0

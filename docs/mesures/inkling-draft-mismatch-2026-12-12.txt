@@ -1,0 +1,74 @@
+INKLING 2 MINI: ARE THE DRAFTER'S REJECTED FIRST DRAFTS THE NATIVE MODEL'S TOKEN? STEP 0 OF THE DRAFT-HEAD PILOT,
+2026-12-12. MAC, $0.
+
+RESULT
+  Verdict: STOP. Overall f = 0.0845 [0.0686, 0.1031], 142 of 1,681 rejected first drafts equal the native model's
+  argmax (*measured*). That is under the 0.15 threshold of the plan, and reasoning's line is under it too (0.1213), so
+  both lines of the prereg read "stop". Retraining the head on our model's outputs can recover at most about 2 points
+  of depth-1 acceptance on any usage (bound below, *computed*). Most rejected drafts match neither model: they are the
+  drafter's own errors, not a shift between the native model and our file.
+  Prereg: proofs/preregistration-inkling-draft-mismatch-2026-12-12.md (commit 2a81f751, sha256 9d019dee, .ots beside
+  it). Plan: docs/plan-inkling-draft-head-pilot.md, section 4, step 0. Raw files: inkling-draft-mismatch-2026-12-12-brut/.
+
+PER USAGE (f pooled over generations, percentile bootstrap over generations, 2,000 resamples, seed 0)
+  usage       gens  anchors  rejected  = native  f                         bound, plan d1        bound, Mac d1
+  chat          6    2,355      918       59     0.0643 [0.0457, 0.0818]   0.0233 (d1 0.637)     0.0251 (d1 0.610)
+  code          5    1,995      425       42     0.0988 [0.0791, 0.1209]   0.0232 (d1 0.765)     0.0211 (d1 0.787)
+  reasoning     7    2,043      338       41     0.1213 [0.0827, 0.1549]   0.0173 (d1 0.857)     0.0201 (d1 0.835)
+  overall      18    6,393    1,681      142     0.0845 [0.0686, 0.1031]
+  Counts and f *measured*; bound = f x (1 - depth-1 acceptance), *computed*. "Plan d1" is the L4 trace of job
+  6b1c9f7c as the plan's section 2 gives it; "Mac d1" is the first-draft acceptance on these 18 generations.
+  No edit prompt is in the files, so edit has no line.
+
+HELD-OUT SIX AGAINST THE OTHER TWELVE
+  set                  rejected  = native  f
+  held-out (6)            680       60     0.0882 [0.0592, 0.1236]
+  other (12)            1,001       82     0.0819 [0.0657, 0.1031]
+  chat       held-out 24/359 = 0.0669, other 35/559 = 0.0626
+  code       held-out 17/192 = 0.0885, other 25/233 = 0.1073
+  reasoning  held-out 19/129 = 0.1473, other 22/209 = 0.1053
+  The two sets read within each other's intervals. Reasoning's held-out pair reads 0.147, still under 0.15.
+
+SECONDARY (no gate)
+  Native argmax equal to the served token at 89.6 % of anchors [87.2, 91.9] (chat 84.9, code 91.5, reasoning 93.3),
+  against 88.7 % on WikiText-2 (inkling-attn-int8-mac-2026-12-11.txt). Of the 1,681 rejected anchors, 421 (25 %) are
+  anchors where the native model and the served file disagree; at those, the draft is the native token 33.7 % of the
+  time [28.0, 42.2] (chat 23.8, code 44.7, reasoning 51.9). The mismatch is real where it exists, but it exists at a
+  quarter of the rejections, and the drafter takes the native side at a third of those.
+
+PREDICTION AGAINST RESULT
+  f overall about 0.10 (range 0.04 to 0.20)       0.0845                      inside
+  P(f >= 0.25) = 0.15, P(f < 0.15) = 0.60         f < 0.15                    -
+  native = served on 85 to 92 % of anchors        89.6 %                      inside
+
+HOW
+  Drafts: the drafter's first draft at every anchor p (p0 <= p < length - 1), recomputed by
+  ops/inkling/draft_mismatch.py drafts with drafter_replay.Drafter (blob f7f3100f, copied unchanged from
+  recherche/inkling-brouillon-2026-12-11), anchors in batches of 64, f32 on the BF16 weights, the served int4 g64
+  table decoded to f32, torch on MPS. Control 1 PASS: the count of first drafts equal to the next token matches
+  first_draft_hits of the 2026-12-11 accept.json for all 18 generations (drafts.log).
+  Native: ops/inkling/draft_mismatch.py native, executor.Teacher as evalkl.py uses it (layer-major, no KV cache,
+  NVFP4 experts dequantized to float32 by the library's own path, float32 on MPS), teacher-forced over prompt +
+  generation of each of the 18 generations, right-padded to 639 tokens with token 200010. Control 2 PASS:
+  gsm8k-test-0001 run alone and unpadded gives the same argmax at 258 of 258 positions, largest logit difference
+  1.07e-4 against a largest logit of 29.8 (native.log, CONTROL line).
+  Rejected: draft != served greedy token seq[p + 1]. f = rejected drafts equal to the native argmax at p, divided by
+  rejected drafts.
+  Inputs, sha256 checked against files.sha256 of 2026-12-11 before the run: gen.json 4ffd742d..., taps.f32
+  95622baf..., unembed.f32 a02ce003..., mtp.safetensors 7c3b6513.... gen.json holds the served LLVQ_S file's greedy
+  generations (inkverify gen, Metal, at most 400 new tokens): chat MT-Bench 081 to 086, code 121 to 125, reasoning
+  GSM8K test 0 to 6.
+
+MACHINE
+  M3 Max, 64 GB. Before each run: load 3.2 to 3.3 (1 min), 90 to 91 % memory free. nice -n 10, one model at a time.
+  Drafts: 20.1 s wall, 6.0 GB maximum resident. Native: 393.5 s wall (main pass 268.2 s for 11,502 padded positions,
+  control 112.8 s), peak MPS driver memory 13.5 GB, 10.2 GB maximum resident (all *measured*, /usr/bin/time -l and
+  torch.mps).
+
+WHAT WAS NOT DONE
+  Depths 2 to 7 were not read: the test is on the first draft, as the plan defines it. The bound assumes every
+  mismatch-type rejection would be recovered, so it is an upper bound on depth 1. No edit usage in the files.
+
+FILES (inkling-draft-mismatch-2026-12-12-brut/)
+  drafts.json, drafts.log, drafts.machine; native.json (argmax, second, top-1 and next-token probabilities per
+  position), native.log, native.machine; report.json (per generation and every split), report.txt.
