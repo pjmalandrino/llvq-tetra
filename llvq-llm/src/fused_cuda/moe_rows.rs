@@ -227,7 +227,25 @@ impl candle_core::CustomOp2 for MoeRowsOp<'_> {
                 let cfg = LaunchConfig { grid_dim: (nsel as u32, 1, 1), block_dim: (threads, 1, 1), shared_mem_bytes: n * 4 };
                 let probe = crate::inkling::probe_begin(|| stream.synchronize().is_ok());
                 crate::inkling::count_launch();
-                if down {
+                let reg = if down && crate::fused_cuda::rows_levers() && crate::inkling::p1::on(crate::inkling::p1::ROTREG) { super::reg_threads(n, m, k) } else { None };
+                if let Some(rt) = reg {
+                    // Phase 1 `rotreg` in the rows (2026-12-12, `set_rows_levers`): `moe_rot_p1`
+                    // with its stages in registers on the T * k slots, no
+                    // prefetch block. Each block's values are `moe_rot`'s
+                    // (host replay `p1_rotations_match_moe_rot`, 64 slots).
+                    let kp = self.rt.moe_p1_kernels()?;
+                    let (x_off, stride, which, reg32, nsel32, lo, hi, bytes) = (0u32, n, 1u32, 1u32, nsel as u32, 2u32, 3u32, 0u64);
+                    let cfg = LaunchConfig { grid_dim: (nsel32, 1, 1), block_dim: (rt, 1, 1), shared_mem_bytes: n * 4 };
+                    let mut b = kp.cuda.stream().launch_builder(&kp.f_rot);
+                    b.arg(x).arg(&l.ptr).arg(&sel).arg(&mut out).arg(&n).arg(&m).arg(&k).arg(&inv).arg(&x_off).arg(&stride).arg(&which);
+                    b.arg(&reg32).arg(&nsel32).arg(&lo).arg(&hi).arg(&bytes);
+                    // SAFETY (open): the sixteen arguments of `moe_rot_p1`
+                    // (`kernels/moe_tetra_p1.cu`), as `MoeP1Op`'s rotation
+                    // with `nsel` working blocks and none past them; `x`,
+                    // `out`, `sel` as for `moe_rot` below; `32 * k` threads
+                    // from `reg_threads`.
+                    unsafe { b.launch(cfg) }.map_err(launch_err("moe_rot_p1 (rows)"))?;
+                } else if down {
                     // The served `moe_rot` on the T * k slots, a row a slot.
                     let (x_off, stride, which) = (0u32, n, 1u32);
                     let mut b = self.served.cuda.stream().launch_builder(&self.served.f_rot);
@@ -246,7 +264,7 @@ impl candle_core::CustomOp2 for MoeRowsOp<'_> {
                     // `nsel / per_row` rows of `n` halves at 0 (checked).
                     unsafe { b.launch(cfg) }.map_err(launch_err("moe_rot_rows"))?;
                 }
-                crate::inkling::probe_end(probe, if down { "moe_rot" } else { "moe_rot_rows" }, || stream.synchronize().is_ok());
+                crate::inkling::probe_end(probe, if reg.is_some() { "moe_rot_p1" } else if down { "moe_rot" } else { "moe_rot_rows" }, || stream.synchronize().is_ok());
                 Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), Shape::from((nsel, n as usize))))
             }
             RowsStep::GateUp => {

@@ -35,6 +35,8 @@ pub struct AttnRowsQ8Kernels {
     out: Pipe,
     products_w: Pipe,
     out_w: Pipe,
+    products_d: Pipe,
+    out_d: Pipe,
     _module: llvq_cuda::gpu::Cuda,
 }
 
@@ -132,6 +134,8 @@ impl AttnDense {
             out: f("ad_out_rows_q8")?,
             products_w: f("ad_products_rows_q8w")?,
             out_w: f("ad_out_rows_q8w")?,
+            products_d: f("ad_products_rows_q8d")?,
+            out_d: f("ad_out_rows_q8d")?,
             _module: module,
         };
         Ok(self.rows_q8.get_or_init(|| k))
@@ -167,9 +171,11 @@ impl AttnDense {
             let xp = x.apply_op1_no_bwd(&pack_launch(k, "attn-dense-pack-rows", n, t, n, 0, false, None))?;
             let prod = if w.use_q8() {
                 let q = w.q8.as_ref().expect("use_q8");
+                let kq = self.rows_q8_kernels(x.device())?;
+                let once = crate::fused_cuda::rows_levers();
                 Launch {
-                    name: "attn-dense-products-rows-q8w",
-                    pipe: &self.rows_q8_kernels(x.device())?.products_w,
+                    name: if once { "attn-dense-products-rows-q8d" } else { "attn-dense-products-rows-q8w" },
+                    pipe: if once { &kq.products_d } else { &kq.products_w },
                     args: vec![Arg::Primary, Arg::Owned(&q.rows_codes, false), Arg::Owned(&q.rows_pairs, false), Arg::Out, Arg::Bytes(pargs)],
                     out_elems: t * l.rows,
                     out_shape: Shape::from(t * l.rows),
@@ -309,9 +315,11 @@ impl AttnDense {
             let args = Words::default().u(din).u(w.hidden).u(t);
             let op = if w.use_q8() {
                 let q = w.q8.as_ref().expect("use_q8");
+                let kq = self.rows_q8_kernels(a.device())?;
+                let once = crate::fused_cuda::rows_levers();
                 Launch {
-                    name: "attn-dense-out-rows-q8w",
-                    pipe: &self.rows_q8_kernels(a.device())?.out_w,
+                    name: if once { "attn-dense-out-rows-q8d" } else { "attn-dense-out-rows-q8w" },
+                    pipe: if once { &kq.out_d } else { &kq.out_w },
                     args: vec![Arg::Primary, Arg::Owned(&q.wo_codes, false), Arg::Owned(&q.wo_pairs, false), Arg::Out, Arg::Bytes(args)],
                     out_elems: t * w.hidden,
                     out_shape: Shape::from((t, w.hidden)),

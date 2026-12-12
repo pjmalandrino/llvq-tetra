@@ -195,3 +195,116 @@ extern "C" __global__ void ad_out_rows_q8w(
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// The dequantize-once forms (2026-12-12). The wide forms above call
+// `q8_dot16` once a row, so each chunk's sixteen weights are dequantized T
+// times (`__byte_perm`, `__fsub_rn`, `fma(s, q, b)`): on the L4 the products
+// went from 6.26 ms a pass at four rows to 12.51 at eight
+// (docs/mesures/inkling-nuit-cuda-2026-12-12.txt, section 8). Here a chunk's
+// weights are formed once into registers by the same three operations, then
+// each row runs the same sixteen fmas in index order into its own chain. The
+// weight a row multiplies is the same float, the fma the same, the order the
+// same: the one-row kernel's bits. Same packed rows, chunks, lanes and `wsum`.
+
+// The sixteen weights of a chunk, each fma(s, q, b) as `q8_dot4` forms it.
+__device__ __forceinline__ void q8_deq16(uint4 w, u32 pair, float wq[16])
+{
+    const float s = q8_h2f(pair & 0xffffu);
+    const float b = q8_h2f(pair >> 16);
+#pragma unroll
+    for (u32 k = 0; k < 4u; k++) {
+        wq[k] = __fmaf_rn(s, q8_code(w.x, k), b);
+        wq[4u + k] = __fmaf_rn(s, q8_code(w.y, k), b);
+        wq[8u + k] = __fmaf_rn(s, q8_code(w.z, k), b);
+        wq[12u + k] = __fmaf_rn(s, q8_code(w.w, k), b);
+    }
+}
+
+// One row's chain over a chunk: acc = fma(w_k, x_k, acc), k = 0..15.
+__device__ __forceinline__ float q8_fma16(const float wq[16], const float xs[16], float acc)
+{
+#pragma unroll
+    for (u32 k = 0; k < 16u; k++) {
+        acc = __fmaf_rn(wq[k], xs[k], acc);
+    }
+    return acc;
+}
+
+// `ad_products_rows_q8w`, each chunk dequantized once for the rows.
+extern "C" __global__ void ad_products_rows_q8d(
+    const float* x,
+    const u32* codes,
+    const u32* pairs,
+    float* out,
+    u32 h, u32 rows, u32 q_rows, u32 k_rows,
+    u32 nrows, u32 x_stride, u32 xk_off, u32 xv_off)
+{
+    const u32 lane = threadIdx.x & 31u;
+    const u32 r = blockIdx.x * NSG + (threadIdx.x >> 5);
+    if (r >= rows) { return; }
+    const u32 xo = r < q_rows ? 0u : (r - q_rows < k_rows ? xk_off : xv_off);
+    const u32 n16 = h / 16u;
+    const uint4* wr = reinterpret_cast<const uint4*>(codes + (unsigned long long)r * (h >> 2));
+    const u32* pr = pairs + (unsigned long long)r * (h >> 6);
+    float acc[Q8_ROWS_MAX];
+#pragma unroll
+    for (u32 t = 0; t < Q8_ROWS_MAX; t++) { acc[t] = 0.0f; }
+    for (u32 i = lane; i < n16; i += 32u) {
+        float wq[16];
+        q8_deq16(wr[i], pr[i / 4u], wq);
+#pragma unroll
+        for (u32 t = 0; t < Q8_ROWS_MAX; t++) {
+            if (t < nrows) {
+                float xs[16];
+                x16_load(x + xo + (unsigned long long)t * x_stride + 16u * i, xs);
+                acc[t] = q8_fma16(wq, xs, acc[t]);
+            }
+        }
+    }
+#pragma unroll
+    for (u32 t = 0; t < Q8_ROWS_MAX; t++) {
+        if (t < nrows) {
+            const float sd = wsum(acc[t]);
+            if (lane == 0u) { out[(unsigned long long)t * rows + r] = sd; }
+        }
+    }
+}
+
+// `ad_out_rows_q8w`, each chunk dequantized once for the rows.
+extern "C" __global__ void ad_out_rows_q8d(
+    const float* xg,
+    const u32* codes,
+    const u32* pairs,
+    float* out,
+    u32 din, u32 rows, u32 nrows)
+{
+    const u32 lane = threadIdx.x & 31u;
+    const u32 r = blockIdx.x * NSG + (threadIdx.x >> 5);
+    if (r >= rows) { return; }
+    const u32 n16 = din / 16u;
+    const uint4* wr = reinterpret_cast<const uint4*>(codes + (unsigned long long)r * (din >> 2));
+    const u32* pr = pairs + (unsigned long long)r * (din >> 6);
+    float acc[Q8_ROWS_MAX];
+#pragma unroll
+    for (u32 t = 0; t < Q8_ROWS_MAX; t++) { acc[t] = 0.0f; }
+    for (u32 i = lane; i < n16; i += 32u) {
+        float wq[16];
+        q8_deq16(wr[i], pr[i / 4u], wq);
+#pragma unroll
+        for (u32 t = 0; t < Q8_ROWS_MAX; t++) {
+            if (t < nrows) {
+                float xs[16];
+                x16_load(xg + 16u * i + (unsigned long long)t * din, xs);
+                acc[t] = q8_fma16(wq, xs, acc[t]);
+            }
+        }
+    }
+#pragma unroll
+    for (u32 t = 0; t < Q8_ROWS_MAX; t++) {
+        if (t < nrows) {
+            const float so = wsum(acc[t]);
+            if (lane == 0u) { out[(unsigned long long)t * rows + r] = so; }
+        }
+    }
+}

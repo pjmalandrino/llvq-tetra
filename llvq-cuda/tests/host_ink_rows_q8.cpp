@@ -14,6 +14,8 @@
 //   'p', 'o' the same arguments; the rows side is the wide form: the rows
 //       packed by `ad_pack_rows` (`ink_attn_rows.cu`), then
 //       `ad_products_rows_q8w` or `ad_out_rows_q8w`
+//   'd', 'e' the same as 'p', 'o' through the dequantize-once forms
+//       `ad_products_rows_q8d` and `ad_out_rows_q8d`
 // stdout: u64 count of the rows output's words still holding the poison,
 //         u64 the same for the one-row outputs, then the rows output (f32,
 //         t * rows), then the one-row outputs (f32, t * rows).
@@ -93,8 +95,9 @@ static std::vector<float> poisoned(size_t n) {
 
 int main() {
     const unsigned char tag = rd1<unsigned char>();
-    const bool wide = tag == 'p' || tag == 'o';
-    if (tag == 'P' || tag == 'p') {
+    const bool once = tag == 'd' || tag == 'e';
+    const bool wide = tag == 'p' || tag == 'o' || once;
+    if (tag == 'P' || tag == 'p' || tag == 'd') {
         const u32 h = rd1<u32>(), rows = rd1<u32>(), q_rows = rd1<u32>(), k_rows = rd1<u32>();
         const u32 t = rd1<u32>(), x_stride = rd1<u32>(), xk_off = rd1<u32>(), xv_off = rd1<u32>();
         auto x = rd<float>((size_t)t * x_stride);
@@ -108,8 +111,13 @@ int main() {
                 ia::ad_pack_rows(x.data(), x.data(), xw.data(), x_stride, t, x_stride, 0u, 0u);
             });
             hostgrid::launch_seq((rows + 7) / 8, MV_TG, [&] {
-                ia::ad_products_rows_q8w(xw.data(), c, pairs.data(), rows_out.data(), h, rows, q_rows, k_rows, t, x_stride,
-                                         xk_off, xv_off);
+                if (once) {
+                    ia::ad_products_rows_q8d(xw.data(), c, pairs.data(), rows_out.data(), h, rows, q_rows, k_rows, t,
+                                             x_stride, xk_off, xv_off);
+                } else {
+                    ia::ad_products_rows_q8w(xw.data(), c, pairs.data(), rows_out.data(), h, rows, q_rows, k_rows, t,
+                                             x_stride, xk_off, xv_off);
+                }
             });
         } else {
             hostgrid::launch_seq((rows + 7) / 8, MV_TG, [&] {
@@ -126,7 +134,7 @@ int main() {
             });
         }
         emit(rows_out, one);
-    } else if (tag == 'O' || tag == 'o') {
+    } else if (tag == 'O' || tag == 'o' || tag == 'e') {
         const u32 din = rd1<u32>(), rows = rd1<u32>(), t = rd1<u32>(), av_stride = rd1<u32>(), g_stride = rd1<u32>();
         auto av = rd<float>((size_t)t * av_stride);
         auto gate = rd<float>((size_t)t * g_stride);
@@ -140,7 +148,11 @@ int main() {
                 ia::ad_pack_rows(av.data(), gate.data(), xg.data(), din, t, av_stride, g_stride, 1u);
             });
             hostgrid::launch_seq((rows + 7) / 8, MV_TG, [&] {
-                ia::ad_out_rows_q8w(xg.data(), c, pairs.data(), rows_out.data(), din, rows, t);
+                if (once) {
+                    ia::ad_out_rows_q8d(xg.data(), c, pairs.data(), rows_out.data(), din, rows, t);
+                } else {
+                    ia::ad_out_rows_q8w(xg.data(), c, pairs.data(), rows_out.data(), din, rows, t);
+                }
             });
         } else {
             hostgrid::launch_seq((rows + 7) / 8, MV_TG, [&] {

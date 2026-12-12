@@ -208,6 +208,21 @@ fn wide_rows_equal_the_one_row_kernel() {
     }
 }
 
+/// The same case through the dequantize-once form (`d`, `e`): packed rows,
+/// each chunk's weights formed once for the rows.
+fn once(mut c: Case) -> Case {
+    c.cmd[0] = if c.cmd[0] == b'P' { b'd' } else { b'e' };
+    c.name = format!("once {}", c.name);
+    c
+}
+
+#[test]
+fn once_rows_equal_the_one_row_kernel() {
+    for c in product_cases().into_iter().chain(out_cases()) {
+        check(&once(c));
+    }
+}
+
 const R: &str = "llvq-llm/kernels/ink_attn_rows_q8.cu";
 const RB: &str = "llvq-llm/kernels/ink_attn_rows.cu";
 
@@ -221,6 +236,8 @@ fn every_rows_q8_kernel_has_a_killed_mutant() {
     let o = || vec![out(DIN, 24, 8, DIN + 64, DIN + 320, 21), out(1088, 13, 3, 1088, 1600, 22)];
     let pw = || p().into_iter().map(wide).collect::<Vec<_>>();
     let ow = || o().into_iter().map(wide).collect::<Vec<_>>();
+    let pd = || p().into_iter().map(once).collect::<Vec<_>>();
+    let od = || o().into_iter().map(once).collect::<Vec<_>>();
     let mutants: Vec<Mutant> = vec![
         // the wide products: every row reads row 0's input
         ("w_row_stride", vec![(R, "x16_load(x + (unsigned long long)t * x_stride + xo + 16u * i, xv16);", "x16_load(x + xo + 16u * i, xv16);")], pw()),
@@ -250,6 +267,24 @@ fn every_rows_q8_kernel_has_a_killed_mutant() {
         ("out_codes", vec![(R, "codes + (unsigned long long)r * (din / 4u)", "codes + (unsigned long long)(r + 1u < rows ? r + 1u : r) * (din / 4u)")], o()),
         // the same values summed in another order: each chunk's sum added to the chain
         ("order", vec![(R, "acc[t] = q8_dot16(wv, pv, xg, acc[t]);", "acc[t] = acc[t] + q8_dot16(wv, pv, xg, 0.0f);")], o()),
+        // the once products: every row reads row 0's input
+        ("d_row_stride", vec![(R, "x16_load(x + xo + (unsigned long long)t * x_stride + 16u * i, xs);", "x16_load(x + xo + 16u * i, xs);")], pd()),
+        // the once products: the value rows read the key input
+        ("d_select", vec![(R, "(r - q_rows < k_rows ? xk_off : xv_off)", "(r - q_rows <= k_rows ? xk_off : xv_off)")], pd()),
+        // the once products: the pair of the group one chunk later
+        ("d_group", vec![(R, "q8_deq16(wr[i], pr[i / 4u], wq);\n#pragma unroll\n        for (u32 t = 0; t < Q8_ROWS_MAX; t++) {\n            if (t < nrows) {\n                float xs[16];\n                x16_load(x + xo", "q8_deq16(wr[i], pr[(i + 1u) / 4u], wq);\n#pragma unroll\n        for (u32 t = 0; t < Q8_ROWS_MAX; t++) {\n            if (t < nrows) {\n                float xs[16];\n                x16_load(x + xo")], pd()),
+        // the dequantization: the third word's bytes in reverse order
+        ("d_byte", vec![(R, "wq[8u + k] = __fmaf_rn(s, q8_code(w.z, k), b);", "wq[8u + k] = __fmaf_rn(s, q8_code(w.z, 3u - k), b);")], pd()),
+        // the dequantization: scale and bias exchanged
+        ("d_scale", vec![(R, "const float s = q8_h2f(pair & 0xffffu);\n    const float b = q8_h2f(pair >> 16);\n#pragma unroll\n    for (u32 k = 0; k < 4u; k++) {", "const float b = q8_h2f(pair & 0xffffu);\n    const float s = q8_h2f(pair >> 16);\n#pragma unroll\n    for (u32 k = 0; k < 4u; k++) {")], pd()),
+        // a row's chain in another order: the chunk summed apart, then added
+        ("d_order", vec![(R, "acc = __fmaf_rn(wq[k], xs[k], acc);", "acc = acc + __fmul_rn(wq[k], xs[k]);")], pd()),
+        // the once output projection: every row reads row 0's packed row
+        ("d_out_row", vec![(R, "x16_load(xg + 16u * i + (unsigned long long)t * din, xs);", "x16_load(xg + 16u * i, xs);")], od()),
+        // the once output projection: the last row never stored
+        ("d_out_nrows", vec![(R, "if (lane == 0u) { out[(unsigned long long)t * rows + r] = so; }", "if (lane == 0u && t + 1u < nrows) { out[(unsigned long long)t * rows + r] = so; }")], od()),
+        // the once output projection: the next row's codes
+        ("d_out_codes", vec![(R, "codes + (unsigned long long)r * (din >> 2)", "codes + (unsigned long long)(r + 1u < rows ? r + 1u : r) * (din >> 2)")], od()),
     ];
     let mut survivors = vec![];
     for (tag, edits, cases) in &mutants {

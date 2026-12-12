@@ -467,6 +467,9 @@ fn p1_rotations_match_moe_rot() {
     // m = 64 and 32: two and one values a lane
     check("rotreg m 64", &p1_rot(64 * 3, 1, 2, 1, 0, 179));
     check("rotreg m 32", &p1_rot(32 * 5, 0, 2, 1, 0, 180));
+    // the down rotation of a rows pass: 64 slots (8 rows of 8), the grid of
+    // `moe_rows.rs` when `rotreg` is on (2026-12-12)
+    check("rotreg down, 64 slots", &p1_rot(INTER as usize, 1, 64, 1, 0, 181));
 }
 
 #[test]

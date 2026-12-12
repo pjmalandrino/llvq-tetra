@@ -137,6 +137,24 @@ pub fn set_rows_shared(on: bool) {
 pub fn rows_shared() -> bool {
     ROWS_SHARED.load(std::sync::atomic::Ordering::Relaxed)
 }
+static ROWS_LEVERS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Two levers of the verification rows (2026-12-12), both the same bits on
+/// their host replays. Under [`set_rows_wide`] with the int8 attention, the
+/// dequantize-once forms of the attention rows (`ad_products_rows_q8d`,
+/// `ad_out_rows_q8d`): each chunk's sixteen weights formed once for the T rows
+/// instead of once a row (`llvq-cuda/tests/ink_rows_q8_matches_q8.rs`). With
+/// phase 1 `rotreg` on, the routed experts' down rotation of the rows through
+/// `moe_rot_p1` in registers (`ink_visit_matches_served.rs`,
+/// `p1_rotations_match_moe_rot`, 64 slots). Off by default.
+pub fn set_rows_levers(on: bool) {
+    ROWS_LEVERS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether [`set_rows_levers`] is on.
+pub fn rows_levers() -> bool {
+    ROWS_LEVERS.load(std::sync::atomic::Ordering::Relaxed)
+}
 pub use ops::QuantEmbed;
 pub use runtime::FusedRuntime;
 

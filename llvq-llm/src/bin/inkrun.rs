@@ -310,6 +310,10 @@ struct Args {
     contexts: Vec<usize>,
     rows: Vec<usize>,
     rows_kinds: Vec<char>,
+    /// `--rows-levers on`: the rows passes of `--spec` take the night's rows
+    /// levers (`fused_cuda::set_rows_levers`): the int8 attention rows
+    /// dequantized once a chunk, and `rotreg` in the down rotation under `--p1`.
+    rows_levers: bool,
     reps: usize,
 }
 
@@ -333,8 +337,8 @@ fn usage() -> ! {
          [--rollback-gate on] [--prefill-rows 1|2|4|8] [--head bf16|int4 --head-table <file>] \
          [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--attn-q8 off|on] [--q8-ab R [--q8-kl FILE [--q8-kl-from N] [--q8-kl-n N]] [--q8-p1 LIST]] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>] [--visit base|fold] [--visit-ab R] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]] \
-         [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--rows-kinds p,l,f,u,w,s] [--reps 3]] \
-         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 6,0.25,8[,0,2,0]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both]]"
+         [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--rows-kinds p,l,f,u,w,s,o] [--reps 3]] \
+         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 6,0.25,8[,0,2,0]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on]]"
     );
     std::process::exit(2)
 }
@@ -534,6 +538,11 @@ fn parse() -> Result<Args> {
         contexts: list(take("contexts"), "contexts")?,
         rows: list(take("rows"), "rows")?,
         rows_kinds: take("rows-kinds").unwrap_or_else(|| "p,l,f,u".into()).split(',').map(|k| k.trim().chars().next().unwrap_or(' ')).collect(),
+        rows_levers: match take("rows-levers").as_deref() {
+            None | Some("off") => false,
+            Some("on") => true,
+            Some(o) => bail!("--rows-levers {o}: off or on"),
+        },
         reps: take("reps").map(|v| v.parse()).transpose().context("--reps")?.unwrap_or(0),
     };
     if args.q8_kl.is_some() && args.q8_ab.is_none() {
@@ -581,8 +590,11 @@ fn parse() -> Result<Args> {
         if args.rows.iter().any(|&t| t == 0 || t > ROWS_MAX) {
             bail!("--rows {:?}: each between 1 and {ROWS_MAX}", args.rows);
         }
-        if args.rows_kinds.iter().any(|c| !"plfuws".contains(*c)) {
-            bail!("--rows-kinds {:?}: a comma list of p (prompt), l (lean), f (rows), u (union), w (wide rows), s (wide, experts shared)", args.rows_kinds);
+        if args.rows_kinds.iter().any(|c| !"plfuwso".contains(*c)) {
+            bail!("--rows-kinds {:?}: a comma list of p (prompt), l (lean), f (rows), u (union), w (wide rows), s (wide, experts shared), o (s with the rows levers)", args.rows_kinds);
+        }
+        if args.rows_levers {
+            bail!("--rows-levers goes with --spec; under --rows-ab the o arms carry it");
         }
         if args.visit_ab.is_some() || args.p1_ab.is_some() || args.visit_fold || args.kernel_times || args.phases > 0 || args.prefill_phases
             || args.save_at.is_some() || args.routing_out.is_some() || args.routing_steps_out.is_some()
@@ -621,6 +633,9 @@ fn parse() -> Result<Args> {
         {
             bail!("--spec is a mode of its own");
         }
+    }
+    if args.rows_levers && args.spec.is_none() {
+        bail!("--rows-levers on: the rows passes of --spec, so --spec");
     }
     if args.p1_arms.is_some() && args.p1_ab.is_none() {
         bail!("--p1-arms goes with --p1-ab");
@@ -1153,6 +1168,10 @@ enum RowsArm {
     Wide(usize),
     /// `Wide` with each expert of the rows' union read once (`fused_cuda::set_rows_shared`).
     Shared(usize),
+    /// `Shared` with the rows levers (`fused_cuda::set_rows_levers`): the int8
+    /// attention rows dequantized once a chunk, `rotreg` in the down rotation;
+    /// the same launches as `Shared` without `--attn-q8 on` and `--p1` rotreg.
+    Once(usize),
 }
 
 impl RowsArm {
@@ -1166,6 +1185,7 @@ impl RowsArm {
             RowsArm::Union(t) => format!("u{t}"),
             RowsArm::Wide(t) => format!("w{t}"),
             RowsArm::Shared(t) => format!("s{t}"),
+            RowsArm::Once(t) => format!("o{t}"),
         }
     }
 }
@@ -1252,10 +1272,11 @@ fn rows_call(
             secs.push(t.elapsed().as_secs_f64());
         }
         #[cfg(all(target_os = "linux", feature = "cuda"))]
-        RowsArm::Fused(n) | RowsArm::Union(n) | RowsArm::Wide(n) | RowsArm::Shared(n) => {
+        RowsArm::Fused(n) | RowsArm::Union(n) | RowsArm::Wide(n) | RowsArm::Shared(n) | RowsArm::Once(n) => {
             llvq_llm::fused_cuda::set_moe_rows_union(matches!(arm, RowsArm::Union(_)));
-            llvq_llm::fused_cuda::set_rows_wide(matches!(arm, RowsArm::Wide(_) | RowsArm::Shared(_)));
-            llvq_llm::fused_cuda::set_rows_shared(matches!(arm, RowsArm::Shared(_)));
+            llvq_llm::fused_cuda::set_rows_wide(matches!(arm, RowsArm::Wide(_) | RowsArm::Shared(_) | RowsArm::Once(_)));
+            llvq_llm::fused_cuda::set_rows_shared(matches!(arm, RowsArm::Shared(_) | RowsArm::Once(_)));
+            llvq_llm::fused_cuda::set_rows_levers(matches!(arm, RowsArm::Once(_)));
             let t = Instant::now();
             let out = model.forward_rows(&g[..n], cache, &[]);
             let out = match out {
@@ -1264,6 +1285,7 @@ fn rows_call(
                     llvq_llm::fused_cuda::set_moe_rows_union(false);
                     llvq_llm::fused_cuda::set_rows_wide(false);
                     llvq_llm::fused_cuda::set_rows_shared(false);
+                    llvq_llm::fused_cuda::set_rows_levers(false);
                     return Err(e.into());
                 }
             };
@@ -1273,9 +1295,10 @@ fn rows_call(
             llvq_llm::fused_cuda::set_moe_rows_union(false);
             llvq_llm::fused_cuda::set_rows_wide(false);
             llvq_llm::fused_cuda::set_rows_shared(false);
+            llvq_llm::fused_cuda::set_rows_levers(false);
         }
         #[cfg(not(all(target_os = "linux", feature = "cuda")))]
-        RowsArm::Fused(_) | RowsArm::Union(_) | RowsArm::Wide(_) | RowsArm::Shared(_) => bail!("--rows-ab: the fT arm needs CUDA"),
+        RowsArm::Fused(_) | RowsArm::Union(_) | RowsArm::Wide(_) | RowsArm::Shared(_) | RowsArm::Once(_) => bail!("--rows-ab: the fT arm needs CUDA"),
     }
     cache.rollback(mark)?;
     Ok((secs, rows))
@@ -1325,6 +1348,9 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
             }
             if kind('s') {
                 arms.extend(args.rows.iter().map(|&t| RowsArm::Shared(t)));
+            }
+            if kind('o') {
+                arms.extend(args.rows.iter().map(|&t| RowsArm::Once(t)));
             }
         }
         Some(why) => eprintln!("inkrun: rows-ab: no fT arm: {why}"),
@@ -1427,12 +1453,14 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         #[cfg(all(target_os = "linux", feature = "cuda"))]
         let commit_check: Vec<Value> = if fused_refusal.is_none() {
             let mut v = vec![];
-            // (wide, shared) kernel sets, each checked
-            let sets: Vec<(bool, bool)> = [(kind('f') || kind('u'), (false, false)), (kind('w'), (true, false)), (kind('s'), (true, true))]
-                .into_iter().filter(|x| x.0).map(|x| x.1).collect();
-            for (wide, shared) in sets {
+            // (wide, shared, once) kernel sets, each checked
+            let sets: Vec<(bool, bool, bool)> =
+                [(kind('f') || kind('u'), (false, false, false)), (kind('w'), (true, false, false)), (kind('s'), (true, true, false)), (kind('o'), (true, true, true))]
+                    .into_iter().filter(|x| x.0).map(|x| x.1).collect();
+            for (wide, shared, once) in sets {
                 llvq_llm::fused_cuda::set_rows_wide(wide);
                 llvq_llm::fused_cuda::set_rows_shared(shared);
+                llvq_llm::fused_cuda::set_rows_levers(once);
                 for &n in &args.rows {
                     for m in [0, n / 2, n].into_iter().filter(|&m| m < ROWS_MAX) {
                         let out = model.forward_rows(&g[..n], &mut cache, &[])?;
@@ -1441,12 +1469,13 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
                         let r = host_rows(&l)?.remove(0);
                         cache.rollback(&mark)?;
                         let (ax, _) = row_top2(&r);
-                        v.push(json!({"wide": wide, "shared": shared, "rows": n, "kept": m, "next_argmax": ax, "reference_argmax": row_top2(&reference[m]).0,
+                        v.push(json!({"wide": wide, "shared": shared, "once": once, "rows": n, "kept": m, "next_argmax": ax, "reference_argmax": row_top2(&reference[m]).0,
                                       "bit_identical": r == reference[m]}));
                     }
                 }
                 llvq_llm::fused_cuda::set_rows_wide(false);
                 llvq_llm::fused_cuda::set_rows_shared(false);
+                llvq_llm::fused_cuda::set_rows_levers(false);
             }
             eprintln!("inkrun: rows-ab context {n_ctx} fT commit check: {}", Value::Array(v.clone()));
             v
@@ -1466,12 +1495,14 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
             RowsArm::Union(4),
             RowsArm::Wide(4),
             RowsArm::Shared(4),
+            RowsArm::Once(4),
             RowsArm::Prompt(8),
             RowsArm::Lean(8),
             RowsArm::Fused(8),
             RowsArm::Union(8),
             RowsArm::Wide(8),
             RowsArm::Shared(8),
+            RowsArm::Once(8),
         ]
             .into_iter()
             .filter(|a| arms.contains(a))
@@ -1500,7 +1531,7 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         set_lean(false);
         let arm_reports: Vec<Value> = (0..na)
             .map(|a| {
-                json!({"arm": arms[a].name(), "rows": match arms[a] { RowsArm::Prompt(t) | RowsArm::Lean(t) | RowsArm::Fused(t) | RowsArm::Union(t) | RowsArm::Wide(t) | RowsArm::Shared(t) => t, RowsArm::D1 => 1, RowsArm::Seq => 1 },
+                json!({"arm": arms[a].name(), "rows": match arms[a] { RowsArm::Prompt(t) | RowsArm::Lean(t) | RowsArm::Fused(t) | RowsArm::Union(t) | RowsArm::Wide(t) | RowsArm::Shared(t) | RowsArm::Once(t) => t, RowsArm::D1 => 1, RowsArm::Seq => 1 },
                        "round_medians_seconds": arm_med[a], "median_seconds": med(&arm_med[a]),
                        "ratio_over_dseq": {"per_round": ratio[a], "median": med(&ratio[a]), "range": range(&ratio[a])},
                        "logits_same_every_call": same_as_first[a]})
@@ -1512,7 +1543,7 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         }
         eprintln!("inkrun: rows-ab context {n_ctx} lean identical to prompt: {}", Value::Object(lean_identical.clone()));
         for rv in &rows_vs_reference {
-            if rv["arm"].as_str().is_some_and(|a| a.starts_with('f') || a.starts_with('u')) {
+            if rv["arm"].as_str().is_some_and(|a| a.starts_with(['f', 'u', 'w', 's', 'o'])) {
                 let rows = rv["rows"].as_array().map(Vec::as_slice).unwrap_or_default();
                 let bit = rows.iter().all(|r| r["bit_identical"] == json!(true));
                 let arg = rows.iter().all(|r| r["same_argmax"] == json!(true));
@@ -1625,6 +1656,8 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     }
     // auto and trace run on the shared kernels when `shared` is a kind, else on the wide ones when `wide` is
     let auto_shared = kinds.contains(&"shared");
+    // The rows levers for every rows pass of this run.
+    llvq_llm::fused_cuda::set_rows_levers(args.rows_levers);
     let auto_wide = auto_shared || kinds.contains(&"wide");
     if args.spec_auto.is_some() {
         arms.push(AUTO_ARM);
@@ -1747,7 +1780,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     }
     let report = json!({
         "bin": "inkrun", "mode": "spec", "device": args.device, "rounds_timed": rounds, "max_new": args.spec_max_new,
-        "ks": args.spec_k, "auto": args.spec_auto.map(|(a, b, c, d, e, f)| json!({"kmax": a, "stop_p": b, "plain_run": c, "kmin": d, "prior": e, "count_draft": f})), "trace_k": args.spec_trace, "moe": args.spec_moe, "arms": arms.iter().map(|&a| arm_name(a)).collect::<Vec<_>>(), "dtype": format!("{dtype:?}"), "stop": stop,
+        "ks": args.spec_k, "auto": args.spec_auto.map(|(a, b, c, d, e, f)| json!({"kmax": a, "stop_p": b, "plain_run": c, "kmin": d, "prior": e, "count_draft": f})), "trace_k": args.spec_trace, "moe": args.spec_moe, "rows_levers": args.rows_levers, "arms": arms.iter().map(|&a| arm_name(a)).collect::<Vec<_>>(), "dtype": format!("{dtype:?}"), "stop": stop,
         "prompts": ps.iter().map(|(k, i, ids)| json!({"kind": k, "id": i, "len": ids.len()})).collect::<Vec<_>>(),
         "gate_identical": mismatches.is_empty(), "mismatches": mismatches, "summary": summary,
         "memory": {"after_resident": mem_resident, "before_drafter": mem_before_drafter, "after_drafter": mem_after_drafter,
