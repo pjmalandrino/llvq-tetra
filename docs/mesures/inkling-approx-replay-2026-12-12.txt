@@ -1,0 +1,130 @@
+Approximate verification for Inkling 2 Mini's speculative decoding, bounded on the CPU, 2026-12-12. $0, no card.
+
+Result: not decidable from the records, and not killed. No record holds the target's top-k or its probabilities, so
+top-2, top-3 and the margin rule cannot be told apart or replayed. Bounded as a function of the rescue rate rho (the
+share of first misses whose draft the relaxed rule would keep), chat passes the x1.15 bar over exact auto from rho =
+0.45 to 0.50 at the ceiling and from rho = 0.60 to 0.65 at the floor; reasoning needs rho >= 0.65 even at the ceiling
+(computed, L40S). The price is about 9 substitutions a hundred tokens on chat at rho = 0.45, and every token after the
+first substitution differs from plain decoding. One trace job with the target's top 8 recorded (14 minutes, $0.19 on
+an L4, the last such job measured) turns rho from an assumption into a figure.
+
+Every number below is computed by replay unless labelled measured or estimated. Script:
+ops/inkling/approx_replay.py (imports spec_sim.py and tree_replay.py). Raw output:
+inkling-approx-replay-2026-12-12-brut/approx-replay.txt. Mac, nice 10, 5 s of CPU.
+
+1. What the records hold
+
+Section 0 of the script lists every run field of the 23 JSON records under inkling-nuit-cuda-2026-12-12-brut,
+inkling-headline-final-2026-12-12-brut, inkling-copy-cuda-2026-12-12-brut and inkling-draft-head-2026-12-12-brut.
+The union is: accepted, arm, chosen, copy_accepted, copy_drafted, copy_passes, decode_s, draft_s, drafted, first_s,
+hist, id, k, kind, pass_log, passes, round, same_as_plain, tok_per_s, token_ids, tokens, trace.
+
+Per position, the records hold:
+- the emitted token (`token_ids`), which is the target's first choice, since every arm is bit-identical to plain;
+- in the trace job only (inkling-spec-trace-l4x1-2026-12-12/inkrun-spec-trace.json.gz, L4, base, 18 prompts), the
+  drafter's chain of 7 drafts from that position as (token, p), p the drafter's probability of its own first choice;
+- in every other job, per pass only: (rows, drafts kept, seconds, drafting seconds) in `pass_log`.
+
+No record holds the target's second or third choice, the rank of a draft in the target's distribution, or any target
+probability. The target's logits are read to the host in `host_picks` (llvq-llm/src/inkling/spec_cuda.rs) and only
+the first maximum is kept. A replay of top-2, top-3 or a margin r therefore has no data to read; it can only assume
+a rescue rate.
+
+2. What the replay computes instead
+
+The auto rule (5,0.8,0,0,8,0) is replayed on the trace's 18 prompts (reasoning 7, code 5, chat 6) with the L40S
+costs of inkling-headline-levers-l40sx1-2026-12-12, read as tree_replay.py reads them. At the first miss of a pass,
+the draft is kept with probability rho, then two bounds:
+- floor `one`: the next draft fails, the pass emits a + 2 tokens (a exact drafts, the kept draft, its row's pick);
+- ceiling `all`: every later draft of the pass is kept, the pass emits i + 1 tokens.
+The rule calibrates on what it kept, as the card would. The ratio is approximate over exact auto, both replayed.
+
+The trap. After a kept non-first draft the text is no longer the plain text. The pass's later drafts are judged on a
+context the record never saw (hence the two bounds), and the next pass is read from the plain record at the same
+position, a proxy for a drafter running on diverged text. The bounds hold under that proxy, not beyond it.
+
+The exact replay reads, over plain: base reasoning x1.637, code x1.323, chat x1.161; q8+five x1.461, x1.209, x1.070
+(18 prompts). The card read on the held-out six of the final headline: base x1.865, x1.424, x1.111; q8+five x1.686,
+x1.296, x1.054 (measured, inkling-headline-final-2026-12-12-brut, inkrun-held-*.json). The sets differ (18 against
+6), so only ratios over exact auto are read below; the replay's chat runs above the card, as in the tree replay.
+
+3. Upper bound rho = 1, ratio over exact auto, pooled [per-prompt median, min..max]
+
+| setting | bound | reasoning | code | chat |
+|---|---|---|---|---|
+| L40S base | floor | x1.144 [1.155, 1.073..1.233] | x1.267 [1.270, 1.216..1.328] | x1.273 [1.293, 1.184..1.324] |
+| | ceiling | x1.275 [1.272, 1.151..1.425] | x1.418 [1.423, 1.324..1.487] | x1.447 [1.435, 1.333..1.561] |
+| L40S q8+five | floor | x1.127 [1.139, 1.071..1.177] | x1.223 [1.202, 1.185..1.270] | x1.241 [1.258, 1.170..1.300] |
+| | ceiling | x1.254 [1.241, 1.133..1.381] | x1.361 [1.339, 1.316..1.435] | x1.390 [1.411, 1.247..1.514] |
+
+Tokens a pass at rho = 1 under base: floor 3.79 / 3.12 / 2.57, ceiling 4.27 / 3.57 / 2.98, against exact 3.18 /
+2.33 / 1.91. Substitutions a hundred tokens: 11 to 13 on reasoning, 16 on code, 19 to 21 on chat. The ceiling at rho
+= 1 bounds any relaxed rule with today's drafter and rule: every pass keeps every draft.
+
+4. The rescue rate each verdict needs, 16 seeds, ratio over exact auto (floor..ceiling)
+
+| setting | rho | reasoning | chat | chat subs / 100 tokens |
+|---|---|---|---|---|
+| L40S base | 0.25 | x1.032..x1.051 | x1.068..x1.089 | 5.0 |
+| | 0.45 | x1.062..x1.102 | x1.121..x1.170 | 9.3 to 9.6 |
+| | 0.60 | x1.078..x1.149 | x1.161..x1.240 | 12.5 to 13.2 |
+| | 0.80 | x1.108..x1.208 | x1.217..x1.341 | 16.3 to 16.6 |
+| L40S q8+five | 0.25 | x1.023..x1.046 | x1.060..x1.081 | 4.5 |
+| | 0.45 | x1.051..x1.089 | x1.106..x1.146 | 8.2 to 8.4 |
+| | 0.60 | x1.072..x1.138 | x1.142..x1.211 | 11.6 |
+| | 0.80 | x1.099..x1.195 | x1.189..x1.298 | 14.8 to 15.2 |
+
+Smallest rho reaching x1.15 (step 0.05, 8 seeds): chat, ceiling 0.45 base and 0.50 q8+five, floor 0.60 and 0.65;
+reasoning, ceiling 0.65 on both, floor never (computed). Reasoning gains little because auto already keeps long
+chains there; chat gains most because its passes end on early misses.
+
+The only rescue rate in this repository is another model's: on the sealed Tetra 4B with EAGLE-3, the second choice
+held the target's token in 25 % of depth-1 misses on chat and 45 % on GSM8K (measured there,
+eagle-tree-2026-11-09-brut/per-position.json.gz). That is the drafter's top 2 against the target's first choice, the
+reverse of what approximate verification needs, and it says nothing about top-3 or a margin. It is quoted for scale
+only. At rho = 0.25 no bound passes; at rho = 0.45 chat straddles the bar.
+
+5. What changes in the output
+
+Every token after the first substitution differs from plain decoding, as text. At rho = 1 the first substitution
+falls within the first 2 % of a 200-token output (computed). At rho = 0.45 a substitution comes about every 11 tokens
+on chat (computed), so in practice the whole answer differs from the plain answer. The quality question is then not
+token agreement but task scores (GSM8K, MMLU, chat judged), which is why the lead needs a quality measurement if it
+passes.
+
+6. Verdict against the bar fixed before the replay
+
+Bar: the lead is worth a quality measurement only if the predicted gain is at least x1.15 over exact verification on
+reasoning or on chat. Reasoning fails unless rho >= 0.65, and then only at the ceiling. Chat passes at the ceiling
+from rho = 0.45 to 0.50 and at the floor from 0.60 to 0.65. Without a measured rho the verdict is open. The lead is
+not closed and not adopted; the next step is the record below, not a build and not a quality run.
+
+7. The smallest change that would decide it (not implemented; another agent edits the Rust of this worktree)
+
+Record the target's top 8 at every plain step of `greedy_trace`:
+- `plain_tapped` (llvq-llm/src/inkling/spec_cuda.rs) already reads the logits to the host through `host_picks`;
+  have it also return the 8 largest entries as (token, p), p the softmax of the served softcapped logits;
+- push them into a new field `GenOut::target_top: Vec<Vec<(u32, f32)>>` (llvq-llm/src/inkling/spec_auto.rs, beside
+  `trace`), filled by `greedy_trace` only;
+- serialize it beside `"trace"` in llvq-llm/src/bin/inkrun.rs (the per-run `json!` near line 1715).
+Size: 3,250 positions x 8 pairs, about 0.5 MB of JSON, about 0.25 MB gzipped (estimated). The host top-8 over the
+vocabulary is a fraction of a millisecond a step and touches only the trace arm, which no served config runs.
+
+With it, the rank and the probability ratio of every first-miss draft are read directly: rho for top-2, top-3 and
+each r becomes a figure per usage, and the floor and ceiling of section 4 become data-backed bounds. It still says
+nothing past the first substitution of a pass; only an approximate arm run on the card (a relaxed gate in
+`greedy_auto`) measures that, and that is a format-free but behaviour-changing build, to be costed only if the floor
+or the ceiling clears the bar at the measured rho.
+
+The job: ops/jobs/inkling-spec-trace.sh unchanged, 18 prompts, L4. Its last run billed 14.1 minutes, $0.19
+(measured, docs/data/jobs.csv, job 6b1c9f7c83f78225c49f6818). The drafter's top-k is not needed: the draft is the
+drafter's first choice.
+
+8. What is uncertain
+
+- rho itself, for every rule. Every figure here is a bound or a function of rho.
+- The next-pass proxy after a substitution (section 2), which may favour or penalise the relaxed rule.
+- The replay's exact baseline runs above the card on chat (x1.161 replayed on 18 prompts against x1.111 measured on
+  six); ratios over exact auto share that bias, and are not corrected.
+- The q8+five figures replay base chains from the L4 trace with q8+five costs.
+- Six or seven prompts a usage, one round each on the card.

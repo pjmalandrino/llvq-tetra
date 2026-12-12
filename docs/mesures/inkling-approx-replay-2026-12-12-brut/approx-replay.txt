@@ -1,0 +1,63 @@
+== 0. what the records hold
+  inkling-nuit-cuda-2026-12-12-brut/inkling-spec-trace-l4x1-2026-12-12/inkrun-spec-pre.json: trace 15 positions x 7 drafts x 2 (token, p); run fields that could hold target alternatives: none
+  inkling-nuit-cuda-2026-12-12-brut/inkling-spec-trace-l4x1-2026-12-12/inkrun-spec-trace.json.gz: trace 101 positions x 7 drafts x 2 (token, p); run fields that could hold target alternatives: none
+  inkling-nuit-cuda-2026-12-12-brut/inkling-headline-levers-l40sx1-2026-12-12/inkrun-mem-base.json: trace null; run fields that could hold target alternatives: none
+  inkling-nuit-cuda-2026-12-12-brut/inkling-headline-levers-l40sx1-2026-12-12/inkrun-mem-q8five.json: trace null; run fields that could hold target alternatives: none
+  inkling-nuit-cuda-2026-12-12-brut/inkling-headline-levers-l40sx1-2026-12-12/inkrun-spec-base.json.gz: trace null; run fields that could hold target alternatives: none
+  inkling-nuit-cuda-2026-12-12-brut/inkling-headline-levers-l40sx1-2026-12-12/inkrun-spec-pre.json: trace null; run fields that could hold target alternatives: none
+  inkling-nuit-cuda-2026-12-12-brut/inkling-headline-levers-l40sx1-2026-12-12/inkrun-spec-q8five-levers.json.gz: trace null; run fields that could hold target alternatives: none
+  inkling-nuit-cuda-2026-12-12-brut/inkling-headline-levers-l40sx1-2026-12-12/inkrun-spec-q8five.json.gz: trace null; run fields that could hold target alternatives: none
+  inkling-headline-final-2026-12-12-brut/inkrun-edit-base.json: trace null; run fields that could hold target alternatives: none
+  inkling-headline-final-2026-12-12-brut/inkrun-edit-q8five.json: trace null; run fields that could hold target alternatives: none
+  inkling-headline-final-2026-12-12-brut/inkrun-held-base.json: trace null; run fields that could hold target alternatives: none
+  inkling-headline-final-2026-12-12-brut/inkrun-held-q8five.json: trace null; run fields that could hold target alternatives: none
+  inkling-headline-final-2026-12-12-brut/inkrun-mem-base.json: trace null; run fields that could hold target alternatives: none
+  inkling-headline-final-2026-12-12-brut/inkrun-mem-q8five.json: trace null; run fields that could hold target alternatives: none
+  inkling-headline-final-2026-12-12-brut/inkrun-peak-base.json: trace null; run fields that could hold target alternatives: none
+  inkling-headline-final-2026-12-12-brut/inkrun-peak-q8five.json: trace null; run fields that could hold target alternatives: none
+  inkling-copy-cuda-2026-12-12-brut/inkling-copy-l40sx1-2026-12-12/inkrun-edit-base.json.gz: trace null; run fields that could hold target alternatives: none
+  inkling-copy-cuda-2026-12-12-brut/inkling-copy-l40sx1-2026-12-12/inkrun-held-base.json.gz: trace null; run fields that could hold target alternatives: none
+  inkling-copy-cuda-2026-12-12-brut/inkling-copy-l40sx1-2026-12-12/inkrun-mem-base.json.gz: trace null; run fields that could hold target alternatives: none
+  inkling-copy-cuda-2026-12-12-brut/inkling-copy-l40sx1-2026-12-12/inkrun-pre-q8five.json.gz: trace null; run fields that could hold target alternatives: none
+  inkling-draft-head-2026-12-12-brut/inkling-draft-levers-l40sx1-2026-12-12/inkrun-spec-base.json.gz: trace null; run fields that could hold target alternatives: none
+  inkling-draft-head-2026-12-12-brut/inkling-draft-levers-l40sx1-2026-12-12/inkrun-spec-pre.json.gz: trace null; run fields that could hold target alternatives: none
+  inkling-draft-head-2026-12-12-brut/inkling-draft-levers-l40sx1-2026-12-12/inkrun-spec-q8five.json.gz: trace null; run fields that could hold target alternatives: none
+  union of run fields over 23 records: ['accepted', 'arm', 'chosen', 'copy_accepted', 'copy_drafted', 'copy_passes', 'decode_s', 'draft_s', 'drafted', 'first_s', 'hist', 'id', 'k', 'kind', 'pass_log', 'passes', 'round', 'same_as_plain', 'tok_per_s', 'token_ids', 'tokens', 'trace']
+
+trace: 18 prompts (reasoning 7, code 5, chat 6), all read (nothing is tuned here)
+costs L40S base: plain 13.97 ms, plain+taps 14.35 ms; rows in plain steps 1:1.23 2:1.43 3:1.59 4:1.74 5:1.86 6:2.05 7:2.20 8:2.35; draft(5) 4.96 ms
+costs L40S q8five: plain 11.89 ms, plain+taps 12.55 ms; rows in plain steps 1:1.26 2:1.53 3:1.73 4:1.92 5:2.13 6:2.37 7:2.59 8:2.80; draft(5) 4.97 ms
+
+== 1. exact auto 5,0.8,0,0,8,0 replayed, ratio over plain (tokens a pass), 18 prompts
+  L40S base    reasoning x1.637 (3.18/pass)  code x1.323 (2.33/pass)  chat x1.161 (1.91/pass)
+  L40S q8five  reasoning x1.461 (3.15/pass)  code x1.209 (2.29/pass)  chat x1.070 (1.88/pass)
+
+== 2. rho = 1: every first miss kept. Ratio over exact auto, pooled [per-prompt median, min..max]; tokens a pass; substitutions / 100 tokens; median share of output after the first substitution
+  L40S base    one reasoning x1.144 [1.155, 1.073..1.233]  3.79/pass  12.6 subs/100  98 % after
+  L40S base    one code      x1.267 [1.270, 1.216..1.328]  3.12/pass  16.4 subs/100  98 % after
+  L40S base    one chat      x1.273 [1.293, 1.184..1.324]  2.57/pass  20.6 subs/100  98 % after
+  L40S base    all reasoning x1.275 [1.272, 1.151..1.425]  4.27/pass  10.9 subs/100  98 % after
+  L40S base    all code      x1.418 [1.423, 1.324..1.487]  3.57/pass  15.5 subs/100  98 % after
+  L40S base    all chat      x1.447 [1.435, 1.333..1.561]  2.98/pass  19.4 subs/100  98 % after
+  L40S q8five  one reasoning x1.127 [1.139, 1.071..1.177]  3.70/pass  11.4 subs/100  98 % after
+  L40S q8five  one code      x1.223 [1.202, 1.185..1.270]  3.01/pass  15.8 subs/100  98 % after
+  L40S q8five  one chat      x1.241 [1.258, 1.170..1.300]  2.48/pass  18.5 subs/100  98 % after
+  L40S q8five  all reasoning x1.254 [1.241, 1.133..1.381]  4.22/pass  10.7 subs/100  98 % after
+  L40S q8five  all code      x1.361 [1.339, 1.316..1.435]  3.42/pass  15.4 subs/100  98 % after
+  L40S q8five  all chat      x1.390 [1.411, 1.247..1.514]  2.86/pass  18.0 subs/100  98 % after
+
+== 3. rescue rate rho, 16 seeds: ratio over exact auto (pooled), floor `one` / ceiling `all`; bar x1.15
+  L40S base    rho=0.25: reasoning x1.032..x1.051 (3.2..3.3 subs/100)  code x1.063..x1.087 (4.7..4.5 subs/100)  chat x1.068..x1.089 (5.0..5.0 subs/100)
+  L40S base    rho=0.45: reasoning x1.062..x1.102 (5.7..5.6 subs/100)  code x1.112..x1.158 (8.0..7.8 subs/100)  chat x1.121..x1.170 (9.6..9.3 subs/100)
+  L40S base    rho=0.60: reasoning x1.078..x1.149 (7.5..7.3 subs/100)  code x1.152..x1.223 (10.6..9.8 subs/100)  chat x1.161..x1.240 (13.2..12.5 subs/100)
+  L40S base    rho=0.80: reasoning x1.108..x1.208 (10.0..9.1 subs/100)  code x1.204..x1.305 (13.4..12.6 subs/100)  chat x1.217..x1.341 (16.6..16.3 subs/100)
+  L40S base    rho=1.00: reasoning x1.144..x1.275 (12.6..10.9 subs/100)  code x1.267..x1.418 (16.4..15.5 subs/100)  chat x1.273..x1.447 (20.6..19.4 subs/100)
+  L40S base    reasoning: smallest rho (step 0.05, 8 seeds) reaching x1.15: floor `one` None, ceiling `all` 0.65
+  L40S base    chat: smallest rho (step 0.05, 8 seeds) reaching x1.15: floor `one` 0.6, ceiling `all` 0.45
+  L40S q8five  rho=0.25: reasoning x1.023..x1.046 (3.0..2.9 subs/100)  code x1.053..x1.075 (4.0..4.0 subs/100)  chat x1.060..x1.081 (4.5..4.5 subs/100)
+  L40S q8five  rho=0.45: reasoning x1.051..x1.089 (5.3..5.3 subs/100)  code x1.100..x1.140 (7.5..7.3 subs/100)  chat x1.106..x1.146 (8.4..8.2 subs/100)
+  L40S q8five  rho=0.60: reasoning x1.072..x1.138 (6.8..7.0 subs/100)  code x1.130..x1.187 (9.4..9.2 subs/100)  chat x1.142..x1.211 (11.6..11.6 subs/100)
+  L40S q8five  rho=0.80: reasoning x1.099..x1.195 (9.3..8.7 subs/100)  code x1.173..x1.269 (12.6..12.4 subs/100)  chat x1.189..x1.298 (15.2..14.8 subs/100)
+  L40S q8five  rho=1.00: reasoning x1.127..x1.254 (11.4..10.7 subs/100)  code x1.223..x1.361 (15.8..15.4 subs/100)  chat x1.241..x1.390 (18.5..18.0 subs/100)
+  L40S q8five  reasoning: smallest rho (step 0.05, 8 seeds) reaching x1.15: floor `one` None, ceiling `all` 0.65
+  L40S q8five  chat: smallest rho (step 0.05, 8 seeds) reaching x1.15: floor `one` 0.65, ceiling `all` 0.5
