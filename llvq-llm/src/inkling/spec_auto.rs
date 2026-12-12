@@ -9,7 +9,7 @@
 
 use candle_core::Result;
 
-use super::copy::{self, CopyConfig};
+use super::copy::{self, CopyConfig, CopyGate, GateState};
 use super::draft::AutoK;
 use super::ROWS_MAX;
 
@@ -20,34 +20,43 @@ pub struct DraftSource {
     pub copy: Option<CopyConfig>,
     /// The block drafter: the source when no copy is verified, and its taps kept up to date at every pass.
     pub head: bool,
+    /// When the copies may be verified ([`CopyGate`]); `None`: at every pass, as the copy arms first ran.
+    pub gate: Option<CopyGate>,
 }
 
 impl DraftSource {
     /// The block drafter alone: the auto loop as it ran before copies.
-    pub const HEAD: DraftSource = DraftSource { copy: None, head: true };
+    pub const HEAD: DraftSource = DraftSource { copy: None, head: true, gate: None };
 
-    /// `head`, `copy`, `copy+head`, `copy-follow` or `copy-follow+head` (the matcher's n from 4 down to 2); any other
-    /// word is refused.
+    /// `head`, `copy`, `copy+head`, `copy-follow`, `copy-follow+head` (the matcher's n from 4 down to 2), or
+    /// `copy-gate`, `copy-gate+head` (copy-follow behind [`CopyGate::DEFAULT`]); any other word is refused.
     pub fn parse(s: &str) -> Option<Self> {
         let cfg = |follow| Some(CopyConfig { follow, ..CopyConfig::default() });
+        let gate = Some(CopyGate::DEFAULT);
         Some(match s {
             "head" => Self::HEAD,
-            "copy" => DraftSource { copy: cfg(false), head: false },
-            "copy+head" => DraftSource { copy: cfg(false), head: true },
-            "copy-follow" => DraftSource { copy: cfg(true), head: false },
-            "copy-follow+head" => DraftSource { copy: cfg(true), head: true },
+            "copy" => DraftSource { copy: cfg(false), head: false, gate: None },
+            "copy+head" => DraftSource { copy: cfg(false), head: true, gate: None },
+            "copy-follow" => DraftSource { copy: cfg(true), head: false, gate: None },
+            "copy-follow+head" => DraftSource { copy: cfg(true), head: true, gate: None },
+            "copy-gate" => DraftSource { copy: cfg(true), head: false, gate },
+            "copy-gate+head" => DraftSource { copy: cfg(true), head: true, gate },
             _ => return None,
         })
     }
 
-    /// The word [`Self::parse`] reads.
+    /// The word [`Self::parse`] reads; a gate other than [`CopyGate::DEFAULT`], or one on copies without follow,
+    /// has none and is named `gated`.
     pub fn name(self) -> &'static str {
-        match (self.copy.map(|c| c.follow), self.head) {
-            (None, _) => "head",
-            (Some(false), false) => "copy",
-            (Some(false), true) => "copy+head",
-            (Some(true), false) => "copy-follow",
-            (Some(true), true) => "copy-follow+head",
+        match (self.copy.map(|c| c.follow), self.head, self.gate) {
+            (None, _, _) => "head",
+            (Some(false), false, None) => "copy",
+            (Some(false), true, None) => "copy+head",
+            (Some(true), false, None) => "copy-follow",
+            (Some(true), true, None) => "copy-follow+head",
+            (Some(true), false, Some(CopyGate::DEFAULT)) => "copy-gate",
+            (Some(true), true, Some(CopyGate::DEFAULT)) => "copy-gate+head",
+            (Some(_), _, Some(_)) => "gated",
         }
     }
 }
@@ -82,6 +91,8 @@ pub struct GenOut {
     pub copy_passes: usize,
     pub copy_drafted: usize,
     pub copy_accepted: usize,
+    /// Times the copy gate opened (`DraftSource::gate`); 0 without a gate.
+    pub gate_opens: usize,
 }
 
 /// The device side of the auto loop.
@@ -202,7 +213,8 @@ pub fn kept(drafts: &[u32], picks: &[u32]) -> usize {
 ///
 /// A copy source (`src.copy`): after the first step and outside a plain run, every pass first asks the matcher for
 /// up to `ROWS_MAX - 1` tokens (fewer near `max_new`), from the last copy's source moved on when `follow` is set;
-/// [`copy_count`] picks how many to verify. A pass of at least one copied draft is a rows pass of those drafts; it
+/// [`copy_count`] picks how many to verify. With a gate (`src.gate`), only while it is open: a proposal whose source
+/// the text has not followed long enough leaves the pass to the head, the copy rate untouched. A pass of at least one copied draft is a rows pass of those drafts; it
 /// does not draft with the head and does not count toward the plain run. Otherwise the pass is the head's (with
 /// `src.head`) or a plain step.
 pub fn auto_loop<T: AutoTarget>(
@@ -235,6 +247,7 @@ pub fn auto_loop<T: AutoTarget>(
     let mut text: Vec<u32> = if src.copy.is_some() { prompt.to_vec() } else { vec![] };
     // The last copy's source and the text's length then: where that copy stands now is `from + len - then`.
     let mut source: Option<(usize, usize)> = None;
+    let mut gate = GateState::default();
     'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
         out.tokens.push(anchor);
         if src.copy.is_some() {
@@ -257,8 +270,15 @@ pub fn auto_loop<T: AutoTarget>(
         if let Some(cfg) = src.copy {
             let room = (ROWS_MAX - 1).min(max_new - out.tokens.len());
             let prefer = source.map(|(from, then)| from + text.len() - then);
-            if let Some(c) = copy::propose_from(&text, room, cfg, prefer) {
+            let found = copy::propose_from(&text, room, cfg, prefer);
+            if let Some(c) = &found {
                 source = Some((c.from, text.len()));
+            }
+            let open = |c: &copy::CopyDraft, gate: &mut GateState| match src.gate {
+                None => true,
+                Some(g) => gate.see(g, copy::run_before(&text, c.from, g.open_at)),
+            };
+            if let Some(c) = found.filter(|c| open(c, &mut gate)) {
                 copy_acc.0 = COPY_FORGET * copy_acc.0 + (1.0 - COPY_FORGET) * COPY_PRIOR.0;
                 copy_acc.1 = COPY_FORGET * copy_acc.1 + (1.0 - COPY_FORGET) * COPY_PRIOR.1;
                 let n = copy_count(&costs, copy_acc.0 / copy_acc.1, c.tokens.len());
@@ -281,6 +301,9 @@ pub fn auto_loop<T: AutoTarget>(
                     // Each verified copy is a trial: those kept, and the first refused.
                     copy_acc.0 += a as f64;
                     copy_acc.1 += (a + 1).min(n) as f64;
+                    if let Some(g) = src.gate {
+                        gate.result(g, a);
+                    }
                     costs.add_rows(n + 1, s);
                     out.pass_log.push((n + 1, a, s, 0.0));
                     for &d in &rows[1..=a] {
@@ -391,6 +414,7 @@ pub fn auto_loop<T: AutoTarget>(
         anchor = picks[a];
     }
     out.decode_s = t.now() - t1;
+    out.gate_opens = gate.opens;
     Ok(out)
 }
 
@@ -520,7 +544,34 @@ mod tests {
         out
     }
 
-    const SOURCES: [&str; 5] = ["head", "copy", "copy+head", "copy-follow", "copy-follow+head"];
+    const SOURCES: [&str; 7] = ["head", "copy", "copy+head", "copy-follow", "copy-follow+head", "copy-gate", "copy-gate+head"];
+
+    /// Fresh text that never repeats for long: a hash of the last three tokens and of the position, so short n-grams
+    /// recur, copies are proposed and refused, and no source is followed for long. Never the stop token.
+    fn chatter_model() -> Model {
+        Box::new(|h: &[u32]| {
+            let n = h.len();
+            let a = h[n.saturating_sub(3)..].iter().fold(2166136261u32 ^ n as u32, |s, &t| (s ^ t).wrapping_mul(16777619));
+            2 + a % 23
+        })
+    }
+
+    /// A rewrite after a preamble: the model writes 80 tokens of chatter, then the prompt's file of 500 tokens with
+    /// its two 7s renamed 99, then stops.
+    fn rewrite_model(prompt_len: usize, f: Vec<u32>) -> Model {
+        let chatter = chatter_model();
+        Box::new(move |h: &[u32]| {
+            let i = h.len() - prompt_len;
+            if i < 80 {
+                return chatter(h);
+            }
+            match f.get(i - 80) {
+                Some(7) => 99,
+                Some(&t) => t,
+                None => STOP,
+            }
+        })
+    }
 
     /// The two models, by name, with their prompt.
     fn case(name: &str) -> (Vec<u32>, Model) {
@@ -533,6 +584,17 @@ mod tests {
                 let m = edit_model(prompt.len(), f);
                 (prompt, m)
             }
+            "rewrite" => {
+                // A file whose only 7s are at 150 and 320.
+                let mut f: Vec<u32> = file(500, 11).into_iter().map(|t| if t == 7 { 8 } else { t }).collect();
+                (f[150], f[320]) = (7, 7);
+                let mut prompt = vec![3, 4, 5];
+                prompt.extend_from_slice(&f);
+                prompt.push(6);
+                let m = rewrite_model(prompt.len(), f);
+                (prompt, m)
+            }
+            "chatter" => (vec![9, 10, 11, 12], chatter_model()),
             _ => (vec![9, 10, 11, 12], fresh_model()),
         }
     }
@@ -546,7 +608,7 @@ mod tests {
 
     #[test]
     fn every_source_emits_the_plain_tokens() {
-        for name in ["edit", "fresh"] {
+        for name in ["edit", "fresh", "rewrite", "chatter"] {
             for max_new in [1, 2, 7, 8, 30, 301, 302, 1000] {
                 let (prompt, m) = case(name);
                 let want = plain_ref(m.as_ref(), &prompt, max_new);
@@ -580,7 +642,7 @@ mod tests {
     #[test]
     fn a_rows_pass_commits_the_anchor_and_the_drafts_kept() {
         for s in SOURCES {
-            for name in ["edit", "fresh"] {
+            for name in ["edit", "fresh", "rewrite", "chatter"] {
                 let (g, fake, _) = run(name, s, 400);
                 // Every pass of more than one row is a rows pass; each committed its anchor and the drafts kept.
                 let rows: Vec<(usize, usize)> = g.pass_log.iter().filter(|p| p.0 > 1).map(|p| (p.0, p.1 + 1)).collect();
@@ -610,6 +672,58 @@ mod tests {
         assert_eq!(n.drafted, n.copy_drafted);
     }
 
+    /// Runs `s` and the head alone on `name`: (gated, head).
+    fn against_head(name: &str, s: &str, max_new: usize) -> ((GenOut, Fake), (GenOut, Fake)) {
+        let (g, a, _) = run(name, s, max_new);
+        let (h, b, _) = run(name, "head", max_new);
+        ((g, a), (h, b))
+    }
+
+    #[test]
+    fn a_closed_gate_is_the_head_alone() {
+        // On text that never follows a source for 64 tokens the matcher proposes copies at most passes, and the
+        // gated arm is the head's pass for pass: tokens, passes, timings, taps and commits.
+        let (prompt, _) = case("chatter");
+        let mut text = prompt.clone();
+        let (g0, _, _) = run("chatter", "head", 400);
+        text.extend_from_slice(&g0.tokens);
+        let proposed = (prompt.len() + 1..text.len()).filter(|&l| copy::propose(&text[..l], 7, CopyConfig::default()).is_some()).count();
+        assert!(proposed > 100, "{proposed} proposals");
+        let longest = (prompt.len() + 1..text.len())
+            .filter_map(|l| copy::propose(&text[..l], 7, CopyConfig::default()).map(|c| copy::run_before(&text[..l], c.from, 64)))
+            .max()
+            .unwrap();
+        assert!(longest < CopyGate::DEFAULT.open_at, "a run of {longest}");
+        for max_new in [1, 2, 64, 400] {
+            let ((g, a), (h, b)) = against_head("chatter", "copy-gate+head", max_new);
+            let tag = format!("max_new {max_new}");
+            assert_eq!((g.gate_opens, g.copy_passes, g.copy_drafted), (0, 0, 0), "{tag}");
+            assert_eq!(g.tokens, h.tokens, "{tag}");
+            assert_eq!(g.pass_log, h.pass_log, "{tag}");
+            assert_eq!((g.passes, g.drafted, g.accepted, g.draft_s, g.decode_s), (h.passes, h.drafted, h.accepted, h.draft_s, h.decode_s), "{tag}");
+            assert_eq!(g.chosen[..=AutoK::TUNED.kmax], h.chosen[..], "{tag}");
+            assert_eq!((a.hist, a.taps, a.commits), (b.hist, b.taps, b.commits), "{tag}");
+        }
+        // Ungated, the same text pays copied passes.
+        let (u, _, _) = run("chatter", "copy-follow+head", 400);
+        assert!(u.copy_passes > 0);
+    }
+
+    #[test]
+    fn the_gate_opens_on_a_rewrite_and_copies_it() {
+        let ((g, _), (h, _)) = against_head("rewrite", "copy-gate+head", 1000);
+        assert_eq!(g.tokens, h.tokens);
+        assert_eq!(g.tokens.len(), 580);
+        // Opened once the file had been followed for 64 tokens, then the copy carries the file.
+        assert!(g.gate_opens >= 1, "{} openings", g.gate_opens);
+        assert!(g.copy_passes * 2 > g.passes, "{} copied passes of {}", g.copy_passes, g.passes);
+        assert!(g.decode_s < h.decode_s * 0.9, "{} against the head's {}", g.decode_s, h.decode_s);
+        // Before the gate opens, the passes are the head's: the preamble and the file's first 64 tokens at least.
+        let same = g.pass_log.iter().zip(&h.pass_log).take_while(|(x, y)| x == y).count();
+        let covered: usize = h.pass_log[..same].iter().map(|p| p.1 + 1).sum();
+        assert!(covered >= 80 + CopyGate::DEFAULT.open_at - ROWS_MAX, "{covered} tokens alike");
+    }
+
     #[test]
     fn copy_count_reads_the_cost_model() {
         let mut c = Costs::new();
@@ -635,12 +749,17 @@ mod tests {
         }
         assert_eq!(DraftSource::parse("head"), Some(DraftSource::HEAD));
         assert_eq!(DraftSource::parse("copy-follow").unwrap().copy, Some(CopyConfig { n_min: 2, n_max: 4, follow: true }));
-        for bad in ["", "Head", "copy+follow", "head+copy", "copy-follow+"] {
+        assert_eq!(DraftSource::parse("copy-gate+head").unwrap().gate, Some(CopyGate::DEFAULT));
+        assert_eq!(DraftSource::parse("copy-gate").unwrap().copy, Some(CopyConfig { n_min: 2, n_max: 4, follow: true }));
+        assert_eq!(DraftSource::parse("copy-follow+head").unwrap().gate, None);
+        let other = DraftSource { gate: Some(CopyGate { open_at: 8, close_after: 1 }), ..DraftSource::parse("copy-gate").unwrap() };
+        assert_eq!(other.name(), "gated");
+        for bad in ["", "Head", "copy+follow", "head+copy", "copy-follow+", "gate", "copy-gate+", "gated"] {
             assert_eq!(DraftSource::parse(bad), None, "{bad}");
         }
         let (prompt, m) = case("fresh");
         let (mut fake, first) = Fake::new(m, &prompt);
-        assert!(auto_loop(&mut fake, first, &prompt, 5, &[STOP], AutoK::TUNED, DraftSource { copy: None, head: false }).is_err());
+        assert!(auto_loop(&mut fake, first, &prompt, 5, &[STOP], AutoK::TUNED, DraftSource { copy: None, head: false, gate: None }).is_err());
     }
 
     /// `greedy_auto` as it stood at cfbf509d (`spec_cuda.rs`), transcribed onto [`AutoTarget`] line for line: the

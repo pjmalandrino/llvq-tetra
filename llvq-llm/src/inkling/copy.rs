@@ -80,6 +80,66 @@ pub fn propose_from(text: &[u32], k: usize, cfg: CopyConfig, prefer: Option<usiz
     propose(text, k, cfg)
 }
 
+/// Tokens before `src` equal to the last tokens of `text`, counted back from both, at most `cap`: how long the
+/// text has followed the copy source that ends at `src` (the gate's evidence, [`CopyGate`]).
+pub fn run_before(text: &[u32], src: usize, cap: usize) -> usize {
+    let len = text.len();
+    let src = src.min(len);
+    let mut n = 0;
+    while n < cap && n < src && text[src - 1 - n] == text[len - 1 - n] {
+        n += 1;
+    }
+    n
+}
+
+/// When a copy may be verified (`inkrun --spec-draft copy-gate+head`): only once the text has followed a copy
+/// source for `open_at` tokens in a row ([`run_before`] of the matcher's proposal), the mark of a rewrite of the
+/// prompt or of the text. Open, every pass is the copy loop's; it closes after `close_after` copied passes in a row
+/// that kept no draft, and opens again on the same evidence. Closed, the pass is the head's as if no copy source
+/// existed: the matcher still runs on the host (microseconds a pass, `docs/mesures/inkling-copy-gate-2026-12-12.txt`)
+/// and nothing else changes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CopyGate {
+    pub open_at: usize,
+    pub close_after: usize,
+}
+
+impl CopyGate {
+    /// The gate replayed on the L40S copy record (`ops/inkling/copy_gate_replay.py`): no prompt of reasoning, code or
+    /// chat follows a source for more than 38 tokens there, and the two edits open it once each.
+    pub const DEFAULT: CopyGate = CopyGate { open_at: 64, close_after: 3 };
+}
+
+/// The state of a [`CopyGate`] during one generation: closed at the start.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct GateState {
+    pub open: bool,
+    /// Copied passes in a row that kept no draft, while open.
+    misses: usize,
+    /// Times the gate opened.
+    pub opens: usize,
+}
+
+impl GateState {
+    /// A proposal whose source the text has followed for `run` tokens: opens a closed gate at `g.open_at`. Returns
+    /// whether the gate is open.
+    pub fn see(&mut self, g: CopyGate, run: usize) -> bool {
+        if !self.open && run >= g.open_at {
+            (self.open, self.misses) = (true, 0);
+            self.opens += 1;
+        }
+        self.open
+    }
+
+    /// A copied pass kept `kept` drafts: `g.close_after` passes in a row that kept none close the gate.
+    pub fn result(&mut self, g: CopyGate, kept: usize) {
+        self.misses = if kept > 0 { 0 } else { self.misses + 1 };
+        if self.misses >= g.close_after {
+            (self.open, self.misses) = (false, 0);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -205,5 +265,58 @@ mod tests {
                 assert_eq!(propose(t, k, C), want, "len {len} k {k}");
             }
         }
+    }
+
+    #[test]
+    fn run_before_counts_the_text_that_followed_a_source() {
+        // The text [1 2 3 4 5 | 9 | 2 3 4 5]: before position 5 (the 5 then 9) four tokens equal the last four.
+        let t = [1, 2, 3, 4, 5, 9, 2, 3, 4, 5];
+        assert_eq!(run_before(&t, 5, 64), 4);
+        assert_eq!(run_before(&t, 5, 3), 3);
+        assert_eq!(run_before(&t, 0, 64), 0);
+        assert_eq!(run_before(&t, 3, 64), 0);
+        // A source at the end compares the text with itself, up to the cap; one past the end is the end.
+        assert_eq!(run_before(&t, t.len(), 7), 7);
+        assert_eq!(run_before(&t, t.len() + 4, 7), 7);
+        // Against a reference over every source of a small text.
+        let mut x = 99u32;
+        let text: Vec<u32> = (0..120)
+            .map(|_| {
+                x = x.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+                (x >> 16) % 2
+            })
+            .collect();
+        for len in 0..text.len() {
+            let t = &text[..len];
+            for src in 0..=len {
+                let want = (0..=src.min(9)).take_while(|&n| t[src - n..src] == t[len - n..]).last().unwrap_or(0);
+                assert_eq!(run_before(t, src, 9), want, "len {len} src {src}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_gate_opens_on_evidence_and_closes_on_misses() {
+        let g = CopyGate { open_at: 5, close_after: 3 };
+        let mut s = GateState::default();
+        assert!(!s.open);
+        for run in [0, 2, 4, 4] {
+            assert!(!s.see(g, run), "{run}");
+        }
+        assert!(s.see(g, 5));
+        assert_eq!(s.opens, 1);
+        // Open, the evidence no longer matters: only copied passes close it.
+        assert!(s.see(g, 0));
+        s.result(g, 0);
+        s.result(g, 0);
+        s.result(g, 2);
+        s.result(g, 0);
+        s.result(g, 0);
+        assert!(s.see(g, 0), "a kept draft resets the misses");
+        s.result(g, 0);
+        assert!(!s.see(g, 4), "three misses in a row close it");
+        assert!(s.see(g, 9));
+        assert_eq!(s.opens, 2);
+        assert_eq!(CopyGate::DEFAULT, CopyGate { open_at: 64, close_after: 3 });
     }
 }

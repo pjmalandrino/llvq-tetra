@@ -209,6 +209,11 @@
 //! gives every such arm's ratio to `auto` round by round and its copied passes.
 //! Absent, or `head` alone: no arm is added, the run is the one it was. A
 //! prompt file may hold prompts of kind `edit` beside reasoning, code and chat.
+//! `copy-gate` and `copy-gate+head` are `copy-follow` and `copy-follow+head`
+//! behind the copy gate (`inkling::copy::CopyGate`): a copy is verified only
+//! once the text has followed its source for 64 tokens, until 3 copied passes
+//! in a row keep nothing; closed, the pass is the head's. The report counts
+//! the gate's openings (`gate_opens`).
 //!
 //! `--logits-out` writes the f32 logits of the prefill's last position and
 //! of every step, as read back by the greedy choice: raw little-endian f32,
@@ -348,7 +353,7 @@ fn usage() -> ! {
          [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--attn-q8 off|on] [--q8-ab R [--q8-kl FILE [--q8-kl-from N] [--q8-kl-n N]]] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]] \
          [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--rows-kinds f,u,w,s,o] [--reps 3]] \
-         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on] [--draft-levers old,prep,fused] [--draft-path old|prep|fused] [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head]]"
+         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on] [--draft-levers old,prep,fused] [--draft-path old|prep|fused] [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head,copy-gate,copy-gate+head]]"
     );
     std::process::exit(2)
 }
@@ -554,7 +559,7 @@ fn parse() -> Result<Args> {
                 let mut out: Vec<DraftSource> = vec![];
                 for w in v.split(',').map(str::trim) {
                     let d = DraftSource::parse(w)
-                        .with_context(|| format!("--spec-draft {w}: head, copy, copy+head, copy-follow or copy-follow+head"))?;
+                        .with_context(|| format!("--spec-draft {w}: head, copy, copy+head, copy-follow, copy-follow+head, copy-gate or copy-gate+head"))?;
                     if out.contains(&d) {
                         bail!("--spec-draft {v}: {w} twice");
                     }
@@ -1703,14 +1708,16 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                     e.1 += g.decode_s;
                 }
                 let tps = g.tokens.len() as f64 / g.decode_s.max(1e-9);
-                eprintln!("inkrun: spec round {r} {kind} {id} {}: {} tokens, {tps:.1} tok/s, {} passes, accepted {}/{}, draft {:.2} s, same {}{}{}",
+                eprintln!("inkrun: spec round {r} {kind} {id} {}: {} tokens, {tps:.1} tok/s, {} passes, accepted {}/{}, draft {:.2} s, same {}{}{}{}",
                           arm_name(k), g.tokens.len(), g.passes, g.accepted, g.drafted, g.draft_s, d.is_none(),
                           if g.chosen.is_empty() { String::new() } else { format!(", drafts chosen a pass {:?}", g.chosen) },
-                          if g.copy_passes == 0 { String::new() } else { format!(", copied passes {}, copies kept {}/{}", g.copy_passes, g.copy_accepted, g.copy_drafted) });
+                          if g.copy_passes == 0 { String::new() } else { format!(", copied passes {}, copies kept {}/{}", g.copy_passes, g.copy_accepted, g.copy_drafted) },
+                          if g.gate_opens == 0 { String::new() } else { format!(", copy gate opened {}", g.gate_opens) });
                 runs.push(json!({"round": r, "kind": kind, "id": id, "k": if k >= AUTO_ARM { 0 } else { k % UNION_ARM }, "arm": arm_name(k), "same_as_plain": d.is_none(),
                                  "tokens": g.tokens.len(), "first_s": g.first_s, "decode_s": g.decode_s, "passes": g.passes,
                                  "drafted": g.drafted, "accepted": g.accepted, "draft_s": g.draft_s, "hist": g.hist, "chosen": g.chosen,
                                  "copy_passes": g.copy_passes, "copy_drafted": g.copy_drafted, "copy_accepted": g.copy_accepted,
+                                 "gate_opens": g.gate_opens,
                                  "tok_per_s": tps, "token_ids": if r == 0 { json!(g.tokens) } else { Value::Null },
                                  "pass_log": g.pass_log, "trace": if g.trace.is_empty() { Value::Null } else { json!(g.trace) }}));
             }
@@ -1745,19 +1752,20 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                 runs.iter().filter(|x| x["kind"] == kind && x["arm"] == arm_name(k) && x["round"].as_u64().is_some_and(|r| r > 0))
                     .map(|x| x[f].as_u64().unwrap_or(0) as usize).sum()
             };
-            let (cp, cd, ca) = (copied("copy_passes"), copied("copy_drafted"), copied("copy_accepted"));
+            let (cp, cd, ca, go) = (copied("copy_passes"), copied("copy_drafted"), copied("copy_accepted"), copied("gate_opens"));
             eprintln!("inkrun: spec {kind} {}: {:.1} tok/s, x{:.3} [{lo:.3}, {hi:.3}] over plain, accepted {ac}/{dr}, {:.2} tokens a pass",
                       arm_name(k), med(&tps), med(&ratios), tokens as f64 / passes.max(1) as f64);
             per.insert(arm_name(k), json!({"tok_per_s_median": med(&tps), "tok_per_s_rounds": tps, "ratio_median": med(&ratios),
                                                "ratio_range": [lo, hi], "ratio_rounds": ratios, "drafted": dr, "accepted": ac,
                                                "tokens_per_pass": tokens as f64 / passes.max(1) as f64}));
             if k >= COPY_ARM {
-                eprintln!("inkrun: spec {kind} {}: {cp} of {passes} passes copied, copies kept {ca}/{cd}", arm_name(k));
+                eprintln!("inkrun: spec {kind} {}: {cp} of {passes} passes copied, copies kept {ca}/{cd}, copy gate opened {go}", arm_name(k));
                 if let Some(Value::Object(o)) = per.get_mut(&arm_name(k)) {
                     o.insert("copy_passes".into(), json!(cp));
                     o.insert("passes".into(), json!(passes));
                     o.insert("copy_drafted".into(), json!(cd));
                     o.insert("copy_accepted".into(), json!(ca));
+                    o.insert("gate_opens".into(), json!(go));
                 }
             }
         }
