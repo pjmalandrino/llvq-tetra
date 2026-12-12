@@ -1,0 +1,108 @@
+{
+  "differences": [],
+  "level": 2,
+  "load": [
+    "tables: embed b7e9979f589a8a84, unembed cb26ce0c6145d35d",
+    "prompt: pieces of 512 tokens, scores in chunks of 128 rows, sliding slots bounded with a slack of 1024, bias on the host",
+    "stack fused, 24 layers resident, glue fused, attention fused+scores"
+  ],
+  "mode": "xident",
+  "windows": [
+    {
+      "compare": {
+        "after2": {
+          "differ": 0,
+          "equal": true,
+          "max_abs": 0.0,
+          "same_argmax": true,
+          "words": 200058
+        },
+        "after4": {
+          "differ": 0,
+          "equal": true,
+          "max_abs": 0.0,
+          "same_argmax": true,
+          "words": 200058
+        },
+        "after8": {
+          "differ": 0,
+          "equal": true,
+          "max_abs": 0.0,
+          "same_argmax": true,
+          "words": 200058
+        },
+        "cut2to1": {
+          "differ": 0,
+          "equal": true,
+          "max_abs": 0.0,
+          "same_argmax": true,
+          "words": 200058
+        },
+        "cut4to1": {
+          "differ": 0,
+          "equal": true,
+          "max_abs": 0.0,
+          "same_argmax": true,
+          "words": 200058
+        },
+        "cut4to3": {
+          "differ": 0,
+          "equal": true,
+          "max_abs": 0.0,
+          "same_argmax": true,
+          "words": 200058
+        },
+        "cut8to1": {
+          "differ": 0,
+          "equal": true,
+          "max_abs": 0.0,
+          "same_argmax": true,
+          "words": 200058
+        },
+        "cut8to7": {
+          "differ": 0,
+          "equal": true,
+          "max_abs": 0.0,
+          "same_argmax": true,
+          "words": 200058
+        },
+        "x2": {
+          "differ": 0,
+          "equal": true,
+          "max_abs": 0.0,
+          "same_argmax": true,
+          "words": 400116
+        },
+        "x4": {
+          "differ": 0,
+          "equal": true,
+          "max_abs": 0.0,
+          "same_argmax": true,
+          "words": 800232
+        },
+        "x8": {
+          "differ": 0,
+          "equal": true,
+          "max_abs": 0.0,
+          "same_argmax": true,
+          "words": 1600464
+        }
+      },
+      "greedy": [
+        302,
+        149876,
+        151930,
+        196980,
+        220,
+        35925,
+        220,
+        37789,
+        196980
+      ],
+      "window": [
+        0,
+        500
+      ]
+    }
+  ]
+}

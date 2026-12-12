@@ -1,0 +1,172 @@
+INKLING 2 MINI ON THE MAC: ITS OWN BLOCK DRAFTER, THE k-ROW VERIFY STEP, THE EXPERT UNION, 2026-12-11. $0.
+
+RESULT
+  The draft route is NOT worth building on this Mac on this evidence, and it is the verify step that fails, not the
+  drafter. The checkpoint's block drafter gets 3.62 tokens a pass [3.33, 3.97] on reasoning text at K = 7 drafts, far
+  above the 2.0 of the gate (*measured*, offline replay on the served model's own hidden states). But one step of the
+  engine that reads 3 rows costs 5.01 decode steps [4.82, 5.24] after a 500-token context and 9.29 [4.20, 14.38]
+  after 4,000 (*measured*, against at most 1.5 in the gate). So every block length projects slower than plain decode:
+  x0.57 at best, reasoning at K = 5 to 7 (*computed*).
+  The cost is the engine's multi-row path, not the rows. One row through the prompt path costs 1.53 decode steps; two
+  rows cost 4.81 and eight 6.05, so a row beyond the second adds about 0.04 of a step. In the drained phase split, the
+  step from 1 to 3 rows grows the attention products from 45 to 403 ms (the BF16 attention matrices are widened to f32
+  for every several-row call), the MoE from 20 to 154 ms and the cache copies from 9 to 105 ms (356 ms at 4,000).
+  To reach x1.2 on reasoning, a pass of K + 1 rows must cost at most 2.14 decode steps at K = 3 and 2.68 at K = 7; to
+  reach x1.5, 1.67 and 2.07 (*computed*).
+  Experts: 3 consecutive positions route one layer visit to 16.1 distinct experts and 8 positions to 28.2, against 8
+  for one, the same on all three kinds within 0.6 (*measured*).
+  Every figure is from an M3 Max, 64 GB, Metal. Preregs: proofs/preregistration-inkling-verify-mac-2026-12-11.md
+  (commit 80965143) and proofs/preregistration-inkling-brouillon-mac-2026-12-11.md (commit 5b8ec60e), each with its
+  OpenTimestamps anchor. Deviations: the two -ECARTS.md files beside them. Raw files:
+  inkling-verify-mac-2026-12-11-brut/.
+
+PREDICTIONS (main session) AGAINST RESULTS
+  prediction                                   result                                            verdict
+  3-row verify step 1.5 to 2.5 decode steps    5.01 at 500, 9.29 at 4,000                         above the range
+  8-row verify step 3 to 6                     6.05 at 500, 10.66 at 4,000                        just above, then above
+  distinct experts over 3 positions 14 to 20   16.1 (chat 16.1, code 16.2, reasoning 16.1)        inside
+  distinct experts over 8 positions 28 to 45   28.2 (chat 28.2, code 28.8, reasoning 28.2)        at the low edge, inside
+  tokens a pass, best K: chat 1.7 to 2.5       2.19 [2.02, 2.49] at K = 7                         inside
+  reasoning 2.0 to 3.2                         3.62 [3.33, 3.97] at K = 7                         above the range
+  code 2.2 to 3.6                              3.14 [2.88, 3.45] at K = 7                         inside
+  drafter pass 0.15 to 0.5 of a decode step    0.20 (K = 3) and 0.34 (K = 7) of the 81.7 ms step  inside
+  probability 0.3 that the gate passes         it fails, on verify                                -
+
+THE OBJECT
+  Verifier: the served LLVQ_S file, ~/.llvq/models/sha256-1e9314db.../inkling.json, loaded through the runtime's own
+  load (llvq_runtime::inkling::load_for_measurement, which calls the server's load_model): Metal, the fused stack, int4
+  embedding and head tables, 24 resident layers, pieces of 512, bounded sliding slots. Binary inkverify (crate
+  llvq-runtime, measurement only, never served).
+  Drafter: mtp.safetensors of thinkingmachines/Inkling-2-Mini at revision ed40e7da, 635,801,416 bytes, sha256
+  7c3b6513...a1d2 checked after the download (operator's go, 2026-12-11), in ~/llvq-inkling-mini/mtp-ed40e7da/.
+  317,897,872 BF16 parameters: 3 dense layers (attention 24 heads over 8 key heads, MLP 2,304 to 9,216), their context
+  key and value projections, fuse weights [4, 4], a mask embedding, and a rank-256 recurrent head with a 201,024 x 256
+  token table. No embedding or output table of its own: it uses the target's.
+  How it drafts (read from the tensors and from one public port, MIT, ShinMegamiBoson/lookatmyquant
+  runtime_mlx/inkling/drafter.py at ae0ca83e, read and never run; it says it follows SGLang's
+  Inkling2ForConditionalGenerationMTP line for line). The drafter keeps a cache of its own: for every committed
+  position, four hidden states of the target (the inputs of layer visits 5, 23 and 41 of the 48 and the final normed
+  state) mixed per layer by softmax(fuse_weight), normed and projected to a key and a value. For an anchor (the token
+  the target just chose, at position P), the block [embed(anchor), mask x 7] at positions P..P+7 runs through the 3
+  layers, attending to the context and bidirectionally to itself. The recurrent head then walks s = 1..K: state,
+  the previous token's row of markov_w1, block row s and the mix of the last committed taps give a correction to row
+  s, and the target's output table's argmax is draft s. So it predicts t+1..t+K from a block, not from the last
+  hidden state alone, and it needs the target's taps at every position: here the compressed model's.
+
+V. THE k-ROW VERIFY STEP (inkverify verify, verify.json, verify.log)
+  Context: the first N ids of inkling-mac-prefix-2026-11-26-brut/long.json (WikiText-2), N = 500 and 4,000. Each arm
+  is one call on the held context, ended by the logits read to the host and each row's first maximum, then a rollback.
+  d1 the served one-row step; vK the prompt path fed the model's next K greedy tokens with every row's logits; c1 the
+  prompt path fed one token with the fused glue off. One warm-up round dropped, 7 rounds, 3 calls an arm a round,
+  median, arm order rotated. Ratio = arm median over d1 median of the same round; median of 7 [min, max].
+  arm   N = 500: ms     ratio                     N = 4,000: ms   ratio
+  d1     81.8           1                          99.6           1
+  c1    125.4           1.531 [1.508, 1.580]      130.5           1.320 [0.453, 1.469]
+  v2    398.9           4.807 [4.654, 5.050]      839.1           8.788 [4.301, 14.890]
+  v3    409.9           5.013 [4.824, 5.240]      852.1           9.290 [4.195, 14.381]
+  v4    430.6           5.275 [5.088, 5.451]     1002.0           9.998 [4.190, 14.456]
+  v5    448.8           5.501 [5.354, 5.666]      998.7          10.536 [3.898, 12.824]
+  v6    460.5           5.660 [5.508, 5.820]      958.1          10.423 [3.857, 12.559]
+  v7    477.4           5.865 [5.676, 6.059]     1039.0           9.710 [3.914, 12.517]
+  v8    493.0           6.053 [5.863, 6.207]     1092.0          10.655 [6.490, 12.752]
+  The 4,000 rounds ran through a load spike of another application (load 33 at round 1, Battle.net then system
+  services): rounds 1 and 2 read v3 at 14.4 and 14.4, rounds 5 to 7 at 8.2 to 9.3. The 500 rounds are tight.
+  Drained phase split, one pass an arm, ms (verify.json "phases"; the drain inflates the totals):
+  N = 500         d1     c1     v3     v8          N = 4,000   d1     c1     v3      v8
+  attn products   45.0   47.4  402.8  369.9                    53.7   48.0  299.4   318.7
+  attn scores     12.0   11.8   41.4   41.2                    17.7   16.5   59.0    91.9
+  cache copies     8.5    9.0  105.3   91.1                    10.6    9.5  356.1   360.3
+  convolutions     8.5   23.4   76.0   72.2                    10.5   23.7   59.1    62.7
+  norms, gates    48.8   85.4  138.9  119.5                    58.3   86.7  100.8   105.7
+  MoE             19.7   23.1  153.6  236.5                    23.9   22.2  110.4   186.6
+  routing         10.7   16.3   22.2   21.0                    12.6   16.6   16.9    18.1
+  head             0.9    1.1    7.2    7.4                     0.9    1.0    2.6     8.2
+  Reading: leaving the fused one-row glue costs 0.53 of a step (c1); the jump to several rows is attention products
+  (the seven BF16 attention matrices of each of the 48 visits widened to f32 for the call,
+  llvq-llm/src/inkling/layers/attn.rs:238), then the MoE rows path, then the cache copies, which grow with the held
+  context. The extra rows themselves are nearly free: v8 / v2 = 1.26 at 500.
+  Machine: the GPU read 29 to 37 % busy before the run, from the operator's applications; d1 read 81.7 ms here
+  [80.95, 83.20] in two later reference runs (d1-1, d1-2), against about 33 ms (30 tok/s) in
+  inkling-mac-decode-2026-11-26 on a quiet machine. The ratios share each round's load; the absolute times do not
+  transfer.
+
+U. THE EXPERT UNION (inkverify gen, then union; union.json, gen.log, gen-ids.json)
+  Greedy generations by the same loaded model, effort 0.9, at most 400 new tokens, prompts in file order to 2,000
+  positions a kind: chat 6 prompts (MT-Bench 081 to 086, all writing, the order of the file), 2,361 positions; code 5
+  (MT-Bench 121 to 125), 2,000; reasoning 7 (GSM8K test 0 to 6), 2,050. For each generation, visit and window of k
+  consecutive generated steps, the distinct experts; pooled mean with a bootstrap 95 % interval over generations,
+  percentiles over windows x visits.
+  k   chat                 code                 reasoning            p10/p50/p90 (reasoning)   by visit (reasoning)
+  1    8.00                 8.00                 8.00                8/8/8                     8.0-8.0
+  2   12.51 [12.38,12.68]  12.54 [12.37,12.67]  12.50 [12.42,12.59]  10/12/15                  10.5-14.1
+  3   16.13 [15.89,16.45]  16.20 [15.88,16.47]  16.06 [15.90,16.25]  13/16/20                  12.3-19.6
+  4   19.15 [18.79,19.59]  19.34 [18.88,19.70]  19.08 [18.86,19.33]  15/19/24                  13.6-24.5
+  5   21.77 [21.30,22.33]  22.10 [21.48,22.57]  21.73 [21.46,22.05]  17/21/27                  14.7-28.9
+  6   24.11 [23.58,24.78]  24.55 [23.78,25.12]  24.10 [23.76,24.50]  18/24/30                  15.7-32.9
+  7   26.23 [25.59,27.04]  26.78 [25.87,27.46]  26.25 [25.86,26.68]  20/26/33                  16.5-36.5
+  8   28.16 [27.36,28.98]  28.83 [27.79,29.61]  28.20 [27.74,28.77]  21/28/36                  17.2-39.9
+  Thinking and text parts read within 1.4 of each other at every k (union.json). The code generations never left the
+  thinking part within 400 tokens. Three positions read 16.1 of the 24 experts a disjoint routing would, 0.67, and
+  eight read 28.2 of 64, 0.44 (*computed*).
+
+A. ACCEPTANCE OF THE BLOCK DRAFTER (ops/inkling/drafter_replay.py replay; accept.json, accept.log)
+  Same generations. The taps, and the normed int4 embedding row of every token read, were written by the served model
+  at every position, prompt included (taps.f32, 357 MB, out of git). The replay runs the drafter in torch on Metal in
+  f32 arithmetic on its BF16 weights, with the served int4 g64 output table decoded to f32 (inkverify head,
+  unembed.f32) for every draft argmax. Chain only. Lossless greedy acceptance against the generated tokens; because the
+  generation is greedy, the walk of passes (accept a, emit a + 1, next anchor after) is exact for the served
+  verifier's one-row tokens. Tokens a pass, pooled, bootstrap 95 % over generations:
+  K   chat                  code                  reasoning
+  1   1.587 [1.543, 1.640]  1.751 [1.717, 1.778]  1.819 [1.798, 1.848]
+  2   1.915 [1.821, 2.046]  2.281 [2.203, 2.372]  2.409 [2.337, 2.496]
+  3   2.071 [1.943, 2.272]  2.614 [2.494, 2.736]  2.808 [2.687, 2.954]
+  4   2.123 [1.979, 2.354]  2.878 [2.674, 3.130]  3.135 [2.934, 3.358]
+  5   2.158 [2.000, 2.413]  3.003 [2.766, 3.322]  3.377 [3.150, 3.666]
+  6   2.190 [2.022, 2.468]  3.086 [2.865, 3.344]  3.522 [3.294, 3.849]
+  7   2.194 [2.024, 2.487]  3.140 [2.882, 3.448]  3.616 [3.332, 3.971]
+  First draft equal to the next token: chat 0.610, code 0.787, reasoning 0.835. Accepted drafts with every generated
+  position as an anchor, K = 7: chat 1.44, code 2.93, reasoning 3.07 (accept.json, with thinking and text apart).
+  Chat gains almost nothing past K = 3; reasoning still gains at K = 7.
+  No reference output of the drafter exists on this Mac, so the replay is checked by what it reads: 61 to 84 % of
+  first drafts right, where a wrong wiring (a tap off by one visit, a rotation on the wrong half) reads near 0.
+  `selftest` covers the walk, the acceptance count, the interval and the rotation's invariants.
+
+D. THE DRAFTER'S OWN PASS (drafter_replay.py cost; drafter-cost*.json, d1-*.json)
+  Torch on Metal, f16 weights and a dense f16 head, one anchor, the block then K recurrent steps, median of 7 rounds:
+  context 500: K = 3 15.7 to 17.4 ms, K = 7 26.3 to 28.7 ms (three runs); context 4,000: 16.8 and 28.5 ms. Against
+  d1 = 81.7 ms of the reference runs between them (quotient of medians, the two stacks cannot share a process): 0.20
+  and 0.34 of a decode step (*measured*). The 7 head products read 0.92 GB each in f16 and would read 0.23 GB in int4;
+  an engine kernel would likely cost less (*estimated*).
+
+P. PROJECTION (projection.py, projection.txt; *computed*)
+  speedup(K) = tokens a pass / (c(K + 1) + drafter(K)), drafter linear in K between the measured K = 3 and 7.
+  N = 500       K = 1   K = 3   K = 5   K = 7      c(K+1) needed for x1.2 / x1.5 at K = 3 and K = 7
+  chat          0.32    0.38    0.36    0.34       1.52 / 1.18 and 1.49 / 1.13
+  code          0.35    0.48    0.51    0.49       1.98 / 1.54 and 2.28 / 1.76
+  reasoning     0.37    0.51    0.57    0.57       2.14 / 1.67 and 2.68 / 2.07
+  At N = 4,000 every value is lower still (0.18 to 0.35). With the 4-row pass at the cost of c1 plus three nearly free
+  rows (about 1.65 steps, if the several-row path had the one-row path's attention and cache handling), reasoning at
+  K = 3 would read 2.81 / 1.85 = x1.52 (*estimated*, not a measurement of any code that exists).
+
+GATE
+  Tokens a pass on reasoning at its best K: 3.62 >= 2.0, passes. 3-row verify step: 5.01 at 500 and 9.29 at 4,000
+  > 1.5, fails at both lengths. The draft route is NOT worth building on this evidence; the verify step failed. The
+  next question, if any, is the cost of a several-row step that keeps the attention matrices in BF16 and the cache in
+  place: a change to the engine's prompt path, not to the draft route.
+
+WHAT WAS NOT DONE
+  No tree drafts, no sampling, no CUDA. The chat set is six writing prompts by the file's order; roleplay, humanities
+  and stem were never reached. The verifier's own several-row logits were not compared with the one-row tokens: a
+  real verify pass reads the rows through the prompt path, whose logits differ in their low bits, so a near-tie can
+  flip a token the replay counts as accepted.
+
+FILES
+  gen.json (8.4 MB, with routing; sha256 4ffd742d...), taps.f32 (357 MB), unembed.f32 (1.84 GB) stay in
+  ~/llvq-inkling-mini/mtp-ed40e7da/work/, out of git; files.sha256 pins them and the drafter. gen-ids.json is gen.json
+  without the routing.
+  Code: llvq-runtime/src/bin/inkverify.rs (measurement only; 6 tests, mutants on the union count and the first
+  maximum seen red), llvq_runtime::inkling::load_for_measurement, Inkling::forward's final_hidden when the visits are
+  recorded, ops/inkling/drafter_replay.py (selftest).
+
+CLAIMS
+  CERVEAU.md D5 added (this journal). D1 to D4 are about the Qwen3 4B on CUDA and are not touched.

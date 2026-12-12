@@ -129,7 +129,7 @@ impl Inkling {
             let src: &dyn MoeSource = src.as_ref();
             let slot_i = self.slot(layer, pass);
             let slot = &mut undo.cache().slots[slot_i];
-            let (next, p) = lw.forward_rows(&self.cfg, &h, &bs, messages.as_ref(), src, slot, g)?;
+            let (next, p) = lw.forward_rows_step(&self.cfg, &h, &bs, messages.as_ref(), src, slot, g)?;
             pending.push((slot_i, layer, p));
             if let Some(pr) = self.visit_probe.lock().expect("no panic holds this lock").as_mut() {
                 pr();

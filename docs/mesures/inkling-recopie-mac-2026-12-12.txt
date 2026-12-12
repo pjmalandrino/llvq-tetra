@@ -1,0 +1,95 @@
+DRAFTS COPIED FROM THE CONTEXT, SPECULATIVE DECODING ON THE MAC, 2026-12-12
+Preregs: proofs/preregistration-inkling-recopie-mac-2026-12-12.md (sha256 1d2dad30, b2cd5a49, OpenTimestamps),
+its deviations -ECARTS.md, and proofs/preregistration-inkling-recopie-edit-mac-2026-12-12.md (sha256 e9d04129,
+acb09c2e, stamped after the first bench and before the second). Branch debit/inkling-recopie-2026-12-12 from
+d0723558. Raw files: inkling-recopie-mac-2026-12-12-brut/. M3 Max, Metal, inkspec release, served LLVQ_S files,
+--level 2 --verify exact --rows-kernels on --wide-rows on --moe-r2 on --dtype f16 --tau 0.3 --kmax 7.
+Every figure *measured* unless labelled.
+
+RESULT
+  On a whole file rewrite, copy-follow decodes x1.298 [1.168, 1.322] faster than the fast plain path (5 rounds of 5
+  faster, 33.7 tok/s against 26.2), every generation token for token the plain one (10/10). On code from scratch,
+  math and chat, no copy arm gains: x0.987, x1.000, x1.001 at best (512 tokens). The block drafter alone is slower
+  than the fast plain path on all five measured usages (x0.918 to x0.978). The copy source adds 0.010 GB of peak
+  footprint, the block drafter 0.768 GB.
+
+GATES OF THE MERGED BRANCH (gates/, fresh build of d0723558, 09:29 to 09:32)
+  xident 0:500 and 0:8190, 2, 4, 8 rows: every pair equal. Twins: attn_dense 7 passed, attn_scores 5, glue 8,
+  decode_kernels 2. inkrun 257 steps, levers alternated with all off: logits sha256 acc472f20aea922d, the night's
+  all-off run. The red gate of 06:03 (two braces lost in attn_scores.rs) is closed.
+
+THE DRAFTER (57a8c87c, 274d6dd5)
+  llvq-llm/src/inkling/copy.rs: the tokens that followed the last earlier occurrence of the text's last n tokens,
+  n from 4 down to 2, the text being the prompt and every emitted token. copy-follow (propose_from) first tries
+  where the last copy's source stands now, when the last 2 to 4 tokens still match there. greedy_auto takes the
+  source (head, copy, copy+head); a copied pass goes through the same exact verify and token gate; one acceptance
+  rate shared by every row (prior 1 in 2) feeds the existing cost chooser, which takes a plain step when no draft
+  count is expected to pay. No drafter loaded and the taps off for the copy arms. inkspec --spec-draft
+  head,copy,copy+head,copy-follow,copy-follow+head; off unless named.
+  Tests: 8 matcher unit tests, two against a brute-force reference. Mutants, one site each, counted: every copied
+  draft accepted, inkspec ident red at token 37 of code-00 (dev/mut1.log), the clean source rebuilt to the same
+  binary; follow n >= n_min -> n >= 1, unit test red.
+
+BENCH 1, FOUR USAGES, 512 TOKENS (bench.*, 09:41 to 11:14, 5 timed rounds, arms interleaved and rotated)
+  ratio to k0 of the same round, median [min, max]; tok/s median; tokens a pass; share of passes with copied drafts
+  usage  arm         tok/s  ratio                    tok/pass  copy share  identity
+  edit   plain        23.8  1                        1.00      0           10/10
+  edit   head         22.0  0.954 [0.856, 0.980]     2.11      0           10/10
+  edit   copy         25.0  1.022 [0.994, 1.108]     1.32      0.153       10/10
+  edit   copy+head    23.3  0.990 [0.876, 1.060]     1.90      0.399       10/10
+  code   plain        27.5  1                        1.00      0           10/10
+  code   head         24.8  0.923 [0.902, 0.994]     1.45      0           10/10
+  code   copy         27.1  0.987 [0.947, 1.011]     1.04      0.031       10/10
+  code   copy+head    25.4  0.934 [0.919, 0.965]     1.43      0.088       10/10
+  math   plain        24.6  1                        1.00      0           10/10
+  math   head         24.1  0.978 [0.943, 0.987]     1.63      0           10/10
+  math   copy         25.6  1.000 [0.973, 1.107]     1.01      0.009       10/10
+  math   copy+head    23.9  0.944 [0.936, 0.968]     1.70      0.029       10/10
+  chat   plain        24.3  1                        1.00      0           10/10
+  chat   head         22.5  0.918 [0.852, 0.934]     1.10      0           10/10
+  chat   copy         23.8  1.001 [0.957, 1.009]     1.01      0.006       10/10
+  chat   copy+head    22.1  0.922 [0.881, 0.940]     1.10      0.013       10/10
+  Load: processes outside the guard took the load average to 119.6 around 10:18 (rounds 1 and 2); plain ran 23.8
+  to 27.5 tok/s here against 32 to 36 in the dev runs (deviation 1). On edit the 512 tokens held about 250 tokens
+  of the model's reasoning and the first quarter of the file (deviation 2), hence bench 2.
+  Against the prereg (estimated): edit copy predicted 1.30 to 1.80, read 1.022: refuted at 512 tokens. head
+  predicted 0.88 to 1.25 by usage, read 0.918 to 0.978: inside or under. copy on code, math, chat inside.
+  copy+head: code 0.934 inside 0.92 to 1.05; math 0.944 under 1.00 to 1.10; chat 0.922 inside 0.88 to 1.02.
+
+BENCH 2, EDIT TO THE END OF THE FILE, 2,400 TOKENS (bench-edit.*, 11:22 to 12:46, 5 timed rounds)
+  arm                tok/s  ratio                    tok/pass  copy share  accepted        identity
+  plain              26.2   1                        1.00      0           -               10/10
+  copy               29.8   1.141 [1.056, 1.156]     2.24      0.414       12779 / 16729   10/10
+  copy-follow        33.7   1.298 [1.168, 1.322]     2.83      0.407       14948 / 16616   10/10
+  copy-follow+head   34.5   1.256 [1.194, 1.327]     3.83      0.413       17072 / 17785   10/10
+  Per prompt, tok/s over the 5 rounds: edit-py plain 26.7 to 28.4, copy-follow 31.1 to 39.3 (4.51 tokens a pass);
+  edit-rs plain 24.4 to 27.6, copy-follow 28.8 to 36.3 (2.11 a pass). edit-py stops at 2,223 tokens; edit-rs
+  reaches the 2,400 cap, and its copies are fewer. Load average up to 37.5 during the run (bench-edit.load).
+  Reading (prereg 2): copy, copy-follow and copy-follow+head are faster than the fast plain path on every round
+  (row 2). Predicted copy 1.10 to 1.40, copy-follow 1.30 to 1.70, copy-follow+head 1.25 to 1.70: copy inside,
+  copy-follow 1.298 just under its range, copy-follow+head inside.
+  Plain is slower here than at 512 tokens because the context reaches 4,400 tokens.
+
+PEAK MEMORY (mem/, inkspec ident, edit-py, 512 tokens, one process an arm, /usr/bin/time -l peak footprint)
+  plain only 15.016 GB; plain + copy 15.026 GB (+0.010); plain + head 15.784 GB (+0.768, drafter weights 0.636 GB).
+
+VERDICT
+  The copy drafter pays only where the output repeats the context. It is worth serving behind its flag for
+  editing workloads (copy-follow, x1.30 on a whole file rewrite, no memory), and it stays off by default: it gains
+  nothing on code from scratch, math or chat, and copy+head loses up to 7 % there through the block drafter. The
+  block drafter alone does not pay on this Mac against the fast plain path. Serving is the operator's decision.
+
+TESTS
+  cargo test (debug) -p llvq-llm -p llvq-runtime --features metal --no-fail-fast: 108 test result lines, 965
+  passed, 1 failed, 80 ignored (cargo-test-debug.results). The failure is d3_fused_is_one_row_at_model_shapes
+  (inkling_wave2_moe.rs:439): the fused path is bit for bit, but the test asserts the name of the down kernel
+  compiled, which the night's default levers (down_r2) changed. It predates this branch and was left as found.
+  env_registry failed on LLVQ_NIGHT_ATTN_Q8 and LLVQ_SPEC_PHASES, both from the merged branches; two rows added to
+  docs/ENV.md, now green. cargo clippy --all-targets on llvq-llm and llvq-runtime with metal: zero warnings.
+
+NOT VERIFIED
+  The cost chooser's parameters (prior 1 in 2, one rate for every row) were set on two dev runs of
+  spec-prompts-v1 and not swept. copy-follow on code, math and chat was not measured (it falls back to copy when no
+  copy is under way, so it should match copy there: *estimated*). Two edit prompts only, one rename each. Both
+  benches ran on a shared machine (load above). The peak footprint of plain decoding is 15.0 GB in this process,
+  close to the 16 GB target.

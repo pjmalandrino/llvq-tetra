@@ -1,0 +1,15 @@
+[heavy] 00:11:26 waiting for: inkspec: S1 exact rows kernels, drafter f16 | wrapper=94610 pgid=94683 | since 2026-12-12 00:01:42
+[heavy] 00:11:56 waiting for: inkspec: S1 exact rows kernels, drafter f16 | wrapper=94610 pgid=94683 | since 2026-12-12 00:01:42
+[heavy] 00:12:26 waiting for: inkspec: S1 exact rows kernels, drafter f16 | wrapper=94610 pgid=94683 | since 2026-12-12 00:01:42
+[heavy] 00:12:56 waiting for: inkspec: S1 exact rows kernels, drafter f16 | wrapper=94610 pgid=94683 | since 2026-12-12 00:01:42
+[heavy] 00:13:26 waiting for: inkspec: plain footprint | wrapper=98650 pgid=98652 | since 2026-12-12 00:13:22
+[heavy] 00:13:56 waiting for: inkspec: plain footprint | wrapper=98650 pgid=98652 | since 2026-12-12 00:13:22
+[heavy] 00:14:26 waiting for: inkspec: plain footprint | wrapper=98650 pgid=98652 | since 2026-12-12 00:13:22
+[heavy] 00:14:56 waiting for: inkspec: plain footprint | wrapper=98650 pgid=98652 | since 2026-12-12 00:13:22
+
+running 2 tests
+test decode_variants_are_one_row_at_model_shapes ... ok
+test decode_variants_are_one_row_on_small_layers ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.50s
+

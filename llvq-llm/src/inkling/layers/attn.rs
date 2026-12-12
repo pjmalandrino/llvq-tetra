@@ -8,6 +8,8 @@ use crate::fused_cpu::phases::{timed, ATTN_CACHE, ATTN_PROJ, ATTN_SCORES, CONVS}
 use crate::inkling::config::InklingConfig;
 
 use super::phases::{mark, Phase};
+#[cfg(ink_glue)]
+use super::phases::switch;
 use super::{dynamic_conv, l2_clip, linear, log_scale, rms_unweighted, short_conv, ConvState, SlotCache};
 
 /// The convolution of a key or value projection (lines 495-508).
@@ -171,6 +173,60 @@ pub fn window_score_chunks() -> usize {
     WINDOW_SCORE_CHUNKS.load(std::sync::atomic::Ordering::Relaxed)
 }
 
+/// Whether a several-row call on Metal reads the seven attention matrices in
+/// BF16 where the one-row kernels hold them (`super::attn_wgemm`, `true`), or
+/// widens them to f32 for the call (`false`, the default). The same bits
+/// either way (class A, `tests/inkling_attn_wgemm.rs`); the in-place read
+/// moves a quarter of the bytes and allocates nothing. For a process.
+static BF16_PRODUCTS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the scores of a several-row call read each key-value head once
+/// for the query heads that share it (`true`: the query rows of a group as one
+/// matrix, no `repeat_kv` copy, the values read where the cache holds them),
+/// or repeat the keys and values per query head (`false`, the default). The
+/// same products of the same values, the same bits while the grouped rows stay
+/// under 16 (checked per call; above, the repeat). For a process.
+static GROUPED_ROWS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Turn the grouped scores of [`GROUPED_ROWS`] on or off.
+pub fn set_grouped_rows(on: bool) {
+    GROUPED_ROWS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether a several-row call routes its experts on the device (read by the
+/// model's forward, which hands the decoder its glue; `layers::decoder`).
+static ROWS_DEVICE_ROUTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Route a several-row call's experts on the device, row by row (`true`), or
+/// on the host (`false`, the default). Meant to be the same bits.
+pub fn set_rows_device_routing(on: bool) {
+    ROWS_DEVICE_ROUTING.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether [`set_rows_device_routing`] is on.
+pub fn rows_device_routing() -> bool {
+    ROWS_DEVICE_ROUTING.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Products of a several-row call read in place, since the process started.
+static BF16_PRODUCT_CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Turn the in-place read of [`BF16_PRODUCTS`] on or off.
+pub fn set_bf16_products(on: bool) {
+    BF16_PRODUCTS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether [`set_bf16_products`] is on.
+pub fn bf16_products() -> bool {
+    BF16_PRODUCTS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Products read in place since the process started: what a test reads to
+/// see that the switch reached the products.
+pub fn bf16_product_calls() -> usize {
+    BF16_PRODUCT_CALLS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// The first key a query row at `pos` sees in a sliding layer of `window`
 /// keys: the mask of [`score_bias`] keeps distances `0..window`.
 fn first_visible(pos: usize, window: usize) -> usize {
@@ -237,9 +293,14 @@ impl AttnWeights {
                 return self.forward_dense(cfg, d, xq, xk, xv, cache, chunk);
             }
             // Several rows: the key and value states come back from the
-            // rings, and the matrices are widened for this call only.
+            // rings, and the matrices are read in BF16 where the kernels hold
+            // them, or widened for this call only.
             cache.settle_attn()?;
-            let m = d.widen()?;
+            #[cfg(all(target_os = "macos", feature = "metal"))]
+            if bf16_products() {
+                return self.forward_mats(cfg, &MatRefs::in_place(d), xq, xk, xv, cache, chunk);
+            }
+            let m = d.widen_for_call()?;
             return self.forward_mats(cfg, &m.refs(), xq, xk, xv, cache, chunk);
         }
         if let Some(c) = &self.cpu {
@@ -349,15 +410,25 @@ impl AttnWeights {
         let (nh, nkv, hd) = (self.heads, self.kv_heads, self.head_dim);
         let window = if self.sliding { Some(cfg.sliding_window_size) } else { None };
         let rep = nh / nkv;
+        // Grouped only where both products keep candle's tile: its GEMM takes the same 32 x 32 tile, and so the
+        // same sums for every output, at every row count under 16 (`select_tile_config`), and changes tile at 16.
+        // So a call of fewer than 16 rows is grouped in pieces of at most 15 / rep rows: every product, grouped or
+        // not, whole or in pieces, stays under 16 rows. A row's scores never read another row.
+        let rows = if chunk == 0 { t } else { chunk.min(t) };
+        let grouped = GROUPED_ROWS.load(std::sync::atomic::Ordering::Relaxed) && rows < 16 && rep <= 15;
+        let rows = if grouped { rows.min(15 / rep) } else { rows };
         // The repeat copies the views into contiguous `[nh, hd, S]` and `[nh, S, hd]`: the
-        // matrices the score and value products read before, with no transpose copy.
+        // matrices the score and value products read before, with no transpose copy. Grouped,
+        // the keys are copied once a key-value head and the values read in place.
         let (kt, v) = timed(ATTN_CACHE, || -> Result<(Tensor, Tensor)> {
+            if grouped {
+                return Ok((kt.contiguous()?, v.clone()));
+            }
             Ok((repeat_kv(kt, rep)?.contiguous()?, repeat_kv(v, rep)?.contiguous()?))
         })?;
         mark(dev, Phase::CacheCopies)?;
         let sinks = sinks()?;
         let a = timed(ATTN_SCORES, || -> Result<Tensor> {
-            let rows = if chunk == 0 { t } else { chunk.min(t) };
             let mut parts = Vec::with_capacity(t.div_ceil(rows));
             let mut r0 = 0;
             while r0 < t {
@@ -368,10 +439,21 @@ impl AttnWeights {
                     (q.narrow(1, r0, n)?.contiguous()?, rel_logits.narrow(1, r0, n)?, sinks.narrow(1, r0, n)?)
                 };
                 let bias = score_bias(&rc, offset + r0, s, self.rel_extent, window)?;
-                let scores = (qc.matmul(&kt)? * (hd as f64).powf(-0.5))?.add(&bias)?;
+                // Grouped: head `g * rep + j` is row block `j` of group `g`, so the reshapes are views.
+                let qk = if grouped {
+                    qc.contiguous()?.reshape((nkv, rep * n, hd))?.matmul(&kt)?.reshape((nh, n, s))?
+                } else {
+                    qc.matmul(&kt)?
+                };
+                let scores = (qk * (hd as f64).powf(-0.5))?.add(&bias)?;
                 let probs =
                     candle_nn::ops::softmax_last_dim(&Tensor::cat(&[&scores, &sc], 2)?.contiguous()?)?.narrow(2, 0, s)?;
-                parts.push(probs.contiguous()?.matmul(&v)?.transpose(0, 1)?.reshape((n, nh * hd))?);
+                let pv = if grouped {
+                    probs.contiguous()?.reshape((nkv, rep * n, s))?.matmul(&v)?.reshape((nh, n, hd))?
+                } else {
+                    probs.contiguous()?.matmul(&v)?
+                };
+                parts.push(pv.transpose(0, 1)?.reshape((n, nh * hd))?);
                 r0 += n;
             }
             Ok(if parts.len() == 1 { parts.pop().expect("one part") } else { Tensor::cat(&parts, 0)? })
@@ -457,6 +539,51 @@ impl AttnWeights {
     /// for the gated output. The key and value states move into the slot's
     /// rings, filled from what it held (a prompt's block, a candle step's
     /// ring, or zeros). Class B against the candle attention.
+    /// [`Self::forward_dense`] for `n` rows of one call, `xq`, `xk`, `xv` `[n, hidden]`: one launch per kernel,
+    /// every row bit for bit what `forward_dense` gives it at its position. `None` when this block holds no
+    /// fused kernels or no row kernel.
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    pub fn forward_dense_rows(
+        &self,
+        cfg: &InklingConfig,
+        xq: &Tensor,
+        xk: &Tensor,
+        xv: &Tensor,
+        cache: &mut SlotCache,
+    ) -> Result<Option<(Tensor, [super::cache::RowIn; 2])>> {
+        let (Some(d), true) = (&self.dense, true) else { return Ok(None) };
+        let Some(row) = &d.row else { return Ok(None) };
+        let n = xq.dim(0)?;
+        let offset = cache.len();
+        if cache.attn.is_none() {
+            let k = cache.conv_k.block(d.w.taps)?;
+            let v = cache.conv_v.block(d.w.taps)?;
+            cache.attn = Some(super::attn_dense::AttnSlot::new(d, k.as_ref(), v.as_ref())?);
+        }
+        let (xq, xk, xv) = (xq.contiguous()?, xk.contiguous()?, xv.contiguous()?);
+        let rings = &mut cache.attn.as_mut().expect("filled above").rings;
+        let (fin, stride, p) = d.kernels.stage_in_rows(&d.w, &xq, &xk, &xv, offset, n, rings)?;
+        let (off_k, off_v, prow) = super::attn_dense::AttnDense::ring_inputs(&d.w);
+        let cc = d.w.conv_channels();
+        let p = p.reshape((n, prow))?;
+        let ri = |off| super::cache::RowIn { x: p.clone(), stride: prow, off, c: cc, k1: d.w.taps - 1 };
+        let ins = [ri(off_k), ri(off_v)];
+        let (oo_k, oo_v, oo_rel, oo_s, _) = super::attn_dense::AttnDense::finish_offsets(&d.w);
+        let (nh, nkv, hd) = (self.heads, self.kv_heads, self.head_dim);
+        let blocks = fin.reshape((n, stride))?;
+        let k = blocks.narrow(1, oo_k, nkv * hd)?.reshape((n, nkv, hd))?.transpose(0, 1)?;
+        let v = blocks.narrow(1, oo_v, nkv * hd)?.reshape((n, nkv, hd))?.transpose(0, 1)?;
+        let (kt, vv) = cache.append_kv(&k, &v)?;
+        let pos = offset - cache.base();
+        let window = if self.sliding { Some(cfg.sliding_window_size) } else { None };
+        let keys = kt.transpose(1, 2)?;
+        let a = row.forward_rows(&fin, &keys, &vv, nh, d.w.extent, pos, n, window, stride, oo_rel, oo_s)?;
+        drop((kt, vv, keys));
+        let out = d.kernels.stage_out_rows(&d.w, &a.contiguous()?, &fin, n, stride)?;
+        cache.settle_window()?;
+        Ok(Some((out, ins)))
+    }
+
     #[cfg(ink_glue)]
     #[allow(clippy::too_many_arguments)]
     fn forward_dense(
@@ -486,6 +613,7 @@ impl AttnWeights {
         let pos = offset - cache.base();
         mark(dev, Phase::CacheCopies)?;
         let a = match &d.row {
+            _ if switch("skip_scores") => st.gate.zeros_like()?,
             // One launch over the cache in place (`super::attn_scores`): no
             // repeat of the key-value heads, no mask built on the host.
             Some(row) => {
@@ -509,7 +637,11 @@ impl AttnWeights {
             }
         };
         drop((kt, v));
-        let out = d.kernels.stage_out(&d.w, &a.contiguous()?, &st.gate)?;
+        let out = if switch("skip_attn_out") {
+            Tensor::zeros((1, xq.dim(1)?), candle_core::DType::F32, dev)?
+        } else {
+            d.kernels.stage_out(&d.w, &a.contiguous()?, &st.gate)?
+        };
         mark(dev, Phase::AttnProducts)?;
         cache.settle_window()?;
         Ok(out)
@@ -581,6 +713,9 @@ impl AttnWeights {
 enum Proj<'a> {
     F32(&'a Tensor),
     Cpu(&'a crate::fused_cpu::CpuBf16),
+    /// A matrix the one-row kernels hold in BF16, read there.
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    InPlace(&'a super::attn_dense::FusedAttn, super::attn_dense::AttnMat),
 }
 
 impl Proj<'_> {
@@ -589,6 +724,29 @@ impl Proj<'_> {
         match self {
             Proj::F32(w) => linear(x, w),
             Proj::Cpu(w) => w.forward(x),
+            #[cfg(all(target_os = "macos", feature = "metal"))]
+            // An input laid out otherwise than the in-place product reads it
+            // goes to the widened matrix, as the reference reads it.
+            Proj::InPlace(d, m) => match d.product_in_place(m, x)? {
+                Some(y) => {
+                    BF16_PRODUCT_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    Ok(y)
+                }
+                None => {
+                    use super::attn_dense::AttnMat;
+                    let w = d.widen()?;
+                    let t = match m {
+                        AttnMat::Q => &w.wq,
+                        AttnMat::R => &w.wr,
+                        AttnMat::Sink => &w.sink,
+                        AttnMat::Gate => &w.gate,
+                        AttnMat::K => &w.wk,
+                        AttnMat::V => &w.wv,
+                        AttnMat::O => &w.wo,
+                    };
+                    linear(x, t)
+                }
+            },
         }
     }
 }
@@ -602,6 +760,23 @@ struct MatRefs<'a> {
     wk: Proj<'a>,
     wv: Proj<'a>,
     wo: Proj<'a>,
+}
+
+#[cfg(all(target_os = "macos", feature = "metal"))]
+impl<'a> MatRefs<'a> {
+    /// The seven matrices of `d`, read in place.
+    fn in_place(d: &'a super::attn_dense::FusedAttn) -> Self {
+        use super::attn_dense::AttnMat;
+        MatRefs {
+            wq: Proj::InPlace(d, AttnMat::Q),
+            wr: Proj::InPlace(d, AttnMat::R),
+            sink: Proj::InPlace(d, AttnMat::Sink),
+            gate: Proj::InPlace(d, AttnMat::Gate),
+            wk: Proj::InPlace(d, AttnMat::K),
+            wv: Proj::InPlace(d, AttnMat::V),
+            wo: Proj::InPlace(d, AttnMat::O),
+        }
+    }
 }
 
 #[cfg(ink_glue)]

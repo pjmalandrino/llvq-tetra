@@ -313,6 +313,7 @@ fn conv_rows(s: &ConvState) -> Tensor {
             let v: Vec<Tensor> = (0..n).map(|j| rows[(head + j) % n].clone()).collect();
             Tensor::cat(&v, 0).unwrap()
         }
+        ConvState::Rows { ctx, t } => ctx.narrow(0, *t, ctx.dim(0).unwrap() - t).unwrap(),
         ConvState::Empty => panic!("a state after a step is never empty"),
     }
 }
@@ -652,4 +653,202 @@ fn w_elems(w: &AttnWeights) -> usize {
         };
     }
     n
+}
+
+/// Night of 2026-12-11: `stage_in` (products and finish) and `stage_out` timed apart at the model's shapes, 400
+/// chained visits a round, the device drained only around the chain, 7 rounds; with `LLVQ_NIGHT_ATTN_Q8=1` the
+/// weights also hold the int8 g64 form and lever `attn_q8` alternates with the served BF16 read. Prints the bytes
+/// each launch reads and the GB/s that makes.
+#[test]
+#[ignore = "timing; run by name under the guard"]
+fn attn_dense_kernel_bench() -> Result<()> {
+    use llvq_llm::inkling::layers::phases::set_switches;
+    let cfg = cfg();
+    let mtl = metal();
+    let k = AttnDense::new(&mtl)?;
+    let (reps, rounds) = (400usize, 7usize);
+    let c = Case::new(0x71A4, REAL, true, false, true, true, false);
+    let w = c.weights(&mtl);
+    let dw = AttnDenseWeights::new(&w, &cfg, &mtl)?;
+    let x = c.x(0, 0, &mtl);
+    let a = Tensor::from_vec(c.a[0].clone(), (1, REAL.nh * REAL.hd), &mtl)?;
+    let q8 = std::env::var_os("LLVQ_NIGHT_ATTN_Q8").is_some();
+    // Flips against the branch defaults (attn_r2 on; attn_q8, attn_r4 and prod_unroll off).
+    let flips = |f: &[&str]| f.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let mut arms: Vec<(&str, Vec<String>)> = vec![
+        ("bf16", flips(&["flip_attn_r2"])),
+        ("bf16 two rows", vec![]),
+        ("bf16 four rows", flips(&["flip_attn_r4"])),
+        ("bf16 two rows unrolled", flips(&["flip_prod_unroll"])),
+    ];
+    if q8 {
+        arms.push(("int8 g64", flips(&["flip_attn_q8"])));
+    }
+    let median = |mut v: Vec<f64>| {
+        v.sort_by(f64::total_cmp);
+        v[v.len() / 2]
+    };
+    let mut rings = KvRings::new(
+        &mtl,
+        &dw,
+        c.state(0, &mtl).as_ref(),
+        c.state(1, &mtl).as_ref(),
+    )?;
+    let s0 = k.stage_in(&dw, &x, &x, &x, 9_000, &mut rings)?;
+    let gate = s0.gate.clone();
+    let (h, din) = (REAL.h, REAL.nh * REAL.hd);
+    let out_bytes = [2 * h * din, h * din + 4 * h * din / 64];
+    let in_bytes = [dw.bytes_read() - out_bytes[0], 0];
+    let rows_elems = (dw.bytes_read() - out_bytes[0]) / 2;
+    let in_bytes = [in_bytes[0], rows_elems + 4 * rows_elems / 64];
+    let mut res = vec![[vec![], vec![]]; arms.len()];
+    for _ in 0..rounds {
+        for (ai, (_, sw)) in arms.iter().enumerate() {
+            set_switches(sw);
+            for (li, which) in [0usize, 1].iter().enumerate() {
+                mtl.synchronize()?;
+                let t = std::time::Instant::now();
+                let mut last = None;
+                for v in 0..reps {
+                    last = Some(if *which == 0 {
+                        k.stage_in(&dw, &x, &x, &x, 9_001 + v, &mut rings)?.q
+                    } else {
+                        k.stage_out(&dw, &a, &gate)?
+                    });
+                }
+                let _ = host(&last.expect("a visit"));
+                mtl.synchronize()?;
+                res[ai][li].push(1e6 * t.elapsed().as_secs_f64() / reps as f64);
+            }
+            set_switches(&[]);
+        }
+    }
+    for (ai, (name, _)) in arms.iter().enumerate() {
+        for (li, launch) in ["stage_in (products + finish)", "stage_out"]
+            .iter()
+            .enumerate()
+        {
+            let us = median(res[ai][li].clone());
+            let q = usize::from(name.starts_with("int8"));
+            let bytes = if li == 0 { in_bytes[q] } else { out_bytes[q] };
+            println!(
+                "{name} {launch}: {us:.2} us a visit, rounds {:.2?}; {:.2} MB of weights, {:.0} GB/s",
+                res[ai][li],
+                bytes as f64 / 1e6,
+                bytes as f64 / us / 1e3
+            );
+        }
+    }
+    Ok(())
+}
+
+/// Night of 2026-12-11: the usable memory bandwidth of this GPU, the yardstick of the per-kernel GB/s. A 256 Mi
+/// f32 buffer (1 GiB) read and written by `affine` and read by `sum_keepdim`, 7 rounds of 5 passes each.
+#[test]
+#[ignore = "timing; run by name under the guard"]
+fn stream_bandwidth() -> Result<()> {
+    let mtl = metal();
+    let n = 256usize << 20;
+    let t = Tensor::ones((n / 4096, 4096), candle_core::DType::F32, &mtl)?;
+    let bytes = (4 * n) as f64;
+    let mut rw = vec![];
+    let mut r = vec![];
+    for _ in 0..7 {
+        mtl.synchronize()?;
+        let t0 = std::time::Instant::now();
+        for _ in 0..5 {
+            let _ = t.affine(1.0, 0.5)?;
+        }
+        mtl.synchronize()?;
+        rw.push(5.0 * 2.0 * bytes / t0.elapsed().as_secs_f64() / 1e9);
+        let t0 = std::time::Instant::now();
+        for _ in 0..5 {
+            let _ = t.sum_keepdim(1)?;
+        }
+        mtl.synchronize()?;
+        r.push(5.0 * bytes / t0.elapsed().as_secs_f64() / 1e9);
+    }
+    let med = |mut v: Vec<f64>| {
+        v.sort_by(f64::total_cmp);
+        (v[v.len() / 2], v[0], v[v.len() - 1])
+    };
+    println!(
+        "stream read+write (affine): {:.1?} GB/s median [min, max]",
+        med(rw)
+    );
+    println!(
+        "stream read (sum over rows): {:.1?} GB/s median [min, max]",
+        med(r)
+    );
+    Ok(())
+}
+
+/// Lever `attn_r2` (night of 2026-12-11): the two-rows-a-SIMD-group products and out give every f32 of `stage_in`
+/// and `stage_out` bit for bit as the served kernels, on random (not exact) operands, every shape, both widths, a few
+/// positions in a row.
+#[test]
+fn attn_r2_is_bit_exact() -> Result<()> {
+    use llvq_llm::inkling::layers::phases::set_switches;
+    let mtl = metal();
+    let k = AttnDense::new(&mtl)?;
+    let mut checked = 0usize;
+    for d in [REAL, TINY] {
+        let cfg = cfg_for(d);
+        for (i, (name, sliding, dynamic, one, state, pos)) in SHAPES.iter().enumerate() {
+            let c = Case::new(
+                0xA2B2 + 31 * i as u64 + d.h as u64,
+                d,
+                *sliding,
+                *dynamic,
+                *one,
+                *state,
+                false,
+            );
+            let w = c.weights(&mtl);
+            let dw = AttnDenseWeights::new(&w, &cfg, &mtl)?;
+            let a = Tensor::from_vec(c.a[0].clone(), (1, d.nh * d.hd), &mtl)?;
+            let mut outs: Vec<Vec<Vec<f32>>> = vec![];
+            // Against the branch defaults: "" is attn_r2, flip_attn_r2 the served one row, flip_attn_r4 four rows,
+            // flip_prod_unroll attn_r2 with its loads ahead.
+            for flip in ["", "flip_attn_r2", "flip_attn_r4", "flip_prod_unroll"] {
+                set_switches(&flip.split('+').filter(|f| !f.is_empty()).map(str::to_string).collect::<Vec<_>>());
+                let mut rings = KvRings::new(
+                    &mtl,
+                    &dw,
+                    c.state(0, &mtl).as_ref(),
+                    c.state(1, &mtl).as_ref(),
+                )?;
+                let mut got = vec![];
+                for step in 0..3 {
+                    let xm = [c.x(step, 0, &mtl), c.x(step, 1, &mtl), c.x(step, 2, &mtl)];
+                    let (xk, xv) = if *one {
+                        (&xm[0], &xm[0])
+                    } else {
+                        (&xm[1], &xm[2])
+                    };
+                    let s = k.stage_in(&dw, &xm[0], xk, xv, *pos + step, &mut rings)?;
+                    for t in parts(&s) {
+                        got.push(host(t));
+                    }
+                    got.push(host(&k.stage_out(&dw, &a, &s.gate)?));
+                }
+                set_switches(&[]);
+                outs.push(got);
+            }
+            for (arm, other) in outs.iter().enumerate().skip(1) {
+                for (j, (x, y)) in outs[0].iter().zip(other).enumerate() {
+                    let same = x.iter().zip(y).all(|(p, q)| p.to_bits() == q.to_bits());
+                    assert!(
+                        same && x.len() == y.len(),
+                        "h {} {name}: output {j} differs under arm {arm}",
+                        d.h
+                    );
+                    checked += 1;
+                }
+            }
+        }
+    }
+    println!("attn_r2, attn_r4: {checked} outputs bit for bit");
+    assert!(checked > 0);
+    Ok(())
 }

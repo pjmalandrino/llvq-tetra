@@ -1,0 +1,20 @@
+round 0 math gsm8k-test-0000 k0: 80 tokens, 24.5 tok/s, 79 passes, accepted 0/0, draft 0.00 s, same true
+round 0 math gsm8k-test-0000 k3: 80 tokens, 23.1 tok/s, 25 passes, accepted 57/75, draft 0.36 s, same true
+round 0 math gsm8k-test-0000 k1000: 80 tokens, 23.0 tok/s, 18 passes, accepted 67/90, draft 0.29 s, same true
+round 0 code code-00 k0: 80 tokens, 24.9 tok/s, 79 passes, accepted 0/0, draft 0.00 s, same true
+round 0 code code-00 k3: 80 tokens, 21.6 tok/s, 28 passes, accepted 51/84, draft 0.33 s, same true
+round 0 code code-00 k1000: 80 tokens, 22.2 tok/s, 39 passes, accepted 40/70, draft 0.22 s, same true
+round 0 chat chat-00 k0: 80 tokens, 25.7 tok/s, 79 passes, accepted 0/0, draft 0.00 s, same true
+round 0 chat chat-00 k3: 80 tokens, 17.2 tok/s, 36 passes, accepted 44/108, draft 0.42 s, same true
+round 0 chat chat-00 k1000: 80 tokens, 22.1 tok/s, 50 passes, accepted 30/53, draft 0.27 s, same true
+math k0: x1.000 [1.000, 1.000] over plain, 24.5 tok/s
+math k3: x0.941 [0.941, 0.941] over plain, 23.1 tok/s
+math k1000: x0.940 [0.940, 0.940] over plain, 23.0 tok/s
+code k0: x1.000 [1.000, 1.000] over plain, 24.9 tok/s
+code k3: x0.865 [0.865, 0.865] over plain, 21.6 tok/s
+code k1000: x0.891 [0.891, 0.891] over plain, 22.2 tok/s
+chat k0: x1.000 [1.000, 1.000] over plain, 25.7 tok/s
+chat k3: x0.669 [0.669, 0.669] over plain, 17.2 tok/s
+chat k1000: x0.860 [0.860, 0.860] over plain, 22.1 tok/s
+drafter weights 0.636 GB
+inkspec: every drafted generation equals the plain one

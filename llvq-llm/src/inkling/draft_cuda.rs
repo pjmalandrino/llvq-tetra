@@ -7,7 +7,6 @@ use candle_core::cuda_backend::cudarc::driver::{CudaFunction, CudaSlice, DeviceP
 use candle_core::backend::BackendStorage;
 use candle_core::{CpuStorage, CudaStorage, CustomOp1, DType, Device, Layout, Result, Shape, Storage, Tensor};
 
-const INK_DRAFT_CU: &str = include_str!("../../kernels/ink_draft.cu");
 
 /// candle's reduction block for a row of `n` (`reduce.cu`'s launch): `min(1024, n)` rounded up to a power of two.
 pub fn reduce_block(n: usize) -> u32 {
@@ -35,7 +34,7 @@ impl DraftKernels {
     /// Compile `ink_draft.cu` on the stream of `dev`.
     pub fn new(dev: &Device) -> Result<Self> {
         let cuda = dev.as_cuda_device()?;
-        let src = llvq_cuda::gpu::KernelSource::new(&[INK_DRAFT_CU]);
+        let src = llvq_cuda::gpu::KernelSource::new(&[super::units::DRAFT_CU]);
         println!("NVRTC draft unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
         let module = llvq_cuda::gpu::Cuda::on_stream(cuda.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
         let f = |n: &str| module.func(n).map_err(candle_core::Error::msg);

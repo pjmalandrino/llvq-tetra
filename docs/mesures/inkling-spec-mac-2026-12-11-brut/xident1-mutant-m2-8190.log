@@ -1,0 +1,2 @@
+window 0:8190: {"after8":{"differ":199924,"equal":false,"max_abs":0.002678394317626953,"same_argmax":true,"words":200058},"x8":{"differ":1199876,"equal":false,"max_abs":0.0033407211303710938,"same_argmax":true,"words":1600464}}
+Error: 2 pairs differ; first: window 0:8190, 8 rows: {"differ":1199876,"equal":false,"max_abs":0.0033407211303710938,"same_argmax":true,"words":1600464}

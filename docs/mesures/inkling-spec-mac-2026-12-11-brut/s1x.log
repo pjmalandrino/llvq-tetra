@@ -1,0 +1,69 @@
+[heavy] 00:01:12 waiting for: inkling-mac-nuit: inkrun ab2 | wrapper=93140 pgid=94468 | since 2026-12-12 00:00:57
+round 0 math gsm8k-test-0000 k0: 200 tokens, 21.1 tok/s, 199 passes, accepted 0/0, draft 0.00 s, same true
+round 0 math gsm8k-test-0000 k3: 200 tokens, 16.6 tok/s, 64 passes, accepted 138/192, draft 1.39 s, same true
+round 0 math gsm8k-test-0000 k5: 200 tokens, 14.3 tok/s, 49 passes, accepted 155/245, draft 1.10 s, same true
+round 0 math gsm8k-test-0000 k7: 200 tokens, 13.2 tok/s, 45 passes, accepted 160/315, draft 0.99 s, same true
+round 0 math gsm8k-test-0001 k0: 198 tokens, 23.0 tok/s, 198 passes, accepted 0/0, draft 0.00 s, same true
+round 0 math gsm8k-test-0001 k3: 198 tokens, 15.7 tok/s, 70 passes, accepted 129/210, draft 0.99 s, same true
+round 0 math gsm8k-test-0001 k5: 198 tokens, 14.3 tok/s, 60 passes, accepted 140/300, draft 0.89 s, same true
+round 0 math gsm8k-test-0001 k7: 198 tokens, 11.5 tok/s, 57 passes, accepted 144/399, draft 1.05 s, same true
+round 0 math gsm8k-test-0002 k0: 200 tokens, 24.8 tok/s, 199 passes, accepted 0/0, draft 0.00 s, same true
+round 0 math gsm8k-test-0002 k3: 200 tokens, 15.7 tok/s, 75 passes, accepted 127/225, draft 0.89 s, same true
+round 0 math gsm8k-test-0002 k5: 200 tokens, 13.5 tok/s, 64 passes, accepted 138/320, draft 0.97 s, same true
+round 0 math gsm8k-test-0002 k7: 200 tokens, 11.4 tok/s, 59 passes, accepted 143/413, draft 1.10 s, same true
+round 0 code code-00 k0: 200 tokens, 24.3 tok/s, 199 passes, accepted 0/0, draft 0.00 s, same true
+round 0 code code-00 k3: 200 tokens, 17.6 tok/s, 68 passes, accepted 132/204, draft 0.86 s, same true
+round 0 code code-00 k5: 200 tokens, 14.1 tok/s, 60 passes, accepted 140/300, draft 0.92 s, same true
+round 0 code code-00 k7: 200 tokens, 11.6 tok/s, 56 passes, accepted 144/392, draft 1.09 s, same true
+round 0 code code-01 k0: 200 tokens, 22.6 tok/s, 199 passes, accepted 0/0, draft 0.00 s, same true
+round 0 code code-01 k3: 200 tokens, 16.5 tok/s, 69 passes, accepted 133/207, draft 1.01 s, same true
+round 0 code code-01 k5: 200 tokens, 13.7 tok/s, 56 passes, accepted 148/280, draft 1.01 s, same true
+round 0 code code-01 k7: 200 tokens, 10.0 tok/s, 53 passes, accepted 151/371, draft 1.26 s, same true
+round 0 code code-02 k0: 200 tokens, 19.7 tok/s, 199 passes, accepted 0/0, draft 0.00 s, same true
+round 0 code code-02 k3: 200 tokens, 8.4 tok/s, 96 passes, accepted 106/288, draft 1.85 s, same true
+round 0 code code-02 k5: 200 tokens, 6.1 tok/s, 89 passes, accepted 113/445, draft 2.06 s, same true
+round 0 code code-02 k7: 200 tokens, 4.9 tok/s, 87 passes, accepted 115/609, draft 2.00 s, same true
+round 0 chat chat-00 k0: 200 tokens, 18.4 tok/s, 199 passes, accepted 0/0, draft 0.00 s, same true
+round 0 chat chat-00 k3: 200 tokens, 8.3 tok/s, 101 passes, accepted 98/303, draft 1.66 s, same true
+round 0 chat chat-00 k5: 200 tokens, 6.6 tok/s, 97 passes, accepted 103/485, draft 1.94 s, same true
+round 0 chat chat-00 k7: 200 tokens, 5.3 tok/s, 97 passes, accepted 103/679, draft 2.14 s, same true
+round 0 chat chat-01 k0: 200 tokens, 18.9 tok/s, 199 passes, accepted 0/0, draft 0.00 s, same true
+round 0 chat chat-01 k3: 200 tokens, 8.1 tok/s, 115 passes, accepted 84/345, draft 1.53 s, same true
+round 0 chat chat-01 k5: 200 tokens, 6.0 tok/s, 109 passes, accepted 90/545, draft 1.95 s, same true
+round 0 chat chat-01 k7: 200 tokens, 6.2 tok/s, 110 passes, accepted 89/770, draft 2.00 s, same true
+round 0 chat chat-02 k0: 200 tokens, 23.3 tok/s, 199 passes, accepted 0/0, draft 0.00 s, same true
+round 0 chat chat-02 k3: 200 tokens, 10.8 tok/s, 106 passes, accepted 95/318, draft 1.21 s, same true
+round 0 chat chat-02 k5: 200 tokens, 9.3 tok/s, 101 passes, accepted 101/505, draft 1.31 s, same true
+round 0 chat chat-02 k7: 200 tokens, 7.4 tok/s, 101 passes, accepted 101/707, draft 1.64 s, same true
+math k0: x1.000 [1.000, 1.000] over plain, 22.9 tok/s
+math k3: x0.698 [0.698, 0.698] over plain, 16.0 tok/s
+math k5: x0.613 [0.613, 0.613] over plain, 14.0 tok/s
+math k7: x0.523 [0.523, 0.523] over plain, 12.0 tok/s
+code k0: x1.000 [1.000, 1.000] over plain, 22.0 tok/s
+code k3: x0.577 [0.577, 0.577] over plain, 12.7 tok/s
+code k5: x0.444 [0.444, 0.444] over plain, 9.8 tok/s
+code k7: x0.348 [0.348, 0.348] over plain, 7.7 tok/s
+chat k0: x1.000 [1.000, 1.000] over plain, 20.0 tok/s
+chat k3: x0.445 [0.445, 0.445] over plain, 8.9 tok/s
+chat k5: x0.352 [0.352, 0.352] over plain, 7.0 tok/s
+chat k7: x0.309 [0.309, 0.309] over plain, 6.2 tok/s
+drafter weights 0.636 GB
+inkspec: every drafted generation equals the plain one
+      699.97 real       112.71 user       124.64 sys
+         15113486336  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             2326004  page reclaims
+                  15  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                  19  voluntary context switches
+             2084207  involuntary context switches
+        942500797115  instructions retired
+        494730940884  cycles elapsed
+         15668457256  peak memory footprint

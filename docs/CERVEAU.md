@@ -844,6 +844,17 @@ default stays at 2.73 b/param.
 - Overturn: a quantized drafter that keeps the speed.
 - Checked: 2026-11-12 (copied from `ETAT.md` §5).
 
+**D5.** On the Mac, Inkling 2 Mini's own block drafter would be accepted often enough, but the engine's verify step
+is too dear: 3.62 tokens a pass on reasoning at K = 7 (2.19 on chat, 3.14 on code), while a 3-row step costs 5.01
+decode steps at 500 tokens of context and 9.29 at 4,000, so every block length projects slower than plain decode
+(x0.57 at best). The cost is the several-row path (attention matrices widened to f32 each call, the MoE rows path, the
+cache copies), not the rows: 2 rows cost 4.81 steps and 8 rows 6.05.
+- Standing: supported (acceptance *measured* by offline replay on the served model's taps; projection *computed*).
+  Scope: LLVQ_S, one M3 Max with the GPU partly busy, 18 greedy generations, chain drafts, no CUDA.
+- Evidence: [inkling-brouillon-mac](mesures/inkling-brouillon-mac-2026-12-11.txt) V, A, P.
+- Overturn: a several-row step under 2.1 decode steps for 4 rows, which would put reasoning at K = 3 above x1.2.
+- Checked: 2026-12-11.
+
 ## M. Memory
 
 **M1.** Short context, the served files occupy 1.98 / 3.36 / 5.64 GB of card after load at 4B / 8B / 14B, of which the

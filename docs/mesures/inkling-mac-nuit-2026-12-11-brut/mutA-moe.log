@@ -1,0 +1,29 @@
+
+running 2 tests
+test decode_variants_are_one_row_at_model_shapes ... FAILED
+test decode_variants_are_one_row_on_small_layers ... FAILED
+
+failures:
+
+---- decode_variants_are_one_row_at_model_shapes stdout ----
+
+thread 'decode_variants_are_one_row_at_model_shapes' (29726599) panicked at llvq-llm/tests/inkling_decode_kernels.rs:179:17:
+assertion `left == right` failed: routing 0 [59, 35, 11, 92, 67, 77, 124, 44], down_sg true, levers ["flip_down_r2"]
+  left: Some((1, 5.0025687e-5, 5.0025683e-5))
+ right: None
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- decode_variants_are_one_row_on_small_layers stdout ----
+
+thread 'decode_variants_are_one_row_on_small_layers' (29726616) panicked at llvq-llm/tests/inkling_decode_kernels.rs:179:17:
+assertion `left == right` failed: routing 0 [4], down_sg true, levers ["flip_down_r2"]
+  left: Some((3, 3.322888e-7, 3.3228886e-7))
+ right: None
+
+
+failures:
+    decode_variants_are_one_row_at_model_shapes
+    decode_variants_are_one_row_on_small_layers
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.55s
+

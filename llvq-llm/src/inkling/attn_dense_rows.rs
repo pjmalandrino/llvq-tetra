@@ -15,7 +15,6 @@ use super::{tau_of, Arg, AttnDense, AttnDenseWeights, KvRing, KvRings, Launch, P
 /// compile time against this value).
 use crate::inkling::ROWS_MAX;
 
-const SRC_ROWS_CUDA: &str = include_str!("../../kernels/ink_attn_rows.cu");
 const SRC_ROWS_Q8_CUDA: &str = include_str!("../../kernels/ink_attn_rows_q8.cu");
 
 /// The functions of `ink_attn_rows.cu`, compiled for one device.
@@ -101,8 +100,7 @@ impl AttnDense {
             return Ok(k);
         }
         let Device::Cuda(dev) = device else { candle_core::bail!("the attention rows want a CUDA device") };
-        let define = format!("#define MV_TG {MV_TG}u\n#define FIN_TG {FIN_TG}u\n");
-        let src = llvq_cuda::gpu::KernelSource::new(&[define.as_str(), SRC_CUDA, SRC_ROWS_CUDA]);
+        let src = llvq_cuda::gpu::KernelSource::new(&[crate::inkling::units::attn(crate::inkling::units::AttnUnit::Rows).as_str()]);
         println!("NVRTC attn rows unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
         let module = llvq_cuda::gpu::Cuda::on_stream(dev.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
         let f = |n: &str| module.func(n).map_err(candle_core::Error::msg);

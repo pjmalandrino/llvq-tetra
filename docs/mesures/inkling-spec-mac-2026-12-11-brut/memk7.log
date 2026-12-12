@@ -1,0 +1,24 @@
+round 0 chat chat-00 k0: 60 tokens, 28.8 tok/s, 59 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-00 k7: 60 tokens, 18.1 tok/s, 23 passes, accepted 36/161, draft 0.35 s, parts [0.00, 0.00, 0.00], same true
+chat k0: x1.000 [1.000, 1.000] over plain, 28.8 tok/s
+chat k7: x0.629 [0.629, 0.629] over plain, 18.1 tok/s
+drafter weights 0.636 GB
+inkspec: every drafted generation equals the plain one
+       23.53 real        18.03 user         2.19 sys
+         14663335936  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              918673  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+               19805  involuntary context switches
+        325863205843  instructions retired
+         74375606684  cycles elapsed
+         14597795024  peak memory footprint

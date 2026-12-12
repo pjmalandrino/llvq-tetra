@@ -1,0 +1,12 @@
+
+running 1 test
+test decode_variants_kernel_bench ... rotation in, n 2304 (no switch: the served kernel twice): served 12.77 us, variant 12.71 us, 1.005x; rounds served [36.46, 13.07, 11.31, 11.37, 12.77, 12.19, 13.09], variant [18.04, 11.47, 11.29, 12.66, 12.95, 12.71, 13.20]
+down and sum, 2304 rows: served 122.74 us, variant 82.98 us, 1.479x; rounds served [90.71, 91.13, 97.04, 122.74, 144.40, 146.51, 134.44], variant [58.71, 59.46, 71.89, 90.51, 96.98, 92.16, 82.98]
+gate and up, 2 x 8 x 1152 rows (variant: gu_dev flipped): served 167.19 us, variant 129.42 us, 1.292x; rounds served [170.53, 167.03, 166.49, 169.25, 167.78, 167.19, 166.00], variant [131.29, 127.85, 130.26, 129.42, 129.85, 129.11, 127.85]
+whole call, down_sg false: 312.98 us, rounds [312.00, 301.82, 309.85, 319.93, 312.98, 313.72, 322.94]
+whole call, down_sg true: 269.40 us, rounds [264.58, 269.40, 275.25, 271.45, 266.85, 266.21, 279.41]
+{"reps":400,"rounds":7,"rows":[{"launch":"rotation in, n 2304 (no switch: the served kernel twice)","median_served":12.7684375,"median_variant":12.706875,"served_us":[36.4634375,13.068960000000002,11.307082500000002,11.370519999999999,12.7684375,12.1878125,13.086665],"variant_us":[18.040835,11.471355,11.2901025,12.660415,12.953229999999998,12.706875,13.2003125]},{"launch":"down and sum, 2304 rows","median_served":122.7427075,"median_variant":82.98135500000001,"served_us":[90.7102075,91.13395999999999,97.04229,122.7427075,144.3965625,146.50885250000002,134.44052],"variant_us":[58.70614500000001,59.46375,71.8891675,90.51010500000001,96.9809375,92.1615625,82.98135500000001]},{"launch":"gate and up, 2 x 8 x 1152 rows (variant: gu_dev flipped)","median_served":167.18552,"median_variant":129.4170825,"served_us":[170.529895,167.028125,166.48875,169.2479175,167.7778125,167.18552,166.00395749999998],"variant_us":[131.29,127.8483325,130.2571875,129.4170825,129.84854,129.113125,127.8525]},{"arms":[false,true],"launch":"whole call","us":[[312.000415,301.8248975,309.846145,319.93323,312.98437499999994,313.71593750000005,322.93510249999997],[264.5825,269.3975,275.254895,271.4453125,266.8478125,266.2077075,279.4128125]]}]}
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 3.39s
+

@@ -1,0 +1,6 @@
+inkrun: dense weights on metal in 0.4 s
+inkrun: embedding rows from /Users/pjmalandrino/.llvq/models/sha256-1e9314dba89332cb1af444619dc5d31a2a1ed6a50a1112e0ca2b8fc55bb6bfd3/tables (sha256 b7e9979f589a8a84)
+inkrun: fused MoE down one simdgroup a slot
+inkrun: 24 layers resident in 15.4 s: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+inkrun: prefill of 32 tokens in 0.77 s
+inkrun: 9 tokens, median step 0.035 s, equal to the reference: Some(false) (first mismatch Some(4)), report docs/mesures/inkling-mac-nuit-2026-12-11-brut/id-dup_glue-top8+dup_glue-sel.json

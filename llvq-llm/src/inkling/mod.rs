@@ -22,6 +22,8 @@
 pub mod attn_dense;
 pub mod attn_q8;
 pub mod attn_scores;
+#[cfg(all(target_os = "macos", feature = "metal"))]
+pub mod attn_wgemm;
 pub mod config;
 pub mod copy;
 pub mod draft;
@@ -37,10 +39,12 @@ pub mod loader;
 pub mod moe_act;
 pub mod p1;
 pub mod tables;
+pub mod units;
 #[cfg(all(target_os = "macos", feature = "metal"))]
 pub mod resident;
 pub mod snapshot;
 pub mod spec_auto;
+pub mod spec;
 #[cfg(ink_glue)]
 pub mod attn_bias;
 #[cfg(all(target_os = "linux", feature = "cuda"))]
@@ -184,6 +188,24 @@ pub struct ForwardOut {
     /// The final normed states of every position, `[T, H]`, what the head
     /// reads: only when the visits are recorded (a block drafter's fourth tap).
     pub final_normed: Option<Tensor>,
+    /// The four states a block drafter reads at every position, `[T, 4, H]`
+    /// in f32: the inputs of visits 5, 23 and 41, then the final normed
+    /// state. Only when [`Inkling::set_taps`] is on; copies, the forward is
+    /// unchanged.
+    pub taps: Option<Tensor>,
+}
+
+/// The visits whose input a block drafter reads (`mtp_config.target_layer_ids` 5, 23, 41; the fourth, 48, is the
+/// final normed state). Visit `v`'s input is visit `v - 1`'s output when `v` does not start a pass.
+pub const DRAFT_TAP_INPUTS: [usize; 3] = [5, 23, 41];
+
+/// Whether a stacked call (`Inkling::forward_rows_exact` with the rows kernels on) leaves its rows pending
+/// for [`InklingCache::commit_rows`] (`true`), or keeps them all at once (`false`, the default). For a process.
+static DEFER_ROWS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Turn [`DEFER_ROWS`] on or off.
+pub fn set_defer_rows(on: bool) {
+    DEFER_ROWS.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// Per-visit caches of one sequence (48 slots), and the tokens they hold.
@@ -192,6 +214,13 @@ pub struct InklingCache {
     slots: Vec<SlotCache>,
     len: usize,
     tokens: Vec<u32>,
+    /// Per slot, the convolution inputs of the last stacked call (`Inkling::forward_rows_exact` with the rows
+    /// kernels on), for [`Self::advance_rows`]; empty otherwise.
+    #[cfg_attr(not(all(ink_glue, target_os = "macos", feature = "metal")), allow(dead_code))]
+    rows_in: Vec<[layers::RowIn; 4]>,
+    /// Rows of the last stacked call not yet pushed into the rings ([`Self::commit_rows`]); 0 otherwise.
+    #[cfg_attr(not(all(ink_glue, target_os = "macos", feature = "metal")), allow(dead_code))]
+    pending: usize,
 }
 
 /// A rows pass on a cache that is not committed yet (stage fT,
@@ -312,6 +341,40 @@ impl InklingCache {
         Ok(())
     }
 
+    /// Take back the last `drop` positions of the last call (a draft verify
+    /// pass whose last rows were refused). The call must have read at least
+    /// `drop` rows with [`layers::set_keep_rows`] on; refused otherwise, the
+    /// cache unchanged.
+    /// After a stacked call made with [`set_defer_rows`] on: keep its first `keep` rows, as `keep` one-row
+    /// steps would have left the cache, and forget the others. No mark, no read again.
+    #[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
+    pub fn commit_rows(&mut self, keep: usize) -> Result<()> {
+        let n = self.pending;
+        if n == 0 || self.rows_in.len() != self.slots.len() {
+            candle_core::bail!("commit_rows: no stacked call is pending");
+        }
+        for (s, r) in self.slots.iter_mut().zip(&self.rows_in) {
+            s.commit_rows(r, keep, n)?;
+        }
+        self.len -= n - keep;
+        self.tokens.truncate(self.len);
+        self.pending = 0;
+        self.rows_in.clear();
+        Ok(())
+    }
+
+    pub fn cut_last(&mut self, drop: usize) -> Result<()> {
+        if drop == 0 {
+            return Ok(());
+        }
+        if drop > self.len {
+            candle_core::bail!("cut: {drop} of {} positions", self.len);
+        }
+        let slots = self.slots.iter().map(|s| s.mark_cut(drop)).collect::<Result<Vec<_>>>()?;
+        let m = InklingMark { tokens: self.tokens[..self.len - drop].to_vec(), slots };
+        self.rollback(&m)
+    }
+
     pub fn is_empty(&self) -> bool {
         self.len == 0
     }
@@ -407,6 +470,8 @@ pub struct Inkling {
     p1_layers: Vec<Option<glue::P1Layer>>,
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     p1_queries: Option<Tensor>,
+    /// Whether [`Self::forward`] copies out the drafter's taps ([`ForwardOut::taps`]).
+    taps: std::sync::atomic::AtomicBool,
 }
 
 /// The small steps of a one-row visit: candle's operations (the default) or
@@ -684,6 +749,17 @@ impl MoeSource for TimedMoe<'_> {
         Ok(y)
     }
 
+    fn moe_routed_rows_on_device(
+        &self,
+        x: &Tensor,
+        sel: &Tensor,
+        kper: usize,
+        experts: usize,
+        cfg: &InklingConfig,
+    ) -> Result<Option<Tensor>> {
+        self.inner.moe_routed_rows_on_device(x, sel, kper, experts, cfg)
+    }
+
     fn take_launches(&self) -> usize {
         self.inner.take_launches()
     }
@@ -804,6 +880,7 @@ impl Inkling {
             p1_layers: vec![],
             #[cfg(all(target_os = "linux", feature = "cuda"))]
             p1_queries: None,
+            taps: std::sync::atomic::AtomicBool::new(false),
         })
     }
 
@@ -1147,6 +1224,26 @@ impl Inkling {
         }
     }
 
+    /// Copy out the drafter's taps at every forward from now on ([`ForwardOut::taps`]), or stop. Nothing the forward
+    /// computes changes: the taps are copies of states it computes anyway.
+    pub fn set_taps(&self, on: bool) {
+        self.taps.store(on, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// The normed embedding of `ids`, `[T, H]`, as [`Self::forward`] computes it.
+    pub fn embed_normed(&self, ids: &[u32]) -> Result<Tensor> {
+        let rows = match &self.embed_table {
+            Some(t) => t.rows(ids, &self.dev)?,
+            None => self.ck.embed_rows(ids, &self.dev)?,
+        };
+        layers::rms_norm(&rows, &self.embed_norm, self.cfg.rms_norm_eps)
+    }
+
+    /// The served head on states `h` `[T, H]` (final normed states, or a drafter's rows): softcapped logits.
+    pub fn head_logits(&self, h: &Tensor) -> Result<Tensor> {
+        self.head(h)
+    }
+
     /// Whether [`Self::set_routing_on_device`] is on.
     pub fn routing_on_device(&self) -> bool {
         self.routing_on_device
@@ -1211,7 +1308,7 @@ impl Inkling {
                 }
             }
         }
-        InklingCache { slots, len: 0, tokens: vec![] }
+        InklingCache { slots, len: 0, tokens: vec![], rows_in: vec![], pending: 0 }
     }
 
     /// A cache that holds what [`InklingCache::write_state`] wrote, its slots
@@ -1465,6 +1562,8 @@ impl Inkling {
         let mut prev: Option<(Vec<Tensor>, Tensor)> = None;
         #[cfg(all(target_os = "linux", feature = "cuda"))]
         let mut hoisted: Option<Tensor> = None;
+        let want_taps = self.taps.load(std::sync::atomic::Ordering::Relaxed);
+        let mut drafter_taps: Vec<Tensor> = vec![];
         for (visit, (layer, pass)) in self.schedule().into_iter().enumerate() {
             let lw = &self.layers[layer];
             if pass >= 2 && layer == lc.core_start {
@@ -1542,7 +1641,11 @@ impl Inkling {
                     let p1l = None;
                     lw.forward_fused(&self.cfg, &h, &bs, messages.as_deref(), src, slot, g, want_routing, p1l)?
                 }
-                _ => lw.forward_chunked(&self.cfg, &h, &bs, messages.as_deref(), src, slot, self.attn_chunk)?,
+                // Several rows: the routing stays on the device when that switch is on and nothing records it.
+                g => {
+                    let g = g.as_ref().filter(|_| !record && layers::rows_device_routing());
+                    lw.forward_rows(&self.cfg, &h, &bs, messages.as_deref(), src, slot, self.attn_chunk, g)?
+                }
             };
             #[cfg(not(ink_glue))]
             let (next, routing) =
@@ -1554,6 +1657,10 @@ impl Inkling {
                 bs.push(h.clone());
             }
             h = next;
+            if want_taps && DRAFT_TAP_INPUTS.contains(&(visit + 1)) {
+                // A copy in a buffer of its own: a later fused step may write where `h` lives.
+                drafter_taps.push(h.to_dtype(DType::F32)?.copy()?);
+            }
             if pass == 0 && layer + 1 == lc.core_start {
                 pre = Some((h.clone(), bs.clone())); // line 1378
             }
@@ -1579,11 +1686,20 @@ impl Inkling {
             }
             tapped.push(h.clone());
         }
+        let drafter_taps = if want_taps {
+            if drafter_taps.len() != DRAFT_TAP_INPUTS.len() {
+                candle_core::bail!("taps: {} of {} visits seen", drafter_taps.len(), DRAFT_TAP_INPUTS.len());
+            }
+            drafter_taps.push(h.to_dtype(DType::F32)?.copy()?);
+            Some(Tensor::stack(&drafter_taps, 1)?)
+        } else {
+            None
+        };
         let h = if all_logits { h } else { h.narrow(0, h.dim(0)? - 1, 1)? };
         layers::phases::mark(&self.dev, layers::phases::Phase::NormsGates)?;
         let logits = self.head(&h)?;
         layers::phases::mark(&self.dev, layers::phases::Phase::Head)?;
-        Ok((ForwardOut { embed, visits, logits, final_normed }, tapped))
+        Ok((ForwardOut { embed, visits, logits, final_normed, taps: drafter_taps }, tapped))
     }
 
     /// The head's logits before the softcap, rows past the vocabulary
@@ -1594,10 +1710,220 @@ impl Inkling {
         Some((move |h: &Tensor| p.project_padded(h), p.vocab(), self.cfg.final_logit_softcapping))
     }
 
+    /// `ids` read as [`Self::forward`] would read them one at a time, in one
+    /// pass over the 48 visits: every row's logits and states are, bit for
+    /// bit, those of a one-row call at its position, the slots stepping one
+    /// row after the other inside each visit. The rows of a visit go through
+    /// [`layers::LayerWeights::forward_fused_rows`]. Fused glue only, never
+    /// recorded; the logits of every row, `[T, vocab]`, and the drafter's
+    /// taps when they are on.
+    #[cfg(ink_glue)]
+    pub fn forward_rows_exact(&self, ids: &[u32], cache: &mut InklingCache) -> Result<ForwardOut> {
+        let g = self.glue.as_ref().ok_or_else(|| candle_core::Error::msg("forward_rows_exact: no fused glue"))?;
+        if cache.slots.len() != self.n_slots() {
+            candle_core::bail!("cache has {} slots, the model {}", cache.slots.len(), self.n_slots());
+        }
+        if !self.routing_on_device {
+            candle_core::bail!("forward_rows_exact: the routing must stay on the device");
+        }
+        #[cfg(all(target_os = "macos", feature = "metal"))]
+        if ids.len() > 1 && layers::rows_kernels() {
+            return self.forward_rows_stacked(ids, cache, g);
+        }
+        let lc = &self.cfg.loop_config;
+        let n = ids.len();
+        let mut embeds = Vec::with_capacity(n);
+        for &id in ids {
+            let rows = match &self.embed_table {
+                Some(t) => t.rows(&[id], &self.dev)?,
+                None => self.ck.embed_rows(&[id], &self.dev)?,
+            };
+            embeds.push(layers::rms_norm(&rows, &self.embed_norm, self.cfg.rms_norm_eps)?);
+        }
+        layers::phases::mark(&self.dev, layers::phases::Phase::Embed)?;
+        let mut h: Vec<Tensor> = embeds.clone();
+        let mut bs: Vec<Vec<Tensor>> = vec![vec![]; n];
+        let mut pre: Vec<Option<(Tensor, Vec<Tensor>)>> = vec![None; n];
+        let mut prev: Vec<Option<(Vec<Tensor>, Tensor)>> = vec![None; n];
+        let want_taps = self.taps.load(std::sync::atomic::Ordering::Relaxed);
+        let mut taps: Vec<Vec<Tensor>> = vec![vec![]; n];
+        for (visit, (layer, pass)) in self.schedule().into_iter().enumerate() {
+            let lw = &self.layers[layer];
+            let mut messages: Vec<Option<Vec<Tensor>>> = Vec::with_capacity(n);
+            for r in 0..n {
+                if pass >= 2 && layer == lc.core_start {
+                    let (pre_h, pre_bs) = pre[r].clone().expect("pre-loop states");
+                    prev[r] = Some((bs[r][pre_bs.len() + 1..].to_vec(), h[r].clone()));
+                    h[r] = pre_h;
+                    bs[r] = pre_bs;
+                }
+                messages.push(if pass >= 2 {
+                    let (pbs, ph) = prev[r].as_ref().expect("previous pass");
+                    let queries = &self.message_queries[layer - lc.core_start];
+                    let m = if pbs.len() <= glue::MAX_STATES {
+                        let states = pbs.iter().map(|s| s.contiguous()).collect::<Result<Vec<_>>>()?;
+                        let out = g.messages(&queries.contiguous()?, &states, &ph.contiguous()?)?;
+                        (0..queries.dim(0)?).map(|i| out.narrow(0, i, 1)).collect::<Result<Vec<_>>>()?
+                    } else {
+                        block_attn_res(queries, pbs, ph)?
+                    };
+                    Some(m)
+                } else {
+                    None
+                });
+            }
+            layers::phases::mark(&self.dev, layers::phases::Phase::NormsGates)?;
+            let native;
+            let src: &dyn MoeSource = match &self.experts[layer] {
+                LayerExperts::Native => {
+                    native = self.ck.experts(layer)?;
+                    &native
+                }
+                LayerExperts::Source(s) => s.as_ref(),
+            };
+            let slot = &mut cache.slots[self.slot(layer, pass)];
+            let next = lw.forward_fused_rows(&self.cfg, &h, &bs, &messages, src, slot, g)?;
+            for r in 0..n {
+                if lw.boundary {
+                    bs[r].push(h[r].clone());
+                }
+            }
+            h = next;
+            for r in 0..n {
+                if want_taps && DRAFT_TAP_INPUTS.contains(&(visit + 1)) {
+                    taps[r].push(h[r].to_dtype(DType::F32)?.copy()?);
+                }
+                if pass == 0 && layer + 1 == lc.core_start {
+                    pre[r] = Some((h[r].clone(), bs[r].clone()));
+                }
+            }
+        }
+        cache.len += n;
+        cache.tokens.extend_from_slice(ids);
+        let mut logits = Vec::with_capacity(n);
+        for r in 0..n {
+            let hr = block_attn_res(&self.final_query, &bs[r], &h[r])?.remove(0);
+            let hr = layers::rms_norm(&hr, &self.norm, self.cfg.rms_norm_eps)?;
+            if want_taps {
+                taps[r].push(hr.to_dtype(DType::F32)?.copy()?);
+            }
+            logits.push(self.head(&hr)?);
+        }
+        layers::phases::mark(&self.dev, layers::phases::Phase::Head)?;
+        let taps = if want_taps {
+            Some(Tensor::cat(&taps.into_iter().map(|t| Tensor::stack(&t, 1)).collect::<Result<Vec<_>>>()?, 0)?)
+        } else {
+            None
+        };
+        Ok(ForwardOut { embed: Tensor::cat(&embeds, 0)?, visits: vec![], logits: Tensor::cat(&logits, 0)?, final_normed: None, taps })
+    }
+
+    /// [`Self::forward_rows_exact`] with the rows held stacked through the visits and each step one launch
+    /// for the rows ([`layers::LayerWeights::forward_fused_stacked`]). Meant to be the same bits.
+    #[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
+    fn forward_rows_stacked(&self, ids: &[u32], cache: &mut InklingCache, g: &std::sync::Arc<glue::Glue>) -> Result<ForwardOut> {
+        let lc = &self.cfg.loop_config;
+        let n = ids.len();
+        let mut embeds = Vec::with_capacity(n);
+        for &id in ids {
+            let rows = match &self.embed_table {
+                Some(t) => t.rows(&[id], &self.dev)?,
+                None => self.ck.embed_rows(&[id], &self.dev)?,
+            };
+            embeds.push(layers::rms_norm(&rows, &self.embed_norm, self.cfg.rms_norm_eps)?);
+        }
+        layers::phases::mark(&self.dev, layers::phases::Phase::Embed)?;
+        let mut h = Tensor::cat(&embeds, 0)?.to_dtype(DType::F32)?.contiguous()?;
+        let mut bs: Vec<Tensor> = vec![];
+        let mut pre: Option<(Tensor, Vec<Tensor>)> = None;
+        let mut prev: Option<(Vec<Tensor>, Tensor)> = None;
+        let want_taps = self.taps.load(std::sync::atomic::Ordering::Relaxed);
+        let mut taps: Vec<Tensor> = vec![];
+        let mut rows_in = vec![None; cache.slots.len()];
+        for (visit, (layer, pass)) in self.schedule().into_iter().enumerate() {
+            let lw = &self.layers[layer];
+            if pass >= 2 && layer == lc.core_start {
+                let (pre_h, pre_bs) = pre.clone().expect("pre-loop states");
+                prev = Some((bs[pre_bs.len() + 1..].to_vec(), h.clone()));
+                h = pre_h;
+                bs = pre_bs;
+            }
+            let msgs = if pass >= 2 {
+                let (pbs, ph) = prev.as_ref().expect("previous pass");
+                let queries = &self.message_queries[layer - lc.core_start];
+                if pbs.len() <= glue::MAX_STATES {
+                    Some(g.messages_rows(&queries.contiguous()?, pbs, ph, n)?)
+                } else {
+                    let mut rows = Vec::with_capacity(n);
+                    for r in 0..n {
+                        let pr = pbs.iter().map(|s| s.narrow(0, r, 1)).collect::<Result<Vec<_>>>()?;
+                        let m = block_attn_res(queries, &pr, &ph.narrow(0, r, 1)?)?;
+                        rows.push(Tensor::cat(&m, 0)?);
+                    }
+                    Some(Tensor::stack(&rows, 0)?.contiguous()?)
+                }
+            } else {
+                None
+            };
+            layers::phases::mark(&self.dev, layers::phases::Phase::NormsGates)?;
+            let native;
+            let src: &dyn MoeSource = match &self.experts[layer] {
+                LayerExperts::Native => {
+                    native = self.ck.experts(layer)?;
+                    &native
+                }
+                LayerExperts::Source(s) => s.as_ref(),
+            };
+            let si = self.slot(layer, pass);
+            let slot = &mut cache.slots[si];
+            let (next, ins) = lw.forward_fused_stacked(&self.cfg, &h, &bs, msgs.as_ref(), src, slot, g)?;
+            rows_in[si] = Some(ins);
+            if lw.boundary {
+                bs.push(h.clone());
+            }
+            h = next;
+            if want_taps && DRAFT_TAP_INPUTS.contains(&(visit + 1)) {
+                taps.push(h.copy()?);
+            }
+            if pass == 0 && layer + 1 == lc.core_start {
+                pre = Some((h.clone(), bs.clone()));
+            }
+        }
+        cache.len += n;
+        cache.tokens.extend_from_slice(ids);
+        cache.rows_in = rows_in.into_iter().collect::<Option<Vec<_>>>().ok_or_else(|| candle_core::Error::msg("a slot not visited"))?;
+        cache.pending = n;
+        if !DEFER_ROWS.load(std::sync::atomic::Ordering::Relaxed) {
+            cache.commit_rows(n)?;
+        }
+        let mut finals = Vec::with_capacity(n);
+        for r in 0..n {
+            let br = bs.iter().map(|s| s.narrow(0, r, 1)).collect::<Result<Vec<_>>>()?;
+            let hr = block_attn_res(&self.final_query, &br, &h.narrow(0, r, 1)?)?.remove(0);
+            finals.push(layers::rms_norm(&hr, &self.norm, self.cfg.rms_norm_eps)?);
+        }
+        // One head call for the rows (`inkverify xident` holds it to the one-row step's bits).
+        let hn = Tensor::cat(&finals, 0)?;
+        let logits = vec![self.head(&hn)?];
+        let finals: Vec<Tensor> =
+            if want_taps { finals.iter().map(|t| t.to_dtype(DType::F32)?.copy()).collect::<Result<_>>()? } else { vec![] };
+        layers::phases::mark(&self.dev, layers::phases::Phase::Head)?;
+        let taps = if want_taps {
+            taps.push(Tensor::cat(&finals, 0)?);
+            Some(Tensor::stack(&taps, 1)?)
+        } else {
+            None
+        };
+        Ok(ForwardOut { embed: Tensor::cat(&embeds, 0)?, visits: vec![], logits: Tensor::cat(&logits, 0)?, final_normed: None, taps })
+    }
+
     /// `lm_head` then the softcap (lines 1477-1478 and 751-757), the BF16
     /// rows widened to f32 a chunk at a time, or the logits of `out_proj`
     /// when it is set.
     fn head(&self, h: &Tensor) -> Result<Tensor> {
+        if layers::phases::switch("skip_head") {
+            return Tensor::zeros((h.dim(0)?, self.cfg.unpadded_vocab_size), DType::F32, h.device());
+        }
         if let Some(p) = &self.out_proj {
             let logits = p.project(h)?;
             let cap = self.cfg.final_logit_softcapping;
@@ -2091,3 +2417,4 @@ mod tests {
         }
     }
 }
+

@@ -1,0 +1,37 @@
+[heavy] 00:45:38 waiting for: inkspec: S2 bench exact rows kernels | wrapper=99512 pgid=99628 | since 2026-12-12 00:16:01
+[heavy] 00:46:08 waiting for: inkspec: S2 bench exact rows kernels | wrapper=99512 pgid=99628 | since 2026-12-12 00:16:01
+[heavy] 00:46:38 waiting for: inkspec: S2 bench exact rows kernels | wrapper=99512 pgid=99628 | since 2026-12-12 00:16:01
+[heavy] 00:47:08 waiting for: inkspec: S2 bench exact rows kernels | wrapper=99512 pgid=99628 | since 2026-12-12 00:16:01
+[heavy] 00:47:38 waiting for: inkspec: S2 bench exact rows kernels | wrapper=99512 pgid=99628 | since 2026-12-12 00:16:01
+[heavy] 00:48:08 waiting for: inkspec: S2 bench exact rows kernels | wrapper=99512 pgid=99628 | since 2026-12-12 00:16:01
+[heavy] 00:48:38 waiting for: inkspec: S2 bench exact rows kernels | wrapper=99512 pgid=99628 | since 2026-12-12 00:16:01
+[heavy] 00:49:08 waiting for: inkspec: S2 bench exact rows kernels | wrapper=99512 pgid=99628 | since 2026-12-12 00:16:01
+[heavy] 00:49:38 waiting for: inkspec: S2 bench exact rows kernels | wrapper=99512 pgid=99628 | since 2026-12-12 00:16:01
+[heavy] 00:50:08 waiting for: inkspec: S2 bench exact rows kernels | wrapper=99512 pgid=99628 | since 2026-12-12 00:16:01
+[heavy] 00:50:38 waiting for: inkspec: S2 bench exact rows kernels | wrapper=99512 pgid=99628 | since 2026-12-12 00:16:01
+[heavy] 00:51:08 waiting for: inkspec: S2 bench exact rows kernels | wrapper=99512 pgid=99628 | since 2026-12-12 00:16:01
+[heavy] 00:51:38 waiting for: inkspec: S2 bench exact rows kernels | wrapper=99512 pgid=99628 | since 2026-12-12 00:16:01
+[heavy] 00:52:08 waiting for: inkspec: S2 bench exact rows kernels | wrapper=99512 pgid=99628 | since 2026-12-12 00:16:01
+[heavy] 00:52:38 waiting for: inkspec: S2 bench exact rows kernels | wrapper=99512 pgid=99628 | since 2026-12-12 00:16:01
+[heavy] 00:53:08 waiting for: inkspec: S2 bench exact rows kernels | wrapper=99512 pgid=99628 | since 2026-12-12 00:16:01
+[heavy] 00:53:38 waiting for: inkspec: S2 bench exact rows kernels | wrapper=99512 pgid=99628 | since 2026-12-12 00:16:01
+[heavy] 00:54:08 waiting for: inkling-mac-nuit: inkrun kl-none | wrapper=3620 pgid=10861 | since 2026-12-12 00:54:00
+[heavy] 00:54:38 waiting for: inkling-mac-nuit: inkrun kl-none | wrapper=3620 pgid=10861 | since 2026-12-12 00:54:00
+[heavy] 00:55:08 waiting for: inkling-mac-nuit: inkrun kl-flip_attn_q8 | wrapper=11512 pgid=11514 | since 2026-12-12 00:55:06
+[heavy] 00:55:39 waiting for: inkling-mac-nuit: inkrun kl-flip_attn_q8 | wrapper=11512 pgid=11514 | since 2026-12-12 00:55:06
+[heavy] 00:56:09 waiting for: inkling-mac-nuit: inkrun abq8 | wrapper=11911 pgid=11913 | since 2026-12-12 00:56:00
+[heavy] 00:56:39 waiting for: inkling-mac-nuit: inkrun abq8 | wrapper=11911 pgid=11913 | since 2026-12-12 00:56:00
+[heavy] 00:57:09 waiting for: inkspec: xident deferred rings, and its two mutants | wrapper=1524 pgid=12278 | since 2026-12-12 00:56:43
+[heavy] 00:57:39 waiting for: inkspec: xident deferred rings, and its two mutants | wrapper=1524 pgid=12278 | since 2026-12-12 00:56:43
+[heavy] 00:58:09 waiting for: inkspec: xident deferred rings, and its two mutants | wrapper=1524 pgid=12278 | since 2026-12-12 00:56:43
+[heavy] 00:58:39 waiting for: inkspec: xident deferred rings, and its two mutants | wrapper=1524 pgid=12278 | since 2026-12-12 00:56:43
+[heavy] 00:59:09 waiting for: inkspec: xident deferred rings, and its two mutants | wrapper=1524 pgid=12278 | since 2026-12-12 00:56:43
+[heavy] 00:59:39 waiting for: inkspec: xident deferred rings, and its two mutants | wrapper=1524 pgid=12278 | since 2026-12-12 00:56:43
+[heavy] 01:00:09 waiting for: inkspec: xident deferred rings, and its two mutants | wrapper=1524 pgid=12278 | since 2026-12-12 00:56:43
+
+running 2 tests
+test decode_variants_are_one_row_at_model_shapes ... ok
+test decode_variants_are_one_row_on_small_layers ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.92s
+

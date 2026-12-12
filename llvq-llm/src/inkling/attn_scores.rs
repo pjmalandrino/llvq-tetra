@@ -185,6 +185,178 @@ kernel void attn_row(
         out[h * a.hd + c] = t;
     }
 }
+// ---- attn_row for several rows of one call (additive): row j at position pos0 + j, its query, relative
+// logits and sink in the finish block fin + j * ostride; each (row, head) as attn_row does it. ----
+struct RowsArgs {
+    uint nh; uint nkv; uint hd; uint extent; uint pos0; uint window; uint nrows; uint nvmax;
+    uint ks_h; uint ks_p; uint ks_d; uint vs_h; uint vs_p; uint vs_d;
+    uint ostride; uint oo_rel; uint oo_s;
+    float scale;
+};
+
+kernel void attn_rows(
+    device const float *fin [[buffer(0)]],
+    device const float *kb [[buffer(1)]],
+    device const float *vb [[buffer(2)]],
+    device float *out [[buffer(3)]],
+    constant RowsArgs &a [[buffer(4)]],
+    uint tg [[threadgroup_position_in_grid]],
+    uint tid [[thread_index_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]])
+{
+    threadgroup float Q[MAX_HD];
+    threadgroup float SCR[NSG];
+    threadgroup float P[NSG * MAX_HD];
+    const uint row = tg / a.nh;
+    const uint h = tg % a.nh;
+    const uint pos = a.pos0 + row;
+    const uint lo = (a.window != 0u && pos + 1u > a.window) ? pos + 1u - a.window : 0u;
+    const uint nvis = pos + 1u - lo;
+    device const float *fr = fin + (ulong)row * a.ostride;
+    const uint g = h / (a.nh / a.nkv);
+    for (uint c = tid; c < a.hd; c += ATTN_TG) { Q[c] = fr[h * a.hd + c]; }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+
+    device float *E = out + a.nrows * a.nh * a.hd + (row * a.nh + h) * a.nvmax;
+    device const float *kh = kb + g * a.ks_h;
+    device const float *vh = vb + g * a.vs_h;
+    device const float *rh = fr + a.oo_rel + h * a.extent;
+
+    float mloc = -INFINITY;
+    for (uint i = tid; i < nvis; i += ATTN_TG) {
+        uint j = lo + i;
+        device const float *kp = kh + j * a.ks_p;
+        float acc = 0.0f;
+        for (uint c = 0; c < a.hd; c++) { acc = fma(Q[c], kp[c * a.ks_d], acc); }
+        float s = acc * a.scale;
+        uint d = pos - j;
+        float b = d < a.extent ? rh[d] : 0.0f;
+        s = s + b;
+        E[i] = s;
+        mloc = max(mloc, s);
+    }
+    const float sink = fr[a.oo_s + h];
+    float m = tg_max(mloc, SCR, lane, sg);
+    m = max(m, sink);
+
+    float zloc = 0.0f;
+    for (uint i = tid; i < nvis; i += ATTN_TG) {
+        float e = precise::exp(E[i] - m);
+        E[i] = e;
+        zloc = zloc + e;
+    }
+    float z = tg_sum(zloc, SCR, lane, sg);
+    z = z + precise::exp(sink - m);
+    threadgroup_barrier(mem_flags::mem_device);
+
+    float acc[COLS];
+    for (uint r = 0; r < COLS; r++) { acc[r] = 0.0f; }
+    for (uint i = sg; i < nvis; i += NSG) {
+        float p = precise::divide(E[i], z);
+        device const float *vp = vh + (lo + i) * a.vs_p;
+        for (uint r = 0; r < COLS; r++) {
+            uint c = lane + 32u * r;
+            if (c < a.hd) { acc[r] = fma(p, vp[c * a.vs_d], acc[r]); }
+        }
+    }
+    for (uint r = 0; r < COLS; r++) {
+        uint c = lane + 32u * r;
+        if (c < a.hd) { P[sg * MAX_HD + c] = acc[r]; }
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint c = tid; c < a.hd; c += ATTN_TG) {
+        float t = 0.0f;
+        for (uint s = 0; s < NSG; s++) { t = t + P[s * MAX_HD + c]; }
+        out[(row * a.nh + h) * a.hd + c] = t;
+    }
+}
+
+// Lever scores_unroll (night of 2026-12-11): attn_row with each position's
+// key loads issued eight at a time ahead of its fma chain, the chain unchanged.
+kernel void attn_row_u(
+    device const float *q [[buffer(0)]],
+    device const float *rel [[buffer(1)]],
+    device const float *sinks [[buffer(2)]],
+    device const float *kb [[buffer(3)]],
+    device const float *vb [[buffer(4)]],
+    device float *out [[buffer(5)]],
+    constant Args &a [[buffer(6)]],
+    uint h [[threadgroup_position_in_grid]],
+    uint tid [[thread_index_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]])
+{
+    threadgroup float Q[MAX_HD];
+    threadgroup float SCR[NSG];
+    threadgroup float P[NSG * MAX_HD];
+    const uint g = h / (a.nh / a.nkv);
+    for (uint c = tid; c < a.hd; c += ATTN_TG) { Q[c] = q[h * a.hd + c]; }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+
+    device float *E = out + a.nh * a.hd + h * a.nvis;
+    device const float *kh = kb + g * a.ks_h;
+    device const float *vh = vb + g * a.vs_h;
+    device const float *rh = rel + h * a.extent;
+
+    // Scores: one position a thread, the dot in order over the head dimension.
+    float mloc = -INFINITY;
+    for (uint i = tid; i < a.nvis; i += ATTN_TG) {
+        uint j = a.lo + i;
+        device const float *kp = kh + j * a.ks_p;
+        float acc = 0.0f;
+        uint c = 0;
+        for (; c + 8u <= a.hd; c += 8u) {
+            float k0 = kp[c * a.ks_d], k1 = kp[(c + 1u) * a.ks_d], k2 = kp[(c + 2u) * a.ks_d], k3 = kp[(c + 3u) * a.ks_d];
+            float k4 = kp[(c + 4u) * a.ks_d], k5 = kp[(c + 5u) * a.ks_d], k6 = kp[(c + 6u) * a.ks_d], k7 = kp[(c + 7u) * a.ks_d];
+            acc = fma(Q[c], k0, acc); acc = fma(Q[c + 1u], k1, acc); acc = fma(Q[c + 2u], k2, acc); acc = fma(Q[c + 3u], k3, acc);
+            acc = fma(Q[c + 4u], k4, acc); acc = fma(Q[c + 5u], k5, acc); acc = fma(Q[c + 6u], k6, acc); acc = fma(Q[c + 7u], k7, acc);
+        }
+        for (; c < a.hd; c++) { acc = fma(Q[c], kp[c * a.ks_d], acc); }
+        float s = acc * a.scale;
+        uint d = a.pos - j;
+        float b = d < a.extent ? rh[d] : 0.0f;
+        s = s + b;
+        E[i] = s;
+        mloc = max(mloc, s);
+    }
+    const float sink = sinks[h];
+    float m = tg_max(mloc, SCR, lane, sg);
+    m = max(m, sink);
+
+    // Exponentials and their sum, the sink's term last.
+    float zloc = 0.0f;
+    for (uint i = tid; i < a.nvis; i += ATTN_TG) {
+        float e = precise::exp(E[i] - m);
+        E[i] = e;
+        zloc = zloc + e;
+    }
+    float z = tg_sum(zloc, SCR, lane, sg);
+    z = z + precise::exp(sink - m);
+    threadgroup_barrier(mem_flags::mem_device);
+
+    // Weighted sum of the values: a simdgroup a position, a lane four columns.
+    float acc[COLS];
+    for (uint r = 0; r < COLS; r++) { acc[r] = 0.0f; }
+    for (uint i = sg; i < a.nvis; i += NSG) {
+        float p = precise::divide(E[i], z);
+        device const float *vp = vh + (a.lo + i) * a.vs_p;
+        for (uint r = 0; r < COLS; r++) {
+            uint c = lane + 32u * r;
+            if (c < a.hd) { acc[r] = fma(p, vp[c * a.vs_d], acc[r]); }
+        }
+    }
+    for (uint r = 0; r < COLS; r++) {
+        uint c = lane + 32u * r;
+        if (c < a.hd) { P[sg * MAX_HD + c] = acc[r]; }
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint c = tid; c < a.hd; c += ATTN_TG) {
+        float t = 0.0f;
+        for (uint s = 0; s < NSG; s++) { t = t + P[s * MAX_HD + c]; }
+        out[h * a.hd + c] = t;
+    }
+}
 "#;
 
 /// The positions a query row at `pos` sees in a cache: `(first, count)`.
@@ -228,6 +400,12 @@ pub struct RowInputs<'a> {
 /// The compiled kernel.
 pub struct AttnRow {
     pipe: Pipe,
+    /// `attn_rows`, the several-row entry point.
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    rows_pipe: Pipe,
+    /// `attn_row_u` (lever `scores_unroll`).
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    pipe_u: Pipe,
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     _module: llvq_cuda::gpu::Cuda,
     /// The rows unit of stage fT, compiled on first use.
@@ -267,9 +445,13 @@ impl AttnRow {
             opts.setMathMode(MTLMathMode::Safe);
             opts.setMathFloatingPointFunctions(MTLMathFloatingPointFunctions::Precise);
             let lib = raw.new_library_with_source(&src, Some(&opts))?;
-            raw.new_compute_pipeline_state_with_function(&lib.get_function("attn_row", None)?)
+            Ok::<_, candle_metal_kernels::MetalKernelError>((
+                raw.new_compute_pipeline_state_with_function(&lib.get_function("attn_row", None)?)?,
+                raw.new_compute_pipeline_state_with_function(&lib.get_function("attn_row_u", None)?)?,
+                raw.new_compute_pipeline_state_with_function(&lib.get_function("attn_rows", None)?)?,
+            ))
         }));
-        let pipe = match built {
+        let (pipe, pipe_u, rows_pipe) = match built {
             Ok(Ok(p)) => p,
             Ok(Err(e)) => candle_core::bail!("attn_row: Metal refused the source: {e:?}"),
             Err(panic) => {
@@ -281,11 +463,56 @@ impl AttnRow {
                 candle_core::bail!("attn_row: the MSL did not compile: {what}")
             }
         };
-        let max = pipe.max_total_threads_per_threadgroup();
-        if max < TG {
-            candle_core::bail!("attn_row: the pipeline takes {max} threads a threadgroup, the kernel needs {TG}");
+        for p in [&pipe, &pipe_u, &rows_pipe] {
+            let max = p.max_total_threads_per_threadgroup();
+            if max < TG {
+                candle_core::bail!("attn_row: the pipeline takes {max} threads a threadgroup, the kernel needs {TG}");
+            }
         }
-        Ok(Self { pipe })
+        Ok(Self { pipe, pipe_u, rows_pipe })
+    }
+
+    /// [`Self::forward`] for `n` rows of one call at positions `pos0..pos0 + n` (counted from the first key
+    /// held; every row's own key already in the cache): the query, relative logits and sink of row `j` read in
+    /// `fin` at `j * ostride` (+ `oo_rel`, + `oo_s`), as `AttnDense::stage_in_rows` lays them out. Each row bit
+    /// for bit what `forward` gives it; `[n, heads * hd]`.
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    #[allow(clippy::too_many_arguments)]
+    pub fn forward_rows(
+        &self,
+        fin: &Tensor,
+        keys: &Tensor,
+        values: &Tensor,
+        nh: usize,
+        extent: usize,
+        pos0: usize,
+        n: usize,
+        window: Option<usize>,
+        ostride: usize,
+        oo_rel: usize,
+        oo_s: usize,
+    ) -> Result<Tensor> {
+        let (nkv, held, hd) = keys.dims3()?;
+        if values.dims() != [nkv, held, hd] || hd == 0 || hd > MAX_HD || nkv == 0 || !nh.is_multiple_of(nkv) {
+            candle_core::bail!("attn_rows: keys {:?}, values {:?}, {nh} heads", keys.dims(), values.dims());
+        }
+        if pos0 + n > held || n == 0 || window == Some(0) {
+            candle_core::bail!("attn_rows: rows {pos0}..{} in a cache of {held}", pos0 + n);
+        }
+        if fin.elem_count() != n * ostride {
+            candle_core::bail!("attn_rows: finish block of {} elements, want {}", fin.elem_count(), n * ostride);
+        }
+        let nvmax = (0..n).map(|j| visible(pos0 + j, window).1).max().unwrap_or(0);
+        let ks = strides(keys, "keys")?;
+        let vs = strides(values, "values")?;
+        let mut words = [nh, nkv, hd, extent, pos0, window.unwrap_or(0), n, nvmax, ks[0], ks[1], ks[2], vs[0], vs[1], vs[2], ostride, oo_rel, oo_s]
+            .iter()
+            .map(|&v| u32::try_from(v).map_err(|_| candle_core::Error::Msg(format!("attn_rows: argument {v} > u32"))))
+            .collect::<Result<Vec<u32>>>()?;
+        words.push(((hd as f64).powf(-0.5) as f32).to_bits());
+        let op = RowsLaunch { pipe: &self.rows_pipe, keys, values, words, groups: n * nh, out_elems: n * nh * hd + n * nh * nvmax };
+        let out = fin.apply_op1_no_bwd(&op)?;
+        out.narrow(0, 0, n * nh * hd)?.reshape((n, nh * hd))
     }
 
     /// The attention result of the row before the output gate, `[1, heads * hd]`.
@@ -325,7 +552,11 @@ impl AttnRow {
             .collect::<Result<Vec<u32>>>()?;
         let mut words = args;
         words.push(((hd as f64).powf(-0.5) as f32).to_bits());
-        let op = Launch { pipe: &self.pipe, x, words, nh, out_elems: nh * hd + nh * nvis };
+        #[cfg(all(target_os = "macos", feature = "metal"))]
+        let pipe = if super::layers::phases::lever("scores_unroll") { &self.pipe_u } else { &self.pipe };
+        #[cfg(not(all(target_os = "macos", feature = "metal")))]
+        let pipe = &self.pipe;
+        let op = Launch { pipe, x, words, nh, out_elems: nh * hd + nh * nvis };
         let out = x.q.apply_op1_no_bwd(&op)?;
         out.narrow(0, 0, nh * hd)?.reshape((1, nh * hd))
     }
@@ -471,8 +702,58 @@ impl CustomOp1 for Launch<'_> {
         enc.set_buffer(5, Some(&out), 0);
         enc.use_resource(&*out, MTLResourceUsage::Write);
         enc.set_bytes_directly(6, 4 * self.words.len(), self.words.as_ptr() as *const std::ffi::c_void);
+        for _ in 0..crate::inkling::layers::phases::dups("attn-scores") {
+            enc.dispatch_thread_groups(
+                MTLSize { width: self.nh, height: 1, depth: 1 },
+                MTLSize { width: TG, height: 1, depth: 1 },
+            );
+        }
+        drop(enc);
+        drop(bound);
+        Ok((MetalStorage::new(out, dev, self.out_elems, DType::F32), Shape::from(self.out_elems)))
+    }
+}
+
+#[cfg(all(target_os = "macos", feature = "metal"))]
+struct RowsLaunch<'a> {
+    pipe: &'a Pipe,
+    keys: &'a Tensor,
+    values: &'a Tensor,
+    words: Vec<u32>,
+    groups: usize,
+    out_elems: usize,
+}
+
+#[cfg(all(target_os = "macos", feature = "metal"))]
+impl CustomOp1 for RowsLaunch<'_> {
+    fn name(&self) -> &'static str {
+        "inkling-attn-rows"
+    }
+
+    fn cpu_fwd(&self, _: &CpuStorage, _: &Layout) -> Result<(CpuStorage, Shape)> {
+        candle_core::bail!("attn_rows: GPU only")
+    }
+
+    fn metal_fwd(&self, storage: &MetalStorage, layout: &Layout) -> Result<(MetalStorage, Shape)> {
+        if storage.dtype() != DType::F32 || !layout.is_contiguous() {
+            candle_core::bail!("attn_rows: the finish block must be contiguous f32");
+        }
+        let dev = storage.device().clone();
+        let bound = [bind("keys", self.keys, false)?, bind("values", self.values, false)?];
+        let out = dev.new_buffer(self.out_elems, DType::F32, "inkling-attn-rows")?;
+        let enc = dev.command_encoder()?;
+        enc.set_compute_pipeline_state(self.pipe);
+        enc.set_buffer(0, Some(storage.buffer()), layout.start_offset() * DType::F32.size_in_bytes());
+        enc.use_resource(storage.buffer(), MTLResourceUsage::Read);
+        for (i, b) in bound.iter().enumerate() {
+            enc.set_buffer(i + 1, Some(b.buffer()), b.offset);
+            enc.use_resource(b.buffer(), MTLResourceUsage::Read);
+        }
+        enc.set_buffer(3, Some(&out), 0);
+        enc.use_resource(&*out, MTLResourceUsage::Write);
+        enc.set_bytes_directly(4, 4 * self.words.len(), self.words.as_ptr() as *const std::ffi::c_void);
         enc.dispatch_thread_groups(
-            MTLSize { width: self.nh, height: 1, depth: 1 },
+            MTLSize { width: self.groups, height: 1, depth: 1 },
             MTLSize { width: TG, height: 1, depth: 1 },
         );
         drop(enc);

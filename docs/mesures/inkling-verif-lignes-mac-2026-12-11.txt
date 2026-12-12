@@ -1,0 +1,62 @@
+INKLING 2 MINI ON THE MAC: A SEVERAL-ROW STEP THAT KEEPS EVERY BIT, 2026-12-11 TO 12. $0.
+
+RESULT
+  A 4-row step after a 500-token context now costs 1.76 decode steps [1.72, 1.93], every logit equal to the one-row
+  step to the bit (*measured*, 3 rounds, `xverify1`). It took new kernels, not switches. The stamped lean path
+  (three switches on candle's several-row path) kept every bit, but its 4-row step cost 2.76 [2.64, 3.14] over 7
+  rounds (*measured*, `verify500`), so G2 (at most 2.0) failed on the stamped path. The coordinator then ordered the
+  one-row fused kernels given a row dimension, gated on the bit before any timing (deviation 6 of the spec lot).
+  Rows through those kernels, in decode steps after 500 tokens (median of 3 [min, max]):
+    2 rows 1.22 [1.19, 1.34]   3 rows 1.42 [1.35, 1.63]   4 rows 1.76 [1.72, 1.93]   8 rows 3.01 [2.99, 3.39]
+  G3 (*computed* with the previous lot's acceptance and drafter cost): K = 3, 2.81 / (1.76 + 0.20) = x1.43;
+  K = 7, 3.62 / (3.01 + 0.34) = x1.08. G3 holds at K = 3 on the row-kernel path, not on the stamped lean path
+  (2.81 / (2.76 + 0.20) = x0.95). What the engine actually gets end to end is in inkling-spec-mac-2026-12-11.txt.
+  UNIT, corrected on 2026-12-12: "decode steps" here are `inkverify verify`'s d1, one call timed alone after a
+  rollback (81 to 92 ms), not the decode loop's step back to back (38 to 42 ms). Timed back to back
+  (`inkverify steady`, inkling-spec-mac-2026-12-11.txt), the same 4-row step cost 2.73 one-row steps, and 2.26 after
+  that night's wide-rows and two-rows-a-simdgroup kernels. G3 above is computed in the first unit and overstates the
+  gain; the measured end-to-end ratios are in the spec journal.
+  Every figure is from an M3 Max, 64 GB, Metal, shared with other sessions. Prereg:
+  proofs/preregistration-inkling-verif-lignes-2026-12-11.md (OpenTimestamps), deviations 1 to 3 beside it, and
+  deviation 6 of proofs/preregistration-inkling-spec-mac-2026-12-11-ECARTS.md for the row kernels.
+
+GATES
+  G1 (stamped lean path, level 2 after deviation 3): every pair equal on 0:500, 2000:2500 and 0:4000, rows 2 to 8, and
+  the window reads equal (ident2b.log, 9,408 products read in place). The first level-2 form (grouped scores at 24
+  rows, another GEMM tile) differed on every word at 8 rows: it stands as the mutant.
+  Row kernels (inkling-spec-mac-2026-12-11-brut/xident1 to xident6): every row of 2, 4 and 8 equal to the one-row step
+  at 0:500 and 0:8190, the step after the rows equal, and a cut to 1 and to t - 1 rows through the ring commit equal.
+  Mutants seen red: a row position off by one in attn_rows (m1); tau taken from the first row (m2, red at 0:8190
+  only, since tau is constant under 8,192 positions; it survived at 0:500); the ring commit one slot off (m3); a
+  history read one entry too far (m4).
+
+G2 (verify500, stamped lean path, 7 rounds, 3 reps, N = 500), ratio over d1 = 81 ms
+  arm   c1    l2    l3    l4    l5    l6    l7    l8    v2    v3    v4    v8
+  med   1.56  2.48  2.62  2.76  2.86  2.97  3.03  3.16  5.05  5.19  5.46  6.21
+  l = lean, v = the engine's previous several-row path, c1 = one row through the prompt path.
+  G2 fails: c_lean(4) = 2.76 > 2.0. Step 4 at N = 4,000 and step 5 (prompt read) were not run: the row kernels
+  replaced the lean path before they were due.
+
+PHASE TABLE (drained at every phase boundary, which inflates each phase; xverify1, ms a call)
+  phase                     d1      l4      x4      x8
+  attention products       47.8   112.1    67.2    96.3
+  scores and softmax       12.9    25.4     (in products, one kernel)
+  cache append copies       9.5    24.8     (in products, written by the kernel)
+  convolutions              9.3    61.1    10.8    11.8
+  MoE                      21.1    45.9    51.4    97.6
+  norms, gates, residual   53.1    89.1    38.6    42.1
+  routing                  11.7    17.1    21.0    26.0
+  head                      0.9     3.3     4.8     8.1
+  total                   167.0   380.2   196.1   285.2
+  x = the row kernels. Where the 4-row step still pays: the MoE (2.4 times one row, the experts of 4 rows read
+  separately by the rotate-in and gate-up over R x 8 slots) and the attention products (1.4 times). Convolutions, glue
+  and cache writes are now at the one-row cost.
+
+PREDICTION (coordinator) AGAINST RESULT
+  4 rows 1.4 to 2.2 (point 1.7)    stamped lean 2.76 (above); row kernels 1.76 (inside)
+  2 rows 1.2 to 1.8                stamped lean 2.48 (above); row kernels 1.22 (inside)
+  8 rows 1.8 to 3.0                stamped lean 3.16 (above); row kernels 3.01 (at the edge)
+
+LIMITS
+  The row-kernel figures come from 3 rounds with 2 reps, not the 7 of the stamped protocol: they were an attribution
+  run of the spec lot. The machine was shared (load 4 to 13 at the starts). No ratio is taken across processes.

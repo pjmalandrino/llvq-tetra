@@ -80,6 +80,8 @@ which has no config file, refuses the names of `BELOW_THE_DOOR` and of `REMOVED`
 | `LLVQ_PREFILL_TOKENS` | `fusedrun` | prompt length for the prefill timing; allowed beside a config |
 | `LLVQ_SOFTMAX_WHOLE` | `fusedrun` (`LLVQ_CONTEXTS` only) | `1`: every masked softmax on the whole score tensor, the memory form before 2026-11-08, to check the in-place form's logits bit for bit in a second process; `0` or unset: in place; allowed beside a config, moves no output bit |
 | `LLVQ_GQA_AB`, `LLVQ_GQA_PPL` | `fusedrun` | grouped attention timing, and its paired perplexity |
+| `LLVQ_NIGHT_ATTN_Q8` | `inkrun`, Inkling on Metal | the int8 g64 copy of the attention weights built at load, read when its lever is flipped; `only`: the int8 form alone, the BF16 one dropped (memory reading) |
+| `LLVQ_SPEC_PHASES` | `inkspec` | the verify call, the ring commit and the drafter's append timed apart, the device drained at each boundary |
 | `LLVQ_KV_CAPTURE` | `fusedrun`, `kvcapture.rs` | `<ctx>,<tokens>,<corpus>,<window>`: one window fed token by token on the kernel form, the decode queries and the final KV cache written to `fusedrun`'s third argument for `ops/kv_mass_score.py` |
 | `LLVQ_KV_LADDER` | `fusedrun`, `kvladder.rs` | the cache of the second arm of `LLVQ_GQA_PPL=<ctx>,<windows>,<first>,ladder`, scored against the f16 cache under the kernel form on every decode row: `k8v8` (the `q8` code), `k8v4`, `k4v4c` or `k4v4c:<q>` (static key steps, clip quantile `q`, default 0.999, calibrated on 4,096 `dclm-edu` tokens), `k4v4h` (Hadamard then int4). Round trips: the cache keeps its dtype. Refused beside `LLVQ_KV`, beside any other mode, and beside a config |
 | `LLVQ_INT4_WIDE_CHECK` | `fusedrun` | int4 kernel against the host at widths above 14B |

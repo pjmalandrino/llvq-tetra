@@ -672,6 +672,25 @@ fn prefix_key(
     }
 }
 
+/// Measurement only (`src/bin/inkverify.rs`): the model a local file names,
+/// loaded as [`load_local`] loads it (the served door, the device, the stack
+/// and its long-prompt settings), with its template and the load's lines.
+/// The server never calls it.
+pub fn load_for_measurement(path: &Path) -> anyhow::Result<(llvq_llm::inkling::Inkling, Device, InkChat, Vec<String>)> {
+    llvq_llm::served::check_door("the measured model", |v| std::env::var(v).ok()).map_err(anyhow::Error::msg)?;
+    let local = LocalModel::read(path)?;
+    let dev = match Backend::of_build() {
+        Backend::Cuda => Device::new_cuda(0)?,
+        Backend::Metal => llvq_llm::inkling::new_metal_device()?,
+        Backend::Cpu => Device::Cpu,
+    };
+    let tok = llvq_llm::tokenizers::Tokenizer::from_file(&local.tokenizer)
+        .map_err(|e| anyhow::anyhow!("{}: {e}", local.tokenizer.display()))?;
+    let chat = InkChat::new(tok)?;
+    let (model, lines) = load_model(&local, &dev)?;
+    Ok((model, dev, chat, lines))
+}
+
 /// Load the model a local file names, on this build's device.
 pub fn load_local(name: &ModelName, path: &Path, store: &Store) -> anyhow::Result<InkEngine> {
     // The served door the Qwen3 engine keeps with its config: the expert

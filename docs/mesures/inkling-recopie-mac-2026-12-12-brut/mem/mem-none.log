@@ -1,0 +1,21 @@
+round 0 edit edit-py-rename k0: 512 tokens, 20.9 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+edit k0: x1.000 [1.000, 1.000] over plain, 20.9 tok/s
+inkspec: every drafted generation equals the plain one
+       96.34 real        23.03 user        11.55 sys
+         13119422464  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              838840  page reclaims
+                 697  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                3386  voluntary context switches
+              114364  involuntary context switches
+        397094125245  instructions retired
+        107330708635  cycles elapsed
+         15016487088  peak memory footprint

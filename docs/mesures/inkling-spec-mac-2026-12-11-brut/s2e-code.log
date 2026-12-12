@@ -1,0 +1,85 @@
+round 0 code code-03 k0: 200 tokens, 25.2 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-03 k3: 200 tokens, 28.1 tok/s, 69 passes, accepted 131/207, draft 0.76 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-03 k5: 200 tokens, 24.3 tok/s, 59 passes, accepted 145/295, draft 0.84 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-03 k7: 200 tokens, 20.0 tok/s, 56 passes, accepted 144/392, draft 0.99 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-03 k1000: 200 tokens, 28.4 tok/s, 93 passes, accepted 108/137, draft 0.91 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-04 k0: 200 tokens, 26.1 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-04 k3: 200 tokens, 25.8 tok/s, 76 passes, accepted 126/228, draft 0.83 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-04 k5: 200 tokens, 22.3 tok/s, 65 passes, accepted 139/325, draft 0.92 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-04 k7: 200 tokens, 18.5 tok/s, 62 passes, accepted 143/434, draft 1.08 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-04 k1000: 200 tokens, 27.8 tok/s, 128 passes, accepted 71/86, draft 0.73 s, parts [0.00, 0.00, 0.00], same true
+round 1 code code-03 k0: 200 tokens, 26.3 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 code code-03 k3: 200 tokens, 29.2 tok/s, 69 passes, accepted 131/207, draft 0.73 s, parts [0.00, 0.00, 0.00], same true
+round 1 code code-03 k5: 200 tokens, 25.3 tok/s, 59 passes, accepted 145/295, draft 0.82 s, parts [0.00, 0.00, 0.00], same true
+round 1 code code-03 k7: 200 tokens, 21.0 tok/s, 56 passes, accepted 144/392, draft 0.96 s, parts [0.00, 0.00, 0.00], same true
+round 1 code code-03 k1000: 200 tokens, 28.4 tok/s, 104 passes, accepted 98/126, draft 0.90 s, parts [0.00, 0.00, 0.00], same true
+round 1 code code-04 k0: 200 tokens, 26.5 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 code code-04 k3: 200 tokens, 26.8 tok/s, 76 passes, accepted 126/228, draft 0.80 s, parts [0.00, 0.00, 0.00], same true
+round 1 code code-04 k5: 200 tokens, 22.8 tok/s, 65 passes, accepted 139/325, draft 0.91 s, parts [0.00, 0.00, 0.00], same true
+round 1 code code-04 k7: 200 tokens, 19.0 tok/s, 62 passes, accepted 143/434, draft 1.06 s, parts [0.00, 0.00, 0.00], same true
+round 1 code code-04 k1000: 200 tokens, 28.4 tok/s, 128 passes, accepted 71/86, draft 0.71 s, parts [0.00, 0.00, 0.00], same true
+round 2 code code-03 k0: 200 tokens, 26.4 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 code code-03 k3: 200 tokens, 29.4 tok/s, 69 passes, accepted 131/207, draft 0.73 s, parts [0.00, 0.00, 0.00], same true
+round 2 code code-03 k5: 200 tokens, 25.4 tok/s, 59 passes, accepted 145/295, draft 0.82 s, parts [0.00, 0.00, 0.00], same true
+round 2 code code-03 k7: 200 tokens, 21.1 tok/s, 56 passes, accepted 144/392, draft 0.95 s, parts [0.00, 0.00, 0.00], same true
+round 2 code code-03 k1000: 200 tokens, 29.0 tok/s, 100 passes, accepted 100/126, draft 0.97 s, parts [0.00, 0.00, 0.00], same true
+round 2 code code-04 k0: 200 tokens, 26.2 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 code code-04 k3: 200 tokens, 26.5 tok/s, 76 passes, accepted 126/228, draft 0.81 s, parts [0.00, 0.00, 0.00], same true
+round 2 code code-04 k5: 200 tokens, 22.7 tok/s, 65 passes, accepted 139/325, draft 0.91 s, parts [0.00, 0.00, 0.00], same true
+round 2 code code-04 k7: 200 tokens, 18.9 tok/s, 62 passes, accepted 143/434, draft 1.07 s, parts [0.00, 0.00, 0.00], same true
+round 2 code code-04 k1000: 200 tokens, 28.1 tok/s, 128 passes, accepted 71/86, draft 0.72 s, parts [0.00, 0.00, 0.00], same true
+round 3 code code-03 k0: 200 tokens, 25.7 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 code code-03 k3: 200 tokens, 28.6 tok/s, 69 passes, accepted 131/207, draft 0.75 s, parts [0.00, 0.00, 0.00], same true
+round 3 code code-03 k5: 200 tokens, 24.5 tok/s, 59 passes, accepted 145/295, draft 0.84 s, parts [0.00, 0.00, 0.00], same true
+round 3 code code-03 k7: 200 tokens, 20.5 tok/s, 56 passes, accepted 144/392, draft 0.98 s, parts [0.00, 0.00, 0.00], same true
+round 3 code code-03 k1000: 200 tokens, 28.2 tok/s, 100 passes, accepted 100/126, draft 1.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 code code-04 k0: 200 tokens, 25.2 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 code code-04 k3: 200 tokens, 25.4 tok/s, 76 passes, accepted 126/228, draft 0.84 s, parts [0.00, 0.00, 0.00], same true
+round 3 code code-04 k5: 200 tokens, 21.6 tok/s, 65 passes, accepted 139/325, draft 0.94 s, parts [0.00, 0.00, 0.00], same true
+round 3 code code-04 k7: 200 tokens, 17.8 tok/s, 62 passes, accepted 143/434, draft 1.11 s, parts [0.00, 0.00, 0.00], same true
+round 3 code code-04 k1000: 200 tokens, 27.1 tok/s, 128 passes, accepted 71/86, draft 0.74 s, parts [0.00, 0.00, 0.00], same true
+round 4 code code-03 k0: 200 tokens, 24.7 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 code code-03 k3: 200 tokens, 27.5 tok/s, 69 passes, accepted 131/207, draft 0.76 s, parts [0.00, 0.00, 0.00], same true
+round 4 code code-03 k5: 200 tokens, 23.4 tok/s, 59 passes, accepted 145/295, draft 0.86 s, parts [0.00, 0.00, 0.00], same true
+round 4 code code-03 k7: 200 tokens, 19.6 tok/s, 56 passes, accepted 144/392, draft 1.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 code code-03 k1000: 200 tokens, 27.0 tok/s, 101 passes, accepted 99/123, draft 1.04 s, parts [0.00, 0.00, 0.00], same true
+round 4 code code-04 k0: 200 tokens, 24.7 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 code code-04 k3: 200 tokens, 25.0 tok/s, 76 passes, accepted 126/228, draft 0.84 s, parts [0.00, 0.00, 0.00], same true
+round 4 code code-04 k5: 200 tokens, 21.6 tok/s, 65 passes, accepted 139/325, draft 0.93 s, parts [0.00, 0.00, 0.00], same true
+round 4 code code-04 k7: 200 tokens, 17.9 tok/s, 62 passes, accepted 143/434, draft 1.10 s, parts [0.00, 0.00, 0.00], same true
+round 4 code code-04 k1000: 200 tokens, 26.8 tok/s, 128 passes, accepted 71/86, draft 0.75 s, parts [0.00, 0.00, 0.00], same true
+round 5 code code-03 k0: 200 tokens, 25.2 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 code code-03 k3: 200 tokens, 28.1 tok/s, 69 passes, accepted 131/207, draft 0.75 s, parts [0.00, 0.00, 0.00], same true
+round 5 code code-03 k5: 200 tokens, 24.2 tok/s, 59 passes, accepted 145/295, draft 0.84 s, parts [0.00, 0.00, 0.00], same true
+round 5 code code-03 k7: 200 tokens, 20.1 tok/s, 56 passes, accepted 144/392, draft 0.99 s, parts [0.00, 0.00, 0.00], same true
+round 5 code code-03 k1000: 200 tokens, 27.2 tok/s, 101 passes, accepted 99/126, draft 1.03 s, parts [0.00, 0.00, 0.00], same true
+round 5 code code-04 k0: 200 tokens, 25.4 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 code code-04 k3: 200 tokens, 25.6 tok/s, 76 passes, accepted 126/228, draft 0.83 s, parts [0.00, 0.00, 0.00], same true
+round 5 code code-04 k5: 200 tokens, 22.1 tok/s, 65 passes, accepted 139/325, draft 0.92 s, parts [0.00, 0.00, 0.00], same true
+round 5 code code-04 k7: 200 tokens, 18.3 tok/s, 62 passes, accepted 143/434, draft 1.09 s, parts [0.00, 0.00, 0.00], same true
+round 5 code code-04 k1000: 200 tokens, 27.2 tok/s, 128 passes, accepted 71/86, draft 0.74 s, parts [0.00, 0.00, 0.00], same true
+code k0: x1.000 [1.000, 1.000] over plain, 25.5 tok/s
+code k3: x1.059 [1.055, 1.061] over plain, 26.9 tok/s
+code k5: x0.912 [0.902, 0.913] over plain, 23.1 tok/s
+code k7: x0.757 [0.749, 0.758] over plain, 19.1 tok/s
+code k1000: x1.085 [1.075, 1.091] over plain, 27.6 tok/s
+drafter weights 0.636 GB
+inkspec: every drafted generation equals the plain one
+      556.42 real        61.47 user        62.55 sys
+         14493581312  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1847445  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+             1419420  involuntary context switches
+       1073137341554  instructions retired
+        396145839228  cycles elapsed
+         14392388360  peak memory footprint

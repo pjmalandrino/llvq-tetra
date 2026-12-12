@@ -1,0 +1,58 @@
+{
+  "arms": {
+    "s1": {
+      "ms_median": 37.98722741666666,
+      "ratio_max": 1.0,
+      "ratio_median": 1.0,
+      "ratio_min": 1.0,
+      "ratio_rounds": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "s2": {
+      "ms_median": 60.13132466666667,
+      "ratio_max": 1.6344434455099328,
+      "ratio_median": 1.5829353378995072,
+      "ratio_min": 1.5329978212653645,
+      "ratio_rounds": [
+        1.6344434455099328,
+        1.5829353378995072,
+        1.5329978212653645
+      ]
+    },
+    "s4": {
+      "ms_median": 103.79311804166667,
+      "ratio_max": 2.766086497193246,
+      "ratio_median": 2.7323162310110605,
+      "ratio_min": 2.6742937350218794,
+      "ratio_rounds": [
+        2.766086497193246,
+        2.7323162310110605,
+        2.6742937350218794
+      ]
+    },
+    "s8": {
+      "ms_median": 188.32995137500004,
+      "ratio_max": 5.022244233633396,
+      "ratio_median": 4.957717743105711,
+      "ratio_min": 4.901678701426249,
+      "ratio_rounds": [
+        5.022244233633396,
+        4.957717743105711,
+        4.901678701426249
+      ]
+    }
+  },
+  "calls": 24,
+  "ctx": 500,
+  "level": 2,
+  "load": [
+    "tables: embed b7e9979f589a8a84, unembed cb26ce0c6145d35d",
+    "prompt: pieces of 512 tokens, scores in chunks of 128 rows, sliding slots bounded with a slack of 1024, bias on the host",
+    "stack fused, 24 layers resident, glue fused, attention fused+scores"
+  ],
+  "mode": "steady",
+  "rounds_timed": 3
+}

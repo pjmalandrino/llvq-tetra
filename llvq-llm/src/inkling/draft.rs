@@ -217,9 +217,34 @@ fn section<T>(dev: &Device, i: usize, f: impl FnOnce() -> Result<T>) -> Result<T
 
 impl Drafter {
     /// Load `mtp.safetensors` (BF16) on `dev`, its matrices in `dtype` (F32, F16 or BF16; norms and mixes in f32).
+    /// One tensor at a time from the mapped file: the host never holds the whole file, so the peak is the device copy
+    /// plus one tensor (the Mac's `cf3c447d`, 0.95 to 0.84 GB added at K = 1). Each BF16 value is converted on the
+    /// host as candle's `to_dtype` converts it (exact to f32; to f16 through f32), so the weights are those of
+    /// [`Self::from_tensors`].
     pub fn load(weights: &Path, cfg: DraftConfig, dev: &Device, dtype: DType) -> anyhow::Result<Self> {
-        let raw = candle_core::safetensors::load(weights, &Device::Cpu)?;
-        Self::from_tensors(raw, cfg, dev, dtype)
+        // SAFETY: the file is read only and not modified while mapped (a checkpoint file of this process).
+        let st = unsafe { candle_core::safetensors::MmapedSafetensors::new(weights)? };
+        let mut w = HashMap::new();
+        let names: Vec<String> = st.tensors().into_iter().map(|(k, _)| k).collect();
+        for k in names {
+            let v = st.get(&k)?;
+            let shape = v.shape().to_vec();
+            let small = shape.len() == 1 || k == "fuse_weight";
+            let dt = if small { DType::F32 } else { dtype };
+            anyhow::ensure!(format!("{:?}", v.dtype()) == "BF16", "{k}: {:?}, the drafter file is BF16", v.dtype());
+            // BF16 bytes straight to the target type on the host, one copy (the f32 detour of `to_dtype`).
+            let b16 = v.data().chunks_exact(2).map(|c| half::bf16::from_le_bytes([c[0], c[1]]));
+            let t = match dt {
+                DType::F32 => Tensor::from_vec(b16.map(|x| x.to_f32()).collect::<Vec<f32>>(), shape, &Device::Cpu)?,
+                DType::F16 => Tensor::from_vec(b16.map(|x| half::f16::from_f32(x.to_f32())).collect::<Vec<_>>(), shape, &Device::Cpu)?,
+                DType::BF16 => Tensor::from_vec(b16.collect::<Vec<_>>(), shape, &Device::Cpu)?,
+                d => anyhow::bail!("drafter weights in {d:?}: F32, F16 or BF16"),
+            };
+            // Every tensor on the device: the recurrent head's token table kept on the host (103 MB less) made
+            // each draft 2.6 times slower on the Mac (`dev7`, a row copied to the device a draft).
+            w.insert(k, t.to_device(dev)?);
+        }
+        Self::from_weights(w, cfg, dev, dtype)
     }
 
     /// The drafter from its tensors by name, as `mtp.safetensors` holds them: rank-1 tensors and `fuse_weight` kept
@@ -231,6 +256,11 @@ impl Drafter {
             let dt = if small { DType::F32 } else { dtype };
             w.insert(k, t.to_dtype(dt)?.to_device(dev)?);
         }
+        Self::from_weights(w, cfg, dev, dtype)
+    }
+
+    /// The drafter from its weights already in their dtypes on `dev`.
+    fn from_weights(w: HashMap<String, Tensor>, cfg: DraftConfig, dev: &Device, dtype: DType) -> anyhow::Result<Self> {
         for l in 0..cfg.layers {
             for n in ["self_attn.q_proj", "self_attn.k_proj_ctx", "mlp.down_proj"] {
                 anyhow::ensure!(w.contains_key(&format!("layers.{l}.{n}.weight")), "layers.{l}.{n}.weight missing");
@@ -591,6 +621,64 @@ impl Drafter {
         Ok(out)
     }
 
+    /// Up to `k` drafts after `anchor`, each with its probability under the drafter (the softmax of the head's logits
+    /// at its pick), stopped by `go`: the draft whose probability `go` refuses is not kept, and no further draft is
+    /// made. The candle ops of the `old` path, the probability taken as `1 / sum exp(l - max)` on the device: the
+    /// chain the Mac's `--k auto` rule reads ([`super::spec_auto::AutoRule::Buckets`]). The same tokens as
+    /// [`Self::draft`] up to the stop.
+    pub fn draft_until(
+        &self,
+        anchor: u32,
+        k: usize,
+        go: &mut dyn FnMut(f32) -> bool,
+        embed: &dyn Fn(u32) -> Result<Tensor>,
+        head: &dyn Fn(&Tensor) -> Result<Tensor>,
+    ) -> Result<Vec<(u32, f32)>> {
+        let c = &self.cfg;
+        if k == 0 {
+            return Ok(vec![]);
+        }
+        if k >= c.block {
+            candle_core::bail!("draft: {k} drafts from a block of {}", c.block);
+        }
+        if self.lever != DraftLever::Old {
+            candle_core::bail!("draft_until: the old path only, the drafter is on {}", self.lever.name());
+        }
+        let last = self.last.as_ref().ok_or_else(|| candle_core::Error::msg("draft: no committed position"))?;
+        let hb = self.block(&embed(anchor)?)?;
+        let f_rnn = self.mix(last, c.layers, "markov_head.dflare_norm.weight")?;
+        let mut state = Tensor::zeros((1, c.rank), self.dtype, &self.dev)?;
+        let mut prev = anchor;
+        let mut out = Vec::with_capacity(k);
+        let w1 = self.wt("markov_head.markov_w1.weight");
+        let (rp, rpb) = (self.wt("markov_head.rnn_proj.weight"), self.wt("markov_head.rnn_proj.bias"));
+        let (ho, hob) = (self.wt("markov_head.hidden_out.weight"), self.wt("markov_head.hidden_out.bias"));
+        for s in 1..=k {
+            let row = hb.narrow(0, s, 1)?;
+            let inp = Tensor::cat(&[&state, &w1.narrow(0, prev as usize, 1)?, &row, &f_rnn], 1)?;
+            let proj = lin(&inp, rp)?.broadcast_add(&rpb.to_dtype(self.dtype)?)?;
+            let g = candle_nn::ops::sigmoid(&proj.narrow(1, 0, c.rank)?)?;
+            let cc = proj.narrow(1, c.rank, c.rank)?.tanh()?;
+            let o = proj.narrow(1, 2 * c.rank, c.rank)?.tanh()?;
+            state = ((&g * &state)? + ((1.0 - &g)? * cc)?)?;
+            let delta = lin(&o, ho)?.broadcast_add(&hob.to_dtype(self.dtype)?)?;
+            let x = (row + delta)?.to_dtype(DType::F32)?;
+            let logits = head(&x)?.to_dtype(DType::F32)?;
+            let am = logits.argmax_keepdim(D::Minus1)?.to_dtype(DType::F32)?.flatten_all()?;
+            let m = logits.max_keepdim(D::Minus1)?;
+            let z = logits.broadcast_sub(&m)?.exp()?.sum_keepdim(D::Minus1)?;
+            let p = z.recip()?.flatten_all()?;
+            let both = Tensor::cat(&[&am, &p], 0)?.to_vec1::<f32>()?;
+            let (t, pt) = (both[0] as u32, both[1]);
+            if !go(pt) {
+                break;
+            }
+            out.push((t, pt));
+            prev = t;
+        }
+        Ok(out)
+    }
+
     /// The drafts of [`Self::draft`] one at a time, each with the drafter's own confidence: [`DraftRun::next`] gives
     /// draft `s` and the largest probability of the softmax of its logits. Same layers, same recurrent head; the
     /// token is the head's first maximum as `draft` takes it.
@@ -701,71 +789,12 @@ impl DraftRun {
     }
 }
 
-/// The knobs of `--spec-k auto` (`Inkling::greedy_auto`, CUDA): how many drafts a pass verifies, chosen pass by
-/// pass. Here, out of the CUDA module, so that `inkrun` parses them on every build.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct AutoK {
-    /// Drafts a pass at most (1 to 7).
-    pub kmax: usize,
-    /// Drafting stops after a draft whose calibrated probability is under this.
-    pub stop_p: f32,
-    /// Plain steps taken in a row once two drafted passes in a row did not pay (0: never).
-    pub plain_run: usize,
-    /// Drafts a drafted pass keeps at least (0: a plain step may win), and drafting does not stop before.
-    pub kmin: usize,
-    /// The calibration's prior: `prior` kept over `prior` predicted.
-    pub prior: f64,
-    /// Whether a pass of `i` drafts is priced with its drafting (measured a draft) as well as its rows pass.
-    pub count_draft: bool,
-}
-
-impl AutoK {
-    /// The rule tuned off the card by replay of the trace job (`ops/inkling/spec_sim.py`,
-    /// `docs/mesures/inkling-nuit-cuda-2026-12-12.txt` section 4): kmax 5, stop_p 0.8, no plain run, kmin 0,
-    /// prior 8, drafting not priced. The rule every headline job runs (`AUTO=5,0.8,0,0,8,0`), and the default of
-    /// `Auto` in `spec_sim.py` (`tuned_rule_is_the_one_default`).
-    pub const TUNED: AutoK = AutoK { kmax: 5, stop_p: 0.8, plain_run: 0, kmin: 0, prior: 8.0, count_draft: false };
-
-    /// The rule of the wide rows job of 2026-12-12 (`6b1c92f5`, `old auto` in its journal), before the tuning.
-    /// `--spec-auto 6,0.25,8,0,2,0` reproduces it.
-    pub const WIDE_ROWS_JOB: AutoK = AutoK { kmax: 6, stop_p: 0.25, plain_run: 8, kmin: 0, prior: 2.0, count_draft: false };
-
-    /// `kmax,stop_p,plain_run[,kmin,prior,count_draft]`; the last three, when absent, are [`Self::TUNED`]'s.
-    /// `count_draft` is `0` or `1`; any other word is refused. The ranges are the caller's to check.
-    pub fn parse(v: &str) -> std::result::Result<AutoK, String> {
-        let f: Vec<&str> = v.split(',').map(str::trim).collect();
-        if f.len() != 3 && f.len() != 6 {
-            return Err(format!("{v}: kmax,stop_p,plain_run[,kmin,prior,count_draft]"));
-        }
-        fn num<T: std::str::FromStr>(v: &str, name: &str, w: &str) -> std::result::Result<T, String> {
-            w.parse().map_err(|_| format!("{v}: {name} {w:?} is not a number"))
-        }
-        let mut a = AutoK::TUNED;
-        a.kmax = num(v, "kmax", f[0])?;
-        a.stop_p = num(v, "stop_p", f[1])?;
-        a.plain_run = num(v, "plain_run", f[2])?;
-        if f.len() == 6 {
-            a.kmin = num(v, "kmin", f[3])?;
-            a.prior = num(v, "prior", f[4])?;
-            a.count_draft = match f[5] {
-                "0" => false,
-                "1" => true,
-                w => return Err(format!("{v}: count_draft {w:?}, 0 or 1")),
-            };
-        }
-        Ok(a)
-    }
-}
-
-impl Default for AutoK {
-    fn default() -> Self {
-        AutoK::TUNED
-    }
-}
+/// The knobs of `--spec-k auto`, defined beside the loop that reads them on every build.
+pub use super::spec_auto::AutoK;
 
 #[cfg(test)]
 mod tests {
-    use super::{AutoK, DraftConfig, DraftHead, DraftLever, Drafter};
+    use super::{DraftConfig, DraftHead, DraftLever, Drafter};
     use candle_core::{DType, Device, Tensor};
     use std::collections::HashMap;
 
@@ -887,35 +916,5 @@ mod tests {
         for bad in ["prep", "old,old", "old,quick", "prep,old", ""] {
             assert!(DraftLever::parse_list(bad).is_err(), "{bad} accepted");
         }
-    }
-
-    #[test]
-    fn auto_k_parses_and_refuses() {
-        assert_eq!(AutoK::default(), AutoK::TUNED);
-        assert_eq!(AutoK::parse("5,0.8,0,0,8,0").unwrap(), AutoK::TUNED);
-        assert_eq!(AutoK::parse("6,0.25,8,0,2,0").unwrap(), AutoK::WIDE_ROWS_JOB);
-        assert_eq!(AutoK::parse("5,0.8,0").unwrap(), AutoK::TUNED);
-        assert!(AutoK::parse("5,0.8,0,0,8,1").unwrap().count_draft);
-        for bad in ["5,0.8,0,0,8,true", "5,0.8,0,0,8,2", "5,0.8,0,0,8,", "5,0.8", "5,0.8,0,0", "x,0.8,0"] {
-            assert!(AutoK::parse(bad).is_err(), "{bad} accepted");
-        }
-    }
-
-    /// `ops/inkling/spec_sim.py`'s `Auto` defaults to the same rule as [`AutoK::TUNED`].
-    #[test]
-    fn tuned_rule_is_the_one_default() {
-        let src = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../ops/inkling/spec_sim.py")).expect("ops/inkling/spec_sim.py");
-        let line = src.lines().find(|l| l.trim_start().starts_with("def __init__(self, kmax=")).expect("Auto.__init__ in spec_sim.py");
-        let t = AutoK::TUNED;
-        let want = format!(
-            "def __init__(self, kmax={}, stop_p={}, plain_run={}, misses=2, kmin={}, prior={:.1}, count_draft={}",
-            t.kmax,
-            t.stop_p,
-            t.plain_run,
-            t.kmin,
-            t.prior,
-            if t.count_draft { "True" } else { "False" }
-        );
-        assert!(line.trim_start().starts_with(&want), "spec_sim.py: {line:?}, want {want:?}");
     }
 }

@@ -1,0 +1,31 @@
+round 0 math gsm8k-test-0000 k0: 200 tokens, 25.3 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0001 k0: 198 tokens, 25.4 tok/s, 198 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0002 k0: 200 tokens, 25.5 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-00 k0: 200 tokens, 25.8 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-01 k0: 200 tokens, 26.0 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-02 k0: 200 tokens, 26.1 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-00 k0: 200 tokens, 26.3 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-01 k0: 200 tokens, 26.5 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-02 k0: 200 tokens, 26.7 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+math k0: x1.000 [1.000, 1.000] over plain, 25.4 tok/s
+code k0: x1.000 [1.000, 1.000] over plain, 26.0 tok/s
+chat k0: x1.000 [1.000, 1.000] over plain, 26.5 tok/s
+inkspec: every drafted generation equals the plain one
+       92.82 real        24.36 user         9.90 sys
+         13165740032  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              904264  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+              271844  involuntary context switches
+        426380703417  instructions retired
+        115844839344  cycles elapsed
+         13558327496  peak memory footprint

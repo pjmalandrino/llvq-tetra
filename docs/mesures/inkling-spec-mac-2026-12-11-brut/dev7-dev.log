@@ -1,0 +1,26 @@
+round 0 math gsm8k-test-0003 k0: 200 tokens, 27.2 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0003 k3: 200 tokens, 31.6 tok/s, 67 passes, accepted 135/201, draft 0.70 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0003 k1000: 200 tokens, 31.1 tok/s, 88 passes, accepted 114/145, draft 0.86 s, parts [0.00, 0.00, 0.00], same true
+math k0: x1.000 [1.000, 1.000] over plain, 27.2 tok/s
+math k3: x1.161 [1.161, 1.161] over plain, 31.6 tok/s
+math k1000: x1.141 [1.141, 1.141] over plain, 31.1 tok/s
+drafter weights 0.636 GB
+inkspec: every drafted generation equals the plain one
+       39.74 real        19.51 user         4.29 sys
+         14499217408  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              931853  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+               75109  involuntary context switches
+        351581194953  instructions retired
+         85350382975  cycles elapsed
+         14336322432  peak memory footprint

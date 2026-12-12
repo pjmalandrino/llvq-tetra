@@ -1,0 +1,36 @@
+round 0 code code-00 k0: 128 tokens, 35.8 tok/s, 127 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-00 k1000: 128 tokens, 35.3 tok/s, 69 passes, accepted 58/63, copy passes 0 accepted 0/0, draft 0.54 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-00 k1001: 128 tokens, 34.8 tok/s, 103 passes, accepted 24/48, copy passes 22 accepted 24/48, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-00 k1002: 128 tokens, 35.2 tok/s, 69 passes, accepted 58/76, copy passes 21 accepted 18/27, draft 0.31 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-00 k0: 128 tokens, 35.8 tok/s, 127 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-00 k1000: 128 tokens, 33.8 tok/s, 98 passes, accepted 29/37, copy passes 0 accepted 0/0, draft 0.35 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-00 k1001: 128 tokens, 35.8 tok/s, 120 passes, accepted 7/13, copy passes 9 accepted 7/13, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-00 k1002: 128 tokens, 34.3 tok/s, 101 passes, accepted 26/40, copy passes 8 accepted 9/19, draft 0.28 s, parts [0.00, 0.00, 0.00], same true
+code k0: x1.000 [1.000, 1.000] over plain, 35.8 tok/s
+code k1000: x0.985 [0.985, 0.985] over plain, 35.3 tok/s
+code k1001: x0.970 [0.970, 0.970] over plain, 34.8 tok/s
+code k1002: x0.982 [0.982, 0.982] over plain, 35.2 tok/s
+chat k0: x1.000 [1.000, 1.000] over plain, 35.8 tok/s
+chat k1000: x0.943 [0.943, 0.943] over plain, 33.8 tok/s
+chat k1001: x1.000 [1.000, 1.000] over plain, 35.8 tok/s
+chat k1002: x0.960 [0.960, 0.960] over plain, 34.3 tok/s
+drafter weights 0.636 GB
+inkspec: every drafted generation equals the plain one
+       50.72 real        22.05 user         7.04 sys
+         14515388416  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              954962  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   2  voluntary context switches
+              150154  involuntary context switches
+        384799188629  instructions retired
+        101179274699  cycles elapsed
+         14400695192  peak memory footprint

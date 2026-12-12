@@ -1,0 +1,49 @@
+
+running 2 tests
+test attn_row_matches_forward_real_metal ... FAILED
+test attn_row_matches_forward_tiny ... FAILED
+
+failures:
+
+---- attn_row_matches_forward_real_metal stdout ----
+
+thread 'attn_row_matches_forward_real_metal' (29858411) panicked at llvq-llm/tests/inkling_attn_scores.rs:326:13:
+scores_unroll differs at 1 held
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- attn_row_matches_forward_tiny stdout ----
+tiny sliding Random Cpu held     1: max |diff| 1.192e-7, max |ref| 1.179e0, relative 1.011e-7
+tiny sliding Random Cpu held     2: max |diff| 0.000e0, max |ref| 1.488e0, relative 0.000e0
+tiny sliding Random Cpu held     3: max |diff| 1.192e-7, max |ref| 1.571e0, relative 7.590e-8
+tiny sliding Random Cpu held     4: max |diff| 5.960e-8, max |ref| 1.579e0, relative 3.776e-8
+tiny sliding Random Cpu held     5: max |diff| 2.980e-8, max |ref| 1.251e0, relative 2.383e-8
+tiny sliding Random Cpu held     6: max |diff| 8.941e-8, max |ref| 9.709e-1, relative 9.208e-8
+tiny sliding Random Cpu held     7: max |diff| 5.960e-8, max |ref| 7.935e-1, relative 7.511e-8
+tiny sliding Random Cpu held     8: max |diff| 1.192e-7, max |ref| 1.008e0, relative 1.182e-7
+tiny sliding Random Cpu held     9: max |diff| 1.192e-7, max |ref| 1.222e0, relative 9.757e-8
+tiny sliding Random Cpu held    12: max |diff| 5.960e-8, max |ref| 8.756e-1, relative 6.807e-8
+tiny sliding Random Cpu held    20: max |diff| 5.960e-8, max |ref| 6.532e-1, relative 9.125e-8
+tiny worst relative 1.182e-7
+tiny full Random Cpu held     1: max |diff| 0.000e0, max |ref| 1.264e0, relative 0.000e0
+tiny full Random Cpu held     2: max |diff| 0.000e0, max |ref| 1.008e0, relative 0.000e0
+tiny full Random Cpu held     3: max |diff| 5.960e-8, max |ref| 1.219e0, relative 4.888e-8
+tiny full Random Cpu held     4: max |diff| 5.960e-8, max |ref| 8.866e-1, relative 6.723e-8
+tiny full Random Cpu held     5: max |diff| 1.192e-7, max |ref| 8.836e-1, relative 1.349e-7
+tiny full Random Cpu held     6: max |diff| 5.960e-8, max |ref| 7.033e-1, relative 8.476e-8
+tiny full Random Cpu held     7: max |diff| 4.470e-8, max |ref| 8.329e-1, relative 5.367e-8
+tiny full Random Cpu held     8: max |diff| 1.192e-7, max |ref| 1.006e0, relative 1.185e-7
+tiny full Random Cpu held     9: max |diff| 5.960e-8, max |ref| 4.931e-1, relative 1.209e-7
+tiny full Random Cpu held    12: max |diff| 2.980e-8, max |ref| 5.737e-1, relative 5.195e-8
+tiny full Random Cpu held    20: max |diff| 2.980e-8, max |ref| 3.200e-1, relative 9.313e-8
+tiny worst relative 1.349e-7
+
+thread 'attn_row_matches_forward_tiny' (29858428) panicked at llvq-llm/tests/inkling_attn_scores.rs:326:13:
+scores_unroll differs at 4 held
+
+
+failures:
+    attn_row_matches_forward_real_metal
+    attn_row_matches_forward_tiny
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.74s
+

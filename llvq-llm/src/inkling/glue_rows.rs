@@ -104,7 +104,7 @@ impl Glue {
             .find(|(f, _)| *f == "ink_glue.cu")
             .map(|(_, n)| *n)
             .expect("ink_glue.cu is a rows source");
-        let bodies = llvq_cuda::bodies::kernel_bodies(super::SRC_CUDA, names).map_err(candle_core::Error::msg)?;
+        let bodies = llvq_cuda::bodies::kernel_bodies(super::super::units::GLUE_CU, names).map_err(candle_core::Error::msg)?;
         let define = format!("#define GLUE_TG {TG}u\n");
         let src = llvq_cuda::gpu::KernelSource::new(&[define.as_str(), bodies.as_str(), SRC_ROWS_CUDA]);
         println!("NVRTC glue rows unit: {} bytes, sha256 {}", src.text.len(), src.sha256);

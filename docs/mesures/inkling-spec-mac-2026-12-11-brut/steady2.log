@@ -1,0 +1,8 @@
+steady round 0: {"s1": 37.96, "s1_commit": 0.00, "s1_enc": 7.45, "s1_wait": 30.51, "s2": 59.44, "s2_commit": 0.43, "s2_enc": 10.82, "s2_wait": 48.17, "s4": 107.57, "s4_commit": 0.48, "s4_enc": 13.48, "s4_wait": 93.60, "s8": 190.94, "s8_commit": 0.56, "s8_enc": 16.70, "s8_wait": 173.66}
+steady round 1: {"s1": 37.66, "s1_commit": 0.00, "s1_enc": 7.81, "s1_wait": 29.85, "s2": 61.55, "s2_commit": 0.45, "s2_enc": 11.48, "s2_wait": 49.61, "s4": 104.17, "s4_commit": 0.46, "s4_enc": 13.23, "s4_wait": 90.46, "s8": 189.13, "s8_commit": 0.54, "s8_enc": 16.91, "s8_wait": 171.68}
+steady round 2: {"s1": 37.99, "s1_commit": 0.00, "s1_enc": 8.04, "s1_wait": 29.94, "s2": 60.13, "s2_commit": 0.45, "s2_enc": 10.91, "s2_wait": 48.76, "s4": 103.79, "s4_commit": 0.50, "s4_enc": 13.07, "s4_wait": 90.20, "s8": 188.33, "s8_commit": 0.54, "s8_enc": 16.99, "s8_wait": 170.80}
+steady round 3: {"s1": 38.27, "s1_commit": 0.00, "s1_enc": 7.70, "s1_wait": 30.57, "s2": 58.66, "s2_commit": 0.44, "s2_enc": 11.04, "s2_wait": 47.17, "s4": 102.34, "s4_commit": 0.52, "s4_enc": 13.15, "s4_wait": 88.67, "s8": 187.58, "s8_commit": 0.56, "s8_enc": 16.63, "s8_wait": 170.36}
+s1: 37.99 ms a call, 1.000 one-row steps [1.000, 1.000]; host: encode 7.81, wait 29.94, commit 0.00 ms
+s2: 60.13 ms a call, 1.583 one-row steps [1.533, 1.634]; host: encode 11.04, wait 48.76, commit 0.45 ms
+s4: 103.79 ms a call, 2.732 one-row steps [2.674, 2.766]; host: encode 13.15, wait 90.20, commit 0.50 ms
+s8: 188.33 ms a call, 4.958 one-row steps [4.902, 5.022]; host: encode 16.91, wait 170.80, commit 0.54 ms

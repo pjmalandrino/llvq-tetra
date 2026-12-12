@@ -1,0 +1,329 @@
+INKLING 2 MINI ON THE MAC, THE ONE-ROW DECODE STEP, NIGHT OF 2026-12-11
+
+RESULT (in progress)
+  Prereg: proofs/preregistration-inkling-mac-nuit-2026-12-11.md (commit f3ea510d, OpenTimestamps, sha256 71fbf9ca).
+  Deviations: proofs/preregistration-inkling-mac-nuit-2026-12-11-ECARTS.md. Raw files: inkling-mac-nuit-2026-12-11-brut/
+  (the *.logits.f32 stay out of git; logits.sha256 pins them). Every figure *measured* unless labelled, M3 Max, Metal,
+  `inkrun` release build, served LLVQ_S files (~/.llvq/models/sha256-1e9314db...), the served settings of
+  `llvq-runtime` (`arm.sh`). The machine was shared all night: another session measured on the same GPU under the
+  guard, and processes outside the guard loaded it at times. Each arm waited inside the guard for six samples of GPU
+  utilisation under 15 % (`<label>.machine`), but a load that starts during a run is not seen.
+
+THE PHASE TABLE (before the prereg)
+  base1: 32-token prompt, 128 steps, served path: step median 38.87 ms (25.73 tok/s), the host done issuing a step's
+  operations after 4.13 ms of it (`issue_seconds`). Memory after the experts are resident 8.03 GB, after the prompt
+  9.42 GB. logits sha256 f7dd72c5..., the same in base0 (a run with phase marks, whose times are not used: each mark
+  drains the device).
+  ablate1: each part replaced by zeros of its shape, blocks of 8 steps, 7 rounds, one process. Reference 34.39 ms.
+    MoE call             -10.48 ms [-11.89, -10.05]   7/7 rounds
+    attention whole      -12.82 [-14.67, -11.04]      7/7
+      of which scores     -2.35
+      of which output     -1.87
+    glue pre             -2.39
+    glue post_attn       -3.71 (gates and router included)
+    glue post_mlp        +0.40
+    head int4            -0.68
+  The remainder, about 3.9 ms, is routing, messages, embedding, final norm, the read back and the host's gap.
+  A dependent dispatch costs 1.6 to 2.0 us on this GPU whether or not it opens a new encoder (Swift, 960 dispatches,
+  5 rounds): merging encoders is worth nothing by itself.
+  Duplicating one kernel's dispatch a step (dup1, dup2) was too disturbed by outside load to read (reference 38 to
+  76 ms); not used.
+
+LEVERS 1 AND 6: `gu_dev` AND `bar_merged`
+  gu_dev: gate and up of the fused MoE call read the activation from device memory, no tile and no barrier
+  (`moe_tetra_gu_dev_metal`). bar_merged: the glue's block residual takes every source's sums in one pass and one
+  reduction (`glue_pre`, `glue_post_attn`, `glue_msg` compiled with BAR_MERGED).
+  Twins: `decode_variants_are_one_row_*` (every f32 of the call against the one-expert path, both down kernels, both
+  gate/up kernels, model shapes and small layers with tails) and `bar_merged_is_bit_exact` (pre, messages,
+  post_attn, gates split and not, 0 to 6 states, real and tiny widths, 52 cases): green (`twin-gu.log`,
+  `twin-bar.log`). Mutants, one site each, counted: gu_dev `warp_sum` -> `simd_sum`, bar_merged dot `a + q*s` ->
+  `fma(q, s, a)`: both red (`mutant-gu.log`, `mutant-bar.log`), then reverted.
+  A TRAP, logged here because it cost an hour: `cargo test --test X` relinks the package's binaries, so the mutant
+  build replaced target/release/inkrun. The first alternated run (ab1) and the first one-lever runs (id-*) ran that
+  mutant binary, and their logits moved from step 4 on. In-model probes then showed the two kernels equal on every
+  visit, a rebuild without mutants gave equal logits (id2-*), and ab2 below was run on the clean binary. ab1 and id-*
+  are kept in brut/ and not used. From here on, inkrun is rebuilt after every test build.
+  ab2: 4 arms in blocks of 4 steps, 16 rounds, one process, 256 steps. Identity: the logits file of the whole
+  alternated run has the sha256 of the all-off run of the same length, acc472f2... (ref257): class A holds for both
+  levers, alone and together, on every step.
+    arm                     median     delta, rounds           ratio, rounds             faster
+    reference               41.82 ms   [37.41, 49.15]
+    gu_dev                  40.98      -1.21 [-4.64, +31.45]   0.9723 [0.8931, 1.7674]   12/16
+    bar_merged              42.44      +0.32 [-5.09, +32.92]   1.0078 [0.8826, 1.8031]    7/16
+    both                    41.44      -1.04 [-4.63, +7.10]    0.9749 [0.9042, 1.1733]   11/16
+  The reference is 7 ms slower than ablate1's: the machine was loaded during this run.
+  Rule (prereg): kept when the median ratio is at most 0.99 and at least 70 % of the rounds are faster.
+  gu_dev: 0.9723 and 75 %: kept, now the default. Predicted 0.8 to 2.5 ms, measured 1.21 ms: inside.
+  bar_merged: 1.0078 and 44 %: not kept, stays off. Predicted 0.2 to 1.0 ms for lever 6: refuted. The glue's
+  barriers are not where pre and post_attn spend their time.
+  The kernel bench (`decode_variants_kernel_bench`, 400 chained calls, 7 rounds, synthetic experts at the model's
+  shapes, `kbench-gu.log`) reads gate and up at 167.19 us a call served [166.00, 170.53] against 129.42 [127.85,
+  131.29] for gu_dev, 7 rounds of 7. 37.8 us a visit, 1.81 ms a token over 48 visits (*computed*), against 1.21
+  measured in the model. The same bench: down 82.98 us, input rotation 12.71 us, whole call with the tiled gate and
+  up 269.40 us.
+  The twin test now draws gain scales with full mantissas (E3); the served kernels and gu_dev pass it (`twin-gu2.log`).
+
+LEVER 7: `attn_q8` (CLASS B), FIRST FORM, ONE ROW A SIMDGROUP
+  The rows of launch 1 (wq, wr, sink, gate, wk, wv, and the dynamic layers' weight_proj) and wo, in int8 g64 by the
+  shared packer `inkling::attn_q8::pack` (taken as is from debit/inkling-attn-q8-cuda-2026-12-11, commit 4fb8849a).
+  Built at load when LLVQ_NIGHT_ATTN_Q8 is set, read when the lever is flipped. Metal kernels `ad_products_q8` and
+  `ad_out_q8`: w = fma(s, q, b) per group of 64 along the input, then the served lane order and `simd_sum`.
+  Same int8 values as the CUDA path: sha256 over the decoded values of the 24 layers, in the CUDA lever's order,
+  d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71 (*measured*, printed by inkrun), the digest of
+  the Mac quality reading's control C1.
+  KL against the served path, teacher-forced on the first 400 WikiText tokens (kl-text-400.json), scored from 64:
+  336 positions, mean 0.000943 nats, median 0.000209, p95 0.00232, max 0.109; top-1 agreement 99.40 % (*measured*,
+  `kl-attn_q8.txt`). Gate mean KL <= 0.005: passed. ppl on those positions 8.0141 served, 8.0213 int8.
+  Kernel bench (`attn_dense_kernel_bench`, 400 chained visits, 7 rounds, model shapes, `abench-q8.log`, load 7 to
+  12 from other agents' jobs):
+    launch                        bf16 median           int8 g64 median        weights bf16 / int8
+    stage_in (products + finish)  150.27 us, 264 GB/s   115.24 us, 183 GB/s    39.68 / 21.08 MB
+    stage_out (wo)                 48.93 us, 289 GB/s    50.98 us, 148 GB/s    14.16 /  7.52 MB
+  The int8 kernels halve the bytes but not the time: at one row a simdgroup they are latency bound, not byte bound.
+  Decode A/B (abq8, 32 rounds of 4 steps, 257 tokens, 32-token prompt, one process, load about 7):
+    none           36.70 ms [33.07, 38.46]
+    flip_attn_q8   34.55 ms, delta -2.213 [-3.447, +1.056], ratio 0.9389 [0.9084, 1.0297], faster in 30/32
+  Predicted 2 to 4 ms: inside. The prereg keeps a class B lever only at a ratio of 0.92 or less: 0.9389 is not kept
+  in this form.
+
+THE USABLE BANDWIDTH OF THIS GPU (stream_bandwidth, 1 GiB f32 buffer, 7 rounds of 5 passes, abench2-*.log)
+  read (sum over rows) 388.5 GB/s [338.7, 393.2], read and write (affine) 358.8 GB/s [201.1, 359.9] (*measured*).
+  388 GB/s is the yardstick below.
+
+LEVER 7: `attn_q8`, SECOND FORM, TWO ROWS A SIMDGROUP
+  `ad_products_q8` and `ad_out_q8` compute two rows a simdgroup: the activation chunk is loaded once for both, and
+  each lane has two weight loads in flight. Each row's sum keeps the one-row order: the int8 arm's logits on the KL
+  text have the same sha256 as the one-row form's, 5a6e95cb... (`kl2-sha.txt`), so the KL above holds unchanged.
+  Kernel bench (abench2, load about 6):
+    launch                        bf16 median           int8 g64 median        share of 388 GB/s, bf16 / int8
+    stage_in (products + finish)  140.93 us, 282 GB/s    90.33 us, 233 GB/s    73 % / 60 %
+    stage_out (wo)                 45.80 us, 309 GB/s    32.42 us, 232 GB/s    80 % / 60 %
+  Decode A/B (abq8r2, 32 rounds of 4 steps, 257 tokens, load about 6):
+    none           33.58 ms [32.94, 34.02]
+    flip_attn_q8   30.39 ms, delta -3.186 [-3.470, -2.795], ratio 0.9053 [0.8965, 0.9161], faster in 32/32
+  Ratio 0.9053 is under the prereg's 0.92 and mean KL 0.00094 under 0.005: kept as a class B lever. The switch stays
+  off by default; serving it is the operator's decision. 29.8 to 32.9 tok/s in this run (*measured*).
+
+LEVERS x_perm AND down_r2 (CLASS A, MoE CALL)
+  x_perm: the MoE rotations write each 24-value block in the order the Tetra dot reads it, so gate/up and down read
+  the activation with contiguous loads (`moe_rot_perm_metal`, `moe_tetra_gu_devp_metal`, `moe_tetra_down_sgp_metal`).
+  down_r2: `down` computes two output rows a threadgroup (`moe_tetra_down_sg2_metal`).
+  Twins `decode_variants_are_one_row_*` green with both levers alone and together (`twin-xperm.log`, `twin-r2.log`).
+  Whole-call bench (kbench-r2, 7 rounds, model shapes): served 220.29 us, x_perm 226.64, down_r2 215.24, both
+  223.69 (*measured*). x_perm is slower: refuted, stays off. down_r2 saves about 5 us a visit, 0.24 ms a token over
+  48 visits (*computed*); goes to the in-model A/B with the multi-row gate/up.
+
+MULTI-ROW LEVERS, FIRST READ (CLASS A): gu_r2, gu_r4, down_r2, down_r4, attn_r2
+  gu_rN: gate/up of the device-read kernel with N output rows a simdgroup (`moe_tetra_gu_devN_metal`), each row's
+  sum the served one. down_r4: four rows a threadgroup. attn_r2: the BF16 attention products and out with two rows a
+  simdgroup (`ad_products_r2`, `ad_out_r2`).
+  Identity: twins green (`twin-rows.log`: every f32 of the MoE call, 9 lever sets x 2 down kernels, model shapes and
+  small layers; `twin-attnr2.log`: 168 outputs of stage_in and stage_out bit for bit). The alternated run's logits
+  equal the all-off run of the same length, acc472f2... (abrows): class A on every step of every arm.
+  A FLAW IN THIS READ: a cargo build of mine ran beside it, so the machine was loaded, and 257 steps over 5 arms make
+  12 rounds, under the prereg's 15. It is kept as a first read and redone clean below.
+  Whole MoE call (kbench-rows, 7 rounds, loaded): served 309.22 us; down_r2 311.61; down_r4 337.66; gu_r2 289.72;
+  gu_r4 306.13; gu_r2 + down_r2 287.31; gu_r4 + down_r4 327.38 (*measured*). Two rows help gate/up by about 6 %;
+  four rows lose, likely to register pressure (the decode holds three sections of codes and rows a block).
+  In the model (abrows, 12 rounds): gu_r2 + down_r2 ratio 0.9598 [0.8377, 1.0558], 11/12; attn_r2 0.9889 [0.8705,
+  1.3146], 11/12; gu_r4 + down_r4 1.0356, 1/12; attn_r2 + gu_r4 + down_r4 1.0197, 1/12.
+
+THE GLUE, LAUNCH BY LAUNCH (glue_launch_bench, 400 chained calls, 7 rounds, real width, `gbench.log`)
+    launch group                          full, messages   sliding, no messages
+    pre (split gates)                     57.28 us         13.34 us
+    post_attn (split gates, router)       72.41            28.74
+    top8                                  35.02            35.05
+    post_mlp                               3.21             3.30
+  Bytes (*computed*): a message gate of rank 64 is 2.36 MB of f32 weights and the router 1.18 MB; at 388 GB/s the
+  three gates of pre read in 18 us and post_attn's gate and router in 9 us. Everything above that is latency:
+  about 39 of pre's 57 us, 63 of post_attn's 72, all of top8's 35 (it reads 1 KB). top8 is a one-thread tail over
+  the 128 experts after the ranking; 35 us x 48 visits is 1.7 ms a token (*computed*).
+
+LEVER top8_par (CLASS A, GLUE) AND THE CLEAN READ ab3
+  top8_par: `glue_top8_par` stages the scores in threadgroup memory, places the k selected experts by a parallel
+  count, and divides the k weights on k threads. The sum stays one thread's, over the same values in the same
+  ascending order. Twin: `top8_matches_route_with_ties` runs its 9 cases (ties at the boundary, one-ulp levels, zeros,
+  a tiny config) under the served kernel and under the lever, each bit for bit against `layers::route`
+  (`twin-top8.log`). attn_r4: four rows a simdgroup; `attn_r2_is_bit_exact` covers both, 336 outputs
+  (`twin-attnr4.log`).
+  ab3: 6 arms, blocks of 4 steps, 16 rounds, 385 tokens, one process, load about 5 (`ab3.machine`). The logits of the
+  whole run equal the all-off run of the same length: fff1c1a8... for ab3 and ref385. Class A holds on every arm.
+    arm                    median     delta, rounds           ratio, rounds             faster
+    none                   36.14 ms   [33.14, 39.19]
+    gu_r2                  35.26      -1.011 [-2.839, -0.150]  0.9726 [0.9276, 0.9955]   16/16
+    gu_r2 + down_r2        34.76      -1.541 [-3.939, +1.116]  0.9581 [0.8995, 1.0337]   15/16
+    attn_r2                35.68      -0.468 [-2.975, +2.586]  0.9870 [0.9241, 1.0780]   14/16
+    attn_r4                35.86      -0.389 [-2.781, +2.976]  0.9892 [0.9290, 1.0880]   14/16
+    top8_par               35.12      -1.312 [-3.058, +2.562]  0.9643 [0.9220, 1.0709]   14/16
+  By the class A rule (ratio at most 0.99, at least 70 % of rounds): gu_r2, gu_r2 + down_r2, attn_r2, attn_r4 and
+  top8_par pass. attn_r4 adds nothing over attn_r2 in the model; attn_r2 is the one carried. Mutants: below.
+  Attention kernel bench (abench3, BF16, 7 rounds): stage_in 147.46 us one row, 149.04 two, 157.16 four; stage_out
+  50.27, 35.84, 30.14 us. Stage_out four rows reads 470 GB/s, above the 388 of the stream test: the bench reuses one
+  layer's 14 MB of wo, which the system cache holds, so its stage_out figures overstate what 24 distinct layers get.
+  Two rows help stage_out only; stage_in is unchanged.
+  Memory (*measured*, Metal currentAllocatedSize): 8.028 GB after the experts load, 9.436 GB after the prefill, on
+  the served path. With LLVQ_NIGHT_ATTN_Q8 the int8 copy is built beside the BF16 one: 8.715 and 10.123 GB.
+
+A REPAIR, AND THE KEPT LEVERS TOGETHER (ab4)
+  A `cargo fmt -p llvq-llm` of mine rewrapped 230 files: this repository is not laid out at rustfmt's defaults. It was
+  undone the same hour: the files I had not edited were checked out again, and in mine the formatting was taken back
+  out by a three-way merge (HEAD, HEAD formatted, mine formatted), keeping only my edits; the MSL sits in raw strings
+  that rustfmt does not touch. The twins were run again on the rebuilt binaries: glue (both split tests with
+  glue_unroll, top8, bar_merged), the MoE call and attn_r2/r4, all green (`twin4-*.log`).
+  glue_unroll: `glue_gate_down_u`, `glue_gate_apply_u` and `glue_router_u` issue each lane's loads ahead (four
+  strides at a time, four channels at a time) and keep each lane's sum term for term in the served order. Twins:
+  `pre_gate_split_is_bit_exact` and `router_split_is_bit_exact` run the split launches served and under the lever,
+  each bit for bit against the one-threadgroup kernel.
+  ab4: 4 arms, blocks of 4, 24 rounds, 385 tokens. Logits equal ref385 (fff1c1a8...): class A. The machine was
+  disturbed during this run (reference 46.84 ms, rounds from 36 to 63 ms):
+    none                       46.84 ms [36.36, 63.39]
+    glue_unroll                ratio 0.9769 [0.7700, 1.2927], 14/24
+    kept (gu_r2, down_r2, top8_par, attn_r2)               ratio 0.8933 [0.6304, 1.3181], 19/24
+    kept + glue_unroll                                     ratio 0.8529 [0.6426, 1.1423], 21/24
+  Too disturbed to decide glue_unroll alone (58 % of rounds); read again below.
+
+MUTANTS OF THE KEPT CLASS A LEVERS (one site each, counted by the script that applies them, then reverted)
+  gu_r2: `warp_sum` -> `simd_sum` in moe_tetra_gu_dev2_metal       red: "levers [flip_gu_r2]" (mutB-moe.log)
+  down_r2: `a1 = warp_sum(a1)` -> `simd_sum` in moe_tetra_down_sg2  red: "levers [flip_down_r2]" (mutA-moe.log)
+  attn_r2: `acc = dot8(.., acc)` -> `acc + dot8(.., 0)` in ad_products_r2   red: "output 0 differs under arm 1"
+  top8_par: the weight sum taken in descending order               red: "random: weights" (mutA-glue.log)
+  glue_unroll: two adds of glue_router_u swapped                   red: "scores (unroll true) differ"
+  Mutant binaries were built apart (target/night/*mut*) and inkrun not rebuilt from them; every A/B ran a binary
+  pinned before the mutants.
+
+ab5: glue_unroll READ AGAIN, AND THE CLASS A SET (32 rounds of 4 steps, 513 tokens, load about 2)
+    none                                         34.44 ms [32.28, 35.49]
+    glue_unroll                                  32.40, delta -2.046 [-3.475, -1.426], ratio 0.9408 [0.8973, 0.9560], 32/32
+    gu_r2 + down_r2 + top8_par + attn_r2         32.51, delta -1.860 [-3.100, -0.461], ratio 0.9452 [0.9084, 0.9858], 32/32
+    the five together                            30.16, delta -4.224 [-5.564, -1.964], ratio 0.8773 [0.8425, 0.9394], 32/32
+  Logits of the whole run equal the all-off run of 513 steps: 5cc2a03e... for ab5 and ref513. glue_unroll passes the
+  class A rule; the latency of the glue was in its loads, as the launch bench said.
+
+THE NIGHT'S LEVERS TOGETHER (int8 copy built in both runs, read only on its flip)
+  K = gu_r2, down_r2, top8_par, attn_r2, glue_unroll (class A); K + attn_q8 (class B). gu_dev on in every arm (default).
+  ab6, 32-token prompt, 32 rounds of 4 steps, 385 tokens, load about 2:
+    none       32.00 ms [31.53, 39.84]                                                    31.25 tok/s
+    K          28.12, delta -3.886 [-9.128, +2.970], ratio 0.8787 [0.7700, 1.0865], 31/32   35.56 tok/s
+    K + q8     25.13, delta -6.911 [-13.798, +0.527], ratio 0.7841 [0.6537, 1.0153], 31/32 39.79 tok/s
+  ab7, 2,048-token WikiText prompt (lot2-d/wikitext_w0_2048.json), 21 rounds of 4 steps, 257 tokens, load about 4:
+    none       36.91 ms [36.64, 37.04]                                                    27.09 tok/s
+    K          32.10, delta -4.782 [-5.101, -4.607], ratio 0.8702 [0.8622, 0.8750], 21/21   31.15 tok/s
+    K + q8     29.12, delta -7.786 [-7.913, -7.542], ratio 0.7896 [0.7858, 0.7953], 21/21   34.34 tok/s
+  (tok/s *computed* from the median step.) Tonight's base at the start of the night was 25.73 tok/s (base1, loaded
+  machine); in this session's clean runs the all-off arm reads 29 to 31 tok/s, which holds gu_dev.
+  Memory (*measured*): 8.715 GB after the experts load, 10.123 GB after the 32-token prefill, 10.502 GB after the
+  2,048-token prefill, with the int8 copy beside the BF16 one; 0.69 GB of that is the int8 copy, which a served
+  attn_q8 would hold instead of the 1.29 GB of BF16 (*computed*: 646,004,736 weights at 8.5 and 16 bits). The file
+  on disk does not change: b/param of the model unchanged.
+
+scores_unroll: THE ATTENTION SCORES' KEY LOADS ISSUED AHEAD (class A)
+  attn_row reads each visible key with one thread a position, a 128-long fma chain over strided loads: the loads waited
+  one by one. attn_row_u issues eight loads ahead of eight fmas, the chain in the same order (llvq-llm/src/inkling/
+  attn_scores.rs). Twin: the scores tests compare the two pipelines bit for bit on every Metal row (twin-scores.log,
+  5 passed). Mutant: two fmas of the unrolled chain swapped (one site), mut-scores.log.
+  ab8, 2,048-token WikiText prompt, 21 rounds of 4 steps, 257 tokens, load about 5 (other agent's holds between):
+    none                       37.71 ms [37.16, 38.09]
+    K (class A set)            32.80, ratio 0.8691 [0.8389, 0.8870], 21/21
+    K + scores_unroll          30.96, ratio 0.8224 [0.8089, 0.8310], 21/21
+    scores_unroll against K: delta -1.783 ms, ratio 0.9453 [0.9338, 0.9803], 21/21
+  Logits of ab8 equal the all-off run of the same length (ref8): a6a827ea... for both. Passes the class A rule.
+  Memory unchanged: 8.028 GB after load, 9.815 GB after the 2,048-token prefill (no int8 copy in this run).
+
+PHASE TABLE WITH THE CLASS A LEVERS ON (ablate2, 32-token prompt, 16 rounds of 4 steps, 577 tokens, load about 2)
+  K = gu_r2, down_r2, top8_par, attn_r2, glue_unroll, scores_unroll; each arm skips one phase on top of K.
+  Start of night (ablate1, 7 rounds of 8, nothing on but gu_dev's predecessor) beside it.
+    phase skipped     with K: delta (ratio, rounds)          start of night: delta
+    (K itself)        26.78 ms [25.78, 27.18], 37.3 tok/s     34.39 ms
+    moe               -8.342 (0.6889, 16/16)                  -10.479
+    attn (all)        -10.566 (0.6047, 16/16)                 -12.824
+    scores            -0.789 (0.9705, 16/16)                  -2.352
+    attn_out          -1.574 (0.9414, 16/16)                  -1.874
+    pre               -1.573 (0.9403, 16/16)                  -2.389
+    post_attn         -2.255 (0.9157, 16/16)                  -3.709
+    post_mlp          +0.116 (1.0043, 3/16)                   +0.395
+    head              -0.633 (0.9767, 16/16)                  -0.677
+  Attention is the largest phase left: about 8 ms of BF16 products and out (attn minus scores and attn_out
+  bookkeeping), which attn_q8 halves in bytes. MoE is next at 8.3 ms.
+
+prod_unroll: THE BF16 ATTENTION PRODUCTS AND OUT WITH LOADS THREE STRIDES AHEAD (class A), REFUTED
+  ad_products_r2u and ad_out_r2u: attn_r2's kernels with each lane's loads issued three strides ahead, sums in the
+  served order. Twin green (twin-pu.log: attn_r2_is_bit_exact with the arm attn_r2 + prod_unroll, 336 outputs).
+  Kernel bench (abench-pu.log, 7 rounds, load about 5): stage_in 160.91 us against 157.40 for attn_r2, stage_out
+  41.95 against 39.09: nothing.
+  ab9, 32-token prompt, 42 rounds of 4 steps, 513 tokens, load about 2:
+    none 36.81 ms [32.96, 51.04]; K 29.40; K + prod_unroll 29.91
+    prod_unroll against K: delta +0.525 ms, ratio 1.0180 [0.6242, 1.0838], faster in 6/42. Refuted.
+  Logits of ab9 equal ref513 (5cc2a03e...). The stage_in launch is not waiting on its loads the way the glue and the
+  scores were: it streams at 250 to 280 GB/s with or without the loads ahead. No mutant built for a refuted lever.
+
+bar_merged READ AGAIN ON TOP OF K (ab10, 32-token prompt, 64 rounds of 4 steps, 513 tokens, load 2 to 7)
+  Its first read (ab2) was on a loaded machine, range up to 1.80. On top of K (glue loads ahead):
+    K 28.52 ms [27.42, 29.16]; K + bar_merged 28.80, delta +0.329 [-0.097, +1.590], ratio 1.0116 [0.9966, 1.0580],
+    faster in 3/64. Refuted again. Logits equal ref513 (5cc2a03e...).
+
+THE FINAL READ OF THE NIGHT (final.sh, binary inkrun-pu, every default off but gu_dev, int8 copy built in all arms)
+  K = gu_r2, down_r2, top8_par, attn_r2, glue_unroll, scores_unroll (class A); K + attn_q8 (class B).
+  final32b, 32-token prompt, 42 rounds of 4 steps, 513 tokens, load about 2, the GPU to this run alone:
+    none       34.02 ms [33.20, 35.07]                                                     29.39 tok/s
+    K          27.76, delta -6.242 [-7.371, -5.396], ratio 0.8162 [0.7851, 0.8375], 42/42    36.02 tok/s
+    K + q8     24.82, delta -9.199 [-10.005, -7.834], ratio 0.7294 [0.7129, 0.7670], 42/42   40.29 tok/s
+  final2048, 2,048-token WikiText prompt, 32 rounds of 4 steps, 385 tokens, load about 2:
+    none       38.09 ms [36.78, 38.60]                                                     26.25 tok/s
+    K          31.17, delta -6.870 [-7.818, -6.218], ratio 0.8196 [0.7958, 0.8378], 32/32    32.08 tok/s
+    K + q8     28.37, delta -9.637 [-10.347, -8.720], ratio 0.7457 [0.7319, 0.7631], 32/32   35.25 tok/s
+  (tok/s *computed* from the median step.) final32, the same read a little earlier, ran beside the other agent's
+  job (none [35.55, 50.12]) and is kept in brut/ and not used. Against the start of the night (base1, 25.73 tok/s
+  on a loaded machine; ablate1's reference 34.39 ms = 29.08 tok/s on a quiet one): class A 36.0 tok/s, with int8
+  attention 40.3 tok/s at 32 tokens.
+  Identity of K: every class A read of the night has the logits of its all-off run (ab3, ab5, ab8, ab9, ab10).
+  Memory (*measured*, Metal currentAllocatedSize), int8 copy beside the BF16 one: 8.715 GB after the experts load,
+  10.157 GB after the 32-token prefill, 10.502 GB after the 2,048-token prefill (the peak of the night). Without the
+  int8 copy (ab8): 8.028 and 9.815 GB. int8 served alone was not built: the chunked prefill widens the BF16 rows
+  (AttnDense::mats), so dropping them needs an int8 widen kernel. *Computed*: 646,004,736 attention weights, 1.292 GB
+  in BF16, 0.686 GB at 8.5 bits (the measured copy is 0.687 GB); int8 alone would read about 7.42 GB after load and
+  9.21 GB after a 2,048-token prefill. The file on disk does not change: b/param of the model unchanged.
+
+LEVER TABLE (ms saved a step at 32 tokens; prediction from the prereg or, for unforeseen levers, none)
+  lever          class  predicted            measured (read)                                  verdict
+  gu_dev         A      0.8 to 2.5           1.21, ratio 0.9723, 12/16 (ab2)                  kept, default
+  kv_direct      A      0.2 to 0.8           not built (E9)
+  rot_f32        A      0.05 to 0.4          not built (E9)
+  top8_sel       A      0.05 to 0.3          not built (E9); top8_par took its place
+  dev_argmax     A      0.1 to 0.6           not built (E9)
+  bar_merged     A      0.2 to 1.0           +0.32, 1.0078, 7/16 (ab2); +0.33, 1.0116, 3/64 (ab10)  refuted
+  attn_q8        B      2.0 to 4.0           3.19, 0.9053, 32/32 (abq8r2); KL 0.00094             passes, opt-in only
+  x_perm         A      none                 whole call +6 us (kbench-r2)                    refuted
+  gu_r2          A      none                 1.01, 0.9726, 16/16 (ab3)                        kept, default
+  down_r2        A      none                 0.53 over gu_r2, 15/16 (ab3)                     kept, default
+  gu_r4, down_r4 A      none                 whole call +18 us (kbench-rows); 1.0356 (abrows) refuted
+  attn_r2        A      none                 0.47, 0.9870, 14/16 (ab3)                        kept, default
+  attn_r4        A      none                 0.39, 0.9892, 14/16 (ab3), nothing over attn_r2  not carried
+  top8_par       A      none                 1.31, 0.9643, 14/16 (ab3)                        kept, default
+  glue_unroll    A      none                 2.05, 0.9408, 32/32 (ab5)                        kept, default
+  scores_unroll  A      none                 1.78 at 2,048 tokens, 0.9453, 21/21 (ab8)        kept, default
+  prod_unroll    A      none                 -0.53, 1.0180, 6/42 (ab9)                        refuted
+  End of night predicted: 32 to 37 tok/s at 32 tokens from about 29. Measured: 36.0 class A, 40.3 with attn_q8
+  (final32b). Class A memory after load unchanged (8.028 GB on the served path), as predicted.
+
+THE BRANCH DEFAULTS (E10), CHECKED AFTER THE FLIP (binary inkrun-def)
+  gu_dev, gu_r2, down_r2, attn_r2, top8_par, glue_unroll, scores_unroll are on by default; attn_q8 stays off, opt-in
+  behind LLVQ_NIGHT_ATTN_Q8 (class B: serving it is the operator's decision).
+  def513, 64 rounds of 4 steps, 513 tokens, load 2 to 8: the default path against every lever flipped off:
+    default 28.15 ms [27.39, 28.86] (35.5 tok/s); all off 33.54, ratio 1.1876 [1.1642, 1.2045], faster in 0/64.
+  Logits of def513 equal ref513 (5cc2a03e...): the default path is bit for bit the served one.
+  Twins at the new defaults (def-twins-*.log): attn_dense 7 passed, attn_scores 5, glue 8, decode_kernels 2.
+  cargo clippy --all-targets with metal and fast-linalg: zero warnings.
+
+int8 ATTENTION SERVED ALONE (LLVQ_NIGHT_ATTN_Q8=only, binary inkrun-q8only, q8only.sh)
+  A measurement mode: the BF16 rows and wo are dropped (one element each), the int8 form is read on every visit
+  whatever the lever, and the chunked prefill widens the int8 form to f32 (ad_widen_q8, w = fma(s, q, b) as the int8
+  kernels form it). Class B on the prefill too. Opt-in only; nothing else reads the value "only".
+  Memory (*measured*, Metal currentAllocatedSize), 2,048-token WikiText prompt: 7.423 GB after the experts load,
+  9.174 GB after the prefill (peak), 9.096 GB at the end. Against the served BF16 form (ab8): 8.028 and 9.815 GB;
+  -0.605 GB after load (*computed* beforehand: 1.292 GB of BF16 out, 0.686 GB of int8 in, -0.606).
+  KL on the KL text, teacher-forced from 64, 336 rows, against the served path's kl-none (kl3-q8only.txt): mean
+  0.000973 nats, median 0.000340, p95 0.003663, max 0.042123; top-1 agreement 0.9792. Under the prereg's 0.005. The
+  scored rows run through the int8 prefill here, which the decode-only attn_q8 reading (0.000943, 0.9940) did not.
+  Decode step after that prefill: 26.77 ms median over 129 steps (37.4 tok/s), one arm alone, not alternated: not
+  comparable to final2048 and not used as a speed figure.
+  Not checked: a twin test of ad_widen_q8 against attn_q8::decode_rows. No mutant.

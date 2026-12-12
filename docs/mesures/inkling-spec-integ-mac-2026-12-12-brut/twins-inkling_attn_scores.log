@@ -1,0 +1,45 @@
+
+running 6 tests
+test attn_row_timing ... ignored
+test visible_boundaries ... ok
+test attn_row_matches_forward_real_cpu ... FAILED
+test attn_row_matches_forward_real_metal ... FAILED
+test attn_row_near_ties ... FAILED
+test attn_row_matches_forward_tiny ... FAILED
+
+failures:
+
+---- attn_row_matches_forward_real_cpu stdout ----
+
+thread 'attn_row_matches_forward_real_cpu' (30201986) panicked at /Users/pjmalandrino/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/candle-metal-kernels-0.9.2/src/metal/device.rs:99:14:
+called `Result::unwrap()` on an `Err` value: NSError { code: 3, localizedDescription: "program_source:203:1: error: expected expression\nkernel void attn_row_u(\n^\nprogram_source:285:2: error: expected '}'\n}\n ^\nprogram_source:196:48: note: to match this '{'\n    for (uint c = tid; c < a.hd; c += ATTN_TG) {\n                                               ^\nprogram_source:285:2: error: expected '}'\n}\n ^\nprogram_source:135:1: note: to match this '{'\n{\n^\n", domain: "MTLLibraryErrorDomain", userInfo: {"NSLocalizedDescription": <__NSCFString: 0x1029d6890>}, .. }
+Error: attn_row: the MSL did not compile: called `Result::unwrap()` on an `Err` value: NSError { code: 3, localizedDescription: "program_source:203:1: error: expected expression\nkernel void attn_row_u(\n^\nprogram_source:285:2: error: expected '}'\n}\n ^\nprogram_source:196:48: note: to match this '{'\n    for (uint c = tid; c < a.hd; c += ATTN_TG) {\n                                               ^\nprogram_source:285:2: error: expected '}'\n}\n ^\nprogram_source:135:1: note: to match this '{'\n{\n^\n", domain: "MTLLibraryErrorDomain", userInfo: {"NSLocalizedDescription": <__NSCFString: 0x1029d6890>}, .. }
+
+---- attn_row_matches_forward_real_metal stdout ----
+
+thread 'attn_row_matches_forward_real_metal' (30201987) panicked at /Users/pjmalandrino/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/candle-metal-kernels-0.9.2/src/metal/device.rs:99:14:
+called `Result::unwrap()` on an `Err` value: NSError { code: 3, localizedDescription: "program_source:203:1: error: expected expression\nkernel void attn_row_u(\n^\nprogram_source:285:2: error: expected '}'\n}\n ^\nprogram_source:196:48: note: to match this '{'\n    for (uint c = tid; c < a.hd; c += ATTN_TG) {\n                                               ^\nprogram_source:285:2: error: expected '}'\n}\n ^\nprogram_source:135:1: note: to match this '{'\n{\n^\n", domain: "MTLLibraryErrorDomain", userInfo: {"NSLocalizedDescription": <__NSCFString: 0x1029d6890>}, .. }
+Error: attn_row: the MSL did not compile: called `Result::unwrap()` on an `Err` value: NSError { code: 3, localizedDescription: "program_source:203:1: error: expected expression\nkernel void attn_row_u(\n^\nprogram_source:285:2: error: expected '}'\n}\n ^\nprogram_source:196:48: note: to match this '{'\n    for (uint c = tid; c < a.hd; c += ATTN_TG) {\n                                               ^\nprogram_source:285:2: error: expected '}'\n}\n ^\nprogram_source:135:1: note: to match this '{'\n{\n^\n", domain: "MTLLibraryErrorDomain", userInfo: {"NSLocalizedDescription": <__NSCFString: 0x1029d6890>}, .. }
+
+---- attn_row_near_ties stdout ----
+
+thread 'attn_row_near_ties' (30201989) panicked at /Users/pjmalandrino/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/candle-metal-kernels-0.9.2/src/metal/device.rs:99:14:
+called `Result::unwrap()` on an `Err` value: NSError { code: 3, localizedDescription: "program_source:203:1: error: expected expression\nkernel void attn_row_u(\n^\nprogram_source:285:2: error: expected '}'\n}\n ^\nprogram_source:196:48: note: to match this '{'\n    for (uint c = tid; c < a.hd; c += ATTN_TG) {\n                                               ^\nprogram_source:285:2: error: expected '}'\n}\n ^\nprogram_source:135:1: note: to match this '{'\n{\n^\n", domain: "MTLLibraryErrorDomain", userInfo: {"NSLocalizedDescription": <__NSCFString: 0x1029d6890>}, .. }
+Error: attn_row: the MSL did not compile: called `Result::unwrap()` on an `Err` value: NSError { code: 3, localizedDescription: "program_source:203:1: error: expected expression\nkernel void attn_row_u(\n^\nprogram_source:285:2: error: expected '}'\n}\n ^\nprogram_source:196:48: note: to match this '{'\n    for (uint c = tid; c < a.hd; c += ATTN_TG) {\n                                               ^\nprogram_source:285:2: error: expected '}'\n}\n ^\nprogram_source:135:1: note: to match this '{'\n{\n^\n", domain: "MTLLibraryErrorDomain", userInfo: {"NSLocalizedDescription": <__NSCFString: 0x1029d6890>}, .. }
+
+---- attn_row_matches_forward_tiny stdout ----
+
+thread 'attn_row_matches_forward_tiny' (30201988) panicked at /Users/pjmalandrino/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/candle-metal-kernels-0.9.2/src/metal/device.rs:99:14:
+called `Result::unwrap()` on an `Err` value: NSError { code: 3, localizedDescription: "program_source:203:1: error: expected expression\nkernel void attn_row_u(\n^\nprogram_source:285:2: error: expected '}'\n}\n ^\nprogram_source:196:48: note: to match this '{'\n    for (uint c = tid; c < a.hd; c += ATTN_TG) {\n                                               ^\nprogram_source:285:2: error: expected '}'\n}\n ^\nprogram_source:135:1: note: to match this '{'\n{\n^\n", domain: "MTLLibraryErrorDomain", userInfo: {"NSLocalizedDescription": <__NSCFString: 0x1029d6890>}, .. }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+Error: attn_row: the MSL did not compile: called `Result::unwrap()` on an `Err` value: NSError { code: 3, localizedDescription: "program_source:203:1: error: expected expression\nkernel void attn_row_u(\n^\nprogram_source:285:2: error: expected '}'\n}\n ^\nprogram_source:196:48: note: to match this '{'\n    for (uint c = tid; c < a.hd; c += ATTN_TG) {\n                                               ^\nprogram_source:285:2: error: expected '}'\n}\n ^\nprogram_source:135:1: note: to match this '{'\n{\n^\n", domain: "MTLLibraryErrorDomain", userInfo: {"NSLocalizedDescription": <__NSCFString: 0x1029d6890>}, .. }
+
+
+failures:
+    attn_row_matches_forward_real_cpu
+    attn_row_matches_forward_real_metal
+    attn_row_matches_forward_tiny
+    attn_row_near_ties
+
+test result: FAILED. 1 passed; 4 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.09s
+

@@ -1,0 +1,1 @@
+--model /Users/pjmalandrino/.llvq/models/sha256-1e9314dba89332cb1af444619dc5d31a2a1ed6a50a1112e0ca2b8fc55bb6bfd3/inkling.json --mtp /Users/pjmalandrino/llvq-inkling-mini/mtp-ed40e7da/mtp.safetensors --mtp-config /Users/pjmalandrino/llvq-inkling-mini/native/config.json --prompts ops/data/spec-prompts-v1.jsonl --level 2 --verify exact --rows-kernels on --dtype f16

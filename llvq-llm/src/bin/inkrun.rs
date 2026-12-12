@@ -250,7 +250,7 @@ use llvq_llm::inkling::layers::phases;
 use llvq_llm::inkling::Inkling;
 use llvq_llm::lm::CausalLm;
 
-use llvq_llm::inkling::draft::AutoK;
+use llvq_llm::inkling::spec_auto::{AutoK, AutoRule, Calibrated};
 /// The most rows `--rows-ab` reads in one call: the block of the draft head.
 use llvq_llm::inkling::ROWS_MAX;
 
@@ -276,6 +276,9 @@ struct Args {
     routing_out: Option<PathBuf>,
     prefill_rows: usize,
     head_table: Option<PathBuf>,
+    embed_tables: Option<PathBuf>,
+    alternate: Vec<Vec<String>>,
+    alt_block: usize,
     glue: llvq_llm::inkling::GlueKind,
     attn: llvq_llm::inkling::AttnKind,
     routing_on_device: bool,
@@ -446,6 +449,15 @@ fn parse() -> Result<Args> {
                 (Some(o), _) => bail!("--head {o}: bf16 or int4"),
             }
         },
+        embed_tables: take("embed-tables").map(PathBuf::from),
+        alternate: match take("alternate") {
+            None => vec![],
+            Some(v) => v
+                .split(',')
+                .map(|arm| if arm == "none" { vec![] } else { arm.split('+').map(str::to_string).collect() })
+                .collect(),
+        },
+        alt_block: take("alt-block").map(|v| v.parse()).transpose().context("--alt-block")?.unwrap_or(8),
         glue: take("glue").as_deref().unwrap_or("candle").parse()?,
         attn: take("attn").as_deref().unwrap_or("candle").parse()?,
         routing_on_device: match take("routing").as_deref() {
@@ -639,7 +651,7 @@ fn parse() -> Result<Args> {
         if args.spec_trace.is_some_and(|k| k == 0 || k >= ROWS_MAX) {
             bail!("--spec-trace: between 1 and {} drafts", ROWS_MAX - 1);
         }
-        if let Some(AutoK { kmax, stop_p: p, kmin, prior, .. }) = args.spec_auto {
+        if let Some(AutoK { kmax, rule: AutoRule::Calibrated(Calibrated { stop_p: p, kmin, prior, .. }) }) = args.spec_auto {
             if kmax == 0 || kmax >= ROWS_MAX || !(0.0..=1.0).contains(&p) || kmin > kmax || prior <= 0.0 {
                 bail!("--spec-auto: kmax {kmax} between 1 and {}, stop_p {p} in [0, 1], kmin {kmin} at most kmax, prior {prior} above 0", ROWS_MAX - 1);
             }
@@ -1794,7 +1806,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     }
     let report = json!({
         "bin": "inkrun", "mode": "spec", "device": args.device, "rounds_timed": rounds, "max_new": args.spec_max_new,
-        "ks": args.spec_k, "auto": args.spec_auto.map(|a| json!({"kmax": a.kmax, "stop_p": a.stop_p, "plain_run": a.plain_run, "kmin": a.kmin, "prior": a.prior, "count_draft": a.count_draft})), "trace_k": args.spec_trace, "moe": args.spec_moe, "rows_levers": args.rows_levers, "arms": arms.iter().map(|&a| arm_name(a)).collect::<Vec<_>>(), "dtype": format!("{dtype:?}"), "stop": stop,
+        "ks": args.spec_k, "auto": args.spec_auto.and_then(|a| a.calibration().map(|c| json!({"kmax": a.kmax, "stop_p": c.stop_p, "plain_run": c.plain_run, "kmin": c.kmin, "prior": c.prior, "count_draft": c.count_draft}))), "trace_k": args.spec_trace, "moe": args.spec_moe, "rows_levers": args.rows_levers, "arms": arms.iter().map(|&a| arm_name(a)).collect::<Vec<_>>(), "dtype": format!("{dtype:?}"), "stop": stop,
         "prompts": ps.iter().map(|(k, i, ids)| json!({"kind": k, "id": i, "len": ids.len()})).collect::<Vec<_>>(),
         "gate_identical": mismatches.is_empty(), "mismatches": mismatches, "summary": summary,
         "draft_levers": args.draft_levers.iter().map(|l| l.name()).collect::<Vec<_>>(), "draft_path": args.draft_path.name(), "draft_fused_unit_sha256": fused_unit,
@@ -1958,6 +1970,20 @@ fn main() -> Result<()> {
     } else {
         Value::Null
     };
+    if let Some(d) = &args.embed_tables {
+        // The embedding rows of the sealed tables, as `llvq-runtime` loads them for the fused stack.
+        let t = llvq_llm::inkling::tables::load_embed(d, &model.cfg, false)?;
+        eprintln!("inkrun: embedding rows from {} (sha256 {})", d.display(), &t.embed_sha256[..16]);
+        model.embed_table = Some(t.embed);
+    }
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    if let Some((h, n)) = llvq_llm::inkling::attn_dense::Q8_DIGEST
+        .lock()
+        .expect("no panic holds this lock")
+        .take()
+    {
+        eprintln!("inkrun: attention int8 g64 built for {n} layers (lever attn_q8), decoded values sha256 {}", h.finish());
+    }
 
     let t = Instant::now();
     let upload = make_resident(&mut model, &args, &dev)?;
@@ -2125,13 +2151,23 @@ fn main() -> Result<()> {
     let mut tokens = vec![];
     let mut margins = vec![];
     let mut step_seconds = vec![];
+    // Seconds until the step's last operation is encoded (the forward returned, nothing waited on yet).
+    let mut issue_seconds = vec![];
     let mut step_launches = vec![];
     let mut step_kernel_launches: Vec<u64> = vec![];
     llvq_llm::inkling::take_kernel_launches();
     llvq_llm::inkling::set_kernel_profile(args.kernel_times);
     let mut phase_rows: Vec<Value> = vec![];
     let mut step_routing: Vec<Value> = vec![];
+    // `--alternate a,b,...`: the step's arm, its switches set before the step (blocks of `--alt-block` steps,
+    // the arms in the same order every round).
+    let mut step_arm: Vec<usize> = vec![];
     for i in 0..args.n {
+        if !args.alternate.is_empty() {
+            let arm = (i / args.alt_block) % args.alternate.len();
+            llvq_llm::inkling::layers::phases::set_switches(&args.alternate[arm]);
+            step_arm.push(arm);
+        }
         tokens.push(next);
         margins.push(margin);
         if i + 1 == args.n {
@@ -2156,6 +2192,7 @@ fn main() -> Result<()> {
                 out.logits.reshape((1, 1, CausalLm::vocab_size(&model)))?
             }
         };
+        issue_seconds.push(t.elapsed().as_secs_f64());
         (next, margin) = top2(&logits, logit_rows.as_mut())?;
         if profiled {
             phases::mark(&dev, phases::Phase::Readback)?;
@@ -2169,6 +2206,27 @@ fn main() -> Result<()> {
         step_launches.push(model.take_launches());
         step_kernel_launches.push(llvq_llm::inkling::take_kernel_launches());
     }
+    llvq_llm::inkling::layers::phases::set_switches(&[]);
+    // Per round and arm, the median step of the block without its first step.
+    let alternation = if args.alternate.is_empty() {
+        Value::Null
+    } else {
+        let per_round = args.alt_block * args.alternate.len();
+        let rounds = step_seconds.len() / per_round;
+        let mut table = vec![];
+        for r in 0..rounds {
+            let mut row = vec![];
+            for a in 0..args.alternate.len() {
+                let start = r * per_round + a * args.alt_block;
+                let mut v: Vec<f64> = step_seconds[start + 1..start + args.alt_block].to_vec();
+                v.sort_by(f64::total_cmp);
+                row.push(v[v.len() / 2]);
+            }
+            table.push(row);
+        }
+        json!({"arms": args.alternate, "block": args.alt_block, "rounds": rounds,
+               "median_step_seconds": table, "step_arm": step_arm})
+    };
     llvq_llm::inkling::set_kernel_profile(false);
     let kernel_times: Vec<Value> = llvq_llm::inkling::take_kernel_times()
         .into_iter()
@@ -2241,6 +2299,8 @@ fn main() -> Result<()> {
         "prefill_parts": prefill_parts,
         "step_seconds": step_seconds,
         "step_seconds_median": median,
+        "issue_seconds": issue_seconds,
+        "alternation": alternation,
         "tokens_per_second_median_step": median.map(|m| 1.0 / m),
         "lattice_launches_prefill": launches_prefill,
         "lattice_launches_per_step": step_launches,
@@ -2326,9 +2386,18 @@ fn score(model: &Inkling, args: &Args, dev: &Device, text: &[u32], provenance: V
         let logits = CausalLm::prefill(model, &text[..n0], &mut cache)?;
         let mut row = logits.flatten_all()?.to_vec1::<f32>()?;
         let seconds_prefill = t.elapsed().as_secs_f64();
+        // `--alternate <arm>`: the first arm's switches for every scored step (the prompt is read with none), and
+        // `--logits-out`: every scored row, f32 little-endian, for a KL between two runs.
+        if let Some(arm) = args.alternate.first() {
+            llvq_llm::inkling::layers::phases::set_switches(arm);
+        }
+        let mut sink: Option<Vec<u8>> = args.logits_out.as_ref().map(|_| vec![]);
         let mut p = n0 - 1;
         let mut steps = 0;
         loop {
+            if let Some(buf) = sink.as_mut() {
+                buf.extend(row.iter().flat_map(|x| x.to_le_bytes()));
+            }
             nlls.push(nll(&row, text[p + 1])?);
             positions.push(p);
             p += 1;
@@ -2338,6 +2407,10 @@ fn score(model: &Inkling, args: &Args, dev: &Device, text: &[u32], provenance: V
             let logits = CausalLm::step(model, text[p], p, &mut cache)?;
             row = logits.flatten_all()?.to_vec1::<f32>()?;
             steps += 1;
+        }
+        llvq_llm::inkling::layers::phases::set_switches(&[]);
+        if let (Some(path), Some(buf)) = (&args.logits_out, sink) {
+            std::fs::write(path, buf).with_context(|| format!("write {}", path.display()))?;
         }
         ("steps", seconds_prefill, steps)
     };

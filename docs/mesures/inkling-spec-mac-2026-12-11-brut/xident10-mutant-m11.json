@@ -1,0 +1,60 @@
+{
+  "differences": [
+    "window 0:500, 4 rows: {\"differ\":800232,\"equal\":false,\"max_abs\":3.721646547317505,\"same_argmax\":true,\"words\":800232}",
+    "window 0:500, step after 4 rows: {\"differ\":200058,\"equal\":false,\"max_abs\":2.0910041332244873,\"same_argmax\":true,\"words\":200058}",
+    "window 0:500, 4 rows cut to 1: {\"differ\":200058,\"equal\":false,\"max_abs\":1.3400037288665771,\"same_argmax\":true,\"words\":200058}",
+    "window 0:500, 4 rows cut to 3: {\"differ\":200057,\"equal\":false,\"max_abs\":1.0083658695220947,\"same_argmax\":true,\"words\":200058}"
+  ],
+  "level": 2,
+  "load": [
+    "tables: embed b7e9979f589a8a84, unembed cb26ce0c6145d35d",
+    "prompt: pieces of 512 tokens, scores in chunks of 128 rows, sliding slots bounded with a slack of 1024, bias on the host",
+    "stack fused, 24 layers resident, glue fused, attention fused+scores"
+  ],
+  "mode": "xident",
+  "windows": [
+    {
+      "compare": {
+        "after4": {
+          "differ": 200058,
+          "equal": false,
+          "max_abs": 2.0910041332244873,
+          "same_argmax": true,
+          "words": 200058
+        },
+        "cut4to1": {
+          "differ": 200058,
+          "equal": false,
+          "max_abs": 1.3400037288665771,
+          "same_argmax": true,
+          "words": 200058
+        },
+        "cut4to3": {
+          "differ": 200057,
+          "equal": false,
+          "max_abs": 1.0083658695220947,
+          "same_argmax": true,
+          "words": 200058
+        },
+        "x4": {
+          "differ": 800232,
+          "equal": false,
+          "max_abs": 3.721646547317505,
+          "same_argmax": true,
+          "words": 800232
+        }
+      },
+      "greedy": [
+        302,
+        149876,
+        151930,
+        196980,
+        220
+      ],
+      "window": [
+        0,
+        500
+      ]
+    }
+  ]
+}

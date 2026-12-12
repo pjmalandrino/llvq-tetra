@@ -1,0 +1,11 @@
+
+running 6 tests
+test attn_row_timing ... ignored
+test visible_boundaries ... ok
+test attn_row_matches_forward_tiny ... ok
+test attn_row_matches_forward_real_metal ... ok
+test attn_row_matches_forward_real_cpu ... ok
+test attn_row_near_ties ... ok
+
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 11.31s
+

@@ -1,17 +1,160 @@
-//! The decisions of `--spec-k auto` (CUDA, [`super::spec_cuda`]), host side and on every build: how many drafts a
-//! pass verifies, where they come from, which are kept, what is committed. The device work goes through
-//! [`AutoTarget`]; the CUDA target is `spec_cuda`'s, the tests below drive the same loop with a fake model.
+//! The decisions of `--spec-k auto`, host side and on every build: how many drafts a pass verifies, where they come
+//! from, which are kept, what is committed. The device work goes through [`AutoTarget`], which both backends
+//! implement: CUDA's in [`super::spec_cuda`] (the rows step, `Inkling::forward_rows`), Metal's in [`super::spec`]
+//! (`Inkling::forward_rows_exact` with deferred rows). The tests below drive the same loops with a fake model.
 //!
 //! Two draft sources ([`DraftSource`]): the block drafter (the head, `mtp.safetensors`) and copies from the context
 //! ([`super::copy`], the prompt and every emitted token). A copied pass goes through the same rows pass and the same
 //! token gate as a drafted one: a draft is kept only while the target's own pick on its row is that draft, so the
 //! emitted tokens are the target's greedy picks whatever the source proposes.
+//!
+//! Two rules ([`AutoRule`]) choose the draft count, one a backend, each the one its journals measured:
+//! [`AutoRule::Calibrated`] on CUDA (`AUTO=5,0.8,0,0,8,0`, `docs/mesures/inkling-nuit-cuda-2026-12-12.txt` line 69)
+//! and [`AutoRule::Buckets`] on Metal (`--tau 0.3 --kmax 7`, `docs/mesures/inkling-recopie-mac-2026-12-12.txt` line 6).
+//! They differ in how they price a draft: the first calibrates the drafter's probability by one ratio and stops
+//! drafting under `stop_p`; the second measures the acceptance of each tenth of probability and stops drafting when
+//! the chance that every draft so far is kept falls under `tau`. Neither has been measured on the other backend.
 
-use candle_core::Result;
+use candle_core::{DType, Device, Result, Tensor};
 
 use super::copy::{self, CopyConfig, CopyGate, GateState};
-use super::draft::AutoK;
 use super::ROWS_MAX;
+
+/// The first maximum of a row.
+pub fn first_max(v: &[f32]) -> u32 {
+    let (mut best, mut at) = (f32::NEG_INFINITY, 0usize);
+    for (i, &x) in v.iter().enumerate() {
+        if x > best {
+            best = x;
+            at = i;
+        }
+    }
+    at as u32
+}
+
+/// The logits as rows on the host, f32.
+fn host_rows(logits: &Tensor) -> Result<Vec<Vec<f32>>> {
+    let l = logits.to_dtype(DType::F32)?.to_device(&Device::Cpu)?;
+    let l = if l.rank() == 1 { l.unsqueeze(0)? } else { l };
+    l.to_vec2::<f32>()
+}
+
+/// Every row's first maximum, the logits read to the host.
+pub fn host_picks(logits: &Tensor) -> Result<Vec<u32>> {
+    Ok(host_rows(logits)?.iter().map(|r| first_max(r)).collect())
+}
+
+/// Every row's first maximum and its margin over the second largest logit.
+pub fn host_picks_margins(logits: &Tensor) -> Result<Vec<(u32, f32)>> {
+    Ok(host_rows(logits)?
+        .iter()
+        .map(|r| {
+            let t = first_max(r);
+            let second = r.iter().enumerate().filter(|&(i, _)| i != t as usize).map(|(_, &x)| x).fold(f32::NEG_INFINITY, f32::max);
+            (t, r[t as usize] - second)
+        })
+        .collect())
+}
+
+/// The CUDA rule's knobs ([`AutoRule::Calibrated`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Calibrated {
+    /// Drafting stops after a draft whose calibrated probability is under this.
+    pub stop_p: f32,
+    /// Plain steps taken in a row once two drafted passes in a row did not pay (0: never).
+    pub plain_run: usize,
+    /// Drafts a drafted pass keeps at least (0: a plain step may win), and drafting does not stop before.
+    pub kmin: usize,
+    /// The calibration's prior: `prior` kept over `prior` predicted.
+    pub prior: f64,
+    /// Whether a pass of `i` drafts is priced with its drafting (measured a draft) as well as its rows pass.
+    pub count_draft: bool,
+}
+
+/// How [`auto_loop`] chooses the drafts of a pass.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum AutoRule {
+    /// CUDA's rule ([`calibrated_loop`]): the drafter's probabilities calibrated by the ratio of drafts kept to
+    /// probabilities verified, a pass priced from a prior table rescaled by the passes timed, copies behind an
+    /// optional gate.
+    Calibrated(Calibrated),
+    /// The Mac's rule ([`bucket_loop`]): drafts while the measured chance that every draft so far is kept stays at
+    /// least `tau`, the acceptance of each probability measured by tenths, the drafter idle 8 plain steps after two
+    /// passes that verified no draft. No copy gate.
+    Buckets { tau: f32 },
+}
+
+/// The knobs of `--spec-k auto`: the most drafts a pass verifies and the rule that chooses them. One type for both
+/// backends; each backend's default is a named preset ([`Self::TUNED`] on CUDA, [`Self::METAL`] on the Mac).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AutoK {
+    /// Drafts a pass at most (1 to 7).
+    pub kmax: usize,
+    pub rule: AutoRule,
+}
+
+impl AutoK {
+    /// CUDA's rule, tuned off the card by replay of the trace job (`ops/inkling/spec_sim.py`,
+    /// `docs/mesures/inkling-nuit-cuda-2026-12-12.txt` section 4): kmax 5, stop_p 0.8, no plain run, kmin 0,
+    /// prior 8, drafting not priced. The rule every CUDA headline job runs (`AUTO=5,0.8,0,0,8,0`), and the default of
+    /// `Auto` in `spec_sim.py` (`tuned_rule_is_the_one_default`).
+    pub const TUNED: AutoK = AutoK::calibrated(5, Calibrated { stop_p: 0.8, plain_run: 0, kmin: 0, prior: 8.0, count_draft: false });
+
+    /// The rule of the CUDA wide rows job of 2026-12-12 (`6b1c92f5`, `old auto` in its journal), before the tuning.
+    /// `--spec-auto 6,0.25,8,0,2,0` reproduces it.
+    pub const WIDE_ROWS_JOB: AutoK = AutoK::calibrated(6, Calibrated { stop_p: 0.25, plain_run: 8, kmin: 0, prior: 2.0, count_draft: false });
+
+    /// The Mac's rule as its journals measured it: kmax 7, tau 0.3 (`inkspec --tau 0.3 --kmax 7`,
+    /// `docs/mesures/inkling-recopie-mac-2026-12-12.txt` line 6, and S2c of `inkling-spec-mac-2026-12-11.txt`).
+    pub const METAL: AutoK = AutoK { kmax: 7, rule: AutoRule::Buckets { tau: 0.3 } };
+
+    /// [`AutoRule::Calibrated`] with `kmax`.
+    pub const fn calibrated(kmax: usize, c: Calibrated) -> AutoK {
+        AutoK { kmax, rule: AutoRule::Calibrated(c) }
+    }
+
+    /// The CUDA rule's knobs, when this is that rule.
+    pub fn calibration(&self) -> Option<Calibrated> {
+        match self.rule {
+            AutoRule::Calibrated(c) => Some(c),
+            AutoRule::Buckets { .. } => None,
+        }
+    }
+
+    /// `kmax,stop_p,plain_run[,kmin,prior,count_draft]` (`inkrun --spec-auto`, the CUDA rule); the last three, when
+    /// absent, are [`Self::TUNED`]'s. `count_draft` is `0` or `1`; any other word is refused. The ranges are the
+    /// caller's to check.
+    pub fn parse(v: &str) -> std::result::Result<AutoK, String> {
+        let f: Vec<&str> = v.split(',').map(str::trim).collect();
+        if f.len() != 3 && f.len() != 6 {
+            return Err(format!("{v}: kmax,stop_p,plain_run[,kmin,prior,count_draft]"));
+        }
+        fn num<T: std::str::FromStr>(v: &str, name: &str, w: &str) -> std::result::Result<T, String> {
+            w.parse().map_err(|_| format!("{v}: {name} {w:?} is not a number"))
+        }
+        let AutoRule::Calibrated(mut c) = AutoK::TUNED.rule else { unreachable!("TUNED is calibrated") };
+        let kmax = num(v, "kmax", f[0])?;
+        c.stop_p = num(v, "stop_p", f[1])?;
+        c.plain_run = num(v, "plain_run", f[2])?;
+        if f.len() == 6 {
+            c.kmin = num(v, "kmin", f[3])?;
+            c.prior = num(v, "prior", f[4])?;
+            c.count_draft = match f[5] {
+                "0" => false,
+                "1" => true,
+                w => return Err(format!("{v}: count_draft {w:?}, 0 or 1")),
+            };
+        }
+        Ok(AutoK::calibrated(kmax, c))
+    }
+}
+
+impl Default for AutoK {
+    /// CUDA's rule, the default of `inkrun`.
+    fn default() -> Self {
+        AutoK::TUNED
+    }
+}
 
 /// Where the drafts of an auto pass come from (`inkrun --spec-draft`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,6 +186,11 @@ impl DraftSource {
             "copy-gate+head" => DraftSource { copy: cfg(true), head: true, gate },
             _ => return None,
         })
+    }
+
+    /// Whether the block drafter is read (its taps kept and its chains asked for).
+    pub fn uses_head(self) -> bool {
+        self.head
     }
 
     /// The word [`Self::parse`] reads; a gate other than [`CopyGate::DEFAULT`], or one on copies without follow,
@@ -93,6 +241,15 @@ pub struct GenOut {
     pub copy_accepted: usize,
     /// Times the copy gate opened (`DraftSource::gate`); 0 without a gate.
     pub gate_opens: usize,
+    /// For every emitted token, the margin of its pick over the second logit on the row that picked it, when the
+    /// target reports margins ([`AutoTarget::margin`]; the Mac's loops); empty otherwise.
+    pub margins: Vec<f32>,
+    /// The Mac's fixed-k loop with `Verify::Exact` off the row kernels: calls that read again the rows kept after a
+    /// refusal.
+    pub replays: usize,
+    /// The Mac's fixed-k loop with `LLVQ_SPEC_PHASES` set (a measurement mode; the device drained at each boundary):
+    /// seconds in the verify call and its read back, the ring commit, the drafter's append.
+    pub parts: [f64; 3],
 }
 
 /// The device side of the auto loop.
@@ -107,8 +264,82 @@ pub trait AutoTarget {
     fn head_begin(&mut self, anchor: u32) -> Result<()>;
     /// The chain's next draft and the drafter's probability of it.
     fn head_next(&mut self) -> Result<(u32, f32)>;
+    /// Before a chain of [`AutoRule::Buckets`], outside the drafting time it charges: the Mac's target gives the
+    /// drafter the taps it holds. Nothing by default.
+    fn head_prepare(&mut self) -> Result<()> {
+        Ok(())
+    }
+    /// A chain of up to `k` drafts from `anchor`, stopped before the first draft whose probability `go` refuses (that
+    /// draft not kept): what [`AutoRule::Buckets`] asks for. By default [`Self::head_begin`] then
+    /// [`Self::head_next`]; a target whose drafter makes a chain otherwise (the Mac's, `Drafter::draft_until`)
+    /// overrides it.
+    fn head_chain(&mut self, anchor: u32, k: usize, go: &mut dyn FnMut(f32) -> bool) -> Result<Vec<(u32, f32)>> {
+        let mut out = vec![];
+        if k == 0 {
+            return Ok(out);
+        }
+        self.head_begin(anchor)?;
+        while out.len() < k {
+            let (t, p) = self.head_next()?;
+            if !go(p) {
+                break;
+            }
+            out.push((t, p));
+        }
+        Ok(out)
+    }
+    /// The margin of the pick on row `row` of the last pass (row 0 of a plain step; before any pass, the pick that
+    /// gave the first token), when the target reads margins. `None` by default.
+    fn margin(&self, _row: usize) -> Option<f32> {
+        None
+    }
     /// Seconds on a clock that only moves forward.
     fn now(&self) -> f64;
+}
+
+/// When a target that defers the drafter's appends gives it the taps of committed positions (the Mac's,
+/// `spec::MetalTarget`): the taps of plain steps and of copied passes wait, and reach the drafter in one append just
+/// before its next chain; the taps of a pass the head drafted reach it at once. The appends the drafter sees, and so
+/// its bits, are those of the Mac's loop of `9e464d15`. `X` is the taps of some positions.
+#[derive(Debug)]
+pub struct TapQueue<X> {
+    pending: Vec<X>,
+    /// Whether the head started a chain since the last pass.
+    drafted: bool,
+}
+
+impl<X> Default for TapQueue<X> {
+    fn default() -> Self {
+        TapQueue { pending: vec![], drafted: false }
+    }
+}
+
+impl<X> TapQueue<X> {
+    /// A plain step committed one position, with its taps when the drafter reads them.
+    pub fn plain(&mut self, taps: Option<X>) {
+        self.pending.extend(taps);
+        self.drafted = false;
+    }
+
+    /// A rows pass committed positions with taps `kept`: returned when they go to the drafter at once (the head
+    /// drafted this pass), else held.
+    pub fn rows(&mut self, kept: Option<X>) -> Option<X> {
+        let now = std::mem::take(&mut self.drafted);
+        match kept {
+            Some(k) if now => Some(k),
+            Some(k) => {
+                self.pending.push(k);
+                None
+            }
+            None => None,
+        }
+    }
+
+    /// The head starts a chain: the taps held, oldest first, for one append before it.
+    pub fn chain(&mut self) -> Vec<X> {
+        self.drafted = true;
+        std::mem::take(&mut self.pending)
+    }
 }
 
 /// A running mean that forgets: the first value, then 0.8 old + 0.2 new.
@@ -201,22 +432,8 @@ pub fn kept(drafts: &[u32], picks: &[u32]) -> usize {
 
 /// Greedy decoding with the number of drafts chosen pass by pass (`--spec-k auto`), from `first` (the target's
 /// pick after `prompt`, read by the caller, the drafter's taps of the prompt given when `src.head`). Every emitted
-/// token is the target's pick, whatever is chosen.
-///
-/// The head (as before copies): each pass drafts one token at a time with the drafter's probability of it,
-/// calibrated by the ratio of the drafts kept to the probabilities of the drafts verified so far. With `P_i` the
-/// product of the first `i` calibrated probabilities, `1 + P_1 + .. + P_i` tokens are expected from a rows pass of
-/// `i` drafts; the pass keeps the `i` (0 to `kmax`) with the most tokens a second, a rows pass of `i + 1` rows priced
-/// at its measured cost and `i = 0` at a plain step's. Drafting stops after a draft under `stop_p`. `i = 0` takes a
-/// plain step. Two passes in a row that delivered fewer tokens a second, drafting included, than a plain step would
-/// have switch to `plain_run` plain steps, then the loop drafts again. The first step is plain: it prices the rest.
-///
-/// A copy source (`src.copy`): after the first step and outside a plain run, every pass first asks the matcher for
-/// up to `ROWS_MAX - 1` tokens (fewer near `max_new`), from the last copy's source moved on when `follow` is set;
-/// [`copy_count`] picks how many to verify. With a gate (`src.gate`), only while it is open: a proposal whose source
-/// the text has not followed long enough leaves the pass to the head, the copy rate untouched. A pass of at least one copied draft is a rows pass of those drafts; it
-/// does not draft with the head and does not count toward the plain run. Otherwise the pass is the head's (with
-/// `src.head`) or a plain step.
+/// token is the target's pick, whatever is chosen. The rule is `auto.rule`'s: [`calibrated_loop`] or
+/// [`bucket_loop`].
 pub fn auto_loop<T: AutoTarget>(
     t: &mut T,
     first: u32,
@@ -233,6 +450,39 @@ pub fn auto_loop<T: AutoTarget>(
     if src.copy.is_none() && !src.head {
         candle_core::bail!("greedy_auto: a draft source copies or reads the head");
     }
+    match auto.rule {
+        AutoRule::Calibrated(c) => calibrated_loop(t, first, prompt, max_new, stop, kmax, c, src),
+        AutoRule::Buckets { tau } => bucket_loop(t, first, prompt, max_new, stop, kmax, tau, src),
+    }
+}
+
+/// [`AutoRule::Calibrated`], CUDA's rule.
+///
+/// The head (as before copies): each pass drafts one token at a time with the drafter's probability of it,
+/// calibrated by the ratio of the drafts kept to the probabilities of the drafts verified so far. With `P_i` the
+/// product of the first `i` calibrated probabilities, `1 + P_1 + .. + P_i` tokens are expected from a rows pass of
+/// `i` drafts; the pass keeps the `i` (0 to `kmax`) with the most tokens a second, a rows pass of `i + 1` rows priced
+/// at its measured cost and `i = 0` at a plain step's. Drafting stops after a draft under `stop_p`. `i = 0` takes a
+/// plain step. Two passes in a row that delivered fewer tokens a second, drafting included, than a plain step would
+/// have switch to `plain_run` plain steps, then the loop drafts again. The first step is plain: it prices the rest.
+///
+/// A copy source (`src.copy`): after the first step and outside a plain run, every pass first asks the matcher for
+/// up to `ROWS_MAX - 1` tokens (fewer near `max_new`), from the last copy's source moved on when `follow` is set;
+/// [`copy_count`] picks how many to verify. With a gate (`src.gate`), only while it is open: a proposal whose source
+/// the text has not followed long enough leaves the pass to the head, the copy rate untouched. A pass of at least one copied draft is a rows pass of those drafts; it
+/// does not draft with the head and does not count toward the plain run. Otherwise the pass is the head's (with
+/// `src.head`) or a plain step.
+#[allow(clippy::too_many_arguments)]
+fn calibrated_loop<T: AutoTarget>(
+    t: &mut T,
+    first: u32,
+    prompt: &[u32],
+    max_new: usize,
+    stop: &[u32],
+    kmax: usize,
+    auto: Calibrated,
+    src: DraftSource,
+) -> Result<GenOut> {
     let mut anchor = first;
     // A copied pass may hold up to ROWS_MAX - 1 drafts, more than kmax.
     let width = if src.copy.is_some() { ROWS_MAX } else { kmax + 1 };
@@ -418,11 +668,245 @@ pub fn auto_loop<T: AutoTarget>(
     Ok(out)
 }
 
+/// Probability buckets of [`AutoRule::Buckets`]: tenths.
+const BUCKETS: usize = 10;
+
+/// Plain steps the drafter stays idle ([`bucket_loop`]) after [`IDLE_AFTER`] passes in a row that verified no draft
+/// (`docs/mesures/inkling-spec-mac-2026-12-11.txt` line 107).
+const IDLE: usize = 8;
+const IDLE_AFTER: usize = 2;
+
+/// Running estimates of [`bucket_loop`]: the acceptance of a draft by its drafter probability (tenths), the seconds
+/// of a pass by its row count, the seconds of a drafter call.
+struct BucketState {
+    /// (accepted, seen) a probability bucket, from a prior of 2 drafts at the bucket's lower edge.
+    acc: [(f64, f64); BUCKETS],
+    /// Seconds of a call of `n + 1` rows (index n), exponential mean; `None` until measured.
+    cost: Vec<Option<f64>>,
+    draft_s: Option<f64>,
+    /// (accepted, seen) of a copied draft given that the drafts before it were kept, one rate for every row, from
+    /// a prior of one in two (`docs/mesures/inkling-recopie-mac-2026-12-12.txt` line 26).
+    copy_acc: (f64, f64),
+}
+
+impl BucketState {
+    fn new(kmax: usize) -> Self {
+        let mut acc = [(0.0, 0.0); BUCKETS];
+        for (b, a) in acc.iter_mut().enumerate() {
+            *a = (2.0 * b as f64 / BUCKETS as f64, 2.0);
+        }
+        BucketState { acc, cost: vec![None; kmax + 2], draft_s: None, copy_acc: (1.0, 2.0) }
+    }
+
+    fn bucket(p: f32) -> usize {
+        ((p.max(0.0) * BUCKETS as f32) as usize).min(BUCKETS - 1)
+    }
+
+    fn rate(&self, p: f32) -> f64 {
+        let (a, n) = self.acc[Self::bucket(p)];
+        a / n
+    }
+
+    fn see(&mut self, p: f32, ok: bool) {
+        let e = &mut self.acc[Self::bucket(p)];
+        e.0 += f64::from(u8::from(ok));
+        e.1 += 1.0;
+    }
+
+    fn ema(slot: &mut Option<f64>, v: f64) {
+        *slot = Some(match *slot {
+            None => v,
+            Some(m) => 0.8 * m + 0.2 * v,
+        });
+    }
+
+    /// Seconds of a call of `rows` rows: measured, else the one-row step times 1 + 0.5 (rows - 1), the slope
+    /// `inkverify steady` reads with the wide rows on the Mac (2.49 one-row steps at 4 rows, 4.35 at 8).
+    fn cost_of(&self, rows: usize) -> Option<f64> {
+        self.cost[rows - 1].or_else(|| self.cost[0].map(|c| c * (1.0 + 0.5 * (rows - 1) as f64)))
+    }
+
+    /// The draft count of best expected tokens a second, 0 for a plain step.
+    fn choose(&self, probs: &[f32]) -> usize {
+        let rates: Vec<f64> = probs.iter().map(|&p| self.rate(p)).collect();
+        self.choose_rates(&rates)
+    }
+
+    /// Acceptance of a copied draft given that the drafts before it were kept.
+    fn copy_rate(&self) -> f64 {
+        self.copy_acc.0 / self.copy_acc.1
+    }
+
+    /// [`Self::choose`] from each draft's chance of being kept given the drafts before it.
+    fn choose_rates(&self, rates: &[f64]) -> usize {
+        let Some(c1) = self.cost_of(1) else { return 0 };
+        let mut best = (1.0 / c1, 0usize);
+        let (mut keep, mut tokens) = (1.0f64, 1.0f64);
+        for (i, &r) in rates.iter().enumerate() {
+            keep *= r;
+            tokens += keep;
+            if let Some(c) = self.cost_of(i + 2) {
+                if tokens / c > best.0 {
+                    best = (tokens / c, i + 1);
+                }
+            }
+        }
+        best.1
+    }
+}
+
+/// [`AutoRule::Buckets`], the Mac's rule (its `greedy_auto` as measured on 2026-12-12, `9e464d15`).
+///
+/// Each pass first asks the copy source, when there is one, for up to `kmax` tokens (fewer near `max_new`), from the
+/// last copy's source moved on when `follow` is set, and verifies the count of best expected tokens a second under
+/// one copy rate for every row. Otherwise, once the drafter is not idle, the head drafts while the measured chance
+/// that every draft so far is kept stays at least `tau` ([`AutoTarget::head_chain`]), and the pass verifies the count
+/// of best expected tokens a second, the acceptance of each draft read from its probability's tenth. A count of
+/// zero is a plain one-row step; so is every pass until a plain step has been timed. After two passes in a row that
+/// verified no drafted draft, the drafter stays idle for 8 plain steps; the loop starts with it idle for 2.
+#[allow(clippy::too_many_arguments)]
+fn bucket_loop<T: AutoTarget>(
+    t: &mut T,
+    first: u32,
+    prompt: &[u32],
+    max_new: usize,
+    stop: &[u32],
+    kmax: usize,
+    tau: f32,
+    src: DraftSource,
+) -> Result<GenOut> {
+    if src.gate.is_some() {
+        candle_core::bail!("greedy_auto: the bucket rule has no copy gate (source {})", src.name());
+    }
+    let head_on = src.head;
+    let mut anchor = first;
+    let mut margin = t.margin(0);
+    let mut out = GenOut { hist: vec![0; kmax + 1], ..Default::default() };
+    let t1 = t.now();
+    let mut st = BucketState::new(kmax);
+    // Plain steps left with the drafter idle; passes in a row that verified no draft.
+    let (mut idle_left, mut empty) = (2usize, 0usize);
+    // The text so far, for the copy source: the prompt and every emitted token.
+    let mut text: Vec<u32> = if src.copy.is_some() { prompt.to_vec() } else { vec![] };
+    // The last copy's source and the text's length then: where that copy stands now is `from + len - then`.
+    let mut source: Option<(usize, usize)> = None;
+    'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
+        out.tokens.push(anchor);
+        out.margins.extend(margin);
+        if src.copy.is_some() {
+            text.push(anchor);
+        }
+        if out.tokens.len() == max_new {
+            break;
+        }
+        let mut drafts: Vec<(u32, f32)> = vec![];
+        let (mut copied, mut pass_ds) = (false, 0.0);
+        if let Some(cfg) = src.copy {
+            let room = kmax.min(max_new - out.tokens.len());
+            let prefer = source.map(|(from, then)| from + text.len() - then);
+            if let Some(c) = copy::propose_from(&text, room, cfg, prefer) {
+                source = Some((c.from, text.len()));
+                let rates = vec![st.copy_rate(); c.tokens.len()];
+                let n = st.choose_rates(&rates);
+                drafts = c.tokens[..n].iter().map(|&t| (t, f32::NAN)).collect();
+                copied = n > 0;
+            }
+        }
+        if !copied && idle_left == 0 && head_on {
+            t.head_prepare()?;
+            let td = t.now();
+            // Draft while the chance that every draft so far is taken stays at least `tau`.
+            let mut keep = 1.0f64;
+            let mut go = |p: f32| {
+                keep *= st.rate(p);
+                keep >= f64::from(tau)
+            };
+            drafts = t.head_chain(anchor, kmax, &mut go)?;
+            let ds = t.now() - td;
+            out.draft_s += ds;
+            pass_ds = ds;
+            BucketState::ema(&mut st.draft_s, ds);
+            let probs: Vec<f32> = drafts.iter().map(|d| d.1).collect();
+            drafts.truncate(st.choose(&probs));
+        }
+        let tp = t.now();
+        if drafts.is_empty() {
+            // A plain one-row step.
+            anchor = t.plain(anchor, head_on)?;
+            margin = t.margin(0);
+            out.passes += 1;
+            out.hist[0] += 1;
+            let s = t.now() - tp;
+            BucketState::ema(&mut st.cost[0], s);
+            out.pass_log.push((1, 0, s, pass_ds));
+            if idle_left > 0 {
+                idle_left -= 1;
+            } else {
+                empty += 1;
+                if empty >= IDLE_AFTER {
+                    idle_left = IDLE;
+                    empty = 0;
+                }
+            }
+            continue;
+        }
+        let mut rows = Vec::with_capacity(drafts.len() + 1);
+        rows.push(anchor);
+        rows.extend(drafts.iter().map(|d| d.0));
+        // The token gate: a draft is kept only while the target's own pick on its row is that draft.
+        let gate = |picks: &[u32]| kept(&rows[1..], picks);
+        let (picks, a) = t.rows(&rows, head_on, &gate)?;
+        out.passes += 1;
+        out.drafted += drafts.len();
+        out.accepted += a;
+        out.hist[a] += 1;
+        let s = t.now() - tp;
+        BucketState::ema(&mut st.cost[drafts.len()], s);
+        out.pass_log.push((rows.len(), a, s, pass_ds));
+        if copied {
+            out.copy_passes += 1;
+            out.copy_drafted += drafts.len();
+            out.copy_accepted += a;
+            st.copy_acc.0 += a as f64;
+            st.copy_acc.1 += (a + 1).min(drafts.len()) as f64;
+        } else {
+            for (i, d) in drafts.iter().enumerate().take((a + 1).min(drafts.len())) {
+                st.see(d.1, i < a);
+            }
+            empty = if a == 0 { empty + 1 } else { 0 };
+            if empty >= IDLE_AFTER {
+                idle_left = IDLE;
+                empty = 0;
+            }
+        }
+        for (i, d) in drafts[..a].iter().enumerate() {
+            if stop.contains(&d.0) || out.tokens.len() == max_new {
+                break 'gen;
+            }
+            out.tokens.push(d.0);
+            out.margins.extend(t.margin(i));
+            if src.copy.is_some() {
+                text.push(d.0);
+            }
+        }
+        anchor = picks[a];
+        margin = t.margin(a);
+    }
+    out.decode_s = t.now() - t1;
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     const STOP: u32 = 1;
+
+    /// [`AutoK::TUNED`] with a floor of two drafts and the drafting priced.
+    fn kmin2() -> AutoK {
+        let c = AutoK::TUNED.calibration().unwrap();
+        AutoK::calibrated(5, Calibrated { kmin: 2, count_draft: true, ..c })
+    }
 
     /// A model's pick after a history.
     type Model = Box<dyn Fn(&[u32]) -> u32>;
@@ -766,6 +1250,7 @@ mod tests {
     /// head's decisions are this one's.
     fn auto_cfbf509d<T: AutoTarget>(t: &mut T, first: u32, max_new: usize, stop: &[u32], auto: AutoK) -> Result<GenOut> {
         let kmax = auto.kmax;
+        let auto = auto.calibration().expect("the CUDA rule");
         let mut anchor = first;
         let mut out = GenOut { hist: vec![0; kmax + 1], chosen: vec![0; kmax + 1], ..Default::default() };
         let t1 = t.now();
@@ -869,7 +1354,7 @@ mod tests {
 
     #[test]
     fn the_head_source_decides_as_before_copies() {
-        let rules = [AutoK::TUNED, AutoK::WIDE_ROWS_JOB, AutoK { kmin: 2, count_draft: true, ..AutoK::TUNED }];
+        let rules = [AutoK::TUNED, AutoK::WIDE_ROWS_JOB, kmin2()];
         for name in ["edit", "fresh"] {
             for auto in rules {
                 for max_new in [1, 5, 64, 400] {
@@ -889,5 +1374,418 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// The CUDA rule's decisions before the two backends' rules became one type (recorded on `6b933876` from this
+    /// loop as it stood): per model and source, a digest of every pass (rows, drafts kept, fake seconds), the counts,
+    /// the tokens and the commits, over three rules and four lengths. The same digests after: the CUDA rule decides
+    /// exactly as before.
+    const CUDA_RULE_RECORD: [(&str, &str, u64); 28] = [
+        ("edit", "head", 0x8eab1993795e0c10),
+        ("edit", "copy", 0x671571e1b4f9e517),
+        ("edit", "copy+head", 0x284a47715c715922),
+        ("edit", "copy-follow", 0x5d0ee3e81bde0fc9),
+        ("edit", "copy-follow+head", 0xd8f972d10728a042),
+        ("edit", "copy-gate", 0xf217d2a157557b59),
+        ("edit", "copy-gate+head", 0x89ded35ad2a71e65),
+        ("fresh", "head", 0x0b13b0130ed1e5d3),
+        ("fresh", "copy", 0x01434d868afd9f18),
+        ("fresh", "copy+head", 0x95e2eb368eb71cae),
+        ("fresh", "copy-follow", 0x01434d868afd9f18),
+        ("fresh", "copy-follow+head", 0x95e2eb368eb71cae),
+        ("fresh", "copy-gate", 0xfb38fc03ce980b79),
+        ("fresh", "copy-gate+head", 0x8bc1d0a4ebc84dac),
+        ("rewrite", "head", 0x17597aa640aac4b4),
+        ("rewrite", "copy", 0x518cbdf982b4eefb),
+        ("rewrite", "copy+head", 0xdfefe2098010518a),
+        ("rewrite", "copy-follow", 0x518cbdf982b4eefb),
+        ("rewrite", "copy-follow+head", 0xdfefe2098010518a),
+        ("rewrite", "copy-gate", 0x8236ff3483173cd7),
+        ("rewrite", "copy-gate+head", 0x4932e79da2a368c4),
+        ("chatter", "head", 0x497924c215bcd7c7),
+        ("chatter", "copy", 0x180112e2047b03c4),
+        ("chatter", "copy+head", 0xe2a0b70df7da8c97),
+        ("chatter", "copy-follow", 0x180112e2047b03c4),
+        ("chatter", "copy-follow+head", 0xe2a0b70df7da8c97),
+        ("chatter", "copy-gate", 0x205a6767a810b954),
+        ("chatter", "copy-gate+head", 0xa9210ed6516b36c1),
+    ];
+
+    fn cuda_rule_digest(name: &str, s: &str) -> u64 {
+        let rules = [AutoK::TUNED, AutoK::WIDE_ROWS_JOB, kmin2()];
+        let mut h: u64 = 0xcbf29ce484222325;
+        for auto in rules {
+            for max_new in [1usize, 7, 64, 400] {
+                let (prompt, m) = case(name);
+                let (mut fake, first) = Fake::new(m, &prompt);
+                let g = auto_loop(&mut fake, first, &prompt, max_new, &[STOP], auto, DraftSource::parse(s).unwrap()).unwrap();
+                let mut f = |x: u64| {
+                    h ^= x;
+                    h = h.wrapping_mul(0x100000001b3);
+                };
+                for p in &g.pass_log {
+                    f(p.0 as u64);
+                    f(p.1 as u64);
+                    f(p.2.to_bits());
+                    f(p.3.to_bits());
+                }
+                for &c in g.chosen.iter().chain(&g.hist) {
+                    f(c as u64);
+                }
+                for &t in &g.tokens {
+                    f(t as u64);
+                }
+                for x in [g.copy_passes, g.copy_drafted, g.copy_accepted, g.gate_opens, fake.taps] {
+                    f(x as u64);
+                }
+                for c in &fake.commits {
+                    f(c.0 as u64);
+                    f(c.1 as u64);
+                }
+            }
+        }
+        h
+    }
+
+    #[test]
+    fn the_cuda_rule_decides_as_recorded() {
+        for (name, s, want) in CUDA_RULE_RECORD {
+            assert_eq!(cuda_rule_digest(name, s), want, "{name} {s}");
+        }
+    }
+
+    #[test]
+    fn auto_k_parses_and_refuses() {
+        assert_eq!(AutoK::default(), AutoK::TUNED);
+        assert_eq!(AutoK::parse("5,0.8,0,0,8,0").unwrap(), AutoK::TUNED);
+        assert_eq!(AutoK::parse("6,0.25,8,0,2,0").unwrap(), AutoK::WIDE_ROWS_JOB);
+        assert_eq!(AutoK::parse("5,0.8,0").unwrap(), AutoK::TUNED);
+        assert!(AutoK::parse("5,0.8,0,0,8,1").unwrap().calibration().unwrap().count_draft);
+        for bad in ["5,0.8,0,0,8,true", "5,0.8,0,0,8,2", "5,0.8,0,0,8,", "5,0.8", "5,0.8,0,0", "x,0.8,0"] {
+            assert!(AutoK::parse(bad).is_err(), "{bad} accepted");
+        }
+        assert_eq!(AutoK::METAL, AutoK { kmax: 7, rule: AutoRule::Buckets { tau: 0.3 } });
+        assert_eq!(AutoK::METAL.calibration(), None);
+    }
+
+    /// `ops/inkling/spec_sim.py`'s `Auto` defaults to the same rule as [`AutoK::TUNED`].
+    #[test]
+    fn tuned_rule_is_the_one_default() {
+        let src = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../ops/inkling/spec_sim.py")).expect("ops/inkling/spec_sim.py");
+        let line = src.lines().find(|l| l.trim_start().starts_with("def __init__(self, kmax=")).expect("Auto.__init__ in spec_sim.py");
+        let c = AutoK::TUNED.calibration().unwrap();
+        let want = format!(
+            "def __init__(self, kmax={}, stop_p={}, plain_run={}, misses=2, kmin={}, prior={:.1}, count_draft={}",
+            AutoK::TUNED.kmax,
+            c.stop_p,
+            c.plain_run,
+            c.kmin,
+            c.prior,
+            if c.count_draft { "True" } else { "False" }
+        );
+        assert!(line.trim_start().starts_with(&want), "spec_sim.py: {line:?}, want {want:?}");
+    }
+
+    /// What the Mac's rule meets in the tests: the target's picks are `next(history)`; the drafter's chain from a
+    /// history follows the target three times in four, with probabilities spread over the tenths (high when right,
+    /// low when wrong); the margins are a function of the position. The clock moves by fixed costs, the drafter's
+    /// appends included; a rows pass of T rows costs `1 + 0.1 (T - 1)` plain steps, cheap enough that the rule's
+    /// measured costs make copies pay once a drafted pass has timed a row count.
+    struct Script {
+        next: Model,
+        clock: f64,
+        /// Every append to the drafter, in positions, in order.
+        appends: Vec<usize>,
+    }
+
+    impl Script {
+        fn chain(&mut self, hist: &[u32], anchor: u32, k: usize, go: &mut dyn FnMut(f32) -> bool) -> Vec<(u32, f32)> {
+            let mut c = hist.to_vec();
+            c.push(anchor);
+            let mut out = vec![];
+            self.clock += 0.02;
+            for i in 0..k {
+                let right = (self.next)(&c);
+                let x = (c.len() * 31 + i * 17) % 40;
+                let wrong = x % 4 == 3;
+                let (tok, p) = if wrong { (right + 1, 0.05 + 0.015 * x as f32) } else { (right, 0.4 + 0.015 * x as f32) };
+                self.clock += 0.05;
+                if !go(p) {
+                    break;
+                }
+                out.push((tok, p));
+                c.push(tok);
+            }
+            out
+        }
+        fn rows_s(t: usize) -> f64 {
+            1.0 + 0.1 * (t - 1) as f64
+        }
+        fn margin(len: usize) -> f32 {
+            ((len * 7) % 13) as f32 * 0.25
+        }
+        fn append(&mut self, n: usize) {
+            if n > 0 {
+                self.appends.push(n);
+                self.clock += 0.01 * n as f64;
+            }
+        }
+    }
+
+    /// The Mac's rule on [`AutoTarget`], with the drafter's appends through [`TapQueue`] as `spec::MetalTarget` does.
+    struct Bucketed {
+        sc: Script,
+        hist: Vec<u32>,
+        taps: TapQueue<usize>,
+        margins: Vec<f32>,
+    }
+
+    impl AutoTarget for Bucketed {
+        fn plain(&mut self, id: u32, tapped: bool) -> Result<u32> {
+            self.hist.push(id);
+            self.sc.clock += PLAIN_S;
+            self.taps.plain(tapped.then_some(1));
+            self.margins = vec![Script::margin(self.hist.len())];
+            Ok((self.sc.next)(&self.hist))
+        }
+        fn rows(&mut self, rows: &[u32], tapped: bool, gate: &dyn Fn(&[u32]) -> usize) -> Result<(Vec<u32>, usize)> {
+            let mut h = self.hist.clone();
+            let mut picks = vec![];
+            self.margins.clear();
+            for &r in rows {
+                h.push(r);
+                picks.push((self.sc.next)(&h));
+                self.margins.push(Script::margin(h.len()));
+            }
+            let a = gate(&picks);
+            self.hist.extend_from_slice(&rows[..=a]);
+            self.sc.clock += Script::rows_s(rows.len());
+            if let Some(n) = self.taps.rows(tapped.then_some(a + 1)) {
+                self.sc.append(n);
+            }
+            Ok((picks, a))
+        }
+        fn head_begin(&mut self, _anchor: u32) -> Result<()> {
+            unreachable!("the bucket rule asks for chains")
+        }
+        fn head_next(&mut self) -> Result<(u32, f32)> {
+            unreachable!("the bucket rule asks for chains")
+        }
+        fn head_prepare(&mut self) -> Result<()> {
+            let held: usize = self.taps.chain().into_iter().sum();
+            self.sc.append(held);
+            Ok(())
+        }
+        fn head_chain(&mut self, anchor: u32, k: usize, go: &mut dyn FnMut(f32) -> bool) -> Result<Vec<(u32, f32)>> {
+            let hist = self.hist.clone();
+            Ok(self.sc.chain(&hist, anchor, k, go))
+        }
+        fn margin(&self, row: usize) -> Option<f32> {
+            self.margins.get(row).copied()
+        }
+        fn now(&self) -> f64 {
+            self.sc.clock
+        }
+    }
+
+    /// The Mac's `auto_inner` as it stood at `9e464d15` (`inkling/spec.rs`), transcribed line for line with its
+    /// model and drafter calls on the [`Script`]: `forward` one row, `forward_rows_exact` then `commit_rows`, the
+    /// pending taps and the drafter's `append` and `draft_until`. Its state is the rule's [`BucketState`], moved
+    /// unchanged.
+    fn auto_9e464d15(sc: &mut Script, prompt: &[u32], max_new: usize, stop: &[u32], kmax: usize, tau: f32, src: DraftSource) -> GenOut {
+        let head_on = src.head;
+        let copy_on = src.copy.is_some();
+        let mut hist = prompt.to_vec();
+        let (mut anchor, mut margin) = ((sc.next)(&hist), Script::margin(hist.len()));
+        let mut out = GenOut { hist: vec![0; kmax + 1], ..Default::default() };
+        let t1 = sc.clock;
+        let mut st = BucketState::new(kmax);
+        let (mut idle_left, mut empty) = (2usize, 0usize);
+        let mut pending: Vec<usize> = vec![];
+        let mut text: Vec<u32> = if copy_on { prompt.to_vec() } else { vec![] };
+        let mut source: Option<(usize, usize)> = None;
+        'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
+            out.tokens.push(anchor);
+            out.margins.push(margin);
+            if copy_on {
+                text.push(anchor);
+            }
+            if out.tokens.len() == max_new {
+                break;
+            }
+            let mut drafts: Vec<(u32, f32)> = vec![];
+            let mut copied = false;
+            if copy_on {
+                let room = kmax.min(max_new - out.tokens.len());
+                let prefer = source.map(|(from, then)| from + text.len() - then);
+                if let Some(c) = copy::propose_from(&text, room, src.copy.unwrap(), prefer) {
+                    source = Some((c.from, text.len()));
+                    let rates = vec![st.copy_rate(); c.tokens.len()];
+                    let n = st.choose_rates(&rates);
+                    drafts = c.tokens[..n].iter().map(|&t| (t, f32::NAN)).collect();
+                    copied = n > 0;
+                }
+            }
+            if !copied && idle_left == 0 && head_on {
+                if !pending.is_empty() {
+                    let n = pending.iter().sum();
+                    sc.append(n);
+                    pending.clear();
+                }
+                let td = sc.clock;
+                let mut keep = 1.0f64;
+                let mut go = |p: f32| {
+                    keep *= st.rate(p);
+                    keep >= f64::from(tau)
+                };
+                drafts = sc.chain(&hist, anchor, kmax, &mut go);
+                let ds = sc.clock - td;
+                out.draft_s += ds;
+                BucketState::ema(&mut st.draft_s, ds);
+                let probs: Vec<f32> = drafts.iter().map(|d| d.1).collect();
+                drafts.truncate(st.choose(&probs));
+            }
+            let tp = sc.clock;
+            if drafts.is_empty() {
+                hist.push(anchor);
+                sc.clock += PLAIN_S;
+                out.passes += 1;
+                out.hist[0] += 1;
+                if head_on {
+                    pending.push(1);
+                }
+                (anchor, margin) = ((sc.next)(&hist), Script::margin(hist.len()));
+                BucketState::ema(&mut st.cost[0], sc.clock - tp);
+                if idle_left > 0 {
+                    idle_left -= 1;
+                } else {
+                    empty += 1;
+                    if empty >= 2 {
+                        idle_left = 8;
+                        empty = 0;
+                    }
+                }
+                continue;
+            }
+            let mut rows = Vec::with_capacity(drafts.len() + 1);
+            rows.push(anchor);
+            rows.extend(drafts.iter().map(|d| d.0));
+            let mut h = hist.clone();
+            let mut pm = vec![];
+            for &r in &rows {
+                h.push(r);
+                pm.push(((sc.next)(&h), Script::margin(h.len())));
+            }
+            sc.clock += Script::rows_s(rows.len());
+            out.passes += 1;
+            let a = drafts.iter().zip(pm.iter().map(|p| p.0)).take_while(|(d, p)| d.0 == *p).count();
+            out.drafted += drafts.len();
+            out.accepted += a;
+            out.hist[a] += 1;
+            hist.extend_from_slice(&rows[..=a]);
+            if head_on {
+                if copied {
+                    pending.push(a + 1);
+                } else {
+                    sc.append(a + 1);
+                }
+            }
+            BucketState::ema(&mut st.cost[drafts.len()], sc.clock - tp);
+            if copied {
+                out.copy_passes += 1;
+                out.copy_drafted += drafts.len();
+                out.copy_accepted += a;
+                st.copy_acc.0 += a as f64;
+                st.copy_acc.1 += (a + 1).min(drafts.len()) as f64;
+            } else {
+                for (i, d) in drafts.iter().enumerate().take((a + 1).min(drafts.len())) {
+                    st.see(d.1, i < a);
+                }
+                empty = if a == 0 { empty + 1 } else { 0 };
+                if empty >= 2 {
+                    idle_left = 8;
+                    empty = 0;
+                }
+            }
+            for (i, d) in drafts[..a].iter().enumerate() {
+                if stop.contains(&d.0) || out.tokens.len() == max_new {
+                    break 'gen;
+                }
+                out.tokens.push(d.0);
+                out.margins.push(pm[i].1);
+                if copy_on {
+                    text.push(d.0);
+                }
+            }
+            (anchor, margin) = pm[a];
+        }
+        out.decode_s = sc.clock - t1;
+        out
+    }
+
+    /// The Mac's rule, now [`bucket_loop`] behind [`AutoTarget`], decides as its loop of `9e464d15` did: on every
+    /// model, source, tau and length, the same tokens, margins, passes, drafts kept (`hist`), copy counts, drafter
+    /// seconds, and the same appends to the drafter in the same order.
+    #[test]
+    fn the_metal_rule_decides_as_its_loop_did() {
+        let mac_sources = ["head", "copy", "copy+head", "copy-follow", "copy-follow+head"];
+        let mut seen_hist = std::collections::BTreeSet::new();
+        for name in ["edit", "fresh", "rewrite", "chatter"] {
+            for s in mac_sources {
+                for tau in [0.3f32, 0.5, 0.05] {
+                    for max_new in [1usize, 2, 9, 64, 400] {
+                        let src = DraftSource::parse(s).unwrap();
+                        let (prompt, m) = case(name);
+                        let mut old_sc = Script { next: m, clock: 0.0, appends: vec![] };
+                        let old = auto_9e464d15(&mut old_sc, &prompt, max_new, &[STOP], 7, tau, src);
+                        let (_, m) = case(name);
+                        let first = m(&prompt);
+                        let mut b = Bucketed {
+                            sc: Script { next: m, clock: 0.0, appends: vec![] },
+                            hist: prompt.clone(),
+                            taps: TapQueue::default(),
+                            margins: vec![Script::margin(prompt.len())],
+                        };
+                        let auto = AutoK { kmax: 7, rule: AutoRule::Buckets { tau } };
+                        let new = auto_loop(&mut b, first, &prompt, max_new, &[STOP], auto, src).unwrap();
+                        let tag = format!("{name} {s} tau {tau} max_new {max_new}");
+                        assert_eq!(new.tokens, old.tokens, "{tag}");
+                        assert_eq!(new.margins, old.margins, "{tag}");
+                        assert_eq!((&new.hist, new.passes, new.drafted, new.accepted), (&old.hist, old.passes, old.drafted, old.accepted), "{tag}");
+                        assert_eq!((new.copy_passes, new.copy_drafted, new.copy_accepted), (old.copy_passes, old.copy_drafted, old.copy_accepted), "{tag}");
+                        assert_eq!((new.draft_s, new.decode_s), (old.draft_s, old.decode_s), "{tag}");
+                        assert_eq!(b.sc.appends, old_sc.appends, "{tag}");
+                        assert_eq!(new.pass_log.len(), new.passes, "{tag}");
+                        seen_hist.insert((s, new.hist.iter().skip(1).any(|&n| n > 0), new.copy_passes > 0));
+                    }
+                }
+            }
+        }
+        // The cases reach drafted passes that keep drafts and copied ones, so the comparison reads both paths.
+        for want in [("head", true, false), ("copy+head", true, true), ("copy-follow+head", true, true)] {
+            assert!(seen_hist.contains(&want), "{want:?} not reached: {seen_hist:?}");
+        }
+        // A gate is the CUDA rule's.
+        let (prompt, m) = case("edit");
+        let first = m(&prompt);
+        let mut b = Bucketed { sc: Script { next: m, clock: 0.0, appends: vec![] }, hist: prompt.clone(), taps: TapQueue::default(), margins: vec![] };
+        assert!(auto_loop(&mut b, first, &prompt, 9, &[STOP], AutoK::METAL, DraftSource::parse("copy-gate").unwrap()).is_err());
+    }
+
+    #[test]
+    fn the_tap_queue_appends_as_the_mac_loop_did() {
+        let mut q = TapQueue::default();
+        q.plain(Some(1));
+        q.plain(None);
+        q.plain(Some(1));
+        assert_eq!(q.rows(Some(3)), None, "a copied pass waits");
+        assert_eq!(q.chain(), vec![1, 1, 3]);
+        assert_eq!(q.rows(Some(4)), Some(4), "a drafted pass goes at once");
+        assert_eq!(q.rows(Some(2)), None, "the next pass is not drafted");
+        q.chain();
+        q.plain(Some(1));
+        assert_eq!(q.rows(Some(5)), None, "a plain step after a chain ends it");
+        assert_eq!(q.chain(), vec![1, 5]);
+        assert_eq!(q.chain(), Vec::<usize>::new());
     }
 }

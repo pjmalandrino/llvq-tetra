@@ -10,34 +10,23 @@
 
 use std::time::Instant;
 
-use candle_core::{DType, Device, Result, Tensor};
+use candle_core::{DType, Result, Tensor};
 
 use super::draft::{Chain, DraftHead, DraftRun, Drafter, RowsFn};
 use super::spec_auto::{auto_loop, AutoTarget};
-use super::{layers, prefill_pieces, Inkling, InklingCache};
+use super::{prefill_pieces, Inkling, InklingCache};
 
-/// The visits whose outputs are the drafter's first three taps (the inputs of visits 5, 23 and 41,
-/// `mtp_config.target_layer_ids`); the fourth is the final normed state.
-pub const TAP_VISITS: [usize; 3] = [4, 22, 40];
+/// The visits whose outputs are the drafter's first three taps: the visits before
+/// [`super::DRAFT_TAP_INPUTS`] (the inputs of visits 5, 23 and 41, `mtp_config.target_layer_ids`); the fourth is the
+/// final normed state.
+pub const TAP_VISITS: [usize; 3] = [
+    super::DRAFT_TAP_INPUTS[0] - 1,
+    super::DRAFT_TAP_INPUTS[1] - 1,
+    super::DRAFT_TAP_INPUTS[2] - 1,
+];
 
-/// The first maximum of a row.
-pub fn first_max(v: &[f32]) -> u32 {
-    let (mut best, mut at) = (f32::NEG_INFINITY, 0usize);
-    for (i, &x) in v.iter().enumerate() {
-        if x > best {
-            best = x;
-            at = i;
-        }
-    }
-    at as u32
-}
-
-/// Every row's first maximum, the logits read to the host.
-pub fn host_picks(logits: &Tensor) -> Result<Vec<u32>> {
-    let l = logits.to_dtype(DType::F32)?.to_device(&Device::Cpu)?;
-    let l = if l.rank() == 1 { l.unsqueeze(0)? } else { l };
-    Ok(l.to_vec2::<f32>()?.iter().map(|r| first_max(r)).collect())
-}
+/// The host argmax both backends pick with, defined beside the auto loop on every build.
+pub use super::spec_auto::{first_max, host_picks};
 
 /// What [`Inkling::lever_check`] found, per drafter (index 0 the reference).
 #[derive(Debug, Clone, Default)]
@@ -59,8 +48,8 @@ pub struct LeverCheck {
 /// What one generation did, defined beside the auto loop on every build.
 pub use super::spec_auto::GenOut;
 
-/// The knobs of `--spec-k auto` ([`Inkling::greedy_auto`]), defined beside the drafter.
-pub use super::draft::AutoK;
+/// The knobs of `--spec-k auto` ([`Inkling::greedy_auto`]), defined beside the auto loop.
+pub use super::spec_auto::AutoK;
 
 /// Where the drafts of `--spec-k auto` come from ([`Inkling::greedy_auto`]), defined beside the auto loop.
 pub use super::spec_auto::DraftSource;
@@ -106,7 +95,7 @@ impl AutoTarget for CudaTarget<'_> {
     }
 
     fn head_begin(&mut self, anchor: u32) -> Result<()> {
-        let embed = |t: u32| self.model.embed_normed(t);
+        let embed = |t: u32| self.model.embed_normed(&[t]);
         self.run = Some(self.drafter.begin(anchor, &embed)?);
         Ok(())
     }
@@ -126,20 +115,6 @@ impl AutoTarget for CudaTarget<'_> {
 }
 
 impl Inkling {
-    /// The normed embedding of one token, `[1, H]`, as the one-row step computes it.
-    pub fn embed_normed(&self, id: u32) -> Result<Tensor> {
-        let r = match &self.embed_table {
-            Some(t) => t.rows(&[id], &self.dev)?,
-            None => self.ck.embed_rows(&[id], &self.dev)?,
-        };
-        layers::rms_norm(&r, &self.embed_norm, self.cfg.rms_norm_eps)
-    }
-
-    /// The served head on states `h` `[T, H]`: softcapped logits.
-    pub fn head_logits(&self, h: &Tensor) -> Result<Tensor> {
-        self.head(h)
-    }
-
     /// Read `prompt` in the model's pieces with the visits recorded: the last row's logits and the drafter's taps of
     /// every position, `[n, 4, H]` f32 a piece.
     fn read_prompt(&self, cache: &mut InklingCache, prompt: &[u32]) -> Result<(Tensor, Vec<Tensor>)> {
@@ -200,7 +175,7 @@ impl Inkling {
         let mut anchor = host_picks(&logits)?[0];
         let mut out = GenOut { first_s: t0.elapsed().as_secs_f64(), hist: vec![0; k + 1], ..Default::default() };
         let t1 = Instant::now();
-        let embed = |t: u32| self.embed_normed(t);
+        let embed = |t: u32| self.embed_normed(&[t]);
         let head = |h: &Tensor| self.head(h);
         'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
             out.tokens.push(anchor);
@@ -276,7 +251,7 @@ impl Inkling {
             }
         }
         let mut next = host_picks(&logits)?[0];
-        let embed = |t: u32| self.embed_normed(t);
+        let embed = |t: u32| self.embed_normed(&[t]);
         let head = |h: &Tensor| self.head(h);
         let raw = self.head_raw();
         let dh = DraftHead { capped: &head, raw: raw.as_ref().map(|(f, v, c)| (f as RowsFn, *v, *c)) };
@@ -355,7 +330,7 @@ impl Inkling {
         let mut next = host_picks(&logits)?[0];
         let mut out = GenOut { first_s: t0.elapsed().as_secs_f64(), ..Default::default() };
         let t1 = Instant::now();
-        let embed = |t: u32| self.embed_normed(t);
+        let embed = |t: u32| self.embed_normed(&[t]);
         let head = |h: &Tensor| self.head(h);
         let raw = self.head_raw();
         let dh = DraftHead { capped: &head, raw: raw.as_ref().map(|(f, v, c)| (f as RowsFn, *v, *c)) };
