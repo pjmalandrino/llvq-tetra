@@ -676,6 +676,7 @@ fn attn_dense_kernel_bench() -> Result<()> {
         ("bf16", vec![]),
         ("bf16 two rows", vec!["flip_attn_r2".to_string()]),
         ("bf16 four rows", vec!["flip_attn_r4".to_string()]),
+        ("bf16 two rows unrolled", vec!["flip_attn_r2".to_string(), "flip_prod_unroll".to_string()]),
     ];
     if q8 {
         arms.push(("int8 g64", vec!["flip_attn_q8".to_string()]));
@@ -804,12 +805,8 @@ fn attn_r2_is_bit_exact() -> Result<()> {
             let dw = AttnDenseWeights::new(&w, &cfg, &mtl)?;
             let a = Tensor::from_vec(c.a[0].clone(), (1, d.nh * d.hd), &mtl)?;
             let mut outs: Vec<Vec<Vec<f32>>> = vec![];
-            for flip in ["", "flip_attn_r2", "flip_attn_r4"] {
-                set_switches(&if flip.is_empty() {
-                    vec![]
-                } else {
-                    vec![flip.to_string()]
-                });
+            for flip in ["", "flip_attn_r2", "flip_attn_r4", "flip_attn_r2+flip_prod_unroll"] {
+                set_switches(&flip.split('+').filter(|f| !f.is_empty()).map(str::to_string).collect::<Vec<_>>());
                 let mut rings = KvRings::new(
                     &mtl,
                     &dw,

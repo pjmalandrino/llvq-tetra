@@ -244,3 +244,14 @@ PHASE TABLE WITH THE CLASS A LEVERS ON (ablate2, 32-token prompt, 16 rounds of 4
     head              -0.633 (0.9767, 16/16)                  -0.677
   Attention is the largest phase left: about 8 ms of BF16 products and out (attn minus scores and attn_out
   bookkeeping), which attn_q8 halves in bytes. MoE is next at 8.3 ms.
+
+prod_unroll: THE BF16 ATTENTION PRODUCTS AND OUT WITH LOADS THREE STRIDES AHEAD (class A), REFUTED
+  ad_products_r2u and ad_out_r2u: attn_r2's kernels with each lane's loads issued three strides ahead, sums in the
+  served order. Twin green (twin-pu.log: attn_r2_is_bit_exact with the arm attn_r2 + prod_unroll, 336 outputs).
+  Kernel bench (abench-pu.log, 7 rounds, load about 5): stage_in 160.91 us against 157.40 for attn_r2, stage_out
+  41.95 against 39.09: nothing.
+  ab9, 32-token prompt, 42 rounds of 4 steps, 513 tokens, load about 2:
+    none 36.81 ms [32.96, 51.04]; K 29.40; K + prod_unroll 29.91
+    prod_unroll against K: delta +0.525 ms, ratio 1.0180 [0.6242, 1.0838], faster in 6/42. Refuted.
+  Logits of ab9 equal ref513 (5cc2a03e...). The stage_in launch is not waiting on its loads the way the glue and the
+  scores were: it streams at 250 to 280 GB/s with or without the loads ahead. No mutant built for a refuted lever.

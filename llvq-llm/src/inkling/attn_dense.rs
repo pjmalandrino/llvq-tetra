@@ -486,6 +486,108 @@ kernel void ad_out_r2(
     }
 }
 
+// Lever prod_unroll (class A, night of 2026-12-11): ad_products_r2 and
+// ad_out_r2 with each lane's loads issued AD_U strides ahead of its sums. Each
+// row's sum keeps the served order: same lanes, strides ascending, dot8, simd_sum.
+#define AD_U 3u
+
+kernel void ad_products_r2u(
+    device const float *xq [[buffer(0)]],
+    device const float *xk [[buffer(1)]],
+    device const float *xv [[buffer(2)]],
+    device const uint4 *w [[buffer(3)]],
+    device float *out [[buffer(4)]],
+    constant ProdArgs &a [[buffer(5)]],
+    uint tg [[threadgroup_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]])
+{
+    const uint r0 = (tg * NSG + sg) * AD_R;
+    if (r0 >= a.rows) { return; }
+    const uint n8 = a.h / 8u;
+    device const packed_float4 *x4[AD_R];
+    device const uint4 *wr[AD_R];
+    float acc[AD_R];
+    for (uint t = 0u; t < AD_R; t++) {
+        uint r = min(r0 + t, a.rows - 1u);
+        device const float *x = r < a.q_rows ? xq : (r < a.q_rows + a.k_rows ? xk : xv);
+        x4[t] = (device const packed_float4 *)x;
+        wr[t] = w + (ulong)r * n8;
+        acc[t] = 0.0f;
+    }
+    uint i = lane;
+    for (; i + 32u * (AD_U - 1u) < n8; i += 32u * AD_U) {
+        uint4 wv[AD_R][AD_U];
+        float4 y0[AD_R][AD_U];
+        float4 y1[AD_R][AD_U];
+        for (uint u = 0u; u < AD_U; u++) {
+            uint j = i + 32u * u;
+            for (uint t = 0u; t < AD_R; t++) {
+                wv[t][u] = wr[t][j];
+                y0[t][u] = float4(x4[t][2u * j]);
+                y1[t][u] = float4(x4[t][2u * j + 1u]);
+            }
+        }
+        for (uint u = 0u; u < AD_U; u++) {
+            for (uint t = 0u; t < AD_R; t++) { acc[t] = dot8(wv[t][u], y0[t][u], y1[t][u], acc[t]); }
+        }
+    }
+    for (; i < n8; i += 32u) {
+        for (uint t = 0u; t < AD_R; t++) {
+            acc[t] = dot8(wr[t][i], float4(x4[t][2u * i]), float4(x4[t][2u * i + 1u]), acc[t]);
+        }
+    }
+    for (uint t = 0u; t < AD_R; t++) {
+        float v = simd_sum(acc[t]);
+        if (lane == 0u && r0 + t < a.rows) { out[r0 + t] = v; }
+    }
+}
+
+kernel void ad_out_r2u(
+    device const float *av [[buffer(0)]],
+    device const float *gate [[buffer(1)]],
+    device const uint4 *w [[buffer(2)]],
+    device float *out [[buffer(3)]],
+    constant OutArgs &p [[buffer(4)]],
+    uint tg [[threadgroup_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]])
+{
+    const uint r0 = (tg * NSG + sg) * AD_R;
+    if (r0 >= p.rows) { return; }
+    device const packed_float4 *a4 = (device const packed_float4 *)av;
+    device const packed_float4 *g4 = (device const packed_float4 *)gate;
+    const uint n8 = p.din / 8u;
+    device const uint4 *wr[AD_R];
+    float acc[AD_R];
+    for (uint t = 0u; t < AD_R; t++) { wr[t] = w + (ulong)min(r0 + t, p.rows - 1u) * n8; acc[t] = 0.0f; }
+    uint i = lane;
+    for (; i + 32u * (AD_U - 1u) < n8; i += 32u * AD_U) {
+        uint4 wv[AD_R][AD_U];
+        float4 a0[AD_U], a1[AD_U], b0[AD_U], b1[AD_U];
+        for (uint u = 0u; u < AD_U; u++) {
+            uint j = i + 32u * u;
+            a0[u] = float4(a4[2u * j]); b0[u] = float4(g4[2u * j]);
+            a1[u] = float4(a4[2u * j + 1u]); b1[u] = float4(g4[2u * j + 1u]);
+            for (uint t = 0u; t < AD_R; t++) { wv[t][u] = wr[t][j]; }
+        }
+        for (uint u = 0u; u < AD_U; u++) {
+            float4 x0 = a0[u] * b0[u];
+            float4 x1 = a1[u] * b1[u];
+            for (uint t = 0u; t < AD_R; t++) { acc[t] = dot8(wv[t][u], x0, x1, acc[t]); }
+        }
+    }
+    for (; i < n8; i += 32u) {
+        float4 x0 = float4(a4[2u * i]) * float4(g4[2u * i]);
+        float4 x1 = float4(a4[2u * i + 1u]) * float4(g4[2u * i + 1u]);
+        for (uint t = 0u; t < AD_R; t++) { acc[t] = dot8(wr[t][i], x0, x1, acc[t]); }
+    }
+    for (uint t = 0u; t < AD_R; t++) {
+        float v = simd_sum(acc[t]);
+        if (lane == 0u && r0 + t < p.rows) { out[r0 + t] = v; }
+    }
+}
+
 // Lever attn_r4: the same with four rows a SIMD-group.
 #define AD_R4 4u
 
@@ -1221,6 +1323,9 @@ pub struct AttnDense {
     /// `ad_products_r4` and `ad_out_r4` (lever `attn_r4`).
     #[cfg(all(target_os = "macos", feature = "metal"))]
     r4: [Pipe; 2],
+    /// `ad_products_r2u` and `ad_out_r2u` (lever `prod_unroll`, over `attn_r2`).
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    r2u: [Pipe; 2],
     /// The module the functions live in.
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     _module: llvq_cuda::gpu::Cuda,
@@ -1288,13 +1393,16 @@ impl AttnDense {
             "ad_out_r2",
             "ad_products_r4",
             "ad_out_r4",
+            "ad_products_r2u",
+            "ad_out_r2u",
         ]);
         let mut p = compile(dev, &names)?.into_iter();
-        let mut next = || p.next().expect("eleven pipelines");
+        let mut next = || p.next().expect("thirteen pipelines");
         let (products, finish, out, ring_state, widen) = (next(), next(), next(), next(), next());
         let q8 = [next(), next()];
         let r2 = [next(), next()];
         let r4 = [next(), next()];
+        let r2u = [next(), next()];
         let k = Self {
             products,
             finish,
@@ -1304,6 +1412,7 @@ impl AttnDense {
             q8,
             r2,
             r4,
+            r2u,
         };
         for (name, pipe, tg) in [
             ("ad_products", &k.products, MV_TG),
@@ -1351,6 +1460,10 @@ impl AttnDense {
                 Some(_) => &self.q8[0],
                 #[cfg(all(target_os = "macos", feature = "metal"))]
                 None if super::layers::phases::lever("attn_r4") => &self.r4[0],
+                #[cfg(all(target_os = "macos", feature = "metal"))]
+                None if super::layers::phases::lever("attn_r2") && super::layers::phases::lever("prod_unroll") => {
+                    &self.r2u[0]
+                }
                 #[cfg(all(target_os = "macos", feature = "metal"))]
                 None if super::layers::phases::lever("attn_r2") => &self.r2[0],
                 _ => &self.products,
@@ -1472,6 +1585,10 @@ impl AttnDense {
                 Some(_) => &self.q8[1],
                 #[cfg(all(target_os = "macos", feature = "metal"))]
                 None if super::layers::phases::lever("attn_r4") => &self.r4[1],
+                #[cfg(all(target_os = "macos", feature = "metal"))]
+                None if super::layers::phases::lever("attn_r2") && super::layers::phases::lever("prod_unroll") => {
+                    &self.r2u[1]
+                }
                 #[cfg(all(target_os = "macos", feature = "metal"))]
                 None if super::layers::phases::lever("attn_r2") => &self.r2[1],
                 _ => &self.out,
