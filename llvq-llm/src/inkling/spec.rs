@@ -460,6 +460,8 @@ fn auto_inner(
     let mut pending: Vec<Tensor> = vec![];
     // The text so far, for the copy source: the prompt and every emitted token.
     let mut text: Vec<u32> = if copy_on { prompt.to_vec() } else { vec![] };
+    // The last copy's source and the text's length then: where that copy stands now is `from + len - then`.
+    let mut source: Option<(usize, usize)> = None;
     'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
         out.tokens.push(anchor);
         out.margins.push(margin);
@@ -473,7 +475,9 @@ fn auto_inner(
         let mut copied = false;
         if copy_on {
             let room = auto.kmax.min(max_new - out.tokens.len());
-            if let Some(c) = copy::propose(&text, room, auto.copy) {
+            let prefer = source.map(|(from, then)| from + text.len() - then);
+            if let Some(c) = copy::propose_from(&text, room, auto.copy, prefer) {
+                source = Some((c.from, text.len()));
                 let rates = vec![st.copy_rate(); c.tokens.len()];
                 let n = st.choose_rates(&rates);
                 drafts = c.tokens[..n].iter().map(|&t| (t, f32::NAN)).collect();

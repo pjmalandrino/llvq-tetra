@@ -7,13 +7,14 @@
 //!               [--level 1|2] [--dtype f32|f16|bf16]
 //! inkspec bench --model ... --mtp ... --mtp-config ... --prompts ... --out <report.json> [--kinds math,code,chat]
 //!               [--per-kind 2] [--skip 1] [--max-new 200] [--k 3,5,7] [--rounds 5] [--level 1|2] [--dtype f32]
-//!               [--spec-draft head,copy,copy+head] [--copy-n 2..4]
+//!               [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head] [--copy-n 2..4]
 //! ```
 //!
 //! `--k auto` gives one arm for each draft source of `--spec-draft` (default `head`, the block drafter only):
 //! `copy` drafts the tokens that followed the last occurrence of the text's last 2 to 4 tokens (`--copy-n`) in the
 //! prompt and the text emitted so far, and takes a plain step when nothing matches; `copy+head` copies when it can
-//! and asks the block drafter otherwise. The drafter is not loaded when no arm reads it.
+//! and asks the block drafter otherwise. The `-follow` forms keep a copy under way on its source
+//! (`inkling::copy::propose_from`). The drafter is not loaded when no arm reads it.
 //!
 //! `ident` decodes each prompt plainly, then drafted at every K, and compares the token lists: the gate is that
 //! every list is the plain one. `bench` runs the arms plain, k3, k5, k7 for each prompt in alternated rounds (one
@@ -33,14 +34,21 @@ use llvq_llm::inkling::draft::{DraftConfig, Drafter};
 use llvq_llm::inkling::copy::CopyConfig;
 use llvq_llm::inkling::spec::{greedy_auto, greedy_drafted, greedy_plain, AutoK, DraftSource, GenOut, Verify};
 
-/// The arm number of `--k auto` in the reports: `k1000` drafts from the block drafter, `k1001` copies from the
-/// context, `k1002` copies when it can and drafts otherwise (`--spec-draft`).
+/// The arm number of `--k auto` in the reports, `AUTO` plus the index in [`SOURCES`] of its `--spec-draft` name:
+/// `k1000` drafts from the block drafter, `k1001` copies from the context, `k1002` copies when it can and drafts
+/// otherwise, `k1003` and `k1004` are the last two with a copy under way kept on its source.
 const AUTO: usize = 1000;
-const SOURCES: [DraftSource; 3] = [DraftSource::Head, DraftSource::Copy, DraftSource::CopyHead];
+const SOURCES: [(&str, DraftSource, bool); 5] = [
+    ("head", DraftSource::Head, false),
+    ("copy", DraftSource::Copy, false),
+    ("copy+head", DraftSource::CopyHead, false),
+    ("copy-follow", DraftSource::Copy, true),
+    ("copy-follow+head", DraftSource::CopyHead, true),
+];
 
-/// The draft source of an arm number of `--k auto`.
-fn source_of(k: usize) -> Option<DraftSource> {
-    k.checked_sub(AUTO).and_then(|i| SOURCES.get(i).copied())
+/// The draft source of an arm number of `--k auto`, and whether its copies follow their source.
+fn source_of(k: usize) -> Option<(DraftSource, bool)> {
+    k.checked_sub(AUTO).and_then(|i| SOURCES.get(i)).map(|s| (s.1, s.2))
 }
 use llvq_llm::inkling::Inkling;
 use serde_json::{json, Value};
@@ -149,8 +157,10 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
         for s in o.list("k", "3,5,7") {
             if s == "auto" {
                 for src in o.list("spec-draft", "head") {
-                    let d = DraftSource::parse(&src).with_context(|| format!("--spec-draft {src}: head, copy or copy+head"))?;
-                    ks.push(AUTO + SOURCES.iter().position(|&x| x == d).expect("every source has an arm"));
+                    let i = SOURCES.iter().position(|x| x.0 == src).with_context(|| {
+                        format!("--spec-draft {src}: head, copy, copy+head, copy-follow or copy-follow+head")
+                    })?;
+                    ks.push(AUTO + i);
                 }
             } else {
                 ks.push(s.parse::<usize>().with_context(|| format!("--k {s}"))?);
@@ -160,7 +170,11 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
     };
     ensure!(!o.0.contains_key("spec-draft") || ks.iter().any(|&k| k >= AUTO), "--spec-draft needs --k auto");
     let copy = match o.0.get("copy-n").map(String::as_str).unwrap_or("2..4").split_once("..") {
-        Some((a, b)) => CopyConfig { n_min: a.parse()?, n_max: b.parse()? },
+        Some((a, b)) => CopyConfig {
+            n_min: a.parse()?,
+            n_max: b.parse()?,
+            follow: false,
+        },
         None => bail!("--copy-n: <min>..<max>"),
     };
     ensure!(copy.n_min >= 1 && copy.n_min <= copy.n_max, "--copy-n {}..{}", copy.n_min, copy.n_max);
@@ -209,7 +223,7 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
         Some(v) => bail!("--moe-r2 {v}: on or off"),
     }
     let dcfg = DraftConfig::from_config(&o.path("mtp-config")?)?;
-    let needs_head = ks.iter().any(|&k| source_of(k).is_none_or(|s| s.uses_head()));
+    let needs_head = ks.iter().any(|&k| source_of(k).is_none_or(|s| s.0.uses_head()));
     let mut drafter = if needs_head { Some(Drafter::load(&o.path("mtp")?, dcfg, &dev, dtype)?) } else { None };
     let stop = chat.stop_ids();
     let ids: Vec<Vec<u32>> = ps
@@ -236,8 +250,9 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
                 let mut cache = model.new_cache();
                 let g = if k == 0 {
                     greedy_plain(&model, &mut cache, &ids[pi], max_new, &stop)?
-                } else if let Some(src) = source_of(k) {
-                    greedy_auto(&model, &mut cache, drafter.as_mut(), &ids[pi], max_new, &stop, AutoK { src, ..auto })?
+                } else if let Some((src, follow)) = source_of(k) {
+                    let copy = CopyConfig { follow, ..copy };
+                    greedy_auto(&model, &mut cache, drafter.as_mut(), &ids[pi], max_new, &stop, AutoK { src, copy, ..auto })?
                 } else {
                     greedy_drafted(&model, &mut cache, drafter.as_mut().expect("loaded when K is given"), &ids[pi], max_new, &stop, k, verify)?
                 };
@@ -308,7 +323,7 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
     }
     let report = json!({"mode": if bench { "bench" } else { "ident" }, "load": lines, "level": level, "auto_kmax": auto.kmax, "auto_tau": auto.tau,
                         "copy_n": [copy.n_min, copy.n_max],
-                        "arms": arms.iter().map(|&k| json!([k, source_of(k).map_or("fixed", |s| s.name())])).collect::<Vec<_>>(),
+                        "arms": arms.iter().map(|&k| json!([k, k.checked_sub(AUTO).and_then(|i| SOURCES.get(i)).map_or("fixed", |s| s.0)])).collect::<Vec<_>>(),
                         "verify": format!("{verify:?}"),
                         "dtype": format!("{dtype:?}"), "max_new": max_new, "ks": ks, "rounds_timed": timed.len(),
                         "prompts": ps.iter().map(|(k, i, _)| json!([k, i])).collect::<Vec<_>>(),
