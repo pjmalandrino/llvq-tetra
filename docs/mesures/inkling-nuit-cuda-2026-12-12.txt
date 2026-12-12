@@ -327,3 +327,9 @@ rounds, ratio ranges formed round by round.
 
 Predictions against this job. Edit under q8+five was given 155 to 172 tok/s with 0.85 for 150 or more: measured
 153.6, over 150 and under the range. Peaks at 4,509 positions were given 11.7 to 12.9 GB: measured 11.22 and 11.79.
+
+Raw files of section 14, 2026-12-12 (later): the two edit records of `inkling-headline-final-2026-12-12-brut/` over
+1 MB are kept gzipped (`gzip -9 -n`), as the copy job's records are, so that ops/check_big_files.py passes;
+ops/inkling/draft_ceiling.py reads either form and prints the same. sha256 of the uncompressed JSON, unchanged:
+inkrun-edit-base.json 492736641c262da567b223422535824cd25d51a94642e4a0441e59538013e8ff,
+inkrun-edit-q8five.json 65f6d5b173ec98b28b6c76e4fd91d890ee8d62c9a5947235c18c64d525b46909.

@@ -58,11 +58,20 @@ def trace_acceptance():
     return out
 
 
+def load_final(f, cfg):
+    """A record of the headline job; the two edit records are kept gzipped (over 1 MB, ops/check_big_files.py)."""
+    p = FINAL.format(f=f, cfg=cfg)
+    try:
+        return json.load(open(p))
+    except FileNotFoundError:
+        return json.load(gzip.open(p + ".gz"))
+
+
 def served_auto():
     print("2. headline-final L40S, auto, timed rounds: drafts kept, conditional acceptance (selected), costs in ms")
     for cfg in ("base", "q8five"):
         for f in ("held", "edit"):
-            d = json.load(open(FINAL.format(f=f, cfg=cfg)))
+            d = load_final(f, cfg)
             kinds = {p["id"]: p["kind"] for p in d["prompts"]}
             by = {}
             for x in d["runs"]:

@@ -88,3 +88,8 @@ ranges formed round by round. Edit is the TypeScript whole-file prompt alone, 2,
 - The replay predicted x1.13 on the TypeScript edit: measured x1.143 in base and x1.104 under q8+five.
 - Limits. One edit prompt. The 64-token threshold was chosen on these held-out prompts, so this run shows the gate
   costs nothing where it stays closed, not that 64 holds on other texts. Edit over plain: x2.555 in base.
+
+Raw files, 2026-12-12 (later): the two edit records over 1 MB are kept gzipped (`gzip -9 -n`), as the copy job's
+records are, so that ops/check_big_files.py passes. sha256 of the uncompressed JSON, unchanged:
+inkrun-edit-base.json a2c24434eaec1cf0983a71e1ee51959fedf65800af49c0bcee9f2b83720c0769,
+inkrun-edit-q8five.json ade952395289994392bf39a72678f2725511c37ede2dac1f1d81d5cbf1d90368.
