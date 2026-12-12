@@ -20,6 +20,7 @@
 //! the reference (`ops/inkling/dump_ref.py`).
 
 pub mod attn_dense;
+pub mod attn_q8;
 pub mod attn_scores;
 #[cfg(all(target_os = "macos", feature = "metal"))]
 pub mod attn_wgemm;
@@ -1553,6 +1554,9 @@ impl Inkling {
     /// rows widened to f32 a chunk at a time, or the logits of `out_proj`
     /// when it is set.
     fn head(&self, h: &Tensor) -> Result<Tensor> {
+        if layers::phases::switch("skip_head") {
+            return Tensor::zeros((h.dim(0)?, self.cfg.unpadded_vocab_size), DType::F32, h.device());
+        }
         if let Some(p) = &self.out_proj {
             let logits = p.project(h)?;
             let cap = self.cfg.final_logit_softcapping;

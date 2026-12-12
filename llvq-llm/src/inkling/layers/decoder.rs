@@ -9,7 +9,7 @@ use crate::inkling::config::InklingConfig;
 use crate::inkling::loader::NativeCheckpoint;
 
 use super::moe::route_host_bias;
-use super::phases::{mark, Phase};
+use super::phases::{mark, switch, Phase};
 use super::{
     block_attn_res, linear, rms_norm, rms_unweighted, short_conv, AttnWeights, CpuAttnProj, KvConv, MoeSource, Routing,
     SlotCache, DEFAULT_ATTN_CHUNK,
@@ -757,9 +757,15 @@ impl LayerWeights {
             sliding: self.sliding,
             eps,
         };
-        let x = glue.pre(&pre)?;
+        let x = if switch("skip_pre") {
+            if pre.gates.is_some() { Tensor::cat(&[&h, &h, &h], 0)? } else { h.clone() }
+        } else {
+            glue.pre(&pre)?
+        };
         mark(dev, Phase::NormsGates)?;
-        let attn_out = if x.dim(0)? == 1 {
+        let attn_out = if switch("skip_attn") {
+            Tensor::zeros((1, h.dim(1)?), DType::F32, dev)?
+        } else if x.dim(0)? == 1 {
             self.attn.forward_chunked(cfg, &x, &x, &x, cache, DEFAULT_ATTN_CHUNK)?
         } else {
             let (xq, xk, xv) = (x.narrow(0, 0, 1)?, x.narrow(0, 1, 1)?, x.narrow(0, 2, 1)?);
@@ -783,13 +789,24 @@ impl LayerWeights {
             router_w: &self.router_w,
             eps,
         };
-        let pa = glue.post_attn(&post, &mut rings.attn)?;
+        let pa = if switch("skip_post_attn") {
+            super::glue::PostAttn {
+                residual: h.clone(),
+                xn: h.clone(),
+                scores: Tensor::zeros(self.router_w.dim(0)?, DType::F32, dev)?,
+            }
+        } else {
+            glue.post_attn(&post, &mut rings.attn)?
+        };
         mark(dev, Phase::NormsGates)?;
         let k = cfg.num_experts_per_tok;
         let top = glue.top8(&pa.scores, &self.router_bias, k, cfg.route_scale)?;
         // Without a caller for the routing, hand it to the MoE on the device:
         // the host waits on nothing in this visit. Same ids, same weights.
-        let on_device = if want_routing {
+        let skip_moe = switch("skip_moe");
+        let on_device = if skip_moe {
+            Some(pa.xn.zeros_like()?)
+        } else if want_routing {
             None
         } else {
             let sel = glue.sel(&top, k)?;
@@ -808,7 +825,11 @@ impl LayerWeights {
         };
         mark(dev, Phase::Moe)?;
         let rings = cache.fused.as_mut().expect("filled above");
-        let out = glue.post_mlp(&m, &pa.residual, &self.post_mlp_convolution, &mut rings.mlp)?;
+        let out = if switch("skip_post_mlp") {
+            pa.residual.clone()
+        } else {
+            glue.post_mlp(&m, &pa.residual, &self.post_mlp_convolution, &mut rings.mlp)?
+        };
         mark(dev, Phase::Convolutions)?;
         Ok((out, routing))
     }

@@ -269,6 +269,90 @@ kernel void attn_rows(
         float t = 0.0f;
         for (uint s = 0; s < NSG; s++) { t = t + P[s * MAX_HD + c]; }
         out[(row * a.nh + h) * a.hd + c] = t;
+
+// Lever scores_unroll (night of 2026-12-11): attn_row with each position's
+// key loads issued eight at a time ahead of its fma chain, the chain unchanged.
+kernel void attn_row_u(
+    device const float *q [[buffer(0)]],
+    device const float *rel [[buffer(1)]],
+    device const float *sinks [[buffer(2)]],
+    device const float *kb [[buffer(3)]],
+    device const float *vb [[buffer(4)]],
+    device float *out [[buffer(5)]],
+    constant Args &a [[buffer(6)]],
+    uint h [[threadgroup_position_in_grid]],
+    uint tid [[thread_index_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]])
+{
+    threadgroup float Q[MAX_HD];
+    threadgroup float SCR[NSG];
+    threadgroup float P[NSG * MAX_HD];
+    const uint g = h / (a.nh / a.nkv);
+    for (uint c = tid; c < a.hd; c += ATTN_TG) { Q[c] = q[h * a.hd + c]; }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+
+    device float *E = out + a.nh * a.hd + h * a.nvis;
+    device const float *kh = kb + g * a.ks_h;
+    device const float *vh = vb + g * a.vs_h;
+    device const float *rh = rel + h * a.extent;
+
+    // Scores: one position a thread, the dot in order over the head dimension.
+    float mloc = -INFINITY;
+    for (uint i = tid; i < a.nvis; i += ATTN_TG) {
+        uint j = a.lo + i;
+        device const float *kp = kh + j * a.ks_p;
+        float acc = 0.0f;
+        uint c = 0;
+        for (; c + 8u <= a.hd; c += 8u) {
+            float k0 = kp[c * a.ks_d], k1 = kp[(c + 1u) * a.ks_d], k2 = kp[(c + 2u) * a.ks_d], k3 = kp[(c + 3u) * a.ks_d];
+            float k4 = kp[(c + 4u) * a.ks_d], k5 = kp[(c + 5u) * a.ks_d], k6 = kp[(c + 6u) * a.ks_d], k7 = kp[(c + 7u) * a.ks_d];
+            acc = fma(Q[c], k0, acc); acc = fma(Q[c + 1u], k1, acc); acc = fma(Q[c + 2u], k2, acc); acc = fma(Q[c + 3u], k3, acc);
+            acc = fma(Q[c + 4u], k4, acc); acc = fma(Q[c + 5u], k5, acc); acc = fma(Q[c + 6u], k6, acc); acc = fma(Q[c + 7u], k7, acc);
+        }
+        for (; c < a.hd; c++) { acc = fma(Q[c], kp[c * a.ks_d], acc); }
+        float s = acc * a.scale;
+        uint d = a.pos - j;
+        float b = d < a.extent ? rh[d] : 0.0f;
+        s = s + b;
+        E[i] = s;
+        mloc = max(mloc, s);
+    }
+    const float sink = sinks[h];
+    float m = tg_max(mloc, SCR, lane, sg);
+    m = max(m, sink);
+
+    // Exponentials and their sum, the sink's term last.
+    float zloc = 0.0f;
+    for (uint i = tid; i < a.nvis; i += ATTN_TG) {
+        float e = precise::exp(E[i] - m);
+        E[i] = e;
+        zloc = zloc + e;
+    }
+    float z = tg_sum(zloc, SCR, lane, sg);
+    z = z + precise::exp(sink - m);
+    threadgroup_barrier(mem_flags::mem_device);
+
+    // Weighted sum of the values: a simdgroup a position, a lane four columns.
+    float acc[COLS];
+    for (uint r = 0; r < COLS; r++) { acc[r] = 0.0f; }
+    for (uint i = sg; i < a.nvis; i += NSG) {
+        float p = precise::divide(E[i], z);
+        device const float *vp = vh + (a.lo + i) * a.vs_p;
+        for (uint r = 0; r < COLS; r++) {
+            uint c = lane + 32u * r;
+            if (c < a.hd) { acc[r] = fma(p, vp[c * a.vs_d], acc[r]); }
+        }
+    }
+    for (uint r = 0; r < COLS; r++) {
+        uint c = lane + 32u * r;
+        if (c < a.hd) { P[sg * MAX_HD + c] = acc[r]; }
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint c = tid; c < a.hd; c += ATTN_TG) {
+        float t = 0.0f;
+        for (uint s = 0; s < NSG; s++) { t = t + P[s * MAX_HD + c]; }
+        out[h * a.hd + c] = t;
     }
 }
 "#;
@@ -317,6 +401,9 @@ pub struct AttnRow {
     /// `attn_rows`, the several-row entry point.
     #[cfg(all(target_os = "macos", feature = "metal"))]
     rows_pipe: Pipe,
+    /// `attn_row_u` (lever `scores_unroll`).
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    pipe_u: Pipe,
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     _module: llvq_cuda::gpu::Cuda,
 }
@@ -346,12 +433,13 @@ impl AttnRow {
             opts.setMathMode(MTLMathMode::Safe);
             opts.setMathFloatingPointFunctions(MTLMathFloatingPointFunctions::Precise);
             let lib = raw.new_library_with_source(&src, Some(&opts))?;
-            Ok::<_, candle_core::MetalError>((
+            Ok::<_, candle_metal_kernels::MetalKernelError>((
                 raw.new_compute_pipeline_state_with_function(&lib.get_function("attn_row", None)?)?,
+                raw.new_compute_pipeline_state_with_function(&lib.get_function("attn_row_u", None)?)?,
                 raw.new_compute_pipeline_state_with_function(&lib.get_function("attn_rows", None)?)?,
             ))
         }));
-        let (pipe, rows_pipe) = match built {
+        let (pipe, pipe_u, rows_pipe) = match built {
             Ok(Ok(p)) => p,
             Ok(Err(e)) => candle_core::bail!("attn_row: Metal refused the source: {e:?}"),
             Err(panic) => {
@@ -363,11 +451,13 @@ impl AttnRow {
                 candle_core::bail!("attn_row: the MSL did not compile: {what}")
             }
         };
-        let max = pipe.max_total_threads_per_threadgroup();
-        if max < TG {
-            candle_core::bail!("attn_row: the pipeline takes {max} threads a threadgroup, the kernel needs {TG}");
+        for p in [&pipe, &pipe_u, &rows_pipe] {
+            let max = p.max_total_threads_per_threadgroup();
+            if max < TG {
+                candle_core::bail!("attn_row: the pipeline takes {max} threads a threadgroup, the kernel needs {TG}");
+            }
         }
-        Ok(Self { pipe, rows_pipe })
+        Ok(Self { pipe, pipe_u, rows_pipe })
     }
 
     /// [`Self::forward`] for `n` rows of one call at positions `pos0..pos0 + n` (counted from the first key
@@ -450,7 +540,11 @@ impl AttnRow {
             .collect::<Result<Vec<u32>>>()?;
         let mut words = args;
         words.push(((hd as f64).powf(-0.5) as f32).to_bits());
-        let op = Launch { pipe: &self.pipe, x, words, nh, out_elems: nh * hd + nh * nvis };
+        #[cfg(all(target_os = "macos", feature = "metal"))]
+        let pipe = if super::layers::phases::lever("scores_unroll") { &self.pipe_u } else { &self.pipe };
+        #[cfg(not(all(target_os = "macos", feature = "metal")))]
+        let pipe = &self.pipe;
+        let op = Launch { pipe, x, words, nh, out_elems: nh * hd + nh * nvis };
         let out = x.q.apply_op1_no_bwd(&op)?;
         out.narrow(0, 0, nh * hd)?.reshape((1, nh * hd))
     }
@@ -596,10 +690,12 @@ impl CustomOp1 for Launch<'_> {
         enc.set_buffer(5, Some(&out), 0);
         enc.use_resource(&*out, MTLResourceUsage::Write);
         enc.set_bytes_directly(6, 4 * self.words.len(), self.words.as_ptr() as *const std::ffi::c_void);
-        enc.dispatch_thread_groups(
-            MTLSize { width: self.nh, height: 1, depth: 1 },
-            MTLSize { width: TG, height: 1, depth: 1 },
-        );
+        for _ in 0..crate::inkling::layers::phases::dups("attn-scores") {
+            enc.dispatch_thread_groups(
+                MTLSize { width: self.nh, height: 1, depth: 1 },
+                MTLSize { width: TG, height: 1, depth: 1 },
+            );
+        }
         drop(enc);
         drop(bound);
         Ok((MetalStorage::new(out, dev, self.out_elems, DType::F32), Shape::from(self.out_elems)))

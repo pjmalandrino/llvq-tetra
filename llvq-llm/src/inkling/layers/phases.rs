@@ -98,3 +98,87 @@ pub fn mark(dev: &Device, p: Phase) -> Result<()> {
     }
     Ok(())
 }
+
+/// Named switches a measurement turns on and off between decode steps (`inkrun --alternate`), read at each
+/// dispatch site that has one. Off by default; a name never set reads off. Two families: `skip_<part>`, an
+/// ablation that replaces a part of a one-row visit by zeros of its shape (the values then mean nothing: a
+/// timing instrument only), and the night's levers of 2026-12-11, each a class-A path whose default is the
+/// served one.
+static SWITCHES: std::sync::RwLock<Vec<String>> = std::sync::RwLock::new(Vec::new());
+
+/// The ablations [`switch`] knows, by name. A part outside this list is refused by `inkrun`.
+pub const SKIPS: [&str; 8] =
+    ["skip_pre", "skip_attn", "skip_scores", "skip_attn_out", "skip_post_attn", "skip_moe", "skip_post_mlp", "skip_head"];
+
+/// Whether `name` is on.
+#[inline]
+pub fn switch(name: &str) -> bool {
+    let s = SWITCHES.read().expect("no panic holds this lock");
+    !s.is_empty() && s.iter().any(|n| n == name)
+}
+
+/// Set the switches that are on (every other one off).
+pub fn set_switches(on: &[String]) {
+    *SWITCHES.write().expect("no panic holds this lock") = on.to_vec();
+}
+
+/// How many times a dispatch site encodes its kernel: 2 when `dup_<name>` is on (a timing instrument: the
+/// second dispatch rewrites the same outputs, and a kernel that advances a ring advances it twice), else 1.
+#[inline]
+pub fn dups(name: &str) -> usize {
+    let s = SWITCHES.read().expect("no panic holds this lock");
+    if s.is_empty() {
+        return 1;
+    }
+    if s.iter().any(|n| n.strip_prefix("dup_") == Some(name)) {
+        2
+    } else {
+        1
+    }
+}
+
+/// The levers of the night of 2026-12-11 (prereg `inkling-mac-nuit-2026-12-11`), by name, with the default each
+/// one serves. Every lever but `attn_q8` keeps the logits byte for byte; `flip_<name>` among the switches turns it
+/// to the other side for a measurement (`inkrun --alternate`), and nothing else does.
+pub const LEVERS: [(&str, bool); 14] = [
+    // Gate and up of the fused one-row MoE call reading the activation from device memory, no tile, no barrier.
+    ("gu_dev", true),
+    // The glue's block residual (pre, post_attn, messages): every source's sums in one pass and one reduction.
+    ("bar_merged", false),
+    // Class B: the attention rows of launch 1 and `wo` read as int8 (needs `LLVQ_NIGHT_ATTN_Q8` at load). Strictly
+    // opt-in: serving it is the operator's decision.
+    ("attn_q8", false),
+    // The MoE rotations write each block's values in the order the Tetra dot reads them; gate/up and down read
+    // them with contiguous loads (implies the device-read gate/up and the one-simdgroup-a-slot down).
+    ("x_perm", false),
+    // `down` of the fused one-row call with two output rows a threadgroup (one-simdgroup-a-slot path only).
+    ("down_r2", true),
+    // The BF16 attention products and out with two rows a SIMD-group, each row's served order.
+    ("attn_r2", true),
+    // Gate/up of the device-read kernel with two or four output rows a simdgroup (four wins when both are on).
+    ("gu_r2", true),
+    ("gu_r4", false),
+    // `down` with four output rows a threadgroup (wins over down_r2).
+    ("down_r4", false),
+    // The BF16 attention products and out with four rows a SIMD-group (wins over attn_r2).
+    ("attn_r4", false),
+    // `glue_top8` with the scores staged in threadgroup memory and the selected experts placed in parallel.
+    ("top8_par", true),
+    // The message gate's down and apply launches and the router with their loads issued ahead, the same sums.
+    ("glue_unroll", true),
+    // The attention scores' key loads issued eight at a time ahead of each position's fma chain.
+    ("scores_unroll", true),
+    // The BF16 attention products and out with each lane's loads three strides ahead (takes effect over attn_r2).
+    ("prod_unroll", false),
+];
+
+/// Whether lever `name` is on: its default, flipped when `flip_<name>` is set.
+#[inline]
+pub fn lever(name: &str) -> bool {
+    let default = LEVERS.iter().find(|(n, _)| *n == name).map(|(_, d)| *d).expect("a lever of LEVERS");
+    let s = SWITCHES.read().expect("no panic holds this lock");
+    if s.is_empty() {
+        return default;
+    }
+    default != s.iter().any(|n| n.strip_prefix("flip_") == Some(name))
+}

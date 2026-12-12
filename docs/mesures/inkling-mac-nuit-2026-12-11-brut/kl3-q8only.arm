@@ -1,0 +1,1 @@
+LLVQ_NIGHT_ATTN_Q8=only --tokens docs/mesures/inkling-mac-nuit-2026-12-11-brut/kl-text-400.json --prompt-key ids --score-from 64 --nll-out docs/mesures/inkling-mac-nuit-2026-12-11-brut/kl3-q8only.nll.json --logits-out /private/tmp/claude-501/s/606012945781/scratchpad/q8/kl3-q8only.f32 --alternate none

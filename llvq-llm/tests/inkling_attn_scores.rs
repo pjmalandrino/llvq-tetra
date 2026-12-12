@@ -309,6 +309,25 @@ fn sweep(real: bool, sliding: bool, targets: &[usize], draw: Draw, against: Agai
                 window,
             })?,
         };
+        if matches!(against, Against::Metal) {
+            // Lever scores_unroll (night of 2026-12-11): the same row, every f32 bit for bit.
+            llvq_llm::inkling::layers::phases::set_switches(&["flip_scores_unroll".to_string()]);
+            let got_u = kernel.forward(&RowInputs {
+                q: &q,
+                rel: &rel,
+                sinks: &sinks,
+                keys: &keys,
+                values: &values,
+                pos: row,
+                window,
+            });
+            llvq_llm::inkling::layers::phases::set_switches(&[]);
+            let (a, b) = (got.flatten_all()?.to_vec1::<f32>()?, got_u?.flatten_all()?.to_vec1::<f32>()?);
+            assert!(
+                a.len() == b.len() && a.iter().zip(&b).all(|(x, y)| x.to_bits() == y.to_bits()),
+                "scores_unroll differs at {s} held"
+            );
+        }
         let (max_abs, max_ref) = llvq_llm::inkling::layers::max_abs_err(&got, &reference)?;
         out.push(Row { held: s, max_abs, max_ref });
     }

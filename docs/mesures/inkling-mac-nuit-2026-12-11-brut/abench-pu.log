@@ -1,0 +1,14 @@
+
+running 1 test
+test attn_dense_kernel_bench ... bf16 stage_in (products + finish): 160.74 us a visit, rounds [160.74, 149.25, 170.71, 156.93, 154.19, 162.36, 162.97]; 39.68 MB of weights, 247 GB/s
+bf16 stage_out: 55.78 us a visit, rounds [37.03, 55.78, 62.62, 53.63, 53.50, 58.25, 56.63]; 14.16 MB of weights, 254 GB/s
+bf16 two rows stage_in (products + finish): 157.40 us a visit, rounds [136.11, 171.96, 169.41, 157.40, 149.94, 157.10, 162.62]; 39.68 MB of weights, 252 GB/s
+bf16 two rows stage_out: 39.09 us a visit, rounds [24.33, 49.44, 40.12, 37.71, 43.30, 39.09, 38.90]; 14.16 MB of weights, 362 GB/s
+bf16 four rows stage_in (products + finish): 166.58 us a visit, rounds [132.19, 235.21, 150.82, 182.53, 181.71, 160.12, 166.58]; 39.68 MB of weights, 238 GB/s
+bf16 four rows stage_out: 30.50 us a visit, rounds [21.78, 50.75, 27.05, 29.69, 38.91, 30.50, 32.62]; 14.16 MB of weights, 464 GB/s
+bf16 two rows unrolled stage_in (products + finish): 160.91 us a visit, rounds [140.65, 237.54, 151.03, 160.91, 220.98, 154.79, 166.16]; 39.68 MB of weights, 247 GB/s
+bf16 two rows unrolled stage_out: 41.95 us a visit, rounds [34.63, 54.64, 39.33, 41.95, 48.61, 41.82, 44.37]; 14.16 MB of weights, 337 GB/s
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 2.85s
+
