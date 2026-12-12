@@ -14,7 +14,7 @@
 //! `copy` drafts the tokens that followed the last occurrence of the text's last 2 to 4 tokens (`--copy-n`) in the
 //! prompt and the text emitted so far, and takes a plain step when nothing matches; `copy+head` copies when it can
 //! and asks the block drafter otherwise. The `-follow` forms keep a copy under way on its source
-//! (`inkling::copy::propose_from`). The drafter is not loaded when no arm reads it.
+//! (`decode::copy::propose_from`). The drafter is not loaded when no arm reads it.
 //!
 //! `ident` decodes each prompt plainly, then drafted at every K, and compares the token lists: the gate is that
 //! every list is the plain one. `bench` runs the arms plain, k3, k5, k7 for each prompt in alternated rounds (one
@@ -31,8 +31,8 @@ use anyhow::{bail, ensure, Context, Result};
 use llvq_llm::candle::{DType, Device};
 use llvq_llm::inkchat::{InkChat, Json};
 use llvq_llm::inkling::draft::{DraftConfig, Drafter};
-use llvq_llm::inkling::copy::CopyConfig;
-use llvq_llm::inkling::spec::{greedy_auto, greedy_drafted, greedy_plain, AutoK, AutoRule, DraftSource, GenOut, Verify};
+use llvq_llm::decode::copy::CopyConfig;
+use llvq_llm::inkling::spec::{greedy_auto, greedy_drafted, greedy_plain, AutoK, AutoRule, GenOut, Sources, Verify};
 
 /// The arm number of `--k auto` in the reports, `AUTO` plus the index in [`SOURCES`] of its `--spec-draft` name:
 /// `k1000` drafts from the block drafter, `k1001` copies from the context, `k1002` copies when it can and drafts
@@ -48,8 +48,8 @@ const SOURCES: [(&str, bool, bool, bool); 5] = [
 ];
 
 /// The draft source of an arm number of `--k auto`, its copies read with `copy` (`follow` set by the arm).
-fn source_of(k: usize, copy: CopyConfig) -> Option<DraftSource> {
-    k.checked_sub(AUTO).and_then(|i| SOURCES.get(i)).map(|&(_, c, head, follow)| DraftSource {
+fn source_of(k: usize, copy: CopyConfig) -> Option<Sources> {
+    k.checked_sub(AUTO).and_then(|i| SOURCES.get(i)).map(|&(_, c, head, follow)| Sources {
         copy: c.then_some(CopyConfig { follow, ..copy }),
         head,
         gate: None,
@@ -237,6 +237,8 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
         })
         .collect::<Result<_>>()?;
     let arms: Vec<usize> = std::iter::once(0).chain(ks.iter().copied()).collect();
+    // LLVQ_SPEC_PHASES (a measurement mode, docs/ENV.md): the fixed-K passes timed in three parts.
+    let phases = std::env::var_os("LLVQ_SPEC_PHASES").is_some();
     let rounds = if bench { o.num("rounds", 5)? + 1 } else { 1 };
     let mut runs: Vec<Value> = vec![];
     let mut mismatches: Vec<Value> = vec![];
@@ -256,7 +258,7 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
                 } else if let Some(src) = source_of(k, copy) {
                     greedy_auto(&model, &mut cache, drafter.as_mut(), &ids[pi], max_new, &stop, auto, src)?
                 } else {
-                    greedy_drafted(&model, &mut cache, drafter.as_mut().expect("loaded when K is given"), &ids[pi], max_new, &stop, k, verify)?
+                    greedy_drafted(&model, &mut cache, drafter.as_mut().expect("loaded when K is given"), &ids[pi], max_new, &stop, k, verify, phases)?
                 };
                 got.insert(k, g);
             }

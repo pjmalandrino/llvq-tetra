@@ -203,14 +203,14 @@
 //! `--spec` and `--spec-auto`) names the draft sources of the auto arms: `head`
 //! is the block drafter, the `auto` arm as it was; each other source adds one
 //! auto arm (`auto-copy-follow`, ...) whose passes first verify tokens copied
-//! from the prompt and the text emitted so far (`inkling::copy`, up to
+//! from the prompt and the text emitted so far (`decode::copy`, up to
 //! `ROWS_MAX - 1` a pass), then fall back to the head (`+head`) or to a plain
-//! step (`inkling::spec_auto`). Same token gate, same rows pass. The report
+//! step (`decode::auto`). Same token gate, same rows pass. The report
 //! gives every such arm's ratio to `auto` round by round and its copied passes.
 //! Absent, or `head` alone: no arm is added, the run is the one it was. A
 //! prompt file may hold prompts of kind `edit` beside reasoning, code and chat.
 //! `copy-gate` and `copy-gate+head` are `copy-follow` and `copy-follow+head`
-//! behind the copy gate (`inkling::copy::CopyGate`): a copy is verified only
+//! behind the copy gate (`decode::copy::CopyGate`): a copy is verified only
 //! once the text has followed its source for 64 tokens, until 3 copied passes
 //! in a row keep nothing; closed, the pass is the head's. The report counts
 //! the gate's openings (`gate_opens`).
@@ -250,7 +250,7 @@ use llvq_llm::inkling::layers::phases;
 use llvq_llm::inkling::Inkling;
 use llvq_llm::lm::CausalLm;
 
-use llvq_llm::inkling::spec_auto::{AutoK, AutoRule, Calibrated};
+use llvq_llm::decode::{AutoK, AutoRule, Calibrated};
 /// The most rows `--rows-ab` reads in one call: the block of the draft head.
 use llvq_llm::inkling::ROWS_MAX;
 
@@ -333,7 +333,7 @@ struct Args {
     draft_path: llvq_llm::inkling::draft::DraftLever,
     /// `--spec-draft head,copy-follow,...`: the draft sources of the auto arms; the sources other than `head`, each
     /// an arm beside `auto` (empty: none).
-    spec_draft: Vec<llvq_llm::inkling::spec_auto::DraftSource>,
+    spec_draft: Vec<llvq_llm::decode::Sources>,
     reps: usize,
 }
 
@@ -567,10 +567,10 @@ fn parse() -> Result<Args> {
         spec_draft: match take("spec-draft") {
             None => vec![],
             Some(v) => {
-                use llvq_llm::inkling::spec_auto::DraftSource;
-                let mut out: Vec<DraftSource> = vec![];
+                use llvq_llm::decode::Sources;
+                let mut out: Vec<Sources> = vec![];
                 for w in v.split(',').map(str::trim) {
-                    let d = DraftSource::parse(w)
+                    let d = Sources::parse(w)
                         .with_context(|| format!("--spec-draft {w}: head, copy, copy+head, copy-follow, copy-follow+head, copy-gate or copy-gate+head"))?;
                     if out.contains(&d) {
                         bail!("--spec-draft {v}: {w} twice");
@@ -578,7 +578,7 @@ fn parse() -> Result<Args> {
                     out.push(d);
                 }
                 // `head` is the `auto` arm, there whenever --spec-auto is: the list keeps the other sources.
-                out.retain(|d| *d != DraftSource::HEAD);
+                out.retain(|d| *d != Sources::HEAD);
                 out
             }
         },
@@ -1558,7 +1558,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     const LEVER_ARM: usize = 600;
     // COPY_ARM + i: the auto arm with draft source i of --spec-draft (sources other than `head`)
     const COPY_ARM: usize = 700;
-    use llvq_llm::inkling::spec_auto::DraftSource;
+    use llvq_llm::decode::Sources;
     use llvq_llm::inkling::draft::DraftLever;
     let kinds: Vec<&str> = args.spec_moe.split(',').flat_map(|m| if m == "both" { vec!["slot", "union"] } else { vec![m] }).collect();
     let mut arms: Vec<usize> = vec![0];
@@ -1642,7 +1642,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                 } else if k == TRACE_ARM {
                     model.greedy_trace(&mut cache, &mut drafter, ids, args.spec_max_new, &stop, args.spec_trace.expect("a trace arm"))
                 } else if k == AUTO_ARM || lever || copy_arm {
-                    let src = if copy_arm { args.spec_draft[k - COPY_ARM] } else { DraftSource::HEAD };
+                    let src = if copy_arm { args.spec_draft[k - COPY_ARM] } else { Sources::HEAD };
                     model.greedy_auto(&mut cache, &mut drafter, ids, args.spec_max_new, &stop, auto.expect("an auto arm"), src)
                 } else {
                     model.greedy_drafted(&mut cache, &mut drafter, ids, args.spec_max_new, &stop, k % UNION_ARM)

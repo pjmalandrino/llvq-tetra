@@ -624,7 +624,7 @@ impl Drafter {
     /// Up to `k` drafts after `anchor`, each with its probability under the drafter (the softmax of the head's logits
     /// at its pick), stopped by `go`: the draft whose probability `go` refuses is not kept, and no further draft is
     /// made. The candle ops of the `old` path, the probability taken as `1 / sum exp(l - max)` on the device: the
-    /// chain the Mac's `--k auto` rule reads ([`super::spec_auto::AutoRule::Buckets`]). The same tokens as
+    /// chain the Mac's `--k auto` rule reads ([`crate::decode::AutoRule::Buckets`]). The same tokens as
     /// [`Self::draft`] up to the stop.
     pub fn draft_until(
         &self,
@@ -788,9 +788,6 @@ impl DraftRun {
         Ok((tok, p))
     }
 }
-
-/// The knobs of `--spec-k auto`, defined beside the loop that reads them on every build.
-pub use super::spec_auto::AutoK;
 
 #[cfg(test)]
 mod tests {

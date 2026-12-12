@@ -1,21 +1,23 @@
-//! Greedy decoding of Inkling, plain and with the block drafter ([`super::draft`]).
+//! Inkling on Metal as a target of the decode engine ([`crate::decode`]): [`MetalTarget`] (the one-row step and a
+//! rows pass in one of three forms, [`Verify`]) and [`MetalHead`] (the block drafter, [`super::draft`]).
 //!
-//! Both read the prompt the same way (pieces of [`Inkling::prefill_piece`]) and pick every token as the first
-//! maximum of the logits read to the host. The drafted loop feeds `[anchor, d1..dK]` in one call, keeps the drafts
-//! the target's own picks agree with, then the target's pick after them, and cuts the cache back to the rows kept
-//! ([`InklingCache::cut_last`]). Every emitted token is a pick of the target on a row whose inputs are the tokens
-//! already emitted; the rows of a several-row call run through the prompt path, so the logits of a verified row are
-//! those of that path, not of the one-row step. Whether the emitted tokens equal the plain loop's is measured
-//! (`inkspec ident`), not given by construction.
+//! Every loop reads the prompt the same way (pieces of [`Inkling::prefill_piece`]) and picks every token as the first
+//! maximum of the logits read to the host. A rows pass feeds `[anchor, d1..dK]` in one call, keeps the drafts the
+//! target's own picks agree with, then the target's pick after them, and keeps in the cache the rows plain decoding
+//! would have fed. With [`Verify::Exact`] every row is the one-row step bit for bit; with [`Verify::Prompt`] the rows
+//! run through the prompt path and a near tie can flip a token. Whether the emitted tokens equal the plain loop's is
+//! measured (`inkspec ident`).
 
 use std::time::Instant;
 
 use candle_core::{Result, Tensor};
 
-use super::draft::Drafter;
-pub use super::spec_auto::{AutoK, AutoRule, DraftSource, GenOut};
+use super::draft::{DraftRun, Drafter};
+use super::{Inkling, InklingCache, InklingMark};
+use crate::decode::auto::TapQueue;
+use crate::decode::{self, check_gate, Committed, DraftSource, Exactness, NoDraft, Policy, Target};
 pub use crate::decode::pick::{first_max, host_picks, host_picks_margins};
-use super::{Inkling, InklingCache};
+pub use crate::decode::{AutoK, AutoRule, GenOut, Sources};
 
 /// How a drafted pass reads its rows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,24 +25,10 @@ pub enum Verify {
     /// The prompt path (several-row products): fast, but its logits differ in their low bits from the one-row
     /// step's, so a near tie can flip a token.
     Prompt,
-    /// [`Inkling::forward_rows_exact`]: every row bit for bit the one-row step. Refused rows are taken back by a
-    /// rollback to the pass's start and a second call on the rows kept.
+    /// [`Inkling::forward_rows_exact`]: every row bit for bit the one-row step. With the several-row kernels the rows
+    /// are left pending and the kept ones committed; without them refused rows are taken back by a rollback to the
+    /// pass's start and a second call on the rows kept.
     Exact,
-}
-
-/// Whether `LLVQ_SPEC_PHASES` is set.
-fn phases_on() -> bool {
-    std::env::var_os("LLVQ_SPEC_PHASES").is_some()
-}
-
-/// With phases on: drain the device and add the seconds since `t` to `acc`; `t` restarts.
-fn part(on: bool, dev: &candle_core::Device, acc: &mut f64, t: &mut Instant) -> Result<()> {
-    if on {
-        dev.synchronize()?;
-        *acc += t.elapsed().as_secs_f64();
-        *t = Instant::now();
-    }
-    Ok(())
 }
 
 /// Read `prompt` in the model's pieces; the last row's logits, and the taps of every position when they are on.
@@ -57,29 +45,298 @@ fn read_prompt(model: &Inkling, cache: &mut InklingCache, prompt: &[u32]) -> Res
     Ok((logits.ok_or_else(|| candle_core::Error::msg("an empty prompt"))?, taps))
 }
 
-/// Plain greedy decoding: the prompt, then one token a call, up to `max_new` tokens or a token of `stop` (not kept).
-pub fn greedy_plain(model: &Inkling, cache: &mut InklingCache, prompt: &[u32], max_new: usize, stop: &[u32]) -> Result<GenOut> {
-    let t0 = Instant::now();
-    let (logits, _) = read_prompt(model, cache, prompt)?;
-    let (mut next, mut margin) = host_picks_margins(&logits)?[0];
-    let mut out = GenOut { first_s: t0.elapsed().as_secs_f64(), ..Default::default() };
-    let t1 = Instant::now();
-    while out.tokens.len() < max_new && !stop.contains(&next) {
-        out.tokens.push(next);
-        out.margins.push(margin);
-        if out.tokens.len() == max_new {
-            break;
-        }
-        let l = model.forward(&[next], cache, false, false)?.logits;
-        out.passes += 1;
-        (next, margin) = host_picks_margins(&l)?[0];
-    }
-    out.decode_s = t1.elapsed().as_secs_f64();
-    Ok(out)
+/// Inkling on Metal as a decode target. Built on a cache that holds what the caller fed; [`Target::reset`] comes back
+/// to it.
+pub struct MetalTarget<'a> {
+    model: &'a Inkling,
+    cache: &'a mut InklingCache,
+    stop: Vec<u32>,
+    start: InklingMark,
+    verify: Verify,
+    /// The several-row kernels leave the rows pending ([`Verify::Exact`] only): committed after the pick.
+    stacked: bool,
+    /// The margins of the last pass's picks, row by row.
+    margins: Vec<f32>,
+    /// Calls that read again the rows kept after a refusal ([`Verify::Exact`] without the several-row kernels).
+    replays: usize,
+    /// With phases on (a measurement mode): seconds in the verify call and its read back, the ring commit, the
+    /// drafter's append, the device drained at each boundary.
+    phases: Option<([f64; 3], Instant)>,
+    t0: Instant,
 }
 
-/// Greedy decoding with `k` drafts a pass. The model's taps and the convolution rows are turned on for the call and
-/// off after it; `drafter` is reset first.
+impl<'a> MetalTarget<'a> {
+    /// A target whose rows pass is `verify`; `phases` times its parts ([`GenOut::parts`]).
+    pub fn new(model: &'a Inkling, cache: &'a mut InklingCache, stop: &[u32], verify: Verify, phases: bool) -> Self {
+        #[cfg(ink_glue)]
+        let stacked = verify == Verify::Exact && super::layers::rows_kernels() && cfg!(all(target_os = "macos", feature = "metal"));
+        #[cfg(not(ink_glue))]
+        let stacked = false;
+        let start = cache.mark();
+        MetalTarget {
+            model,
+            cache,
+            stop: stop.to_vec(),
+            start,
+            verify,
+            stacked,
+            margins: vec![],
+            replays: 0,
+            phases: phases.then(|| ([0.0; 3], Instant::now())),
+            t0: Instant::now(),
+        }
+    }
+
+    /// With phases on: drain the device and add the seconds since the last boundary to part `i`.
+    fn part(&mut self, i: usize) -> Result<()> {
+        if let Some((parts, t)) = self.phases.as_mut() {
+            self.model.device().synchronize()?;
+            parts[i] += t.elapsed().as_secs_f64();
+            *t = Instant::now();
+        }
+        Ok(())
+    }
+
+    /// With phases on: drain the device and restart the clock of the parts.
+    fn part_start(&mut self) -> Result<()> {
+        if let Some((_, t)) = self.phases.as_mut() {
+            self.model.device().synchronize()?;
+            *t = Instant::now();
+        }
+        Ok(())
+    }
+
+    /// The rows pass's call: its outputs, with the rows left pending when stacked.
+    fn rows_call(&mut self, rows: &[u32]) -> Result<super::ForwardOut> {
+        match self.verify {
+            Verify::Prompt => {
+                super::layers::set_keep_rows(rows.len() > 1);
+                let f = self.model.forward(rows, self.cache, false, true);
+                super::layers::set_keep_rows(false);
+                f
+            }
+            #[cfg(ink_glue)]
+            Verify::Exact => {
+                super::set_defer_rows(self.stacked);
+                let f = self.model.forward_rows_exact(rows, self.cache);
+                if f.is_err() {
+                    super::set_defer_rows(false);
+                }
+                f
+            }
+            #[cfg(not(ink_glue))]
+            Verify::Exact => candle_core::bail!("exact rows need the fused glue"),
+        }
+    }
+
+    /// Keep the first `c` rows of a pass of `rows` in the cache, `start` the cache before the pass when the rows were
+    /// not left pending.
+    fn keep(&mut self, rows: &[u32], c: usize, start: Option<InklingMark>) -> Result<()> {
+        match (self.verify, self.stacked, start) {
+            #[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
+            (Verify::Exact, true, _) => {
+                // The stacked call left its rows pending: keep the first `c`.
+                super::set_defer_rows(false);
+                self.cache.commit_rows(c)?;
+                self.part(1)?;
+            }
+            #[cfg(not(all(ink_glue, target_os = "macos", feature = "metal")))]
+            (Verify::Exact, true, _) => candle_core::bail!("deferred rows need the Metal several-row kernels"),
+            (Verify::Exact, false, Some(m)) if c < rows.len() => {
+                // Back to the pass's start, then the rows kept once more: the same bits as in the pass.
+                self.cache.rollback(&m)?;
+                self.model.set_taps(false);
+                #[cfg(ink_glue)]
+                let r = self.model.forward_rows_exact(&rows[..c], self.cache).map(|_| ());
+                #[cfg(not(ink_glue))]
+                let r: Result<()> = Err(candle_core::Error::msg("exact rows need the fused glue"));
+                self.model.set_taps(true);
+                r?;
+                self.replays += 1;
+            }
+            (Verify::Exact, false, _) => {}
+            (Verify::Prompt, _, _) => self.cache.cut_last(rows.len() - c)?,
+        }
+        Ok(())
+    }
+}
+
+impl Target for MetalTarget<'_> {
+    type Taps = Tensor;
+    type Mark = InklingMark;
+
+    fn feed(&mut self, prompt: &[u32], taps: bool) -> Result<(u32, Vec<Tensor>)> {
+        let (logits, t) = read_prompt(self.model, self.cache, prompt)?;
+        let (p, m) = host_picks_margins(&logits)?[0];
+        self.margins = vec![m];
+        Ok((p, if taps { t } else { vec![] }))
+    }
+
+    fn step(&mut self, id: u32, taps: bool) -> Result<(u32, Option<Tensor>)> {
+        let f = self.model.forward(&[id], self.cache, false, false)?;
+        let taps = if taps { Some(f.taps.ok_or_else(|| candle_core::Error::msg("no taps from the one-row step"))?) } else { None };
+        let (t, m) = host_picks_margins(&f.logits)?[0];
+        self.margins = vec![m];
+        Ok((t, taps))
+    }
+
+    fn max_rows(&self) -> usize {
+        super::ROWS_MAX
+    }
+
+    fn exactness(&self) -> Exactness {
+        match self.verify {
+            Verify::Exact => Exactness::BitIdentical,
+            Verify::Prompt => Exactness::Approximate,
+        }
+    }
+
+    fn rows(&mut self, rows: &[u32], taps: bool, gate: &dyn Fn(&[u32]) -> (usize, usize)) -> Result<(Vec<u32>, usize, Option<Tensor>)> {
+        let start = if self.verify == Verify::Exact && !self.stacked { Some(self.cache.mark()) } else { None };
+        self.part_start()?;
+        let f = self.rows_call(rows)?;
+        let pm = host_picks_margins(&f.logits)?;
+        self.part(0)?;
+        let picks: Vec<u32> = pm.iter().map(|p| p.0).collect();
+        let (a, c) = gate(&picks);
+        check_gate(a, c, rows.len())?;
+        self.keep(rows, c, start)?;
+        let kept = match (taps, f.taps) {
+            (true, Some(t)) => Some(t.narrow(0, 0, c)?),
+            (true, None) => candle_core::bail!("no taps from the verify call"),
+            (false, _) => None,
+        };
+        self.margins = pm.iter().map(|p| p.1).collect();
+        Ok((picks, a, kept))
+    }
+
+    fn margin(&self, row: usize) -> Option<f32> {
+        self.margins.get(row).copied()
+    }
+
+    fn mark(&self) -> InklingMark {
+        self.cache.mark()
+    }
+
+    fn rollback(&mut self, m: &InklingMark) -> Result<()> {
+        self.cache.rollback(m)
+    }
+
+    fn reset(&mut self) -> Result<()> {
+        self.cache.rollback(&self.start)
+    }
+
+    fn stop_tokens(&self) -> &[u32] {
+        &self.stop
+    }
+
+    fn now(&self) -> f64 {
+        self.t0.elapsed().as_secs_f64()
+    }
+}
+
+/// The block drafter as a draft source of [`MetalTarget`]. Under the auto rule its taps queue ([`TapQueue`]): the
+/// taps of plain steps and of copied passes wait and reach the drafter in one append just before its next chain,
+/// those of a pass the head drafted at once, as the Mac's loop of `9e464d15` did. In a fixed-k loop every pass's taps
+/// reach it at once.
+pub struct MetalHead<'d> {
+    drafter: &'d mut Drafter,
+    run: Option<DraftRun>,
+    queue: Option<TapQueue<Tensor>>,
+}
+
+impl<'d> MetalHead<'d> {
+    /// `queued`: the auto rule's appends; else every pass's taps at once.
+    pub fn new(drafter: &'d mut Drafter, queued: bool) -> Self {
+        MetalHead { drafter, run: None, queue: queued.then(TapQueue::default) }
+    }
+
+    /// The head starts a chain: the taps held go to the drafter in one append.
+    fn flush(&mut self) -> Result<()> {
+        if let Some(q) = self.queue.as_mut() {
+            let held = q.chain();
+            if !held.is_empty() {
+                self.drafter.append(&Tensor::cat(&held, 0)?)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+impl DraftSource<MetalTarget<'_>> for MetalHead<'_> {
+    fn needs_taps(&self) -> bool {
+        true
+    }
+
+    fn reset(&mut self) -> Result<()> {
+        self.drafter.reset()
+    }
+
+    fn observe(&mut self, t: &mut MetalTarget<'_>, taps: Option<Tensor>, at: Committed) -> Result<()> {
+        match (at, self.queue.as_mut()) {
+            (Committed::Step, Some(q)) => q.plain(taps),
+            (Committed::Rows, Some(q)) => {
+                if let Some(k) = q.rows(taps) {
+                    self.drafter.append(&k)?;
+                }
+            }
+            (_, _) => {
+                if let Some(x) = taps {
+                    self.drafter.append(&x)?;
+                }
+                if at == Committed::Rows {
+                    t.part(2)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn prepare(&mut self, _t: &mut MetalTarget<'_>) -> Result<()> {
+        self.flush()
+    }
+
+    fn begin(&mut self, t: &mut MetalTarget<'_>, anchor: u32) -> Result<()> {
+        self.flush()?;
+        let model = t.model;
+        let embed = |x: u32| model.embed_normed(&[x]);
+        self.run = Some(self.drafter.begin(anchor, &embed)?);
+        Ok(())
+    }
+
+    fn next(&mut self, t: &mut MetalTarget<'_>) -> Result<(u32, f32)> {
+        let model = t.model;
+        let head = |h: &Tensor| model.head_logits(h);
+        let run = self.run.as_mut().ok_or_else(|| candle_core::Error::msg("greedy_auto: a draft before a chain"))?;
+        run.next(self.drafter, &head)
+    }
+
+    fn chain(&mut self, t: &mut MetalTarget<'_>, anchor: u32, k: usize, go: &mut dyn FnMut(f32) -> bool) -> Result<Vec<(u32, f32)>> {
+        // `prepare` gave the drafter its taps; a second flush finds none and marks the pass drafted.
+        self.flush()?;
+        let model = t.model;
+        let embed = |x: u32| model.embed_normed(&[x]);
+        let head = |h: &Tensor| model.head_logits(h);
+        self.drafter.draft_until(anchor, k, go, &embed, &head)
+    }
+
+    /// `k` drafts by [`Drafter::draft`] whatever the room left, as the Mac's fixed-k arms measured.
+    fn block(&mut self, t: &mut MetalTarget<'_>, _text: &[u32], anchor: u32, k: usize, _room: usize) -> Result<Vec<u32>> {
+        let model = t.model;
+        let embed = |x: u32| model.embed_normed(&[x]);
+        let head = |h: &Tensor| model.head_logits(h);
+        self.drafter.draft(anchor, k, &embed, &head)
+    }
+}
+
+/// Plain greedy decoding: the prompt, then one token a call, up to `max_new` tokens or a token of `stop` (not kept).
+pub fn greedy_plain(model: &Inkling, cache: &mut InklingCache, prompt: &[u32], max_new: usize, stop: &[u32]) -> Result<GenOut> {
+    decode::generate(&mut MetalTarget::new(model, cache, stop, Verify::Exact, false), &mut NoDraft, prompt, max_new, Policy::Plain)
+}
+
+/// Greedy decoding with `k` drafts a pass through `verify`'s rows: the decode engine's fixed-k loop. The model's taps
+/// and the convolution rows are turned on for the call and off after it, as is the deferred rows switch; `drafter`
+/// is reset first. `phases` times the parts of each pass ([`GenOut::parts`]).
 #[allow(clippy::too_many_arguments)]
 pub fn greedy_drafted(
     model: &Inkling,
@@ -90,228 +347,22 @@ pub fn greedy_drafted(
     stop: &[u32],
     k: usize,
     verify: Verify,
+    phases: bool,
 ) -> Result<GenOut> {
     model.set_taps(true);
-    let r = drafted_inner(model, cache, drafter, prompt, max_new, stop, k, verify);
+    let mut t = MetalTarget::new(model, cache, stop, verify, phases);
+    let r = decode::generate(&mut t, &mut MetalHead::new(drafter, false), prompt, max_new, Policy::Fixed(k));
     model.set_taps(false);
     super::layers::set_keep_rows(false);
-    r
+    super::set_defer_rows(false);
+    let (replays, parts) = (t.replays, t.phases.map(|p| p.0).unwrap_or_default());
+    r.map(|out| GenOut { replays, parts, ..out })
 }
 
-#[allow(clippy::too_many_arguments)]
-fn drafted_inner(
-    model: &Inkling,
-    cache: &mut InklingCache,
-    drafter: &mut Drafter,
-    prompt: &[u32],
-    max_new: usize,
-    stop: &[u32],
-    k: usize,
-    verify: Verify,
-) -> Result<GenOut> {
-    drafter.reset()?;
-    let t0 = Instant::now();
-    let (logits, taps) = read_prompt(model, cache, prompt)?;
-    for t in &taps {
-        drafter.append(t)?;
-    }
-    let (mut anchor, mut margin) = host_picks_margins(&logits)?[0];
-    let mut out = GenOut { first_s: t0.elapsed().as_secs_f64(), hist: vec![0; k + 1], ..Default::default() };
-    let t1 = Instant::now();
-    let embed = |t: u32| model.embed_normed(&[t]);
-    let head = |h: &Tensor| model.head_logits(h);
-    'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
-        out.tokens.push(anchor);
-        out.margins.push(margin);
-        if out.tokens.len() == max_new {
-            break;
-        }
-        let td = Instant::now();
-        let drafts = drafter.draft(anchor, k, &embed, &head)?;
-        out.draft_s += td.elapsed().as_secs_f64();
-        let mut rows = Vec::with_capacity(k + 1);
-        rows.push(anchor);
-        rows.extend_from_slice(&drafts);
-        #[cfg(ink_glue)]
-        let stacked = verify == Verify::Exact && super::layers::rows_kernels() && cfg!(all(target_os = "macos", feature = "metal"));
-        #[cfg(not(ink_glue))]
-        let stacked = false;
-        let start = if verify == Verify::Exact && !stacked { Some(cache.mark()) } else { None };
-        super::set_defer_rows(stacked);
-        let ph = phases_on();
-        let mut tq = Instant::now();
-        if ph {
-            model.device().synchronize()?;
-            tq = Instant::now();
-        }
-        let f = match verify {
-            Verify::Prompt => {
-                super::layers::set_keep_rows(rows.len() > 1);
-                let f = model.forward(&rows, cache, false, true);
-                super::layers::set_keep_rows(false);
-                f?
-            }
-            #[cfg(ink_glue)]
-            Verify::Exact => model.forward_rows_exact(&rows, cache)?,
-            #[cfg(not(ink_glue))]
-            Verify::Exact => candle_core::bail!("exact rows need the fused glue"),
-        };
-        out.passes += 1;
-        let pm = host_picks_margins(&f.logits)?;
-        part(ph, model.device(), &mut out.parts[0], &mut tq)?;
-        let picks: Vec<u32> = pm.iter().map(|p| p.0).collect();
-        let a = drafts.iter().zip(&picks).take_while(|(d, p)| d == p).count();
-        out.drafted += drafts.len();
-        out.accepted += a;
-        out.hist[a] += 1;
-        match (&start, a < drafts.len()) {
-            (Some(m), true) => {
-                // Back to the pass's start, then the rows kept once more: the same bits as in the pass.
-                cache.rollback(m)?;
-                model.set_taps(false);
-                #[cfg(ink_glue)]
-                model.forward_rows_exact(&rows[..a + 1], cache)?;
-                model.set_taps(true);
-                out.replays += 1;
-            }
-            #[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
-            (None, _) if stacked => {
-                // The stacked call left its rows pending: keep the anchor and the accepted drafts.
-                super::set_defer_rows(false);
-                cache.commit_rows(a + 1)?;
-                part(ph, model.device(), &mut out.parts[1], &mut tq)?;
-            }
-            (None, _) => cache.cut_last(drafts.len() - a)?,
-            (Some(_), false) => {}
-        }
-        let taps = f.taps.ok_or_else(|| candle_core::Error::msg("no taps from the verify call"))?;
-        drafter.append(&taps.narrow(0, 0, a + 1)?)?;
-        part(ph, model.device(), &mut out.parts[2], &mut tq)?;
-        for (i, &d) in drafts[..a].iter().enumerate() {
-            if stop.contains(&d) || out.tokens.len() == max_new {
-                break 'gen;
-            }
-            out.tokens.push(d);
-            out.margins.push(pm[i].1);
-        }
-        (anchor, margin) = pm[a];
-    }
-    out.decode_s = t1.elapsed().as_secs_f64();
-    Ok(out)
-}
-
-/// The device side of [`super::spec_auto::auto_loop`] on Metal: the one-row step, the exact rows pass with its rows
-/// left pending and committed after the pick ([`InklingCache::commit_rows`]), the block drafter. Taps of plain steps
-/// and of copied passes wait in `pending` and reach the drafter in one append before its next chain; the taps of a
-/// pass the head drafted reach it at once, as the Mac's loop of `9e464d15` did.
-#[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
-struct MetalTarget<'a> {
-    model: &'a Inkling,
-    cache: &'a mut InklingCache,
-    drafter: Option<&'a mut Drafter>,
-    /// Taps of committed positions not yet given to the drafter.
-    taps: super::spec_auto::TapQueue<Tensor>,
-    /// The margins of the last pass's picks, row by row.
-    margins: Vec<f32>,
-    run: Option<super::draft::DraftRun>,
-    t0: Instant,
-}
-
-#[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
-impl MetalTarget<'_> {
-    /// The head starts a chain: the taps held go to the drafter in one append.
-    fn flush(&mut self) -> Result<()> {
-        let held = self.taps.chain();
-        if let (Some(d), false) = (self.drafter.as_deref_mut(), held.is_empty()) {
-            d.append(&Tensor::cat(&held, 0)?)?;
-        }
-        Ok(())
-    }
-
-    fn drafter(&mut self) -> Result<&mut Drafter> {
-        self.drafter.as_deref_mut().ok_or_else(|| candle_core::Error::msg("greedy_auto: the head was asked for, no drafter"))
-    }
-}
-
-#[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
-impl super::spec_auto::AutoTarget for MetalTarget<'_> {
-    fn plain(&mut self, id: u32, tapped: bool) -> Result<u32> {
-        let f = self.model.forward(&[id], self.cache, false, false)?;
-        let taps = if tapped { Some(f.taps.ok_or_else(|| candle_core::Error::msg("no taps from the one-row step"))?) } else { None };
-        self.taps.plain(taps);
-        let (t, m) = host_picks_margins(&f.logits)?[0];
-        self.margins = vec![m];
-        Ok(t)
-    }
-
-    fn rows(&mut self, rows: &[u32], tapped: bool, gate: &dyn Fn(&[u32]) -> (usize, usize)) -> Result<(Vec<u32>, usize)> {
-        super::set_defer_rows(true);
-        let f = self.model.forward_rows_exact(rows, self.cache);
-        super::set_defer_rows(false);
-        let f = f?;
-        let pm = host_picks_margins(&f.logits)?;
-        let picks: Vec<u32> = pm.iter().map(|p| p.0).collect();
-        let (a, c) = gate(&picks);
-        if a + 1 > rows.len() || c == 0 || c > a + 1 {
-            candle_core::bail!("greedy_auto: the gate kept {a} drafts of {}, commit {c}", rows.len() - 1);
-        }
-        self.cache.commit_rows(c)?;
-        let kept = match (tapped, f.taps) {
-            (true, Some(t)) => Some(t.narrow(0, 0, c)?),
-            (true, None) => candle_core::bail!("no taps from the verify call"),
-            (false, _) => None,
-        };
-        if let Some(k) = self.taps.rows(kept) {
-            self.drafter()?.append(&k)?;
-        }
-        self.margins = pm.iter().map(|p| p.1).collect();
-        Ok((picks, a))
-    }
-
-    fn head_begin(&mut self, anchor: u32) -> Result<()> {
-        self.flush()?;
-        let model = self.model;
-        let embed = |t: u32| model.embed_normed(&[t]);
-        let run = self.drafter()?.begin(anchor, &embed)?;
-        self.run = Some(run);
-        Ok(())
-    }
-
-    fn head_next(&mut self) -> Result<(u32, f32)> {
-        let model = self.model;
-        let head = |h: &Tensor| model.head_logits(h);
-        let mut run = self.run.take().ok_or_else(|| candle_core::Error::msg("greedy_auto: a draft before a chain"))?;
-        let r = run.next(self.drafter()?, &head);
-        self.run = Some(run);
-        r
-    }
-
-    fn head_prepare(&mut self) -> Result<()> {
-        self.flush()
-    }
-
-    fn head_chain(&mut self, anchor: u32, k: usize, go: &mut dyn FnMut(f32) -> bool) -> Result<Vec<(u32, f32)>> {
-        // `head_prepare` gave the drafter its taps; a second flush finds none and marks the pass drafted.
-        self.flush()?;
-        let model = self.model;
-        let embed = |t: u32| model.embed_normed(&[t]);
-        let head = |h: &Tensor| model.head_logits(h);
-        self.drafter()?.draft_until(anchor, k, go, &embed, &head)
-    }
-
-    fn margin(&self, row: usize) -> Option<f32> {
-        self.margins.get(row).copied()
-    }
-
-    fn now(&self) -> f64 {
-        self.t0.elapsed().as_secs_f64()
-    }
-}
-
-/// Greedy decoding that drafts only when it pays: [`super::spec_auto::auto_loop`] under `auto`'s rule
-/// ([`AutoK::METAL`] is the one measured here), through the exact rows pass. Every token is the target's greedy pick,
-/// whatever is chosen. `drafter` is required when `src` reads the head, and reset first; the model's taps are on for
-/// the call when it does, and off after it.
+/// Greedy decoding that drafts only when it pays: the decode engine's auto loop under `auto`'s rule
+/// ([`AutoK::METAL`] is the one measured here), through the exact rows pass with its rows left pending. Every token is
+/// the target's greedy pick, whatever is chosen. `drafter` is required when `src` reads the head, and reset first;
+/// the model's taps are on for the call when it does, and off after it.
 #[allow(clippy::too_many_arguments)]
 pub fn greedy_auto(
     model: &Inkling,
@@ -321,66 +372,26 @@ pub fn greedy_auto(
     max_new: usize,
     stop: &[u32],
     auto: AutoK,
-    src: DraftSource,
+    src: Sources,
 ) -> Result<GenOut> {
-    model.set_taps(src.uses_head());
-    let r = auto_inner(model, cache, drafter, prompt, max_new, stop, auto, src);
-    model.set_taps(false);
-    super::set_defer_rows(false);
-    r
-}
-
-#[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
-#[allow(clippy::too_many_arguments)]
-fn auto_inner(
-    model: &Inkling,
-    cache: &mut InklingCache,
-    mut drafter: Option<&mut Drafter>,
-    prompt: &[u32],
-    max_new: usize,
-    stop: &[u32],
-    auto: AutoK,
-    src: DraftSource,
-) -> Result<GenOut> {
+    if !cfg!(all(ink_glue, target_os = "macos", feature = "metal")) {
+        candle_core::bail!("K = auto runs on the Metal several-row kernels only");
+    }
+    #[cfg(ink_glue)]
     if !super::layers::rows_kernels() {
         candle_core::bail!("K = auto needs the several-row kernels (--rows-kernels on)");
     }
-    if src.uses_head() && drafter.is_none() {
+    if src.head && drafter.is_none() {
         candle_core::bail!("draft source {} needs the block drafter", src.name());
     }
-    if !src.uses_head() {
-        drafter = None;
-    }
-    if let Some(d) = drafter.as_deref_mut() {
-        d.reset()?;
-    }
-    let t0 = Instant::now();
-    let (logits, taps) = read_prompt(model, cache, prompt)?;
-    if let Some(d) = drafter.as_deref_mut() {
-        for t in &taps {
-            d.append(t)?;
-        }
-    }
-    let (first, margin) = host_picks_margins(&logits)?[0];
-    let first_s = t0.elapsed().as_secs_f64();
-    let mut target =
-        MetalTarget { model, cache, drafter, taps: Default::default(), margins: vec![margin], run: None, t0: Instant::now() };
-    let mut out = super::spec_auto::auto_loop(&mut target, first, prompt, max_new, stop, auto, src)?;
-    out.first_s = first_s;
-    Ok(out)
-}
-
-#[cfg(not(all(ink_glue, target_os = "macos", feature = "metal")))]
-#[allow(clippy::too_many_arguments)]
-fn auto_inner(
-    _model: &Inkling,
-    _cache: &mut InklingCache,
-    _drafter: Option<&mut Drafter>,
-    _prompt: &[u32],
-    _max_new: usize,
-    _stop: &[u32],
-    _auto: AutoK,
-    _src: DraftSource,
-) -> Result<GenOut> {
-    candle_core::bail!("K = auto runs on the Metal several-row kernels only")
+    model.set_taps(src.head);
+    let mut t = MetalTarget::new(model, cache, stop, Verify::Exact, false);
+    let policy = Policy::Auto(auto, src);
+    let r = match drafter {
+        Some(d) if src.head => decode::generate(&mut t, &mut MetalHead::new(d, true), prompt, max_new, policy),
+        _ => decode::generate(&mut t, &mut NoDraft, prompt, max_new, policy),
+    };
+    model.set_taps(false);
+    super::set_defer_rows(false);
+    r
 }

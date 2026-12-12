@@ -25,8 +25,6 @@ pub mod attn_scores;
 #[cfg(all(target_os = "macos", feature = "metal"))]
 pub mod attn_wgemm;
 pub mod config;
-/// The copy matcher and its gate, moved to [`crate::decode::copy`]; this path is kept for the callers.
-pub use crate::decode::copy;
 pub mod draft;
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 pub mod draft_cuda;
@@ -44,8 +42,6 @@ pub mod units;
 #[cfg(all(target_os = "macos", feature = "metal"))]
 pub mod resident;
 pub mod snapshot;
-/// The auto rule and its loops, moved to [`crate::decode::auto`]; this path is kept for the callers.
-pub use crate::decode::auto as spec_auto;
 pub mod spec;
 #[cfg(ink_glue)]
 pub mod attn_bias;

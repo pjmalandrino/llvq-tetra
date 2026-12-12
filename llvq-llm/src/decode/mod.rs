@@ -1,12 +1,224 @@
-//! The decode engine every model shares: what it asks of a model, where drafts come from, how many a pass verifies,
-//! and the token gate that keeps the emitted tokens the target's own greedy picks.
+//! The decode engine every model shares: what it asks of a model ([`Target`]), where drafts come from
+//! ([`DraftSource`]), how many a pass verifies ([`Policy`]), and the token gate that keeps the emitted tokens the
+//! target's own greedy picks whatever is drafted.
 //!
-//! - [`copy`]: drafts copied from the context (prompt lookup), with the gate that lets them through.
-//! - [`auto`]: the rules that choose the drafts of a pass, and the loops that run them.
+//! - [`generate`] reads a prompt and decodes after it; [`decode_from`] decodes after a prompt the cache already holds.
+//! - [`fixed`]: the plain loop and the fixed-k loop. [`auto`]: the rules that choose the drafts of a pass.
+//! - [`copy`]: drafts copied from the context (prompt lookup), with the gate that lets them through. Host only, so
+//!   every target gets them.
+//! - [`lm`]: a [`Target`] over any [`crate::lm::CausalLm`], one row at a time.
 //! - [`pick`]: the host argmax.
+//!
+//! Implementations: Inkling on CUDA (`inkling::spec_cuda`, rows step of 8 rows, bit for bit) and on Metal
+//! ([`crate::inkling::spec`], exact rows of 8), the Qwen family on 4E's chain verify ([`crate::speculative`], 4 rows,
+//! bit for bit) and on any eager backend ([`lm::LmTarget`], 1 row: the engine is plain decoding there). Draft sources:
+//! Inkling's block drafter (both backends), the copy matcher ([`copy::CopySource`] in the fixed-k loop, inline in the
+//! auto loop, any target), and the Qwen drafter model of `specrun` ([`crate::speculative`]).
 
 pub mod auto;
 pub mod copy;
+pub mod fixed;
+pub mod lm;
 pub mod pick;
 
+use candle_core::Result;
+
+pub use auto::{AutoK, AutoRule, Calibrated, GenOut, Sources};
 pub use pick::{first_max, host_picks, host_picks_margins};
+
+/// What a rows pass owes the one-row step. Stated by the target and printed by the benches.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Exactness {
+    /// Every row of a rows pass is the one-row step bit for bit, so the engine emits plain decoding's tokens.
+    BitIdentical,
+    /// The rows are the verifier's own arithmetic, not the step's (Inkling's Metal prompt path): a near tie can flip a
+    /// token, so the emitted tokens are measured against plain decoding, not owed.
+    Approximate,
+}
+
+/// Which positions a [`DraftSource::observe`] call reports.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Committed {
+    /// A piece of the prompt.
+    Prompt,
+    /// A one-row step.
+    Step,
+    /// The rows a rows pass committed.
+    Rows,
+}
+
+/// A model the engine decodes: one sequence on one cache, greedy.
+///
+/// The engine is generic over the target and the source, never `dyn`: the per-token loop is monomorphised, and the
+/// associated `Taps` type (Inkling's hidden states) could not cross a trait object. The token gate handed to
+/// [`Self::rows`] is a `&dyn Fn`, called once a pass beside a device pass of milliseconds.
+pub trait Target {
+    /// What a draft source reads of the committed positions (hidden-state taps); `()` when the target has none.
+    type Taps;
+    /// What [`Self::mark`] keeps.
+    type Mark;
+
+    /// Read `prompt` after the cache. Returns the target's pick after its last row and, with `taps`, the taps of
+    /// every position (in the pieces the target read them).
+    fn feed(&mut self, prompt: &[u32], taps: bool) -> Result<(u32, Vec<Self::Taps>)>;
+    /// One served one-row step of `id`: the target's pick, and with `taps` the step's taps.
+    fn step(&mut self, id: u32, taps: bool) -> Result<(u32, Option<Self::Taps>)>;
+    /// Most rows one [`Self::rows`] call takes; 1 means no rows pass, and the engine decodes plainly.
+    fn max_rows(&self) -> usize;
+    /// What a rows pass owes the one-row step.
+    fn exactness(&self) -> Exactness;
+    /// Prior cost of a rows pass of `t` rows over a one-row step, `t = 0..=max_rows` (index 0 unused), before the
+    /// auto rule has timed one: the target's journal's estimate. By default one step plus half a step a further row,
+    /// the slope `inkverify steady` read on the Mac's exact rows (2.49 steps at 4 rows, 4.35 at 8).
+    fn rows_prior(&self) -> Vec<f64> {
+        linear_prior(self.max_rows(), 0.5)
+    }
+    /// One rows pass of `rows` (the anchor, then the drafts): every row's pick read, `gate(picks) = (a, c)`: `a`
+    /// drafts kept, the first `c` rows committed (1 to `a + 1`, [`auto::rows_to_commit`]), the rest forgotten.
+    /// Returns the picks, the drafts kept and, with `taps`, the taps of the committed rows.
+    fn rows(&mut self, rows: &[u32], taps: bool, gate: &dyn Fn(&[u32]) -> (usize, usize)) -> Result<(Vec<u32>, usize, Option<Self::Taps>)>;
+    /// The margin of the pick on row `row` of the last pass (row 0 of a step or of the prompt), when the target
+    /// reads margins.
+    fn margin(&self, _row: usize) -> Option<f32> {
+        None
+    }
+    /// The cache's state now.
+    fn mark(&self) -> Self::Mark;
+    /// Back to a mark taken on this cache.
+    fn rollback(&mut self, m: &Self::Mark) -> Result<()>;
+    /// Back to the cache the target was built on.
+    fn reset(&mut self) -> Result<()>;
+    /// Tokens that end a generation (not emitted).
+    fn stop_tokens(&self) -> &[u32];
+    /// Seconds on a clock that only moves forward.
+    fn now(&self) -> f64;
+}
+
+/// `t = 0..=max_rows`: `1 + slope (t - 1)`, index 0 set to 1.
+pub fn linear_prior(max_rows: usize, slope: f64) -> Vec<f64> {
+    (0..=max_rows).map(|t| if t == 0 { 1.0 } else { 1.0 + slope * (t - 1) as f64 }).collect()
+}
+
+/// Where drafts come from, for a target `T`: generic over it, so a head drafter reads that target's taps and head.
+pub trait DraftSource<T: Target> {
+    /// Whether this source reads taps (the copy source does not: the target then computes none).
+    fn needs_taps(&self) -> bool;
+    /// Forget every position, before a generation.
+    fn reset(&mut self) -> Result<()>;
+    /// The target committed positions; `taps` theirs when [`Self::needs_taps`]. Called for every pass, taps or not.
+    fn observe(&mut self, _t: &mut T, _taps: Option<T::Taps>, _at: Committed) -> Result<()> {
+        Ok(())
+    }
+    /// Before a chain of [`AutoRule::Buckets`], outside the drafting time it charges.
+    fn prepare(&mut self, _t: &mut T) -> Result<()> {
+        Ok(())
+    }
+    /// Start a chain after `anchor`.
+    fn begin(&mut self, _t: &mut T, _anchor: u32) -> Result<()> {
+        candle_core::bail!("this draft source makes blocks, not chains")
+    }
+    /// The chain's next draft and the source's probability of it.
+    fn next(&mut self, _t: &mut T) -> Result<(u32, f32)> {
+        candle_core::bail!("this draft source makes blocks, not chains")
+    }
+    /// A chain of up to `k` drafts after `anchor`, stopped before the first draft whose probability `go` refuses:
+    /// what [`AutoRule::Buckets`] asks for. By default [`Self::begin`] then [`Self::next`].
+    fn chain(&mut self, t: &mut T, anchor: u32, k: usize, go: &mut dyn FnMut(f32) -> bool) -> Result<Vec<(u32, f32)>> {
+        let mut out = vec![];
+        if k == 0 {
+            return Ok(out);
+        }
+        self.begin(t, anchor)?;
+        while out.len() < k {
+            let (d, p) = self.next(t)?;
+            if !go(p) {
+                break;
+            }
+            out.push((d, p));
+        }
+        Ok(out)
+    }
+    /// The drafts of a fixed-k pass after `anchor` (`text` the prompt and every emitted token, `anchor` last):
+    /// `k` asked, `room` tokens still to emit (at least 1). The source decides whether it drafts past `room - 1`.
+    fn block(&mut self, t: &mut T, text: &[u32], anchor: u32, k: usize, room: usize) -> Result<Vec<u32>>;
+    /// A pass verified `drafts` of this source and kept `kept`, after the target committed.
+    fn result(&mut self, _t: &mut T, _drafts: &[u32], _kept: usize) -> Result<()> {
+        Ok(())
+    }
+}
+
+/// No draft source: the type of the source of [`Policy::Plain`] and of an auto pass with copies alone.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct NoDraft;
+
+impl<T: Target> DraftSource<T> for NoDraft {
+    fn needs_taps(&self) -> bool {
+        false
+    }
+    fn reset(&mut self) -> Result<()> {
+        Ok(())
+    }
+    fn block(&mut self, _t: &mut T, _text: &[u32], _anchor: u32, _k: usize, _room: usize) -> Result<Vec<u32>> {
+        Ok(vec![])
+    }
+}
+
+/// How many drafts a pass verifies.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Policy {
+    /// One served step a token.
+    Plain,
+    /// `k` drafts a pass from the source's [`DraftSource::block`].
+    Fixed(usize),
+    /// Chosen pass by pass, from the head's chains and the context's copies ([`auto`]).
+    Auto(AutoK, Sources),
+}
+
+/// Check a gate's answer against the rows it judged: `a` drafts kept of `rows - 1`, `c` rows committed.
+pub fn check_gate(a: usize, c: usize, rows: usize) -> Result<()> {
+    if a + 1 > rows || c == 0 || c > a + 1 {
+        candle_core::bail!("decode: the gate kept {a} drafts of {}, commit {c}", rows - 1);
+    }
+    Ok(())
+}
+
+/// Read `prompt` into the target, then decode after it under `policy`, `src` the draft source (reset first). The
+/// emitted tokens are the target's greedy picks whatever the policy and the source, up to `max_new` or a stop token
+/// (not kept).
+pub fn generate<T: Target, S: DraftSource<T>>(t: &mut T, src: &mut S, prompt: &[u32], max_new: usize, policy: Policy) -> Result<GenOut> {
+    let reads = match policy {
+        Policy::Plain => false,
+        Policy::Fixed(_) => src.needs_taps(),
+        Policy::Auto(_, s) => s.head && src.needs_taps(),
+    };
+    if !matches!(policy, Policy::Plain) {
+        src.reset()?;
+    }
+    let t0 = t.now();
+    let (first, taps) = t.feed(prompt, reads)?;
+    if reads {
+        for x in taps {
+            src.observe(t, Some(x), Committed::Prompt)?;
+        }
+    }
+    let first_s = t.now() - t0;
+    let mut out = decode_from(t, src, first, prompt, max_new, policy)?;
+    out.first_s = first_s;
+    Ok(out)
+}
+
+/// Decode after a prompt the cache already holds: `first` the target's pick after it (emitted first, not fed yet),
+/// `prompt` its tokens (the copy source reads them). The source is not reset.
+///
+/// A target of one row ([`Target::max_rows`] 1) has no rows pass to verify drafts with: every policy is plain decoding
+/// there.
+pub fn decode_from<T: Target, S: DraftSource<T>>(t: &mut T, src: &mut S, first: u32, prompt: &[u32], max_new: usize, policy: Policy) -> Result<GenOut> {
+    if t.max_rows() < 2 {
+        return fixed::plain_loop(t, first, max_new);
+    }
+    match policy {
+        Policy::Plain => fixed::plain_loop(t, first, max_new),
+        Policy::Fixed(k) => fixed::fixed_loop(t, src, first, prompt, max_new, k),
+        Policy::Auto(a, s) => auto::run(t, src, first, prompt, max_new, a, s),
+    }
+}

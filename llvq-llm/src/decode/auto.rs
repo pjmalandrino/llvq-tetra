@@ -1,9 +1,10 @@
 //! The decisions of `--spec-k auto`, host side and on every build: how many drafts a pass verifies, where they come
-//! from, which are kept, what is committed. The device work goes through [`AutoTarget`], which both backends
-//! implement: CUDA's in `inkling::spec_cuda` (the rows step, `Inkling::forward_rows`), Metal's in [`crate::inkling::spec`]
-//! (`Inkling::forward_rows_exact` with deferred rows). The tests below drive the same loops with a fake model.
+//! from, which are kept, what is committed. The device work goes through [`Target`] and the head through
+//! [`super::DraftSource`]: Inkling's on CUDA in `inkling::spec_cuda` (the rows step, `Inkling::forward_rows`), on Metal
+//! in [`crate::inkling::spec`] (`Inkling::forward_rows_exact` with deferred rows). The tests below drive the same loops
+//! with a fake model.
 //!
-//! Two draft sources ([`DraftSource`]): the block drafter (the head, `mtp.safetensors`) and copies from the context
+//! Two draft sources ([`Sources`]): the head (Inkling's block drafter, `mtp.safetensors`) and copies from the context
 //! ([`super::copy`], the prompt and every emitted token). A copied pass goes through the same rows pass and the same
 //! token gate as a drafted one: a draft is kept only while the target's own pick on its row is that draft, so the
 //! emitted tokens are the target's greedy picks whatever the source proposes.
@@ -18,6 +19,7 @@
 use candle_core::Result;
 
 use super::copy::{self, CopyConfig, CopyGate, GateState};
+use super::{Committed, Target};
 use crate::inkling::ROWS_MAX;
 
 /// The CUDA rule's knobs ([`AutoRule::Calibrated`]).
@@ -122,7 +124,7 @@ impl Default for AutoK {
 
 /// Where the drafts of an auto pass come from (`inkrun --spec-draft`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DraftSource {
+pub struct Sources {
     /// Copies from the context, tried first at every pass, with the matcher's settings.
     pub copy: Option<CopyConfig>,
     /// The block drafter: the source when no copy is verified, and its taps kept up to date at every pass.
@@ -131,9 +133,9 @@ pub struct DraftSource {
     pub gate: Option<CopyGate>,
 }
 
-impl DraftSource {
+impl Sources {
     /// The block drafter alone, no copies.
-    pub const HEAD: DraftSource = DraftSource { copy: None, head: true, gate: None };
+    pub const HEAD: Sources = Sources { copy: None, head: true, gate: None };
 
     /// `head`, `copy`, `copy+head`, `copy-follow`, `copy-follow+head` (the matcher's n from 4 down to 2), or
     /// `copy-gate`, `copy-gate+head` (copy-follow behind [`CopyGate::DEFAULT`]); any other word is refused.
@@ -142,12 +144,12 @@ impl DraftSource {
         let gate = Some(CopyGate::DEFAULT);
         Some(match s {
             "head" => Self::HEAD,
-            "copy" => DraftSource { copy: cfg(false), head: false, gate: None },
-            "copy+head" => DraftSource { copy: cfg(false), head: true, gate: None },
-            "copy-follow" => DraftSource { copy: cfg(true), head: false, gate: None },
-            "copy-follow+head" => DraftSource { copy: cfg(true), head: true, gate: None },
-            "copy-gate" => DraftSource { copy: cfg(true), head: false, gate },
-            "copy-gate+head" => DraftSource { copy: cfg(true), head: true, gate },
+            "copy" => Sources { copy: cfg(false), head: false, gate: None },
+            "copy+head" => Sources { copy: cfg(false), head: true, gate: None },
+            "copy-follow" => Sources { copy: cfg(true), head: false, gate: None },
+            "copy-follow+head" => Sources { copy: cfg(true), head: true, gate: None },
+            "copy-gate" => Sources { copy: cfg(true), head: false, gate },
+            "copy-gate+head" => Sources { copy: cfg(true), head: true, gate },
             _ => return None,
         })
     }
@@ -203,10 +205,10 @@ pub struct GenOut {
     pub copy_passes: usize,
     pub copy_drafted: usize,
     pub copy_accepted: usize,
-    /// Times the copy gate opened (`DraftSource::gate`); 0 without a gate.
+    /// Times the copy gate opened (`Sources::gate`); 0 without a gate.
     pub gate_opens: usize,
     /// For every emitted token, the margin of its pick over the second logit on the row that picked it, when the
-    /// target reports margins ([`AutoTarget::margin`]; the Mac's loops); empty otherwise.
+    /// target reports margins ([`Target::margin`]; the Mac's loops); empty otherwise.
     pub margins: Vec<f32>,
     /// The Mac's fixed-k loop with `Verify::Exact` off the row kernels: calls that read again the rows kept after a
     /// refusal.
@@ -214,10 +216,14 @@ pub struct GenOut {
     /// The Mac's fixed-k loop with `LLVQ_SPEC_PHASES` set (a measurement mode; the device drained at each boundary):
     /// seconds in the verify call and its read back, the ring commit, the drafter's append.
     pub parts: [f64; 3],
+    /// Whether a stop token ended the generation (else `max_new` did).
+    pub stopped: bool,
 }
 
-/// The device side of the auto loop.
-pub trait AutoTarget {
+/// The tests' fake models: a target and its head in one object, the shape the auto loop had before [`Target`] and
+/// [`super::DraftSource`] split it. [`auto_loop`] runs them through the engine ([`Joined`]).
+#[cfg(test)]
+pub(crate) trait AutoTarget {
     /// One one-row step of `id`, its taps handed to the drafter when `tapped`; the target's pick.
     fn plain(&mut self, id: u32, tapped: bool) -> Result<u32>;
     /// One rows pass of `rows` (the anchor, then the drafts): every row's pick read, `gate(picks) = (a, c)`: `a`
@@ -409,26 +415,50 @@ pub fn rows_to_commit(drafts: &[u32], a: usize, stop: &[u32], room: usize) -> us
     }
 }
 
-/// The token gate of a pass and its commit ([`AutoTarget::rows`]).
-fn gate_of<'a>(drafts: &'a [u32], stop: &'a [u32], room: usize) -> impl Fn(&[u32]) -> (usize, usize) + 'a {
+/// The token gate of a pass and its commit ([`Target::rows`]).
+pub(crate) fn gate_of<'a>(drafts: &'a [u32], stop: &'a [u32], room: usize) -> impl Fn(&[u32]) -> (usize, usize) + 'a {
     move |picks: &[u32]| {
         let a = kept(drafts, picks);
         (a, rows_to_commit(drafts, a, stop, room))
     }
 }
 
-/// Greedy decoding with the number of drafts chosen pass by pass (`--spec-k auto`), from `first` (the target's
-/// pick after `prompt`, read by the caller, the drafter's taps of the prompt given when `src.head`). Every emitted
-/// token is the target's pick, whatever is chosen. The rule is `auto.rule`'s: [`calibrated_loop`] or
-/// [`bucket_loop`].
-pub fn auto_loop<T: AutoTarget>(
+/// A step of `id`, its taps given to the head when `tapped`.
+fn step<T: Target, S: super::DraftSource<T>>(t: &mut T, head: &mut S, id: u32, tapped: bool) -> Result<u32> {
+    let (p, x) = t.step(id, tapped)?;
+    if tapped {
+        head.observe(t, x, Committed::Step)?;
+    }
+    Ok(p)
+}
+
+/// A rows pass, the taps of the rows committed given to the head when `tapped`.
+fn rows_pass<T: Target, S: super::DraftSource<T>>(
     t: &mut T,
+    head: &mut S,
+    rows: &[u32],
+    tapped: bool,
+    gate: &dyn Fn(&[u32]) -> (usize, usize),
+) -> Result<(Vec<u32>, usize)> {
+    let (picks, a, x) = t.rows(rows, tapped, gate)?;
+    if tapped {
+        head.observe(t, x, Committed::Rows)?;
+    }
+    Ok((picks, a))
+}
+
+/// Greedy decoding with the number of drafts chosen pass by pass (`--spec-k auto`), from `first` (the target's
+/// pick after `prompt`, read by the caller, the head's taps of the prompt given when `src.head`). Every emitted
+/// token is the target's pick, whatever is chosen. The rule is `auto.rule`'s: [`calibrated_loop`] or
+/// [`bucket_loop`]. `head` is read only when `src.head`.
+pub fn run<T: Target, S: super::DraftSource<T>>(
+    t: &mut T,
+    head: &mut S,
     first: u32,
     prompt: &[u32],
     max_new: usize,
-    stop: &[u32],
     auto: AutoK,
-    src: DraftSource,
+    src: Sources,
 ) -> Result<GenOut> {
     let kmax = auto.kmax;
     if kmax == 0 || kmax + 1 > ROWS_MAX {
@@ -437,11 +467,100 @@ pub fn auto_loop<T: AutoTarget>(
     if src.copy.is_none() && !src.head {
         candle_core::bail!("greedy_auto: a draft source copies or reads the head");
     }
-    match auto.rule {
-        AutoRule::Calibrated(c) => calibrated_loop(t, first, prompt, max_new, stop, kmax, c, src),
-        AutoRule::Buckets { tau } => bucket_loop(t, first, prompt, max_new, stop, kmax, tau, src),
+    let stop = t.stop_tokens().to_vec();
+    let mut out = match auto.rule {
+        AutoRule::Calibrated(c) => calibrated_loop(t, head, first, prompt, max_new, &stop, kmax, c, src),
+        AutoRule::Buckets { tau } => bucket_loop(t, head, first, prompt, max_new, &stop, kmax, tau, src),
+    }?;
+    out.stopped = out.tokens.len() < max_new;
+    Ok(out)
+}
+
+/// A fake model of the tests as a [`Target`] (`Taps = ()`; its own `plain` and `rows` count the taps).
+#[cfg(test)]
+pub(crate) struct Joined<'a, A> {
+    pub inner: &'a mut A,
+    pub stop: Vec<u32>,
+}
+
+#[cfg(test)]
+impl<A: AutoTarget> Target for Joined<'_, A> {
+    type Taps = ();
+    type Mark = ();
+    fn feed(&mut self, _prompt: &[u32], _taps: bool) -> Result<(u32, Vec<()>)> {
+        candle_core::bail!("a fake model is fed by its constructor")
+    }
+    fn step(&mut self, id: u32, taps: bool) -> Result<(u32, Option<()>)> {
+        Ok((self.inner.plain(id, taps)?, None))
+    }
+    fn max_rows(&self) -> usize {
+        ROWS_MAX
+    }
+    fn exactness(&self) -> super::Exactness {
+        super::Exactness::BitIdentical
+    }
+    fn rows(&mut self, rows: &[u32], taps: bool, gate: &dyn Fn(&[u32]) -> (usize, usize)) -> Result<(Vec<u32>, usize, Option<()>)> {
+        let (p, a) = self.inner.rows(rows, taps, gate)?;
+        Ok((p, a, None))
+    }
+    fn margin(&self, row: usize) -> Option<f32> {
+        self.inner.margin(row)
+    }
+    fn mark(&self) {}
+    fn rollback(&mut self, _m: &()) -> Result<()> {
+        Ok(())
+    }
+    fn reset(&mut self) -> Result<()> {
+        Ok(())
+    }
+    fn stop_tokens(&self) -> &[u32] {
+        &self.stop
+    }
+    fn now(&self) -> f64 {
+        self.inner.now()
     }
 }
+
+/// The head of a fake model, read through [`Joined`].
+#[cfg(test)]
+pub(crate) struct JoinedHead;
+
+#[cfg(test)]
+impl<A: AutoTarget> super::DraftSource<Joined<'_, A>> for JoinedHead {
+    fn needs_taps(&self) -> bool {
+        true
+    }
+    fn reset(&mut self) -> Result<()> {
+        Ok(())
+    }
+    fn prepare(&mut self, t: &mut Joined<'_, A>) -> Result<()> {
+        t.inner.head_prepare()
+    }
+    fn begin(&mut self, t: &mut Joined<'_, A>, anchor: u32) -> Result<()> {
+        t.inner.head_begin(anchor)
+    }
+    fn next(&mut self, t: &mut Joined<'_, A>) -> Result<(u32, f32)> {
+        t.inner.head_next()
+    }
+    fn chain(&mut self, t: &mut Joined<'_, A>, anchor: u32, k: usize, go: &mut dyn FnMut(f32) -> bool) -> Result<Vec<(u32, f32)>> {
+        t.inner.head_chain(anchor, k, go)
+    }
+    fn block(&mut self, _t: &mut Joined<'_, A>, _text: &[u32], _anchor: u32, _k: usize, _room: usize) -> Result<Vec<u32>> {
+        candle_core::bail!("the fake head drafts chains")
+    }
+}
+
+/// The engine's auto loop ([`run`]) on a fake model, with the signature the loop had before the split, so the tests
+/// and their recorded decisions read it unchanged.
+#[cfg(test)]
+pub(crate) fn auto_loop<T: AutoTarget>(t: &mut T, first: u32, prompt: &[u32], max_new: usize, stop: &[u32], auto: AutoK, src: Sources) -> Result<GenOut> {
+    let mut j = Joined { inner: t, stop: stop.to_vec() };
+    run(&mut j, &mut JoinedHead, first, prompt, max_new, auto, src)
+}
+
+/// The name the tests give [`Sources`], the name it had before the [`super::DraftSource`] trait.
+#[cfg(test)]
+use self::Sources as DraftSource;
 
 /// [`AutoRule::Calibrated`], CUDA's rule.
 ///
@@ -460,15 +579,16 @@ pub fn auto_loop<T: AutoTarget>(
 /// does not draft with the head and does not count toward the plain run. Otherwise the pass is the head's (with
 /// `src.head`) or a plain step.
 #[allow(clippy::too_many_arguments)]
-fn calibrated_loop<T: AutoTarget>(
+fn calibrated_loop<T: Target, S: super::DraftSource<T>>(
     t: &mut T,
+    head: &mut S,
     first: u32,
     prompt: &[u32],
     max_new: usize,
     stop: &[u32],
     kmax: usize,
     auto: Calibrated,
-    src: DraftSource,
+    src: Sources,
 ) -> Result<GenOut> {
     let mut anchor = first;
     // A copied pass may hold up to ROWS_MAX - 1 drafts, more than kmax.
@@ -495,7 +615,7 @@ fn calibrated_loop<T: AutoTarget>(
         }
         if plain_left > 0 || costs.plain.n == 0 {
             let tp = t.now();
-            anchor = t.plain(anchor, src.head)?;
+            anchor = step(t, head, anchor, src.head)?;
             let s = t.now() - tp;
             costs.plain.add(s);
             out.pass_log.push((1, 0, s, 0.0));
@@ -525,7 +645,7 @@ fn calibrated_loop<T: AutoTarget>(
                     rows.push(anchor);
                     rows.extend_from_slice(&c.tokens[..n]);
                     let copy_gate = gate_of(&rows[1..], stop, max_new - out.tokens.len());
-                    let (picks, a) = t.rows(&rows, src.head, &copy_gate)?;
+                    let (picks, a) = rows_pass(t, head, &rows, src.head, &copy_gate)?;
                     let s = t.now() - tr;
                     out.passes += 1;
                     out.drafted += n;
@@ -558,7 +678,7 @@ fn calibrated_loop<T: AutoTarget>(
         if !src.head {
             // No copy verified and no head: a plain step.
             let tp = t.now();
-            anchor = t.plain(anchor, false)?;
+            anchor = step(t, head, anchor, false)?;
             let s = t.now() - tp;
             costs.plain.add(s);
             out.pass_log.push((1, 0, s, 0.0));
@@ -568,14 +688,14 @@ fn calibrated_loop<T: AutoTarget>(
         }
         let td = t.now();
         let c = kept_sum / pred_sum;
-        t.head_begin(anchor)?;
+        head.begin(t, anchor)?;
         let mut drafts: Vec<(u32, f32)> = vec![];
         let (mut p_run, mut expect) = (1.0f64, 1.0f64);
         // With kmin > 0 a plain step is not a candidate: the best of i >= kmin, or all that was drafted.
         let (mut best_k, mut best_rate) = if auto.kmin == 0 { (0usize, 1.0 / costs.plain.v) } else { (0usize, f64::NEG_INFINITY) };
         let per_draft = if costs.draft.n > 0 { costs.draft.v } else { 0.0 };
         while drafts.len() < kmax {
-            let (tok, p) = t.head_next()?;
+            let (tok, p) = head.next(t)?;
             let q = (c * p as f64).min(1.0);
             p_run *= q;
             expect += p_run;
@@ -600,7 +720,7 @@ fn calibrated_loop<T: AutoTarget>(
         if best_k == 0 {
             // The drafts are not worth a rows pass: a plain step, the drafting lost.
             let tp = t.now();
-            anchor = t.plain(anchor, true)?;
+            anchor = step(t, head, anchor, true)?;
             let s = t.now() - tp;
             costs.plain.add(s);
             out.pass_log.push((1, 0, s, draft_s));
@@ -616,7 +736,7 @@ fn calibrated_loop<T: AutoTarget>(
         rows.push(anchor);
         rows.extend(drafts[..best_k].iter().map(|d| d.0));
         let gate = gate_of(&rows[1..], stop, max_new - out.tokens.len());
-        let (picks, a) = t.rows(&rows, true, &gate)?;
+        let (picks, a) = rows_pass(t, head, &rows, true, &gate)?;
         let s = t.now() - tr;
         out.passes += 1;
         out.drafted += best_k;
@@ -747,20 +867,21 @@ impl BucketState {
 /// Each pass first asks the copy source, when there is one, for up to `kmax` tokens (fewer near `max_new`), from the
 /// last copy's source moved on when `follow` is set, and verifies the count of best expected tokens a second under
 /// one copy rate for every row. Otherwise, once the drafter is not idle, the head drafts while the measured chance
-/// that every draft so far is kept stays at least `tau` ([`AutoTarget::head_chain`]), and the pass verifies the count
+/// that every draft so far is kept stays at least `tau` ([`super::DraftSource::chain`]), and the pass verifies the count
 /// of best expected tokens a second, the acceptance of each draft read from its probability's tenth. A count of
 /// zero is a plain one-row step; so is every pass until a plain step has been timed. After two passes in a row that
 /// verified no drafted draft, the drafter stays idle for 8 plain steps; the loop starts with it idle for 2.
 #[allow(clippy::too_many_arguments)]
-fn bucket_loop<T: AutoTarget>(
+fn bucket_loop<T: Target, S: super::DraftSource<T>>(
     t: &mut T,
+    head: &mut S,
     first: u32,
     prompt: &[u32],
     max_new: usize,
     stop: &[u32],
     kmax: usize,
     tau: f32,
-    src: DraftSource,
+    src: Sources,
 ) -> Result<GenOut> {
     if src.gate.is_some() {
         candle_core::bail!("greedy_auto: the bucket rule has no copy gate (source {})", src.name());
@@ -800,7 +921,7 @@ fn bucket_loop<T: AutoTarget>(
             }
         }
         if !copied && idle_left == 0 && head_on {
-            t.head_prepare()?;
+            head.prepare(t)?;
             let td = t.now();
             // Draft while the chance that every draft so far is taken stays at least `tau`.
             let mut keep = 1.0f64;
@@ -808,7 +929,7 @@ fn bucket_loop<T: AutoTarget>(
                 keep *= st.rate(p);
                 keep >= f64::from(tau)
             };
-            drafts = t.head_chain(anchor, kmax, &mut go)?;
+            drafts = head.chain(t, anchor, kmax, &mut go)?;
             let ds = t.now() - td;
             out.draft_s += ds;
             pass_ds = ds;
@@ -819,7 +940,7 @@ fn bucket_loop<T: AutoTarget>(
         let tp = t.now();
         if drafts.is_empty() {
             // A plain one-row step.
-            anchor = t.plain(anchor, head_on)?;
+            anchor = step(t, head, anchor, head_on)?;
             margin = t.margin(0);
             out.passes += 1;
             out.hist[0] += 1;
@@ -842,7 +963,7 @@ fn bucket_loop<T: AutoTarget>(
         rows.extend(drafts.iter().map(|d| d.0));
         // The token gate: a draft is kept only while the target's own pick on its row is that draft.
         let gate = gate_of(&rows[1..], stop, max_new - out.tokens.len());
-        let (picks, a) = t.rows(&rows, head_on, &gate)?;
+        let (picks, a) = rows_pass(t, head, &rows, head_on, &gate)?;
         out.passes += 1;
         out.drafted += drafts.len();
         out.accepted += a;

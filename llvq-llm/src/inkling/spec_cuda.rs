@@ -1,20 +1,20 @@
-//! Greedy decoding of Inkling on CUDA, plain and with the block drafter ([`super::draft`]), verified by the rows step
-//! of stage fT ([`Inkling::forward_rows`]).
+//! Inkling on CUDA as a target of the decode engine ([`crate::decode`]): [`CudaTarget`] (the served one-row step and
+//! the rows step of stage fT, [`Inkling::forward_rows`]) and [`CudaHead`] (the block drafter, [`super::draft`]).
 //!
-//! Both loops read the prompt the same way (pieces of [`Inkling::prefill_piece`], visits recorded so the drafter's
-//! taps can be read) and pick every token as the first maximum of the logits read to the host. The plain loop then
-//! takes one served one-row step a token. The drafted loop feeds `[anchor, d1..dK]` to one rows step, keeps the drafts
-//! the target's own picks agree with, then the target's pick after them, and commits the rows kept
-//! ([`Inkling::commit_rows`]). Each row of a rows step carries the one-row step's bits by construction of its
-//! kernels, so the emitted tokens are meant to be the plain loop's; the gate measures it.
+//! Every loop reads the prompt the same way (pieces of [`Inkling::prefill_piece`], visits recorded so the drafter's
+//! taps can be read) and picks every token as the first maximum of the logits read to the host. A rows pass feeds
+//! `[anchor, d1..dK]`, keeps the drafts the target's own picks agree with, then the target's pick after them, and
+//! commits the rows plain decoding would have fed ([`Inkling::commit_rows`]). Each row of a rows step carries the
+//! one-row step's bits by construction of its kernels, so the emitted tokens are meant to be the plain loop's; the
+//! gate measures it.
 
 use std::time::Instant;
 
 use candle_core::{DType, Result, Tensor};
 
 use super::draft::{Chain, DraftHead, DraftRun, Drafter, RowsFn};
-use super::spec_auto::{auto_loop, AutoTarget};
-use super::{prefill_pieces, Inkling, InklingCache};
+use super::{prefill_pieces, Inkling, InklingCache, InklingMark};
+use crate::decode::{self, check_gate, Committed, DraftSource, Exactness, NoDraft, Policy, Target};
 
 /// The visits whose outputs are the drafter's first three taps: the visits before
 /// [`super::DRAFT_TAP_INPUTS`] (the inputs of visits 5, 23 and 41, `mtp_config.target_layer_ids`); the fourth is the
@@ -45,63 +45,134 @@ pub struct LeverCheck {
     pub census: Vec<Vec<(&'static str, u64, f64)>>,
 }
 
-/// What one generation did, defined beside the auto loop on every build.
-pub use super::spec_auto::GenOut;
+/// What one generation did, the decode engine's record.
+pub use crate::decode::GenOut;
 
-/// The knobs of `--spec-k auto` ([`Inkling::greedy_auto`]), defined beside the auto loop.
-pub use super::spec_auto::AutoK;
+/// The knobs of `--spec-k auto` ([`Inkling::greedy_auto`]) and where its drafts come from.
+pub use crate::decode::{AutoK, Sources};
 
-/// Where the drafts of `--spec-k auto` come from ([`Inkling::greedy_auto`]), defined beside the auto loop.
-pub use super::spec_auto::DraftSource;
-
-/// The device side of [`super::spec_auto::auto_loop`]: the served one-row step, the rows pass and its commit, the
-/// block drafter.
-struct CudaTarget<'a> {
+/// Inkling on CUDA as a decode target: the served one-row step, the rows step and its commit. Built on a cache that
+/// holds what the caller fed; [`Target::reset`] comes back to it.
+pub struct CudaTarget<'a> {
     model: &'a Inkling,
     cache: &'a mut InklingCache,
-    drafter: &'a mut Drafter,
-    run: Option<DraftRun>,
+    stop: Vec<u32>,
+    start: InklingMark,
     t0: Instant,
 }
 
-impl AutoTarget for CudaTarget<'_> {
-    fn plain(&mut self, id: u32, tapped: bool) -> Result<u32> {
-        if tapped {
-            self.model.plain_tapped(self.cache, self.drafter, id)
+impl<'a> CudaTarget<'a> {
+    pub fn new(model: &'a Inkling, cache: &'a mut InklingCache, stop: &[u32]) -> Self {
+        let start = cache.mark();
+        CudaTarget { model, cache, stop: stop.to_vec(), start, t0: Instant::now() }
+    }
+}
+
+/// The taps of `f`'s rows, the drafter's four inputs a row, `[rows, 4, H]` f32.
+fn rows_taps(taps: &[Tensor], normed: &Tensor) -> Result<Tensor> {
+    let mut t: Vec<Tensor> = taps.to_vec();
+    t.push(normed.clone());
+    Tensor::stack(&t, 1)?.to_dtype(DType::F32)
+}
+
+impl Target for CudaTarget<'_> {
+    type Taps = Tensor;
+    type Mark = InklingMark;
+
+    fn feed(&mut self, prompt: &[u32], taps: bool) -> Result<(u32, Vec<Tensor>)> {
+        let (logits, t) = self.model.read_prompt(self.cache, prompt)?;
+        Ok((host_picks(&logits)?[0], if taps { t } else { vec![] }))
+    }
+
+    fn step(&mut self, id: u32, taps: bool) -> Result<(u32, Option<Tensor>)> {
+        if taps {
+            let (o, taps) = self.model.forward_tapped(&[id], self.cache, false, false, &TAP_VISITS)?;
+            let next = host_picks(&o.logits)?[0];
+            Ok((next, Some(Tensor::stack(&taps, 1)?.to_dtype(DType::F32)?)))
         } else {
             let l = self.model.forward(&[id], self.cache, false, false)?.logits;
-            Ok(host_picks(&l)?[0])
+            Ok((host_picks(&l)?[0], None))
         }
     }
 
-    fn rows(&mut self, rows: &[u32], tapped: bool, gate: &dyn Fn(&[u32]) -> (usize, usize)) -> Result<(Vec<u32>, usize)> {
-        let taps: &[usize] = if tapped { &TAP_VISITS } else { &[] };
-        let f = self.model.forward_rows(rows, self.cache, taps)?;
+    fn max_rows(&self) -> usize {
+        super::ROWS_MAX
+    }
+
+    fn exactness(&self) -> Exactness {
+        Exactness::BitIdentical
+    }
+
+    fn rows(&mut self, rows: &[u32], taps: bool, gate: &dyn Fn(&[u32]) -> (usize, usize)) -> Result<(Vec<u32>, usize, Option<Tensor>)> {
+        let visits: &[usize] = if taps { &TAP_VISITS } else { &[] };
+        let f = self.model.forward_rows(rows, self.cache, visits)?;
         let picks = host_picks(&f.logits)?;
         let (a, c) = gate(&picks);
-        if a + 1 > rows.len() || c == 0 || c > a + 1 {
-            candle_core::bail!("greedy_auto: the gate kept {a} drafts of {}, commit {c}", rows.len() - 1);
-        }
-        if tapped {
-            let mut t: Vec<Tensor> = f.taps.clone();
-            t.push(f.normed.clone());
-            let kept = Tensor::stack(&t, 1)?.to_dtype(DType::F32)?.narrow(0, 0, c)?;
-            self.model.commit_rows(f, c)?;
-            self.drafter.append(&kept)?;
-        } else {
-            self.model.commit_rows(f, c)?;
-        }
-        Ok((picks, a))
+        check_gate(a, c, rows.len())?;
+        let kept = if taps { Some(rows_taps(&f.taps, &f.normed)?.narrow(0, 0, c)?) } else { None };
+        self.model.commit_rows(f, c)?;
+        Ok((picks, a, kept))
     }
 
-    fn head_begin(&mut self, anchor: u32) -> Result<()> {
-        let embed = |t: u32| self.model.embed_normed(&[t]);
+    fn mark(&self) -> InklingMark {
+        self.cache.mark()
+    }
+
+    fn rollback(&mut self, m: &InklingMark) -> Result<()> {
+        self.cache.rollback(m)
+    }
+
+    fn reset(&mut self) -> Result<()> {
+        self.cache.rollback(&self.start)
+    }
+
+    fn stop_tokens(&self) -> &[u32] {
+        &self.stop
+    }
+
+    fn now(&self) -> f64 {
+        self.t0.elapsed().as_secs_f64()
+    }
+}
+
+/// The block drafter as a draft source of [`CudaTarget`]: its taps appended as the target commits, its chains drawn
+/// through the target's embedding and head.
+pub struct CudaHead<'d> {
+    drafter: &'d mut Drafter,
+    run: Option<DraftRun>,
+}
+
+impl<'d> CudaHead<'d> {
+    pub fn new(drafter: &'d mut Drafter) -> Self {
+        CudaHead { drafter, run: None }
+    }
+}
+
+impl DraftSource<CudaTarget<'_>> for CudaHead<'_> {
+    fn needs_taps(&self) -> bool {
+        true
+    }
+
+    fn reset(&mut self) -> Result<()> {
+        self.drafter.reset()
+    }
+
+    fn observe(&mut self, _t: &mut CudaTarget<'_>, taps: Option<Tensor>, _at: Committed) -> Result<()> {
+        match taps {
+            Some(x) => self.drafter.append(&x),
+            None => Ok(()),
+        }
+    }
+
+    fn begin(&mut self, t: &mut CudaTarget<'_>, anchor: u32) -> Result<()> {
+        let model = t.model;
+        let embed = |x: u32| model.embed_normed(&[x]);
         self.run = Some(self.drafter.begin(anchor, &embed)?);
         Ok(())
     }
 
-    fn head_next(&mut self) -> Result<(u32, f32)> {
-        let model = self.model;
+    fn next(&mut self, t: &mut CudaTarget<'_>) -> Result<(u32, f32)> {
+        let model = t.model;
         let head = |h: &Tensor| model.head(h);
         let raw = model.head_raw();
         let dh = DraftHead { capped: &head, raw: raw.as_ref().map(|(f, v, c)| (f as RowsFn, *v, *c)) };
@@ -109,8 +180,12 @@ impl AutoTarget for CudaTarget<'_> {
         run.next_head(self.drafter, &dh)
     }
 
-    fn now(&self) -> f64 {
-        self.t0.elapsed().as_secs_f64()
+    /// `k` drafts by [`Drafter::draft`] whatever the room left, as every fixed-k arm of `inkrun` measured.
+    fn block(&mut self, t: &mut CudaTarget<'_>, _text: &[u32], anchor: u32, k: usize, _room: usize) -> Result<Vec<u32>> {
+        let model = t.model;
+        let embed = |x: u32| model.embed_normed(&[x]);
+        let head = |h: &Tensor| model.head(h);
+        self.drafter.draft(anchor, k, &embed, &head)
     }
 }
 
@@ -131,29 +206,13 @@ impl Inkling {
     }
 
     /// Plain greedy decoding: the prompt, then one served one-row step a token, up to `max_new` tokens or a token of
-    /// `stop` (not kept).
+    /// `stop` (not kept). The decode engine's plain loop on [`CudaTarget`].
     pub fn greedy_plain(&self, cache: &mut InklingCache, prompt: &[u32], max_new: usize, stop: &[u32]) -> Result<GenOut> {
-        let t0 = Instant::now();
-        let (logits, _) = self.read_prompt(cache, prompt)?;
-        let mut next = host_picks(&logits)?[0];
-        let mut out = GenOut { first_s: t0.elapsed().as_secs_f64(), ..Default::default() };
-        let t1 = Instant::now();
-        while out.tokens.len() < max_new && !stop.contains(&next) {
-            out.tokens.push(next);
-            if out.tokens.len() == max_new {
-                break;
-            }
-            let tp = Instant::now();
-            let l = self.forward(&[next], cache, false, false)?.logits;
-            out.passes += 1;
-            next = host_picks(&l)?[0];
-            out.pass_log.push((1, 0, tp.elapsed().as_secs_f64(), 0.0));
-        }
-        out.decode_s = t1.elapsed().as_secs_f64();
-        Ok(out)
+        decode::generate(&mut CudaTarget::new(self, cache, stop), &mut NoDraft, prompt, max_new, Policy::Plain)
     }
 
-    /// Greedy decoding with `k` drafts a pass (1 to 7), verified by the rows step. `drafter` is reset first.
+    /// Greedy decoding with `k` drafts a pass (1 to 7), verified by the rows step: the decode engine's fixed-k loop on
+    /// [`CudaTarget`] and [`CudaHead`]. `drafter` is reset first.
     pub fn greedy_drafted(
         &self,
         cache: &mut InklingCache,
@@ -163,58 +222,7 @@ impl Inkling {
         stop: &[u32],
         k: usize,
     ) -> Result<GenOut> {
-        if k == 0 || k + 1 > super::glue::ROWS_MAX {
-            candle_core::bail!("greedy_drafted: {k} drafts a pass, the rows step takes 1 to {}", super::glue::ROWS_MAX - 1);
-        }
-        drafter.reset()?;
-        let t0 = Instant::now();
-        let (logits, taps) = self.read_prompt(cache, prompt)?;
-        for t in &taps {
-            drafter.append(t)?;
-        }
-        let mut anchor = host_picks(&logits)?[0];
-        let mut out = GenOut { first_s: t0.elapsed().as_secs_f64(), hist: vec![0; k + 1], ..Default::default() };
-        let t1 = Instant::now();
-        let embed = |t: u32| self.embed_normed(&[t]);
-        let head = |h: &Tensor| self.head(h);
-        'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
-            out.tokens.push(anchor);
-            if out.tokens.len() == max_new {
-                break;
-            }
-            let td = Instant::now();
-            let drafts = drafter.draft(anchor, k, &embed, &head)?;
-            let ds = td.elapsed().as_secs_f64();
-            out.draft_s += ds;
-            let tr = Instant::now();
-            let mut rows = Vec::with_capacity(k + 1);
-            rows.push(anchor);
-            rows.extend_from_slice(&drafts);
-            let f = self.forward_rows(&rows, cache, &TAP_VISITS)?;
-            out.passes += 1;
-            let picks = host_picks(&f.logits)?;
-            let a = drafts.iter().zip(&picks).take_while(|(d, p)| d == p).count();
-            out.drafted += drafts.len();
-            out.accepted += a;
-            out.hist[a] += 1;
-            // The cache holds what plain decoding fed: no stop token, no row past max_new (audit S5).
-            let c = super::spec_auto::rows_to_commit(&drafts, a, stop, max_new - out.tokens.len());
-            let mut t: Vec<Tensor> = f.taps.clone();
-            t.push(f.normed.clone());
-            let kept = Tensor::stack(&t, 1)?.to_dtype(DType::F32)?.narrow(0, 0, c)?;
-            self.commit_rows(f, c)?;
-            drafter.append(&kept)?;
-            out.pass_log.push((k + 1, a, tr.elapsed().as_secs_f64(), ds));
-            for &d in &drafts[..a] {
-                if stop.contains(&d) || out.tokens.len() == max_new {
-                    break 'gen;
-                }
-                out.tokens.push(d);
-            }
-            anchor = picks[a];
-        }
-        out.decode_s = t1.elapsed().as_secs_f64();
-        Ok(out)
+        decode::generate(&mut CudaTarget::new(self, cache, stop), &mut CudaHead::new(drafter), prompt, max_new, Policy::Fixed(k))
     }
 
     /// One served one-row step of `id` that also hands its taps to the drafter: the plain loop's logits, bit for
@@ -360,10 +368,10 @@ impl Inkling {
     }
 
     /// Greedy decoding with the number of drafts chosen pass by pass (`--spec-k auto`), verified by the rows step
-    /// as [`Self::greedy_drafted`], so the tokens are the plain loop's whatever is chosen. The decisions are
-    /// [`super::spec_auto::auto_loop`]'s: the head's rule alone with [`DraftSource::HEAD`], and
-    /// with a copy source a copied pass first wherever the context offers one. `drafter` is reset first; without the
-    /// head it reads nothing and the passes take no taps.
+    /// as [`Self::greedy_drafted`], so the tokens are the plain loop's whatever is chosen: the decode engine's auto
+    /// loop on [`CudaTarget`] and [`CudaHead`], the head's rule alone with [`Sources::HEAD`], and with a copy source a
+    /// copied pass first wherever the context offers one. `drafter` is reset first; without the head it reads nothing
+    /// and the passes take no taps.
     #[allow(clippy::too_many_arguments)]
     pub fn greedy_auto(
         &self,
@@ -373,24 +381,8 @@ impl Inkling {
         max_new: usize,
         stop: &[u32],
         auto: AutoK,
-        src: DraftSource,
+        src: Sources,
     ) -> Result<GenOut> {
-        if auto.kmax == 0 || auto.kmax + 1 > super::glue::ROWS_MAX {
-            candle_core::bail!("greedy_auto: {} drafts at most, the rows step takes 1 to {}", auto.kmax, super::glue::ROWS_MAX - 1);
-        }
-        drafter.reset()?;
-        let t0 = Instant::now();
-        let (logits, taps) = self.read_prompt(cache, prompt)?;
-        if src.head {
-            for t in &taps {
-                drafter.append(t)?;
-            }
-        }
-        let first = host_picks(&logits)?[0];
-        let first_s = t0.elapsed().as_secs_f64();
-        let mut target = CudaTarget { model: self, cache, drafter, run: None, t0 };
-        let mut out = auto_loop(&mut target, first, prompt, max_new, stop, auto, src)?;
-        out.first_s = first_s;
-        Ok(out)
+        decode::generate(&mut CudaTarget::new(self, cache, stop), &mut CudaHead::new(drafter), prompt, max_new, Policy::Auto(auto, src))
     }
 }

@@ -23,6 +23,9 @@
 //! host test holds it against the plain greedy loop on toy models whose next
 //! token depends on their whole cache: a stale position fails it.
 
+use crate::decode::copy::{CopyConfig, CopySource};
+use crate::decode::{self, check_gate, DraftSource, Exactness, GenOut, Policy, Target};
+
 /// What the loop did, for the report.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SpecStats {
@@ -71,10 +74,198 @@ pub enum Side {
     Draft,
 }
 
+/// A verify pass and the rewind of its caches as a decode target ([`crate::decode::Target`]): 4E's chain verify on
+/// the card (`served_decode::Engine::continue_speculative`, `continue_lookup`), or the tests' toy models. `verify(pos,
+/// rows)` runs `rows` at `pos..` in one pass and returns the argmax after each row, the caches then holding
+/// `pos + rows.len()`; `rewind(len)` sets them to their first `len` positions. A one-row step is a verify pass of one
+/// row. Each verify row is 4E's token bit for bit (`llvq-cuda/tests/pers_matches_served/`).
+pub struct ChainTarget<V, R> {
+    verify: V,
+    rewind: R,
+    /// Positions the caches hold.
+    pub(crate) pos: usize,
+    start: usize,
+    max_rows: usize,
+    stop: Vec<u32>,
+    /// Nanoseconds inside the verify passes.
+    verify_ns: u64,
+    t0: std::time::Instant,
+}
+
+impl<V, R> ChainTarget<V, R>
+where
+    V: FnMut(usize, &[u32]) -> anyhow::Result<Vec<u32>>,
+    R: FnMut(usize) -> anyhow::Result<()>,
+{
+    /// Caches holding `pos` positions; a verify pass of up to `max_rows` rows.
+    pub fn new(verify: V, rewind: R, pos: usize, max_rows: usize, stop: &[u32]) -> Self {
+        ChainTarget { verify, rewind, pos, start: pos, max_rows, stop: stop.to_vec(), verify_ns: 0, t0: std::time::Instant::now() }
+    }
+
+    fn call(&mut self, rows: &[u32]) -> candle_core::Result<Vec<u32>> {
+        let t0 = std::time::Instant::now();
+        let ys = (self.verify)(self.pos, rows).map_err(candle_err)?;
+        self.verify_ns += t0.elapsed().as_nanos() as u64;
+        if ys.len() != rows.len() {
+            candle_core::bail!("a verify pass of {} rows returned {} tokens", rows.len(), ys.len());
+        }
+        Ok(ys)
+    }
+
+    fn set_len(&mut self, len: usize) -> candle_core::Result<()> {
+        (self.rewind)(len).map_err(candle_err)?;
+        self.pos = len;
+        Ok(())
+    }
+}
+
+/// An `anyhow` error of a caller's closure inside the engine.
+fn candle_err(e: anyhow::Error) -> candle_core::Error {
+    candle_core::Error::msg(format!("{e:#}"))
+}
+
+impl<V, R> Target for ChainTarget<V, R>
+where
+    V: FnMut(usize, &[u32]) -> anyhow::Result<Vec<u32>>,
+    R: FnMut(usize) -> anyhow::Result<()>,
+{
+    type Taps = ();
+    type Mark = usize;
+
+    fn feed(&mut self, _prompt: &[u32], _taps: bool) -> candle_core::Result<(u32, Vec<()>)> {
+        candle_core::bail!("the verify pass reads no prompt: the caller fills the caches and picks the first token")
+    }
+
+    fn step(&mut self, id: u32, _taps: bool) -> candle_core::Result<(u32, Option<()>)> {
+        let ys = self.call(&[id])?;
+        self.set_len(self.pos + 1)?;
+        Ok((ys[0], None))
+    }
+
+    fn max_rows(&self) -> usize {
+        self.max_rows
+    }
+
+    fn exactness(&self) -> Exactness {
+        Exactness::BitIdentical
+    }
+
+    fn rows(&mut self, rows: &[u32], _taps: bool, gate: &dyn Fn(&[u32]) -> (usize, usize)) -> candle_core::Result<(Vec<u32>, usize, Option<()>)> {
+        let ys = self.call(rows)?;
+        let (a, c) = gate(&ys);
+        check_gate(a, c, rows.len())?;
+        self.set_len(self.pos + c)?;
+        Ok((ys, a, None))
+    }
+
+    fn mark(&self) -> usize {
+        self.pos
+    }
+
+    fn rollback(&mut self, m: &usize) -> candle_core::Result<()> {
+        self.set_len(*m)
+    }
+
+    fn reset(&mut self) -> candle_core::Result<()> {
+        self.set_len(self.start)
+    }
+
+    fn stop_tokens(&self) -> &[u32] {
+        &self.stop
+    }
+
+    fn now(&self) -> f64 {
+        self.t0.elapsed().as_secs_f64()
+    }
+}
+
+/// A drafter model with its own caches as a draft source of a [`ChainTarget`] (the 0.6B of `specrun`, 4E's token
+/// launch). `draft(pos, tok, n)` feeds it `tok` at `pos` and returns the next 1 to `n` tokens it picks greedily, its
+/// caches then holding `pos` plus their count; `rewind(len)` sets its caches to their first `len` positions. It
+/// drafts at most what may still be emitted less one. After a pass that kept every draft it lacks the last one, which
+/// it is fed before its next drafting (a catch-up step whose output is not used); after a refusal its caches are cut
+/// to the target's.
+pub struct ModelDraft<D, R> {
+    draft: D,
+    rewind: R,
+    lag: Option<(usize, u32)>,
+    stats: SpecStats,
+}
+
+impl<D, R> ModelDraft<D, R>
+where
+    D: FnMut(usize, u32, u32) -> anyhow::Result<Vec<u32>>,
+    R: FnMut(usize) -> anyhow::Result<()>,
+{
+    pub fn new(draft: D, rewind: R) -> Self {
+        ModelDraft { draft, rewind, lag: None, stats: SpecStats::default() }
+    }
+}
+
+impl<V, R, D, RD> DraftSource<ChainTarget<V, R>> for ModelDraft<D, RD>
+where
+    V: FnMut(usize, &[u32]) -> anyhow::Result<Vec<u32>>,
+    R: FnMut(usize) -> anyhow::Result<()>,
+    D: FnMut(usize, u32, u32) -> anyhow::Result<Vec<u32>>,
+    RD: FnMut(usize) -> anyhow::Result<()>,
+{
+    fn needs_taps(&self) -> bool {
+        false
+    }
+
+    fn reset(&mut self) -> candle_core::Result<()> {
+        self.lag = None;
+        Ok(())
+    }
+
+    fn block(&mut self, t: &mut ChainTarget<V, R>, _text: &[u32], anchor: u32, k: usize, room: usize) -> candle_core::Result<Vec<u32>> {
+        // Never draft past what may still be emitted: a pass emits at most its drafts plus one.
+        let kk = k.min(room.saturating_sub(1));
+        if kk == 0 {
+            return Ok(vec![]);
+        }
+        let t0 = std::time::Instant::now();
+        if let Some((p, x)) = self.lag.take() {
+            let _ = (self.draft)(p, x, 1).map_err(candle_err)?;
+            self.stats.catchups += 1;
+        }
+        let d = (self.draft)(t.pos, anchor, kk as u32).map_err(candle_err)?;
+        self.stats.draft_ns += t0.elapsed().as_nanos() as u64;
+        if d.is_empty() || d.len() > kk {
+            candle_core::bail!("a draft launch asked for {kk} tokens made {}", d.len());
+        }
+        self.stats.draft_launches += 1;
+        Ok(d)
+    }
+
+    fn result(&mut self, t: &mut ChainTarget<V, R>, drafts: &[u32], kept: usize) -> candle_core::Result<()> {
+        if kept < drafts.len() {
+            (self.rewind)(t.pos).map_err(candle_err)
+        } else {
+            // every draft kept: the drafter fed the anchor and all drafts but the last
+            self.lag = Some((t.pos - 1, drafts[kept - 1]));
+            Ok(())
+        }
+    }
+}
+
+/// The loop's counts from the engine's record, `first` dropped from its tokens.
+fn finish(out: GenOut, verify_ns: u64, source: SpecStats) -> (Vec<u32>, bool, SpecStats) {
+    let st = SpecStats {
+        rounds: out.passes,
+        drafted: out.drafted,
+        accepted: out.accepted,
+        verify_ns,
+        ..source
+    };
+    (out.tokens.get(1..).unwrap_or_default().to_vec(), out.stopped, st)
+}
+
 /// The greedy continuation of `first` (chosen, in neither model's caches;
 /// both hold `offset` positions): up to `more` tokens after it, cut before
 /// the first token of `stops`. Returns the tokens, whether a stop token ended
-/// them, and the loop's counts.
+/// them, and the loop's counts. The decode engine's fixed-k loop
+/// ([`crate::decode::fixed`]) on a [`ChainTarget`] and a [`ModelDraft`].
 ///
 /// - `draft(pos, tok, n)` feeds the drafter `tok` at `pos` and returns the
 ///   next tokens it chooses greedily, 1 to `n` of them (fewer only after its
@@ -85,7 +276,8 @@ pub enum Side {
 ///   positions.
 ///
 /// `k` is the most drafts a round, 0 for the plain greedy loop on the verify
-/// pass; `k + 1` rows must fit the verify pass.
+/// pass; `k + 1` rows must fit the verify pass. `first` is not a stop token
+/// (the caller emits it and checks it).
 #[allow(clippy::too_many_arguments)]
 pub fn speculative_greedy(
     first: u32,
@@ -93,71 +285,17 @@ pub fn speculative_greedy(
     more: usize,
     stops: &[u32],
     k: usize,
-    mut draft: impl FnMut(usize, u32, u32) -> anyhow::Result<Vec<u32>>,
-    mut verify: impl FnMut(usize, &[u32]) -> anyhow::Result<Vec<u32>>,
-    mut rewind: impl FnMut(Side, usize) -> anyhow::Result<()>,
+    draft: impl FnMut(usize, u32, u32) -> anyhow::Result<Vec<u32>>,
+    verify: impl FnMut(usize, &[u32]) -> anyhow::Result<Vec<u32>>,
+    rewind: impl FnMut(Side, usize) -> anyhow::Result<()>,
 ) -> anyhow::Result<(Vec<u32>, bool, SpecStats)> {
-    let mut st = SpecStats::default();
-    let mut out = Vec::with_capacity(more);
-    let (mut tok, mut pos) = (first, offset);
-    // A token the drafter still has to be fed at a position, before it drafts.
-    let mut lag: Option<(usize, u32)> = None;
-    while out.len() < more {
-        // Never draft past what may still be emitted: a round emits at most
-        // its drafts plus one.
-        let kk = k.min(more - out.len() - 1);
-        let drafts = if kk > 0 {
-            let t0 = std::time::Instant::now();
-            if let Some((p, t)) = lag.take() {
-                let _ = draft(p, t, 1)?;
-                st.catchups += 1;
-            }
-            let d = draft(pos, tok, kk as u32)?;
-            st.draft_ns += t0.elapsed().as_nanos() as u64;
-            anyhow::ensure!(!d.is_empty() && d.len() <= kk, "a draft launch asked for {kk} tokens made {}", d.len());
-            st.draft_launches += 1;
-            d
-        } else {
-            Vec::new()
-        };
-        let mut rows = Vec::with_capacity(drafts.len() + 1);
-        rows.push(tok);
-        rows.extend_from_slice(&drafts);
-        let t0 = std::time::Instant::now();
-        let ys = verify(pos, &rows)?;
-        st.verify_ns += t0.elapsed().as_nanos() as u64;
-        anyhow::ensure!(ys.len() == rows.len(), "a verify pass of {} rows returned {} tokens", rows.len(), ys.len());
-        st.rounds += 1;
-        st.drafted += drafts.len();
-        let a = drafts.iter().zip(&ys).take_while(|(d, y)| d == y).count();
-        st.accepted += a;
-        // ys[..a] are the kept drafts, ys[a] the target's next token.
-        for &t in &ys[..=a] {
-            if stops.contains(&t) {
-                return Ok((out, true, st));
-            }
-            out.push(t);
-            if out.len() == more {
-                return Ok((out, false, st));
-            }
-        }
-        rewind(Side::Target, pos + a + 1)?;
-        if kk > 0 {
-            if a < drafts.len() {
-                rewind(Side::Draft, pos + a + 1)?;
-            } else {
-                // every draft kept: the drafter fed rows[..a], it lacks rows[a]
-                lag = Some((pos + a, rows[a]));
-            }
-        } else if k > 0 {
-            // A round with no draft emits one token, the last one asked for,
-            // and has returned above; the drafter is never left behind.
-            anyhow::bail!("speculative_greedy: a round with no draft continued (k = {k})");
-        }
-        tok = ys[a];
-        pos += a + 1;
-    }
-    Ok((out, false, st))
+    anyhow::ensure!(!stops.contains(&first), "speculative_greedy: the first token {first} is a stop token");
+    let rewind = std::cell::RefCell::new(rewind);
+    let mut t = ChainTarget::new(verify, |len| (rewind.borrow_mut())(Side::Target, len), offset, k + 1, stops);
+    let mut d = ModelDraft::new(draft, |len| (rewind.borrow_mut())(Side::Draft, len));
+    let policy = if k == 0 { Policy::Plain } else { Policy::Fixed(k) };
+    let out = decode::decode_from(&mut t, &mut d, first, &[], more + 1, policy)?;
+    Ok(finish(out, t.verify_ns, d.stats))
 }
 
 /// Prompt lookup, the drafter with no model (Saxena 2023, "prompt lookup
@@ -211,7 +349,8 @@ impl LookupPolicy {
 /// every token emitted), and a round with no match verifies the pending token
 /// alone: one row, the greedy step. The drafter has no cache, so only the
 /// target is rewound. `verify` and `rewind` are [`speculative_greedy`]'s.
-/// `draft_ns` counts the host's lookups.
+/// `draft_ns` counts the host's lookups. The decode engine's fixed-k loop on a
+/// [`ChainTarget`] and the copy source ([`CopySource`]).
 #[allow(clippy::too_many_arguments)]
 pub fn lookup_greedy(
     prompt: &[u32],
@@ -220,57 +359,17 @@ pub fn lookup_greedy(
     stops: &[u32],
     k: usize,
     policy: LookupPolicy,
-    mut verify: impl FnMut(usize, &[u32]) -> anyhow::Result<Vec<u32>>,
-    mut rewind: impl FnMut(usize) -> anyhow::Result<()>,
+    verify: impl FnMut(usize, &[u32]) -> anyhow::Result<Vec<u32>>,
+    rewind: impl FnMut(usize) -> anyhow::Result<()>,
 ) -> anyhow::Result<(Vec<u32>, bool, SpecStats)> {
-    let mut st = SpecStats::default();
-    let mut out = Vec::with_capacity(more);
-    let mut ctx = Vec::with_capacity(prompt.len() + more + 1);
-    ctx.extend_from_slice(prompt);
-    ctx.push(first);
-    let (mut tok, mut pos) = (first, prompt.len());
-    // drafted tokens kept in a row, for the probe
-    let mut streak = 0usize;
-    while out.len() < more {
-        let mut kk = k.min(more - out.len() - 1);
-        if policy.probe > 0 && streak < policy.probe {
-            kk = kk.min(1);
-        }
-        let t0 = std::time::Instant::now();
-        let drafts = lookup_draft(&ctx, kk, policy.min_n, LOOKUP_MAX_N);
-        st.draft_ns += t0.elapsed().as_nanos() as u64;
-        if !drafts.is_empty() {
-            st.draft_launches += 1;
-        }
-        let mut rows = Vec::with_capacity(drafts.len() + 1);
-        rows.push(tok);
-        rows.extend_from_slice(&drafts);
-        let t0 = std::time::Instant::now();
-        let ys = verify(pos, &rows)?;
-        st.verify_ns += t0.elapsed().as_nanos() as u64;
-        anyhow::ensure!(ys.len() == rows.len(), "a verify pass of {} rows returned {} tokens", rows.len(), ys.len());
-        st.rounds += 1;
-        st.drafted += drafts.len();
-        let a = drafts.iter().zip(&ys).take_while(|(d, y)| d == y).count();
-        st.accepted += a;
-        if !drafts.is_empty() {
-            streak = if a == drafts.len() { streak + a } else { 0 };
-        }
-        for &t in &ys[..=a] {
-            if stops.contains(&t) {
-                return Ok((out, true, st));
-            }
-            out.push(t);
-            ctx.push(t);
-            if out.len() == more {
-                return Ok((out, false, st));
-            }
-        }
-        rewind(pos + a + 1)?;
-        tok = ys[a];
-        pos += a + 1;
-    }
-    Ok((out, false, st))
+    anyhow::ensure!(!stops.contains(&first), "lookup_greedy: the first token {first} is a stop token");
+    let mut t = ChainTarget::new(verify, rewind, prompt.len(), k + 1, stops);
+    let cfg = CopyConfig { n_min: policy.min_n, n_max: LOOKUP_MAX_N, follow: false };
+    let mut src = CopySource::new(cfg, policy.probe);
+    let p = if k == 0 { Policy::Plain } else { Policy::Fixed(k) };
+    let out = decode::decode_from(&mut t, &mut src, first, prompt, more + 1, p)?;
+    let st = SpecStats { draft_launches: src.launches, draft_ns: src.ns, ..SpecStats::default() };
+    Ok(finish(out, t.verify_ns, st))
 }
 
 #[cfg(test)]
