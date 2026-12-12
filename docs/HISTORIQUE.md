@@ -1678,3 +1678,20 @@ O13, the number the long-context speed phase took on main the next day.
   its several-row path widens the attention matrices to f32 at every call; every block length projects under x1
   (*computed*). Gate: not worth building on this evidence, the verify step failed
   ([inkling-brouillon-mac](mesures/inkling-brouillon-mac-2026-12-11.txt), claim D5).
+
+## 2026-12-12. The Mac and CUDA night branches become one branch; one auto rule type, three audit fixes; $0
+
+- Branch `debit/inkling-recopie-2026-12-12` (the Mac's block drafter, copy drafts and night levers) merges into
+  `debit/inkling-nuit-refacto-2026-12-12`. Each duplicate is kept once in `inkling/spec_auto.rs`: `GenOut`,
+  `DraftSource`, the host argmax, and `AutoK`, now a draft count plus a rule. CUDA keeps its calibrated rule
+  (`AutoK::TUNED`, 5,0.8,0,0,8,0), the Mac its bucket rule (`AutoK::METAL`, kmax 7, tau 0.3): they price a draft
+  differently and neither was measured on the other backend. Both loops run behind `AutoTarget`; replay tests hold
+  each to its loop before the merge. Mac gates on the real model: every xident pair equal, logits sha256
+  acc472f2, every inkspec generation the plain one.
+- The served NVRTC units' texts move to `inkling/units.rs`, on every build, and a test pins their six hashes.
+- Audit S1: a rows commit that fails part way poisons the cache, which every forward then refuses. Audit S5: a pass
+  commits neither a stop token nor the rows after it, so a second turn on the cache gives plain decoding's tokens.
+  Not yet in the Mac's fixed-k loop. Audit B1: four raw records over 1 MB are kept gzipped.
+- Phase 1 kept five switches: `bar`, `prefetch`, `downslot`, `down2`, `gu2` and the `all` and `best` lots were taken
+  out of the switches the same day, their kernel text left in the units so the hashes do not move; `inkrun`'s
+  prompt-path arms `p` and `l` were removed too.

@@ -25,7 +25,7 @@ projected from the mixed taps of every committed position (window 1,024 on layer
 walks `s = 1..K`: from its rank-256 state, the row of `markov_w1` for the previous token, block row `s` and the mixed
 last taps (5,120 inputs), `rnn_proj` gives a gate, a candidate and an output; `hidden_out` turns the output into a
 correction added to row `s`. The target's table and its softcap of 30 give draft `s`, which feeds step `s + 1`. One
-block serves up to 7 drafts; the served rule `--spec-k auto` stops at 5.
+block serves up to 7 drafts; the headline rule of `inkrun` (`--spec-k auto`) stops at 5.
 
 | part | tensors | parameters | trainable alone, format unchanged |
 |---|---|---|---|

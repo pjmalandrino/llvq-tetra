@@ -14,9 +14,9 @@
 //! These are the five that each gained alone on the L4 on 2026-12-11
 //! (`docs/mesures/inkling-phase1-l4-2026-12-11.txt`). The prereg named eight,
 //! and phase 2 two more; the five others (`bar` 16, `prefetch` 32, `downslot`
-//! 128, `down2` 256, `gu2` 512) lost on the card and were removed on
-//! 2026-12-12 with the `all` and `best` lots. Their bits stay unused, so a
-//! mask in an old report keeps its meaning.
+//! 128, `down2` 256, `gu2` 512) lost on the card and are no switches, nor
+//! are the `all` and `best` lots (docs/HISTORIQUE.md). Their bits stay
+//! unused, so a mask in an old report keeps its meaning.
 //!
 //! The switches are a process-wide mask, read at each launch. CUDA only:
 //! `Inkling::set_phase1` refuses a non-zero mask elsewhere.

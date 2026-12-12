@@ -1703,7 +1703,7 @@ pub struct Glue {
 
 /// The functions of `ink_p1.cu` the five levers launch, compiled for one
 /// device. The unit also holds `p1_pre`, `p1_post_attn` and `p1_msg`, the
-/// kernels of `bar` and `prefetch`, removed on 2026-12-12: nothing launches
+/// kernels of the closed levers `bar` and `prefetch`: nothing launches
 /// them, and their text stays so that the unit's SHA-256, which the measured
 /// `five` arm printed, does not move.
 #[cfg(all(target_os = "linux", feature = "cuda"))]

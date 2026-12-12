@@ -646,7 +646,7 @@ impl candle_core::CustomOp2 for MoeRowsOp<'_> {
 // of its own, `moe_tetra_p1.cu` after the served parts, built on first use;
 // the values are those of `moe_rot`, bit for bit, on the host replay
 // (`llvq-cuda/tests/ink_visit_matches_served.rs`). The unit also holds the
-// kernels of four levers removed on 2026-12-12 (the prefetch blocks of
+// kernels of four closed levers (the prefetch blocks of
 // `moe_rot_p1`, `moe_tetra_down_slot`, `moe_tetra_down2`, `moe_tetra_gu2`):
 // nothing launches them, and their text stays so that the unit's SHA-256,
 // which the measured `five` and rows-lever arms printed, does not move.

@@ -6,6 +6,7 @@
 //! switched by registers since the harness was written, so there is nothing to
 //! compare there.
 
+#[cfg(target_arch = "x86_64")]
 use super::*;
 
 #[test]

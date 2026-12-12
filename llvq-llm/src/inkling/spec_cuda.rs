@@ -361,7 +361,7 @@ impl Inkling {
 
     /// Greedy decoding with the number of drafts chosen pass by pass (`--spec-k auto`), verified by the rows step
     /// as [`Self::greedy_drafted`], so the tokens are the plain loop's whatever is chosen. The decisions are
-    /// [`super::spec_auto::auto_loop`]'s: the head's rule as it stood before copies with [`DraftSource::HEAD`], and
+    /// [`super::spec_auto::auto_loop`]'s: the head's rule alone with [`DraftSource::HEAD`], and
     /// with a copy source a copied pass first wherever the context offers one. `drafter` is reset first; without the
     /// head it reads nothing and the passes take no taps.
     #[allow(clippy::too_many_arguments)]

@@ -168,7 +168,7 @@ pub struct DraftSource {
 }
 
 impl DraftSource {
-    /// The block drafter alone: the auto loop as it ran before copies.
+    /// The block drafter alone, no copies.
     pub const HEAD: DraftSource = DraftSource { copy: None, head: true, gate: None };
 
     /// `head`, `copy`, `copy+head`, `copy-follow`, `copy-follow+head` (the matcher's n from 4 down to 2), or
@@ -481,7 +481,7 @@ pub fn auto_loop<T: AutoTarget>(
 
 /// [`AutoRule::Calibrated`], CUDA's rule.
 ///
-/// The head (as before copies): each pass drafts one token at a time with the drafter's probability of it,
+/// The head: each pass drafts one token at a time with the drafter's probability of it,
 /// calibrated by the ratio of the drafts kept to the probabilities of the drafts verified so far. With `P_i` the
 /// product of the first `i` calibrated probabilities, `1 + P_1 + .. + P_i` tokens are expected from a rows pass of
 /// `i` drafts; the pass keeps the `i` (0 to `kmax`) with the most tokens a second, a rows pass of `i + 1` rows priced
