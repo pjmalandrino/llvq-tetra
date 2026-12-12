@@ -13,7 +13,8 @@ use std::time::Instant;
 use candle_core::{Result, Tensor};
 
 use super::draft::Drafter;
-pub use super::spec_auto::{first_max, host_picks, host_picks_margins, AutoK, AutoRule, DraftSource, GenOut};
+pub use super::spec_auto::{AutoK, AutoRule, DraftSource, GenOut};
+pub use crate::decode::pick::{first_max, host_picks, host_picks_margins};
 use super::{Inkling, InklingCache};
 
 /// How a drafted pass reads its rows.

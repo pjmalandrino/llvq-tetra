@@ -1,6 +1,6 @@
 //! The decisions of `--spec-k auto`, host side and on every build: how many drafts a pass verifies, where they come
 //! from, which are kept, what is committed. The device work goes through [`AutoTarget`], which both backends
-//! implement: CUDA's in [`super::spec_cuda`] (the rows step, `Inkling::forward_rows`), Metal's in [`super::spec`]
+//! implement: CUDA's in `inkling::spec_cuda` (the rows step, `Inkling::forward_rows`), Metal's in [`crate::inkling::spec`]
 //! (`Inkling::forward_rows_exact` with deferred rows). The tests below drive the same loops with a fake model.
 //!
 //! Two draft sources ([`DraftSource`]): the block drafter (the head, `mtp.safetensors`) and copies from the context
@@ -15,46 +15,10 @@
 //! drafting under `stop_p`; the second measures the acceptance of each tenth of probability and stops drafting when
 //! the chance that every draft so far is kept falls under `tau`. Neither has been measured on the other backend.
 
-use candle_core::{DType, Device, Result, Tensor};
+use candle_core::Result;
 
 use super::copy::{self, CopyConfig, CopyGate, GateState};
-use super::ROWS_MAX;
-
-/// The first maximum of a row.
-pub fn first_max(v: &[f32]) -> u32 {
-    let (mut best, mut at) = (f32::NEG_INFINITY, 0usize);
-    for (i, &x) in v.iter().enumerate() {
-        if x > best {
-            best = x;
-            at = i;
-        }
-    }
-    at as u32
-}
-
-/// The logits as rows on the host, f32.
-fn host_rows(logits: &Tensor) -> Result<Vec<Vec<f32>>> {
-    let l = logits.to_dtype(DType::F32)?.to_device(&Device::Cpu)?;
-    let l = if l.rank() == 1 { l.unsqueeze(0)? } else { l };
-    l.to_vec2::<f32>()
-}
-
-/// Every row's first maximum, the logits read to the host.
-pub fn host_picks(logits: &Tensor) -> Result<Vec<u32>> {
-    Ok(host_rows(logits)?.iter().map(|r| first_max(r)).collect())
-}
-
-/// Every row's first maximum and its margin over the second largest logit.
-pub fn host_picks_margins(logits: &Tensor) -> Result<Vec<(u32, f32)>> {
-    Ok(host_rows(logits)?
-        .iter()
-        .map(|r| {
-            let t = first_max(r);
-            let second = r.iter().enumerate().filter(|&(i, _)| i != t as usize).map(|(_, &x)| x).fold(f32::NEG_INFINITY, f32::max);
-            (t, r[t as usize] - second)
-        })
-        .collect())
-}
+use crate::inkling::ROWS_MAX;
 
 /// The CUDA rule's knobs ([`AutoRule::Calibrated`]).
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -161,27 +161,14 @@ pub fn speculative_greedy(
 }
 
 /// Prompt lookup, the drafter with no model (Saxena 2023, "prompt lookup
-/// decoding"): the tokens that followed the latest earlier occurrence of the
+/// decoding"), which is the crate's one copy matcher ([`crate::decode::copy::propose`]): the tokens that followed the latest earlier occurrence of the
 /// context's last n-gram, longest n first from `max_n` down to `min_n`, at
 /// most `k` of them. Empty when no n-gram repeats. It costs no weight read and
 /// no memory: what it buys depends only on how much the text repeats itself
 /// (code edits, summaries, retrieval answers quote their input).
 pub fn lookup_draft(ctx: &[u32], k: usize, min_n: usize, max_n: usize) -> Vec<u32> {
-    let len = ctx.len();
-    if k == 0 || min_n == 0 {
-        return Vec::new();
-    }
-    for n in (min_n..=max_n.min(len.saturating_sub(1))).rev() {
-        let tail = &ctx[len - n..];
-        // the latest start i < len - n whose n tokens equal the tail
-        for i in (0..len - n).rev() {
-            if &ctx[i..i + n] == tail {
-                let from = i + n;
-                return ctx[from..(from + k).min(len)].to_vec();
-            }
-        }
-    }
-    Vec::new()
+    let cfg = crate::decode::copy::CopyConfig { n_min: min_n, n_max: max_n, follow: false };
+    crate::decode::copy::propose(ctx, k, cfg).map(|c| c.tokens).unwrap_or_default()
 }
 
 /// The n-gram lengths prompt lookup tries, longest first: 3 down to 1, the
@@ -529,5 +516,45 @@ mod tests {
         assert_eq!(sizes[0], 2, "the first round probes one draft: {sizes:?}");
         assert!(sizes[1..sizes.len() - 1].iter().all(|&n| n == 4), "then three drafts a round: {sizes:?}");
         assert_eq!(st.drafted, st.accepted, "{st:?}");
+    }
+
+    /// `lookup_draft` as it was written before it called the crate's one copy matcher (`decode::copy::propose`): the
+    /// oracle the call is held to.
+    fn lookup_draft_before(ctx: &[u32], k: usize, min_n: usize, max_n: usize) -> Vec<u32> {
+        let len = ctx.len();
+        if k == 0 || min_n == 0 {
+            return Vec::new();
+        }
+        for n in (min_n..=max_n.min(len.saturating_sub(1))).rev() {
+            let tail = &ctx[len - n..];
+            // the latest start i < len - n whose n tokens equal the tail
+            for i in (0..len - n).rev() {
+                if &ctx[i..i + n] == tail {
+                    let from = i + n;
+                    return ctx[from..(from + k).min(len)].to_vec();
+                }
+            }
+        }
+        Vec::new()
+    }
+
+    #[test]
+    fn lookup_draft_is_the_copy_matcher() {
+        let mut x = 7u32;
+        for len in 0..40usize {
+            for _ in 0..30 {
+                let ctx: Vec<u32> = (0..len)
+                    .map(|_| {
+                        x = x.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+                        (x >> 16) % 4
+                    })
+                    .collect();
+                for k in 0..6 {
+                    for (a, b) in [(1, 3), (2, 4), (3, 3), (0, 2), (3, 1), (1, 1)] {
+                        assert_eq!(lookup_draft(&ctx, k, a, b), lookup_draft_before(&ctx, k, a, b), "{ctx:?} k {k} n {a}..={b}");
+                    }
+                }
+            }
+        }
     }
 }

@@ -26,7 +26,7 @@ pub const TAP_VISITS: [usize; 3] = [
 ];
 
 /// The host argmax both backends pick with, defined beside the auto loop on every build.
-pub use super::spec_auto::{first_max, host_picks};
+pub use crate::decode::pick::{first_max, host_picks};
 
 /// What [`Inkling::lever_check`] found, per drafter (index 0 the reference).
 #[derive(Debug, Clone, Default)]

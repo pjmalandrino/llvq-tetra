@@ -36,6 +36,8 @@ pub mod inkchat;
 pub mod repl;
 pub mod session;
 pub mod corpus;
+/// The decode engine every model shares: the speculative loops, their rules, the copy matcher, the host pick.
+pub mod decode;
 pub mod device;
 pub mod dflash;
 // the drafter behind `llvq_cuda::spec_loop`'s contract: where `llvq-cuda` is a dependency
