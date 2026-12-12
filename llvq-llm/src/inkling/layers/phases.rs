@@ -104,7 +104,36 @@ pub fn mark(dev: &Device, p: Phase) -> Result<()> {
 /// ablation that replaces a part of a one-row visit by zeros of its shape (the values then mean nothing: a
 /// timing instrument only), and the night's levers of 2026-12-11, each a class-A path whose default is the
 /// served one.
-static SWITCHES: std::sync::RwLock<Vec<String>> = std::sync::RwLock::new(Vec::new());
+///
+/// The names are resolved once, when they are set ([`set_switches`]), into a [`Switches`] of booleans; a dispatch
+/// site reads a field of it. `None` is the served state: no ablation, every lever at its default, no duplicate.
+static SWITCHES: std::sync::RwLock<Option<Switches>> = std::sync::RwLock::new(None);
+
+/// The switches resolved from their names: each ablation of [`SKIPS`], each lever of [`LEVERS`] (its default
+/// flipped by `flip_<name>`), and the kernels a `dup_<name>` encodes twice.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Switches {
+    pub skip: [bool; SKIPS.len()],
+    pub lever: [bool; LEVERS.len()],
+    pub dup: Vec<String>,
+}
+
+impl Switches {
+    /// The served state: no ablation, every lever at its default, no duplicate.
+    pub fn served() -> Self {
+        Self::resolve(&[])
+    }
+
+    /// The switches named `on` (every other one off), resolved.
+    pub fn resolve(on: &[String]) -> Self {
+        let has = |n: &str| on.iter().any(|x| x == n);
+        Switches {
+            skip: SKIPS.map(has),
+            lever: LEVERS.map(|(n, d)| d != on.iter().any(|x| x.strip_prefix("flip_") == Some(n))),
+            dup: on.iter().filter_map(|x| x.strip_prefix("dup_")).map(str::to_string).collect(),
+        }
+    }
+}
 
 /// The ablations [`switch`] knows, by name. A part outside this list is refused by `inkrun`.
 pub const SKIPS: [&str; 8] =
@@ -114,12 +143,15 @@ pub const SKIPS: [&str; 8] =
 #[inline]
 pub fn switch(name: &str) -> bool {
     let s = SWITCHES.read().expect("no panic holds this lock");
-    !s.is_empty() && s.iter().any(|n| n == name)
+    match (s.as_ref(), SKIPS.iter().position(|n| *n == name)) {
+        (Some(s), Some(i)) => s.skip[i],
+        _ => false,
+    }
 }
 
-/// Set the switches that are on (every other one off).
+/// Set the switches that are on (every other one off), resolved once here; none is the served state.
 pub fn set_switches(on: &[String]) {
-    *SWITCHES.write().expect("no panic holds this lock") = on.to_vec();
+    *SWITCHES.write().expect("no panic holds this lock") = if on.is_empty() { None } else { Some(Switches::resolve(on)) };
 }
 
 /// How many times a dispatch site encodes its kernel: 2 when `dup_<name>` is on (a timing instrument: the
@@ -127,13 +159,9 @@ pub fn set_switches(on: &[String]) {
 #[inline]
 pub fn dups(name: &str) -> usize {
     let s = SWITCHES.read().expect("no panic holds this lock");
-    if s.is_empty() {
-        return 1;
-    }
-    if s.iter().any(|n| n.strip_prefix("dup_") == Some(name)) {
-        2
-    } else {
-        1
+    match s.as_ref() {
+        Some(s) if s.dup.iter().any(|n| n == name) => 2,
+        _ => 1,
     }
 }
 
@@ -175,10 +203,33 @@ pub const LEVERS: [(&str, bool); 14] = [
 /// Whether lever `name` is on: its default, flipped when `flip_<name>` is set.
 #[inline]
 pub fn lever(name: &str) -> bool {
-    let default = LEVERS.iter().find(|(n, _)| *n == name).map(|(_, d)| *d).expect("a lever of LEVERS");
+    let i = LEVERS.iter().position(|(n, _)| *n == name).expect("a lever of LEVERS");
     let s = SWITCHES.read().expect("no panic holds this lock");
-    if s.is_empty() {
-        return default;
+    match s.as_ref() {
+        Some(s) => s.lever[i],
+        None => LEVERS[i].1,
     }
-    default != s.iter().any(|n| n.strip_prefix("flip_") == Some(name))
+}
+
+#[cfg(test)]
+mod switch_tests {
+    use super::*;
+
+    /// The resolved switches read as the names did: an ablation on by its name, a lever at its default unless
+    /// `flip_<name>` is set, a kernel twice under `dup_<name>`, and nothing set is the served state.
+    #[test]
+    fn resolved_switches_read_as_their_names() {
+        let names: Vec<String> = ["skip_moe", "flip_gu_dev", "flip_x_perm", "dup_head-int4", "other"].map(String::from).into();
+        let s = Switches::resolve(&names);
+        for (i, n) in SKIPS.iter().enumerate() {
+            assert_eq!(s.skip[i], *n == "skip_moe", "{n}");
+        }
+        for (i, (n, d)) in LEVERS.iter().enumerate() {
+            assert_eq!(s.lever[i], *d != (*n == "gu_dev" || *n == "x_perm"), "{n}");
+        }
+        assert_eq!(s.dup, vec!["head-int4".to_string()]);
+        let served = Switches::served();
+        assert!(served.skip.iter().all(|b| !b) && served.dup.is_empty());
+        assert_eq!(served.lever, LEVERS.map(|(_, d)| d));
+    }
 }
