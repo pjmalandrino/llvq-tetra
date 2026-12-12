@@ -434,6 +434,17 @@ impl SlotCache {
         Ok(())
     }
 
+    /// Append `t` rows of zeros, as a rows pass appends its rows before the
+    /// commit, then settle the window as the pass does. Tests only.
+    #[cfg(test)]
+    pub(crate) fn push_zero_rows_for_test(&mut self, t: usize) -> Result<()> {
+        let k = self.k_buf.clone().expect("a slot that holds keys");
+        let (nkv, d, _) = k.dims3()?;
+        let z = Tensor::zeros((nkv, t, d), k.dtype(), k.device())?;
+        self.append_kv(&z, &z)?;
+        self.settle_window()
+    }
+
     /// Grow or relocate the buffers so that `t` more rows fit; the buffer
     /// row the first goes to.
     fn make_room(&mut self, nkv: usize, t: usize, d: usize, k: &Tensor) -> Result<usize> {
@@ -599,6 +610,22 @@ impl SlotCache {
         };
         Ok(())
     }
+}
+
+/// The undo of a rows pass that is not committed (stage fT,
+/// `Inkling::forward_rows`): every slot that holds more than `len0` positions
+/// forgets them. The pass reads the convolution rings without moving them,
+/// so the slots are then as they were before it. Refused as
+/// [`SlotCache::truncate_kv`] refuses, which [`SlotCache::check_rows`] rules
+/// out for a pass it accepted.
+#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+pub fn discard_rows(slots: &mut [SlotCache], len0: usize) -> Result<()> {
+    for s in slots.iter_mut() {
+        if s.len() > len0 {
+            s.truncate_kv(len0)?;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

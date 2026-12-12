@@ -19,10 +19,13 @@
 use candle_core::{Result, Tensor};
 
 use super::layers::{self, block_attn_res, MoeSource, RowsPending};
-use super::{glue, Inkling, InklingCache, LayerExperts};
+use super::{glue, Inkling, InklingCache, LayerExperts, RowsUndo};
 
-/// What [`Inkling::forward_rows`] returns.
-pub struct RowsOut {
+/// What [`Inkling::forward_rows`] returns. It holds the cache until
+/// [`Inkling::commit_rows`]; dropped before, the slots forget the pass's rows
+/// ([`RowsUndo`]).
+#[must_use = "a rows pass is undone when dropped; commit it with Inkling::commit_rows"]
+pub struct RowsOut<'c> {
     /// Softcapped logits `[T, vocab]`.
     pub logits: Tensor,
     /// The final normed hidden states `[T, H]`, what the head reads.
@@ -30,11 +33,11 @@ pub struct RowsOut {
     /// The hidden state after each visit `forward_rows` was asked for, `[T, H]`, in the order asked.
     pub taps: Vec<Tensor>,
     ids: Vec<u32>,
-    len0: usize,
+    undo: RowsUndo<'c>,
     pending: Vec<(usize, usize, RowsPending)>,
 }
 
-impl RowsOut {
+impl RowsOut<'_> {
     /// Rows of the call.
     pub fn rows(&self) -> usize {
         self.ids.len()
@@ -64,9 +67,11 @@ impl Inkling {
     /// `ids` (1 to [`glue::ROWS_MAX`] tokens) at positions `cache.len()..`
     /// through the rows step. The slots hold their keys and values after the
     /// call; the cache's length, tokens and convolution rings do not move
-    /// until [`Self::commit_rows`], which must come before any other call on
-    /// `cache`. `taps`: visit indices, in schedule order, whose outputs are kept.
-    pub fn forward_rows(&self, ids: &[u32], cache: &mut InklingCache, taps: &[usize]) -> Result<RowsOut> {
+    /// until [`Self::commit_rows`]. The returned [`RowsOut`] borrows `cache`
+    /// until then, and an error inside the call or a drop of the result rolls
+    /// every slot back to `cache.len()`. `taps`: visit indices, in schedule
+    /// order, whose outputs are kept.
+    pub fn forward_rows<'c>(&self, ids: &[u32], cache: &'c mut InklingCache, taps: &[usize]) -> Result<RowsOut<'c>> {
         if let Some(why) = self.rows_refusal() {
             candle_core::bail!("forward_rows: {why}");
         }
@@ -81,6 +86,8 @@ impl Inkling {
         for s in &cache.slots {
             s.check_rows(t).map_err(|e| candle_core::Error::msg(format!("forward_rows: {e}")))?;
         }
+        // From here every slot may hold rows past the cache's length: undone on any early return.
+        let mut undo = RowsUndo::new(cache);
         let g = self.glue.as_ref().expect("checked by rows_refusal");
         let lc = &self.cfg.loop_config;
         let eps = self.cfg.rms_norm_eps;
@@ -121,7 +128,7 @@ impl Inkling {
             let LayerExperts::Source(src) = &self.experts[layer] else { unreachable!("checked by rows_refusal") };
             let src: &dyn MoeSource = src.as_ref();
             let slot_i = self.slot(layer, pass);
-            let slot = &mut cache.slots[slot_i];
+            let slot = &mut undo.cache().slots[slot_i];
             let (next, p) = lw.forward_rows(&self.cfg, &h, &bs, messages.as_ref(), src, slot, g)?;
             pending.push((slot_i, layer, p));
             if let Some(pr) = self.visit_probe.lock().expect("no panic holds this lock").as_mut() {
@@ -168,7 +175,7 @@ impl Inkling {
             normed,
             taps,
             ids: ids.to_vec(),
-            len0: cache.len,
+            undo,
             pending,
         })
     }
@@ -176,17 +183,20 @@ impl Inkling {
     /// Keep the first `n` rows of `out` (0 to its row count): every slot
     /// forgets the other rows' keys and values, the convolution rings move
     /// past the `n` kept, and the cache holds `n` more tokens. The state is
-    /// then that of `n` one-row steps.
-    pub fn commit_rows(&self, cache: &mut InklingCache, out: RowsOut, n: usize) -> Result<()> {
-        if n > out.rows() || cache.len != out.len0 {
-            candle_core::bail!("commit_rows: {n} of {} rows at {}, the cache holds {}", out.rows(), out.len0, cache.len);
+    /// then that of `n` one-row steps. A refused count undoes the pass. A
+    /// commit that fails inside a slot leaves the cache unusable: drop it.
+    pub fn commit_rows(&self, out: RowsOut<'_>, n: usize) -> Result<()> {
+        let RowsOut { ids, undo, pending, .. } = out;
+        if n > ids.len() {
+            candle_core::bail!("commit_rows: {n} of {} rows at {}", ids.len(), undo.len0());
         }
+        let cache = undo.disarm();
         let g = self.glue.as_ref().expect("forward_rows checked it");
-        for (slot_i, layer, p) in &out.pending {
+        for (slot_i, layer, p) in &pending {
             self.layers[*layer].commit_rows(&mut cache.slots[*slot_i], g, p, n)?;
         }
         cache.len += n;
-        cache.tokens.extend_from_slice(&out.ids[..n]);
+        cache.tokens.extend_from_slice(&ids[..n]);
         Ok(())
     }
 }

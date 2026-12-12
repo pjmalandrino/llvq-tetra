@@ -1312,7 +1312,7 @@ fn rows_call(
                 }
             };
             rows = host_rows(&out.logits)?;
-            model.commit_rows(cache, out, n)?;
+            model.commit_rows(out, n)?;
             secs.push(t.elapsed().as_secs_f64());
             llvq_llm::fused_cuda::set_moe_rows_union(false);
             llvq_llm::fused_cuda::set_rows_wide(false);
@@ -1491,7 +1491,7 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
                     kept.dedup();
                     for m in kept {
                         let out = model.forward_rows(&g[..n], &mut cache, &[])?;
-                        model.commit_rows(&mut cache, out, m)?;
+                        model.commit_rows(out, m)?;
                         let l = CausalLm::step(model, g[m], n_ctx + m, &mut cache)?;
                         let r = host_rows(&l)?.remove(0);
                         cache.rollback(&mark)?;

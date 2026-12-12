@@ -44,6 +44,8 @@ pub use attn::{
     score_bias_host, set_window_scores, window_score_chunks, AttnMats, AttnWeights, CpuAttnProj, KvConv,
     DEFAULT_ATTN_CHUNK,
 };
+#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+pub use cache::discard_rows;
 pub use cache::{SlotCache, SlotMark, DEFAULT_KV_SLACK};
 pub use conv::{dynamic_conv, short_conv, ConvState};
 pub use decoder::{LayerWeights, MessageGate, MessageGates};

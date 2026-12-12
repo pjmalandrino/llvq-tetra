@@ -146,6 +146,56 @@ pub struct InklingCache {
     tokens: Vec<u32>,
 }
 
+/// A rows pass on a cache that is not committed yet (stage fT,
+/// `Inkling::forward_rows`): it holds the cache, and dropped before
+/// [`Self::disarm`] it rolls every slot back to the length the cache had
+/// ([`layers::discard_rows`]). So an error between the pass and its commit, or
+/// inside the pass, leaves the cache as it was instead of `T` keys past its
+/// length in every slot.
+#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+pub struct RowsUndo<'c> {
+    cache: Option<&'c mut InklingCache>,
+    len0: usize,
+}
+
+#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+impl<'c> RowsUndo<'c> {
+    /// Armed on `cache` at its current length.
+    pub fn new(cache: &'c mut InklingCache) -> Self {
+        let len0 = cache.len;
+        Self { cache: Some(cache), len0 }
+    }
+
+    /// The length the cache had, what a drop rolls back to.
+    pub fn len0(&self) -> usize {
+        self.len0
+    }
+
+    /// The cache, still armed.
+    pub fn cache(&mut self) -> &mut InklingCache {
+        self.cache.as_deref_mut().expect("armed until disarm")
+    }
+
+    /// The cache, no longer rolled back: the commit owns it from here.
+    pub fn disarm(mut self) -> &'c mut InklingCache {
+        self.cache.take().expect("armed until disarm")
+    }
+}
+
+#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+impl Drop for RowsUndo<'_> {
+    fn drop(&mut self) {
+        if let Some(c) = self.cache.take() {
+            if let Err(e) = layers::discard_rows(&mut c.slots, self.len0) {
+                // Unreachable after `SlotCache::check_rows`; a cache past its length must not be used again.
+                if !std::thread::panicking() {
+                    panic!("rows undo: the cache cannot go back to {} positions: {e}", self.len0);
+                }
+            }
+        }
+    }
+}
+
 /// What [`crate::lm::CausalLm::mark`] keeps for [`Inkling`]: the tokens held
 /// and, per slot, the positions and the four convolution states.
 #[derive(Debug, Clone)]
@@ -2041,5 +2091,48 @@ mod tests {
         c.rollback(&empty).unwrap();
         assert_eq!(c.len(), 0);
         assert!(c.slots().iter().all(|s| s.base() == 0));
+    }
+
+    /// A rows pass dropped before its commit leaves the cache as it was: the
+    /// slots hold `T` rows past the cache's length (as `forward_rows` leaves
+    /// them), the undo goes out of scope, and the next one-row steps write the
+    /// logits of a cache that never saw the pass, bit for bit, on a full and on
+    /// a bounded cache. Disarmed, the rows stay.
+    #[test]
+    fn uncommitted_rows_pass_is_undone_on_drop() {
+        let mut m = tiny_model();
+        let ids = prompt(20);
+        for slack in [None, Some(7)] {
+            m.set_kv_window(slack);
+            let steps = |c: &mut InklingCache| -> Vec<Vec<f32>> { (20..24).map(|p| row(&CausalLm::step(&m, (p % 50) as u32, p, c).unwrap())).collect() };
+            let mut want_c = m.new_cache();
+            m.forward_pieces(&ids, &mut want_c, false).unwrap();
+            let want = steps(&mut want_c);
+
+            let mut c = m.new_cache();
+            m.forward_pieces(&ids, &mut c, false).unwrap();
+            {
+                let mut undo = RowsUndo::new(&mut c);
+                assert_eq!(undo.len0(), 20);
+                for s in undo.cache().slots.iter_mut() {
+                    s.push_zero_rows_for_test(5).unwrap();
+                }
+                assert!(undo.cache().slots.iter().all(|s| s.len() == 25));
+            }
+            assert!(c.slots.iter().all(|s| s.len() == 20), "slack {slack:?}: the rows were not undone");
+            let got = steps(&mut c);
+            for (g, w) in got.iter().zip(&want) {
+                assert!(g.iter().zip(w).all(|(a, b)| a.to_bits() == b.to_bits()), "slack {slack:?}: the steps after an undone pass drift");
+            }
+
+            let mut c = m.new_cache();
+            m.forward_pieces(&ids, &mut c, false).unwrap();
+            let mut undo = RowsUndo::new(&mut c);
+            for s in undo.cache().slots.iter_mut() {
+                s.push_zero_rows_for_test(3).unwrap();
+            }
+            let c = undo.disarm();
+            assert!(c.slots.iter().all(|s| s.len() == 23), "slack {slack:?}: a disarmed undo rolled back");
+        }
     }
 }

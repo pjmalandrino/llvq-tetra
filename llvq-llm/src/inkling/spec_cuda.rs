@@ -232,7 +232,7 @@ impl Inkling {
             let mut t: Vec<Tensor> = f.taps.clone();
             t.push(f.normed.clone());
             let kept = Tensor::stack(&t, 1)?.to_dtype(DType::F32)?.narrow(0, 0, a + 1)?;
-            self.commit_rows(cache, f, a + 1)?;
+            self.commit_rows(f, a + 1)?;
             drafter.append(&kept)?;
             out.pass_log.push((k + 1, a, tr.elapsed().as_secs_f64(), ds));
             for &d in &drafts[..a] {
@@ -421,7 +421,7 @@ impl Inkling {
             let mut t: Vec<Tensor> = f.taps.clone();
             t.push(f.normed.clone());
             let kept = Tensor::stack(&t, 1)?.to_dtype(DType::F32)?.narrow(0, 0, a + 1)?;
-            self.commit_rows(cache, f, a + 1)?;
+            self.commit_rows(f, a + 1)?;
             drafter.append(&kept)?;
             costs.add_rows(best_k + 1, tr.elapsed().as_secs_f64());
             out.pass_log.push((best_k + 1, a, tr.elapsed().as_secs_f64(), draft_s));
