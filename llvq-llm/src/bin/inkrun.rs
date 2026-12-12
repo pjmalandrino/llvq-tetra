@@ -329,8 +329,8 @@ fn usage() -> ! {
          [--rollback-gate on] [--prefill-rows 1|2|4|8] [--head bf16|int4 --head-table <file>] \
          [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--attn-q8 off|on] [--q8-ab R [--q8-kl FILE [--q8-kl-from N] [--q8-kl-n N]] [--q8-p1 LIST]] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>] [--visit base|fold] [--visit-ab R] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]] \
-         [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--rows-kinds p,l,f,u,w] [--reps 3]] \
-         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 6,0.25,8] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide|both]]"
+         [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--rows-kinds p,l,f,u,w,s] [--reps 3]] \
+         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 6,0.25,8] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both]]"
     );
     std::process::exit(2)
 }
@@ -570,8 +570,8 @@ fn parse() -> Result<Args> {
         if args.rows.iter().any(|&t| t == 0 || t > ROWS_MAX) {
             bail!("--rows {:?}: each between 1 and {ROWS_MAX}", args.rows);
         }
-        if args.rows_kinds.iter().any(|c| !"plfuw".contains(*c)) {
-            bail!("--rows-kinds {:?}: a comma list of p (prompt), l (lean), f (rows), u (union), w (wide rows)", args.rows_kinds);
+        if args.rows_kinds.iter().any(|c| !"plfuws".contains(*c)) {
+            bail!("--rows-kinds {:?}: a comma list of p (prompt), l (lean), f (rows), u (union), w (wide rows), s (wide, experts shared)", args.rows_kinds);
         }
         if args.visit_ab.is_some() || args.p1_ab.is_some() || args.visit_fold || args.kernel_times || args.phases > 0 || args.prefill_phases
             || args.save_at.is_some() || args.routing_out.is_some() || args.routing_steps_out.is_some()
@@ -598,8 +598,8 @@ fn parse() -> Result<Args> {
         if args.spec_k.iter().any(|&k| k == 0 || k >= ROWS_MAX) {
             bail!("--spec-k {:?}: each between 1 and {}", args.spec_k, ROWS_MAX - 1);
         }
-        if args.spec_moe.split(',').any(|m| !matches!(m, "slot" | "union" | "both" | "wide")) {
-            bail!("--spec-moe {}: a comma list of slot, union, wide (both = slot,union)", args.spec_moe);
+        if args.spec_moe.split(',').any(|m| !matches!(m, "slot" | "union" | "both" | "wide" | "shared")) {
+            bail!("--spec-moe {}: a comma list of slot, union, wide, shared (both = slot,union)", args.spec_moe);
         }
         if args.spec_prompts.is_none() || args.mtp.is_none() || args.mtp_config.is_none() {
             bail!("--spec needs --spec-prompts, --mtp and --mtp-config");
@@ -1140,6 +1140,8 @@ enum RowsArm {
     Union(usize),
     /// `Fused` on the wide rows kernels (`fused_cuda::set_rows_wide`).
     Wide(usize),
+    /// `Wide` with each expert of the rows' union read once (`fused_cuda::set_rows_shared`).
+    Shared(usize),
 }
 
 impl RowsArm {
@@ -1152,6 +1154,7 @@ impl RowsArm {
             RowsArm::Fused(t) => format!("f{t}"),
             RowsArm::Union(t) => format!("u{t}"),
             RowsArm::Wide(t) => format!("w{t}"),
+            RowsArm::Shared(t) => format!("s{t}"),
         }
     }
 }
@@ -1238,9 +1241,10 @@ fn rows_call(
             secs.push(t.elapsed().as_secs_f64());
         }
         #[cfg(all(target_os = "linux", feature = "cuda"))]
-        RowsArm::Fused(n) | RowsArm::Union(n) | RowsArm::Wide(n) => {
+        RowsArm::Fused(n) | RowsArm::Union(n) | RowsArm::Wide(n) | RowsArm::Shared(n) => {
             llvq_llm::fused_cuda::set_moe_rows_union(matches!(arm, RowsArm::Union(_)));
-            llvq_llm::fused_cuda::set_rows_wide(matches!(arm, RowsArm::Wide(_)));
+            llvq_llm::fused_cuda::set_rows_wide(matches!(arm, RowsArm::Wide(_) | RowsArm::Shared(_)));
+            llvq_llm::fused_cuda::set_rows_shared(matches!(arm, RowsArm::Shared(_)));
             let t = Instant::now();
             let out = model.forward_rows(&g[..n], cache, &[]);
             let out = match out {
@@ -1248,6 +1252,7 @@ fn rows_call(
                 Err(e) => {
                     llvq_llm::fused_cuda::set_moe_rows_union(false);
                     llvq_llm::fused_cuda::set_rows_wide(false);
+                    llvq_llm::fused_cuda::set_rows_shared(false);
                     return Err(e.into());
                 }
             };
@@ -1256,9 +1261,10 @@ fn rows_call(
             secs.push(t.elapsed().as_secs_f64());
             llvq_llm::fused_cuda::set_moe_rows_union(false);
             llvq_llm::fused_cuda::set_rows_wide(false);
+            llvq_llm::fused_cuda::set_rows_shared(false);
         }
         #[cfg(not(all(target_os = "linux", feature = "cuda")))]
-        RowsArm::Fused(_) | RowsArm::Union(_) | RowsArm::Wide(_) => bail!("--rows-ab: the fT arm needs CUDA"),
+        RowsArm::Fused(_) | RowsArm::Union(_) | RowsArm::Wide(_) | RowsArm::Shared(_) => bail!("--rows-ab: the fT arm needs CUDA"),
     }
     cache.rollback(mark)?;
     Ok((secs, rows))
@@ -1305,6 +1311,9 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
             }
             if kind('w') {
                 arms.extend(args.rows.iter().map(|&t| RowsArm::Wide(t)));
+            }
+            if kind('s') {
+                arms.extend(args.rows.iter().map(|&t| RowsArm::Shared(t)));
             }
         }
         Some(why) => eprintln!("inkrun: rows-ab: no fT arm: {why}"),
@@ -1407,9 +1416,12 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         #[cfg(all(target_os = "linux", feature = "cuda"))]
         let commit_check: Vec<Value> = if fused_refusal.is_none() {
             let mut v = vec![];
-            let wides: Vec<bool> = [(kind('f') || kind('u'), false), (kind('w'), true)].into_iter().filter(|x| x.0).map(|x| x.1).collect();
-            for wide in wides {
+            // (wide, shared) kernel sets, each checked
+            let sets: Vec<(bool, bool)> = [(kind('f') || kind('u'), (false, false)), (kind('w'), (true, false)), (kind('s'), (true, true))]
+                .into_iter().filter(|x| x.0).map(|x| x.1).collect();
+            for (wide, shared) in sets {
                 llvq_llm::fused_cuda::set_rows_wide(wide);
+                llvq_llm::fused_cuda::set_rows_shared(shared);
                 for &n in &args.rows {
                     for m in [0, n / 2, n].into_iter().filter(|&m| m < ROWS_MAX) {
                         let out = model.forward_rows(&g[..n], &mut cache, &[])?;
@@ -1418,11 +1430,12 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
                         let r = host_rows(&l)?.remove(0);
                         cache.rollback(&mark)?;
                         let (ax, _) = row_top2(&r);
-                        v.push(json!({"wide": wide, "rows": n, "kept": m, "next_argmax": ax, "reference_argmax": row_top2(&reference[m]).0,
+                        v.push(json!({"wide": wide, "shared": shared, "rows": n, "kept": m, "next_argmax": ax, "reference_argmax": row_top2(&reference[m]).0,
                                       "bit_identical": r == reference[m]}));
                     }
                 }
                 llvq_llm::fused_cuda::set_rows_wide(false);
+                llvq_llm::fused_cuda::set_rows_shared(false);
             }
             eprintln!("inkrun: rows-ab context {n_ctx} fT commit check: {}", Value::Array(v.clone()));
             v
@@ -1441,11 +1454,13 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
             RowsArm::Fused(4),
             RowsArm::Union(4),
             RowsArm::Wide(4),
+            RowsArm::Shared(4),
             RowsArm::Prompt(8),
             RowsArm::Lean(8),
             RowsArm::Fused(8),
             RowsArm::Union(8),
             RowsArm::Wide(8),
+            RowsArm::Shared(8),
         ]
             .into_iter()
             .filter(|a| arms.contains(a))
@@ -1474,7 +1489,7 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         set_lean(false);
         let arm_reports: Vec<Value> = (0..na)
             .map(|a| {
-                json!({"arm": arms[a].name(), "rows": match arms[a] { RowsArm::Prompt(t) | RowsArm::Lean(t) | RowsArm::Fused(t) | RowsArm::Union(t) | RowsArm::Wide(t) => t, RowsArm::D1 => 1, RowsArm::Seq => 1 },
+                json!({"arm": arms[a].name(), "rows": match arms[a] { RowsArm::Prompt(t) | RowsArm::Lean(t) | RowsArm::Fused(t) | RowsArm::Union(t) | RowsArm::Wide(t) | RowsArm::Shared(t) => t, RowsArm::D1 => 1, RowsArm::Seq => 1 },
                        "round_medians_seconds": arm_med[a], "median_seconds": med(&arm_med[a]),
                        "ratio_over_dseq": {"per_round": ratio[a], "median": med(&ratio[a]), "range": range(&ratio[a])},
                        "logits_same_every_call": same_as_first[a]})
@@ -1562,6 +1577,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     const WIDE_ARM: usize = 200;
     const AUTO_ARM: usize = 300;
     const TRACE_ARM: usize = 400;
+    const SHARED_ARM: usize = 500;
     let kinds: Vec<&str> = args.spec_moe.split(',').flat_map(|m| if m == "both" { vec!["slot", "union"] } else { vec![m] }).collect();
     let mut arms: Vec<usize> = vec![0];
     if kinds.contains(&"slot") {
@@ -1573,7 +1589,12 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     if kinds.contains(&"wide") {
         arms.extend(args.spec_k.iter().map(|k| WIDE_ARM + k));
     }
-    let auto_wide = kinds.contains(&"wide");
+    if kinds.contains(&"shared") {
+        arms.extend(args.spec_k.iter().map(|k| SHARED_ARM + k));
+    }
+    // auto and trace run on the shared kernels when `shared` is a kind, else on the wide ones when `wide` is
+    let auto_shared = kinds.contains(&"shared");
+    let auto_wide = auto_shared || kinds.contains(&"wide");
     if args.spec_auto.is_some() {
         arms.push(AUTO_ARM);
     }
@@ -1585,6 +1606,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
         0 => "plain".to_string(),
         AUTO_ARM => "auto".to_string(),
         TRACE_ARM => "trace".to_string(),
+        a if a >= SHARED_ARM => format!("s{}", a - SHARED_ARM),
         a if a >= WIDE_ARM => format!("w{}", a - WIDE_ARM),
         a if a >= UNION_ARM => format!("u{}", a - UNION_ARM),
         a => format!("k{a}"),
@@ -1604,7 +1626,9 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                 let mut cache = model.new_cache();
                 cache.reserve(ids.len() + args.spec_max_new + ROWS_MAX + 2)?;
                 llvq_llm::fused_cuda::set_moe_rows_union((UNION_ARM..WIDE_ARM).contains(&k));
-                llvq_llm::fused_cuda::set_rows_wide((WIDE_ARM..AUTO_ARM).contains(&k) || (k == AUTO_ARM && auto_wide));
+                let adaptive = k == AUTO_ARM || k == TRACE_ARM;
+                llvq_llm::fused_cuda::set_rows_wide((WIDE_ARM..AUTO_ARM).contains(&k) || k > SHARED_ARM || (adaptive && auto_wide));
+                llvq_llm::fused_cuda::set_rows_shared(k > SHARED_ARM || (adaptive && auto_shared));
                 let g = if k == 0 {
                     model.greedy_plain(&mut cache, ids, args.spec_max_new, &stop)
                 } else if k == TRACE_ARM {
@@ -1616,6 +1640,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                 };
                 llvq_llm::fused_cuda::set_moe_rows_union(false);
                 llvq_llm::fused_cuda::set_rows_wide(false);
+                llvq_llm::fused_cuda::set_rows_shared(false);
                 let g = g?;
                 dev.synchronize()?;
                 if let Some(u) = memory(dev)["used"].as_u64() {

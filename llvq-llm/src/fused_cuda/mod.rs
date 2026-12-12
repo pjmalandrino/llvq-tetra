@@ -124,6 +124,19 @@ pub fn set_rows_wide(on: bool) {
 pub fn rows_wide() -> bool {
     ROWS_WIDE.load(std::sync::atomic::Ordering::Relaxed)
 }
+static ROWS_SHARED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Under [`set_rows_wide`], the routed experts with each expert of the rows'
+/// union read and decoded once for every slot naming it (`moe_shared_wide`).
+/// The same bits on the host replay. Off by default; no effect without wide.
+pub fn set_rows_shared(on: bool) {
+    ROWS_SHARED.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether [`set_rows_shared`] is on.
+pub fn rows_shared() -> bool {
+    ROWS_SHARED.load(std::sync::atomic::Ordering::Relaxed)
+}
 pub use ops::QuantEmbed;
 pub use runtime::FusedRuntime;
 

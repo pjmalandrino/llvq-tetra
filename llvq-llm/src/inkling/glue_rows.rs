@@ -28,6 +28,7 @@ pub struct GlueRows {
     gate_norm: Pipe,
     post_attn: Pipe,
     router: Pipe,
+    router_w: Pipe,
     top8: Pipe,
     sel: Pipe,
     post_mlp: Pipe,
@@ -117,6 +118,7 @@ impl Glue {
             gate_norm: f("glue_gate_norm_rows")?,
             post_attn: f("glue_post_attn_rows")?,
             router: f("glue_router_rows")?,
+            router_w: f("glue_router_rows_w")?,
             top8: f("glue_top8_rows")?,
             sel: f("glue_sel_rows")?,
             post_mlp: f("glue_post_mlp_rows")?,
@@ -448,14 +450,16 @@ impl Glue {
                 (xs, stride, xn)
             }
         };
+        // The wide router (a warp a row and expert) under the wide rows kernels, the same scores.
+        let wide = crate::fused_cuda::rows_wide();
         let op = Launch {
-            name: "glue-router-rows",
-            pipe: &kr.router,
+            name: if wide { "glue-router-rows-w" } else { "glue-router-rows" },
+            pipe: if wide { &kr.router_w } else { &kr.router },
             args: vec![Arg::Primary, Arg::Tensor(a.router_w, experts * h), Arg::Out, Arg::Bytes(Words::default().u(h).u(experts).u(t).u(xn_stride))],
             out_elems: t * experts,
             out_shape: Shape::from((t, experts)),
             out_dtype: DType::F32,
-            grid: Grid::Simd(experts),
+            grid: Grid::Simd(if wide { experts * t } else { experts }),
         };
         let scores = xn_src.apply_op1_no_bwd(&op)?;
         Ok(PostRowsOut { raw, stride, xn, scores })

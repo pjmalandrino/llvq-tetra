@@ -46,6 +46,7 @@ pub struct MoeRowsKernels {
     f_udown: CudaFunction,
     f_ucombine: CudaFunction,
     f_wide: CudaFunction,
+    f_shared: CudaFunction,
 }
 
 impl FusedRuntime {
@@ -82,8 +83,8 @@ impl FusedRuntime {
         let f = |n: &str| cuda.func(n).map_err(candle_core::Error::msg);
         let (f_ubuild, f_ugu, f_udown, f_ucombine) =
             (f("moe_union_build")?, f("moe_union_gu")?, f("moe_union_down")?, f("moe_union_combine")?);
-        let f_wide = f("moe_slots_wide")?;
-        let k = MoeRowsKernels { cuda, f_rot, f_down, f_ubuild, f_ugu, f_udown, f_ucombine, f_wide };
+        let (f_wide, f_shared) = (f("moe_slots_wide")?, f("moe_shared_wide")?);
+        let k = MoeRowsKernels { cuda, f_rot, f_down, f_ubuild, f_ugu, f_udown, f_ucombine, f_wide, f_shared };
         Ok(self.moe_rows.get_or_init(|| k))
     }
 
@@ -123,6 +124,17 @@ impl FusedRuntime {
             let yd = ar.apply_op2_no_bwd(&tab, &op(RowsStep::UnionDown { nsel }))?;
             return yd.apply_op2_no_bwd(&per_row, &op(RowsStep::Combine { rows: t, k }));
         }
+        if super::super::rows_wide() && super::super::rows_shared() {
+            // The union table, then the wide kernels with each union expert
+            // read and decoded once for every slot naming it.
+            let ids = flat.narrow(0, 0, nsel)?;
+            let tab = ids.apply_op2_no_bwd(&ids, &op(RowsStep::UnionBuild))?;
+            let gu = xr.apply_op2_no_bwd(&tab, &op(RowsStep::Shared { down: false, nsel }))?;
+            let a = act(served, &gu)?;
+            let ar = a.apply_op2_no_bwd(&flat, &op(RowsStep::RotDown))?;
+            let yd = ar.apply_op2_no_bwd(&tab, &op(RowsStep::Shared { down: true, nsel }))?;
+            return yd.apply_op2_no_bwd(&per_row, &op(RowsStep::Combine { rows: t, k }));
+        }
         if super::super::rows_wide() {
             // Every slot in one launch a matrix kind, two output rows a warp;
             // down a slot, then each row's slots added in ascending order.
@@ -148,6 +160,8 @@ enum RowsStep {
     UnionBuild,
     UnionGu { nsel: usize },
     UnionDown { nsel: usize },
+    /// `moe_shared_wide` on the union table: gate and up, or down.
+    Shared { down: bool, nsel: usize },
     Combine { rows: usize, k: usize },
     Wide { down: bool },
 }
@@ -259,7 +273,7 @@ impl candle_core::CustomOp2 for MoeRowsOp<'_> {
                 crate::inkling::probe_end(probe, "moe_tetra_gu", || stream.synchronize().is_ok());
                 Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), Shape::from((2, nsel, l.inter))))
             }
-            RowsStep::UnionBuild | RowsStep::UnionGu { .. } | RowsStep::UnionDown { .. } | RowsStep::Combine { .. } => {
+            RowsStep::UnionBuild | RowsStep::UnionGu { .. } | RowsStep::UnionDown { .. } | RowsStep::Combine { .. } | RowsStep::Shared { .. } => {
                 unreachable!("taken by union_step")
             }
             RowsStep::Wide { down } => {
@@ -362,6 +376,41 @@ impl MoeRowsOp<'_> {
                     .map_err(err("moe_union_build"))?;
                 crate::inkling::probe_end(p, "moe_union_build", || stream.synchronize().is_ok());
                 Ok(Some((CudaStorage::wrap_cuda_slice(out, dev()), Shape::from(n))))
+            }
+            RowsStep::Shared { down, nsel } => {
+                if words != 1 + nsel * UNION_W || nsel == 0 || nsel > MOE_ROWS_MAX_SLOTS {
+                    candle_core::bail!("moe shared wide: a table of {words} words for {nsel} slots");
+                }
+                let (d_in, d_out, (stride, nblocks, tail_w)) =
+                    if down { (l.inter, l.hidden, l.down) } else { (l.hidden, l.inter, l.gu) };
+                // 16-byte activation loads: rows of a multiple of 4 floats from a fresh allocation's start.
+                if x0 != 0 || x1 - x0 != nsel * d_in || d_in % 4 != 0 || d_out % 2 != 0 {
+                    candle_core::bail!("moe shared wide: {} values at {x0} for {nsel} slots of {d_in} into {d_out}", x1 - x0);
+                }
+                let x = xs.as_cuda_slice::<f32>()?;
+                let tab = ss.as_cuda_slice::<u32>()?.slice(s0..s1);
+                let (mat0, nmat) = if down { (2u32, 1u32) } else { (0u32, 2u32) };
+                let n_out = nmat as usize * nsel * d_out;
+                // SAFETY: clause U; every slot belongs to exactly one union
+                // entry, whose warps write that slot's rows (host replay).
+                let mut out = unsafe { stream.alloc::<f32>(n_out) }.map_err(err("moe shared wide: alloc"))?;
+                let (d_out32, nsel32) = (d_out as u32, nsel as u32);
+                let cfg = LaunchConfig { grid_dim: ((n_out as u32).div_ceil(16), 1, 1), block_dim: (THREADS, 1, 1), shared_mem_bytes: 0 };
+                let mut b = self.rk.cuda.stream().launch_builder(&self.rk.f_shared);
+                b.arg(&l.ptr).arg(&tab).arg(&stride).arg(&tabs.rows).arg(&tabs.prefixes).arg(&tabs.branches).arg(&tabs.suffixes)
+                    .arg(&tabs.invnorm).arg(x).arg(&mut out).arg(&nblocks).arg(&tail_w).arg(&d_out32).arg(&nsel32).arg(&mat0).arg(&nmat);
+                let name = if down { "moe_shared_wide_down" } else { "moe_shared_wide_gu" };
+                let p = probe();
+                crate::inkling::count_launch();
+                // SAFETY (open): the sixteen arguments of `moe_shared_wide`;
+                // `x` holds `nsel` rows of `d_in` (checked), the table
+                // `1 + nsel * UNION_W` words, `out` `nmat nsel d_out`: warp w
+                // covers pair 2w of an entry below the union's size, the
+                // others return (8 warps a block, `n_out / 16` blocks rounded up).
+                unsafe { b.launch(cfg) }.map_err(err("moe_shared_wide"))?;
+                crate::inkling::probe_end(p, name, || stream.synchronize().is_ok());
+                let shape = if down { Shape::from((nsel, d_out)) } else { Shape::from((2, nsel, d_out)) };
+                Ok(Some((CudaStorage::wrap_cuda_slice(out, dev()), shape)))
             }
             RowsStep::UnionGu { nsel } | RowsStep::UnionDown { nsel } => {
                 let down = matches!(self.step, RowsStep::UnionDown { .. });

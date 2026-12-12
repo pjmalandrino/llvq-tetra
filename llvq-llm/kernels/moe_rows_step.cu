@@ -373,3 +373,113 @@ extern "C" __global__ void moe_slots_wide(const MoePtr* __restrict__ ptr,
         y[g + 1u] = rot_h2f(f2h(acc1 * rscale[row + 1u] + tv1));
     }
 }
+
+// ---------------------------------------------------------------------------
+// The wide kernels with each expert of the rows' union read once
+// (2026-12-12). At four rows gate-up and down cost 3.0 and 2.8 times one
+// row's on the L4 (job 6b1c92f5cc12545d656396e3): every slot reads and
+// decodes its expert's words, and consecutive positions share experts. Here a
+// warp owns two output rows of one matrix of one union entry
+// (`moe_union_build`'s table): it loads and decodes each block of those two
+// rows once and applies it to the activation of every slot naming the
+// expert, up to UNION_MAX_ROWS. Each slot's sum is `moe_slots_wide`'s: its
+// lane's blocks in ascending order, each block's 24 fused products in
+// `tetra48_dot`'s order, `(a * gscale) * invnorm` added, the warp sum, the
+// tail and the binary16 rounding; only where the decoded values come from
+// changes. The output layout is `moe_slots_wide`'s, every slot written once,
+// so `moe_union_combine` follows down unchanged.
+// Grid: ceil(nmat * nsel * d_out / 16) blocks of 256 threads (the union is at
+// most nsel entries; a warp past it returns); d_out even.
+extern "C" __global__ void moe_shared_wide(const MoePtr* __restrict__ ptr,
+                                           const u32* __restrict__ utab,
+                                           u32 row_stride_u32,
+                                           const u32* __restrict__ rows,
+                                           const unsigned char* __restrict__ prefixes,
+                                           const unsigned short* __restrict__ branches,
+                                           const unsigned char* __restrict__ suffixes,
+                                           const float* __restrict__ invnorm,
+                                           const float* __restrict__ xall,
+                                           float* __restrict__ y,
+                                           u32 nblocks,
+                                           u32 tail_w,
+                                           u32 d_out,
+                                           u32 nsel,
+                                           u32 mat0,
+                                           u32 nmat)
+{
+    const u32 lane = threadIdx.x & 31u;
+    const u32 g = 2u * ((blockIdx.x * blockDim.x + threadIdx.x) >> 5);
+    const u32 per_mat = nsel * d_out;
+    if (g >= nmat * per_mat) { return; }
+    const u32 mi = g / per_mat;
+    const u32 u = (g - mi * per_mat) / d_out;
+    const u32 row = g - mi * per_mat - u * d_out;
+    // No barrier below: a warp past the union's last entry may leave.
+    if (u >= utab[0]) { return; }
+    const u32* ent = utab + 1u + u * UNION_W;
+    const u32 cnt = ent[1];
+    const u32 mat = mat0 + mi;
+    const MoePtr* o = ptr + ent[0];
+    const u32* w0 = o->words[mat] + row * row_stride_u32;
+    const u32* w1 = o->words[mat] + (row + 1u) * row_stride_u32;
+    const float* gscale = o->gscale[mat];
+    const unsigned long long din = (unsigned long long)nblocks * LLVQ_DIM + tail_w;
+    F1rTables tab = { rows, prefixes, branches, suffixes };
+    u32 slot[UNION_MAX_ROWS];
+    float acc0[UNION_MAX_ROWS], acc1[UNION_MAX_ROWS];
+#pragma unroll
+    for (u32 p = 0u; p < UNION_MAX_ROWS; ++p) {
+        slot[p] = ent[2u + (p < cnt ? p : 0u)];
+        acc0[p] = 0.0f;
+        acc1[p] = 0.0f;
+    }
+    for (u32 j = lane; j < nblocks; j += 32u) {
+        u32 lo0, hi0, lo1, hi1;
+        f1r_load(w0, j, lo0, hi0);
+        f1r_load(w1, j, lo1, hi1);
+        u32 q0[6], q1[6];
+        f1r_v3_quads(lo0, hi0, tab, q0);
+        f1r_v3_quads(lo1, hi1, tab, q1);
+        const float gs0 = gscale[(hi0 >> 15) & 1u];
+        const float iv0 = invnorm[(tetra48_n2(q0) >> 4) & (TETRA48_SHELLS - 1u)];
+        const float gs1 = gscale[(hi1 >> 15) & 1u];
+        const float iv1 = invnorm[(tetra48_n2(q1) >> 4) & (TETRA48_SHELLS - 1u)];
+#pragma unroll
+        for (u32 p = 0u; p < UNION_MAX_ROWS; ++p) {
+            if (p < cnt) {
+                float xr[24];
+                x24_load(xall + (unsigned long long)slot[p] * din + (unsigned long long)j * LLVQ_DIM, xr);
+                float a0 = 0.0f, a1 = 0.0f;
+#pragma unroll
+                for (u32 i = 0; i < 6u; ++i) {
+#pragma unroll
+                    for (u32 jj = 0; jj < 4u; ++jj) {
+                        a0 = __fmaf_rn(f1r_v3_float(q0[i], jj), xr[TETRA48_ORDER[4u * i + jj]], a0);
+                        a1 = __fmaf_rn(f1r_v3_float(q1[i], jj), xr[TETRA48_ORDER[4u * i + jj]], a1);
+                    }
+                }
+                acc0[p] += a0 * gs0 * iv0;
+                acc1[p] += a1 * gs1 * iv1;
+            }
+        }
+    }
+#pragma unroll
+    for (u32 p = 0u; p < UNION_MAX_ROWS; ++p) {
+        if (p < cnt) {
+            acc0[p] = warp_sum(acc0[p]);
+            acc1[p] = warp_sum(acc1[p]);
+        }
+    }
+    if (lane == 0u) {
+        const float* rscale = o->rscale[mat];
+        const unsigned short* tail = o->tail[mat];
+        for (u32 p = 0u; p < cnt; ++p) {
+            const float* x = xall + (unsigned long long)slot[p] * din;
+            const unsigned long long yo = ((unsigned long long)mi * nsel + slot[p]) * d_out + row;
+            const float tv0 = tail_dot_h(tail, x + nblocks * LLVQ_DIM, row, tail_w);
+            y[yo] = rot_h2f(f2h(acc0[p] * rscale[row] + tv0));
+            const float tv1 = tail_dot_h(tail, x + nblocks * LLVQ_DIM, row + 1u, tail_w);
+            y[yo + 1u] = rot_h2f(f2h(acc1[p] * rscale[row + 1u] + tv1));
+        }
+    }
+}

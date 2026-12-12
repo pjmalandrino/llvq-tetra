@@ -23,7 +23,8 @@
 //!     sum of its own slots; then the union path (each expert read once for
 //!     the slots naming it), gate and up and each row's output; then the
 //!     wide kernels (two output rows a warp over every slot, 16-byte
-//!     activation loads), gate and up and each row's output;
+//!     activation loads), gate and up and each row's output; then the wide
+//!     kernels with each union expert read once (`moe_shared_wide`);
 //!   - `H` the int4 head: one launch for T rows against a launch a row.
 //!
 //! `A` also runs the wide attention forms: each row's activation packed by
@@ -346,6 +347,14 @@ fn every_rows_family_has_a_killed_mutant() {
         ("wide_row", vec![(MR, "const u32* w1 = w0 + row_stride_u32;", "const u32* w1 = w0;")], m()),
         // the wide kernels read every slot's activation from slot 0
         ("wide_slot", vec![(MR, "const float* x = xall + (unsigned long long)kk * (nblocks * LLVQ_DIM + tail_w);\n    F1rTables tab = { rows, prefixes, branches, suffixes };\n    float acc0", "const float* x = xall;\n    F1rTables tab = { rows, prefixes, branches, suffixes };\n    float acc0")], m()),
+        // the wide router: every row reads row 0's input
+        ("router_w", vec![(GR, "const float* x = xn + (unsigned long long)t * xn_stride;", "const float* x = xn;")], c()),
+        // the shared wide kernel: a warp's second row reads its first row's words
+        ("shared_row", vec![(MR, "const u32* w1 = o->words[mat] + (row + 1u) * row_stride_u32;", "const u32* w1 = w0;")], m()),
+        // every slot of a union entry reads the first slot's activation
+        ("shared_slot", vec![(MR, "slot[p] = ent[2u + (p < cnt ? p : 0u)];", "slot[p] = ent[2u];")], m()),
+        // every slot of a union entry written at the first slot's row
+        ("shared_out", vec![(MR, "((unsigned long long)mi * nsel + slot[p]) * d_out + row", "((unsigned long long)mi * nsel + slot[0]) * d_out + row")], m()),
         // the 16-byte block load swaps two activations
         ("x24", vec![(MR, "xr[4u * i + 1u] = v.y;", "xr[4u * i + 1u] = v.z;")], m()),
         // the pack forgets the gate

@@ -295,3 +295,29 @@ extern "C" __global__ void glue_ring_commit(
     for (u32 j = 0; j < k1; j++) { v[j] = hist_at(ring, xs, n + j, c, h, k1, pos); }
     for (u32 j = 0; j < k1; j++) { ring[j * h + c] = v[j]; }
 }
+
+// The wide form of glue_router_rows (2026-12-12): one warp a (row, expert)
+// pair, e * T warps, where glue_router_rows has one warp an expert walk the T
+// rows (on the L4 its four-row launch cost 3.3 times the one-row one, a chain
+// of h / 32 loads a row in series). Each sum is glue_router's: the lane's
+// columns ascending, then wsum; the same sigmoid. Grid: experts * rows warps.
+extern "C" __global__ void glue_router_rows_w(
+    const float* xn,
+    const float* router_w,
+    float* out,
+    u32 h, u32 experts, u32 rows, u32 xn_stride)
+{
+    const u32 e = blockIdx.x % experts;
+    const u32 t = blockIdx.x / experts;
+    const u32 lane = threadIdx.x;
+    if (t >= rows) { return; }
+    const float* wrow = router_w + e * h;
+    const float* x = xn + (unsigned long long)t * xn_stride;
+    float acc = 0.0f;
+    for (u32 c = lane; c < h; c += 32u) { acc = acc + wrow[c] * x[c]; }
+    acc = wsum(acc);
+    if (lane == 0u) {
+        const float z = expf(-acc) + 1.0f;
+        out[(unsigned long long)t * experts + e] = 1.0f / z;
+    }
+}

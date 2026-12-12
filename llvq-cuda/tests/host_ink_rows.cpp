@@ -462,6 +462,11 @@ static void cmd_post(Out& o) {
     hostgrid::launch_seq((h + 255) / 256, 256, [&] { gr::glue_ring_commit(rmm.data(), moe.data(), h, k, pos, n); });
     o.ro(ra);
     o.ro(rmm);
+    // the wide router: a warp a (row, expert) pair, the same scores
+    auto scores_w = poison_f((size_t)T * e);
+    hostgrid::launch_seq(e * T, 32, [&] { gr::glue_router_rows_w(xn, router.data(), scores_w.data(), h, e, T, xn_stride); });
+    o.s(scores);
+    o.ro(scores_w);
 }
 
 // ---- 'A': the attention -------------------------------------------------------
@@ -877,6 +882,23 @@ static void cmd_moe(Out& o) {
     hostgrid::launch_seq((T * hidden + 255) / 256, 256, [&] { rm::moe_union_combine(yd_w.data(), tok.data(), y_w.data(), k, hidden, T); });
     o.s(s_y);
     o.ro(y_w);
+    // the wide kernels with each union expert read once: the same outputs
+    auto gu_s = poison_f(2 * (size_t)nsel * inter);
+    hostgrid::launch_seq((2 * nsel * inter + 15) / 16, 256, [&] {
+        rm::moe_shared_wide(rptr, utab.data(), m0.stride, tb.rows, tb.prefixes, tb.branches, tb.suffixes, g_inv.data(),
+                            xr.data(), gu_s.data(), m0.nblocks, m0.tail_w, inter, nsel, 0u, 2u);
+    });
+    o.s(s_gu_flat);
+    o.ro(gu_s);
+    auto yd_s = poison_f((size_t)nsel * hidden);
+    hostgrid::launch_seq((nsel * hidden + 15) / 16, 256, [&] {
+        rm::moe_shared_wide(rptr, utab.data(), m2.stride, tb.rows, tb.prefixes, tb.branches, tb.suffixes, g_inv.data(),
+                            ar.data(), yd_s.data(), m2.nblocks, m2.tail_w, hidden, nsel, 2u, 1u);
+    });
+    auto y_s = poison_f((size_t)T * hidden);
+    hostgrid::launch_seq((T * hidden + 255) / 256, 256, [&] { rm::moe_union_combine(yd_s.data(), tok.data(), y_s.data(), k, hidden, T); });
+    o.s(s_y);
+    o.ro(y_s);
     (void)s_act;
 }
 
