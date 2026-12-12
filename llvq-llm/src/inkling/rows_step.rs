@@ -3,9 +3,10 @@
 //! steps, bit for bit, by construction of the rows kernels (host replay
 //! `llvq-cuda/tests/ink_rows_matches_served.rs`). The weight rows of the
 //! attention and the router are read once for the T rows, each expert once
-//! for the rows that route to it. Nothing is written to a convolution ring
-//! until [`Inkling::commit_rows`] keeps the first `n` rows, so a rejected
-//! draft costs no rollback.
+//! for the rows that route to it. The keys and values of the T rows are
+//! written to the cache and cut back to the rows kept (`RowsUndo`,
+//! `truncate_kv`); the convolution rings are written only when
+//! [`Inkling::commit_rows`] keeps the first `n` rows.
 //!
 //! Served one-row configuration only: the fused glue, the dense attention
 //! with its score kernel, the routing on the device, resident experts.

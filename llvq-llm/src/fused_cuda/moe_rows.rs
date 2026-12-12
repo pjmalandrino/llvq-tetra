@@ -19,6 +19,7 @@ const MOE_ROWS_CU_EMBED: &str = include_str!("../../kernels/moe_rows_step.cu");
 
 /// Slots a rows call can name: eight rows of eight experts.
 pub const MOE_ROWS_MAX_SLOTS: usize = 64;
+const _: () = assert!(MOE_ROWS_MAX_SLOTS == crate::inkling::ROWS_MAX * 8, "eight experts a row");
 
 /// Words of a union table: the size, then an entry a slot (`UNION_W` of the kernels).
 const UNION_W: usize = 2 + 8;
