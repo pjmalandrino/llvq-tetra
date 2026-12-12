@@ -1329,9 +1329,10 @@ fn rows_call(
 /// `--rows-ab`: what a pass of `T` rows costs after a held context, in
 /// served decode steps (the module's doc and
 /// `proofs/preregistration-inkling-spec-s1-2026-12-11.md`). For each
-/// context: the prompt read in its pieces, the model's next `ROWS_MAX + 1`
-/// greedy tokens decoded by one-row steps (their logits are the reference
-/// rows), a rollback; then one dropped warm-up round and `rounds` rounds, the
+/// context: the prompt read in its pieces, the model's next `ROWS_MAX + 2`
+/// greedy tokens decoded by one-row steps (the `ROWS_MAX + 1` logits rows
+/// after the first are the reference rows; the last one is what the commit
+/// check of all `ROWS_MAX` rows reads), a rollback; then one dropped warm-up round and `rounds` rounds, the
 /// arm order rotated by one a round, each arm called `--reps` times and its
 /// median kept. The ratio of an arm is its median over the `dseq` median of
 /// the same round. After the rounds, one drained pass of `d1`, `p4` and `l4`
@@ -1393,10 +1394,11 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         let first = host_rows(&logits)?;
         let seconds_prefill = t.elapsed().as_secs_f64();
         let mark = cache.mark();
-        // The model's own greedy continuation g0..g8 and the one-row logits after each: the reference rows.
+        // The model's own greedy continuation g0..g9 and the one-row logits after each: the reference rows.
+        // Row ROWS_MAX is read by the commit check that keeps all ROWS_MAX rows of a pass.
         let mut g = vec![row_top2(&first[0]).0];
         let mut reference: Vec<Vec<f32>> = vec![];
-        for i in 0..ROWS_MAX {
+        for i in 0..=ROWS_MAX {
             let l = CausalLm::step(model, g[i], n_ctx + i, &mut cache)?;
             let r = host_rows(&l)?.remove(0);
             g.push(row_top2(&r).0);
@@ -1448,7 +1450,7 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         for (a, arm) in arms.iter().enumerate() {
             let rows = first_rows[a].as_ref().expect("one round at least");
             let reference_rows: Vec<&Vec<f32>> = match arm {
-                RowsArm::Seq => reference.iter().collect(),
+                RowsArm::Seq => reference.iter().take(ROWS_MAX).collect(),
                 _ => reference.iter().take(rows.len()).collect(),
             };
             let per_row: Vec<Value> = rows
@@ -1484,7 +1486,10 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
                 llvq_llm::fused_cuda::set_rows_shared(shared);
                 llvq_llm::fused_cuda::set_rows_levers(once);
                 for &n in &args.rows {
-                    for m in [0, n / 2, n].into_iter().filter(|&m| m < ROWS_MAX) {
+                    // Every count kept, the whole pass included: n = ROWS_MAX is the best case of a draft.
+                    let mut kept = vec![0, n / 2, n];
+                    kept.dedup();
+                    for m in kept {
                         let out = model.forward_rows(&g[..n], &mut cache, &[])?;
                         model.commit_rows(&mut cache, out, m)?;
                         let l = CausalLm::step(model, g[m], n_ctx + m, &mut cache)?;
