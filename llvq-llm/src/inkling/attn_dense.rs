@@ -599,24 +599,6 @@ struct Offsets {
 
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 impl AttnDenseWeights {
-    /// The device address and bytes of the rows `ad_products` streams, for
-    /// the prefetch blocks of phase 1 (`inkling::p1`).
-    pub fn rows_addr(&self, device: &Device) -> Result<(u64, usize)> {
-        let Device::Cuda(dev) = device else { candle_core::bail!("rows_addr wants a CUDA device") };
-        let st = dev.cuda_stream();
-        let b = self.rows_buf()?;
-        Ok((b.addr(&st), b.bytes()))
-    }
-
-    /// The buffer `ad_products` streams: the int8 codes or the BF16 rows.
-    fn rows_buf(&self) -> Result<&Buf> {
-        match (self.use_q8(), &self.q8, &self.rows) {
-            (true, Some(q), _) => Ok(&q.rows_codes),
-            (false, _, Some(r)) => Ok(r),
-            _ => candle_core::bail!("attn_dense: no rows buffer"),
-        }
-    }
-
     /// Build this layer's int8 g64 form from its BF16 buffers (read back
     /// from the device), drop the BF16 ones unless `keep_bf16`, and feed
     /// `digest` the decoded values in the order of

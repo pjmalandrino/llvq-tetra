@@ -870,12 +870,13 @@ pub struct Glue {
     dev: Device,
 }
 
-/// The functions of `ink_p1.cu`, compiled for one device.
+/// The functions of `ink_p1.cu` the five levers launch, compiled for one
+/// device. The unit also holds `p1_pre`, `p1_post_attn` and `p1_msg`, the
+/// kernels of `bar` and `prefetch`, removed on 2026-12-12: nothing launches
+/// them, and their text stays so that the unit's SHA-256, which the measured
+/// `five` arm printed, does not move.
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 pub struct P1Glue {
-    pre: Pipe,
-    post_attn: Pipe,
-    msg: Pipe,
     top8: Pipe,
     gate_down_bf: Pipe,
     gate_apply_bf: Pipe,
@@ -887,8 +888,6 @@ pub struct P1Glue {
 /// `None` is the served visit.
 #[derive(Default, Clone, Copy)]
 pub struct P1Extra<'a> {
-    /// The device address and bytes of the attention product rows (`prefetch` in `pre`).
-    pub rows: Option<(u64, usize)>,
     /// BF16 copies (down, forget, gain) of the query, key and value gates (`bf16w`).
     pub pre_gates_bf: Option<[[&'a Tensor; 3]; 3]>,
     /// BF16 copies (down, forget, gain) of the MLP gate (`bf16w`).
@@ -929,7 +928,6 @@ impl P1Layer {
     pub fn extra(&self) -> P1Extra<'_> {
         let g = |i: usize| self.gates.as_ref().map(|g| [&g[i][0], &g[i][1], &g[i][2]]);
         P1Extra {
-            rows: None,
             pre_gates_bf: match (g(0), g(1), g(2)) {
                 (Some(q), Some(k), Some(v)) => Some([q, k, v]),
                 _ => None,
@@ -1041,9 +1039,6 @@ impl Glue {
         let module = llvq_cuda::gpu::Cuda::on_stream(dev.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
         let f = |n: &str| module.func(n).map_err(candle_core::Error::msg);
         let k = P1Glue {
-            pre: f("p1_pre")?,
-            post_attn: f("p1_post_attn")?,
-            msg: f("p1_msg")?,
             top8: f("p1_top8")?,
             gate_down_bf: f("p1_gate_down_bf")?,
             gate_apply_bf: f("p1_gate_apply_bf")?,
@@ -1086,13 +1081,6 @@ impl Glue {
         }
         v.push(Arg::Tensor(queries, nq * h));
         v.push(Arg::Out);
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
-        let (args, pipe) = if crate::inkling::p1::on(crate::inkling::p1::BAR) {
-            (args.u(1), &self.p1_kernels()?.msg)
-        } else {
-            (args, &self.msg)
-        };
-        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
         let pipe = &self.msg;
         v.push(Arg::Bytes(args));
         let op = Launch {
@@ -1196,33 +1184,7 @@ impl Glue {
             }
         }
         v.push(Arg::Out);
-        // Phase 1: `p1_pre` when `bar` is on, or `prefetch` with rows to ask for.
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
-        let (args, pipe, grid) = {
-            use crate::inkling::p1;
-            let pf = if p1::on(p1::PREFETCH) { x.rows.map(|(a, b)| (a, b.min(p1::PF_ROWS_CAP))) } else { None };
-            if p1::on(p1::BAR) || pf.is_some() {
-                let (addr, bytes) = pf.unwrap_or((0, 0));
-                v.push(Arg::Raw(addr));
-                for _ in 0..3 {
-                    v.push(Arg::Raw(0));
-                }
-                v.push(Arg::Raw(bytes as u64));
-                for _ in 0..3 {
-                    v.push(Arg::Raw(0));
-                }
-                let npf = if pf.is_some() { p1::pf_blocks(bytes, TG) } else { 0 };
-                let flags = p1::on(p1::BAR) as usize | (pf.is_some() as usize) << 1;
-                (args.u(flags).u(nout), &self.p1_kernels()?.pre, nout + npf)
-            } else {
-                (args, &self.pre, nout)
-            }
-        };
-        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
-        let (pipe, grid) = {
-            let _ = x;
-            (&self.pre, nout)
-        };
+        let (pipe, grid) = (&self.pre, nout);
         v.push(Arg::Bytes(args));
         if let (Some((m, g)), true) = (&a.gates, split_gates) {
             // Stage A: the rows before their gate, then the two factors a gate starts with.
@@ -1453,67 +1415,13 @@ impl Glue {
         v.push(Arg::Tensor(a.norm, h));
         v.push(Arg::Tensor(a.router_w, experts * h));
         v.push(Arg::Out);
-        // Phase 1: `p1_post_attn` when `bar` is on, or `prefetch`: its other
-        // blocks ask for the router and the MLP gate, the next launches' rows.
         #[cfg(all(target_os = "linux", feature = "cuda"))]
         let bf16w = crate::inkling::p1::on(crate::inkling::p1::BF16W);
         #[cfg(all(target_os = "linux", feature = "cuda"))]
         let (router_bf, mlp_bf) = if bf16w { (x.router_bf, x.mlp_gate_bf) } else { (None, None) };
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
-        let (args, pipe, grid) = {
-            use crate::inkling::p1;
-            let pf = split && p1::on(p1::PREFETCH);
-            if p1::on(p1::BAR) || pf {
-                let mut bytes = [0usize; 4];
-                if pf {
-                    match router_bf {
-                        Some(r) => {
-                            v.push(Arg::Half(r, experts * h));
-                            bytes[0] = 2 * experts * h;
-                        }
-                        None => {
-                            v.push(Arg::Tensor(a.router_w, experts * h));
-                            bytes[0] = 4 * experts * h;
-                        }
-                    }
-                    match (&a.gate, mlp_bf) {
-                        (Some(_), Some(b)) => {
-                            v.push(Arg::Half(b[0], rank * 2 * h));
-                            v.push(Arg::Half(b[1], h * rank));
-                            v.push(Arg::Half(b[2], h * rank));
-                            bytes[1..].copy_from_slice(&[4 * rank * h, 2 * h * rank, 2 * h * rank]);
-                        }
-                        (Some((_, g)), None) => {
-                            v.push(Arg::Tensor(g.down, rank * 2 * h));
-                            v.push(Arg::Tensor(g.forget, h * rank));
-                            v.push(Arg::Tensor(g.gain, h * rank));
-                            bytes[1..].copy_from_slice(&[8 * rank * h, 4 * h * rank, 4 * h * rank]);
-                        }
-                        _ => {
-                            for _ in 0..3 {
-                                v.push(Arg::Raw(0));
-                            }
-                        }
-                    }
-                } else {
-                    for _ in 0..4 {
-                        v.push(Arg::Raw(0));
-                    }
-                }
-                for b in bytes {
-                    v.push(Arg::Raw(b as u64));
-                }
-                let npf = if pf { p1::pf_blocks(bytes.iter().sum(), TG) } else { 0 };
-                (args.u(p1::on(p1::BAR) as usize), &self.p1_kernels()?.post_attn, 1 + npf)
-            } else {
-                (args, &self.post_attn, 1)
-            }
-        };
         #[cfg(not(all(target_os = "linux", feature = "cuda")))]
-        let (pipe, grid) = {
-            let _ = x;
-            (&self.post_attn, 1)
-        };
+        let _ = x;
+        let (pipe, grid) = (&self.post_attn, 1);
         v.push(Arg::Bytes(args));
         let gate_split = a.gate.is_some() && split;
         let n = match (split, gate_split) {

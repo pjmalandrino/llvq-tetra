@@ -426,12 +426,7 @@ impl LayerWeights {
             eps,
         };
         // Phase 1 (`inkling::p1`): what its levers read; nothing when they are off.
-        #[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(unused_mut))]
-        let mut p1x = p1.map(|l| l.extra()).unwrap_or_default();
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
-        if let Some(d) = &self.attn.dense {
-            p1x.rows = Some(d.w.rows_addr(dev)?);
-        }
+        let p1x = p1.map(|l| l.extra()).unwrap_or_default();
         let x = glue.pre_x(&pre, true, &p1x)?;
         mark(dev, Phase::NormsGates)?;
         let attn_out = if x.dim(0)? == 1 {

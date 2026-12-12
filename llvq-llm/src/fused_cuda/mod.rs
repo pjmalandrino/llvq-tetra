@@ -104,7 +104,6 @@ pub use head::Q4HeadF32;
 pub use launch::set_int4_wide_check;
 pub use load::{load_resolved, load_with, FusedSealed};
 pub use moe::{MoeExpertRefs, MoeKernels, MoeLayer, MoeRowsKernels, MOE_MAX_SELECTED, MOE_ROWS_MAX_SLOTS};
-pub use moe::DOWN2_MAX;
 pub use moe::{moe_rows_union, set_moe_rows_union};
 
 static ROWS_WIDE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);

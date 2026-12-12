@@ -1,4 +1,4 @@
-// Drives the phase 1 and phase 2 kernels of the decode step
+// Drives the kernels of the five phase 1 levers of the decode step
 // (`llvq-llm/kernels/ink_p1.cu`, `moe_tetra_p1.cu`) and the served launches
 // each one replaces, on the CPU through host_grid.h, on the same inputs, and
 // writes both outputs. `tests/ink_visit_matches_served.rs` compares them byte
@@ -6,7 +6,9 @@
 // written, so the comparison proves the order of the operations and the
 // indexing. It does not prove what NVRTC contracts (the card gate does). The
 // folds of stage A this file also drove were removed on 2026-12-12 with their
-// kernels; the name stays, the preregs cite it.
+// kernels, and the replays of `bar`, `prefetch` in the glue, `downslot`,
+// `down2` and `gu2` with those levers (their kernel text stays in the two
+// files, launched by nothing); the name stays, the preregs cite it.
 //
 // The kernels run one CTA at a time (`hostgrid::launch_seq`), their static
 // `__shared__` arrays as function statics.
@@ -259,109 +261,6 @@ static u32 pf_check(size_t start, const std::vector<std::pair<unsigned long long
     return want == got ? 1u : 0u;
 }
 
-// Four prefetch ranges: odd sizes, one empty, none on a line boundary.
-struct PfRanges {
-    std::vector<unsigned char> buf;
-    const void* p[4];
-    unsigned long long b[4];
-    PfRanges() : buf(400000) {
-        const unsigned long long sz[4] = {5000, 4, 0, 300001};
-        size_t off = 4;
-        for (int i = 0; i < 4; ++i) {
-            p[i] = buf.data() + off;
-            b[i] = sz[i];
-            off += sz[i] + 52;
-        }
-    }
-    std::vector<std::pair<unsigned long long, unsigned long long>> list() const {
-        std::vector<std::pair<unsigned long long, unsigned long long>> v;
-        for (int i = 0; i < 4; ++i) v.push_back({(unsigned long long)p[i], b[i]});
-        return v;
-    }
-};
-
-// 'Q': glue_pre, glue_post_attn or glue_msg against p1_pre, p1_post_attn or
-// p1_msg with `flags` (bit 0 bar, bit 1 prefetch) and `npf` prefetch blocks.
-// kind 0 pre, 1 post, 2 msg; `msg` is has_msg (pre: 0 or 2, post: 0 or 2).
-static void cmd_p1_glue(Out& o) {
-    const u32 kind = rd1<u32>(), flags = rd1<u32>(), npf = rd1<u32>(), h = rd1<u32>(), n_states = rd1<u32>();
-    const u32 nq = rd1<u32>(), msg = rd1<u32>(), boundary = rd1<u32>();
-    const uint64_t seed = rd1<uint64_t>();
-    Rng r(seed);
-    auto hin = r.vec(h, 122, 128, true);
-    std::vector<std::vector<float>> st(6);
-    for (u32 i = 0; i < 6; ++i) st[i] = r.vec(h, 120, 129, true);
-    auto queries = r.vec((size_t)4 * h, 118, 126, true);
-    auto norm = r.vec(3 * (size_t)h, 125, 127, false);
-    auto msgs = r.vec(3 * (size_t)h, 120, 128, true);
-    const float inv_h = (float)(1.0 / h), bar_scale = (float)std::pow((double)h, -0.5);
-    auto S = [&](u32 i) { return st[i].data(); };
-    PfRanges pf;
-    const size_t pf0 = g_pf.size();
-    if (kind == 0) {
-        const u32 nout = nq == 3 || msg ? 3 : 1;
-        const size_t n = (size_t)nout * h + (msg ? 2 * nout : 0);
-        const float* m = msgs.data();
-        auto a = poison_f(n), b = poison_f(n);
-        hostgrid::launch_seq(nout, GLUE_TG, [&] {
-            glue_pre(hin.data(), S(0), S(1), S(2), S(3), S(4), S(5), queries.data(), norm.data(), norm.data() + h,
-                     norm.data() + 2 * h, m, m + h, m + 2 * h, hin.data(), hin.data(), hin.data(), hin.data(),
-                     hin.data(), hin.data(), hin.data(), hin.data(), hin.data(), a.data(), h, n_states, nq, msg,
-                     nq == 3 ? 3u : 1u, 0u, EPS, BAR_EPS, inv_h, bar_scale);
-        });
-        hostgrid::launch_seq(nout + npf, GLUE_TG, [&] {
-            p1_pre(hin.data(), S(0), S(1), S(2), S(3), S(4), S(5), queries.data(), norm.data(), norm.data() + h,
-                   norm.data() + 2 * h, m, m + h, m + 2 * h, hin.data(), hin.data(), hin.data(), hin.data(),
-                   hin.data(), hin.data(), hin.data(), hin.data(), hin.data(), b.data(), pf.p[0], pf.p[1], pf.p[2],
-                   pf.p[3], pf.b[0], pf.b[1], pf.b[2], pf.b[3], h, n_states, nq, msg, nq == 3 ? 3u : 1u, 0u, EPS,
-                   BAR_EPS, inv_h, bar_scale, flags, nout);
-        });
-        o.s(a);
-        o.fo(b);
-    } else if (kind == 1) {
-        const u32 k = 4, pos = (u32)(seed % 3);
-        auto attn = r.vec(h, 120, 128, true);
-        auto ring0 = r.vec((size_t)(k - 1) * h, 120, 128, true);
-        auto conv_w = r.vec((size_t)h * k, 120, 126, true);
-        const float conv_scale = (float)(1.0 / std::sqrt((double)(k + 1)));
-        const size_t n = 2 * (size_t)h + (msg ? 2 : 0);
-        auto ra = ring0, rb = ring0;
-        auto a = poison_f(n), b = poison_f(n);
-        hostgrid::launch_seq(1, GLUE_TG, [&] {
-            glue_post_attn(attn.data(), ra.data(), conv_w.data(), hin.data(), S(0), S(1), S(2), S(3), S(4), S(5),
-                           queries.data(), msgs.data(), hin.data(), hin.data(), hin.data(), norm.data(), hin.data(),
-                           a.data(), h, n_states, boundary, msg, 0u, 0u, k, pos, EPS, BAR_EPS, inv_h, bar_scale,
-                           conv_scale);
-        });
-        hostgrid::launch_seq(1 + npf, GLUE_TG, [&] {
-            p1_post_attn(attn.data(), rb.data(), conv_w.data(), hin.data(), S(0), S(1), S(2), S(3), S(4), S(5),
-                         queries.data(), msgs.data(), hin.data(), hin.data(), hin.data(), norm.data(), hin.data(),
-                         b.data(), pf.p[0], pf.p[1], pf.p[2], pf.p[3], pf.b[0], pf.b[1], pf.b[2], pf.b[3], h, n_states,
-                         boundary, msg, 0u, 0u, k, pos, EPS, BAR_EPS, inv_h, bar_scale, conv_scale, flags);
-        });
-        o.s(a);
-        o.s(ra);
-        o.fo(b);
-        o.f(rb);
-    } else {
-        const u32 nm = 4;
-        auto a = poison_f((size_t)nm * h), b = poison_f((size_t)nm * h);
-        hostgrid::launch_seq(nm, GLUE_TG, [&] {
-            glue_msg(hin.data(), S(0), S(1), S(2), S(3), S(4), S(5), queries.data(), a.data(), h, n_states, nm, 0u,
-                     0u, 0u, 0.0f, BAR_EPS, inv_h, bar_scale);
-        });
-        hostgrid::launch_seq(nm, GLUE_TG, [&] {
-            p1_msg(hin.data(), S(0), S(1), S(2), S(3), S(4), S(5), queries.data(), b.data(), h, n_states, nm, 0u,
-                   0u, 0u, 0.0f, BAR_EPS, inv_h, bar_scale, flags);
-        });
-        o.s(a);
-        o.fo(b);
-    }
-    // the prefetch blocks asked for every line of the four ranges and nothing else (none without them)
-    o.s(std::vector<u32>(1, 1u));
-    o.f(std::vector<u32>(1, npf ? pf_check(pf0, pf.list()) : (u32)(g_pf.size() == pf0)));
-}
-
 // 'H': the messages of the 12 loop layers of a pass, one `glue_msg` launch a
 // layer (4 queries each), against one launch of 4 * nl queries (lever msghoist).
 static void cmd_p1_hoist(Out& o) {
@@ -492,9 +391,11 @@ static void cmd_p1_bf(Out& o) {
     o.fo(sc2);
 }
 
-// 'W': moe_rot against moe_rot_p1 (levers rotreg and prefetch), for the input
+// 'W': moe_rot against moe_rot_p1 (lever rotreg), for the input
 // rotation (`which` 0, one f16 row for every slot) and the down one (1, a row
-// a slot). Rotation tables first, then which, nsel, reg, npf, seed.
+// a slot). Rotation tables first, then which, nsel, reg, npf, seed. The host
+// passes npf 0 since 2026-12-12; the last word then checks that no line was
+// prefetched.
 static void cmd_p1_rot(Out& o) {
     const RotIn ri = rd_rot();
     const u32 which = rd1<u32>(), nsel = rd1<u32>(), reg = rd1<u32>(), npf = rd1<u32>();
@@ -530,70 +431,6 @@ static void cmd_p1_rot(Out& o) {
     o.f(std::vector<u32>(1, npf ? pf_check(pf0, want) : (u32)(g_pf.size() == pf0)));
 }
 
-// 'D': moe_tetra_down against moe_tetra_down_slot (lever downslot).
-static void cmd_p1_down(Out& o) {
-    const u32 hidden = rd1<u32>(), inter = rd1<u32>(), nsel = rd1<u32>(), rpb = rd1<u32>();
-    const uint64_t seed = rd1<uint64_t>();
-    std::vector<u32> signs(1, 0);
-    std::vector<float> small(1, 0.0f);
-    Experts ex = experts(hidden, inter, nsel + 4, nsel, seed, signs, small, signs, small);
-    const F1rTables t = tables();
-    Rng r(seed ^ 0xd0);
-    auto ar = r.vec((size_t)nsel * inter, 118, 128, true);
-    const TMat& m2 = ex.mats[2];
-    const u32 rpbs = 256 / 32;
-    auto a = poison_f(hidden), b = poison_f(hidden);
-    hostgrid::launch_seq(hidden / rpbs, 256, [&] {
-        moe_tetra_down(ex.ptr.data(), ex.sel.data(), m2.stride, t.rows, t.prefixes, t.branches, t.suffixes,
-                       g_inv.data(), ar.data(), a.data(), m2.nblocks, m2.tail_w, nsel);
-    });
-    hostgrid::launch_seq((hidden + rpb - 1) / rpb, 32 * nsel, [&] {
-        moe_tetra_down_slot(ex.ptr.data(), ex.sel.data(), m2.stride, t.rows, t.prefixes, t.branches, t.suffixes,
-                            g_inv.data(), ar.data(), b.data(), m2.nblocks, m2.tail_w, nsel, hidden, rpb);
-    });
-    o.s(a);
-    o.fo(b);
-}
-
-// 'E': moe_tetra_gu against moe_tetra_gu2, moe_tetra_down against
-// moe_tetra_down2 (levers gu2 and down2), on the same rotated rows.
-static void cmd_p2_expert(Out& o) {
-    const u32 hidden = rd1<u32>(), inter = rd1<u32>(), nsel = rd1<u32>();
-    const uint64_t seed = rd1<uint64_t>();
-    std::vector<u32> signs(1, 0);
-    std::vector<float> small(1, 0.0f);
-    Experts ex = experts(hidden, inter, nsel + 4, nsel, seed, signs, small, signs, small);
-    const F1rTables t = tables();
-    Rng r(seed ^ 0xe2);
-    const u32 rpb = 256 / 32;
-    auto xr = r.vec((size_t)nsel * hidden, 118, 129, true);
-    const TMat& m0 = ex.mats[0];
-    auto a = poison_f(2 * (size_t)nsel * inter), b = poison_f(2 * (size_t)nsel * inter);
-    hostgrid::launch_seq(2 * nsel * inter / rpb, 256, [&] {
-        moe_tetra_gu(ex.ptr.data(), ex.sel.data(), m0.stride, t.rows, t.prefixes, t.branches, t.suffixes,
-                     g_inv.data(), xr.data(), a.data(), m0.nblocks, m0.tail_w, inter, nsel);
-    });
-    hostgrid::launch_seq(2 * nsel * inter / (2 * rpb), 256, [&] {
-        moe_tetra_gu2(ex.ptr.data(), ex.sel.data(), m0.stride, t.rows, t.prefixes, t.branches, t.suffixes,
-                      g_inv.data(), xr.data(), b.data(), m0.nblocks, m0.tail_w, inter, nsel);
-    });
-    o.s(a);
-    o.fo(b);
-    auto ar = r.vec((size_t)nsel * inter, 118, 128, true);
-    const TMat& m2 = ex.mats[2];
-    auto c = poison_f(hidden), d = poison_f(hidden);
-    hostgrid::launch_seq(hidden / rpb, 256, [&] {
-        moe_tetra_down(ex.ptr.data(), ex.sel.data(), m2.stride, t.rows, t.prefixes, t.branches, t.suffixes,
-                       g_inv.data(), ar.data(), c.data(), m2.nblocks, m2.tail_w, nsel);
-    });
-    hostgrid::launch_seq(hidden / rpb, 256, [&] {
-        moe_tetra_down2(ex.ptr.data(), ex.sel.data(), m2.stride, t.rows, t.prefixes, t.branches, t.suffixes,
-                        g_inv.data(), ar.data(), d.data(), m2.nblocks, m2.tail_w, nsel);
-    });
-    o.s(c);
-    o.fo(d);
-}
-
 int main() {
     g_rows = rd<u32>(4096);
     g_pref = rd<unsigned char>(128);
@@ -603,13 +440,10 @@ int main() {
     const u32 tag = rd1<u32>();
     Out o;
     switch (tag) {
-        case 'Q': cmd_p1_glue(o); break;
         case 'H': cmd_p1_hoist(o); break;
         case 'R': cmd_p1_top8(o); break;
         case 'B': cmd_p1_bf(o); break;
         case 'W': cmd_p1_rot(o); break;
-        case 'D': cmd_p1_down(o); break;
-        case 'E': cmd_p2_expert(o); break;
         default:
             std::fprintf(stderr, "host_ink_visit: unknown command %u\n", tag);
             return 2;
