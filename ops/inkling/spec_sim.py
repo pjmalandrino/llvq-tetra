@@ -259,7 +259,7 @@ def main():
         best = {k: max(fixed[kk][k] for kk in fixed) for k in kinds}
         results = []
         for kmax in (4, 5, 6, 7):
-            for stop_p in (0.0, 0.1, 0.2, 0.3, 0.4, 0.5):
+            for stop_p in (0.0, 0.2, 0.4, 0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95):
                 for plain_run in (0, 2, 4, 8):
                     for kmin in (0, 1, 2):
                         for prior in (2.0, 8.0):
@@ -277,6 +277,11 @@ def main():
         th = table(chosen, held)
         print(f"held-out ({len(held)} prompts) with {prm}: " + ", ".join(
             f"{k} x{th[k]:.3f} (best fixed x{hb[k]:.3f}, gap {th[k] - hb[k]:+.3f})" for k in kinds))
+        old = table(lambda: Auto(6, 0.25, 8, 2, 0, 2.0, False), held)
+        print("held-out, the rule measured on job 6b1c92f5 (6, 0.25, 8, 0, 2, 0): " + ", ".join(f"{k} x{v:.3f}" for k, v in old.items()))
+        for k in kinds:
+            rs = sorted(round(ratio(p, costs, chosen()) - max(ratio(p, costs, Fixed(kk)) for kk in range(1, 8)), 3) for p in held if p["kind"] == k)
+            print(f"held-out {k}, prompt by prompt, chosen rule minus that prompt's best fixed K: {rs}")
         tw3 = table(lambda: Fixed(3), held)
         print("held-out fixed K=3: " + ", ".join(f"{k} x{v:.3f}" for k, v in tw3.items()))
         return

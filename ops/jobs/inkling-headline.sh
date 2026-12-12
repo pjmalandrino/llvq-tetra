@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Inkling 2 Mini on CUDA, the headline of the speculative route (2026-12-12), short (about 17 minutes on an L4).
-#   spec : `--spec 1 --spec-per-kind 2 --spec-moe shared --spec-k 3,5,auto` (auto tuned off the card,
-#          AUTO=kmax,stop_p,plain_run,kmin,prior,count_draft): plain, s3, s5 and auto on two reasoning, two code and
-#          two chat prompts, 200 new tokens, round 0 the token gate (every arm against plain under the same
+#   spec : `--spec 1 --spec-per-kind 2 --spec-moe shared --spec-k 2,3,5,auto` (auto tuned off the card by
+#          ops/inkling/spec_sim.py, AUTO=kmax,stop_p,plain_run,kmin,prior,count_draft = 5,0.8,0,0,8,0): plain, s2,
+#          s3, s5 and auto on the six held-out prompts (ops/inkling/spec-prompts-heldout-2026-12-12.json: two
+#          reasoning, two code, two chat), 200 new tokens, round 0 the token gate (every arm against plain under the same
 #          switches) then one timed round, the arm order rotated a prompt; in base, then `--attn-q8 on --p1 five`.
 #   rows : `--rows-ab 2 --rows-kinds w,s --rows 1,4,8` at 500 tokens of w0, base then q8+five: the wide rows with
 #          and without each expert of the union read once, bit for bit against the one-row step, and the census.
@@ -21,12 +22,12 @@ PREREG=proofs/preregistration-inkling-headline-2026-12-12.md
 FLAVOR=${FLAVOR:-l4x1}
 SPEC_ROUNDS=1
 ROWS_ROUNDS=2
-AUTO=${AUTO:?AUTO=kmax,stop_p,plain_run,kmin,prior,count_draft as the prereg fixes them}
+AUTO=${AUTO:-5,0.8,0,0,8,0}
 MTP_SHA=7c3b651317f01f73bcf4e1dceba66ef8b7e1a1eac6bc171e882e690a4b10a1d2
 MTP_BYTES=635801416
 # The prompt ids and the drafter's shape travel inside the job script, checked on the card by sha256.
-SPEC_PROMPTS_B64=$(base64 < ops/inkling/spec-prompts-2026-12-11.json | tr -d '\n')
-SPEC_PROMPTS_SHA=$(shasum -a 256 ops/inkling/spec-prompts-2026-12-11.json | cut -d' ' -f1)
+SPEC_PROMPTS_B64=$(base64 < ops/inkling/spec-prompts-heldout-2026-12-12.json | tr -d '\n')
+SPEC_PROMPTS_SHA=$(shasum -a 256 ops/inkling/spec-prompts-heldout-2026-12-12.json | cut -d' ' -f1)
 MTP_CONFIG_B64=$(base64 < ops/inkling/mtp-config-2026-12-11.json | tr -d '\n')
 MTP_CONFIG_SHA=$(shasum -a 256 ops/inkling/mtp-config-2026-12-11.json | cut -d' ' -f1)
 UNEMBED_TABLE_SHA=cb26ce0c6145d35db52886b378185910b4adaf3de8024cb28e1e6f0062abcbb7
@@ -164,10 +165,10 @@ MEM=(--tokens "$L/tokens.json" --spec-prompts "$L/mem-prompt.json" --mtp "$L/mtp
 run spec-pre 4 "${SPEC[@]}" "${Q8FIVE[@]}" --spec 0 --spec-max-new 16 --spec-moe shared --spec-k 3,auto --spec-auto "$AUTO"
 [ "$RC" = 0 ] || stop "the spec preflight failed"
 # ---- the headline: spec under base, then q8+five
-run spec-base 6 "${SPEC[@]}" --spec "$SPEC_ROUNDS" --spec-per-kind 2 --spec-moe shared --spec-k 3,5,auto --spec-auto "$AUTO" --spec-max-new 200
+run spec-base 8 "${SPEC[@]}" --spec "$SPEC_ROUNDS" --spec-per-kind 2 --spec-moe shared --spec-k 2,3,5,auto --spec-auto "$AUTO" --spec-max-new 200
 grep 'inkrun: spec ' "$O/inkrun-spec-base.txt" | grep -v 'spec round' | sed 's/^/base: /' | tee -a "$O/summary.txt" || true
 [ "$RC" = 0 ] || stop "spec under base failed (the gate or the run)"
-run spec-q8five 6 "${SPEC[@]}" "${Q8FIVE[@]}" --spec "$SPEC_ROUNDS" --spec-per-kind 2 --spec-moe shared --spec-k 3,5,auto --spec-auto "$AUTO" --spec-max-new 200
+run spec-q8five 8 "${SPEC[@]}" "${Q8FIVE[@]}" --spec "$SPEC_ROUNDS" --spec-per-kind 2 --spec-moe shared --spec-k 2,3,5,auto --spec-auto "$AUTO" --spec-max-new 200
 grep 'inkrun: spec ' "$O/inkrun-spec-q8five.txt" | grep -v 'spec round' | sed 's/^/q8+five: /' | tee -a "$O/summary.txt" || true
 [ "$RC" = 0 ] || stop "spec under q8+five failed (the gate or the run)"
 # ---- memory, measured, drafter loaded, a drafted generation after a 2,000-token prompt
