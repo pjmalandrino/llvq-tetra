@@ -12,8 +12,9 @@ use std::time::Instant;
 
 use candle_core::{DType, Device, Result, Tensor};
 
-use super::draft::{Chain, DraftHead, Drafter, RowsFn};
-use super::{layers, prefill_pieces, Inkling, InklingCache, ROWS_MAX};
+use super::draft::{Chain, DraftHead, DraftRun, Drafter, RowsFn};
+use super::spec_auto::{auto_loop, AutoTarget};
+use super::{layers, prefill_pieces, Inkling, InklingCache};
 
 /// The visits whose outputs are the drafter's first three taps (the inputs of visits 5, 23 and 41,
 /// `mtp_config.target_layer_ids`); the fourth is the final normed state.
@@ -55,81 +56,72 @@ pub struct LeverCheck {
     pub census: Vec<Vec<(&'static str, u64, f64)>>,
 }
 
-/// What one generation did.
-#[derive(Debug, Clone, Default)]
-pub struct GenOut {
-    pub tokens: Vec<u32>,
-    /// Seconds to read the prompt and pick the first token.
-    pub first_s: f64,
-    /// Seconds from the first token to the last.
-    pub decode_s: f64,
-    /// Forward calls after the prompt.
-    pub passes: usize,
-    /// Drafts proposed and drafts kept.
-    pub drafted: usize,
-    pub accepted: usize,
-    /// Seconds in the drafter, within `decode_s`.
-    pub draft_s: f64,
-    /// `hist[a]`: passes that kept `a` drafts.
-    pub hist: Vec<usize>,
-    /// `--spec-k auto` only: `chosen[k]`, passes run with `k` drafts (0: a plain step).
-    pub chosen: Vec<usize>,
-    /// Every pass after the first token, in order: (rows, drafts kept, seconds of the pass, seconds drafting before
-    /// it). A plain step is `(1, 0, s, d)`.
-    pub pass_log: Vec<(usize, usize, f64, f64)>,
-    /// [`Inkling::greedy_trace`] only: at every emitted position but the last, the drafter's chain from that
-    /// position's token, `(token, probability)` a draft.
-    pub trace: Vec<Vec<(u32, f32)>>,
-}
+/// What one generation did, defined beside the auto loop on every build.
+pub use super::spec_auto::GenOut;
 
 /// The knobs of `--spec-k auto` ([`Inkling::greedy_auto`]), defined beside the drafter.
 pub use super::draft::AutoK;
 
-/// A running mean that forgets: the first value, then 0.8 old + 0.2 new.
-#[derive(Debug, Clone, Copy, Default)]
-struct Ema {
-    v: f64,
-    n: usize,
+/// Where the drafts of `--spec-k auto` come from ([`Inkling::greedy_auto`]), defined beside the auto loop.
+pub use super::spec_auto::DraftSource;
+
+/// The device side of [`super::spec_auto::auto_loop`]: the served one-row step, the rows pass and its commit, the
+/// block drafter.
+struct CudaTarget<'a> {
+    model: &'a Inkling,
+    cache: &'a mut InklingCache,
+    drafter: &'a mut Drafter,
+    run: Option<DraftRun>,
+    t0: Instant,
 }
 
-impl Ema {
-    fn add(&mut self, x: f64) {
-        self.v = if self.n == 0 { x } else { 0.8 * self.v + 0.2 * x };
-        self.n += 1;
-    }
-}
-
-/// What a pass costs, in seconds, measured as the loop runs: a plain step (its taps given to the drafter
-/// included), a rows pass of T rows (its commit and the drafter's append included). A T not run yet is priced
-/// from the plain step by a prior ratio, scaled by how the rows run so far compare with theirs.
-struct Costs {
-    plain: Ema,
-    rows: [Ema; ROWS_MAX + 1],
-    fit: Ema,
-    /// Seconds a draft.
-    draft: Ema,
-}
-
-/// Prior cost of a rows pass of T rows over a plain step (T = 0..=ROWS_MAX, index 0 unused): an estimate for the
-/// wide rows on the L4, written (4c0f531b) before they were timed. The rows-wide job then measured w1 1.194,
-/// w2 1.404, w4 1.872, w8 2.890 on the L4 (`docs/mesures/inkling-nuit-cuda-2026-12-12.txt` section 3), below it;
-/// no other card. The loop rescales it by the passes it times (`Costs::fit`). Its length is `ROWS_MAX + 1`, so a
-/// change of `ROWS_MAX` stops the build here.
-const ROWS_PRIOR: [f64; ROWS_MAX + 1] = [1.0, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3.0, 3.3];
-
-impl Costs {
-    fn rows(&self, t: usize) -> f64 {
-        if self.rows[t].n > 0 {
-            self.rows[t].v
+impl AutoTarget for CudaTarget<'_> {
+    fn plain(&mut self, id: u32, tapped: bool) -> Result<u32> {
+        if tapped {
+            self.model.plain_tapped(self.cache, self.drafter, id)
         } else {
-            self.plain.v * ROWS_PRIOR[t] * if self.fit.n > 0 { self.fit.v } else { 1.0 }
+            let l = self.model.forward(&[id], self.cache, false, false)?.logits;
+            Ok(host_picks(&l)?[0])
         }
     }
-    fn add_rows(&mut self, t: usize, s: f64) {
-        self.rows[t].add(s);
-        if self.plain.n > 0 {
-            self.fit.add(s / (self.plain.v * ROWS_PRIOR[t]));
+
+    fn rows(&mut self, rows: &[u32], tapped: bool, gate: &dyn Fn(&[u32]) -> usize) -> Result<(Vec<u32>, usize)> {
+        let taps: &[usize] = if tapped { &TAP_VISITS } else { &[] };
+        let f = self.model.forward_rows(rows, self.cache, taps)?;
+        let picks = host_picks(&f.logits)?;
+        let a = gate(&picks);
+        if a + 1 > rows.len() {
+            candle_core::bail!("greedy_auto: the gate kept {a} drafts of {}", rows.len() - 1);
         }
+        if tapped {
+            let mut t: Vec<Tensor> = f.taps.clone();
+            t.push(f.normed.clone());
+            let kept = Tensor::stack(&t, 1)?.to_dtype(DType::F32)?.narrow(0, 0, a + 1)?;
+            self.model.commit_rows(f, a + 1)?;
+            self.drafter.append(&kept)?;
+        } else {
+            self.model.commit_rows(f, a + 1)?;
+        }
+        Ok((picks, a))
+    }
+
+    fn head_begin(&mut self, anchor: u32) -> Result<()> {
+        let embed = |t: u32| self.model.embed_normed(t);
+        self.run = Some(self.drafter.begin(anchor, &embed)?);
+        Ok(())
+    }
+
+    fn head_next(&mut self) -> Result<(u32, f32)> {
+        let model = self.model;
+        let head = |h: &Tensor| model.head(h);
+        let raw = model.head_raw();
+        let dh = DraftHead { capped: &head, raw: raw.as_ref().map(|(f, v, c)| (f as RowsFn, *v, *c)) };
+        let run = self.run.as_mut().ok_or_else(|| candle_core::Error::msg("greedy_auto: a draft before a chain"))?;
+        run.next_head(self.drafter, &dh)
+    }
+
+    fn now(&self) -> f64 {
+        self.t0.elapsed().as_secs_f64()
     }
 }
 
@@ -391,15 +383,11 @@ impl Inkling {
     }
 
     /// Greedy decoding with the number of drafts chosen pass by pass (`--spec-k auto`), verified by the rows step
-    /// as [`Self::greedy_drafted`], so the tokens are the plain loop's whatever is chosen.
-    ///
-    /// Each pass drafts one token at a time with the drafter's probability of it, calibrated by the ratio of the
-    /// drafts kept to the probabilities of the drafts verified so far. With `P_i` the product of the first `i`
-    /// calibrated probabilities, `1 + P_1 + .. + P_i` tokens are expected from a rows pass of `i` drafts; the pass
-    /// keeps the `i` (0 to `kmax`) with the most tokens a second, a rows pass of `i + 1` rows priced at its measured
-    /// cost and `i = 0` at a plain step's. Drafting stops after a draft under `stop_p`. `i = 0` takes a plain step.
-    /// Two passes in a row that delivered fewer tokens a second, drafting included, than a plain step would have
-    /// switch to `plain_run` plain steps, then the loop drafts again. The first step is plain: it prices the rest.
+    /// as [`Self::greedy_drafted`], so the tokens are the plain loop's whatever is chosen. The decisions are
+    /// [`super::spec_auto::auto_loop`]'s: the head's rule as it stood before copies with [`DraftSource::HEAD`], and
+    /// with a copy source a copied pass first wherever the context offers one. `drafter` is reset first; without the
+    /// head it reads nothing and the passes take no taps.
+    #[allow(clippy::too_many_arguments)]
     pub fn greedy_auto(
         &self,
         cache: &mut InklingCache,
@@ -408,131 +396,24 @@ impl Inkling {
         max_new: usize,
         stop: &[u32],
         auto: AutoK,
+        src: DraftSource,
     ) -> Result<GenOut> {
-        let kmax = auto.kmax;
-        if kmax == 0 || kmax + 1 > super::glue::ROWS_MAX {
-            candle_core::bail!("greedy_auto: {kmax} drafts at most, the rows step takes 1 to {}", super::glue::ROWS_MAX - 1);
+        if auto.kmax == 0 || auto.kmax + 1 > super::glue::ROWS_MAX {
+            candle_core::bail!("greedy_auto: {} drafts at most, the rows step takes 1 to {}", auto.kmax, super::glue::ROWS_MAX - 1);
         }
         drafter.reset()?;
         let t0 = Instant::now();
         let (logits, taps) = self.read_prompt(cache, prompt)?;
-        for t in &taps {
-            drafter.append(t)?;
+        if src.head {
+            for t in &taps {
+                drafter.append(t)?;
+            }
         }
-        let mut anchor = host_picks(&logits)?[0];
-        let mut out =
-            GenOut { first_s: t0.elapsed().as_secs_f64(), hist: vec![0; kmax + 1], chosen: vec![0; kmax + 1], ..Default::default() };
-        let t1 = Instant::now();
-        let embed = |t: u32| self.embed_normed(t);
-        let head = |h: &Tensor| self.head(h);
-        let raw = self.head_raw();
-        let dh = DraftHead { capped: &head, raw: raw.as_ref().map(|(f, v, c)| (f as RowsFn, *v, *c)) };
-        let mut costs = Costs { plain: Ema::default(), rows: [Ema::default(); ROWS_MAX + 1], fit: Ema::default(), draft: Ema::default() };
-        // Calibration of the drafter's probabilities: kept drafts over predicted, from `prior` pseudo-trials.
-        let (mut kept_sum, mut pred_sum) = (auto.prior, auto.prior);
-        let (mut plain_left, mut misses) = (0usize, 0usize);
-        'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
-            out.tokens.push(anchor);
-            if out.tokens.len() == max_new {
-                break;
-            }
-            if plain_left > 0 || costs.plain.n == 0 {
-                let tp = Instant::now();
-                anchor = self.plain_tapped(cache, drafter, anchor)?;
-                costs.plain.add(tp.elapsed().as_secs_f64());
-                out.pass_log.push((1, 0, tp.elapsed().as_secs_f64(), 0.0));
-                plain_left = plain_left.saturating_sub(1);
-                out.passes += 1;
-                out.chosen[0] += 1;
-                continue;
-            }
-            let td = Instant::now();
-            let c = kept_sum / pred_sum;
-            let mut run = drafter.begin(anchor, &embed)?;
-            let mut drafts: Vec<(u32, f32)> = vec![];
-            let (mut p_run, mut expect) = (1.0f64, 1.0f64);
-            // With kmin > 0 a plain step is not a candidate: the best of i >= kmin, or all that was drafted.
-            let (mut best_k, mut best_rate) = if auto.kmin == 0 { (0usize, 1.0 / costs.plain.v) } else { (0usize, f64::NEG_INFINITY) };
-            let per_draft = if costs.draft.n > 0 { costs.draft.v } else { 0.0 };
-            while drafts.len() < kmax {
-                let (tok, p) = run.next_head(drafter, &dh)?;
-                let q = (c * p as f64).min(1.0);
-                p_run *= q;
-                expect += p_run;
-                drafts.push((tok, p));
-                let i = drafts.len();
-                let cost = costs.rows(i + 1) + if auto.count_draft { per_draft * i as f64 } else { 0.0 };
-                let rate = expect / cost;
-                if i >= auto.kmin && rate > best_rate {
-                    (best_k, best_rate) = (i, rate);
-                }
-                if q < auto.stop_p as f64 && i >= auto.kmin {
-                    break;
-                }
-            }
-            if best_k == 0 && auto.kmin > 0 {
-                best_k = drafts.len();
-            }
-            let draft_s = td.elapsed().as_secs_f64();
-            out.draft_s += draft_s;
-            costs.draft.add(draft_s / drafts.len().max(1) as f64);
-            out.chosen[best_k] += 1;
-            if best_k == 0 {
-                // The drafts are not worth a rows pass: a plain step, the drafting lost.
-                let tp = Instant::now();
-                anchor = self.plain_tapped(cache, drafter, anchor)?;
-                let s = tp.elapsed().as_secs_f64();
-                costs.plain.add(s);
-                out.pass_log.push((1, 0, s, draft_s));
-                out.passes += 1;
-                misses += 1;
-                if misses >= 2 && auto.plain_run > 0 {
-                    (plain_left, misses) = (auto.plain_run, 0);
-                }
-                continue;
-            }
-            let tr = Instant::now();
-            let mut rows = Vec::with_capacity(best_k + 1);
-            rows.push(anchor);
-            rows.extend(drafts[..best_k].iter().map(|d| d.0));
-            let f = self.forward_rows(&rows, cache, &TAP_VISITS)?;
-            out.passes += 1;
-            let picks = host_picks(&f.logits)?;
-            let a = rows[1..].iter().zip(&picks).take_while(|(d, p)| d == p).count();
-            out.drafted += best_k;
-            out.accepted += a;
-            out.hist[a] += 1;
-            // Each verified draft is a trial: those kept, and the first refused.
-            for (j, d) in drafts[..best_k].iter().enumerate().take(a + 1) {
-                pred_sum += d.1 as f64;
-                kept_sum += (j < a) as u32 as f64;
-            }
-            let mut t: Vec<Tensor> = f.taps.clone();
-            t.push(f.normed.clone());
-            let kept = Tensor::stack(&t, 1)?.to_dtype(DType::F32)?.narrow(0, 0, a + 1)?;
-            self.commit_rows(f, a + 1)?;
-            drafter.append(&kept)?;
-            costs.add_rows(best_k + 1, tr.elapsed().as_secs_f64());
-            out.pass_log.push((best_k + 1, a, tr.elapsed().as_secs_f64(), draft_s));
-            // Did the pass, drafting included, beat a plain step?
-            let rate = (a + 1) as f64 / (draft_s + tr.elapsed().as_secs_f64());
-            if rate < 1.0 / costs.plain.v {
-                misses += 1;
-                if misses >= 2 && auto.plain_run > 0 {
-                    (plain_left, misses) = (auto.plain_run, 0);
-                }
-            } else {
-                misses = 0;
-            }
-            for &d in &rows[1..=a] {
-                if stop.contains(&d) || out.tokens.len() == max_new {
-                    break 'gen;
-                }
-                out.tokens.push(d);
-            }
-            anchor = picks[a];
-        }
-        out.decode_s = t1.elapsed().as_secs_f64();
+        let first = host_picks(&logits)?[0];
+        let first_s = t0.elapsed().as_secs_f64();
+        let mut target = CudaTarget { model: self, cache, drafter, run: None, t0 };
+        let mut out = auto_loop(&mut target, first, prompt, max_new, stop, auto, src)?;
+        out.first_s = first_s;
         Ok(out)
     }
 }

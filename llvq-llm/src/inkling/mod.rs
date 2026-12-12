@@ -23,6 +23,7 @@ pub mod attn_dense;
 pub mod attn_q8;
 pub mod attn_scores;
 pub mod config;
+pub mod copy;
 pub mod draft;
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 pub mod draft_cuda;
@@ -39,6 +40,7 @@ pub mod tables;
 #[cfg(all(target_os = "macos", feature = "metal"))]
 pub mod resident;
 pub mod snapshot;
+pub mod spec_auto;
 #[cfg(ink_glue)]
 pub mod attn_bias;
 #[cfg(all(target_os = "linux", feature = "cuda"))]

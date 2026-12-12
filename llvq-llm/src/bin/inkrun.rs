@@ -193,6 +193,17 @@
 //! round by round. Off (the default), no arm and no check: the run is the one
 //! it was.
 //!
+//! `--spec-draft head,copy,copy+head,copy-follow,copy-follow+head` (with
+//! `--spec` and `--spec-auto`) names the draft sources of the auto arms: `head`
+//! is the block drafter, the `auto` arm as it was; each other source adds one
+//! auto arm (`auto-copy-follow`, ...) whose passes first verify tokens copied
+//! from the prompt and the text emitted so far (`inkling::copy`, up to
+//! `ROWS_MAX - 1` a pass), then fall back to the head (`+head`) or to a plain
+//! step (`inkling::spec_auto`). Same token gate, same rows pass. The report
+//! gives every such arm's ratio to `auto` round by round and its copied passes.
+//! Absent, or `head` alone: no arm is added, the run is the one it was. A
+//! prompt file may hold prompts of kind `edit` beside reasoning, code and chat.
+//!
 //! `--logits-out` writes the f32 logits of the prefill's last position and
 //! of every step, as read back by the greedy choice: raw little-endian f32,
 //! one row of `vocab` values a position, prefill first, no header. The
@@ -304,6 +315,9 @@ struct Args {
     rows_levers: bool,
     /// `--draft-levers old,prep,fused`: the drafter's paths timed and checked under `--spec` (`old` first).
     draft_levers: Vec<llvq_llm::inkling::draft::DraftLever>,
+    /// `--spec-draft head,copy-follow,...`: the draft sources of the auto arms; the sources other than `head`, each
+    /// an arm beside `auto` (empty: none).
+    spec_draft: Vec<llvq_llm::inkling::spec_auto::DraftSource>,
     reps: usize,
 }
 
@@ -326,7 +340,7 @@ fn usage() -> ! {
          [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--attn-q8 off|on] [--q8-ab R [--q8-kl FILE [--q8-kl-from N] [--q8-kl-n N]]] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]] \
          [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--rows-kinds f,u,w,s,o] [--reps 3]] \
-         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on] [--draft-levers old,prep,fused]]"
+         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on] [--draft-levers old,prep,fused] [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head]]"
     );
     std::process::exit(2)
 }
@@ -521,6 +535,24 @@ fn parse() -> Result<Args> {
             None => vec![],
             Some(v) => llvq_llm::inkling::draft::DraftLever::parse_list(&v).map_err(|e| anyhow::anyhow!("--draft-levers {e}"))?,
         },
+        spec_draft: match take("spec-draft") {
+            None => vec![],
+            Some(v) => {
+                use llvq_llm::inkling::spec_auto::DraftSource;
+                let mut out: Vec<DraftSource> = vec![];
+                for w in v.split(',').map(str::trim) {
+                    let d = DraftSource::parse(w)
+                        .with_context(|| format!("--spec-draft {w}: head, copy, copy+head, copy-follow or copy-follow+head"))?;
+                    if out.contains(&d) {
+                        bail!("--spec-draft {v}: {w} twice");
+                    }
+                    out.push(d);
+                }
+                // `head` is the `auto` arm, there whenever --spec-auto is: the list keeps the other sources.
+                out.retain(|d| *d != DraftSource::HEAD);
+                out
+            }
+        },
         reps: take("reps").map(|v| v.parse()).transpose().context("--reps")?.unwrap_or(0),
     };
     if args.q8_kl.is_some() && args.q8_ab.is_none() {
@@ -613,6 +645,9 @@ fn parse() -> Result<Args> {
     }
     if !args.draft_levers.is_empty() && (args.spec.is_none() || args.spec_auto.is_none()) {
         bail!("--draft-levers: auto arms of --spec, so --spec and --spec-auto");
+    }
+    if !args.spec_draft.is_empty() && (args.spec.is_none() || args.spec_auto.is_none()) {
+        bail!("--spec-draft: the sources of the auto arms of --spec, so --spec and --spec-auto");
     }
     if args.draft_levers.len() == 1 {
         bail!("--draft-levers old alone: no arm to compare with the published path");
@@ -1408,6 +1443,10 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
     Ok(())
 }
 
+/// The prompt kinds `--spec` reads from its prompt file, in this order.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+const SPEC_KINDS: [&str; 4] = ["reasoning", "code", "chat", "edit"];
+
 /// `--spec R`: greedy decoding with the block drafter verified by the rows step (stage S2, CUDA), against plain greedy
 /// decoding. Round 0 runs every arm on every prompt and is the token gate (the drafted tokens equal the plain ones,
 /// prompt by prompt); rounds 1..=R are timed, the arm order rotated by one a round and a prompt. Every round is gated.
@@ -1428,7 +1467,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     let pf: Value = serde_json::from_str(&std::fs::read_to_string(args.spec_prompts.as_ref().expect("checked"))?)?;
     let stop: Vec<u32> = serde_json::from_value(pf["stop"].clone()).context("stop")?;
     let mut ps: Vec<(String, String, Vec<u32>)> = vec![];
-    for kind in ["reasoning", "code", "chat"] {
+    for kind in SPEC_KINDS {
         let mut n = 0;
         for p in pf["prompts"].as_array().context("prompts")? {
             if p["kind"] == kind && n < args.spec_per_kind {
@@ -1480,6 +1519,9 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     const SHARED_ARM: usize = 500;
     // LEVER_ARM + i: the auto arm on path i of --draft-levers (i >= 1; path 0 is `old`, the AUTO_ARM)
     const LEVER_ARM: usize = 600;
+    // COPY_ARM + i: the auto arm with draft source i of --spec-draft (sources other than `head`)
+    const COPY_ARM: usize = 700;
+    use llvq_llm::inkling::spec_auto::DraftSource;
     use llvq_llm::inkling::draft::DraftLever;
     let kinds: Vec<&str> = args.spec_moe.split(',').flat_map(|m| if m == "both" { vec!["slot", "union"] } else { vec![m] }).collect();
     let mut arms: Vec<usize> = vec![0];
@@ -1509,6 +1551,9 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     for i in 1..args.draft_levers.len() {
         arms.push(LEVER_ARM + i);
     }
+    for i in 0..args.spec_draft.len() {
+        arms.push(COPY_ARM + i);
+    }
     // the fused path compiles its unit now, before any timing
     let mut fused_unit = None;
     if args.draft_levers.contains(&DraftLever::Fused) {
@@ -1523,6 +1568,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     let arm_name = |a: usize| match a {
         0 => "plain".to_string(),
         AUTO_ARM => "auto".to_string(),
+        a if a >= COPY_ARM => format!("auto-{}", args.spec_draft[a - COPY_ARM].name()),
         a if a > LEVER_ARM => format!("auto-{}", args.draft_levers[a - LEVER_ARM].name()),
         TRACE_ARM => "trace".to_string(),
         a if a >= SHARED_ARM => format!("s{}", a - SHARED_ARM),
@@ -1548,17 +1594,19 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                 let mut cache = model.new_cache();
                 cache.reserve(ids.len() + args.spec_max_new + ROWS_MAX + 2)?;
                 llvq_llm::fused_cuda::set_moe_rows_union((UNION_ARM..WIDE_ARM).contains(&k));
-                let lever = k > LEVER_ARM;
-                let adaptive = k == AUTO_ARM || k == TRACE_ARM || lever;
-                llvq_llm::fused_cuda::set_rows_wide((WIDE_ARM..AUTO_ARM).contains(&k) || (k > SHARED_ARM && !lever) || (adaptive && auto_wide));
-                llvq_llm::fused_cuda::set_rows_shared((k > SHARED_ARM && !lever) || (adaptive && auto_shared));
+                let lever = (LEVER_ARM + 1..COPY_ARM).contains(&k);
+                let copy_arm = k >= COPY_ARM;
+                let adaptive = k == AUTO_ARM || k == TRACE_ARM || lever || copy_arm;
+                llvq_llm::fused_cuda::set_rows_wide((WIDE_ARM..AUTO_ARM).contains(&k) || (k > SHARED_ARM && !lever && !copy_arm) || (adaptive && auto_wide));
+                llvq_llm::fused_cuda::set_rows_shared((k > SHARED_ARM && !lever && !copy_arm) || (adaptive && auto_shared));
                 drafter.set_lever(if lever { args.draft_levers[k - LEVER_ARM] } else { DraftLever::Old })?;
                 let g = if k == 0 {
                     model.greedy_plain(&mut cache, ids, args.spec_max_new, &stop)
                 } else if k == TRACE_ARM {
                     model.greedy_trace(&mut cache, &mut drafter, ids, args.spec_max_new, &stop, args.spec_trace.expect("a trace arm"))
-                } else if k == AUTO_ARM || lever {
-                    model.greedy_auto(&mut cache, &mut drafter, ids, args.spec_max_new, &stop, auto.expect("an auto arm"))
+                } else if k == AUTO_ARM || lever || copy_arm {
+                    let src = if copy_arm { args.spec_draft[k - COPY_ARM] } else { DraftSource::HEAD };
+                    model.greedy_auto(&mut cache, &mut drafter, ids, args.spec_max_new, &stop, auto.expect("an auto arm"), src)
                 } else {
                     model.greedy_drafted(&mut cache, &mut drafter, ids, args.spec_max_new, &stop, k % UNION_ARM)
                 };
@@ -1635,19 +1683,22 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                     e.1 += g.decode_s;
                 }
                 let tps = g.tokens.len() as f64 / g.decode_s.max(1e-9);
-                eprintln!("inkrun: spec round {r} {kind} {id} {}: {} tokens, {tps:.1} tok/s, {} passes, accepted {}/{}, draft {:.2} s, same {}{}",
+                eprintln!("inkrun: spec round {r} {kind} {id} {}: {} tokens, {tps:.1} tok/s, {} passes, accepted {}/{}, draft {:.2} s, same {}{}{}",
                           arm_name(k), g.tokens.len(), g.passes, g.accepted, g.drafted, g.draft_s, d.is_none(),
-                          if g.chosen.is_empty() { String::new() } else { format!(", drafts chosen a pass {:?}", g.chosen) });
+                          if g.chosen.is_empty() { String::new() } else { format!(", drafts chosen a pass {:?}", g.chosen) },
+                          if g.copy_passes == 0 { String::new() } else { format!(", copied passes {}, copies kept {}/{}", g.copy_passes, g.copy_accepted, g.copy_drafted) });
                 runs.push(json!({"round": r, "kind": kind, "id": id, "k": if k >= AUTO_ARM { 0 } else { k % UNION_ARM }, "arm": arm_name(k), "same_as_plain": d.is_none(),
                                  "tokens": g.tokens.len(), "first_s": g.first_s, "decode_s": g.decode_s, "passes": g.passes,
                                  "drafted": g.drafted, "accepted": g.accepted, "draft_s": g.draft_s, "hist": g.hist, "chosen": g.chosen,
+                                 "copy_passes": g.copy_passes, "copy_drafted": g.copy_drafted, "copy_accepted": g.copy_accepted,
                                  "tok_per_s": tps, "token_ids": if r == 0 { json!(g.tokens) } else { Value::Null },
                                  "pass_log": g.pass_log, "trace": if g.trace.is_empty() { Value::Null } else { json!(g.trace) }}));
             }
         }
     }
     let mut summary = serde_json::Map::new();
-    for kind in ["reasoning", "code", "chat"] {
+    // `edit` only when the prompt file holds one: the report of a file without it is the one it was.
+    for kind in SPEC_KINDS.into_iter().filter(|&k| k != "edit" || ps.iter().any(|p| p.0 == k)) {
         let mut per = serde_json::Map::new();
         for &k in &arms {
             let ratios: Vec<f64> = (1..=rounds)
@@ -1670,15 +1721,29 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                 .map(|x| x["passes"].as_u64().unwrap_or(0) as usize).sum();
             let tokens: usize = runs.iter().filter(|x| x["kind"] == kind && x["arm"] == arm_name(k) && x["round"].as_u64().is_some_and(|r| r > 0))
                 .map(|x| x["tokens"].as_u64().unwrap_or(0) as usize).sum();
+            let copied = |f: &str| -> usize {
+                runs.iter().filter(|x| x["kind"] == kind && x["arm"] == arm_name(k) && x["round"].as_u64().is_some_and(|r| r > 0))
+                    .map(|x| x[f].as_u64().unwrap_or(0) as usize).sum()
+            };
+            let (cp, cd, ca) = (copied("copy_passes"), copied("copy_drafted"), copied("copy_accepted"));
             eprintln!("inkrun: spec {kind} {}: {:.1} tok/s, x{:.3} [{lo:.3}, {hi:.3}] over plain, accepted {ac}/{dr}, {:.2} tokens a pass",
                       arm_name(k), med(&tps), med(&ratios), tokens as f64 / passes.max(1) as f64);
             per.insert(arm_name(k), json!({"tok_per_s_median": med(&tps), "tok_per_s_rounds": tps, "ratio_median": med(&ratios),
                                                "ratio_range": [lo, hi], "ratio_rounds": ratios, "drafted": dr, "accepted": ac,
                                                "tokens_per_pass": tokens as f64 / passes.max(1) as f64}));
+            if k >= COPY_ARM {
+                eprintln!("inkrun: spec {kind} {}: {cp} of {passes} passes copied, copies kept {ca}/{cd}", arm_name(k));
+                if let Some(Value::Object(o)) = per.get_mut(&arm_name(k)) {
+                    o.insert("copy_passes".into(), json!(cp));
+                    o.insert("passes".into(), json!(passes));
+                    o.insert("copy_drafted".into(), json!(cd));
+                    o.insert("copy_accepted".into(), json!(ca));
+                }
+            }
         }
-        // Each lever arm against `auto` (path old), round by round: the keep criterion of the draft levers.
-        for i in 1..args.draft_levers.len() {
-            let k = LEVER_ARM + i;
+        // Each lever arm and each copy arm against `auto` (path old, the head), round by round: the keep criterion
+        // of the draft levers and of the copy sources.
+        for k in (1..args.draft_levers.len()).map(|i| LEVER_ARM + i).chain((0..args.spec_draft.len()).map(|i| COPY_ARM + i)) {
             let ratios: Vec<f64> = (1..=rounds)
                 .filter_map(|r| {
                     let (t, s) = acc.get(&(kind.to_string(), k, r))?;
@@ -1705,6 +1770,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
         "prompts": ps.iter().map(|(k, i, ids)| json!({"kind": k, "id": i, "len": ids.len()})).collect::<Vec<_>>(),
         "gate_identical": mismatches.is_empty(), "mismatches": mismatches, "summary": summary,
         "draft_levers": args.draft_levers.iter().map(|l| l.name()).collect::<Vec<_>>(), "draft_fused_unit_sha256": fused_unit,
+        "spec_draft": args.spec_draft.iter().map(|d| d.name()).collect::<Vec<_>>(),
         "draft_identical": if args.draft_levers.is_empty() { Value::Null } else { json!(draft_mismatches.is_empty()) },
         "draft_mismatches": draft_mismatches, "draft_check_positions": lever_positions,
         "draft_census": draft_census.iter().map(|(l, m)| (l.to_string(), json!(m.iter().map(|(n, (c, s))| json!({"name": n, "calls": c, "secs": s})).collect::<Vec<_>>()))).collect::<serde_json::Map<String, Value>>(),
