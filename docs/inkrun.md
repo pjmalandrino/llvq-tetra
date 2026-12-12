@@ -1,0 +1,76 @@
+# `inkrun`: the flags of the Inkling bench
+
+`inkrun` (`llvq-llm/src/bin/inkrun.rs`) loads Inkling 2 Mini with its experts resident in lattice codes, generates
+greedily on the CPU, Metal or CUDA, and writes one JSON report. It is a bench and a gate harness, not the served door:
+`llvq serve` (`llvq-runtime`) serves the model, and reads none of these flags. The module doc of `inkrun.rs` describes
+each flag in full; this page sorts them by what they are for.
+
+Every flag is refused when unknown, given twice, or combined with a mode it does not belong to. A flag that changes
+which arithmetic runs says whether it is meant to keep every bit; the gates that check it are named beside it.
+
+## Served options
+
+These flags choose a form the runtime also serves, or one a served config may name. Their default is the served form.
+
+| flag | values (default first) | what it chooses |
+|---|---|---|
+| `--config`, `--checkpoint`, `--layers`, `--require-layers` | paths, count | the model, its dense weights, its resident experts, and the refusal when fewer layers would be resident |
+| `--device` | `cpu`, `metal`, `cuda` | the backend |
+| `--resident` | `verified`, `none` | the experts resident from their codes, or decoded on the host at every call |
+| `--glue` | `candle`, `fused` | the small steps of a one-row visit; `fused` is the served form on Metal and CUDA |
+| `--attn` | `candle`, `fused`, `fused+scores` | the attention of a one-row visit; `fused+scores` is the served form |
+| `--head`, `--head-table` | `bf16`, `int4` and its table | the output head |
+| `--embed-tables` | path | the embedding read from its int4 tables |
+| `--kv-window` | `full`, `bounded`, `bounded=S` | the sliding slots bounded to `window + S` positions; `bounded=1024` is the served form |
+| `--prefill-chunk`, `--attn-chunk` | count | a prompt read in pieces, its scores in chunks of rows |
+| `--routing` | `device`, `host` | where a one-row visit's routing goes; `host` is the reference |
+| `--moe` | `four`, `one` | CUDA: the routed experts in four launches or one expert at a time; `one` is the reference |
+| `--moe-act`, `--moe-down`, `--moe-rows`, `--attn-bias` | see the module doc | kernel forms meant to keep every bit, the reference named in each |
+| `--events` | `on`, `off` | CUDA: cudarc's event tracking; the served door of the Qwen path runs `off` |
+| `--attn-q8` | `off`, `on` | the attention weights in int8 g64 (`inkling::attn_q8`). Not bit for bit, and not served by default: serving it is the operator's decision. It is an option |
+| `--p1` | `none`, `five`, lever names | CUDA: the phase 1 levers of the decode step (`inkling::p1`), each meant to keep every bit; `none` is the served path |
+
+## Speculative decoding (bench only)
+
+`--spec R` runs the speculative arms of the decode engine (`llvq_llm::decode`) for `R` timed rounds after one discarded
+round, the arms interleaved and rotated a prompt and a round. Every arm's tokens are compared with the plain arm's
+of the same round (the token gate, `gate_identical`). These arms are measured in benches and are not served by
+`llvq serve`.
+
+| flag | what it sets |
+|---|---|
+| `--spec-prompts`, `--spec-per-kind`, `--spec-max-new` | the prompt file (kinds reasoning, code, chat, edit), how many of each kind, the tokens a generation |
+| `--mtp`, `--mtp-config` | the block drafter's weights and config |
+| `--spec-k` | `k` drafts a pass for fixed-k arms, or `auto` for the auto rule |
+| `--spec-auto` | the CUDA rule's knobs, `kmax,stop_p,plain_run[,kmin,prior,count_draft]` (`decode::AutoK::parse`); `5,0.8,0,0,8,0` is the headline rule |
+| `--spec-draft` | the draft sources of the auto arms: `head`, `copy`, `copy+head`, `copy-follow`, `copy-follow+head`, `copy-gate`, `copy-gate+head` |
+| `--spec-moe` | the routed experts of the rows pass: `slot`, `union`, `wide`, `shared` (comma-separated, each a set of arms) |
+| `--draft-path` | the block drafter's path for every arm that drafts: `old`, `prep`, `fused` |
+| `--rows-levers` | the rows pass's int8 dequantize-once and rotation-in-registers forms |
+| `--spec-dtype` | the drafter's dtype |
+
+## Flags kept for one measurement
+
+These flags exist for one journal each. They change no default and no served form.
+
+| flag | the measurement |
+|---|---|
+| `--p1-ab`, `--p1-arms` | phase 1 levers alternated in one process |
+| `--q8-ab`, `--q8-kl`, `--q8-kl-from`, `--q8-kl-n` | the int8 attention against BF16, timed and teacher-forced |
+| `--rows-ab`, `--rows`, `--rows-kinds`, `--contexts`, `--reps` | the rows step against one-row steps, at each context length, `--reps` repeats a cell |
+| `--draft-levers` | the drafter's paths against each other, with a lever check of every chain |
+| `--spec-trace` | a plain decode that records the drafter's chain at every position, replayed off the card |
+| `--alternate`, `--alt-block` | the Mac switches (`inkling::layers::phases`) flipped between blocks of steps, levers and ablations |
+| `--phases`, `--prefill-phases`, `--kernel-times`, `--peak-probe` | time and memory split by part; the device is drained, so these runs are slower |
+| `--rollback-gate` | the cache mark against a fresh prefill, bit for bit |
+| `--routing-out`, `--routing-steps-out` | the experts chosen, per visit and token |
+| `--score-from`, `--score-prompt`, `--nll-out` | perplexity scoring, no generation |
+| `--save-at`, `--state-file` | the cache written and loaded mid-prompt (`inkling::snapshot`) |
+| `--prefill-rows`, `--attn-window` | a kernel geometry, a narrow score window |
+
+## Outputs
+
+`--out` names the JSON report: the tokens, the prefill and per-step seconds, the top-1 margin of every step, the
+device memory at four points, and the comparison with `reference` when the token file holds one. `--logits-out` writes
+the f32 logits of the prefill's last position and of every step, raw little-endian, one row a position. The class A
+gates compare two such files byte for byte.
