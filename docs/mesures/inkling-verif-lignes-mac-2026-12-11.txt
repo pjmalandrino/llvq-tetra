@@ -11,6 +11,11 @@ RESULT
   G3 (*computed* with the previous lot's acceptance and drafter cost): K = 3, 2.81 / (1.76 + 0.20) = x1.43;
   K = 7, 3.62 / (3.01 + 0.34) = x1.08. G3 holds at K = 3 on the row-kernel path, not on the stamped lean path
   (2.81 / (2.76 + 0.20) = x0.95). What the engine actually gets end to end is in inkling-spec-mac-2026-12-11.txt.
+  UNIT, corrected on 2026-12-12: "decode steps" here are `inkverify verify`'s d1, one call timed alone after a
+  rollback (81 to 92 ms), not the decode loop's step back to back (38 to 42 ms). Timed back to back
+  (`inkverify steady`, inkling-spec-mac-2026-12-11.txt), the same 4-row step cost 2.73 one-row steps, and 2.26 after
+  that night's wide-rows and two-rows-a-simdgroup kernels. G3 above is computed in the first unit and overstates the
+  gain; the measured end-to-end ratios are in the spec journal.
   Every figure is from an M3 Max, 64 GB, Metal, shared with other sessions. Prereg:
   proofs/preregistration-inkling-verif-lignes-2026-12-11.md (OpenTimestamps), deviations 1 to 3 beside it, and
   deviation 6 of proofs/preregistration-inkling-spec-mac-2026-12-11-ECARTS.md for the row kernels.
