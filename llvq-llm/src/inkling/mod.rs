@@ -24,6 +24,8 @@ pub mod attn_q8;
 pub mod attn_scores;
 pub mod config;
 pub mod draft;
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+pub mod draft_cuda;
 pub mod expert_codes;
 pub mod expert_files;
 pub mod experts_cpu;
