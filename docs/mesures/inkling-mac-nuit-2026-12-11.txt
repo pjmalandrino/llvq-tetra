@@ -228,3 +228,19 @@ scores_unroll: THE ATTENTION SCORES' KEY LOADS ISSUED AHEAD (class A)
     scores_unroll against K: delta -1.783 ms, ratio 0.9453 [0.9338, 0.9803], 21/21
   Logits of ab8 equal the all-off run of the same length (ref8): a6a827ea... for both. Passes the class A rule.
   Memory unchanged: 8.028 GB after load, 9.815 GB after the 2,048-token prefill (no int8 copy in this run).
+
+PHASE TABLE WITH THE CLASS A LEVERS ON (ablate2, 32-token prompt, 16 rounds of 4 steps, 577 tokens, load about 2)
+  K = gu_r2, down_r2, top8_par, attn_r2, glue_unroll, scores_unroll; each arm skips one phase on top of K.
+  Start of night (ablate1, 7 rounds of 8, nothing on but gu_dev's predecessor) beside it.
+    phase skipped     with K: delta (ratio, rounds)          start of night: delta
+    (K itself)        26.78 ms [25.78, 27.18], 37.3 tok/s     34.39 ms
+    moe               -8.342 (0.6889, 16/16)                  -10.479
+    attn (all)        -10.566 (0.6047, 16/16)                 -12.824
+    scores            -0.789 (0.9705, 16/16)                  -2.352
+    attn_out          -1.574 (0.9414, 16/16)                  -1.874
+    pre               -1.573 (0.9403, 16/16)                  -2.389
+    post_attn         -2.255 (0.9157, 16/16)                  -3.709
+    post_mlp          +0.116 (1.0043, 3/16)                   +0.395
+    head              -0.633 (0.9767, 16/16)                  -0.677
+  Attention is the largest phase left: about 8 ms of BF16 products and out (attn minus scores and attn_out
+  bookkeeping), which attn_q8 halves in bytes. MoE is next at 8.3 ms.
