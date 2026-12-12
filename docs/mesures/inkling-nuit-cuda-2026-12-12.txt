@@ -217,3 +217,54 @@ after the job started at 22:21:49 UTC. It was written from that job's result, as
 noise by a measurement. The gaps of auto over the best fixed K, computed from the table: base 0.177 / 0.092 / 0.114,
 q8+five 0.107 / 0.098 / 0.139 (reasoning / code / chat). "At or above x1.0" rests on q8+five chat at 1.010 and base
 chat at 1.060: one round, not separated from noise. Read both statements as one round, not separated from noise.
+
+12. The headline on the L40S, with the rows levers (job 6b1d098dcc12545d6564e337, 2026-12-12 morning)
+
+The job of section 9, run once the credit was back: `FLAVOR=l40sx1 ops/jobs/inkling-headline-levers.sh` on the image
+of commit 9a371844 (Space sha 88c39b4c), prereg `proofs/preregistration-inkling-rows-levers-2026-12-12.md`. It ran
+1,133 s on the card after 984 s in the queue: 18.9 minutes billed, $0.57 (computed, 1.80 $/h). Raw files:
+`inkling-nuit-cuda-2026-12-12-brut/inkling-headline-levers-l40sx1-2026-12-12/`. Every figure below is measured, from
+`summary.txt`. Each speed cell is one timed round on two held-out prompts a usage, so no cell has a range.
+
+Token gate: 0 mismatches on the 6 prompts in the three configurations. Every drafted generation equals the plain one.
+
+Speed, tok/s, and the ratio over plain of the same configuration, usage and process:
+
+  configuration        usage      plain   s2      s3      s5      auto    x auto  tokens a pass (auto)
+  base                 reasoning  71.7    101.7   113.5   119.9   125.5   1.752   3.67
+  base                 code       71.9    89.5    94.2    87.2    96.8    1.346   2.50
+  base                 chat       71.7    73.7    70.3    61.0    75.9    1.058   1.79
+  q8+five              reasoning  84.2    110.0   121.0   121.8   133.0   1.579   3.77
+  q8+five              code       84.5    93.9    95.7    86.0    102.8   1.217   2.42
+  q8+five              chat       84.1    80.9    76.0    64.2    83.1    0.989   1.77
+  q8+five, rows levers reasoning  84.7    -       121.1   -       133.7   1.579   3.81
+  q8+five, rows levers code       85.0    -       96.6    -       103.2   1.214   2.42
+  q8+five, rows levers chat       84.5    -       76.3    -       83.4    0.987   1.77
+
+Against plain decode in base (71.7 to 71.9), q8+five with auto is x1.865 on reasoning, x1.435 on code and x1.163 on
+chat (computed from the table). On chat, plain under q8+five (84.5) is above every drafted arm: the drafter does not
+pay there, and auto fails its own gate (at least x1.0) in both q8+five configurations.
+
+One-row levers on this card: plain under q8+five is x1.174 over plain in base (84.2 over 71.7, two processes, so
+the ratio carries the drift between them).
+
+The rows levers (`--rows-levers on`, section 10): x1.001 to x1.010 over the old rows, two successive processes, not
+separated from the drift between processes. The prereg's criterion is not met. The lever is not kept.
+
+The verifier pass at 500 tokens of context, in decode steps (median [range], 2 rounds):
+
+  configuration  w1     w4                    w8     s1     s4                    s8
+  base           1.332  1.790 [1.787, 1.794]  2.398  1.433  1.943 [1.943, 1.944]  2.546
+  q8+five        1.403  1.979 [1.967, 1.991]  2.834  1.540  2.210 [2.173, 2.248]  3.058
+
+Bit-identity on the card: the commit check passes 24 cases of 24 in both configurations, and every arm (dseq, d1, w,
+s, o at 1, 4 and 8 rows) is bit-identical to the one-row step. This is the first logits check of the shared-experts
+arm `s` on a card; until this job it rested on the token gate alone (section 7).
+
+Memory, 2,000-token prompt, drafter loaded, plain and auto generations of 64 tokens, driver total minus free: peak
+11.581 GB in base and 11.010 GB under q8+five, inside 16 GB. This is the measurement the L4 job of the night lost.
+
+Predictions against this job. The projection given to the operator before the job was 105 to 130 tok/s on reasoning
+(estimated): measured 125.5 in base and 133.7 under q8+five. The int8 attention was expected at x1.05 to x1.10 on
+this card: measured x1.174. A 4-row pass was expected to cost fewer steps than on the L4 (1.87): measured 1.79 in
+base and 1.98 under q8+five, so the pass is not cheaper here; the gain on reasoning comes from the tokens a pass.
