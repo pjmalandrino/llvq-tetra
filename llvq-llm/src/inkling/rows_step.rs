@@ -10,11 +10,14 @@
 //! Served one-row configuration only: the fused glue, the dense attention
 //! with its score kernel, the routing on the device, resident experts, the
 //! visit folds off. Anything else is refused by name. The phase 1 levers
-//! (`inkling::p1`) may be on: they switch one-row launches only, each meant
-//! to keep every bit, and the rows kernels read none of them, so the rows
-//! keep the served one-row bits and a run with `--p1` is gated against plain
-//! decode under the same mask. The int8 attention (`--attn-q8 on`) is read
-//! by the rows twins of its kernels (`kernels/ink_attn_rows_q8.cu`).
+//! (`inkling::p1`) may be on, whatever the mask: [`Inkling::rows_refusal`]
+//! does not read it. The rows kernels read one lever only, `rotreg`, and only
+//! while the rows levers are on (`fused_cuda::set_rows_levers`): the rows'
+//! down rotation then runs `moe_rot_p1` with its stages in registers. Every
+//! other lever switches one-row launches only. Each is meant to keep every
+//! bit, so a run with `--p1` is gated against plain decode under the same
+//! mask. The int8 attention (`--attn-q8 on`) is read by the rows twins of its
+//! kernels (`kernels/ink_attn_rows_q8.cu`).
 
 use candle_core::{Result, Tensor};
 

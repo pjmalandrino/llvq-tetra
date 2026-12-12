@@ -197,9 +197,9 @@
 //! Composition (night integration of 2026-12-12). `--attn-q8 on` and `--p1 LIST`
 //! compose with each other and with `--spec R` and `--rows-ab R`. The rows step
 //! reads the int8 attention through `kernels/ink_attn_rows_q8.cu`, whose rows
-//! equal the one-row int8 kernels byte for byte on the host replay; the phase 1
-//! levers switch one-row launches only, so the rows step keeps the served
-//! expert kernels under `--p1` (no rows form of `down2` or `gu2`). The token
+//! equal the one-row int8 kernels byte for byte on the host replay. The phase 1
+//! levers switch one-row launches only, except `rotreg`, which the rows' down
+//! rotation reads under `--rows-levers on` (and the `o` arms of `--rows-ab`). The token
 //! gate of `--spec` is always against plain decode under the same switches.
 //!
 //! `--logits-out` writes the f32 logits of the prefill's last position and

@@ -698,8 +698,10 @@ impl LayerWeights {
     /// are appended to the slot; its four convolution rings are read, not
     /// moved, until [`Self::commit_rows`]. Each row's output is the one-row
     /// visit's, bit for bit, by construction of the kernels (host replay
-    /// `llvq-cuda/tests/ink_rows_matches_served.rs`); phase 1 levers and the
-    /// visit folds are off, the caller checked it.
+    /// `llvq-cuda/tests/ink_rows_matches_served.rs`). The visit folds are off,
+    /// the caller checked it (`Inkling::rows_refusal`); the phase 1 mask may be
+    /// anything, and only `rotreg` under the rows levers reaches these
+    /// launches (`fused_cuda::moe_rows`).
     #[allow(clippy::too_many_arguments)]
     pub fn forward_rows(
         &self,

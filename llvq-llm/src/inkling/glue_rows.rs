@@ -7,8 +7,8 @@
 //! [`Glue::ring_commit`] moves a ring past the rows a caller accepts.
 //!
 //! The rows of a call are `[T, H]` tensors; the messages of a loop visit
-//! `[T, 4, H]`. The served path's phase 1 levers are not carried: the caller
-//! refuses a rows call while one is on.
+//! `[T, 4, H]`. The served path's phase 1 levers are not carried: these
+//! launches are the same whatever the mask, which the caller does not refuse.
 
 use candle_core::{DType, Device, Result, Shape, Tensor};
 
