@@ -269,6 +269,8 @@ kernel void attn_rows(
         float t = 0.0f;
         for (uint s = 0; s < NSG; s++) { t = t + P[s * MAX_HD + c]; }
         out[(row * a.nh + h) * a.hd + c] = t;
+    }
+}
 
 // Lever scores_unroll (night of 2026-12-11): attn_row with each position's
 // key loads issued eight at a time ahead of its fma chain, the chain unchanged.
