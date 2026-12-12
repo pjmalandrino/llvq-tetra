@@ -72,13 +72,19 @@ pub struct AutoK {
     pub kmax: usize,
     /// Drafting stops after a draft whose calibrated probability is under this.
     pub stop_p: f32,
-    /// Plain steps taken in a row once two drafted passes in a row did not pay.
+    /// Plain steps taken in a row once two drafted passes in a row did not pay (0: never).
     pub plain_run: usize,
+    /// Drafts a drafted pass keeps at least (0: a plain step may win), and drafting does not stop before.
+    pub kmin: usize,
+    /// The calibration's prior: `prior` kept over `prior` predicted.
+    pub prior: f64,
+    /// Whether a pass of `i` drafts is priced with its drafting (measured a draft) as well as its rows pass.
+    pub count_draft: bool,
 }
 
 impl Default for AutoK {
     fn default() -> Self {
-        AutoK { kmax: 6, stop_p: 0.25, plain_run: 8 }
+        AutoK { kmax: 6, stop_p: 0.25, plain_run: 8, kmin: 0, prior: 2.0, count_draft: false }
     }
 }
 
@@ -103,6 +109,8 @@ struct Costs {
     plain: Ema,
     rows: [Ema; 9],
     fit: Ema,
+    /// Seconds a draft.
+    draft: Ema,
 }
 
 /// Prior cost of a rows pass of T rows over a plain step (T = 1..8), the order of the wide rows on the L4.
@@ -330,9 +338,9 @@ impl Inkling {
         let t1 = Instant::now();
         let embed = |t: u32| self.embed_normed(t);
         let head = |h: &Tensor| self.head(h);
-        let mut costs = Costs { plain: Ema::default(), rows: [Ema::default(); 9], fit: Ema::default() };
-        // Calibration of the drafter's probabilities: kept drafts over predicted, from two pseudo-trials.
-        let (mut kept_sum, mut pred_sum) = (2.0f64, 2.0f64);
+        let mut costs = Costs { plain: Ema::default(), rows: [Ema::default(); 9], fit: Ema::default(), draft: Ema::default() };
+        // Calibration of the drafter's probabilities: kept drafts over predicted, from `prior` pseudo-trials.
+        let (mut kept_sum, mut pred_sum) = (auto.prior, auto.prior);
         let (mut plain_left, mut misses) = (0usize, 0usize);
         'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
             out.tokens.push(anchor);
@@ -354,7 +362,9 @@ impl Inkling {
             let mut run = drafter.begin(anchor, &embed)?;
             let mut drafts: Vec<(u32, f32)> = vec![];
             let (mut p_run, mut expect) = (1.0f64, 1.0f64);
-            let (mut best_k, mut best_rate) = (0usize, 1.0 / costs.plain.v);
+            // With kmin > 0 a plain step is not a candidate: the best of i >= kmin, or all that was drafted.
+            let (mut best_k, mut best_rate) = if auto.kmin == 0 { (0usize, 1.0 / costs.plain.v) } else { (0usize, f64::NEG_INFINITY) };
+            let per_draft = if costs.draft.n > 0 { costs.draft.v } else { 0.0 };
             while drafts.len() < kmax {
                 let (tok, p) = run.next(drafter, &head)?;
                 let q = (c * p as f64).min(1.0);
@@ -362,16 +372,21 @@ impl Inkling {
                 expect += p_run;
                 drafts.push((tok, p));
                 let i = drafts.len();
-                let rate = expect / costs.rows(i + 1);
-                if rate > best_rate {
+                let cost = costs.rows(i + 1) + if auto.count_draft { per_draft * i as f64 } else { 0.0 };
+                let rate = expect / cost;
+                if i >= auto.kmin && rate > best_rate {
                     (best_k, best_rate) = (i, rate);
                 }
-                if q < auto.stop_p as f64 {
+                if q < auto.stop_p as f64 && i >= auto.kmin {
                     break;
                 }
             }
+            if best_k == 0 && auto.kmin > 0 {
+                best_k = drafts.len();
+            }
             let draft_s = td.elapsed().as_secs_f64();
             out.draft_s += draft_s;
+            costs.draft.add(draft_s / drafts.len().max(1) as f64);
             out.chosen[best_k] += 1;
             if best_k == 0 {
                 // The drafts are not worth a rows pass: a plain step, the drafting lost.
@@ -382,7 +397,7 @@ impl Inkling {
                 out.pass_log.push((1, 0, s, draft_s));
                 out.passes += 1;
                 misses += 1;
-                if misses >= 2 {
+                if misses >= 2 && auto.plain_run > 0 {
                     (plain_left, misses) = (auto.plain_run, 0);
                 }
                 continue;
@@ -414,7 +429,7 @@ impl Inkling {
             let rate = (a + 1) as f64 / (draft_s + tr.elapsed().as_secs_f64());
             if rate < 1.0 / costs.plain.v {
                 misses += 1;
-                if misses >= 2 {
+                if misses >= 2 && auto.plain_run > 0 {
                     (plain_left, misses) = (auto.plain_run, 0);
                 }
             } else {
