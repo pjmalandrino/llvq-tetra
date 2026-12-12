@@ -79,9 +79,7 @@ impl Inkling {
         if t == 0 || t > glue::ROWS_MAX {
             candle_core::bail!("forward_rows: {t} rows, the step takes 1 to {}", glue::ROWS_MAX);
         }
-        if cache.slots.len() != self.n_slots() {
-            candle_core::bail!("forward_rows: cache has {} slots, the model {}", cache.slots.len(), self.n_slots());
-        }
+        self.check_cache(cache, "forward_rows")?;
         // A bounded slot whose slack is below t - 1 could keep fewer than its window after the commit.
         for s in &cache.slots {
             s.check_rows(t).map_err(|e| candle_core::Error::msg(format!("forward_rows: {e}")))?;
@@ -184,7 +182,8 @@ impl Inkling {
     /// forgets the other rows' keys and values, the convolution rings move
     /// past the `n` kept, and the cache holds `n` more tokens. The state is
     /// then that of `n` one-row steps. A refused count undoes the pass. A
-    /// commit that fails inside a slot leaves the cache unusable: drop it.
+    /// commit that fails inside a slot poisons the cache
+    /// ([`InklingCache::commit_slots`]): every later forward refuses it.
     pub fn commit_rows(&self, out: RowsOut<'_>, n: usize) -> Result<()> {
         let RowsOut { ids, undo, pending, .. } = out;
         if n > ids.len() {
@@ -192,9 +191,9 @@ impl Inkling {
         }
         let cache = undo.disarm();
         let g = self.glue.as_ref().expect("forward_rows checked it");
-        for (slot_i, layer, p) in &pending {
-            self.layers[*layer].commit_rows(&mut cache.slots[*slot_i], g, p, n)?;
-        }
+        cache.commit_slots("commit_rows", |slots| {
+            pending.iter().try_for_each(|(slot_i, layer, p)| self.layers[*layer].commit_rows(&mut slots[*slot_i], g, p, n))
+        })?;
         cache.len += n;
         cache.tokens.extend_from_slice(&ids[..n]);
         Ok(())

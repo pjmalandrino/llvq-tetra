@@ -74,22 +74,22 @@ impl AutoTarget for CudaTarget<'_> {
         }
     }
 
-    fn rows(&mut self, rows: &[u32], tapped: bool, gate: &dyn Fn(&[u32]) -> usize) -> Result<(Vec<u32>, usize)> {
+    fn rows(&mut self, rows: &[u32], tapped: bool, gate: &dyn Fn(&[u32]) -> (usize, usize)) -> Result<(Vec<u32>, usize)> {
         let taps: &[usize] = if tapped { &TAP_VISITS } else { &[] };
         let f = self.model.forward_rows(rows, self.cache, taps)?;
         let picks = host_picks(&f.logits)?;
-        let a = gate(&picks);
-        if a + 1 > rows.len() {
-            candle_core::bail!("greedy_auto: the gate kept {a} drafts of {}", rows.len() - 1);
+        let (a, c) = gate(&picks);
+        if a + 1 > rows.len() || c == 0 || c > a + 1 {
+            candle_core::bail!("greedy_auto: the gate kept {a} drafts of {}, commit {c}", rows.len() - 1);
         }
         if tapped {
             let mut t: Vec<Tensor> = f.taps.clone();
             t.push(f.normed.clone());
-            let kept = Tensor::stack(&t, 1)?.to_dtype(DType::F32)?.narrow(0, 0, a + 1)?;
-            self.model.commit_rows(f, a + 1)?;
+            let kept = Tensor::stack(&t, 1)?.to_dtype(DType::F32)?.narrow(0, 0, c)?;
+            self.model.commit_rows(f, c)?;
             self.drafter.append(&kept)?;
         } else {
-            self.model.commit_rows(f, a + 1)?;
+            self.model.commit_rows(f, c)?;
         }
         Ok((picks, a))
     }
@@ -197,10 +197,12 @@ impl Inkling {
             out.drafted += drafts.len();
             out.accepted += a;
             out.hist[a] += 1;
+            // The cache holds what plain decoding fed: no stop token, no row past max_new (audit S5).
+            let c = super::spec_auto::rows_to_commit(&drafts, a, stop, max_new - out.tokens.len());
             let mut t: Vec<Tensor> = f.taps.clone();
             t.push(f.normed.clone());
-            let kept = Tensor::stack(&t, 1)?.to_dtype(DType::F32)?.narrow(0, 0, a + 1)?;
-            self.commit_rows(f, a + 1)?;
+            let kept = Tensor::stack(&t, 1)?.to_dtype(DType::F32)?.narrow(0, 0, c)?;
+            self.commit_rows(f, c)?;
             drafter.append(&kept)?;
             out.pass_log.push((k + 1, a, tr.elapsed().as_secs_f64(), ds));
             for &d in &drafts[..a] {

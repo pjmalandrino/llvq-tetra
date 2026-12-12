@@ -256,10 +256,10 @@ pub struct GenOut {
 pub trait AutoTarget {
     /// One one-row step of `id`, its taps handed to the drafter when `tapped`; the target's pick.
     fn plain(&mut self, id: u32, tapped: bool) -> Result<u32>;
-    /// One rows pass of `rows` (the anchor, then the drafts): every row's pick read, `gate(picks)` drafts kept,
-    /// the anchor and those drafts committed (`gate + 1` rows), and with `tapped` their taps handed to the drafter.
-    /// Returns the picks and the drafts kept.
-    fn rows(&mut self, rows: &[u32], tapped: bool, gate: &dyn Fn(&[u32]) -> usize) -> Result<(Vec<u32>, usize)>;
+    /// One rows pass of `rows` (the anchor, then the drafts): every row's pick read, `gate(picks) = (a, c)`: `a`
+    /// drafts kept, the first `c` rows committed (1 to `a + 1`, [`rows_to_commit`]), and with `tapped` their taps
+    /// handed to the drafter. Returns the picks and the drafts kept.
+    fn rows(&mut self, rows: &[u32], tapped: bool, gate: &dyn Fn(&[u32]) -> (usize, usize)) -> Result<(Vec<u32>, usize)>;
     /// Start a chain of the block drafter from `anchor`.
     fn head_begin(&mut self, anchor: u32) -> Result<()>;
     /// The chain's next draft and the drafter's probability of it.
@@ -430,6 +430,29 @@ pub fn kept(drafts: &[u32], picks: &[u32]) -> usize {
     drafts.iter().zip(picks).take_while(|(d, p)| d == p).count()
 }
 
+/// Rows a pass commits of the anchor and `a` kept drafts, so that the cache holds what plain decoding fed: the
+/// tokens emitted, but neither a stop token nor what follows it, nor the last token when the pass reaches `max_new`
+/// (`room` tokens may still be emitted, at least 1). Plain decoding feeds every emitted token but the last of a
+/// generation cut by `max_new`, and never feeds a stop. Audit S5: before, `a + 1` rows, the stop and the drafts after
+/// it included, so a second turn on the same cache read them.
+pub fn rows_to_commit(drafts: &[u32], a: usize, stop: &[u32], room: usize) -> usize {
+    let s = drafts[..a].iter().position(|d| stop.contains(d)).unwrap_or(a);
+    let e = s.min(room);
+    if e == room {
+        e
+    } else {
+        e + 1
+    }
+}
+
+/// The token gate of a pass and its commit ([`AutoTarget::rows`]).
+fn gate_of<'a>(drafts: &'a [u32], stop: &'a [u32], room: usize) -> impl Fn(&[u32]) -> (usize, usize) + 'a {
+    move |picks: &[u32]| {
+        let a = kept(drafts, picks);
+        (a, rows_to_commit(drafts, a, stop, room))
+    }
+}
+
 /// Greedy decoding with the number of drafts chosen pass by pass (`--spec-k auto`), from `first` (the target's
 /// pick after `prompt`, read by the caller, the drafter's taps of the prompt given when `src.head`). Every emitted
 /// token is the target's pick, whatever is chosen. The rule is `auto.rule`'s: [`calibrated_loop`] or
@@ -537,7 +560,7 @@ fn calibrated_loop<T: AutoTarget>(
                     let mut rows = Vec::with_capacity(n + 1);
                     rows.push(anchor);
                     rows.extend_from_slice(&c.tokens[..n]);
-                    let copy_gate = |picks: &[u32]| kept(&rows[1..], picks);
+                    let copy_gate = gate_of(&rows[1..], stop, max_new - out.tokens.len());
                     let (picks, a) = t.rows(&rows, src.head, &copy_gate)?;
                     let s = t.now() - tr;
                     out.passes += 1;
@@ -628,7 +651,7 @@ fn calibrated_loop<T: AutoTarget>(
         let mut rows = Vec::with_capacity(best_k + 1);
         rows.push(anchor);
         rows.extend(drafts[..best_k].iter().map(|d| d.0));
-        let gate = |picks: &[u32]| kept(&rows[1..], picks);
+        let gate = gate_of(&rows[1..], stop, max_new - out.tokens.len());
         let (picks, a) = t.rows(&rows, true, &gate)?;
         let s = t.now() - tr;
         out.passes += 1;
@@ -854,7 +877,7 @@ fn bucket_loop<T: AutoTarget>(
         rows.push(anchor);
         rows.extend(drafts.iter().map(|d| d.0));
         // The token gate: a draft is kept only while the target's own pick on its row is that draft.
-        let gate = |picks: &[u32]| kept(&rows[1..], picks);
+        let gate = gate_of(&rows[1..], stop, max_new - out.tokens.len());
         let (picks, a) = t.rows(&rows, head_on, &gate)?;
         out.passes += 1;
         out.drafted += drafts.len();
@@ -945,7 +968,7 @@ mod tests {
             self.taps += tapped as usize;
             Ok((self.next)(&self.hist))
         }
-        fn rows(&mut self, rows: &[u32], tapped: bool, gate: &dyn Fn(&[u32]) -> usize) -> Result<(Vec<u32>, usize)> {
+        fn rows(&mut self, rows: &[u32], tapped: bool, gate: &dyn Fn(&[u32]) -> (usize, usize)) -> Result<(Vec<u32>, usize)> {
             assert!(!rows.is_empty() && rows.len() <= ROWS_MAX, "{} rows", rows.len());
             let mut h = self.hist.clone();
             let mut picks = vec![];
@@ -953,12 +976,12 @@ mod tests {
                 h.push(r);
                 picks.push((self.next)(&h));
             }
-            let a = gate(&picks);
-            assert!(a < rows.len(), "kept {a} of {} drafts", rows.len() - 1);
-            self.hist.extend_from_slice(&rows[..=a]);
+            let (a, c) = gate(&picks);
+            assert!(a < rows.len() && (1..=a + 1).contains(&c), "kept {a} of {} drafts, commit {c}", rows.len() - 1);
+            self.hist.extend_from_slice(&rows[..c]);
             self.clock += ROWS_S[rows.len()];
-            self.taps += if tapped { a + 1 } else { 0 };
-            self.commits.push((rows.len(), a + 1));
+            self.taps += if tapped { c } else { 0 };
+            self.commits.push((rows.len(), c));
             Ok((picks, a))
         }
         fn head_begin(&mut self, anchor: u32) -> Result<()> {
@@ -1100,12 +1123,11 @@ mod tests {
                     let src = DraftSource::parse(s).unwrap();
                     let (g, fake, _) = run(name, s, max_new);
                     assert_eq!(g.tokens, want, "{name} max_new {max_new} {s}");
-                    // The cache holds the prompt then the emitted tokens: every one but the last, which is
-                    // committed only when a pass ran after it.
+                    // The cache holds what plain decoding fed: the prompt, then every emitted token, but the last when
+                    // the generation reached max_new; never a stop token or a row after it (audit S5).
                     let n = g.tokens.len();
-                    assert!(fake.hist.len() >= prompt.len() + n.saturating_sub(1), "{name} {max_new} {s}");
-                    let held = (fake.hist.len() - prompt.len()).min(n);
-                    assert_eq!(fake.hist[prompt.len()..prompt.len() + held], g.tokens[..held], "{name} {max_new} {s}");
+                    let fed = if n == max_new { n - 1 } else { n };
+                    assert_eq!(fake.hist[prompt.len()..], g.tokens[..fed], "{name} {max_new} {s}");
                     // The drafter read every committed position when the head is a source, none otherwise.
                     assert_eq!(fake.taps, if src.head { fake.hist.len() - prompt.len() } else { 0 }, "{name} {max_new} {s}");
                     assert_eq!(g.passes, g.pass_log.len());
@@ -1123,14 +1145,66 @@ mod tests {
         }
     }
 
+    /// Turn 1 rewrites a file, then turn 2 (`3 4 6` after it) rewrites it again, each token shifted by where turn 2
+    /// starts: a cache that kept a stop token or the drafts after it would shift them otherwise.
+    #[test]
+    fn the_cache_after_a_stop_is_plain_decodings() {
+        let f = file(60, 5);
+        let mut prompt = vec![3, 4, 5];
+        prompt.extend_from_slice(&f);
+        prompt.push(6);
+        let model = |f: Vec<u32>| -> Model {
+            Box::new(move |h: &[u32]| {
+                let m = h.iter().rposition(|&t| t == 6).unwrap();
+                match f.get(h.len() - m - 1) {
+                    Some(7) => 99,
+                    Some(&t) => t + (m % 5) as u32,
+                    None => STOP,
+                }
+            })
+        };
+        let user = [3u32, 4, 6];
+        let mut cut = 0;
+        for s in SOURCES {
+            for max_new in [61, 1000] {
+                let m = model(f.clone());
+                let t1 = plain_ref(m.as_ref(), &prompt, max_new);
+                let mut plain_hist = prompt.clone();
+                plain_hist.extend_from_slice(&t1);
+                plain_hist.extend_from_slice(&user);
+                let t2 = plain_ref(m.as_ref(), &plain_hist, max_new);
+
+                let (mut fake, first) = Fake::new(model(f.clone()), &prompt);
+                let g1 = auto_loop(&mut fake, first, &prompt, max_new, &[STOP], AutoK::TUNED, DraftSource::parse(s).unwrap()).unwrap();
+                assert_eq!(g1.tokens, t1, "{s} turn 1");
+                assert_eq!(g1.tokens.len(), 60, "{s}: the stop ends turn 1");
+                if let (Some(c), Some(p)) = (fake.commits.last(), g1.pass_log.iter().rev().find(|p| p.0 > 1)) {
+                    cut += usize::from(c.1 < p.1 + 1);
+                }
+                let mut next = 0;
+                for &u in &user {
+                    next = fake.plain(u, DraftSource::parse(s).unwrap().head).unwrap();
+                }
+                let hist = fake.hist.clone();
+                let g2 = auto_loop(&mut fake, next, &hist, max_new, &[STOP], AutoK::TUNED, DraftSource::parse(s).unwrap()).unwrap();
+                assert_eq!(g2.tokens, t2, "{s} max_new {max_new}: turn 2 is not plain decoding's");
+            }
+        }
+        assert!(cut > 0, "no case met a stop inside an accepted run");
+    }
+
     #[test]
     fn a_rows_pass_commits_the_anchor_and_the_drafts_kept() {
         for s in SOURCES {
             for name in ["edit", "fresh", "rewrite", "chatter"] {
                 let (g, fake, _) = run(name, s, 400);
-                // Every pass of more than one row is a rows pass; each committed its anchor and the drafts kept.
-                let rows: Vec<(usize, usize)> = g.pass_log.iter().filter(|p| p.0 > 1).map(|p| (p.0, p.1 + 1)).collect();
-                assert_eq!(rows, fake.commits, "{name} {s}");
+                // Every pass of more than one row is a rows pass; each committed its anchor and the drafts kept, but
+                // the last, which stops at a stop token or at max_new (rows_to_commit).
+                let mut rows: Vec<(usize, usize)> = g.pass_log.iter().filter(|p| p.0 > 1).map(|p| (p.0, p.1 + 1)).collect();
+                assert_eq!(rows.len(), fake.commits.len(), "{name} {s}");
+                let (Some(last), Some(got)) = (rows.pop(), fake.commits.last()) else { continue };
+                assert_eq!(rows[..], fake.commits[..fake.commits.len() - 1], "{name} {s}");
+                assert!(last.0 == got.0 && (1..=last.1).contains(&got.1), "{name} {s}: last pass {last:?}, committed {got:?}");
                 assert!(fake.commits.iter().all(|&(r, k)| k <= r));
             }
         }
@@ -1320,7 +1394,12 @@ mod tests {
             rows.push(anchor);
             rows.extend(drafts[..best_k].iter().map(|d| d.0));
             let r1 = rows[1..].to_vec();
-            let (picks, a) = t.rows(&rows, true, &|p: &[u32]| r1.iter().zip(p).take_while(|(d, p)| d == p).count())?;
+            // One change since cfbf509d: the commit cut at a stop or at max_new (rows_to_commit, audit S5).
+            let room = max_new - out.tokens.len();
+            let (picks, a) = t.rows(&rows, true, &|p: &[u32]| {
+                let a = r1.iter().zip(p).take_while(|(d, p)| d == p).count();
+                (a, rows_to_commit(&r1, a, stop, room))
+            })?;
             out.passes += 1;
             out.drafted += best_k;
             out.accepted += a;
@@ -1376,39 +1455,41 @@ mod tests {
         }
     }
 
-    /// The CUDA rule's decisions before the two backends' rules became one type (recorded on `6b933876` from this
-    /// loop as it stood): per model and source, a digest of every pass (rows, drafts kept, fake seconds), the counts,
-    /// the tokens and the commits, over three rules and four lengths. The same digests after: the CUDA rule decides
-    /// exactly as before.
+    /// The CUDA rule's decisions before the two backends' rules became one type (recorded from this loop as it stood
+    /// on `6b933876`, with the commits; recorded again without them at the merge, before the commit was cut at a stop
+    /// token): per model and source, a digest of every pass (rows, drafts kept, fake seconds), the counts and the
+    /// tokens, over three rules and four lengths. The same digests after: the CUDA rule decides exactly as before.
+    /// The rows committed and the drafter's taps are left out: a pass that meets a stop or the end commits fewer
+    /// since the cut ([`rows_to_commit`]), which `the_cache_after_a_stop_is_plain_decodings` checks.
     const CUDA_RULE_RECORD: [(&str, &str, u64); 28] = [
-        ("edit", "head", 0x8eab1993795e0c10),
-        ("edit", "copy", 0x671571e1b4f9e517),
-        ("edit", "copy+head", 0x284a47715c715922),
-        ("edit", "copy-follow", 0x5d0ee3e81bde0fc9),
-        ("edit", "copy-follow+head", 0xd8f972d10728a042),
-        ("edit", "copy-gate", 0xf217d2a157557b59),
-        ("edit", "copy-gate+head", 0x89ded35ad2a71e65),
-        ("fresh", "head", 0x0b13b0130ed1e5d3),
-        ("fresh", "copy", 0x01434d868afd9f18),
-        ("fresh", "copy+head", 0x95e2eb368eb71cae),
-        ("fresh", "copy-follow", 0x01434d868afd9f18),
-        ("fresh", "copy-follow+head", 0x95e2eb368eb71cae),
-        ("fresh", "copy-gate", 0xfb38fc03ce980b79),
-        ("fresh", "copy-gate+head", 0x8bc1d0a4ebc84dac),
-        ("rewrite", "head", 0x17597aa640aac4b4),
-        ("rewrite", "copy", 0x518cbdf982b4eefb),
-        ("rewrite", "copy+head", 0xdfefe2098010518a),
-        ("rewrite", "copy-follow", 0x518cbdf982b4eefb),
-        ("rewrite", "copy-follow+head", 0xdfefe2098010518a),
-        ("rewrite", "copy-gate", 0x8236ff3483173cd7),
-        ("rewrite", "copy-gate+head", 0x4932e79da2a368c4),
-        ("chatter", "head", 0x497924c215bcd7c7),
-        ("chatter", "copy", 0x180112e2047b03c4),
-        ("chatter", "copy+head", 0xe2a0b70df7da8c97),
-        ("chatter", "copy-follow", 0x180112e2047b03c4),
-        ("chatter", "copy-follow+head", 0xe2a0b70df7da8c97),
-        ("chatter", "copy-gate", 0x205a6767a810b954),
-        ("chatter", "copy-gate+head", 0xa9210ed6516b36c1),
+        ("edit", "head", 0xbed283d20f858cef),
+        ("edit", "copy", 0x4efae7087513618a),
+        ("edit", "copy+head", 0x4287893d59b8be6f),
+        ("edit", "copy-follow", 0x9ef3fe63f1d2565c),
+        ("edit", "copy-follow+head", 0xcf499d697035c8db),
+        ("edit", "copy-gate", 0xc7b57a5e4920f75b),
+        ("edit", "copy-gate+head", 0x770132eb271c4bc2),
+        ("fresh", "head", 0xe908fc14eb1ec990),
+        ("fresh", "copy", 0xf12c1a0c093125b2),
+        ("fresh", "copy+head", 0x74f1684a7e610981),
+        ("fresh", "copy-follow", 0xf12c1a0c093125b2),
+        ("fresh", "copy-follow+head", 0x74f1684a7e610981),
+        ("fresh", "copy-gate", 0xbbaff7e350bf34b6),
+        ("fresh", "copy-gate+head", 0xda2c1e3187bf9fbf),
+        ("rewrite", "head", 0x2e5f80b43636d3df),
+        ("rewrite", "copy", 0x6bd5e4775cf02d86),
+        ("rewrite", "copy+head", 0xa254b6523434e6b4),
+        ("rewrite", "copy-follow", 0x6bd5e4775cf02d86),
+        ("rewrite", "copy-follow+head", 0xa254b6523434e6b4),
+        ("rewrite", "copy-gate", 0x05b1a2644c12b152),
+        ("rewrite", "copy-gate+head", 0x867ad95ad2f592e5),
+        ("chatter", "head", 0xac850ce97997bf9c),
+        ("chatter", "copy", 0xb09a759bdbc37c26),
+        ("chatter", "copy+head", 0x77d89be7f2892353),
+        ("chatter", "copy-follow", 0xb09a759bdbc37c26),
+        ("chatter", "copy-follow+head", 0x77d89be7f2892353),
+        ("chatter", "copy-gate", 0xdc323c1d73b3c3d6),
+        ("chatter", "copy-gate+head", 0xb9b8e576220297da),
     ];
 
     fn cuda_rule_digest(name: &str, s: &str) -> u64 {
@@ -1435,12 +1516,11 @@ mod tests {
                 for &t in &g.tokens {
                     f(t as u64);
                 }
-                for x in [g.copy_passes, g.copy_drafted, g.copy_accepted, g.gate_opens, fake.taps] {
+                for x in [g.copy_passes, g.copy_drafted, g.copy_accepted, g.gate_opens] {
                     f(x as u64);
                 }
                 for c in &fake.commits {
                     f(c.0 as u64);
-                    f(c.1 as u64);
                 }
             }
         }
@@ -1548,7 +1628,7 @@ mod tests {
             self.margins = vec![Script::margin(self.hist.len())];
             Ok((self.sc.next)(&self.hist))
         }
-        fn rows(&mut self, rows: &[u32], tapped: bool, gate: &dyn Fn(&[u32]) -> usize) -> Result<(Vec<u32>, usize)> {
+        fn rows(&mut self, rows: &[u32], tapped: bool, gate: &dyn Fn(&[u32]) -> (usize, usize)) -> Result<(Vec<u32>, usize)> {
             let mut h = self.hist.clone();
             let mut picks = vec![];
             self.margins.clear();
@@ -1557,10 +1637,10 @@ mod tests {
                 picks.push((self.sc.next)(&h));
                 self.margins.push(Script::margin(h.len()));
             }
-            let a = gate(&picks);
-            self.hist.extend_from_slice(&rows[..=a]);
+            let (a, c) = gate(&picks);
+            self.hist.extend_from_slice(&rows[..c]);
             self.sc.clock += Script::rows_s(rows.len());
-            if let Some(n) = self.taps.rows(tapped.then_some(a + 1)) {
+            if let Some(n) = self.taps.rows(tapped.then_some(c)) {
                 self.sc.append(n);
             }
             Ok((picks, a))
@@ -1682,12 +1762,14 @@ mod tests {
             out.drafted += drafts.len();
             out.accepted += a;
             out.hist[a] += 1;
-            hist.extend_from_slice(&rows[..=a]);
+            // One change since 9e464d15: the commit cut at a stop or at max_new (rows_to_commit, audit S5).
+            let c = rows_to_commit(&rows[1..], a, stop, max_new - out.tokens.len());
+            hist.extend_from_slice(&rows[..c]);
             if head_on {
                 if copied {
-                    pending.push(a + 1);
+                    pending.push(c);
                 } else {
-                    sc.append(a + 1);
+                    sc.append(c);
                 }
             }
             BucketState::ema(&mut st.cost[drafts.len()], sc.clock - tp);

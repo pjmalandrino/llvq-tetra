@@ -243,20 +243,20 @@ impl super::spec_auto::AutoTarget for MetalTarget<'_> {
         Ok(t)
     }
 
-    fn rows(&mut self, rows: &[u32], tapped: bool, gate: &dyn Fn(&[u32]) -> usize) -> Result<(Vec<u32>, usize)> {
+    fn rows(&mut self, rows: &[u32], tapped: bool, gate: &dyn Fn(&[u32]) -> (usize, usize)) -> Result<(Vec<u32>, usize)> {
         super::set_defer_rows(true);
         let f = self.model.forward_rows_exact(rows, self.cache);
         super::set_defer_rows(false);
         let f = f?;
         let pm = host_picks_margins(&f.logits)?;
         let picks: Vec<u32> = pm.iter().map(|p| p.0).collect();
-        let a = gate(&picks);
-        if a + 1 > rows.len() {
-            candle_core::bail!("greedy_auto: the gate kept {a} drafts of {}", rows.len() - 1);
+        let (a, c) = gate(&picks);
+        if a + 1 > rows.len() || c == 0 || c > a + 1 {
+            candle_core::bail!("greedy_auto: the gate kept {a} drafts of {}, commit {c}", rows.len() - 1);
         }
-        self.cache.commit_rows(a + 1)?;
+        self.cache.commit_rows(c)?;
         let kept = match (tapped, f.taps) {
-            (true, Some(t)) => Some(t.narrow(0, 0, a + 1)?),
+            (true, Some(t)) => Some(t.narrow(0, 0, c)?),
             (true, None) => candle_core::bail!("no taps from the verify call"),
             (false, _) => None,
         };

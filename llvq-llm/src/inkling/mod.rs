@@ -221,6 +221,9 @@ pub struct InklingCache {
     /// Rows of the last stacked call not yet pushed into the rings ([`Self::commit_rows`]); 0 otherwise.
     #[cfg_attr(not(all(ink_glue, target_os = "macos", feature = "metal")), allow(dead_code))]
     pending: usize,
+    /// Why the cache is unusable: a rows commit failed after some slots moved ([`Self::commit_slots`]). Every
+    /// forward refuses a poisoned cache by naming this.
+    poisoned: Option<String>,
 }
 
 /// A rows pass on a cache that is not committed yet (stage fT,
@@ -341,28 +344,47 @@ impl InklingCache {
         Ok(())
     }
 
-    /// Take back the last `drop` positions of the last call (a draft verify
-    /// pass whose last rows were refused). The call must have read at least
-    /// `drop` rows with [`layers::set_keep_rows`] on; refused otherwise, the
-    /// cache unchanged.
+    /// Why the cache is unusable, when a rows commit failed part way ([`Self::commit_slots`]).
+    pub fn poisoned(&self) -> Option<&str> {
+        self.poisoned.as_deref()
+    }
+
+    /// Run a commit that moves the slots one by one. When it fails, some slots may have moved and others not: the
+    /// cache is poisoned (every later forward refuses it by name) and the error returned. Smaller than an atomic
+    /// commit, which would need every slot's state copied before the first move.
+    #[cfg_attr(not(any(test, all(target_os = "linux", feature = "cuda"), all(ink_glue, target_os = "macos", feature = "metal"))), allow(dead_code))]
+    pub(crate) fn commit_slots(&mut self, what: &str, f: impl FnOnce(&mut [SlotCache]) -> Result<()>) -> Result<()> {
+        if let Err(e) = f(&mut self.slots) {
+            self.poisoned = Some(format!("{what} failed part way at {} tokens: {e}", self.len));
+            return Err(e);
+        }
+        Ok(())
+    }
+
     /// After a stacked call made with [`set_defer_rows`] on: keep its first `keep` rows, as `keep` one-row
-    /// steps would have left the cache, and forget the others. No mark, no read again.
+    /// steps would have left the cache, and forget the others. No mark, no read again. A slot that fails poisons
+    /// the cache ([`Self::commit_slots`]).
     #[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
     pub fn commit_rows(&mut self, keep: usize) -> Result<()> {
         let n = self.pending;
         if n == 0 || self.rows_in.len() != self.slots.len() {
             candle_core::bail!("commit_rows: no stacked call is pending");
         }
-        for (s, r) in self.slots.iter_mut().zip(&self.rows_in) {
-            s.commit_rows(r, keep, n)?;
+        if keep > n {
+            candle_core::bail!("commit_rows: keep {keep} of {n} rows");
         }
+        let rows_in = std::mem::take(&mut self.rows_in);
+        self.commit_slots("commit_rows", |slots| slots.iter_mut().zip(&rows_in).try_for_each(|(s, r)| s.commit_rows(r, keep, n)))?;
         self.len -= n - keep;
         self.tokens.truncate(self.len);
         self.pending = 0;
-        self.rows_in.clear();
         Ok(())
     }
 
+    /// Take back the last `drop` positions of the last call (a draft verify
+    /// pass whose last rows were refused). The call must have read at least
+    /// `drop` rows with [`layers::set_keep_rows`] on; refused otherwise, the
+    /// cache unchanged.
     pub fn cut_last(&mut self, drop: usize) -> Result<()> {
         if drop == 0 {
             return Ok(());
@@ -1308,7 +1330,7 @@ impl Inkling {
                 }
             }
         }
-        InklingCache { slots, len: 0, tokens: vec![], rows_in: vec![], pending: 0 }
+        InklingCache { slots, len: 0, tokens: vec![], rows_in: vec![], pending: 0, poisoned: None }
     }
 
     /// A cache that holds what [`InklingCache::write_state`] wrote, its slots
@@ -1524,6 +1546,17 @@ impl Inkling {
     /// `cache.len()..`, appended to `cache`. `record` keeps every visit;
     /// `all_logits` computes the logits of every position, else the last.
     /// The experts of each layer are those [`Self::set_experts`] chose.
+    /// Refuse a cache of another model, or a poisoned one ([`InklingCache::poisoned`]), by name.
+    pub(crate) fn check_cache(&self, cache: &InklingCache, what: &str) -> Result<()> {
+        if let Some(why) = &cache.poisoned {
+            candle_core::bail!("{what}: the cache is poisoned ({why}); make a new one");
+        }
+        if cache.slots.len() != self.n_slots() {
+            candle_core::bail!("{what}: cache has {} slots, the model {}", cache.slots.len(), self.n_slots());
+        }
+        Ok(())
+    }
+
     pub fn forward(&self, ids: &[u32], cache: &mut InklingCache, record: bool, all_logits: bool) -> Result<ForwardOut> {
         Ok(self.forward_tapped(ids, cache, record, all_logits, &[])?.0)
     }
@@ -1543,9 +1576,7 @@ impl Inkling {
         taps: &[usize],
     ) -> Result<(ForwardOut, Vec<Tensor>)> {
         let mut kept: Vec<Option<Tensor>> = vec![None; taps.len()];
-        if cache.slots.len() != self.n_slots() {
-            candle_core::bail!("cache has {} slots, the model {}", cache.slots.len(), self.n_slots());
-        }
+        self.check_cache(cache, "forward")?;
         let lc = &self.cfg.loop_config;
         layers::phases::mark(&self.dev, layers::phases::Phase::Other)?;
         // `layers::embed` on either rows, with the weight kept from the load.
@@ -1720,9 +1751,7 @@ impl Inkling {
     #[cfg(ink_glue)]
     pub fn forward_rows_exact(&self, ids: &[u32], cache: &mut InklingCache) -> Result<ForwardOut> {
         let g = self.glue.as_ref().ok_or_else(|| candle_core::Error::msg("forward_rows_exact: no fused glue"))?;
-        if cache.slots.len() != self.n_slots() {
-            candle_core::bail!("cache has {} slots, the model {}", cache.slots.len(), self.n_slots());
-        }
+        self.check_cache(cache, "forward_rows_exact")?;
         if !self.routing_on_device {
             candle_core::bail!("forward_rows_exact: the routing must stay on the device");
         }
@@ -2379,6 +2408,41 @@ mod tests {
     /// them), the undo goes out of scope, and the next one-row steps write the
     /// logits of a cache that never saw the pass, bit for bit, on a full and on
     /// a bounded cache. Disarmed, the rows stay.
+    #[test]
+    fn a_commit_that_fails_part_way_poisons_the_cache() {
+        let m = tiny_model();
+        let ids = prompt(20);
+        let mut c = m.new_cache();
+        m.forward_pieces(&ids, &mut c, false).unwrap();
+        assert_eq!(c.poisoned(), None);
+        // Any failure inside the commit poisons: the closure may have moved slots. Refusals that move nothing are
+        // checked before it (commit_rows: the count, the pending call).
+        c.commit_slots("commit", |_| candle_core::bail!("refused")).unwrap_err();
+        assert!(c.poisoned().is_some());
+        let mut c = m.new_cache();
+        m.forward_pieces(&ids, &mut c, false).unwrap();
+        c.commit_slots("commit", |_| Ok(())).unwrap();
+        assert_eq!(c.poisoned(), None);
+        CausalLm::step(&m, 7, 20, &mut c).unwrap();
+        // The first slot moves, the second fails: torn.
+        let e = c
+            .commit_slots("commit_rows", |slots| {
+                slots[0].push_zero_rows_for_test(1)?;
+                candle_core::bail!("slot 1 refused")
+            })
+            .unwrap_err();
+        assert!(e.to_string().contains("slot 1 refused"));
+        let why = c.poisoned().expect("poisoned").to_string();
+        assert!(why.contains("commit_rows failed part way at 21 tokens"), "{why}");
+        for e in [
+            CausalLm::step(&m, 7, 21, &mut c).unwrap_err(),
+            m.forward(&[7], &mut c, false, false).err().expect("refused"),
+            m.forward_pieces(&[7, 8], &mut c, false).unwrap_err(),
+        ] {
+            assert!(e.to_string().contains("the cache is poisoned"), "{e}");
+        }
+    }
+
     #[test]
     fn uncommitted_rows_pass_is_undone_on_drop() {
         let mut m = tiny_model();
