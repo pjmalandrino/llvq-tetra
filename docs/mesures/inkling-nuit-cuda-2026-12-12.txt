@@ -177,3 +177,26 @@ inkling-headline-l4x1-2026-12-12/ exists in the bucket).
 
 Then, before any further card job, the fix of section 8 on the Mac (host replay and mutants, no card), and one
 rows-ab of w under q8+five to read it.
+
+10. The fix of section 8, written the same night (no card)
+
+Commit cf92dabf: `ad_products_rows_q8d` and `ad_out_rows_q8d` dequantize each chunk once for the rows; under
+`--p1` rotreg the rows' down rotation goes through `moe_rot_p1`. Behind `fused_cuda::set_rows_levers`, off by
+default: `inkrun --rows-levers on` under `--spec`, arm o<T> of `--rows-ab`. Host replays byte for byte against the
+one-row kernels (7 cases, 23 mutants killed, each applied once; rotreg at 64 slots); Linux CUDA clippy clean.
+Prereg 44c872c7, `proofs/preregistration-inkling-rows-levers-2026-12-12.md`, stamped. Not measured on a card.
+
+Morning, two ways. Both wait for the credit.
+
+(a) No rebuild: section 9's command, tonight's headline job on L40S, 13 to 16 minutes, 0.39 to 0.48 $, cap 0.84 $
+(estimated). It must run before (b) publishes, since publishing moves the Space off 4fb10375.
+
+(b) The extended job, which holds every step of (a) plus the levers' arm, so it replaces (a):
+
+  uv run ops/run.py publish Pier-Jean/llvq-runner-cuda --cuda        # from this worktree at 44c872c7 or later
+  # wait for the build: APP_STARTING, RUNNING or RUNTIME_ERROR mean built, BUILD_ERROR means failed (about 20 min, 0 $)
+  uv run --with huggingface_hub python -c 'from huggingface_hub import HfApi; print(HfApi().space_info("Pier-Jean/llvq-runner-cuda").sha)'
+  FLAVOR=l40sx1 IMAGE_SHA=<that sha> ops/jobs/inkling-headline-levers.sh
+
+Cost, estimated: 17 to 21 minutes on l40sx1, 0.51 to 0.63 $, cap 1.05 $ (35-minute timeout); on l4x1 20 to 25
+minutes, 0.27 to 0.33 $, cap 0.47 $.
