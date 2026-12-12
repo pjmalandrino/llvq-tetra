@@ -64,6 +64,7 @@ fn main() -> Result<()> {
         "ident" => ident(&Opts::parse(&rest)?),
         "ttft" => ttft(&Opts::parse(&rest)?),
         "xident" => xident(&Opts::parse(&rest)?),
+        "steady" => steady(&Opts::parse(&rest)?),
         _ => bail!("usage: inkverify verify|gen|union|head|ident|diag|ttft ... (see the file's head)"),
     }
 }
@@ -191,6 +192,16 @@ fn read_level(o: &Opts) -> Result<u8> {
         Some(v) => bail!("--rows-kernels {v}: on or off"),
     };
     llvq_llm::inkling::layers::set_rows_kernels(rk);
+    match o.one.get("moe-shared").map(String::as_str) {
+        None | Some("off") => {}
+        Some("on") => llvq_llm::fused_metal::set_moe_rows_shared(true),
+        Some(v) => bail!("--moe-shared {v}: on or off"),
+    }
+    match o.one.get("wide-rows").map(String::as_str) {
+        None | Some("off") => {}
+        Some("on") => llvq_llm::inkling::attn_dense::set_wide_rows(true),
+        Some(v) => bail!("--wide-rows {v}: on or off"),
+    }
     Ok(l)
 }
 
@@ -587,6 +598,116 @@ fn ident(o: &Opts) -> Result<()> {
 /// path at the lean level, then the next greedy tokens; for each row count, the tokens read by that many one-row
 /// steps (every row's logits kept, f32 bits) against one exact rows call on the same held context, and then the
 /// cache each leaves: one more one-row step after each, compared too. Fails on the first difference.
+/// Back-to-back cost of the decode loop's own calls after a held context, nothing drained between calls:
+/// `--calls` one-row steps (`forward`, its pick on the host) against `--calls` passes of `t` rows through the
+/// several-row kernels (rings committed for one row after each, its picks on the host), arms rotated a round, one
+/// warm-up round dropped. Measurement only.
+fn steady(o: &Opts) -> Result<()> {
+    let n: usize = o.one.get("ctx").map(String::as_str).unwrap_or("500").parse()?;
+    let ts: Vec<usize> = o.one.get("rows").map(String::as_str).unwrap_or("2,4,8").split(',').map(str::parse).collect::<Result<_, _>>()?;
+    let calls: usize = o.one.get("calls").map(String::as_str).unwrap_or("24").parse()?;
+    let rounds: usize = o.one.get("rounds").map(String::as_str).unwrap_or("5").parse::<usize>()? + 1;
+    let level = read_level(o)?;
+    ensure!(llvq_llm::inkling::layers::rows_kernels(), "steady needs --rows-kernels on");
+    let ctx_ids: Vec<u32> = {
+        let v: Value = serde_json::from_str(&std::fs::read_to_string(o.path("context")?)?)?;
+        serde_json::from_value(v["ids"].clone()).context("--context: an object with ids")?
+    };
+    let (mut model, dev, _chat, lines) = llvq_runtime::inkling::load_for_measurement(&o.path("model")?)?;
+    set_path(&mut model, &dev, true)?;
+    let mut cache = model.new_cache();
+    let l = model.forward_pieces(&ctx_ids[..n], &mut cache, false)?;
+    let m0 = cache.mark();
+    let tmax = *ts.iter().max().context("--rows")?;
+    let mut g = vec![host_argmax(&l)?[0]];
+    while g.len() < calls + tmax + 1 {
+        let l = model.forward(&g[g.len() - 1..], &mut cache, false, false)?.logits;
+        g.push(host_argmax(&l)?[0]);
+    }
+    cache.rollback(&m0)?;
+    // (rows, experts shared): with `--shared-ab on`, each several-row arm also runs with the experts shared.
+    // `--ab shared|wide`: the switch each several-row arm also runs flipped.
+    let which = o.one.get("ab").cloned();
+    let ab = which.is_some();
+    let set_ab = |on: bool| match which.as_deref() {
+        Some("shared") => llvq_llm::fused_metal::set_moe_rows_shared(on),
+        Some("wide") => llvq_llm::inkling::attn_dense::set_wide_rows(on),
+        _ => {}
+    };
+    let base = match which.as_deref() {
+        None => false,
+        Some("shared") => llvq_llm::fused_metal::moe_rows_shared(),
+        Some("wide") => llvq_llm::inkling::attn_dense::wide_rows(),
+        Some(v) => bail!("--ab {v}: shared or wide"),
+    };
+    let mut arms: Vec<(usize, bool)> = vec![(1, base)];
+    for &t in &ts {
+        arms.push((t, base));
+        if ab {
+            arms.push((t, !base));
+        }
+    }
+    let name = |t: usize, sh: bool| if sh != base { format!("h{t}") } else { format!("s{t}") };
+    let mut rows_ms: Vec<BTreeMap<String, f64>> = vec![];
+    for r in 0..rounds {
+        let mut m = BTreeMap::new();
+        for i in 0..arms.len() {
+            let (t, sh) = arms[(i + r) % arms.len()];
+            set_ab(sh);
+            dev.synchronize()?;
+            let t0 = Instant::now();
+            // Host seconds: the call's return (encoding), the picks on the host (the wait), the commit.
+            let mut host = [0.0f64; 3];
+            for c in 0..calls {
+                let ta = Instant::now();
+                if t == 1 {
+                    let l = model.forward(&g[c..c + 1], &mut cache, false, false)?.logits;
+                    host[0] += ta.elapsed().as_secs_f64();
+                    let tb = Instant::now();
+                    host_argmax(&l)?;
+                    host[1] += tb.elapsed().as_secs_f64();
+                } else {
+                    llvq_llm::inkling::set_defer_rows(true);
+                    let f = model.forward_rows_exact(&g[c..c + t], &mut cache);
+                    llvq_llm::inkling::set_defer_rows(false);
+                    host[0] += ta.elapsed().as_secs_f64();
+                    let tb = Instant::now();
+                    host_argmax(&f?.logits)?;
+                    host[1] += tb.elapsed().as_secs_f64();
+                    let tc = Instant::now();
+                    cache.commit_rows(1)?;
+                    host[2] += tc.elapsed().as_secs_f64();
+                }
+            }
+            dev.synchronize()?;
+            m.insert(format!("{}_enc", name(t, sh)), host[0] * 1e3 / calls as f64);
+            m.insert(format!("{}_wait", name(t, sh)), host[1] * 1e3 / calls as f64);
+            m.insert(format!("{}_commit", name(t, sh)), host[2] * 1e3 / calls as f64);
+            m.insert(name(t, sh), t0.elapsed().as_secs_f64() * 1e3 / calls as f64);
+            set_ab(base);
+            cache.rollback(&m0)?;
+        }
+        eprintln!("steady round {r}: {m:.2?}");
+        if r > 0 {
+            rows_ms.push(m);
+        }
+    }
+    let mut arms_out = serde_json::Map::new();
+    for &(t, sh) in &arms {
+        let k = name(t, sh);
+        let ms: Vec<f64> = rows_ms.iter().map(|m| m[&k]).collect();
+        let ratio: Vec<f64> = rows_ms.iter().map(|m| m[&k] / m["s1"]).collect();
+        let (lo, hi) = ratio.iter().fold((f64::MAX, f64::MIN), |(a, b), &x| (a.min(x), b.max(x)));
+        let part = |suf: &str| median(&rows_ms.iter().map(|m| m[&format!("{k}_{suf}")]).collect::<Vec<_>>());
+        eprintln!("{k}: {:.2} ms a call, {:.3} one-row steps [{lo:.3}, {hi:.3}]; host: encode {:.2}, wait {:.2}, commit {:.2} ms",
+            median(&ms), median(&ratio), part("enc"), part("wait"), part("commit"));
+        arms_out.insert(k, json!({"ms_median": median(&ms), "ratio_median": median(&ratio), "ratio_min": lo, "ratio_max": hi, "ratio_rounds": ratio}));
+    }
+    let report = json!({"mode": "steady", "level": level, "load": lines, "ctx": n, "calls": calls, "rounds_timed": rows_ms.len(), "arms": arms_out});
+    std::fs::write(o.path("out")?, serde_json::to_string_pretty(&report)?)?;
+    Ok(())
+}
+
 fn xident(o: &Opts) -> Result<()> {
     let windows: Vec<(usize, usize)> = o
         .one

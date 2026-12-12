@@ -156,6 +156,16 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
         Some(v) => bail!("--rows-kernels {v}: on or off"),
     };
     llvq_llm::inkling::layers::set_rows_kernels(rk);
+    match o.0.get("moe-shared").map(String::as_str) {
+        None | Some("off") => {}
+        Some("on") => llvq_llm::fused_metal::set_moe_rows_shared(true),
+        Some(v) => bail!("--moe-shared {v}: on or off"),
+    }
+    match o.0.get("wide-rows").map(String::as_str) {
+        None | Some("off") => {}
+        Some("on") => llvq_llm::inkling::attn_dense::set_wide_rows(true),
+        Some(v) => bail!("--wide-rows {v}: on or off"),
+    }
     let dcfg = DraftConfig::from_config(&o.path("mtp-config")?)?;
     let mut drafter = if ks.is_empty() { None } else { Some(Drafter::load(&o.path("mtp")?, dcfg, &dev, dtype)?) };
     let stop = chat.stop_ids();

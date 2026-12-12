@@ -625,6 +625,78 @@ kernel void ad_out_rows(
     acc = simd_sum(acc);
     if (lane == 0u) { out[(ulong)j * p.rows + r] = acc; }
 }
+
+// ad_products_rows with each weight row read once for every row of the call: SIMD-group sg of threadgroup
+// tg is weight row tg * NSG + sg, and keeps one sum a call row (at most 8), each the same chain as ad_products.
+kernel void ad_products_wide(
+    device const float *xq [[buffer(0)]],
+    device const float *xk [[buffer(1)]],
+    device const float *xv [[buffer(2)]],
+    device const uint4 *w [[buffer(3)]],
+    device float *out [[buffer(4)]],
+    constant ProdRowsArgs &a [[buffer(5)]],
+    uint tg [[threadgroup_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]])
+{
+    const uint r = tg * NSG + sg;
+    if (r >= a.rows) { return; }
+    device const float *x = r < a.q_rows ? xq : (r < a.q_rows + a.k_rows ? xk : xv);
+    const uint n8 = a.h / 8u;
+    device const uint4 *wr = w + (ulong)r * n8;
+    float acc[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+    for (uint i = lane; i < n8; i += 32u) {
+        const uint4 wv = wr[i];
+        for (uint j = 0u; j < 8u; j++) {
+            if (j < a.nrows) {
+                device const packed_float4 *x4 = (device const packed_float4 *)(x + (ulong)j * a.h);
+                acc[j] = dot8(wv, float4(x4[2u * i]), float4(x4[2u * i + 1u]), acc[j]);
+            }
+        }
+    }
+    for (uint j = 0u; j < 8u; j++) {
+        if (j < a.nrows) {
+            const float s = simd_sum(acc[j]);
+            if (lane == 0u) { out[(ulong)j * a.rows + r] = s; }
+        }
+    }
+}
+
+// ad_out_rows with each weight row read once for every row of the call (see ad_products_wide).
+kernel void ad_out_wide(
+    device const float *av [[buffer(0)]],
+    device const float *fin [[buffer(1)]],
+    device const uint4 *w [[buffer(2)]],
+    device float *out [[buffer(3)]],
+    constant OutRowsArgs &p [[buffer(4)]],
+    uint tg [[threadgroup_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]])
+{
+    const uint r = tg * NSG + sg;
+    if (r >= p.rows) { return; }
+    const uint n8 = p.din / 8u;
+    device const uint4 *wr = w + (ulong)r * n8;
+    float acc[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+    for (uint i = lane; i < n8; i += 32u) {
+        const uint4 wv = wr[i];
+        for (uint j = 0u; j < 8u; j++) {
+            if (j < p.nrows) {
+                device const packed_float4 *a4 = (device const packed_float4 *)(av + (ulong)j * p.din);
+                device const packed_float4 *g4 = (device const packed_float4 *)(fin + (ulong)j * p.g_stride + p.g_off);
+                float4 x0 = float4(a4[2u * i]) * float4(g4[2u * i]);
+                float4 x1 = float4(a4[2u * i + 1u]) * float4(g4[2u * i + 1u]);
+                acc[j] = dot8(wv, x0, x1, acc[j]);
+            }
+        }
+    }
+    for (uint j = 0u; j < 8u; j++) {
+        if (j < p.nrows) {
+            const float s = simd_sum(acc[j]);
+            if (lane == 0u) { out[(ulong)j * p.rows + r] = s; }
+        }
+    }
+}
 "#;
 
 /// A constant struct of the MSL as its 4-byte words, in field order.
@@ -1188,7 +1260,7 @@ pub struct AttnDense {
     wgemm: std::sync::OnceLock<std::result::Result<super::attn_wgemm::WGemm, String>>,
     /// The several-row kernels: products, finish, out.
     #[cfg(all(target_os = "macos", feature = "metal"))]
-    rows_pipes: [Pipe; 3],
+    rows_pipes: [Pipe; 5],
     /// The module the functions live in.
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     _module: llvq_cuda::gpu::Cuda,
@@ -1197,7 +1269,21 @@ pub struct AttnDense {
 const NAMES: [&str; 5] = ["ad_products", "ad_finish", "ad_out", "ad_ring_state", "ad_widen"];
 /// The several-row entry points, Metal only.
 #[cfg(all(target_os = "macos", feature = "metal"))]
-const ROW_NAMES: [&str; 3] = ["ad_products_rows", "ad_finish_rows", "ad_out_rows"];
+const ROW_NAMES: [&str; 5] = ["ad_products_rows", "ad_finish_rows", "ad_out_rows", "ad_products_wide", "ad_out_wide"];
+
+/// Whether the several-row products read each weight row once for all rows ([`set_wide_rows`]).
+static WIDE_ROWS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The several-row attention products with each weight row read once for every row of the call
+/// (`ad_products_wide`, `ad_out_wide`), each row the same sums. Off by default.
+pub fn set_wide_rows(on: bool) {
+    WIDE_ROWS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether [`set_wide_rows`] is on.
+pub fn wide_rows() -> bool {
+    WIDE_ROWS.load(std::sync::atomic::Ordering::Relaxed)
+}
 
 #[cfg(all(target_os = "macos", feature = "metal"))]
 fn compile(dev: &candle_core::MetalDevice) -> Result<Vec<ComputePipeline>> {
@@ -1261,7 +1347,7 @@ impl AttnDense {
             ring_state: next(),
             widen: next(),
             wgemm: std::sync::OnceLock::new(),
-            rows_pipes: [next(), next(), next()],
+            rows_pipes: [next(), next(), next(), next(), next()],
         };
         for (name, pipe, tg) in
             [("ad_products", &k.products, MV_TG), ("ad_finish", &k.finish, FIN_TG), ("ad_out", &k.out, MV_TG)]
@@ -1418,7 +1504,7 @@ impl AttnDense {
         let pargs = Words::default().u(h).u(l.rows).u(l.q_rows).u(l.k_rows).u(n).u(tiles);
         let prod = Launch {
             name: "attn-dense-products-rows",
-            pipe: &self.rows_pipes[0],
+            pipe: if wide_rows() { &self.rows_pipes[3] } else { &self.rows_pipes[0] },
             args: vec![
                 Arg::Primary,
                 Arg::Tensor(xk, n * h),
@@ -1429,7 +1515,7 @@ impl AttnDense {
             ],
             out_elems: n * l.rows,
             out_shape: Shape::from(n * l.rows),
-            grid: (n * tiles, MV_TG),
+            grid: (if wide_rows() { tiles } else { n * tiles }, MV_TG),
         };
         let p = xq.apply_op1_no_bwd(&prod)?;
         let (nh, nkv, hd) = (w.heads, w.kv_heads, w.head_dim);
@@ -1521,11 +1607,11 @@ impl AttnDense {
         let args = Words::default().u(din).u(w.hidden).u(n).u(tiles).u(w.lay.oo_g).u(stride);
         let op = Launch {
             name: "attn-dense-out-rows",
-            pipe: &self.rows_pipes[2],
+            pipe: if wide_rows() { &self.rows_pipes[4] } else { &self.rows_pipes[2] },
             args: vec![Arg::Primary, Arg::Tensor(fin, n * stride), Arg::Owned(&w.wo, false), Arg::Out, Arg::Bytes(args)],
             out_elems: n * w.hidden,
             out_shape: Shape::from((n, w.hidden)),
-            grid: (n * tiles, MV_TG),
+            grid: (if wide_rows() { tiles } else { n * tiles }, MV_TG),
         };
         a.apply_op1_no_bwd(&op)
     }

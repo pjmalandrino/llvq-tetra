@@ -438,6 +438,159 @@ kernel void moe_tetra_down_sg_rows_metal(const device uint*         slab        
         y[call_row * d_out + row] = out;
     }
 }
+
+// Expert-shared several-row products. The slots of one call that name the
+// same expert share one read of its words: the slot of lowest index is the
+// leader and computes every slot of that expert, the others return at once.
+// Each slot's value keeps the served arithmetic: the same lane order over the
+// blocks (j = lane, lane + 32, ...: the served tile is a multiple of 32), the
+// same fma chain a block over the same 24 values, the same scale products and
+// the same butterfly. At most 8 call rows, so at most 8 slots an expert.
+inline uint moe_leader(const device uint* sel, uint kk, uint nsel, thread uint* slots)
+{
+    uint e = sel[kk];
+    for (uint i = 0u; i < kk; ++i) {
+        if (sel[i] == e) {
+            return 0u;
+        }
+    }
+    uint nm = 0u;
+    for (uint i = kk; i < nsel && nm < 8u; ++i) {
+        if (sel[i] == e) {
+            slots[nm++] = i;
+        }
+    }
+    return nm;
+}
+
+// moe_dot_lut_dev for `nm` activation rows at once: the block is decoded once.
+inline void moe_dot_lut_multi(uint lo,
+                              uint hi16,
+                              F1rTables t,
+                              const device float* xall,
+                              uint xstride,
+                              uint xoff,
+                              thread const uint* slots,
+                              uint nm,
+                              const device float* gscale,
+                              const device float* invnorm,
+                              thread float* acc)
+{
+    F1rV3Block b = f1r_v3_fetch(lo, hi16, t);
+    uint cs[3] = { b.c1, b.c2, b.c3 };
+    uint rs[3] = { b.row1, b.row2, b.row3 };
+    float v[24];
+    float n2 = 0.0f;
+    for (uint sec = 0u; sec < 3u; ++sec) {
+        uint c = cs[sec];
+        uint row = rs[sec];
+        for (uint j = 0u; j < 8u; ++j) {
+            uint o = b.p + 2u * ((c >> j) & 1u);
+            uint rho = (row >> (4u * j)) & 15u;
+            float w = F1R_VAL[(o << 4) | rho];
+            n2 = fma(w, w, n2);
+            v[sec * 8u + j] = w;
+        }
+    }
+    uint m = (uint(n2) >> 4) & (TETRA48_SHELLS - 1u);
+    uint g = (hi16 >> 15) & 1u;
+    for (uint q = 0u; q < nm; ++q) {
+        const device float* xb = xall + slots[q] * xstride + xoff;
+        float a = 0.0f;
+        for (uint i = 0u; i < 24u; ++i) {
+            a = fma(v[i], xb[TETRA48_ORDER[i]], a);
+        }
+        float d = a * gscale[g] * invnorm[m];
+        acc[q] += d;
+    }
+}
+
+// moe_tetra_gu_metal with experts shared across the slots of a call: the
+// same grid and output, y[(mat * nsel + slot) * d_out + row].
+kernel void moe_tetra_gu_shared_metal(const device uint*         slab           [[buffer(0)]],
+                                      const device float*        slabf          [[buffer(1)]],
+                                      const device half*         slabh          [[buffer(2)]],
+                                      const device MoeExpertOff* off            [[buffer(3)]],
+                                      const device uint*         sel            [[buffer(4)]],
+                                      const device uint*         rows           [[buffer(5)]],
+                                      const device uchar*        prefixes       [[buffer(6)]],
+                                      const device ushort*       branches       [[buffer(7)]],
+                                      const device uchar*        suffixes       [[buffer(8)]],
+                                      const device float*        invnorm        [[buffer(9)]],
+                                      const device float*        xall           [[buffer(10)]],
+                                      device float*              y              [[buffer(11)]],
+                                      constant uint&             row_stride_u32 [[buffer(12)]],
+                                      constant uint&             nblocks        [[buffer(13)]],
+                                      constant uint&             tail_w         [[buffer(14)]],
+                                      constant uint&             d_out          [[buffer(15)]],
+                                      constant uint&             nsel           [[buffer(16)]],
+                                      constant uint&             mat0           [[buffer(17)]],
+                                      uint gid  [[thread_position_in_grid]],
+                                      uint lane [[thread_index_in_simdgroup]])
+{
+    uint g = gid >> 5;
+    uint per_mat = nsel * d_out;
+    uint mi = g / per_mat;
+    uint kk = (g - mi * per_mat) / d_out;
+    uint row = g - mi * per_mat - kk * d_out;
+    uint mat = mat0 + mi;
+    uint slots[8];
+    uint nm = moe_leader(sel, kk, nsel, slots);
+    if (nm == 0u) {
+        return;
+    }
+    MoeExpertOff o = off[sel[kk]];
+    const device uint* words = slab + o.words[mat];
+    const device float* gscale = slabf + o.gscale[mat];
+    const device float* rscale = slabf + o.rscale[mat];
+    const device half* tail = slabh + o.tail[mat];
+    const uint xstride = nblocks * 24u + tail_w;
+    const device uint* wrow = words + row * row_stride_u32;
+    F1rTables tab = { rows, prefixes, branches, suffixes };
+    float acc[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+    for (uint j = lane; j < nblocks; j += 32u) {
+        uint lo, hi16;
+        f1r_load(wrow, j, lo, hi16);
+        moe_dot_lut_multi(lo, hi16, tab, xall, xstride, j * 24u, slots, nm, gscale, invnorm, acc);
+    }
+    for (uint q = 0u; q < nm; ++q) {
+        float a = warp_sum(acc[q]);
+        if (lane == 0u) {
+            const device float* xt = xall + slots[q] * xstride + nblocks * 24u;
+            float tv = 0.0f;
+            for (uint i = 0u; i < tail_w; ++i) {
+                tv = fma(float(tail[row * tail_w + i]), xt[i], tv);
+            }
+            y[(mi * nsel + slots[q]) * d_out + row] = fma(a, rscale[row], tv);
+        }
+    }
+}
+
+// The weighted sum of moe_tetra_down_sg_rows_metal over per-slot down rows
+// p[slot * d_out + row]: each product rounded, then added in slot order from +0.
+kernel void moe_down_rows_sum_metal(const device float* p       [[buffer(0)]],
+                                    const device uint*  sel     [[buffer(1)]],
+                                    device float*       y       [[buffer(2)]],
+                                    constant uint&      d_out   [[buffer(3)]],
+                                    constant uint&      nsel    [[buffer(4)]],
+                                    constant uint&      kper    [[buffer(5)]],
+                                    constant uint&      total   [[buffer(6)]],
+                                    uint gid [[thread_position_in_grid]])
+{
+    if (gid >= total) {
+        return;
+    }
+    uint call_row = gid / d_out;
+    uint row = gid - call_row * d_out;
+    uint s0 = call_row * kper;
+    float part = p[s0 * d_out + row] * as_type<float>(sel[nsel + s0]);
+    float out = moe_zero_plus(part);
+    for (uint i = 1u; i < kper; ++i) {
+        float q = p[(s0 + i) * d_out + row] * as_type<float>(sel[nsel + s0 + i]);
+        out = out + q;
+    }
+    y[call_row * d_out + row] = out;
+}
 "#
     };
 }
@@ -446,6 +599,21 @@ use candle_core::CustomOp2;
 
 pub(super) const SRC_MOE_ROT: &str = concat!(include_str!("../../kernels/llvq_rot.metal"), moe_off_msl!(), moe_rot_msl!());
 pub(super) const SRC_MOE_TETRA: &str = concat!(include_str!("../../kernels/llvq_tetra48.metal"), moe_off_msl!(), moe_tetra_msl!());
+
+/// Whether several-row MoE calls share each expert's read across the slots that name it
+/// ([`set_moe_rows_shared`]). Off by default.
+static MOE_ROWS_SHARED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Several-row MoE calls of at most 8 rows: each expert read once for every slot that names it
+/// (`moe_tetra_gu_shared_metal`, and down through it then `moe_down_rows_sum_metal`).
+pub fn set_moe_rows_shared(on: bool) {
+    MOE_ROWS_SHARED.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether [`set_moe_rows_shared`] is on.
+pub fn moe_rows_shared() -> bool {
+    MOE_ROWS_SHARED.load(std::sync::atomic::Ordering::Relaxed)
+}
 
 /// Words of one `MoeExpertOff`.
 const MOE_OFF_WORDS: usize = 16;
@@ -939,6 +1107,82 @@ impl CustomOp2 for MoeRotOp<'_> {
     }
 }
 
+impl MoeTetraOp<'_> {
+    /// The several-row products with experts shared across slots: gate and up as `moe_tetra_gu_metal`
+    /// lays them out; down per slot, then each row's weighted sum in the served order.
+    fn shared_fwd(
+        &self,
+        x: &MetalStorage,
+        lx: &Layout,
+        sel: &MetalStorage,
+        sel_off: usize,
+        nsel: usize,
+        (d_out, nb, tw, stride): (usize, usize, usize, usize),
+    ) -> Result<(MetalStorage, Shape)> {
+        use candle_metal_kernels::utils::set_param;
+        let dev = x.device().clone();
+        let pipe = self.rt.pipeline("moe_tetra_gu_shared_metal")?;
+        let nmat = if self.down { 1 } else { 2 };
+        let p = dev.new_buffer(nmat * nsel * d_out, DType::F32, "llvq-moe-shared")?;
+        let enc = dev.command_encoder()?;
+        enc.set_compute_pipeline_state(&pipe);
+        let t = &self.rt.tables;
+        set_param(&enc, 0, (&*self.slab.slab, 0usize));
+        set_param(&enc, 1, (&*self.slab.slab, 0usize));
+        set_param(&enc, 2, (&*self.slab.slab, 0usize));
+        set_param(&enc, 3, (&*self.slab.offsets, 0usize));
+        set_param(&enc, 4, (sel.buffer(), sel_off));
+        set_param(&enc, 5, (&*t.rows, 0usize));
+        set_param(&enc, 6, (&*t.prefixes, 0usize));
+        set_param(&enc, 7, (&*t.branches, 0usize));
+        set_param(&enc, 8, (&*t.suffixes, 0usize));
+        set_param(&enc, 9, (&*t.invnorm, 0usize));
+        set_param(&enc, 10, (x.buffer(), lx.start_offset() * DType::F32.size_in_bytes()));
+        set_param(&enc, 11, (&*p, 0usize));
+        set_param(&enc, 12, stride as u32);
+        set_param(&enc, 13, nb as u32);
+        set_param(&enc, 14, tw as u32);
+        set_param(&enc, 15, d_out as u32);
+        set_param(&enc, 16, nsel as u32);
+        set_param(&enc, 17, if self.down { 2u32 } else { 0u32 });
+        for b in [&*self.slab.slab, &*self.slab.offsets, sel.buffer(), &*t.rows, &*t.prefixes, &*t.branches, &*t.suffixes, &*t.invnorm, x.buffer()] {
+            enc.use_resource(b, objc2_metal::MTLResourceUsage::Read);
+        }
+        enc.use_resource(&*p, objc2_metal::MTLResourceUsage::Write);
+        enc.dispatch_threads(
+            objc2_metal::MTLSize { width: nmat * nsel * d_out * LANES, height: 1, depth: 1 },
+            objc2_metal::MTLSize { width: GROUP, height: 1, depth: 1 },
+        );
+        drop(enc);
+        if !self.down {
+            return Ok((MetalStorage::new(p, dev, 2 * nsel * d_out, DType::F32), Shape::from((2, nsel, d_out))));
+        }
+        let calls = nsel / self.kper;
+        let total = calls * d_out;
+        let out = dev.new_buffer(total, DType::F32, "llvq-moe-shared-sum")?;
+        let pipe = self.rt.pipeline("moe_down_rows_sum_metal")?;
+        let enc = dev.command_encoder()?;
+        enc.set_compute_pipeline_state(&pipe);
+        set_param(&enc, 0, (&*p, 0usize));
+        set_param(&enc, 1, (sel.buffer(), sel_off));
+        set_param(&enc, 2, (&*out, 0usize));
+        set_param(&enc, 3, d_out as u32);
+        set_param(&enc, 4, nsel as u32);
+        set_param(&enc, 5, self.kper as u32);
+        set_param(&enc, 6, total as u32);
+        for b in [&*p, sel.buffer()] {
+            enc.use_resource(b, objc2_metal::MTLResourceUsage::Read);
+        }
+        enc.use_resource(&*out, objc2_metal::MTLResourceUsage::Write);
+        let w = 256usize;
+        enc.dispatch_threads(
+            objc2_metal::MTLSize { width: total.div_ceil(w) * w, height: 1, depth: 1 },
+            objc2_metal::MTLSize { width: w, height: 1, depth: 1 },
+        );
+        Ok((MetalStorage::new(out, dev, total, DType::F32), Shape::from((calls, d_out))))
+    }
+}
+
 struct MoeTetraOp<'a> {
     rt: &'a MetalRuntime,
     slab: &'a MetalMoeSlab,
@@ -982,6 +1226,9 @@ impl CustomOp2 for MoeTetraOp<'_> {
             candle_core::bail!("moe rows: the several-row down needs the one-simdgroup-a-slot down");
         }
         let calls = if rows_down { nsel / self.kper } else { 1 };
+        if self.kper > 0 && moe_rows_shared() && nsel / self.kper <= 8 {
+            return self.shared_fwd(x, lx, sel, sel_off, nsel, (d_out, nb, tw, stride));
+        }
         let (kname, out_len, shape) = if rows_down {
             ("moe_tetra_down_sg_rows_metal", calls * d_out, Shape::from((calls, d_out)))
         } else if sg {
