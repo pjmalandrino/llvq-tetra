@@ -99,10 +99,22 @@ impl Drafter {
         let mut w = HashMap::new();
         let names: Vec<String> = st.tensors().into_iter().map(|(k, _)| k).collect();
         for k in names {
-            let t = st.load(&k, &Device::Cpu)?;
-            let small = t.rank() == 1 || k == "fuse_weight";
+            let v = st.get(&k)?;
+            let shape = v.shape().to_vec();
+            let small = shape.len() == 1 || k == "fuse_weight";
             let dt = if small { DType::F32 } else { dtype };
-            w.insert(k, t.to_dtype(dt)?.to_device(dev)?);
+            anyhow::ensure!(format!("{:?}", v.dtype()) == "BF16", "{k}: {:?}, the drafter file is BF16", v.dtype());
+            // BF16 bytes straight to the target type on the host, one copy (the f32 detour of `to_dtype`).
+            let b16 = v.data().chunks_exact(2).map(|c| half::bf16::from_le_bytes([c[0], c[1]]));
+            let t = match dt {
+                DType::F32 => Tensor::from_vec(b16.map(|x| x.to_f32()).collect::<Vec<f32>>(), shape, &Device::Cpu)?,
+                DType::F16 => Tensor::from_vec(b16.map(|x| half::f16::from_f32(x.to_f32())).collect::<Vec<_>>(), shape, &Device::Cpu)?,
+                DType::BF16 => Tensor::from_vec(b16.collect::<Vec<_>>(), shape, &Device::Cpu)?,
+                d => anyhow::bail!("drafter weights in {d:?}: F32, F16 or BF16"),
+            };
+            // The recurrent head's token table is read one row a draft: it stays on the host.
+            let t = if k == "markov_head.markov_w1.weight" { t } else { t.to_device(dev)? };
+            w.insert(k, t);
         }
         for l in 0..cfg.layers {
             for n in ["self_attn.q_proj", "self_attn.k_proj_ctx", "mlp.down_proj"] {
@@ -125,9 +137,9 @@ impl Drafter {
         })
     }
 
-    /// Bytes of the weights on the device.
+    /// Bytes of the weights on the device (the token table of the recurrent head stays on the host).
     pub fn weight_bytes(&self) -> usize {
-        self.w.values().map(|t| t.elem_count() * t.dtype().size_in_bytes()).sum()
+        self.w.values().filter(|t| !t.device().is_cpu()).map(|t| t.elem_count() * t.dtype().size_in_bytes()).sum()
     }
 
     /// Bytes of the context cache.
@@ -293,7 +305,7 @@ impl Drafter {
         let (ho, hob) = (self.wt("markov_head.hidden_out.weight"), self.wt("markov_head.hidden_out.bias"));
         for s in 1..=k {
             let row = hb.narrow(0, s, 1)?;
-            let inp = Tensor::cat(&[&state, &w1.narrow(0, prev as usize, 1)?, &row, &f_rnn], 1)?;
+            let inp = Tensor::cat(&[&state, &w1.narrow(0, prev as usize, 1)?.to_device(&self.dev)?, &row, &f_rnn], 1)?;
             let proj = lin(&inp, rp)?.broadcast_add(&rpb.to_dtype(self.dtype)?)?;
             let g = candle_nn::ops::sigmoid(&proj.narrow(1, 0, c.rank)?)?;
             let cc = proj.narrow(1, c.rank, c.rank)?.tanh()?;
