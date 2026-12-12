@@ -1,0 +1,188 @@
+inkrun pre exit 0
+inkrun: rows-ab context 16 fT commit check: [{"bit_identical":true,"kept":0,"next_argmax":149880,"reference_argmax":149880,"rows":1},{"bit_identical":true,"kept":0,"next_argmax":149880,"reference_argmax":149880,"rows":1},{"bit_identical":true,"kept":1,"next_argmax":161416,"reference_argmax":161416,"rows":1},{"bit_identical":true,"kept":0,"next_argmax":149880,"reference_argmax":149880,"rows":4},{"bit_identical":true,"kept":2,"next_argmax":13,"reference_argmax":13,"rows":4},{"bit_identical":true,"kept":4,"next_argmax":149884,"reference_argmax":149884,"rows":4}]
+inkrun: rows-ab context 16 "f1" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 16 "f4" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 16 "u1" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 16 "u4" vs one-row reference: bit identical true, same argmax true
+inkrun spre exit 0
+inkrun main exit 0
+inkrun spec exit 0
+inkrun: spec reasoning plain: 35.6 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.00 tokens a pass
+inkrun: spec reasoning k3: 42.2 tok/s, x1.188 [1.184, 1.190] over plain, accepted 213/288, 3.16 tokens a pass
+inkrun: spec reasoning k5: 40.6 tok/s, x1.143 [1.139, 1.147] over plain, accepted 231/360, 4.21 tokens a pass
+inkrun: spec reasoning k7: 34.2 tok/s, x0.963 [0.960, 0.964] over plain, accepted 237/462, 4.59 tokens a pass
+inkrun: spec reasoning u3: 32.2 tok/s, x0.903 [0.900, 0.903] over plain, accepted 213/288, 3.16 tokens a pass
+inkrun: spec reasoning u5: 31.1 tok/s, x0.870 [0.867, 0.872] over plain, accepted 231/360, 4.21 tokens a pass
+inkrun: spec reasoning u7: 26.5 tok/s, x0.743 [0.736, 0.744] over plain, accepted 237/462, 4.59 tokens a pass
+inkrun: spec code plain: 35.7 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+inkrun: spec code k3: 32.1 tok/s, x0.900 [0.898, 0.900] over plain, accepted 348/747, 2.41 tokens a pass
+inkrun: spec code k5: 25.7 tok/s, x0.719 [0.717, 0.720] over plain, accepted 378/1125, 2.67 tokens a pass
+inkrun: spec code k7: 20.4 tok/s, x0.573 [0.572, 0.573] over plain, accepted 384/1533, 2.74 tokens a pass
+inkrun: spec code u3: 24.6 tok/s, x0.691 [0.686, 0.697] over plain, accepted 348/747, 2.41 tokens a pass
+inkrun: spec code u5: 19.6 tok/s, x0.548 [0.548, 0.553] over plain, accepted 378/1125, 2.67 tokens a pass
+inkrun: spec code u7: 15.7 tok/s, x0.441 [0.440, 0.442] over plain, accepted 384/1533, 2.74 tokens a pass
+inkrun: spec chat plain: 35.5 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.00 tokens a pass
+inkrun: spec chat k3: 29.9 tok/s, x0.840 [0.838, 0.841] over plain, accepted 270/639, 2.24 tokens a pass
+inkrun: spec chat k5: 23.5 tok/s, x0.662 [0.659, 0.664] over plain, accepted 291/975, 2.45 tokens a pass
+inkrun: spec chat k7: 18.5 tok/s, x0.520 [0.518, 0.526] over plain, accepted 294/1344, 2.48 tokens a pass
+inkrun: spec chat u3: 22.8 tok/s, x0.640 [0.638, 0.646] over plain, accepted 270/639, 2.24 tokens a pass
+inkrun: spec chat u5: 18.1 tok/s, x0.509 [0.505, 0.510] over plain, accepted 291/975, 2.45 tokens a pass
+inkrun: spec chat u7: 14.4 tok/s, x0.404 [0.403, 0.404] over plain, accepted 294/1344, 2.48 tokens a pass
+inkrun: spec gate: every drafted generation equals the plain one
+== fT refusal: None
+== context 500: prefill 3.90 s, memory at the end 11.989 GB
+  dseq     27.80 ms    1.000 decode steps  range [1.000, 1.000]  same logits every call True
+  d1       31.33 ms    1.127 decode steps  range [1.119, 1.129]  same logits every call True
+  p1       30.97 ms    1.114 decode steps  range [1.107, 1.120]  same logits every call True
+  p2      137.95 ms    4.952 decode steps  range [4.934, 4.974]  same logits every call True
+  p3      147.91 ms    5.320 decode steps  range [5.310, 5.338]  same logits every call True
+  p4      156.55 ms    5.631 decode steps  range [5.594, 5.693]  same logits every call True
+  p8      198.37 ms    7.136 decode steps  range [7.053, 7.189]  same logits every call True
+  l1       31.42 ms    1.130 decode steps  range [1.121, 1.158]  same logits every call True
+  l2      108.01 ms    3.885 decode steps  range [3.855, 3.934]  same logits every call True
+  l3      118.26 ms    4.254 decode steps  range [4.240, 4.271]  same logits every call True
+  l4      125.99 ms    4.523 decode steps  range [4.503, 4.574]  same logits every call True
+  l8      169.23 ms    6.085 decode steps  range [6.060, 6.106]  same logits every call True
+  f1       34.18 ms    1.229 decode steps  range [1.221, 1.263]  same logits every call True
+  f2       43.12 ms    1.549 decode steps  range [1.547, 1.552]  same logits every call True
+  f3       54.52 ms    1.959 decode steps  range [1.948, 1.983]  same logits every call True
+  f4       66.75 ms    2.399 decode steps  range [2.396, 2.419]  same logits every call True
+  f8      118.88 ms    4.272 decode steps  range [4.254, 4.302]  same logits every call True
+  u1       42.35 ms    1.522 decode steps  range [1.516, 1.529]  same logits every call True
+  u2       55.80 ms    2.007 decode steps  range [1.995, 2.019]  same logits every call True
+  u3       71.70 ms    2.579 decode steps  range [2.568, 2.606]  same logits every call True
+  u4       89.76 ms    3.222 decode steps  range [3.201, 3.242]  same logits every call True
+  u8      156.99 ms    5.644 decode steps  range [5.570, 5.668]  same logits every call True
+  lean identical to prompt: {'l1': True, 'l2': True, 'l3': True, 'l4': True, 'l8': True}
+  fT commit: rows 1 kept 0: next argmax 196980 vs 196980, bit-identical True
+  fT commit: rows 1 kept 0: next argmax 196980 vs 196980, bit-identical True
+  fT commit: rows 1 kept 1: next argmax 220 vs 220, bit-identical True
+  fT commit: rows 2 kept 0: next argmax 196980 vs 196980, bit-identical True
+  fT commit: rows 2 kept 1: next argmax 220 vs 220, bit-identical True
+  fT commit: rows 2 kept 2: next argmax 47776 vs 47776, bit-identical True
+  fT commit: rows 3 kept 0: next argmax 196980 vs 196980, bit-identical True
+  fT commit: rows 3 kept 1: next argmax 220 vs 220, bit-identical True
+  fT commit: rows 3 kept 3: next argmax 220 vs 220, bit-identical True
+  fT commit: rows 4 kept 0: next argmax 196980 vs 196980, bit-identical True
+  fT commit: rows 4 kept 2: next argmax 47776 vs 47776, bit-identical True
+  fT commit: rows 4 kept 4: next argmax 37457 vs 37457, bit-identical True
+  fT commit: rows 8 kept 0: next argmax 196980 vs 196980, bit-identical True
+  fT commit: rows 8 kept 4: next argmax 37457 vs 37457, bit-identical True
+  dseq  vs one-row: argmax equal 8/8, bit-identical 8/8, max |diff| 0, smallest reference margin 0.03225
+  d1    vs one-row: argmax equal 1/1, bit-identical 1/1, max |diff| 0, smallest reference margin 0.0645
+  p1    vs one-row: argmax equal 1/1, bit-identical 1/1, max |diff| 0, smallest reference margin 0.0645
+  p2    vs one-row: argmax equal 2/2, bit-identical 0/2, max |diff| 0.00446, smallest reference margin 0.0645
+  p3    vs one-row: argmax equal 3/3, bit-identical 0/3, max |diff| 0.004916, smallest reference margin 0.0645
+  p4    vs one-row: argmax equal 4/4, bit-identical 0/4, max |diff| 0.007071, smallest reference margin 0.0645
+  p8    vs one-row: argmax equal 8/8, bit-identical 0/8, max |diff| 0.006179, smallest reference margin 0.03225
+  l1    vs one-row: argmax equal 1/1, bit-identical 1/1, max |diff| 0, smallest reference margin 0.0645
+  l2    vs one-row: argmax equal 2/2, bit-identical 0/2, max |diff| 0.00446, smallest reference margin 0.0645
+  l3    vs one-row: argmax equal 3/3, bit-identical 0/3, max |diff| 0.004916, smallest reference margin 0.0645
+  l4    vs one-row: argmax equal 4/4, bit-identical 0/4, max |diff| 0.007071, smallest reference margin 0.0645
+  l8    vs one-row: argmax equal 8/8, bit-identical 0/8, max |diff| 0.006179, smallest reference margin 0.03225
+  f1    vs one-row: argmax equal 1/1, bit-identical 1/1, max |diff| 0, smallest reference margin 0.0645
+  f2    vs one-row: argmax equal 2/2, bit-identical 2/2, max |diff| 0, smallest reference margin 0.0645
+  f3    vs one-row: argmax equal 3/3, bit-identical 3/3, max |diff| 0, smallest reference margin 0.0645
+  f4    vs one-row: argmax equal 4/4, bit-identical 4/4, max |diff| 0, smallest reference margin 0.0645
+  f8    vs one-row: argmax equal 8/8, bit-identical 8/8, max |diff| 0, smallest reference margin 0.03225
+  u1    vs one-row: argmax equal 1/1, bit-identical 1/1, max |diff| 0, smallest reference margin 0.0645
+  u2    vs one-row: argmax equal 2/2, bit-identical 2/2, max |diff| 0, smallest reference margin 0.0645
+  u3    vs one-row: argmax equal 3/3, bit-identical 3/3, max |diff| 0, smallest reference margin 0.0645
+  u4    vs one-row: argmax equal 4/4, bit-identical 4/4, max |diff| 0, smallest reference margin 0.0645
+  u8    vs one-row: argmax equal 8/8, bit-identical 8/8, max |diff| 0, smallest reference margin 0.03225
+  phases d1: total 36.4 ms; attention_products 13.5, norms_gates_residual 8.7, moe 8.6, attention_scores_softmax 1.8, head 1.2, routing 1.0, cache_append_copies 0.6, convolutions 0.6, readback 0.4, embed 0.1, other 0.0
+  phases f4: total 63.5 ms; readback 63.4
+  phases f8: total 114.7 ms; readback 114.7
+  phases l4: total 158.4 ms; moe 44.8, attention_products 41.2, norms_gates_residual 32.1, convolutions 20.5, cache_append_copies 6.8, attention_scores_softmax 4.7, head 4.6, routing 2.6, readback 1.1, embed 0.1, other 0.0
+  phases l8: total 197.2 ms; moe 73.6, attention_products 43.3, norms_gates_residual 33.4, convolutions 20.8, head 9.1, cache_append_copies 7.0, attention_scores_softmax 4.9, routing 3.1, readback 1.8, embed 0.1, other 0.0
+  phases p4: total 278.8 ms; convolutions 99.4, attention_products 76.2, moe 45.5, norms_gates_residual 36.7, cache_append_copies 7.1, attention_scores_softmax 5.2, head 4.6, routing 2.9, readback 1.2, embed 0.1, other 0.0
+  phases p8: total 315.3 ms; convolutions 98.2, attention_products 81.0, moe 73.0, norms_gates_residual 36.3, head 9.1, cache_append_copies 7.1, attention_scores_softmax 5.0, routing 3.4, readback 1.9, embed 0.1, other 0.0
+  phases u4: total 88.8 ms; readback 88.8
+  phases u8: total 158.0 ms; readback 158.0
+  census d1: 889 counted launches; attn-dense-products 48x 8.02 ms, moe_tetra_gu 48x 3.63 ms, attn-dense-out 48x 3.13 ms, moe_tetra_down 48x 2.67 ms, moe_rot 96x 2.03 ms, attn_row 48x 1.56 ms, glue-post-attn 48x 1.32 ms, tv_emb_q4_xf 1x 1.13 ms
+  census f4: 1084 counted launches; moe_tetra_gu 48x 13.65 ms, attn-dense-products-rows 48x 11.50 ms, moe_tetra_down_rows 48x 9.33 ms, attn-dense-out-rows 48x 8.08 ms, tv_emb_q4_xf 4x 4.55 ms, attn_rows 48x 2.77 ms, glue-router-rows 48x 2.43 ms, glue-post-attn-rows 48x 1.50 ms
+  census f8: 1088 counted launches; moe_tetra_gu 48x 26.26 ms, attn-dense-products-rows 48x 22.21 ms, moe_tetra_down_rows 48x 17.40 ms, attn-dense-out-rows 48x 15.78 ms, tv_emb_q4_xf 8x 9.11 ms, attn_rows 48x 4.61 ms, glue-router-rows 48x 2.47 ms, moe_rot_rows 48x 1.89 ms
+  census l4: 292 counted launches; tv_emb_q4_xf 4x 4.52 ms, moe_wsum 48x 0.40 ms
+  census l8: 296 counted launches; tv_emb_q4_xf 8x 9.05 ms, moe_wsum 48x 0.43 ms
+  census p4: 628 counted launches; attn-dense-widen 336x 26.08 ms, tv_emb_q4_xf 4x 4.60 ms, moe_wsum 48x 0.76 ms
+  census p8: 632 counted launches; attn-dense-widen 336x 26.24 ms, tv_emb_q4_xf 8x 9.14 ms, moe_wsum 48x 0.71 ms
+  census u4: 1180 counted launches; moe_union_gu 48x 28.20 ms, moe_union_down 48x 15.97 ms, attn-dense-products-rows 48x 10.57 ms, attn-dense-out-rows 48x 7.44 ms, tv_emb_q4_xf 4x 4.57 ms, attn_rows 48x 2.82 ms, glue-router-rows 48x 2.30 ms, glue-post-attn-rows 48x 1.43 ms
+  census u8: 1184 counted launches; moe_union_gu 48x 54.68 ms, moe_union_down 48x 29.78 ms, attn-dense-products-rows 48x 20.93 ms, attn-dense-out-rows 48x 14.89 ms, tv_emb_q4_xf 8x 9.12 ms, attn_rows 48x 4.58 ms, moe_union_build 48x 2.81 ms, glue-router-rows 48x 2.39 ms
+== context 4000: prefill 34.34 s, memory at the end 12.627 GB
+  dseq     30.02 ms    1.000 decode steps  range [1.000, 1.000]  same logits every call True
+  d1       33.23 ms    1.106 decode steps  range [1.100, 1.109]  same logits every call True
+  p1       33.06 ms    1.100 decode steps  range [1.091, 1.103]  same logits every call True
+  p2      189.79 ms    6.315 decode steps  range [6.269, 6.351]  same logits every call True
+  p3      202.79 ms    6.754 decode steps  range [6.688, 6.793]  same logits every call True
+  p4      211.54 ms    7.050 decode steps  range [7.023, 7.060]  same logits every call True
+  p8      258.61 ms    8.609 decode steps  range [8.605, 8.676]  same logits every call True
+  l1       33.72 ms    1.121 decode steps  range [1.112, 1.151]  same logits every call True
+  l2      159.16 ms    5.296 decode steps  range [5.289, 5.310]  same logits every call True
+  l3      172.49 ms    5.737 decode steps  range [5.692, 5.769]  same logits every call True
+  l4      180.82 ms    6.017 decode steps  range [5.986, 6.073]  same logits every call True
+  l8      228.59 ms    7.606 decode steps  range [7.582, 7.645]  same logits every call True
+  f1       36.59 ms    1.219 decode steps  range [1.218, 1.222]  same logits every call True
+  f2       46.18 ms    1.537 decode steps  range [1.536, 1.546]  same logits every call True
+  f3       59.32 ms    1.974 decode steps  range [1.957, 1.984]  same logits every call True
+  f4       73.27 ms    2.440 decode steps  range [2.396, 2.480]  same logits every call True
+  f8      127.42 ms    4.244 decode steps  range [4.196, 4.343]  same logits every call True
+  u1       44.82 ms    1.490 decode steps  range [1.483, 1.501]  same logits every call True
+  u2       59.97 ms    1.997 decode steps  range [1.984, 2.008]  same logits every call True
+  u3       77.37 ms    2.573 decode steps  range [2.558, 2.593]  same logits every call True
+  u4       94.83 ms    3.154 decode steps  range [3.134, 3.188]  same logits every call True
+  u8      164.04 ms    5.474 decode steps  range [5.439, 5.530]  same logits every call True
+  lean identical to prompt: {'l1': True, 'l2': True, 'l3': True, 'l4': True, 'l8': True}
+  fT commit: rows 1 kept 0: next argmax 196988 vs 196988, bit-identical True
+  fT commit: rows 1 kept 0: next argmax 196988 vs 196988, bit-identical True
+  fT commit: rows 1 kept 1: next argmax 149878 vs 149878, bit-identical True
+  fT commit: rows 2 kept 0: next argmax 196988 vs 196988, bit-identical True
+  fT commit: rows 2 kept 1: next argmax 149878 vs 149878, bit-identical True
+  fT commit: rows 2 kept 2: next argmax 183306 vs 183306, bit-identical True
+  fT commit: rows 3 kept 0: next argmax 196988 vs 196988, bit-identical True
+  fT commit: rows 3 kept 1: next argmax 149878 vs 149878, bit-identical True
+  fT commit: rows 3 kept 3: next argmax 151475 vs 151475, bit-identical True
+  fT commit: rows 4 kept 0: next argmax 196988 vs 196988, bit-identical True
+  fT commit: rows 4 kept 2: next argmax 183306 vs 183306, bit-identical True
+  fT commit: rows 4 kept 4: next argmax 196988 vs 196988, bit-identical True
+  fT commit: rows 8 kept 0: next argmax 196988 vs 196988, bit-identical True
+  fT commit: rows 8 kept 4: next argmax 196988 vs 196988, bit-identical True
+  dseq  vs one-row: argmax equal 8/8, bit-identical 8/8, max |diff| 0, smallest reference margin 0.09549
+  d1    vs one-row: argmax equal 1/1, bit-identical 1/1, max |diff| 0, smallest reference margin 1.43
+  p1    vs one-row: argmax equal 1/1, bit-identical 1/1, max |diff| 0, smallest reference margin 1.43
+  p2    vs one-row: argmax equal 2/2, bit-identical 0/2, max |diff| 0.004908, smallest reference margin 1.43
+  p3    vs one-row: argmax equal 3/3, bit-identical 0/3, max |diff| 0.005073, smallest reference margin 0.09549
+  p4    vs one-row: argmax equal 4/4, bit-identical 0/4, max |diff| 0.006774, smallest reference margin 0.09549
+  p8    vs one-row: argmax equal 8/8, bit-identical 0/8, max |diff| 0.006159, smallest reference margin 0.09549
+  l1    vs one-row: argmax equal 1/1, bit-identical 1/1, max |diff| 0, smallest reference margin 1.43
+  l2    vs one-row: argmax equal 2/2, bit-identical 0/2, max |diff| 0.004908, smallest reference margin 1.43
+  l3    vs one-row: argmax equal 3/3, bit-identical 0/3, max |diff| 0.005073, smallest reference margin 0.09549
+  l4    vs one-row: argmax equal 4/4, bit-identical 0/4, max |diff| 0.006774, smallest reference margin 0.09549
+  l8    vs one-row: argmax equal 8/8, bit-identical 0/8, max |diff| 0.006159, smallest reference margin 0.09549
+  f1    vs one-row: argmax equal 1/1, bit-identical 1/1, max |diff| 0, smallest reference margin 1.43
+  f2    vs one-row: argmax equal 2/2, bit-identical 2/2, max |diff| 0, smallest reference margin 1.43
+  f3    vs one-row: argmax equal 3/3, bit-identical 3/3, max |diff| 0, smallest reference margin 0.09549
+  f4    vs one-row: argmax equal 4/4, bit-identical 4/4, max |diff| 0, smallest reference margin 0.09549
+  f8    vs one-row: argmax equal 8/8, bit-identical 8/8, max |diff| 0, smallest reference margin 0.09549
+  u1    vs one-row: argmax equal 1/1, bit-identical 1/1, max |diff| 0, smallest reference margin 1.43
+  u2    vs one-row: argmax equal 2/2, bit-identical 2/2, max |diff| 0, smallest reference margin 1.43
+  u3    vs one-row: argmax equal 3/3, bit-identical 3/3, max |diff| 0, smallest reference margin 0.09549
+  u4    vs one-row: argmax equal 4/4, bit-identical 4/4, max |diff| 0, smallest reference margin 0.09549
+  u8    vs one-row: argmax equal 8/8, bit-identical 8/8, max |diff| 0, smallest reference margin 0.09549
+  phases d1: total 37.2 ms; attention_products 13.3, norms_gates_residual 8.4, moe 8.3, attention_scores_softmax 3.3, head 1.2, routing 1.0, cache_append_copies 0.6, convolutions 0.5, readback 0.4, embed 0.1, other 0.0
+  phases f4: total 69.2 ms; readback 69.2
+  phases f8: total 128.4 ms; readback 128.4
+  phases l4: total 261.8 ms; attention_products 92.1, moe 44.6, cache_append_copies 38.7, norms_gates_residual 32.8, attention_scores_softmax 23.9, convolutions 21.2, head 4.6, routing 2.7, readback 1.0, embed 0.1, other 0.0
+  phases l8: total 310.3 ms; attention_products 91.9, moe 73.8, cache_append_copies 40.0, norms_gates_residual 37.6, attention_scores_softmax 27.9, convolutions 24.5, head 9.1, routing 3.4, readback 2.0, embed 0.1, other 0.0
+  phases p4: total 287.3 ms; attention_products 115.3, moe 44.4, cache_append_copies 38.9, norms_gates_residual 33.6, attention_scores_softmax 23.9, convolutions 22.5, head 4.6, routing 2.8, readback 1.1, embed 0.1, other 0.0
+  phases p8: total 332.3 ms; attention_products 117.7, moe 72.5, cache_append_copies 43.3, norms_gates_residual 34.8, attention_scores_softmax 27.7, convolutions 21.9, head 9.1, routing 3.3, readback 1.9, embed 0.1, other 0.0
+  phases u4: total 93.3 ms; readback 93.3
+  phases u8: total 163.6 ms; readback 163.6
+  census d1: 889 counted launches; attn-dense-products 48x 7.96 ms, moe_tetra_gu 48x 3.64 ms, attn_row 48x 3.15 ms, attn-dense-out 48x 3.09 ms, moe_tetra_down 48x 2.61 ms, moe_rot 96x 2.03 ms, glue-post-attn 48x 1.29 ms, glue-gate-down 48x 1.13 ms
+  census f4: 1084 counted launches; moe_tetra_gu 48x 14.10 ms, attn-dense-products-rows 48x 11.93 ms, moe_tetra_down_rows 48x 9.63 ms, attn-dense-out-rows 48x 8.41 ms, attn_rows 48x 5.84 ms, tv_emb_q4_xf 4x 4.55 ms, glue-router-rows 48x 2.48 ms, glue-post-attn-rows 48x 1.53 ms
+  census f8: 1088 counted launches; moe_tetra_gu 48x 28.03 ms, attn-dense-products-rows 48x 23.80 ms, moe_tetra_down_rows 48x 18.53 ms, attn-dense-out-rows 48x 16.91 ms, attn_rows 48x 10.99 ms, tv_emb_q4_xf 8x 9.12 ms, glue-router-rows 48x 2.58 ms, moe_rot_rows 48x 2.04 ms
+  census l4: 292 counted launches; tv_emb_q4_xf 4x 4.60 ms, moe_wsum 48x 0.54 ms
+  census l8: 296 counted launches; tv_emb_q4_xf 8x 9.12 ms, moe_wsum 48x 0.59 ms
+  census p4: 628 counted launches; attn-dense-widen 336x 26.75 ms, tv_emb_q4_xf 4x 4.61 ms, moe_wsum 48x 0.56 ms
+  census p8: 632 counted launches; attn-dense-widen 336x 27.29 ms, tv_emb_q4_xf 8x 9.14 ms, moe_wsum 48x 0.61 ms
+  census u4: 1180 counted launches; moe_union_gu 48x 29.72 ms, moe_union_down 48x 16.69 ms, attn-dense-products-rows 48x 11.17 ms, attn-dense-out-rows 48x 7.88 ms, attn_rows 48x 6.04 ms, tv_emb_q4_xf 4x 4.57 ms, glue-router-rows 48x 2.40 ms, glue-post-attn-rows 48x 1.50 ms
+  census u8: 1184 counted launches; moe_union_gu 48x 54.14 ms, moe_union_down 48x 29.36 ms, attn-dense-products-rows 48x 20.81 ms, attn-dense-out-rows 48x 14.80 ms, attn_rows 48x 10.40 ms, tv_emb_q4_xf 8x 9.13 ms, moe_union_build 48x 2.48 ms, glue-router-rows 48x 2.37 ms

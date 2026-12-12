@@ -40,3 +40,9 @@ The spec run takes `--spec-moe both`: arms k3, k5, k7 (once a slot) and u3, u5, 
 gate. Estimate of the whole job: 18 to 28 minutes on `l4x1` ($0.24 to $0.37), 15 to 23 minutes on `l40sx1`
 ($0.45 to $0.69), under the 40-minute timeout. Prediction (this agent, L40S): c(u4) 0.1 to 0.5 below c(f4), c(u8)
 0.4 to 1.2 below c(f8); every u row bit-identical to the reference; uK above kK by 0.05 to 0.25 in the ratio over plain.
+
+## 3. Card: L4 instead of L40S (2026-12-11, at submission)
+
+The l40sx1 job 6b1c8020cc12545d65634d01 was cancelled before it started: no L40S capacity. The job ran on l4x1
+(6b1c83a5cc12545d65635ba8), 17.9 minutes, 0.24 $. The predictions were signed for the L40S; they are read on L4
+decode steps and marked so in `docs/mesures/inkling-nuit-cuda-2026-12-12.txt`.

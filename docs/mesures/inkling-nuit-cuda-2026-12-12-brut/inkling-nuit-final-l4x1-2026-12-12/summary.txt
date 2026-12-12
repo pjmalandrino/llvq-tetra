@@ -1,0 +1,132 @@
+inkrun pre-base-p4 exit 0 (23:54:05)
+inkrun pre-best-p4 exit 0 (23:54:42)
+inkrun pre-q8-p4 exit 0 (23:55:41)
+inkrun pre-q8best-p4 exit 0 (23:56:41)
+preflight: best writes base's logits, q8 decodes the Mac's values, q8+best writes q8's logits
+inkrun p1ab-p32-full exit 0 (23:58:10)
+inkrun q8ab-p32-full exit 0 (23:59:48)
+inkrun spec-pre-q8best exit 0 (00:01:01)
+inkrun spec-base exit 0 (00:05:28)
+base: inkrun: spec reasoning plain: 36.0 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.00 tokens a pass
+base: inkrun: spec reasoning k3: 42.8 tok/s, x1.191 [1.191, 1.192] over plain, accepted 142/192, 3.16 tokens a pass
+base: inkrun: spec reasoning k5: 41.3 tok/s, x1.148 [1.148, 1.149] over plain, accepted 154/240, 4.21 tokens a pass
+base: inkrun: spec reasoning k7: 34.9 tok/s, x0.970 [0.969, 0.971] over plain, accepted 158/308, 4.59 tokens a pass
+base: inkrun: spec code plain: 36.1 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+base: inkrun: spec code k3: 32.6 tok/s, x0.903 [0.903, 0.903] over plain, accepted 232/498, 2.41 tokens a pass
+base: inkrun: spec code k5: 26.0 tok/s, x0.721 [0.719, 0.724] over plain, accepted 252/750, 2.67 tokens a pass
+base: inkrun: spec code k7: 20.8 tok/s, x0.576 [0.576, 0.576] over plain, accepted 256/1022, 2.74 tokens a pass
+base: inkrun: spec chat plain: 35.8 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.00 tokens a pass
+base: inkrun: spec chat k3: 30.2 tok/s, x0.844 [0.844, 0.844] over plain, accepted 180/426, 2.24 tokens a pass
+base: inkrun: spec chat k5: 23.8 tok/s, x0.664 [0.664, 0.665] over plain, accepted 194/650, 2.45 tokens a pass
+base: inkrun: spec chat k7: 18.8 tok/s, x0.524 [0.522, 0.526] over plain, accepted 196/896, 2.48 tokens a pass
+base: inkrun: spec gate: every drafted generation equals the plain one
+inkrun spec-best exit 0 (00:09:59)
+best: inkrun: spec reasoning plain: 34.5 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.00 tokens a pass
+best: inkrun: spec reasoning k3: 42.4 tok/s, x1.227 [1.227, 1.228] over plain, accepted 142/192, 3.16 tokens a pass
+best: inkrun: spec reasoning k5: 40.9 tok/s, x1.184 [1.182, 1.186] over plain, accepted 154/240, 4.21 tokens a pass
+best: inkrun: spec reasoning k7: 34.6 tok/s, x1.001 [1.001, 1.001] over plain, accepted 158/308, 4.59 tokens a pass
+best: inkrun: spec code plain: 34.7 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+best: inkrun: spec code k3: 32.3 tok/s, x0.932 [0.931, 0.933] over plain, accepted 232/498, 2.41 tokens a pass
+best: inkrun: spec code k5: 25.8 tok/s, x0.744 [0.743, 0.745] over plain, accepted 252/750, 2.67 tokens a pass
+best: inkrun: spec code k7: 20.6 tok/s, x0.593 [0.592, 0.594] over plain, accepted 256/1022, 2.74 tokens a pass
+best: inkrun: spec chat plain: 34.5 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.00 tokens a pass
+best: inkrun: spec chat k3: 30.1 tok/s, x0.872 [0.871, 0.873] over plain, accepted 180/426, 2.24 tokens a pass
+best: inkrun: spec chat k5: 23.7 tok/s, x0.685 [0.685, 0.686] over plain, accepted 194/650, 2.45 tokens a pass
+best: inkrun: spec chat k7: 18.7 tok/s, x0.541 [0.540, 0.541] over plain, accepted 196/896, 2.48 tokens a pass
+best: inkrun: spec gate: every drafted generation equals the plain one
+inkrun spec-q8best exit 0 (00:15:42)
+q8best: inkrun: spec reasoning plain: 39.5 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.00 tokens a pass
+q8best: inkrun: spec reasoning k3: 36.4 tok/s, x0.921 [0.921, 0.922] over plain, accepted 142/192, 3.16 tokens a pass
+q8best: inkrun: spec reasoning k5: 34.5 tok/s, x0.873 [0.873, 0.873] over plain, accepted 154/240, 4.21 tokens a pass
+q8best: inkrun: spec reasoning k7: 28.8 tok/s, x0.729 [0.729, 0.730] over plain, accepted 158/308, 4.59 tokens a pass
+q8best: inkrun: spec code plain: 39.5 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+q8best: inkrun: spec code k3: 27.8 tok/s, x0.703 [0.702, 0.704] over plain, accepted 232/498, 2.41 tokens a pass
+q8best: inkrun: spec code k5: 21.8 tok/s, x0.552 [0.552, 0.552] over plain, accepted 250/750, 2.67 tokens a pass
+q8best: inkrun: spec code k7: 17.1 tok/s, x0.434 [0.433, 0.435] over plain, accepted 254/1022, 2.74 tokens a pass
+q8best: inkrun: spec chat plain: 39.5 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+q8best: inkrun: spec chat k3: 25.6 tok/s, x0.649 [0.648, 0.649] over plain, accepted 218/540, 2.22 tokens a pass
+q8best: inkrun: spec chat k5: 19.7 tok/s, x0.499 [0.499, 0.499] over plain, accepted 232/830, 2.41 tokens a pass
+q8best: inkrun: spec chat k7: 15.3 tok/s, x0.387 [0.386, 0.387] over plain, accepted 234/1148, 2.44 tokens a pass
+q8best: inkrun: spec gate: every drafted generation equals the plain one
+inkrun mem-base-p2000 exit 0 (00:16:46)
+inkrun mem-best-p2000 exit 0 (00:17:51)
+inkrun mem-q8best-p2000 exit 0 (00:19:21)
+fastest configuration of (i) and (ii), by its ratio over base in its own process: q8
+inkrun ktimes-q8-p32 exit 0 (00:20:21)
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-nuit-final-l4x1-2026-12-12/logits-p1ab-p32-full.f32.base
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-nuit-final-l4x1-2026-12-12/logits-p1ab-p32-full.f32.best
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-nuit-final-l4x1-2026-12-12/logits-p1ab-p32-full.f32.down2
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-nuit-final-l4x1-2026-12-12/logits-p1ab-p32-full.f32.five
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-nuit-final-l4x1-2026-12-12/logits-p1ab-p32-full.f32.gu2
+c79e38c0816dfdcb8992d34b3bbac1364b723437b8c394bc81170d10347e532c  /out/inkling-nuit-final-l4x1-2026-12-12/logits-pre-base-p4.f32
+c79e38c0816dfdcb8992d34b3bbac1364b723437b8c394bc81170d10347e532c  /out/inkling-nuit-final-l4x1-2026-12-12/logits-pre-best-p4.f32
+7d1d860a70f0fee091a9766e14b176f0f9ea115f5fa17682ffd0312e165c9e2b  /out/inkling-nuit-final-l4x1-2026-12-12/logits-pre-q8-p4.f32
+7d1d860a70f0fee091a9766e14b176f0f9ea115f5fa17682ffd0312e165c9e2b  /out/inkling-nuit-final-l4x1-2026-12-12/logits-pre-q8best-p4.f32
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-nuit-final-l4x1-2026-12-12/logits-q8ab-p32-full.f32.base
+aec0ee8143113e6c067e864bc96eab17d473a72641a23168ffe651bac7859fd0  /out/inkling-nuit-final-l4x1-2026-12-12/logits-q8ab-p32-full.f32.q8
+aec0ee8143113e6c067e864bc96eab17d473a72641a23168ffe651bac7859fd0  /out/inkling-nuit-final-l4x1-2026-12-12/logits-q8ab-p32-full.f32.q8p1
+== (i) phase 1 and 2 arms, one process, rounds rotated (prereg: phase 2 experts)
+  base     36.81 tok/s, rounds [36.62, 36.9], x1.0000 [1.0000, 1.0000] over base, logits as base True
+  five     38.36 tok/s, rounds [38.27, 38.6], x1.0437 [1.0396, 1.0481] over base, logits as base True, phase 2 rule: KEEP
+  down2    35.00 tok/s, rounds [34.89, 35.11], x0.9514 [0.9457, 0.9549] over base, logits as base True, phase 2 rule: DROP
+  gu2      36.34 tok/s, rounds [36.2, 36.45], x0.9880 [0.9835, 0.9915] over base, logits as base True, phase 2 rule: DROP
+  best     35.96 tok/s, rounds [35.86, 36.11], x0.9783 [0.9760, 0.9826] over base, logits as base True, phase 2 rule: DROP
+== (ii) base, q8, q8+best, one process, rounds rotated
+  base       36.67 tok/s, rounds [36.51, 36.8], x1.0000 [1.0000, 1.0000] over base, own round 0 repeated True
+  q8         42.17 tok/s, rounds [41.94, 42.24], x1.1499 [1.1432, 1.1572] over base, own round 0 repeated True
+  q8+best    41.47 tok/s, rounds [41.35, 41.6], x1.1325 [1.1278, 1.1338] over base, own round 0 repeated True
+  tokens of round 0, q8 against base: equal False, first difference at step 18
+  q8+best writes q8's round 0 logits byte for byte: True
+  KL of q8 from base, teacher-forced on w0, 300 positions: mean 0.000897, p95 0.002756, max 0.056442; top-1 agreement 297/300; max |dlogit| 2.8158
+== (iii) speculative decoding, tokens gated against plain decode under the same switches
+  base: gate PASSES (0 mismatches); drafter 0.636 GB of weights, its cache at most 3.0 MB; largest used after a generation 10.82 GB
+    reasoning plain   36.0 tok/s; k3 42.8 tok/s x1.191 [1.191, 1.192] 3.16/pass; k5 41.3 tok/s x1.148 [1.148, 1.149] 4.21/pass; k7 34.9 tok/s x0.970 [0.969, 0.971] 4.59/pass
+    code      plain   36.1 tok/s; k3 32.6 tok/s x0.903 [0.903, 0.903] 2.41/pass; k5 26.0 tok/s x0.721 [0.719, 0.724] 2.67/pass; k7 20.8 tok/s x0.576 [0.576, 0.576] 2.74/pass
+    chat      plain   35.8 tok/s; k3 30.2 tok/s x0.844 [0.844, 0.844] 2.24/pass; k5 23.8 tok/s x0.664 [0.664, 0.665] 2.45/pass; k7 18.8 tok/s x0.524 [0.522, 0.526] 2.48/pass
+    best K on reasoning: k3, x1.191 over plain base in the same process
+  best: gate PASSES (0 mismatches); drafter 0.636 GB of weights, its cache at most 3.0 MB; largest used after a generation 11.02 GB
+    reasoning plain   34.5 tok/s; k3 42.4 tok/s x1.227 [1.227, 1.228] 3.16/pass; k5 40.9 tok/s x1.184 [1.182, 1.186] 4.21/pass; k7 34.6 tok/s x1.001 [1.001, 1.001] 4.59/pass
+    code      plain   34.7 tok/s; k3 32.3 tok/s x0.932 [0.931, 0.933] 2.41/pass; k5 25.8 tok/s x0.744 [0.743, 0.745] 2.67/pass; k7 20.6 tok/s x0.593 [0.592, 0.594] 2.74/pass
+    chat      plain   34.5 tok/s; k3 30.1 tok/s x0.872 [0.871, 0.873] 2.24/pass; k5 23.7 tok/s x0.685 [0.685, 0.686] 2.45/pass; k7 18.7 tok/s x0.541 [0.540, 0.541] 2.48/pass
+    best K on reasoning: k3, x1.227 over plain best in the same process
+  q8+best: gate PASSES (0 mismatches); drafter 0.636 GB of weights, its cache at most 3.0 MB; largest used after a generation 10.45 GB
+    reasoning plain   39.5 tok/s; k3 36.4 tok/s x0.921 [0.921, 0.922] 3.16/pass; k5 34.5 tok/s x0.873 [0.873, 0.873] 4.21/pass; k7 28.8 tok/s x0.729 [0.729, 0.730] 4.59/pass
+    code      plain   39.5 tok/s; k3 27.8 tok/s x0.703 [0.702, 0.704] 2.41/pass; k5 21.8 tok/s x0.552 [0.552, 0.552] 2.67/pass; k7 17.1 tok/s x0.434 [0.433, 0.435] 2.74/pass
+    chat      plain   39.5 tok/s; k3 25.6 tok/s x0.649 [0.648, 0.649] 2.22/pass; k5 19.7 tok/s x0.499 [0.499, 0.499] 2.41/pass; k7 15.3 tok/s x0.387 [0.386, 0.387] 2.44/pass
+    best K on reasoning: k3, x0.921 over plain q8+best in the same process
+== (iv) memory at a 2,000-token prompt of w0, bounded cache (16 GB card budget)
+  base    end 10.78 GB, peak 11.79 GB: inside 16 GB
+  best    end 10.71 GB, peak 11.69 GB: inside 16 GB
+  q8best  end 10.14 GB, peak 11.15 GB: inside 16 GB
+  a spec configuration adds the drafter's weights and cache to its row (computed, not measured at 2,000 tokens)
+
+== FINAL TABLE (tok/s: median of round medians; range: round medians; ratio: over base in the same process)
+configuration                        tok/s       round range  x base   GB end/peak@2000  tokens
+base                                 36.81    [36.62, 36.90]   1.000      10.78 / 11.79  logits = base
+five                                 38.36    [38.27, 38.60]   1.044                  -  logits = base
+down2                                35.00    [34.89, 35.11]   0.951                  -  logits = base
+gu2                                  36.34    [36.20, 36.45]   0.988                  -  logits = base
+best                                 35.96    [35.86, 36.11]   0.978      10.71 / 11.69  logits = base
+q8 (process ii)                      42.17    [41.94, 42.24]   1.150                  -  tokens differ from base at step 18 (class B)
+q8+best (process ii)                 41.47    [41.35, 41.60]   1.133      10.14 / 11.15  logits = q8, tokens differ from base at step 18 (class B)
+base + spec k3, reasoning            42.84    [42.62, 43.05]       -      11.42 / 12.43  tokens = plain base; x1.191 over plain base
+best + spec k3, reasoning            42.40    [42.29, 42.51]       -      11.35 / 12.33  tokens = plain best; x1.227 over plain best
+q8+best + spec k3, reasoning         36.36    [36.28, 36.45]       -      10.78 / 11.79  tokens = plain q8+best; x0.921 over plain q8+best
+spec rows: ratio over plain under the same switches is in (iii); their GB adds the drafter (computed).
+== CENSUS p1 base attn_q8 on: 889.0 counted launches a step, 25.47 ms of drained kernels a step
+  attn-dense-products-q8         48.0 a step    100.6 us each    4.83 ms a step
+  moe_tetra_gu                   48.0 a step     74.3 us each    3.56 ms a step
+  moe_tetra_down                 48.0 a step     54.0 us each    2.59 ms a step
+  moe_rot                        96.0 a step     20.8 us each    2.00 ms a step
+  attn-dense-out-q8              48.0 a step     40.2 us each    1.93 ms a step
+  glue-post-attn                 48.0 a step     24.7 us each    1.19 ms a step
+  glue-gate-down                 48.0 a step     23.6 us each    1.13 ms a step
+  tv_emb_q4_xf                    1.0 a step   1133.8 us each    1.13 ms a step
+  attn_row                       48.0 a step     21.5 us each    1.03 ms a step
+  glue-gate-apply                48.0 a step     20.5 us each    0.99 ms a step
+  attn-dense-finish              48.0 a step     16.0 us each    0.77 ms a step
+  glue-top8                      48.0 a step     15.3 us each    0.74 ms a step
+  glue-router                    48.0 a step     14.9 us each    0.72 ms a step
+  glue-pre                       24.0 a step     20.7 us each    0.50 ms a step
+  glue-pre-a                     24.0 a step     19.7 us each    0.47 ms a step
+  glue-post-mlp                  48.0 a step      9.3 us each    0.45 ms a step

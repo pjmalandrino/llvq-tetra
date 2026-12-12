@@ -1,0 +1,179 @@
+Inkling 2 Mini on CUDA, the night of 2026-12-11 to 2026-12-12: the verifier pass, int8 attention in it, and
+--spec-k auto. Integration branch debit/inkling-nuit-integ-2026-12-12.
+
+Every number is labelled measured, computed or estimated. Measured means read in a card job's output, under
+docs/mesures/inkling-nuit-cuda-2026-12-12-brut/<job>/ (logits files left in the bucket). Every card is an L4
+(l4x1, 0.80 $/h); every L40S submission of the night was cancelled before it started (no L40S capacity), so no
+number here is an L40S number. Ratios are over the plain step or plain decode of the same process and round.
+
+Night closed after 01:52 UTC by the Hugging Face prepaid credit (HTTP 402 on the next submit); the headline job was
+cancelled during its memory step.
+
+1. Jobs
+
+| job | id | started-finished UTC | min | $ | prereg |
+|---|---|---|---|---|---|
+| phase 1 (cited) | 6b1c6bc4cc12545d6562f71f | 22:21:49-22:31:38 | 9.8 | 0.131 | phase1-five; journal inkling-phase1-l4-2026-12-11.txt |
+| attn-q8 (cited) | 6b1c780883f78225c49ecdab | 22:26:39-22:39:51 | 13.2 | 0.176 | its journal on debit/inkling-attn-q8-cuda-2026-12-11 |
+| spec-s1 (+fT, S2) | 6b1c83a5cc12545d65635ba8 | 23:14:02-23:31:53 | 17.9 | 0.238 | spec-s1, spec-ft, spec-s2 |
+| nuit-final | 6b1c8c53cc12545d65637bfa | 23:51:05-00:20:28 | 29.4 | 0.392 | nuit-final, phase2-experts |
+| rows-wide | 6b1c92f5cc12545d656396e3 | 00:19:22-00:30:47 | 11.4 | 0.152 | rows-wide |
+| spec-trace | 6b1c9f7c83f78225c49f6818 | 01:17:57-01:32:04 | 14.1 | 0.188 | spec-trace |
+| headline (cut) | 6b1ca4b6cc12545d6563ce69 | 01:34:52-cancelled | ~18 | ~0.24 | headline |
+
+Minutes: started_at to finished_at of `HfApi().inspect_job` (measured); the headline job has no finished_at, its
+last output is 01:52:36 plus the memory step under way, about 18 minutes (estimated). Night total 113.8 minutes,
+1.52 $ (computed at 0.80 $/h). Cancelled before start, 0 $: 6b1c8020cc12545d65634d01 (spec-s1 l40sx1),
+6b1c89c6cc12545d656373c5 (nuit-final l40sx1), 6b1ca4b283f78225c49f79bd (headline l40sx1).
+
+2. Bits (measured)
+
+- Every rows arm built on the served kernels (f, u, w, s gate in spec) wrote the one-row reference's logits bit
+  for bit, at 500 and 4,000 tokens, base and q8+five: spec-s1 f1-f8 and u1-u4, rows-wide w1-w8, spec-trace w1-w8
+  in two configurations, 23 commit checks green in each.
+- The prompt path arms p and l keep the argmax and are not bit-identical (max |diff| 0.0071): closed as a verifier.
+- nuit-final: five, down2, gu2 and best write base's logits byte for byte (p1ab, 32 tokens). q8 decodes the Mac's
+  int8 digest d4cb2bf2...; q8+best writes q8's logits byte for byte. q8 tokens differ from base at step 18
+  (class B); KL of q8 from base on w0, 300 positions: mean 0.000897, p95 0.002756, top-1 297/300.
+- Every speculative run of the night passed its token gate against plain decode under the same switches:
+  spec-s1 (base), nuit-final (base, best, q8+best), rows-wide (base, q8+best), spec-trace (18 prompts, base) and
+  headline (base and q8+five, the shared-expert kernels in the rows pass).
+
+3. The verifier pass, decode steps at 500 tokens on the L4 (measured)
+
+| rows | p (prompt path) | f (one-row kernels, T times) | w (wide, rows-wide job) | w (trace job, base) | w (trace job, q8+five) |
+|---|---|---|---|---|---|
+| 1 | 1.13 (d1) | 1.229 | 1.194 | 1.110 | 1.125 |
+| 2 | - | - | 1.404 | 1.342 | 1.409 |
+| 4 | 5.631 | 2.399 | 1.872 | 1.825 | 2.098 |
+| 8 | - | 4.272 | 2.890 | 2.898 | 3.570 |
+
+In milliseconds, trace job: plain step 28.56 base, 23.58 q8+five; w4 52.13 and 49.47; w8 82.78 and 84.18.
+
+Census of w4 against f4, base (rows-wide job, ms a pass): MoE gate-up and down 11.10 + 7.58 = 18.68 against 23.05;
+attention products 8.29 against 11.47; attention out 3.35 against 8.09; head 1.60 against 4.56. Router rows 2.49
+(the wide router was built after this job; its speed alone is not measured).
+
+4. Speculative decoding, ratio over plain (measured, one timed round per cell unless a range is given)
+
+Old forms, fixed K (spec-s1 then nuit-final, slot and union MoE in the rows pass): reasoning k3 x1.188 / x1.191,
+code k3 x0.900 / x0.903, chat k3 x0.840 / x0.844. Under q8+best, k3 on reasoning x0.921: the rows pass did not get
+the int8 attention's speed then.
+
+Wide rows (rows-wide job, one prompt a usage, plain 34.9 tok/s): reasoning w3 x1.518, w5 x1.555, old auto x1.482;
+code w3 x1.150, old auto x1.059; chat w3 x1.074, old auto x1.104. q8+best: reasoning w3 x1.428, auto x1.342. Old
+auto chose 64 plain steps in 120 passes on code (back-off of 8 plain steps after two misses).
+
+Tuned auto (spec-trace replay, computed): fitted on 9 prompts, read on the 9 others. Replay error on w3 and w5:
+median 1.2 %, one outlier gsm8k-0000 w3 at -45.8 % (the first spec run of the process, compile warmup). Rule kept
+5,0.8,0,0,8,0. Held-out ratio over plain, base: auto 1.673 / 1.347 / 1.200 (reasoning / code / chat) against best
+fixed K 1.527 / 1.317 / 1.142; with q8+five costs 1.474 / 1.234 / 1.103 against 1.324 / 1.173 / 1.068.
+
+Headline job, held-out prompts (gsm8k 4, 5; MT-Bench 123, 125; 084, 085), shared MoE in the rows pass, measured:
+
+| config | usage | plain tok/s | s2 | s3 | s5 | auto | auto tok/s | tokens a pass |
+|---|---|---|---|---|---|---|---|---|
+| base | reasoning | 36.5 | 1.341 | 1.424 | 1.428 | 1.605 | 58.6 | 3.64 |
+| base | code | 36.2 | 1.173 | 1.142 | 1.012 | 1.265 | 45.7 | 2.35 |
+| base | chat | 35.5 | 0.946 | 0.873 | 0.741 | 1.060 | 37.6 | 1.73 |
+| q8+five | reasoning | 42.6 | 1.208 | 1.245 | 1.164 | 1.352 | 57.6 | 3.45 |
+| q8+five | code | 42.0 | 0.977 | 0.887 | 0.738 | 1.075 | 45.2 | - |
+| q8+five | chat | 43.5 | 0.871 | 0.781 | 0.624 | 1.010 | 44.0 | - |
+
+Auto is above the best fixed K in all 6 cells and at or above x1.0 in all 6. One timed round: no range.
+
+5. One-row levers and memory (nuit-final, measured)
+
+p1ab at 32 tokens, 7 rounds: five x1.0437 [1.0396, 1.0481] KEEP; down2 x0.9514 DROP; gu2 x0.9880 DROP; best
+(five+down2+gu2) x0.9783. q8ab, 5 rounds: q8 x1.1499 [1.1432, 1.1572], q8+best x1.1325 [1.1278, 1.1338], 42.17
+and 41.47 tok/s against 36.67. q8+best is not a served candidate by the rule (1.13 < 1.15); q8+five was not timed
+in a q8ab process (its plain rate in the headline job, 42.0 to 43.5 tok/s, is a spec-run plain arm).
+
+Memory at a 2,000-token prompt of w0, bounded cache, no drafter: base end 10.78 GB, peak 11.79; best 10.71 / 11.69;
+q8+best 10.14 / 11.15. Drafter 0.636 GB of weights, cache under 3.0 MB. Largest used after a generation, short
+prompts: 10.89 GB base and 10.29 GB q8+five (headline), 11.02 GB (trace).
+
+6. Predictions against measurements
+
+Coordinator, S1 prereg, L40S: clean 4-row pass 1.25 to 1.6 steps. Missed, twice by the coordinator's own count:
+f4 2.40, then w4 1.87 / 1.825 on the L4 (the L40S is not measured). Expert bytes and per-row work did not stay flat.
+
+S1 (this agent): c(p4) 3 to 6 at 500 tokens: 5.63, held; 0.5 to 3 more at 4,000: 7.05, +1.42, held; l4 0.5 to 1.5
+below p4: 1.11 and 1.03, held; no p row bit-identical: held.
+fT: c(f1) 1.00 to 1.15: 1.229 and 1.219, missed; c(f4) 1.5 to 2.4: 2.399, held at the edge; c(f8) 2.3 to 4.0: 4.27,
+missed; f4 below l4 by at least 1.0: 2.12 and 3.58, held; bits: held.
+nuit-final, coordinator (L40S, read on L4): best x1.06 to 1.10: x0.978, missed; q8 x1.08 to 1.15: x1.150, held;
+q8+best x1.15 to 1.25: x1.133, missed; spec reasoning 1.2 to 1.7: k3 x1.191 base, x1.227 best, x0.921 q8+best,
+missed on two of three. This agent: identities held; gate held; spec under best 0.03 to 0.10 below base: it was
+0.036 above, missed; under q8+best within 0.08 of base: 0.270 below, missed; best K 3 or 5: k3, held; memory
+q8+best 0.55 to 0.66 GB below base: 0.64 end, 0.64 peak, held; drafter 0.6 to 0.9 GB: 0.636 weights, held.
+phase2-experts (this session, L4): five x1.040: x1.044, held; down2 x1.030: x0.951, missed; gu2 x1.016, not kept:
+x0.988, not kept, held on the verdict; best x1.08: x0.978, missed.
+rows-wide: identity held; f4 2.3 to 2.5: 2.417, held; w1 1.10 to 1.25: 1.194, held; w2 1.25 to 1.50: 1.404,
+held; w4 1.6 to 1.9: 1.872, held; w8 2.3 to 3.2: 2.890, held; w4 under q8+best within 0.15 of base: not timed in
+that job (trace job, q8+five: +0.27), missed; MoE w4 under 9 ms: 18.68, missed by 2x; head under 2 ms: 1.60, held;
+spec reasoning w3 1.30 to 1.60: 1.518, held; w5 1.25 to 1.60: 1.555, held; code w3 1.00 to 1.25: 1.150, held;
+chat w3 0.95 to 1.15: 1.074, held; auto reasoning at least w3 - 0.03: 1.482 < 1.488, missed; auto code 1.00 to
+1.25: 1.059, held; chat 0.98 to 1.15: 1.104, held; largest used under 10 GB: 10.25 and 10.56 GB, missed.
+spec-trace: gate held; mean accepted length of a chain of 7: reasoning 3.22 (2.2 to 3.4, held), code 2.49 (1.4 to
+2.4, missed), chat 1.52 (1.2 to 2.2, held); drafting a chain of 7, 12 to 25 ms: median 15.4, held; plain step 27
+to 31 ms: 28.29 replay, held; replay within 4 %: 1.2 % median, held (one warmup outlier); w1 1.10 to 1.25: 1.110,
+held; w8 2.6 to 3.1: 2.898, held.
+headline: gates held (both configurations); plain base 34 to 37: 35.5 to 36.5, held; q8+five 40 to 45: 42.0 to
+43.5, held; auto base reasoning 1.45 to 1.80: 1.605, code 1.25 to 1.50: 1.265, chat 1.10 to 1.35: 1.060, missed;
+q8+five 1.30 to 1.65: 1.352, 1.15 to 1.40: 1.075 missed, 1.02 to 1.25: 1.010 missed; auto at least best fixed -
+0.03 in 6 cells: held; strictly above in at least 4: 6, held. Rows s4, s8 and peaks with the drafter: not measured.
+
+7. Not measured
+
+- Anything on an L40S.
+- The shared-expert kernel's speed and its bit identity in a rows-ab (its host replay passes; on the card only the
+  spec gate covered it).
+- The wide router's speed on its own.
+- The peak with the drafter loaded at a 2,000-token prompt (headline mem steps; cut by the credit).
+- q8+five against base in one rotated process; a second timed round of the headline spec cells.
+
+8. Why auto under q8+five is slower on reasoning than auto on base (computed from the trace job)
+
+Plain is 17 % faster under q8+five (23.58 against 28.56 ms), yet auto on reasoning reads 57.6 against 58.6 tok/s.
+On reasoning most tokens come from rows passes, and the rows pass did not get the int8 saving:
+
+| ms a pass | w4 base | w4 q8+five | w8 base | w8 q8+five |
+|---|---|---|---|---|
+| whole pass | 52.13 | 49.47 | 82.78 | 84.18 |
+| attention products rows | 8.30 | 6.26 | 9.01 | 12.51 |
+| attention out rows | 3.34 | 2.65 | 3.62 | 4.80 |
+| MoE wide gate-up + down | 19.44 | 18.49 | 37.83 | 37.17 |
+
+The BF16 rows kernels are almost flat in T (8.30 to 9.01 ms); the int8 ones double (6.26 to 12.51). Cause, read in
+kernels/ink_attn_rows_q8.cu: `q8_dot16` is called once per row t, and it dequantizes the sixteen weights
+(`__byte_perm`, `__fsub_rn`, `__fmaf_rn(s, code, b)`) inside the call, so the dequantization is paid T times. The
+kernel is bound by that arithmetic, not by its bytes. And `five` switches one-row launches only, so its 1 ms does not
+reach the rows pass. The ratio auto sees between a pass and a plain step is steeper under q8+five, so it drafts less
+(3.45 tokens a pass against 3.64) and the absolute rate stays where base is.
+
+Fix to test first: in `ad_products_rows_q8w` and `ad_out_rows_q8w`, dequantize the sixteen weights of a chunk once
+into registers (`float wq[16] = __fmaf_rn(s, q8_code(w, k), b)`), then for each row t accumulate
+`__fmaf_rn(wq[k], x[k], acc[t])` in index order. Each product and each sum is the same operation on the same
+operands, so the bits are unchanged; the host replay `ink_rows_q8_matches_q8.rs` and its mutants check it. Gain,
+estimated: the q8 products rows near the one-row 4.94 ms flat in T, about 1 to 1.5 ms at w4 and 7 to 9 ms at w8.
+Second: a rows form of `five`'s lever, so the 1 ms it saves a plain step also reaches the pass.
+
+9. Morning commands for the operator (nothing runs until the credit is topped up)
+
+The runner Space still holds the image of bd4f2eb1 (Space revision 4fb10375b204b72a9822a8391a52140b0b3ad993,
+PAUSED, read on 2026-12-12): no rebuild. From this worktree at e37fb52c or later, which holds the stamped prereg:
+
+  FLAVOR=l40sx1 IMAGE_SHA=4fb10375b204b72a9822a8391a52140b0b3ad993 ops/jobs/inkling-headline.sh
+
+It runs preflight, spec base and q8+five (s2, s3, s5, auto), the two memory steps with the drafter and the peak
+probe, then rows-ab w and s at 1, 4, 8 rows. Cost, estimated: 13 to 16 minutes, 0.39 to 0.48 $ at 1.80 $/h; hard cap
+its 28-minute timeout, 0.84 $. Its out directory, inkling-headline-l40sx1-2026-12-12, is new: no RETRY needed.
+
+If no L40S is free, the memory and rows steps alone are still missing on the L4. The script has no step selector, so
+the rerun is the whole job: RETRY=2 FLAVOR=l4x1 IMAGE_SHA=4fb10375b204b72a9822a8391a52140b0b3ad993
+ops/jobs/inkling-headline.sh, 15 to 18 minutes, 0.20 to 0.24 $, cap 0.37 $ (estimated; RETRY because
+inkling-headline-l4x1-2026-12-12/ exists in the bucket).
+
+Then, before any further card job, the fix of section 8 on the Mac (host replay and mutants, no card), and one
+rows-ab of w under q8+five to read it.

@@ -1,0 +1,29 @@
+inkrun spec-pre exit 0 (01:21:15)
+inkrun spec-trace exit 0 (01:29:58)
+inkrun rows-base exit 0 (01:30:44)
+inkrun rows-q8five exit 0 (01:31:58)
+== spec-trace: gate PASSES (0 mismatches), 18 prompts, 18 traces, 3250 positions recorded
+== rows-base, context 500: dseq 1.000, d1 1.148, w1 1.110, w2 1.342, w3 1.581, w4 1.825, w5 2.118, w6 2.341, w7 2.594, w8 2.898
+  commit check: 23 cases, 0 not bit-identical
+  dseq  vs one-row: bit-identical 8/8
+  d1    vs one-row: bit-identical 1/1
+  w1    vs one-row: bit-identical 1/1
+  w2    vs one-row: bit-identical 2/2
+  w3    vs one-row: bit-identical 3/3
+  w4    vs one-row: bit-identical 4/4
+  w5    vs one-row: bit-identical 5/5
+  w6    vs one-row: bit-identical 6/6
+  w7    vs one-row: bit-identical 7/7
+  w8    vs one-row: bit-identical 8/8
+== rows-q8five, context 500: dseq 1.000, d1 1.182, w1 1.125, w2 1.409, w3 1.762, w4 2.098, w5 2.464, w6 2.830, w7 3.305, w8 3.570
+  commit check: 23 cases, 0 not bit-identical
+  dseq  vs one-row: bit-identical 8/8
+  d1    vs one-row: bit-identical 1/1
+  w1    vs one-row: bit-identical 1/1
+  w2    vs one-row: bit-identical 2/2
+  w3    vs one-row: bit-identical 3/3
+  w4    vs one-row: bit-identical 4/4
+  w5    vs one-row: bit-identical 5/5
+  w6    vs one-row: bit-identical 6/6
+  w7    vs one-row: bit-identical 7/7
+  w8    vs one-row: bit-identical 8/8
