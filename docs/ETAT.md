@@ -49,6 +49,11 @@ All three sizes share one setting: layout `tetra48`, `LLVQ_EMBED=q4`, `LLVQ_ROT_
   same 8,791-token prompt sent again gets its first token after 0.159 s [0.157, 0.165] against 2.687 s before
   (*measured*, [inkling-cpu-prefix-held](mesures/inkling-cpu-prefix-held-2026-11-26.txt)). Nothing is measured on
   x86 for the cache.
+- **Inkling 2 Mini, speculative decoding**: a bench, not served; `llvq serve` decodes one token a step. On the L40S
+  the block drafter under the CUDA auto rule decodes reasoning at 135.1 tok/s against 72.5 plain, with the same
+  tokens (*measured*, [inkling-nuit-cuda](mesures/inkling-nuit-cuda-2026-12-12.txt) section 14). `inkrun` and
+  `inkspec` reach it through `llvq_llm::decode`, the one engine every backend shares. The int8 attention
+  (`--attn-q8 on`) is an option there and not the default: serving it is the operator's decision.
 
 | size | sealed file | b/param | MMLU | GSM8K | ppl | tok/s served | GB weights on card | GB card used after load |
 |---|---|---|---|---|---|---|---|---|

@@ -855,6 +855,16 @@ cache copies), not the rows: 2 rows cost 4.81 steps and 8 rows 6.05.
 - Overturn: a several-row step under 2.1 decode steps for 4 rows, which would put reasoning at K = 3 above x1.2.
 - Checked: 2026-12-11.
 
+**D6.** On the L40S, Inkling 2 Mini's block drafter under the CUDA auto rule decodes reasoning at 135.1 tok/s against
+72.5 plain (x1.865), with the same tokens as plain decoding. It is a bench figure: `llvq serve` runs no speculative
+decoding. Every backend now reaches it through one engine, `llvq_llm::decode`, whose token gate keeps each emitted
+token the target's own greedy pick.
+- Standing: supported (*measured*, one job, three rounds). Scope: L40S, base configuration, drafter loaded, peak
+  11.790 GB.
+- Evidence: [inkling-nuit-cuda](mesures/inkling-nuit-cuda-2026-12-12.txt) section 14.
+- Overturn: a card run of the engine's code outside the round ranges of section 14.
+- Checked: 2026-12-12.
+
 ## M. Memory
 
 **M1.** Short context, the served files occupy 1.98 / 3.36 / 5.64 GB of card after load at 4B / 8B / 14B, of which the

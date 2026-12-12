@@ -1695,3 +1695,14 @@ O13, the number the long-context speed phase took on main the next day.
 - Phase 1 kept five switches: `bar`, `prefetch`, `downslot`, `down2`, `gu2` and the `all` and `best` lots were taken
   out of the switches the same day, their kernel text left in the units so the hashes do not move; `inkrun`'s
   prompt-path arms `p` and `l` were removed too.
+- One decode engine, `llvq_llm::decode`: a `Target` trait (feed, step, a rows pass with taps and a token gate, max
+  rows, exactness, mark and rollback, stop tokens, a prior cost of a rows pass), a `DraftSource` trait (the Inkling
+  head on CUDA and Metal, the context copy for any target, the Qwen drafter model) and a `Policy` (plain, fixed k,
+  auto). Inkling on CUDA and Metal, Qwen's 4E chain verify (`speculative_greedy`, `lookup_greedy`) and any eager
+  `CausalLm` (one row, so plain decoding) run through it. `lookup_draft` is now a call of the copy matcher. The auto
+  rules read their rows prior from the target, CUDA's L4 estimate and the Mac's slope 0.5, with the same decisions
+  on their replay tests. The Mac's fixed-k loop commits only the rows the gate keeps (audit S5) and restores its
+  taps and deferred rows on every exit (S7). The Mac switches of `layers::phases` are resolved once into booleans
+  when they are set; the seven CUDA switches stay process-wide. `docs/inkrun.md` sorts `inkrun`'s flags into served
+  options and one-measurement flags. New card scripts source `ops/jobs/lib-card.sh` for their preflight; the 32
+  earlier ones are named by stamped preregs and are left as they ran.

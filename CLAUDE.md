@@ -46,7 +46,7 @@ Nine crates, members of `Cargo.toml`.
 | `llvq-bench` | rate-distortion, encoder throughput, decode cost; `f1/rank.rs`, the independent Rust reference the rank kernel's tests compare with (tests and benches only: no product crate depends on it) | none | forbid |
 | `llvq-metal` | macOS GPU micro-benchmarks, MSL shaders | `metal` | allowed |
 | `llvq-cuda` | NVIDIA kernels compiled by NVRTC, 4E, benchmarks | `cudarc`, `cfg(target_os = "linux")` | allowed |
-| `llvq-llm` | forward pass, served configs, corpora, perplexity, MMLU, GSM8K, CPU backend (`fused_cpu`, `tetra_cpu`) | `candle`, `tokenizers`, `hf-hub`, `parquet`, `rayon`, `flate2`, `half`; on macOS `candle-metal-kernels`, `objc2-metal` | allowed |
+| `llvq-llm` | forward pass, served configs, corpora, perplexity, MMLU, GSM8K, CPU backend (`fused_cpu`, `tetra_cpu`), the decode engine (`decode`) | `candle`, `tokenizers`, `hf-hub`, `parquet`, `rayon`, `flate2`, `half`; on macOS `candle-metal-kernels`, `objc2-metal` | allowed |
 | `llvq-runtime` | the `llvq` binary: model library, store, Ollama and OpenAI routes, OpenAPI | `axum`, `tokio`, `clap`, `utoipa`, `sha2`, `ureq`, `native-tls`; `candle-core` and `tokenizers` only through `llvq-llm` | forbid |
 
 Beside the crates: `llvq-tetra/` is the Python package that reads a packed model in `transformers` (on PyPI; its wheel
@@ -64,6 +64,11 @@ factors to agree entry by entry within `1e-8 · max(max|U|, 1)`, on n = 7, 24, 6
 The encoder runs offline once per model; the decoder runs at every matvec, in shifts and masks. Never optimize one
 while thinking about the other. The derivations are locked by `classes_reproduce_theta_series` and
 `even_repair_matches_dp_reference`. `bin/fusedrun` is the kernel in the model, `bin/run` the dense demo.
+
+`llvq_llm::decode` is the one decode loop: a `Target` (Inkling on CUDA and Metal, Qwen's 4E chain verify, any
+`CausalLm` at one row), a `DraftSource` (the Inkling head, the context copy, the Qwen drafter) and a `Policy` (plain,
+fixed k, auto). Its token gate keeps every emitted token the target's own greedy pick. Speculative decoding is a
+bench (`inkrun`, `inkspec`, `specrun`); `llvq serve` does not run it.
 
 ## Commands
 
@@ -108,6 +113,7 @@ cargo run --release -p llvq-llm --features metal --bin mmlu -- <checkpoint|seale
 LLVQ_CONFIG=configs/qwen3-4b-tetra-e4.json cargo run --release -p llvq-llm --features cuda --bin mmlu -- <sealed> cuda 40   # THROUGH the served kernel
 LLVQ_CONFIG=configs/qwen3-4b-tetra-e4.json cargo run --release -p llvq-llm --features cuda --bin gsm8k -- <sealed> cuda   # GSM8K through the kernel; gsm8kpair <a> <b> pairs two dumps
 cargo run --release -p llvq-llm --features cuda --bin fusedrun                                      # the kernel in the model
+cargo run --release -p llvq-llm --features metal --bin inkrun -- --config … --device metal --out r.json   # the Inkling bench; flags in docs/inkrun.md
 LLVQ_CONFIG=configs/qwen3-4b-tetra-e4-4e-v9-batch.json cargo run --release -p llvq-llm --features cuda --bin batchrun -- <sealed> door 1,8,32,128 gemm   # B sequences a step (rows, mma, gemm, gemm-occ); also check, ppl, gsm8k, kernels
 LLVQ_BATCH=64 cargo run --release -p llvq-runtime --features cuda --bin llvq -- serve                # continuous batching on CUDA, up to 64 requests a step
 cargo run --release -p llvq-runtime --features metal --bin llvq -- serve                             # the runtime; also pull, run, ls, ps, show, stop, rm, cp
