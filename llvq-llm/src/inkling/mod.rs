@@ -270,10 +270,9 @@ impl Drop for RowsUndo<'_> {
     fn drop(&mut self) {
         if let Some(c) = self.cache.take() {
             if let Err(e) = layers::discard_rows(&mut c.slots, self.len0) {
-                // Unreachable after `SlotCache::check_rows`; a cache past its length must not be used again.
-                if !std::thread::panicking() {
-                    panic!("rows undo: the cache cannot go back to {} positions: {e}", self.len0);
-                }
+                // Unreachable after `SlotCache::check_rows`. A cache past its length must not be used again: it is
+                // poisoned, as a failed commit poisons it (audit S2: a panic in `Drop` would kill a serving thread).
+                c.poisoned = Some(format!("rows undo failed: the cache cannot go back to {} positions: {e}", self.len0));
             }
         }
     }
@@ -1572,12 +1571,8 @@ impl Inkling {
         self.check_cache(cache, "forward")?;
         let lc = &self.cfg.loop_config;
         layers::phases::mark(&self.dev, layers::phases::Phase::Other)?;
-        // `layers::embed` on either rows, with the weight kept from the load.
-        let rows = match &self.embed_table {
-            Some(t) => t.rows(ids, &self.dev)?,
-            None => self.ck.embed_rows(ids, &self.dev)?,
-        };
-        let embed = layers::rms_norm(&rows, &self.embed_norm, self.cfg.rms_norm_eps)?;
+        // `layers::embed` on either rows, with the weight kept from the load (one code path, audit S10).
+        let embed = self.embed_normed(ids)?;
         layers::phases::mark(&self.dev, layers::phases::Phase::Embed)?;
         let mut visits = vec![];
         let mut h = embed.clone();
@@ -2481,6 +2476,26 @@ mod tests {
             let c = undo.disarm();
             assert!(c.slots.iter().all(|s| s.len() == 23), "slack {slack:?}: a disarmed undo rolled back");
         }
+    }
+
+    /// An undo that cannot roll a slot back (a bounded slot cut deeper than its slack, which `check_rows` refuses
+    /// before a real pass) poisons the cache instead of panicking in `Drop` (audit S2); the next forward refuses it.
+    #[test]
+    fn a_failed_undo_poisons_the_cache() {
+        let mut m = tiny_model();
+        m.set_kv_window(Some(1));
+        let mut c = m.new_cache();
+        m.forward_pieces(&prompt(20), &mut c, false).unwrap();
+        {
+            let mut undo = RowsUndo::new(&mut c);
+            for s in undo.cache().slots.iter_mut() {
+                s.push_zero_rows_for_test(12).unwrap();
+            }
+        }
+        let why = c.poisoned().expect("a failed undo poisons the cache").to_string();
+        assert!(why.contains("rows undo failed"), "{why}");
+        let e = CausalLm::step(&m, 3, 20, &mut c).expect_err("a poisoned cache is refused");
+        assert!(e.to_string().contains("rows undo failed"), "{e}");
     }
 }
 

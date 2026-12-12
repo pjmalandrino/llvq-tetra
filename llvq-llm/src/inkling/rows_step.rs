@@ -20,6 +20,16 @@
 //! mask. The int8 attention (`--attn-q8 on`) is read by the rows twins of its
 //! kernels (`kernels/ink_attn_rows_q8.cu`). The levers are the model's
 //! ([`super::Levers`]), read once at the start of a pass.
+//!
+//! **What tests the orchestration** (audit S3). The kernels have host replays
+//! with mutants (`ink_rows_matches_served.rs`, `ink_rows_q8_matches_q8.rs`,
+//! `ink_visit_matches_served.rs`) and the undo a CPU test. The composition in
+//! this file (the schedule walk, the per-slot pending list, the taps, the
+//! commit) has no host twin: it runs only on CUDA kernels. Its test is the card
+//! gate, by decision: `inkrun --spec` (every drafted arm's tokens equal plain
+//! decoding's, `gate_identical`) and `inkrun --rows-ab` (the commit check: keep
+//! `m` of `n` rows, then one one-row step, bit for bit the reference row), as
+//! `ops/jobs/inkling-refactor-gate.sh` runs them.
 
 use candle_core::{Result, Tensor};
 
@@ -94,14 +104,11 @@ impl Inkling {
         let g = self.glue.as_ref().expect("checked by rows_refusal");
         let lc = &self.cfg.loop_config;
         let eps = self.cfg.rms_norm_eps;
-        // The embedding row by row: each row the one-row step's bits.
+        // The embedding row by row: each row the one-row step's bits (`embed_normed` of one id is the one-row
+        // step's embedding and norm, audit S10).
         let mut rows = Vec::with_capacity(t);
         for id in ids {
-            let r = match &self.embed_table {
-                Some(tb) => tb.rows(&[*id], &self.dev)?,
-                None => self.ck.embed_rows(&[*id], &self.dev)?,
-            };
-            rows.push(layers::rms_norm(&r, &self.embed_norm, eps)?);
+            rows.push(self.embed_normed(&[*id])?);
         }
         let mut h = Tensor::cat(&rows, 0)?;
         let mut bs: Vec<Tensor> = vec![];
