@@ -8,8 +8,8 @@
 //! draft costs no rollback.
 //!
 //! Served one-row configuration only: the fused glue, the dense attention
-//! with its score kernel, the routing on the device, resident experts, the
-//! visit folds off. Anything else is refused by name. The phase 1 levers
+//! with its score kernel, the routing on the device, resident experts.
+//! Anything else is refused by name. The phase 1 levers
 //! (`inkling::p1`) may be on, whatever the mask: [`Inkling::rows_refusal`]
 //! does not read it. The rows kernels read one lever only, `rotreg`, and only
 //! while the rows levers are on (`fused_cuda::set_rows_levers`): the rows'
@@ -52,9 +52,6 @@ impl Inkling {
     pub fn rows_refusal(&self) -> Option<String> {
         if self.glue.is_none() {
             return Some("the fused glue is off".into());
-        }
-        if self.visit_fold_on {
-            return Some("the visit folds are on".into());
         }
         if !self.routing_on_device {
             return Some("the routing is read back to the host".into());

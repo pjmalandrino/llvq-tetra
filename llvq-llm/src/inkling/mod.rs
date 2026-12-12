@@ -396,12 +396,6 @@ pub struct Inkling {
     /// Whether a fused one-row visit hands its routing to the MoE on the
     /// device ([`Self::set_routing_on_device`]); on by default.
     routing_on_device: bool,
-    /// Stage A of the visit study ([`Self::set_visit_fold`]): the compiled
-    /// folds, kept once built, and whether a one-row visit takes them.
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
-    visit_fold: Option<std::sync::Arc<glue::VisitFold>>,
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
-    visit_fold_on: bool,
     /// Phase 1 ([`Self::set_phase1`]): the BF16 copies of each layer's router
     /// and gates (`bf16w`), and the message queries of every loop layer as
     /// one `[4 n_loop, H]` tensor (`msghoist`); built on first use, kept.
@@ -674,26 +668,6 @@ impl MoeSource for TimedMoe<'_> {
         Ok(y)
     }
 
-    fn moe_folded_on_device(
-        &self,
-        x: &Tensor,
-        sel: &Tensor,
-        experts: usize,
-        cfg: &InklingConfig,
-        post: &layers::VisitPost<'_>,
-    ) -> Result<Option<Tensor>> {
-        self.dev.synchronize()?;
-        let t = std::time::Instant::now();
-        let y = self.inner.moe_folded_on_device(x, sel, experts, cfg, post)?;
-        self.dev.synchronize()?;
-        if y.is_some() {
-            if let Some(v) = self.out.lock().expect("no panic holds this lock").as_mut() {
-                v.push((self.layer, t.elapsed().as_secs_f64()));
-            }
-        }
-        Ok(y)
-    }
-
     fn take_launches(&self) -> usize {
         self.inner.take_launches()
     }
@@ -811,10 +785,6 @@ impl Inkling {
             attn_q8: attn_q8::Q8Mode::Off,
             routing_on_device: true,
             #[cfg(all(target_os = "linux", feature = "cuda"))]
-            visit_fold: None,
-            #[cfg(all(target_os = "linux", feature = "cuda"))]
-            visit_fold_on: false,
-            #[cfg(all(target_os = "linux", feature = "cuda"))]
             p1_layers: vec![],
             #[cfg(all(target_os = "linux", feature = "cuda"))]
             p1_queries: None,
@@ -914,8 +884,7 @@ impl Inkling {
     /// kernels' BF16 buffers. [`attn_q8::Q8Mode::On`] drops the BF16 buffers
     /// (the int8 form is then the only one, its VRAM is the candidate's);
     /// [`attn_q8::Q8Mode::Both`] keeps them, and [`attn_q8::set_on`] picks
-    /// the form at each launch (an A/B in one process). Refused with the
-    /// folds of stage A, which read `wo` in BF16. Returns the SHA-256 of the
+    /// the form at each launch (an A/B in one process). Returns the SHA-256 of the
     /// decoded values in the order of [`Self::round_attention_q8`] (the Mac
     /// reading's `d4cb2bf2...` on the native file), the matrices, weights,
     /// BF16 values inexact in binary16, and the int8 form's device bytes.
@@ -924,7 +893,6 @@ impl Inkling {
         anyhow::ensure!(self.attn_q8 == attn_q8::Q8Mode::Off, "set_attention_q8: the int8 form is already built");
         #[cfg(all(target_os = "linux", feature = "cuda"))]
         {
-            anyhow::ensure!(!self.visit_fold_on, "the int8 attention and the folds of stage A are separate arms");
             anyhow::ensure!(
                 matches!(self.attn, AttnKind::Fused | AttnKind::FusedScores),
                 "the int8 kernels are the dense attention's; this model runs attention {}",
@@ -1122,8 +1090,7 @@ impl Inkling {
     /// on first use and keeps it, so a process can alternate the arms: the
     /// phase 1 glue unit, the BF16 copies of the routers and gates (refused
     /// unless exact), the hoisted message queries. Applies to one-row visits
-    /// with the fused glue on CUDA; a non-zero mask is refused elsewhere and
-    /// with the folds of stage A on.
+    /// with the fused glue on CUDA; a non-zero mask is refused elsewhere.
     pub fn set_phase1(&mut self, mask: u32) -> Result<()> {
         #[cfg(all(target_os = "linux", feature = "cuda"))]
         {
@@ -1131,9 +1098,6 @@ impl Inkling {
                 let Some(g) = &self.glue else {
                     candle_core::bail!("phase 1 levers want the fused glue (--glue fused)");
                 };
-                if self.visit_fold_on {
-                    candle_core::bail!("phase 1 levers and the folds of stage A are separate arms");
-                }
                 g.p1_kernels()?;
             }
             if mask & p1::BF16W != 0 && self.p1_layers.is_empty() {
@@ -1163,37 +1127,6 @@ impl Inkling {
                 candle_core::bail!("the phase 1 levers need a Linux build with cuda");
             }
             p1::store(0);
-            Ok(())
-        }
-    }
-
-    /// Take the folds of stage A of the visit study
-    /// (`docs/mesures/inkling-visite-etude-2026-12-11.txt` section 3) in a
-    /// one-row visit (`true`), or the served launches (`false`, the default).
-    /// Meant to be the same bits; compiled on the first `true` and kept, so
-    /// a process can alternate the two arms. Applies where the fused glue,
-    /// the routing on the device and the dense attention kernels already
-    /// apply; any other visit takes the served path. CUDA only.
-    pub fn set_visit_fold(&mut self, on: bool) -> Result<()> {
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
-        {
-            if on && self.visit_fold.is_none() {
-                if !self.dev.is_cuda() {
-                    candle_core::bail!("the visit folds run on CUDA, the model is on {:?}", self.dev);
-                }
-                if self.attn_q8 != attn_q8::Q8Mode::Off {
-                    candle_core::bail!("the visit folds read the attention in BF16; this model holds the int8 form");
-                }
-                self.visit_fold = Some(std::sync::Arc::new(glue::VisitFold::new(&self.dev)?));
-            }
-            self.visit_fold_on = on;
-            Ok(())
-        }
-        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
-        {
-            if on {
-                candle_core::bail!("the visit folds need a Linux build with cuda");
-            }
             Ok(())
         }
     }
@@ -1532,58 +1465,12 @@ impl Inkling {
                     hoisted = None;
                     if let (Some(g), Some(q), true) = (&self.glue, &self.p1_queries, p1::on(p1::MSGHOIST)) {
                         let (pbs, ph) = prev.as_ref().expect("set above");
-                        if ids.len() == 1 && !self.visit_fold_on && pbs.len() <= glue::MAX_STATES {
+                        if ids.len() == 1 && pbs.len() <= glue::MAX_STATES {
                             let states = pbs.iter().map(|s| s.contiguous()).collect::<Result<Vec<_>>>()?;
                             hoisted = Some(g.messages(q, &states, &ph.contiguous()?)?);
                         }
                     }
                 }
-            }
-            // Stage A of the visit study: the folded visit computes its
-            // messages itself (fold A6), so they are not computed here.
-            #[cfg(all(target_os = "linux", feature = "cuda"))]
-            let fold = match (&self.glue, &self.visit_fold, self.visit_fold_on) {
-                (Some(_), Some(f), true)
-                    if ids.len() == 1
-                        && !record
-                        && self.routing_on_device
-                        && matches!(self.experts[layer], LayerExperts::Source(_)) =>
-                {
-                    lw.can_fold(&bs, prev.as_ref().map(|(p, _)| p.len()).filter(|_| pass >= 2)).then_some(f)
-                }
-                _ => None,
-            };
-            #[cfg(all(target_os = "linux", feature = "cuda"))]
-            if let (Some(f), Some(g)) = (fold, &self.glue) {
-                let msg = if pass >= 2 {
-                    let (pbs, ph) = prev.as_ref().expect("previous pass");
-                    Some(layers::MsgSrc { queries: &self.message_queries[layer - lc.core_start], pstates: pbs, partial: ph })
-                } else {
-                    None
-                };
-                let LayerExperts::Source(src) = &self.experts[layer] else { unreachable!("checked above") };
-                let src: &dyn MoeSource = src.as_ref();
-                let timing_on = self.moe_timing.lock().expect("no panic holds this lock").is_some();
-                let timed = TimedMoe { inner: src, dev: &self.dev, layer, out: &self.moe_timing };
-                let src: &dyn MoeSource = if timing_on { &timed } else { src };
-                let slot = &mut cache.slots[self.slot(layer, pass)];
-                let next = lw.forward_folded(&self.cfg, &h, &bs, msg, src, slot, g, f)?;
-                if let Some(p) = self.visit_probe.lock().expect("no panic holds this lock").as_mut() {
-                    p();
-                }
-                if lw.boundary {
-                    bs.push(h.clone());
-                }
-                h = next;
-                if pass == 0 && layer + 1 == lc.core_start {
-                    pre = Some((h.clone(), bs.clone()));
-                }
-                for (i, &v) in taps.iter().enumerate() {
-                    if v == visit {
-                        kept[i] = Some(h.clone());
-                    }
-                }
-                continue;
             }
             let messages = if pass >= 2 {
                 let (pbs, ph) = prev.as_ref().expect("previous pass");

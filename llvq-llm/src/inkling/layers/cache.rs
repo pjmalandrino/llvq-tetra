@@ -362,23 +362,9 @@ impl SlotCache {
         self.commit_kv(t)
     }
 
-    /// The first half of [`Self::append_kv`] for a writer that stores the
-    /// rows itself (stage A of the visit study, fold A3: `ad_finish_kv`):
-    /// grow or relocate as `append_kv` does for `t` rows of `nkv` heads of
-    /// `d`, `like` giving the dtype and the device, and return the buffer row
-    /// the first of them goes to, with the key buffer `[nkv, d, capacity]`
-    /// and the value buffer `[nkv, capacity, d]`, whole. The writer then
-    /// calls [`Self::commit_kv`].
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
-    pub(super) fn room_kv(&mut self, nkv: usize, t: usize, d: usize, like: &Tensor) -> Result<(usize, Tensor, Tensor)> {
-        let at = self.make_room(nkv, t, d, like)?;
-        let (kb, vb) = (self.k_buf.as_ref().expect("allocated above"), self.v_buf.as_ref().expect("allocated above"));
-        Ok((at, kb.clone(), vb.clone()))
-    }
-
     /// The second half of [`Self::append_kv`]: count the `t` rows stored at
-    /// the row [`Self::room_kv`] returned, and return the held views.
-    pub(super) fn commit_kv(&mut self, t: usize) -> Result<(Tensor, Tensor)> {
+    /// the row [`Self::make_room`] returned, and return the held views.
+    fn commit_kv(&mut self, t: usize) -> Result<(Tensor, Tensor)> {
         let (kb, vb) = (self.k_buf.as_ref().expect("allocated above"), self.v_buf.as_ref().expect("allocated above"));
         self.len += t;
         let held = self.held();

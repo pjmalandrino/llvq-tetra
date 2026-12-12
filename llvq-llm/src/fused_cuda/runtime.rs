@@ -121,8 +121,6 @@ pub struct FusedRuntime {
     max_d_in: usize,
     /// The unit of `moe_tetra.cu`, compiled on first use ([`Self::moe_kernels`]).
     pub(super) moe: std::sync::OnceLock<MoeKernels>,
-    /// The unit of `moe_tetra_fold.cu`, compiled on first use ([`Self::moe_fold_kernels`]).
-    pub(super) moe_fold: std::sync::OnceLock<super::moe::MoeFoldKernels>,
     /// The unit of `moe_tetra_p1.cu`, compiled on first use ([`Self::moe_p1_kernels`]).
     pub(super) moe_p1: std::sync::OnceLock<super::moe::MoeP1Kernels>,
     /// The unit of `moe_rows_step.cu`, compiled on first use ([`Self::moe_rows_kernels`]).
@@ -687,7 +685,6 @@ impl FusedRuntime {
                 device: dev,
                 max_d_in,
                 moe: std::sync::OnceLock::new(),
-                moe_fold: std::sync::OnceLock::new(),
                 moe_p1: std::sync::OnceLock::new(),
                 moe_rows: std::sync::OnceLock::new(),
             },

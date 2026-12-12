@@ -162,9 +162,6 @@ const CLIP_EPS: f64 = 1e-6;
 
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 const SRC_CUDA: &str = include_str!("../../kernels/ink_attn.cu");
-/// Fold A3 of the visit study: `ad_finish` that also stores the row's key
-/// and value in the cache's buffers (`kernels/ink_attn_fold.cu`), appended
-/// after `ink_attn.cu` in a unit of its own.
 // Stage fT of the draft route: the attention of T rows in the launches of
 // one (`attn_dense_rows.rs`), a child module so it reads the private fields.
 #[cfg(all(target_os = "linux", feature = "cuda"))]
@@ -173,8 +170,6 @@ mod rows;
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 pub use rows::StageInRows;
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
-const SRC_FOLD_CUDA: &str = include_str!("../../kernels/ink_attn_fold.cu");
 /// Lever L1: the int8 g64 twins of `ad_products`, `ad_out` and `ad_widen`
 /// (`kernels/ink_attn_q8.cu`), appended after `ink_attn.cu` in a unit of its own.
 #[cfg(all(target_os = "linux", feature = "cuda"))]
@@ -604,19 +599,6 @@ struct Offsets {
 
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 impl AttnDenseWeights {
-    /// The device address of `wo`, `[hidden, heads * head_dim]` BF16, for a
-    /// kernel of another unit that reads it (fold A9, `ink_visit.cu`).
-    pub fn wo_addr(&self, device: &Device) -> Result<u64> {
-        let Device::Cuda(dev) = device else { candle_core::bail!("wo_addr wants a CUDA device") };
-        if self.use_q8() {
-            candle_core::bail!("wo_addr: this layer reads wo in int8; fold A9 reads BF16 only");
-        }
-        match &self.wo {
-            Some(Buf::U16(s)) => Ok(s.device_ptr(&dev.cuda_stream()).0),
-            _ => candle_core::bail!("wo_addr: wo is not BF16"),
-        }
-    }
-
     /// The device address and bytes of the rows `ad_products` streams, for
     /// the prefetch blocks of phase 1 (`inkling::p1`).
     pub fn rows_addr(&self, device: &Device) -> Result<(u64, usize)> {
@@ -1177,9 +1159,6 @@ pub struct AttnDense {
     /// The module the functions live in.
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     _module: llvq_cuda::gpu::Cuda,
-    /// `ad_finish_kv` and its unit, compiled on first use ([`Self::stage_in_kv`]).
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
-    fold: std::sync::OnceLock<(llvq_cuda::gpu::Cuda, Pipe)>,
     /// The int8 kernels and their unit, compiled on first use ([`Self::q8`]).
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     q8: std::sync::OnceLock<Q8Pipes>,
@@ -1255,7 +1234,6 @@ impl AttnDense {
             ring_state: next(),
             widen: next(),
             _module: module,
-            fold: std::sync::OnceLock::new(),
             q8: std::sync::OnceLock::new(),
             rows: std::sync::OnceLock::new(),
             rows_q8: std::sync::OnceLock::new(),
@@ -1309,58 +1287,6 @@ impl AttnDense {
         xv: &Tensor,
         pos: usize,
         rings: &mut KvRings,
-    ) -> Result<StageIn> {
-        self.stage_in_with(w, xq, xk, xv, pos, rings, None)
-    }
-
-    /// [`Self::stage_in`] whose second launch also stores the row's key and
-    /// value at buffer row `at` of the cache's buffers (fold A3 of the visit
-    /// study): `kc` the keys `[kv_heads, head_dim, cap]`, `vc` the values
-    /// `[kv_heads, cap, head_dim]`, both f32 contiguous and whole, where
-    /// `SlotCache::append_kv` would have copied them. The same values.
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
-    #[allow(clippy::too_many_arguments)]
-    pub fn stage_in_kv(
-        &self,
-        w: &AttnDenseWeights,
-        xq: &Tensor,
-        xk: &Tensor,
-        xv: &Tensor,
-        pos: usize,
-        rings: &mut KvRings,
-        kc: &Tensor,
-        vc: &Tensor,
-        at: usize,
-    ) -> Result<StageIn> {
-        let (nkv, hd, cap) = kc.dims3()?;
-        if nkv != w.kv_heads || hd != w.head_dim || vc.dims() != [nkv, cap, hd] || at >= cap {
-            candle_core::bail!("stage_in_kv: keys {:?} and values {:?} at row {at} for {} heads of {}", kc.dims(), vc.dims(), w.kv_heads, w.head_dim);
-        }
-        if self.fold.get().is_none() {
-            let Device::Cuda(dev) = xq.device() else { candle_core::bail!("stage_in_kv wants a CUDA device") };
-            let define = format!("#define MV_TG {MV_TG}u\n#define FIN_TG {FIN_TG}u\n");
-            let src = llvq_cuda::gpu::KernelSource::new(&[define.as_str(), SRC_CUDA, SRC_FOLD_CUDA]);
-            println!("NVRTC attn fold unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
-            let module = llvq_cuda::gpu::Cuda::on_stream(dev.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
-            let f = module.func("ad_finish_kv").map_err(candle_core::Error::msg)?;
-            let _ = self.fold.set((module, f));
-        }
-        let (_, f) = self.fold.get().expect("set above");
-        self.stage_in_with(w, xq, xk, xv, pos, rings, Some((f, kc, vc, at)))
-    }
-
-    /// Launches 1 and 2, the second `ad_finish` or, given the cache's
-    /// buffers, `ad_finish_kv`.
-    #[allow(clippy::too_many_arguments)]
-    fn stage_in_with(
-        &self,
-        w: &AttnDenseWeights,
-        xq: &Tensor,
-        xk: &Tensor,
-        xv: &Tensor,
-        pos: usize,
-        rings: &mut KvRings,
-        kv: Option<(&Pipe, &Tensor, &Tensor, usize)>,
     ) -> Result<StageIn> {
         let KvRings { k: ring_k, v: ring_v } = rings;
         let h = w.hidden;
@@ -1456,22 +1382,17 @@ impl AttnDense {
             .f((1.0 / hd as f64) as f32)
             .f(if w.sliding { 1.0 } else { tau_of(w.log_alpha, w.log_floor, pos) })
             .f(conv_scale);
-        let mut args = vec![Arg::Primary, Arg::Owned(&w.small, false), Arg::Owned(&ring_k.buf, true), Arg::Owned(&ring_v.buf, true), Arg::Out];
-        let (name, pipe, fargs) = match kv {
-            None => ("attn-dense-finish", &self.finish, fargs),
-            Some((f, kc, vc, at)) => {
-                let cap = kc.dim(2)?;
-                // The kernel writes the row `at` of both: through the read
-                // guards of `bind`, as candle's `slice_set` writes in place.
-                args.push(Arg::Tensor(kc, kc.elem_count()));
-                args.push(Arg::Tensor(vc, vc.elem_count()));
-                ("attn-dense-finish-kv", f, fargs.u(cap).u(at))
-            }
-        };
-        args.push(Arg::Bytes(fargs));
+        let args = vec![
+            Arg::Primary,
+            Arg::Owned(&w.small, false),
+            Arg::Owned(&ring_k.buf, true),
+            Arg::Owned(&ring_v.buf, true),
+            Arg::Out,
+            Arg::Bytes(fargs),
+        ];
         let fin = Launch {
-            name,
-            pipe,
+            name: "attn-dense-finish",
+            pipe: &self.finish,
             args,
             out_elems: l.out,
             out_shape: Shape::from(l.out),

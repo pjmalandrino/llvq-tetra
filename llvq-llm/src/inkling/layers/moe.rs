@@ -30,21 +30,6 @@ impl ExpertSource for NativeExperts<'_> {
 /// layer. Every dense [`ExpertSource`] is one, through [`experts_forward`];
 /// `resident::ResidentExperts` (Metal) is the other, through
 /// `resident::experts_forward`, from lattice codes kept on the device.
-/// The post-MLP step a folded MoE ends with ([`MoeSource::moe_folded_on_device`]):
-/// `residual + short_conv(moe)` on a ring of `taps - 1` rows of `H` f32 at
-/// the device address `ring`, its oldest row at `pos`. The address must be
-/// that of a live ring of that size on the device of the call.
-pub struct VisitPost<'a> {
-    pub ring: u64,
-    pub taps: usize,
-    pub pos: usize,
-    pub conv_scale: f32,
-    /// `[H, taps]`.
-    pub conv_w: &'a Tensor,
-    /// `[1, H]`.
-    pub residual: &'a Tensor,
-}
-
 pub trait MoeSource {
     /// `x` `[T, H]` and its routing to the MoE output `[T, H]` on the device of `x`.
     fn moe(&self, x: &Tensor, routing: &Routing, cfg: &InklingConfig) -> Result<Tensor>;
@@ -83,23 +68,6 @@ pub trait MoeSource {
         _t: usize,
         _experts: usize,
         _cfg: &InklingConfig,
-    ) -> Result<Option<Tensor>> {
-        Ok(None)
-    }
-
-    /// [`Self::moe_routed_on_device`] through the folds of stage A of the
-    /// visit study (A2, A5, A4), ending with the post-MLP convolution and the
-    /// residual of `post`: returns the visit's output `[1, H]`, the bits of
-    /// `moe_routed_on_device` followed by `Glue::post_mlp`. The ring at
-    /// `post.ring` advances one row on the device; the caller moves its
-    /// position. `None` when this source has no such path.
-    fn moe_folded_on_device(
-        &self,
-        _x: &Tensor,
-        _sel: &Tensor,
-        _experts: usize,
-        _cfg: &InklingConfig,
-        _post: &VisitPost<'_>,
     ) -> Result<Option<Tensor>> {
         Ok(None)
     }

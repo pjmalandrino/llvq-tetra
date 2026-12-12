@@ -642,54 +642,6 @@ impl MoeSource for ResidentExperts {
         self.bump(6);
         Ok(Some(y))
     }
-
-    fn moe_folded_on_device(
-        &self,
-        x: &Tensor,
-        sel: &Tensor,
-        experts: usize,
-        cfg: &InklingConfig,
-        post: &crate::inkling::layers::VisitPost<'_>,
-    ) -> Result<Option<Tensor>> {
-        let Some(layer) = self.moe.as_ref() else {
-            return Ok(None);
-        };
-        let n = sel.elem_count();
-        // The fold carries the activation kernel's bits: the candle reference
-        // of that kernel (`set_fused_act(false)`) takes the served path.
-        if !self.fused.load(Ordering::Relaxed)
-            || !self.fused_act.load(Ordering::Relaxed)
-            || x.dims() != [1, cfg.hidden_size]
-            || x.dtype() != DType::F32
-            || experts != self.experts.len()
-            || sel.dtype() != DType::U32
-            || n == 0
-            || !n.is_multiple_of(2)
-            || n / 2 > MOE_MAX_SELECTED
-            || post.taps < 2
-            || post.taps > u32::MAX as usize
-            || post.pos >= post.taps - 1
-        {
-            return Ok(None);
-        }
-        let fk = self.rt.moe_fold_kernels()?;
-        let k = self.rt.moe_kernels()?;
-        let x = x.contiguous()?;
-        let xr = self.rt.moe_rotate_in_f32(fk, layer, &x, sel)?;
-        let act = self.rt.moe_gate_up_act(fk, layer, &xr, sel, cfg.mlp_gate_softcap, cfg.mlp_up_softcap)?;
-        let ar = self.rt.moe_rotate(k, layer, true, &act, sel)?;
-        let p = crate::fused_cuda::MoePost {
-            ring: post.ring,
-            taps: post.taps as u32,
-            pos: post.pos as u32,
-            conv_scale: post.conv_scale,
-            conv_w: post.conv_w,
-            residual: post.residual,
-        };
-        let y = self.rt.moe_down_post(fk, layer, &ar, sel, &p)?;
-        self.bump(4);
-        Ok(Some(y))
-    }
 }
 
 /// Make resident on the card every layer of `layers_dir` (`D/layers`) whose
