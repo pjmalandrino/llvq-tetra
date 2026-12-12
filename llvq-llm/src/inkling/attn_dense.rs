@@ -118,6 +118,11 @@ const AD_R: usize = 2;
 
 /// Rows one SIMD-group of the products and out launches computes: `Q8_R` under `attn_q8`, `AD_R` under `attn_r2`,
 /// else one.
+/// `LLVQ_NIGHT_ATTN_Q8=only`: the int8 form built and the BF16 one dropped (measurement of the memory).
+fn q8_only() -> bool {
+    cfg!(all(target_os = "macos", feature = "metal")) && std::env::var("LLVQ_NIGHT_ATTN_Q8").is_ok_and(|v| v == "only")
+}
+
 fn rows_a_simdgroup(q8: bool) -> usize {
     if q8 {
         return Q8_R;
@@ -792,6 +797,21 @@ kernel void ad_widen(
     if (i >= a.y) { return; }
     out[i] = as_type<float>(uint(src[a.x + i]) << 16);
 }
+
+// LLVQ_NIGHT_ATTN_Q8=only (measurement): ad_widen from the int8 g64 form, w = fma(s, q, b) as the int8 kernels
+// form it. Rows are row-major with a multiple of 64 columns, so element k's pair is pairs[k / 64].
+kernel void ad_widen_q8(
+    device const uchar *codes [[buffer(0)]],
+    device const uint *pairs [[buffer(1)]],
+    device float *out [[buffer(2)]],
+    constant uint2 &a [[buffer(3)]],
+    uint i [[thread_position_in_grid]])
+{
+    if (i >= a.y) { return; }
+    const uint k = a.x + i;
+    float2 sb = q8_pair(pairs[k / 64u]);
+    out[i] = fma(sb.x, float(codes[k]), sb.y);
+}
 "#;
 
 /// A constant struct of the MSL as its 4-byte words, in field order.
@@ -871,6 +891,10 @@ pub struct AttnDenseWeights {
     /// pairs, codes, pairs), made at load only when `LLVQ_NIGHT_ATTN_Q8` is set. Metal only.
     #[cfg(all(target_os = "macos", feature = "metal"))]
     q8: Option<[Buf; 4]>,
+    /// `LLVQ_NIGHT_ATTN_Q8=only` (measurement of the int8 form served alone): `rows` and `wo` hold one element, the
+    /// int8 form is read whatever the lever says, and the prefill widens from it. Metal only.
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    q8_only: bool,
 }
 
 /// The SHA-256 over the decoded int8 values of every layer packed so far, in the CUDA lever's order (rows of
@@ -1122,8 +1146,10 @@ impl AttnDenseWeights {
             } else {
                 None
             },
-            rows: up_u16(device, &rows)?,
-            wo: up_u16(device, &bf16_bits("wo", w.wo)?)?,
+            #[cfg(all(target_os = "macos", feature = "metal"))]
+            q8_only: q8_only(),
+            rows: if q8_only() { up_u16(device, &[0u16])? } else { up_u16(device, &rows)? },
+            wo: if q8_only() { up_u16(device, &[0u16])? } else { up_u16(device, &bf16_bits("wo", w.wo)?)? },
             small: up_u16(device, &small)?,
             lay,
         })
@@ -1250,6 +1276,35 @@ impl FusedAttn {
             };
             like.apply_op1_no_bwd(&op)
         };
+        #[cfg(all(target_os = "macos", feature = "metal"))]
+        if let (true, Some(b)) = (w.q8_only, w.q8.as_ref()) {
+            let q = |m: usize, first_row: usize, rows: usize, cols: usize| -> Result<Tensor> {
+                let n = rows * cols;
+                let op = Launch {
+                    name: "attn-dense-widen-q8",
+                    pipe: &self.kernels.widen_q8,
+                    args: vec![
+                        Arg::Owned(&b[2 * m], false),
+                        Arg::Owned(&b[2 * m + 1], false),
+                        Arg::Out,
+                        Arg::Bytes(Words::default().u(first_row * cols).u(n)),
+                    ],
+                    out_elems: n,
+                    out_shape: Shape::from((rows, cols)),
+                    grid: (n.div_ceil(256), 256),
+                };
+                like.apply_op1_no_bwd(&op)
+            };
+            return Ok(AttnMats {
+                wq: q(0, 0, din, h)?,
+                wr: q(0, l.off_r, w.heads * w.d_rel, h)?,
+                sink: q(0, l.off_s, w.heads, h)?,
+                gate: q(0, l.off_g, din, h)?,
+                wk: q(0, l.off_k, c, h)?,
+                wv: q(0, l.off_v, c, h)?,
+                wo: q(1, 0, h, din)?,
+            });
+        }
         Ok(AttnMats {
             wq: one(&w.rows, 0, din, h)?,
             wr: one(&w.rows, l.off_r, w.heads * w.d_rel, h)?,
@@ -1326,6 +1381,9 @@ pub struct AttnDense {
     /// `ad_products_r2u` and `ad_out_r2u` (lever `prod_unroll`, over `attn_r2`).
     #[cfg(all(target_os = "macos", feature = "metal"))]
     r2u: [Pipe; 2],
+    /// `ad_widen_q8` (`LLVQ_NIGHT_ATTN_Q8=only`).
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    widen_q8: Pipe,
     /// The module the functions live in.
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     _module: llvq_cuda::gpu::Cuda,
@@ -1395,14 +1453,16 @@ impl AttnDense {
             "ad_out_r4",
             "ad_products_r2u",
             "ad_out_r2u",
+            "ad_widen_q8",
         ]);
         let mut p = compile(dev, &names)?.into_iter();
-        let mut next = || p.next().expect("thirteen pipelines");
+        let mut next = || p.next().expect("fourteen pipelines");
         let (products, finish, out, ring_state, widen) = (next(), next(), next(), next(), next());
         let q8 = [next(), next()];
         let r2 = [next(), next()];
         let r4 = [next(), next()];
         let r2u = [next(), next()];
+        let widen_q8 = next();
         let k = Self {
             products,
             finish,
@@ -1413,6 +1473,7 @@ impl AttnDense {
             r2,
             r4,
             r2u,
+            widen_q8,
         };
         for (name, pipe, tg) in [
             ("ad_products", &k.products, MV_TG),
@@ -1450,7 +1511,7 @@ impl AttnDense {
         let l = &w.lay;
         let pargs = Words::default().u(h).u(l.rows).u(l.q_rows).u(l.k_rows);
         #[cfg(all(target_os = "macos", feature = "metal"))]
-        let q8 = w.q8.as_ref().filter(|_| super::layers::phases::lever("attn_q8"));
+        let q8 = w.q8.as_ref().filter(|_| w.q8_only || super::layers::phases::lever("attn_q8"));
         #[cfg(not(all(target_os = "macos", feature = "metal")))]
         let q8: Option<&[Buf; 4]> = None;
         let prod = Launch {
@@ -1575,7 +1636,7 @@ impl AttnDense {
         }
         let args = Words::default().u(din).u(w.hidden);
         #[cfg(all(target_os = "macos", feature = "metal"))]
-        let q8 = w.q8.as_ref().filter(|_| super::layers::phases::lever("attn_q8"));
+        let q8 = w.q8.as_ref().filter(|_| w.q8_only || super::layers::phases::lever("attn_q8"));
         #[cfg(not(all(target_os = "macos", feature = "metal")))]
         let q8: Option<&[Buf; 4]> = None;
         let op = Launch {

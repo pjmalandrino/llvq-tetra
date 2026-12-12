@@ -313,3 +313,17 @@ THE BRANCH DEFAULTS (E10), CHECKED AFTER THE FLIP (binary inkrun-def)
   Logits of def513 equal ref513 (5cc2a03e...): the default path is bit for bit the served one.
   Twins at the new defaults (def-twins-*.log): attn_dense 7 passed, attn_scores 5, glue 8, decode_kernels 2.
   cargo clippy --all-targets with metal and fast-linalg: zero warnings.
+
+int8 ATTENTION SERVED ALONE (LLVQ_NIGHT_ATTN_Q8=only, binary inkrun-q8only, q8only.sh)
+  A measurement mode: the BF16 rows and wo are dropped (one element each), the int8 form is read on every visit
+  whatever the lever, and the chunked prefill widens the int8 form to f32 (ad_widen_q8, w = fma(s, q, b) as the int8
+  kernels form it). Class B on the prefill too. Opt-in only; nothing else reads the value "only".
+  Memory (*measured*, Metal currentAllocatedSize), 2,048-token WikiText prompt: 7.423 GB after the experts load,
+  9.174 GB after the prefill (peak), 9.096 GB at the end. Against the served BF16 form (ab8): 8.028 and 9.815 GB;
+  -0.605 GB after load (*computed* beforehand: 1.292 GB of BF16 out, 0.686 GB of int8 in, -0.606).
+  KL on the KL text, teacher-forced from 64, 336 rows, against the served path's kl-none (kl3-q8only.txt): mean
+  0.000973 nats, median 0.000340, p95 0.003663, max 0.042123; top-1 agreement 0.9792. Under the prereg's 0.005. The
+  scored rows run through the int8 prefill here, which the decode-only attn_q8 reading (0.000943, 0.9940) did not.
+  Decode step after that prefill: 26.77 ms median over 129 steps (37.4 tok/s), one arm alone, not alternated: not
+  comparable to final2048 and not used as a speed figure.
+  Not checked: a twin test of ad_widen_q8 against attn_q8::decode_rows. No mutant.
