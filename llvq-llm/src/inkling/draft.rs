@@ -10,11 +10,85 @@
 //!
 //! The drafter only proposes. Whatever it drafts, the tokens a caller emits are the target's own choices: a draft
 //! counts only when the target picks the same token at that row.
+//!
+//! Three paths compute the same drafts ([`DraftLever`], `inkrun --draft-levers`): `old`, the candle ops as first
+//! written; `prep`, the same ops without the work that repeats (the rope tables once a block and once a commit, the
+//! mask rows and the head's biases cast once at load); `fused`, on CUDA, the chains of candle ops between two cuBLAS
+//! products as single kernels (`kernels/ink_draft.cu`, [`super::draft_cuda`]) that compute the same values.
 
 use std::collections::HashMap;
 use std::path::Path;
 
 use candle_core::{DType, Device, IndexOp, Result, Tensor, D};
+
+/// Which path computes the drafts (`inkrun --draft-levers`). Every path is meant to give the same drafts and the same
+/// probabilities, bit for bit: `prep` by construction (the same ops on the same values, fewer times), `fused` by
+/// kernels that follow candle's arithmetic and reduction orders (host replay `ink_draft_matches_candle.rs`; the card
+/// check of `inkrun --draft-levers` measures it).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DraftLever {
+    /// The candle ops as first written: what every published number ran.
+    #[default]
+    Old,
+    /// The rope tables computed once a block and once a commit, not once a head group; the mask rows and the
+    /// recurrent head's two biases cast at load.
+    Prep,
+    /// `prep`, and on CUDA the RMS norms with their residual adds, the query and key norms with the rope, the
+    /// attention softmax with its scale and casts, the recurrent head's input, gates and output, and the pick
+    /// (softcap, maximum, first argmax, sum of exponentials) as eight kernels.
+    Fused,
+}
+
+impl DraftLever {
+    pub const ALL: [DraftLever; 3] = [DraftLever::Old, DraftLever::Prep, DraftLever::Fused];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            DraftLever::Old => "old",
+            DraftLever::Prep => "prep",
+            DraftLever::Fused => "fused",
+        }
+    }
+
+    /// One name; any other word is refused.
+    pub fn parse(v: &str) -> std::result::Result<Self, String> {
+        Self::ALL.into_iter().find(|l| l.name() == v.trim()).ok_or_else(|| format!("{v:?}: old, prep or fused"))
+    }
+
+    /// A comma list of distinct names, `old` first: the arms of `--draft-levers`.
+    pub fn parse_list(v: &str) -> std::result::Result<Vec<Self>, String> {
+        let mut out = vec![];
+        for w in v.split(',') {
+            let l = Self::parse(w)?;
+            if out.contains(&l) {
+                return Err(format!("{v}: {} twice", l.name()));
+            }
+            out.push(l);
+        }
+        if out.first() != Some(&DraftLever::Old) {
+            return Err(format!("{v}: the list starts with old, the reference every other arm is read against"));
+        }
+        Ok(out)
+    }
+}
+
+/// A map of rows to rows on the device: the head, or the chain from the attention scores to their weights.
+pub type RowsFn<'a> = &'a dyn Fn(&Tensor) -> Result<Tensor>;
+
+/// The served head's projection before the softcap, the vocabulary and the softcap ([`DraftHead::raw`]).
+pub type RawHead<'a> = (RowsFn<'a>, usize, f64);
+
+/// A chain of drafts, each (token, bits of its probability).
+pub type Chain = Vec<(u32, u32)>;
+
+/// The served head as the drafter calls it.
+pub struct DraftHead<'a> {
+    /// Rows `[1, H]` (f32) to softcapped logits `[1, vocab]`.
+    pub capped: &'a dyn Fn(&Tensor) -> Result<Tensor>,
+    /// The projection before the softcap (rows past the vocabulary allowed), the vocabulary and the softcap: what
+    /// the `fused` pick reads. `None`: the `fused` lever picks as `prep` does.
+    pub raw: Option<RawHead<'a>>,
+}
 
 /// The drafter's shape, `mtp_config`.
 #[derive(Debug, Clone)]
@@ -62,6 +136,18 @@ impl DraftConfig {
     }
 }
 
+/// What `prep` computes once at load: the same tensors the `old` path computes at every call.
+#[derive(Clone)]
+struct Prep {
+    /// The rope's inverse frequencies `[1, hd/2]` (f32), as [`Drafter::rope`] uploads them.
+    inv: Tensor,
+    /// `mask_embed` cast and broadcast to the block's last `block - 1` rows, contiguous.
+    mask_rows: Tensor,
+    /// The recurrent head's biases in the matrices' dtype.
+    rpb: Tensor,
+    hob: Tensor,
+}
+
 /// The drafter's weights and its context cache for one sequence.
 pub struct Drafter {
     cfg: DraftConfig,
@@ -76,6 +162,10 @@ pub struct Drafter {
     held: usize,
     /// The taps of the last committed position, `[1, 4, H]` in f32.
     last: Option<Tensor>,
+    lever: DraftLever,
+    prep: Prep,
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    kernels: Option<std::sync::Arc<super::draft_cuda::DraftKernels>>,
 }
 
 fn rms(x: &Tensor, w: &Tensor, eps: f64) -> Result<Tensor> {
@@ -89,10 +179,52 @@ fn lin(x: &Tensor, w: &Tensor) -> Result<Tensor> {
     x.matmul(&w.t()?)
 }
 
+/// The rope's inverse frequencies, `theta^(-i / half)`.
+fn inv_freq(cfg: &DraftConfig) -> Vec<f32> {
+    let half = cfg.head_dim / 2;
+    (0..half).map(|i| (-(cfg.rope_theta.ln()) * i as f64 / half as f64).exp() as f32).collect()
+}
+
+/// candle's rope on `x [heads, T, hd]` with tables `[T, hd/2]`.
+fn rope_with(x: &Tensor, c: &Tensor, s: &Tensor) -> Result<Tensor> {
+    candle_nn::rotary_emb::rope(&x.unsqueeze(0)?.contiguous()?, c, s)?.squeeze(0)
+}
+
+/// Section names of the drafter's census, each with its host-side twin (the time to queue the section's work,
+/// before the drain). Charged under the kernel profile only ([`super::set_kernel_profile`]).
+pub const SECTIONS: [(&str, &str); 7] = [
+    ("draft.embed", "draft.embed.queue"),
+    ("draft.block", "draft.block.queue"),
+    ("draft.frnn", "draft.frnn.queue"),
+    ("draft.rnn", "draft.rnn.queue"),
+    ("draft.head", "draft.head.queue"),
+    ("draft.pick", "draft.pick.queue"),
+    ("draft.append", "draft.append.queue"),
+];
+
+/// Run `f` as section `i` of [`SECTIONS`]: under the kernel profile, the stream is drained before, the time to queue
+/// is charged to the twin, then the stream is drained and the whole is charged to the section. Off the profile,
+/// `f` alone.
+fn section<T>(dev: &Device, i: usize, f: impl FnOnce() -> Result<T>) -> Result<T> {
+    let p = super::probe_begin(|| dev.synchronize().is_ok());
+    let r = f()?;
+    if let Some(t0) = p {
+        super::probe_charge(SECTIONS[i].1, t0.elapsed().as_secs_f64());
+    }
+    super::probe_end(p, SECTIONS[i].0, || dev.synchronize().is_ok());
+    Ok(r)
+}
+
 impl Drafter {
     /// Load `mtp.safetensors` (BF16) on `dev`, its matrices in `dtype` (F32, F16 or BF16; norms and mixes in f32).
     pub fn load(weights: &Path, cfg: DraftConfig, dev: &Device, dtype: DType) -> anyhow::Result<Self> {
         let raw = candle_core::safetensors::load(weights, &Device::Cpu)?;
+        Self::from_tensors(raw, cfg, dev, dtype)
+    }
+
+    /// The drafter from its tensors by name, as `mtp.safetensors` holds them: rank-1 tensors and `fuse_weight` kept
+    /// in f32, the matrices in `dtype`.
+    pub fn from_tensors(raw: HashMap<String, Tensor>, cfg: DraftConfig, dev: &Device, dtype: DType) -> anyhow::Result<Self> {
         let mut w = HashMap::new();
         for (k, t) in raw {
             let small = t.rank() == 1 || k == "fuse_weight";
@@ -104,7 +236,14 @@ impl Drafter {
                 anyhow::ensure!(w.contains_key(&format!("layers.{l}.{n}.weight")), "layers.{l}.{n}.weight missing");
             }
         }
-        let alpha = candle_nn::ops::softmax_last_dim(&w["fuse_weight"])?;
+        let get = |n: &str| w.get(n).ok_or_else(|| anyhow::anyhow!("drafter weight {n} missing"));
+        let alpha = candle_nn::ops::softmax_last_dim(get("fuse_weight")?)?;
+        let prep = Prep {
+            inv: Tensor::from_vec(inv_freq(&cfg), (1, cfg.head_dim / 2), dev)?,
+            mask_rows: get("mask_embed")?.to_dtype(dtype)?.reshape((1, cfg.hidden))?.broadcast_as((cfg.block - 1, cfg.hidden))?.contiguous()?,
+            rpb: get("markov_head.rnn_proj.bias")?.to_dtype(dtype)?,
+            hob: get("markov_head.hidden_out.bias")?.to_dtype(dtype)?,
+        };
         let (kvh, hd) = (cfg.kv_heads, cfg.head_dim);
         let empty = Tensor::zeros((kvh, 0, hd), dtype, dev)?;
         Ok(Self {
@@ -117,7 +256,78 @@ impl Drafter {
             dev: dev.clone(),
             held: 0,
             last: None,
+            lever: DraftLever::Old,
+            prep,
+            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            kernels: None,
         })
+    }
+
+    /// The path the next calls take. `fused` compiles `ink_draft.cu` the first time, and is refused off CUDA and for
+    /// matrices not in BF16 (the kernels read BF16).
+    pub fn set_lever(&mut self, lever: DraftLever) -> Result<()> {
+        if lever == DraftLever::Fused {
+            if self.dtype != DType::BF16 {
+                candle_core::bail!("draft lever fused: the kernels read BF16 matrices, the drafter holds {:?}", self.dtype);
+            }
+            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            {
+                if !self.dev.is_cuda() {
+                    candle_core::bail!("draft lever fused: a CUDA path, the drafter is on {:?}", self.dev);
+                }
+                if self.kernels.is_none() {
+                    self.kernels = Some(std::sync::Arc::new(super::draft_cuda::DraftKernels::new(&self.dev)?));
+                }
+            }
+            #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+            candle_core::bail!("draft lever fused: a CUDA path, and this build has no CUDA");
+        }
+        self.lever = lever;
+        Ok(())
+    }
+
+    /// The path the calls take.
+    pub fn lever(&self) -> DraftLever {
+        self.lever
+    }
+
+    /// The sha256 of the `fused` unit NVRTC compiled, once compiled.
+    pub fn fused_unit(&self) -> Option<String> {
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        return self.kernels.as_ref().map(|k| k.sha256.clone());
+        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        None
+    }
+
+    /// A second drafter on the same weights (shared, not copied) with an empty context and the `old` path: for
+    /// comparing paths, each with its own context.
+    pub fn fork(&self) -> Result<Self> {
+        let e = Tensor::zeros((self.cfg.kv_heads, 0, self.cfg.head_dim), self.dtype, &self.dev)?;
+        Ok(Self {
+            cfg: self.cfg.clone(),
+            w: self.w.clone(),
+            alpha: self.alpha.clone(),
+            dtype: self.dtype,
+            dev: self.dev.clone(),
+            keys: vec![e.clone(); self.cfg.layers],
+            values: vec![e; self.cfg.layers],
+            held: 0,
+            last: None,
+            lever: DraftLever::Old,
+            prep: self.prep.clone(),
+            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            kernels: self.kernels.clone(),
+        })
+    }
+
+    /// Wait for the drafter's device to finish its queued work.
+    pub fn device_sync(&self) -> Result<()> {
+        self.dev.synchronize()
+    }
+
+    /// Drafts one block can make: the block's rows after the anchor.
+    pub fn max_drafts(&self) -> usize {
+        self.cfg.block - 1
     }
 
     /// Bytes of the weights on the device.
@@ -169,20 +379,37 @@ impl Drafter {
         candle_nn::rotary_emb::rope(&x.unsqueeze(0)?.contiguous()?, &c, &s)?.squeeze(0)
     }
 
+    /// [`Self::rope`]'s tables for positions `p0..p0 + t`, from the inverse frequencies uploaded at load: the same
+    /// ops on the same values.
+    fn rope_tables(&self, p0: usize, t: usize) -> Result<(Tensor, Tensor)> {
+        let pos = Tensor::arange(p0 as u32, (p0 + t) as u32, &self.dev)?.to_dtype(DType::F32)?.reshape((t, 1))?;
+        let fr = pos.broadcast_mul(&self.prep.inv)?;
+        Ok((fr.cos()?.to_dtype(self.dtype)?, fr.sin()?.to_dtype(self.dtype)?))
+    }
+
     /// Commit the taps `[n, 4, H]` (f32) of the next `n` positions: their context keys and values on every layer.
     pub fn append(&mut self, taps: &Tensor) -> Result<()> {
+        let dev = self.dev.clone();
+        section(&dev, 6, || self.append_inner(taps))
+    }
+
+    fn append_inner(&mut self, taps: &Tensor) -> Result<()> {
         let n = taps.dim(0)?;
         if n == 0 {
             return Ok(());
         }
         let (kvh, hd) = (self.cfg.kv_heads, self.cfg.head_dim);
+        let tables = if self.lever == DraftLever::Old { None } else { Some(self.rope_tables(self.held, n)?) };
         for i in 0..self.cfg.layers {
             let p = format!("layers.{i}.");
             let c = self.mix(taps, i, &format!("{p}dflare_norm.weight"))?;
             let k = lin(&c, self.wt(&format!("{p}self_attn.k_proj_ctx.weight")))?.reshape((n, kvh, hd))?;
             let v = lin(&c, self.wt(&format!("{p}self_attn.v_proj_ctx.weight")))?.reshape((n, kvh, hd))?;
             let k = rms(&k, self.wt(&format!("{p}self_attn.k_norm_ctx.weight")), self.cfg.eps)?.transpose(0, 1)?;
-            let k = self.rope(&k, self.held)?;
+            let k = match &tables {
+                None => self.rope(&k, self.held)?,
+                Some((cs, sn)) => rope_with(&k, cs, sn)?,
+            };
             let v = v.transpose(0, 1)?.contiguous()?;
             self.keys[i] = Tensor::cat(&[&self.keys[i], &k], 1)?;
             self.values[i] = Tensor::cat(&[&self.values[i], &v], 1)?;
@@ -195,12 +422,28 @@ impl Drafter {
     /// The 3 layers on the block of an anchor at position `held` whose normed embedding is `anchor_emb [1, H]`;
     /// the final normed rows `[block, H]`.
     fn block(&self, anchor_emb: &Tensor) -> Result<Tensor> {
+        match self.lever {
+            DraftLever::Old => self.block_candle(anchor_emb, false),
+            DraftLever::Prep => self.block_candle(anchor_emb, true),
+            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            DraftLever::Fused => self.block_fused(anchor_emb),
+            #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+            DraftLever::Fused => candle_core::bail!("draft lever fused without CUDA"),
+        }
+    }
+
+    /// [`Self::block`] as candle ops; `prep`: the mask rows of load and one set of rope tables for the block.
+    fn block_candle(&self, anchor_emb: &Tensor, prep: bool) -> Result<Tensor> {
         let c = &self.cfg;
         let (b, nh, kvh, hd) = (c.block, c.heads, c.kv_heads, c.head_dim);
-        let rep = nh / kvh;
         let p0 = self.held;
-        let mask = self.wt("mask_embed").to_dtype(self.dtype)?.reshape((1, c.hidden))?;
-        let mut h = Tensor::cat(&[&anchor_emb.to_dtype(self.dtype)?, &mask.broadcast_as((b - 1, c.hidden))?.contiguous()?], 0)?;
+        let mut h = if prep {
+            Tensor::cat(&[&anchor_emb.to_dtype(self.dtype)?, &self.prep.mask_rows], 0)?
+        } else {
+            let mask = self.wt("mask_embed").to_dtype(self.dtype)?.reshape((1, c.hidden))?;
+            Tensor::cat(&[&anchor_emb.to_dtype(self.dtype)?, &mask.broadcast_as((b - 1, c.hidden))?.contiguous()?], 0)?
+        };
+        let tables = if prep { Some(self.rope_tables(p0, b)?) } else { None };
         for i in 0..c.layers {
             let p = format!("layers.{i}.");
             let res = h.clone();
@@ -210,20 +453,12 @@ impl Drafter {
             let v = lin(&xn, self.wt(&format!("{p}self_attn.v_proj.weight")))?.reshape((b, kvh, hd))?;
             let q = rms(&q, self.wt(&format!("{p}self_attn.q_norm.weight")), c.eps)?.transpose(0, 1)?;
             let k = rms(&k, self.wt(&format!("{p}self_attn.k_norm.weight")), c.eps)?.transpose(0, 1)?;
-            let q = self.rope(&q, p0)?; // [nh, b, hd]
-            let k = self.rope(&k, p0)?; // [kvh, b, hd]
+            let (q, k) = match &tables {
+                None => (self.rope(&q, p0)?, self.rope(&k, p0)?),
+                Some((cs, sn)) => (rope_with(&q, cs, sn)?, rope_with(&k, cs, sn)?),
+            }; // [nh, b, hd], [kvh, b, hd]
             let v = v.transpose(0, 1)?.contiguous()?;
-            // The context this layer sees: positions before the anchor, from `anchor - window` on a local layer.
-            let lo = if c.local.contains(&i) { p0.saturating_sub(c.window) } else { 0 };
-            let kc = self.keys[i].narrow(1, lo, p0 - lo)?;
-            let vc = self.values[i].narrow(1, lo, p0 - lo)?;
-            let keys = Tensor::cat(&[&kc, &k], 1)?.contiguous()?; // [kvh, S, hd]
-            let vals = Tensor::cat(&[&vc, &v], 1)?.contiguous()?;
-            // Head g * rep + j reads key head g: the query rows of a group as one matrix.
-            let qg = q.contiguous()?.reshape((kvh, rep * b, hd))?;
-            let s = (qg.matmul(&keys.t()?)? * (hd as f64).powf(-0.5))?;
-            let pr = candle_nn::ops::softmax_last_dim(&s.to_dtype(DType::F32)?)?.to_dtype(self.dtype)?;
-            let o = pr.matmul(&vals)?.reshape((nh, b, hd))?.transpose(0, 1)?.reshape((b, nh * hd))?;
+            let o = self.attend(i, &q, &k, &v, None)?;
             h = (res + lin(&o, self.wt(&format!("{p}self_attn.o_proj.weight")))?)?;
             let res = h.clone();
             let mn = rms(&h, self.wt(&format!("{p}post_attention_layernorm.weight")), c.eps)?;
@@ -234,9 +469,77 @@ impl Drafter {
         rms(&h, self.wt("norm.weight"), c.eps)
     }
 
+    /// Layer `i`'s attention of the block's queries `q [nh, b, hd]` over the context and the block's keys
+    /// `k [kvh, b, hd]` and values `v [kvh, b, hd]`: `[b, nh * hd]`. `weights` replaces the chain from the scores to
+    /// the BF16 weights (scale, cast, softmax, cast); `None` runs candle's.
+    fn attend(&self, i: usize, q: &Tensor, k: &Tensor, v: &Tensor, weights: Option<RowsFn>) -> Result<Tensor> {
+        let c = &self.cfg;
+        let (b, nh, kvh, hd) = (c.block, c.heads, c.kv_heads, c.head_dim);
+        let rep = nh / kvh;
+        let p0 = self.held;
+        // The context this layer sees: positions before the anchor, from `anchor - window` on a local layer.
+        let lo = if c.local.contains(&i) { p0.saturating_sub(c.window) } else { 0 };
+        let kc = self.keys[i].narrow(1, lo, p0 - lo)?;
+        let vc = self.values[i].narrow(1, lo, p0 - lo)?;
+        let keys = Tensor::cat(&[&kc, k], 1)?.contiguous()?; // [kvh, S, hd]
+        let vals = Tensor::cat(&[&vc, v], 1)?.contiguous()?;
+        // Head g * rep + j reads key head g: the query rows of a group as one matrix.
+        let qg = q.contiguous()?.reshape((kvh, rep * b, hd))?;
+        let s = qg.matmul(&keys.t()?)?;
+        let pr = match weights {
+            None => {
+                let s = (s * (hd as f64).powf(-0.5))?;
+                candle_nn::ops::softmax_last_dim(&s.to_dtype(DType::F32)?)?.to_dtype(self.dtype)?
+            }
+            Some(f) => f(&s)?,
+        };
+        pr.matmul(&vals)?.reshape((nh, b, hd))?.transpose(0, 1)?.reshape((b, nh * hd))
+    }
+
+    /// [`Self::block_candle`] with `prep`, its candle chains between the products replaced by the `fused` kernels.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    fn block_fused(&self, anchor_emb: &Tensor) -> Result<Tensor> {
+        let kn = self.kernels.as_ref().ok_or_else(|| candle_core::Error::msg("draft lever fused: kernels not compiled"))?;
+        let c = &self.cfg;
+        let (b, nh, kvh, hd) = (c.block, c.heads, c.kv_heads, c.head_dim);
+        let p0 = self.held;
+        // candle's `s * hd^-0.5` on BF16 scores multiplies by the scale cast to BF16.
+        let mul = half::bf16::from_f64((hd as f64).powf(-0.5)).to_f32();
+        let weights = |s: &Tensor| kn.softmax(s, mul);
+        let mut h = Tensor::cat(&[&anchor_emb.to_dtype(self.dtype)?, &self.prep.mask_rows], 0)?;
+        let (cs, sn) = self.rope_tables(p0, b)?;
+        let mut pending: Option<Tensor> = None;
+        for i in 0..c.layers {
+            let p = format!("layers.{i}.");
+            let (hn, xn) = kn.add_rms(&h, pending.as_ref(), self.wt(&format!("{p}input_layernorm.weight")), c.eps)?;
+            h = hn;
+            let q = lin(&xn, self.wt(&format!("{p}self_attn.q_proj.weight")))?;
+            let k = lin(&xn, self.wt(&format!("{p}self_attn.k_proj.weight")))?;
+            let v = lin(&xn, self.wt(&format!("{p}self_attn.v_proj.weight")))?;
+            let (q, k, v) = kn.qkv(
+                &q,
+                &k,
+                &v,
+                self.wt(&format!("{p}self_attn.q_norm.weight")),
+                self.wt(&format!("{p}self_attn.k_norm.weight")),
+                &cs,
+                &sn,
+                (nh, kvh, hd),
+                c.eps,
+            )?;
+            let o = self.attend(i, &q, &k, &v, Some(&weights))?;
+            let (hn, mn) = kn.add_rms(&h, Some(&lin(&o, self.wt(&format!("{p}self_attn.o_proj.weight")))?), self.wt(&format!("{p}post_attention_layernorm.weight")), c.eps)?;
+            h = hn;
+            let g = lin(&mn, self.wt(&format!("{p}mlp.gate_proj.weight")))?;
+            let u = lin(&mn, self.wt(&format!("{p}mlp.up_proj.weight")))?;
+            pending = Some(lin(&(candle_nn::ops::silu(&g)? * u)?, self.wt(&format!("{p}mlp.down_proj.weight")))?);
+        }
+        Ok(kn.add_rms(&h, pending.as_ref(), self.wt("norm.weight"), c.eps)?.1)
+    }
+
     /// Up to `k` drafts after `anchor`, the token the target chose for position `held`. `head` maps rows `[1, H]`
     /// (f32) to logits; `embed` is the target's normed embedding of a token, `[1, H]`. Needs at least one committed
-    /// position.
+    /// position. Under `fused`, the drafts of [`Self::begin`] and [`DraftRun::next`].
     pub fn draft(
         &self,
         anchor: u32,
@@ -251,6 +554,11 @@ impl Drafter {
         if k >= c.block {
             candle_core::bail!("draft: {k} drafts from a block of {}", c.block);
         }
+        if self.lever == DraftLever::Fused {
+            let mut run = self.begin(anchor, embed)?;
+            let h = DraftHead { capped: head, raw: None };
+            return (0..k).map(|_| run.next_head(self, &h).map(|d| d.0)).collect();
+        }
         let last = self.last.as_ref().ok_or_else(|| candle_core::Error::msg("draft: no committed position"))?;
         let hb = self.block(&embed(anchor)?)?;
         let f_rnn = self.mix(last, c.layers, "markov_head.dflare_norm.weight")?;
@@ -260,15 +568,20 @@ impl Drafter {
         let w1 = self.wt("markov_head.markov_w1.weight");
         let (rp, rpb) = (self.wt("markov_head.rnn_proj.weight"), self.wt("markov_head.rnn_proj.bias"));
         let (ho, hob) = (self.wt("markov_head.hidden_out.weight"), self.wt("markov_head.hidden_out.bias"));
+        let (rpb, hob) = if self.lever == DraftLever::Old {
+            (rpb.to_dtype(self.dtype)?, hob.to_dtype(self.dtype)?)
+        } else {
+            (self.prep.rpb.clone(), self.prep.hob.clone())
+        };
         for s in 1..=k {
             let row = hb.narrow(0, s, 1)?;
             let inp = Tensor::cat(&[&state, &w1.narrow(0, prev as usize, 1)?, &row, &f_rnn], 1)?;
-            let proj = lin(&inp, rp)?.broadcast_add(&rpb.to_dtype(self.dtype)?)?;
+            let proj = lin(&inp, rp)?.broadcast_add(&rpb)?;
             let g = candle_nn::ops::sigmoid(&proj.narrow(1, 0, c.rank)?)?;
             let cc = proj.narrow(1, c.rank, c.rank)?.tanh()?;
             let o = proj.narrow(1, 2 * c.rank, c.rank)?.tanh()?;
             state = ((&g * &state)? + ((1.0 - &g)? * cc)?)?;
-            let delta = lin(&o, ho)?.broadcast_add(&hob.to_dtype(self.dtype)?)?;
+            let delta = lin(&o, ho)?.broadcast_add(&hob)?;
             let x = (row + delta)?.to_dtype(DType::F32)?;
             let logits = head(&x)?;
             let t = logits.argmax_keepdim(D::Minus1)?.flatten_all()?.to_vec1::<u32>()?[0];
@@ -284,8 +597,9 @@ impl Drafter {
     pub fn begin(&self, anchor: u32, embed: &dyn Fn(u32) -> Result<Tensor>) -> Result<DraftRun> {
         let c = &self.cfg;
         let last = self.last.as_ref().ok_or_else(|| candle_core::Error::msg("draft: no committed position"))?;
-        let hb = self.block(&embed(anchor)?)?;
-        let f_rnn = self.mix(last, c.layers, "markov_head.dflare_norm.weight")?;
+        let e = section(&self.dev, 0, || embed(anchor))?;
+        let hb = section(&self.dev, 1, || self.block(&e))?;
+        let f_rnn = section(&self.dev, 2, || self.mix(last, c.layers, "markov_head.dflare_norm.weight"))?;
         let state = Tensor::zeros((1, c.rank), self.dtype, &self.dev)?;
         Ok(DraftRun { hb, f_rnn, state, prev: anchor, s: 0 })
     }
@@ -313,29 +627,74 @@ impl DraftRun {
 
     /// The next draft and the drafter's probability of it, `max softmax(logits)`.
     pub fn next(&mut self, d: &Drafter, head: &dyn Fn(&Tensor) -> Result<Tensor>) -> Result<(u32, f32)> {
+        self.next_head(d, &DraftHead { capped: head, raw: None })
+    }
+
+    /// [`Self::next`] with the head's projection before the softcap at hand, which the `fused` pick reads.
+    pub fn next_head(&mut self, d: &Drafter, head: &DraftHead) -> Result<(u32, f32)> {
         let c = &d.cfg;
         let s = self.s + 1;
         if s >= c.block {
             candle_core::bail!("draft: {s} drafts from a block of {}", c.block);
         }
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        if let (DraftLever::Fused, Some(kn), Some(raw)) = (d.lever, d.kernels.as_ref(), head.raw) {
+            return self.next_fused(d, kn, raw);
+        }
         let w1 = d.wt("markov_head.markov_w1.weight");
         let (rp, rpb) = (d.wt("markov_head.rnn_proj.weight"), d.wt("markov_head.rnn_proj.bias"));
         let (ho, hob) = (d.wt("markov_head.hidden_out.weight"), d.wt("markov_head.hidden_out.bias"));
-        let row = self.hb.narrow(0, s, 1)?;
-        let inp = Tensor::cat(&[&self.state, &w1.narrow(0, self.prev as usize, 1)?, &row, &self.f_rnn], 1)?;
-        let proj = lin(&inp, rp)?.broadcast_add(&rpb.to_dtype(d.dtype)?)?;
-        let g = candle_nn::ops::sigmoid(&proj.narrow(1, 0, c.rank)?)?;
-        let cc = proj.narrow(1, c.rank, c.rank)?.tanh()?;
-        let o = proj.narrow(1, 2 * c.rank, c.rank)?.tanh()?;
-        self.state = ((&g * &self.state)? + ((1.0 - &g)? * cc)?)?;
-        let delta = lin(&o, ho)?.broadcast_add(&hob.to_dtype(d.dtype)?)?;
-        let x = (row + delta)?.to_dtype(DType::F32)?;
-        let logits = head(&x)?.to_dtype(DType::F32)?;
-        let m = logits.max_keepdim(D::Minus1)?;
-        let z = logits.broadcast_sub(&m)?.exp()?.sum_keepdim(D::Minus1)?;
-        let t = logits.argmax_keepdim(D::Minus1)?.to_dtype(DType::F32)?;
-        let v = Tensor::cat(&[&t, &z], 1)?.flatten_all()?.to_vec1::<f32>()?;
-        let (tok, p) = (v[0] as u32, 1.0 / v[1]);
+        let x = section(&d.dev, 3, || {
+            let (rpb, hob) = if d.lever == DraftLever::Old {
+                (rpb.to_dtype(d.dtype)?, hob.to_dtype(d.dtype)?)
+            } else {
+                (d.prep.rpb.clone(), d.prep.hob.clone())
+            };
+            let row = self.hb.narrow(0, s, 1)?;
+            let inp = Tensor::cat(&[&self.state, &w1.narrow(0, self.prev as usize, 1)?, &row, &self.f_rnn], 1)?;
+            let proj = lin(&inp, rp)?.broadcast_add(&rpb)?;
+            let g = candle_nn::ops::sigmoid(&proj.narrow(1, 0, c.rank)?)?;
+            let cc = proj.narrow(1, c.rank, c.rank)?.tanh()?;
+            let o = proj.narrow(1, 2 * c.rank, c.rank)?.tanh()?;
+            self.state = ((&g * &self.state)? + ((1.0 - &g)? * cc)?)?;
+            let delta = lin(&o, ho)?.broadcast_add(&hob)?;
+            (row + delta)?.to_dtype(DType::F32)
+        })?;
+        let logits = section(&d.dev, 4, || (head.capped)(&x)?.to_dtype(DType::F32))?;
+        let (tok, p) = section(&d.dev, 5, || {
+            let m = logits.max_keepdim(D::Minus1)?;
+            let z = logits.broadcast_sub(&m)?.exp()?.sum_keepdim(D::Minus1)?;
+            let t = logits.argmax_keepdim(D::Minus1)?.to_dtype(DType::F32)?;
+            let v = Tensor::cat(&[&t, &z], 1)?.flatten_all()?.to_vec1::<f32>()?;
+            Ok((v[0] as u32, 1.0 / v[1]))
+        })?;
+        self.prev = tok;
+        self.s = s;
+        Ok((tok, p))
+    }
+
+    /// [`Self::next_head`] on the `fused` kernels: the recurrent head's chains and the pick as kernels, its two
+    /// products cuBLAS's as in the candle path.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    fn next_fused(
+        &mut self,
+        d: &Drafter,
+        kn: &super::draft_cuda::DraftKernels,
+        (raw, vocab, cap): RawHead,
+    ) -> Result<(u32, f32)> {
+        let c = &d.cfg;
+        let s = self.s + 1;
+        let x = section(&d.dev, 3, || {
+            let row = self.hb.narrow(0, s, 1)?;
+            let inp = kn.rnn_in(&self.state, d.wt("markov_head.markov_w1.weight"), self.prev, &row, &self.f_rnn)?;
+            let proj = kn.bias(&lin(&inp, d.wt("markov_head.rnn_proj.weight"))?, &d.prep.rpb)?;
+            let g = candle_nn::ops::sigmoid(&proj.narrow(1, 0, c.rank)?)?;
+            let (state, o) = kn.gate(&proj, &g, &self.state)?;
+            self.state = state;
+            kn.out(&lin(&o, d.wt("markov_head.hidden_out.weight"))?, &d.prep.hob, &row)
+        })?;
+        let l = section(&d.dev, 4, || raw(&x))?;
+        let (tok, p) = section(&d.dev, 5, || kn.pick(&l, vocab, cap))?;
         self.prev = tok;
         self.s = s;
         Ok((tok, p))
@@ -406,7 +765,129 @@ impl Default for AutoK {
 
 #[cfg(test)]
 mod tests {
-    use super::AutoK;
+    use super::{AutoK, DraftConfig, DraftHead, DraftLever, Drafter};
+    use candle_core::{DType, Device, Tensor};
+    use std::collections::HashMap;
+
+    fn tiny() -> DraftConfig {
+        DraftConfig {
+            hidden: 64,
+            layers: 3,
+            heads: 4,
+            kv_heads: 2,
+            head_dim: 16,
+            intermediate: 96,
+            rope_theta: 1e6,
+            local: vec![0, 2],
+            window: 5,
+            block: 8,
+            rank: 8,
+            eps: 1e-6,
+        }
+    }
+
+    const VOCAB: usize = 300;
+
+    /// A drafter of random weights with the checkpoint's names and shapes.
+    fn weights(c: &DraftConfig, seed: u64) -> HashMap<String, Tensor> {
+        let mut st = seed;
+        let mut t = |shape: &[usize], scale: f32, centre: f32| {
+            let n: usize = shape.iter().product();
+            let v: Vec<f32> = (0..n)
+                .map(|_| {
+                    st = st.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                    centre + scale * (((st >> 11) as f64 / (1u64 << 53) as f64) as f32 - 0.5)
+                })
+                .collect();
+            Tensor::from_vec(v, shape, &Device::Cpu).unwrap().to_dtype(DType::BF16).unwrap()
+        };
+        let (h, nh, kvh, hd, i, r) = (c.hidden, c.heads, c.kv_heads, c.head_dim, c.intermediate, c.rank);
+        let mut w = HashMap::new();
+        w.insert("mask_embed".into(), t(&[h], 2.0, 0.0));
+        w.insert("fuse_weight".into(), t(&[4, 4], 2.0, 0.0));
+        w.insert("norm.weight".into(), t(&[h], 0.5, 1.0));
+        for l in 0..c.layers {
+            let p = format!("layers.{l}.");
+            for n in ["dflare_norm", "input_layernorm", "post_attention_layernorm"] {
+                w.insert(format!("{p}{n}.weight"), t(&[h], 0.5, 1.0));
+            }
+            for (n, rows) in [("q_proj", nh * hd), ("k_proj", kvh * hd), ("v_proj", kvh * hd), ("k_proj_ctx", kvh * hd), ("v_proj_ctx", kvh * hd)] {
+                w.insert(format!("{p}self_attn.{n}.weight"), t(&[rows, h], 0.5, 0.0));
+            }
+            w.insert(format!("{p}self_attn.o_proj.weight"), t(&[h, nh * hd], 0.3, 0.0));
+            for n in ["q_norm", "k_norm", "k_norm_ctx"] {
+                w.insert(format!("{p}self_attn.{n}.weight"), t(&[hd], 0.5, 1.0));
+            }
+            w.insert(format!("{p}mlp.gate_proj.weight"), t(&[i, h], 0.5, 0.0));
+            w.insert(format!("{p}mlp.up_proj.weight"), t(&[i, h], 0.5, 0.0));
+            w.insert(format!("{p}mlp.down_proj.weight"), t(&[h, i], 0.3, 0.0));
+        }
+        w.insert("markov_head.dflare_norm.weight".into(), t(&[h], 0.5, 1.0));
+        w.insert("markov_head.markov_w1.weight".into(), t(&[VOCAB, r], 1.0, 0.0));
+        w.insert("markov_head.rnn_proj.weight".into(), t(&[3 * r, 2 * r + 2 * h], 0.4, 0.0));
+        w.insert("markov_head.rnn_proj.bias".into(), t(&[3 * r], 0.4, 0.0));
+        w.insert("markov_head.hidden_out.weight".into(), t(&[h, r], 0.4, 0.0));
+        w.insert("markov_head.hidden_out.bias".into(), t(&[h], 0.4, 0.0));
+        w.insert("head".into(), t(&[VOCAB, h], 1.0, 0.0).to_dtype(DType::F32).unwrap());
+        w.insert("taps".into(), t(&[40, 4, h], 4.0, 0.0).to_dtype(DType::F32).unwrap());
+        w.insert("embed".into(), t(&[VOCAB, h], 2.0, 0.0).to_dtype(DType::F32).unwrap());
+        w
+    }
+
+    /// Per anchor of a sequence of commits (one position, then several, past the local window): the drafts and the
+    /// bits of their probabilities under `lever`, by `begin`/`next` and by `draft`.
+    fn chains(lever: DraftLever, dtype: DType) -> Vec<(super::Chain, Vec<u32>)> {
+        let c = tiny();
+        let mut w = weights(&c, 7);
+        let (head, taps, embed) = (w.remove("head").unwrap(), w.remove("taps").unwrap(), w.remove("embed").unwrap());
+        let mut d = Drafter::from_tensors(w, c, &Device::Cpu, dtype).unwrap();
+        d.set_lever(lever).unwrap();
+        let capped = |x: &Tensor| (x.matmul(&head.t()?)? / 30.0)?.tanh()? * 30.0;
+        let emb = |t: u32| embed.narrow(0, t as usize, 1);
+        let mut out = vec![];
+        let mut at = 0;
+        for (n, anchor) in [(1, 3u32), (2, 17), (4, 250), (1, 99), (3, 0), (5, 42), (1, 7)] {
+            d.append(&taps.narrow(0, at, n).unwrap()).unwrap();
+            at += n;
+            let mut run = d.begin(anchor, &emb).unwrap();
+            let h = DraftHead { capped: &capped, raw: None };
+            let tp: super::Chain = (0..7).map(|_| run.next_head(&d, &h).map(|(t, p)| (t, p.to_bits())).unwrap()).collect();
+            let dr = d.draft(anchor, 7, &emb, &capped).unwrap();
+            out.push((tp, dr));
+        }
+        assert_eq!(d.held(), at);
+        out
+    }
+
+    /// `prep` computes what `old` computes: the same drafts and the same probabilities, bit for bit, by both entry
+    /// points, in f32 and in f16 (candle has no BF16 product on the CPU), across commits of one and several positions and past the local window.
+    #[test]
+    fn prep_drafts_what_old_drafts() {
+        for dt in [DType::F32, DType::F16] {
+            let old = chains(DraftLever::Old, dt);
+            let prep = chains(DraftLever::Prep, dt);
+            assert_eq!(old, prep, "{dt:?}");
+            // the drafts of `draft` are those of `begin`/`next`, and the chains are not all one token
+            for (tp, dr) in &old {
+                assert_eq!(&tp.iter().map(|x| x.0).collect::<Vec<_>>(), dr, "{dt:?}");
+            }
+            let distinct: std::collections::BTreeSet<u32> = old.iter().flat_map(|(_, d)| d.clone()).collect();
+            assert!(distinct.len() > 5, "{dt:?}: {distinct:?}");
+        }
+    }
+
+    #[test]
+    fn fused_is_refused_off_cuda_and_levers_parse() {
+        let c = tiny();
+        let w = weights(&c, 1).into_iter().filter(|(k, _)| !["head", "taps", "embed"].contains(&k.as_str())).collect();
+        let mut d = Drafter::from_tensors(w, c, &Device::Cpu, DType::BF16).unwrap();
+        assert!(d.set_lever(DraftLever::Fused).is_err());
+        assert_eq!(d.lever(), DraftLever::Old);
+        assert_eq!(DraftLever::parse_list("old,prep,fused").unwrap(), DraftLever::ALL.to_vec());
+        for bad in ["prep", "old,old", "old,quick", "prep,old", ""] {
+            assert!(DraftLever::parse_list(bad).is_err(), "{bad} accepted");
+        }
+    }
 
     #[test]
     fn auto_k_parses_and_refuses() {

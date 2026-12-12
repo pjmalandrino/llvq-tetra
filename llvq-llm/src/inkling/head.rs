@@ -31,6 +31,14 @@ pub trait OutputProjection {
     /// `h` `[T, H]` f32 to logits `[T, vocab]` f32 on the device of `h`.
     fn project(&self, h: &Tensor) -> Result<Tensor>;
 
+    /// [`Self::project`] whose last dimension may hold rows past the
+    /// vocabulary (a padded table's): the first `vocab` columns are
+    /// `project`'s values. For a reader that takes only those columns and
+    /// does not need the copy that drops the others.
+    fn project_padded(&self, h: &Tensor) -> Result<Tensor> {
+        self.project(h)
+    }
+
     /// Bytes this projection holds on the device.
     fn device_bytes(&self) -> u64;
 }
@@ -274,6 +282,10 @@ impl OutputProjection for Q4CudaHead {
         } else {
             y.narrow(y.rank() - 1, 0, self.vocab)?.contiguous()
         }
+    }
+
+    fn project_padded(&self, h: &Tensor) -> Result<Tensor> {
+        self.rt.head_q4_f32(&self.table, h)
     }
 
     fn device_bytes(&self) -> u64 {

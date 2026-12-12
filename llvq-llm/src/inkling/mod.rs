@@ -544,6 +544,18 @@ pub fn probe_end(probe: Option<std::time::Instant>, name: &'static str, sync: im
     e.1 += s;
 }
 
+/// Charge `secs` to `name` under [`set_kernel_profile`], with no drain: a
+/// host-side span a caller timed itself (the time to queue a section's work).
+pub fn probe_charge(name: &'static str, secs: f64) {
+    if !KERNEL_PROFILE.load(std::sync::atomic::Ordering::Relaxed) {
+        return;
+    }
+    let mut m = KERNEL_TIMES.lock().expect("kernel times");
+    let e = m.entry(name).or_insert((0, 0.0));
+    e.0 += 1;
+    e.1 += secs;
+}
+
 /// The launches and seconds charged to each kernel since the last call.
 pub fn take_kernel_times() -> Vec<(&'static str, u64, f64)> {
     let mut m = KERNEL_TIMES.lock().expect("kernel times");
@@ -1570,6 +1582,14 @@ impl Inkling {
         let logits = self.head(&h)?;
         layers::phases::mark(&self.dev, layers::phases::Phase::Head)?;
         Ok((ForwardOut { embed, visits, logits, final_normed }, tapped))
+    }
+
+    /// The head's logits before the softcap, rows past the vocabulary
+    /// allowed, the vocabulary and the softcap: what [`Self::head`] caps,
+    /// when the head is `out_proj`. `None` on the BF16 rows.
+    pub fn head_raw(&self) -> Option<(impl Fn(&Tensor) -> Result<Tensor> + '_, usize, f64)> {
+        let p = self.out_proj.as_ref()?;
+        Some((move |h: &Tensor| p.project_padded(h), p.vocab(), self.cfg.final_logit_softcapping))
     }
 
     /// `lm_head` then the softcap (lines 1477-1478 and 751-757), the BF16

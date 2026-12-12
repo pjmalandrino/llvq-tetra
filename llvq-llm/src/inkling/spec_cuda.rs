@@ -12,7 +12,7 @@ use std::time::Instant;
 
 use candle_core::{DType, Device, Result, Tensor};
 
-use super::draft::Drafter;
+use super::draft::{Chain, DraftHead, Drafter, RowsFn};
 use super::{layers, prefill_pieces, Inkling, InklingCache, ROWS_MAX};
 
 /// The visits whose outputs are the drafter's first three taps (the inputs of visits 5, 23 and 41,
@@ -36,6 +36,23 @@ pub fn host_picks(logits: &Tensor) -> Result<Vec<u32>> {
     let l = logits.to_dtype(DType::F32)?.to_device(&Device::Cpu)?;
     let l = if l.rank() == 1 { l.unsqueeze(0)? } else { l };
     Ok(l.to_vec2::<f32>()?.iter().map(|r| first_max(r)).collect())
+}
+
+/// What [`Inkling::lever_check`] found, per drafter (index 0 the reference).
+#[derive(Debug, Clone, Default)]
+pub struct LeverCheck {
+    /// The plain tokens.
+    pub tokens: Vec<u32>,
+    /// Positions where every drafter drafted a chain.
+    pub positions: usize,
+    /// Positions whose chain differs from the reference's, tokens or probability bits.
+    pub differ: Vec<usize>,
+    /// The first such position, with the reference's chain and this drafter's: (token, probability bits).
+    pub first: Vec<Option<(usize, Chain, Chain)>>,
+    /// Seconds drafting, the stream drained after each chain (under `census`, with the profile's drains).
+    pub draft_s: Vec<f64>,
+    /// Under `census`: (section or kernel, calls, seconds) charged to each drafter's draftings and commits.
+    pub census: Vec<Vec<(&'static str, u64, f64)>>,
 }
 
 /// What one generation did.
@@ -240,6 +257,90 @@ impl Inkling {
         Ok(next)
     }
 
+    /// Plain greedy decoding that drafts, at every position, a chain of `k` drafts with each of `drafters` (one per
+    /// path of [`super::draft::DraftLever`], each with its own context, the first the reference), and compares every
+    /// chain, tokens and probability bits, with the first drafter's. Each drafter commits the same taps through its
+    /// own path, so the commits are compared too. With `census`, every drafting and every commit runs under the kernel
+    /// profile ([`super::set_kernel_profile`]) and its sections are charged to its drafter; the plain steps are not.
+    #[allow(clippy::too_many_arguments)]
+    pub fn lever_check(
+        &self,
+        cache: &mut InklingCache,
+        drafters: &mut [Drafter],
+        prompt: &[u32],
+        max_new: usize,
+        stop: &[u32],
+        k: usize,
+        census: bool,
+    ) -> Result<LeverCheck> {
+        let n = drafters.len();
+        for d in drafters.iter_mut() {
+            d.reset()?;
+        }
+        let (logits, taps) = self.read_prompt(cache, prompt)?;
+        for t in &taps {
+            for d in drafters.iter_mut() {
+                d.append(t)?;
+            }
+        }
+        let mut next = host_picks(&logits)?[0];
+        let embed = |t: u32| self.embed_normed(t);
+        let head = |h: &Tensor| self.head(h);
+        let raw = self.head_raw();
+        let dh = DraftHead { capped: &head, raw: raw.as_ref().map(|(f, v, c)| (f as RowsFn, *v, *c)) };
+        let mut out = LeverCheck { differ: vec![0; n], first: vec![None; n], draft_s: vec![0.0; n], ..Default::default() };
+        let mut times: Vec<std::collections::BTreeMap<&'static str, (u64, f64)>> = vec![Default::default(); n];
+        let mut charge = |i: usize| {
+            for (name, c, s) in super::take_kernel_times() {
+                let e = times[i].entry(name).or_default();
+                e.0 += c;
+                e.1 += s;
+            }
+        };
+        super::take_kernel_times();
+        while out.tokens.len() < max_new && !stop.contains(&next) {
+            out.tokens.push(next);
+            if out.tokens.len() == max_new {
+                break;
+            }
+            let mut chains: Vec<Chain> = Vec::with_capacity(n);
+            for (i, d) in drafters.iter().enumerate() {
+                super::set_kernel_profile(census);
+                let td = Instant::now();
+                let r = (|| {
+                    let mut run = d.begin(next, &embed)?;
+                    (0..k).map(|_| run.next_head(d, &dh).map(|(t, p)| (t, p.to_bits()))).collect::<Result<Vec<_>>>()
+                })();
+                d.device_sync()?;
+                out.draft_s[i] += td.elapsed().as_secs_f64();
+                super::set_kernel_profile(false);
+                charge(i);
+                chains.push(r?);
+            }
+            out.positions += 1;
+            for i in 1..n {
+                if chains[i] != chains[0] {
+                    out.differ[i] += 1;
+                    if out.first[i].is_none() {
+                        out.first[i] = Some((out.tokens.len() - 1, chains[0].clone(), chains[i].clone()));
+                    }
+                }
+            }
+            let (o, taps) = self.forward_tapped(&[next], cache, false, false, &TAP_VISITS)?;
+            next = host_picks(&o.logits)?[0];
+            let t = Tensor::stack(&taps, 1)?.to_dtype(DType::F32)?;
+            for (i, d) in drafters.iter_mut().enumerate() {
+                super::set_kernel_profile(census);
+                let r = d.append(&t);
+                super::set_kernel_profile(false);
+                charge(i);
+                r?;
+            }
+        }
+        out.census = times.into_iter().map(|m| m.into_iter().map(|(k, (c, s))| (k, c, s)).collect()).collect();
+        Ok(out)
+    }
+
     /// Plain greedy decoding that also records, at every position, the drafter's chain of `k` drafts from that
     /// position's token with their probabilities, and the seconds of the step and of the chain: the tokens are the
     /// plain loop's, and any rule that picks a number of drafts a pass can be replayed on the record (a rows pass of
@@ -264,6 +365,8 @@ impl Inkling {
         let t1 = Instant::now();
         let embed = |t: u32| self.embed_normed(t);
         let head = |h: &Tensor| self.head(h);
+        let raw = self.head_raw();
+        let dh = DraftHead { capped: &head, raw: raw.as_ref().map(|(f, v, c)| (f as RowsFn, *v, *c)) };
         while out.tokens.len() < max_new && !stop.contains(&next) {
             out.tokens.push(next);
             if out.tokens.len() == max_new {
@@ -273,7 +376,7 @@ impl Inkling {
             let mut run = drafter.begin(next, &embed)?;
             let mut chain = Vec::with_capacity(k);
             for _ in 0..k {
-                chain.push(run.next(drafter, &head)?);
+                chain.push(run.next_head(drafter, &dh)?);
             }
             let ds = td.elapsed().as_secs_f64();
             out.draft_s += ds;
@@ -322,6 +425,8 @@ impl Inkling {
         let t1 = Instant::now();
         let embed = |t: u32| self.embed_normed(t);
         let head = |h: &Tensor| self.head(h);
+        let raw = self.head_raw();
+        let dh = DraftHead { capped: &head, raw: raw.as_ref().map(|(f, v, c)| (f as RowsFn, *v, *c)) };
         let mut costs = Costs { plain: Ema::default(), rows: [Ema::default(); ROWS_MAX + 1], fit: Ema::default(), draft: Ema::default() };
         // Calibration of the drafter's probabilities: kept drafts over predicted, from `prior` pseudo-trials.
         let (mut kept_sum, mut pred_sum) = (auto.prior, auto.prior);
@@ -350,7 +455,7 @@ impl Inkling {
             let (mut best_k, mut best_rate) = if auto.kmin == 0 { (0usize, 1.0 / costs.plain.v) } else { (0usize, f64::NEG_INFINITY) };
             let per_draft = if costs.draft.n > 0 { costs.draft.v } else { 0.0 };
             while drafts.len() < kmax {
-                let (tok, p) = run.next(drafter, &head)?;
+                let (tok, p) = run.next_head(drafter, &dh)?;
                 let q = (c * p as f64).min(1.0);
                 p_run *= q;
                 expect += p_run;

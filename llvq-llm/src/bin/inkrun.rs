@@ -182,6 +182,17 @@
 //! rotation reads under `--rows-levers on` (and the `o` arms of `--rows-ab`). The token
 //! gate of `--spec` is always against plain decode under the same switches.
 //!
+//! `--draft-levers old,prep[,fused]` (with `--spec` and `--spec-auto`) adds one
+//! auto arm a path of the block drafter after the first (`auto-prep`,
+//! `auto-fused`; `auto` is `old`), rotated with the other arms round by round in
+//! the same process, and a lever check in round 0: a plain decode of every
+//! prompt that drafts the drafter's longest chain at every position with each
+//! path, each on its own context, and compares tokens and probability bits with
+//! `old`'s (`draft_identical`), the drafting and the commits under the kernel
+//! profile (`draft_census`). The report gives every lever arm's ratio to `auto`
+//! round by round. Off (the default), no arm and no check: the run is the one
+//! it was.
+//!
 //! `--logits-out` writes the f32 logits of the prefill's last position and
 //! of every step, as read back by the greedy choice: raw little-endian f32,
 //! one row of `vocab` values a position, prefill first, no header. The
@@ -291,6 +302,8 @@ struct Args {
     /// levers (`fused_cuda::set_rows_levers`): the int8 attention rows
     /// dequantized once a chunk, and `rotreg` in the down rotation under `--p1`.
     rows_levers: bool,
+    /// `--draft-levers old,prep,fused`: the drafter's paths timed and checked under `--spec` (`old` first).
+    draft_levers: Vec<llvq_llm::inkling::draft::DraftLever>,
     reps: usize,
 }
 
@@ -313,7 +326,7 @@ fn usage() -> ! {
          [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--attn-q8 off|on] [--q8-ab R [--q8-kl FILE [--q8-kl-from N] [--q8-kl-n N]]] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]] \
          [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--rows-kinds f,u,w,s,o] [--reps 3]] \
-         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on]]"
+         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on] [--draft-levers old,prep,fused]]"
     );
     std::process::exit(2)
 }
@@ -504,6 +517,10 @@ fn parse() -> Result<Args> {
             Some("on") => true,
             Some(o) => bail!("--rows-levers {o}: off or on"),
         },
+        draft_levers: match take("draft-levers") {
+            None => vec![],
+            Some(v) => llvq_llm::inkling::draft::DraftLever::parse_list(&v).map_err(|e| anyhow::anyhow!("--draft-levers {e}"))?,
+        },
         reps: take("reps").map(|v| v.parse()).transpose().context("--reps")?.unwrap_or(0),
     };
     if args.q8_kl.is_some() && args.q8_ab.is_none() {
@@ -593,6 +610,12 @@ fn parse() -> Result<Args> {
         {
             bail!("--spec is a mode of its own");
         }
+    }
+    if !args.draft_levers.is_empty() && (args.spec.is_none() || args.spec_auto.is_none()) {
+        bail!("--draft-levers: auto arms of --spec, so --spec and --spec-auto");
+    }
+    if args.draft_levers.len() == 1 {
+        bail!("--draft-levers old alone: no arm to compare with the published path");
     }
     if args.rows_levers && args.spec.is_none() {
         bail!("--rows-levers on: the rows passes of --spec, so --spec");
@@ -1455,6 +1478,9 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     const AUTO_ARM: usize = 300;
     const TRACE_ARM: usize = 400;
     const SHARED_ARM: usize = 500;
+    // LEVER_ARM + i: the auto arm on path i of --draft-levers (i >= 1; path 0 is `old`, the AUTO_ARM)
+    const LEVER_ARM: usize = 600;
+    use llvq_llm::inkling::draft::DraftLever;
     let kinds: Vec<&str> = args.spec_moe.split(',').flat_map(|m| if m == "both" { vec!["slot", "union"] } else { vec![m] }).collect();
     let mut arms: Vec<usize> = vec![0];
     if kinds.contains(&"slot") {
@@ -1480,10 +1506,24 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     if args.spec_trace.is_some() {
         arms.push(TRACE_ARM);
     }
+    for i in 1..args.draft_levers.len() {
+        arms.push(LEVER_ARM + i);
+    }
+    // the fused path compiles its unit now, before any timing
+    let mut fused_unit = None;
+    if args.draft_levers.contains(&DraftLever::Fused) {
+        drafter.set_lever(DraftLever::Fused)?;
+        fused_unit = drafter.fused_unit();
+        drafter.set_lever(DraftLever::Old)?;
+        if model.head_raw().is_none() {
+            bail!("--draft-levers fused: the fused pick reads the int4 head (--head-table), and this model has the BF16 rows");
+        }
+    }
     let auto = args.spec_auto;
     let arm_name = |a: usize| match a {
         0 => "plain".to_string(),
         AUTO_ARM => "auto".to_string(),
+        a if a > LEVER_ARM => format!("auto-{}", args.draft_levers[a - LEVER_ARM].name()),
         TRACE_ARM => "trace".to_string(),
         a if a >= SHARED_ARM => format!("s{}", a - SHARED_ARM),
         a if a >= WIDE_ARM => format!("w{}", a - WIDE_ARM),
@@ -1492,6 +1532,9 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     };
     let mut runs = vec![];
     let mut mismatches = vec![];
+    let mut draft_mismatches: Vec<Value> = vec![];
+    let mut draft_census: std::collections::BTreeMap<&'static str, std::collections::BTreeMap<&'static str, (u64, f64)>> = Default::default();
+    let mut lever_positions = 0usize;
     let mut used_max = 0u64;
     let mut cache_max = 0usize;
     // (kind, arm, round) -> (tokens, decode seconds)
@@ -1505,14 +1548,16 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                 let mut cache = model.new_cache();
                 cache.reserve(ids.len() + args.spec_max_new + ROWS_MAX + 2)?;
                 llvq_llm::fused_cuda::set_moe_rows_union((UNION_ARM..WIDE_ARM).contains(&k));
-                let adaptive = k == AUTO_ARM || k == TRACE_ARM;
-                llvq_llm::fused_cuda::set_rows_wide((WIDE_ARM..AUTO_ARM).contains(&k) || k > SHARED_ARM || (adaptive && auto_wide));
-                llvq_llm::fused_cuda::set_rows_shared(k > SHARED_ARM || (adaptive && auto_shared));
+                let lever = k > LEVER_ARM;
+                let adaptive = k == AUTO_ARM || k == TRACE_ARM || lever;
+                llvq_llm::fused_cuda::set_rows_wide((WIDE_ARM..AUTO_ARM).contains(&k) || (k > SHARED_ARM && !lever) || (adaptive && auto_wide));
+                llvq_llm::fused_cuda::set_rows_shared((k > SHARED_ARM && !lever) || (adaptive && auto_shared));
+                drafter.set_lever(if lever { args.draft_levers[k - LEVER_ARM] } else { DraftLever::Old })?;
                 let g = if k == 0 {
                     model.greedy_plain(&mut cache, ids, args.spec_max_new, &stop)
                 } else if k == TRACE_ARM {
                     model.greedy_trace(&mut cache, &mut drafter, ids, args.spec_max_new, &stop, args.spec_trace.expect("a trace arm"))
-                } else if k == AUTO_ARM {
+                } else if k == AUTO_ARM || lever {
                     model.greedy_auto(&mut cache, &mut drafter, ids, args.spec_max_new, &stop, auto.expect("an auto arm"))
                 } else {
                     model.greedy_drafted(&mut cache, &mut drafter, ids, args.spec_max_new, &stop, k % UNION_ARM)
@@ -1520,6 +1565,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                 llvq_llm::fused_cuda::set_moe_rows_union(false);
                 llvq_llm::fused_cuda::set_rows_wide(false);
                 llvq_llm::fused_cuda::set_rows_shared(false);
+                drafter.set_lever(DraftLever::Old)?;
                 let g = g?;
                 dev.synchronize()?;
                 if args.peak_probe {
@@ -1533,6 +1579,47 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                 drop(cache);
             }
             let plain = got[&0].tokens.clone();
+            if r == 0 && !args.draft_levers.is_empty() {
+                let mut forks = vec![];
+                for &l in &args.draft_levers {
+                    let mut f = drafter.fork()?;
+                    f.set_lever(l)?;
+                    forks.push(f);
+                }
+                let mut cache = model.new_cache();
+                cache.reserve(ids.len() + args.spec_max_new + ROWS_MAX + 2)?;
+                llvq_llm::fused_cuda::set_rows_wide(auto_wide);
+                llvq_llm::fused_cuda::set_rows_shared(auto_shared);
+                let c = model.lever_check(&mut cache, &mut forks, ids, args.spec_max_new, &stop, drafter.max_drafts(), true);
+                llvq_llm::fused_cuda::set_rows_wide(false);
+                llvq_llm::fused_cuda::set_rows_shared(false);
+                let c = c?;
+                drop(cache);
+                let same_tokens = c.tokens == plain;
+                if !same_tokens {
+                    let m = json!({"round": r, "kind": kind, "id": id, "arm": "lever-check", "plain_len": plain.len(), "drafted_len": c.tokens.len()});
+                    eprintln!("inkrun: spec MISMATCH {m}");
+                    mismatches.push(m);
+                }
+                for (i, &l) in args.draft_levers.iter().enumerate() {
+                    eprintln!("inkrun: spec lever check {kind} {id} {}: {} of {} positions differ from old, drafting {:.3} s (drained)",
+                              l.name(), c.differ[i], c.positions, c.draft_s[i]);
+                    if c.differ[i] > 0 {
+                        let (at, a, b) = c.first[i].clone().expect("a first difference");
+                        let m = json!({"kind": kind, "id": id, "lever": l.name(), "differ": c.differ[i], "positions": c.positions,
+                                       "first_position": at, "old": a, "lever_chain": b});
+                        eprintln!("inkrun: spec DRAFT MISMATCH {m}");
+                        draft_mismatches.push(m);
+                    }
+                    let e = draft_census.entry(l.name()).or_default();
+                    for &(name, n, s) in &c.census[i] {
+                        let x = e.entry(name).or_insert((0u64, 0.0f64));
+                        x.0 += n;
+                        x.1 += s;
+                    }
+                }
+                lever_positions += c.positions;
+            }
             for (&k, g) in &got {
                 let n = plain.len().min(g.tokens.len());
                 let d = (0..n).find(|&i| plain[i] != g.tokens[i]).or(if plain.len() != g.tokens.len() { Some(n) } else { None });
@@ -1589,6 +1676,27 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                                                "ratio_range": [lo, hi], "ratio_rounds": ratios, "drafted": dr, "accepted": ac,
                                                "tokens_per_pass": tokens as f64 / passes.max(1) as f64}));
         }
+        // Each lever arm against `auto` (path old), round by round: the keep criterion of the draft levers.
+        for i in 1..args.draft_levers.len() {
+            let k = LEVER_ARM + i;
+            let ratios: Vec<f64> = (1..=rounds)
+                .filter_map(|r| {
+                    let (t, s) = acc.get(&(kind.to_string(), k, r))?;
+                    let (t0, s0) = acc.get(&(kind.to_string(), AUTO_ARM, r))?;
+                    Some((*t as f64 / s) / (*t0 as f64 / s0))
+                })
+                .collect();
+            if ratios.is_empty() {
+                continue;
+            }
+            let (lo, hi) = ratios.iter().fold((f64::MAX, f64::MIN), |(a, b), &x| (a.min(x), b.max(x)));
+            eprintln!("inkrun: spec {kind} {} over auto: x{:.3} [{lo:.3}, {hi:.3}]", arm_name(k), med(&ratios));
+            if let Some(Value::Object(o)) = per.get_mut(&arm_name(k)) {
+                o.insert("over_auto_median".into(), json!(med(&ratios)));
+                o.insert("over_auto_range".into(), json!([lo, hi]));
+                o.insert("over_auto_rounds".into(), json!(ratios));
+            }
+        }
         summary.insert(kind.into(), Value::Object(per));
     }
     let report = json!({
@@ -1596,6 +1704,10 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
         "ks": args.spec_k, "auto": args.spec_auto.map(|a| json!({"kmax": a.kmax, "stop_p": a.stop_p, "plain_run": a.plain_run, "kmin": a.kmin, "prior": a.prior, "count_draft": a.count_draft})), "trace_k": args.spec_trace, "moe": args.spec_moe, "rows_levers": args.rows_levers, "arms": arms.iter().map(|&a| arm_name(a)).collect::<Vec<_>>(), "dtype": format!("{dtype:?}"), "stop": stop,
         "prompts": ps.iter().map(|(k, i, ids)| json!({"kind": k, "id": i, "len": ids.len()})).collect::<Vec<_>>(),
         "gate_identical": mismatches.is_empty(), "mismatches": mismatches, "summary": summary,
+        "draft_levers": args.draft_levers.iter().map(|l| l.name()).collect::<Vec<_>>(), "draft_fused_unit_sha256": fused_unit,
+        "draft_identical": if args.draft_levers.is_empty() { Value::Null } else { json!(draft_mismatches.is_empty()) },
+        "draft_mismatches": draft_mismatches, "draft_check_positions": lever_positions,
+        "draft_census": draft_census.iter().map(|(l, m)| (l.to_string(), json!(m.iter().map(|(n, (c, s))| json!({"name": n, "calls": c, "secs": s})).collect::<Vec<_>>()))).collect::<serde_json::Map<String, Value>>(),
         "memory": {"after_resident": mem_resident, "before_drafter": mem_before_drafter, "after_drafter": mem_after_drafter,
                    "used_max_after_a_generation": used_max,
                    "peak_probe": if args.peak_probe { json!({"kind": "largest used (total minus free) read after every layer visit and every generation, before and after a drain, drafter loaded", "whole_run": peak.load(std::sync::atomic::Ordering::Relaxed)}) } else { Value::Null }, "drafter_weight_bytes": drafter.weight_bytes(),
@@ -1607,8 +1719,12 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     std::fs::write(&args.out, serde_json::to_string_pretty(&report)?).with_context(|| format!("write {}", args.out.display()))?;
     eprintln!("inkrun: spec: largest memory used after a generation {:.3} GB; drafter weights {:.3} GB, its cache at most {:.1} MB",
               used_max as f64 / 1e9, drafter.weight_bytes() as f64 / 1e9, cache_max as f64 / 1e6);
+    if report["draft_identical"] == json!(false) {
+        bail!("inkrun: spec draft gate: {} prompts drafted differently under a lever than under old", report["draft_mismatches"].as_array().map_or(0, Vec::len))
+    }
     if report["gate_identical"] == json!(true) {
-        eprintln!("inkrun: spec gate: every drafted generation equals the plain one");
+        eprintln!("inkrun: spec gate: every drafted generation equals the plain one{}",
+                  if args.draft_levers.is_empty() { String::new() } else { format!(", and every lever drafted what old drafts at {lever_positions} positions") });
         Ok(())
     } else {
         bail!("inkrun: spec gate: {} drafted generations differ from the plain one", report["mismatches"].as_array().map_or(0, Vec::len))
