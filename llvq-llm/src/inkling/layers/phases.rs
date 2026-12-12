@@ -140,7 +140,7 @@ pub fn dups(name: &str) -> usize {
 /// The levers of the night of 2026-12-11 (prereg `inkling-mac-nuit-2026-12-11`), by name, with the default each
 /// one serves. Every lever but `attn_q8` keeps the logits byte for byte; `flip_<name>` among the switches turns it
 /// to the other side for a measurement (`inkrun --alternate`), and nothing else does.
-pub const LEVERS: [(&str, bool); 12] = [
+pub const LEVERS: [(&str, bool); 13] = [
     // Gate and up of the fused one-row MoE call reading the activation from device memory, no tile, no barrier.
     ("gu_dev", true),
     // The glue's block residual (pre, post_attn, messages): every source's sums in one pass and one reduction.
@@ -165,6 +165,8 @@ pub const LEVERS: [(&str, bool); 12] = [
     ("top8_par", false),
     // The message gate's down and apply launches and the router with their loads issued ahead, the same sums.
     ("glue_unroll", false),
+    // The attention scores' key loads issued eight at a time ahead of each position's fma chain.
+    ("scores_unroll", false),
 ];
 
 /// Whether lever `name` is on: its default, flipped when `flip_<name>` is set.

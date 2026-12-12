@@ -378,9 +378,9 @@ fn top8_all(glue: &Glue, dev: &Device) -> Result<()> {
     // random, real shape
     let lg: Vec<f32> = (0..e).map(|_| r.normal()).collect();
     let bs: Vec<f32> = (0..e).map(|_| 0.05 * r.normal()).collect();
-    top8_case(&glue, &dev, "random", &lg, &bs, 8)?;
+    top8_case(glue, &dev, "random", &lg, &bs, 8)?;
     // all equal: the 8 lowest indices, margin 0
-    top8_case(&glue, &dev, "all-equal", &vec![0.0; e], &vec![0.0; e], 8)?;
+    top8_case(glue, &dev, "all-equal", &vec![0.0; e], &vec![0.0; e], 8)?;
     // sigmoid(0) = 0.5, so sel = 0.5 + m * ulp exactly: values one float apart.
     // A tie across the 8th and 9th places, at shuffled indices.
     let mut m = vec![0i32; e];
@@ -388,7 +388,7 @@ fn top8_all(glue: &Glue, dev: &Device) -> Result<()> {
         *mi = (i as i32 * 37) % 23 - 11; // many repeated levels
     }
     let bias: Vec<f32> = m.iter().map(|&mi| mi as f32 * ulp).collect();
-    top8_case(&glue, &dev, "levels-one-ulp", &vec![0.0; e], &bias, 8)?;
+    top8_case(glue, &dev, "levels-one-ulp", &vec![0.0; e], &bias, 8)?;
     // exactly 7 above, then 3 tied at the boundary, the rest one ulp below
     let mut bias = vec![-ulp; e];
     for i in [100, 3, 57, 77, 12, 90, 64] {
@@ -397,7 +397,7 @@ fn top8_all(glue: &Glue, dev: &Device) -> Result<()> {
     for i in [101, 5, 40] {
         bias[i] = 0.0;
     }
-    top8_case(&glue, &dev, "boundary-tie", &vec![0.0; e], &bias, 8)?;
+    top8_case(glue, &dev, "boundary-tie", &vec![0.0; e], &bias, 8)?;
     // the 8th and 9th one float apart, the 9th at a lower index
     let mut bias = vec![-4.0 * ulp; e];
     for i in [120, 110, 100, 90, 80, 70, 60] {
@@ -405,19 +405,19 @@ fn top8_all(glue: &Glue, dev: &Device) -> Result<()> {
     }
     bias[50] = ulp;
     bias[2] = 0.0;
-    top8_case(&glue, &dev, "one-ulp-boundary", &vec![0.0; e], &bias, 8)?;
+    top8_case(glue, &dev, "one-ulp-boundary", &vec![0.0; e], &bias, 8)?;
     // negative selection values, and an exact zero (0.5 + -0.5)
     let mut bias: Vec<f32> = (0..e).map(|i| -1.0 - (i % 5) as f32 * 2f32.powi(-23)).collect();
     bias[9] = -0.5;
-    top8_case(&glue, &dev, "negative-and-zero", &vec![0.0; e], &bias, 8)?;
+    top8_case(glue, &dev, "negative-and-zero", &vec![0.0; e], &bias, 8)?;
     // distinct scores whose sums tie after the bias
     let lg: Vec<f32> = (0..e).map(|i| (i % 16) as f32 * 0.125 - 1.0).collect();
     let bs: Vec<f32> = (0..e).map(|i| -((i % 16) as f32) * 0.01).collect();
-    top8_case(&glue, &dev, "score-bias-mix", &lg, &bs, 8)?;
+    top8_case(glue, &dev, "score-bias-mix", &lg, &bs, 8)?;
     // tiny config: 2 of 8
     let lg: Vec<f32> = (0..8).map(|_| r.normal()).collect();
-    top8_case(&glue, &dev, "tiny", &lg, &[0.0; 8], 2)?;
-    top8_case(&glue, &dev, "tiny-tie", &[0.0; 8], &[0.0, ulp, 0.0, ulp, 0.0, 0.0, ulp, 0.0], 2)?;
+    top8_case(glue, &dev, "tiny", &lg, &[0.0; 8], 2)?;
+    top8_case(glue, &dev, "tiny-tie", &[0.0; 8], &[0.0, ulp, 0.0, ulp, 0.0, 0.0, ulp, 0.0], 2)?;
     Ok(())
 }
 

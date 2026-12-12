@@ -33,3 +33,12 @@ the first form's bit for bit, so the KL reading carries over. The second form wa
 E6. The int8 values of lever 7 come from the shared packer of the CUDA lever (`inkling/attn_q8.rs`, commit
 4fb8849a): affine, one f16 scale and bias a group of 64 along the input, where the prereg says one scale a row
 group. With it, the Mac and CUDA levers carry the same int8 values (digest d4cb2bf2...).
+
+E7. More levers the prereg does not list, all class A and read under the same rule: `top8_par` (the expert
+selection by a parallel count, the weight sum in the served order), `glue_unroll` (the message-gate and router loads
+issued four strides ahead, the sums in the same order) and `scores_unroll` (the attention scores' key loads issued
+eight at a time ahead of each position's fma chain). Each has a twin test and one mutant.
+
+E8. Final reads with several levers on at once. The prereg reads one lever at a time. ab6 and ab7 read the class A set
+and the class A set with `attn_q8` against all off, at a 32-token and a 2,048-token prompt, so the night's sum is
+measured, not added up from the single reads.

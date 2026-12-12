@@ -190,3 +190,41 @@ MUTANTS OF THE KEPT CLASS A LEVERS (one site each, counted by the script that ap
   glue_unroll: two adds of glue_router_u swapped                   red: "scores (unroll true) differ"
   Mutant binaries were built apart (target/night/*mut*) and inkrun not rebuilt from them; every A/B ran a binary
   pinned before the mutants.
+
+ab5: glue_unroll READ AGAIN, AND THE CLASS A SET (32 rounds of 4 steps, 513 tokens, load about 2)
+    none                                         34.44 ms [32.28, 35.49]
+    glue_unroll                                  32.40, delta -2.046 [-3.475, -1.426], ratio 0.9408 [0.8973, 0.9560], 32/32
+    gu_r2 + down_r2 + top8_par + attn_r2         32.51, delta -1.860 [-3.100, -0.461], ratio 0.9452 [0.9084, 0.9858], 32/32
+    the five together                            30.16, delta -4.224 [-5.564, -1.964], ratio 0.8773 [0.8425, 0.9394], 32/32
+  Logits of the whole run equal the all-off run of 513 steps: 5cc2a03e... for ab5 and ref513. glue_unroll passes the
+  class A rule; the latency of the glue was in its loads, as the launch bench said.
+
+THE NIGHT'S LEVERS TOGETHER (int8 copy built in both runs, read only on its flip)
+  K = gu_r2, down_r2, top8_par, attn_r2, glue_unroll (class A); K + attn_q8 (class B). gu_dev on in every arm (default).
+  ab6, 32-token prompt, 32 rounds of 4 steps, 385 tokens, load about 2:
+    none       32.00 ms [31.53, 39.84]                                                    31.25 tok/s
+    K          28.12, delta -3.886 [-9.128, +2.970], ratio 0.8787 [0.7700, 1.0865], 31/32   35.56 tok/s
+    K + q8     25.13, delta -6.911 [-13.798, +0.527], ratio 0.7841 [0.6537, 1.0153], 31/32 39.79 tok/s
+  ab7, 2,048-token WikiText prompt (lot2-d/wikitext_w0_2048.json), 21 rounds of 4 steps, 257 tokens, load about 4:
+    none       36.91 ms [36.64, 37.04]                                                    27.09 tok/s
+    K          32.10, delta -4.782 [-5.101, -4.607], ratio 0.8702 [0.8622, 0.8750], 21/21   31.15 tok/s
+    K + q8     29.12, delta -7.786 [-7.913, -7.542], ratio 0.7896 [0.7858, 0.7953], 21/21   34.34 tok/s
+  (tok/s *computed* from the median step.) Tonight's base at the start of the night was 25.73 tok/s (base1, loaded
+  machine); in this session's clean runs the all-off arm reads 29 to 31 tok/s, which holds gu_dev.
+  Memory (*measured*): 8.715 GB after the experts load, 10.123 GB after the 32-token prefill, 10.502 GB after the
+  2,048-token prefill, with the int8 copy beside the BF16 one; 0.69 GB of that is the int8 copy, which a served
+  attn_q8 would hold instead of the 1.29 GB of BF16 (*computed*: 646,004,736 weights at 8.5 and 16 bits). The file
+  on disk does not change: b/param of the model unchanged.
+
+scores_unroll: THE ATTENTION SCORES' KEY LOADS ISSUED AHEAD (class A)
+  attn_row reads each visible key with one thread a position, a 128-long fma chain over strided loads: the loads waited
+  one by one. attn_row_u issues eight loads ahead of eight fmas, the chain in the same order (llvq-llm/src/inkling/
+  attn_scores.rs). Twin: the scores tests compare the two pipelines bit for bit on every Metal row (twin-scores.log,
+  5 passed). Mutant: two fmas of the unrolled chain swapped (one site), mut-scores.log.
+  ab8, 2,048-token WikiText prompt, 21 rounds of 4 steps, 257 tokens, load about 5 (other agent's holds between):
+    none                       37.71 ms [37.16, 38.09]
+    K (class A set)            32.80, ratio 0.8691 [0.8389, 0.8870], 21/21
+    K + scores_unroll          30.96, ratio 0.8224 [0.8089, 0.8310], 21/21
+    scores_unroll against K: delta -1.783 ms, ratio 0.9453 [0.9338, 0.9803], 21/21
+  Logits of ab8 equal the all-off run of the same length (ref8): a6a827ea... for both. Passes the class A rule.
+  Memory unchanged: 8.028 GB after load, 9.815 GB after the 2,048-token prefill (no int8 copy in this run).

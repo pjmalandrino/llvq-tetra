@@ -1,0 +1,1 @@
+LLVQ_NIGHT_ATTN_Q8=1 --n 385 --alternate none,flip_gu_r2+flip_down_r2+flip_top8_par+flip_attn_r2+flip_glue_unroll,flip_gu_r2+flip_down_r2+flip_top8_par+flip_attn_r2+flip_glue_unroll+flip_attn_q8 --alt-block 4
