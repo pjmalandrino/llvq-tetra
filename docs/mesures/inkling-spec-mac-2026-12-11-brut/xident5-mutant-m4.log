@@ -1,0 +1,2 @@
+window 0:500: {"after4":{"differ":200057,"equal":false,"max_abs":0.5167150497436523,"same_argmax":false,"words":200058},"cut4to1":{"differ":0,"equal":true,"max_abs":0.0,"same_argmax":true,"words":200058},"cut4to3":{"differ":200058,"equal":false,"max_abs":0.559624195098877,"same_argmax":true,"words":200058},"x4":{"differ":600173,"equal":false,"max_abs":0.8345155715942383,"same_argmax":true,"words":800232}}
+Error: 3 pairs differ; first: window 0:500, 4 rows: {"differ":600173,"equal":false,"max_abs":0.8345155715942383,"same_argmax":true,"words":800232}

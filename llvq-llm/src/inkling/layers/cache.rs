@@ -115,13 +115,33 @@ pub struct SlotMark {
     conv: [ConvState; 4],
 }
 
+/// The inputs one convolution ring takes from the rows of a stacked call: row `r` at `r * stride + off` of `x`,
+/// `c` channels, for a ring of `k1` rows.
+#[derive(Debug, Clone)]
+pub struct RowIn {
+    pub x: Tensor,
+    pub stride: usize,
+    pub off: usize,
+    pub c: usize,
+    pub k1: usize,
+}
+
+impl RowIn {
+    /// The rows `[n, c]`, a view.
+    pub fn rows(&self) -> Result<Tensor> {
+        let n = self.x.elem_count() / self.stride;
+        self.x.reshape((n, self.stride))?.narrow(1, self.off, self.c)
+    }
+}
+
 impl SlotMark {
     /// The mark of the slot after the first `keep` rows of a stacked call made right after `self`: the four
-    /// convolution inputs of that call's rows `rows` (`[n, C]`, with `K - 1`), appended to the states of
-    /// `self` and cut back to row `keep`. The keys and values of those rows stay where the call wrote them.
-    pub fn after_rows(&self, rows: &[(Tensor, usize); 4], keep: usize) -> Result<SlotMark> {
+    /// convolution inputs of that call's rows `rows`, appended to the states of `self` and cut back to row
+    /// `keep`. The keys and values of those rows stay where the call wrote them.
+    pub fn after_rows(&self, rows: &[RowIn; 4], keep: usize) -> Result<SlotMark> {
         let mut conv: [ConvState; 4] = Default::default();
-        for (j, (x, k1)) in rows.iter().enumerate() {
+        for (j, ri) in rows.iter().enumerate() {
+            let (x, k1) = (&ri.rows()?, &ri.k1);
             let n = x.dim(0)?;
             if keep > n {
                 candle_core::bail!("slot after_rows: keep {keep} of {n} rows");
@@ -236,6 +256,31 @@ impl SlotCache {
         }
         let [k, v, a, m] = self.conv_states()?;
         Ok(SlotMark { len: self.len - drop, conv: [k.cut(drop)?, v.cut(drop)?, a.cut(drop)?, m.cut(drop)?] })
+    }
+
+    /// After a stacked call of `n` rows, whose kernels read the rings without writing them: push the first
+    /// `keep` rows' inputs into the four rings and forget the keys and values of the others. The slot then
+    /// holds what `keep` one-row steps leave.
+    #[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
+    pub fn commit_rows(&mut self, rows: &[RowIn; 4], keep: usize, n: usize) -> Result<()> {
+        if keep > n || n > self.held() {
+            candle_core::bail!("slot commit: keep {keep} of {n} rows, {} held", self.held());
+        }
+        let (Some(a), Some(f)) = (self.attn.as_mut(), self.fused.as_mut()) else {
+            candle_core::bail!("slot commit: the last call was not a stacked one");
+        };
+        let glue = f.glue().clone();
+        let [rk, rv, ra, rm] = rows;
+        a.rings.k.commit(&glue, &rk.x, rk.stride, rk.off, keep)?;
+        a.rings.v.commit(&glue, &rv.x, rv.stride, rv.off, keep)?;
+        glue.conv_ring_commit(&mut f.attn, &ra.x, keep)?;
+        glue.conv_ring_commit(&mut f.mlp, &rm.x, keep)?;
+        let new_len = self.len - (n - keep);
+        if new_len < self.base {
+            candle_core::bail!("slot commit: {new_len} positions under the first held, {}", self.base);
+        }
+        self.len = new_len;
+        Ok(())
     }
 
     pub fn check_rollback(&self, m: &SlotMark) -> Result<()> {

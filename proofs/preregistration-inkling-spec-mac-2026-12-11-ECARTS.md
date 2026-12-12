@@ -62,3 +62,20 @@ emitted; only the target's picks do. So the dtype can change the speed through a
 The footprint is measured as the `peak memory footprint` that `/usr/bin/time -l` reports. Plain decoding is measured
 with the same binary, run as `inkspec ident --k none`, which does not load the drafter. The drafted run's footprint is
 measured beside it.
+
+## 6. Rings committed after the pick, no mark (2026-12-12, 00:20)
+
+The first exact S1 passes: 27 of 27 lists are equal (`s1x`). Its pass still costs far more than the verify call
+alone. On every pass it takes a mark of every slot, and on a refusal it rebuilds the cache from that mark. Rebuilding
+the key and value rings reads their state back to the host, so each slot costs a host sync.
+
+The several-row kernels now read the convolution rings without writing them. A row's history comes from the ring for
+its older part and from the call's own inputs for the rest. After the pick, `InklingCache::commit_rows(a + 1)` pushes
+the kept rows' inputs into the four rings of every slot, with one launch per ring. It forgets the keys and values of
+the refused rows by moving the slot's length back. No mark is taken. `--rows-kernels on` uses this path in `inkspec`.
+
+Its gate is `inkverify xident`, with the cut checks made through `commit_rows` (`xident5`). Two mutants of the new
+code must fail it: a ring commit one row off, and a history read that takes the ring one entry too far.
+
+S1 and S2 then run again on this code (`s1y`, `s2y`). The S2 run on the code before this change (`s2x`) is kept and
+reported as the first table.

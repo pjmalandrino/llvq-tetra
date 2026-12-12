@@ -24,7 +24,10 @@ use anyhow::{bail, ensure, Context, Result};
 use llvq_llm::candle::{DType, Device};
 use llvq_llm::inkchat::{InkChat, Json};
 use llvq_llm::inkling::draft::{DraftConfig, Drafter};
-use llvq_llm::inkling::spec::{greedy_drafted, greedy_plain, GenOut, Verify};
+use llvq_llm::inkling::spec::{greedy_auto, greedy_drafted, greedy_plain, AutoK, GenOut, Verify};
+
+/// The arm number of `--k auto` in the reports (`k1000`).
+const AUTO: usize = 1000;
 use llvq_llm::inkling::Inkling;
 use serde_json::{json, Value};
 
@@ -127,8 +130,9 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
     let ks: Vec<usize> = if o.0.get("k").map(String::as_str) == Some("none") {
         vec![]
     } else {
-        o.list("k", "3,5,7").iter().map(|s| s.parse()).collect::<std::result::Result<_, _>>()?
+        o.list("k", "3,5,7").iter().map(|s| if s == "auto" { Ok(AUTO) } else { s.parse() }).collect::<std::result::Result<_, _>>()?
     };
+    let auto = AutoK { kmax: o.num("kmax", 7)?, tau: o.0.get("tau").map(|t| t.parse()).transpose()?.unwrap_or(0.5) };
     let max_new = o.num("max-new", 200)?;
     let level = o.num("level", 1)? as u8;
     let verify = match o.0.get("verify").map(String::as_str).unwrap_or("exact") {
@@ -179,6 +183,8 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
                 let mut cache = model.new_cache();
                 let g = if k == 0 {
                     greedy_plain(&model, &mut cache, &ids[pi], max_new, &stop)?
+                } else if k == AUTO {
+                    greedy_auto(&model, &mut cache, drafter.as_mut().expect("loaded when K is given"), &ids[pi], max_new, &stop, auto)?
                 } else {
                     greedy_drafted(&model, &mut cache, drafter.as_mut().expect("loaded when K is given"), &ids[pi], max_new, &stop, k, verify)?
                 };
@@ -243,7 +249,7 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
         }
         summary.insert(kind.clone(), per);
     }
-    let report = json!({"mode": if bench { "bench" } else { "ident" }, "load": lines, "level": level,
+    let report = json!({"mode": if bench { "bench" } else { "ident" }, "load": lines, "level": level, "auto_kmax": auto.kmax, "auto_tau": auto.tau,
                         "verify": format!("{verify:?}"),
                         "dtype": format!("{dtype:?}"), "max_new": max_new, "ks": ks, "rounds_timed": timed.len(),
                         "prompts": ps.iter().map(|(k, i, _)| json!([k, i])).collect::<Vec<_>>(),

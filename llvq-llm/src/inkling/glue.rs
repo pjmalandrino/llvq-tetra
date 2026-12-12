@@ -619,6 +619,40 @@ kernel void glue_ring_state(
 // of a stacked input), os (stride of the output). ----
 struct RowsGlue { uint n; uint per; uint hs; uint ms; uint mo; uint xs; uint xo; uint os; };
 
+// conv_ring for row `row` of a call whose inputs are xs (row r at r * h), the ring left as it is: history
+// entry L is the ring's (oldest first, from pos0) below k1, the call's row L - k1 above.
+static float conv_ring_rows(device const float *ring, device const float *w, device const float *xs, float x, uint row,
+                            uint c, uint h, uint k, uint pos0, float scale) {
+    uint k1 = k - 1u;
+    float acc = 0.0f;
+    for (uint t = 0; t < k1; t++) {
+        uint L = row + t;
+        float v = L < k1 ? ring[((pos0 + L) % k1) * h + c] : xs[(ulong)(L - k1) * h + c];
+        float p = v * w[c * k + t];
+        acc = acc + p;
+    }
+    float p = x * w[c * k + k1];
+    acc = acc + p;
+    float o = acc + x;
+    return o * scale;
+}
+
+struct CommitArgs { uint c; uint k; uint pos; uint keep; uint stride; uint off; };
+
+// The first `keep` rows of a call's inputs pushed into a ring, oldest first.
+kernel void glue_ring_commit(
+    device const float *x [[buffer(0)]],
+    device float *ring [[buffer(1)]],
+    constant CommitArgs &a [[buffer(2)]],
+    uint c [[thread_position_in_grid]])
+{
+    if (c >= a.c) { return; }
+    const uint k1 = a.k - 1u;
+    for (uint j = 0; j < a.keep; j++) {
+        ring[((a.pos + j) % k1) * a.c + c] = x[(ulong)j * a.stride + a.off + c];
+    }
+}
+
 kernel void glue_pre_rows(
     device const float *hin [[buffer(0)]],
     device const float *s0 [[buffer(1)]], device const float *s1 [[buffer(2)]],
@@ -702,7 +736,7 @@ kernel void glue_msg_rows(
 
 kernel void glue_post_attn_rows(
     device const float *attn [[buffer(0)]],
-    device float *ring [[buffer(1)]],
+    device const float *ring [[buffer(1)]],
     device const float *conv_w [[buffer(2)]],
     device const float *hin [[buffer(3)]],
     device const float *s0 [[buffer(4)]], device const float *s1 [[buffer(5)]],
@@ -726,9 +760,8 @@ kernel void glue_post_attn_rows(
         device const float *at = attn + (ulong)row * h;
         device const float *hr = hin + (ulong)row * rg.hs;
         device float *out = out0 + (ulong)row * rg.os;
-        const uint pos = (a.pos + row) % k1;
         for (uint c = tid; c < h; c += GLUE_TG) {
-            float v = conv_ring(ring, conv_w, at[c], c, h, a.k, pos, a.conv_scale);
+            float v = conv_ring_rows(ring, conv_w, attn, at[c], row, c, h, a.k, a.pos, a.conv_scale);
             out[c] = a.boundary != 0u ? v : hr[c] + v;
         }
         threadgroup_barrier(mem_flags::mem_device | mem_flags::mem_threadgroup);
@@ -958,7 +991,7 @@ kernel void glue_sel_rows(
 
 kernel void glue_post_mlp_rows(
     device const float *m [[buffer(0)]],
-    device float *ring [[buffer(1)]],
+    device const float *ring [[buffer(1)]],
     device const float *conv_w [[buffer(2)]],
     device const float *residual [[buffer(3)]],
     device float *out [[buffer(4)]],
@@ -967,9 +1000,8 @@ kernel void glue_post_mlp_rows(
     uint c [[thread_position_in_grid]])
 {
     if (c >= a.h) { return; }
-    const uint k1 = a.k - 1u;
     for (uint row = 0; row < rg.n; row++) {
-        float v = conv_ring(ring, conv_w, m[(ulong)row * a.h + c], c, a.h, a.k, (a.pos + row) % k1, a.conv_scale);
+        float v = conv_ring_rows(ring, conv_w, m, m[(ulong)row * a.h + c], row, c, a.h, a.k, a.pos, a.conv_scale);
         out[(ulong)row * a.h + c] = residual[(ulong)row * rg.xs + c] + v;
     }
 }
@@ -1111,6 +1143,11 @@ impl std::fmt::Debug for FusedRings {
 }
 
 impl FusedRings {
+    /// The kernels these rings belong to.
+    pub fn glue(&self) -> &std::sync::Arc<Glue> {
+        &self.glue
+    }
+
     /// Rings filled with the states `[k - 1, c]` oldest row first (`None`:
     /// zeros, the state of an empty slot).
     #[allow(clippy::too_many_arguments)]
@@ -1220,9 +1257,10 @@ const NAMES: [&str; 11] = [
 
 /// The several-row entry points, Metal only.
 #[cfg(all(target_os = "macos", feature = "metal"))]
-const ROW_NAMES: [&str; 10] = [
+const ROW_NAMES: [&str; 11] = [
     "glue_pre_rows", "glue_msg_rows", "glue_post_attn_rows", "glue_gate_down_rows", "glue_gate_apply_rows",
     "glue_gate_norm_rows", "glue_router_rows", "glue_top8_rows", "glue_sel_rows", "glue_post_mlp_rows",
+    "glue_ring_commit",
 ];
 
 #[cfg(all(target_os = "macos", feature = "metal"))]
@@ -2275,7 +2313,7 @@ impl Glue {
             .f(conv_scale(k));
         let os = 2 * h + 2;
         let mut v: Vec<Arg> =
-            vec![Arg::Primary, Arg::Owned(&ring.buf, true), Arg::Tensor(a.conv_w, h * k), Arg::Tensor(a.h, n * h)];
+            vec![Arg::Primary, Arg::Owned(&ring.buf, false), Arg::Tensor(a.conv_w, h * k), Arg::Tensor(a.h, n * h)];
         for i in 0..MAX_STATES {
             v.push(Arg::Tensor(a.states.get(i).unwrap_or(a.h), n * h));
         }
@@ -2297,8 +2335,8 @@ impl Glue {
             out_dtype: DType::F32,
             grid: Grid::Groups(1),
         };
+        // The ring is not written: `Glue::ring_commit` adds the rows a caller keeps.
         let blocks = a.attn_out.apply_op1_no_bwd(&op)?;
-        ring.pos = (ring.pos + n) % (k - 1);
         let (xn, xs, xo) = match &a.gate {
             Some((m, g)) => {
                 let x = self.gates_split_rows(&blocks, n, 1, h, rank, (os, h), m, 3, std::slice::from_ref(g), &[a.norm], a.eps)?;
@@ -2373,7 +2411,7 @@ impl Glue {
             pipe: &self.rows[9],
             args: vec![
                 Arg::Primary,
-                Arg::Owned(&ring.buf, true),
+                Arg::Owned(&ring.buf, false),
                 Arg::Tensor(conv_w, h * k),
                 Arg::Tensor(blocks, blocks.elem_count()),
                 Arg::Out,
@@ -2385,8 +2423,47 @@ impl Glue {
             out_dtype: DType::F32,
             grid: Grid::Threads(h),
         };
-        let out = moe.apply_op1_no_bwd(&op)?;
-        ring.pos = (ring.pos + n) % (k - 1);
-        Ok(out)
+        moe.apply_op1_no_bwd(&op)
+    }
+
+    /// Push the first `keep` rows of `x` (row `r` at `r * stride + off`, `c` channels) into the ring `buf` of
+    /// `k - 1` rows whose oldest is at `pos`, oldest first; `pos` advanced `keep` rows.
+    #[allow(clippy::too_many_arguments)]
+    pub fn ring_commit(
+        &self,
+        buf: &Buf,
+        pos: &mut usize,
+        k: usize,
+        c: usize,
+        x: &Tensor,
+        stride: usize,
+        off: usize,
+        keep: usize,
+    ) -> Result<()> {
+        if keep == 0 {
+            return Ok(());
+        }
+        if off + c > stride || x.elem_count() < keep * stride {
+            candle_core::bail!("ring_commit: {keep} rows of {stride} from {off} for {c} channels in {}", x.elem_count());
+        }
+        let args = Words::default().u(c).u(k).u(*pos).u(keep).u(stride).u(off);
+        let op = Launch {
+            name: "glue-ring-commit",
+            pipe: &self.rows[10],
+            args: vec![Arg::Primary, Arg::Owned(buf, true), Arg::Bytes(args)],
+            out_elems: 1,
+            out_shape: Shape::from(1),
+            out_dtype: DType::F32,
+            grid: Grid::Threads(c),
+        };
+        x.contiguous()?.apply_op1_no_bwd(&op)?;
+        *pos = (*pos + keep) % (k - 1);
+        Ok(())
+    }
+
+    /// [`Self::ring_commit`] on a post-attention or post-MLP ring.
+    pub fn conv_ring_commit(&self, ring: &mut ConvRing, x: &Tensor, keep: usize) -> Result<()> {
+        let (k, c) = (ring.k, ring.c);
+        self.ring_commit(&ring.buf.clone(), &mut ring.pos, k, c, x, c, 0, keep)
     }
 }

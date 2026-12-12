@@ -144,6 +144,15 @@ pub struct ForwardOut {
 /// final normed state). Visit `v`'s input is visit `v - 1`'s output when `v` does not start a pass.
 pub const DRAFT_TAP_INPUTS: [usize; 3] = [5, 23, 41];
 
+/// Whether a stacked call (`Inkling::forward_rows_exact` with the rows kernels on) leaves its rows pending
+/// for [`InklingCache::commit_rows`] (`true`), or keeps them all at once (`false`, the default). For a process.
+static DEFER_ROWS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Turn [`DEFER_ROWS`] on or off.
+pub fn set_defer_rows(on: bool) {
+    DEFER_ROWS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// Per-visit caches of one sequence (48 slots), and the tokens they hold.
 #[derive(Debug, Clone)]
 pub struct InklingCache {
@@ -152,7 +161,11 @@ pub struct InklingCache {
     tokens: Vec<u32>,
     /// Per slot, the convolution inputs of the last stacked call (`Inkling::forward_rows_exact` with the rows
     /// kernels on), for [`Self::advance_rows`]; empty otherwise.
-    rows_in: Vec<[(Tensor, usize); 4]>,
+    #[cfg_attr(not(all(ink_glue, target_os = "macos", feature = "metal")), allow(dead_code))]
+    rows_in: Vec<[layers::RowIn; 4]>,
+    /// Rows of the last stacked call not yet pushed into the rings ([`Self::commit_rows`]); 0 otherwise.
+    #[cfg_attr(not(all(ink_glue, target_os = "macos", feature = "metal")), allow(dead_code))]
+    pending: usize,
 }
 
 /// What [`crate::lm::CausalLm::mark`] keeps for [`Inkling`]: the tokens held
@@ -227,21 +240,22 @@ impl InklingCache {
     /// pass whose last rows were refused). The call must have read at least
     /// `drop` rows with [`layers::set_keep_rows`] on; refused otherwise, the
     /// cache unchanged.
-    /// After a stacked call of `n` rows made right after `mark`: the cache as if only the first `keep` of them
-    /// had been read, without reading them again (the keys and values stay, the convolution states are rebuilt
-    /// from the mark and the rows' inputs). Refused when the last call was not a stacked one.
-    pub fn advance_rows(&mut self, mark: &InklingMark, keep: usize) -> Result<()> {
-        if self.rows_in.len() != self.slots.len() || mark.slots.len() != self.slots.len() {
-            candle_core::bail!("advance_rows: the last call was not a stacked one");
+    /// After a stacked call made with [`set_defer_rows`] on: keep its first `keep` rows, as `keep` one-row
+    /// steps would have left the cache, and forget the others. No mark, no read again.
+    #[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
+    pub fn commit_rows(&mut self, keep: usize) -> Result<()> {
+        let n = self.pending;
+        if n == 0 || self.rows_in.len() != self.slots.len() {
+            candle_core::bail!("commit_rows: no stacked call is pending");
         }
-        let n0 = mark.tokens.len();
-        if n0 + keep > self.len {
-            candle_core::bail!("advance_rows: {keep} rows past a mark of {n0}, the cache holds {}", self.len);
+        for (s, r) in self.slots.iter_mut().zip(&self.rows_in) {
+            s.commit_rows(r, keep, n)?;
         }
-        let slots = mark.slots.iter().zip(&self.rows_in).map(|(m, r)| m.after_rows(r, keep)).collect::<Result<Vec<_>>>()?;
-        let m = InklingMark { tokens: self.tokens[..n0 + keep].to_vec(), slots };
+        self.len -= n - keep;
+        self.tokens.truncate(self.len);
+        self.pending = 0;
         self.rows_in.clear();
-        self.rollback(&m)
+        Ok(())
     }
 
     pub fn cut_last(&mut self, drop: usize) -> Result<()> {
@@ -994,7 +1008,7 @@ impl Inkling {
                 }
             }
         }
-        InklingCache { slots, len: 0, tokens: vec![], rows_in: vec![] }
+        InklingCache { slots, len: 0, tokens: vec![], rows_in: vec![], pending: 0 }
     }
 
     /// A cache that holds what [`InklingCache::write_state`] wrote, its slots
@@ -1509,7 +1523,11 @@ impl Inkling {
         }
         cache.len += n;
         cache.tokens.extend_from_slice(ids);
-        cache.rows_in = rows_in.into_iter().collect::<Option<Vec<_>>>().unwrap_or_default();
+        cache.rows_in = rows_in.into_iter().collect::<Option<Vec<_>>>().ok_or_else(|| candle_core::Error::msg("a slot not visited"))?;
+        cache.pending = n;
+        if !DEFER_ROWS.load(std::sync::atomic::Ordering::Relaxed) {
+            cache.commit_rows(n)?;
+        }
         let mut logits = Vec::with_capacity(n);
         let mut finals = Vec::with_capacity(n);
         for r in 0..n {

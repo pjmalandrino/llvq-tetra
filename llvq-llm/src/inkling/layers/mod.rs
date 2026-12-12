@@ -45,7 +45,7 @@ pub use attn::{
     set_rows_device_routing, set_window_scores, window_score_chunks, AttnMats, AttnWeights, CpuAttnProj, KvConv,
     DEFAULT_ATTN_CHUNK,
 };
-pub use cache::{SlotCache, SlotMark, DEFAULT_KV_SLACK};
+pub use cache::{RowIn, SlotCache, SlotMark, DEFAULT_KV_SLACK};
 pub use conv::{dynamic_conv, set_keep_rows, short_conv, ConvState};
 pub use decoder::{LayerWeights, MessageGate, MessageGates};
 #[cfg(ink_glue)]

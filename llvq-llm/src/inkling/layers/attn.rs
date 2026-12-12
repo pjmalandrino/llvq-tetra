@@ -546,7 +546,7 @@ impl AttnWeights {
         xk: &Tensor,
         xv: &Tensor,
         cache: &mut SlotCache,
-    ) -> Result<Option<(Tensor, RingInputs<2>)>> {
+    ) -> Result<Option<(Tensor, [super::cache::RowIn; 2])>> {
         let (Some(d), true) = (&self.dense, true) else { return Ok(None) };
         let Some(row) = &d.row else { return Ok(None) };
         let n = xq.dim(0)?;
@@ -562,7 +562,8 @@ impl AttnWeights {
         let (off_k, off_v, prow) = super::attn_dense::AttnDense::ring_inputs(&d.w);
         let cc = d.w.conv_channels();
         let p = p.reshape((n, prow))?;
-        let ins = [(p.narrow(1, off_k, cc)?, d.w.taps - 1), (p.narrow(1, off_v, cc)?, d.w.taps - 1)];
+        let ri = |off| super::cache::RowIn { x: p.clone(), stride: prow, off, c: cc, k1: d.w.taps - 1 };
+        let ins = [ri(off_k), ri(off_v)];
         let (oo_k, oo_v, oo_rel, oo_s, _) = super::attn_dense::AttnDense::finish_offsets(&d.w);
         let (nh, nkv, hd) = (self.heads, self.kv_heads, self.head_dim);
         let blocks = fin.reshape((n, stride))?;
@@ -724,7 +725,3 @@ impl AttnMats {
         }
     }
 }
-
-/// The convolution inputs of a stacked call, each `[n, C]` with its ring's `K - 1`.
-#[cfg(all(target_os = "macos", feature = "metal"))]
-pub type RingInputs<const N: usize> = [(Tensor, usize); N];

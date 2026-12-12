@@ -447,6 +447,45 @@ kernel void ad_products_rows(
 
 struct FinRowsArgs { FinArgs b; uint nrows; uint p_stride; uint o_stride; float taus[8]; };
 
+// History entry L of a row of a call, counted over the ring's k1 entries (oldest first, from pos0) then the
+// call's own inputs (row r at P0 + r * ps + off): what the ring holds when that row runs in the one-row step.
+static float hist_rows(device const float *ring, device const float *P0, uint ps, uint off, uint ch, uint C,
+                       uint k1, uint pos0, uint L) {
+    return L < k1 ? ring[((pos0 + L) % k1) * C + ch] : P0[(ulong)(L - k1) * ps + off + ch];
+}
+
+// conv_static for row `row` of a call, the ring left as it is: the same products in the same order.
+static float conv_static_rows(device const float *ring, device const ushort *wt, uint wo, device const float *P0,
+                              uint ps, uint off, float x, uint c, uint C, uint k, uint pos0, uint row, float scale) {
+    const uint k1 = k - 1u;
+    float acc = 0.0f;
+    for (uint t = 0; t < k1; t++) {
+        float v = hist_rows(ring, P0, ps, off, c, C, k1, pos0, row + t);
+        float p = v * bfv(wt, wo + c * k + t);
+        acc = acc + p;
+    }
+    float p = x * bfv(wt, wo + c * k + k1);
+    acc = acc + p;
+    float o = acc + x;
+    return o * scale;
+}
+
+// conv_dyn for row `row` of a call, the ring left as it is.
+static float conv_dyn_rows(device const float *ring, device const ushort *wt, uint so, device const float *dw,
+                           device const float *P0, uint ps, uint off, float x, uint c, uint C, uint k, uint pos0,
+                           uint row, float scale) {
+    const uint k1 = k - 1u;
+    float acc = 0.0f;
+    for (uint lag = 0; lag < k; lag++) {
+        float src = lag == 0u ? x : hist_rows(ring, P0, ps, off, c, C, k1, pos0, row + k1 - lag);
+        float wv = dw[lag] + bfv(wt, so + lag * C + c);
+        float p = src * wv;
+        acc = acc + p;
+    }
+    float o = acc + x;
+    return o * scale;
+}
+
 // ad_finish for nrows rows in order, each as ad_finish with its own products,
 // output block, tau and ring positions; a channel's ring entries are read and
 // written by the same thread from row to row.
@@ -520,8 +559,8 @@ kernel void ad_finish_rows(
             const bool is_k = g < a.nh + a.nkv;
             const uint hh = is_k ? g - a.nh : g - a.nh - a.nkv;
             const uint C = a.nkv * hd;
-            device float *ring = is_k ? ring_k : ring_v;
-            const uint pos = ((is_k ? a.pos_k : a.pos_v) + row) % k1;
+            device const float *ring = is_k ? ring_k : ring_v;
+            const uint pos0 = is_k ? a.pos_k : a.pos_v;
             const uint off = is_k ? a.off_k : a.off_v;
             const uint offp = is_k ? a.off_pk : a.off_pv;
             const uint so = is_k ? a.so_kc : a.so_vc;
@@ -529,8 +568,10 @@ kernel void ad_finish_rows(
                 const uint ch = hh * hd + c;
                 float x = P[off + ch];
                 float y = a.dyn != 0u
-                    ? conv_dyn(ring, small, so, P + offp + hh * a.taps, x, ch, C, a.taps, pos, a.conv_scale)
-                    : conv_static(ring, small, so, x, ch, C, a.taps, pos, a.conv_scale);
+                    ? conv_dyn_rows(ring, small, so, P + offp + hh * a.taps, P0, ra.p_stride, off, x, ch, C, a.taps,
+                                    pos0, row, a.conv_scale)
+                    : conv_static_rows(ring, small, so, P0, ra.p_stride, off, x, ch, C, a.taps, pos0, row,
+                                       a.conv_scale);
                 X[c] = y;
                 SQ[c] = y * y;
             }
@@ -924,6 +965,13 @@ impl KvRing {
             None => vec![0f32; (taps - 1) * c],
         };
         Ok(Self { buf: up_f32(device, &host)?, taps, c, pos: 0 })
+    }
+
+    /// Push the first `keep` rows of a call's inputs (row `r` at `r * stride + off` of `x`, `C` channels) into
+    /// the ring, oldest first: the ring then holds what `keep` one-row steps leave.
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    pub fn commit(&mut self, glue: &super::glue::Glue, x: &Tensor, stride: usize, off: usize, keep: usize) -> Result<()> {
+        glue.ring_commit(&self.buf, &mut self.pos, self.taps, self.c, x, stride, off, keep)
     }
 
     /// The state `[taps - 1, c]`, oldest row first, as a new tensor on the
@@ -1436,8 +1484,8 @@ impl AttnDense {
             args: vec![
                 Arg::Primary,
                 Arg::Owned(&w.small, false),
-                Arg::Owned(&ring_k.buf, true),
-                Arg::Owned(&ring_v.buf, true),
+                Arg::Owned(&ring_k.buf, false),
+                Arg::Owned(&ring_v.buf, false),
                 Arg::Out,
                 Arg::Bytes(fargs),
             ],
@@ -1445,9 +1493,8 @@ impl AttnDense {
             out_shape: Shape::from(n * l.out),
             grid: (nh + 2 * nkv, FIN_TG),
         };
+        // The rings are not written: `KvRing::commit` adds the rows a caller keeps.
         let o = p.apply_op1_no_bwd(&fin)?;
-        ring_k.pos = (ring_k.pos + n) % (w.taps - 1);
-        ring_v.pos = (ring_v.pos + n) % (w.taps - 1);
         Ok((o, l.out, p))
     }
 

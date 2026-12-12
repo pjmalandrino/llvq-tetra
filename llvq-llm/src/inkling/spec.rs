@@ -169,7 +169,12 @@ fn drafted_inner(
         let mut rows = Vec::with_capacity(k + 1);
         rows.push(anchor);
         rows.extend_from_slice(&drafts);
-        let start = if verify == Verify::Exact { Some(cache.mark()) } else { None };
+        #[cfg(ink_glue)]
+        let stacked = verify == Verify::Exact && super::layers::rows_kernels() && cfg!(all(target_os = "macos", feature = "metal"));
+        #[cfg(not(ink_glue))]
+        let stacked = false;
+        let start = if verify == Verify::Exact && !stacked { Some(cache.mark()) } else { None };
+        super::set_defer_rows(stacked);
         let f = match verify {
             Verify::Prompt => {
                 super::layers::set_keep_rows(rows.len() > 1);
@@ -190,11 +195,6 @@ fn drafted_inner(
         out.accepted += a;
         out.hist[a] += 1;
         match (&start, a < drafts.len()) {
-            #[cfg(ink_glue)]
-            (Some(m), true) if super::layers::rows_kernels() && rows.len() > 1 => {
-                // The stacked call kept every row's convolution inputs: rebuild the states after row `a`.
-                cache.advance_rows(m, a + 1)?;
-            }
             (Some(m), true) => {
                 // Back to the pass's start, then the rows kept once more: the same bits as in the pass.
                 cache.rollback(m)?;
@@ -203,6 +203,12 @@ fn drafted_inner(
                 model.forward_rows_exact(&rows[..a + 1], cache)?;
                 model.set_taps(true);
                 out.replays += 1;
+            }
+            #[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
+            (None, _) if stacked => {
+                // The stacked call left its rows pending: keep the anchor and the accepted drafts.
+                super::set_defer_rows(false);
+                cache.commit_rows(a + 1)?;
             }
             (None, _) => cache.cut_last(drafts.len() - a)?,
             (Some(_), false) => {}
@@ -220,4 +226,167 @@ fn drafted_inner(
     }
     out.decode_s = t1.elapsed().as_secs_f64();
     Ok(out)
+}
+
+/// The draft length chosen a pass ([`greedy_auto`]): at most `kmax` drafts, the draft stopped at the first one
+/// whose drafter probability is under `tau`, and plain one-row steps while drafting is measured slower.
+#[derive(Debug, Clone, Copy)]
+pub struct AutoK {
+    pub kmax: usize,
+    pub tau: f32,
+}
+
+/// An exponential mean.
+#[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
+#[derive(Debug, Clone, Copy, Default)]
+struct Ema(Option<f64>);
+
+#[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
+impl Ema {
+    fn add(&mut self, v: f64) {
+        self.0 = Some(match self.0 {
+            None => v,
+            Some(m) => 0.7 * m + 0.3 * v,
+        });
+    }
+}
+
+/// Greedy decoding that drafts only when it pays: each pass drafts up to `auto.kmax` tokens, stopped at the first
+/// draft under `auto.tau`; the wall time per emitted token of the drafted passes and of plain steps is tracked, and
+/// while the drafted passes are slower the loop takes plain one-row steps, trying drafts again after a pause that
+/// doubles at each failed try. Every token is the target's greedy pick, whatever is chosen (exact verify only).
+pub fn greedy_auto(
+    model: &Inkling,
+    cache: &mut InklingCache,
+    drafter: &mut Drafter,
+    prompt: &[u32],
+    max_new: usize,
+    stop: &[u32],
+    auto: AutoK,
+) -> Result<GenOut> {
+    model.set_taps(true);
+    let r = auto_inner(model, cache, drafter, prompt, max_new, stop, auto);
+    model.set_taps(false);
+    super::set_defer_rows(false);
+    r
+}
+
+#[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
+fn auto_inner(
+    model: &Inkling,
+    cache: &mut InklingCache,
+    drafter: &mut Drafter,
+    prompt: &[u32],
+    max_new: usize,
+    stop: &[u32],
+    auto: AutoK,
+) -> Result<GenOut> {
+    if !super::layers::rows_kernels() {
+        candle_core::bail!("K = auto needs the several-row kernels (--rows-kernels on)");
+    }
+    drafter.reset()?;
+    let t0 = Instant::now();
+    let (logits, taps) = read_prompt(model, cache, prompt)?;
+    for t in &taps {
+        drafter.append(t)?;
+    }
+    let (mut anchor, mut margin) = host_picks_margins(&logits)?[0];
+    let mut out = GenOut { first_s: t0.elapsed().as_secs_f64(), hist: vec![0; auto.kmax + 1], ..Default::default() };
+    let t1 = Instant::now();
+    let embed = |t: u32| model.embed_normed(&[t]);
+    let head = |h: &Tensor| model.head_logits(h);
+    // Seconds a token: plain steps, drafted passes.
+    let (mut plain, mut drafted) = (Ema::default(), Ema::default());
+    // Plain steps left before drafts are tried again; drafted passes left before they are judged.
+    let (mut plain_left, mut probe_left, mut pause) = (2usize, 0usize, 8usize);
+    let mut pending: Vec<Tensor> = vec![];
+    'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
+        out.tokens.push(anchor);
+        out.margins.push(margin);
+        if out.tokens.len() == max_new {
+            break;
+        }
+        let tp = Instant::now();
+        let drafts: Vec<u32> = if plain_left > 0 {
+            vec![]
+        } else {
+            if !pending.is_empty() {
+                drafter.append(&Tensor::cat(&pending, 0)?)?;
+                pending.clear();
+            }
+            let td = Instant::now();
+            let d = drafter.draft_probs(anchor, auto.kmax, auto.tau, &embed, &head)?;
+            out.draft_s += td.elapsed().as_secs_f64();
+            d.into_iter().map(|x| x.0).collect()
+        };
+        if drafts.is_empty() {
+            // A plain one-row step.
+            let f = model.forward(&[anchor], cache, false, false)?;
+            out.passes += 1;
+            out.hist[0] += 1;
+            pending.push(f.taps.ok_or_else(|| candle_core::Error::msg("no taps from the one-row step"))?);
+            (anchor, margin) = host_picks_margins(&f.logits)?[0];
+            let s = tp.elapsed().as_secs_f64();
+            if plain_left > 0 {
+                plain.add(s);
+                plain_left -= 1;
+                if plain_left == 0 {
+                    probe_left = 3;
+                }
+            }
+            continue;
+        }
+        let mut rows = Vec::with_capacity(drafts.len() + 1);
+        rows.push(anchor);
+        rows.extend_from_slice(&drafts);
+        super::set_defer_rows(true);
+        let f = model.forward_rows_exact(&rows, cache);
+        super::set_defer_rows(false);
+        let f = f?;
+        out.passes += 1;
+        let pm = host_picks_margins(&f.logits)?;
+        let a = drafts.iter().zip(pm.iter().map(|p| p.0)).take_while(|(d, p)| **d == *p).count();
+        out.drafted += drafts.len();
+        out.accepted += a;
+        out.hist[a] += 1;
+        cache.commit_rows(a + 1)?;
+        let taps = f.taps.ok_or_else(|| candle_core::Error::msg("no taps from the verify call"))?;
+        drafter.append(&taps.narrow(0, 0, a + 1)?)?;
+        let s = tp.elapsed().as_secs_f64();
+        drafted.add(s / (a + 1) as f64);
+        for (i, &d) in drafts[..a].iter().enumerate() {
+            if stop.contains(&d) || out.tokens.len() == max_new {
+                break 'gen;
+            }
+            out.tokens.push(d);
+            out.margins.push(pm[i].1);
+        }
+        (anchor, margin) = pm[a];
+        probe_left = probe_left.saturating_sub(1);
+        if let (0, Some(p), Some(d)) = (probe_left, plain.0, drafted.0) {
+            if d > p {
+                // Drafting is slower here: plain steps for a while, then try again.
+                plain_left = pause;
+                pause = (pause * 2).min(128);
+                drafted = Ema::default();
+            } else {
+                pause = 8;
+            }
+        }
+    }
+    out.decode_s = t1.elapsed().as_secs_f64();
+    Ok(out)
+}
+
+#[cfg(not(all(ink_glue, target_os = "macos", feature = "metal")))]
+fn auto_inner(
+    _model: &Inkling,
+    _cache: &mut InklingCache,
+    _drafter: &mut Drafter,
+    _prompt: &[u32],
+    _max_new: usize,
+    _stop: &[u32],
+    _auto: AutoK,
+) -> Result<GenOut> {
+    candle_core::bail!("K = auto runs on the Metal several-row kernels only")
 }

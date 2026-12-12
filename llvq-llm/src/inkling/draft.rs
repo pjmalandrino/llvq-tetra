@@ -92,9 +92,14 @@ fn lin(x: &Tensor, w: &Tensor) -> Result<Tensor> {
 impl Drafter {
     /// Load `mtp.safetensors` (BF16) on `dev`, its matrices in `dtype` (F32, F16 or BF16; norms and mixes in f32).
     pub fn load(weights: &Path, cfg: DraftConfig, dev: &Device, dtype: DType) -> anyhow::Result<Self> {
-        let raw = candle_core::safetensors::load(weights, &Device::Cpu)?;
+        // One tensor at a time from the mapped file: the host never holds the whole file, so the peak is the
+        // device copy plus one tensor.
+        // SAFETY: the file is read only and not modified while mapped (a checkpoint file of this process).
+        let st = unsafe { candle_core::safetensors::MmapedSafetensors::new(weights)? };
         let mut w = HashMap::new();
-        for (k, t) in raw {
+        let names: Vec<String> = st.tensors().into_iter().map(|(k, _)| k).collect();
+        for k in names {
+            let t = st.load(&k, &Device::Cpu)?;
             let small = t.rank() == 1 || k == "fuse_weight";
             let dt = if small { DType::F32 } else { dtype };
             w.insert(k, t.to_dtype(dt)?.to_device(dev)?);
@@ -244,6 +249,19 @@ impl Drafter {
         embed: &dyn Fn(u32) -> Result<Tensor>,
         head: &dyn Fn(&Tensor) -> Result<Tensor>,
     ) -> Result<Vec<u32>> {
+        Ok(self.draft_probs(anchor, k, 0.0, embed, head)?.into_iter().map(|d| d.0).collect())
+    }
+
+    /// [`Self::draft`] with each draft's probability under the drafter (the softmax of the head's logits at its
+    /// pick), stopped after the first draft under `tau` (that draft not kept). The same drafts up to the stop.
+    pub fn draft_probs(
+        &self,
+        anchor: u32,
+        k: usize,
+        tau: f32,
+        embed: &dyn Fn(u32) -> Result<Tensor>,
+        head: &dyn Fn(&Tensor) -> Result<Tensor>,
+    ) -> Result<Vec<(u32, f32)>> {
         let c = &self.cfg;
         if k == 0 {
             return Ok(vec![]);
@@ -270,9 +288,17 @@ impl Drafter {
             state = ((&g * &state)? + ((1.0 - &g)? * cc)?)?;
             let delta = lin(&o, ho)?.broadcast_add(&hob.to_dtype(self.dtype)?)?;
             let x = (row + delta)?.to_dtype(DType::F32)?;
-            let logits = head(&x)?;
-            let t = logits.argmax_keepdim(D::Minus1)?.flatten_all()?.to_vec1::<u32>()?[0];
-            out.push(t);
+            let logits = head(&x)?.to_dtype(DType::F32)?;
+            let am = logits.argmax_keepdim(D::Minus1)?.to_dtype(DType::F32)?.flatten_all()?;
+            let m = logits.max_keepdim(D::Minus1)?;
+            let z = logits.broadcast_sub(&m)?.exp()?.sum_keepdim(D::Minus1)?;
+            let p = z.recip()?.flatten_all()?;
+            let both = Tensor::cat(&[&am, &p], 0)?.to_vec1::<f32>()?;
+            let (t, pt) = (both[0] as u32, both[1]);
+            if pt < tau {
+                break;
+            }
+            out.push((t, pt));
             prev = t;
         }
         Ok(out)

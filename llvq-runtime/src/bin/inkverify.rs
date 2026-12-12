@@ -652,8 +652,10 @@ fn xident(o: &Opts) -> Result<()> {
                 let mut keeps = vec![1, t - 1];
                 keeps.dedup();
                 for keep in keeps {
+                    llvq_llm::inkling::set_defer_rows(true);
                     model.forward_rows_exact(&g[..t], &mut cache)?;
-                    cache.advance_rows(&m0, keep)?;
+                    llvq_llm::inkling::set_defer_rows(false);
+                    cache.commit_rows(keep)?;
                     let c = bits(&model.forward_pieces(&[g[keep]], &mut cache, false)?)?;
                     cache.rollback(&m0)?;
                     let d3 = differ(&one[keep * v..(keep + 1) * v], &c, 1);

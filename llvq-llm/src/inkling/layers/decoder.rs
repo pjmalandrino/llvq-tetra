@@ -465,7 +465,7 @@ impl LayerWeights {
         experts: &dyn MoeSource,
         cache: &mut SlotCache,
         glue: &std::sync::Arc<super::glue::Glue>,
-    ) -> Result<(Tensor, [(Tensor, usize); 4])> {
+    ) -> Result<(Tensor, [super::cache::RowIn; 4])> {
         use super::glue::{FusedRings, GateW, PostAttnRows, PreRows};
         fn gw(g: &MessageGate) -> GateW<'_> {
             GateW { down: &g.down, forget: &g.forget, gain: &g.gain }
@@ -540,7 +540,8 @@ impl LayerWeights {
         let m = m.contiguous()?;
         let out = glue.post_mlp_rows(&m, &pa.blocks, 2 * hd + 2, &self.post_mlp_convolution, &mut rings.mlp, n)?;
         mark(dev, Phase::Convolutions)?;
-        Ok((out, [kin, vin, (a, k_attn - 1), (m, k_mlp - 1)]))
+        let ri = |x: Tensor, k1| super::cache::RowIn { x, stride: hd, off: 0, c: hd, k1 };
+        Ok((out, [kin, vin, ri(a, k_attn - 1), ri(m, k_mlp - 1)]))
     }
 
     /// The steps of [`Self::forward_fused`], each over the rows: the attention in one launch a kernel, the rest
