@@ -20,6 +20,7 @@ use candle_core::Result;
 
 use super::copy::{self, CopyConfig, CopyGate, GateState};
 use super::{Committed, Target};
+#[cfg(test)]
 use crate::inkling::ROWS_MAX;
 
 /// The CUDA rule's knobs ([`AutoRule::Calibrated`]).
@@ -331,34 +332,41 @@ impl Ema {
 /// from the plain step by a prior ratio, scaled by how the rows run so far compare with theirs.
 struct Costs {
     plain: Ema,
-    rows: [Ema; ROWS_MAX + 1],
+    rows: Vec<Ema>,
+    /// The target's prior cost of a rows pass of T rows over a plain step ([`super::Target::rows_prior`]).
+    prior: Vec<f64>,
     fit: Ema,
     /// Seconds a draft.
     draft: Ema,
 }
 
-/// Prior cost of a rows pass of T rows over a plain step (T = 0..=ROWS_MAX, index 0 unused): an estimate for the
-/// wide rows on the L4, written (4c0f531b) before they were timed. The rows-wide job then measured w1 1.194,
-/// w2 1.404, w4 1.872, w8 2.890 on the L4 (`docs/mesures/inkling-nuit-cuda-2026-12-12.txt` section 3), below it;
-/// no other card. The loop rescales it by the passes it times (`Costs::fit`). Its length is `ROWS_MAX + 1`, so a
-/// change of `ROWS_MAX` stops the build here.
-const ROWS_PRIOR: [f64; ROWS_MAX + 1] = [1.0, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3.0, 3.3];
+/// Inkling's rows step on CUDA, its prior cost of a rows pass of T rows over a plain step (T = 0..=8, index 0
+/// unused; [`crate::inkling::spec_cuda::CudaTarget`]'s [`super::Target::rows_prior`]): an estimate for the wide rows
+/// on the L4, written (4c0f531b) before they were timed. The rows-wide job then measured w1 1.194, w2 1.404,
+/// w4 1.872, w8 2.890 on the L4 (`docs/mesures/inkling-nuit-cuda-2026-12-12.txt` section 3), below it; no other
+/// card. The loop rescales it by the passes it times (`Costs::fit`).
+pub const ROWS_PRIOR: [f64; 9] = [1.0, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3.0, 3.3];
 
 impl Costs {
+    /// The costs priced from CUDA's prior ([`ROWS_PRIOR`]), what the tests read.
+    #[cfg(test)]
     fn new() -> Self {
-        Costs { plain: Ema::default(), rows: [Ema::default(); ROWS_MAX + 1], fit: Ema::default(), draft: Ema::default() }
+        Self::with_prior(ROWS_PRIOR.to_vec())
+    }
+    fn with_prior(prior: Vec<f64>) -> Self {
+        Costs { plain: Ema::default(), rows: vec![Ema::default(); prior.len()], prior, fit: Ema::default(), draft: Ema::default() }
     }
     fn rows(&self, t: usize) -> f64 {
         if self.rows[t].n > 0 {
             self.rows[t].v
         } else {
-            self.plain.v * ROWS_PRIOR[t] * if self.fit.n > 0 { self.fit.v } else { 1.0 }
+            self.plain.v * self.prior[t] * if self.fit.n > 0 { self.fit.v } else { 1.0 }
         }
     }
     fn add_rows(&mut self, t: usize, s: f64) {
         self.rows[t].add(s);
         if self.plain.n > 0 {
-            self.fit.add(s / (self.plain.v * ROWS_PRIOR[t]));
+            self.fit.add(s / (self.plain.v * self.prior[t]));
         }
     }
 }
@@ -461,16 +469,21 @@ pub fn run<T: Target, S: super::DraftSource<T>>(
     src: Sources,
 ) -> Result<GenOut> {
     let kmax = auto.kmax;
-    if kmax == 0 || kmax + 1 > ROWS_MAX {
-        candle_core::bail!("greedy_auto: {kmax} drafts at most, the rows step takes 1 to {}", ROWS_MAX - 1);
+    let rows_max = t.max_rows();
+    if kmax == 0 || kmax + 1 > rows_max {
+        candle_core::bail!("greedy_auto: {kmax} drafts at most, the rows step takes 1 to {}", rows_max.saturating_sub(1));
+    }
+    let prior = t.rows_prior();
+    if prior.len() != rows_max + 1 {
+        candle_core::bail!("greedy_auto: a prior of {} costs for a rows pass of 1 to {rows_max} rows", prior.len());
     }
     if src.copy.is_none() && !src.head {
         candle_core::bail!("greedy_auto: a draft source copies or reads the head");
     }
     let stop = t.stop_tokens().to_vec();
     let mut out = match auto.rule {
-        AutoRule::Calibrated(c) => calibrated_loop(t, head, first, prompt, max_new, &stop, kmax, c, src),
-        AutoRule::Buckets { tau } => bucket_loop(t, head, first, prompt, max_new, &stop, kmax, tau, src),
+        AutoRule::Calibrated(c) => calibrated_loop(t, head, first, prompt, max_new, &stop, kmax, c, src, prior),
+        AutoRule::Buckets { tau } => bucket_loop(t, head, first, prompt, max_new, &stop, kmax, tau, src, prior),
     }?;
     out.stopped = out.tokens.len() < max_new;
     Ok(out)
@@ -481,6 +494,8 @@ pub fn run<T: Target, S: super::DraftSource<T>>(
 pub(crate) struct Joined<'a, A> {
     pub inner: &'a mut A,
     pub stop: Vec<u32>,
+    /// The prior of the rule's own target: CUDA's for the calibrated rule, the Mac's for the bucket rule.
+    pub prior: Vec<f64>,
 }
 
 #[cfg(test)]
@@ -498,6 +513,9 @@ impl<A: AutoTarget> Target for Joined<'_, A> {
     }
     fn exactness(&self) -> super::Exactness {
         super::Exactness::BitIdentical
+    }
+    fn rows_prior(&self) -> Vec<f64> {
+        self.prior.clone()
     }
     fn rows(&mut self, rows: &[u32], taps: bool, gate: &dyn Fn(&[u32]) -> (usize, usize)) -> Result<(Vec<u32>, usize, Option<()>)> {
         let (p, a) = self.inner.rows(rows, taps, gate)?;
@@ -554,7 +572,11 @@ impl<A: AutoTarget> super::DraftSource<Joined<'_, A>> for JoinedHead {
 /// and their recorded decisions read it unchanged.
 #[cfg(test)]
 pub(crate) fn auto_loop<T: AutoTarget>(t: &mut T, first: u32, prompt: &[u32], max_new: usize, stop: &[u32], auto: AutoK, src: Sources) -> Result<GenOut> {
-    let mut j = Joined { inner: t, stop: stop.to_vec() };
+    let prior = match auto.rule {
+        AutoRule::Calibrated(_) => ROWS_PRIOR.to_vec(),
+        AutoRule::Buckets { .. } => super::linear_prior(ROWS_MAX, 0.5),
+    };
+    let mut j = Joined { inner: t, stop: stop.to_vec(), prior };
     run(&mut j, &mut JoinedHead, first, prompt, max_new, auto, src)
 }
 
@@ -589,13 +611,15 @@ fn calibrated_loop<T: Target, S: super::DraftSource<T>>(
     kmax: usize,
     auto: Calibrated,
     src: Sources,
+    prior: Vec<f64>,
 ) -> Result<GenOut> {
+    let rows_max = prior.len() - 1;
     let mut anchor = first;
-    // A copied pass may hold up to ROWS_MAX - 1 drafts, more than kmax.
-    let width = if src.copy.is_some() { ROWS_MAX } else { kmax + 1 };
+    // A copied pass may hold up to rows_max - 1 drafts, more than kmax.
+    let width = if src.copy.is_some() { rows_max } else { kmax + 1 };
     let mut out = GenOut { hist: vec![0; width], chosen: vec![0; width], ..Default::default() };
     let t1 = t.now();
-    let mut costs = Costs::new();
+    let mut costs = Costs::with_prior(prior);
     // Calibration of the drafter's probabilities: kept drafts over predicted, from `prior` pseudo-trials.
     let (mut kept_sum, mut pred_sum) = (auto.prior, auto.prior);
     let (mut plain_left, mut misses) = (0usize, 0usize);
@@ -625,7 +649,7 @@ fn calibrated_loop<T: Target, S: super::DraftSource<T>>(
             continue;
         }
         if let Some(cfg) = src.copy {
-            let room = (ROWS_MAX - 1).min(max_new - out.tokens.len());
+            let room = (rows_max - 1).min(max_new - out.tokens.len());
             let prefer = source.map(|(from, then)| from + text.len() - then);
             let found = copy::propose_from(&text, room, cfg, prefer);
             if let Some(c) = &found {
@@ -783,6 +807,10 @@ const BUCKETS: usize = 10;
 const IDLE: usize = 8;
 const IDLE_AFTER: usize = 2;
 
+/// The bucket rule's prior on a copied draft, kept given the drafts before it: one in two
+/// (`docs/mesures/inkling-recopie-mac-2026-12-12.txt` line 26), as (kept, seen) pseudo-trials.
+const MAC_COPY_PRIOR: (f64, f64) = (1.0, 2.0);
+
 /// Running estimates of [`bucket_loop`]: the acceptance of a draft by its drafter probability (tenths), the seconds
 /// of a pass by its row count, the seconds of a drafter call.
 struct BucketState {
@@ -794,15 +822,22 @@ struct BucketState {
     /// (accepted, seen) of a copied draft given that the drafts before it were kept, one rate for every row, from
     /// a prior of one in two (`docs/mesures/inkling-recopie-mac-2026-12-12.txt` line 26).
     copy_acc: (f64, f64),
+    /// The target's prior cost of a call of T rows over a one-row step ([`super::Target::rows_prior`]).
+    prior: Vec<f64>,
 }
 
 impl BucketState {
+    /// The state priced from the Mac's prior (slope 0.5), what the tests read.
+    #[cfg(test)]
     fn new(kmax: usize) -> Self {
+        Self::with_prior(kmax, super::linear_prior(kmax + 1, 0.5))
+    }
+    fn with_prior(kmax: usize, prior: Vec<f64>) -> Self {
         let mut acc = [(0.0, 0.0); BUCKETS];
         for (b, a) in acc.iter_mut().enumerate() {
             *a = (2.0 * b as f64 / BUCKETS as f64, 2.0);
         }
-        BucketState { acc, cost: vec![None; kmax + 2], draft_s: None, copy_acc: (1.0, 2.0) }
+        BucketState { acc, cost: vec![None; kmax + 2], draft_s: None, copy_acc: MAC_COPY_PRIOR, prior }
     }
 
     fn bucket(p: f32) -> usize {
@@ -827,10 +862,11 @@ impl BucketState {
         });
     }
 
-    /// Seconds of a call of `rows` rows: measured, else the one-row step times 1 + 0.5 (rows - 1), the slope
-    /// `inkverify steady` reads with the wide rows on the Mac (2.49 one-row steps at 4 rows, 4.35 at 8).
+    /// Seconds of a call of `rows` rows: measured, else the one-row step times the target's prior. On the Mac
+    /// ([`crate::inkling::spec::MetalTarget`]) that is 1 + 0.5 (rows - 1), the slope `inkverify steady` reads with
+    /// the wide rows (2.49 one-row steps at 4 rows, 4.35 at 8).
     fn cost_of(&self, rows: usize) -> Option<f64> {
-        self.cost[rows - 1].or_else(|| self.cost[0].map(|c| c * (1.0 + 0.5 * (rows - 1) as f64)))
+        self.cost[rows - 1].or_else(|| self.cost[0].map(|c| c * self.prior[rows]))
     }
 
     /// The draft count of best expected tokens a second, 0 for a plain step.
@@ -882,6 +918,7 @@ fn bucket_loop<T: Target, S: super::DraftSource<T>>(
     kmax: usize,
     tau: f32,
     src: Sources,
+    prior: Vec<f64>,
 ) -> Result<GenOut> {
     if src.gate.is_some() {
         candle_core::bail!("greedy_auto: the bucket rule has no copy gate (source {})", src.name());
@@ -891,7 +928,7 @@ fn bucket_loop<T: Target, S: super::DraftSource<T>>(
     let mut margin = t.margin(0);
     let mut out = GenOut { hist: vec![0; kmax + 1], ..Default::default() };
     let t1 = t.now();
-    let mut st = BucketState::new(kmax);
+    let mut st = BucketState::with_prior(kmax, prior);
     // Plain steps left with the drafter idle; passes in a row that verified no draft.
     let (mut idle_left, mut empty) = (2usize, 0usize);
     // The text so far, for the copy source: the prompt and every emitted token.
@@ -1954,5 +1991,34 @@ mod tests {
         assert_eq!(q.rows(Some(5)), None, "a plain step after a chain ends it");
         assert_eq!(q.chain(), vec![1, 5]);
         assert_eq!(q.chain(), Vec::<usize>::new());
+    }
+
+    /// CUDA's prior decides how many copied drafts a pass verifies before any rows pass is timed: at a plain step of
+    /// 1 second and copy rates 0.40 to 0.99, the counts of [`copy_count`] over seven copied tokens. Each of the
+    /// prior's entries 2 to 8 moved by 3 % changes at least one count; entries 0 and 1 are never read (a rows pass
+    /// has at least two rows), so their mutants are equivalent.
+    #[test]
+    fn the_cuda_prior_sets_the_copy_counts() {
+        let mut c = Costs::new();
+        c.plain.add(1.0);
+        let got: Vec<usize> = (40..100).map(|k| copy_count(&c, k as f64 / 100.0, 7)).collect();
+        #[rustfmt::skip]
+        let want = [
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+            2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7,
+        ];
+        assert_eq!(got, want);
+    }
+
+    /// The Mac's copy prior of one in two verifies no copy before a copy is kept: two rows at 1.5 one-row steps for
+    /// an expected 1.5 tokens never beat a step. CUDA's three in four would verify one.
+    #[test]
+    fn the_mac_copy_prior_verifies_no_first_copy() {
+        let mut st = BucketState::new(7);
+        st.cost[0] = Some(1.0);
+        assert_eq!(st.copy_rate(), 0.5);
+        assert_eq!(st.choose_rates(&[st.copy_rate(); 7]), 0);
+        st.copy_acc = COPY_PRIOR;
+        assert!(st.choose_rates(&[st.copy_rate(); 7]) > 0);
     }
 }

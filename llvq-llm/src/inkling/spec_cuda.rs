@@ -99,6 +99,10 @@ impl Target for CudaTarget<'_> {
         super::ROWS_MAX
     }
 
+    fn rows_prior(&self) -> Vec<f64> {
+        crate::decode::auto::ROWS_PRIOR.to_vec()
+    }
+
     fn exactness(&self) -> Exactness {
         Exactness::BitIdentical
     }
