@@ -78,6 +78,24 @@ pub struct GenOut {
     pub margins: Vec<f32>,
     /// Calls that read again the rows kept after a refusal ([`Verify::Exact`]).
     pub replays: usize,
+    /// With `LLVQ_SPEC_PHASES` set (a measurement mode; the device drained at each boundary): seconds in the
+    /// verify call and its read back, the ring commit, the drafter's append.
+    pub parts: [f64; 3],
+}
+
+/// Whether `LLVQ_SPEC_PHASES` is set.
+fn phases_on() -> bool {
+    std::env::var_os("LLVQ_SPEC_PHASES").is_some()
+}
+
+/// With phases on: drain the device and add the seconds since `t` to `acc`; `t` restarts.
+fn part(on: bool, dev: &candle_core::Device, acc: &mut f64, t: &mut Instant) -> Result<()> {
+    if on {
+        dev.synchronize()?;
+        *acc += t.elapsed().as_secs_f64();
+        *t = Instant::now();
+    }
+    Ok(())
 }
 
 /// Read `prompt` in the model's pieces; the last row's logits, and the taps of every position when they are on.
@@ -175,6 +193,12 @@ fn drafted_inner(
         let stacked = false;
         let start = if verify == Verify::Exact && !stacked { Some(cache.mark()) } else { None };
         super::set_defer_rows(stacked);
+        let ph = phases_on();
+        let mut tq = Instant::now();
+        if ph {
+            model.device().synchronize()?;
+            tq = Instant::now();
+        }
         let f = match verify {
             Verify::Prompt => {
                 super::layers::set_keep_rows(rows.len() > 1);
@@ -189,6 +213,7 @@ fn drafted_inner(
         };
         out.passes += 1;
         let pm = host_picks_margins(&f.logits)?;
+        part(ph, model.device(), &mut out.parts[0], &mut tq)?;
         let picks: Vec<u32> = pm.iter().map(|p| p.0).collect();
         let a = drafts.iter().zip(&picks).take_while(|(d, p)| d == p).count();
         out.drafted += drafts.len();
@@ -209,12 +234,14 @@ fn drafted_inner(
                 // The stacked call left its rows pending: keep the anchor and the accepted drafts.
                 super::set_defer_rows(false);
                 cache.commit_rows(a + 1)?;
+                part(ph, model.device(), &mut out.parts[1], &mut tq)?;
             }
             (None, _) => cache.cut_last(drafts.len() - a)?,
             (Some(_), false) => {}
         }
         let taps = f.taps.ok_or_else(|| candle_core::Error::msg("no taps from the verify call"))?;
         drafter.append(&taps.narrow(0, 0, a + 1)?)?;
+        part(ph, model.device(), &mut out.parts[2], &mut tq)?;
         for (i, &d) in drafts[..a].iter().enumerate() {
             if stop.contains(&d) || out.tokens.len() == max_new {
                 break 'gen;

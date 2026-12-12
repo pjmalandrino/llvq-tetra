@@ -1528,17 +1528,17 @@ impl Inkling {
         if !DEFER_ROWS.load(std::sync::atomic::Ordering::Relaxed) {
             cache.commit_rows(n)?;
         }
-        let mut logits = Vec::with_capacity(n);
         let mut finals = Vec::with_capacity(n);
         for r in 0..n {
             let br = bs.iter().map(|s| s.narrow(0, r, 1)).collect::<Result<Vec<_>>>()?;
             let hr = block_attn_res(&self.final_query, &br, &h.narrow(0, r, 1)?)?.remove(0);
-            let hr = layers::rms_norm(&hr, &self.norm, self.cfg.rms_norm_eps)?;
-            if want_taps {
-                finals.push(hr.to_dtype(DType::F32)?.copy()?);
-            }
-            logits.push(self.head(&hr)?);
+            finals.push(layers::rms_norm(&hr, &self.norm, self.cfg.rms_norm_eps)?);
         }
+        // One head call for the rows (`inkverify xident` holds it to the one-row step's bits).
+        let hn = Tensor::cat(&finals, 0)?;
+        let logits = vec![self.head(&hn)?];
+        let finals: Vec<Tensor> =
+            if want_taps { finals.iter().map(|t| t.to_dtype(DType::F32)?.copy()).collect::<Result<_>>()? } else { vec![] };
         layers::phases::mark(&self.dev, layers::phases::Phase::Head)?;
         let taps = if want_taps {
             taps.push(Tensor::cat(&finals, 0)?);

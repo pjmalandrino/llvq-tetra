@@ -103,7 +103,7 @@ fn prompts(path: &PathBuf, kinds: &[String], skip: usize, per: usize) -> Result<
 
 fn gen_json(g: &GenOut) -> Value {
     json!({"tokens": g.tokens.len(), "first_s": g.first_s, "decode_s": g.decode_s, "passes": g.passes,
-           "drafted": g.drafted, "accepted": g.accepted, "draft_s": g.draft_s, "hist": g.hist, "replays": g.replays,
+           "drafted": g.drafted, "accepted": g.accepted, "draft_s": g.draft_s, "hist": g.hist, "replays": g.replays, "parts": g.parts,
            "tok_per_s": if g.decode_s > 0.0 { g.tokens.len() as f64 / g.decode_s } else { 0.0 }})
 }
 
@@ -208,13 +208,14 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
                     e.1 += g.decode_s;
                 }
                 eprintln!(
-                    "round {r} {kind} {id} k{k}: {} tokens, {:.1} tok/s, {} passes, accepted {}/{}, draft {:.2} s, same {}",
+                    "round {r} {kind} {id} k{k}: {} tokens, {:.1} tok/s, {} passes, accepted {}/{}, draft {:.2} s, parts {:.2?}, same {}",
                     g.tokens.len(),
                     g.tokens.len() as f64 / g.decode_s.max(1e-9),
                     g.passes,
                     g.accepted,
                     g.drafted,
                     g.draft_s,
+                    g.parts,
                     d.is_none()
                 );
                 runs.push(json!({"round": r, "kind": kind, "id": id, "k": k, "same_as_plain": d.is_none(), "gen": gen_json(g)}));
