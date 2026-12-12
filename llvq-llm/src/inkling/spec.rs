@@ -12,6 +12,7 @@ use std::time::Instant;
 
 use candle_core::{DType, Device, Result, Tensor};
 
+use super::copy::{self, CopyConfig};
 use super::draft::Drafter;
 use super::{Inkling, InklingCache};
 
@@ -81,6 +82,11 @@ pub struct GenOut {
     /// With `LLVQ_SPEC_PHASES` set (a measurement mode; the device drained at each boundary): seconds in the
     /// verify call and its read back, the ring commit, the drafter's append.
     pub parts: [f64; 3],
+    /// Verify passes whose drafts were copied from the context ([`DraftSource::Copy`]), their drafts and the
+    /// drafts kept.
+    pub copy_passes: usize,
+    pub copy_drafted: usize,
+    pub copy_accepted: usize,
 }
 
 /// Whether `LLVQ_SPEC_PHASES` is set.
@@ -264,6 +270,47 @@ fn drafted_inner(
 pub struct AutoK {
     pub kmax: usize,
     pub tau: f32,
+    /// Where the drafts come from.
+    pub src: DraftSource,
+    /// The copy matcher's settings, read when `src` copies.
+    pub copy: CopyConfig,
+}
+
+/// The draft source of [`greedy_auto`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DraftSource {
+    /// The block drafter (`mtp.safetensors`).
+    Head,
+    /// Tokens copied from the prompt and the text emitted so far ([`super::copy`]); a plain step when nothing
+    /// matches. No drafter is loaded and the taps stay off.
+    Copy,
+    /// A copy when one matches, else the block drafter.
+    CopyHead,
+}
+
+impl DraftSource {
+    /// `head`, `copy` or `copy+head`; anything else is refused.
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "head" => Some(Self::Head),
+            "copy" => Some(Self::Copy),
+            "copy+head" => Some(Self::CopyHead),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Head => "head",
+            Self::Copy => "copy",
+            Self::CopyHead => "copy+head",
+        }
+    }
+
+    /// Whether the block drafter is read.
+    pub fn uses_head(self) -> bool {
+        self != Self::Copy
+    }
 }
 
 #[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
@@ -278,6 +325,9 @@ struct AutoState {
     /// Seconds of a call of `n + 1` rows (index n), exponential mean; `None` until measured.
     cost: Vec<Option<f64>>,
     draft_s: Option<f64>,
+    /// (accepted, seen) of a copied draft given that the drafts before it were kept, one rate for every row, from
+    /// a prior of one in two.
+    copy_acc: (f64, f64),
 }
 
 #[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
@@ -287,7 +337,7 @@ impl AutoState {
         for (b, a) in acc.iter_mut().enumerate() {
             *a = (2.0 * b as f64 / AUTO_BUCKETS as f64, 2.0);
         }
-        AutoState { acc, cost: vec![None; kmax + 2], draft_s: None }
+        AutoState { acc, cost: vec![None; kmax + 2], draft_s: None, copy_acc: (1.0, 2.0) }
     }
 
     fn bucket(p: f32) -> usize {
@@ -320,11 +370,22 @@ impl AutoState {
 
     /// The draft count of best expected tokens a second, 0 for a plain step.
     fn choose(&self, probs: &[f32]) -> usize {
+        let rates: Vec<f64> = probs.iter().map(|&p| self.rate(p)).collect();
+        self.choose_rates(&rates)
+    }
+
+    /// Acceptance of a copied draft given that the drafts before it were kept.
+    fn copy_rate(&self) -> f64 {
+        self.copy_acc.0 / self.copy_acc.1
+    }
+
+    /// [`Self::choose`] from each draft's chance of being kept given the drafts before it.
+    fn choose_rates(&self, rates: &[f64]) -> usize {
         let Some(c1) = self.cost_of(1) else { return 0 };
         let mut best = (1.0 / c1, 0usize);
         let (mut keep, mut tokens) = (1.0f64, 1.0f64);
-        for (i, &p) in probs.iter().enumerate() {
-            keep *= self.rate(p);
+        for (i, &r) in rates.iter().enumerate() {
+            keep *= r;
             tokens += keep;
             if let Some(c) = self.cost_of(i + 2) {
                 if tokens / c > best.0 {
@@ -337,17 +398,17 @@ impl AutoState {
 }
 
 /// Greedy decoding that drafts only when it pays (see [`AutoK`]). Every token is the target's greedy pick,
-/// whatever is chosen (exact verify only).
+/// whatever is chosen (exact verify only). `drafter` is required unless the source is [`DraftSource::Copy`].
 pub fn greedy_auto(
     model: &Inkling,
     cache: &mut InklingCache,
-    drafter: &mut Drafter,
+    drafter: Option<&mut Drafter>,
     prompt: &[u32],
     max_new: usize,
     stop: &[u32],
     auto: AutoK,
 ) -> Result<GenOut> {
-    model.set_taps(true);
+    model.set_taps(auto.src.uses_head());
     let r = auto_inner(model, cache, drafter, prompt, max_new, stop, auto);
     model.set_taps(false);
     super::set_defer_rows(false);
@@ -358,7 +419,7 @@ pub fn greedy_auto(
 fn auto_inner(
     model: &Inkling,
     cache: &mut InklingCache,
-    drafter: &mut Drafter,
+    mut drafter: Option<&mut Drafter>,
     prompt: &[u32],
     max_new: usize,
     stop: &[u32],
@@ -369,11 +430,23 @@ fn auto_inner(
     if !super::layers::rows_kernels() {
         candle_core::bail!("K = auto needs the several-row kernels (--rows-kernels on)");
     }
-    drafter.reset()?;
+    let head_on = auto.src.uses_head();
+    if head_on && drafter.is_none() {
+        candle_core::bail!("draft source {} needs the block drafter", auto.src.name());
+    }
+    if !head_on {
+        drafter = None;
+    }
+    let copy_on = auto.src != DraftSource::Head;
+    if let Some(d) = drafter.as_deref_mut() {
+        d.reset()?;
+    }
     let t0 = Instant::now();
     let (logits, taps) = read_prompt(model, cache, prompt)?;
-    for t in &taps {
-        drafter.append(t)?;
+    if let Some(d) = drafter.as_deref_mut() {
+        for t in &taps {
+            d.append(t)?;
+        }
     }
     let (mut anchor, mut margin) = host_picks_margins(&logits)?[0];
     let mut out = GenOut { first_s: t0.elapsed().as_secs_f64(), hist: vec![0; auto.kmax + 1], ..Default::default() };
@@ -383,32 +456,50 @@ fn auto_inner(
     let mut st = AutoState::new(auto.kmax);
     // Plain steps left with the drafter idle; passes in a row that verified no draft.
     let (mut idle_left, mut empty) = (2usize, 0usize);
+    // Taps of committed positions not yet given to the drafter.
     let mut pending: Vec<Tensor> = vec![];
+    // The text so far, for the copy source: the prompt and every emitted token.
+    let mut text: Vec<u32> = if copy_on { prompt.to_vec() } else { vec![] };
     'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
         out.tokens.push(anchor);
         out.margins.push(margin);
+        if copy_on {
+            text.push(anchor);
+        }
         if out.tokens.len() == max_new {
             break;
         }
         let mut drafts: Vec<(u32, f32)> = vec![];
-        if idle_left == 0 {
-            if !pending.is_empty() {
-                drafter.append(&Tensor::cat(&pending, 0)?)?;
-                pending.clear();
+        let mut copied = false;
+        if copy_on {
+            let room = auto.kmax.min(max_new - out.tokens.len());
+            if let Some(c) = copy::propose(&text, room, auto.copy) {
+                let rates = vec![st.copy_rate(); c.tokens.len()];
+                let n = st.choose_rates(&rates);
+                drafts = c.tokens[..n].iter().map(|&t| (t, f32::NAN)).collect();
+                copied = n > 0;
             }
-            let td = Instant::now();
-            // Draft while the chance that every draft so far is taken stays at least `tau`.
-            let mut keep = 1.0f64;
-            let mut go = |p: f32| {
-                keep *= st.rate(p);
-                keep >= f64::from(auto.tau)
-            };
-            drafts = drafter.draft_until(anchor, auto.kmax, &mut go, &embed, &head)?;
-            let ds = td.elapsed().as_secs_f64();
-            out.draft_s += ds;
-            AutoState::ema(&mut st.draft_s, ds);
-            let probs: Vec<f32> = drafts.iter().map(|d| d.1).collect();
-            drafts.truncate(st.choose(&probs));
+        }
+        if !copied && idle_left == 0 {
+            if let Some(d) = drafter.as_deref_mut() {
+                if !pending.is_empty() {
+                    d.append(&Tensor::cat(&pending, 0)?)?;
+                    pending.clear();
+                }
+                let td = Instant::now();
+                // Draft while the chance that every draft so far is taken stays at least `tau`.
+                let mut keep = 1.0f64;
+                let mut go = |p: f32| {
+                    keep *= st.rate(p);
+                    keep >= f64::from(auto.tau)
+                };
+                drafts = d.draft_until(anchor, auto.kmax, &mut go, &embed, &head)?;
+                let ds = td.elapsed().as_secs_f64();
+                out.draft_s += ds;
+                AutoState::ema(&mut st.draft_s, ds);
+                let probs: Vec<f32> = drafts.iter().map(|d| d.1).collect();
+                drafts.truncate(st.choose(&probs));
+            }
         }
         let tp = Instant::now();
         if drafts.is_empty() {
@@ -416,7 +507,9 @@ fn auto_inner(
             let f = model.forward(&[anchor], cache, false, false)?;
             out.passes += 1;
             out.hist[0] += 1;
-            pending.push(f.taps.ok_or_else(|| candle_core::Error::msg("no taps from the one-row step"))?);
+            if head_on {
+                pending.push(f.taps.ok_or_else(|| candle_core::Error::msg("no taps from the one-row step"))?);
+            }
             (anchor, margin) = host_picks_margins(&f.logits)?[0];
             AutoState::ema(&mut st.cost[0], tp.elapsed().as_secs_f64());
             if idle_left > 0 {
@@ -439,21 +532,38 @@ fn auto_inner(
         let f = f?;
         out.passes += 1;
         let pm = host_picks_margins(&f.logits)?;
+        // The token gate: a draft is kept only while the target's own pick on its row is that draft.
         let a = drafts.iter().zip(pm.iter().map(|p| p.0)).take_while(|(d, p)| d.0 == *p).count();
         out.drafted += drafts.len();
         out.accepted += a;
         out.hist[a] += 1;
         cache.commit_rows(a + 1)?;
-        let taps = f.taps.ok_or_else(|| candle_core::Error::msg("no taps from the verify call"))?;
-        drafter.append(&taps.narrow(0, 0, a + 1)?)?;
-        AutoState::ema(&mut st.cost[drafts.len()], tp.elapsed().as_secs_f64());
-        for (i, d) in drafts.iter().enumerate().take((a + 1).min(drafts.len())) {
-            st.see(d.1, i < a);
+        if head_on {
+            let taps = f.taps.ok_or_else(|| candle_core::Error::msg("no taps from the verify call"))?;
+            let kept = taps.narrow(0, 0, a + 1)?;
+            match (copied, drafter.as_deref_mut()) {
+                // A copied pass: the drafter reads these positions before its next draft.
+                (true, _) => pending.push(kept),
+                (false, Some(d)) => d.append(&kept)?,
+                (false, None) => {}
+            }
         }
-        empty = if a == 0 { empty + 1 } else { 0 };
-        if empty >= IDLE_AFTER {
-            idle_left = IDLE;
-            empty = 0;
+        AutoState::ema(&mut st.cost[drafts.len()], tp.elapsed().as_secs_f64());
+        if copied {
+            out.copy_passes += 1;
+            out.copy_drafted += drafts.len();
+            out.copy_accepted += a;
+            st.copy_acc.0 += a as f64;
+            st.copy_acc.1 += (a + 1).min(drafts.len()) as f64;
+        } else {
+            for (i, d) in drafts.iter().enumerate().take((a + 1).min(drafts.len())) {
+                st.see(d.1, i < a);
+            }
+            empty = if a == 0 { empty + 1 } else { 0 };
+            if empty >= IDLE_AFTER {
+                idle_left = IDLE;
+                empty = 0;
+            }
         }
         for (i, d) in drafts[..a].iter().enumerate() {
             if stop.contains(&d.0) || out.tokens.len() == max_new {
@@ -461,6 +571,9 @@ fn auto_inner(
             }
             out.tokens.push(d.0);
             out.margins.push(pm[i].1);
+            if copy_on {
+                text.push(d.0);
+            }
         }
         (anchor, margin) = pm[a];
     }
@@ -472,7 +585,7 @@ fn auto_inner(
 fn auto_inner(
     _model: &Inkling,
     _cache: &mut InklingCache,
-    _drafter: &mut Drafter,
+    _drafter: Option<&mut Drafter>,
     _prompt: &[u32],
     _max_new: usize,
     _stop: &[u32],

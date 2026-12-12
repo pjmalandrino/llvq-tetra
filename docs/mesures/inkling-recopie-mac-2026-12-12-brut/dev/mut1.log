@@ -1,0 +1,24 @@
+round 0 code code-00 k0: 128 tokens, 35.7 tok/s, 127 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+MISMATCH {"drafted":200010,"drafted_len":128,"drafted_margin":4.612403869628906,"first_diff":37,"id":"code-00","k":1001,"kind":"code","plain":68014,"plain_len":128,"plain_margin":4.612403869628906,"plain_min_margin_before":1.0884571075439453,"round":0}
+round 0 code code-00 k1001: 128 tokens, 40.2 tok/s, 67 passes, accepted 61/61, copy passes 61 accepted 61/61, draft 0.00 s, parts [0.00, 0.00, 0.00], same false
+code k0: x1.000 [1.000, 1.000] over plain, 35.7 tok/s
+code k1001: x1.126 [1.126, 1.126] over plain, 40.2 tok/s
+Error: inkspec: 1 drafted generations differ from the plain one
+       25.32 real        18.37 user         2.61 sys
+         13003620352  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              823295  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   1  voluntary context switches
+               35982  involuntary context switches
+        327459735511  instructions retired
+         76599989132  cycles elapsed
+         13347809432  peak memory footprint
