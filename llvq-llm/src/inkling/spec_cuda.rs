@@ -57,6 +57,12 @@ pub struct GenOut {
     pub hist: Vec<usize>,
     /// `--spec-k auto` only: `chosen[k]`, passes run with `k` drafts (0: a plain step).
     pub chosen: Vec<usize>,
+    /// Every pass after the first token, in order: (rows, drafts kept, seconds of the pass, seconds drafting before
+    /// it). A plain step is `(1, 0, s, d)`.
+    pub pass_log: Vec<(usize, usize, f64, f64)>,
+    /// [`Inkling::greedy_trace`] only: at every emitted position but the last, the drafter's chain from that
+    /// position's token, `(token, probability)` a draft.
+    pub trace: Vec<Vec<(u32, f32)>>,
 }
 
 /// The knobs of `--spec-k auto` ([`Inkling::greedy_auto`]).
@@ -161,9 +167,11 @@ impl Inkling {
             if out.tokens.len() == max_new {
                 break;
             }
+            let tp = Instant::now();
             let l = self.forward(&[next], cache, false, false)?.logits;
             out.passes += 1;
             next = host_picks(&l)?[0];
+            out.pass_log.push((1, 0, tp.elapsed().as_secs_f64(), 0.0));
         }
         out.decode_s = t1.elapsed().as_secs_f64();
         Ok(out)
@@ -200,7 +208,9 @@ impl Inkling {
             }
             let td = Instant::now();
             let drafts = drafter.draft(anchor, k, &embed, &head)?;
-            out.draft_s += td.elapsed().as_secs_f64();
+            let ds = td.elapsed().as_secs_f64();
+            out.draft_s += ds;
+            let tr = Instant::now();
             let mut rows = Vec::with_capacity(k + 1);
             rows.push(anchor);
             rows.extend_from_slice(&drafts);
@@ -216,6 +226,7 @@ impl Inkling {
             let kept = Tensor::stack(&t, 1)?.to_dtype(DType::F32)?.narrow(0, 0, a + 1)?;
             self.commit_rows(cache, f, a + 1)?;
             drafter.append(&kept)?;
+            out.pass_log.push((k + 1, a, tr.elapsed().as_secs_f64(), ds));
             for &d in &drafts[..a] {
                 if stop.contains(&d) || out.tokens.len() == max_new {
                     break 'gen;
@@ -235,6 +246,53 @@ impl Inkling {
         let next = host_picks(&o.logits)?[0];
         drafter.append(&Tensor::stack(&taps, 1)?.to_dtype(DType::F32)?)?;
         Ok(next)
+    }
+
+    /// Plain greedy decoding that also records, at every position, the drafter's chain of `k` drafts from that
+    /// position's token with their probabilities, and the seconds of the step and of the chain: the tokens are the
+    /// plain loop's, and any rule that picks a number of drafts a pass can be replayed on the record (a rows pass of
+    /// `i` drafts from position `t` keeps the drafts that equal the plain tokens `t + 1 ..`).
+    pub fn greedy_trace(
+        &self,
+        cache: &mut InklingCache,
+        drafter: &mut Drafter,
+        prompt: &[u32],
+        max_new: usize,
+        stop: &[u32],
+        k: usize,
+    ) -> Result<GenOut> {
+        drafter.reset()?;
+        let t0 = Instant::now();
+        let (logits, taps) = self.read_prompt(cache, prompt)?;
+        for t in &taps {
+            drafter.append(t)?;
+        }
+        let mut next = host_picks(&logits)?[0];
+        let mut out = GenOut { first_s: t0.elapsed().as_secs_f64(), ..Default::default() };
+        let t1 = Instant::now();
+        let embed = |t: u32| self.embed_normed(t);
+        let head = |h: &Tensor| self.head(h);
+        while out.tokens.len() < max_new && !stop.contains(&next) {
+            out.tokens.push(next);
+            if out.tokens.len() == max_new {
+                break;
+            }
+            let td = Instant::now();
+            let mut run = drafter.begin(next, &embed)?;
+            let mut chain = Vec::with_capacity(k);
+            for _ in 0..k {
+                chain.push(run.next(drafter, &head)?);
+            }
+            let ds = td.elapsed().as_secs_f64();
+            out.draft_s += ds;
+            out.trace.push(chain);
+            let tp = Instant::now();
+            next = self.plain_tapped(cache, drafter, next)?;
+            out.passes += 1;
+            out.pass_log.push((1, 0, tp.elapsed().as_secs_f64(), ds));
+        }
+        out.decode_s = t1.elapsed().as_secs_f64();
+        Ok(out)
     }
 
     /// Greedy decoding with the number of drafts chosen pass by pass (`--spec-k auto`), verified by the rows step
@@ -285,6 +343,7 @@ impl Inkling {
                 let tp = Instant::now();
                 anchor = self.plain_tapped(cache, drafter, anchor)?;
                 costs.plain.add(tp.elapsed().as_secs_f64());
+                out.pass_log.push((1, 0, tp.elapsed().as_secs_f64(), 0.0));
                 plain_left = plain_left.saturating_sub(1);
                 out.passes += 1;
                 out.chosen[0] += 1;
@@ -320,6 +379,7 @@ impl Inkling {
                 anchor = self.plain_tapped(cache, drafter, anchor)?;
                 let s = tp.elapsed().as_secs_f64();
                 costs.plain.add(s);
+                out.pass_log.push((1, 0, s, draft_s));
                 out.passes += 1;
                 misses += 1;
                 if misses >= 2 {
@@ -349,6 +409,7 @@ impl Inkling {
             self.commit_rows(cache, f, a + 1)?;
             drafter.append(&kept)?;
             costs.add_rows(best_k + 1, tr.elapsed().as_secs_f64());
+            out.pass_log.push((best_k + 1, a, tr.elapsed().as_secs_f64(), draft_s));
             // Did the pass, drafting included, beat a plain step?
             let rate = (a + 1) as f64 / (draft_s + tr.elapsed().as_secs_f64());
             if rate < 1.0 / costs.plain.v {
