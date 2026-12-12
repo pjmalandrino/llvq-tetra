@@ -1575,6 +1575,26 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
         v => bail!("--spec-dtype {v}"),
     };
     dev.synchronize()?;
+    // `--peak-probe on`: the largest allocated size read after every layer visit (prompt, one-row steps, rows
+    // passes) and after every drafting, before and after a drain, over the whole spec run, the drafter loaded.
+    let peak = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let read_peak = {
+        let (d, p) = (dev.clone(), peak.clone());
+        move || {
+            for drained in [false, true] {
+                if drained {
+                    let _ = d.synchronize();
+                }
+                if let Some(b) = allocated(&d) {
+                    p.fetch_max(b, std::sync::atomic::Ordering::Relaxed);
+                }
+            }
+        }
+    };
+    if args.peak_probe {
+        let r = read_peak.clone();
+        model.set_visit_probe(Some(Box::new(r)));
+    }
     let mem_before_drafter = memory(dev);
     let dcfg = DraftConfig::from_config(args.mtp_config.as_ref().expect("checked"))?;
     let mut drafter = Drafter::load(args.mtp.as_ref().expect("checked"), dcfg, dev, dtype)?;
@@ -1656,6 +1676,9 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                 llvq_llm::fused_cuda::set_rows_shared(false);
                 let g = g?;
                 dev.synchronize()?;
+                if args.peak_probe {
+                    read_peak();
+                }
                 if let Some(u) = memory(dev)["used"].as_u64() {
                     used_max = used_max.max(u);
                 }
@@ -1728,7 +1751,8 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
         "prompts": ps.iter().map(|(k, i, ids)| json!({"kind": k, "id": i, "len": ids.len()})).collect::<Vec<_>>(),
         "gate_identical": mismatches.is_empty(), "mismatches": mismatches, "summary": summary,
         "memory": {"after_resident": mem_resident, "before_drafter": mem_before_drafter, "after_drafter": mem_after_drafter,
-                   "used_max_after_a_generation": used_max, "drafter_weight_bytes": drafter.weight_bytes(),
+                   "used_max_after_a_generation": used_max,
+                   "peak_probe": if args.peak_probe { json!({"kind": "largest used (total minus free) read after every layer visit and every generation, before and after a drain, drafter loaded", "whole_run": peak.load(std::sync::atomic::Ordering::Relaxed)}) } else { Value::Null }, "drafter_weight_bytes": drafter.weight_bytes(),
                    "drafter_cache_bytes_max": cache_max},
         "prefill_chunk": model.prefill_piece(), "attn_chunk": model.attn_chunk(),
         "kv_window": match model.kv_window() { None => json!("full"), Some(s) => json!({"bounded_slack": s}) },

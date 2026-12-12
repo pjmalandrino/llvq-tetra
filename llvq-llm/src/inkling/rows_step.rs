@@ -120,6 +120,9 @@ impl Inkling {
             let slot = &mut cache.slots[slot_i];
             let (next, p) = lw.forward_rows(&self.cfg, &h, &bs, messages.as_ref(), src, slot, g)?;
             pending.push((slot_i, layer, p));
+            if let Some(pr) = self.visit_probe.lock().expect("no panic holds this lock").as_mut() {
+                pr();
+            }
             if lw.boundary {
                 bs.push(h.clone());
             }
