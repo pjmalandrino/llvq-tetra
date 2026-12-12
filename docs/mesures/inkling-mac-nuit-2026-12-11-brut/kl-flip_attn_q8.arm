@@ -1,0 +1,1 @@
+LLVQ_NIGHT_ATTN_Q8=1 --tokens docs/mesures/inkling-mac-nuit-2026-12-11-brut/kl-text-400.json --prompt-key ids --score-from 64 --nll-out docs/mesures/inkling-mac-nuit-2026-12-11-brut/kl-flip_attn_q8.nll.json --logits-out /private/tmp/claude-501/s/606012945781/scratchpad/q8/kl-flip_attn_q8.f32 --alternate flip_attn_q8

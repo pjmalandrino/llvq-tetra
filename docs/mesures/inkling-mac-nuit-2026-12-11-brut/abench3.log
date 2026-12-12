@@ -1,0 +1,12 @@
+
+running 1 test
+test attn_dense_kernel_bench ... bf16 stage_in (products + finish): 147.46 us a visit, rounds [144.67, 141.37, 190.44, 162.23, 144.95, 147.46, 156.77]; 39.68 MB of weights, 269 GB/s
+bf16 stage_out: 50.27 us a visit, rounds [34.60, 41.83, 105.61, 52.83, 45.40, 50.27, 57.22]; 14.16 MB of weights, 282 GB/s
+bf16 two rows stage_in (products + finish): 149.04 us a visit, rounds [136.87, 145.38, 232.02, 149.04, 144.07, 149.95, 158.44]; 39.68 MB of weights, 266 GB/s
+bf16 two rows stage_out: 35.84 us a visit, rounds [23.57, 35.84, 61.29, 33.68, 31.44, 37.44, 39.56]; 14.16 MB of weights, 395 GB/s
+bf16 four rows stage_in (products + finish): 157.16 us a visit, rounds [141.63, 161.89, 190.85, 148.43, 147.27, 157.16, 160.95]; 39.68 MB of weights, 253 GB/s
+bf16 four rows stage_out: 30.14 us a visit, rounds [20.40, 36.59, 33.83, 25.14, 25.15, 30.14, 30.58]; 14.16 MB of weights, 470 GB/s
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 2.22s
+

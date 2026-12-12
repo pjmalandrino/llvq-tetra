@@ -140,13 +140,31 @@ pub fn dups(name: &str) -> usize {
 /// The levers of the night of 2026-12-11 (prereg `inkling-mac-nuit-2026-12-11`), by name, with the default each
 /// one serves. Every lever but `attn_q8` keeps the logits byte for byte; `flip_<name>` among the switches turns it
 /// to the other side for a measurement (`inkrun --alternate`), and nothing else does.
-pub const LEVERS: [(&str, bool); 3] = [
+pub const LEVERS: [(&str, bool); 12] = [
     // Gate and up of the fused one-row MoE call reading the activation from device memory, no tile, no barrier.
     ("gu_dev", true),
     // The glue's block residual (pre, post_attn, messages): every source's sums in one pass and one reduction.
     ("bar_merged", false),
     // Class B: the attention rows of launch 1 and `wo` read as int8 (needs `LLVQ_NIGHT_ATTN_Q8` at load).
     ("attn_q8", false),
+    // The MoE rotations write each block's values in the order the Tetra dot reads them; gate/up and down read
+    // them with contiguous loads (implies the device-read gate/up and the one-simdgroup-a-slot down).
+    ("x_perm", false),
+    // `down` of the fused one-row call with two output rows a threadgroup (one-simdgroup-a-slot path only).
+    ("down_r2", false),
+    // The BF16 attention products and out with two rows a SIMD-group, each row's served order.
+    ("attn_r2", false),
+    // Gate/up of the device-read kernel with two or four output rows a simdgroup (four wins when both are on).
+    ("gu_r2", false),
+    ("gu_r4", false),
+    // `down` with four output rows a threadgroup (wins over down_r2).
+    ("down_r4", false),
+    // The BF16 attention products and out with four rows a SIMD-group (wins over attn_r2).
+    ("attn_r4", false),
+    // `glue_top8` with the scores staged in threadgroup memory and the selected experts placed in parallel.
+    ("top8_par", false),
+    // The message gate's down and apply launches and the router with their loads issued ahead, the same sums.
+    ("glue_unroll", false),
 ];
 
 /// Whether lever `name` is on: its default, flipped when `flip_<name>` is set.

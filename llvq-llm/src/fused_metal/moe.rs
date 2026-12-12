@@ -114,6 +114,73 @@ kernel void moe_rot_metal(const device ushort*       xin        [[buffer(0)]],
         rot_mix(s, small, out, m, k, inv, tid, nthreads);
     }
 }
+
+// Lever x_perm (night of 2026-12-11): position e of each 24-value block of the
+// first `nperm` values written at MOE_PERM_INV[e], so the dot reads a block's
+// values in TETRA48_ORDER with contiguous loads. The same floats, elsewhere.
+constant uchar MOE_PERM_INV[24] = {
+    0, 1, 2, 3, 4, 16, 8, 5, 17, 18, 6, 9, 7, 10, 11, 19, 12, 13, 14, 15, 20, 21, 22, 23,
+};
+
+inline uint moe_perm(uint i, uint nperm)
+{
+    return i < nperm ? (i / 24u) * 24u + MOE_PERM_INV[i % 24u] : i;
+}
+
+kernel void moe_rot_perm_metal(const device ushort*       xin        [[buffer(0)]],
+                               const device uint*         slab       [[buffer(1)]],
+                               const device float*        slabf      [[buffer(2)]],
+                               const device MoeExpertOff* off        [[buffer(3)]],
+                               const device uint*         sel        [[buffer(4)]],
+                               device float*              xout       [[buffer(5)]],
+                               device float*              scratch    [[buffer(6)]],
+                               constant uint&             n          [[buffer(7)]],
+                               constant uint&             m          [[buffer(8)]],
+                               constant uint&             k          [[buffer(9)]],
+                               constant float&            inv        [[buffer(10)]],
+                               constant uint&             x_off      [[buffer(11)]],
+                               constant uint&             row_stride [[buffer(12)]],
+                               constant uint&             which      [[buffer(13)]],
+                               constant uint&             nperm      [[buffer(14)]],
+                               uint tid      [[thread_position_in_threadgroup]],
+                               uint nthreads [[threads_per_threadgroup]],
+                               uint r        [[threadgroup_position_in_grid]])
+{
+    MoeExpertOff o = off[sel[r]];
+    const device uint* signbits = slab + (which == 0u ? o.sign_in : o.sign_down);
+    const device float* small = slabf + (which == 0u ? o.small_in : o.small_down);
+    device float* s = scratch + (ulong)r * (ulong)n;
+
+    rot_load(xin, signbits, s, n, x_off + r * row_stride, tid, nthreads);
+    threadgroup_barrier(mem_flags::mem_device);
+
+    for (uint len = 1u; len < m; len <<= 1) {
+        rot_wht_step(s, n, len, tid, nthreads);
+        threadgroup_barrier(mem_flags::mem_device);
+    }
+
+    device float* out = xout + (ulong)r * (ulong)n;
+    if (k == 1u) {
+        for (uint i = tid; i < n; i += nthreads) out[moe_perm(i, nperm)] = s[i] * inv;
+    } else {
+        // rot_mix with the permuted write.
+        for (uint j = tid; j < m; j += nthreads) {
+            float col[LLVQ_ROT_KMAX];
+#pragma clang loop unroll(full)
+            for (uint t = 0u; t < LLVQ_ROT_KMAX; ++t) {
+                uint src = (t < k ? t : 0u) * m + j;
+                col[t] = t < k ? s[src] * inv : 0.0f;
+            }
+            for (uint g = 0u; g < k; ++g) {
+                float acc = 0.0f;
+#pragma clang loop unroll(full)
+                for (uint t = 0u; t < LLVQ_ROT_KMAX; ++t)
+                    acc = fma(small[g * LLVQ_ROT_KMAX + t], col[t], acc);
+                out[moe_perm(g * m + j, nperm)] = acc;
+            }
+        }
+    }
+}
 "#
     };
 }
@@ -428,6 +495,456 @@ kernel void moe_tetra_down_sg_metal(const device uint*         slab           [[
             out = out + part[i];
         }
         y[row] = out;
+    }
+}
+
+// Lever x_perm: the dot, gate/up and down of the served one-row call on an
+// activation written by moe_rot_perm_metal, a block's values in the order the
+// dot reads them. The served text with `xb[TETRA48_ORDER[t]]` read as `xb[t]`.
+inline float moe_dot_lut_devp(uint lo,
+                             uint hi16,
+                             F1rTables t,
+                             const device float* xb,
+                             const device float* gscale,
+                             const device float* invnorm)
+{
+    F1rV3Block b = f1r_v3_fetch(lo, hi16, t);
+    uint cs[3] = { b.c1, b.c2, b.c3 };
+    uint rs[3] = { b.row1, b.row2, b.row3 };
+    float acc = 0.0f;
+    float n2 = 0.0f;
+    for (uint sec = 0u; sec < 3u; ++sec) {
+        uint c = cs[sec];
+        uint row = rs[sec];
+        for (uint j = 0u; j < 8u; ++j) {
+            uint o = b.p + 2u * ((c >> j) & 1u);
+            uint rho = (row >> (4u * j)) & 15u;
+            float v = F1R_VAL[(o << 4) | rho];
+            n2 = fma(v, v, n2);
+            acc = fma(v, xb[sec * 8u + j], acc);
+        }
+    }
+    uint m = (uint(n2) >> 4) & (TETRA48_SHELLS - 1u);
+    uint g = (hi16 >> 15) & 1u;
+    return acc * gscale[g] * invnorm[m];
+}
+
+kernel void moe_tetra_gu_devp_metal(const device uint*         slab           [[buffer(0)]],
+                                   const device float*        slabf          [[buffer(1)]],
+                                   const device half*         slabh          [[buffer(2)]],
+                                   const device MoeExpertOff* off            [[buffer(3)]],
+                                   const device uint*         sel            [[buffer(4)]],
+                                   const device uint*         rows           [[buffer(5)]],
+                                   const device uchar*        prefixes       [[buffer(6)]],
+                                   const device ushort*       branches       [[buffer(7)]],
+                                   const device uchar*        suffixes       [[buffer(8)]],
+                                   const device float*        invnorm        [[buffer(9)]],
+                                   const device float*        xall           [[buffer(10)]],
+                                   device float*              y              [[buffer(11)]],
+                                   constant uint&             row_stride_u32 [[buffer(12)]],
+                                   constant uint&             nblocks        [[buffer(13)]],
+                                   constant uint&             tail_w         [[buffer(14)]],
+                                   constant uint&             d_out          [[buffer(15)]],
+                                   constant uint&             nsel           [[buffer(16)]],
+                                   uint gid  [[thread_position_in_grid]],
+                                   uint lane [[thread_index_in_simdgroup]])
+{
+    uint g = gid >> 5;
+    uint per_mat = nsel * d_out;
+    uint mat = g / per_mat;
+    uint kk = (g - mat * per_mat) / d_out;
+    uint row = g - mat * per_mat - kk * d_out;
+    MoeExpertOff o = off[sel[kk]];
+    const device uint* words = slab + o.words[mat];
+    const device float* gscale = slabf + o.gscale[mat];
+    const device float* rscale = slabf + o.rscale[mat];
+    const device half* tail = slabh + o.tail[mat];
+    const device float* x = xall + kk * (nblocks * 24u + tail_w);
+    const device uint* wrow = words + row * row_stride_u32;
+    F1rTables tab = { rows, prefixes, branches, suffixes };
+    float acc = 0.0f;
+    for (uint j = lane; j < nblocks; j += 32u) {
+        uint lo, hi16;
+        f1r_load(wrow, j, lo, hi16);
+        acc += moe_dot_lut_devp(lo, hi16, tab, x + j * 24u, gscale, invnorm);
+    }
+    acc = warp_sum(acc);
+    if (lane == 0u) {
+        float tv = 0.0f;
+        const device float* xt = x + nblocks * 24u;
+        for (uint i = 0u; i < tail_w; ++i) {
+            tv = fma(float(tail[row * tail_w + i]), xt[i], tv);
+        }
+        y[g] = fma(acc, rscale[row], tv);
+    }
+}
+
+kernel void moe_tetra_down_sgp_metal(const device uint*         slab           [[buffer(0)]],
+                                    const device float*        slabf          [[buffer(1)]],
+                                    const device half*         slabh          [[buffer(2)]],
+                                    const device MoeExpertOff* off            [[buffer(3)]],
+                                    const device uint*         sel            [[buffer(4)]],
+                                    const device uint*         rows           [[buffer(5)]],
+                                    const device uchar*        prefixes       [[buffer(6)]],
+                                    const device ushort*       branches       [[buffer(7)]],
+                                    const device uchar*        suffixes       [[buffer(8)]],
+                                    const device float*        invnorm        [[buffer(9)]],
+                                    const device float*        xall           [[buffer(10)]],
+                                    device float*              y              [[buffer(11)]],
+                                    constant uint&             row_stride_u32 [[buffer(12)]],
+                                    constant uint&             nblocks        [[buffer(13)]],
+                                    constant uint&             tail_w         [[buffer(14)]],
+                                    constant uint&             d_out          [[buffer(15)]],
+                                    constant uint&             nsel           [[buffer(16)]],
+                                    uint row  [[threadgroup_position_in_grid]],
+                                    uint kk   [[simdgroup_index_in_threadgroup]],
+                                    uint lane [[thread_index_in_simdgroup]])
+{
+    threadgroup float part[32];
+    F1rTables tab = { rows, prefixes, branches, suffixes };
+    MoeExpertOff o = off[sel[kk]];
+    const device uint* words = slab + o.words[2];
+    const device float* gscale = slabf + o.gscale[2];
+    const device float* rscale = slabf + o.rscale[2];
+    const device half* tail = slabh + o.tail[2];
+    const device float* x = xall + kk * (nblocks * 24u + tail_w);
+    const device uint* wrow = words + row * row_stride_u32;
+    float acc = 0.0f;
+    for (uint j = lane; j < nblocks; j += 32u) {
+        uint lo, hi16;
+        f1r_load(wrow, j, lo, hi16);
+        acc += moe_dot_lut_devp(lo, hi16, tab, x + j * 24u, gscale, invnorm);
+    }
+    acc = warp_sum(acc);
+    if (lane == 0u) {
+        float tv = 0.0f;
+        const device float* xt = x + nblocks * 24u;
+        for (uint i = 0u; i < tail_w; ++i) {
+            tv = fma(float(tail[row * tail_w + i]), xt[i], tv);
+        }
+        float yv = fma(acc, rscale[row], tv);
+        part[kk] = yv * as_type<float>(sel[nsel + kk]);
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (kk == 0u && lane == 0u) {
+        float out = moe_zero_plus(part[0]);
+        for (uint i = 1u; i < nsel; ++i) {
+            out = out + part[i];
+        }
+        y[row] = out;
+    }
+}
+
+// Lever down_r2 (night of 2026-12-11): moe_tetra_down_sg_metal with two output rows a
+// threadgroup. Simdgroup kk computes slot kk of both rows in one loop, each
+// row with the served lanes, order and butterfly; the two rows' slot sums are
+// added in ascending slot order from +0 as the served kernel adds them.
+kernel void moe_tetra_down_sg2_metal(const device uint*         slab           [[buffer(0)]],
+                                    const device float*        slabf          [[buffer(1)]],
+                                    const device half*         slabh          [[buffer(2)]],
+                                    const device MoeExpertOff* off            [[buffer(3)]],
+                                    const device uint*         sel            [[buffer(4)]],
+                                    const device uint*         rows           [[buffer(5)]],
+                                    const device uchar*        prefixes       [[buffer(6)]],
+                                    const device ushort*       branches       [[buffer(7)]],
+                                    const device uchar*        suffixes       [[buffer(8)]],
+                                    const device float*        invnorm        [[buffer(9)]],
+                                    const device float*        xall           [[buffer(10)]],
+                                    device float*              y              [[buffer(11)]],
+                                    constant uint&             row_stride_u32 [[buffer(12)]],
+                                    constant uint&             nblocks        [[buffer(13)]],
+                                    constant uint&             tail_w         [[buffer(14)]],
+                                    constant uint&             d_out          [[buffer(15)]],
+                                    constant uint&             nsel           [[buffer(16)]],
+                                    uint tgi  [[threadgroup_position_in_grid]],
+                                    uint kk   [[simdgroup_index_in_threadgroup]],
+                                    uint lane [[thread_index_in_simdgroup]])
+{
+    threadgroup float part[2][32];
+    F1rTables tab = { rows, prefixes, branches, suffixes };
+    MoeExpertOff o = off[sel[kk]];
+    const device uint* words = slab + o.words[2];
+    const device float* gscale = slabf + o.gscale[2];
+    const device float* rscale = slabf + o.rscale[2];
+    const device half* tail = slabh + o.tail[2];
+    const device float* x = xall + kk * (nblocks * 24u + tail_w);
+    const uint r0 = 2u * tgi;
+    const device uint* w0 = words + r0 * row_stride_u32;
+    const device uint* w1 = w0 + row_stride_u32;
+    float a0 = 0.0f;
+    float a1 = 0.0f;
+    for (uint j = lane; j < nblocks; j += 32u) {
+        uint lo0, hi0, lo1, hi1;
+        f1r_load(w0, j, lo0, hi0);
+        f1r_load(w1, j, lo1, hi1);
+        a0 += moe_dot_lut_dev(lo0, hi0, tab, x + j * 24u, gscale, invnorm);
+        a1 += moe_dot_lut_dev(lo1, hi1, tab, x + j * 24u, gscale, invnorm);
+    }
+    a0 = warp_sum(a0);
+    a1 = warp_sum(a1);
+    if (lane == 0u) {
+        const device float* xt = x + nblocks * 24u;
+        float wgt = as_type<float>(sel[nsel + kk]);
+        float t0 = 0.0f;
+        float t1 = 0.0f;
+        for (uint i = 0u; i < tail_w; ++i) {
+            t0 = fma(float(tail[r0 * tail_w + i]), xt[i], t0);
+            t1 = fma(float(tail[(r0 + 1u) * tail_w + i]), xt[i], t1);
+        }
+        part[0][kk] = fma(a0, rscale[r0], t0) * wgt;
+        part[1][kk] = fma(a1, rscale[r0 + 1u], t1) * wgt;
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (kk == 0u && lane < 2u) {
+        float out = moe_zero_plus(part[lane][0]);
+        for (uint i = 1u; i < nsel; ++i) {
+            out = out + part[lane][i];
+        }
+        y[r0 + lane] = out;
+    }
+}
+
+// Lever down_r2 (night of 2026-12-11): moe_tetra_down_sgp_metal with two output rows a
+// threadgroup. Simdgroup kk computes slot kk of both rows in one loop, each
+// row with the served lanes, order and butterfly; the two rows' slot sums are
+// added in ascending slot order from +0 as the served kernel adds them.
+kernel void moe_tetra_down_sg2p_metal(const device uint*         slab           [[buffer(0)]],
+                                    const device float*        slabf          [[buffer(1)]],
+                                    const device half*         slabh          [[buffer(2)]],
+                                    const device MoeExpertOff* off            [[buffer(3)]],
+                                    const device uint*         sel            [[buffer(4)]],
+                                    const device uint*         rows           [[buffer(5)]],
+                                    const device uchar*        prefixes       [[buffer(6)]],
+                                    const device ushort*       branches       [[buffer(7)]],
+                                    const device uchar*        suffixes       [[buffer(8)]],
+                                    const device float*        invnorm        [[buffer(9)]],
+                                    const device float*        xall           [[buffer(10)]],
+                                    device float*              y              [[buffer(11)]],
+                                    constant uint&             row_stride_u32 [[buffer(12)]],
+                                    constant uint&             nblocks        [[buffer(13)]],
+                                    constant uint&             tail_w         [[buffer(14)]],
+                                    constant uint&             d_out          [[buffer(15)]],
+                                    constant uint&             nsel           [[buffer(16)]],
+                                    uint tgi  [[threadgroup_position_in_grid]],
+                                    uint kk   [[simdgroup_index_in_threadgroup]],
+                                    uint lane [[thread_index_in_simdgroup]])
+{
+    threadgroup float part[2][32];
+    F1rTables tab = { rows, prefixes, branches, suffixes };
+    MoeExpertOff o = off[sel[kk]];
+    const device uint* words = slab + o.words[2];
+    const device float* gscale = slabf + o.gscale[2];
+    const device float* rscale = slabf + o.rscale[2];
+    const device half* tail = slabh + o.tail[2];
+    const device float* x = xall + kk * (nblocks * 24u + tail_w);
+    const uint r0 = 2u * tgi;
+    const device uint* w0 = words + r0 * row_stride_u32;
+    const device uint* w1 = w0 + row_stride_u32;
+    float a0 = 0.0f;
+    float a1 = 0.0f;
+    for (uint j = lane; j < nblocks; j += 32u) {
+        uint lo0, hi0, lo1, hi1;
+        f1r_load(w0, j, lo0, hi0);
+        f1r_load(w1, j, lo1, hi1);
+        a0 += moe_dot_lut_devp(lo0, hi0, tab, x + j * 24u, gscale, invnorm);
+        a1 += moe_dot_lut_devp(lo1, hi1, tab, x + j * 24u, gscale, invnorm);
+    }
+    a0 = warp_sum(a0);
+    a1 = warp_sum(a1);
+    if (lane == 0u) {
+        const device float* xt = x + nblocks * 24u;
+        float wgt = as_type<float>(sel[nsel + kk]);
+        float t0 = 0.0f;
+        float t1 = 0.0f;
+        for (uint i = 0u; i < tail_w; ++i) {
+            t0 = fma(float(tail[r0 * tail_w + i]), xt[i], t0);
+            t1 = fma(float(tail[(r0 + 1u) * tail_w + i]), xt[i], t1);
+        }
+        part[0][kk] = fma(a0, rscale[r0], t0) * wgt;
+        part[1][kk] = fma(a1, rscale[r0 + 1u], t1) * wgt;
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (kk == 0u && lane < 2u) {
+        float out = moe_zero_plus(part[lane][0]);
+        for (uint i = 1u; i < nsel; ++i) {
+            out = out + part[lane][i];
+        }
+        y[r0 + lane] = out;
+    }
+}
+
+// Lever gu_r2 (night of 2026-12-11): moe_tetra_gu_dev_metal with 2 output rows
+// a simdgroup (same matrix, same slot: d_out is a multiple of R). Each lane
+// keeps 2 rows' loads and decodes in flight; each row's sum is the served one.
+kernel void moe_tetra_gu_dev2_metal(const device uint*         slab           [[buffer(0)]],
+                                   const device float*        slabf          [[buffer(1)]],
+                                   const device half*         slabh          [[buffer(2)]],
+                                   const device MoeExpertOff* off            [[buffer(3)]],
+                                   const device uint*         sel            [[buffer(4)]],
+                                   const device uint*         rows           [[buffer(5)]],
+                                   const device uchar*        prefixes       [[buffer(6)]],
+                                   const device ushort*       branches       [[buffer(7)]],
+                                   const device uchar*        suffixes       [[buffer(8)]],
+                                   const device float*        invnorm        [[buffer(9)]],
+                                   const device float*        xall           [[buffer(10)]],
+                                   device float*              y              [[buffer(11)]],
+                                   constant uint&             row_stride_u32 [[buffer(12)]],
+                                   constant uint&             nblocks        [[buffer(13)]],
+                                   constant uint&             tail_w         [[buffer(14)]],
+                                   constant uint&             d_out          [[buffer(15)]],
+                                   constant uint&             nsel           [[buffer(16)]],
+                                   uint gid  [[thread_position_in_grid]],
+                                   uint lane [[thread_index_in_simdgroup]])
+{
+    uint g = (gid >> 5) * 2u;
+    uint per_mat = nsel * d_out;
+    uint mat = g / per_mat;
+    uint kk = (g - mat * per_mat) / d_out;
+    uint row = g - mat * per_mat - kk * d_out;
+    MoeExpertOff o = off[sel[kk]];
+    const device uint* words = slab + o.words[mat];
+    const device float* gscale = slabf + o.gscale[mat];
+    const device float* rscale = slabf + o.rscale[mat];
+    const device half* tail = slabh + o.tail[mat];
+    const device float* x = xall + kk * (nblocks * 24u + tail_w);
+    const device uint* wrow = words + row * row_stride_u32;
+    F1rTables tab = { rows, prefixes, branches, suffixes };
+    float acc[2];
+    for (uint t = 0u; t < 2u; ++t) acc[t] = 0.0f;
+    for (uint j = lane; j < nblocks; j += 32u) {
+        uint lo[2], hi16[2];
+        for (uint t = 0u; t < 2u; ++t) f1r_load(wrow + t * row_stride_u32, j, lo[t], hi16[t]);
+        for (uint t = 0u; t < 2u; ++t) acc[t] += moe_dot_lut_dev(lo[t], hi16[t], tab, x + j * 24u, gscale, invnorm);
+    }
+    for (uint t = 0u; t < 2u; ++t) acc[t] = warp_sum(acc[t]);
+    if (lane == 0u) {
+        const device float* xt = x + nblocks * 24u;
+        for (uint t = 0u; t < 2u; ++t) {
+            float tv = 0.0f;
+            for (uint i = 0u; i < tail_w; ++i) {
+                tv = fma(float(tail[(row + t) * tail_w + i]), xt[i], tv);
+            }
+            y[g + t] = fma(acc[t], rscale[row + t], tv);
+        }
+    }
+}
+
+// Lever gu_r4 (night of 2026-12-11): moe_tetra_gu_dev_metal with 4 output rows
+// a simdgroup (same matrix, same slot: d_out is a multiple of R). Each lane
+// keeps 4 rows' loads and decodes in flight; each row's sum is the served one.
+kernel void moe_tetra_gu_dev4_metal(const device uint*         slab           [[buffer(0)]],
+                                   const device float*        slabf          [[buffer(1)]],
+                                   const device half*         slabh          [[buffer(2)]],
+                                   const device MoeExpertOff* off            [[buffer(3)]],
+                                   const device uint*         sel            [[buffer(4)]],
+                                   const device uint*         rows           [[buffer(5)]],
+                                   const device uchar*        prefixes       [[buffer(6)]],
+                                   const device ushort*       branches       [[buffer(7)]],
+                                   const device uchar*        suffixes       [[buffer(8)]],
+                                   const device float*        invnorm        [[buffer(9)]],
+                                   const device float*        xall           [[buffer(10)]],
+                                   device float*              y              [[buffer(11)]],
+                                   constant uint&             row_stride_u32 [[buffer(12)]],
+                                   constant uint&             nblocks        [[buffer(13)]],
+                                   constant uint&             tail_w         [[buffer(14)]],
+                                   constant uint&             d_out          [[buffer(15)]],
+                                   constant uint&             nsel           [[buffer(16)]],
+                                   uint gid  [[thread_position_in_grid]],
+                                   uint lane [[thread_index_in_simdgroup]])
+{
+    uint g = (gid >> 5) * 4u;
+    uint per_mat = nsel * d_out;
+    uint mat = g / per_mat;
+    uint kk = (g - mat * per_mat) / d_out;
+    uint row = g - mat * per_mat - kk * d_out;
+    MoeExpertOff o = off[sel[kk]];
+    const device uint* words = slab + o.words[mat];
+    const device float* gscale = slabf + o.gscale[mat];
+    const device float* rscale = slabf + o.rscale[mat];
+    const device half* tail = slabh + o.tail[mat];
+    const device float* x = xall + kk * (nblocks * 24u + tail_w);
+    const device uint* wrow = words + row * row_stride_u32;
+    F1rTables tab = { rows, prefixes, branches, suffixes };
+    float acc[4];
+    for (uint t = 0u; t < 4u; ++t) acc[t] = 0.0f;
+    for (uint j = lane; j < nblocks; j += 32u) {
+        uint lo[4], hi16[4];
+        for (uint t = 0u; t < 4u; ++t) f1r_load(wrow + t * row_stride_u32, j, lo[t], hi16[t]);
+        for (uint t = 0u; t < 4u; ++t) acc[t] += moe_dot_lut_dev(lo[t], hi16[t], tab, x + j * 24u, gscale, invnorm);
+    }
+    for (uint t = 0u; t < 4u; ++t) acc[t] = warp_sum(acc[t]);
+    if (lane == 0u) {
+        const device float* xt = x + nblocks * 24u;
+        for (uint t = 0u; t < 4u; ++t) {
+            float tv = 0.0f;
+            for (uint i = 0u; i < tail_w; ++i) {
+                tv = fma(float(tail[(row + t) * tail_w + i]), xt[i], tv);
+            }
+            y[g + t] = fma(acc[t], rscale[row + t], tv);
+        }
+    }
+}
+
+// Lever down_r4: moe_tetra_down_sg_metal with 4 output rows a threadgroup.
+// Simdgroup kk computes slot kk of the 4 rows; each row's slot sum is the
+// served one, and the slot sums are added in ascending slot order from +0.
+kernel void moe_tetra_down_sg4_metal(const device uint*         slab           [[buffer(0)]],
+                                    const device float*        slabf          [[buffer(1)]],
+                                    const device half*         slabh          [[buffer(2)]],
+                                    const device MoeExpertOff* off            [[buffer(3)]],
+                                    const device uint*         sel            [[buffer(4)]],
+                                    const device uint*         rows           [[buffer(5)]],
+                                    const device uchar*        prefixes       [[buffer(6)]],
+                                    const device ushort*       branches       [[buffer(7)]],
+                                    const device uchar*        suffixes       [[buffer(8)]],
+                                    const device float*        invnorm        [[buffer(9)]],
+                                    const device float*        xall           [[buffer(10)]],
+                                    device float*              y              [[buffer(11)]],
+                                    constant uint&             row_stride_u32 [[buffer(12)]],
+                                    constant uint&             nblocks        [[buffer(13)]],
+                                    constant uint&             tail_w         [[buffer(14)]],
+                                    constant uint&             d_out          [[buffer(15)]],
+                                    constant uint&             nsel           [[buffer(16)]],
+                                    uint tgi  [[threadgroup_position_in_grid]],
+                                    uint kk   [[simdgroup_index_in_threadgroup]],
+                                    uint lane [[thread_index_in_simdgroup]])
+{
+    threadgroup float part[4][32];
+    F1rTables tab = { rows, prefixes, branches, suffixes };
+    MoeExpertOff o = off[sel[kk]];
+    const device uint* words = slab + o.words[2];
+    const device float* gscale = slabf + o.gscale[2];
+    const device float* rscale = slabf + o.rscale[2];
+    const device half* tail = slabh + o.tail[2];
+    const device float* x = xall + kk * (nblocks * 24u + tail_w);
+    const uint r0 = 4u * tgi;
+    const device uint* w0 = words + r0 * row_stride_u32;
+    float acc[4];
+    for (uint t = 0u; t < 4u; ++t) acc[t] = 0.0f;
+    for (uint j = lane; j < nblocks; j += 32u) {
+        uint lo[4], hi16[4];
+        for (uint t = 0u; t < 4u; ++t) f1r_load(w0 + t * row_stride_u32, j, lo[t], hi16[t]);
+        for (uint t = 0u; t < 4u; ++t) acc[t] += moe_dot_lut_dev(lo[t], hi16[t], tab, x + j * 24u, gscale, invnorm);
+    }
+    for (uint t = 0u; t < 4u; ++t) acc[t] = warp_sum(acc[t]);
+    if (lane == 0u) {
+        const device float* xt = x + nblocks * 24u;
+        float wgt = as_type<float>(sel[nsel + kk]);
+        for (uint t = 0u; t < 4u; ++t) {
+            float tv = 0.0f;
+            for (uint i = 0u; i < tail_w; ++i) {
+                tv = fma(float(tail[(r0 + t) * tail_w + i]), xt[i], tv);
+            }
+            part[t][kk] = fma(acc[t], rscale[r0 + t], tv) * wgt;
+        }
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (kk == 0u && lane < 4u) {
+        float out = moe_zero_plus(part[lane][0]);
+        for (uint i = 1u; i < nsel; ++i) {
+            out = out + part[lane][i];
+        }
+        y[r0 + lane] = out;
     }
 }
 "#
@@ -860,7 +1377,12 @@ impl CustomOp2 for MoeRotOp<'_> {
             candle_core::bail!("moe rotation: {} values for {rows_in} rows of {n}", end - start);
         }
         let dev = x.device().clone();
-        let pipe = self.rt.pipeline("moe_rot_metal")?;
+        let perm = crate::inkling::layers::phases::lever("x_perm");
+        let pipe = self.rt.pipeline(if perm {
+            "moe_rot_perm_metal"
+        } else {
+            "moe_rot_metal"
+        })?;
         let out = dev.new_buffer(nsel * n, DType::F32, "llvq-moe-rot")?;
         let scratch = dev.new_buffer(nsel * n, DType::F32, "llvq-moe-rot-scratch")?;
         let enc = dev.command_encoder()?;
@@ -880,7 +1402,16 @@ impl CustomOp2 for MoeRotOp<'_> {
         set_param(&enc, 11, start as u32);
         set_param(&enc, 12, row_stride as u32);
         set_param(&enc, 13, u32::from(self.down));
-        for b in [x.buffer(), &*self.slab.slab, &*self.slab.offsets, sel.buffer()] {
+        if perm {
+            let nb = if self.down { s.nb_down } else { s.nb_in };
+            set_param(&enc, 14, (nb * llvq_core::DIM) as u32);
+        }
+        for b in [
+            x.buffer(),
+            &*self.slab.slab,
+            &*self.slab.offsets,
+            sel.buffer(),
+        ] {
             enc.use_resource(b, objc2_metal::MTLResourceUsage::Read);
         }
         for b in [&*out, &*scratch] {
@@ -931,11 +1462,50 @@ impl CustomOp2 for MoeTetraOp<'_> {
         if !d_out.is_multiple_of(GROUP / LANES) {
             candle_core::bail!("moe products: d_out {d_out} is not a multiple of {} rows", GROUP / LANES);
         }
-        let sg = self.down && self.rt.moe_down_sg();
-        let (kname, out_len, shape) = if sg {
+        let perm = crate::inkling::layers::phases::lever("x_perm");
+        let sg = self.down && (perm || self.rt.moe_down_sg());
+        let lever = crate::inkling::layers::phases::lever;
+        let four = sg && !perm && d_out.is_multiple_of(4) && lever("down_r4");
+        let two = !four && sg && d_out.is_multiple_of(2) && lever("down_r2");
+        let gu_r = if self.down || perm || !lever("gu_dev") {
+            1
+        } else if d_out.is_multiple_of(4) && lever("gu_r4") {
+            4
+        } else if d_out.is_multiple_of(2) && lever("gu_r2") {
+            2
+        } else {
+            1
+        };
+        let (kname, out_len, shape) = if four {
+            ("moe_tetra_down_sg4_metal", d_out, Shape::from((1, d_out)))
+        } else if gu_r == 4 {
+            (
+                "moe_tetra_gu_dev4_metal",
+                2 * nsel * d_out,
+                Shape::from((2, nsel, d_out)),
+            )
+        } else if gu_r == 2 {
+            (
+                "moe_tetra_gu_dev2_metal",
+                2 * nsel * d_out,
+                Shape::from((2, nsel, d_out)),
+            )
+        } else if two && perm {
+            ("moe_tetra_down_sg2p_metal", d_out, Shape::from((1, d_out)))
+        } else if two {
+            ("moe_tetra_down_sg2_metal", d_out, Shape::from((1, d_out)))
+        } else if sg && perm {
+            ("moe_tetra_down_sgp_metal", d_out, Shape::from((1, d_out)))
+        } else if sg {
             ("moe_tetra_down_sg_metal", d_out, Shape::from((1, d_out)))
         } else if self.down {
             ("moe_tetra_down_metal", d_out, Shape::from((1, d_out)))
+        } else if perm {
+            (
+                "moe_tetra_gu_devp_metal",
+                2 * nsel * d_out,
+                Shape::from((2, nsel, d_out)),
+            )
         } else if crate::inkling::layers::phases::lever("gu_dev") {
             ("moe_tetra_gu_dev_metal", 2 * nsel * d_out, Shape::from((2, nsel, d_out)))
         } else {
@@ -965,8 +1535,15 @@ impl CustomOp2 for MoeTetraOp<'_> {
         set_param(&enc, 14, tw as u32);
         set_param(&enc, 15, d_out as u32);
         set_param(&enc, 16, nsel as u32);
-        if !sg && kname != "moe_tetra_gu_dev_metal" {
-            enc.set_threadgroup_memory_length(0, self.rt.tile * llvq_core::DIM * DType::F32.size_in_bytes());
+        if !sg
+            && gu_r == 1
+            && kname != "moe_tetra_gu_dev_metal"
+            && kname != "moe_tetra_gu_devp_metal"
+        {
+            enc.set_threadgroup_memory_length(
+                0,
+                self.rt.tile * llvq_core::DIM * DType::F32.size_in_bytes(),
+            );
         }
         for b in [&*self.slab.slab, &*self.slab.offsets, sel.buffer(), &*t.rows, &*t.prefixes, &*t.branches, &*t.suffixes, &*t.invnorm, x.buffer()] {
             enc.use_resource(b, objc2_metal::MTLResourceUsage::Read);
@@ -981,12 +1558,32 @@ impl CustomOp2 for MoeTetraOp<'_> {
             }
             for _ in 0..crate::inkling::layers::phases::dups(kname) {
                 enc.dispatch_threads(
-                    objc2_metal::MTLSize { width: d_out * tg, height: 1, depth: 1 },
-                    objc2_metal::MTLSize { width: tg, height: 1, depth: 1 },
+                    objc2_metal::MTLSize {
+                        width: d_out
+                            / if four {
+                                4
+                            } else if two {
+                                2
+                            } else {
+                                1
+                            }
+                            * tg,
+                        height: 1,
+                        depth: 1,
+                    },
+                    objc2_metal::MTLSize {
+                        width: tg,
+                        height: 1,
+                        depth: 1,
+                    },
                 );
             }
         } else {
-            let rows = if self.down { d_out } else { 2 * nsel * d_out };
+            let rows = if self.down {
+                d_out
+            } else {
+                2 * nsel * d_out / gu_r
+            };
             for _ in 0..crate::inkling::layers::phases::dups(kname) {
                 enc.dispatch_threads(
                     objc2_metal::MTLSize { width: rows * LANES, height: 1, depth: 1 },

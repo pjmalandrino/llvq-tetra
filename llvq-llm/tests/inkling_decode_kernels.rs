@@ -155,15 +155,31 @@ fn arms_against_one_row(rt: &MetalRuntime, layer: &ResidentExperts, cfg: &Inklin
         let want = to_vec(&layer.forward_one_row(&x, &r, cfg).unwrap().expect("distinct experts"));
         assert!(want.iter().any(|v| *v != 0.0), "zeros would pass every equality");
         for sg in ARMS {
-            for gu_flip in ARMS {
+            let arms: [&[&str]; 9] = [
+                &[],
+                &["flip_gu_dev"],
+                &["flip_x_perm"],
+                &["flip_down_r2"],
+                &["flip_x_perm", "flip_down_r2"],
+                &["flip_gu_r2"],
+                &["flip_gu_r4"],
+                &["flip_down_r4"],
+                &["flip_gu_r4", "flip_down_r4"],
+            ];
+            for arm in arms {
                 rt.set_moe_down_sg(sg);
-                set_switches(&if gu_flip { vec!["flip_gu_dev".to_string()] } else { vec![] });
-                let got = to_vec(&layer.forward_one_row_fused(&x, &r, cfg).unwrap().expect("the fused path runs"));
+                set_switches(&arm.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+                let got = to_vec(
+                    &layer
+                        .forward_one_row_fused(&x, &r, cfg)
+                        .unwrap()
+                        .expect("the fused path runs"),
+                );
                 set_switches(&[]);
                 assert_eq!(
                     first_difference(&got, &want),
                     None,
-                    "routing {i} {:?}, down_sg {sg}, gu_dev flipped {gu_flip}",
+                    "routing {i} {:?}, down_sg {sg}, levers {arm:?}",
                     r.indices[0]
                 );
             }
@@ -185,7 +201,20 @@ fn decode_variants_are_one_row_at_model_shapes() {
     assert!(layer.fused_available(), "a uniform slab on the served tuning has a fused path");
     arms_against_one_row(&rt, &layer, &cfg, &dev, 0xDC10, 24);
     let p = rt.compiled_pipelines();
-    for k in ["moe_tetra_down_metal", "moe_tetra_down_sg_metal", "moe_tetra_gu_metal", "moe_tetra_gu_dev_metal"] {
+    for k in [
+        "moe_tetra_down_metal",
+        "moe_tetra_down_sg_metal",
+        "moe_tetra_gu_metal",
+        "moe_tetra_gu_dev_metal",
+        "moe_rot_perm_metal",
+        "moe_tetra_gu_devp_metal",
+        "moe_tetra_down_sgp_metal",
+        "moe_tetra_down_sg2_metal",
+        "moe_tetra_down_sg2p_metal",
+        "moe_tetra_down_sg4_metal",
+        "moe_tetra_gu_dev2_metal",
+        "moe_tetra_gu_dev4_metal",
+    ] {
         assert!(p.contains(&k), "{k} did not run");
     }
 }
@@ -290,6 +319,31 @@ fn decode_variants_kernel_bench() {
     rt.set_moe_down_sg(llvq_llm::fused_metal::MOE_DOWN_SG_DEFAULT);
     for (i, sg) in ARMS.iter().enumerate() {
         println!("whole call, down_sg {sg}: {:.2} us, rounds {:.2?}", median(per_arm[i].clone()), per_arm[i]);
+    }
+    // Lever x_perm on the served call (down_sg on): the whole call alternated with it, round by round.
+    let lever_arms: [&[&str]; 7] = [
+        &[],
+        &["flip_down_r2"],
+        &["flip_down_r4"],
+        &["flip_gu_r2"],
+        &["flip_gu_r4"],
+        &["flip_gu_r2", "flip_down_r2"],
+        &["flip_gu_r4", "flip_down_r4"],
+    ];
+    let mut px = vec![vec![]; lever_arms.len()];
+    for _ in 0..rounds {
+        for (i, arm) in lever_arms.iter().enumerate() {
+            set_switches(&arm.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+            px[i].push(time(&call));
+            set_switches(&[]);
+        }
+    }
+    for (i, arm) in lever_arms.iter().enumerate() {
+        println!(
+            "whole call, levers {arm:?}: {:.2} us, rounds {:.2?}",
+            median(px[i].clone()),
+            px[i]
+        );
     }
     rows.push(serde_json::json!({"launch": "whole call", "arms": ARMS, "us": per_arm}));
     println!("{}", serde_json::json!({"reps": reps, "rounds": rounds, "rows": rows}));

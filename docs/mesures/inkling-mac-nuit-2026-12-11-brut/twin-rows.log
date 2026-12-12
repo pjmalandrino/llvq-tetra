@@ -1,0 +1,7 @@
+
+running 2 tests
+test decode_variants_are_one_row_at_model_shapes ... ok
+test decode_variants_are_one_row_on_small_layers ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.90s
+

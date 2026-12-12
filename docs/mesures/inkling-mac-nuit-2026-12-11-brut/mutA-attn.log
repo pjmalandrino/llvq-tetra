@@ -1,0 +1,18 @@
+
+running 1 test
+test attn_r2_is_bit_exact ... FAILED
+
+failures:
+
+---- attn_r2_is_bit_exact stdout ----
+
+thread 'attn_r2_is_bit_exact' (29726568) panicked at llvq-llm/tests/inkling_attn_dense.rs:839:21:
+h 2304 sliding static one-input: output 0 differs under arm 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    attn_r2_is_bit_exact
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.73s
+

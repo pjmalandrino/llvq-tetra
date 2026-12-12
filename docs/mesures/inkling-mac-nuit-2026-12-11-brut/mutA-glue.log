@@ -1,0 +1,40 @@
+
+running 3 tests
+test pre_gate_split_is_bit_exact ... ok
+test router_split_is_bit_exact ... FAILED
+test top8_matches_route_with_ties ... FAILED
+
+failures:
+
+---- router_split_is_bit_exact stdout ----
+
+thread 'router_split_is_bit_exact' (29726560) panicked at llvq-llm/tests/inkling_glue.rs:648:21:
+assertion `left == right` failed: h 2304 sliding: scores (unroll true) differ by 1.2596264590332002e-7
+  left: 80
+ right: 128
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- top8_matches_route_with_ties stdout ----
+top8 random: ids [14, 17, 19, 23, 39, 112, 125, 127] vs [14, 17, 19, 23, 39, 112, 125, 127], margin 1.2804449e-2 vs 1.2804449e-2
+top8 all-equal: ids [0, 1, 2, 3, 4, 5, 6, 7] vs [0, 1, 2, 3, 4, 5, 6, 7], margin 0e0 vs 0e0
+top8 levels-one-ulp: ids [13, 18, 36, 41, 59, 64, 87, 110] vs [13, 18, 36, 41, 59, 64, 87, 110], margin 0e0 vs 0e0
+top8 boundary-tie: ids [3, 5, 12, 57, 64, 77, 90, 100] vs [3, 5, 12, 57, 64, 77, 90, 100], margin 0e0 vs 0e0
+top8 one-ulp-boundary: ids [50, 60, 70, 80, 90, 100, 110, 120] vs [50, 60, 70, 80, 90, 100, 110, 120], margin 5.9604645e-8 vs 5.9604645e-8
+top8 negative-and-zero: ids [0, 5, 9, 10, 15, 20, 25, 30] vs [0, 5, 9, 10, 15, 20, 25, 30], margin 0e0 vs 0e0
+top8 score-bias-mix: ids [15, 31, 47, 63, 79, 95, 111, 127] vs [15, 31, 47, 63, 79, 95, 111, 127], margin 1.660633e-2 vs 1.660633e-2
+top8 tiny: ids [5, 6] vs [5, 6], margin 6.814182e-3 vs 6.814182e-3
+top8 tiny-tie: ids [1, 3] vs [1, 3], margin 0e0 vs 0e0
+top8 random: ids [14, 17, 19, 23, 39, 112, 125, 127] vs [14, 17, 19, 23, 39, 112, 125, 127], margin 1.2804449e-2 vs 1.2804449e-2
+
+thread 'top8_matches_route_with_ties' (29726561) panicked at llvq-llm/tests/inkling_glue.rs:349:5:
+assertion `left == right` failed: random: weights
+  left: [1065429447, 1066074722, 1065080217, 1064431164, 1065056477, 1065491905, 1064863467, 1065407555]
+ right: [1065429447, 1066074723, 1065080218, 1064431165, 1065056478, 1065491905, 1064863468, 1065407556]
+
+
+failures:
+    router_split_is_bit_exact
+    top8_matches_route_with_ties
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.53s
+

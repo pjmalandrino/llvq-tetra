@@ -16,3 +16,20 @@ of the same length. From then on, inkrun is rebuilt after every test build.
 E3. The twin test of the MoE call got stronger data. Its synthetic gain scales were dyadic (0.5 to 2.0 in steps of
 0.25), under which `acc * g * inv` and `acc * (g * inv)` often round alike. They now have full mantissas. The served
 kernels pass the stronger test too.
+
+E4. Levers the prereg does not list. After the coordinator's census request (GB/s of each big kernel against the
+usable bandwidth), the night measured the usable bandwidth (388 GB/s read) and built levers it had not foreseen:
+`x_perm` (activation permuted for contiguous reads in the MoE dot), `down_r2` and `down_r4` (two or four output rows
+a threadgroup in MoE down), `gu_r2` and `gu_r4` (two or four rows a simdgroup in gate/up), `attn_r2` (two rows a
+simdgroup in the BF16 attention products and out). All are class A and go through the prereg's class A rule (twin
+test with a mutant, logits of the alternated run equal to the all-off run, median ratio at most 0.99 and at least 70 %
+of rounds faster). Rounds are blocks of 4 steps in one process, as in ab2.
+
+E5. A second form of lever 7. `attn_q8` was first read with one row a simdgroup (ratio 0.9389, not kept). Its kernels
+were then rewritten with two rows a simdgroup, the same arithmetic for each row: the logits on the KL text are equal to
+the first form's bit for bit, so the KL reading carries over. The second form was read in a new alternated run
+(abq8r2, ratio 0.9053) and is the one the rule keeps. Both reads are in the journal.
+
+E6. The int8 values of lever 7 come from the shared packer of the CUDA lever (`inkling/attn_q8.rs`, commit
+4fb8849a): affine, one f16 scale and bias a group of 64 along the input, where the prereg says one scale a row
+group. With it, the Mac and CUDA levers carry the same int8 values (digest d4cb2bf2...).

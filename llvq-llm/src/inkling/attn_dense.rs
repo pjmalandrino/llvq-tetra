@@ -110,6 +110,28 @@ use super::layers::{AttnMats, AttnWeights, KvConv};
 /// Threads a threadgroup of the two matrix-vector kernels: 8 SIMD-groups,
 /// one weight row each.
 const MV_TG: usize = 256;
+/// Rows a simdgroup of `ad_products_q8` and `ad_out_q8` (lever `attn_q8`); `Q8_R` in the MSL.
+const Q8_R: usize = 2;
+/// Rows a simdgroup of `ad_products_r2` and `ad_out_r2` (lever `attn_r2`); `AD_R` in the MSL.
+#[cfg(all(target_os = "macos", feature = "metal"))]
+const AD_R: usize = 2;
+
+/// Rows one SIMD-group of the products and out launches computes: `Q8_R` under `attn_q8`, `AD_R` under `attn_r2`,
+/// else one.
+fn rows_a_simdgroup(q8: bool) -> usize {
+    if q8 {
+        return Q8_R;
+    }
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    if super::layers::phases::lever("attn_r4") {
+        return 4;
+    }
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    if super::layers::phases::lever("attn_r2") {
+        return AD_R;
+    }
+    1
+}
 /// Threads a threadgroup of `ad_finish`.
 const FIN_TG: usize = 128;
 /// Largest head width `ad_finish` stages in threadgroup memory.
@@ -389,73 +411,259 @@ kernel void ad_out(
     if (lane == 0u) { out[r] = acc; }
 }
 
-// Lever attn_q8 (class B, night of 2026-12-11): the rows of launch 1 and of
-// stage_out as int8, one f32 scale a group of 128 weights along the input.
-// Sixteen weights (one uint4) against sixteen activations, in index order.
-static inline float dot16q(uint4 w, float4 x0, float4 x1, float4 x2, float4 x3) {
-    float4 a = float4(as_type<char4>(w.x));
-    float4 b = float4(as_type<char4>(w.y));
-    float4 c = float4(as_type<char4>(w.z));
-    float4 d = float4(as_type<char4>(w.w));
-    return dot(a, x0) + dot(b, x1) + dot(c, x2) + dot(d, x3);
+// Lever attn_r2 (class A, night of 2026-12-11): ad_products and ad_out with
+// AD_R rows a SIMD-group. The activation chunk is loaded once for the rows and
+// each row's sum is the served one: same lanes, dot8 order, simd_sum.
+#define AD_R 2u
+
+kernel void ad_products_r2(
+    device const float *xq [[buffer(0)]],
+    device const float *xk [[buffer(1)]],
+    device const float *xv [[buffer(2)]],
+    device const uint4 *w [[buffer(3)]],
+    device float *out [[buffer(4)]],
+    constant ProdArgs &a [[buffer(5)]],
+    uint tg [[threadgroup_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]])
+{
+    const uint r0 = (tg * NSG + sg) * AD_R;
+    if (r0 >= a.rows) { return; }
+    const uint n8 = a.h / 8u;
+    device const packed_float4 *x4[AD_R];
+    device const uint4 *wr[AD_R];
+    float acc[AD_R];
+    for (uint t = 0u; t < AD_R; t++) {
+        uint r = min(r0 + t, a.rows - 1u);
+        device const float *x = r < a.q_rows ? xq : (r < a.q_rows + a.k_rows ? xk : xv);
+        x4[t] = (device const packed_float4 *)x;
+        wr[t] = w + (ulong)r * n8;
+        acc[t] = 0.0f;
+    }
+    const bool one_x = x4[0] == x4[AD_R - 1u];
+    for (uint i = lane; i < n8; i += 32u) {
+        float4 y0 = float4(x4[0][2u * i]);
+        float4 y1 = float4(x4[0][2u * i + 1u]);
+        for (uint t = 0u; t < AD_R; t++) {
+            if (!one_x && t > 0u) { y0 = float4(x4[t][2u * i]); y1 = float4(x4[t][2u * i + 1u]); }
+            acc[t] = dot8(wr[t][i], y0, y1, acc[t]);
+        }
+    }
+    for (uint t = 0u; t < AD_R; t++) {
+        float v = simd_sum(acc[t]);
+        if (lane == 0u && r0 + t < a.rows) { out[r0 + t] = v; }
+    }
 }
+
+kernel void ad_out_r2(
+    device const float *av [[buffer(0)]],
+    device const float *gate [[buffer(1)]],
+    device const uint4 *w [[buffer(2)]],
+    device float *out [[buffer(3)]],
+    constant OutArgs &p [[buffer(4)]],
+    uint tg [[threadgroup_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]])
+{
+    const uint r0 = (tg * NSG + sg) * AD_R;
+    if (r0 >= p.rows) { return; }
+    device const packed_float4 *a4 = (device const packed_float4 *)av;
+    device const packed_float4 *g4 = (device const packed_float4 *)gate;
+    const uint n8 = p.din / 8u;
+    float acc[AD_R];
+    for (uint t = 0u; t < AD_R; t++) { acc[t] = 0.0f; }
+    for (uint i = lane; i < n8; i += 32u) {
+        float4 x0 = float4(a4[2u * i]) * float4(g4[2u * i]);
+        float4 x1 = float4(a4[2u * i + 1u]) * float4(g4[2u * i + 1u]);
+        for (uint t = 0u; t < AD_R; t++) {
+            uint r = min(r0 + t, p.rows - 1u);
+            acc[t] = dot8(w[(ulong)r * n8 + i], x0, x1, acc[t]);
+        }
+    }
+    for (uint t = 0u; t < AD_R; t++) {
+        float v = simd_sum(acc[t]);
+        if (lane == 0u && r0 + t < p.rows) { out[r0 + t] = v; }
+    }
+}
+
+// Lever attn_r4: the same with four rows a SIMD-group.
+#define AD_R4 4u
+
+kernel void ad_products_r4(
+    device const float *xq [[buffer(0)]],
+    device const float *xk [[buffer(1)]],
+    device const float *xv [[buffer(2)]],
+    device const uint4 *w [[buffer(3)]],
+    device float *out [[buffer(4)]],
+    constant ProdArgs &a [[buffer(5)]],
+    uint tg [[threadgroup_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]])
+{
+    const uint r0 = (tg * NSG + sg) * AD_R4;
+    if (r0 >= a.rows) { return; }
+    const uint n8 = a.h / 8u;
+    device const packed_float4 *x4[AD_R4];
+    device const uint4 *wr[AD_R4];
+    float acc[AD_R4];
+    for (uint t = 0u; t < AD_R4; t++) {
+        uint r = min(r0 + t, a.rows - 1u);
+        device const float *x = r < a.q_rows ? xq : (r < a.q_rows + a.k_rows ? xk : xv);
+        x4[t] = (device const packed_float4 *)x;
+        wr[t] = w + (ulong)r * n8;
+        acc[t] = 0.0f;
+    }
+    const bool one_x = x4[0] == x4[AD_R4 - 1u];
+    for (uint i = lane; i < n8; i += 32u) {
+        float4 y0 = float4(x4[0][2u * i]);
+        float4 y1 = float4(x4[0][2u * i + 1u]);
+        for (uint t = 0u; t < AD_R4; t++) {
+            if (!one_x && t > 0u) { y0 = float4(x4[t][2u * i]); y1 = float4(x4[t][2u * i + 1u]); }
+            acc[t] = dot8(wr[t][i], y0, y1, acc[t]);
+        }
+    }
+    for (uint t = 0u; t < AD_R4; t++) {
+        float v = simd_sum(acc[t]);
+        if (lane == 0u && r0 + t < a.rows) { out[r0 + t] = v; }
+    }
+}
+
+kernel void ad_out_r4(
+    device const float *av [[buffer(0)]],
+    device const float *gate [[buffer(1)]],
+    device const uint4 *w [[buffer(2)]],
+    device float *out [[buffer(3)]],
+    constant OutArgs &p [[buffer(4)]],
+    uint tg [[threadgroup_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]])
+{
+    const uint r0 = (tg * NSG + sg) * AD_R4;
+    if (r0 >= p.rows) { return; }
+    device const packed_float4 *a4 = (device const packed_float4 *)av;
+    device const packed_float4 *g4 = (device const packed_float4 *)gate;
+    const uint n8 = p.din / 8u;
+    float acc[AD_R4];
+    for (uint t = 0u; t < AD_R4; t++) { acc[t] = 0.0f; }
+    for (uint i = lane; i < n8; i += 32u) {
+        float4 x0 = float4(a4[2u * i]) * float4(g4[2u * i]);
+        float4 x1 = float4(a4[2u * i + 1u]) * float4(g4[2u * i + 1u]);
+        for (uint t = 0u; t < AD_R4; t++) {
+            uint r = min(r0 + t, p.rows - 1u);
+            acc[t] = dot8(w[(ulong)r * n8 + i], x0, x1, acc[t]);
+        }
+    }
+    for (uint t = 0u; t < AD_R4; t++) {
+        float v = simd_sum(acc[t]);
+        if (lane == 0u && r0 + t < p.rows) { out[r0 + t] = v; }
+    }
+}
+
+// Lever attn_q8 (class B, night of 2026-12-11): the rows of launch 1 and of
+// stage_out in int8 g64, the codes and pairs of `inkling::attn_q8::pack` (the
+// CUDA lever's packer): per group of 64 weights along the input one f16 scale
+// (low half) and one f16 bias (high half), w = fma(s, q, b), q in [0, 256).
+// Sixteen codes (one uint4) against sixteen activations of one group.
+static inline float dot16q8(uint4 w, float s, float b, float4 x0, float4 x1, float4 x2, float4 x3, float acc) {
+    float4 a = fma(float4(s), float4(as_type<uchar4>(w.x)), float4(b));
+    float4 c = fma(float4(s), float4(as_type<uchar4>(w.y)), float4(b));
+    float4 d = fma(float4(s), float4(as_type<uchar4>(w.z)), float4(b));
+    float4 e = fma(float4(s), float4(as_type<uchar4>(w.w)), float4(b));
+    acc = fma(a.x, x0.x, acc); acc = fma(a.y, x0.y, acc); acc = fma(a.z, x0.z, acc); acc = fma(a.w, x0.w, acc);
+    acc = fma(c.x, x1.x, acc); acc = fma(c.y, x1.y, acc); acc = fma(c.z, x1.z, acc); acc = fma(c.w, x1.w, acc);
+    acc = fma(d.x, x2.x, acc); acc = fma(d.y, x2.y, acc); acc = fma(d.z, x2.z, acc); acc = fma(d.w, x2.w, acc);
+    acc = fma(e.x, x3.x, acc); acc = fma(e.y, x3.y, acc); acc = fma(e.z, x3.z, acc); acc = fma(e.w, x3.w, acc);
+    return acc;
+}
+
+static inline float2 q8_pair(uint p) {
+    return float2(float(as_type<half>(ushort(p & 0xffffu))), float(as_type<half>(ushort(p >> 16))));
+}
+
+// Q8_R rows a simdgroup: the activation chunk is loaded once for them all,
+// and each lane keeps Q8_R weight loads in flight. Each row's sum keeps the
+// one-row order (lane chunks, then simd_sum).
+#define Q8_R 2u
 
 kernel void ad_products_q8(
     device const float *xq [[buffer(0)]],
     device const float *xk [[buffer(1)]],
     device const float *xv [[buffer(2)]],
     device const uint4 *w [[buffer(3)]],
-    device const float *sc [[buffer(4)]],
+    device const uint *pairs [[buffer(4)]],
     device float *out [[buffer(5)]],
     constant ProdArgs &a [[buffer(6)]],
     uint tg [[threadgroup_position_in_grid]],
     uint lane [[thread_index_in_simdgroup]],
     uint sg [[simdgroup_index_in_threadgroup]])
 {
-    const uint r = tg * NSG + sg;
-    if (r >= a.rows) { return; }
-    device const float *x = r < a.q_rows ? xq : (r < a.q_rows + a.k_rows ? xk : xv);
-    device const packed_float4 *x4 = (device const packed_float4 *)x;
+    const uint r0 = (tg * NSG + sg) * Q8_R;
+    if (r0 >= a.rows) { return; }
     const uint n16 = a.h / 16u;
-    device const uint4 *wr = w + (ulong)r * n16;
-    device const float *sr = sc + (ulong)r * (a.h / 128u);
-    float acc = 0.0f;
-    for (uint i = lane; i < n16; i += 32u) {
-        float d = dot16q(wr[i], float4(x4[4u * i]), float4(x4[4u * i + 1u]), float4(x4[4u * i + 2u]), float4(x4[4u * i + 3u]));
-        acc = fma(d, sr[i >> 3], acc);
+    const uint ng = a.h / 64u;
+    device const packed_float4 *x4[Q8_R];
+    uint rr[Q8_R];
+    float acc[Q8_R];
+    for (uint t = 0u; t < Q8_R; t++) {
+        uint r = min(r0 + t, a.rows - 1u);
+        rr[t] = r;
+        device const float *x = r < a.q_rows ? xq : (r < a.q_rows + a.k_rows ? xk : xv);
+        x4[t] = (device const packed_float4 *)x;
+        acc[t] = 0.0f;
     }
-    acc = simd_sum(acc);
-    if (lane == 0u) { out[r] = acc; }
+    const bool one_x = x4[0] == x4[Q8_R - 1u];
+    for (uint i = lane; i < n16; i += 32u) {
+        float4 y0 = float4(x4[0][4u * i]), y1 = float4(x4[0][4u * i + 1u]);
+        float4 y2 = float4(x4[0][4u * i + 2u]), y3 = float4(x4[0][4u * i + 3u]);
+        for (uint t = 0u; t < Q8_R; t++) {
+            if (!one_x && t > 0u) {
+                y0 = float4(x4[t][4u * i]); y1 = float4(x4[t][4u * i + 1u]);
+                y2 = float4(x4[t][4u * i + 2u]); y3 = float4(x4[t][4u * i + 3u]);
+            }
+            float2 sb = q8_pair(pairs[(ulong)rr[t] * ng + (i >> 2)]);
+            acc[t] = dot16q8(w[(ulong)rr[t] * n16 + i], sb.x, sb.y, y0, y1, y2, y3, acc[t]);
+        }
+    }
+    for (uint t = 0u; t < Q8_R; t++) {
+        float v = simd_sum(acc[t]);
+        if (lane == 0u && r0 + t < a.rows) { out[r0 + t] = v; }
+    }
 }
 
 kernel void ad_out_q8(
     device const float *av [[buffer(0)]],
     device const float *gate [[buffer(1)]],
     device const uint4 *w [[buffer(2)]],
-    device const float *sc [[buffer(3)]],
+    device const uint *pairs [[buffer(3)]],
     device float *out [[buffer(4)]],
     constant OutArgs &p [[buffer(5)]],
     uint tg [[threadgroup_position_in_grid]],
     uint lane [[thread_index_in_simdgroup]],
     uint sg [[simdgroup_index_in_threadgroup]])
 {
-    const uint r = tg * NSG + sg;
-    if (r >= p.rows) { return; }
+    const uint r0 = (tg * NSG + sg) * Q8_R;
+    if (r0 >= p.rows) { return; }
     device const packed_float4 *a4 = (device const packed_float4 *)av;
     device const packed_float4 *g4 = (device const packed_float4 *)gate;
     const uint n16 = p.din / 16u;
-    device const uint4 *wr = w + (ulong)r * n16;
-    device const float *sr = sc + (ulong)r * (p.din / 128u);
-    float acc = 0.0f;
+    const uint ng = p.din / 64u;
+    float acc[Q8_R];
+    for (uint t = 0u; t < Q8_R; t++) { acc[t] = 0.0f; }
     for (uint i = lane; i < n16; i += 32u) {
         float4 x0 = float4(a4[4u * i]) * float4(g4[4u * i]);
         float4 x1 = float4(a4[4u * i + 1u]) * float4(g4[4u * i + 1u]);
         float4 x2 = float4(a4[4u * i + 2u]) * float4(g4[4u * i + 2u]);
         float4 x3 = float4(a4[4u * i + 3u]) * float4(g4[4u * i + 3u]);
-        acc = fma(dot16q(wr[i], x0, x1, x2, x3), sr[i >> 3], acc);
+        for (uint t = 0u; t < Q8_R; t++) {
+            uint r = min(r0 + t, p.rows - 1u);
+            float2 sb = q8_pair(pairs[(ulong)r * ng + (i >> 2)]);
+            acc[t] = dot16q8(w[(ulong)r * n16 + i], sb.x, sb.y, x0, x1, x2, x3, acc[t]);
+        }
     }
-    acc = simd_sum(acc);
-    if (lane == 0u) { out[r] = acc; }
+    for (uint t = 0u; t < Q8_R; t++) {
+        float v = simd_sum(acc[t]);
+        if (lane == 0u && r0 + t < p.rows) { out[r0 + t] = v; }
+    }
 }
 
 // A ring in logical order, oldest row first: what SlotCache holds.
@@ -557,33 +765,17 @@ pub struct AttnDenseWeights {
     /// `q_scale | rel_scale | rel_proj | key conv | value conv`.
     small: Buf,
     lay: Offsets,
-    /// Lever `attn_q8` (measurement, night of 2026-12-11): `rows` and `wo` as int8 with one f32 scale a group of
-    /// 128 weights along the input, made at load only when `LLVQ_NIGHT_ATTN_Q8` is set. Metal only.
+    /// Lever `attn_q8` (measurement, night of 2026-12-11): `rows` and `wo` in int8 g64 by `attn_q8::pack` (codes,
+    /// pairs, codes, pairs), made at load only when `LLVQ_NIGHT_ATTN_Q8` is set. Metal only.
     #[cfg(all(target_os = "macos", feature = "metal"))]
     q8: Option<[Buf; 4]>,
 }
 
-/// Int8 rows with one scale a group of 128 along the row: `scale = max|w| / 127`, `q = round(w / scale)`. The
-/// weights are BF16 bits; a zero group gets scale 0 and zero codes.
+/// The SHA-256 over the decoded int8 values of every layer packed so far, in the CUDA lever's order (rows of
+/// wq, wr, sink, gate, wk, wv, then wo, then the dynamic layers' weight_proj rows), and the layers it holds.
 #[cfg(all(target_os = "macos", feature = "metal"))]
-fn quantize_q8(bits: &[u16], width: usize) -> (Vec<u8>, Vec<f32>) {
-    assert!(width.is_multiple_of(128) && bits.len().is_multiple_of(width));
-    let mut q = vec![0u8; bits.len()];
-    let mut sc = Vec::with_capacity(bits.len() / 128);
-    for (g, chunk) in bits.chunks_exact(128).enumerate() {
-        let vals: Vec<f32> = chunk.iter().map(|b| f32::from_bits((*b as u32) << 16)).collect();
-        let m = vals.iter().fold(0f32, |m, v| m.max(v.abs()));
-        let s = m / 127.0;
-        sc.push(s);
-        if s > 0.0 {
-            for (i, v) in vals.iter().enumerate() {
-                q[g * 128 + i] = ((v / s).round().clamp(-127.0, 127.0) as i8) as u8;
-            }
-        }
-    }
-    (q, sc)
-}
-
+pub static Q8_DIGEST: std::sync::Mutex<Option<(llvq_artifact::sha256::Sha256, usize)>> =
+    std::sync::Mutex::new(None);
 /// The tensors of one attention block, borrowed, for
 /// [`AttnDenseWeights::from_parts`]: the fields of `AttnWeights` it reads.
 pub struct DenseParts<'a> {
@@ -793,10 +985,38 @@ impl AttnDenseWeights {
             log_floor: cfg.log_scaling_n_floor,
             #[cfg(all(target_os = "macos", feature = "metal"))]
             q8: if std::env::var_os("LLVQ_NIGHT_ATTN_Q8").is_some() {
-                let Device::Metal(dev) = device else { candle_core::bail!("attn_dense wants a Metal device") };
-                let (rq, rs) = quantize_q8(&rows, hidden);
-                let (oq, os) = quantize_q8(&bf16_bits("wo", w.wo)?, din);
-                Some([dev.new_buffer_with_data(&rq)?, up_f32(device, &rs)?, dev.new_buffer_with_data(&oq)?, up_f32(device, &os)?])
+                use super::attn_q8::{decode_rows, le_bytes, pack};
+                let Device::Metal(dev) = device else {
+                    candle_core::bail!("attn_dense wants a Metal device")
+                };
+                let e = |e: anyhow::Error| candle_core::Error::msg(format!("attn q8: {e}"));
+                let rp = pack("attention rows", &rows, rows_n, hidden).map_err(e)?;
+                let op = pack("wo", &bf16_bits("wo", w.wo)?, hidden, din).map_err(e)?;
+                let mut parts = vec![
+                    (&rp, 0, din),
+                    (&rp, off_r, nh * dr),
+                    (&rp, off_s, nh),
+                    (&rp, off_g, din),
+                    (&rp, off_k, c),
+                    (&rp, off_v, c),
+                    (&op, 0, hidden),
+                ];
+                if dynamic {
+                    parts.push((&rp, off_pk, off_v - off_pk));
+                    parts.push((&rp, off_pv, rows_n - off_pv));
+                }
+                let mut g = Q8_DIGEST.lock().expect("no panic holds this lock");
+                let (h, n) = g.get_or_insert_with(|| (llvq_artifact::sha256::Sha256::new(), 0));
+                for (p, r0, n) in parts {
+                    h.update(&le_bytes(&decode_rows(p, r0, n)));
+                }
+                *n += 1;
+                Some([
+                    dev.new_buffer_with_data(&rp.codes)?,
+                    dev.new_buffer_with_data(&rp.pairs)?,
+                    dev.new_buffer_with_data(&op.codes)?,
+                    dev.new_buffer_with_data(&op.pairs)?,
+                ])
             } else {
                 None
             },
@@ -995,6 +1215,12 @@ pub struct AttnDense {
     /// `ad_products_q8` and `ad_out_q8` (lever `attn_q8`).
     #[cfg(all(target_os = "macos", feature = "metal"))]
     q8: [Pipe; 2],
+    /// `ad_products_r2` and `ad_out_r2` (lever `attn_r2`).
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    r2: [Pipe; 2],
+    /// `ad_products_r4` and `ad_out_r4` (lever `attn_r4`).
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    r4: [Pipe; 2],
     /// The module the functions live in.
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     _module: llvq_cuda::gpu::Cuda,
@@ -1055,15 +1281,35 @@ impl AttnDense {
     pub fn new(device: &Device) -> Result<Self> {
         let Device::Metal(dev) = device else { candle_core::bail!("the attn_dense kernels want a Metal device") };
         let mut names = NAMES.to_vec();
-        names.extend(["ad_products_q8", "ad_out_q8"]);
+        names.extend([
+            "ad_products_q8",
+            "ad_out_q8",
+            "ad_products_r2",
+            "ad_out_r2",
+            "ad_products_r4",
+            "ad_out_r4",
+        ]);
         let mut p = compile(dev, &names)?.into_iter();
-        let mut next = || p.next().expect("seven pipelines");
+        let mut next = || p.next().expect("eleven pipelines");
         let (products, finish, out, ring_state, widen) = (next(), next(), next(), next(), next());
         let q8 = [next(), next()];
-        let k = Self { products, finish, out, ring_state, widen, q8 };
-        for (name, pipe, tg) in
-            [("ad_products", &k.products, MV_TG), ("ad_finish", &k.finish, FIN_TG), ("ad_out", &k.out, MV_TG)]
-        {
+        let r2 = [next(), next()];
+        let r4 = [next(), next()];
+        let k = Self {
+            products,
+            finish,
+            out,
+            ring_state,
+            widen,
+            q8,
+            r2,
+            r4,
+        };
+        for (name, pipe, tg) in [
+            ("ad_products", &k.products, MV_TG),
+            ("ad_finish", &k.finish, FIN_TG),
+            ("ad_out", &k.out, MV_TG),
+        ] {
             let max = pipe.max_total_threads_per_threadgroup();
             if max < tg {
                 candle_core::bail!("{name}: the pipeline takes {max} threads a threadgroup, the kernel needs {tg}");
@@ -1103,6 +1349,10 @@ impl AttnDense {
             pipe: match q8 {
                 #[cfg(all(target_os = "macos", feature = "metal"))]
                 Some(_) => &self.q8[0],
+                #[cfg(all(target_os = "macos", feature = "metal"))]
+                None if super::layers::phases::lever("attn_r4") => &self.r4[0],
+                #[cfg(all(target_os = "macos", feature = "metal"))]
+                None if super::layers::phases::lever("attn_r2") => &self.r2[0],
                 _ => &self.products,
             },
             args: match q8 {
@@ -1126,7 +1376,10 @@ impl AttnDense {
             },
             out_elems: l.rows,
             out_shape: Shape::from(l.rows),
-            grid: (l.rows.div_ceil(MV_TG / 32), MV_TG),
+            grid: (
+                l.rows.div_ceil(MV_TG / 32 * rows_a_simdgroup(q8.is_some())),
+                MV_TG,
+            ),
         };
         if xq.elem_count() != h {
             candle_core::bail!("stage_in: query input of {} elements, want {h}", xq.elem_count());
@@ -1217,6 +1470,10 @@ impl AttnDense {
             pipe: match q8 {
                 #[cfg(all(target_os = "macos", feature = "metal"))]
                 Some(_) => &self.q8[1],
+                #[cfg(all(target_os = "macos", feature = "metal"))]
+                None if super::layers::phases::lever("attn_r4") => &self.r4[1],
+                #[cfg(all(target_os = "macos", feature = "metal"))]
+                None if super::layers::phases::lever("attn_r2") => &self.r2[1],
                 _ => &self.out,
             },
             args: match q8 {
@@ -1232,7 +1489,11 @@ impl AttnDense {
             },
             out_elems: w.hidden,
             out_shape: Shape::from((1, w.hidden)),
-            grid: (w.hidden.div_ceil(MV_TG / 32), MV_TG),
+            grid: (
+                w.hidden
+                    .div_ceil(MV_TG / 32 * rows_a_simdgroup(q8.is_some())),
+                MV_TG,
+            ),
         };
         a.apply_op1_no_bwd(&op)
     }

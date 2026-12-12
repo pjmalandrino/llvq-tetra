@@ -1,0 +1,10 @@
+[heavy] 02:18:31 waiting for: inkverify: steady3 wide A/B | wrapper=39880 pgid=39882 | since 2026-12-12 02:16:49
+
+running 4 tests
+test bar_merged_is_bit_exact ... ok
+test pre_gate_split_is_bit_exact ... ok
+test router_split_is_bit_exact ... ok
+test top8_matches_route_with_ties ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.85s
+

@@ -599,6 +599,14 @@ fn main() -> Result<()> {
         eprintln!("inkrun: embedding rows from {} (sha256 {})", d.display(), &t.embed_sha256[..16]);
         model.embed_table = Some(t.embed);
     }
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    if let Some((h, n)) = llvq_llm::inkling::attn_dense::Q8_DIGEST
+        .lock()
+        .expect("no panic holds this lock")
+        .take()
+    {
+        eprintln!("inkrun: attention int8 g64 built for {n} layers (lever attn_q8), decoded values sha256 {}", h.finish());
+    }
 
     let t = Instant::now();
     let upload = make_resident(&mut model, &args, &dev)?;

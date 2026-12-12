@@ -353,8 +353,25 @@ fn top8_case(glue: &Glue, dev: &Device, name: &str, logits: &[f32], bias: &[f32]
 
 #[test]
 fn top8_matches_route_with_ties() -> Result<()> {
+    use llvq_llm::inkling::layers::phases::set_switches;
     let dev = metal();
     let glue = Glue::new(&dev)?;
+    // The served kernel, then lever top8_par (night of 2026-12-11) against the same reference.
+    for flip in [false, true] {
+        set_switches(&if flip {
+            vec!["flip_top8_par".to_string()]
+        } else {
+            vec![]
+        });
+        let r = top8_all(&glue, &dev);
+        set_switches(&[]);
+        r?;
+    }
+    Ok(())
+}
+
+fn top8_all(glue: &Glue, dev: &Device) -> Result<()> {
+    let (glue, dev) = (glue, dev.clone());
     let e = 128;
     let ulp = 2f32.powi(-24); // one float in [0.5, 1)
     let mut r = Rng(0x7041);
@@ -550,11 +567,29 @@ fn pre_gate_split_is_bit_exact() -> Result<()> {
         for (name, v) in pre_cases(d) {
             let g = v.to(&dev);
             let one = glue.pre_with(&g.pre_inputs(), false)?;
-            let split = glue.pre_with(&g.pre_inputs(), true)?;
-            assert_eq!(split.dims(), one.dims(), "h {} {name}: outputs", d.h);
-            assert!(host(&one).iter().any(|x| *x != 0.0), "h {} {name}: zeros would pass", d.h);
-            let (same, n, gap) = compare(&split, &one);
-            assert_eq!(same, n, "h {} {name}: the split gates differ by {gap:e}", d.h);
+            assert!(
+                host(&one).iter().any(|x| *x != 0.0),
+                "h {} {name}: zeros would pass",
+                d.h
+            );
+            // The served split launches, then lever glue_unroll (night of 2026-12-11).
+            for unroll in [false, true] {
+                llvq_llm::inkling::layers::phases::set_switches(&if unroll {
+                    vec!["flip_glue_unroll".to_string()]
+                } else {
+                    vec![]
+                });
+                let split = glue.pre_with(&g.pre_inputs(), true);
+                llvq_llm::inkling::layers::phases::set_switches(&[]);
+                let split = split?;
+                assert_eq!(split.dims(), one.dims(), "h {} {name}: outputs", d.h);
+                let (same, n, gap) = compare(&split, &one);
+                assert_eq!(
+                    same, n,
+                    "h {} {name}: the split gates (unroll {unroll}) differ by {gap:e}",
+                    d.h
+                );
+            }
             with_gates += g.pre_inputs().gates.is_some() as usize;
         }
         assert!(with_gates >= 2, "h {}: {with_gates} cases carry message gates", d.h);
@@ -581,20 +616,41 @@ fn router_split_is_bit_exact() -> Result<()> {
         ];
         for (name, v) in cases {
             let g = v.to(&dev);
-            let mut ring_a = ConvRing::new(&dev, d.k, d.h, g.conv_attn_state.as_ref())?;
-            let mut ring_b = ConvRing::new(&dev, d.k, d.h, g.conv_attn_state.as_ref())?;
-            let one = glue.post_attn_with(&g.post_attn_inputs(), &mut ring_a, false)?;
-            let split = glue.post_attn_with(&g.post_attn_inputs(), &mut ring_b, true)?;
-            assert_eq!(split.scores.dims(), &[d.experts], "{name}: scores");
-            assert!(host(&one.scores).iter().any(|x| *x != 0.0 && *x != 0.5), "{name}: flat scores would pass");
-            for (what, a, b) in [
-                ("scores", &split.scores, &one.scores),
-                ("residual", &split.residual, &one.residual),
-                ("normed input", &split.xn, &one.xn),
-                ("ring", &ring_b.state(&glue, &g.h)?, &ring_a.state(&glue, &g.h)?),
-            ] {
-                let (same, n, gap) = compare(a, b);
-                assert_eq!(same, n, "h {} {name}: {what} differ by {gap:e}", d.h);
+            for unroll in [false, true] {
+                let mut ring_a = ConvRing::new(&dev, d.k, d.h, g.conv_attn_state.as_ref())?;
+                let mut ring_b = ConvRing::new(&dev, d.k, d.h, g.conv_attn_state.as_ref())?;
+                let one = glue.post_attn_with(&g.post_attn_inputs(), &mut ring_a, false)?;
+                // The served split launches, then lever glue_unroll (night of 2026-12-11).
+                llvq_llm::inkling::layers::phases::set_switches(&if unroll {
+                    vec!["flip_glue_unroll".to_string()]
+                } else {
+                    vec![]
+                });
+                let split = glue.post_attn_with(&g.post_attn_inputs(), &mut ring_b, true);
+                llvq_llm::inkling::layers::phases::set_switches(&[]);
+                let split = split?;
+                assert_eq!(split.scores.dims(), &[d.experts], "{name}: scores");
+                assert!(
+                    host(&one.scores).iter().any(|x| *x != 0.0 && *x != 0.5),
+                    "{name}: flat scores would pass"
+                );
+                for (what, a, b) in [
+                    ("scores", &split.scores, &one.scores),
+                    ("residual", &split.residual, &one.residual),
+                    ("normed input", &split.xn, &one.xn),
+                    (
+                        "ring",
+                        &ring_b.state(&glue, &g.h)?,
+                        &ring_a.state(&glue, &g.h)?,
+                    ),
+                ] {
+                    let (same, n, gap) = compare(a, b);
+                    assert_eq!(
+                        same, n,
+                        "h {} {name}: {what} (unroll {unroll}) differ by {gap:e}",
+                        d.h
+                    );
+                }
             }
         }
     }
@@ -756,6 +812,72 @@ fn glue_timing() -> Result<()> {
                 1e3 * t[0],
                 1e3 * t[t.len() - 1],
                 1e6 * t[t.len() / 2] / visits as f64
+            );
+        }
+    }
+    Ok(())
+}
+
+/// Night of 2026-12-11: each glue launch group of a visit timed alone, 400 chained calls, 7 rounds, the real width,
+/// with and without messages. `pre` and `post_attn` are the served split forms (their gate and router launches
+/// included); the bytes each reads are printed beside, to say what is byte bound and what is a latency chain.
+#[test]
+#[ignore = "timing; run by name under the guard"]
+fn glue_launch_bench() -> Result<()> {
+    let dev = metal();
+    let glue = Glue::new(&dev)?;
+    let d = REAL;
+    let reps = 400usize;
+    let median = |mut v: Vec<f64>| {
+        v.sort_by(f64::total_cmp);
+        v[v.len() / 2]
+    };
+    for (name, v) in [
+        (
+            "full, messages",
+            Visit::new(22, d, false, true, true, 3, false, true),
+        ),
+        (
+            "sliding, no messages",
+            Visit::new(21, d, true, true, false, 2, false, true),
+        ),
+    ] {
+        let g = v.to(&dev);
+        let mut ra = ConvRing::new(&dev, d.k, d.h, g.conv_attn_state.as_ref())?;
+        let mut rm = ConvRing::new(&dev, d.k, d.h, g.conv_mlp_state.as_ref())?;
+        let p0 = glue.post_attn(&g.post_attn_inputs(), &mut ra)?;
+        let mut t: [Vec<f64>; 4] = Default::default();
+        for _ in 0..7 {
+            for (i, ti) in t.iter_mut().enumerate() {
+                dev.synchronize()?;
+                let t0 = std::time::Instant::now();
+                let mut last = None;
+                for _ in 0..reps {
+                    last = Some(match i {
+                        0 => glue.pre(&g.pre_inputs())?,
+                        1 => glue.post_attn(&g.post_attn_inputs(), &mut ra)?.xn,
+                        2 => glue.top8(&p0.scores, &g.router_b, d.top_k, 8.0)?.ids,
+                        _ => glue.post_mlp(&g.moe, &p0.residual, &g.conv_mlp_w, &mut rm)?,
+                    });
+                }
+                let _ = host(&last.expect("a call"));
+                dev.synchronize()?;
+                ti.push(1e6 * t0.elapsed().as_secs_f64() / reps as f64);
+            }
+        }
+        for (i, launch) in [
+            "pre (split gates)",
+            "post_attn (split gates, router)",
+            "top8",
+            "post_mlp",
+        ]
+        .iter()
+        .enumerate()
+        {
+            println!(
+                "glue {name} / {launch}: {:.2} us a call, rounds {:.2?}",
+                median(t[i].clone()),
+                t[i]
             );
         }
     }
