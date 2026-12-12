@@ -1207,9 +1207,14 @@ fn set_served_rows(model: &mut Inkling, dev: &Device) -> Result<()> {
 
 /// The lean arm's switch over the served prompt path, meant to keep every
 /// bit: each layer's attention matrices widened once and kept
-/// (`attn_dense::set_keep_widened`) instead of widened at every visit.
+/// (`attn_dense::set_keep_widened`) instead of widened at every visit. The
+/// dense attention exists on CUDA and Metal only; elsewhere there is nothing
+/// to keep, and `--rows-ab` refuses the build at `set_served_rows`.
 fn set_lean(on: bool) {
+    #[cfg(ink_glue)]
     llvq_llm::inkling::attn_dense::set_keep_widened(on);
+    #[cfg(not(ink_glue))]
+    let _ = on;
 }
 
 /// The logits of a call read to the host as f32 rows.
