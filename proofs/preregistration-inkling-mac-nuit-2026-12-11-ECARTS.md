@@ -42,3 +42,14 @@ eight at a time ahead of each position's fma chain). Each has a twin test and on
 E8. Final reads with several levers on at once. The prereg reads one lever at a time. ab6 and ab7 read the class A set
 and the class A set with `attn_q8` against all off, at a 32-token and a 2,048-token prompt, so the night's sum is
 measured, not added up from the single reads.
+
+E9. Levers 2 to 5 of the prereg (`kv_direct`, `rot_f32`, `top8_sel`, `dev_argmax`) were not built. After lever 1 the
+coordinator asked for the bandwidth census and the multi-row kernels first; the night went to E4 and E7 and did not
+come back to them. Their predictions stay unread.
+
+E10. Defaults. By the decision rule, every kept class A lever becomes the default of its switch on the branch:
+`gu_dev`, `gu_r2`, `down_r2`, `attn_r2`, `top8_par`, `glue_unroll`, `scores_unroll`. The rule would also make
+`attn_q8` (class B, ratio 0.9053 and KL 0.00094 against the rule's 0.92 and 0.005) a default; on the coordinator's
+instruction it stays strictly opt-in, off and behind `LLVQ_NIGHT_ATTN_Q8`, because serving a class B lever is the
+operator's decision. The defaults were flipped after the last read; every read of the journal ran with all of them
+off but `gu_dev`, so in the raw files `flip_<lever>` turns a lever on.
