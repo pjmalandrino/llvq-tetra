@@ -239,7 +239,7 @@ impl AttnWeights {
             // Several rows: the key and value states come back from the
             // rings, and the matrices are widened for this call only.
             cache.settle_attn()?;
-            let m = d.widen_for_call()?;
+            let m = d.widen()?;
             return self.forward_mats(cfg, &m.refs(), xq, xk, xv, cache, chunk);
         }
         if let Some(c) = &self.cpu {

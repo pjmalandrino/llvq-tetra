@@ -312,7 +312,7 @@ fn usage() -> ! {
          [--rollback-gate on] [--prefill-rows 1|2|4|8] [--head bf16|int4 --head-table <file>] \
          [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--attn-q8 off|on] [--q8-ab R [--q8-kl FILE [--q8-kl-from N] [--q8-kl-n N]]] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]] \
-         [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--rows-kinds p,l,f,u,w,s,o] [--reps 3]] \
+         [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--rows-kinds f,u,w,s,o] [--reps 3]] \
          [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on]]"
     );
     std::process::exit(2)
@@ -498,7 +498,7 @@ fn parse() -> Result<Args> {
         spec_moe: take("spec-moe").unwrap_or_else(|| "slot".into()),
         contexts: list(take("contexts"), "contexts")?,
         rows: list(take("rows"), "rows")?,
-        rows_kinds: take("rows-kinds").unwrap_or_else(|| "p,l,f,u".into()).split(',').map(|k| k.trim().chars().next().unwrap_or(' ')).collect(),
+        rows_kinds: take("rows-kinds").unwrap_or_else(|| "f,u".into()).split(',').map(|k| k.trim().chars().next().unwrap_or(' ')).collect(),
         rows_levers: match take("rows-levers").as_deref() {
             None | Some("off") => false,
             Some("on") => true,
@@ -545,8 +545,8 @@ fn parse() -> Result<Args> {
         if args.rows.iter().any(|&t| t == 0 || t > ROWS_MAX) {
             bail!("--rows {:?}: each between 1 and {ROWS_MAX}", args.rows);
         }
-        if args.rows_kinds.iter().any(|c| !"plfuwso".contains(*c)) {
-            bail!("--rows-kinds {:?}: a comma list of p (prompt), l (lean), f (rows), u (union), w (wide rows), s (wide, experts shared), o (s with the rows levers)", args.rows_kinds);
+        if args.rows_kinds.iter().any(|c| !"fuwso".contains(*c)) {
+            bail!("--rows-kinds {:?}: a comma list of f (rows), u (union), w (wide rows), s (wide, experts shared), o (s with the rows levers); the prompt-path arms p and l were removed on 2026-12-12", args.rows_kinds);
         }
         if args.rows_levers {
             bail!("--rows-levers goes with --spec; under --rows-ab the o arms carry it");
@@ -1013,12 +1013,6 @@ enum RowsArm {
     /// `ROWS_MAX` one-row decode steps in a row from the held context: the
     /// served step, the unit of every ratio.
     Seq,
-    /// One one-row step right after a rollback.
-    D1,
-    /// The prompt path fed `T` tokens, every row's logits, the switches off.
-    Prompt(usize),
-    /// The same call with the lean several-row switches on ([`set_lean`]).
-    Lean(usize),
     /// The rows step of stage fT (`inkling::rows_step`, CUDA): the one-row
     /// kernels over `T` rows, every row's logits, then its commit of the `T`.
     Fused(usize),
@@ -1039,9 +1033,6 @@ impl RowsArm {
     fn name(self) -> String {
         match self {
             RowsArm::Seq => "dseq".into(),
-            RowsArm::D1 => "d1".into(),
-            RowsArm::Prompt(t) => format!("p{t}"),
-            RowsArm::Lean(t) => format!("l{t}"),
             RowsArm::Fused(t) => format!("f{t}"),
             RowsArm::Union(t) => format!("u{t}"),
             RowsArm::Wide(t) => format!("w{t}"),
@@ -1064,18 +1055,6 @@ fn set_served_rows(model: &mut Inkling, dev: &Device) -> Result<()> {
     }
     #[cfg(not(any(all(target_os = "linux", feature = "cuda"), all(target_os = "macos", feature = "metal"))))]
     bail!("--rows-ab: the served prompt path needs CUDA or Metal")
-}
-
-/// The lean arm's switch over the served prompt path, meant to keep every
-/// bit: each layer's attention matrices widened once and kept
-/// (`attn_dense::set_keep_widened`) instead of widened at every visit. The
-/// dense attention exists on CUDA and Metal only; elsewhere there is nothing
-/// to keep, and `--rows-ab` refuses the build at `set_served_rows`.
-fn set_lean(on: bool) {
-    #[cfg(ink_glue)]
-    llvq_llm::inkling::attn_dense::set_keep_widened(on);
-    #[cfg(not(ink_glue))]
-    let _ = on;
 }
 
 /// The logits of a call read to the host as f32 rows.
@@ -1102,8 +1081,7 @@ fn row_top2(v: &[f32]) -> (u32, f32) {
 }
 
 /// One call of `arm` on the held context, ended on the host: the seconds of
-/// each timed unit (one for a several-row call or `d1`, one a step for
-/// `dseq`) and the logits rows read. The cache is rolled back to `mark`
+/// each timed unit (one for a several-row call, one a step for `dseq`) and the logits rows read. The cache is rolled back to `mark`
 /// after it.
 fn rows_call(
     model: &Inkling,
@@ -1124,18 +1102,6 @@ fn rows_call(
                 secs.push(t.elapsed().as_secs_f64());
                 rows.extend(r);
             }
-        }
-        RowsArm::D1 => {
-            let t = Instant::now();
-            let l = CausalLm::step(model, g[0], at, cache)?;
-            rows = host_rows(&l)?;
-            secs.push(t.elapsed().as_secs_f64());
-        }
-        RowsArm::Prompt(n) | RowsArm::Lean(n) => {
-            let t = Instant::now();
-            let out = model.forward(&g[..n], cache, false, true)?;
-            rows = host_rows(&out.logits)?;
-            secs.push(t.elapsed().as_secs_f64());
         }
         #[cfg(all(target_os = "linux", feature = "cuda"))]
         RowsArm::Fused(n) | RowsArm::Union(n) | RowsArm::Wide(n) | RowsArm::Shared(n) | RowsArm::Once(n) => {
@@ -1179,8 +1145,8 @@ fn rows_call(
 /// check of all `ROWS_MAX` rows reads), a rollback; then one dropped warm-up round and `rounds` rounds, the
 /// arm order rotated by one a round, each arm called `--reps` times and its
 /// median kept. The ratio of an arm is its median over the `dseq` median of
-/// the same round. After the rounds, one drained pass of `d1`, `p4` and `l4`
-/// under the phase clock, then one under the kernel census.
+/// the same round. After the rounds, one drained pass of the four- and
+/// eight-row arms under the phase clock, then one under the kernel census.
 fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds: usize, provenance: Value) -> Result<()> {
     let med = |v: &[f64]| -> f64 {
         let mut v = v.to_vec();
@@ -1189,14 +1155,8 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         if n % 2 == 1 { v[n / 2] } else { (v[n / 2 - 1] + v[n / 2]) / 2.0 }
     };
     let range = |v: &[f64]| json!([v.iter().copied().fold(f64::INFINITY, f64::min), v.iter().copied().fold(f64::NEG_INFINITY, f64::max)]);
-    let mut arms = vec![RowsArm::Seq, RowsArm::D1];
+    let mut arms = vec![RowsArm::Seq];
     let kind = |c: char| args.rows_kinds.contains(&c);
-    if kind('p') {
-        arms.extend(args.rows.iter().map(|&t| RowsArm::Prompt(t)));
-    }
-    if kind('l') {
-        arms.extend(args.rows.iter().map(|&t| RowsArm::Lean(t)));
-    }
     // Stage fT, where the served one-row configuration allows it.
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     let fused_refusal = model.rows_refusal();
@@ -1229,7 +1189,6 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         if n_ctx + ROWS_MAX + 1 > text.len() {
             bail!("--contexts {n_ctx}: the prompt array holds {} ids, {} needed", text.len(), n_ctx + ROWS_MAX + 1);
         }
-        set_lean(false);
         let mut cache = model.new_cache();
         cache.reserve(n_ctx + 2 * ROWS_MAX + 2)?;
         dev.synchronize()?;
@@ -1260,7 +1219,6 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
             for j in 0..na {
                 let a = (j + r) % na;
                 let arm = arms[a];
-                set_lean(matches!(arm, RowsArm::Lean(_)));
                 let mut s = vec![];
                 for _ in 0..args.reps {
                     let (secs, rows) = rows_call(model, &mut cache, &mark, arm, &g)?;
@@ -1287,10 +1245,8 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
                 (0..na).map(|a| format!("{} {:.2} ms", arms[a].name(), 1e3 * round_med[a])).collect::<Vec<_>>().join(", ")
             );
         }
-        set_lean(false);
-        // Each several-row arm against the one-row reference rows, and the lean arms against the prompt arms.
+        // Each several-row arm against the one-row reference rows.
         let mut rows_vs_reference = vec![];
-        let mut lean_identical = serde_json::Map::new();
         for (a, arm) in arms.iter().enumerate() {
             let rows = first_rows[a].as_ref().expect("one round at least");
             let reference_rows: Vec<&Vec<f32>> = match arm {
@@ -1310,10 +1266,6 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
                 })
                 .collect();
             rows_vs_reference.push(json!({"arm": arm.name(), "rows": per_row}));
-            if let (RowsArm::Lean(t), true) = (arm, kind('p')) {
-                let p = arms.iter().position(|b| *b == RowsArm::Prompt(*t)).expect("both lists");
-                lean_identical.insert(arm.name(), json!(first_rows[p] == first_rows[a] && same_as_first[a] && same_as_first[p]));
-            }
         }
         // fT's commit: keep m of n rows, then one one-row step of g[m]; its
         // logits must be the reference row m, bit for bit (rings and cache
@@ -1359,16 +1311,11 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         let mut phase_split = serde_json::Map::new();
         let mut census = serde_json::Map::new();
         let probe: Vec<RowsArm> = [
-            RowsArm::D1,
-            RowsArm::Prompt(4),
-            RowsArm::Lean(4),
             RowsArm::Fused(4),
             RowsArm::Union(4),
             RowsArm::Wide(4),
             RowsArm::Shared(4),
             RowsArm::Once(4),
-            RowsArm::Prompt(8),
-            RowsArm::Lean(8),
             RowsArm::Fused(8),
             RowsArm::Union(8),
             RowsArm::Wide(8),
@@ -1379,7 +1326,6 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
             .filter(|a| arms.contains(a))
             .collect();
         for &arm in &probe {
-            set_lean(matches!(arm, RowsArm::Lean(_)));
             phases::start(dev)?;
             let t = Instant::now();
             rows_call(model, &mut cache, &mark, arm, &g)?;
@@ -1399,10 +1345,9 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
                 .collect();
             census.insert(arm.name(), json!({"counted_launches": llvq_llm::inkling::take_kernel_launches(), "kernels": kt}));
         }
-        set_lean(false);
         let arm_reports: Vec<Value> = (0..na)
             .map(|a| {
-                json!({"arm": arms[a].name(), "rows": match arms[a] { RowsArm::Prompt(t) | RowsArm::Lean(t) | RowsArm::Fused(t) | RowsArm::Union(t) | RowsArm::Wide(t) | RowsArm::Shared(t) | RowsArm::Once(t) => t, RowsArm::D1 => 1, RowsArm::Seq => 1 },
+                json!({"arm": arms[a].name(), "rows": match arms[a] { RowsArm::Fused(t) | RowsArm::Union(t) | RowsArm::Wide(t) | RowsArm::Shared(t) | RowsArm::Once(t) => t, RowsArm::Seq => 1 },
                        "round_medians_seconds": arm_med[a], "median_seconds": med(&arm_med[a]),
                        "ratio_over_dseq": {"per_round": ratio[a], "median": med(&ratio[a]), "range": range(&ratio[a])},
                        "logits_same_every_call": same_as_first[a]})
@@ -1412,7 +1357,6 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
             eprintln!("inkrun: rows-ab context {n_ctx} {}: {:.2} ms, {:.3} decode steps {}", arms[a].name(),
                       1e3 * med(&arm_med[a]), med(&ratio[a]), range(&ratio[a]));
         }
-        eprintln!("inkrun: rows-ab context {n_ctx} lean identical to prompt: {}", Value::Object(lean_identical.clone()));
         for rv in &rows_vs_reference {
             if rv["arm"].as_str().is_some_and(|a| a.starts_with(['f', 'u', 'w', 's', 'o'])) {
                 let rows = rv["rows"].as_array().map(Vec::as_slice).unwrap_or_default();
@@ -1422,7 +1366,7 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
             }
         }
         per_context.push(json!({"context": n_ctx, "seconds_prefill": seconds_prefill, "greedy": g,
-                                "arms": arm_reports, "lean_identical_to_prompt": lean_identical,
+                                "arms": arm_reports,
                                 "rows_vs_one_row_reference": rows_vs_reference, "ft_commit_check": commit_check, "phases": phase_split,
                                 "census": census, "rounds_log": log, "memory_end": memory(dev)}));
         drop(cache);
@@ -1432,7 +1376,7 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         "config": args.config, "checkpoint": args.checkpoint, "layers_dir": args.layers, "tokens_file": args.tokens,
         "prompt_key": args.prompt_key, "rounds": rounds, "reps": args.reps, "rows": args.rows,
         "prefill_chunk": model.prefill_piece(), "attn_chunk": model.attn_chunk(),
-        "several_rows": "experts batched, score bias on the device (served); lean arms keep the widened attention matrices; fT arms: the one-row kernels over T rows (inkling::rows_step)",
+        "several_rows": "experts batched, score bias on the device (served); fT arms: the one-row kernels over T rows (inkling::rows_step)",
         "ft_refusal": fused_refusal,
         "kv_window": match model.kv_window() { None => json!("full"), Some(s) => json!({"bounded_slack": s}) },
         "contexts": per_context, "provenance": provenance,
