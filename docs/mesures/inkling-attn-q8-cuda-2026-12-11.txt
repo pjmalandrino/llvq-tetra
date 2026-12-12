@@ -1,0 +1,92 @@
+INKLING 2 MINI ON CUDA, LEVER L1 ON THE L4: THE ATTENTION ROWS IN INT8 G64 MAKE THE STEP 1.154 TIMES FASTER. 2026-12-11
+
+RESULT
+  The int8 g64 attention rows are a SERVED CANDIDATE on the L4 by the prereg's rule: the ratio of base's step over
+  q8's is 1.1544, its lowest round 1.1455, and the KL of q8 from base is 0.000897 (*measured*, `inkrun --q8-ab 5`,
+  32-token prompt, full cache, median of five round medians, ratio = base's step over q8's, round by round;
+  `-brut/summary.txt`, `-brut/inkrun-ab-p32-full.json`):
+    arm    tok/s                  step ms   host issue ms   ratio over base, per round
+    base   36.41 [36.22, 36.44]   27.47     4.90            1
+    q8     41.89 [41.73, 42.25]   23.87     4.95            1.1544 [1.1455, 1.1609]
+  Both arms repeat their own round 0 logits in every round, byte for byte. The digest of the decoded int8 values is
+  the Mac reading's, d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71 (*measured*,
+  `-brut/inkrun-pre-q8-p4.txt`). The change is class B: the greedy tokens of q8 leave base's at step 18 of 31 at the
+  32-token prompt, and stay equal over the 32 tokens generated at 2,000 tokens. The step gains 3.6 ms because the
+  attention rows read 1.373 GB a token instead of 2.582 GB (*computed*: the int8 kernels report 1.0118 + 0.3610 GB;
+  the BF16 rows hold 1,290,829,824 bytes, read twice a step since the census counts 48 launches for 24 layers).
+
+THE OBJECT
+  `inkrun --attn-q8 on` and `--q8-ab R` on the fused stack (`--moe four --glue fused --attn fused+scores --head int4
+  --events off`), 24 resident layers, inputs `inkling2-mini-inputs-2026-11-22` at their pins: config 3d271ca5,
+  text-only model aaa23ae8, tokens 0f09e3e9, codes manifest 2d8d702f, every code file checked against the manifest
+  (`-brut/files.sha256`, `-brut/codes-check.txt` empty, so no mismatch). Prereg
+  `proofs/preregistration-inkling-attn-q8-cuda-2026-12-11.md`, anchored by commit e1ab8e00 at 22:01:56 UTC, before
+  the job was created at 22:24:08 UTC. The commit of the image is not in any raw file of the job: the Space
+  `Pier-Jean/llvq-runner-cuda` is named by `hf jobs inspect`, not its revision. What the raw files do pin is the
+  kernel text: NVRTC attn q8 unit 17,344 bytes, sha256 bd8772a9a3cfa93e0292daf23594555248ef42031c66404f965ba9fbe9ac81a2
+  (`-brut/job-logs.txt`). Card: NVIDIA L4, compute 8.9, 23,034 MiB, driver 620.73.04 (`-brut/gpu-before.txt`).
+  Oracle first: MATCH, max |dhidden| 0 on Qwen3-0.6B (`-brut/oracle.txt`).
+
+THE RUN
+  job                        flavor   running   cost (*computed*, 0.80 $/h)   what
+  6b1c780883f78225c49ecdab   l4x1     792 s     $0.176                        every step of the prereg on the L4
+  Created 22:24:08, started 22:26:38, finished 22:39:51 UTC, 149 s of scheduling (*measured*,
+  `-brut/job-inspect.txt`). The prereg estimated 12 to 18 minutes and $0.16 to $0.24. The L40S arm of the prereg did
+  not run. Outputs in the bucket `Pier-Jean/jobs-artifacts`, `inkling-attn-q8-l4x1-2026-12-11/`. The four
+  25,607,424-byte logits files stay there, their sha256 in `-brut/summary.txt`. The reports, the job's own summary,
+  `hf jobs inspect` and `hf jobs logs` are in `-brut/`, copied on 2026-12-12.
+
+QUALITY (*measured*, teacher-forced on WikiText-2 window w0, 32 tokens of prefill, 300 positions, each arm on its
+own cache, KL of q8 from base in f64 on the logits the step returns)
+  KL mean 0.000897, median 0.000326, p95 0.002756, max 0.056442. Top-1 agreement 297 of 300. Max |logit difference|
+  2.816. The mean sits under the rule's 0.005 by a factor of 5.6 (*computed*).
+
+TOKENS AND MEMORY (*measured*, q8 alone with the BF16 rows dropped, bounded cache, `-brut/inkrun-*-bounded.json`)
+  prompt   base tok/s   q8 tok/s   tokens equal       used at the end, base / q8 GB   peak, base / q8 GB
+  32       35.92        42.09      no, from step 18   8.835 / 8.231                   not probed
+  2000     32.11        36.37      yes, 32 tokens     10.781 / 9.976                  11.788 / 11.117
+  The int8 form holds 686,380,032 device bytes for 176 matrices and 646,004,736 weights; the BF16 rows it replaces
+  held 1,290,829,824 (*measured*, provenance of the reports). The difference, 0.604 GB (*computed*), is the drop at
+  the end of the 32-token run. Spread over the 26,070,385,152 text parameters of the prereg, it is 0.185 b/param
+  (*computed*). The whole-model figure before the change, 2.473 b/param in the prereg, is in no raw file of this
+  job, so it is not restated here. The conversion at load takes 24.6 s (*measured*). Both arms leave the reference
+  tokens of `tokens.json` at step 4 of the 32-token prompt, where base's margin is 0.0066: q8 does not cause that
+  difference, and this job does not explain it.
+
+CENSUS (*measured*, `--kernel-times on`, 32-token prompt, full cache, drained kernels a step; `-brut/summary.txt`)
+  kernel                     base ms a step   q8 ms a step
+  attn-dense-products(-q8)   7.97             4.79
+  attn-dense-out(-q8)        3.15             1.94
+  every drained kernel       30.19            25.60
+  Counted launches stay at 889 a step in both arms. The int8 kernels read 1.0118 GB and 0.3610 GB a token, so
+  211.2 GB/s for `ad_products_q8` and 186.3 GB/s for `ad_out_q8` (*computed* by the job from the census and the bytes
+  the kernels report).
+
+WITH PHASE 1 (`--p1 all` on both arms, a reading, not a gate)
+  Base 34.99 [34.91, 35.04] tok/s, q8 39.37 [39.31, 39.45], ratio 1.1253 [1.1237, 1.1272] (*measured*). Both arms are
+  slower than without phase 1, as `all` was on the L4 the same night (`inkling-phase1-l4-2026-12-11.txt`). The `all`
+  lot was removed from `inkrun` on 2026-12-12; this arm reproduces only from an image before that commit.
+
+PREDICTIONS (signed in the prereg, L4 column)
+  quantity                         predicted             measured                       held
+  ratio q8 over base               1.18 [1.14, 1.22]     1.1544                         yes
+  step, base to q8                 28.15 to 23.9 ms      27.47 to 23.87 ms              yes
+  step saved                       4.3 ms [3.5, 5.2]     3.6 ms (*computed*)            yes
+  attention row time, q8           6.2 ms [5.3, 7.0]     6.73 ms (*computed*, 4.79 + 1.94)   yes
+  ratio with `--p1 all`            1.19                  1.1253                         no
+  GB/s, ad_products_q8             230 [200, 260]        211.2                          yes
+  GB/s, ad_out_q8                  215 [180, 250]        186.3                          yes
+  KL mean                          0.0028 [0.0015, 0.0045]   0.000897                   no, lower
+  top-1 agreement                  290 to 297 of 300     297                            yes
+  max |logit difference|           0.3 to 1.5            2.816                          no, higher
+  greedy tokens differ before 32   yes                   from step 18                   yes
+  memory at the end, q8 minus base -0.61 GB [-0.66, -0.55]   -0.604 GB                  yes
+  peak at 2,000 inside 16 GB       yes, base about 8 GB  11.117 GB, base 11.788         inside 16 GB yes; base about 8 GB no
+  load conversion                  10 to 30 s            24.6 s                         yes
+  digest the Mac's                 yes                   yes                            yes
+  verdict on the L4                SERVED CANDIDATE      SERVED CANDIDATE               yes
+  The KL came in lower than predicted while the largest logit difference came in higher: the mean is set by many
+  small differences, the maximum by one position.
+
+NOT MEASURED
+  The L40S arm of the prereg. The image commit. Any task score: the prereg takes the KL as the only quality check.
