@@ -200,3 +200,20 @@ Morning, two ways. Both wait for the credit.
 
 Cost, estimated: 17 to 21 minutes on l40sx1, 0.51 to 0.63 $, cap 1.05 $ (35-minute timeout); on l4x1 20 to 25
 minutes, 0.27 to 0.33 $, cap 0.47 $.
+
+11. Corrections 2026-12-12
+
+Written after the night by the refactoring pass on debit/inkling-nuit-refacto-2026-12-12. The sections above are
+left as written; these two points correct them.
+
+(a) Section 1, row "phase 1 (cited)": job 6b1c6bc4cc12545d6562f71f falls under the phase 1 prereg, commit 3f385d8b
+(`proofs/preregistration-inkling-phase1-2026-12-11.md`, anchored 21:09:51 UTC), not under phase1-five. The phase1-five
+prereg (`proofs/preregistration-inkling-phase1-five-2026-12-11.md`) was anchored by commit 83478f7e at 22:37:50 UTC,
+after the job started at 22:21:49 UTC. It was written from that job's result, as
+`docs/mesures/inkling-phase1-l4-2026-12-11.txt` lines 19 to 23 say, so it cannot be that job's prereg.
+
+(b) Section 4, "Auto is above the best fixed K in all 6 cells and at or above x1.0 in all 6", and section 6,
+"strictly above in at least 4: 6": each cell is one timed round, so no cell has a range and none is separated from
+noise by a measurement. The gaps of auto over the best fixed K, computed from the table: base 0.177 / 0.092 / 0.114,
+q8+five 0.107 / 0.098 / 0.139 (reasoning / code / chat). "At or above x1.0" rests on q8+five chat at 1.010 and base
+chat at 1.060: one round, not separated from noise. Read both statements as one round, not separated from noise.
