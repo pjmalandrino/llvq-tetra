@@ -95,3 +95,35 @@ prompts, 200 new tokens, round 0 the gates (token identity against plain, draft 
 position, census), then 3 timed rounds rotated in one process. Keep: both gates and auto with the lever at least
 x1.03 over auto on reasoning under q8+five. Estimated 14 to 18 minutes, $0.42 to $0.54 on l40sx1; 35-minute cap,
 $1.05.
+
+Measured on the L40S (job 6b1d3b57cc12545d6565637d, 2026-12-12)
+
+`FLAVOR=l40sx1 ops/jobs/inkling-draft-levers.sh` on the image of commit cfbf509d (Space sha c068f63b), prereg
+`proofs/preregistration-inkling-draft-levers-2026-12-12.md`. 992 s on the card after 560 s in the queue: 16.5 minutes
+billed, $0.50 (computed, 1.80 $/h). Raw files: `inkling-draft-head-2026-12-12-brut/inkling-draft-levers-l40sx1-2026-12-12/`.
+All measured, from `summary.txt`: medians of 3 timed rounds rotated in one process, ranges formed round by round.
+
+Gates. Token gate: 0 mismatches in base and under q8+five. Draft gate: `prep` and `fused` draft the same tokens with
+the same probability bits as the old path at every position, 1,185 positions in base and 1,170 under q8+five.
+
+Speed, tok/s, and the ratio of the lever over auto on the old head path:
+
+  configuration  usage      plain  auto   auto-prep                    auto-fused
+  base           reasoning  72.3   125.9  126.7  x1.005 [0.995, 1.009]  133.5  x1.061 [1.058, 1.062]
+  base           code       72.5   96.8   98.1   x1.011 [1.010, 1.013]  102.5  x1.059 [1.057, 1.060]
+  base           chat       72.2   75.7   76.8   x1.016 [1.012, 1.016]  79.7   x1.053 [1.050, 1.055]
+  q8+five        reasoning  85.1   133.5  134.7  x1.009 [1.005, 1.014]  142.6  x1.068 [1.067, 1.071]
+  q8+five        code       85.5   103.1  104.6  x1.016 [1.014, 1.032]  109.7  x1.064 [1.059, 1.088]
+  q8+five        chat       85.0   83.7   85.1   x1.017 [1.004, 1.022]  88.9   x1.063 [1.049, 1.069]
+
+Verdict against the prereg. `fused` is kept: x1.068 on reasoning under q8+five, above x1.03, and not below x1.00 in
+base. `prep` alone does not reach x1.03; it is inside `fused`. The computed expectation was x1.05 for `fused` and
+x1.01 for `prep`.
+
+With `fused`, chat under q8+five is at 88.9 against 85.0 plain, x1.046 (computed from the table): drafting now pays
+on chat on this card. Over plain in base, q8+five with auto-fused is x1.97 on reasoning, x1.51 on code and x1.23 on
+chat (computed, two processes).
+
+Census under `fused`, q8+five, round 0 (8,190 drafts, 1,170 passes): the head's vocabulary read `tv_emb_q4_xf`
+3,289 ms, the block 1,576 ms, the pick 907 ms, the recurrent step 805 ms. The pick fell from 2,809 ms to 907 ms and
+the block from 1,978 ms to 1,576 ms. What is left is mostly the vocabulary read, 0.40 ms a draft.
