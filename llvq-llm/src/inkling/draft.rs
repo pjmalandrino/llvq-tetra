@@ -341,3 +341,100 @@ impl DraftRun {
         Ok((tok, p))
     }
 }
+
+/// The knobs of `--spec-k auto` (`Inkling::greedy_auto`, CUDA): how many drafts a pass verifies, chosen pass by
+/// pass. Here, out of the CUDA module, so that `inkrun` parses them on every build.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AutoK {
+    /// Drafts a pass at most (1 to 7).
+    pub kmax: usize,
+    /// Drafting stops after a draft whose calibrated probability is under this.
+    pub stop_p: f32,
+    /// Plain steps taken in a row once two drafted passes in a row did not pay (0: never).
+    pub plain_run: usize,
+    /// Drafts a drafted pass keeps at least (0: a plain step may win), and drafting does not stop before.
+    pub kmin: usize,
+    /// The calibration's prior: `prior` kept over `prior` predicted.
+    pub prior: f64,
+    /// Whether a pass of `i` drafts is priced with its drafting (measured a draft) as well as its rows pass.
+    pub count_draft: bool,
+}
+
+impl AutoK {
+    /// The rule tuned off the card by replay of the trace job (`ops/inkling/spec_sim.py`,
+    /// `docs/mesures/inkling-nuit-cuda-2026-12-12.txt` section 4): kmax 5, stop_p 0.8, no plain run, kmin 0,
+    /// prior 8, drafting not priced. The rule every headline job runs (`AUTO=5,0.8,0,0,8,0`), and the default of
+    /// `Auto` in `spec_sim.py` (`tuned_rule_is_the_one_default`).
+    pub const TUNED: AutoK = AutoK { kmax: 5, stop_p: 0.8, plain_run: 0, kmin: 0, prior: 8.0, count_draft: false };
+
+    /// The rule of the wide rows job of 2026-12-12 (`6b1c92f5`, `old auto` in its journal), before the tuning.
+    /// `--spec-auto 6,0.25,8,0,2,0` reproduces it.
+    pub const WIDE_ROWS_JOB: AutoK = AutoK { kmax: 6, stop_p: 0.25, plain_run: 8, kmin: 0, prior: 2.0, count_draft: false };
+
+    /// `kmax,stop_p,plain_run[,kmin,prior,count_draft]`; the last three, when absent, are [`Self::TUNED`]'s.
+    /// `count_draft` is `0` or `1`; any other word is refused. The ranges are the caller's to check.
+    pub fn parse(v: &str) -> std::result::Result<AutoK, String> {
+        let f: Vec<&str> = v.split(',').map(str::trim).collect();
+        if f.len() != 3 && f.len() != 6 {
+            return Err(format!("{v}: kmax,stop_p,plain_run[,kmin,prior,count_draft]"));
+        }
+        fn num<T: std::str::FromStr>(v: &str, name: &str, w: &str) -> std::result::Result<T, String> {
+            w.parse().map_err(|_| format!("{v}: {name} {w:?} is not a number"))
+        }
+        let mut a = AutoK::TUNED;
+        a.kmax = num(v, "kmax", f[0])?;
+        a.stop_p = num(v, "stop_p", f[1])?;
+        a.plain_run = num(v, "plain_run", f[2])?;
+        if f.len() == 6 {
+            a.kmin = num(v, "kmin", f[3])?;
+            a.prior = num(v, "prior", f[4])?;
+            a.count_draft = match f[5] {
+                "0" => false,
+                "1" => true,
+                w => return Err(format!("{v}: count_draft {w:?}, 0 or 1")),
+            };
+        }
+        Ok(a)
+    }
+}
+
+impl Default for AutoK {
+    fn default() -> Self {
+        AutoK::TUNED
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::AutoK;
+
+    #[test]
+    fn auto_k_parses_and_refuses() {
+        assert_eq!(AutoK::default(), AutoK::TUNED);
+        assert_eq!(AutoK::parse("5,0.8,0,0,8,0").unwrap(), AutoK::TUNED);
+        assert_eq!(AutoK::parse("6,0.25,8,0,2,0").unwrap(), AutoK::WIDE_ROWS_JOB);
+        assert_eq!(AutoK::parse("5,0.8,0").unwrap(), AutoK::TUNED);
+        assert!(AutoK::parse("5,0.8,0,0,8,1").unwrap().count_draft);
+        for bad in ["5,0.8,0,0,8,true", "5,0.8,0,0,8,2", "5,0.8,0,0,8,", "5,0.8", "5,0.8,0,0", "x,0.8,0"] {
+            assert!(AutoK::parse(bad).is_err(), "{bad} accepted");
+        }
+    }
+
+    /// `ops/inkling/spec_sim.py`'s `Auto` defaults to the same rule as [`AutoK::TUNED`].
+    #[test]
+    fn tuned_rule_is_the_one_default() {
+        let src = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../ops/inkling/spec_sim.py")).expect("ops/inkling/spec_sim.py");
+        let line = src.lines().find(|l| l.trim_start().starts_with("def __init__(self, kmax=")).expect("Auto.__init__ in spec_sim.py");
+        let t = AutoK::TUNED;
+        let want = format!(
+            "def __init__(self, kmax={}, stop_p={}, plain_run={}, misses=2, kmin={}, prior={:.1}, count_draft={}",
+            t.kmax,
+            t.stop_p,
+            t.plain_run,
+            t.kmin,
+            t.prior,
+            if t.count_draft { "True" } else { "False" }
+        );
+        assert!(line.trim_start().starts_with(&want), "spec_sim.py: {line:?}, want {want:?}");
+    }
+}

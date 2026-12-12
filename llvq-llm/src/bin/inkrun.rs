@@ -237,8 +237,7 @@ use llvq_llm::inkling::layers::phases;
 use llvq_llm::inkling::Inkling;
 use llvq_llm::lm::CausalLm;
 
-/// `--spec-auto`: kmax, stop_p, plain_run, kmin, prior, count_draft.
-type AutoArgs = (usize, f32, usize, usize, f64, bool);
+use llvq_llm::inkling::draft::AutoK;
 
 struct Args {
     config: PathBuf,
@@ -298,9 +297,8 @@ struct Args {
     mtp: Option<PathBuf>,
     mtp_config: Option<PathBuf>,
     spec_k: Vec<usize>,
-    /// `--spec-k` named `auto`: (drafts at most, stop probability, plain steps a run, drafts at least, calibration
-    /// prior, drafting priced), `--spec-auto`.
-    spec_auto: Option<AutoArgs>,
+    /// `--spec-k` named `auto`: its rule, `AutoK::TUNED` or `--spec-auto`.
+    spec_auto: Option<AutoK>,
     /// `--spec-trace K`: an arm that decodes plainly and records the drafter's chain of K at every position.
     spec_trace: Option<usize>,
     spec_max_new: usize,
@@ -338,7 +336,7 @@ fn usage() -> ! {
          [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--attn-q8 off|on] [--q8-ab R [--q8-kl FILE [--q8-kl-from N] [--q8-kl-n N]] [--q8-p1 LIST]] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>] [--visit base|fold] [--visit-ab R] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]] \
          [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--rows-kinds p,l,f,u,w,s,o] [--reps 3]] \
-         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 6,0.25,8[,0,2,0]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on]]"
+         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on]]"
     );
     std::process::exit(2)
 }
@@ -355,32 +353,25 @@ fn parse() -> Result<Args> {
     }
     let mut take = |k: &str| a.remove(k);
     let need = |v: Option<String>, k: &str| v.ok_or_else(|| anyhow::anyhow!("--{k} is required"));
-    // `--spec-k 3,5,auto`: counts, and `auto` for the adaptive arm, tuned by `--spec-auto kmax,stop_p,plain_run`.
+    // `--spec-k 3,5,auto`: counts, and `auto` for the adaptive arm, its rule `AutoK::TUNED` unless `--spec-auto`.
     let spec_k_raw = take("spec-k");
-    // `--spec-auto kmax,stop_p,plain_run[,kmin,prior,count_draft]`: the last three default to 0, 2, 0.
+    // `--spec-auto kmax,stop_p,plain_run[,kmin,prior,count_draft]`: absent fields are the tuned rule's (`AutoK::parse`).
     let spec_auto_raw = take("spec-auto");
     let (spec_k, spec_auto) = {
         let mut ks = vec![];
         let mut auto = None;
         for w in spec_k_raw.iter().flat_map(|v| v.split(',')) {
             if w.trim() == "auto" {
-                auto = Some((6usize, 0.25f32, 8usize, 0usize, 2.0f64, false));
+                auto = Some(AutoK::TUNED);
             } else {
                 ks.push(w.trim().parse::<usize>().with_context(|| format!("--spec-k {w}"))?);
             }
         }
         if let Some(v) = &spec_auto_raw {
-            let f: Vec<&str> = v.split(',').collect();
-            if auto.is_none() || (f.len() != 3 && f.len() != 6) {
+            if auto.is_none() {
                 bail!("--spec-auto {v}: kmax,stop_p,plain_run[,kmin,prior,count_draft], with auto in --spec-k");
             }
-            let (kmin, prior, count_draft) = if f.len() == 6 {
-                (f[3].parse().context("--spec-auto kmin")?, f[4].parse().context("--spec-auto prior")?, f[5] == "1")
-            } else {
-                (0, 2.0, false)
-            };
-            auto = Some((f[0].parse().context("--spec-auto kmax")?, f[1].parse().context("--spec-auto stop_p")?,
-                         f[2].parse().context("--spec-auto plain_run")?, kmin, prior, count_draft));
+            auto = Some(AutoK::parse(v).map_err(|e| anyhow::anyhow!("--spec-auto {e}"))?);
         }
         (ks, auto)
     };
@@ -618,7 +609,7 @@ fn parse() -> Result<Args> {
         if args.spec_trace.is_some_and(|k| k == 0 || k >= ROWS_MAX) {
             bail!("--spec-trace: between 1 and {} drafts", ROWS_MAX - 1);
         }
-        if let Some((kmax, p, _, kmin, prior, _)) = args.spec_auto {
+        if let Some(AutoK { kmax, stop_p: p, kmin, prior, .. }) = args.spec_auto {
             if kmax == 0 || kmax >= ROWS_MAX || !(0.0..=1.0).contains(&p) || kmin > kmax || prior <= 0.0 {
                 bail!("--spec-auto: kmax {kmax} between 1 and {}, stop_p {p} in [0, 1], kmin {kmin} at most kmax, prior {prior} above 0", ROWS_MAX - 1);
             }
@@ -1692,9 +1683,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     if args.spec_trace.is_some() {
         arms.push(TRACE_ARM);
     }
-    let auto = args.spec_auto.map(|(kmax, stop_p, plain_run, kmin, prior, count_draft)| llvq_llm::inkling::spec_cuda::AutoK {
-        kmax, stop_p, plain_run, kmin, prior, count_draft,
-    });
+    let auto = args.spec_auto;
     let arm_name = |a: usize| match a {
         0 => "plain".to_string(),
         AUTO_ARM => "auto".to_string(),
@@ -1807,7 +1796,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     }
     let report = json!({
         "bin": "inkrun", "mode": "spec", "device": args.device, "rounds_timed": rounds, "max_new": args.spec_max_new,
-        "ks": args.spec_k, "auto": args.spec_auto.map(|(a, b, c, d, e, f)| json!({"kmax": a, "stop_p": b, "plain_run": c, "kmin": d, "prior": e, "count_draft": f})), "trace_k": args.spec_trace, "moe": args.spec_moe, "rows_levers": args.rows_levers, "arms": arms.iter().map(|&a| arm_name(a)).collect::<Vec<_>>(), "dtype": format!("{dtype:?}"), "stop": stop,
+        "ks": args.spec_k, "auto": args.spec_auto.map(|a| json!({"kmax": a.kmax, "stop_p": a.stop_p, "plain_run": a.plain_run, "kmin": a.kmin, "prior": a.prior, "count_draft": a.count_draft})), "trace_k": args.spec_trace, "moe": args.spec_moe, "rows_levers": args.rows_levers, "arms": arms.iter().map(|&a| arm_name(a)).collect::<Vec<_>>(), "dtype": format!("{dtype:?}"), "stop": stop,
         "prompts": ps.iter().map(|(k, i, ids)| json!({"kind": k, "id": i, "len": ids.len()})).collect::<Vec<_>>(),
         "gate_identical": mismatches.is_empty(), "mismatches": mismatches, "summary": summary,
         "memory": {"after_resident": mem_resident, "before_drafter": mem_before_drafter, "after_drafter": mem_after_drafter,

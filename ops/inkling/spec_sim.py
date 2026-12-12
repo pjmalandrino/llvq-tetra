@@ -156,7 +156,8 @@ class Auto:
     """
     drafting = True
 
-    def __init__(self, kmax=6, stop_p=0.25, plain_run=8, misses=2, kmin=0, prior=2.0, count_draft=False, miss_kind="rate"):
+    # The defaults are the tuned rule, AutoK::TUNED of llvq-llm/src/inkling/draft.rs (test tuned_rule_is_the_one_default).
+    def __init__(self, kmax=5, stop_p=0.8, plain_run=0, misses=2, kmin=0, prior=8.0, count_draft=False, miss_kind="rate"):
         self.kmax, self.stop_p, self.plain_run, self.misses_max = kmax, stop_p, plain_run, misses
         self.kmin, self.prior, self.count_draft, self.miss_kind = kmin, prior, count_draft, miss_kind
 

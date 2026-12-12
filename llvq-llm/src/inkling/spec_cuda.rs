@@ -65,28 +65,8 @@ pub struct GenOut {
     pub trace: Vec<Vec<(u32, f32)>>,
 }
 
-/// The knobs of `--spec-k auto` ([`Inkling::greedy_auto`]).
-#[derive(Debug, Clone, Copy)]
-pub struct AutoK {
-    /// Drafts a pass at most (1 to 7).
-    pub kmax: usize,
-    /// Drafting stops after a draft whose calibrated probability is under this.
-    pub stop_p: f32,
-    /// Plain steps taken in a row once two drafted passes in a row did not pay (0: never).
-    pub plain_run: usize,
-    /// Drafts a drafted pass keeps at least (0: a plain step may win), and drafting does not stop before.
-    pub kmin: usize,
-    /// The calibration's prior: `prior` kept over `prior` predicted.
-    pub prior: f64,
-    /// Whether a pass of `i` drafts is priced with its drafting (measured a draft) as well as its rows pass.
-    pub count_draft: bool,
-}
-
-impl Default for AutoK {
-    fn default() -> Self {
-        AutoK { kmax: 6, stop_p: 0.25, plain_run: 8, kmin: 0, prior: 2.0, count_draft: false }
-    }
-}
+/// The knobs of `--spec-k auto` ([`Inkling::greedy_auto`]), defined beside the drafter.
+pub use super::draft::AutoK;
 
 /// A running mean that forgets: the first value, then 0.8 old + 0.2 new.
 #[derive(Debug, Clone, Copy, Default)]
