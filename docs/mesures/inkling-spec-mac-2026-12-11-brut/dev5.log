@@ -1,0 +1,21 @@
+[heavy] 02:34:37 waiting for: inkling-mac-nuit: inkrun ref513 | wrapper=44994 pgid=44996 | since 2026-12-12 02:34:05
+round 0 math gsm8k-test-0000 k0: 160 tokens, 29.4 tok/s, 159 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0000 k3: 160 tokens, 34.8 tok/s, 51 passes, accepted 111/153, draft 0.48 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0000 k1000: 160 tokens, 33.5 tok/s, 61 passes, accepted 99/116, draft 0.91 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-00 k0: 160 tokens, 29.3 tok/s, 159 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-00 k3: 160 tokens, 33.3 tok/s, 54 passes, accepted 108/162, draft 0.51 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-00 k1000: 160 tokens, 30.7 tok/s, 84 passes, accepted 79/89, draft 0.88 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-00 k0: 160 tokens, 29.3 tok/s, 159 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-00 k3: 160 tokens, 22.9 tok/s, 79 passes, accepted 80/237, draft 0.74 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-00 k1000: 160 tokens, 27.7 tok/s, 128 passes, accepted 31/43, draft 0.69 s, parts [0.00, 0.00, 0.00], same true
+math k0: x1.000 [1.000, 1.000] over plain, 29.4 tok/s
+math k3: x1.184 [1.184, 1.184] over plain, 34.8 tok/s
+math k1000: x1.139 [1.139, 1.139] over plain, 33.5 tok/s
+code k0: x1.000 [1.000, 1.000] over plain, 29.3 tok/s
+code k3: x1.139 [1.139, 1.139] over plain, 33.3 tok/s
+code k1000: x1.049 [1.049, 1.049] over plain, 30.7 tok/s
+chat k0: x1.000 [1.000, 1.000] over plain, 29.3 tok/s
+chat k3: x0.782 [0.782, 0.782] over plain, 22.9 tok/s
+chat k1000: x0.945 [0.945, 0.945] over plain, 27.7 tok/s
+drafter weights 0.636 GB
+inkspec: every drafted generation equals the plain one

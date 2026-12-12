@@ -255,33 +255,89 @@ fn drafted_inner(
     Ok(out)
 }
 
-/// The draft length chosen a pass ([`greedy_auto`]): at most `kmax` drafts, the draft stopped at the first one
-/// whose drafter probability is under `tau`, and plain one-row steps while drafting is measured slower.
+/// The draft length chosen a pass ([`greedy_auto`]): drafts while the measured chance that every draft so far
+/// is taken stays at least `tau` (at most `kmax`), then the count of them the verify pass takes is the one of best expected tokens a second,
+/// with the acceptance of each probability measured on the run and the cost of each row count measured on the
+/// run; none when a plain one-row step is expected faster. After `idle_after` passes in a row that verified no
+/// draft, the drafter is left idle for `idle` plain steps.
 #[derive(Debug, Clone, Copy)]
 pub struct AutoK {
     pub kmax: usize,
     pub tau: f32,
 }
 
-/// An exponential mean.
 #[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
-#[derive(Debug, Clone, Copy, Default)]
-struct Ema(Option<f64>);
+const AUTO_BUCKETS: usize = 10;
+
+/// Running estimates of [`greedy_auto`]: the acceptance of a draft by its drafter probability (tenths), the
+/// seconds of a pass by its row count, the seconds of a drafter call.
+#[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
+struct AutoState {
+    /// (accepted, seen) a probability bucket, from a prior of 2 drafts at the bucket's lower edge.
+    acc: [(f64, f64); AUTO_BUCKETS],
+    /// Seconds of a call of `n + 1` rows (index n), exponential mean; `None` until measured.
+    cost: Vec<Option<f64>>,
+    draft_s: Option<f64>,
+}
 
 #[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
-impl Ema {
-    fn add(&mut self, v: f64) {
-        self.0 = Some(match self.0 {
+impl AutoState {
+    fn new(kmax: usize) -> Self {
+        let mut acc = [(0.0, 0.0); AUTO_BUCKETS];
+        for (b, a) in acc.iter_mut().enumerate() {
+            *a = (2.0 * b as f64 / AUTO_BUCKETS as f64, 2.0);
+        }
+        AutoState { acc, cost: vec![None; kmax + 2], draft_s: None }
+    }
+
+    fn bucket(p: f32) -> usize {
+        ((p.max(0.0) * AUTO_BUCKETS as f32) as usize).min(AUTO_BUCKETS - 1)
+    }
+
+    fn rate(&self, p: f32) -> f64 {
+        let (a, n) = self.acc[Self::bucket(p)];
+        a / n
+    }
+
+    fn see(&mut self, p: f32, ok: bool) {
+        let e = &mut self.acc[Self::bucket(p)];
+        e.0 += f64::from(u8::from(ok));
+        e.1 += 1.0;
+    }
+
+    fn ema(slot: &mut Option<f64>, v: f64) {
+        *slot = Some(match *slot {
             None => v,
-            Some(m) => 0.7 * m + 0.3 * v,
+            Some(m) => 0.8 * m + 0.2 * v,
         });
+    }
+
+    /// Seconds of a call of `rows` rows: measured, else the one-row step times 1 + 0.5 (rows - 1), the slope
+    /// `inkverify steady` reads with the wide rows (2.49 one-row steps at 4 rows, 4.35 at 8).
+    fn cost_of(&self, rows: usize) -> Option<f64> {
+        self.cost[rows - 1].or_else(|| self.cost[0].map(|c| c * (1.0 + 0.5 * (rows - 1) as f64)))
+    }
+
+    /// The draft count of best expected tokens a second, 0 for a plain step.
+    fn choose(&self, probs: &[f32]) -> usize {
+        let Some(c1) = self.cost_of(1) else { return 0 };
+        let mut best = (1.0 / c1, 0usize);
+        let (mut keep, mut tokens) = (1.0f64, 1.0f64);
+        for (i, &p) in probs.iter().enumerate() {
+            keep *= self.rate(p);
+            tokens += keep;
+            if let Some(c) = self.cost_of(i + 2) {
+                if tokens / c > best.0 {
+                    best = (tokens / c, i + 1);
+                }
+            }
+        }
+        best.1
     }
 }
 
-/// Greedy decoding that drafts only when it pays: each pass drafts up to `auto.kmax` tokens, stopped at the first
-/// draft under `auto.tau`; the wall time per emitted token of the drafted passes and of plain steps is tracked, and
-/// while the drafted passes are slower the loop takes plain one-row steps, trying drafts again after a pause that
-/// doubles at each failed try. Every token is the target's greedy pick, whatever is chosen (exact verify only).
+/// Greedy decoding that drafts only when it pays (see [`AutoK`]). Every token is the target's greedy pick,
+/// whatever is chosen (exact verify only).
 pub fn greedy_auto(
     model: &Inkling,
     cache: &mut InklingCache,
@@ -308,6 +364,8 @@ fn auto_inner(
     stop: &[u32],
     auto: AutoK,
 ) -> Result<GenOut> {
+    const IDLE_AFTER: usize = 2;
+    const IDLE: usize = 8;
     if !super::layers::rows_kernels() {
         candle_core::bail!("K = auto needs the several-row kernels (--rows-kernels on)");
     }
@@ -322,10 +380,9 @@ fn auto_inner(
     let t1 = Instant::now();
     let embed = |t: u32| model.embed_normed(&[t]);
     let head = |h: &Tensor| model.head_logits(h);
-    // Seconds a token: plain steps, drafted passes.
-    let (mut plain, mut drafted) = (Ema::default(), Ema::default());
-    // Plain steps left before drafts are tried again; drafted passes left before they are judged.
-    let (mut plain_left, mut probe_left, mut pause) = (2usize, 0usize, 8usize);
+    let mut st = AutoState::new(auto.kmax);
+    // Plain steps left with the drafter idle; passes in a row that verified no draft.
+    let (mut idle_left, mut empty) = (2usize, 0usize);
     let mut pending: Vec<Tensor> = vec![];
     'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
         out.tokens.push(anchor);
@@ -333,19 +390,27 @@ fn auto_inner(
         if out.tokens.len() == max_new {
             break;
         }
-        let tp = Instant::now();
-        let drafts: Vec<u32> = if plain_left > 0 {
-            vec![]
-        } else {
+        let mut drafts: Vec<(u32, f32)> = vec![];
+        if idle_left == 0 {
             if !pending.is_empty() {
                 drafter.append(&Tensor::cat(&pending, 0)?)?;
                 pending.clear();
             }
             let td = Instant::now();
-            let d = drafter.draft_probs(anchor, auto.kmax, auto.tau, &embed, &head)?;
-            out.draft_s += td.elapsed().as_secs_f64();
-            d.into_iter().map(|x| x.0).collect()
-        };
+            // Draft while the chance that every draft so far is taken stays at least `tau`.
+            let mut keep = 1.0f64;
+            let mut go = |p: f32| {
+                keep *= st.rate(p);
+                keep >= f64::from(auto.tau)
+            };
+            drafts = drafter.draft_until(anchor, auto.kmax, &mut go, &embed, &head)?;
+            let ds = td.elapsed().as_secs_f64();
+            out.draft_s += ds;
+            AutoState::ema(&mut st.draft_s, ds);
+            let probs: Vec<f32> = drafts.iter().map(|d| d.1).collect();
+            drafts.truncate(st.choose(&probs));
+        }
+        let tp = Instant::now();
         if drafts.is_empty() {
             // A plain one-row step.
             let f = model.forward(&[anchor], cache, false, false)?;
@@ -353,53 +418,51 @@ fn auto_inner(
             out.hist[0] += 1;
             pending.push(f.taps.ok_or_else(|| candle_core::Error::msg("no taps from the one-row step"))?);
             (anchor, margin) = host_picks_margins(&f.logits)?[0];
-            let s = tp.elapsed().as_secs_f64();
-            if plain_left > 0 {
-                plain.add(s);
-                plain_left -= 1;
-                if plain_left == 0 {
-                    probe_left = 3;
+            AutoState::ema(&mut st.cost[0], tp.elapsed().as_secs_f64());
+            if idle_left > 0 {
+                idle_left -= 1;
+            } else {
+                empty += 1;
+                if empty >= IDLE_AFTER {
+                    idle_left = IDLE;
+                    empty = 0;
                 }
             }
             continue;
         }
         let mut rows = Vec::with_capacity(drafts.len() + 1);
         rows.push(anchor);
-        rows.extend_from_slice(&drafts);
+        rows.extend(drafts.iter().map(|d| d.0));
         super::set_defer_rows(true);
         let f = model.forward_rows_exact(&rows, cache);
         super::set_defer_rows(false);
         let f = f?;
         out.passes += 1;
         let pm = host_picks_margins(&f.logits)?;
-        let a = drafts.iter().zip(pm.iter().map(|p| p.0)).take_while(|(d, p)| **d == *p).count();
+        let a = drafts.iter().zip(pm.iter().map(|p| p.0)).take_while(|(d, p)| d.0 == *p).count();
         out.drafted += drafts.len();
         out.accepted += a;
         out.hist[a] += 1;
         cache.commit_rows(a + 1)?;
         let taps = f.taps.ok_or_else(|| candle_core::Error::msg("no taps from the verify call"))?;
         drafter.append(&taps.narrow(0, 0, a + 1)?)?;
-        let s = tp.elapsed().as_secs_f64();
-        drafted.add(s / (a + 1) as f64);
-        for (i, &d) in drafts[..a].iter().enumerate() {
-            if stop.contains(&d) || out.tokens.len() == max_new {
+        AutoState::ema(&mut st.cost[drafts.len()], tp.elapsed().as_secs_f64());
+        for (i, d) in drafts.iter().enumerate().take((a + 1).min(drafts.len())) {
+            st.see(d.1, i < a);
+        }
+        empty = if a == 0 { empty + 1 } else { 0 };
+        if empty >= IDLE_AFTER {
+            idle_left = IDLE;
+            empty = 0;
+        }
+        for (i, d) in drafts[..a].iter().enumerate() {
+            if stop.contains(&d.0) || out.tokens.len() == max_new {
                 break 'gen;
             }
-            out.tokens.push(d);
+            out.tokens.push(d.0);
             out.margins.push(pm[i].1);
         }
         (anchor, margin) = pm[a];
-        probe_left = probe_left.saturating_sub(1);
-        if let (0, Some(p), Some(d)) = (probe_left, plain.0, drafted.0) {
-            if d > p {
-                // Drafting is slower here: plain steps for a while, then try again.
-                plain_left = pause;
-                pause = (pause * 2).min(128);
-                drafted = Ema::default();
-            } else {
-                pause = 8;
-            }
-        }
     }
     out.decode_s = t1.elapsed().as_secs_f64();
     Ok(out)

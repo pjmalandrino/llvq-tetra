@@ -262,6 +262,19 @@ impl Drafter {
         embed: &dyn Fn(u32) -> Result<Tensor>,
         head: &dyn Fn(&Tensor) -> Result<Tensor>,
     ) -> Result<Vec<(u32, f32)>> {
+        self.draft_until(anchor, k, &mut |p| p >= tau, embed, head)
+    }
+
+    /// [`Self::draft_probs`] stopped by `go`: the draft whose probability `go` refuses is not kept, and no
+    /// further draft is made.
+    pub fn draft_until(
+        &self,
+        anchor: u32,
+        k: usize,
+        go: &mut dyn FnMut(f32) -> bool,
+        embed: &dyn Fn(u32) -> Result<Tensor>,
+        head: &dyn Fn(&Tensor) -> Result<Tensor>,
+    ) -> Result<Vec<(u32, f32)>> {
         let c = &self.cfg;
         if k == 0 {
             return Ok(vec![]);
@@ -295,7 +308,7 @@ impl Drafter {
             let p = z.recip()?.flatten_all()?;
             let both = Tensor::cat(&[&am, &p], 0)?.to_vec1::<f32>()?;
             let (t, pt) = (both[0] as u32, both[1]);
-            if pt < tau {
+            if !go(pt) {
                 break;
             }
             out.push((t, pt));

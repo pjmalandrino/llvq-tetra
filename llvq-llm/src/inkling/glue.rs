@@ -915,6 +915,152 @@ kernel void glue_router_rows(
     }
 }
 
+// ---- The same sums with each weight read once for every row of the call (at most 8 rows). ----
+
+// glue_gate_down_rows with s = j * rank + r: each call row keeps its own sum, the same chain.
+kernel void glue_gate_down_wide(
+    device const float *xa [[buffer(0)]],
+    device const float *msgs [[buffer(1)]],
+    device const float *down0 [[buffer(2)]], device const float *down1 [[buffer(3)]],
+    device const float *down2 [[buffer(4)]],
+    device float *out [[buffer(5)]],
+    constant GateArgs &a [[buffer(6)]],
+    constant RowsGlue &rg [[buffer(7)]],
+    uint s [[threadgroup_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]])
+{
+    const uint h = a.h;
+    const uint j = s / a.rank;
+    const uint r = s % a.rank;
+    device const float *dw = j == 0u ? down0 : (j == 1u ? down1 : down2);
+    device const float *wr = dw + r * 2u * h;
+    float acc[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+    float ix[8];
+    float im[8];
+    for (uint row = 0u; row < 8u; row++) {
+        if (row < rg.n) {
+            device const float *blk = xa + (ulong)row * rg.xs + rg.xo;
+            ix[row] = blk[rg.per * h + 2u * j];
+            im[row] = blk[rg.per * h + 2u * j + 1u];
+        }
+    }
+    for (uint c = lane; c < h; c += 32u) {
+        const float w = wr[c];
+        for (uint row = 0u; row < 8u; row++) {
+            if (row < rg.n) {
+                device const float *X = xa + (ulong)row * rg.xs + rg.xo + j * h;
+                float v = X[c] * ix[row];
+                acc[row] = acc[row] + w * v;
+            }
+        }
+    }
+    for (uint c = lane; c < h; c += 32u) {
+        const float w = wr[h + c];
+        for (uint row = 0u; row < 8u; row++) {
+            if (row < rg.n) {
+                device const float *m = msgs + (ulong)row * rg.ms + (rg.mo + j) * h;
+                float v = m[c] * im[row];
+                acc[row] = acc[row] + w * v;
+            }
+        }
+    }
+    for (uint row = 0u; row < 8u; row++) {
+        if (row < rg.n) {
+            const float t = simd_sum(acc[row]);
+            if (lane == 0) { out[(row * rg.per + j) * a.rank + r] = t; }
+        }
+    }
+}
+
+// glue_gate_apply_rows with s = j * groups + channel group: the forget and gain weights read once.
+kernel void glue_gate_apply_wide(
+    device const float *xa [[buffer(0)]],
+    device const float *g [[buffer(1)]],
+    device const float *msgs [[buffer(2)]],
+    device const float *forget0 [[buffer(3)]], device const float *forget1 [[buffer(4)]],
+    device const float *forget2 [[buffer(5)]],
+    device const float *gain0 [[buffer(6)]], device const float *gain1 [[buffer(7)]],
+    device const float *gain2 [[buffer(8)]],
+    device float *out [[buffer(9)]],
+    constant GateArgs &a [[buffer(10)]],
+    constant RowsGlue &rg [[buffer(11)]],
+    uint s [[threadgroup_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]])
+{
+    const uint h = a.h;
+    const uint rank = a.rank;
+    const uint groups = (h + a.per - 1u) / a.per;
+    const uint j = s / groups;
+    const uint c0 = (s % groups) * a.per;
+    device const float *fw = j == 0u ? forget0 : (j == 1u ? forget1 : forget2);
+    device const float *gw = j == 0u ? gain0 : (j == 1u ? gain1 : gain2);
+    for (uint c = c0; c < min(c0 + a.per, h); c++) {
+        float af[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+        float ag[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+        for (uint r = lane; r < rank; r += 32u) {
+            const float f = fw[c * rank + r];
+            const float q = gw[c * rank + r];
+            for (uint row = 0u; row < 8u; row++) {
+                if (row < rg.n) {
+                    const float G = g[(row * rg.per + j) * rank + r];
+                    af[row] = af[row] + f * G;
+                    ag[row] = ag[row] + q * G;
+                }
+            }
+        }
+        for (uint row = 0u; row < 8u; row++) {
+            if (row < rg.n) {
+                const float sf = simd_sum(af[row]);
+                const float sg2 = simd_sum(ag[row]);
+                if (lane == 0) {
+                    const uint gi = row * rg.per + j;
+                    device const float *X = xa + (ulong)row * rg.xs + rg.xo + j * h;
+                    device const float *m = msgs + (ulong)row * rg.ms + (rg.mo + j) * h;
+                    float f = tanh(sf);
+                    float gg = tanh(sg2);
+                    float keep = 1.0f - f;
+                    float p = keep * X[c];
+                    float q = gg * m[c];
+                    out[gi * h + c] = p + q;
+                }
+            }
+        }
+    }
+}
+
+// glue_router_rows with s = expert: the router row read once for every call row.
+kernel void glue_router_wide(
+    device const float *xn [[buffer(0)]],
+    device const float *router_w [[buffer(1)]],
+    device float *out [[buffer(2)]],
+    constant RouterArgs &a [[buffer(3)]],
+    constant RowsGlue &rg [[buffer(4)]],
+    uint e [[threadgroup_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]])
+{
+    const uint h = a.h;
+    device const float *wr = router_w + e * h;
+    float acc[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+    for (uint c = lane; c < h; c += 32u) {
+        const float w = wr[c];
+        for (uint row = 0u; row < 8u; row++) {
+            if (row < rg.n) {
+                device const float *x = xn + (ulong)row * rg.xs + rg.xo;
+                acc[row] = acc[row] + w * x[c];
+            }
+        }
+    }
+    for (uint row = 0u; row < 8u; row++) {
+        if (row < rg.n) {
+            const float t = simd_sum(acc[row]);
+            if (lane == 0) {
+                float z = exp(-t) + 1.0f;
+                out[row * a.experts + e] = 1.0f / z;
+            }
+        }
+    }
+}
+
 kernel void glue_top8_rows(
     device const float *scores0 [[buffer(0)]],
     device const float *bias [[buffer(1)]],
@@ -1255,12 +1401,19 @@ const NAMES: [&str; 11] = [
     "glue_gate_down", "glue_gate_apply", "glue_gate_norm",
 ];
 
+/// Whether the several-row gate and router sums read each weight once for every row (the switch of
+/// [`super::attn_dense::set_wide_rows`]).
+#[cfg(all(target_os = "macos", feature = "metal"))]
+fn wide() -> bool {
+    super::attn_dense::wide_rows()
+}
+
 /// The several-row entry points, Metal only.
 #[cfg(all(target_os = "macos", feature = "metal"))]
-const ROW_NAMES: [&str; 11] = [
+const ROW_NAMES: [&str; 14] = [
     "glue_pre_rows", "glue_msg_rows", "glue_post_attn_rows", "glue_gate_down_rows", "glue_gate_apply_rows",
     "glue_gate_norm_rows", "glue_router_rows", "glue_top8_rows", "glue_sel_rows", "glue_post_mlp_rows",
-    "glue_ring_commit",
+    "glue_ring_commit", "glue_gate_down_wide", "glue_gate_apply_wide", "glue_router_wide",
 ];
 
 #[cfg(all(target_os = "macos", feature = "metal"))]
@@ -2233,12 +2386,12 @@ impl Glue {
         v.push(Arg::Bytes(rw()));
         let down = Launch {
             name: "glue-gate-down-rows",
-            pipe: &self.rows[3],
+            pipe: if wide() { &self.rows[11] } else { &self.rows[3] },
             args: v,
             out_elems: ng * rank,
             out_shape: Shape::from(ng * rank),
             out_dtype: DType::F32,
-            grid: Grid::Simd(ng * rank),
+            grid: Grid::Simd(if wide() { per * rank } else { ng * rank }),
         };
         let g = xa.apply_op1_no_bwd(&down)?;
         let mut v: Vec<Arg> = vec![Arg::Primary, Arg::Tensor(&g, ng * rank), Arg::Tensor(msgs, n * 4 * h)];
@@ -2253,12 +2406,12 @@ impl Glue {
         v.push(Arg::Bytes(rw()));
         let apply = Launch {
             name: "glue-gate-apply-rows",
-            pipe: &self.rows[4],
+            pipe: if wide() { &self.rows[12] } else { &self.rows[4] },
             args: v,
             out_elems: ng * h,
             out_shape: Shape::from(ng * h),
             out_dtype: DType::F32,
-            grid: Grid::Simd(ng * h.div_ceil(GATE_CHANNELS)),
+            grid: Grid::Simd(if wide() { per } else { ng } * h.div_ceil(GATE_CHANNELS)),
         };
         let _ = xa_len;
         let x = xa.apply_op1_no_bwd(&apply)?;
@@ -2346,7 +2499,7 @@ impl Glue {
         };
         let rop = Launch {
             name: "glue-router-rows",
-            pipe: &self.rows[6],
+            pipe: if wide() { &self.rows[13] } else { &self.rows[6] },
             args: vec![
                 Arg::Primary,
                 Arg::Tensor(a.router_w, experts * h),
@@ -2357,7 +2510,7 @@ impl Glue {
             out_elems: n * experts,
             out_shape: Shape::from((n, experts)),
             out_dtype: DType::F32,
-            grid: Grid::Simd(n * experts),
+            grid: Grid::Simd(if wide() { experts } else { n * experts }),
         };
         let scores = xn.apply_op1_no_bwd(&rop)?;
         Ok(PostAttnRowsOut { blocks, xn, xs, xo, scores })
