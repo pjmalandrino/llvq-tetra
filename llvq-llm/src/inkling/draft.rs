@@ -112,9 +112,9 @@ impl Drafter {
                 DType::BF16 => Tensor::from_vec(b16.collect::<Vec<_>>(), shape, &Device::Cpu)?,
                 d => anyhow::bail!("drafter weights in {d:?}: F32, F16 or BF16"),
             };
-            // The recurrent head's token table is read one row a draft: it stays on the host.
-            let t = if k == "markov_head.markov_w1.weight" { t } else { t.to_device(dev)? };
-            w.insert(k, t);
+            // Every tensor on the device: the recurrent head's token table kept on the host (103 MB less) made
+            // each draft 2.6 times slower (`dev7`, a row copied to the device a draft).
+            w.insert(k, t.to_device(dev)?);
         }
         for l in 0..cfg.layers {
             for n in ["self_attn.q_proj", "self_attn.k_proj_ctx", "mlp.down_proj"] {
@@ -137,9 +137,9 @@ impl Drafter {
         })
     }
 
-    /// Bytes of the weights on the device (the token table of the recurrent head stays on the host).
+    /// Bytes of the weights on the device.
     pub fn weight_bytes(&self) -> usize {
-        self.w.values().filter(|t| !t.device().is_cpu()).map(|t| t.elem_count() * t.dtype().size_in_bytes()).sum()
+        self.w.values().map(|t| t.elem_count() * t.dtype().size_in_bytes()).sum()
     }
 
     /// Bytes of the context cache.
@@ -305,7 +305,7 @@ impl Drafter {
         let (ho, hob) = (self.wt("markov_head.hidden_out.weight"), self.wt("markov_head.hidden_out.bias"));
         for s in 1..=k {
             let row = hb.narrow(0, s, 1)?;
-            let inp = Tensor::cat(&[&state, &w1.narrow(0, prev as usize, 1)?.to_device(&self.dev)?, &row, &f_rnn], 1)?;
+            let inp = Tensor::cat(&[&state, &w1.narrow(0, prev as usize, 1)?, &row, &f_rnn], 1)?;
             let proj = lin(&inp, rp)?.broadcast_add(&rpb.to_dtype(self.dtype)?)?;
             let g = candle_nn::ops::sigmoid(&proj.narrow(1, 0, c.rank)?)?;
             let cc = proj.narrow(1, c.rank, c.rank)?.tanh()?;
