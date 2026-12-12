@@ -6,6 +6,7 @@ use candle_core::{DType, Device, Result, Tensor};
 
 use crate::fused_cpu::phases::{timed, CONVS, GLUE, ROUTER};
 use crate::inkling::config::InklingConfig;
+use crate::inkling::Levers;
 use crate::inkling::loader::NativeCheckpoint;
 
 use super::moe::route_host_bias;
@@ -267,7 +268,7 @@ impl LayerWeights {
         cache: &mut SlotCache,
         attn_chunk: usize,
     ) -> Result<(Tensor, Routing)> {
-        self.forward_rows(cfg, h, block_states, messages, experts, cache, attn_chunk, None)
+        self.forward_rows(cfg, h, block_states, messages, experts, cache, attn_chunk, None, &Levers::SERVED)
     }
 
     /// [`Self::forward_chunked`], with `glue` given when a call of several
@@ -289,6 +290,7 @@ impl LayerWeights {
         attn_chunk: usize,
         #[cfg(ink_glue)] glue: Option<&std::sync::Arc<super::glue::Glue>>,
         #[cfg(not(ink_glue))] glue: Option<&()>,
+        lv: &Levers,
     ) -> Result<(Tensor, Routing)> {
         let eps = cfg.rms_norm_eps;
         let dev = h.device();
@@ -371,12 +373,12 @@ impl LayerWeights {
         mark(dev, Phase::NormsGates)?;
         #[cfg(ink_glue)]
         let on_device = match glue {
-            Some(g) if xn.dim(0)? >= 2 => self.moe_rows_on_device(cfg, &xn, experts, g)?,
+            Some(g) if xn.dim(0)? >= 2 => self.moe_rows_on_device(cfg, &xn, experts, g, lv)?,
             _ => None,
         };
         #[cfg(not(ink_glue))]
         let on_device: Option<Tensor> = {
-            let _ = glue;
+            let _ = (glue, lv);
             None
         };
         let (m, routing) = match on_device {
@@ -386,7 +388,7 @@ impl LayerWeights {
                     route_host_bias(&xn, &self.router_w, &self.router_bias_host, cfg.num_experts_per_tok, cfg.route_scale)
                 })?;
                 mark(dev, Phase::Routing)?;
-                (experts.moe(&xn, &routing, cfg)?, routing)
+                (experts.moe_with(&xn, &routing, cfg, lv)?, routing)
             }
         };
         mark(dev, Phase::Moe)?;
@@ -408,15 +410,16 @@ impl LayerWeights {
         xn: &Tensor,
         experts: &dyn MoeSource,
         g: &std::sync::Arc<super::glue::Glue>,
+        lv: &Levers,
     ) -> Result<Option<Tensor>> {
         let scores = candle_nn::ops::sigmoid(&linear(xn, &self.router_w)?)?;
         let (t, e) = scores.dims2()?;
         let k = cfg.num_experts_per_tok;
         let mut rows = Vec::with_capacity(t);
         for r in 0..t {
-            let top = g.top8(&scores.narrow(0, r, 1)?.reshape(e)?, &self.router_bias, k, cfg.route_scale)?;
+            let top = g.top8_p1(&scores.narrow(0, r, 1)?.reshape(e)?, &self.router_bias, k, cfg.route_scale, lv.p1)?;
             let sel = g.sel(&top, k)?;
-            match experts.moe_routed_on_device(&xn.narrow(0, r, 1)?, &sel, e, cfg)? {
+            match experts.moe_routed_on_device(&xn.narrow(0, r, 1)?, &sel, e, cfg, lv)? {
                 Some(y) => rows.push(y),
                 None => return Ok(None),
             }
@@ -440,17 +443,18 @@ impl LayerWeights {
         experts: &dyn MoeSource,
         cache: &mut SlotCache,
         glue: &std::sync::Arc<super::glue::Glue>,
+        lv: &Levers,
     ) -> Result<Vec<Tensor>> {
         if !ROWS_KERNELS.load(std::sync::atomic::Ordering::Relaxed) {
             let mut out = Vec::with_capacity(h.len());
             for r in 0..h.len() {
                 let (y, _) =
-                    self.forward_fused(cfg, &h[r], &block_states[r], messages[r].as_deref(), experts, cache, glue, false, None)?;
+                    self.forward_fused(cfg, &h[r], &block_states[r], messages[r].as_deref(), experts, cache, glue, false, None, lv)?;
                 out.push(y);
             }
             return Ok(out);
         }
-        self.fused_rows_inner(cfg, h, block_states, messages, experts, cache, glue)
+        self.fused_rows_inner(cfg, h, block_states, messages, experts, cache, glue, lv)
     }
 
     /// [`Self::forward_fused`] for `n` rows held stacked: `h` and every block state `[n, H]`, the messages
@@ -559,8 +563,10 @@ impl LayerWeights {
         experts: &dyn MoeSource,
         cache: &mut SlotCache,
         glue: &std::sync::Arc<super::glue::Glue>,
+        lv: &Levers,
     ) -> Result<Vec<Tensor>> {
-        use super::glue::{FusedRings, GateW, PostAttnInputs, PreInputs};
+        use super::glue::{FusedRings, GateW, P1Extra, PostAttnInputs, PreInputs};
+        let p1x = P1Extra { mask: lv.p1, ..P1Extra::default() };
         fn gw(g: &MessageGate) -> GateW<'_> {
             GateW { down: &g.down, forget: &g.forget, gain: &g.gain }
         }
@@ -602,7 +608,7 @@ impl LayerWeights {
                 sliding: self.sliding,
                 eps,
             };
-            xs.push(glue.pre(&pre)?);
+            xs.push(glue.pre_x(&pre, true, &p1x)?);
             hs.push(hr);
             states_all.push(states);
             msgs_all.push(msgs);
@@ -657,8 +663,8 @@ impl LayerWeights {
                 router_w: &self.router_w,
                 eps,
             };
-            let pa = glue.post_attn(&post, &mut rings.attn)?;
-            let top = glue.top8(&pa.scores, &self.router_bias, k, cfg.route_scale)?;
+            let pa = glue.post_attn_x(&post, &mut rings.attn, true, &p1x)?;
+            let top = glue.top8_p1(&pa.scores, &self.router_bias, k, cfg.route_scale, lv.p1)?;
             sels.push(glue.sel(&top, k)?);
             pas.push(pa);
         }
@@ -676,7 +682,7 @@ impl LayerWeights {
             None => {
                 let mut v = Vec::with_capacity(n);
                 for r in 0..n {
-                    match experts.moe_routed_on_device(&pas[r].xn, &sels[r], experts_n, cfg)? {
+                    match experts.moe_routed_on_device(&pas[r].xn, &sels[r], experts_n, cfg, lv)? {
                         Some(m) => v.push(m.contiguous()?),
                         None => candle_core::bail!("layer {}: the exact rows need the MoE routed on the device", self.index),
                     }
@@ -721,6 +727,7 @@ impl LayerWeights {
         glue: &std::sync::Arc<super::glue::Glue>,
         want_routing: bool,
         p1: Option<&super::glue::P1Layer>,
+        lv: &Levers,
     ) -> Result<(Tensor, Routing)> {
         use super::glue::{FusedRings, GateW, PostAttnInputs, PreInputs};
         fn gw(g: &MessageGate) -> GateW<'_> {
@@ -763,7 +770,7 @@ impl LayerWeights {
             eps,
         };
         // Phase 1 (`inkling::p1`): what its levers read; nothing when they are off.
-        let p1x = p1.map(|l| l.extra()).unwrap_or_default();
+        let p1x = super::glue::P1Extra { mask: lv.p1, ..p1.map(|l| l.extra()).unwrap_or_default() };
         let x = if switch("skip_pre") {
             if pre.gates.is_some() { Tensor::cat(&[&h, &h, &h], 0)? } else { h.clone() }
         } else {
@@ -807,7 +814,7 @@ impl LayerWeights {
         };
         mark(dev, Phase::NormsGates)?;
         let k = cfg.num_experts_per_tok;
-        let top = glue.top8(&pa.scores, &self.router_bias, k, cfg.route_scale)?;
+        let top = glue.top8_p1(&pa.scores, &self.router_bias, k, cfg.route_scale, lv.p1)?;
         // Without a caller for the routing, hand it to the MoE on the device:
         // the host waits on nothing in this visit. Same ids, same weights.
         let skip_moe = switch("skip_moe");
@@ -818,7 +825,7 @@ impl LayerWeights {
         } else {
             let sel = glue.sel(&top, k)?;
             mark(dev, Phase::Routing)?;
-            experts.moe_routed_on_device(&pa.xn, &sel, pa.scores.elem_count(), cfg)?
+            experts.moe_routed_on_device(&pa.xn, &sel, pa.scores.elem_count(), cfg, lv)?
         };
         let (m, routing) = match on_device {
             Some(m) => (m.contiguous()?, Routing { indices: vec![], weights: vec![], margin: vec![], scores: vec![] }),
@@ -827,7 +834,7 @@ impl LayerWeights {
                 let routing =
                     Routing { indices: vec![r.ids], weights: vec![r.weights], margin: vec![r.margin], scores: vec![r.sel] };
                 mark(dev, Phase::Routing)?;
-                (experts.moe(&pa.xn, &routing, cfg)?.contiguous()?, routing)
+                (experts.moe_with(&pa.xn, &routing, cfg, lv)?.contiguous()?, routing)
             }
         };
         mark(dev, Phase::Moe)?;
@@ -878,6 +885,7 @@ impl LayerWeights {
         experts: &dyn MoeSource,
         cache: &mut SlotCache,
         glue: &std::sync::Arc<super::glue::Glue>,
+        lv: &Levers,
     ) -> Result<(Tensor, RowsPending)> {
         use super::glue::{FusedRings, GateW, PostRows, PreRows};
         fn gw(g: &MessageGate) -> GateW<'_> {
@@ -918,7 +926,7 @@ impl LayerWeights {
         };
         let x = glue.pre_rows(&pre)?;
         let len0 = cache.len();
-        let (attn_out, p) = self.attn.forward_dense_rows(cfg, &x, cache)?;
+        let (attn_out, p) = self.attn.forward_dense_rows(cfg, &x, cache, lv)?;
         let attn_out = attn_out.contiguous()?;
         let post = PostRows {
             attn_out: &attn_out,
@@ -936,11 +944,11 @@ impl LayerWeights {
             eps,
         };
         let rings = cache.fused.as_ref().expect("filled above");
-        let pa = glue.post_attn_rows(&post, &rings.attn)?;
+        let pa = glue.post_attn_rows(&post, &rings.attn, lv.rows.wide)?;
         let k = cfg.num_experts_per_tok;
         let top = glue.top8_rows(&pa.scores, &self.router_bias, k, cfg.route_scale)?;
         let sel = glue.sel_rows(&top, k)?;
-        let Some(m) = experts.moe_rows_on_device(&pa.xn, &sel, t, pa.scores.dim(1)?, cfg)? else {
+        let Some(m) = experts.moe_rows_on_device(&pa.xn, &sel, t, pa.scores.dim(1)?, cfg, lv)? else {
             candle_core::bail!("layer {}: the experts have no rows path on the device", self.index)
         };
         let m = m.contiguous()?;

@@ -242,7 +242,7 @@ impl Inkling {
     /// path of [`super::draft::DraftLever`], each with its own context, the first the reference), and compares every
     /// chain, tokens and probability bits, with the first drafter's. Each drafter commits the same taps through its
     /// own path, so the commits are compared too. With `census`, every drafting and every commit runs under the kernel
-    /// profile ([`super::set_kernel_profile`]) and its sections are charged to its drafter; the plain steps are not.
+    /// profile (a [`crate::kernel_profile::scope`] around its calls) and its sections are charged to its drafter; the plain steps are not.
     #[allow(clippy::too_many_arguments)]
     pub fn lever_check(
         &self,
@@ -286,7 +286,7 @@ impl Inkling {
             }
             let mut chains: Vec<Chain> = Vec::with_capacity(n);
             for (i, d) in drafters.iter().enumerate() {
-                super::set_kernel_profile(census);
+                let census_scope = crate::kernel_profile::scope(census);
                 let td = Instant::now();
                 let r = (|| {
                     let mut run = d.begin(next, &embed)?;
@@ -294,7 +294,7 @@ impl Inkling {
                 })();
                 d.device_sync()?;
                 out.draft_s[i] += td.elapsed().as_secs_f64();
-                super::set_kernel_profile(false);
+                drop(census_scope);
                 charge(i);
                 chains.push(r?);
             }
@@ -311,9 +311,10 @@ impl Inkling {
             next = host_picks(&o.logits)?[0];
             let t = Tensor::stack(&taps, 1)?.to_dtype(DType::F32)?;
             for (i, d) in drafters.iter_mut().enumerate() {
-                super::set_kernel_profile(census);
-                let r = d.append(&t);
-                super::set_kernel_profile(false);
+                let r = {
+                    let _census = crate::kernel_profile::scope(census);
+                    d.append(&t)
+                };
                 charge(i);
                 r?;
             }

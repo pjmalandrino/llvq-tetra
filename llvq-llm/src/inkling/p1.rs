@@ -18,10 +18,9 @@
 //! are the `all` and `best` lots (docs/HISTORIQUE.md). Their bits stay
 //! unused, so a mask in an old report keeps its meaning.
 //!
-//! The switches are a process-wide mask, read at each launch. CUDA only:
-//! `Inkling::set_phase1` refuses a non-zero mask elsewhere.
-
-use std::sync::atomic::{AtomicU32, Ordering};
+//! The mask is the model's (`Levers::p1`, audit S8), handed to every call
+//! that chooses a kernel. CUDA only: `Inkling::set_phase1` refuses a non-zero
+//! mask elsewhere.
 
 pub const GATE1: u32 = 1;
 pub const MSGHOIST: u32 = 2;
@@ -34,24 +33,6 @@ pub const FIVE: u32 = GATE1 | MSGHOIST | TOP8 | BF16W | ROTREG;
 
 /// The levers by name, in the order of the prereg's table.
 pub const LEVERS: [(&str, u32); 5] = [("gate1", GATE1), ("msghoist", MSGHOIST), ("top8", TOP8), ("bf16w", BF16W), ("rotreg", ROTREG)];
-
-static MASK: AtomicU32 = AtomicU32::new(0);
-
-/// Whether lever `bit` is on.
-pub fn on(bit: u32) -> bool {
-    MASK.load(Ordering::Relaxed) & bit != 0
-}
-
-/// The current mask.
-pub fn mask() -> u32 {
-    MASK.load(Ordering::Relaxed)
-}
-
-/// Set the mask; `Inkling::set_phase1` checks the device and builds what the
-/// levers need first.
-pub(crate) fn store(mask: u32) {
-    MASK.store(mask, Ordering::Relaxed);
-}
 
 /// `none`, `five`, or lever names separated by `+`; any other word refused.
 pub fn parse(s: &str) -> Result<u32, String> {

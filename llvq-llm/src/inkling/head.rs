@@ -39,6 +39,19 @@ pub trait OutputProjection {
         self.project(h)
     }
 
+    /// [`Self::project`] under the model's rows levers: `wide` lets a head that has a several-rows kernel take the
+    /// rows in fewer launches, each row's logits unchanged (the CUDA int4 head). Others ignore it.
+    fn project_rows(&self, h: &Tensor, wide: bool) -> Result<Tensor> {
+        let _ = wide;
+        self.project(h)
+    }
+
+    /// [`Self::project_padded`] under the model's rows levers, as [`Self::project_rows`].
+    fn project_padded_rows(&self, h: &Tensor, wide: bool) -> Result<Tensor> {
+        let _ = wide;
+        self.project_padded(h)
+    }
+
     /// Bytes this projection holds on the device.
     fn device_bytes(&self) -> u64;
 }
@@ -275,7 +288,15 @@ impl OutputProjection for Q4CudaHead {
     }
 
     fn project(&self, h: &Tensor) -> Result<Tensor> {
-        let y = self.rt.head_q4_f32(&self.table, h)?;
+        self.project_rows(h, false)
+    }
+
+    fn project_padded(&self, h: &Tensor) -> Result<Tensor> {
+        self.project_padded_rows(h, false)
+    }
+
+    fn project_rows(&self, h: &Tensor, wide: bool) -> Result<Tensor> {
+        let y = self.rt.head_q4_f32_rows(&self.table, h, wide)?;
         let rows = y.dim(y.rank() - 1)?;
         if rows == self.vocab {
             Ok(y)
@@ -284,8 +305,8 @@ impl OutputProjection for Q4CudaHead {
         }
     }
 
-    fn project_padded(&self, h: &Tensor) -> Result<Tensor> {
-        self.rt.head_q4_f32(&self.table, h)
+    fn project_padded_rows(&self, h: &Tensor, wide: bool) -> Result<Tensor> {
+        self.rt.head_q4_f32_rows(&self.table, h, wide)
     }
 
     fn device_bytes(&self) -> u64 {

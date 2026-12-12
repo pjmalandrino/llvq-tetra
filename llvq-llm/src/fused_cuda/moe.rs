@@ -26,7 +26,7 @@ const MOE_TETRA_CU_EMBED: &str = include_str!("../../kernels/moe_tetra.cu");
 // reads the layer's and the kernels' private fields.
 #[path = "moe_rows.rs"]
 mod rows;
-pub use rows::{moe_rows_union, set_moe_rows_union, MoeRowsKernels, MOE_ROWS_MAX_SLOTS};
+pub use rows::{MoeRowsKernels, MOE_ROWS_MAX_SLOTS};
 
 /// Routed experts a call can name.
 pub const MOE_MAX_SELECTED: usize = 32;
@@ -266,15 +266,15 @@ impl candle_core::CustomOp1 for MoeActOp<'_> {
         let [cap_g, cap_u, inv_g, inv_u] = self.caps;
         let mut b = self.k.cuda.stream().launch_builder(&self.k.f_act);
         b.arg(x).arg(&mut out).arg(&n32).arg(&inv_g).arg(&cap_g).arg(&inv_u).arg(&cap_u);
-        let probe = crate::inkling::probe_begin(|| self.k.cuda.stream().synchronize().is_ok());
-                crate::inkling::count_launch();
+        let probe = crate::kernel_profile::probe_begin(|| self.k.cuda.stream().synchronize().is_ok());
+                crate::kernel_profile::count_launch();
                 // SAFETY: the launch contract (`fused_cuda` module doc). L1:
                 // the seven arguments of `moe_act` (`kernels/moe_tetra.cu`).
                 // L3: `x` holds `2n` f32 at offset 0 (checked above), `out`
                 // `n` halves; the kernel guards `i >= n`, so the rounded-up
                 // grid stays inside both. `self.k.cuda` is on candle's stream.
                 unsafe { b.launch(cfg) }.map_err(|e| candle_core::Error::msg(format!("moe_act: {e}")))?;
-                crate::inkling::probe_end(probe, "moe_act", || self.k.cuda.stream().synchronize().is_ok());
+                crate::kernel_profile::probe_end(probe, "moe_act", || self.k.cuda.stream().synchronize().is_ok());
         Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), Shape::from((self.rows, self.inter))))
     }
 }
@@ -357,8 +357,8 @@ impl candle_core::CustomOp2 for MoeOp<'_> {
                 let (x_off, which) = (x0 as u32, down as u32);
                 let mut b = self.k.cuda.stream().launch_builder(&self.k.f_rot);
                 b.arg(x).arg(&l.ptr).arg(sel).arg(&mut out).arg(&n).arg(&m).arg(&k).arg(&inv).arg(&x_off).arg(&stride).arg(&which);
-                let probe = crate::inkling::probe_begin(|| self.k.cuda.stream().synchronize().is_ok());
-                crate::inkling::count_launch();
+                let probe = crate::kernel_profile::probe_begin(|| self.k.cuda.stream().synchronize().is_ok());
+                crate::kernel_profile::count_launch();
                 // SAFETY (open): L1 holds (the eleven arguments of `moe_rot`,
                 // `kernels/moe_tetra.cu`), and L3 for `x` (`rows * n` halves
                 // from `x_off`, checked above), `out` (`nsel * n`) and `sel`
@@ -367,7 +367,7 @@ impl candle_core::CustomOp2 for MoeOp<'_> {
                 // function was loaded with. The rotation tables are read
                 // through `l.ptr`: see the open note on `MoeLayer`.
                 unsafe { b.launch(cfg) }.map_err(|e| candle_core::Error::msg(format!("moe_rot: {e}")))?;
-                crate::inkling::probe_end(probe, "moe_rot", || self.k.cuda.stream().synchronize().is_ok());
+                crate::kernel_profile::probe_end(probe, "moe_rot", || self.k.cuda.stream().synchronize().is_ok());
                 Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), Shape::from((nsel, n as usize))))
             }
             MoeStep::GateUp => {
@@ -383,15 +383,15 @@ impl candle_core::CustomOp2 for MoeOp<'_> {
                 let mut b = self.k.cuda.stream().launch_builder(&self.k.f_gu);
                 b.arg(&l.ptr).arg(sel).arg(&stride).arg(&tabs.rows).arg(&tabs.prefixes).arg(&tabs.branches).arg(&tabs.suffixes)
                     .arg(&tabs.invnorm).arg(x).arg(&mut out).arg(&nblocks).arg(&tail_w).arg(&d_out).arg(&nsel32);
-                let probe = crate::inkling::probe_begin(|| self.k.cuda.stream().synchronize().is_ok());
-                crate::inkling::count_launch();
+                let probe = crate::kernel_profile::probe_begin(|| self.k.cuda.stream().synchronize().is_ok());
+                crate::kernel_profile::count_launch();
                 // SAFETY (open): L1 holds (the fourteen arguments of
                 // `moe_tetra_gu`); L3 for `x` (`nsel * hidden` f32 at offset 0,
                 // checked above) and `out` (`2 * nsel * inter`); L4: `inter`
                 // a multiple of 8 (`moe_layer`). The weights are read through
                 // `l.ptr`: see the open note on `MoeLayer`.
                 unsafe { b.launch(cfg) }.map_err(|e| candle_core::Error::msg(format!("moe_tetra_gu: {e}")))?;
-                crate::inkling::probe_end(probe, "moe_tetra_gu", || self.k.cuda.stream().synchronize().is_ok());
+                crate::kernel_profile::probe_end(probe, "moe_tetra_gu", || self.k.cuda.stream().synchronize().is_ok());
                 Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), Shape::from((2, nsel, l.inter))))
             }
             MoeStep::DownSum => {
@@ -406,8 +406,8 @@ impl candle_core::CustomOp2 for MoeOp<'_> {
                 let mut b = self.k.cuda.stream().launch_builder(&self.k.f_down);
                 b.arg(&l.ptr).arg(sel).arg(&stride).arg(&tabs.rows).arg(&tabs.prefixes).arg(&tabs.branches).arg(&tabs.suffixes)
                     .arg(&tabs.invnorm).arg(x).arg(&mut out).arg(&nblocks).arg(&tail_w).arg(&nsel32);
-                let probe = crate::inkling::probe_begin(|| self.k.cuda.stream().synchronize().is_ok());
-                crate::inkling::count_launch();
+                let probe = crate::kernel_profile::probe_begin(|| self.k.cuda.stream().synchronize().is_ok());
+                crate::kernel_profile::count_launch();
                 // SAFETY (open): L1 holds (the thirteen arguments of
                 // `moe_tetra_down`); L3 for `x` (`nsel * inter` f32 at offset
                 // 0, checked above) and `out` (`hidden`); L4: `hidden` a
@@ -415,7 +415,7 @@ impl candle_core::CustomOp2 for MoeOp<'_> {
                 // weights in `sel[nsel..]` are read through `l.ptr` and `sel`:
                 // see the open note on `MoeLayer`.
                 unsafe { b.launch(cfg) }.map_err(|e| candle_core::Error::msg(format!("moe_tetra_down: {e}")))?;
-                crate::inkling::probe_end(probe, "moe_tetra_down", || self.k.cuda.stream().synchronize().is_ok());
+                crate::kernel_profile::probe_end(probe, "moe_tetra_down", || self.k.cuda.stream().synchronize().is_ok());
                 Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), Shape::from((1, l.hidden))))
             }
         }
@@ -515,8 +515,8 @@ impl candle_core::CustomOp2 for MoeWsumOp<'_> {
         let (ntok32, d32, k32) = (ntok as u32, d as u32, k_sel as u32);
         let mut b = self.k.cuda.stream().launch_builder(&self.k.f_wsum);
         b.arg(y).arg(side).arg(&mut out).arg(&ntok32).arg(&d32).arg(&k32);
-        let probe = crate::inkling::probe_begin(|| self.k.cuda.stream().synchronize().is_ok());
-        crate::inkling::count_launch();
+        let probe = crate::kernel_profile::probe_begin(|| self.k.cuda.stream().synchronize().is_ok());
+        crate::kernel_profile::count_launch();
         // SAFETY (open): L1 holds (the six arguments of `moe_wsum`); `out`
         // holds `ntok * d`, guarded in the kernel, and the index fits a `u32`
         // (checked above). Not established here: each pair index in
@@ -524,7 +524,7 @@ impl candle_core::CustomOp2 for MoeWsumOp<'_> {
         // kernel reads `y` at it unchecked, and only the caller's
         // construction of `side` bounds it.
         unsafe { b.launch(cfg) }.map_err(|e| candle_core::Error::msg(format!("moe_wsum: {e}")))?;
-        crate::inkling::probe_end(probe, "moe_wsum", || self.k.cuda.stream().synchronize().is_ok());
+        crate::kernel_profile::probe_end(probe, "moe_wsum", || self.k.cuda.stream().synchronize().is_ok());
         Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), Shape::from((ntok, d))))
     }
 }
@@ -584,7 +584,7 @@ impl candle_core::CustomOp2 for MoeRowsOp<'_> {
             let (x_off, which) = (0u32, self.down as u32);
             let mut b = self.k.cuda.stream().launch_builder(&self.k.f_rot);
             b.arg(x).arg(&l.ptr).arg(side).arg(&mut out).arg(&n).arg(&m).arg(&k).arg(&inv).arg(&x_off).arg(&n).arg(&which);
-            crate::inkling::count_launch();
+            crate::kernel_profile::count_launch();
             // SAFETY (open): L1 holds (`moe_rot`, eleven arguments, `side`
             // in the place of `sel` and row stride `n`); L3 for `x` and
             // `out` (`npairs * n` each). The expert of each pair is read from
@@ -626,7 +626,7 @@ impl candle_core::CustomOp2 for MoeRowsOp<'_> {
         let mut b = self.k.cuda.stream().launch_builder(f);
         b.arg(&l.ptr).arg(side).arg(&stride).arg(&tabs.rows).arg(&tabs.prefixes).arg(&tabs.branches).arg(&tabs.suffixes)
             .arg(&tabs.invnorm).arg(x).arg(&mut out).arg(&nblocks).arg(&tail_w).arg(&d_out32).arg(&nchunks32).arg(&npairs32).arg(&mat0);
-        crate::inkling::count_launch();
+        crate::kernel_profile::count_launch();
         // SAFETY (open): L1 holds (the sixteen arguments of `moe_tetra_rows`);
         // L3 for `x` (`npairs * d_in` f32 at offset 0) and `out`; L4: the
         // grid is `nmat * nchunks * d_out` warps, `d_out` a multiple of 8,
@@ -785,15 +785,15 @@ impl candle_core::CustomOp2 for MoeP1Op<'_> {
         let mut b = self.k.cuda.stream().launch_builder(&self.k.f_rot);
         b.arg(x).arg(&l.ptr).arg(sel).arg(&mut out).arg(&n).arg(&m).arg(&k).arg(&inv).arg(&x_off).arg(&stride).arg(&which);
         b.arg(&reg32).arg(&nsel32).arg(&lo).arg(&hi).arg(&bytes);
-        let probe = crate::inkling::probe_begin(|| self.k.cuda.stream().synchronize().is_ok());
-        crate::inkling::count_launch();
+        let probe = crate::kernel_profile::probe_begin(|| self.k.cuda.stream().synchronize().is_ok());
+        crate::kernel_profile::count_launch();
         // SAFETY (open): L1 holds (the sixteen arguments of
         // `moe_rot_p1`, `kernels/moe_tetra_p1.cu`), and L3 for `x`,
         // `out` and `sel` as for `moe_rot`; the register form gets
         // the `32 * k` threads and the shape `reg_threads` checked.
         // `nsel` blocks, none past them: no prefetch block.
         unsafe { b.launch(cfg) }.map_err(|e| candle_core::Error::msg(format!("moe_rot_p1: {e}")))?;
-        crate::inkling::probe_end(probe, "moe_rot_p1", || self.k.cuda.stream().synchronize().is_ok());
+        crate::kernel_profile::probe_end(probe, "moe_rot_p1", || self.k.cuda.stream().synchronize().is_ok());
         Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), Shape::from((nsel, n as usize))))
     }
 }

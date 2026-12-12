@@ -356,7 +356,8 @@ impl Glue {
     /// The post-attention half of T rows up to the router's scores:
     /// [`Self::post_attn_with`] split, row by row. The ring is read, not
     /// moved: [`Self::ring_commit`] moves it past the rows kept.
-    pub fn post_attn_rows(&self, a: &PostRows, ring: &ConvRing) -> Result<PostRowsOut> {
+    /// `wide`: the model's rows levers (`Levers::rows`), the router a warp a row and expert.
+    pub fn post_attn_rows(&self, a: &PostRows, ring: &ConvRing, wide: bool) -> Result<PostRowsOut> {
         let h = a.h.dim(1)?;
         let t = check_rows("post rows", a.h, h)?;
         if a.attn_out.dims() != [t, h] {
@@ -451,7 +452,6 @@ impl Glue {
             }
         };
         // The wide router (a warp a row and expert) under the wide rows kernels, the same scores.
-        let wide = crate::fused_cuda::rows_wide();
         let op = Launch {
             name: if wide { "glue-router-rows-w" } else { "glue-router-rows" },
             pipe: if wide { &kr.router_w } else { &kr.router },

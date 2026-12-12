@@ -11,7 +11,7 @@ use candle_core::cuda_backend::cudarc::driver::{CudaFunction, LaunchConfig, Push
 use candle_core::{CudaStorage, Layout, Shape, Tensor};
 use half::f16;
 
-use crate::fused::{load_planes_sources, FusedLayout};
+use crate::fused::{load_planes_sources, FusedLayout, MoeRowsPath};
 
 use super::{MoeKernels, MoeLayer, FusedRuntime, MOE_TETRA_CU_EMBED, THREADS};
 
@@ -19,23 +19,10 @@ const MOE_ROWS_CU_EMBED: &str = include_str!("../../kernels/moe_rows_step.cu");
 
 /// Slots a rows call can name: eight rows of eight experts.
 pub const MOE_ROWS_MAX_SLOTS: usize = 64;
-const _: () = assert!(MOE_ROWS_MAX_SLOTS == crate::inkling::ROWS_MAX * 8, "eight experts a row");
+const _: () = assert!(MOE_ROWS_MAX_SLOTS == crate::fused::ROWS_MAX * 8, "eight experts a row");
 
 /// Words of a union table: the size, then an entry a slot (`UNION_W` of the kernels).
 const UNION_W: usize = 2 + 8;
-
-static UNION: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// Read each expert of the rows' union once ([`FusedRuntime::moe_rows_forward`]),
-/// or once a slot (the default). The same bits either way, on the host replay.
-pub fn set_moe_rows_union(on: bool) {
-    UNION.store(on, std::sync::atomic::Ordering::Relaxed);
-}
-
-/// Whether [`set_moe_rows_union`] is on.
-pub fn moe_rows_union() -> bool {
-    UNION.load(std::sync::atomic::Ordering::Relaxed)
-}
 
 /// The functions of `moe_rows_step.cu`, compiled for one runtime.
 pub struct MoeRowsKernels {
@@ -94,6 +81,7 @@ impl FusedRuntime {
     /// `[ids k | weights k]`): f32 `[T, hidden]`. `act` takes gate and up
     /// `[2, T*k, inter]` to the f16 activations `[T*k, inter]` as the one-row
     /// path does. Six launches whatever T.
+    #[allow(clippy::too_many_arguments)]
     pub fn moe_rows_forward(
         &self,
         layer: &MoeLayer,
@@ -102,6 +90,8 @@ impl FusedRuntime {
         t: usize,
         k: usize,
         act: &dyn Fn(&MoeKernels, &Tensor) -> candle_core::Result<Tensor>,
+        path: MoeRowsPath,
+        down_p1: bool,
     ) -> candle_core::Result<Tensor> {
         let nsel = t * k;
         if t == 0 || k == 0 || nsel > MOE_ROWS_MAX_SLOTS || x.dims() != [t, layer.hidden] || sel.elem_count() != 4 * nsel {
@@ -112,9 +102,9 @@ impl FusedRuntime {
         let flat = sel.narrow(0, 0, 2 * nsel)?;
         let per_row = sel.narrow(0, 2 * nsel, 2 * nsel)?;
         let xh = x.to_dtype(candle_core::DType::F16)?.contiguous()?;
-        let op = |step: RowsStep| MoeRowsOp { rt: self, served, rk, layer, step };
+        let op = |step: RowsStep| MoeRowsOp { rt: self, served, rk, layer, step, down_p1 };
         let xr = xh.apply_op2_no_bwd(&flat, &op(RowsStep::RotIn { per_row: k }))?;
-        if moe_rows_union() {
+        if path == MoeRowsPath::Union {
             // The union table, built on the device from the flat ids; then
             // each union expert read once for its slots.
             let ids = flat.narrow(0, 0, nsel)?;
@@ -125,7 +115,7 @@ impl FusedRuntime {
             let yd = ar.apply_op2_no_bwd(&tab, &op(RowsStep::UnionDown { nsel }))?;
             return yd.apply_op2_no_bwd(&per_row, &op(RowsStep::Combine { rows: t, k }));
         }
-        if super::super::rows_wide() && super::super::rows_shared() {
+        if path == MoeRowsPath::Shared {
             // The union table, then the wide kernels with each union expert
             // read and decoded once for every slot naming it.
             let ids = flat.narrow(0, 0, nsel)?;
@@ -136,7 +126,7 @@ impl FusedRuntime {
             let yd = ar.apply_op2_no_bwd(&tab, &op(RowsStep::Shared { down: true, nsel }))?;
             return yd.apply_op2_no_bwd(&per_row, &op(RowsStep::Combine { rows: t, k }));
         }
-        if super::super::rows_wide() {
+        if path == MoeRowsPath::Wide {
             // Every slot in one launch a matrix kind, two output rows a warp;
             // down a slot, then each row's slots added in ascending order.
             let gu = xr.apply_op2_no_bwd(&flat, &op(RowsStep::Wide { down: false }))?;
@@ -173,6 +163,8 @@ struct MoeRowsOp<'a> {
     rk: &'a MoeRowsKernels,
     layer: &'a MoeLayer,
     step: RowsStep,
+    /// The down rotation through `moe_rot_p1` (rows levers and phase 1 `rotreg`, `inkling::Levers::moe_rows_down_p1`).
+    down_p1: bool,
 }
 
 impl candle_core::CustomOp2 for MoeRowsOp<'_> {
@@ -226,11 +218,11 @@ impl candle_core::CustomOp2 for MoeRowsOp<'_> {
                 let x = xs.as_cuda_slice::<f16>()?;
                 let mut out = alloc(nsel * n as usize)?;
                 let cfg = LaunchConfig { grid_dim: (nsel as u32, 1, 1), block_dim: (threads, 1, 1), shared_mem_bytes: n * 4 };
-                let probe = crate::inkling::probe_begin(|| stream.synchronize().is_ok());
-                crate::inkling::count_launch();
-                let reg = if down && crate::fused_cuda::rows_levers() && crate::inkling::p1::on(crate::inkling::p1::ROTREG) { super::reg_threads(n, m, k) } else { None };
+                let probe = crate::kernel_profile::probe_begin(|| stream.synchronize().is_ok());
+                crate::kernel_profile::count_launch();
+                let reg = if down && self.down_p1 { super::reg_threads(n, m, k) } else { None };
                 if let Some(rt) = reg {
-                    // Phase 1 `rotreg` in the rows (2026-12-12, `set_rows_levers`): `moe_rot_p1`
+                    // Phase 1 `rotreg` in the rows (2026-12-12, the rows levers): `moe_rot_p1`
                     // with its stages in registers on the T * k slots, no
                     // prefetch block. Each block's values are `moe_rot`'s
                     // (host replay `p1_rotations_match_moe_rot`, 64 slots).
@@ -265,7 +257,7 @@ impl candle_core::CustomOp2 for MoeRowsOp<'_> {
                     // `nsel / per_row` rows of `n` halves at 0 (checked).
                     unsafe { b.launch(cfg) }.map_err(launch_err("moe_rot_rows"))?;
                 }
-                crate::inkling::probe_end(probe, if reg.is_some() { "moe_rot_p1" } else if down { "moe_rot" } else { "moe_rot_rows" }, || stream.synchronize().is_ok());
+                crate::kernel_profile::probe_end(probe, if reg.is_some() { "moe_rot_p1" } else if down { "moe_rot" } else { "moe_rot_rows" }, || stream.synchronize().is_ok());
                 Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), Shape::from((nsel, n as usize))))
             }
             RowsStep::GateUp => {
@@ -283,13 +275,13 @@ impl candle_core::CustomOp2 for MoeRowsOp<'_> {
                 let mut b = self.served.cuda.stream().launch_builder(&self.served.f_gu);
                 b.arg(&l.ptr).arg(&sel).arg(&stride).arg(&tabs.rows).arg(&tabs.prefixes).arg(&tabs.branches).arg(&tabs.suffixes)
                     .arg(&tabs.invnorm).arg(x).arg(&mut out).arg(&nblocks).arg(&tail_w).arg(&d_out).arg(&nsel32);
-                let probe = crate::inkling::probe_begin(|| stream.synchronize().is_ok());
-                crate::inkling::count_launch();
+                let probe = crate::kernel_profile::probe_begin(|| stream.synchronize().is_ok());
+                crate::kernel_profile::count_launch();
                 // SAFETY (open): as `MoeOp`'s gate and up, on `nsel` slots:
                 // the fourteen arguments of `moe_tetra_gu`, `x` `nsel *
                 // hidden` f32 at 0 (checked), `out` `2 * nsel * inter`.
                 unsafe { b.launch(cfg) }.map_err(launch_err("moe_tetra_gu (rows)"))?;
-                crate::inkling::probe_end(probe, "moe_tetra_gu", || stream.synchronize().is_ok());
+                crate::kernel_profile::probe_end(probe, "moe_tetra_gu", || stream.synchronize().is_ok());
                 Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), Shape::from((2, nsel, l.inter))))
             }
             RowsStep::UnionBuild | RowsStep::UnionGu { .. } | RowsStep::UnionDown { .. } | RowsStep::Combine { .. } | RowsStep::Shared { .. } => {
@@ -314,8 +306,8 @@ impl candle_core::CustomOp2 for MoeRowsOp<'_> {
                 b.arg(&l.ptr).arg(&sel).arg(&stride).arg(&tabs.rows).arg(&tabs.prefixes).arg(&tabs.branches).arg(&tabs.suffixes)
                     .arg(&tabs.invnorm).arg(x).arg(&mut out).arg(&nblocks).arg(&tail_w).arg(&d_out32).arg(&nsel32).arg(&mat0).arg(&nmat);
                 let name = if down { "moe_slots_wide_down" } else { "moe_slots_wide_gu" };
-                let probe = crate::inkling::probe_begin(|| stream.synchronize().is_ok());
-                crate::inkling::count_launch();
+                let probe = crate::kernel_profile::probe_begin(|| stream.synchronize().is_ok());
+                crate::kernel_profile::count_launch();
                 // SAFETY (open): the sixteen arguments of `moe_slots_wide`;
                 // `x` holds `nsel` rows of `d_in` f32 at 0 (checked), `sel`
                 // `2 nsel` words, `out` `nmat nsel d_out`: warp w writes words
@@ -323,7 +315,7 @@ impl candle_core::CustomOp2 for MoeRowsOp<'_> {
                 // (`THREADS` = 256, 8 warps a block, so `n_out / 16` blocks
                 // rounded up cover every pair).
                 unsafe { b.launch(cfg) }.map_err(launch_err("moe_slots_wide"))?;
-                crate::inkling::probe_end(probe, name, || stream.synchronize().is_ok());
+                crate::kernel_profile::probe_end(probe, name, || stream.synchronize().is_ok());
                 let shape = if down { Shape::from((nsel, d_out)) } else { Shape::from((2, nsel, d_out)) };
                 Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), shape))
             }
@@ -340,14 +332,14 @@ impl candle_core::CustomOp2 for MoeRowsOp<'_> {
                 let mut b = self.rk.cuda.stream().launch_builder(&self.rk.f_down);
                 b.arg(&l.ptr).arg(&sel).arg(&stride).arg(&tabs.rows).arg(&tabs.prefixes).arg(&tabs.branches).arg(&tabs.suffixes)
                     .arg(&tabs.invnorm).arg(x).arg(&mut out).arg(&nblocks).arg(&tail_w).arg(&kk).arg(&d_out);
-                let probe = crate::inkling::probe_begin(|| stream.synchronize().is_ok());
-                crate::inkling::count_launch();
+                let probe = crate::kernel_profile::probe_begin(|| stream.synchronize().is_ok());
+                crate::kernel_profile::count_launch();
                 // SAFETY (open): the fourteen arguments of
                 // `moe_tetra_down_rows`; row t reads its `2k` routing words at
                 // `2kt` (the table holds `2Tk`, checked), its `k` rows of
                 // `x` (`T k inter`, checked) and writes `out` row t of `hidden`.
                 unsafe { b.launch(cfg) }.map_err(launch_err("moe_tetra_down_rows"))?;
-                crate::inkling::probe_end(probe, "moe_tetra_down_rows", || stream.synchronize().is_ok());
+                crate::kernel_profile::probe_end(probe, "moe_tetra_down_rows", || stream.synchronize().is_ok());
                 Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), Shape::from((t, l.hidden))))
             }
         }
@@ -372,7 +364,7 @@ impl MoeRowsOp<'_> {
         let tabs = self.rt.tetra_tabs.as_ref().ok_or_else(|| candle_core::Error::msg("moe union: a runtime without the tetra tables"))?;
         let per_block = THREADS / 32;
         let dev = || self.rt.device.clone();
-        let probe = || crate::inkling::probe_begin(|| stream.synchronize().is_ok());
+        let probe = || crate::kernel_profile::probe_begin(|| stream.synchronize().is_ok());
         match self.step {
             RowsStep::UnionBuild => {
                 let nsel = words;
@@ -388,12 +380,12 @@ impl MoeRowsOp<'_> {
                 let mut b = self.rk.cuda.stream().launch_builder(&self.rk.f_ubuild);
                 b.arg(&ids).arg(&n32).arg(&mut out);
                 let p = probe();
-                crate::inkling::count_launch();
+                crate::kernel_profile::count_launch();
                 // SAFETY (open): the three arguments of `moe_union_build`;
                 // `ids` holds `nsel` words, `out` `1 + nsel * UNION_W`.
                 unsafe { b.launch(LaunchConfig { grid_dim: (1, 1, 1), block_dim: (32, 1, 1), shared_mem_bytes: 0 }) }
                     .map_err(err("moe_union_build"))?;
-                crate::inkling::probe_end(p, "moe_union_build", || stream.synchronize().is_ok());
+                crate::kernel_profile::probe_end(p, "moe_union_build", || stream.synchronize().is_ok());
                 Ok(Some((CudaStorage::wrap_cuda_slice(out, dev()), Shape::from(n))))
             }
             RowsStep::Shared { down, nsel } => {
@@ -420,14 +412,14 @@ impl MoeRowsOp<'_> {
                     .arg(&tabs.invnorm).arg(x).arg(&mut out).arg(&nblocks).arg(&tail_w).arg(&d_out32).arg(&nsel32).arg(&mat0).arg(&nmat);
                 let name = if down { "moe_shared_wide_down" } else { "moe_shared_wide_gu" };
                 let p = probe();
-                crate::inkling::count_launch();
+                crate::kernel_profile::count_launch();
                 // SAFETY (open): the sixteen arguments of `moe_shared_wide`;
                 // `x` holds `nsel` rows of `d_in` (checked), the table
                 // `1 + nsel * UNION_W` words, `out` `nmat nsel d_out`: warp w
                 // covers pair 2w of an entry below the union's size, the
                 // others return (8 warps a block, `n_out / 16` blocks rounded up).
                 unsafe { b.launch(cfg) }.map_err(err("moe_shared_wide"))?;
-                crate::inkling::probe_end(p, name, || stream.synchronize().is_ok());
+                crate::kernel_profile::probe_end(p, name, || stream.synchronize().is_ok());
                 let shape = if down { Shape::from((nsel, d_out)) } else { Shape::from((2, nsel, d_out)) };
                 Ok(Some((CudaStorage::wrap_cuda_slice(out, dev()), shape)))
             }
@@ -456,13 +448,13 @@ impl MoeRowsOp<'_> {
                     .arg(&tabs.invnorm).arg(x).arg(&mut out).arg(&nblocks).arg(&tail_w).arg(&d_out32).arg(&nsel32);
                 let name = if down { "moe_union_down" } else { "moe_union_gu" };
                 let p = probe();
-                crate::inkling::count_launch();
+                crate::kernel_profile::count_launch();
                 // SAFETY (open): the fourteen arguments of `moe_union_gu` /
                 // `moe_union_down`; `x` holds `nsel` rows of `d_in` (checked),
                 // the table `1 + nsel * UNION_W` words; `d_out` is a multiple
                 // of the warps a block (`moe_layer`), so the grid is exact.
                 unsafe { b.launch(cfg) }.map_err(err("moe union matvec"))?;
-                crate::inkling::probe_end(p, name, || stream.synchronize().is_ok());
+                crate::kernel_profile::probe_end(p, name, || stream.synchronize().is_ok());
                 let shape = if down { Shape::from((nsel, d_out)) } else { Shape::from((2, nsel, d_out)) };
                 Ok(Some((CudaStorage::wrap_cuda_slice(out, dev()), shape)))
             }
@@ -479,12 +471,12 @@ impl MoeRowsOp<'_> {
                 let mut b = self.rk.cuda.stream().launch_builder(&self.rk.f_ucombine);
                 b.arg(yd).arg(&sel).arg(&mut out).arg(&k32).arg(&h32).arg(&t32);
                 let p = probe();
-                crate::inkling::count_launch();
+                crate::kernel_profile::count_launch();
                 // SAFETY (open): the six arguments of `moe_union_combine`;
                 // `yd` `t k hidden` (checked), the routing `2 t k` words.
                 unsafe { b.launch(LaunchConfig { grid_dim: ((n as u32).div_ceil(256), 1, 1), block_dim: (256, 1, 1), shared_mem_bytes: 0 }) }
                     .map_err(err("moe_union_combine"))?;
-                crate::inkling::probe_end(p, "moe_union_combine", || stream.synchronize().is_ok());
+                crate::kernel_profile::probe_end(p, "moe_union_combine", || stream.synchronize().is_ok());
                 Ok(Some((CudaStorage::wrap_cuda_slice(out, dev()), Shape::from((t, l.hidden)))))
             }
             _ => Ok(None),

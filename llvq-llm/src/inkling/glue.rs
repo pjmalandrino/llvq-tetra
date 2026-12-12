@@ -1715,10 +1715,13 @@ pub struct P1Glue {
     _module: llvq_cuda::gpu::Cuda,
 }
 
-/// What the phase 1 levers of a visit read beyond the served inputs; all
-/// `None` is the served visit.
+/// What the phase 1 levers of a visit read beyond the served inputs; the
+/// default (mask 0, all `None`) is the served visit.
 #[derive(Default, Clone, Copy)]
 pub struct P1Extra<'a> {
+    /// The model's phase 1 mask (`Levers::p1`): `gate1`, `bf16w` and `top8`
+    /// are read from it here (audit S8; it was the process-wide `p1` mask).
+    pub mask: u32,
     /// BF16 copies (down, forget, gain) of the query, key and value gates (`bf16w`).
     pub pre_gates_bf: Option<[[&'a Tensor; 3]; 3]>,
     /// BF16 copies (down, forget, gain) of the MLP gate (`bf16w`).
@@ -1759,6 +1762,7 @@ impl P1Layer {
     pub fn extra(&self) -> P1Extra<'_> {
         let g = |i: usize| self.gates.as_ref().map(|g| [&g[i][0], &g[i][1], &g[i][2]]);
         P1Extra {
+            mask: 0,
             pre_gates_bf: match (g(0), g(1), g(2)) {
                 (Some(q), Some(k), Some(v)) => Some([q, k, v]),
                 _ => None,
@@ -2098,7 +2102,7 @@ impl Glue {
             let xa = a.h.apply_op1_no_bwd(&op)?;
             let norms: Vec<&Tensor> = a.norms.iter().collect();
             let bf = x.pre_gates_bf.as_ref().map(|b| &b[..nout]);
-            return self.gates_split(&xa, nout, h, rank, m, g, &norms, a.eps, bf);
+            return self.gates_split(&xa, nout, h, rank, m, g, &norms, a.eps, bf, x.mask);
         }
         let op = Launch {
             name: "glue-pre",
@@ -2132,6 +2136,7 @@ impl Glue {
         norms: &[&Tensor],
         eps: f64,
         bf: Option<&[[&Tensor; 3]]>,
+        mask: u32,
     ) -> Result<Tensor> {
         if n == 0 || n > 3 || msgs.len() != n || gates.len() != n || norms.is_empty() || norms.len() > 3 {
             candle_core::bail!("gates: {n} rows, {} messages, {} gates, {} norms", msgs.len(), gates.len(), norms.len());
@@ -2143,12 +2148,16 @@ impl Glue {
         #[cfg(all(target_os = "linux", feature = "cuda"))]
         let (per, bf) = {
             use crate::inkling::p1;
-            let per = if p1::on(p1::GATE1) { 1 } else { GATE_CHANNELS };
-            let bf = if p1::on(p1::BF16W) { bf.filter(|b| b.len() == n) } else { None };
+            let lv = crate::inkling::Levers { p1: mask, ..crate::inkling::Levers::SERVED };
+            let per = lv.glue_gate_channels(GATE_CHANNELS);
+            let bf = if lv.p1_on(p1::BF16W) { bf.filter(|b| b.len() == n) } else { None };
             (per, bf)
         };
         #[cfg(not(all(target_os = "linux", feature = "cuda")))]
-        let (per, bf) = (GATE_CHANNELS, bf.filter(|_| false));
+        let (per, bf) = {
+            let _ = mask;
+            (GATE_CHANNELS, bf.filter(|_| false))
+        };
         // GateArgs: h, rank, n, n_norms, eps, inv_h, per.
         let args = || Words::default().u(h).u(rank).u(n).u(norms.len()).f(eps as f32).f((1.0 / h as f64) as f32).u(per);
         let at = |i: usize| i.min(n - 1);
@@ -2313,7 +2322,7 @@ impl Glue {
         v.push(Arg::Tensor(a.router_w, experts * h));
         v.push(Arg::Out);
         #[cfg(all(target_os = "linux", feature = "cuda"))]
-        let bf16w = crate::inkling::p1::on(crate::inkling::p1::BF16W);
+        let bf16w = x.mask & crate::inkling::p1::BF16W != 0;
         #[cfg(all(target_os = "linux", feature = "cuda"))]
         let (router_bf, mlp_bf) = if bf16w { (x.router_bf, x.mlp_gate_bf) } else { (None, None) };
         #[cfg(not(all(target_os = "linux", feature = "cuda")))]
@@ -2345,7 +2354,7 @@ impl Glue {
                 let bf = mlp_bf.map(|b| [b]);
                 #[cfg(not(all(target_os = "linux", feature = "cuda")))]
                 let bf: Option<[[&Tensor; 3]; 1]> = None;
-                self.gates_split(&xa, 1, h, rank, &[*m], &[*g], &[a.norm], a.eps, bf.as_ref().map(|b| &b[..]))?.reshape(h)?
+                self.gates_split(&xa, 1, h, rank, &[*m], &[*g], &[a.norm], a.eps, bf.as_ref().map(|b| &b[..]), x.mask)?.reshape(h)?
             }
             _ => out.narrow(0, h, h)?,
         };
@@ -2400,6 +2409,11 @@ impl Glue {
 
     /// `score + bias`, the top `k` and their weights, as `layers::route` on one row.
     pub fn top8(&self, scores: &Tensor, bias: &Tensor, k: usize, scale: f64) -> Result<Top8> {
+        self.top8_p1(scores, bias, k, scale, 0)
+    }
+
+    /// [`Self::top8`] under the model's phase 1 mask (`p1`): `p1_top8` when lever `top8` is on (CUDA).
+    pub fn top8_p1(&self, scores: &Tensor, bias: &Tensor, k: usize, scale: f64, p1: u32) -> Result<Top8> {
         let e = scores.elem_count();
         if e > MAX_EXPERTS || k == 0 || k >= e {
             candle_core::bail!("top8: {k} of {e} experts (at most {MAX_EXPERTS}, and k < experts)");
@@ -2407,10 +2421,12 @@ impl Glue {
         let args = Words::default().u(e).u(k).f(scale as f32);
         let n = e + 2 * k + 1;
         #[cfg(all(target_os = "linux", feature = "cuda"))]
-        let pipe =
-            if crate::inkling::p1::on(crate::inkling::p1::TOP8) { &self.p1_kernels()?.top8 } else { &self.top8 };
+        let pipe = if p1 & crate::inkling::p1::TOP8 != 0 { &self.p1_kernels()?.top8 } else { &self.top8 };
         #[cfg(not(all(target_os = "linux", feature = "cuda")))]
-        let pipe = self.top8_pipe();
+        let pipe = {
+            let _ = p1;
+            self.top8_pipe()
+        };
         let op = Launch {
             name: "glue-top8",
             pipe,

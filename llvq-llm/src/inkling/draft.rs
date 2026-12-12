@@ -191,7 +191,7 @@ fn rope_with(x: &Tensor, c: &Tensor, s: &Tensor) -> Result<Tensor> {
 }
 
 /// Section names of the drafter's census, each with its host-side twin (the time to queue the section's work,
-/// before the drain). Charged under the kernel profile only ([`super::set_kernel_profile`]).
+/// before the drain). Charged inside a census scope only ([`crate::kernel_profile::scope`]).
 pub const SECTIONS: [(&str, &str); 7] = [
     ("draft.embed", "draft.embed.queue"),
     ("draft.block", "draft.block.queue"),

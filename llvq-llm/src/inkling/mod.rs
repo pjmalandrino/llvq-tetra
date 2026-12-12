@@ -39,6 +39,8 @@ pub mod moe_act;
 pub mod p1;
 pub mod tables;
 pub mod units;
+pub mod levers;
+pub use levers::{Levers, RowsLevers};
 #[cfg(test)]
 mod levers_recorded;
 #[cfg(all(target_os = "macos", feature = "metal"))]
@@ -62,8 +64,9 @@ use candle_core::{DType, Device, Result, Tensor};
 /// drafts. The one Rust value of it: `inkrun`, the rows modules (`glue::ROWS_MAX`, the attention and score rows) and
 /// the CUDA head read this constant, and every kernel's own copy is checked against it when this crate compiles
 /// (`ROWS_MAX` of `ink_attn_rows.cu` and `ink_glue_rows.cu`, `Q8_ROWS_MAX` of `ink_attn_rows_q8.cu`, `HEAD_ROWS_MAX`
-/// of `ink_head.cu`). The kernels stay as measured: their value is checked, not injected.
-pub const ROWS_MAX: usize = 8;
+/// of `ink_head.cu`). The kernels stay as measured: their value is checked, not injected. Defined in the portable
+/// half of the kernel runtime ([`crate::fused::ROWS_MAX`]), which the CUDA head reads without the model module.
+pub use crate::fused::ROWS_MAX;
 
 /// The value of `#define NAME <digits>` in a kernel source, at compile time; a missing or empty one stops the build.
 const fn cu_define(src: &str, name: &str) -> usize {
@@ -494,6 +497,9 @@ pub struct Inkling {
     p1_queries: Option<Tensor>,
     /// Whether [`Self::forward`] copies out the drafter's taps ([`ForwardOut::taps`]).
     taps: std::sync::atomic::AtomicBool,
+    /// This model's CUDA levers ([`levers`]): read once at the start of each forward call and handed down to every
+    /// call that chooses a kernel. [`Levers::SERVED`] unless set.
+    levers: std::sync::Mutex<Levers>,
 }
 
 /// The small steps of a one-row visit: candle's operations (the default) or
@@ -590,68 +596,7 @@ pub struct LoadOptions {
 /// P1, each row bit for bit the one-row matvec's.
 pub const DEFAULT_PREFILL_ROWS: usize = 8;
 
-static KERNEL_LAUNCHES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-
-/// One more launch of a kernel of this module's CUDA path (glue, attention,
-/// experts, head): what a decode step is bound by on a fast card.
-pub fn count_launch() {
-    KERNEL_LAUNCHES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-}
-
-/// The launches counted since the last call.
-pub fn take_kernel_launches() -> u64 {
-    KERNEL_LAUNCHES.swap(0, std::sync::atomic::Ordering::Relaxed)
-}
-
-static KERNEL_PROFILE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static KERNEL_TIMES: std::sync::Mutex<std::collections::BTreeMap<&'static str, (u64, f64)>> =
-    std::sync::Mutex::new(std::collections::BTreeMap::new());
-
-/// Time every kernel of the CUDA path on its own: the stream is drained before
-/// and after each launch, so a step under this switch is not a step's time.
-pub fn set_kernel_profile(on: bool) {
-    KERNEL_PROFILE.store(on, std::sync::atomic::Ordering::Relaxed);
-}
-
-/// Drain the stream (`sync`) and start the clock, under [`set_kernel_profile`].
-pub fn probe_begin(sync: impl FnOnce() -> bool) -> Option<std::time::Instant> {
-    if !KERNEL_PROFILE.load(std::sync::atomic::Ordering::Relaxed) {
-        return None;
-    }
-    sync();
-    Some(std::time::Instant::now())
-}
-
-/// Drain the stream and charge the time since [`probe_begin`] to `name`.
-pub fn probe_end(probe: Option<std::time::Instant>, name: &'static str, sync: impl FnOnce() -> bool) {
-    let Some(t) = probe else { return };
-    sync();
-    let s = t.elapsed().as_secs_f64();
-    let mut m = KERNEL_TIMES.lock().expect("kernel times");
-    let e = m.entry(name).or_insert((0, 0.0));
-    e.0 += 1;
-    e.1 += s;
-}
-
-/// Charge `secs` to `name` under [`set_kernel_profile`], with no drain: a
-/// host-side span a caller timed itself (the time to queue a section's work).
-pub fn probe_charge(name: &'static str, secs: f64) {
-    if !KERNEL_PROFILE.load(std::sync::atomic::Ordering::Relaxed) {
-        return;
-    }
-    let mut m = KERNEL_TIMES.lock().expect("kernel times");
-    let e = m.entry(name).or_insert((0, 0.0));
-    e.0 += 1;
-    e.1 += secs;
-}
-
-/// The launches and seconds charged to each kernel since the last call.
-pub fn take_kernel_times() -> Vec<(&'static str, u64, f64)> {
-    let mut m = KERNEL_TIMES.lock().expect("kernel times");
-    let v = m.iter().map(|(k, (n, s))| (*k, *n, *s)).collect();
-    m.clear();
-    v
-}
+pub use crate::kernel_profile::{count_launch, probe_begin, probe_charge, probe_end, take_kernel_launches, take_kernel_times};
 
 /// Turn cudarc's event tracking off on the device's context: two events an
 /// allocation and one a use, which order nothing while the context holds one
@@ -752,16 +697,28 @@ impl MoeSource for TimedMoe<'_> {
         Ok(y)
     }
 
+    fn moe_with(&self, x: &Tensor, routing: &Routing, cfg: &InklingConfig, lv: &Levers) -> Result<Tensor> {
+        self.dev.synchronize()?;
+        let t = std::time::Instant::now();
+        let y = self.inner.moe_with(x, routing, cfg, lv)?;
+        self.dev.synchronize()?;
+        if let Some(v) = self.out.lock().expect("no panic holds this lock").as_mut() {
+            v.push((self.layer, t.elapsed().as_secs_f64()));
+        }
+        Ok(y)
+    }
+
     fn moe_routed_on_device(
         &self,
         x: &Tensor,
         sel: &Tensor,
         experts: usize,
         cfg: &InklingConfig,
+        lv: &Levers,
     ) -> Result<Option<Tensor>> {
         self.dev.synchronize()?;
         let t = std::time::Instant::now();
-        let y = self.inner.moe_routed_on_device(x, sel, experts, cfg)?;
+        let y = self.inner.moe_routed_on_device(x, sel, experts, cfg, lv)?;
         self.dev.synchronize()?;
         if y.is_some() {
             if let Some(v) = self.out.lock().expect("no panic holds this lock").as_mut() {
@@ -903,6 +860,7 @@ impl Inkling {
             #[cfg(all(target_os = "linux", feature = "cuda"))]
             p1_queries: None,
             taps: std::sync::atomic::AtomicBool::new(false),
+            levers: std::sync::Mutex::new(Levers::SERVED),
         })
     }
 
@@ -998,7 +956,7 @@ impl Inkling {
     /// and `wo` put in int8 g64 by [`attn_q8::pack`], read back from the
     /// kernels' BF16 buffers. [`attn_q8::Q8Mode::On`] drops the BF16 buffers
     /// (the int8 form is then the only one, its VRAM is the candidate's);
-    /// [`attn_q8::Q8Mode::Both`] keeps them, and [`attn_q8::set_on`] picks
+    /// [`attn_q8::Q8Mode::Both`] keeps them, and [`Self::set_attention_q8_read`] picks
     /// the form at each launch (an A/B in one process). Returns the SHA-256 of the
     /// decoded values in the order of [`Self::round_attention_q8`] (the Mac
     /// reading's `d4cb2bf2...` on the native file), the matrices, weights,
@@ -1026,7 +984,7 @@ impl Inkling {
             }
             self.dev.synchronize()?;
             self.attn_q8 = mode;
-            attn_q8::set_on(mode == attn_q8::Q8Mode::On);
+            self.set_attention_q8_read(mode == attn_q8::Q8Mode::On);
             Ok((h.finish(), tot))
         }
         #[cfg(not(all(target_os = "linux", feature = "cuda")))]
@@ -1233,7 +1191,7 @@ impl Inkling {
                 }
                 self.p1_queries = Some(Tensor::cat(&self.message_queries, 0)?.contiguous()?);
             }
-            p1::store(mask);
+            self.update_levers(|l| l.p1 = mask);
             Ok(())
         }
         #[cfg(not(all(target_os = "linux", feature = "cuda")))]
@@ -1241,7 +1199,7 @@ impl Inkling {
             if mask != 0 {
                 candle_core::bail!("the phase 1 levers need a Linux build with cuda");
             }
-            p1::store(0);
+            self.update_levers(|l| l.p1 = 0);
             Ok(())
         }
     }
@@ -1250,6 +1208,38 @@ impl Inkling {
     /// computes changes: the taps are copies of states it computes anyway.
     pub fn set_taps(&self, on: bool) {
         self.taps.store(on, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// This model's CUDA levers, as the next forward call reads them.
+    pub fn levers(&self) -> Levers {
+        *self.levers.lock().expect("no panic holds this lock")
+    }
+
+    fn update_levers(&self, f: impl FnOnce(&mut Levers)) {
+        f(&mut self.levers.lock().expect("no panic holds this lock"));
+    }
+
+    /// The kernels of this model's rows passes from the next forward call on ([`RowsLevers`]); the default is the
+    /// served path. Each keeps every bit. Takes `&self` so a bench switches them between the arms of one target.
+    pub fn set_rows_levers(&self, rows: RowsLevers) {
+        self.update_levers(|l| l.rows = rows);
+    }
+
+    /// Time every kernel of this model's forward calls on its own ([`crate::kernel_profile`]), or stop.
+    pub fn set_kernel_profile(&self, on: bool) {
+        self.update_levers(|l| l.kernel_profile = on);
+    }
+
+    /// With both attention forms held ([`attn_q8::Q8Mode::Both`]), read the int8 one in every layer of this model
+    /// (`true`) or the BF16 one. A layer holding one form reads it whatever this says.
+    pub fn set_attention_q8_read(&self, on: bool) {
+        self.update_levers(|l| l.attn_q8 = on);
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        for lw in &self.layers {
+            if let Some(d) = lw.attn.dense.as_ref() {
+                d.w.set_read_q8(on);
+            }
+        }
     }
 
     /// The normed embedding of `ids`, `[T, H]`, as [`Self::forward`] computes it.
@@ -1263,6 +1253,7 @@ impl Inkling {
 
     /// The served head on states `h` `[T, H]` (final normed states, or a drafter's rows): softcapped logits.
     pub fn head_logits(&self, h: &Tensor) -> Result<Tensor> {
+        let _census = crate::kernel_profile::scope(self.levers().kernel_profile);
         self.head(h)
     }
 
@@ -1575,6 +1566,8 @@ impl Inkling {
         all_logits: bool,
         taps: &[usize],
     ) -> Result<(ForwardOut, Vec<Tensor>)> {
+        let lv = self.levers();
+        let _census = crate::kernel_profile::scope(lv.kernel_profile);
         let mut kept: Vec<Option<Tensor>> = vec![None; taps.len()];
         self.check_cache(cache, "forward")?;
         let lc = &self.cfg.loop_config;
@@ -1609,7 +1602,7 @@ impl Inkling {
                 #[cfg(all(target_os = "linux", feature = "cuda"))]
                 {
                     hoisted = None;
-                    if let (Some(g), Some(q), true) = (&self.glue, &self.p1_queries, p1::on(p1::MSGHOIST)) {
+                    if let (Some(g), Some(q), true) = (&self.glue, &self.p1_queries, lv.p1_on(p1::MSGHOIST)) {
                         let (pbs, ph) = prev.as_ref().expect("set above");
                         if ids.len() == 1 && pbs.len() <= glue::MAX_STATES {
                             let states = pbs.iter().map(|s| s.contiguous()).collect::<Result<Vec<_>>>()?;
@@ -1670,12 +1663,12 @@ impl Inkling {
                     let p1l = self.p1_layers.get(layer).and_then(|l| l.as_ref());
                     #[cfg(not(all(target_os = "linux", feature = "cuda")))]
                     let p1l = None;
-                    lw.forward_fused(&self.cfg, &h, &bs, messages.as_deref(), src, slot, g, want_routing, p1l)?
+                    lw.forward_fused(&self.cfg, &h, &bs, messages.as_deref(), src, slot, g, want_routing, p1l, &lv)?
                 }
                 // Several rows: the routing stays on the device when that switch is on and nothing records it.
                 g => {
                     let g = g.as_ref().filter(|_| !record && layers::rows_device_routing());
-                    lw.forward_rows(&self.cfg, &h, &bs, messages.as_deref(), src, slot, self.attn_chunk, g)?
+                    lw.forward_rows(&self.cfg, &h, &bs, messages.as_deref(), src, slot, self.attn_chunk, g, &lv)?
                 }
             };
             #[cfg(not(ink_glue))]
@@ -1738,7 +1731,8 @@ impl Inkling {
     /// when the head is `out_proj`. `None` on the BF16 rows.
     pub fn head_raw(&self) -> Option<(impl Fn(&Tensor) -> Result<Tensor> + '_, usize, f64)> {
         let p = self.out_proj.as_ref()?;
-        Some((move |h: &Tensor| p.project_padded(h), p.vocab(), self.cfg.final_logit_softcapping))
+        let wide = self.levers().rows.wide;
+        Some((move |h: &Tensor| p.project_padded_rows(h, wide), p.vocab(), self.cfg.final_logit_softcapping))
     }
 
     /// `ids` read as [`Self::forward`] would read them one at a time, in one
@@ -1750,6 +1744,8 @@ impl Inkling {
     /// taps when they are on.
     #[cfg(ink_glue)]
     pub fn forward_rows_exact(&self, ids: &[u32], cache: &mut InklingCache) -> Result<ForwardOut> {
+        let lv = self.levers();
+        let _census = crate::kernel_profile::scope(lv.kernel_profile);
         let g = self.glue.as_ref().ok_or_else(|| candle_core::Error::msg("forward_rows_exact: no fused glue"))?;
         self.check_cache(cache, "forward_rows_exact")?;
         if !self.routing_on_device {
@@ -1811,7 +1807,7 @@ impl Inkling {
                 LayerExperts::Source(s) => s.as_ref(),
             };
             let slot = &mut cache.slots[self.slot(layer, pass)];
-            let next = lw.forward_fused_rows(&self.cfg, &h, &bs, &messages, src, slot, g)?;
+            let next = lw.forward_fused_rows(&self.cfg, &h, &bs, &messages, src, slot, g, &lv)?;
             for r in 0..n {
                 if lw.boundary {
                     bs[r].push(h[r].clone());
@@ -1950,11 +1946,17 @@ impl Inkling {
     /// rows widened to f32 a chunk at a time, or the logits of `out_proj`
     /// when it is set.
     fn head(&self, h: &Tensor) -> Result<Tensor> {
+        self.head_rows(h, &self.levers())
+    }
+
+    /// [`Self::head`] under the levers `lv` of the forward call that reads it: the rows kernels choose how many
+    /// rows a launch of the int4 head takes, each row's logits unchanged.
+    fn head_rows(&self, h: &Tensor, lv: &Levers) -> Result<Tensor> {
         if layers::phases::switch("skip_head") {
             return Tensor::zeros((h.dim(0)?, self.cfg.unpadded_vocab_size), DType::F32, h.device());
         }
         if let Some(p) = &self.out_proj {
-            let logits = p.project(h)?;
+            let logits = p.project_rows(h, lv.rows.wide)?;
             let cap = self.cfg.final_logit_softcapping;
             return (logits / cap)?.tanh()? * cap;
         }

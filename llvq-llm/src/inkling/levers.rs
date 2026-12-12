@@ -1,0 +1,227 @@
+//! The levers of the CUDA path of one Inkling model, as one configuration value (audit S8,
+//! `docs/archive/audit-code-2026-12-12.md`). Seven process-wide switches became the fields of [`Levers`]: the rows
+//! kernels (`ROWS_WIDE`, `ROWS_SHARED`, `ROWS_LEVERS` of `fused_cuda`, `UNION` of `fused_cuda::moe_rows`), the int8
+//! attention read with both forms held (`attn_q8::ON`), the phase 1 mask (`p1::MASK`) and the kernel census
+//! (`KERNEL_PROFILE`). The model owns one ([`super::Inkling::levers`]), built from the command line or a served
+//! config, and hands it down to every call that chooses a kernel: two models in one process never share it.
+//!
+//! The Mac half has the same shape (`layers::phases::Switches`, commit 7a7540f2): names resolved once into booleans,
+//! a dispatch site reads a field. Every default is the served path: [`Levers::SERVED`] is all off.
+//!
+//! The choices themselves are the functions below, so a host test pins what each configuration selects
+//! ([`tests::every_job_configuration_selects_what_it_selected_before`] against `levers_recorded.rs`, recorded
+//! before the change).
+
+use super::p1;
+use crate::fused::MoeRowsPath;
+
+/// The kernels of a rows pass (stage fT, `Inkling::forward_rows`), each the same bits as the default on its host
+/// replay. All off by default; `shared` and `once` act only under `wide`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct RowsLevers {
+    /// The wide kernels: the routed experts two output rows a warp over every slot (`moe_slots_wide`), the dense
+    /// attention on packed rows and 16-byte loads (`ad_*_rows_w`, `ad_*_rows_q8w`), the router a warp a row and
+    /// expert, the int4 head in one launch for the rows (`tv_emb_q4_xf_rows`).
+    pub wide: bool,
+    /// Under `wide`, each expert of the rows' union read and decoded once for every slot naming it
+    /// (`moe_shared_wide`).
+    pub shared: bool,
+    /// Each expert of the rows' union read once (`moe_union_*`), whatever `wide` says.
+    pub union: bool,
+    /// Under `wide` with the int8 attention, the dequantize-once forms (`ad_products_rows_q8d`, `ad_out_rows_q8d`);
+    /// with phase 1 `rotreg` on, the experts' down rotation of the rows through `moe_rot_p1` in registers.
+    pub once: bool,
+}
+
+/// One model's CUDA levers. [`Levers::SERVED`] is the served path.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Levers {
+    pub rows: RowsLevers,
+    /// With both attention forms held (`attn_q8::Q8Mode::Both`), read the int8 one. A layer holding one form reads
+    /// it whatever this says.
+    pub attn_q8: bool,
+    /// The phase 1 mask ([`p1`]); 0 is the served path.
+    pub p1: u32,
+    /// Time every kernel on its own ([`crate::kernel_profile`]): a census, not a step's time.
+    pub kernel_profile: bool,
+}
+
+/// The int8 g64 or BF16 form, and the kernels, of the dense attention of a rows pass.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AttnRowsForm {
+    Plain,
+    Wide,
+    Q8,
+    Q8Wide,
+    Q8Once,
+}
+
+impl AttnRowsForm {
+    /// `(products, out)` kernels, and whether the rows are packed first (`ad_pack_rows`).
+    pub fn kernels(self) -> (&'static str, &'static str, bool) {
+        match self {
+            AttnRowsForm::Plain => ("ad_products_rows", "ad_out_rows", false),
+            AttnRowsForm::Wide => ("ad_products_rows_w", "ad_out_rows_w", true),
+            AttnRowsForm::Q8 => ("ad_products_rows_q8", "ad_out_rows_q8", false),
+            AttnRowsForm::Q8Wide => ("ad_products_rows_q8w", "ad_out_rows_q8w", true),
+            AttnRowsForm::Q8Once => ("ad_products_rows_q8d", "ad_out_rows_q8d", true),
+        }
+    }
+}
+
+impl Levers {
+    /// The served path: every lever off.
+    pub const SERVED: Levers =
+        Levers { rows: RowsLevers { wide: false, shared: false, union: false, once: false }, attn_q8: false, p1: 0, kernel_profile: false };
+
+    /// Whether phase 1 lever `bit` is on.
+    pub fn p1_on(&self, bit: u32) -> bool {
+        self.p1 & bit != 0
+    }
+
+    /// How a rows pass reads the routed experts: the union first, then shared under wide, then wide.
+    pub fn moe_rows_path(&self) -> MoeRowsPath {
+        let r = self.rows;
+        if r.union {
+            MoeRowsPath::Union
+        } else if r.wide && r.shared {
+            MoeRowsPath::Shared
+        } else if r.wide {
+            MoeRowsPath::Wide
+        } else {
+            MoeRowsPath::Slots
+        }
+    }
+
+    /// Whether a rows pass rotates the experts' down inputs through `moe_rot_p1` (rows levers and `rotreg`).
+    pub fn moe_rows_down_p1(&self) -> bool {
+        self.rows.once && self.p1_on(p1::ROTREG)
+    }
+
+    /// The dense attention of a rows pass, `q8` whether the layer reads its int8 form.
+    pub fn attn_rows_form(&self, q8: bool) -> AttnRowsForm {
+        match (self.rows.wide, q8, self.rows.once) {
+            (false, false, _) => AttnRowsForm::Plain,
+            (false, true, _) => AttnRowsForm::Q8,
+            (true, false, _) => AttnRowsForm::Wide,
+            (true, true, false) => AttnRowsForm::Q8Wide,
+            (true, true, true) => AttnRowsForm::Q8Once,
+        }
+    }
+
+    /// Whether a layer's attention reads its int8 form: always when it is the only form held, never when only the
+    /// BF16 one is, as [`Self::attn_q8`] says when both are.
+    pub fn use_q8(&self, bf16_held: bool, q8_held: bool) -> bool {
+        match (bf16_held, q8_held) {
+            (_, false) => false,
+            (false, true) => true,
+            (true, true) => self.attn_q8,
+        }
+    }
+
+    /// Channels a warp of the one-row gates (`gate1`: one; else 16, `GATE_CHANNELS`).
+    pub fn glue_gate_channels(&self, served: usize) -> usize {
+        if self.p1_on(p1::GATE1) {
+            1
+        } else {
+            served
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::levers_recorded::RECORDED;
+    use super::super::units::{attn, glue, AttnUnit, DRAFT_CU};
+    use super::*;
+
+    /// What a configuration selects, site by site, composed from the functions the CUDA path calls; `rows` when an
+    /// arm runs rows passes, `bf16_held` and `q8_held` the attention forms the layers hold.
+    fn selection(lv: &Levers, rows: bool, bf16_held: bool, q8_held: bool) -> Vec<(&'static str, String)> {
+        let q8 = lv.use_q8(bf16_held, q8_held);
+        let bf16w = lv.p1_on(p1::BF16W);
+        let mut v = vec![
+            ("attn", if q8 { "ad_products_q8 ad_out_q8" } else { "ad_products ad_out" }.to_string()),
+            (
+                "glue gates",
+                format!(
+                    "{} {}/{}",
+                    if bf16w { "p1_gate_down_bf" } else { "glue_gate_down" },
+                    if bf16w { "p1_gate_apply_bf" } else { "glue_gate_apply" },
+                    lv.glue_gate_channels(16)
+                ),
+            ),
+            ("glue messages", if lv.p1_on(p1::MSGHOIST) { "glue_msg a pass" } else { "glue_msg a visit" }.to_string()),
+            ("glue router", if bf16w { "p1_router_bf" } else { "glue_router" }.to_string()),
+            ("glue top8", if lv.p1_on(p1::TOP8) { "p1_top8" } else { "glue_top8" }.to_string()),
+            ("moe rotations", if lv.p1_on(p1::ROTREG) { "moe_rot_p1" } else { "moe_rot" }.to_string()),
+        ];
+        if rows {
+            let (products, out, packed) = lv.attn_rows_form(q8).kernels();
+            let pack = if packed { "ad_pack_rows " } else { "" };
+            v.push(("rows attn", format!("{pack}{products} {out}")));
+            v.push(("rows glue router", if lv.rows.wide { "glue_router_rows_w" } else { "glue_router_rows" }.to_string()));
+            v.push(("rows head", if lv.rows.wide { "tv_emb_q4_xf_rows" } else { "tv_emb_q4_xf" }.to_string()));
+            v.push(("rows moe", lv.moe_rows_path().kernels().to_string()));
+            v.push(("rows moe down rotation", if lv.moe_rows_down_p1() { "moe_rot_p1" } else { "moe_rot" }.to_string()));
+        }
+        v
+    }
+
+    /// The pinned units a configuration compiles, as `levers_recorded.rs` lists them.
+    fn units(lv: &Levers, rows: bool, q8_held: bool, draft_fused: bool) -> Vec<(&'static str, String)> {
+        let hash = |t: String| llvq_artifact::sha256::sha256_hex(t.as_bytes())[..8].to_string();
+        let mut v = vec![("attn", hash(attn(AttnUnit::Attn)))];
+        if q8_held {
+            v.push(("attn q8", hash(attn(AttnUnit::Q8))));
+        }
+        if rows {
+            v.push(("attn rows", hash(attn(AttnUnit::Rows))));
+        }
+        if draft_fused {
+            v.push(("draft", hash(DRAFT_CU.to_string())));
+        }
+        v.push(("glue", hash(glue(false))));
+        if lv.p1 != 0 {
+            v.push(("phase 1 glue", hash(glue(true))));
+        }
+        v
+    }
+
+    /// The four configurations of the card jobs (base, and `--attn-q8 on --p1 five`; plain, and the auto arms on
+    /// the fused drafter with the shared rows kernels) select, built as one value, the kernels and units the
+    /// process-wide switches selected at 39cdf0d4.
+    #[test]
+    fn every_job_configuration_selects_what_it_selected_before() {
+        let auto = RowsLevers { wide: true, shared: true, union: false, once: false };
+        let q8five = Levers { attn_q8: true, p1: p1::FIVE, ..Levers::SERVED };
+        // (name, levers, rows passes, int8 attention held alone, fused drafter)
+        let configs = [
+            ("base plain", Levers::SERVED, false, false, false),
+            ("base auto", Levers { rows: auto, ..Levers::SERVED }, true, false, true),
+            ("q8five plain", q8five, false, true, false),
+            ("q8five auto", Levers { rows: auto, ..q8five }, true, true, true),
+        ];
+        assert_eq!(configs.len(), RECORDED.len());
+        for ((name, lv, rows, q8, draft), r) in configs.into_iter().zip(&RECORDED) {
+            assert_eq!(name, r.config);
+            let got = selection(&lv, rows, !q8, q8);
+            let want: Vec<(&str, String)> = r.kernels.iter().map(|&(s, k)| (s, k.to_string())).collect();
+            assert_eq!(got, want, "{name}: kernels");
+            let want: Vec<(&str, String)> = r.units.iter().map(|&(u, h)| (u, h.to_string())).collect();
+            assert_eq!(units(&lv, rows, q8, draft), want, "{name}: units");
+        }
+    }
+
+    /// The served value is every lever off, and the default is the served value.
+    #[test]
+    fn the_served_levers_are_all_off() {
+        assert_eq!(Levers::default(), Levers::SERVED);
+        let s = Levers::SERVED;
+        assert_eq!(s.moe_rows_path(), MoeRowsPath::Slots);
+        assert!(!s.moe_rows_down_p1());
+        assert_eq!(s.attn_rows_form(false), AttnRowsForm::Plain);
+        assert_eq!(s.glue_gate_channels(16), 16);
+        assert!(!s.use_q8(true, true) && s.use_q8(false, true) && !s.use_q8(true, false));
+    }
+}

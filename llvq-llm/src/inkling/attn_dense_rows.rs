@@ -13,6 +13,7 @@ use super::{tau_of, Arg, AttnDense, AttnDenseWeights, KvRing, KvRings, Launch, P
 
 /// Rows a call holds, `ROWS_MAX` of `ink_attn_rows.cu` and `Q8_ROWS_MAX` of `ink_attn_rows_q8.cu` (checked at
 /// compile time against this value).
+use crate::inkling::levers::{AttnRowsForm, Levers};
 use crate::inkling::ROWS_MAX;
 
 const SRC_ROWS_Q8_CUDA: &str = include_str!("../../kernels/ink_attn_rows_q8.cu");
@@ -143,7 +144,8 @@ impl AttnDense {
     /// Launches 1 and 2 for T rows at absolute positions `pos0..pos0 + T`:
     /// `x` `[T, nout, hidden]` (`nout` 1: one input; 3: query, key, value).
     /// The rings are read, not moved.
-    pub fn stage_in_rows(&self, w: &AttnDenseWeights, x: &Tensor, pos0: usize, rings: &KvRings) -> Result<StageInRows> {
+    /// `lv` is the model's levers: the wide forms and the dequantize-once forms ([`Levers::attn_rows_form`]).
+    pub fn stage_in_rows(&self, w: &AttnDenseWeights, x: &Tensor, pos0: usize, rings: &KvRings, lv: &Levers) -> Result<StageInRows> {
         let (t, nout, h) = x.dims3()?;
         if t == 0 || t > ROWS_MAX || !(nout == 1 || nout == 3) || h != w.hidden {
             candle_core::bail!("stage_in_rows: inputs {:?} for {} hidden", x.dims(), w.hidden);
@@ -163,7 +165,8 @@ impl AttnDense {
         let x = x.contiguous()?;
         let (xk, xv) = if nout == 3 { (h, 2 * h) } else { (0, 0) };
         let pargs = Words::default().u(h).u(l.rows).u(l.q_rows).u(l.k_rows).u(t).u(nout * h).u(xk).u(xv);
-        if crate::fused_cuda::rows_wide() {
+        let form = lv.attn_rows_form(w.use_q8());
+        if lv.rows.wide {
             // The rows packed from a fresh allocation, then the products on
             // 16-byte loads (`ink_attn_rows.cu`, the wide forms).
             let n = nout * h;
@@ -171,7 +174,7 @@ impl AttnDense {
             let prod = if w.use_q8() {
                 let q = w.q8.as_ref().expect("use_q8");
                 let kq = self.rows_q8_kernels(x.device())?;
-                let once = crate::fused_cuda::rows_levers();
+                let once = form == AttnRowsForm::Q8Once;
                 Launch {
                     name: if once { "attn-dense-products-rows-q8d" } else { "attn-dense-products-rows-q8w" },
                     pipe: if once { &kq.products_d } else { &kq.products_w },
@@ -299,14 +302,16 @@ impl AttnDense {
 
     /// `(a_t * gate_t) @ wo.T` for T rows, `[T, hidden]`: `a` the score
     /// launch's output, row t's attention output at `t * a_stride`.
-    pub fn stage_out_rows(&self, w: &AttnDenseWeights, a: &Tensor, a_stride: usize, st: &StageInRows) -> Result<Tensor> {
+    /// `lv` as [`Self::stage_in_rows`].
+    pub fn stage_out_rows(&self, w: &AttnDenseWeights, a: &Tensor, a_stride: usize, st: &StageInRows, lv: &Levers) -> Result<Tensor> {
         let din = w.heads * w.head_dim;
         let t = st.t;
         if a.elem_count() < (t - 1) * a_stride + din || a_stride < din {
             candle_core::bail!("stage_out_rows: {} values for {t} rows of stride {a_stride}", a.elem_count());
         }
         let gate = st.from(st.oo_g)?;
-        if crate::fused_cuda::rows_wide() {
+        let form = lv.attn_rows_form(w.use_q8());
+        if lv.rows.wide {
             // Each row's `a * gate` packed by the same rounded product, then
             // the projection on 16-byte loads.
             let k = self.rows_kernels(a.device())?;
@@ -315,7 +320,7 @@ impl AttnDense {
             let op = if w.use_q8() {
                 let q = w.q8.as_ref().expect("use_q8");
                 let kq = self.rows_q8_kernels(a.device())?;
-                let once = crate::fused_cuda::rows_levers();
+                let once = form == AttnRowsForm::Q8Once;
                 Launch {
                     name: if once { "attn-dense-out-rows-q8d" } else { "attn-dense-out-rows-q8w" },
                     pipe: if once { &kq.out_d } else { &kq.out_w },

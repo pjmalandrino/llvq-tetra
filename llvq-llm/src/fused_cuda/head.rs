@@ -74,20 +74,28 @@ impl FusedRuntime {
         })
     }
 
-    /// `h` `[.., d]` f32 through the table: f32 `[.., rows]`.
+    /// `h` `[.., d]` f32 through the table: f32 `[.., rows]`, a launch a row.
     pub fn head_q4_f32(&self, t: &Q4HeadF32, h: &Tensor) -> candle_core::Result<Tensor> {
+        self.head_q4_f32_rows(t, h, false)
+    }
+
+    /// [`Self::head_q4_f32`], with up to `ROWS_MAX` rows a launch when `wide` (`tv_emb_q4_xf_rows`, each row's
+    /// logits the one-row launch's): the model's rows levers, handed down as an argument.
+    pub fn head_q4_f32_rows(&self, t: &Q4HeadF32, h: &Tensor, wide: bool) -> candle_core::Result<Tensor> {
         let d = *h.dims().last().expect("rank >= 1");
         if d != t.d {
             candle_core::bail!("{}: hidden of {d} for d={}", t.name, t.d);
         }
         let h = h.to_dtype(DType::F32)?.contiguous()?;
-        h.apply_op1_no_bwd(&HeadF32Op { rt: self, t })
+        h.apply_op1_no_bwd(&HeadF32Op { rt: self, t, wide })
     }
 }
 
 struct HeadF32Op<'a> {
     rt: &'a FusedRuntime,
     t: &'a Q4HeadF32,
+    /// Several rows a launch ([`FusedRuntime::head_q4_f32_rows`]).
+    wide: bool,
 }
 
 impl candle_core::CustomOp1 for HeadF32Op<'_> {
@@ -123,12 +131,12 @@ impl candle_core::CustomOp1 for HeadF32Op<'_> {
             shared_mem_bytes: (t.d * 4) as u32,
         };
         let (d, gpr) = (t.d as u32, t.gpr);
-        // The wide rows (`super::rows_wide`): up to ROWS_MAX rows a
+        // The wide rows (`self.wide`): up to ROWS_MAX rows a
         // launch, each row's activation read as 16-byte loads, so its start
         // must be a multiple of 4 floats (`d` is a multiple of 64).
-        if super::rows_wide() && n > 1 && start % 4 == 0 {
+        if self.wide && n > 1 && start % 4 == 0 {
             // `HEAD_ROWS_MAX` of `ink_head.cu`, checked at compile time against this value.
-            use crate::inkling::ROWS_MAX as HEAD_ROWS_MAX;
+            use crate::fused::ROWS_MAX as HEAD_ROWS_MAX;
             let cfg = LaunchConfig { grid_dim: ((t.rows as u32) * 32 / THREADS, 1, 1), block_dim: (THREADS, 1, 1), shared_mem_bytes: 0 };
             let vocab = t.rows as u32;
             for r0 in (0..n).step_by(HEAD_ROWS_MAX) {
@@ -136,15 +144,15 @@ impl candle_core::CustomOp1 for HeadF32Op<'_> {
                 let (x_off, y_off) = ((start + r0 * t.d) as u32, (r0 * t.rows) as u32);
                 let mut b = stream.launch_builder(&t.f_rows);
                 b.arg(&t.wq).arg(&t.scales).arg(&t.biases).arg(x).arg(&mut y).arg(&d).arg(&gpr).arg(&x_off).arg(&y_off).arg(&nr).arg(&vocab);
-                let probe = crate::inkling::probe_begin(|| stream.synchronize().is_ok());
-                crate::inkling::count_launch();
+                let probe = crate::kernel_profile::probe_begin(|| stream.synchronize().is_ok());
+                crate::kernel_profile::count_launch();
                 // SAFETY: as the one-row launches below, for rows r0 .. r0 + nr:
                 // the eleven arguments of `tv_emb_q4_xf_rows`; row r0 + i reads
                 // `x[x_off + i d .. + d]` (16-byte aligned: the slice's start
                 // and `start % 4 == 0`, `d % 64 == 0`) and writes
                 // `y[y_off + i rows + row]` for every `row < rows`.
                 unsafe { b.launch(cfg) }.map_err(|e| candle_core::Error::msg(format!("tv_emb_q4_xf_rows: {e}")))?;
-                crate::inkling::probe_end(probe, "tv_emb_q4_xf_rows", || stream.synchronize().is_ok());
+                crate::kernel_profile::probe_end(probe, "tv_emb_q4_xf_rows", || stream.synchronize().is_ok());
             }
             let mut dims = layout.dims().to_vec();
             *dims.last_mut().expect("rank >= 1") = t.rows;
@@ -154,8 +162,8 @@ impl candle_core::CustomOp1 for HeadF32Op<'_> {
             let (x_off, y_off) = ((start + r * t.d) as u32, (r * t.rows) as u32);
             let mut b = stream.launch_builder(&t.f);
             b.arg(&t.wq).arg(&t.scales).arg(&t.biases).arg(x).arg(&mut y).arg(&d).arg(&gpr).arg(&x_off).arg(&y_off);
-            let probe = crate::inkling::probe_begin(|| stream.synchronize().is_ok());
-                crate::inkling::count_launch();
+            let probe = crate::kernel_profile::probe_begin(|| stream.synchronize().is_ok());
+                crate::kernel_profile::count_launch();
                 // SAFETY: the launch contract (`fused_cuda` module doc). L1:
                 // the nine arguments of `tv_emb_q4_xf` (`kernels/ink_head.cu`),
                 // `x` and `y` f32. L3: the table holds `rows * d / 8` words
@@ -164,7 +172,7 @@ impl candle_core::CustomOp1 for HeadF32Op<'_> {
                 // `start + n * d` and `n * rows` fit a `u32` (unchecked casts
                 // above). L4: `rows % 8 == 0`. `t.f` holds its module alive.
                 unsafe { b.launch(cfg) }.map_err(|e| candle_core::Error::msg(format!("tv_emb_q4_xf: {e}")))?;
-                crate::inkling::probe_end(probe, "tv_emb_q4_xf", || stream.synchronize().is_ok());
+                crate::kernel_profile::probe_end(probe, "tv_emb_q4_xf", || stream.synchronize().is_ok());
         }
         let mut dims = layout.dims().to_vec();
         *dims.last_mut().expect("rank >= 1") = t.rows;

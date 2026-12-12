@@ -84,3 +84,34 @@ pub use transcode::{golay70_gpu_class_table, golay70_gpu_codewords, Transcoder};
 
 #[cfg(test)]
 mod tests;
+
+/// How a rows pass of the routed experts reads its experts (`fused_cuda::FusedRuntime::moe_rows_forward`): chosen
+/// by the model's rows levers (`inkling::Levers::moe_rows_path`) and handed to the kernel runtime as an argument.
+/// Every path gives the same bits, on the host replay (`llvq-cuda/tests/ink_rows_matches_served.rs`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MoeRowsPath {
+    /// Once a slot: the served `moe_tetra_gu`, then `moe_tetra_down_rows`. The default.
+    Slots,
+    /// Each expert of the rows' union read once (`moe_union_*`).
+    Union,
+    /// Every slot in one launch a matrix kind, two output rows a warp (`moe_slots_wide`).
+    Wide,
+    /// Each union expert read and decoded once for every slot naming it (`moe_shared_wide`).
+    Shared,
+}
+
+impl MoeRowsPath {
+    /// The kernels of the path, in launch order, the down rotation apart (`moe_rot` or `moe_rot_p1`).
+    pub fn kernels(self) -> &'static str {
+        match self {
+            MoeRowsPath::Slots => "moe_rot_rows moe_tetra_gu moe_tetra_down_rows",
+            MoeRowsPath::Union => "moe_rot_rows moe_union_build moe_union_gu moe_union_down moe_union_combine",
+            MoeRowsPath::Wide => "moe_rot_rows moe_slots_wide moe_union_combine",
+            MoeRowsPath::Shared => "moe_rot_rows moe_union_build moe_shared_wide moe_union_combine",
+        }
+    }
+}
+
+/// The most rows one rows pass takes: [`crate::inkling::ROWS_MAX`], defined here so the kernel runtime reads it
+/// without the model module (audit S9). The kernels' own copies are checked against it where the model compiles.
+pub const ROWS_MAX: usize = 8;

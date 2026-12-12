@@ -13,12 +13,10 @@
 //! two functions, so the SHA-256 of the decoded values is the same number in
 //! both, and the Mac's `d4cb2bf2...` on the native file.
 //!
-//! The switch. [`set_on`] selects the int8 kernels in every layer that holds
-//! both forms (`Q8Mode::Both`, an A/B in one process); a layer that holds
-//! only the int8 form (`Q8Mode::On`) always reads it. Process-wide, read at
-//! each launch, as `inkling::p1`'s mask.
-
-use std::sync::atomic::{AtomicBool, Ordering};
+//! The switch. `Inkling::set_attention_q8_read` selects the int8 kernels in
+//! every layer of that model that holds both forms (`Q8Mode::Both`, an A/B in
+//! one process); a layer that holds only the int8 form (`Q8Mode::On`) always
+//! reads it. The model's (`Levers::attn_q8`, audit S8), not the process's.
 
 use llvq_artifact::{QuantData, RawData, RawTensor};
 
@@ -33,7 +31,7 @@ pub enum Q8Mode {
     Off,
     /// int8 only: the BF16 buffers are dropped. The candidate served form.
     On,
-    /// Both, the int8 read when [`on`] says so: the A/B of one process.
+    /// Both, the int8 read when the model's levers say so (`Levers::attn_q8`): the A/B of one process.
     Both,
 }
 
@@ -45,18 +43,6 @@ impl Q8Mode {
             Q8Mode::Both => "both",
         }
     }
-}
-
-static ON: AtomicBool = AtomicBool::new(false);
-
-/// Whether a layer holding both forms reads the int8 one.
-pub fn on() -> bool {
-    ON.load(Ordering::Relaxed)
-}
-
-/// Select the int8 form (`true`) or the BF16 one in every layer holding both.
-pub fn set_on(v: bool) {
-    ON.store(v, Ordering::Relaxed);
 }
 
 /// What `AttnDenseWeights::to_q8` reports for one layer, or summed.
@@ -268,11 +254,7 @@ mod tests {
     }
 
     #[test]
-    fn the_switch() {
-        set_on(true);
-        assert!(on());
-        set_on(false);
-        assert!(!on());
+    fn the_served_mode_is_off() {
         assert_eq!(Q8Mode::default(), Q8Mode::Off);
     }
 }

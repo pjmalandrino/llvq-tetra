@@ -1225,6 +1225,10 @@ pub struct AttnDenseWeights {
     /// The int8 g64 form, when `Inkling::set_attention_q8` built it.
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     q8: Option<Q8Bufs>,
+    /// With both forms held, read the int8 one: the model's `Levers::attn_q8`, copied here by
+    /// `Inkling::set_attention_q8_read` (audit S8; it was the process-wide `attn_q8::ON`).
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    read_q8: std::sync::atomic::AtomicBool,
     /// `q_scale | rel_scale | rel_proj | key conv | value conv`.
     small: Buf,
     lay: Offsets,
@@ -1552,27 +1556,31 @@ impl AttnDenseWeights {
             wo: Some(if q8_only() { up_u16(device, &[0u16])? } else { up_u16(device, &bf16_bits("wo", w.wo)?)? }),
             #[cfg(all(target_os = "linux", feature = "cuda"))]
             q8: None,
+            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            read_q8: std::sync::atomic::AtomicBool::new(false),
             small: up_u16(device, &small)?,
             lay,
         })
     }
 
     /// Whether the kernels read this layer's int8 form: always when it is
-    /// the only form, when [`super::attn_q8::on`] says so when both are
-    /// held, never on Metal.
+    /// the only form, as the model's levers say when both are held
+    /// ([`super::Levers::use_q8`], [`Self::set_read_q8`]), never on Metal.
     pub fn use_q8(&self) -> bool {
         #[cfg(all(target_os = "linux", feature = "cuda"))]
         {
-            match (&self.rows, &self.q8) {
-                (_, None) => false,
-                (None, Some(_)) => true,
-                (Some(_), Some(_)) => super::attn_q8::on(),
-            }
+            super::Levers { attn_q8: self.read_q8.load(std::sync::atomic::Ordering::Relaxed), ..super::Levers::SERVED }.use_q8(self.rows.is_some(), self.q8.is_some())
         }
         #[cfg(not(all(target_os = "linux", feature = "cuda")))]
         {
             false
         }
+    }
+
+    /// With both forms held, read the int8 one (`true`) or the BF16 one: the model's `Levers::attn_q8`.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    pub fn set_read_q8(&self, on: bool) {
+        self.read_q8.store(on, std::sync::atomic::Ordering::Relaxed);
     }
 
     /// What [`FusedAttn::widen`] reads: the rows' and `wo`'s int8 form when

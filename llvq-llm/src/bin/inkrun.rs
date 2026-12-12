@@ -248,6 +248,8 @@ use serde_json::{json, Value};
 
 use llvq_llm::inkling::layers::phases;
 use llvq_llm::inkling::Inkling;
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+use llvq_llm::inkling::RowsLevers;
 use llvq_llm::lm::CausalLm;
 
 use llvq_llm::decode::{AutoK, AutoRule, Calibrated};
@@ -324,7 +326,7 @@ struct Args {
     rows: Vec<usize>,
     rows_kinds: Vec<char>,
     /// `--rows-levers on`: the rows passes of `--spec` take the night's rows
-    /// levers (`fused_cuda::set_rows_levers`): the int8 attention rows
+    /// levers (`RowsLevers::once`): the int8 attention rows
     /// dequantized once a chunk, and `rotreg` in the down rotation under `--p1`.
     rows_levers: bool,
     /// `--draft-levers old,prep,fused`: the drafter's paths timed and checked under `--spec` (`old` first).
@@ -861,7 +863,6 @@ fn visit_arm(model: &Inkling, prompt: &[u32], n: usize, dev: &Device) -> Result<
 /// `--q8-ab`: the BF16 attention rows and their int8 form alternated round
 /// by round in one process (the module's doc).
 fn q8_ab(model: &mut Inkling, args: &Args, dev: &Device, prompt: &[u32], rounds: usize, provenance: Value) -> Result<()> {
-    use llvq_llm::inkling::attn_q8;
     let med = |v: &[f64]| -> f64 {
         let mut v = v.to_vec();
         v.sort_by(f64::total_cmp);
@@ -877,7 +878,7 @@ fn q8_ab(model: &mut Inkling, args: &Args, dev: &Device, prompt: &[u32], rounds:
         let order = if r % 2 == 0 { [0usize, 1] } else { [1, 0] };
         let mut round_med = [0.0f64; 2];
         for arm in order {
-            attn_q8::set_on(arm == 1);
+            model.set_attention_q8_read(arm == 1);
             let run = visit_arm(model, prompt, args.n, dev)?;
             let same = match &first[arm] {
                 None => true,
@@ -899,9 +900,9 @@ fn q8_ab(model: &mut Inkling, args: &Args, dev: &Device, prompt: &[u32], rounds:
         // tok/s of q8 over tok/s of base
         ratios.push(round_med[0] / round_med[1]);
     }
-    attn_q8::set_on(true);
+    model.set_attention_q8_read(true);
     let bytes = model.attention_q8_bytes_per_token();
-    attn_q8::set_on(false);
+    model.set_attention_q8_read(false);
     let (b0, q0) = (first[0].as_ref().expect("one round"), first[1].as_ref().expect("one round"));
     let first_diff = b0.tokens.iter().zip(&q0.tokens).position(|(a, b)| a != b);
     let mut files = serde_json::Map::new();
@@ -959,7 +960,6 @@ fn log_softmax(v: &[f32]) -> Vec<f64> {
 /// a prefill of `from` tokens then one-row steps fed the true tokens, the two
 /// logits rows of each position compared.
 fn q8_kl(model: &Inkling, ids: &[u32], from: usize, n: usize, file: &std::path::Path) -> Result<Value> {
-    use llvq_llm::inkling::attn_q8;
     if ids.len() < from + n - 1 {
         bail!("--q8-kl {}: {} tokens, {from} + {} wanted", file.display(), ids.len(), n - 1);
     }
@@ -973,7 +973,7 @@ fn q8_kl(model: &Inkling, ids: &[u32], from: usize, n: usize, file: &std::path::
     for i in 0..n {
         let mut r: [Vec<f32>; 2] = [vec![], vec![]];
         for arm in 0..2 {
-            attn_q8::set_on(arm == 1);
+            model.set_attention_q8_read(arm == 1);
             let logits = if i == 0 {
                 CausalLm::prefill(model, &ids[..from], &mut caches[arm])?
             } else {
@@ -989,7 +989,7 @@ fn q8_kl(model: &Inkling, ids: &[u32], from: usize, n: usize, file: &std::path::
             agree += 1;
         }
     }
-    attn_q8::set_on(false);
+    model.set_attention_q8_read(false);
     let mean = kl.iter().sum::<f64>() / n as f64;
     let mut sorted = kl.clone();
     sorted.sort_by(f64::total_cmp);
@@ -1112,13 +1112,13 @@ enum RowsArm {
     /// kernels over `T` rows, every row's logits, then its commit of the `T`.
     Fused(usize),
     /// `Fused` with each expert of the rows' union read once
-    /// (`fused_cuda::set_moe_rows_union`).
+    /// (`RowsLevers::union`).
     Union(usize),
-    /// `Fused` on the wide rows kernels (`fused_cuda::set_rows_wide`).
+    /// `Fused` on the wide rows kernels (`RowsLevers::wide`).
     Wide(usize),
-    /// `Wide` with each expert of the rows' union read once (`fused_cuda::set_rows_shared`).
+    /// `Wide` with each expert of the rows' union read once (`RowsLevers::shared`).
     Shared(usize),
-    /// `Shared` with the rows levers (`fused_cuda::set_rows_levers`): the int8
+    /// `Shared` with the rows levers (`RowsLevers::once`): the int8
     /// attention rows dequantized once a chunk, `rotreg` in the down rotation;
     /// the same launches as `Shared` without `--attn-q8 on` and `--p1` rotreg.
     Once(usize),
@@ -1178,6 +1178,15 @@ fn row_top2(v: &[f32]) -> (u32, f32) {
 /// One call of `arm` on the held context, ended on the host: the seconds of
 /// each timed unit (one for a several-row call, one a step for `dseq`) and the logits rows read. The cache is rolled back to `mark`
 /// after it.
+/// Run `f` with this model's rows levers set to `rows`, then back to the served ones, on success or error.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+fn with_rows<T>(model: &Inkling, rows: RowsLevers, f: impl FnOnce() -> Result<T>) -> Result<T> {
+    model.set_rows_levers(rows);
+    let r = f();
+    model.set_rows_levers(RowsLevers::default());
+    r
+}
+
 fn rows_call(
     model: &Inkling,
     cache: &mut llvq_llm::inkling::InklingCache,
@@ -1200,29 +1209,20 @@ fn rows_call(
         }
         #[cfg(all(target_os = "linux", feature = "cuda"))]
         RowsArm::Fused(n) | RowsArm::Union(n) | RowsArm::Wide(n) | RowsArm::Shared(n) | RowsArm::Once(n) => {
-            llvq_llm::fused_cuda::set_moe_rows_union(matches!(arm, RowsArm::Union(_)));
-            llvq_llm::fused_cuda::set_rows_wide(matches!(arm, RowsArm::Wide(_) | RowsArm::Shared(_) | RowsArm::Once(_)));
-            llvq_llm::fused_cuda::set_rows_shared(matches!(arm, RowsArm::Shared(_) | RowsArm::Once(_)));
-            llvq_llm::fused_cuda::set_rows_levers(matches!(arm, RowsArm::Once(_)));
-            let t = Instant::now();
-            let out = model.forward_rows(&g[..n], cache, &[]);
-            let out = match out {
-                Ok(o) => o,
-                Err(e) => {
-                    llvq_llm::fused_cuda::set_moe_rows_union(false);
-                    llvq_llm::fused_cuda::set_rows_wide(false);
-                    llvq_llm::fused_cuda::set_rows_shared(false);
-                    llvq_llm::fused_cuda::set_rows_levers(false);
-                    return Err(e.into());
-                }
+            let lv = RowsLevers {
+                union: matches!(arm, RowsArm::Union(_)),
+                wide: matches!(arm, RowsArm::Wide(_) | RowsArm::Shared(_) | RowsArm::Once(_)),
+                shared: matches!(arm, RowsArm::Shared(_) | RowsArm::Once(_)),
+                once: matches!(arm, RowsArm::Once(_)),
             };
-            rows = host_rows(&out.logits)?;
-            model.commit_rows(out, n)?;
-            secs.push(t.elapsed().as_secs_f64());
-            llvq_llm::fused_cuda::set_moe_rows_union(false);
-            llvq_llm::fused_cuda::set_rows_wide(false);
-            llvq_llm::fused_cuda::set_rows_shared(false);
-            llvq_llm::fused_cuda::set_rows_levers(false);
+            with_rows(model, lv, || {
+                let t = Instant::now();
+                let out = model.forward_rows(&g[..n], cache, &[])?;
+                rows = host_rows(&out.logits)?;
+                model.commit_rows(out, n)?;
+                secs.push(t.elapsed().as_secs_f64());
+                Ok(())
+            })?;
         }
         #[cfg(not(all(target_os = "linux", feature = "cuda")))]
         RowsArm::Fused(_) | RowsArm::Union(_) | RowsArm::Wide(_) | RowsArm::Shared(_) | RowsArm::Once(_) => bail!("--rows-ab: the fT arm needs CUDA"),
@@ -1373,27 +1373,24 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
                 [(kind('f') || kind('u'), (false, false, false)), (kind('w'), (true, false, false)), (kind('s'), (true, true, false)), (kind('o'), (true, true, true))]
                     .into_iter().filter(|x| x.0).map(|x| x.1).collect();
             for (wide, shared, once) in sets {
-                llvq_llm::fused_cuda::set_rows_wide(wide);
-                llvq_llm::fused_cuda::set_rows_shared(shared);
-                llvq_llm::fused_cuda::set_rows_levers(once);
-                for &n in &args.rows {
-                    // Every count kept, the whole pass included: n = ROWS_MAX is the best case of a draft.
-                    let mut kept = vec![0, n / 2, n];
-                    kept.dedup();
-                    for m in kept {
-                        let out = model.forward_rows(&g[..n], &mut cache, &[])?;
-                        model.commit_rows(out, m)?;
-                        let l = CausalLm::step(model, g[m], n_ctx + m, &mut cache)?;
-                        let r = host_rows(&l)?.remove(0);
-                        cache.rollback(&mark)?;
-                        let (ax, _) = row_top2(&r);
-                        v.push(json!({"wide": wide, "shared": shared, "once": once, "rows": n, "kept": m, "next_argmax": ax, "reference_argmax": row_top2(&reference[m]).0,
-                                      "bit_identical": r == reference[m]}));
+                with_rows(model, RowsLevers { wide, shared, union: false, once }, || {
+                    for &n in &args.rows {
+                        // Every count kept, the whole pass included: n = ROWS_MAX is the best case of a draft.
+                        let mut kept = vec![0, n / 2, n];
+                        kept.dedup();
+                        for m in kept {
+                            let out = model.forward_rows(&g[..n], &mut cache, &[])?;
+                            model.commit_rows(out, m)?;
+                            let l = CausalLm::step(model, g[m], n_ctx + m, &mut cache)?;
+                            let r = host_rows(&l)?.remove(0);
+                            cache.rollback(&mark)?;
+                            let (ax, _) = row_top2(&r);
+                            v.push(json!({"wide": wide, "shared": shared, "once": once, "rows": n, "kept": m, "next_argmax": ax, "reference_argmax": row_top2(&reference[m]).0,
+                                          "bit_identical": r == reference[m]}));
+                        }
                     }
-                }
-                llvq_llm::fused_cuda::set_rows_wide(false);
-                llvq_llm::fused_cuda::set_rows_shared(false);
-                llvq_llm::fused_cuda::set_rows_levers(false);
+                    Ok(())
+                })?;
             }
             eprintln!("inkrun: rows-ab context {n_ctx} fT commit check: {}", Value::Array(v.clone()));
             v
@@ -1431,9 +1428,10 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
             phase_split.insert(arm.name(), json!({"total": t.elapsed().as_secs_f64(), "parts": parts}));
             llvq_llm::inkling::take_kernel_times();
             llvq_llm::inkling::take_kernel_launches();
-            llvq_llm::inkling::set_kernel_profile(true);
-            rows_call(model, &mut cache, &mark, arm, &g)?;
-            llvq_llm::inkling::set_kernel_profile(false);
+            model.set_kernel_profile(true);
+            let r = rows_call(model, &mut cache, &mark, arm, &g);
+            model.set_kernel_profile(false);
+            r?;
             let kt: Vec<Value> = llvq_llm::inkling::take_kernel_times()
                 .into_iter()
                 .map(|(k, n, s)| json!({"kernel": k, "launches": n, "seconds": s}))
@@ -1576,8 +1574,8 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     }
     // auto and trace run on the shared kernels when `shared` is a kind, else on the wide ones when `wide` is
     let auto_shared = kinds.contains(&"shared");
-    // The rows levers for every rows pass of this run.
-    llvq_llm::fused_cuda::set_rows_levers(args.rows_levers);
+    // The rows levers for every rows pass of this run (`once`), the other rows kernels set arm by arm below.
+    let once = args.rows_levers;
     let auto_wide = auto_shared || kinds.contains(&"wide");
     if args.spec_auto.is_some() {
         arms.push(AUTO_ARM);
@@ -1630,12 +1628,15 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
             for &k in &order {
                 let mut cache = model.new_cache();
                 cache.reserve(ids.len() + args.spec_max_new + ROWS_MAX + 2)?;
-                llvq_llm::fused_cuda::set_moe_rows_union((UNION_ARM..WIDE_ARM).contains(&k));
                 let lever = (LEVER_ARM + 1..COPY_ARM).contains(&k);
                 let copy_arm = k >= COPY_ARM;
                 let adaptive = k == AUTO_ARM || k == TRACE_ARM || lever || copy_arm;
-                llvq_llm::fused_cuda::set_rows_wide((WIDE_ARM..AUTO_ARM).contains(&k) || (k > SHARED_ARM && !lever && !copy_arm) || (adaptive && auto_wide));
-                llvq_llm::fused_cuda::set_rows_shared((k > SHARED_ARM && !lever && !copy_arm) || (adaptive && auto_shared));
+                model.set_rows_levers(RowsLevers {
+                    union: (UNION_ARM..WIDE_ARM).contains(&k),
+                    wide: (WIDE_ARM..AUTO_ARM).contains(&k) || (k > SHARED_ARM && !lever && !copy_arm) || (adaptive && auto_wide),
+                    shared: (k > SHARED_ARM && !lever && !copy_arm) || (adaptive && auto_shared),
+                    once,
+                });
                 drafter.set_lever(if lever { args.draft_levers[k - LEVER_ARM] } else { args.draft_path })?;
                 let g = if k == 0 {
                     model.greedy_plain(&mut cache, ids, args.spec_max_new, &stop)
@@ -1647,9 +1648,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                 } else {
                     model.greedy_drafted(&mut cache, &mut drafter, ids, args.spec_max_new, &stop, k % UNION_ARM)
                 };
-                llvq_llm::fused_cuda::set_moe_rows_union(false);
-                llvq_llm::fused_cuda::set_rows_wide(false);
-                llvq_llm::fused_cuda::set_rows_shared(false);
+                model.set_rows_levers(RowsLevers { once, ..RowsLevers::default() });
                 drafter.set_lever(DraftLever::Old)?;
                 let g = g?;
                 dev.synchronize()?;
@@ -1673,11 +1672,9 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                 }
                 let mut cache = model.new_cache();
                 cache.reserve(ids.len() + args.spec_max_new + ROWS_MAX + 2)?;
-                llvq_llm::fused_cuda::set_rows_wide(auto_wide);
-                llvq_llm::fused_cuda::set_rows_shared(auto_shared);
+                model.set_rows_levers(RowsLevers { wide: auto_wide, shared: auto_shared, union: false, once });
                 let c = model.lever_check(&mut cache, &mut forks, ids, args.spec_max_new, &stop, drafter.max_drafts(), true);
-                llvq_llm::fused_cuda::set_rows_wide(false);
-                llvq_llm::fused_cuda::set_rows_shared(false);
+                model.set_rows_levers(RowsLevers { once, ..RowsLevers::default() });
                 let c = c?;
                 drop(cache);
                 let same_tokens = c.tokens == plain;
@@ -2156,7 +2153,7 @@ fn main() -> Result<()> {
     let mut step_launches = vec![];
     let mut step_kernel_launches: Vec<u64> = vec![];
     llvq_llm::inkling::take_kernel_launches();
-    llvq_llm::inkling::set_kernel_profile(args.kernel_times);
+    model.set_kernel_profile(args.kernel_times);
     let mut phase_rows: Vec<Value> = vec![];
     let mut step_routing: Vec<Value> = vec![];
     // `--alternate a,b,...`: the step's arm, its switches set before the step (blocks of `--alt-block` steps,
@@ -2227,7 +2224,7 @@ fn main() -> Result<()> {
         json!({"arms": args.alternate, "block": args.alt_block, "rounds": rounds,
                "median_step_seconds": table, "step_arm": step_arm})
     };
-    llvq_llm::inkling::set_kernel_profile(false);
+    model.set_kernel_profile(false);
     let kernel_times: Vec<Value> = llvq_llm::inkling::take_kernel_times()
         .into_iter()
         .map(|(k, n, s)| json!({"kernel": k, "launches": n, "seconds": s}))

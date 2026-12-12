@@ -901,6 +901,7 @@ impl MoeSource for ResidentExperts {
         sel: &Tensor,
         experts: usize,
         cfg: &InklingConfig,
+        _lv: &crate::inkling::Levers,
     ) -> Result<Option<Tensor>> {
         self.forward_one_row_routed_on_device(x, sel, experts, cfg)
     }

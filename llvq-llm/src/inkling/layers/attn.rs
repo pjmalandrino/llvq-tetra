@@ -657,7 +657,7 @@ impl AttnWeights {
     /// `[T, hidden]` and the products the ring commit reads
     /// ([`Self::commit_rows`]). Each row's output is the one-row call's, bit
     /// for bit, when the block has the dense and the score kernels.
-    pub(crate) fn forward_dense_rows(&self, cfg: &InklingConfig, x: &Tensor, cache: &mut SlotCache) -> Result<(Tensor, Tensor)> {
+    pub(crate) fn forward_dense_rows(&self, cfg: &InklingConfig, x: &Tensor, cache: &mut SlotCache, lv: &crate::inkling::Levers) -> Result<(Tensor, Tensor)> {
         let Some(d) = &self.dense else { candle_core::bail!("rows attention: the block has no dense kernels") };
         let Some(row) = &d.row else { candle_core::bail!("rows attention: the block has no score kernel") };
         let offset = cache.len();
@@ -667,7 +667,7 @@ impl AttnWeights {
             cache.attn = Some(super::attn_dense::AttnSlot::new(d, k.as_ref(), v.as_ref())?);
         }
         let rings = &cache.attn.as_ref().expect("filled above").rings;
-        let st = d.kernels.stage_in_rows(&d.w, x, offset, rings)?;
+        let st = d.kernels.stage_in_rows(&d.w, x, offset, rings, lv)?;
         let t = st.t;
         let (kt, v) = cache.append_kv(&st.k()?, &st.v()?)?;
         let pos0 = offset - cache.base();
@@ -688,7 +688,7 @@ impl AttnWeights {
             window,
         })?;
         drop((kt, v, keys));
-        let out = d.kernels.stage_out_rows(&d.w, &a, a_stride, &st)?;
+        let out = d.kernels.stage_out_rows(&d.w, &a, a_stride, &st, lv)?;
         cache.settle_window()?;
         Ok((out, st.p))
     }

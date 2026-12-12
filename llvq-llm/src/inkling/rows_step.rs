@@ -13,12 +13,13 @@
 //! Anything else is refused by name. The phase 1 levers
 //! (`inkling::p1`) may be on, whatever the mask: [`Inkling::rows_refusal`]
 //! does not read it. The rows kernels read one lever only, `rotreg`, and only
-//! while the rows levers are on (`fused_cuda::set_rows_levers`): the rows'
+//! while the rows levers are on (`RowsLevers::once`): the rows'
 //! down rotation then runs `moe_rot_p1` with its stages in registers. Every
 //! other lever switches one-row launches only. Each is meant to keep every
 //! bit, so a run with `--p1` is gated against plain decode under the same
 //! mask. The int8 attention (`--attn-q8 on`) is read by the rows twins of its
-//! kernels (`kernels/ink_attn_rows_q8.cu`).
+//! kernels (`kernels/ink_attn_rows_q8.cu`). The levers are the model's
+//! ([`super::Levers`]), read once at the start of a pass.
 
 use candle_core::{Result, Tensor};
 
@@ -76,6 +77,9 @@ impl Inkling {
         if let Some(why) = self.rows_refusal() {
             candle_core::bail!("forward_rows: {why}");
         }
+        // This model's levers, read once for the pass and handed to every launch that chooses a kernel.
+        let lv = self.levers();
+        let _census = crate::kernel_profile::scope(lv.kernel_profile);
         let t = ids.len();
         if t == 0 || t > glue::ROWS_MAX {
             candle_core::bail!("forward_rows: {t} rows, the step takes 1 to {}", glue::ROWS_MAX);
@@ -128,7 +132,7 @@ impl Inkling {
             let src: &dyn MoeSource = src.as_ref();
             let slot_i = self.slot(layer, pass);
             let slot = &mut undo.cache().slots[slot_i];
-            let (next, p) = lw.forward_rows_step(&self.cfg, &h, &bs, messages.as_ref(), src, slot, g)?;
+            let (next, p) = lw.forward_rows_step(&self.cfg, &h, &bs, messages.as_ref(), src, slot, g, &lv)?;
             pending.push((slot_i, layer, p));
             if let Some(pr) = self.visit_probe.lock().expect("no panic holds this lock").as_mut() {
                 pr();
@@ -154,21 +158,21 @@ impl Inkling {
         // The final input, its norm and the head, row by row: each the one-row step's bits.
         let mut normed = Vec::with_capacity(t);
         let mut logits = Vec::with_capacity(t);
-        let wide = crate::fused_cuda::rows_wide() && self.out_proj.is_some();
+        let wide = lv.rows.wide && self.out_proj.is_some();
         for r in 0..t {
             let one = |x: &Tensor| x.narrow(0, r, 1);
             let rbs = bs.iter().map(one).collect::<Result<Vec<_>>>()?;
             let hr = block_attn_res(&self.final_query, &rbs, &one(&h)?)?.remove(0);
             let hr = layers::rms_norm(&hr, &self.norm, eps)?;
             if !wide {
-                logits.push(self.head(&hr)?);
+                logits.push(self.head_rows(&hr, &lv)?);
             }
             normed.push(hr);
         }
         let normed = Tensor::cat(&normed, 0)?;
         // The wide rows: one int4 head launch for the rows (`tv_emb_q4_xf_rows`,
         // each row's logits the one-row launch's) and one softcap, elementwise.
-        let logits = if wide { self.head(&normed)? } else { Tensor::cat(&logits, 0)? };
+        let logits = if wide { self.head_rows(&normed, &lv)? } else { Tensor::cat(&logits, 0)? };
         Ok(RowsOut {
             logits,
             normed,
@@ -191,6 +195,7 @@ impl Inkling {
             candle_core::bail!("commit_rows: {n} of {} rows at {}", ids.len(), undo.len0());
         }
         let cache = undo.disarm();
+        let _census = crate::kernel_profile::scope(self.levers().kernel_profile);
         let g = self.glue.as_ref().expect("forward_rows checked it");
         cache.commit_slots("commit_rows", |slots| {
             pending.iter().try_for_each(|(slot_i, layer, p)| self.layers[*layer].commit_rows(&mut slots[*slot_i], g, p, n))

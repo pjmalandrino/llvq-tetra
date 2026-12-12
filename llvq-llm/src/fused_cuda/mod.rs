@@ -104,56 +104,7 @@ pub use head::Q4HeadF32;
 pub use launch::set_int4_wide_check;
 pub use load::{load_resolved, load_with, FusedSealed};
 pub use moe::{MoeExpertRefs, MoeKernels, MoeLayer, MoeRowsKernels, MOE_MAX_SELECTED, MOE_ROWS_MAX_SLOTS};
-pub use moe::{moe_rows_union, set_moe_rows_union};
 
-static ROWS_WIDE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// The wide kernels of the verification rows (2026-12-12): the routed experts
-/// two output rows a warp over every slot (`moe_slots_wide`), the dense
-/// attention on packed rows and 16-byte loads (`ad_*_rows_w`, `ad_*_rows_q8w`),
-/// and the int4 head in one launch for the rows (`tv_emb_q4_xf_rows`). The
-/// same bits as the default rows kernels, which are the one-row kernels' bits,
-/// on the host replays (`llvq-cuda/tests/ink_rows_matches_served.rs`,
-/// `ink_rows_q8_matches_q8.rs`). Off by default.
-pub fn set_rows_wide(on: bool) {
-    ROWS_WIDE.store(on, std::sync::atomic::Ordering::Relaxed);
-}
-
-/// Whether [`set_rows_wide`] is on.
-pub fn rows_wide() -> bool {
-    ROWS_WIDE.load(std::sync::atomic::Ordering::Relaxed)
-}
-static ROWS_SHARED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// Under [`set_rows_wide`], the routed experts with each expert of the rows'
-/// union read and decoded once for every slot naming it (`moe_shared_wide`).
-/// The same bits on the host replay. Off by default; no effect without wide.
-pub fn set_rows_shared(on: bool) {
-    ROWS_SHARED.store(on, std::sync::atomic::Ordering::Relaxed);
-}
-
-/// Whether [`set_rows_shared`] is on.
-pub fn rows_shared() -> bool {
-    ROWS_SHARED.load(std::sync::atomic::Ordering::Relaxed)
-}
-static ROWS_LEVERS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// Two levers of the verification rows (2026-12-12), both the same bits on
-/// their host replays. Under [`set_rows_wide`] with the int8 attention, the
-/// dequantize-once forms of the attention rows (`ad_products_rows_q8d`,
-/// `ad_out_rows_q8d`): each chunk's sixteen weights formed once for the T rows
-/// instead of once a row (`llvq-cuda/tests/ink_rows_q8_matches_q8.rs`). With
-/// phase 1 `rotreg` on, the routed experts' down rotation of the rows through
-/// `moe_rot_p1` in registers (`ink_visit_matches_served.rs`,
-/// `p1_rotations_match_moe_rot`, 64 slots). Off by default.
-pub fn set_rows_levers(on: bool) {
-    ROWS_LEVERS.store(on, std::sync::atomic::Ordering::Relaxed);
-}
-
-/// Whether [`set_rows_levers`] is on.
-pub fn rows_levers() -> bool {
-    ROWS_LEVERS.load(std::sync::atomic::Ordering::Relaxed)
-}
 pub use ops::QuantEmbed;
 pub use runtime::FusedRuntime;
 

@@ -38,7 +38,7 @@ use candle_core::{DType, Device, Result, Tensor};
 use super::config::InklingConfig;
 use super::expert_codes::{check_layer, layer_dir, read_expert, rotation_seed, tetra48_transcoder, verified_layers};
 use super::layers::{MoeSource, Routing};
-use super::{Inkling, LayerExperts};
+use super::{Inkling, LayerExperts, Levers};
 use crate::fused::{EmbedMode, FuseMode, FusedLayout, FusedModel, Int4Layout, RotationTables};
 use crate::fused_cuda::{ExtRotation, FusedProj, FusedRuntime, MoeExpertRefs, MoeKernels, MoeLayer, MOE_MAX_SELECTED};
 
@@ -294,7 +294,7 @@ impl ResidentExperts {
     /// sum. The values are meant to be the one-expert path's, bit for bit;
     /// `set_fused(false)` is the reference that a card run compares it with.
     /// `None` when the path does not apply: the caller runs the other one.
-    fn forward_one_row_fused(&self, x: &Tensor, routing: &Routing, cfg: &InklingConfig) -> Result<Option<Tensor>> {
+    fn forward_one_row_fused(&self, x: &Tensor, routing: &Routing, cfg: &InklingConfig, lv: &Levers) -> Result<Option<Tensor>> {
         let Some(layer) = self.moe.as_ref() else {
             return Ok(None);
         };
@@ -313,16 +313,16 @@ impl ResidentExperts {
         let mut sel: Vec<u32> = order.iter().map(|p| p.0).collect();
         sel.extend(order.iter().map(|p| p.1.to_bits()));
         let sel = Tensor::from_vec(sel, 2 * order.len(), &self.dev)?;
-        self.four_launches(layer, x, &sel, cfg).map(Some)
+        self.four_launches(layer, x, &sel, cfg, lv).map(Some)
     }
 
     /// The four launches on a routing already on the device: `sel` is `[2k]`
     /// u32, the routed ids ascending and distinct, then their weights' bits.
-    fn four_launches(&self, layer: &MoeLayer, x: &Tensor, sel: &Tensor, cfg: &InklingConfig) -> Result<Tensor> {
+    fn four_launches(&self, layer: &MoeLayer, x: &Tensor, sel: &Tensor, cfg: &InklingConfig, lv: &Levers) -> Result<Tensor> {
         use crate::inkling::p1;
         let k = self.rt.moe_kernels()?;
-        // Phase 1: `rotreg` takes the two rotations.
-        let kp = if p1::on(p1::ROTREG) { Some(self.rt.moe_p1_kernels()?) } else { None };
+        // Phase 1: `rotreg` takes the two rotations (the model's mask).
+        let kp = if lv.p1_on(p1::ROTREG) { Some(self.rt.moe_p1_kernels()?) } else { None };
         let rotate = |down: bool, x: &Tensor| match kp {
             Some(kp) => self.rt.moe_rotate_p1(kp, layer, down, x, sel, true),
             None => self.rt.moe_rotate(k, layer, down, x, sel),
@@ -500,9 +500,14 @@ impl ResidentExperts {
         Ok(out)
     }
 
-    /// The MoE of this layer, see the module documentation.
+    /// The MoE of this layer, see the module documentation, under the served levers.
     pub fn forward(&self, x: &Tensor, routing: &Routing, cfg: &InklingConfig) -> Result<Tensor> {
-        if let Some(y) = self.forward_one_row_fused(x, routing, cfg)? {
+        self.forward_with(x, routing, cfg, &Levers::SERVED)
+    }
+
+    /// [`Self::forward`] under the calling model's levers `lv`.
+    pub fn forward_with(&self, x: &Tensor, routing: &Routing, cfg: &InklingConfig, lv: &Levers) -> Result<Tensor> {
+        if let Some(y) = self.forward_one_row_fused(x, routing, cfg, lv)? {
             return Ok(y);
         }
         if let Some(y) = self.forward_rows_batched(x, routing, cfg)? {
@@ -562,6 +567,10 @@ impl MoeSource for ResidentExperts {
         experts_forward(x, routing, self, cfg)
     }
 
+    fn moe_with(&self, x: &Tensor, routing: &Routing, cfg: &InklingConfig, lv: &Levers) -> Result<Tensor> {
+        self.forward_with(x, routing, cfg, lv)
+    }
+
     fn take_launches(&self) -> usize {
         ResidentExperts::take_launches(self)
     }
@@ -578,7 +587,7 @@ impl MoeSource for ResidentExperts {
         self.batch_rows.store(on, Ordering::Relaxed);
     }
 
-    fn moe_routed_on_device(&self, x: &Tensor, sel: &Tensor, experts: usize, cfg: &InklingConfig) -> Result<Option<Tensor>> {
+    fn moe_routed_on_device(&self, x: &Tensor, sel: &Tensor, experts: usize, cfg: &InklingConfig, lv: &Levers) -> Result<Option<Tensor>> {
         let Some(layer) = self.moe.as_ref() else {
             return Ok(None);
         };
@@ -593,10 +602,10 @@ impl MoeSource for ResidentExperts {
         {
             return Ok(None);
         }
-        self.four_launches(layer, x, sel, cfg).map(Some)
+        self.four_launches(layer, x, sel, cfg, lv).map(Some)
     }
 
-    fn moe_rows_on_device(&self, x: &Tensor, sel: &Tensor, t: usize, experts: usize, cfg: &InklingConfig) -> Result<Option<Tensor>> {
+    fn moe_rows_on_device(&self, x: &Tensor, sel: &Tensor, t: usize, experts: usize, cfg: &InklingConfig, lv: &Levers) -> Result<Option<Tensor>> {
         let Some(layer) = self.moe.as_ref() else {
             return Ok(None);
         };
@@ -624,7 +633,7 @@ impl MoeSource for ResidentExperts {
                     .contiguous()
             }
         };
-        let y = self.rt.moe_rows_forward(layer, &x.contiguous()?, sel, t, k, &act)?;
+        let y = self.rt.moe_rows_forward(layer, &x.contiguous()?, sel, t, k, &act, lv.moe_rows_path(), lv.moe_rows_down_p1())?;
         self.bump(6);
         Ok(Some(y))
     }
