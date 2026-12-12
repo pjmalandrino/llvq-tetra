@@ -1,0 +1,85 @@
+round 0 math gsm8k-test-0003 k0: 200 tokens, 25.1 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0003 k3: 200 tokens, 28.8 tok/s, 67 passes, accepted 135/201, draft 0.74 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0003 k5: 200 tokens, 26.6 tok/s, 54 passes, accepted 150/270, draft 0.77 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0003 k7: 200 tokens, 23.7 tok/s, 48 passes, accepted 156/336, draft 0.84 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0003 k1000: 200 tokens, 29.4 tok/s, 89 passes, accepted 113/141, draft 0.91 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0004 k0: 200 tokens, 26.4 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0004 k3: 200 tokens, 32.6 tok/s, 61 passes, accepted 138/183, draft 0.66 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0004 k5: 200 tokens, 31.2 tok/s, 47 passes, accepted 152/235, draft 0.66 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0004 k7: 200 tokens, 27.6 tok/s, 42 passes, accepted 157/294, draft 0.73 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0004 k1000: 200 tokens, 31.0 tok/s, 83 passes, accepted 116/129, draft 1.07 s, parts [0.00, 0.00, 0.00], same true
+round 1 math gsm8k-test-0003 k0: 200 tokens, 27.1 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 math gsm8k-test-0003 k3: 200 tokens, 30.8 tok/s, 67 passes, accepted 135/201, draft 0.70 s, parts [0.00, 0.00, 0.00], same true
+round 1 math gsm8k-test-0003 k5: 200 tokens, 28.3 tok/s, 54 passes, accepted 150/270, draft 0.74 s, parts [0.00, 0.00, 0.00], same true
+round 1 math gsm8k-test-0003 k7: 200 tokens, 25.0 tok/s, 48 passes, accepted 156/336, draft 0.81 s, parts [0.00, 0.00, 0.00], same true
+round 1 math gsm8k-test-0003 k1000: 200 tokens, 31.0 tok/s, 87 passes, accepted 115/146, draft 0.86 s, parts [0.00, 0.00, 0.00], same true
+round 1 math gsm8k-test-0004 k0: 200 tokens, 27.1 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 math gsm8k-test-0004 k3: 200 tokens, 34.5 tok/s, 61 passes, accepted 138/183, draft 0.63 s, parts [0.00, 0.00, 0.00], same true
+round 1 math gsm8k-test-0004 k5: 200 tokens, 32.7 tok/s, 47 passes, accepted 152/235, draft 0.64 s, parts [0.00, 0.00, 0.00], same true
+round 1 math gsm8k-test-0004 k7: 200 tokens, 29.0 tok/s, 42 passes, accepted 157/294, draft 0.70 s, parts [0.00, 0.00, 0.00], same true
+round 1 math gsm8k-test-0004 k1000: 200 tokens, 32.5 tok/s, 82 passes, accepted 117/130, draft 1.03 s, parts [0.00, 0.00, 0.00], same true
+round 2 math gsm8k-test-0003 k0: 200 tokens, 27.3 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 math gsm8k-test-0003 k3: 200 tokens, 31.6 tok/s, 67 passes, accepted 135/201, draft 0.69 s, parts [0.00, 0.00, 0.00], same true
+round 2 math gsm8k-test-0003 k5: 200 tokens, 28.9 tok/s, 54 passes, accepted 150/270, draft 0.73 s, parts [0.00, 0.00, 0.00], same true
+round 2 math gsm8k-test-0003 k7: 200 tokens, 25.5 tok/s, 48 passes, accepted 156/336, draft 0.81 s, parts [0.00, 0.00, 0.00], same true
+round 2 math gsm8k-test-0003 k1000: 200 tokens, 31.3 tok/s, 87 passes, accepted 115/146, draft 0.85 s, parts [0.00, 0.00, 0.00], same true
+round 2 math gsm8k-test-0004 k0: 200 tokens, 27.0 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 math gsm8k-test-0004 k3: 200 tokens, 34.2 tok/s, 61 passes, accepted 138/183, draft 0.63 s, parts [0.00, 0.00, 0.00], same true
+round 2 math gsm8k-test-0004 k5: 200 tokens, 32.3 tok/s, 47 passes, accepted 152/235, draft 0.64 s, parts [0.00, 0.00, 0.00], same true
+round 2 math gsm8k-test-0004 k7: 200 tokens, 28.8 tok/s, 42 passes, accepted 157/294, draft 0.71 s, parts [0.00, 0.00, 0.00], same true
+round 2 math gsm8k-test-0004 k1000: 200 tokens, 31.9 tok/s, 83 passes, accepted 116/129, draft 1.04 s, parts [0.00, 0.00, 0.00], same true
+round 3 math gsm8k-test-0003 k0: 200 tokens, 26.9 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 math gsm8k-test-0003 k3: 200 tokens, 31.0 tok/s, 67 passes, accepted 135/201, draft 0.69 s, parts [0.00, 0.00, 0.00], same true
+round 3 math gsm8k-test-0003 k5: 200 tokens, 28.1 tok/s, 54 passes, accepted 150/270, draft 0.74 s, parts [0.00, 0.00, 0.00], same true
+round 3 math gsm8k-test-0003 k7: 200 tokens, 25.3 tok/s, 48 passes, accepted 156/336, draft 0.80 s, parts [0.00, 0.00, 0.00], same true
+round 3 math gsm8k-test-0003 k1000: 200 tokens, 30.9 tok/s, 87 passes, accepted 115/146, draft 0.86 s, parts [0.00, 0.00, 0.00], same true
+round 3 math gsm8k-test-0004 k0: 200 tokens, 26.1 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 math gsm8k-test-0004 k3: 200 tokens, 32.6 tok/s, 61 passes, accepted 138/183, draft 0.66 s, parts [0.00, 0.00, 0.00], same true
+round 3 math gsm8k-test-0004 k5: 200 tokens, 31.0 tok/s, 47 passes, accepted 152/235, draft 0.67 s, parts [0.00, 0.00, 0.00], same true
+round 3 math gsm8k-test-0004 k7: 200 tokens, 26.7 tok/s, 42 passes, accepted 157/294, draft 0.74 s, parts [0.00, 0.00, 0.00], same true
+round 3 math gsm8k-test-0004 k1000: 200 tokens, 31.3 tok/s, 82 passes, accepted 117/130, draft 1.05 s, parts [0.00, 0.00, 0.00], same true
+round 4 math gsm8k-test-0003 k0: 200 tokens, 25.1 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 math gsm8k-test-0003 k3: 200 tokens, 28.4 tok/s, 67 passes, accepted 135/201, draft 0.74 s, parts [0.00, 0.00, 0.00], same true
+round 4 math gsm8k-test-0003 k5: 200 tokens, 25.6 tok/s, 54 passes, accepted 150/270, draft 0.79 s, parts [0.00, 0.00, 0.00], same true
+round 4 math gsm8k-test-0003 k7: 200 tokens, 22.4 tok/s, 48 passes, accepted 156/336, draft 0.87 s, parts [0.00, 0.00, 0.00], same true
+round 4 math gsm8k-test-0003 k1000: 200 tokens, 26.2 tok/s, 99 passes, accepted 105/148, draft 1.06 s, parts [0.00, 0.00, 0.00], same true
+round 4 math gsm8k-test-0004 k0: 200 tokens, 23.6 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 math gsm8k-test-0004 k3: 200 tokens, 29.3 tok/s, 61 passes, accepted 138/183, draft 0.72 s, parts [0.00, 0.00, 0.00], same true
+round 4 math gsm8k-test-0004 k5: 200 tokens, 27.8 tok/s, 47 passes, accepted 152/235, draft 0.72 s, parts [0.00, 0.00, 0.00], same true
+round 4 math gsm8k-test-0004 k7: 200 tokens, 24.4 tok/s, 42 passes, accepted 157/294, draft 0.79 s, parts [0.00, 0.00, 0.00], same true
+round 4 math gsm8k-test-0004 k1000: 200 tokens, 26.8 tok/s, 82 passes, accepted 117/130, draft 1.21 s, parts [0.00, 0.00, 0.00], same true
+round 5 math gsm8k-test-0003 k0: 200 tokens, 22.9 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 math gsm8k-test-0003 k3: 200 tokens, 26.6 tok/s, 67 passes, accepted 135/201, draft 0.79 s, parts [0.00, 0.00, 0.00], same true
+round 5 math gsm8k-test-0003 k5: 200 tokens, 24.5 tok/s, 54 passes, accepted 150/270, draft 0.82 s, parts [0.00, 0.00, 0.00], same true
+round 5 math gsm8k-test-0003 k7: 200 tokens, 21.8 tok/s, 48 passes, accepted 156/336, draft 0.89 s, parts [0.00, 0.00, 0.00], same true
+round 5 math gsm8k-test-0003 k1000: 200 tokens, 26.5 tok/s, 89 passes, accepted 114/149, draft 0.97 s, parts [0.00, 0.00, 0.00], same true
+round 5 math gsm8k-test-0004 k0: 200 tokens, 24.6 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 math gsm8k-test-0004 k3: 200 tokens, 29.8 tok/s, 61 passes, accepted 138/183, draft 0.71 s, parts [0.00, 0.00, 0.00], same true
+round 5 math gsm8k-test-0004 k5: 200 tokens, 28.9 tok/s, 47 passes, accepted 152/235, draft 0.70 s, parts [0.00, 0.00, 0.00], same true
+round 5 math gsm8k-test-0004 k7: 200 tokens, 25.7 tok/s, 42 passes, accepted 157/294, draft 0.76 s, parts [0.00, 0.00, 0.00], same true
+round 5 math gsm8k-test-0004 k1000: 200 tokens, 28.7 tok/s, 82 passes, accepted 117/130, draft 1.13 s, parts [0.00, 0.00, 0.00], same true
+math k0: x1.000 [1.000, 1.000] over plain, 26.5 tok/s
+math k3: x1.200 [1.186, 1.212] over plain, 31.8 tok/s
+math k5: x1.119 [1.096, 1.125] over plain, 29.5 tok/s
+math k7: x0.991 [0.960, 0.998] over plain, 26.0 tok/s
+math k1000: x1.166 [1.089, 1.174] over plain, 31.1 tok/s
+drafter weights 0.636 GB
+inkspec: every drafted generation equals the plain one
+      525.23 real        56.75 user        62.08 sys
+         14509031424  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1730894  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+             1283820  involuntary context switches
+       1071011421788  instructions retired
+        383344638388  cycles elapsed
+         14456892384  peak memory footprint
