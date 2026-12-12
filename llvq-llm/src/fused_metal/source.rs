@@ -41,7 +41,8 @@ pub(super) fn source_of(name: &str) -> Result<&'static str> {
         "tv_emb_q4_metal_xf" => Ok(SRC_E4_XF),
         "moe_rot_metal" => Ok(SRC_MOE_ROT),
         "moe_tetra_gu_metal" | "moe_tetra_down_metal" | "moe_tetra_down_sg_metal" | "moe_tetra_down_sg_rows_metal"
-        | "moe_tetra_gu_shared_metal" | "moe_down_rows_sum_metal" => {
+        | "moe_tetra_gu_shared_metal" | "moe_down_rows_sum_metal" | "moe_tetra_gu_rows2_metal"
+        | "moe_tetra_down_sg2_rows_metal" => {
             Ok(SRC_MOE_TETRA)
         }
         "moe_rows_lutdrf" | "moe_pairs_sum" => Ok(SRC_MOE_ROWS),

@@ -202,6 +202,11 @@ fn read_level(o: &Opts) -> Result<u8> {
         Some("on") => llvq_llm::inkling::attn_dense::set_wide_rows(true),
         Some(v) => bail!("--wide-rows {v}: on or off"),
     }
+    match o.one.get("moe-r2").map(String::as_str) {
+        None | Some("off") => {}
+        Some("on") => llvq_llm::fused_metal::set_moe_rows_r2(true),
+        Some(v) => bail!("--moe-r2 {v}: on or off"),
+    }
     Ok(l)
 }
 
@@ -632,13 +637,15 @@ fn steady(o: &Opts) -> Result<()> {
     let set_ab = |on: bool| match which.as_deref() {
         Some("shared") => llvq_llm::fused_metal::set_moe_rows_shared(on),
         Some("wide") => llvq_llm::inkling::attn_dense::set_wide_rows(on),
+        Some("r2") => llvq_llm::fused_metal::set_moe_rows_r2(on),
         _ => {}
     };
     let base = match which.as_deref() {
         None => false,
         Some("shared") => llvq_llm::fused_metal::moe_rows_shared(),
         Some("wide") => llvq_llm::inkling::attn_dense::wide_rows(),
-        Some(v) => bail!("--ab {v}: shared or wide"),
+        Some("r2") => false,
+        Some(v) => bail!("--ab {v}: shared, wide or r2"),
     };
     let mut arms: Vec<(usize, bool)> = vec![(1, base)];
     for &t in &ts {
