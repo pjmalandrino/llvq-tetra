@@ -14,8 +14,8 @@ use candle_core::{DType, Device, Result, Shape, Tensor};
 
 use super::{Arg, ConvRing, GateW, Glue, Grid, Launch, Pipe, Words, BAR_EPS, GATE_CHANNELS, MAX_STATES, TG};
 
-/// Rows a call holds (`ROWS_MAX` of the kernels).
-pub const ROWS_MAX: usize = 8;
+/// Rows a call holds, `ROWS_MAX` of `ink_glue_rows.cu` (checked at compile time against this value).
+pub use crate::inkling::ROWS_MAX;
 
 const SRC_ROWS_CUDA: &str = include_str!("../../kernels/ink_glue_rows.cu");
 

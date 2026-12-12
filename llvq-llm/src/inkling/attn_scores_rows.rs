@@ -15,7 +15,7 @@ use super::{bind, strides, visible, AttnRow, Pipe, MAX_HD, SRC_CUDA, TG};
 const SRC_ROWS_CUDA: &str = include_str!("../../kernels/ink_scores_rows.cu");
 
 /// Rows a call holds.
-pub const ROWS_MAX: usize = 8;
+use crate::inkling::ROWS_MAX;
 
 /// What [`AttnRow::forward_rows`] reads. `q`, `rel` and `sinks` are flat
 /// contiguous views whose row t starts at `t * stride`.

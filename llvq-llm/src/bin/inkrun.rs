@@ -238,6 +238,8 @@ use llvq_llm::inkling::Inkling;
 use llvq_llm::lm::CausalLm;
 
 use llvq_llm::inkling::draft::AutoK;
+/// The most rows `--rows-ab` reads in one call: the block of the draft head.
+use llvq_llm::inkling::ROWS_MAX;
 
 struct Args {
     config: PathBuf,
@@ -323,8 +325,6 @@ fn list(v: Option<String>, k: &str) -> Result<Vec<usize>> {
     }
 }
 
-/// The most rows `--rows-ab` reads in one call: the block of the draft head.
-const ROWS_MAX: usize = 8;
 
 fn usage() -> ! {
     eprintln!(

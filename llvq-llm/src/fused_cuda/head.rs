@@ -123,11 +123,12 @@ impl candle_core::CustomOp1 for HeadF32Op<'_> {
             shared_mem_bytes: (t.d * 4) as u32,
         };
         let (d, gpr) = (t.d as u32, t.gpr);
-        // The wide rows (`super::rows_wide`): up to HEAD_ROWS_MAX rows a
+        // The wide rows (`super::rows_wide`): up to ROWS_MAX rows a
         // launch, each row's activation read as 16-byte loads, so its start
         // must be a multiple of 4 floats (`d` is a multiple of 64).
         if super::rows_wide() && n > 1 && start % 4 == 0 {
-            const HEAD_ROWS_MAX: usize = 8;
+            // `HEAD_ROWS_MAX` of `ink_head.cu`, checked at compile time against this value.
+            use crate::inkling::ROWS_MAX as HEAD_ROWS_MAX;
             let cfg = LaunchConfig { grid_dim: ((t.rows as u32) * 32 / THREADS, 1, 1), block_dim: (THREADS, 1, 1), shared_mem_bytes: 0 };
             let vocab = t.rows as u32;
             for r0 in (0..n).step_by(HEAD_ROWS_MAX) {

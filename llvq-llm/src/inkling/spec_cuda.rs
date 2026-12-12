@@ -13,7 +13,7 @@ use std::time::Instant;
 use candle_core::{DType, Device, Result, Tensor};
 
 use super::draft::Drafter;
-use super::{layers, prefill_pieces, Inkling, InklingCache};
+use super::{layers, prefill_pieces, Inkling, InklingCache, ROWS_MAX};
 
 /// The visits whose outputs are the drafter's first three taps (the inputs of visits 5, 23 and 41,
 /// `mtp_config.target_layer_ids`); the fourth is the final normed state.
@@ -87,14 +87,18 @@ impl Ema {
 /// from the plain step by a prior ratio, scaled by how the rows run so far compare with theirs.
 struct Costs {
     plain: Ema,
-    rows: [Ema; 9],
+    rows: [Ema; ROWS_MAX + 1],
     fit: Ema,
     /// Seconds a draft.
     draft: Ema,
 }
 
-/// Prior cost of a rows pass of T rows over a plain step (T = 1..8), the order of the wide rows on the L4.
-const ROWS_PRIOR: [f64; 9] = [1.0, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3.0, 3.3];
+/// Prior cost of a rows pass of T rows over a plain step (T = 0..=ROWS_MAX, index 0 unused): an estimate for the
+/// wide rows on the L4, written (4c0f531b) before they were timed. The rows-wide job then measured w1 1.194,
+/// w2 1.404, w4 1.872, w8 2.890 on the L4 (`docs/mesures/inkling-nuit-cuda-2026-12-12.txt` section 3), below it;
+/// no other card. The loop rescales it by the passes it times (`Costs::fit`). Its length is `ROWS_MAX + 1`, so a
+/// change of `ROWS_MAX` stops the build here.
+const ROWS_PRIOR: [f64; ROWS_MAX + 1] = [1.0, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3.0, 3.3];
 
 impl Costs {
     fn rows(&self, t: usize) -> f64 {
@@ -318,7 +322,7 @@ impl Inkling {
         let t1 = Instant::now();
         let embed = |t: u32| self.embed_normed(t);
         let head = |h: &Tensor| self.head(h);
-        let mut costs = Costs { plain: Ema::default(), rows: [Ema::default(); 9], fit: Ema::default(), draft: Ema::default() };
+        let mut costs = Costs { plain: Ema::default(), rows: [Ema::default(); ROWS_MAX + 1], fit: Ema::default(), draft: Ema::default() };
         // Calibration of the drafter's probabilities: kept drafts over predicted, from `prior` pseudo-trials.
         let (mut kept_sum, mut pred_sum) = (auto.prior, auto.prior);
         let (mut plain_left, mut misses) = (0usize, 0usize);

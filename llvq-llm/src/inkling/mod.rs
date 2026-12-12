@@ -50,6 +50,50 @@ use std::path::Path;
 
 use candle_core::{DType, Device, Result, Tensor};
 
+/// The most rows one rows pass takes (stage fT of the draft route): the drafter's block of 8, an anchor and seven
+/// drafts. The one Rust value of it: `inkrun`, the rows modules (`glue::ROWS_MAX`, the attention and score rows) and
+/// the CUDA head read this constant, and every kernel's own copy is checked against it when this crate compiles
+/// (`ROWS_MAX` of `ink_attn_rows.cu` and `ink_glue_rows.cu`, `Q8_ROWS_MAX` of `ink_attn_rows_q8.cu`, `HEAD_ROWS_MAX`
+/// of `ink_head.cu`). The kernels stay as measured: their value is checked, not injected.
+pub const ROWS_MAX: usize = 8;
+
+/// The value of `#define NAME <digits>` in a kernel source, at compile time; a missing or empty one stops the build.
+const fn cu_define(src: &str, name: &str) -> usize {
+    let (s, n, key) = (src.as_bytes(), name.as_bytes(), b"#define ".as_slice());
+    let mut i = 0;
+    while i + key.len() + n.len() < s.len() {
+        let mut j = 0;
+        while j < key.len() + n.len() {
+            let want = if j < key.len() { key[j] } else { n[j - key.len()] };
+            if s[i + j] != want {
+                break;
+            }
+            j += 1;
+        }
+        if j == key.len() + n.len() && s[i + j] == b' ' {
+            let (mut k, mut v) = (i + j + 1, 0usize);
+            while k < s.len() && s[k].is_ascii_digit() {
+                v = v * 10 + (s[k] - b'0') as usize;
+                k += 1;
+            }
+            assert!(k > i + j + 1, "a #define without digits");
+            return v;
+        }
+        i += 1;
+    }
+    panic!("no such #define in the kernel source")
+}
+
+// Each kernel's own rows bound is ROWS_MAX, and ROWS_MAX is 8: `ink_attn_rows.cu`'s finish takes the rows' log
+// scales as eight arguments (`tau0..tau7`), and the drafter's block is 8.
+const _: () = {
+    assert!(ROWS_MAX == 8, "ink_attn_rows.cu names eight log scales; the drafter's block is 8");
+    assert!(cu_define(include_str!("../../kernels/ink_attn_rows.cu"), "ROWS_MAX") == ROWS_MAX);
+    assert!(cu_define(include_str!("../../kernels/ink_glue_rows.cu"), "ROWS_MAX") == ROWS_MAX);
+    assert!(cu_define(include_str!("../../kernels/ink_attn_rows_q8.cu"), "Q8_ROWS_MAX") == ROWS_MAX);
+    assert!(cu_define(include_str!("../../kernels/ink_head.cu"), "HEAD_ROWS_MAX") == ROWS_MAX);
+};
+
 use config::InklingConfig;
 use layers::{block_attn_res, LayerWeights, MoeSource, Routing, SlotCache, SlotMark};
 use loader::NativeCheckpoint;

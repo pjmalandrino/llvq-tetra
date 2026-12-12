@@ -11,8 +11,9 @@ use candle_core::{Device, Result, Shape, Tensor};
 
 use super::{tau_of, Arg, AttnDense, AttnDenseWeights, KvRing, KvRings, Launch, Pipe, Words, CLIP_EPS, FIN_TG, MV_TG, Q8_MAX_DIN, SRC_CUDA, SRC_Q8_CUDA};
 
-/// Rows a call holds (`ROWS_MAX` of the kernels).
-pub const ROWS_MAX: usize = 8;
+/// Rows a call holds, `ROWS_MAX` of `ink_attn_rows.cu` and `Q8_ROWS_MAX` of `ink_attn_rows_q8.cu` (checked at
+/// compile time against this value).
+use crate::inkling::ROWS_MAX;
 
 const SRC_ROWS_CUDA: &str = include_str!("../../kernels/ink_attn_rows.cu");
 const SRC_ROWS_Q8_CUDA: &str = include_str!("../../kernels/ink_attn_rows_q8.cu");
