@@ -435,8 +435,17 @@ fn d3_fused_is_one_row_at_model_shapes() {
     let lb = layer.take_launches();
     assert_eq!(first_difference(&b, &a), None, "forward, switch on against off");
     assert_eq!((la, lb), (40, 4), "lattice launches a call, one-expert path then fused");
-    let down = if rt.moe_down_sg() { "moe_tetra_down_sg_metal" } else { "moe_tetra_down_metal" };
-    assert!(rt.compiled_pipelines().contains(&down), "the fused kernels ran");
+    // The fused one-row down the served levers pick (`fused_metal/moe.rs`, the kernel choice of a one-row call):
+    // two output rows a threadgroup when `down_r2` is on (its default since the night of 2026-12-11) and the
+    // one-simdgroup-a-slot down is, else one row; the four-row form and `x_perm` are off by default.
+    use llvq_llm::inkling::layers::phases::lever;
+    assert!(!lever("down_r4") && !lever("x_perm"), "the served levers: down_r4 and x_perm off");
+    let down = match (rt.moe_down_sg(), lever("down_r2") && cfg.hidden_size.is_multiple_of(2)) {
+        (true, true) => "moe_tetra_down_sg2_metal",
+        (true, false) => "moe_tetra_down_sg_metal",
+        (false, _) => "moe_tetra_down_metal",
+    };
+    assert!(rt.compiled_pipelines().contains(&down), "the fused kernels ran: {down} not in {:?}", rt.compiled_pipelines());
 
     let mut rep = r.clone();
     rep.indices[0][1] = rep.indices[0][0];
