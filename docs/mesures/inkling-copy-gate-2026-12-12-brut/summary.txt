@@ -1,0 +1,22 @@
+inkrun held-q8five exit 0 (18:01:49)
+/out/inkling-copy-gate-l40sx1-2026-12-12/inkrun-held-q8five.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto', 'auto-copy-gate+head'], sources ['copy-gate+head'], fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+inkrun edit-q8five exit 0 (18:10:01)
+/out/inkling-copy-gate-l40sx1-2026-12-12/inkrun-edit-q8five.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto', 'auto-copy-gate+head'], sources ['copy-gate+head'], fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+inkrun held-base exit 0 (18:14:21)
+/out/inkling-copy-gate-l40sx1-2026-12-12/inkrun-held-base.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto', 'auto-copy-gate+head'], sources ['copy-gate+head'], fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+inkrun edit-base exit 0 (18:22:55)
+/out/inkling-copy-gate-l40sx1-2026-12-12/inkrun-edit-base.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto', 'auto-copy-gate+head'], sources ['copy-gate+head'], fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+== the copy gate: plain, auto and auto-copy-gate+head on the fused drafter, rule 5,0.8,0,0,8,0, shared rows;
+   medians of 3 timed rounds, ratio ranges formed round by round (measured)
+configuration usage       plain    auto   gated  gated/auto [range]         rounds                      copied opens
+base          edit         66.8   148.6   170.7  x1.143 [1.139, 1.158]       1.139 1.143 1.158         735/1279     3  meets
+base          reasoning    71.9   134.1   134.1  x1.000 [0.996, 1.001]       1.000 1.001 0.996           0/327      0  meets
+base          code         72.1   102.9   102.5  x0.998 [0.996, 1.000]       0.998 0.996 1.000           0/480      0  meets
+base          chat         71.9    80.1    80.0  x0.998 [0.997, 0.999]       0.998 0.997 0.999           0/652      0  meets
+q8+five       edit         78.4   152.7   170.3  x1.104 [1.097, 1.122]       1.122 1.104 1.097         723/1212    10  meets
+q8+five       reasoning    84.0   141.9   142.0  x1.002 [0.996, 1.006]       1.002 0.996 1.006           0/317      0  meets
+q8+five       code         84.3   109.0   111.7  x1.026 [0.993, 1.027]       1.026 1.027 0.993           0/476      0  meets
+q8+five       chat         83.6    88.6    88.2  x0.996 [0.990, 1.007]       0.990 0.996 1.007           0/631      0  meets
+   criterion (prereg): edit, median of the rounds >= x1.080 over auto; reasoning, code, chat, every round >= x0.990;
+   in both configurations, every gate green
+== verdict: KEPT (the gate's own lines above must all read PASSES)

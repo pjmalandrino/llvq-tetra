@@ -59,3 +59,32 @@ HOST EVIDENCE (measured on the Mac)
 NOT VERIFIED WITHOUT A CARD
   Every speed. The q8+five edit beyond 400 tokens (its tokens differ from base). Whether a gate of 64 opens on a
   usage not in this bench where it should not, for example a long quotation of the prompt.
+
+The card run (job 6b1d89eecc12545d6565dbb4, L40S, 2026-12-12)
+
+Prereg `proofs/preregistration-inkling-copy-gate-2026-12-12.md` (stamped, commit d2e3dd31), script
+`ops/jobs/inkling-copy-gate.sh`, FLAVOR=l40sx1, image built from commit c8700324 (Space sha
+9df22c5611d4067f9140c1d2ac26b8c1b3381dfd). 1,695 s on the card, 28.3 minutes billed, $0.85 (computed, 1.80 $/h;
+announced $0.81). Raw files: `inkling-copy-gate-2026-12-12-brut/`. All measured, medians of 3 timed rounds, ratio
+ranges formed round by round. Edit is the TypeScript whole-file prompt alone, 2,400 new tokens.
+
+- Token gate: 0 mismatches in the four runs; the gated arm emits the plain text.
+- Speed, tok/s:
+
+  configuration usage       plain    auto   gated  gated/auto [range]         copied opens
+  base          edit         66.8   148.6   170.7  x1.143 [1.139, 1.158]     735/1279     3
+  base          reasoning    71.9   134.1   134.1  x1.000 [0.996, 1.001]       0/327      0
+  base          code         72.1   102.9   102.5  x0.998 [0.996, 1.000]       0/480      0
+  base          chat         71.9    80.1    80.0  x0.998 [0.997, 0.999]       0/652      0
+  q8+five       edit         78.4   152.7   170.3  x1.104 [1.097, 1.122]     723/1212    10
+  q8+five       reasoning    84.0   141.9   142.0  x1.002 [0.996, 1.006]       0/317      0
+  q8+five       code         84.3   109.0   111.7  x1.026 [0.993, 1.027]       0/476      0
+  q8+five       chat         83.6    88.6    88.2  x0.996 [0.990, 1.007]       0/631      0
+
+- Verdict against the prereg: KEPT. Edit is at or over x1.080 in both configurations, and no round of reasoning,
+  code or chat is under x0.990. One round of chat under q8+five reads x0.990, on the bound.
+- The gate never opens on reasoning, code or chat (0 copied passes), so the spread there is the noise of two arms
+  of the same decisions: x0.990 to x1.027.
+- The replay predicted x1.13 on the TypeScript edit: measured x1.143 in base and x1.104 under q8+five.
+- Limits. One edit prompt. The 64-token threshold was chosen on these held-out prompts, so this run shows the gate
+  costs nothing where it stays closed, not that 64 holds on other texts. Edit over plain: x2.555 in base.
