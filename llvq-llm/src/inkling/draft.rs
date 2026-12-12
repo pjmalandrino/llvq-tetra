@@ -156,10 +156,15 @@ pub struct Drafter {
     alpha: Tensor,
     dtype: DType,
     dev: Device,
-    /// Per layer, keys `[kv, held, hd]` (normed, rotated) and values, in `dtype`, with room past `held`.
+    /// Per layer, keys `[kv, held, hd]` (normed, rotated) and values, in `dtype`: exactly `held` positions, each
+    /// commit a new tensor by `Tensor::cat` (the default); with [`Self::set_context_prealloc`], buffers of
+    /// `[kv, capacity, hd]` whose first `held` positions are valid, written in place and doubled when full.
     keys: Vec<Tensor>,
     values: Vec<Tensor>,
     held: usize,
+    /// Commits write into preallocated buffers instead of concatenating (audit S24). Off by default: a speed
+    /// lever, the same values (every reader narrows to `held` and copies).
+    prealloc: bool,
     /// The taps of the last committed position, `[1, 4, H]` in f32.
     last: Option<Tensor>,
     lever: DraftLever,
@@ -177,6 +182,25 @@ fn rms(x: &Tensor, w: &Tensor, eps: f64) -> Result<Tensor> {
 
 fn lin(x: &Tensor, w: &Tensor) -> Result<Tensor> {
     x.matmul(&w.t()?)
+}
+
+/// Write `x [kv, n, hd]` at position `held` of the preallocated buffer `buf [kv, capacity, hd]` whose first `held`
+/// positions are valid: in place when it has room, else into a new buffer of twice the capacity (at least 64, at
+/// least `held + n`) holding the valid positions first. Returns the buffer to keep.
+fn put(buf: &Tensor, held: usize, x: &Tensor) -> Result<Tensor> {
+    let (kv, cap, hd) = buf.dims3()?;
+    let n = x.dim(1)?;
+    let buf = if held + n <= cap {
+        buf.clone()
+    } else {
+        let grown = Tensor::zeros((kv, (2 * cap).max(64).max(held + n), hd), buf.dtype(), buf.device())?;
+        if held > 0 {
+            grown.slice_set(&buf.narrow(1, 0, held)?.contiguous()?, 1, 0)?;
+        }
+        grown
+    };
+    buf.slice_set(&x.contiguous()?, 1, held)?;
+    Ok(buf)
 }
 
 /// The rope's inverse frequencies, `theta^(-i / half)`.
@@ -261,11 +285,9 @@ impl Drafter {
 
     /// The drafter from its weights already in their dtypes on `dev`.
     fn from_weights(w: HashMap<String, Tensor>, cfg: DraftConfig, dev: &Device, dtype: DType) -> anyhow::Result<Self> {
-        for l in 0..cfg.layers {
-            for n in ["self_attn.q_proj", "self_attn.k_proj_ctx", "mlp.down_proj"] {
-                anyhow::ensure!(w.contains_key(&format!("layers.{l}.{n}.weight")), "layers.{l}.{n}.weight missing");
-            }
-        }
+        // Every name [`Self::wt`] reads, checked here: a file without one is refused at load, not at the first draft.
+        let missing: Vec<String> = weight_names(&cfg).into_iter().filter(|n| !w.contains_key(n)).collect();
+        anyhow::ensure!(missing.is_empty(), "drafter weights missing: {}", missing.join(", "));
         let get = |n: &str| w.get(n).ok_or_else(|| anyhow::anyhow!("drafter weight {n} missing"));
         let alpha = candle_nn::ops::softmax_last_dim(get("fuse_weight")?)?;
         let prep = Prep {
@@ -285,6 +307,7 @@ impl Drafter {
             dtype,
             dev: dev.clone(),
             held: 0,
+            prealloc: false,
             last: None,
             lever: DraftLever::Old,
             prep,
@@ -342,6 +365,7 @@ impl Drafter {
             keys: vec![e.clone(); self.cfg.layers],
             values: vec![e; self.cfg.layers],
             held: 0,
+            prealloc: self.prealloc,
             last: None,
             lever: DraftLever::Old,
             prep: self.prep.clone(),
@@ -365,7 +389,23 @@ impl Drafter {
         self.w.values().map(|t| t.elem_count() * t.dtype().size_in_bytes()).sum()
     }
 
-    /// Bytes of the context cache.
+    /// Commit into preallocated context buffers (`true`) or by concatenation (`false`, the default), from the next
+    /// commit on: the same values either way. Refused while the context holds positions, so one sequence never mixes
+    /// the two.
+    pub fn set_context_prealloc(&mut self, on: bool) -> Result<()> {
+        if self.held != 0 && on != self.prealloc {
+            candle_core::bail!("set_context_prealloc: the context holds {} positions; reset first", self.held);
+        }
+        self.prealloc = on;
+        Ok(())
+    }
+
+    /// Whether commits write into preallocated buffers ([`Self::set_context_prealloc`]).
+    pub fn context_prealloc(&self) -> bool {
+        self.prealloc
+    }
+
+    /// Bytes of the context cache, allocated (past `held` when preallocated).
     pub fn cache_bytes(&self) -> usize {
         self.keys.iter().chain(&self.values).map(|t| t.elem_count() * t.dtype().size_in_bytes()).sum()
     }
@@ -386,7 +426,7 @@ impl Drafter {
     }
 
     fn wt(&self, name: &str) -> &Tensor {
-        self.w.get(name).unwrap_or_else(|| panic!("drafter weight {name}"))
+        self.w.get(name).unwrap_or_else(|| panic!("drafter weight {name}, not among the names `weight_names` checks at load"))
     }
 
     /// `taps [T, 4, H]` mixed by row `i` of the fuse weights, then the RMS norm `norm`; `[T, H]` in `dtype`.
@@ -441,8 +481,13 @@ impl Drafter {
                 Some((cs, sn)) => rope_with(&k, cs, sn)?,
             };
             let v = v.transpose(0, 1)?.contiguous()?;
-            self.keys[i] = Tensor::cat(&[&self.keys[i], &k], 1)?;
-            self.values[i] = Tensor::cat(&[&self.values[i], &v], 1)?;
+            if self.prealloc {
+                self.keys[i] = put(&self.keys[i], self.held, &k)?;
+                self.values[i] = put(&self.values[i], self.held, &v)?;
+            } else {
+                self.keys[i] = Tensor::cat(&[&self.keys[i], &k], 1)?;
+                self.values[i] = Tensor::cat(&[&self.values[i], &v], 1)?;
+            }
         }
         self.held += n;
         self.last = Some(taps.narrow(0, n - 1, 1)?);
@@ -789,6 +834,46 @@ impl DraftRun {
     }
 }
 
+/// Every weight name the drafter reads ([`Drafter::wt`], [`Drafter::mix`], the load), by layer: all are read by every
+/// commit and every draft, so a file without one cannot draft (audit S25).
+fn weight_names(cfg: &DraftConfig) -> Vec<String> {
+    let mut v: Vec<String> = [
+        "fuse_weight",
+        "mask_embed",
+        "norm.weight",
+        "markov_head.dflare_norm.weight",
+        "markov_head.markov_w1.weight",
+        "markov_head.rnn_proj.weight",
+        "markov_head.rnn_proj.bias",
+        "markov_head.hidden_out.weight",
+        "markov_head.hidden_out.bias",
+    ]
+    .map(String::from)
+    .into();
+    for l in 0..cfg.layers {
+        for n in [
+            "dflare_norm",
+            "input_layernorm",
+            "post_attention_layernorm",
+            "self_attn.q_proj",
+            "self_attn.k_proj",
+            "self_attn.v_proj",
+            "self_attn.k_proj_ctx",
+            "self_attn.v_proj_ctx",
+            "self_attn.o_proj",
+            "self_attn.q_norm",
+            "self_attn.k_norm",
+            "self_attn.k_norm_ctx",
+            "mlp.gate_proj",
+            "mlp.up_proj",
+            "mlp.down_proj",
+        ] {
+            v.push(format!("layers.{l}.{n}.weight"));
+        }
+    }
+    v
+}
+
 #[cfg(test)]
 mod tests {
     use super::{DraftConfig, DraftHead, DraftLever, Drafter};
@@ -899,6 +984,57 @@ mod tests {
             }
             let distinct: std::collections::BTreeSet<u32> = old.iter().flat_map(|(_, d)| d.clone()).collect();
             assert!(distinct.len() > 5, "{dt:?}: {distinct:?}");
+        }
+    }
+
+    /// Preallocated context buffers (audit S24) draft what concatenation drafts, bit for bit, across commits of one
+    /// and several positions, past the local window and past a buffer's growth (64 positions); refused mid-sequence.
+    #[test]
+    fn preallocated_context_drafts_what_concatenation_drafts() {
+        let run = |prealloc: bool| {
+            let c = tiny();
+            let mut w = weights(&c, 11);
+            let (head, taps, embed) = (w.remove("head").unwrap(), w.remove("taps").unwrap(), w.remove("embed").unwrap());
+            let taps = Tensor::cat(&[&taps, &taps], 0).unwrap();
+            let mut d = Drafter::from_tensors(w, c, &Device::Cpu, DType::F32).unwrap();
+            d.set_context_prealloc(prealloc).unwrap();
+            let capped = |x: &Tensor| (x.matmul(&head.t()?)? / 30.0)?.tanh()? * 30.0;
+            let emb = |t: u32| embed.narrow(0, t as usize, 1);
+            let (mut out, mut at) = (vec![], 0);
+            for (i, n) in [1usize, 2, 4, 7, 3, 8, 5, 6, 1, 8, 7, 8, 4, 6].into_iter().enumerate() {
+                d.append(&taps.narrow(0, at, n).unwrap()).unwrap();
+                at += n;
+                let mut run = d.begin((i * 37 % VOCAB) as u32, &emb).unwrap();
+                let h = DraftHead { capped: &capped, raw: None };
+                let chain: super::Chain = (0..7).map(|_| run.next_head(&d, &h).map(|(t, p)| (t, p.to_bits())).unwrap()).collect();
+                out.push(chain);
+            }
+            assert!(at > 64, "past one growth");
+            assert_eq!(d.held(), at);
+            assert!(d.set_context_prealloc(!prealloc).is_err(), "refused mid-sequence");
+            out
+        };
+        assert_eq!(run(true), run(false));
+    }
+
+    /// Every name the drafter reads is checked at load: the fixture holds exactly those (with the three test-only
+    /// tensors), and a file without any one of them is refused by name instead of panicking at the first draft.
+    #[test]
+    fn a_missing_weight_is_refused_at_load() {
+        let c = tiny();
+        let full: HashMap<String, Tensor> =
+            weights(&c, 3).into_iter().filter(|(k, _)| !["head", "taps", "embed"].contains(&k.as_str())).collect();
+        let names = super::weight_names(&c);
+        let mut held: Vec<&String> = full.keys().collect();
+        held.sort();
+        let mut want: Vec<&String> = names.iter().collect();
+        want.sort();
+        assert_eq!(held, want, "the fixture holds the names the drafter reads");
+        for n in &names {
+            let mut w = full.clone();
+            w.remove(n);
+            let e = Drafter::from_tensors(w, c.clone(), &Device::Cpu, DType::F32).err().expect("refused");
+            assert!(e.to_string().contains(n.as_str()), "{n}: {e}");
         }
     }
 
