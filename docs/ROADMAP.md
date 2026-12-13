@@ -97,12 +97,26 @@ and the PR go together, from a fork; the drafts are in `upstream/transformers-ll
 
 ### 2.10 Inkling 2 Mini throughput on CUDA, after the speculative server
 
-The speculative server decodes the plain server's answers x1.099 to x2.637 faster on an L40S, behind
-`llvq serve --speculative on`, off by default (*measured*, [inkling-perf](mesures/inkling-perf-2026-12-13.txt);
-[`ETAT.md`](ETAT.md) §2 and §5). Four study leads remain, each off by default until its gate passes. The costs are
-*estimated* from that job, 28 minutes billed for about $0.85 on an L40S, and from the lead's study
-(`docs/archive/runtime-optimisation-2026-12-12.md`).
+The speculative server decodes the plain server's answers x1.210 to x2.644 faster on an L40S, on the wide rows
+kernels with the greedy pick on the card, on by default on CUDA on branch `debit/inkling-rows-2026-12-13` (*measured*,
+[inkling-rows](mesures/inkling-rows-2026-12-13.txt); [`ETAT.md`](ETAT.md) §2 and §5). The leads below remain, each off
+by default until its gate passes. The costs are *estimated* from the jobs of 2026-12-13, about 29 minutes billed for
+$0.87 on an L40S, and from the leads' study (`docs/archive/runtime-optimisation-2026-12-12.md`).
 
+- **The fused commit.** A verify pass commits its kept rows in 192 small launches, about 0.6 ms a pass (*estimated*,
+  prereg of [inkling-rows](mesures/inkling-rows-2026-12-13.txt)); one kernel would do it. **Gate**: the commit check
+  bit identical at every row count, then a server A/B with no kind under x0.99 and two at x1.01 or more. **Cost**: a
+  day of code, one L40S job under $1.
+- **The pack kernels of the rows pass.** `attn-dense-pack-rows` and `attn-dense-pack-gate-rows` take 0.67 to 0.68 ms
+  of a 1- or 2-row pass in the kernel census of the same journal (*measured* under per-kernel events). **Gate** and
+  **cost**: as the fused commit, in the same job.
+- **A stopping rule on another signal than a threshold.** The auto rule stops drafting at a draft under 0.8
+  calibrated probability; pricing a plain step better did not pay served (D12), and DFlash2 lost to the same rule
+  (D9). **Gate**: a replay by `ops/inkling/spec_sim.py` on a trace with the drafter's probabilities that moves two
+  kinds by x1.02 or more, then a server A/B of two servers an arm. **Cost**: $0 for the replay, one L40S job under $1.
+- **16-row passes for edits.** A pass holds at most 8 rows today, so a copy of the prompt verifies at most 7 drafts
+  however long the copied run is. **Gate**: the rows kernels at 16 rows bit identical to the one-row reference, then the edit served x1.05 or
+  more with no other kind under x0.99. **Cost**: one to two days of code, one L40S job under $1.
 - **The code ratio of the server against the bench.** The server reads code at x1.202 and `inkrun` at x1.383 in the
   same job (CERVEAU N10). **Gate**: the server's prompt ids for the code prompts compared with `inkrun`'s, then
   `inkrun` run on the server's ids; the cause is named when one arm's ratio moves inside the other's range.
@@ -165,5 +179,4 @@ The speculative server decodes the plain server's answers x1.099 to x2.637 faste
 | the next venue for paper 2 | preprint only |
 | a harder reasoning test, about $3 to $5 at 4B | not done |
 | `ots upgrade` after each new stamp | stamps sit un-upgraded |
-| `llvq serve --speculative on` by default for Inkling 2 Mini on CUDA | off |
-| the greedy pick on the card by default (`--device-pick`) | off |
+| publishing the speculative server's form (wide rows, pick on the card) on `main` and the Hub | served on its branch only |

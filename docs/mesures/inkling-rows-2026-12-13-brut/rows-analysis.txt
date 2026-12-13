@@ -1,0 +1,63 @@
+== 1. servers: tok/s = eval_count / eval_duration summed over a kind's prompts, timed rounds 1 to 3
+   reasoning plain 78.60 [78.55, 78.65]  s0 127.87 [127.64, 129.72]  s1 139.45 [138.96, 139.67]  s2 144.20 [144.05, 144.67]  s3 142.56 [142.06, 143.03]
+   code      plain 78.89 [78.86, 78.97]  s0 92.84 [92.32, 92.84]  s1 100.68 [100.67, 100.71]  s2 102.61 [102.53, 103.24]  s3 104.45 [102.81, 104.65]
+   chat      plain 78.87 [78.76, 79.00]  s0 86.07 [85.63, 86.19]  s1 93.84 [93.37, 94.21]  s2 95.42 [95.32, 96.27]  s3 94.66 [94.60, 95.96]
+   edit      plain 73.41 [73.34, 73.42]  s0 173.54 [171.89, 173.56]  s1 183.12 [182.91, 185.44]  s2 193.93 [192.24, 195.31]  s3 193.83 [192.77, 194.18]
+   s1 over s0: reasoning x1.087 [1.077, 1.093], code x1.085 [1.084, 1.090], chat x1.090 [1.083, 1.100], edit x1.055 [1.054, 1.079]
+   s2 over s1: reasoning x1.037 [1.031, 1.038], code x1.019 [1.018, 1.025], chat x1.021 [1.017, 1.022], edit x1.060 [1.037, 1.067]
+   s3 over s2: reasoning x0.986 [0.985, 0.992], code x1.012 [1.002, 1.021], chat x0.992 [0.983, 1.007], edit x1.001 [0.992, 1.003]
+   s2 over s0: reasoning x1.128 [1.110, 1.133], code x1.111 [1.105, 1.112], chat x1.109 [1.106, 1.124], edit x1.118 [1.117, 1.125]
+   s3 over s0: reasoning x1.117 [1.095, 1.119], code x1.125 [1.107, 1.133], chat x1.105 [1.100, 1.113], edit x1.119 [1.117, 1.121]
+   s0 over plain: reasoning x1.628 [1.624, 1.649], code x1.176 [1.171, 1.177], chat x1.091 [1.087, 1.091], edit x2.364 [2.342, 2.367]
+   s1 over plain: reasoning x1.774 [1.769, 1.776], code x1.276 [1.275, 1.277], chat x1.190 [1.182, 1.196], edit x2.494 [2.494, 2.526]
+   s2 over plain: reasoning x1.836 [1.832, 1.840], code x1.300 [1.299, 1.309], chat x1.210 [1.207, 1.222], edit x2.644 [2.619, 2.660]
+   s3 over plain: reasoning x1.814 [1.806, 1.821], code x1.324 [1.302, 1.327], chat x1.201 [1.200, 1.215], edit x2.640 [2.626, 2.648]
+   s0 against the int8 head server of inkling-dflash2-card-2026-12-13: reasoning -0.98%, code +0.73%, chat +0.07%, edit +1.56%
+
+== 2. V(rows) inside the loop: median verify ms of a pass by rows, fixed-k arms, timed round
+   w: 2 rows 16.66 ms (700), 4 rows 20.64 ms (495), 6 rows 25.70 ms (445), 8 rows 30.42 ms (426)
+   s: 2 rows 18.59 ms (700), 4 rows 22.72 ms (495), 6 rows 27.77 ms (445), 8 rows 32.40 ms (426)
+
+== 3. the STEADY rule's plain steps (inkrun auto arms run STEADY, wide rows, pick on the card), timed round
+   a plain step is a pass of 1 row; the first two of a generation are taken by the rule (the first unpriced)
+   auto                 reasoning gsm8k-test-0004  passes  54, plain  2 (first 18.64 ms, second 13.29 ms, later  0 at median nan ms); later ones where w1 verified a draft at the same position 0, that draft kept 0; 2-row passes 9, verify 16.78 ms + drafting 1.77 ms; first-draft agreement with w1 33/33; 6.67 ms a token
+   auto                 reasoning gsm8k-test-0005  passes  65, plain  3 (first 19.17 ms, second 13.31 ms, later  1 at median 13.85 ms); later ones where w1 verified a draft at the same position 1, that draft kept 0; 2-row passes 17, verify 16.70 ms + drafting 1.76 ms; first-draft agreement with w1 50/50; 7.53 ms a token
+   auto                 code      mtbench-123      passes  97, plain  8 (first 18.95 ms, second 13.35 ms, later  6 at median 13.29 ms); later ones where w1 verified a draft at the same position 6, that draft kept 1; 2-row passes 54, verify 16.64 ms + drafting 1.76 ms; first-draft agreement with w1 80/80; 9.88 ms a token
+   auto                 code      mtbench-125      passes  96, plain 11 (first 18.44 ms, second 13.20 ms, later  9 at median 13.29 ms); later ones where w1 verified a draft at the same position 7, that draft kept 0; 2-row passes 50, verify 16.58 ms + drafting 1.74 ms; first-draft agreement with w1 80/80; 9.54 ms a token
+   auto                 chat      mtbench-084      passes 106, plain 12 (first 18.67 ms, second 13.18 ms, later 10 at median 13.26 ms); later ones where w1 verified a draft at the same position 10, that draft kept 1; 2-row passes 59, verify 16.57 ms + drafting 1.75 ms; first-draft agreement with w1 85/85; 10.29 ms a token
+   auto                 chat      mtbench-085      passes 119, plain 25 (first 19.45 ms, second 13.21 ms, later 23 at median 13.28 ms); later ones where w1 verified a draft at the same position 19, that draft kept 4; 2-row passes 72, verify 16.62 ms + drafting 1.74 ms; first-draft agreement with w1 88/88; 11.02 ms a token
+   auto-copy-gate+head  reasoning gsm8k-test-0004  passes  54, plain  2 (first 18.73 ms, second 13.39 ms, later  0 at median nan ms); later ones where w1 verified a draft at the same position 0, that draft kept 0; 2-row passes 9, verify 16.80 ms + drafting 1.77 ms; first-draft agreement with w1 34/34; 6.70 ms a token
+   auto-copy-gate+head  reasoning gsm8k-test-0005  passes  64, plain  2 (first 18.36 ms, second 13.22 ms, later  0 at median nan ms); later ones where w1 verified a draft at the same position 0, that draft kept 0; 2-row passes 18, verify 16.68 ms + drafting 1.75 ms; first-draft agreement with w1 48/48; 7.34 ms a token
+   auto-copy-gate+head  code      mtbench-123      passes  98, plain  7 (first 18.56 ms, second 13.19 ms, later  5 at median 13.34 ms); later ones where w1 verified a draft at the same position 5, that draft kept 1; 2-row passes 52, verify 16.54 ms + drafting 1.74 ms; first-draft agreement with w1 83/83; 9.88 ms a token
+   auto-copy-gate+head  code      mtbench-125      passes  92, plain 11 (first 18.36 ms, second 13.24 ms, later  9 at median 13.26 ms); later ones where w1 verified a draft at the same position 7, that draft kept 0; 2-row passes 45, verify 16.64 ms + drafting 1.75 ms; first-draft agreement with w1 76/76; 9.23 ms a token
+   auto-copy-gate+head  chat      mtbench-084      passes 106, plain 12 (first 18.31 ms, second 13.34 ms, later 10 at median 13.33 ms); later ones where w1 verified a draft at the same position 10, that draft kept 1; 2-row passes 59, verify 16.70 ms + drafting 1.75 ms; first-draft agreement with w1 84/84; 10.33 ms a token
+   auto-copy-gate+head  chat      mtbench-085      passes 117, plain 23 (first 18.81 ms, second 13.15 ms, later 21 at median 13.27 ms); later ones where w1 verified a draft at the same position 18, that draft kept 4; 2-row passes 70, verify 16.58 ms + drafting 1.74 ms; first-draft agreement with w1 86/86; 10.99 ms a token
+   auto, code and chat: 48 later plain steps, 42 matched to a w1 pass, its draft kept at 6
+   plain arm, steps after the second: median 12.55 ms over 1182
+   the forced second plain step: its time less the arm's mean ms a token, as a share of the answer's decode time
+   (*estimated*: a drafted pass in its place is taken to deliver tokens at the arm's mean rate)
+   reasoning 0.50%, 0.38%
+   code      0.18%, 0.19%
+   chat      0.14%, 0.10%
+
+== 4. kernel census of one drained call (--kernel-times on), ms and launches; dseq is 8 one-row steps
+   context 500
+     dseq total 133.349 ms, 7112 launches; experts one-row step 23.384; the rest 109.965
+     w1   total  18.444 ms, 1225 launches; experts wide 2.280; the rest 16.164
+     s1   total  20.168 ms, 1273 launches; experts shared 4.011; the rest 16.156
+     w2   total  19.805 ms, 1225 launches; experts wide 3.489; the rest 16.315
+     s2   total  21.836 ms, 1273 launches; experts shared 5.599; the rest 16.237
+     w4   total  23.888 ms, 1225 launches; experts wide 6.928; the rest 16.960
+     s4   total  26.023 ms, 1273 launches; experts shared 9.024; the rest 16.999
+     w8   total  33.048 ms, 1225 launches; experts wide 12.590; the rest 20.457
+     s8   total  36.324 ms, 1273 launches; experts shared 15.327; the rest 20.997
+   context 2000
+     dseq total 138.946 ms, 7112 launches; experts one-row step 23.593; the rest 115.353
+     w1   total  18.877 ms, 1225 launches; experts wide 2.281; the rest 16.597
+     s1   total  20.719 ms, 1273 launches; experts shared 4.016; the rest 16.703
+     w2   total  20.444 ms, 1225 launches; experts wide 3.565; the rest 16.879
+     s2   total  23.142 ms, 1273 launches; experts shared 6.234; the rest 16.908
+     w4   total  25.210 ms, 1225 launches; experts wide 7.107; the rest 18.103
+     s4   total  27.129 ms, 1273 launches; experts shared 9.638; the rest 17.491
+     w8   total  34.936 ms, 1225 launches; experts wide 12.698; the rest 22.238
+     s8   total  38.098 ms, 1273 launches; experts shared 15.850; the rest 22.248

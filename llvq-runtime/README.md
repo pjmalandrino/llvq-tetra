@@ -219,10 +219,11 @@ token a step and says why in the server's log. `llvq serve --speculative off` ge
 `--speculative on` refuses by name a build other than CUDA, the `candle` stack, a file set with no `tables`, or a
 missing drafter. The answers are the plain loop's either way. Each pass verifies drafts of the block
 drafter and copies of the prompt behind the copy gate (`copy-gate+head`), with the auto rule and on the rows kernels
-the load's line names (every figure below: `TUNED`, `5,0.8,0,0,8,0`, the shared kernels), the arm `inkrun` measured. The tokens are those of one
-step a token, and each pass's tokens stream as soon as it is verified. On one L40S it decodes an edit at 176.9 tok/s against 67.0 without it, reasoning at 124.5 against
-71.8, code at 86.5 against 72.0 and chat at 79.0 against 71.9, with the same answers, for a peak of 10.51 GiB
-against 9.85 (*measured*, [inkling-perf](../docs/mesures/inkling-perf-2026-12-13.txt)). After a prefix load its
+the load's line names (every figure below: `TUNED`, `5,0.8,0,0,8,0`, the wide kernels, the greedy picks on the card,
+the int8 attention). The tokens are those of one
+step a token, and each pass's tokens stream as soon as it is verified. On one L40S it decodes an edit at 193.9 tok/s against 73.4 without it, reasoning at 144.2 against
+78.6, code at 102.6 against 78.9 and chat at 95.4 against 78.9, with the same answers, for a peak of 9.86 GiB
+against 9.25 (*measured*, arm s2 of [inkling-rows](../docs/mesures/inkling-rows-2026-12-13.txt)). After a prefix load its
 context starts at the loaded point, so its drafts are weaker until the turn ends; the tokens do not change.
 
 A temperature above zero goes through the same loop by speculative sampling, on CUDA, whenever the speculative loop
@@ -242,15 +243,16 @@ Three options choose how the speculative loop runs, on CUDA only, and are refuse
 on another build. Each keeps the tokens of one step a token; they change time only. Their defaults are
 `ServedSpec::SERVED` (`llvq-llm/src/inkling/levers.rs`), and the load's line names the form that runs.
 
-- `llvq serve --spec-rows wide|shared`: the rows kernels that verify a pass, the wide ones, or the wide ones with
-  each expert of the pass's rows read once for every row naming it (`shared`).
+- `llvq serve --spec-rows wide|shared`: the rows kernels that verify a pass, the wide ones (the default), or the wide
+  ones with each expert of the pass's rows read once for every row naming it (`shared`), x0.92 to x0.95 of `wide`
+  served.
 - `llvq serve --device-pick on|off`: each greedy pick of the loop taken on the card, one index a row read back
-  instead of a row of 200,058 logits (`on`), or on the host (`off`). An answer at a temperature above zero reads its
-  rows on the host whatever this says: the sampled path never runs under the device pick.
-- `llvq serve --spec-rule tuned|steady`: the auto rule, `TUNED` as published, or `STEADY`, the same with a plain step
-  priced in steady state (the step after the prompt, slower than the rest, is not priced). Sampled answers run the
-  same choice: whether a plain step is priced reads only the pass's position, never a drawn token, so it cannot bias
-  the distribution.
+  instead of a row of 200,058 logits (`on`, the default), or on the host (`off`). An answer at a temperature above
+  zero reads its rows on the host whatever this says: the sampled path never runs under the device pick.
+- `llvq serve --spec-rule tuned|steady`: the auto rule, `TUNED` (the default), or `STEADY`, the same with a plain step
+  priced in steady state (the step after the prompt, slower than the rest, is not priced). `STEADY` read x0.986 to
+  x1.012 of `TUNED` served, so it is not the default. A sampled answer under `STEADY` takes the same pricing only:
+  whether a plain step is priced reads the pass's position, never a drawn token, so it cannot bias the distribution.
 
 Two more options choose how Inkling 2 computes on CUDA, under the fused stack. Each works with and without
 `--speculative on`, and each is refused by name on a load that cannot run it (a Metal or CPU build, the `candle`

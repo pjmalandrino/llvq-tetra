@@ -1,0 +1,201 @@
+INKLING 2 MINI: THREE LEVERS OF THE SPECULATIVE SERVER'S VERIFY PASS, SERVED, ON AN L40S
+2026-12-13. ONE L40S JOB, $0.87.
+
+RESULT
+  Two levers are kept and one is dropped, by the prereg's rule, each read as one server over the server before it
+  (*measured*, ratios formed round by round, median [range of the 3 timed rounds]):
+  - A, the wide rows kernels in place of the shared ones (s1 over s0): x1.087 / x1.085 / x1.090 / x1.055 on
+    reasoning / code / chat / edit. KEEP.
+  - B, the greedy pick on the card (s2 over s1): x1.037 / x1.019 / x1.021 / x1.060. KEEP.
+  - P, the auto rule STEADY in place of TUNED (s3 over s2): x0.986 / x1.012 / x0.992 / x1.001. DROP: reasoning is
+    under x0.99 and only code reaches x1.01. Its default switch 48b24a85 is reverted (632586fa); `--spec-rule steady`
+    stays an option.
+  The form that stays, s2 (wide rows, pick on the card, TUNED, int8 attention, copy-gate+head), decodes reasoning at
+  144.20 tok/s, code 102.61, chat 95.42 and an edit 193.93, against 78.60 / 78.89 / 78.87 / 73.41 for the plain
+  server: x1.836 / x1.300 / x1.210 / x2.644. Over the server as published today (s0) it reads x1.128 / x1.111 /
+  x1.109 / x1.118. Every answer of every speculative server equals the plain server's, 30 of 30.
+  The shared kernels, served since fd82b622 (2026-12-12) without an A/B inside the loop, cost the server 5 to 9 %.
+
+THE JOB
+  Job 6b1e7ed283f78225c4a2791c, l40sx1, code 1284d582 (as submitted; the raw files do not name the image).
+  running_secs 1743, scheduling 24 s (inspect.txt): 29.05 minutes, $0.87 at 1.80 $/h (*computed*). Estimate: 29
+  minutes, 24 to 40, $0.87 (prereg). This branch's jobs.csv does not hold the campaign's jobs run from other branches;
+  the campaign ledger is the main session's.
+  Prereg: proofs/preregistration-inkling-rows-2026-12-13.md (stamp commit 1284d582, sha256 c9244a3d). No ECARTS file:
+  no deviation.
+  Clock (clock.txt): inputs 11:18:17 to 11:20:58 UTC, five servers to 11:38:10, inkrun to 11:47:01.
+  Raw files: inkling-rows-2026-12-13-brut/. inkrun-spec.json (3,214,833 bytes, sha256
+  876832095a287f9e9b1cdabbf90ff87d962a338f3a784bfc099466b231da7718) is committed as inkrun-spec.json.gz (gzip -9n,
+  429,947 bytes, sha256 f9a5a810af3bc5e104c78ec86baf283b6754b5689c834e973d27e95dcf4a44c8). rows-analysis.py and its
+  output rows-analysis.txt carry every *computed* figure below; they read the raw files with the Python standard
+  library only. summary.txt is the job's own reading; every figure it prints was recomputed from the JSON and agrees.
+
+CONTROLS
+  oracle MATCH on the card (oracle.txt). Every input at its pin (files.sha256; codes-check.txt is empty, which is
+  `sha256sum --quiet` passing).
+  Served-form guard: each speculative server's load line names its arm's form, read in server-s*.log:
+    s0  auto rule TUNED (5,0.8,0,0,8,0,0,0), rows kernels shared, greedy picks on the host
+    s1  auto rule TUNED (5,0.8,0,0,8,0,0,0), rows kernels wide, greedy picks on the host
+    s2  auto rule TUNED (5,0.8,0,0,8,0,0,0), rows kernels wide, greedy picks on the card
+    s3  auto rule STEADY (5,0.8,0,0,8,0,0,1), rows kernels wide, greedy picks on the card
+  all with sources copy-gate+head, the head drafter (0.636 GB in BF16 on the fused path) and the int8 g64 attention
+  (176 matrices, decoded sha256 d4cb2bf2096e58ab). The plain server runs the int8 attention and the plain loop.
+  Identity: s0, s1, s2 and s3 each give 30 of 30 answers equal to the plain server's (text, reasoning, eval_count,
+  done_reason). inkrun's gate passes, 0 mismatches over 12 arms. `--rows-ab` commit check: 22 of 22 bit identical at
+  both contexts, every rows arm bit identical to the one-row reference.
+  Cross-check: on 6 of 6 held-out prompts inkrun's plain answer is the plain server's (200 tokens, same text), so
+  inkrun's figures below may be quoted.
+
+THE SERVERS (*measured*: tok/s = eval_count over eval_duration summed over a kind's two prompts, median of 3 timed
+rounds [range of the rounds]; int8 attention everywhere)
+  kind       plain                 s0 shared, host       s1 wide, host          s2 wide, card          s3 wide, card, STEADY
+  reasoning  78.60 [78.55, 78.65]  127.87 [127.64, 129.72]  139.45 [138.96, 139.67]  144.20 [144.05, 144.67]  142.56 [142.06, 143.03]
+  code       78.89 [78.86, 78.97]   92.84 [92.32, 92.84]    100.68 [100.67, 100.71]  102.61 [102.53, 103.24]  104.45 [102.81, 104.65]
+  chat       78.87 [78.76, 79.00]   86.07 [85.63, 86.19]     93.84 [93.37, 94.21]     95.42 [95.32, 96.27]     94.66 [94.60, 95.96]
+  edit       73.41 [73.34, 73.42]  173.54 [171.89, 173.56]  183.12 [182.91, 185.44]  193.93 [192.24, 195.31]  193.83 [192.77, 194.18]
+  Two prompts a kind (gsm8k-test-0004 and 0005, mtbench-123 and 125, mtbench-084 and 085), 200 new tokens; the edit
+  prompt edit-ts-lru, 2,232 tokens to its stop. Thinking on, temperature 0.
+
+RATIOS, FORMED ROUND BY ROUND (*measured*, rows-analysis.txt section 1)
+  each lever over the arm before it
+    A  s1 over s0   reasoning x1.087 [1.077, 1.093]  code x1.085 [1.084, 1.090]  chat x1.090 [1.083, 1.100]  edit x1.055 [1.054, 1.079]
+    B  s2 over s1   reasoning x1.037 [1.031, 1.038]  code x1.019 [1.018, 1.025]  chat x1.021 [1.017, 1.022]  edit x1.060 [1.037, 1.067]
+    P  s3 over s2   reasoning x0.986 [0.985, 0.992]  code x1.012 [1.002, 1.021]  chat x0.992 [0.983, 1.007]  edit x1.001 [0.992, 1.003]
+  each arm over s0
+    s1 over s0      reasoning x1.087 [1.077, 1.093]  code x1.085 [1.084, 1.090]  chat x1.090 [1.083, 1.100]  edit x1.055 [1.054, 1.079]
+    s2 over s0      reasoning x1.128 [1.110, 1.133]  code x1.111 [1.105, 1.112]  chat x1.109 [1.106, 1.124]  edit x1.118 [1.117, 1.125]
+    s3 over s0      reasoning x1.117 [1.095, 1.119]  code x1.125 [1.107, 1.133]  chat x1.105 [1.100, 1.113]  edit x1.119 [1.117, 1.121]
+  each arm over the plain server
+    s0 over plain   reasoning x1.628 [1.624, 1.649]  code x1.176 [1.171, 1.177]  chat x1.091 [1.087, 1.091]  edit x2.364 [2.342, 2.367]
+    s1 over plain   reasoning x1.774 [1.769, 1.776]  code x1.276 [1.275, 1.277]  chat x1.190 [1.182, 1.196]  edit x2.494 [2.494, 2.526]
+    s2 over plain   reasoning x1.836 [1.832, 1.840]  code x1.300 [1.299, 1.309]  chat x1.210 [1.207, 1.222]  edit x2.644 [2.619, 2.660]
+    s3 over plain   reasoning x1.814 [1.806, 1.821]  code x1.324 [1.302, 1.327]  chat x1.201 [1.200, 1.215]  edit x2.640 [2.626, 2.648]
+
+MEMORY (nvidia-smi every 250 ms, the peak of each server, *measured*)
+  plain 9.25 GiB (9,477 MiB), s0 9.86 (10,093), s1 9.95 (10,189), s2 9.86 (10,093), s3 9.79 (10,029). Every speculative
+  peak is within 0.1 GiB of s0's and under the rule's 14.9 GiB. The form that stays, s2, peaks 0.61 GiB above the
+  plain server. inkrun's spec process: 10.616 GB the largest used after a generation.
+
+THE RULE, AS IT APPLIES (no kind under x0.99, two kinds at x1.01 or more, both servers 30 of 30 and through the
+guard, the later server's peak under 14.9 GiB)
+  A: lowest kind edit x1.055, four kinds at x1.01 or more, 30 of 30 on s0 and s1, guard passes, s1 9.95 GiB. KEEP.
+  B: lowest kind code x1.019, four kinds at x1.01 or more, 30 of 30 on s1 and s2, guard passes, s2 9.86 GiB. KEEP.
+  P: reasoning x0.986 is under x0.99; one kind at x1.01 or more (code x1.012). DROP. Revert of 48b24a85 alone, as the
+     prereg names it: commit 632586fa, SpecRule::SERVED = Tuned. After it, `cargo test -p llvq-runtime` (16 test
+     results, 164 passed, 0 failed, 3 ignored) and `cargo test -p llvq-llm --features metal --lib` (1 result, 331
+     passed, 0 failed, 5 ignored); no test pinned STEADY as the default.
+  The served speculative form on this branch is therefore s2: wide rows (0d0220d0), pick on the card (220b4851),
+  TUNED.
+
+PREDICTIONS AGAINST RESULTS (the prereg, signed before the job)
+  prediction                                          read                                   verdict
+  A reasoning x1.093 (x1.083 to x1.103)               x1.087                                 holds
+  A code x1.100 (x1.091 to x1.109)                    x1.085                                 fails, below the range
+  A chat x1.101 (x1.092 to x1.110)                    x1.090                                 fails, below by 0.002
+  A edit x1.080 (x1.073 to x1.088)                    x1.055                                 fails, below the range
+  A P(KEEP) = 0.75                                    KEEP
+  B reasoning x1.025 (x1.005 to x1.035)               x1.037                                 fails, above the range
+  B code x1.020 (x1.005 to x1.035)                    x1.019                                 holds
+  B chat x1.018 (x1.005 to x1.035)                    x1.021                                 holds
+  B edit x1.03 (x1.01 to x1.05)                       x1.060                                 fails, above the range
+  B P(KEEP) = 0.70                                    KEEP
+  P reasoning x1.010 (x1.000 to x1.020)               x0.986                                 fails, below the range
+  P code x1.020 (x1.000 to x1.030)                    x1.012                                 holds
+  P chat x1.025 (x1.000 to x1.040)                    x0.992                                 fails, below the range
+  P edit x1.000 (x0.990 to x1.010)                    x1.001                                 holds
+  P P(KEEP) = 0.45                                    DROP
+  s0 within 1 % of 129.13 / 92.17 / 86.01 / 170.87    127.87 / 92.84 / 86.07 / 173.54        holds on three kinds
+                                                      (-0.98 / +0.73 / +0.07 / +1.56 %)      (reasoning by 0.02 %);
+                                                                                             fails on edit
+  s3 over s0 about x1.13 / x1.14 / x1.15 / x1.11      x1.117 / x1.125 / x1.105 / x1.119      no range was signed; three
+                                                                                             kinds under by 0.013 to
+                                                                                             0.045, edit over by 0.009
+  identity 30 of 30 on every speculative server       30 of 30 on four servers               holds
+  peaks within 0.1 GiB of s0's, under 14.9 GiB        -0.07 to +0.09 GiB; at most 9.95       holds
+  rows-ab w over s under x0.95 at 4 and 8 rows        x0.942, x0.939 at 500; x0.912, x0.926  holds
+                                                      at 2,000
+  rows-ab w over s under x0.90 at 1 row               x0.983 at 500 (range 0.916 to 1.013,   fails at both contexts
+                                                      not resolved); x0.922 at 2,000
+  every fT arm 2 to 4 ms below the same arm of the    no fT arm ran (`--rows-kinds w,s`).    not testable as worded;
+  earlier jobs, now drained                           The w and s arms at 500 read 1.7 to    the arms that ran read
+                                                      3.2 ms ABOVE the same arms of the      above, not below
+                                                      2026-12-12 L40S int8 job
+                                                      (inkling-headline-levers-l40sx1,
+                                                      inkrun-rows-q8five.txt), on another
+                                                      prompt and with dseq at 12.86 ms
+                                                      there 12.04
+  A was predicted from `--rows-ab` gaps weighted by pass counts; the gap inside the loop is about the same in ms
+  (DIAGNOSTICS), so the shortfall on code, chat and edit is not a smaller kernel gap. B was predicted from inkrun's
+  auto reading on the shared kernels; on the wide ones a pass is shorter and the saving weighs more, the prereg's own
+  named way to fail, and reasoning and edit read above the range. P's case is below.
+
+DIAGNOSTICS, inkrun in the server's form (*measured*; the cross-check passed; int8 attention, device pick on, six
+held-out prompts, one timed round after round 0)
+  V(rows), the median verify ms of a pass by rows inside the loop, fixed-k arms (passes):
+    rows      2              4              6              8
+    wide      16.66 (700)    20.64 (495)    25.70 (445)    30.42 (426)
+    shared    18.59 (700)    22.72 (495)    27.77 (445)    32.40 (426)
+    w over s  x0.896, -1.93  x0.908, -2.08  x0.925, -2.07  x0.939, -1.98 ms
+  Inside the loop the wide kernels save about 2 ms a pass at every row count.
+  The plain arm's steps after the second take 12.55 ms (median of 1,182); the first step of a generation 17.6 to
+  18.0 ms in the plain arm and 18.3 to 19.5 ms in the auto arms.
+  inkrun auto (STEADY, wide, pick on the card) reads 140.81 / 102.94 / 93.85 tok/s on reasoning / code / chat,
+  x1.765 / x1.286 / x1.175 over its plain arm (one round, no range). The copy gate never opened (0 of 118 / 190 / 223
+  passes copied).
+
+  `--rows-ab`, drained after each rollback, on w0 (median ms of a call, 3 rounds of 3 reps):
+    context 500    dseq 12.86   w1 19.87  s1 20.21   w2 23.06  s2 24.58   w4 27.04  s4 28.75   w8 36.97  s8 39.35
+    context 2000   dseq 13.34   w1 18.81  s1 20.41   w2 22.76  s2 24.97   w4 26.99  s4 29.46   w8 38.07  s8 41.15
+    w over s, round by round:
+    context 500    1 row x0.983 [0.916, 1.013] -0.34 ms   2 x0.932 [0.914, 0.938] -1.62   4 x0.942 [0.928, 0.963] -1.67   8 x0.939 [0.934, 0.940] -2.41
+    context 2000   1 row x0.922 [0.921, 0.924] -1.60 ms   2 x0.911 [0.898, 0.914] -2.21   4 x0.912 [0.906, 0.920] -2.59   8 x0.926 [0.925, 0.926] -3.05
+  A drained call of 2 rows at 500 positions takes 23.06 ms, 6.4 ms more than a 2-row verify pass inside the loop
+  (16.66 ms, at 37 to 350 positions: prompts of 37 to 150 tokens and 200 new). What the call holds beyond the loop's pass is not separated by these records.
+
+  Kernel census, one drained call under per-kernel events (`--kernel-times on`), the first census of 1 and 2 rows.
+  Sums of kernel times, not wall time; dseq is 8 one-row steps (rows-analysis.txt section 4):
+    context 500    total   expert kernels                            the rest   launches
+    w1             18.44   wide 2.28                                 16.16      1,225
+    s1             20.17   shared 4.01 (union build 0.39 of it)      16.16      1,273
+    w2             19.81   wide 3.49                                 16.32      1,225
+    s2             21.84   shared 5.60 (union build 0.53 of it)      16.24      1,273
+    w8             33.05   wide 12.59                                20.46      1,225
+    s8             36.32   shared 15.33 (union build 2.02 of it)     21.00      1,273
+    dseq (8 steps) 133.35  one-row experts 23.38, 2.92 a step        109.97     7,112
+  At context 2,000 the same reading: w1 2.28 against s1 4.02 of experts, the rest 16.60 and 16.70; w2 3.57 against
+  s2 6.23, the rest 16.88 and 16.91. The gap between the two forms at 1 and 2 rows is the expert kernels; everything
+  else in the pass costs the same within 0.1 ms. At 1 row the shared form reads its experts in 1.76 times the wide
+  form's time, and at 2 rows 1.60 times, so sharing an expert's read across rows does not pay when few rows share
+  experts.
+
+WHY P LOST, AS FAR AS THE RAW FILES SHOW (*computed* from pass_log of inkrun's auto arms, which ran STEADY; the
+servers record no pass; rows-analysis.txt section 3)
+  STEADY takes more plain steps. In inkrun's auto arm the two first steps of each generation are plain by the rule;
+  after them STEADY took 0 and 1 more plain steps on the reasoning prompts, 6 and 9 on code, 10 and 23 on chat (timed
+  round). TUNED was not run in inkrun in this job, so its count on these prompts is not recorded here.
+  Those plain steps are well placed. At 42 of the 48 later plain steps of code and chat, the w1 arm verified a draft
+  at the same position, and that draft was kept 6 times. The head's first draft at a position is the same in both
+  arms: w1 and auto agree on its acceptance at every position both verified (33 of 33 to 88 of 88 a prompt).
+  In this job a later plain step costs 13.26 to 13.85 ms (median per prompt), and a 2-row pass 16.54 to 16.80 ms of
+  verify plus 1.74 to 1.77 ms of drafting, for one token when its draft is refused.
+  The forced second plain step costs 0.38 to 0.50 % of a reasoning answer and 0.10 to 0.19 % of a code or chat one
+  (*estimated*: its time less the arm's mean ms a token, over the answer's decode time).
+  So the records predict a small gain on code and chat and a loss of at most 0.5 % on reasoning. The servers read
+  x1.012 on code, x0.992 on chat and x0.986 on reasoning. Neither the chat loss nor the size of the reasoning loss is
+  shown by these records. The size of P's effect, -1.4 to +1.2 %, is the size of the difference between two servers
+  of the same form in two jobs: s0 here against the int8 head server of the DFlash2 job reads -0.98 to +1.56 %. One
+  server an arm, one process each, does not separate a 1 % rule effect from server-to-server variation.
+
+THE CLAIMS THIS JOURNAL TOUCHES (docs/CERVEAU.md, same commit)
+  D10 is added: the wide rows kernels serve faster than the shared ones, x1.055 to x1.090, and the gap is the expert
+  kernels. D11 is added: the greedy pick on the card in the server, x1.019 to x1.060; K12 gains its served
+  counterpart. D12 is added, refuted: STEADY's steady-state price of a plain step makes the server faster.
+  D7's figures stay those of its job (BF16 attention, shared kernels, pick on the host); the served figures of this
+  branch are this journal's s2.
+
+WHAT THIS DOES NOT SAY
+  Two prompts a kind and one edit prompt, 200 new tokens, greedy answers only; sampled answers decode one token a
+  step. One L40S, one server an arm, three timed rounds. inkrun ran one timed round. The fused commit (192 small
+  launches a pass, about 0.6 ms, *estimated* in the prereg) is not built, so nothing here measures it. STEADY's
+  loss is not explained; TUNED's plain steps on these prompts are not recorded in this job. Nothing is read on the
+  L4 or on BF16 attention.

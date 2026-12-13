@@ -49,16 +49,18 @@ All three sizes share one setting: layout `tetra48`, `LLVQ_EMBED=q4`, `LLVQ_ROT_
   same 8,791-token prompt sent again gets its first token after 0.159 s [0.157, 0.165] against 2.687 s before
   (*measured*, [inkling-cpu-prefix-held](mesures/inkling-cpu-prefix-held-2026-11-26.txt)). Nothing is measured on
   x86 for the cache.
-- **Inkling 2 Mini, speculative decoding**: an option of the server on CUDA, `llvq serve --speculative on`, off by
-  default; no default changed, and turning it on is the operator's decision (§5). On one L40S the speculative server
-  decodes an edit at 176.9 tok/s against 67.0 for the plain server (x2.637), reasoning at 124.5 (x1.735), code at
-  86.5 (x1.202) and chat at 79.0 (x1.099). All 30 of its answers equal the plain server's, and its memory peak is
-  10.51 GiB against 9.85 (*measured*, 3 rounds, ratios formed round by round,
-  [inkling-perf](mesures/inkling-perf-2026-12-13.txt)). A temperature above 0 decodes one token a step. `inkrun` and
-  `inkspec` reach the same loop through `llvq_llm::decode`, the one engine every backend shares. Two options there
-  stay off by default: the int8 attention (`--attn-q8 on`), which is not bit for bit, and the greedy pick on the card
-  (`--device-pick on`), x1.012 on plain decoding and x1.018 to x1.029 on the auto loop with the same tokens (same
-  journal).
+- **Inkling 2 Mini, speculative decoding**: on by default in `llvq serve` on CUDA, served on branch
+  `debit/inkling-rows-2026-12-13` and not published. A load under the fused stack whose local file names the drafter
+  decodes greedy answers through the auto loop (operator's go of 2026-12-13, 291582b5); `--speculative off` gets the
+  plain loop back. The loop runs the auto rule `TUNED` with `copy-gate+head`, the wide rows kernels (0d0220d0) and
+  the greedy pick on the card (220b4851), over the int8 g64 attention that CUDA reads by default (4f09464d, not bit
+  for bit, served under the tolerance of §4). On one L40S the server decodes reasoning at 144.20 tok/s against 78.60
+  for the plain server (x1.836), code at 102.61 against 78.89 (x1.300), chat at 95.42 against 78.87 (x1.210) and an
+  edit at 193.93 against 73.41 (x2.644). All 30 of its answers equal the plain server's, and its memory peak is
+  9.86 GiB against 9.25 (*measured*, 3 rounds, ratios formed round by round, arm s2 of
+  [inkling-rows](mesures/inkling-rows-2026-12-13.txt)). A temperature above 0 decodes one token a step. `inkrun` and
+  `inkspec` reach the same loop through `llvq_llm::decode`, the one engine every backend shares; `inkrun` keeps the
+  greedy pick on the host unless `--device-pick on`.
 
 | size | sealed file | b/param | MMLU | GSM8K | ppl | tok/s served | GB weights on card | GB card used after load |
 |---|---|---|---|---|---|---|---|---|
@@ -287,14 +289,13 @@ records of `o`. The groups are super-additive: all exceeds the MLP plus attentio
   max |dlogit| 8.1e-4 and 3.5e-4 against largest logits of 34.8 and 43.1, no step whose argmax differs in 2,047, the
   same tokens. Owed before serving: the paired perplexity of §4 on the CPU, about a night of this Mac
   (*estimated*), and the operator's word. Not read: the 14B, x86.
-- **Speculative decoding on by default in `llvq serve`.** The option passed its prereg rule (edit x1.5 or more,
-  reasoning x1.3 or more, no kind under x0.97, peak within +1.0 GiB) and stays off until the operator turns it on
-  ([inkling-perf](mesures/inkling-perf-2026-12-13.txt)). Open: the server's code ratio, x1.202, sits under the
-  x1.383 that `inkrun` read for code in the same job. The prereg names a likely cause, not checked: the server renders
-  the prompt as text through its template, so its ids and answers differ from `inkrun`'s. The two stacks are not
-  compared as a gain.
-- **The greedy pick on the card on by default.** Kept by its prereg rule (one cell at x1.010 or more, none under
-  x0.995), with the same tokens; `inkrun --device-pick on` only, off by default, and not wired into `llvq serve`.
+- **Publishing the speculative server's form.** The speculative loop is on by default on CUDA by the operator's go of
+  2026-12-13. The wide rows kernels and the greedy pick on the card are served on branch
+  `debit/inkling-rows-2026-12-13`: each passed its prereg rule in one L40S job, x1.055 to x1.090 and x1.019 to x1.060
+  over the server before it ([inkling-rows](mesures/inkling-rows-2026-12-13.txt)), and the operator's standing
+  instruction integrates a kept lever in the runtime. Their publication on `main` and the Hub is open. Also open: the
+  server's code ratio sat under `inkrun`'s in the job of [inkling-perf](mesures/inkling-perf-2026-12-13.txt), x1.202
+  against x1.383 (CERVEAU N10); the prereg's named cause, the server's template giving other ids, is not checked.
 - **A model above 14B.** The 32B has to be encoded first.
 - **`down_proj` instead of `o_proj` in int4 at 4B and 14B.** At 8B it scored 0.77 points better [0.26, 1.28]. Set
   aside by the operator's ruling of 2026-11-12 that per-model, per-type changes are not the project's direction
@@ -345,5 +346,6 @@ records of `o`. The groups are super-additive: all exceeds the MLP plus attentio
 | A reshaped Tetra codebook at 48 bits: width profiles under a prefix code, tetrad pairings, one word for two blocks, sparse corrections | on Gaussian blocks the best reads −0.21 dB against Tetra, where the 4-profile selector reads −0.18 and the ball −0.375 (*computed*, a model calibrated on those two *measured* points); the excess is spread over blocks. Closed by the operator on 2026-11-26. Reopen with a per-section saturation rate on the encoded blocks of a sealed file above the Gaussian one | [geometrie-tetra-proxy](mesures/geometrie-tetra-proxy-2026-11-26.txt) |
 | Inkling 2 Mini on CUDA, stage A of the visit study: nine folds of the glue into its neighbour kernels, 889 counted launches a step to 529 | logits identical byte for byte on an L40S and an L4, but ×0.9304 [0.9284, 0.9324] of the plain step on the L40S and ×0.9508 on the L4, under its ×1.05 rule (K11). The step is device-bound: the host issues it in a third of its time. The three folds behind a ticket lose device time, the gate fold about 1 ms a step; the three that gain (A4, A5, A6) add to about 0.54 ms on the L40S (*computed*), under the 0.66 ms the rule needs. The code stays on branch `debit/inkling-visite-2026-12-11` behind `inkrun --visit fold`, off by default. Reopen with a fold set whose kernels, each timed on the card, add to at least 0.66 ms a step of device time saved on the L40S | [inkling-visite-a](mesures/inkling-visite-a-2026-12-11.txt) |
 | Inkling 2 Mini on CUDA, DFlash2 as integrated (candle drafter, TUNED rule) | the same answers as the plain server, 30 of 30, but x0.949 / x1.017 / x1.025 / x1.003 of the head in BF16 attention and x0.947 / x0.986 / x0.981 / x0.961 in int8 (reasoning / code / chat / edit), under its x1.10 rule on reasoning and code (D9). At a fixed 7 drafts it leads the head x1.233 to x1.399; served it loses on its 6.9 ms block against the head's 2.1 to 3.0 ms chains, and TUNED caps it at 5 drafts. It stays selectable by `"drafter": "dflash2"` in the local file, off by default. Reopen with a DFlash2 drafter measured at 3.0 ms a chain or less on the L40S and a stopping rule that verifies up to 7 drafts, computed from that job's records at x1.10 or more on reasoning and code (x1.104 and x1.141 computed at 3.0 ms with the best K per kind) | [inkling-dflash2-card](mesures/inkling-dflash2-card-2026-12-13.txt) |
+| Inkling 2 Mini on CUDA, the auto rule `STEADY` in the server (a plain step priced from the second step after the prompt, `--spec-rule steady`) | s3 over s2 reads x0.986 / x1.012 / x0.992 / x1.001 on reasoning / code / chat / edit, with reasoning under the rule's x0.99 (D12). Its default switch is reverted (632586fa); `TUNED` stays served and `STEADY` stays an option. In `inkrun` its extra plain steps sit where the head's draft is refused; the server's loss is not explained, and its size matches the difference between two servers of one form in two jobs. Reopen with a server A/B of two servers an arm, alternated, where STEADY reads x1.01 or more on two kinds and no kind under x0.99 against both TUNED servers | [inkling-rows](mesures/inkling-rows-2026-12-13.txt) |
 
 Reopening any of them needs the condition in its row, not a new argument. A2 stays out of the core.

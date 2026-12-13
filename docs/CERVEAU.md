@@ -37,7 +37,9 @@ CUDA step faster.
 On 2026-12-13 one L40S job served the speculative loop through `llvq serve` and settled two levers of the auto loop:
 D7, D8 and K12 are added, D6 is restated, and the anomaly N10 joins the list.
 On 2026-12-13 a second L40S job served the public DFlash2 drafter beside the head: D9 is added and D7 is reread.
-88 claims: 18 established, 2 proved, 58 supported, 6 conjecture, 4 refuted.
+On 2026-12-13 a third L40S job read three levers of the server's verify pass, one server over the one before: D10 and
+D11 are added, D12 is added as refuted, and K12 gains its served counterpart.
+91 claims: 18 established, 2 proved, 60 supported, 6 conjecture, 5 refuted.
 
 This document lists what we believe to be true about quantizing LLMs on the Leech lattice, each belief with its
 standing. It is not the served state ([`ETAT.md`](ETAT.md)), the history ([`HISTORIQUE.md`](HISTORIQUE.md)) or a plan
@@ -635,7 +637,7 @@ behind a ticket cost more device time than the kernels they replace; the gate fo
 **K12.** Picking Inkling 2 Mini's greedy token on the card, one u32 a row read back in place of the f32 row, makes the
 plain step x1.012 to x1.013 faster and the auto loop x1.018 to x1.029, with the same tokens.
 - Standing: supported (*measured*, one job, three rounds). Scope: L40S, `inkrun --device-pick on`, six held-out
-  prompts; not wired into `llvq serve`.
+  prompts. D11 carries the server's reading.
 - Evidence: [inkling-perf](mesures/inkling-perf-2026-12-13.txt) lead 4.
 - Overturn: a second card run with any cell under x0.995.
 - Checked: 2026-12-13.
@@ -912,6 +914,46 @@ pass on reasoning instead of 5.26. It stays selectable (`"drafter": "dflash2"` i
 - Overturn: a DFlash2 drafter measured at 3.0 ms a chain or less on the L40S, under a stopping rule that verifies up
   to 7 drafts, reading x1.10 or more over the head on reasoning and code served. The journal computes x1.104 and
   x1.141 for that drafter at the best fixed K per kind.
+- Checked: 2026-12-13.
+
+**D10.** The server's verify pass is faster on the wide rows kernels than on the shared ones, which read each expert
+once for every row naming it: x1.087 / x1.085 / x1.090 / x1.055 on reasoning / code / chat / edit, with the same
+answers. The shared kernels were served from fd82b622 (2026-12-12) to this job without an A/B inside the loop. Inside
+the loop the wide form saves 1.93 to 2.08 ms a pass at 2 to 8 rows, and a kernel census puts the whole gap at 1 and 2
+rows in the expert kernels (2.28 against 4.01 ms at 1 row, 3.49 against 5.60 at 2).
+- Standing: supported (*measured*, one job, three rounds, ratios formed round by round; one server an arm). Scope:
+  L40S, int8 attention, `TUNED` with `copy-gate+head`, greedy picks on the host on both arms, two held-out prompts a
+  kind and one edit prompt. Served on branch `debit/inkling-rows-2026-12-13` (`SpecRows::SERVED = Wide`, 0d0220d0).
+- Evidence: [inkling-rows](mesures/inkling-rows-2026-12-13.txt), arms s1 over s0, V(rows) and the census (30 of 30
+  answers equal on both servers; peaks 9.95 and 9.86 GiB).
+- Overturn: a card run with the shared form at or above the wide one on any kind, or a census where the shared
+  experts at 1 or 2 rows read under the wide ones.
+- Checked: 2026-12-13.
+
+**D11.** Picking the greedy tokens on the card makes the speculative server x1.037 / x1.019 / x1.021 / x1.060 faster
+on reasoning / code / chat / edit on the wide rows, with the same answers. One u32 a row is read back in place of a row
+of logits. The edit gains the most; no per-pass record of the edit was taken, so why is not shown.
+- Standing: supported (*measured*, one job, three rounds, ratios formed round by round; one server an arm). Scope:
+  L40S, int8 attention, wide rows, `TUNED` with `copy-gate+head`, greedy answers; a sampled answer reads its rows on
+  the host. Served on branch `debit/inkling-rows-2026-12-13` (`DEVICE_PICK_SERVED = true`, 220b4851). K12 is the
+  bench reading.
+- Evidence: [inkling-rows](mesures/inkling-rows-2026-12-13.txt), arms s2 over s1 (30 of 30 answers equal on both
+  servers; peak 9.86 GiB).
+- Overturn: a card run with any kind under x0.995, or one answer that differs from the plain server's.
+- Checked: 2026-12-13.
+
+**D12.** Pricing a plain step in steady state (`STEADY`: the first step after the prompt, 18.3 to 19.5 ms against
+about 13.3 for a later plain step, taken but not priced) does not make the server faster: s3 over s2 reads x0.986 /
+x1.012 / x0.992 / x1.001 on reasoning / code / chat / edit. In `inkrun` STEADY takes 0 to 23 more plain steps a
+generation, mostly on chat, and they sit where the head's first draft is refused (6 kept of 42 matched positions), so
+the records predict a small gain on code and chat; the chat loss and the size of the reasoning loss are not explained.
+- Standing: refuted (*measured*, one job, three rounds; the per-pass reading *computed* from `inkrun`'s records).
+  Scope: L40S, int8 attention, wide rows, pick on the card, `copy-gate+head`; TUNED's plain steps on these prompts
+  were not recorded. The effect, -1.4 to +1.2 %, is the size of the difference between two servers of one form in
+  two jobs (-0.98 to +1.56 %).
+- Evidence: [inkling-rows](mesures/inkling-rows-2026-12-13.txt), arms s3 over s2 and section WHY P LOST; the default
+  switch 48b24a85 is reverted by 632586fa, and `--spec-rule steady` stays an option.
+- Overturn: the reopening condition of `ETAT.md` §6.
 - Checked: 2026-12-13.
 
 ## M. Memory
