@@ -50,6 +50,8 @@ struct Cli {
     cmd: Option<Cmd>,
 }
 
+// Parsed once a process: the size of `Serve`, its options as strings, costs nothing.
+#[allow(clippy::large_enum_variant)]
 #[derive(Subcommand)]
 enum Cmd {
     /// Start the server on LLVQ_HOST.
@@ -122,6 +124,11 @@ enum Cmd {
         /// Both keep the tokens. Default: the served rule, named in the log.
         #[arg(long = "spec-rule", value_name = "tuned|steady")]
         spec_rule: Option<String>,
+        /// Check the command line and load nothing: the options parsed and resolved by the server's own functions
+        /// for a load on this build (cuda, metal or cpu) under the fused stack with a drafter named, the resolved
+        /// line printed, exit 0; a refusal exits non-zero. For a card job's dry run on another machine. Hidden.
+        #[arg(long = "check-args", value_name = "cuda|metal|cpu", hide = true)]
+        check_args: Option<String>,
     },
     /// Download a model of the library, check its size and sha256, register it.
     Pull {
@@ -588,6 +595,35 @@ fn ink_settings(ink: &llvq_runtime::inkling::Asked, backend: Backend) -> anyhow:
     llvq_runtime::inkling::InkOptions::of(ink, backend.build()).map_err(anyhow::Error::msg)
 }
 
+/// `llvq serve --check-args BUILD`: the command line through the parsers and the resolution `serve` runs, for a load
+/// on BUILD under the fused stack with a drafter named, and nothing loaded, bound or read from disk. The resolved
+/// line, or the first refusal.
+fn check_serve_args(
+    local: &[std::path::PathBuf],
+    prefix_cache: Option<&str>,
+    prefix_cache_max: Option<&str>,
+    ink: &llvq_runtime::inkling::Asked,
+    build: &str,
+) -> anyhow::Result<String> {
+    use llvq_runtime::prefix;
+    let backend = match build {
+        "cuda" => Backend::Cuda,
+        "metal" => Backend::Metal,
+        "cpu" => Backend::Cpu,
+        o => anyhow::bail!("--check-args {o:?}: cuda, metal or cpu"),
+    };
+    let opts = ink_settings(ink, backend)?;
+    let r = opts.resolve(llvq_llm::inkling::options::Door::Serve, backend.build(), true).map_err(anyhow::Error::msg)?;
+    prefix_cache.map(prefix::parse_switch).transpose().map_err(anyhow::Error::msg)?;
+    prefix_cache_max.map(prefix::parse_size).transpose().map_err(anyhow::Error::msg)?;
+    Ok(format!(
+        "llvq serve --check-args {}: the arguments parse, {} local file(s), nothing loaded; {}",
+        backend.label(),
+        local.len(),
+        r.line()
+    ))
+}
+
 fn serve(local: &[std::path::PathBuf], prefix_cache: Option<&str>, prefix_cache_max: Option<&str>, ink: llvq_runtime::inkling::Asked) -> anyhow::Result<()> {
     use llvq_runtime::prefix;
     // Windows only: out of power throttling, which slows a process with no foreground window, as the server
@@ -654,12 +690,17 @@ fn main() -> anyhow::Result<()> {
             spec_rows,
             device_pick,
             spec_rule,
-        }) => serve(
-            &local,
-            prefix_cache.as_deref(),
-            prefix_cache_max.as_deref(),
-            llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule },
-        ),
+            check_args,
+        }) => {
+            let asked = llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule };
+            match check_args {
+                Some(build) => {
+                    println!("{}", check_serve_args(&local, prefix_cache.as_deref(), prefix_cache_max.as_deref(), &asked, &build)?);
+                    Ok(())
+                }
+                None => serve(&local, prefix_cache.as_deref(), prefix_cache_max.as_deref(), asked),
+            }
+        }
         Some(Cmd::Pull { model, from }) => pull(&client, &model, from),
         Some(Cmd::Run { model, prompt, think, verbose, temperature, keepalive }) => {
             run(&client, &model, prompt, RunOpts { think, verbose, temperature, keepalive })
@@ -757,6 +798,38 @@ mod ink_options_tests {
             let d = defaults(Door::Serve, b.build(), fused);
             assert_eq!((r.window, r.attn_q8, r.p1, r.speculative, r.sampling, r.spec), (d.window, d.attn_q8, d.p1, d.speculative, d.sampling, d.spec), "{b:?} {fused}");
         }
+    }
+
+    /// `llvq serve --check-args`: the served line of a card job resolves on a Mac's build to the form it names, a
+    /// refusal of the server is a refusal here, and an unknown build is refused. Its mutant: the resolution skipped.
+    #[test]
+    fn check_args_resolves_and_refuses_without_loading() {
+        use clap::Parser;
+        let run = |argv: &[&str]| -> anyhow::Result<String> {
+            let Some(Cmd::Serve { local, prefix_cache, prefix_cache_max, attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, check_args }) =
+                Cli::try_parse_from(argv)?.cmd
+            else {
+                panic!("llvq serve parses as Serve")
+            };
+            let asked = llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule };
+            check_serve_args(&local, prefix_cache.as_deref(), prefix_cache_max.as_deref(), &asked, &check_args.expect("given"))
+        };
+        let served = [
+            "llvq", "serve", "--check-args", "cuda", "--local", "/nowhere/inkling.json", "--speculative", "on", "--speculative-sampling", "on",
+            "--spec-rows", "wide", "--device-pick", "on", "--spec-rule", "tuned", "--attn-q8", "on", "--attn-window", "full",
+        ];
+        let line = run(&served).unwrap();
+        assert!(line.contains("1 local file(s)") && line.contains("attention int8 g64") && line.contains("speculative on (sampled answers on)"), "{line}");
+        assert!(line.contains("rows kernels wide, greedy picks on the card, auto rule tuned"), "{line}");
+        let plain = run(&["llvq", "serve", "--check-args", "cuda", "--speculative", "off", "--speculative-sampling", "off", "--attn-q8", "on"]).unwrap();
+        assert!(plain.contains("speculative off"), "{plain}");
+        let e = run(&["llvq", "serve", "--check-args", "cuda", "--speculative", "off", "--spec-rows", "wide"]).unwrap_err().to_string();
+        assert!(e.contains("--spec-rows") && e.contains("--speculative off"), "{e}");
+        let e = run(&["llvq", "serve", "--check-args", "metal", "--speculative", "on"]).unwrap_err().to_string();
+        assert!(e.contains("this build is metal"), "{e}");
+        let e = run(&["llvq", "serve", "--check-args", "rocm"]).unwrap_err().to_string();
+        assert!(e.contains("--check-args \"rocm\""), "{e}");
+        assert!(run(&["llvq", "serve", "--check-args", "cuda", "--attn-q8", "int8"]).is_err());
     }
 
     fn refused(pairs: &[(&str, &str)], backend: Backend) -> String {

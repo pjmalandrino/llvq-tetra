@@ -362,6 +362,9 @@ struct Args {
     /// tokens skipped), for a job to set beside a server's answer.
     spec_tokenizer: Option<PathBuf>,
     reps: usize,
+    /// `--check-args on`: the command line parsed and checked by `parse`, the mode and the resolved options printed,
+    /// nothing read or loaded, exit 0. For a card job's dry run on another machine.
+    check_args: bool,
 }
 
 /// A comma-separated list of counts, or nothing.
@@ -383,7 +386,7 @@ fn usage() -> ! {
          [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--attn-q8 off|on] [--q8-ab R [--q8-kl FILE [--q8-kl-from N] [--q8-kl-n N]]] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]] \
          [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--rows-kinds f,u,w,s,o] [--reps 3]] \
-         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0[,0[,1]]]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on] [--draft-levers old,prep,fused] [--draft-path old|prep|fused] [--draft-prealloc on] [--device-pick on] [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head,copy-gate,copy-gate+head] [--drafter head|dflash2|head,dflash2 --dflash2 <dir>] [--spec-tokenizer <tokenizer.json>]]"
+         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0[,0[,1]]]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on] [--draft-levers old,prep,fused] [--draft-path old|prep|fused] [--draft-prealloc on] [--device-pick on] [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head,copy-gate,copy-gate+head] [--drafter head|dflash2|head,dflash2 --dflash2 <dir>] [--spec-tokenizer <tokenizer.json>]] [--check-args on]"
     );
     std::process::exit(2)
 }
@@ -632,6 +635,11 @@ fn parse() -> Result<Args> {
         dflash2: take("dflash2").map(PathBuf::from),
         spec_tokenizer: take("spec-tokenizer").map(PathBuf::from),
         reps: take("reps").map(|v| v.parse()).transpose().context("--reps")?.unwrap_or(0),
+        check_args: match take("check-args").as_deref() {
+            None | Some("off") => false,
+            Some("on") => true,
+            Some(o) => bail!("--check-args {o}: on or off"),
+        },
     };
     if args.q8_kl.is_some() && args.q8_ab.is_none() {
         bail!("--q8-kl goes with --q8-ab");
@@ -2091,8 +2099,38 @@ fn make_resident(model: &mut Inkling, args: &Args, dev: &Device) -> Result<Vec<V
     Ok(rows)
 }
 
+/// The mode a parsed command line runs, as `--check-args on` names it.
+fn mode(args: &Args) -> &'static str {
+    if args.p1_ab.is_some() {
+        "p1-ab"
+    } else if args.q8_ab.is_some() {
+        "q8-ab"
+    } else if args.rows_ab.is_some() {
+        "rows-ab"
+    } else if args.spec.is_some() {
+        "spec"
+    } else if args.score_from.is_some() || args.score_prompt {
+        "score"
+    } else {
+        "generate"
+    }
+}
+
 fn main() -> Result<()> {
     let args = parse()?;
+    if args.check_args {
+        println!(
+            "inkrun --check-args: the arguments parse, nothing loaded; mode {}, device {}, --n {}, kernel times {}, prompt {}{}; {}",
+            mode(&args),
+            args.device,
+            args.n,
+            if args.kernel_times { "on" } else { "off" },
+            args.prompt_key,
+            args.prompt_len.map(|n| format!(" (first {n} tokens)")).unwrap_or_default(),
+            args.options_line
+        );
+        return Ok(());
+    }
     eprintln!("inkrun: {}", args.options_line);
     let tok_json: Value = serde_json::from_slice(
         &std::fs::read(&args.tokens).with_context(|| format!("read {}", args.tokens.display()))?,
