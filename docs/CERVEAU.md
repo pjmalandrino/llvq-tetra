@@ -34,7 +34,9 @@ On 2026-12-05 a size ladder of Inkling 2 Mini, read at $0 against unsloth's eigh
 configuration above the served file is served.
 On 2026-12-11 stage A of the visit study, a card job a card, added K11: fewer launches do not make Inkling 2 Mini's
 CUDA step faster.
-82 claims: 18 established, 2 proved, 52 supported, 6 conjecture, 4 refuted.
+On 2026-12-13 one L40S job served the speculative loop through `llvq serve` and settled two levers of the auto loop:
+D7, D8 and K12 are added, D6 is restated, and the anomaly N10 joins the list.
+87 claims: 18 established, 2 proved, 57 supported, 6 conjecture, 4 refuted.
 
 This document lists what we believe to be true about quantizing LLMs on the Leech lattice, each belief with its
 standing. It is not the served state ([`ETAT.md`](ETAT.md)), the history ([`HISTORIQUE.md`](HISTORIQUE.md)) or a plan
@@ -629,6 +631,14 @@ behind a ticket cost more device time than the kernels they replace; the gate fo
 - Overturn: a bit-identical fold set of the same step above ×1.05 on the L40S, round ranges disjoint.
 - Checked: 2026-12-11.
 
+**K12.** Picking Inkling 2 Mini's greedy token on the card, one u32 a row read back in place of the f32 row, makes the
+plain step x1.012 to x1.013 faster and the auto loop x1.018 to x1.029, with the same tokens.
+- Standing: supported (*measured*, one job, three rounds). Scope: L40S, `inkrun --device-pick on`, six held-out
+  prompts; not wired into `llvq serve`.
+- Evidence: [inkling-perf](mesures/inkling-perf-2026-12-13.txt) lead 4.
+- Overturn: a second card run with any cell under x0.995.
+- Checked: 2026-12-13.
+
 ## C. The code and its rate-distortion
 
 **C1.** On a Gaussian source at 2.000 b/dim, Tetra's shipped gain rule retains 88.73 % of Shannon (MSE 0.0854); a free
@@ -856,14 +866,32 @@ cache copies), not the rows: 2 rows cost 4.81 steps and 8 rows 6.05.
 - Checked: 2026-12-11.
 
 **D6.** On the L40S, Inkling 2 Mini's block drafter under the CUDA auto rule decodes reasoning at 135.1 tok/s against
-72.5 plain (x1.865), with the same tokens as plain decoding. It is a bench figure: `llvq serve` runs no speculative
-decoding. Every backend now reaches it through one engine, `llvq_llm::decode`, whose token gate keeps each emitted
+72.5 plain (x1.865), with the same tokens as plain decoding. It is a bench figure, read through `inkrun`; D7 carries
+the server's. Every backend reaches it through one engine, `llvq_llm::decode`, whose token gate keeps each emitted
 token the target's own greedy pick.
 - Standing: supported (*measured*, one job, three rounds). Scope: L40S, base configuration, drafter loaded, peak
   11.790 GB.
 - Evidence: [inkling-nuit-cuda](mesures/inkling-nuit-cuda-2026-12-12.txt) section 14.
 - Overturn: a card run of the engine's code outside the round ranges of section 14.
-- Checked: 2026-12-12.
+- Checked: 2026-12-13.
+
+**D7.** Served through `llvq serve --speculative on`, Inkling 2 Mini gives the plain server's answers faster on the
+L40S: an edit at 176.9 tok/s (x2.637), reasoning at 124.5 (x1.735), code at 86.5 (x1.202), chat at 79.0 (x1.099),
+for 0.66 GiB more at the peak.
+- Standing: supported (*measured*, one job, three rounds, ratios formed round by round). Scope: L40S, greedy answers
+  only, the 24-layer file set of `inkrun`'s headline jobs, `TUNED` with `copy-gate+head`, prompts sent as text and
+  rendered by the server's template; the option is off by default.
+- Evidence: [inkling-perf](mesures/inkling-perf-2026-12-13.txt) lead 3 (30 of 30 answers equal; peak 10.51 GiB
+  against 9.85).
+- Overturn: one answer that differs from the plain server's, or a card run outside these round ranges.
+- Checked: 2026-12-13.
+
+**D8.** Idling the block drafter once its realised rate falls under a plain step (the head's ledger) does not take back
+the auto rule's loss on a long weak-draft prompt: w0 at 2,000 positions reads x0.959 against x0.957, +0.002.
+- Standing: supported (*measured*, one job). Scope: L40S, `inkrun`, ledger of 4 passes, base configuration.
+- Evidence: [inkling-perf](mesures/inkling-perf-2026-12-13.txt) lead 6.
+- Overturn: the reopening condition of `ETAT.md` §6.
+- Checked: 2026-12-13.
 
 ## M. Memory
 
@@ -1087,6 +1115,7 @@ A measured fact that no claim explains. They are the starting points of the expl
 | N7 | On the sealed 4B the blocks after the MMLU answer write carry little of the MMLU loss and at least their share of the GSM8K loss: restoring layers 25 to 35 gains +0.43 [+0.11, +0.77] on MMLU and +4.32 [+2.46, +6.18] on GSM8K. | Q25, Q27, Q28. | Whether anything but the error a problem meets places the GSM8K loss. The two windows repair mostly the same problems (Q28) and both gains contain their even rate: the reading that generation uses every block about evenly, and that MMLU cannot see the last eleven (Q25, Q26), is not rejected. A finer GSM8K window whose interval excludes its even rate would reopen it. |
 | N8 | FP16's attention outputs, written in place of the sealed ones at blocks 0 to 11 of the sealed 4B with its MLP running on, take MMLU from 66.32 to 53.68 % on 570 questions, −12.63 [−16.41, −8.85]. FP16's MLP outputs with the sealed attention running on take it to 69.30 %, and both together give FP16's stream bit for bit. | Q29; [patch-map-4b](mesures/patch-map-4b-2026-11-15.txt), arm attn_0-11. | Why the sealed MLP of the first blocks does worse on FP16's attention than on its own: whether the row scales trained end to end tie the two branches, or the arm breaks something else. |
 | N9 | One M3 Max reads the same 9,000-token prompt through Inkling 2 Mini in 109 to 305 s over one day, same code and same logits. No thermal limit was recorded at the start of the slow reads. | A3; [inkling-mac-decode](mesures/inkling-mac-decode-2026-11-26.txt), [inkling-mac-prefix](mesures/inkling-mac-prefix-2026-11-26.txt). | What slows the read: another client of the GPU, memory, or the reader itself. Until it is known no difference under 30 % on that read is resolved. |
+| N10 | On the same L40S in the same job, the speculative server's code ratio is x1.202 [1.201, 1.203] while `inkrun`'s auto loop reads x1.383 [1.380, 1.385] on the code prompts; reasoning reads x1.735 against x1.809 and chat x1.099 against x1.075. Each ratio is formed inside its own stack. | D7; [inkling-perf](mesures/inkling-perf-2026-12-13.txt). | Whether the server's own template rendering gives other ids and answers than `inkrun`'s, the prereg's named cause, or the server's work a pass. Not checked. |
 
 ## Open questions
 

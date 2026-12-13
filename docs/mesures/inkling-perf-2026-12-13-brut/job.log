@@ -1,0 +1,129 @@
+NVIDIA L40S, 8.9, 46068 MiB, 0 MiB, 620.73.04
+Filesystem      Size  Used Avail Use% Mounted on
+overlay         347G   20G  328G   6% /
+overlay         347G   20G  328G   6% /
+== control 1: oracle on this backend ==
+Qwen/Qwen3-0.6B on Cuda(CudaDevice(DeviceId(1))) — max |Δhidden| = 0.000e0   (relative to max|h| = 8.550e1) → 0.000e0
+MATCH — the observable forward reproduces candle's Qwen3
+== control 2: inputs to local disk, at their pins ==
+Sun Dec 13 01:42:07 UTC 2026
+3d271ca52a039a63a68758520c0a8279f1f861016b32e0112221486239baf5ff  /scratch/inkling/config.json
+aaa23ae8b86c57c9198e102729cac6efcdb8fda2e42d4d8dd06bee50ce5576e8  /scratch/inkling/model.safetensors
+0f09e3e902b72965d8b2e146cda116b901273861a56ea13e2aeb5f886c216cdf  /scratch/inkling/tokens.json
+2d8d702ff0885dde9a46f3422d167ed13f65b1ea50892a9af2df0a4380cf5eb1  /scratch/inkling/codes.sha256
+7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6  /scratch/inkling/tokenizer.json
+cb26ce0c6145d35db52886b378185910b4adaf3de8024cb28e1e6f0062abcbb7  /scratch/inkling/tables/unembed.q4g64.llvqraw
+b7e9979f589a8a845215eeb8fecf5ed5a22e7685072b7bbdbddd45fee0bc027e  /scratch/inkling/tables/embed.q4g64.llvqraw
+89ea14b9f41b5c2b4b9aa9bb88929b4a3c0dfde763fe4f30ece25f2d7e400dfb  /scratch/inkling/w0.json
+7c3b651317f01f73bcf4e1dceba66ef8b7e1a1eac6bc171e882e690a4b10a1d2  /scratch/inkling/mtp.safetensors
+e94fc0c85303d2936f6546c3303b5160edf2772207994bc780e7c43fcdc617b6  /scratch/inkling/spec-prompts.json
+2c158b97ce210ed2d5fd25f31b35494c89a59fda5b9bd70fb75d2b0ead7f5559  /scratch/inkling/serve-prompts.json
+160c9bd50895e87d3d4f6b663ccbc9290e45e8ef010c3c93632be4b924449880  /scratch/inkling/mtp-config.json
+w0 prompt: the first 2000 ids of w0
+Sun Dec 13 01:44:42 UTC 2026
+server plain: loaded in 38.1 s
+round 3 gsm8k-test-0004: 200 tokens in 2.791 s, length
+round 3 gsm8k-test-0005: 200 tokens in 2.783 s, length
+round 3 edit-ts-lru: 2400 tokens in 35.804 s, length
+server plain: client exit 0 (01:49:22)
+server spec: loaded in 40.0 s
+round 3 gsm8k-test-0004: 200 tokens in 1.538 s, length
+round 3 gsm8k-test-0005: 200 tokens in 1.674 s, length
+round 3 edit-ts-lru: 2400 tokens in 13.643 s, length
+server spec: client exit 0 (01:52:18)
+server spec: its log names the speculative path
+Sun Dec 13 01:52:19 UTC 2026
+== inkrun held-tuned (--spec-prompts /scratch/inkling/spec-prompts.json --spec-per-kind 2 --spec-max-new 200 --spec-auto 5,0.8,0,0,8,0) ==
+inkrun: spec chat auto: 77.5 tok/s, x1.075 [1.073, 1.077] over plain, accepted 516/910, 1.80 tokens a pass
+inkrun: spec: largest memory used after a generation 10.985 GB; drafter weights 0.636 GB, its cache at most 4.3 MB
+inkrun: spec gate: every drafted generation equals the plain one
+inkrun held-tuned exit 0 (01:55:46)
+/out/inkling-perf-l40sx1-2026-12-13/inkrun-held-tuned.json: gate PASSES (0 mismatches), arms ['plain', 'auto'], auto {'count_draft': False, 'kmax': 5, 'kmin': 0, 'ledger': 0, 'plain_run': 0, 'prior': 8.0, 'stop_p': 0.800000011920929}, device_pick False: as planned
+== inkrun held-pick (--spec-prompts /scratch/inkling/spec-prompts.json --spec-per-kind 2 --spec-max-new 200 --spec-auto 5,0.8,0,0,8,0 --device-pick on) ==
+inkrun: spec chat auto: 78.9 tok/s, x1.080 [1.079, 1.081] over plain, accepted 516/912, 1.80 tokens a pass
+inkrun: spec: largest memory used after a generation 11.254 GB; drafter weights 0.636 GB, its cache at most 4.3 MB
+inkrun: spec gate: every drafted generation equals the plain one
+inkrun held-pick exit 0 (01:59:11)
+/out/inkling-perf-l40sx1-2026-12-13/inkrun-held-pick.json: gate PASSES (0 mismatches), arms ['plain', 'auto'], auto {'count_draft': False, 'kmax': 5, 'kmin': 0, 'ledger': 0, 'plain_run': 0, 'prior': 8.0, 'stop_p': 0.800000011920929}, device_pick True: as planned
+== inkrun held-ledger (--spec-prompts /scratch/inkling/spec-prompts.json --spec-per-kind 2 --spec-max-new 200 --spec-auto 5,0.8,0,0,8,0,4) ==
+inkrun: spec chat auto: 77.4 tok/s, x1.075 [1.073, 1.077] over plain, accepted 516/912, 1.80 tokens a pass
+inkrun: spec: largest memory used after a generation 11.019 GB; drafter weights 0.636 GB, its cache at most 4.3 MB
+inkrun: spec gate: every drafted generation equals the plain one
+inkrun held-ledger exit 0 (02:02:37)
+/out/inkling-perf-l40sx1-2026-12-13/inkrun-held-ledger.json: gate PASSES (0 mismatches), arms ['plain', 'auto'], auto {'count_draft': False, 'kmax': 5, 'kmin': 0, 'ledger': 4, 'plain_run': 0, 'prior': 8.0, 'stop_p': 0.800000011920929}, device_pick False: as planned
+== inkrun w0-tuned (--spec-prompts /scratch/inkling/w0-prompt.json --spec-per-kind 1 --spec-max-new 200 --spec-auto 5,0.8,0,0,8,0) ==
+inkrun: spec reasoning auto: 65.2 tok/s, x0.957 [0.956, 0.960] over plain, accepted 207/403, 1.53 tokens a pass
+inkrun: spec: largest memory used after a generation 11.790 GB; drafter weights 0.636 GB, its cache at most 27.0 MB
+inkrun: spec gate: every drafted generation equals the plain one
+inkrun w0-tuned exit 0 (02:06:00)
+/out/inkling-perf-l40sx1-2026-12-13/inkrun-w0-tuned.json: gate PASSES (0 mismatches), arms ['plain', 'auto'], auto {'count_draft': False, 'kmax': 5, 'kmin': 0, 'ledger': 0, 'plain_run': 0, 'prior': 8.0, 'stop_p': 0.800000011920929}, device_pick False: as planned
+== inkrun w0-ledger (--spec-prompts /scratch/inkling/w0-prompt.json --spec-per-kind 1 --spec-max-new 200 --spec-auto 5,0.8,0,0,8,0,4) ==
+inkrun: spec reasoning auto: 65.1 tok/s, x0.959 [0.958, 0.960] over plain, accepted 207/402, 1.53 tokens a pass
+inkrun: spec: largest memory used after a generation 11.790 GB; drafter weights 0.636 GB, its cache at most 27.0 MB
+inkrun: spec gate: every drafted generation equals the plain one
+inkrun w0-ledger exit 0 (02:09:23)
+/out/inkling-perf-l40sx1-2026-12-13/inkrun-w0-ledger.json: gate PASSES (0 mismatches), arms ['plain', 'auto'], auto {'count_draft': False, 'kmax': 5, 'kmin': 0, 'ledger': 4, 'plain_run': 0, 'prior': 8.0, 'stop_p': 0.800000011920929}, device_pick False: as planned
+NVIDIA L40S, 0 MiB, 46068 MiB
+Sun Dec 13 02:09:23 UTC 2026
+== lead 3, the server (measured): tok/s = eval_count / eval_duration summed over a kind's prompts, a round
+   identity: 30 of 30 answers equal (text, reasoning, eval_count, done_reason); different: []
+   chat      plain   71.89 [71.83, 71.97]  speculative   79.01 [78.99, 79.01]  x1.099 [1.098, 1.100]
+   code      plain   71.97 [71.97, 72.01]  speculative   86.53 [86.52, 86.57]  x1.202 [1.201, 1.203]
+   edit      plain   67.03 [66.98, 67.07]  speculative  176.88 [175.92, 176.94]  x2.637 [2.624, 2.642]
+   reasoning plain   71.76 [71.65, 71.77]  speculative  124.52 [124.00, 124.54]  x1.735 [1.731, 1.735]
+   plain: the streamed answer came in 198 chunks of 200 tokens
+   spec: the streamed answer came in 198 chunks of 200 tokens
+   memory used at the peak, server plain: 9.85 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server spec: 10.51 GiB (nvidia-smi, 250 ms)
+   lead 3 rule: KEEP (default stays off; the operator decides the default)
+== leads 6 and 4 (measured): auto over plain, median of 3 timed rounds [range]; plain and auto tok/s
+   held-tuned   chat      plain   72.09  auto   77.55  x1.075 [1.073, 1.077]
+   held-tuned   code      plain   72.44  auto  100.06  x1.383 [1.380, 1.385]
+   held-tuned   reasoning plain   72.09  auto  130.50  x1.809 [1.804, 1.813]
+   held-pick    chat      plain   73.03  auto   78.91  x1.080 [1.079, 1.081]
+   held-pick    code      plain   73.30  auto  102.29  x1.396 [1.390, 1.396]
+   held-pick    reasoning plain   72.99  auto  134.25  x1.839 [1.839, 1.840]
+   held-ledger  chat      plain   72.03  auto   77.41  x1.075 [1.073, 1.077]
+   held-ledger  code      plain   72.24  auto   99.57  x1.378 [1.366, 1.380]
+   held-ledger  reasoning plain   71.97  auto  130.60  x1.811 [1.811, 1.817]
+   w0-tuned     reasoning plain   68.06  auto   65.16  x0.957 [0.956, 0.960]
+   w0-ledger    reasoning plain   67.87  auto   65.06  x0.959 [0.958, 0.960]
+   lead 6: w0 ratio +0.002 with the ledger; held-out reasoning +0.002, code -0.005, chat -0.001
+   lead 6 rule: DROP (TUNED stays)
+   lead 4: tokens of the two runs identical; on over off: reasoning plain x1.012, reasoning auto x1.029, code plain x1.012, code auto x1.022, chat plain x1.013, chat auto x1.018
+   lead 4 rule: KEEP (lever stays off by default; the operator decides)
+total 2654
+drwxr-xr-x.   2 root   root         0 Dec 13 02:09 .
+drwxrwxrwx. 441 nobody nogroup      0 Dec 13 01:41 ..
+-rw-r--r--.   1 root   root      1468 Dec 13 01:49 client-plain.txt
+-rw-r--r--.   1 root   root      1468 Dec 13 01:52 client-spec.txt
+-rw-r--r--.   1 root   root      2659 Dec 13 01:44 client.py
+-rw-r--r--.   1 root   root       116 Dec 13 01:52 clock.txt
+-rw-r--r--.   1 root   root         0 Dec 13 01:44 codes-check.txt
+-rw-r--r--.   1 root   root       129 Dec 13 01:41 disk.txt
+-rw-r--r--.   1 root   root      1199 Dec 13 01:44 files.sha256
+-rw-r--r--.   1 root   root        30 Dec 13 02:09 gpu-after.txt
+-rw-r--r--.   1 root   root        46 Dec 13 01:41 gpu-before.txt
+-rw-r--r--.   1 root   root       272 Dec 13 01:44 inkling-plain.json
+-rw-r--r--.   1 root   root       272 Dec 13 01:49 inkling-spec.json
+-rw-r--r--.   1 root   root    740597 Dec 13 02:02 inkrun-held-ledger.json
+-rw-r--r--.   1 root   root      9531 Dec 13 02:02 inkrun-held-ledger.txt
+-rw-r--r--.   1 root   root    741142 Dec 13 01:59 inkrun-held-pick.json
+-rw-r--r--.   1 root   root      9634 Dec 13 01:59 inkrun-held-pick.txt
+-rw-r--r--.   1 root   root    741184 Dec 13 01:55 inkrun-held-tuned.json
+-rw-r--r--.   1 root   root      9534 Dec 13 01:55 inkrun-held-tuned.txt
+-rw-r--r--.   1 root   root    151612 Dec 13 02:09 inkrun-w0-ledger.json
+-rw-r--r--.   1 root   root      3285 Dec 13 02:06 inkrun-w0-ledger.txt
+-rw-r--r--.   1 root   root    153799 Dec 13 02:06 inkrun-w0-tuned.json
+-rw-r--r--.   1 root   root      3285 Dec 13 02:06 inkrun-w0-tuned.txt
+-rw-r--r--.   1 root   root       319 Dec 13 01:45 load-plain.json
+-rw-r--r--.   1 root   root       319 Dec 13 01:50 load-spec.json
+-rw-r--r--.   1 root   root       377 Dec 13 01:42 oracle.txt
+-rw-r--r--.   1 root   root     57867 Dec 13 01:49 serve-plain.json
+-rw-r--r--.   1 root   root     57872 Dec 13 01:52 serve-spec.json
+-rw-r--r--.   1 root   root      3058 Dec 13 01:49 server-plain.log
+-rw-r--r--.   1 root   root      3792 Dec 13 01:52 server-spec.log
+-rw-r--r--.   1 root   root      5724 Dec 13 01:49 smi-plain.txt
+-rw-r--r--.   1 root   root      3952 Dec 13 01:52 smi-spec.txt
+-rw-r--r--.   1 root   root      3966 Dec 13 02:06 summary.txt
+-rw-r--r--.   1 root   root        36 Dec 13 01:44 w0-prompt.txt
