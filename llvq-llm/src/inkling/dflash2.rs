@@ -1004,7 +1004,8 @@ mod tests {
     fn a_degenerate_dflash2_config_is_refused() {
         let good = DFlash2Config::from_config(&fixture().join("config.json")).unwrap();
         assert!(good.check().is_ok());
-        let cases: [(&str, fn(&mut DFlash2Config)); 5] = [
+        type Bend = fn(&mut DFlash2Config);
+        let cases: [(&str, Bend); 5] = [
             ("key heads", |c| c.kv_heads = 0),
             ("head_dim", |c| c.head_dim = 7),
             ("head_dim", |c| c.head_dim = 0),

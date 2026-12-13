@@ -1251,7 +1251,7 @@ mod tests {
             // A mark taken before a reset stays refused once the context has regrown past it (audit 2026-12-13 A4),
             // and so does a mark of another drafter. Its mutant: the context number not checked.
             d.append(&taps.narrow(0, 0, 12).unwrap()).unwrap();
-            let e = d.rollback(&m).err().expect("a mark from before the reset is refused");
+            let e = d.rollback(&m).expect_err("a mark from before the reset is refused");
             assert!(e.to_string().contains("another context"), "{e}");
             assert!(d.rollback(&fresh.mark()).is_err(), "a mark of another drafter is refused");
             assert!(d.rollback(&d.mark()).is_ok());
