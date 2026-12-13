@@ -73,18 +73,20 @@ the prereg: about 40 minutes ($1.20) when the servers start, timeout 50 minutes 
 
 Signed: Claude Opus 5.5, for the operator, 2026-12-13.
 
-## D5. Every form option named; the speculative servers on the wide rows, the device pick and STEADY (2026-12-13)
+## D5. Every form option named; the speculative servers on the wide rows and the device pick, rule TUNED (2026-12-13)
 
 Written after the merge of `debit/inkling-rows-2026-12-13` into the measured branch, before any card job of this
 prereg. The merge brings three options of `llvq serve`: `--spec-rows wide|shared`, `--device-pick on|off` and
-`--spec-rule tuned|steady`, with candidate defaults wide, on and steady. The prereg's arms ran on the shared rows and
-the rule TUNED, which were the image's defaults when it was stamped. The job now names every form option on each
+`--spec-rule tuned|steady`. The rows job on an L40S (6b1e7ed283f78225c4a2791c, *measured* on servers) kept the wide
+rows (x1.055 to x1.090 over shared) and the device pick (x1.019 to x1.060), and dropped STEADY (reasoning x0.986
+[0.985, 0.992], chat x0.992), so the served defaults are wide, on and TUNED. The prereg's arms ran on the shared rows
+and TUNED, the image's defaults when it was stamped. The job now names every form option on each
 server's command line, so no arm depends on the image's defaults:
 
 - plain: `--speculative off --speculative-sampling off --attn-q8 on --attn-window full`. It takes no rows option,
   because `llvq serve` refuses them with `--speculative off`.
-- head and dflash2: `--speculative on --speculative-sampling on --spec-rows wide --device-pick on --spec-rule steady
-  --attn-q8 on --attn-window full`.
+- head and dflash2: `--speculative on --speculative-sampling on --spec-rows wide --device-pick on --spec-rule tuned
+  --attn-q8 on --attn-window full`. The rule is the prereg's.
 - Each local file names its drafter (`"drafter": "head"` or `"dflash2"`). The plain server's file names the head,
   which it never loads.
 
@@ -93,17 +95,18 @@ What each option does to a sampled answer:
 - Wide rows: every rows pass of the sampled loop runs on the wide kernels, as the greedy one does.
 - Device pick: never active on a sampled answer, by construction (`ServedSpec::sampled`), because the sampler reads
   whole rows. It serves the greedy identity set only, with the same tokens.
-- STEADY in its sampled form: the first plain step after the prompt is not priced, and the second, plain too,
-  prices the rest. The choice reads only the step's position, never a drawn token or a verdict, so it cannot bias
-  the distribution. A test holds it (`decode::sample::tests::steady_sampled_gives_the_plain_distribution`).
+- TUNED in its sampled form, as the prereg names it. `--spec-rule steady`, not served and not in this job, applies
+  only its pricing to a sampled answer: the first plain step after the prompt is not priced. That choice reads the
+  step's position only, never a drawn token or a verdict, so it cannot bias the distribution
+  (`decode::sample::tests::steady_sampled_gives_the_plain_distribution`).
 
-The served-form guard is new in this job. Each speculative server's load line must name `auto rule STEADY
-(5,0.8,0,0,8,0,0,1), sources copy-gate+head, rows kernels wide, greedy picks on the card (sampled answers on the
+The served-form guard is new in this job. Each speculative server's load line must name `auto rule TUNED
+(5,0.8,0,0,8,0,0,0), sources copy-gate+head, rows kernels wide, greedy picks on the card (sampled answers on the
 host)`, after `speculative: on for greedy answers and for sampled answers (speculative sampling)`, beside the int8
 attention. The plain server's log must name the int8 attention. A server that fails it sets the job's exit code. The
-`inkrun` diagnostics run in the same form (`--spec-moe wide --spec-auto 5,0.8,0,0,8,0,0,1 --device-pick on`). The
+`inkrun` diagnostics run in the same form (`--spec-moe wide --spec-auto 5,0.8,0,0,8,0,0,0 --device-pick on`). The
 bench-equals-server cross-check is unchanged: it reads the plain arm, which no form option touches. The image must
-carry the three options and `steady_plain`, or the job stops.
+carry the three options and the eight-field rule parser (`steady_plain`), or the job stops.
 
 The quality gates, the decision rule, the prompts, the seeds and the caps do not change.
 
@@ -135,7 +138,6 @@ Signed again, before any measurement on a card:
   x1.18), edit x1.90 (x1.34 to x3.09).
 - head over plain at T = 0.7: reasoning x1.39 (x1.09 to x1.75), code x1.00 (x0.84 to x1.21), chat x1.07 (x0.93 to
   x1.22), edit x1.93 (x1.31 to x3.00).
-- STEADY is not folded in. Its own prereg signs x1.000 to x1.040 on greedy answers, inside these ranges.
 - Plain sampled, the sampler's cost on the card, tokens a pass, the quality gates and the memory peaks: as D3 and the
   prereg signed them. The wide kernels change time, not tokens.
 - Probability of KEEP: head 0.25, up from 0.20, because code is still under x1.10 at its point. DFlash2 0.75, up from
