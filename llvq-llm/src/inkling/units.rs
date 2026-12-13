@@ -36,6 +36,10 @@ pub const PICK_CU: &str = include_str!("../../kernels/ink_pick.cu");
 #[cfg(any(test, llvq_cuda))]
 pub const HEADQ_CU: &str = include_str!("../../kernels/ink_headq.cu");
 
+/// Speculative sampling's draws on the card (`headq_cuda`, lever `Levers::sampled_draw`), the file alone.
+#[cfg(any(test, llvq_cuda))]
+pub const SAMPDRAW_CU: &str = include_str!("../../kernels/ink_sampdraw.cu");
+
 /// The glue unit, with the phase 1 kernels after it when `p1` (`Glue::new`, `Glue::p1_kernels`).
 #[cfg(any(test, llvq_cuda))]
 pub fn glue(p1: bool) -> String {
@@ -66,7 +70,7 @@ pub fn attn(u: AttnUnit) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{attn, glue, AttnUnit, DRAFT_CU, HEADQ_CU, PICK_CU};
+    use super::{attn, glue, AttnUnit, DRAFT_CU, HEADQ_CU, PICK_CU, SAMPDRAW_CU};
 
     /// No kernel text holds a carriage return: a checkout that wrote CRLF (Windows with `core.autocrlf=true`) would
     /// compile, and hash, other bytes than Linux and macOS. Checks the units embedded here, then every file of the two
@@ -82,6 +86,7 @@ mod tests {
             ("draft", DRAFT_CU.to_string()),
             ("pick", PICK_CU.to_string()),
             ("headq", HEADQ_CU.to_string()),
+            ("sampdraw", SAMPDRAW_CU.to_string()),
         ];
         for (name, text) in units {
             assert!(!text.contains('\r'), "{name} unit holds a carriage return: {fix}");
@@ -118,6 +123,7 @@ mod tests {
             ("attn rows", attn(AttnUnit::Rows), "cc33d1d4"),
             ("draft", DRAFT_CU.to_string(), "b1702bfa"),
             ("headq", HEADQ_CU.to_string(), "91ee1858"),
+            ("sampdraw", SAMPDRAW_CU.to_string(), "cdd8d390"),
         ];
         for (name, text, want) in units {
             let got = llvq_artifact::sha256::sha256_hex(text.as_bytes());

@@ -1250,9 +1250,12 @@ impl Inkling {
     /// Speculative sampling's card levers from now on ([`Levers::sampled_head_q`], [`Levers::sampled_row_p`]), both
     /// `Host` by default. A card mode is refused by name off CUDA, and for the head's `q` on a load whose head hands
     /// no projection before its softcap (the fused int4 head's, [`Self::head_raw`]).
-    pub fn set_sampled_card(&self, head_q: crate::decode::card::CardMode, row_p: crate::decode::card::CardMode) -> Result<()> {
+    ///
+    /// `draw` ([`Levers::sampled_draw`]): each pass's tests and draw on the card's integer `p`, no row read. It needs the
+    /// head's `q` on the card to draw a head's draft there (a host `q` sends its pass to the host path, by name).
+    pub fn set_sampled_card(&self, head_q: crate::decode::card::CardMode, row_p: crate::decode::card::CardMode, draw: crate::decode::card::CardMode) -> Result<()> {
         use crate::decode::card::CardMode;
-        let card = head_q != CardMode::Host || row_p != CardMode::Host;
+        let card = head_q != CardMode::Host || row_p != CardMode::Host || draw != CardMode::Host;
         if card && !(cfg!(llvq_cuda) && self.dev.is_cuda()) {
             candle_core::bail!("speculative sampling on the card: a CUDA path, and this load is on {:?}", self.dev);
         }
@@ -1262,6 +1265,7 @@ impl Inkling {
         self.update_levers(|l| {
             l.sampled_head_q = head_q;
             l.sampled_row_p = row_p;
+            l.sampled_draw = draw;
         });
         Ok(())
     }

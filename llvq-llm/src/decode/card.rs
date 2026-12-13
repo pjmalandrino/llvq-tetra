@@ -145,11 +145,24 @@ pub struct FixedRow(Rc<FixedRowInner>);
 struct FixedRowInner {
     fetch: Box<dyn Fn() -> Result<Vec<u64>>>,
     got: OnceCell<Vec<u64>>,
+    /// What the card's source keeps of the draft on the device (the head's projection), for a draw on the card that
+    /// recomputes the row there instead of reading it ([`DrawQ`]); opaque to the decoder.
+    card: Option<Rc<dyn std::any::Any>>,
 }
 
 impl FixedRow {
     pub fn new(fetch: impl Fn() -> Result<Vec<u64>> + 'static) -> Self {
-        FixedRow(Rc::new(FixedRowInner { fetch: Box::new(fetch), got: OnceCell::new() }))
+        FixedRow(Rc::new(FixedRowInner { fetch: Box::new(fetch), got: OnceCell::new(), card: None }))
+    }
+
+    /// [`Self::new`] with the device handle a draw on the card reads (`--sampled-draw`).
+    pub fn on_card(fetch: impl Fn() -> Result<Vec<u64>> + 'static, card: Rc<dyn std::any::Any>) -> Self {
+        FixedRow(Rc::new(FixedRowInner { fetch: Box::new(fetch), got: OnceCell::new(), card: Some(card) }))
+    }
+
+    /// The device handle of [`Self::on_card`], if any.
+    pub fn card(&self) -> Option<&dyn std::any::Any> {
+        self.0.card.as_deref()
     }
 
     /// A row already on the host (the twins').
@@ -384,12 +397,18 @@ pub fn row_stats_twin(row: &[f32], x: u32, temp: f32, v: &dyn Fn(usize, f32) -> 
 /// What the rows of a pass were decided by, counted over an answer: a test decided on the card's bounds (accepted,
 /// rejected), a test whose bounds straddled `u` (the row read), and a test read on the host (lever off, `top_p < 1`,
 /// a bad row).
+///
+/// Under the draws lever ([`CardMode`] of `--sampled-draw`), `drawn` counts the passes whose tests and draw ran on the
+/// card's integer `p` (no row read), `draw_host` the passes the lever sent to the host path by name (a nucleus, a
+/// draft whose `q` is neither the card's nor a point mass).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct RowCounts {
     pub card_accept: usize,
     pub card_reject: usize,
     pub straddled: usize,
     pub host: usize,
+    pub drawn: usize,
+    pub draw_host: usize,
 }
 
 impl RowCounts {
@@ -399,8 +418,166 @@ impl RowCounts {
             card_reject: self.card_reject + o.card_reject,
             straddled: self.straddled + o.straddled,
             host: self.host + o.host,
+            drawn: self.drawn + o.drawn,
+            draw_host: self.draw_host + o.draw_host,
         }
     }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The draws on the card: no row of a rows pass crosses to the host.
+// ---------------------------------------------------------------------------------------------------------------
+//
+// Lever `--sampled-draw card` (`Levers::sampled_draw`, off by default). The target's `p` of a row is the card's integer
+// weights `P_y = rint(exp((l_y - max l) / T) * 2^34)`, `p(y) = P_y / SP` exactly ([`p_weights_twin`]): the same
+// rounding as the head's `q` ([`fixed_weight`]), over the logits as the rows pass hands them (no softcap, no nucleus).
+// A pass is then decided from two integers a row and one draw:
+//
+// - the statistics of every row of the pass in one launch (`sd_pstats`): `SP`, and `P_x` of the token drafted after
+//   the row ([`PStat`]); 32 bytes a row come back;
+// - each acceptance test `u < min(1, p(x) / q(x))` on the host, `p(x) = P_x / SP` and `q(x)` the draft's own (a card
+//   `q`'s `W_x / SQ`, a point mass's 1), the uniform the host's stream's, in the host path's order;
+// - at the first rejection, one draw on the card (`sd_draw`) from `max(0, p - q)` normalised: `r_y = P_y / SP - q_y`
+//   in f64, each operation rounded once, `R_y = rint(r_y 2^52)` where positive ([`resid_weight`]), the token the
+//   first whose running sum of `R` in token order exceeds `floor(u53 ΣR / 2^53)` ([`fixed_target`], [`fixed_scan`]):
+//   one value of the stream, as the host's residual reads one. No residual mass (a rejection of probability zero):
+//   a draw from `p` with the next value, as the host's residual does;
+// - after every draft is accepted, the same draw from `p` alone (`q = 0`) on the last row.
+//
+// `ln p` of every emitted token is `ln(P / SP)` of the card's own `p`, from the integers that came back.
+//
+// What this is exactly. The method is lossless for the `p` it judges with, so the emitted tokens follow the card's
+// `p`: the softmax at `T` of the row, each weight rounded to `2^-34` of the largest (`expf` within 2 ulp of the
+// exact value, CUDA's documented bound), tokens under `2^-35` of the largest weighing zero. The plain sampler's `p` is
+// the same softmax in f32, its running sum absorbing tokens under about `2^-25` of the kept mass. The two are not the
+// same bits, so a seed does not give the host path's tokens (the final draw scans in token order, the plain sampler's
+// in descending weight); the claim is the distribution, and a seed gives one answer on a given card and build (every
+// sum is an integer or a fixed sequence of rounded f64 operations). At `top_p < 1` the nucleus is a sorted f32 running
+// sum the card does not compute: such a pass runs the host path, by name (`draw_host`).
+
+/// One row's statistics of `p` on the card: `flag` 0 when good (1: a NaN or `+inf` logit, or no finite logit), `sp`
+/// the total of the integer weights, `px` the weight of the token drafted after the row (0 for none).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct PStat {
+    pub flag: u64,
+    pub sp: u64,
+    pub px: u64,
+}
+
+/// The statistics of a pass's rows, and under `check` every row's integer weights.
+pub type PStats = (Vec<PStat>, Option<Vec<Vec<u64>>>);
+
+/// u64 words a row's [`PStat`] takes on the card (`sd_pstats`'s output stride).
+pub const PSTAT_WORDS: usize = 4;
+/// The token value of "no token" in the card's draws (`SD_NONE`).
+pub const DRAW_NONE: u32 = u32::MAX;
+/// The scale of the residual's integer weights: `2^52`.
+pub const RESID_SHIFT: i32 = 52;
+
+impl PStat {
+    /// From the card's words, in the order of the kernel's output.
+    pub fn from_words(w: &[u64]) -> PStat {
+        PStat { flag: w[0], sp: w[1], px: w[2] }
+    }
+}
+
+/// What the card's draw subtracts from `p`: nothing (`p`'s own draw), a point mass on a token, or a card `q`
+/// ([`super::DraftQ::Fixed`]), its whole row and total.
+#[derive(Clone, Copy)]
+pub enum DrawQ<'a> {
+    None,
+    Point(u32),
+    Fixed { total: u64, row: &'a FixedRow },
+}
+
+/// What one draw on the card returned: the token, its residual weight `r` and the residual's total, the flag
+/// (0 drawn, 1 a NaN, 2 the row's total is not the one given, 3 the draft's total is not its own, 4 no residual
+/// mass), and `p`'s integer weight of the token (`ln p` of it is `ln(pw / SP)`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct CardDraw {
+    pub token: u32,
+    pub r: u64,
+    pub rtotal: u64,
+    pub flag: u64,
+    pub pw: u64,
+}
+
+impl CardDraw {
+    /// From the card's six words.
+    pub fn from_words(w: &[u64]) -> CardDraw {
+        CardDraw { token: w[0] as u32, r: w[1], rtotal: w[2], flag: w[3], pw: w[4] }
+    }
+}
+
+/// The integer weights of `p` of a row of logits at `temp`, the host twin of the card's (`sd_pstats`): the largest
+/// logit, then `rint(exp((l - max) / temp) * 2^34)` a token, `exp` given by the caller (`v(index, argument)`: the host's
+/// own, or off by a few ulp as a test needs). `None` for a row the card flags (a NaN or `+inf`, no finite logit).
+pub fn p_weights_twin(row: &[f32], temp: f32, v: &dyn Fn(usize, f32) -> f32) -> Option<Vec<u64>> {
+    let mut m = f32::NEG_INFINITY;
+    for &l in row {
+        if l.is_nan() || l == f32::INFINITY {
+            return None;
+        }
+        m = m.max(l);
+    }
+    if m == f32::NEG_INFINITY {
+        return None;
+    }
+    Some(row.iter().enumerate().map(|(i, &l)| fixed_weight(v(i, (l - m) / temp))).collect())
+}
+
+/// [`PStat`] of integer weights `p`, `x` the drafted token ([`DRAW_NONE`]: none).
+pub fn pstat_of(p: &[u64], x: u32) -> PStat {
+    PStat { flag: 0, sp: p.iter().sum(), px: p.get(x as usize).copied().unwrap_or(0) }
+}
+
+/// The residual's integer weight of a token: `r = P / SP - q` in f64, each operation rounded once, `rint(r 2^52)` when
+/// positive, else 0. The card's `sd_resid`, bit for bit (every integer here is below 2^53, so exact in f64).
+pub fn resid_weight(p: u64, sp: u64, q: f64) -> u64 {
+    let r = p as f64 / sp as f64 - q;
+    if r > 0.0 {
+        (r * pow2(RESID_SHIFT)).round_ties_even() as u64
+    } else {
+        0
+    }
+}
+
+/// The draw of `sd_draw` on the host, from the card's integer weights: `p` the row's, `sp` its total as given, `q`
+/// what is subtracted (a card `q` as its weights and total), `u53` the stream value's top 53 bits. The flags are the
+/// card's: 2 when `sp` is not `p`'s total, 3 when a card `q`'s weights do not sum to its total, 4 when no residual
+/// mass is left.
+pub fn draw_twin(p: &[u64], sp: u64, q: DrawQTwin, u53: u64) -> CardDraw {
+    let bad = |flag| CardDraw { token: DRAW_NONE, flag, ..CardDraw::default() };
+    if p.iter().sum::<u64>() != sp {
+        return bad(2);
+    }
+    if let DrawQTwin::Fixed { w, total } = q {
+        if w.len() != p.len() || w.iter().sum::<u64>() != total {
+            return bad(3);
+        }
+    }
+    let qy = |y: usize| -> f64 {
+        match q {
+            DrawQTwin::None => 0.0,
+            DrawQTwin::Point(x) => f64::from(u8::from(y == x as usize)),
+            DrawQTwin::Fixed { w, total } => w[y] as f64 / total as f64,
+        }
+    };
+    let r: Vec<u64> = p.iter().enumerate().map(|(y, &pw)| resid_weight(pw, sp, qy(y))).collect();
+    let rtotal: u64 = r.iter().sum();
+    if rtotal == 0 {
+        return bad(4);
+    }
+    let token = fixed_draw(&r, fixed_target(u53, rtotal), HQ_TG).expect("a target under the total");
+    CardDraw { token, r: r[token as usize], rtotal, flag: 0, pw: p[token as usize] }
+}
+
+/// What [`draw_twin`] subtracts: [`DrawQ`] with a card `q`'s weights already on the host.
+#[derive(Clone, Copy)]
+pub enum DrawQTwin<'a> {
+    None,
+    Point(u32),
+    Fixed { w: &'a [u64], total: u64 },
 }
 
 #[cfg(test)]

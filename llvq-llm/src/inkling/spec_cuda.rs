@@ -149,7 +149,8 @@ impl Target for CudaTarget<'_> {
         let visits: &[usize] = if taps { &TAP_VISITS } else { &[] };
         let f = self.model.forward_rows(rows, self.cache, visits)?;
         let (a, c) = {
-            let mut src = CardRows { logits: &f.logits, mode: self.model.levers().sampled_row_p };
+            let lv = self.model.levers();
+            let mut src = CardRows { logits: &f.logits, mode: lv.sampled_row_p, draw: lv.sampled_draw };
             judge(&mut src)?
         };
         check_gate(a, c, rows.len())?;
@@ -185,6 +186,8 @@ impl Target for CudaTarget<'_> {
 struct CardRows<'a> {
     logits: &'a Tensor,
     mode: decode::card::CardMode,
+    /// Lever [`super::Levers::sampled_draw`]: the tests and the draw of a pass on the card's integer `p`, no row read.
+    draw: decode::card::CardMode,
 }
 
 impl decode::RowSource for CardRows<'_> {
@@ -198,6 +201,18 @@ impl decode::RowSource for CardRows<'_> {
 
     fn stats(&mut self, xs: &[u32], temp: f32) -> Result<Vec<decode::card::RowStats>> {
         super::headq_cuda::card_row_stats(self.logits, xs, temp)
+    }
+
+    fn draws(&self) -> decode::card::CardMode {
+        self.draw
+    }
+
+    fn pstats(&mut self, xs: &[u32], temp: f32, export: bool) -> Result<decode::card::PStats> {
+        super::headq_cuda::card_pstats(self.logits, xs, temp, export)
+    }
+
+    fn card_draw(&mut self, i: usize, q: decode::card::DrawQ, sp: u64, temp: f32, u53: u64) -> Result<decode::card::CardDraw> {
+        super::headq_cuda::card_sample_draw(self.logits, i, q, sp, temp, u53)
     }
 }
 

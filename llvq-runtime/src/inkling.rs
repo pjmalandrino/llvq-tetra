@@ -418,8 +418,8 @@ struct InklingLm {
     drafter: DraftSlot,
     /// Whether sampled answers decode speculatively when the drafter is there (`--speculative-sampling`).
     sampling: bool,
-    /// Speculative sampling's levers (`--sampled-phases`, `--sampled-head-q`, `--sampled-row-p`): the phases are
-    /// timed and logged here, the card levers are the model's.
+    /// Speculative sampling's levers (`--sampled-phases`, `--sampled-head-q`, `--sampled-row-p`, `--sampled-draw`): the
+    /// phases are timed and logged here, the card levers are the model's.
     #[cfg_attr(not(llvq_cuda), allow(dead_code))]
     sampled: llvq_llm::inkling::options::SampledCard,
 }
@@ -530,8 +530,8 @@ fn plain_sampled_line(picks: usize, lp_sum: f64, lp_n: usize, s: f64) -> String 
 /// levers: on the card's bounds, read because the bounds straddled the uniform, on the host.
 fn sampled_rows_line(c: &llvq_llm::decode::card::RowCounts) -> String {
     format!(
-        "sampled rows: tests decided on the card {} accepted {} rejected, straddled {}, on the host {}",
-        c.card_accept, c.card_reject, c.straddled, c.host
+        "sampled rows: tests decided on the card {} accepted {} rejected, straddled {}, on the host {}; passes drawn on the card {}, on the host by name {}",
+        c.card_accept, c.card_reject, c.straddled, c.host, c.drawn, c.draw_host
     )
 }
 
@@ -1131,14 +1131,15 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store, ink: &InkOptions
     }
     let sampled = ink.sampled();
     if drafter.is_some() && sampled != llvq_llm::inkling::options::SampledCard::default() {
-        model.set_sampled_card(sampled.head_q, sampled.row_p)?;
+        model.set_sampled_card(sampled.head_q, sampled.row_p, sampled.draw)?;
         // The process's sampled prices: the table named, else the target's (`CostTable::inkling` on CUDA).
         llvq_llm::decode::auto::set_sampled_costs(sampled.cost_table());
         first.push(format!(
-            "speculative sampling: phases {}, head q on the {}, rows p on the {}, costs {}",
+            "speculative sampling: phases {}, head q on the {}, rows p on the {}, draws on the {}, costs {}",
             if sampled.phases { "timed" } else { "untimed" },
             sampled.head_q.name(),
             sampled.row_p.name(),
+            sampled.draw.name(),
             if sampled.costs.is_some() { "as named" } else { "the card's table" }
         ));
     }

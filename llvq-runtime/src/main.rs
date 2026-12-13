@@ -142,6 +142,13 @@ enum Cmd {
         /// difference. The same tokens for a seed. Default host.
         #[arg(long = "sampled-row-p", value_name = "host|card|check")]
         sampled_row_p: Option<String>,
+        /// Inkling 2 on CUDA, speculative sampling: decide each pass and
+        /// draw its token on the card at top_p 1 or more, no row of logits
+        /// read back (card); check also replays every draw on the host and
+        /// refuses a difference. The same distribution, another answer for a
+        /// seed. Default host.
+        #[arg(long = "sampled-draw", value_name = "host|card|check")]
+        sampled_draw: Option<String>,
         /// Inkling 2 on CUDA, speculative sampling: the auto rule's fixed
         /// prices of a rows pass of 2 to 8 rows and of one draft, in plain
         /// steps (v2,...,v8,draft), or card for the table measured on the
@@ -684,6 +691,7 @@ fn main() -> anyhow::Result<()> {
             sampled_phases,
             sampled_head_q,
             sampled_row_p,
+            sampled_draw,
             sampled_costs,
         }) => serve(
             &local,
@@ -701,6 +709,7 @@ fn main() -> anyhow::Result<()> {
                 sampled_phases,
                 sampled_head_q,
                 sampled_row_p,
+                sampled_draw,
                 sampled_costs,
             },
         ),
@@ -779,6 +788,7 @@ mod ink_options_tests {
             sampled_phases: get("sampled-phases"),
             sampled_head_q: get("sampled-head-q"),
             sampled_row_p: get("sampled-row-p"),
+            sampled_draw: get("sampled-draw"),
             sampled_costs: get("sampled-costs"),
         }
     }
@@ -802,6 +812,7 @@ mod ink_options_tests {
             sampled_phases,
             sampled_head_q,
             sampled_row_p,
+            sampled_draw,
             sampled_costs,
             ..
         }) = Cli::try_parse_from(["llvq", "serve"]).unwrap().cmd
@@ -820,6 +831,7 @@ mod ink_options_tests {
             sampled_phases,
             sampled_head_q,
             sampled_row_p,
+            sampled_draw,
             sampled_costs,
         };
         for (b, fused) in [(Backend::Cuda, true), (Backend::Cuda, false), (Backend::Metal, true), (Backend::Metal, false), (Backend::Cpu, false)] {

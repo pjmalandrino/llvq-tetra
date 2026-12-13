@@ -265,6 +265,7 @@ with `options:`. A test compares this table with that file.
 | `--sampled-phases` | `on`, `off` | `off`; `on` logs the host time of each phase of the sampled passes, an answer a line |
 | `--sampled-head-q` | `host`, `card`, `check` | `host`; `card` draws the head's q on the card (the same distribution, another draft a seed) |
 | `--sampled-row-p` | `host`, `card`, `check` | `host`; `card` decides the acceptance tests from the card's sums of the rows at top_p 1 (the same tokens a seed) |
+| `--sampled-draw` | `host`, `card`, `check` | `host`; `card` decides each pass and draws its token on the card at top_p 1, no row read back (the same distribution, another answer a seed) |
 | `--sampled-costs` | `card`, `v2,...,v8,draft` | `card`: the target's table (L40S, 2026-12-13); the sampled auto rule's prices in plain steps, never measured, so a seed gives the same tokens |
 
 Three options choose how the speculative loop runs, on CUDA only, and are refused by name with `--speculative off`,

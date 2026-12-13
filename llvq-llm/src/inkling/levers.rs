@@ -57,6 +57,12 @@ pub struct Levers {
     /// where their bounds decide them, at `top_p >= 1`; the same tokens for a seed. `Check` reads every row and
     /// refuses a decision of the bounds the host does not make. Off (`Host`) by default.
     pub sampled_row_p: crate::decode::card::CardMode,
+    /// Sampled answers: each pass's tests and its one draw on the card's integer `p` (`kernels/ink_sampdraw.cu`,
+    /// `sd_pstats`, `sd_draw`), no row of logits read back; at `top_p < 1`, or with a draft whose `q` is not the
+    /// card's, the pass runs the host path by name. The same distribution, another answer for a seed than the host
+    /// path's; one answer a seed. `Check` reads the card's weights back and replays every statistic and draw on the
+    /// host. Off (`Host`) by default.
+    pub sampled_draw: crate::decode::card::CardMode,
 }
 
 /// The int8 g64 or BF16 form, and the kernels, of the dense attention of a rows pass.
@@ -87,7 +93,7 @@ impl Levers {
     /// int8 attention, `ATTN_Q8_SERVED_ON_CUDA` in `llvq-runtime`; the speculative loop's form, [`ServedSpec::SERVED`],
     /// with the device pick), so this is not the served form of every load.
     pub const SERVED: Levers =
-        Levers { rows: RowsLevers { wide: false, shared: false, union: false, once: false }, attn_q8: false, p1: 0, kernel_profile: false, device_pick: false, sampled_head_q: CardMode::Host, sampled_row_p: CardMode::Host };
+        Levers { rows: RowsLevers { wide: false, shared: false, union: false, once: false }, attn_q8: false, p1: 0, kernel_profile: false, device_pick: false, sampled_head_q: CardMode::Host, sampled_row_p: CardMode::Host, sampled_draw: CardMode::Host };
 
     /// Whether phase 1 lever `bit` is on.
     pub fn p1_on(&self, bit: u32) -> bool {
@@ -271,7 +277,7 @@ impl Default for ServedSpec {
 #[cfg(test)]
 mod tests {
     use super::super::levers_recorded::RECORDED;
-    use super::super::units::{attn, glue, AttnUnit, DRAFT_CU, HEADQ_CU, PICK_CU};
+    use super::super::units::{attn, glue, AttnUnit, DRAFT_CU, HEADQ_CU, PICK_CU, SAMPDRAW_CU};
     use super::*;
 
     /// What a configuration selects, site by site, composed from the functions the CUDA path calls; `rows` when an
@@ -313,6 +319,9 @@ mod tests {
         if lv.sampled_row_p != CardMode::Host {
             v.push(("sampled rows p", "hq_rowstats".to_string()));
         }
+        if lv.sampled_draw != CardMode::Host {
+            v.push(("sampled draws", "sd_pstats sd_draw".to_string()));
+        }
         v
     }
 
@@ -338,6 +347,9 @@ mod tests {
         }
         if lv.sampled_head_q != CardMode::Host || lv.sampled_row_p != CardMode::Host {
             v.push(("headq", hash(HEADQ_CU.to_string())));
+        }
+        if lv.sampled_draw != CardMode::Host {
+            v.push(("sampdraw", hash(SAMPDRAW_CU.to_string())));
         }
         v
     }
