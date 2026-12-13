@@ -1,0 +1,221 @@
+INKLING 2 MINI: THE HEAD'S Q AND THE ROWS' P OF SPECULATIVE SAMPLING ON THE CARD, AND THE FIXED COST TABLE, ON AN L40S
+2026-12-13. ONE L40S JOB, $0.93.
+
+RESULT
+  The prereg's literal verdict: a gate failed (gate 4), so both levers read OFF. Gate 4 was broken, not the
+  samplers: it keyed the role marker `<|message_model|>` by its literal text while the server writes no special
+  token, at a position where that token has probability 1 - 1.55e-9 (deviation E2, section GATE 4). Read with the
+  server's mapping it passes and carries no information.
+  With gate 4 read validly, every gate passes, and (*measured*, ratios formed round by round, median [range]):
+    the head's q on the card, h1 over h0, T 1.0   reasoning x1.107 [1.087, 1.119]  code x1.090  chat x1.067  edit x1.083
+                                          T 0.7   reasoning x1.144 [1.127, 1.150]  code x1.085  chat x1.069  edit x1.084
+    the rows' p on the card, h2 over h1,  T 1.0   reasoning x1.022 [1.005, 1.025]  code x1.003  chat x0.994  edit x1.034
+  The head's q passes the keep rule (x1.03 on reasoning, x0.99 on every kind) and is proposed as the served default;
+  the operator decides. The rows' p falls short on reasoning and stays off, as the prereg predicted.
+  The fixed cost table makes a seed give one answer: the same request twice on one server 7 of 7 on each of plain,
+  h0, h1 and h2; across server starts h1 and h2 358 of 358, h1 and hc 314 of 314, h2 and hc 314 of 314; the plain
+  server equals the sampling job's 388 of 388 (*measured*). This explains N11 (refactor 2's card gate, on its own
+  branch).
+  The head's q on the card gives the host's drafts, answer for answer: h0 and h1 agree on all 395 shared answers and
+  on every pass count of 365 sampled log lines, 13,073 head drafts (*computed*). The prereg said "same distribution,
+  not the same draft": the card draws by the same inverse CDF in token order on the same 53-bit uniform, so it parts
+  from the host only when the uniform falls inside the integer rounding gap.
+  The "rows read" timer is not the readback. It holds the wait for the target's rows pass on the device: h2 reads
+  0.81 to 2.38 fewer rows a pass than h1 and its timer does not fall (+0.12 / +0.47 / +0.44 / -0.02 ms). At the same
+  drafts a pass, h2's sampled pass is 1.56 to 1.71 ms above the greedy line on reasoning, code and chat
+  (*estimated*, cross-job): that bounds what any further removal of host work can give, about x1.07 to x1.09.
+
+THE JOB
+  Job 6b1f0229cc12545d65671610, l40sx1, code 1c0ee677 (as submitted; the raw files do not name the image). The served
+  form guard read in every server log confirms the options the image carried (CONTROLS).
+  running_secs 1865, scheduling 614 s (inspect.txt): 31.08 minutes, $0.93 at 1.80 $/h (*computed*). Estimate: about
+  38 minutes, 32 to 44, $1.14: under the range.
+  An earlier launch was refused before submission by `card_bucket_has` in `ops/jobs/lib-card.sh`, which listed the
+  wrong path for a top-level file; fixed in 1c0ee677. Nothing was billed.
+  Prereg: proofs/preregistration-inkling-headq-2026-12-13.md (commit 5b4a0cb5, sha256 df704e79, .ots beside it).
+  Deviations: preregistration-inkling-headq-2026-12-13-ECARTS.md. E1 (a preflight line removed, before any
+  submission, 92a16aea). E2 (gate 4), written after the job from its raw files.
+  Clock (clock.txt): inputs 20:48:30 to 20:50:53 UTC, the logits dump and five servers to 21:19:10.
+  Raw files: inkling-headq-2026-12-13-brut/. No file is over 1 MiB (the largest, serve-plain.json, 963,882 bytes,
+  and serve-h2.json, 963,811), so none is gzipped. summary.txt is the job's own reading. analysis.py reads the raw
+  files of this job and of the sampling job with the Python standard library and writes analysis.txt, which carries
+  every *computed* figure below; it recomputes the tok/s and ratios of summary.txt and agrees to the last digit.
+  gate4_diagnosis.py (with Inkling 2 Mini's tokenizer.json, sha256 7f332727, checked) writes gate4_diagnosis.txt.
+
+CONTROLS
+  oracle MATCH on the card (oracle.txt). Every input at its pin (codes-check.txt is empty, which is `sha256sum
+  --quiet` passing). L40S, compute 8.9, driver 620.73.04 (gpu-before.txt).
+  Served-form guard passes on all five servers (guard-*.txt). The levers are named in the load lines: server-h0.log
+  "sampled head q host, sampled rows p host", server-h1.log "sampled head q card, sampled rows p host" and "NVRTC
+  headq unit: 8513 bytes, sha256 91ee1858...", server-h2.log "head q on the card, rows p on the card", server-hc.log
+  "head q on the check, rows p on the check". Every server names "costs the card's table".
+  Every answered sampled request has its sampled, phases and rows log lines, in order (the analysis asserts it).
+  The logits dump: inkrun exit 0, 800,232 bytes, 200,058 f32 logits of the 61-token prompt mtbench-084, int4 head,
+  sealed int4 embedding tables (inkrun-dump.txt).
+
+THE QUALITY GATES (*measured*; summary.txt, analysis.txt)
+  Gate 1, greedy identity against plain: h0, h1, h2 30 of 30.
+  Gate 2, the 5-token texts, two-sample chi-square at 1e-3, 300 against 300: h0, h1, h2 and hc 1.9 on 2 df against
+  14.1, PASS. The cells: plain "The user wants" 281, "The user asks" 14, 5 others; each speculative server 276 / 21 / 3,
+  the sampling job's head server's cells exactly. The gate reads mostly the third token (D13 states its weak power).
+  Gate 3, mean ln p of the timed sampled answers minus plain, within 3 SE (Welch): +0.0811 (band 0.3211) at T 1.0
+  and -0.0082 (0.1550) at T 0.7, identical for h0, h1 and h2 since their answers are identical. PASS.
+  Gate 4, see the next section. Literal: FAIL for plain and h2. With the server's mapping: PASS, no information.
+  Gate 5, the check arm (head q check, rows p check): 0 refused requests, 0 check refusals in the log, 2,321 tests
+  decided on the card's bounds and confirmed on the host (the job's count), and every head draft replayed on the host
+  from the card's weights without a difference (3,775 drafts verified in its log, *computed*). PASS.
+  Gate 6, a seed gives one answer: the repeat set equals round 1 on plain, h0, h1, h2 (7 of 7 each); h1 and h2 358 of
+  358 across two server starts; h1 and hc 314 of 314; h2 and hc 314 of 314; plain against the sampling job's plain
+  reference 388 of 388. PASS.
+  Gate 7, the guard and the lever names: PASS on all five.
+
+GATE 4 (*computed* from first-logits.f32, first-tokens.json and serve-{plain,h2}.json; gate4_diagnosis.txt)
+  What the job compared. The dump's softmax at T 1.0 (no softcap: the target's logits as the sampler reads them):
+    200001 <|message_model|>    p 1 - 1.5508e-9
+    150409 " user"              p 4.11e-10
+      2986 "user"               p 2.27e-10
+    200008 <|content_thinking|> p 1.98e-10
+  The 61 held-out ids end with <|end_message|> (200010), and the server reads 61 prompt tokens, so the first sampled
+  token is the role marker on both sides: the dump is the right position.
+  The job keyed the expected side by each token's vocabulary string with whitespace removed, so the top cell is
+  "<|message_model|>". The observed side is the server's text, and the server writes no special token: 2,000 of
+  2,000 answers of plain and of h2 are the empty text, eval_count 1. They all land in the pooled rest cell, whose
+  expected count is 2000 x 1.55e-9 = 3.1e-6. (2000 - 3.1e-6)^2 / 3.1e-6 = 1.2897e12, the printed 1289654789195.8 to 6
+  digits (the rest is the f64 cancellation in 1 - (1 - 1.55e-9)).
+  Repaired. Key a special token as the server renders it, the empty text. Then P(empty) = 1 - 1.31e-9; chi2 0.000003
+  on 1 df for both servers, PASS; the probability that all 2,000 answers are empty under the dump is 0.999997. The
+  plain server's and h2's first tokens are consistent with the dump.
+  What it can see. A 0.03 of mass moved from the role marker to " user" would be caught (power 1.00, 400 trials); the
+  same mass moved to another special token cannot be (power 0.00, both render empty). Any sampler that picks the top
+  token passes. The gate as designed tests the role marker, not the sampler's arithmetic; its prereg power (0.24 to
+  1.00) was computed on stand-in rows, not on this position.
+  What the next job must log: the logits after the server's own preamble (the role marker and the reasoning opener
+  <|content_thinking|>), one or two forced tokens on, with both sides keyed by the server's rendering, and the power
+  computed on that dump.
+
+THE SERVERS (*measured*: tok/s = eval_count over eval_duration summed over a kind's prompts, median of rounds 1 to 3
+[range]; int8 attention everywhere; thinking on; two prompts a kind, 200 new tokens, the edit capped at 600)
+  T 1.0, top_p 1.0
+    kind       plain                h0                      h1                      h2
+    reasoning  75.88 [75.75, 76.03]  100.34 [94.74, 103.41]  111.10 [102.98, 115.75]  113.53 [103.49, 118.69]
+    code       76.17 [75.93, 76.21]   91.79 [89.30, 92.19]   100.09 [96.17, 100.67]   100.65 [96.42, 101.22]
+    chat       75.94 [75.93, 75.97]   82.34 [80.25, 84.08]    87.90 [85.57, 90.59]     87.02 [85.06, 90.06]
+    edit       71.84 [71.73, 71.91]  106.02 [102.57, 121.55]  114.15 [111.23, 131.63]  118.02 [113.79, 139.24]
+  T 0.7, top_p 0.9
+    reasoning  76.72 [76.71, 76.72]  111.65 [98.37, 112.34]  128.44 [110.91, 128.55]  126.77 [110.14, 129.24]
+    code       76.92 [76.84, 77.12]   91.87 [87.43, 92.59]   100.47 [94.33, 100.99]   100.66 [94.99, 101.42]
+    chat       76.97 [76.85, 77.01]   82.07 [81.37, 84.04]    86.95 [86.72, 90.10]     86.87 [86.39, 90.29]
+    edit       72.50 [72.32, 72.52]  138.82 [131.55, 148.79]  150.45 [145.58, 159.80]  148.64 [142.31, 160.97]
+  h0, h1 and h2 decode the same text seed for seed, so their ratios are paired texts, not only paired seeds: the
+  ranges of h1/h0 are narrow, 0.007 to 0.033 wide.
+
+RATIOS, FORMED ROUND BY ROUND (*measured*, summary.txt)
+    T 1.0  h0/plain  reasoning x1.322 [1.251, 1.360]  code x1.209  chat x1.084  edit x1.476
+           h1/h0     reasoning x1.107 [1.087, 1.119]  code x1.090 [1.077, 1.092]  chat x1.067 [1.066, 1.077]  edit x1.083 [1.077, 1.084]
+           h2/h1     reasoning x1.022 [1.005, 1.025]  code x1.003 [1.000, 1.011]  chat x0.994 [0.990, 0.994]  edit x1.034 [1.023, 1.058]
+    T 0.7  h1/h0     reasoning x1.144 [1.127, 1.150]  code x1.085 [1.079, 1.099]  chat x1.069 [1.057, 1.072]  edit x1.084 [1.074, 1.107]
+           h2/h1     reasoning x0.993  code x1.004  chat x0.999  edit x0.988 (the rows' p runs the host path at top_p < 1, by design)
+
+THE PHASES (*measured*, host timers, ms a pass, every sampled timed answer, rounds 0 to 3; analysis.txt section 4)
+  T 1.0       draft forward  draft q  rows read  accept  residual  rest    the pass
+    h0 reasoning   2.85        2.38      5.19      1.01     0.11    15.68    27.22
+    h0 code        2.39        1.78      3.60      0.67     0.14    15.13    23.72
+    h0 chat        2.19        1.46      2.69      0.52     0.19    14.87    21.91
+    h0 edit        2.34        1.76      7.62      1.11     0.10    15.90    28.83
+    h1 reasoning   1.15        1.50      4.98      0.95     0.37    15.51    24.46
+    h2 reasoning   1.15        1.50      5.10      0.33     0.38    15.45    23.92
+  T 0.7, h0: reasoning rows read 7.16, edit 11.94 (35 % of its pass).
+  The timers are host clocks: device work queued before a read back lands in that read (decode/phases.rs). On the
+  host path the first row read waits for the target's rows pass on the device. Three readings say that is most of
+  "rows read" (*computed*, analysis.txt section 8):
+  - h2 reads the statistics of the drafted rows in one launch and then one row a pass, h1 reads accepted + 1 rows:
+    0.81 to 2.38 fewer rows a pass at T 1.0. Its rows read timer does not fall: +0.12 / +0.47 / +0.44 / -0.02 ms on
+    reasoning / code / chat / edit. The pass falls by the host's p only (accept 0.95 -> 0.33 on reasoning): -0.54 /
+    -0.05 / -0.01 / -1.20 ms.
+  - Across the four kinds, h0's rows read fits -2.98 ms + 3.08 ms a row read. A row of 0.8 MB over PCIe 4 takes 0.03
+    to 0.16 ms; 3 ms a row is the rows pass's own device time a row, about the 2 ms a row of the wide rows kernels
+    (V(2) 16.66 to V(4) 20.64 ms, inkling-rows) plus kind-to-kind text.
+  - Against the greedy pass at the same drafts a pass (the sampling journal's line, 15.22 ms + 2.99 ms a draft,
+    *estimated*, cross-job, inkrun): h0 sits +4.88 / +3.44 / +2.89 ms above it on reasoning / code / chat, h1 +2.12 /
+    +1.61 / +1.73, h2 +1.59 / +1.56 / +1.71. So everything the sampled path still adds over greedy at h2, readback
+    included, is about 1.6 to 1.7 ms of a 21 to 24 ms pass: x1.07 to x1.09 at most if all of it went.
+  The phase reading "rows read is the first removable cost of a sampled pass" is therefore wrong as worded: rows
+  read is the largest sampled phase, but most of it is the target's forward, which greedy pays too.
+  The head's q on the card is what moved the pass: draft forward 2.85 -> 1.15 ms and draft q 2.38 -> 1.50 on reasoning
+  at T 1.0 (h0 reads the drafter's row of 200,058 logits to the host in its forward; on the card the drafter's device
+  time lands in "draft q").
+
+TOKENS A PASS AND THE ROWS' TESTS (*measured*, server logs; analysis.txt section 3)
+  h0, h1 and h2 share their passes exactly: T 1.0 reasoning 579 passes, 2.750 tokens a pass (counting the first token
+  out), 2.380 drafts verified a pass; code 751, 2.120, 1.692; chat 882, 1.805, 1.272; edit 711, 3.370, 2.826 (copies
+  733 kept of 780). summary.txt's 2.454 a pass at T 1.0 pools the four kinds with the first token counted.
+  h2 at T 1.0: 4,269 tests accepted and 1,113 rejected on the card's bounds, 0 straddled, 0 read on the host (share
+  1.000). At T 0.7 (top_p 0.9) every test is read on the host, 6,152, by design.
+  hc at T 1.0: 1,135 accepted and 237 rejected on the card, 0 straddled, all confirmed on the host.
+
+THE FIXED COST TABLE AGAINST THE WALL-CLOCK PRICES (*computed*, cross-job, reported and not ruled; analysis.txt sections 5
+and 6)
+  h0 runs the fixed sampled table (CostTable, 06627ed8); the sampling job's head server (6b1e8e17) priced its drafts
+  from wall-clock means. Same prompts, same seeds, same plain answers (gate 6). At T 1.0:
+    kind       tok/s head -> h0          passes      tokens a pass   drafts a pass (head only)   ms a pass
+    reasoning  107.79 -> 100.34 x0.931   552 -> 579  2.884 -> 2.750  2.389 -> 2.380              27.68 -> 27.22
+    code        84.93 ->  91.79 x1.081   794 -> 751  2.005 -> 2.120  1.606 -> 1.692              23.51 -> 23.72
+    chat        81.46 ->  82.34 x1.011   870 -> 882  1.830 -> 1.805  1.401 -> 1.272              22.69 -> 21.91
+    edit       134.07 -> 106.02 x0.791   666 -> 711  3.598 -> 3.370  1.676 -> 1.729              29.55 -> 28.83
+  The table does not over-draft or under-draft: head drafts a pass move by -0.13 to +0.09, and the pass costs moved
+  by under 0.8 ms either way. What moved is the text. The table changes how many values of the stream a pass reads,
+  so the same seed decodes another text than in the sampling job, and the tokens a pass follow the text. On the
+  edit, copies kept a pass fell from 1.31 (873 of 886) to 1.03 (733 of 780). Round by round one server spans 99.32
+  to 140.33 tok/s on the edit (head) and 102.57 to 148.01 (h0, round 0 included), with tokens a pass from 2.69 to
+  4.83: the medians of three rounds of different text differ by that much without any change of price.
+  The table leaves out a host term per row read. Section THE PHASES shows that term is mostly the device's rows pass,
+  which the table's V(T), measured in the loop, already holds. Adding 1.5 to 2.5 ms a row would count it twice.
+  Verdict: the fixed table is not shown to cost speed; it is not changed.
+  The cross-job reasoning figure misses the prereg's prediction (x1.00, x0.97 to x1.03): read x0.931, within the
+  spread of other text (reasoning ranges 94.74 to 103.41 for h0 and 104.29 to 107.82 for head).
+
+MEMORY (*measured*, nvidia-smi every 250 ms, peak over each server's whole client run)
+  plain 9.07 GiB, h0 9.89, h1 9.89, h2 9.79, hc 9.61. h2 over h0 -0.10 GiB. The sampling job's head server read
+  9.73: +0.16 for h0, a drift between jobs, not a cost of the table.
+
+PREDICTIONS AGAINST RESULTS (signed in the prereg before the job)
+  prediction                                          read                                   verdict
+  h1/h0 T 1.0 reasoning x1.05 (1.02 to 1.09)          x1.107                                 fails, above the range
+  h1/h0 T 1.0 code / chat / edit x1.04 / 1.04 / 1.06  x1.090 / 1.067 / 1.083                 hold
+    (1.00 to 1.10)
+  h2/h1 T 1.0 reasoning x1.025 (1.00 to 1.05)         x1.022                                 holds
+  h2/h1 T 1.0 chat x1.01 (0.99 to 1.03)               x0.994                                 holds
+  h2/h1 T 0.7 x1.00 (0.98 to 1.02)                    x0.993 / 1.004 / 0.999 / 0.988         hold
+  h0 draft q T 1.0 reasoning 1.3 ms (0.8 to 2.5)      2.38                                   holds
+  h0 rows read + accept, reasoning 1.2 ms (0.7 to 2.0)  6.20                                 fails, above: the timer holds the device's rows pass
+  h2 share decided on the card 0.95 (0.85 to 0.995)   1.000                                  fails, above the range
+  h1 tokens a pass over h0 1.00 (0.95 to 1.05)        1.000                                  holds
+  peak h2 over h0 +0.00 GiB (-0.05 to +0.10)          -0.10                                  fails, below the range
+  h0 over the sampling job's head, reasoning x1.00    x0.931                                 fails, below the range
+    (0.97 to 1.03)
+  gate 6 all pass                                     all pass                               holds
+  gates all pass                                      gate 4 failed as written; passes read  fails as written, holds after E2
+                                                      with the server's mapping
+  head q passes the keep rule, rows p falls short     as predicted, after E2                 holds
+  The head's q was predicted from the host's softmax alone (0.45 ms a draft on the Mac); on the card it also removes
+  the drafter's row read, which h0 timed as 1.7 ms of its draft forward on reasoning: the miss above the range.
+
+THE RULE, AS IT APPLIES
+  Literal (prereg): gate 4 failed, so the head's q and the rows' p both stay OFF.
+  Read with a valid gate (E2): the head's q passes (x1.107 on reasoning, every kind x1.067 or more at T 1.0) and is
+  proposed as the served default; the rows' p does not pass (x1.022 on reasoning) and stays off. Neither default is
+  changed by this journal: the operator decides.
+
+THE CLAIMS THIS JOURNAL TOUCHES (docs/CERVEAU.md, same commit)
+  D19 is added: the fixed sampled cost table gives a seed one answer; it explains N11 (added by the refactor 2 card
+  gate on its own branch: on merge N11 leaves the list). D20 is added: the head's q on the card, x1.067 to x1.144,
+  same drafts as the host. D21 is added as refuted: the rows' p on the card as a speed lever. D22 is added: the rows
+  read timer of a sampled pass holds the target's device time; what sampling still adds over greedy is 1.6 to 1.7 ms
+  a pass.
+
+WHAT THIS DOES NOT SAY
+  One L40S, one job, three timed rounds, two prompts a kind and one edit prompt at 600 tokens. Gate 4 carried no
+  information at its position, so the first token of a sampled answer is not checked against an exact distribution
+  on the card by this job; the losslessness of both levers rests on the engine's host tests, the check arm's replay
+  and the weak gates 2 and 3. The greedy line used in section THE PHASES comes from another job's inkrun on one prompt
+  a kind. Nothing is read on the L4, on DFlash2 (whose q stays on the host) or on Metal.

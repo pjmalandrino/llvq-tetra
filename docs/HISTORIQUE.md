@@ -1890,3 +1890,23 @@ O13, the number the long-context speed phase took on main the next day.
 - The card gate `inkling-refactor2-gate.sh` is written and stamped, and was not launched. It costs about $0.54, at
   most $0.90. The CUDA paths have only been type-checked.
   Journal: [inkling-refactor2](mesures/inkling-refactor2-2026-12-13.txt).
+
+## 2026-12-13. Inkling 2 Mini on CUDA: the head's q on the card passes read validly, the rows' p does not, a seed gives one answer; $0.93
+
+- One L40S job (6b1f0229cc12545d65671610, 31.1 minutes) served four sampled servers one after the other: plain, the
+  head with the fixed cost table on the host path (h0), the head's q on the card (h1), and the rows' p on the card
+  too (h2), with a check arm. Every pass phase was timed with host clocks.
+- The prereg's gate 4 failed for the plain server and for h2 alike, with chi2 1.29e12 on 1 df. The cause is the gate:
+  the first sampled token is the role marker at probability 1 - 1.55e-9. The gate keyed it by its literal text, while
+  the server writes no special token. Read with the server's mapping it passes and says nothing (deviation E2). The
+  literal verdict is levers OFF. Read validly, the head's q passes its rule: x1.107 / x1.090 / x1.067 / x1.083 at T
+  1.0, with the host's drafts answer for answer. The rows' p reads x1.022 on reasoning and stays off. The operator
+  decides on the head's q.
+- The fixed table makes a seed give one answer: 7 of 7 repeats, 358 of 358 across server starts, and the plain server
+  388 of 388 against the previous job. This closes N11 of the refactor 2 gate. The sampled figures of `ETAT.md` §2
+  were the sampling job's under wall-clock prices: head at T 1.0 107.79 / 84.93 / 81.46 / 134.07 tok/s (x1.418 /
+  x1.115 / x1.068 / x1.866), at T 0.7 109.72 / 88.22 / 80.09 / 145.53, peak 9.73 GiB. They are replaced by h0's,
+  100.34 / 91.79 / 82.34 / 106.02 at T 1.0. Each seed now decodes another text, and the drafts a pass did not move.
+- The "rows read" phase, 2.7 to 7.6 ms a pass, is mostly the wait for the rows pass on the device: reading up to
+  2.38 fewer rows a pass does not shorten it. What sampling still adds over a greedy pass is 1.6 to 1.7 ms a pass.
+  Journal: [inkling-headq](mesures/inkling-headq-2026-12-13.txt).
