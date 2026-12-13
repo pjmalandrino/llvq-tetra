@@ -2,8 +2,9 @@
 //! rows pass in one of three forms, [`Verify`]) and [`MetalHead`] (a block drafter, the head or DFlash2, through
 //! [`super::drafters::InkDrafter`]).
 //!
-//! Every loop reads the prompt the same way (pieces of [`Inkling::prefill_piece`]) and picks every token as the first
-//! maximum of the logits read to the host. A rows pass feeds `[anchor, d1..dK]` in one call, keeps the drafts the
+//! Every loop reads the prompt the same way (pieces of [`Inkling::prefill_piece`]) and picks every greedy token as the
+//! first maximum of the logits read to the host; the sampled loop draws from those rows ([`crate::decode::sample`]).
+//! A rows pass feeds `[anchor, d1..dK]` in one call, keeps the drafts the
 //! target's own picks agree with, then the target's pick after them, and keeps in the cache the rows plain decoding
 //! would have fed. With [`Verify::Exact`] every row is the one-row step bit for bit; with [`Verify::Prompt`] the rows
 //! run through the prompt path and a near tie can flip a token. Whether the emitted tokens equal the plain loop's is

@@ -3,7 +3,9 @@
 //! through [`super::drafters::InkDrafter`]).
 //!
 //! Every loop reads the prompt the same way (pieces of [`Inkling::prefill_piece`], visits recorded so the drafter's
-//! taps can be read) and picks every token as the first maximum of the logits read to the host. A rows pass feeds
+//! taps can be read) and picks every greedy token as the first maximum of the logits, on the host or, under the
+//! served form's device pick, on the card (the same tokens; the trace and lever arms of `inkrun` pick on the host).
+//! The sampled loop draws from rows read to the host instead ([`crate::decode::sample`]). A rows pass feeds
 //! `[anchor, d1..dK]`, keeps the drafts the target's own picks agree with, then the target's pick after them, and
 //! commits the rows plain decoding would have fed ([`Inkling::commit_rows`]). Each row of a rows step carries the
 //! one-row step's bits by construction of its kernels, so the emitted tokens are meant to be the plain loop's; the

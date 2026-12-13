@@ -38,6 +38,8 @@ mod device {
     }
 
     // SAFETY note for the reader: no `unsafe impl` here; `CudaFunction` and `Cuda` are `Send + Sync` in cudarc.
+    // One device a process: the module is bound to the stream of the first call, and a compile error stays for the
+    // process (audit 2026-12-13 A10). A second device would need the lock keyed by its ordinal.
     static PICK: OnceLock<std::result::Result<PickKernel, String>> = OnceLock::new();
 
     /// Every row's first maximum of `logits` (`[T, vocab]` or `[vocab]`, on a CUDA device), read back as `T` u32.

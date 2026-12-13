@@ -74,7 +74,9 @@ impl AttnRowsForm {
 }
 
 impl Levers {
-    /// The served path: every lever off.
+    /// Every lever off: the model's path outside the served options. `llvq serve` turns some on where it can (the
+    /// int8 attention, `ATTN_Q8_SERVED_ON_CUDA` in `llvq-runtime`; the speculative loop's form, [`ServedSpec::SERVED`],
+    /// with the device pick), so this is not the served form of every load.
     pub const SERVED: Levers =
         Levers { rows: RowsLevers { wide: false, shared: false, union: false, once: false }, attn_q8: false, p1: 0, kernel_profile: false, device_pick: false };
 
