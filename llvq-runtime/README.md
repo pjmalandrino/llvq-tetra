@@ -262,8 +262,8 @@ with `options:`. A test compares this table with that file.
 | `--attn-q8` | `on`, `off` | `on` on CUDA under the fused stack, `off` (BF16) on every other load |
 | `--p1` | `none`, `five` | `none` |
 | `--attn-window` | `full`, `narrow` | `full`; hidden, `narrow` on Metal under the fused stack only |
-| `--fused-commit` | `on`, `off` | `off` (`PassLevers::OFF`) |
-| `--fold-packs` | `on`, `off` | `off` (`PassLevers::OFF`) |
+| `--fused-commit` | `on`, `off` | `on` (`PassLevers::SERVED`) |
+| `--fold-packs` | `on`, `off` | `off` (`PassLevers::SERVED`) |
 
 Three options choose how the speculative loop runs, on CUDA only, and are refused by name with `--speculative off`,
 on another build, or on a load that falls back to the plain loop (no drafter, the `candle` stack). Each keeps the tokens of one step a token; they change time only. Their defaults are

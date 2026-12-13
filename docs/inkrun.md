@@ -20,8 +20,9 @@ checks each such line with `card_inkrun_served` (`ops/jobs/lib-card.sh`).
 
 Five of these flags are the server's own: `--attn-q8`, `--device-pick`, `--attn-window`, `--fused-commit` and `--fold-packs` parse through
 `llvq_llm::inkling::options` (`InkOptions::of_bench`), with the parsers of `llvq serve`. Their defaults here are
-`options::defaults` at the bench's door: BF16 attention, the picks on the host, and no speculative loop outside
-`--spec`. These are the only departures from the server's defaults (`options::BENCH_DEPARTS`, tested). `inkrun`
+`options::defaults` at the bench's door: BF16 attention, the picks on the host, the commit a launch a ring, and no
+speculative loop outside `--spec`. These are the only departures from the server's defaults
+(`options::BENCH_DEPARTS`, tested); the server commits a pass in one launch since 2026-12-13 (D19). `inkrun`
 prints the resolved three on its first line.
 
 | flag | values (default first) | what it chooses |
@@ -62,8 +63,8 @@ others are bench arms. Every CUDA `--spec` figure before 2026-12-13 was read wit
 | `--spec-moe` | the routed experts of the rows pass: `slot`, `union`, `wide`, `shared` (comma-separated, each a set of arms); default the server's form (`SpecRows::SERVED`, `llvq serve --spec-rows`); with `wide` and `shared` both, the auto arm runs the server's form |
 | `--draft-path` | the block drafter's path for every arm that drafts: `old`, `prep`, `fused` |
 | `--draft-prealloc` | `on`: the block drafter's context in preallocated buffers for every arm that drafts (audit S24); `off` by default |
-| `--fused-commit` | `on`: the commit of every rows pass of `--spec` and `--rows-ab` in one launch (`PassLevers::fused_commit`, `kernels/ink_commit.cu`), a table of 192 ring copies built by `inkling::commit_table::plan` and uploaded once; `off` by default, the 192 launches a pass every published figure ran. The same copies, so the same bits; proved on the host against the served launches (`llvq-cuda/tests/ink_rows_matches_served.rs`, command `K`), not yet timed on a card |
-| `--fold-packs` | `on`: the two pack launches of the wide attention rows of every rows pass folded away (`PassLevers::fold_packs`): the input read in place when it starts on 16 bytes, the gate product formed inside the output projection (`kernels/ink_attn_rows_fold.cu`, `ad_out_rows_wg`, `ad_out_rows_q8wg`, `ad_out_rows_q8dg`); the pack kept for a buffer off 16 bytes. The same values; proved on the host against the pack then the served kernel (`llvq-cuda/tests/ink_rows_q8_matches_q8.rs`, commands `f`, `g`, `b`, `x`), not yet timed on a card |
+| `--fused-commit` | `on`: the commit of every rows pass of `--spec` and `--rows-ab` in one launch (`PassLevers::fused_commit`, `kernels/ink_commit.cu`), a table of 192 ring copies built by `inkling::commit_table::plan` and uploaded once; `off` by default here, the 192 launches a pass every bench figure before 2026-12-13 ran; the server's default since then (D19). The same copies, so the same bits; proved on the host against the served launches (`llvq-cuda/tests/ink_rows_matches_served.rs`, command `K`), and served x1.027 to x1.043 faster on the L40S ([inkling-pass](mesures/inkling-pass-2026-12-13.txt)) |
+| `--fold-packs` | `on`: the two pack launches of the wide attention rows of every rows pass folded away (`PassLevers::fold_packs`): the input read in place when it starts on 16 bytes, the gate product formed inside the output projection (`kernels/ink_attn_rows_fold.cu`, `ad_out_rows_wg`, `ad_out_rows_q8wg`, `ad_out_rows_q8dg`); the pack kept for a buffer off 16 bytes. The same values; proved on the host against the pack then the served kernel (`llvq-cuda/tests/ink_rows_q8_matches_q8.rs`, commands `f`, `g`, `b`, `x`), dropped on the L40S, x0.971 to x0.997 over the fused commit ([inkling-pass](mesures/inkling-pass-2026-12-13.txt), D20) |
 | `--device-pick` | `on`: every greedy pick of the `--spec` arms on the card (`Levers::device_pick`, `kernels/ink_pick.cu`), one u32 a row read back; `off` by default here, `on` by default in `llvq serve` (`DEVICE_PICK_SERVED`); the same tokens; x1.012 plain and x1.018 to x1.029 auto on an L40S, read on the BF16 embedding (*measured*, [inkling-perf](mesures/inkling-perf-2026-12-13.txt), [erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt)), x1.019 to x1.060 served ([inkling-rows](mesures/inkling-rows-2026-12-13.txt)) |
 | `--rows-levers` | the rows pass's int8 dequantize-once and rotation-in-registers forms |
 | `--spec-dtype` | the drafter's dtype |

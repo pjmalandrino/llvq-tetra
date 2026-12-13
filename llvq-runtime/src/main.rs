@@ -126,7 +126,7 @@ enum Cmd {
         spec_rule: Option<String>,
         /// Inkling 2 on CUDA, speculative: the commit of each verify pass in
         /// one launch (on) or in one launch a convolution ring (off). The
-        /// same copies, the same tokens. Default off.
+        /// same copies, the same tokens. Default on (served).
         #[arg(long = "fused-commit", value_name = "on|off")]
         fused_commit: Option<String>,
         /// Inkling 2 on CUDA, speculative: the two pack launches of the wide

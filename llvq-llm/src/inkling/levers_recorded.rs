@@ -211,7 +211,8 @@ pub(crate) const RECORDED: [Recorded; 10] = [
     // The served wide form with the pick on the card and the commit of a pass in one launch (lead C of
     // `proofs/preregistration-inkling-pass-2026-12-13.md`, `Levers::pass.fused_commit`), recorded on 2026-12-13 from
     // the selection functions of `levers.rs` before the lever is served: one site and one unit more, every other one
-    // as above.
+    // as above. The served form since the lever was kept (`PassLevers::SERVED`, D19): the test of the served form
+    // lands here.
     Recorded {
         config: "served spec wide, device pick, fused commit",
         kernels: &[

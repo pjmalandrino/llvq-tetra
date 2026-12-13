@@ -2290,12 +2290,12 @@ mod tests {
             assert!(parse_spec_rule(bad).unwrap_err().contains("--spec-rule"), "{bad}");
         }
         assert_eq!(InkOptions::default().spec(Door::Serve), ServedSpec::SERVED, "nothing given reads the served form");
-        let old = ServedSpec { rows: SpecRows::Shared, device_pick: false, rule: SpecRule::Tuned, ..ServedSpec::SERVED };
+        let old = ServedSpec { rows: SpecRows::Shared, device_pick: false, rule: SpecRule::Tuned, pass: llvq_llm::inkling::PassLevers::OFF };
         assert_eq!(
             spec_line(&old, "copy-gate+head"),
             "auto rule TUNED (5,0.8,0,0,8,0,0,0), sources copy-gate+head, rows kernels shared, greedy picks on the host, commit per ring, packs kept"
         );
-        let new = ServedSpec { rows: SpecRows::Wide, device_pick: true, rule: SpecRule::Steady, ..ServedSpec::SERVED };
+        let new = ServedSpec { rows: SpecRows::Wide, device_pick: true, rule: SpecRule::Steady, pass: llvq_llm::inkling::PassLevers::OFF };
         assert_eq!(
             spec_line(&new, "copy-gate+head"),
             "auto rule STEADY (5,0.8,0,0,8,0,0,1), sources copy-gate+head, rows kernels wide, greedy picks on the card (sampled answers on the host), commit per ring, packs kept"

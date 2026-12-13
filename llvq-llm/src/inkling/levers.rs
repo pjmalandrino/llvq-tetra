@@ -34,8 +34,9 @@ pub struct RowsLevers {
     pub once: bool,
 }
 
-/// The levers of a whole rows pass beyond its kernels (`proofs/preregistration-inkling-pass-2026-12-13.md`): each off
-/// by default, each meant to keep every bit of the pass.
+/// The levers of a whole rows pass beyond its kernels (`proofs/preregistration-inkling-pass-2026-12-13.md`): each
+/// meant to keep every bit of the pass. The server runs [`PassLevers::SERVED`]; every other door runs [`PassLevers::OFF`]
+/// unless a flag names them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct PassLevers {
     /// The commit of a pass in one launch (`kernels/ink_commit.cu`, [`super::commit_cuda`]) in place of a launch a
@@ -50,6 +51,10 @@ pub struct PassLevers {
 impl PassLevers {
     /// Every pass lever off: the pass as measured before 2026-12-13.
     pub const OFF: PassLevers = PassLevers { fused_commit: false, fold_packs: false };
+    /// What the server runs when no option is given: the fused commit, kept by its prereg's rule on the L40S
+    /// (x1.027 to x1.043, `docs/mesures/inkling-pass-2026-12-13.txt`, D19); the folded packs off, dropped by the same
+    /// rule (x0.971 to x0.997 over it, D20).
+    pub const SERVED: PassLevers = PassLevers { fused_commit: true, fold_packs: false };
 }
 
 /// One model's CUDA levers. [`Levers::SERVED`] is the served path.
@@ -257,13 +262,13 @@ pub struct ServedSpec {
     pub device_pick: bool,
     /// The auto rule.
     pub rule: SpecRule,
-    /// The levers of every rows pass of the loop ([`PassLevers`]); all off by default.
+    /// The levers of every rows pass of the loop ([`PassLevers`]); [`PassLevers::SERVED`] by default.
     pub pass: PassLevers,
 }
 
 impl ServedSpec {
     /// What the server runs when no option is given.
-    pub const SERVED: ServedSpec = ServedSpec { rows: SpecRows::SERVED, device_pick: DEVICE_PICK_SERVED, rule: SpecRule::SERVED, pass: PassLevers::OFF };
+    pub const SERVED: ServedSpec = ServedSpec { rows: SpecRows::SERVED, device_pick: DEVICE_PICK_SERVED, rule: SpecRule::SERVED, pass: PassLevers::SERVED };
 
     /// The levers of the loop: the model's `lv` with this form's rows kernels and pick.
     pub fn levers(&self, lv: Levers) -> Levers {
@@ -408,9 +413,10 @@ mod tests {
         }
     }
 
-    /// The served speculative form with the rows form `r` and the pick `device_pick`.
+    /// The served speculative form with the rows form `r` and the pick `device_pick`, the pass levers off: the
+    /// recordings name the pass levers they run.
     fn form(rows: SpecRows, device_pick: bool) -> ServedSpec {
-        ServedSpec { rows, device_pick, ..ServedSpec::SERVED }
+        ServedSpec { rows, device_pick, pass: PassLevers::OFF, ..ServedSpec::SERVED }
     }
 
     /// The served speculative form (wide rows, the pick on the card) with the pass levers `p`.

@@ -94,10 +94,10 @@ pub struct Defaults {
     pub spec: ServedSpec,
 }
 
-/// The options [`defaults`] gives the bench another default than the server, by flag: `inkrun` runs BF16 attention
-/// and host picks unless named, as every bench figure before 2026-12-13 did, and decodes speculatively only under
-/// `--spec`. `docs/inkrun.md` names the same three.
-pub const BENCH_DEPARTS: [&str; 3] = ["--attn-q8", "--device-pick", "--speculative"];
+/// The options [`defaults`] gives the bench another default than the server, by flag: `inkrun` runs BF16 attention,
+/// host picks and the commit a launch a ring unless named, as every bench figure before 2026-12-13 did, and decodes
+/// speculatively only under `--spec`. `docs/inkrun.md` names the same four.
+pub const BENCH_DEPARTS: [&str; 4] = ["--attn-q8", "--device-pick", "--speculative", "--fused-commit"];
 
 /// Every default of every door.
 pub fn defaults(door: Door, build: Build, fused: bool) -> Defaults {
@@ -115,7 +115,7 @@ pub fn defaults(door: Door, build: Build, fused: bool) -> Defaults {
         Door::Bench => Defaults {
             speculative: false,
             attn_q8: false,
-            spec: ServedSpec { device_pick: false, ..served.spec },
+            spec: ServedSpec { device_pick: false, pass: super::PassLevers::OFF, ..served.spec },
             ..served
         },
     }
@@ -132,8 +132,8 @@ pub const SERVE_OPTIONS: [(&str, &str, &str); 10] = [
     ("--attn-q8", "`on`, `off`", "`on` on CUDA under the fused stack, `off` (BF16) on every other load"),
     ("--p1", "`none`, `five`", "`none`"),
     ("--attn-window", "`full`, `narrow`", "`full`; hidden, `narrow` on Metal under the fused stack only"),
-    ("--fused-commit", "`on`, `off`", "`off` (`PassLevers::OFF`)"),
-    ("--fold-packs", "`on`, `off`", "`off` (`PassLevers::OFF`)"),
+    ("--fused-commit", "`on`, `off`", "`on` (`PassLevers::SERVED`)"),
+    ("--fold-packs", "`on`, `off`", "`off` (`PassLevers::SERVED`)"),
 ];
 
 /// `full` or `narrow`; any other value refused by name.
@@ -662,7 +662,10 @@ mod tests {
             if s.speculative != r.speculative {
                 differ.push("--speculative");
             }
-            assert_eq!((s.window, s.sampling, s.p1, s.spec.rows, s.spec.rule, s.spec.pass), (r.window, r.sampling, r.p1, r.spec.rows, r.spec.rule, r.spec.pass));
+            if s.spec.pass.fused_commit != r.spec.pass.fused_commit {
+                differ.push("--fused-commit");
+            }
+            assert_eq!((s.window, s.sampling, s.p1, s.spec.rows, s.spec.rule, s.spec.pass.fold_packs), (r.window, r.sampling, r.p1, r.spec.rows, r.spec.rule, r.spec.pass.fold_packs));
             for d in &differ {
                 assert!(BENCH_DEPARTS.contains(d), "{d} departs on {b:?} {fused} and is not named");
             }
@@ -719,7 +722,7 @@ mod tests {
         let r = InkOptions::default().resolve(Door::Serve, Build::Cuda, true).unwrap();
         assert_eq!(
             r.line(),
-            "options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, commit per ring, packs kept"
+            "options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, commit fused, packs kept"
         );
         let m = InkOptions::default().resolve(Door::Serve, Build::Metal, true).unwrap();
         assert!(m.line().contains("attention BF16") && m.line().contains("speculative off"), "{}", m.line());

@@ -133,7 +133,7 @@ mod tests {
             ("attn q8", attn(AttnUnit::Q8), "bd8772a9"),
             ("attn rows", attn(AttnUnit::Rows), "cc33d1d4"),
             ("draft", DRAFT_CU.to_string(), "b1702bfa"),
-            // Lead C of 2026-12-13: a unit of its own, off by default (`Levers::pass.fused_commit`).
+            // Lead C of 2026-12-13: a unit of its own, served by `llvq serve` since D19 (`Levers::pass.fused_commit`).
             ("commit", COMMIT_CU.to_string(), "088b4fa4"),
             ("attn rows fold", attn(AttnUnit::RowsFold), "d90b85ba"),
         ];

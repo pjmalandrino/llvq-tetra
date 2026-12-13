@@ -1,6 +1,7 @@
-//! The commit of a rows pass in one launch on CUDA (lever [`super::Levers::fused_commit`], off by default): the
-//! table [`super::commit_table::plan`] builds from the pass's visits, uploaded, then `ink_ring_commit`
-//! (`kernels/ink_commit.cu`) once over it, in place of the 192 launches of `ad_kv_commit` and `glue_ring_commit`.
+//! The commit of a rows pass in one launch on CUDA (lever [`super::PassLevers::fused_commit`], served by `llvq serve`
+//! since D19, off on every other door): the table [`super::commit_table::plan`] builds from the pass's visits,
+//! uploaded, then `ink_ring_commit` (`kernels/ink_commit.cu`) once over it, in place of the 192 launches of
+//! `ad_kv_commit` and `glue_ring_commit`.
 //! Its own NVRTC unit ([`super::units::COMMIT_CU`]): nothing of the served units moves when it is compiled.
 //!
 //! What proves the bits: `llvq-cuda/tests/ink_commit_matches_served.rs` runs the kernel text once over a table that

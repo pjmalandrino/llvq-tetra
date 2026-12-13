@@ -52,8 +52,11 @@ All three sizes share one setting: layout `tetra48`, `LLVQ_EMBED=q4`, `LLVQ_ROT_
 - **Inkling 2 Mini, speculative decoding**: on by default in `llvq serve` on CUDA, not merged into main and not
   published. A load under the fused stack whose local file names the drafter decodes greedy answers through the auto
   loop (operator's go of 2026-12-13, 291582b5); `--speculative off` gets the plain loop back. The loop runs the auto
-  rule `TUNED` with `copy-gate+head`, the wide rows kernels (0d0220d0) and the greedy pick on the card (220b4851),
-  over the int8 g64 attention that CUDA reads by default (4f09464d, the operator's "Go int8" of 2026-12-13; whether
+  rule `TUNED` with `copy-gate+head`, the wide rows kernels (0d0220d0), the greedy pick on the card (220b4851) and
+  the commit of a pass in one launch (`PassLevers::SERVED`, kept on the L40S at x1.027 to x1.043 over the server
+  before it, 150.04 / 106.38 / 99.87 / 200.08 tok/s on reasoning / code / chat / edit, *measured*,
+  [inkling-pass](mesures/inkling-pass-2026-12-13.txt); `--fused-commit off` gives the per-ring commit back), over the
+  int8 g64 attention that CUDA reads by default (4f09464d, the operator's "Go int8" of 2026-12-13; whether
   it stays the default is open, §5). The int8 attention is not bit for bit with BF16: 26 of 30 answers differ, KL
   0.000780, and it is served under the tolerance of §4 ([inkling-serve-q8](mesures/inkling-serve-q8-2026-12-13.txt));
   `--attn-q8 off` gives BF16 back. On one L40S the server decodes reasoning at 144.20 tok/s against 78.60 for the
