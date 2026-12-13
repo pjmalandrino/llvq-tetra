@@ -2,6 +2,15 @@
 #   . ops/jobs/lib-card.sh
 # Audit S18 (docs/archive/audit-code-2026-12-12.md). Only scripts written after 2026-12-12 source it: the 32 earlier
 # scripts are named by stamped preregs and stay as they ran. Every function prints its refusal and exits 1.
+#
+# Scripts that predate the served-form guard (`card_inkrun_served`, 2026-12-13) and fail against an image of the
+# consolidated branch, found by audit D8 and D9 (docs/archive/audit-code-2026-12-13.md). Each is the record of a
+# finished, stamped job and is left as it ran; do not rerun one blind. inkling-rows.sh greps the old load line
+# "speculative: on for greedy answers, drafter "; the server now prints "on for greedy answers and for sampled
+# answers ...", so every arm fails its guard. inkling-perf.sh starts its plain server with no flag, which now gets the
+# speculative loop by default, so its check fails after the run is paid. inkling-serve-q8.sh and inkling-dflash2.sh
+# still pass their checks, but their speculative servers name neither --spec-rows nor --device-pick and now get the
+# wide rows and the pick on the card, not the form they measured. None of them calls card_inkrun_served.
 
 # card_prereg_committed FILE...: each prereg and its .ots exist, are committed, and equal their commit.
 card_prereg_committed() {
