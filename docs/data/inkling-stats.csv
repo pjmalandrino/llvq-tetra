@@ -187,3 +187,32 @@ date,seq,card,metric,value,unit,label,config,job_id
 2026-12-13,2,l40s,serve_steady_ratio_reasoning,0.986,x,measured,lever P: s3 over s2; DROP (48b24a85 reverted),6b1e7ed283f78225c4a2791c
 2026-12-13,2,l40s,serve_peak_plain_gib,9.25,GiB,measured,llvq serve plain; int8 attention; nvidia-smi every 250 ms,6b1e7ed283f78225c4a2791c
 2026-12-13,2,l40s,serve_peak_spec_gib,9.86,GiB,measured,arm s2; nvidia-smi every 250 ms,6b1e7ed283f78225c4a2791c
+2026-12-13,3,l40s,serve_sampled_plain_tok_s_reasoning_t1,76.03,tok/s,measured,llvq serve plain; T 1.0 top_p 1.0; int8 attention; median of 3 (journal inkling-sampling-2026-12-13),6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_plain_tok_s_code_t1,76.50,tok/s,measured,llvq serve plain; T 1.0 top_p 1.0,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_plain_tok_s_chat_t1,76.26,tok/s,measured,llvq serve plain; T 1.0 top_p 1.0,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_plain_tok_s_edit_t1,71.96,tok/s,measured,llvq serve plain; T 1.0 top_p 1.0; edit capped at 600 tokens,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_head_tok_s_reasoning_t1,107.79,tok/s,measured,speculative sampling; head; wide rows; TUNED; pick off by construction,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_head_tok_s_code_t1,84.93,tok/s,measured,speculative sampling; head,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_head_tok_s_chat_t1,81.46,tok/s,measured,speculative sampling; head,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_head_tok_s_edit_t1,134.07,tok/s,measured,speculative sampling; head; edit capped at 600 tokens,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_head_tok_s_reasoning_t07,109.72,tok/s,measured,speculative sampling; head; T 0.7 top_p 0.9,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_head_tok_s_code_t07,88.22,tok/s,measured,speculative sampling; head; T 0.7 top_p 0.9,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_head_tok_s_chat_t07,80.09,tok/s,measured,speculative sampling; head; T 0.7 top_p 0.9,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_head_tok_s_edit_t07,145.53,tok/s,measured,speculative sampling; head; T 0.7 top_p 0.9; edit capped at 600 tokens,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_head_ratio_reasoning_t1,1.418,x,measured,head over the plain sampled server; round by round; KEEP,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_head_ratio_code_t1,1.115,x,measured,head over the plain sampled server; round by round; one round at x1.067,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_head_ratio_chat_t1,1.068,x,measured,head over the plain sampled server; round by round,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_head_ratio_edit_t1,1.866,x,measured,head over the plain sampled server; round by round,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_dflash2_tok_s_reasoning_t1,111.30,tok/s,measured,speculative sampling; DFlash2 selected by the local file,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_dflash2_tok_s_code_t1,96.05,tok/s,measured,speculative sampling; DFlash2,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_dflash2_tok_s_chat_t1,82.63,tok/s,measured,speculative sampling; DFlash2,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_dflash2_tok_s_edit_t1,130.39,tok/s,measured,speculative sampling; DFlash2; edit capped at 600 tokens,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_dflash2_tok_s_reasoning_t07,120.60,tok/s,measured,speculative sampling; DFlash2; T 0.7 top_p 0.9,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_dflash2_tok_s_code_t07,94.32,tok/s,measured,speculative sampling; DFlash2; T 0.7 top_p 0.9; tok/s range disjoint from the head,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_dflash2_tok_s_chat_t07,86.85,tok/s,measured,speculative sampling; DFlash2; T 0.7 top_p 0.9,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_sampled_dflash2_tok_s_edit_t07,147.45,tok/s,measured,speculative sampling; DFlash2; T 0.7 top_p 0.9; edit capped at 600 tokens,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,sampler_host_cost_ms_t1,0.361,ms,measured,plain server; sampled minus greedy ms a token; six held-out prompts,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,sampler_host_cost_ms_t07,0.239,ms,measured,plain server; sampled minus greedy ms a token; T 0.7 top_p 0.9,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_peak_plain_gib,9.07,GiB,measured,llvq serve plain; greedy and sampled sets; nvidia-smi every 250 ms,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_peak_sampled_head_gib,9.73,GiB,measured,head server; greedy and sampled sets; nvidia-smi every 250 ms,6b1e8e1783f78225c4a28c6d
+2026-12-13,3,l40s,serve_peak_sampled_dflash2_gib,10.20,GiB,measured,DFlash2 server; greedy and sampled sets; nvidia-smi every 250 ms,6b1e8e1783f78225c4a28c6d

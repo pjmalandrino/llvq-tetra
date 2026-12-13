@@ -1770,3 +1770,19 @@ O13, the number the long-context speed phase took on main the next day.
   before, so an older command line without the flag now runs other arms. The reports record `moe`.
 - Replaced in `ETAT.md` §2 and `ROADMAP.md`: a sampled answer decoded one token a step, and speculative sampling was
   a lead of several days. Replaced in claim D7: its scope said the speculative option was off by default.
+
+## 2026-12-13. Inkling 2 Mini on CUDA: sampled answers go through the speculative loop, with the plain sampler's distribution; $0.70
+
+- One L40S job served speculative sampling with the head and with DFlash2 against one step a token, at T 1.0 and at
+  T 0.7 with top_p 0.9 (*measured*, job 6b1e8e1783f78225c4a28c6d, prereg 307f92bb and its deviations D1 to D5,
+  [inkling-sampling](mesures/inkling-sampling-2026-12-13.txt)). The quality gates pass: 30 of 30 greedy answers
+  equal, the five-token chi-square and the four mean ln p tests. Both drafters are KEEP by the rule. With the head,
+  the served drafter, reasoning reads x1.418 and x1.435 over the plain sampled server, code x1.115 and x1.142, chat
+  x1.068 and x1.044, an edit of 600 tokens x1.866 and x2.006 (D13).
+- The plain sampler without a full sort costs the card's CPU +0.361 ms a token at T 1.0 over a greedy step (D14).
+- DFlash2 reads at or above the head on sampled answers, separated on code at T 0.7 only (D15); on greedy answers it
+  still loses (D9). Which drafter serves sampled answers by default is open (`ETAT.md` §5).
+- Replaced in `ETAT.md` §2 and `llvq-runtime/README.md`: "a temperature above 0 decodes one token a step"; and in
+  the runtime README, "no card has measured it yet".
+- Replaced in `ROADMAP.md` §2.10: the lead "speculative sampling at a temperature above 0" becomes what remains of it
+  (acceptance on the device, top_k and penalties, a stopping rule fitted for sampling, more prompts and seeds).

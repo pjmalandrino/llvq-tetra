@@ -1,0 +1,276 @@
+INKLING 2 MINI: SPECULATIVE SAMPLING IN LLVQ SERVE, HEAD AND DFLASH2 AGAINST ONE STEP A TOKEN, ON AN L40S
+2026-12-13. ONE L40S JOB, $0.70.
+
+RESULT
+  Both drafters are KEEP by the prereg's rule: every quality gate passes, and each speculative server reads at least
+  x1.10 over the plain sampled server on reasoning and code and at least x0.95 on chat and edit, at both temperatures
+  (*measured*, ratios formed round by round, median [range of the 3 timed rounds]):
+    T 1.0, top_p 1.0    head     reasoning x1.418  code x1.115  chat x1.068  edit x1.866
+                        DFlash2  reasoning x1.466  code x1.256  chat x1.084  edit x1.815
+    T 0.7, top_p 0.9    head     reasoning x1.435  code x1.142  chat x1.044  edit x2.006
+                        DFlash2  reasoning x1.572  code x1.227  chat x1.130  edit x2.040
+  The head is the served drafter, so a sampled answer now goes through the speculative loop by default: reasoning at
+  107.79 tok/s against 76.03 plain at T 1.0. The head's code KEEP is thin: its median x1.115 has one round at x1.067,
+  under the bar.
+  Losslessness on the card rests on weak gates: 30 of 30 greedy answers equal, a chi-square on the text of 5 tokens
+  that sees only gross biases, and a mean ln p test with a wide band. The exact distribution is proved by the
+  engine's host tests, chi-square and exact enumeration on toy targets, not by this job.
+  DFlash2 over the head, round by round: above x1.0 in all three rounds on reasoning, code and chat at T 0.7 and on
+  code and chat at T 1.0, but the tok/s ranges of the two servers are disjoint on code at T 0.7 only.
+  Sampled speculative answers run x0.67 to x0.94 of the rows job's greedy head server. On one prompt a
+  kind the gap splits into fewer tokens a pass (x0.78 on reasoning at T 1.0 for both drafters) and a dearer pass:
+  the head's sampled pass costs 1.68 ms more a draft than its greedy one, DFlash2's 0.54 ms more.
+
+THE JOB
+  Job 6b1e8e1783f78225c4a28c6d, l40sx1, code 2961f724 (as submitted; the raw files do not name the image). The served
+  form guard of D5 read in the server logs confirms the options the image carried (CONTROLS).
+  running_secs 1406, scheduling 28 s (inspect.txt): 23.43 minutes, $0.70 at 1.80 $/h (*computed*). Estimate: about
+  25 minutes, 21 to 36, $0.75 (deviation D4).
+  Prereg: proofs/preregistration-inkling-sampling-2026-12-13.md (stamp commit 743fa358, sha256 307f92bb, .ots beside
+  it). Deviations D1 to D5: preregistration-inkling-sampling-2026-12-13-ECARTS.md, last written at e6c48b72, before
+  the job (12:23 UTC start, clock.txt). The predictions checked below are the restated ones of D3 and D5.
+  Clock (clock.txt): inputs 12:23:31 to 12:26:17 UTC, three servers to 12:44:22, inkrun to 12:46:37.
+  Raw files: inkling-sampling-2026-12-13-brut/. No file is over 1 MiB (the largest, inkrun-held.json, 412,170
+  bytes), so none is gzipped. summary.txt is the job's own reading. sampling-analysis.py reads the raw files with the
+  Python standard library and writes sampling-analysis.txt, which carries every *computed* figure below. It
+  recomputes the tok/s and the ratios of summary.txt from serve-*.json and agrees to the last digit.
+
+CONTROLS
+  oracle MATCH on the card (oracle.txt). Every input at its pin (files.sha256; codes-check.txt is empty, which is
+  `sha256sum --quiet` passing). L40S, compute 8.9, driver 620.73.04 (gpu-before.txt).
+  Served-form guard (D5), read in server-head.log and server-dflash2.log: `speculative: on for greedy answers and for
+  sampled answers (speculative sampling)`, `auto rule TUNED (5,0.8,0,0,8,0,0,0), sources copy-gate+head, rows kernels
+  wide, greedy picks on the card (sampled answers on the host)`, the int8 g64 attention (176 matrices, decoded sha256
+  d4cb2bf2096e58ab). Each log names its drafter. The plain server names the int8 attention. Guard passes on all three.
+  Every sampled request has its log line, in order (the analysis asserts it): 358 lines a speculative server.
+  Cross-check: on 3 of 3 held-out prompts (gsm8k-test-0004, mtbench-123, mtbench-084) inkrun's plain answer is the
+  plain server's, 200 tokens, so inkrun's greedy figures below may be quoted. inkrun's own gate passes, 0 mismatches
+  over 5 arms.
+  Behaviour: on all three servers the sampled stream gives 200 tokens in 198 chunks, and the sampled second turn 200
+  tokens, both stopped by the cap.
+  Every timed sampled answer ran to its cap: 200 tokens, 600 for the edit, none stopped early (sampling-analysis.txt
+  section 2). The tok/s therefore compare answers of equal length.
+
+THE QUALITY GATES (*measured*; what each can and cannot see)
+  Gate 1, greedy identity. Each speculative server's 30 greedy answers equal the plain server's (text, reasoning,
+  eval_count, done_reason): head 30 of 30, DFlash2 30 of 30. It sees any change to the greedy path, which this work
+  was not to touch. It says nothing about sampled answers.
+  Gate 2, the distribution of 5 tokens. 300 seeded answers of mtbench-084 at T 1.0 a server, compared as texts by a
+  two-sample chi-square at 1e-3, cells under 10 pooled. head 1.9 on 2 df, DFlash2 0.1, against 14.1: both pass.
+  The cells (plain / head / DFlash2): "The user wants" 281 / 276 / 279, "The user asks" 14 / 21 / 16, and 5 / 3 / 5
+  answers spread over 4, 3 and 3 rarer texts. So the test has 3 cells, and it reads mostly the third token (wants or
+  asks), after a first token the plain sampler draws on both paths and a second one the engine's first plain step
+  draws. Its power is low (*computed*, 2,000 simulated jobs at the plain server's shares, sampling-analysis.txt
+  section 7): a bias that doubles the second text's share, 4.7 % to 9.3 %, fails the gate in 7.7 % of jobs; tripling
+  it, to 14 %, in 64 %. A bias of a point or two on any token is invisible here. A gross error, such as a residual drawn
+  from p instead of max(0, p - q), fails it only if on this prompt it moves several points of mass between texts. The exact distribution of the method is the engine's host tests (chi-square at 1e-6 and exact
+  enumeration on toy targets, decode::sample), and the sort-free sampler's seeded identity is nucleus::tests and
+  tests/sampler_nucleus.rs (inkling-sampler-host-2026-12-13.txt); this gate checks that nothing on the card breaks
+  them grossly.
+  Gate 3, mean ln p of the timed sampled answers (28 a temperature), speculative minus plain within 3 Welch standard
+  errors: head +0.0910 (band 0.3172) at T 1.0 and -0.0255 (0.1674) at T 0.7; DFlash2 +0.0968 (0.3301) and -0.0288
+  (0.1555). All four pass. The plain means are -0.7901 and -0.2906, so the band at T 1.0 is about 40 % of the mean:
+  only a shift of about 0.3 nats a token would fail it. Both speculative servers read 0.09 nats higher than plain at
+  T 1.0, inside the band and of one sign on both; with 28 answers of different text a temperature, this job cannot say
+  more.
+  All gates PASS.
+
+THE SERVERS (*measured*: tok/s = eval_count over eval_duration summed over a kind's prompts, median of rounds 1 to 3
+[range of the rounds]; int8 attention everywhere; thinking on; two prompts a kind, 200 new tokens, the edit prompt
+capped at 600)
+  T 1.0, top_p 1.0
+    kind       plain                 head                     DFlash2
+    reasoning  76.03 [75.93, 76.04]  107.79 [104.29, 107.82]  111.30 [96.38, 117.33]
+    code       76.50 [76.20, 76.56]   84.93 [81.71, 91.47]     96.05 [90.15, 107.08]
+    chat       76.26 [76.11, 76.41]   81.46 [77.29, 83.14]     82.63 [81.37, 90.19]
+    edit       71.96 [71.86, 72.04]  134.07 [99.32, 140.33]   130.39 [125.04, 142.94]
+  T 0.7, top_p 0.9
+    reasoning  76.74 [76.44, 76.82]  109.72 [104.75, 116.01]  120.60 [109.89, 131.09]
+    code       77.23 [76.87, 77.24]   88.22 [82.89, 91.44]     94.32 [93.34, 98.19]
+    chat       76.85 [76.71, 77.00]   80.09 [76.71, 82.70]     86.85 [82.41, 88.23]
+    edit       72.46 [72.27, 72.56]  145.53 [138.16, 170.15]  147.45 [141.52, 162.18]
+  The speculative ranges are wide, up to 31 % of the median on the head's edit at T 1.0, because each round draws
+  its own seeds and so decodes other text, and the tokens a pass follow the text. The plain server's ranges stay under
+  0.5 %, since one step a token does not depend on the text.
+
+RATIOS OVER THE PLAIN SERVER, FORMED ROUND BY ROUND (*measured*, summary.txt)
+    T 1.0  head     reasoning x1.418 [1.371, 1.420]  code x1.115 [1.067, 1.196]  chat x1.068 [1.016, 1.088]  edit x1.866 [1.379, 1.950]
+           DFlash2  reasoning x1.466 [1.268, 1.543]  code x1.256 [1.183, 1.399]  chat x1.084 [1.069, 1.180]  edit x1.815 [1.738, 1.984]
+    T 0.7  head     reasoning x1.435 [1.365, 1.510]  code x1.142 [1.078, 1.184]  chat x1.044 [0.996, 1.076]  edit x2.006 [1.912, 2.348]
+           DFlash2  reasoning x1.572 [1.438, 1.707]  code x1.227 [1.209, 1.271]  chat x1.130 [1.070, 1.150]  edit x2.040 [1.950, 2.238]
+
+DFLASH2 AGAINST THE HEAD (*computed* from the measured rounds, sampling-analysis.txt section 1)
+  DFlash2 over the head, round by round, median [range]:
+    T 1.0  reasoning x1.032 [0.894, 1.125]  code x1.062 [1.050, 1.311]  chat x1.053 [1.014, 1.085]  edit x0.973 [0.891, 1.439]
+    T 0.7  reasoning x1.130 [1.002, 1.151]  code x1.113 [1.021, 1.138]  chat x1.074 [1.050, 1.102]  edit x0.972 [0.953, 1.067]
+  Two readings, two strengths.
+  - The tok/s ranges of the two servers are disjoint on one cell only: code at T 0.7, DFlash2 [93.34, 98.19] against
+    the head [82.89, 91.44]. Every other cell overlaps.
+  - Round by round, DFlash2 reads above the head in all three rounds on reasoning, code and chat at T 0.7 and on code
+    and chat at T 1.0. A round pairs the same seeds on both servers, but the two drafters draw different tokens from
+    them, so a round is not a paired text. With three rounds, three wins in three happen one time in eight with no
+    difference at all.
+  - Reasoning at T 1.0 and the edit at both temperatures cross x1.0 inside their ranges: no direction is read there.
+  So DFlash2 is separated from the head on code at T 0.7 and leans ahead on the other five cells named, by margins
+  of x1.05 to x1.13 at the median. The head's KEEP and DFlash2's are both read against the plain server, the rule's
+  reference; neither drafter's rule asks for a gain over the other.
+
+TOKENS A PASS (*measured* from the server log of every sampled answer, rounds 0 to 3, every pass counted, plain steps
+and copied passes included; drafts a pass and ms a pass *computed*, sampling-analysis.txt section 3)
+    server  T    kind       tokens a pass  accepted a pass  drafts verified a pass  share kept  ms a pass
+    head    1.0  reasoning  2.884          1.904            2.389                   0.797       27.68
+                 code       2.005          1.013            1.606                   0.631       23.51
+                 chat       1.830          0.832            1.401                   0.594       22.69
+                 edit       3.598          2.604            3.006                   0.866       29.55
+            0.7  reasoning  3.289          2.316            3.031                   0.764       29.70
+                 code       2.081          1.089            1.758                   0.619       23.73
+                 chat       1.773          0.784            1.351                   0.580       21.87
+                 edit       4.870          3.876            4.256                   0.911       33.13
+    DFlash2 1.0  reasoning  3.097          2.113            2.477                   0.853       29.28
+                 code       2.662          1.677            2.142                   0.783       28.06
+                 chat       2.249          1.260            1.713                   0.735       26.79
+                 edit       4.153          3.154            3.525                   0.895       32.21
+            0.7  reasoning  3.685          2.727            3.192                   0.854       30.99
+                 code       2.601          1.618            2.270                   0.713       28.03
+                 chat       2.359          1.366            1.919                   0.712       27.12
+                 edit       5.186          4.193            4.535                   0.925       34.35
+  Copies of the prompt were verified on the edit only, kept 873 of 886 (head) and 830 of 886 (DFlash2) at T 1.0.
+  Against the replay's teacher-forced figures at T 1.0 and a fixed 7 drafts (inkling-spec-sampling-replay, head 3.62 /
+  3.27 / 2.22, DFlash2 4.84 / 4.37 / 3.03 on reasoning / code / chat), the server reads 0.80 / 0.61 / 0.82 of them
+  for the head and 0.64 / 0.61 / 0.74 for DFlash2 (*computed*). Two things separate the two besides the drift of
+  sampled text: the server's rule TUNED drafts at most 5 and stops at a draft under 0.8 calibrated probability, and it
+  counts plain steps as passes. The server verifies 1.35 to 3.19 drafts a pass on these kinds, not 7. So the ratio is
+  not the sampled-text loss, and the replay's figures were upper bounds for the served loop by construction.
+  Against the Mac's real sampled run at a fixed 7 drafts reported when the code was merged (inkspec sample: DFlash2
+  4.38 / 3.24 / 3.26, head 3.33 / 2.80 / 2.47 on reasoning / code / chat): the same two differences hold, and no
+  journal in the repository records that run, so its prompts, temperature and rounds are not checked here. Read with
+  that care, the served loop keeps 0.71 / 0.82 / 0.69 of the Mac's tokens a pass for DFlash2 and 0.87 / 0.72 / 0.74
+  for the head.
+  The prereg's tokens a pass at T 1.0 (reasoning, every pass counted): DFlash2 3.0 (2.2 to 4.0), read 3.097; head 2.4
+  (1.8 to 3.2), read 2.884. Both hold.
+
+THE SAMPLER'S COST ON THE CARD'S CPU (deviation D2; *measured*, the plain server, the six held-out prompts, rounds 1
+to 3, 200 tokens each)
+  greedy 12.758 ms a token [12.743, 12.772]; T 1.0 sampled 13.115 [13.104, 13.139], sampled minus greedy +0.361
+  [+0.356, +0.367] round by round; T 0.7 sampled 12.997 [12.984, 13.043], +0.239 [+0.212, +0.300].
+  The Mac microbench read 0.493 ms for the server's plain step at T 1.0 and 0.207 at T 0.7, one thread
+  (inkling-sampler-host-2026-12-13.txt). The card's difference is the sampler's host work less the greedy pick's
+  argmax and any change in KV length between the two sets, so it understates the sampler's own cost by the argmax.
+  With that caveat the card's CPU pays about what the Mac pays, not the twice D3 allowed. The plain sampled server
+  runs x0.967 to x0.980 at T 1.0 and x0.974 to x0.987 at T 0.7 of the rows job's greedy plain server (78.60 / 78.89 /
+  78.87 / 73.41, a cross-job figure, reported and not published).
+
+MEMORY (*measured*, nvidia-smi every 250 ms, the peak of each server over its whole client run)
+  plain 9.07 GiB, head 9.73 (+0.66 over plain), DFlash2 10.20 (+1.13 over plain, +0.47 over the head). All under the
+  prereg's 14.9 GiB. Each peak covers the greedy and the sampled sets of its server: the smi files carry no
+  timestamps, so the two are not separated. Against the rows job's greedy s2 (9.86 GiB) the head server reads 0.13
+  GiB lower, as the plain server reads 0.18 lower than that job's (9.25): a drift between jobs, not a saving of the
+  sampled path. The method's arrays live on the host.
+  inkrun with both drafters resident: 11.488 GB the largest used after a generation (inkrun-held.txt line 96).
+  Loading DFlash2 on top of the head took the card from 8.420 to 9.460 GB used, +1.040 GB (inkrun-held.json,
+  memory.after_drafter and after_dflash2), the cost of a server that would hold both drafters.
+
+WHY THE SAMPLED SERVERS SIT BELOW THE GREEDY ONES
+  Both sampled servers run x0.672 to x0.936 of the rows job's greedy head server s2 (*computed*, cross-job, reported and
+  not published; sampling-analysis.txt section 6). The head against s2 (144.20 / 102.61 / 95.42 / 193.93):
+    T 1.0  x0.747 / x0.828 / x0.854 / x0.691      T 0.7  x0.761 / x0.860 / x0.839 / x0.750
+  Five causes are named. The raw files size three of them.
+  1. The device pick is off by construction on a sampled answer, which reads whole rows on the host. The rows job
+     measured that lever at x1.037 / x1.019 / x1.021 / x1.060 on greedy answers (s2 over s1). Against s1 (139.45 /
+     100.68 / 93.84 / 183.12) the head's sampled server reads x0.773 / x0.844 / x0.868 / x0.732 at T 1.0. That is
+     the gap the pick leaves, on the assumption that its greedy saving would carry over.
+  2. Fewer tokens a pass. On the one prompt a kind inkrun decoded greedy in this job (gsm8k-test-0004, mtbench-123,
+     mtbench-084, round 1), against the server's sampled answers to the same prompts (rounds 0 to 3), sampled over
+     greedy tokens a pass (*computed*, section 5):
+       head     T 1.0  x0.779 / x0.930 / x0.981    T 0.7  x0.889 / x0.872 / x0.944   (reasoning / code / chat)
+       DFlash2  T 1.0  x0.780 / x1.114 / x0.956    T 0.7  x0.850 / x1.030 / x1.058
+     The loss is largest on reasoning, near the literature's 0.84 at T 1.0, and is absent on DFlash2's code and chat.
+  3. A dearer pass. A least-squares line of ms a pass on drafts verified a pass (section 8; greedy on 3 points,
+     sampled on 6, edit left out because of its copies):
+       head     greedy 15.22 ms + 2.99 ms a draft    sampled 15.89 ms + 4.67 ms a draft
+       DFlash2  greedy 20.89 ms + 2.42 ms a draft    sampled 21.63 ms + 2.95 ms a draft
+     Sampling adds about 0.7 ms a pass at no draft for both drafters, and 1.68 ms a draft for the head against 0.54
+     for DFlash2. Each verified row needs p on the host (about 0.36 ms a row, from the plain server's reading above);
+     the head also needs its q over the 200,058-token vocabulary on the host for each draft (0.45 ms a draft on the
+     Mac microbench), where DFlash2's q covers 16 candidates. That account fits the two slopes in order of size; the
+     server times no phase of a pass, so it is not measured. At its sampled drafts a pass, the head's sampled pass
+     costs 5.60 / 3.31 / 3.50 ms more than its greedy line on reasoning / code / chat at T 1.0, DFlash2's 2.44 / 2.19 /
+     1.76 (section 9).
+     Together, on these prompts, items 2 and 3 give the head x0.694 / x0.819 / x0.843 and DFlash2 x0.769 / x1.001 /
+     x0.905 of its greedy speed at T 1.0 (section 5). inkrun's greedy runs with the pick on the card, so item 1 is
+     inside these products.
+  4. The edit is capped at 600 tokens against 2,232 to its stop in the greedy jobs. The share of copied text in the
+     first 600 tokens is not the share over 2,232, and no greedy edit at 600 tokens and no per-pass greedy edit record
+     exists, so this cause is not sized. The plain server's sampled edit reads x0.980 of the rows job's greedy edit.
+  5. The sampler's own cost a token, +0.361 ms at T 1.0, is paid by the plain server too; in the speculative pass it
+     is part of item 3.
+  The head's early stop. The rule's sampled form decides each draft from the calibrated confidence read before the
+  draw, so it was proposed that sampling removes the head's cheap early stop and makes it draft more. The logs do not
+  show that. On the same prompts the head verifies fewer drafts a pass when sampled: 2.48 against 3.33 on reasoning,
+  1.53 against 1.70 on code, 1.47 against 1.56 on chat at T 1.0. What the records show is a dearer draft, item 3.
+  Why DFlash2 gains on the head when sampling. Its tokens a pass over the head's barely move between the two modes
+  (greedy, inkrun: x1.083 / x1.243 / x1.186; sampled, the server, T 1.0: x1.074 / x1.328 / x1.229, two prompts a
+  kind). Its draft cost moves less: the head's sampled draft costs 4.67 ms against DFlash2's 2.95, where greedy they
+  cost 2.99 against 2.42. So the head loses its cheaper pass, which is what beat DFlash2 on greedy answers (D9).
+
+PREDICTIONS AGAINST RESULTS (the restated predictions of D3 and D5, signed before the job)
+  prediction                                     read                                             verdict
+  plain sampled T 1.0: 69 tok/s (67 to 71)       76.03 / 76.50 / 76.26, edit 71.96               fails, above the range
+  plain sampled T 0.7: 71 tok/s (70 to 72)       76.74 / 77.23 / 76.85, edit 72.46               fails, above the range
+  sampler cost T 1.0: +0.4 to +1.0 ms            +0.361                                          fails, below the range
+  sampler cost T 0.7: +0.2 to +0.5 ms            +0.239                                          holds
+  DFlash2 T 1.0 reasoning x1.85 (1.42 to 2.32)   x1.466                                          holds
+  DFlash2 T 1.0 code x1.35 (1.06 to 1.71)        x1.256                                          holds
+  DFlash2 T 1.0 chat x1.26 (0.99 to 1.54)        x1.084                                          holds
+  DFlash2 T 1.0 edit x1.90 (1.34 to 3.09)        x1.815                                          holds
+  DFlash2 T 0.7 reasoning x1.78 (1.33 to 2.27)   x1.572                                          holds
+  DFlash2 T 0.7 code x1.30 (1.01 to 1.64)        x1.227                                          holds
+  DFlash2 T 0.7 chat x1.21 (0.98 to 1.51)        x1.130                                          holds
+  DFlash2 T 0.7 edit x1.93 (1.31 to 3.00)        x2.040                                          holds
+  head T 1.0 reasoning x1.35 (1.06 to 1.66)      x1.418                                          holds
+  head T 1.0 code x0.97 (0.82 to 1.19)           x1.115                                          holds
+  head T 1.0 chat x1.04 (0.91 to 1.18)           x1.068                                          holds
+  head T 1.0 edit x1.90 (1.34 to 3.09)           x1.866                                          holds
+  head T 0.7 reasoning x1.39 (1.09 to 1.75)      x1.435                                          holds
+  head T 0.7 code x1.00 (0.84 to 1.21)           x1.142                                          holds
+  head T 0.7 chat x1.07 (0.93 to 1.22)           x1.044                                          holds
+  head T 0.7 edit x1.93 (1.31 to 3.00)           x2.006                                          holds
+  tokens a pass T 1.0 reasoning, DFlash2 3.0     3.097                                           holds
+  (2.2 to 4.0)
+  tokens a pass T 1.0 reasoning, head 2.4        2.884                                           holds
+  (1.8 to 3.2)
+  quality gates pass (30 of 30, both chi-square, all four ln p)                                  holds
+  peaks under 14.9 GiB                           9.73, 10.20                                     holds
+  peaks within 0.10 GiB of the greedy peak       one peak a server over both sets                not testable as worded
+  P(KEEP) head 0.25                              KEEP
+  P(KEEP) DFlash2 0.75                           KEEP
+  All 16 ratio predictions hold, but their ranges span about a factor 1.6, so holding says little. The points lean
+  one way per drafter: DFlash2 reads under its point in 7 of 8 cells (edit at T 0.7 above), and the head reads above
+  its point in 6 of 8 (chat at T 0.7 and edit at T 1.0 under). The head's code was predicted under x1.10 at both
+  temperatures and cleared it. The plain server was predicted from the 72 tok/s of the BF16-attention greedy server
+  of inkling-perf; the int8 plain server here decodes greedy at 12.758 ms a token (78.4 tok/s), which accounts for the
+  miss above the range.
+
+THE RULE, AS IT APPLIES
+  head: gates pass; reasoning x1.418 and x1.435, code x1.115 and x1.142 (bar x1.10), chat x1.068 and x1.044, edit
+  x1.866 and x2.006 (bar x0.95). KEEP. The rule reads medians: code at T 1.0 has one round at x1.067 and chat at T 0.7
+  one at x0.996.
+  DFlash2: gates pass; reasoning x1.466 and x1.572, code x1.256 and x1.227, chat x1.084 and x1.130, edit x1.815 and
+  x2.040. KEEP.
+  `--speculative-sampling` stays on by default, as the code already had it. By the prereg, the served drafter is the
+  one the local file names, the head by default, and a KEEP for DFlash2 does not change that: the operator decides.
+
+THE CLAIMS THIS JOURNAL TOUCHES (docs/CERVEAU.md, same commit)
+  D13 is added: speculative sampling served, the plain sampler's distribution, faster than one step a token. D14 is
+  added: the sort-free sampler, same token per seed, its cost on the card's CPU. D15 is added: DFlash2 against the
+  head under sampling, separated on code at T 0.7 only. D9 is scoped to greedy answers and points to D15.
+
+WHAT THIS DOES NOT SAY
+  Two prompts a kind and one edit prompt at 600 tokens, 200 new tokens otherwise; one L40S, one server an arm, three
+  timed rounds of other text each. Two settings only: T 1.0 with top_p 1.0, and T 0.7 with top_p 0.9; no top_k, no
+  repetition or presence penalty, which the server would have to apply to p and q alike. The distribution gate reads
+  one prompt's first 5 tokens and sees only gross biases. No phase of a sampled pass is timed, so the account of the
+  dearer draft is inferred from slopes. The device pick's share under sampling is borrowed from a greedy job. Nothing
+  is read on the L4, on BF16 attention or on Metal. On the Mac, the speculative sampled path was reported at 8 to 9
+  tok/s against 27 to 31 for plain sampling when the code was merged; no journal records it, it is not explained
+  here, and it is not served (speculative sampling runs on CUDA only).

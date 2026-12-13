@@ -39,7 +39,9 @@ D7, D8 and K12 are added, D6 is restated, and the anomaly N10 joins the list.
 On 2026-12-13 a second L40S job served the public DFlash2 drafter beside the head: D9 is added and D7 is reread.
 On 2026-12-13 a third L40S job read three levers of the server's verify pass, one server over the one before: D10 and
 D11 are added, D12 is added as refuted, and K12 gains its served counterpart.
-91 claims: 18 established, 2 proved, 60 supported, 6 conjecture, 5 refuted.
+On 2026-12-13 a fourth L40S job served speculative sampling for answers above temperature 0: D13, D14 and D15 are
+added, and D9 is scoped to greedy answers.
+94 claims: 18 established, 2 proved, 63 supported, 6 conjecture, 5 refuted.
 
 This document lists what we believe to be true about quantizing LLMs on the Leech lattice, each belief with its
 standing. It is not the served state ([`ETAT.md`](ETAT.md)), the history ([`HISTORIQUE.md`](HISTORIQUE.md)) or a plan
@@ -898,13 +900,16 @@ the auto rule's loss on a long weak-draft prompt: w0 at 2,000 positions reads x0
 - Overturn: the reopening condition of `ETAT.md` §6.
 - Checked: 2026-12-13.
 
-**D9.** The public DFlash2 drafter out-drafts Inkling 2 Mini's head and still loses served. At a fixed 7 drafts on
+**D9.** On greedy answers the public DFlash2 drafter out-drafts Inkling 2 Mini's head and still loses served. At a
+fixed 7 drafts on
 the L40S it emits 5.26 / 3.60 / 3.10 tokens a pass against the head's 4.30 / 2.58 / 2.25 (reasoning / code / chat), so
 it decodes x1.233 / x1.399 / x1.386 faster than the head at 7 drafts. Served under the auto rule TUNED it reads x0.949
 on reasoning and x1.017 on code in BF16 attention, x0.947 and x0.986 in int8. Two causes, from the per-pass records:
 DFlash2 computes its block in about 6.9 ms a chain whatever the number of drafts verified, where the head under TUNED
 drafts 2.1 to 3.0 ms a chain; and TUNED caps a chain at 5 drafts and stops it early, so DFlash2 keeps 3.77 tokens a
-pass on reasoning instead of 5.26. It stays selectable (`"drafter": "dflash2"` in the local file) and off by default.
+pass on reasoning instead of 5.26. It stays selectable (`"drafter": "dflash2"` in the local file) and off by default. On sampled answers the head's
+pass grows dearer and DFlash2 reads at or above the head (D15): greedy, DFlash2 is dropped; sampled, it is KEEP
+against the plain server and the default drafter stays the operator's choice.
 - Standing: supported (*measured*, one job, three rounds, ratios formed round by round; the causes *computed* from
   that job's records, with a cost model that rebuilds the measured tok/s within 1.03 %). Scope: L40S, greedy answers,
   DFlash2 in BF16 on the candle path, `TUNED` with `copy-gate+head`, two held-out prompts a kind and one edit prompt.
@@ -954,6 +959,50 @@ the records predict a small gain on code and chat; the chat loss and the size of
 - Evidence: [inkling-rows](mesures/inkling-rows-2026-12-13.txt), arms s3 over s2 and section WHY P LOST; the default
   switch 48b24a85 is reverted by 632586fa, and `--spec-rule steady` stays an option.
 - Overturn: the reopening condition of `ETAT.md` §6.
+- Checked: 2026-12-13.
+
+**D13.** Served through `llvq serve`, speculative sampling gives Inkling 2 Mini's sampled answers faster than one step
+a token, with the plain sampler's distribution. With the head, the served drafter, it reads x1.418 / x1.115 / x1.068 /
+x1.866 over the plain sampled server on reasoning / code / chat / edit at T 1.0, and x1.435 / x1.142 / x1.044 / x2.006
+at T 0.7 with top_p 0.9: reasoning at 107.79 tok/s against 76.03. Losslessness is proved on the host, by the engine's
+chi-square and exact-enumeration tests on toy targets; on the card three weak gates pass: 30 of 30 greedy answers
+equal, a two-sample chi-square on 300 five-token texts (1.9 and 0.1 on 2 df against 14.1) that misses a doubled share
+of a 5 % text in 92 % of jobs, and a mean ln p within 3 standard errors.
+- Standing: supported (*measured*, one job, three rounds of other text each, ratios formed round by round). Scope:
+  L40S, int8 attention, wide rows, `TUNED` in its sampled form with `copy-gate+head`, the device pick off by
+  construction, two prompts a kind at 200 tokens and one edit prompt capped at 600, no top_k and no penalties. The
+  head's code KEEP is thin: one round at x1.067, under the rule's x1.10.
+- Evidence: [inkling-sampling](mesures/inkling-sampling-2026-12-13.txt), the servers table, the ratios and the quality
+  gates; peak 9.73 GiB against 9.07 plain.
+- Overturn: a distribution test on the card that fails, at more seeds or prompts; or a card run with code under x1.10
+  or chat under x0.95 at the median.
+- Checked: 2026-12-13.
+
+**D14.** The sampler that sorts only the head of a row draws the same token for a seed as the full sort, and costs
+the card's CPU +0.361 ms a token at T 1.0 and +0.239 at T 0.7 over a greedy step, against 0.493 and 0.207 ms for its
+plain step on the Mac's microbench. The full sort cost 3.06 ms there.
+- Standing: supported (identity proved by the tests named in the host journal; cost *measured* once on the card).
+  Scope: the plain server, int8 attention, the six held-out prompts at 200 tokens; the card figure is sampled minus
+  greedy, so it leaves out the greedy pick's argmax and includes any KV length difference between the two sets.
+- Evidence: [inkling-sampling](mesures/inkling-sampling-2026-12-13.txt) section THE SAMPLER'S COST;
+  [inkling-sampler-host](mesures/inkling-sampler-host-2026-12-13.txt) (identity tests, Mac figures).
+- Overturn: a seed whose token differs from the full sort's, or a card reading of the sampler above 1 ms a token.
+- Checked: 2026-12-13.
+
+**D15.** On sampled answers DFlash2 reads at or above the head, unlike greedy (D9), but is separated from it on one
+cell only: code at T 0.7, 94.32 tok/s [93.34, 98.19] against 88.22 [82.89, 91.44]. Round by round it is above the head
+in all three rounds on reasoning, code and chat at T 0.7 and on code and chat at T 1.0 (x1.05 to x1.13 at the median),
+which three rounds of different text do not separate from chance; reasoning at T 1.0 and the edit cross x1.0. The
+records give a mechanism: its tokens a pass over the head's barely move between greedy and sampled (x1.083 / x1.243 /
+x1.186 against x1.074 / x1.328 / x1.229), while sampling adds 1.68 ms a draft to the head's pass and 0.54 ms to
+DFlash2's, consistent with the head's full-vocabulary q on the host against DFlash2's 16 candidates. DFlash2 costs
+0.47 GiB more at the peak (10.20 against 9.73).
+- Standing: supported (tok/s *measured*, one job; slopes *computed* from 3 greedy and 6 sampled points; no phase of a
+  pass timed). Scope: as D13; the greedy side of the slopes is `inkrun` on one prompt a kind.
+- Evidence: [inkling-sampling](mesures/inkling-sampling-2026-12-13.txt), sections DFLASH2 AGAINST THE HEAD and WHY THE
+  SAMPLED SERVERS SIT BELOW THE GREEDY ONES.
+- Overturn: a card run with more prompts or rounds where DFlash2's range overlaps the head's on code at T 0.7, or a
+  timed pass where the head's host q does not account for its dearer draft.
 - Checked: 2026-12-13.
 
 ## M. Memory
