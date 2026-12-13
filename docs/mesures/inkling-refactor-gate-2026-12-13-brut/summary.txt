@@ -1,0 +1,49 @@
+inkrun rows-base exit 0 (00:35:49)
+/out/inkling-refactor-gate-l40sx1-2026-12-13/inkrun-rows-base.json: commit check 32/32 bit-identical; arms vs one row: dseq 8/8, f1 1/1, f4 4/4, f8 8/8, w1 1/1, w4 4/4, w8 8/8, s1 1/1, s4 4/4, s8 8/8, o1 1/1, o4 4/4, o8 8/8
+inkrun rows-q8five exit 0 (00:36:59)
+/out/inkling-refactor-gate-l40sx1-2026-12-13/inkrun-rows-q8five.json: commit check 32/32 bit-identical; arms vs one row: dseq 8/8, f1 1/1, f4 4/4, f8 8/8, w1 1/1, w4 4/4, w8 8/8, s1 1/1, s4 4/4, s8 8/8, o1 1/1, o4 4/4, o8 8/8
+inkrun held-q8five exit 0 (00:41:26)
+/out/inkling-refactor-gate-l40sx1-2026-12-13/inkrun-held-q8five.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto', 'auto-copy-gate+head'], prealloc False, fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+inkrun edit-q8five exit 0 (00:49:35)
+/out/inkling-refactor-gate-l40sx1-2026-12-13/inkrun-edit-q8five.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto', 'auto-copy-gate+head'], prealloc False, fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+inkrun held-base exit 0 (00:53:55)
+/out/inkling-refactor-gate-l40sx1-2026-12-13/inkrun-held-base.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto', 'auto-copy-gate+head'], prealloc False, fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+inkrun edit-base exit 0 (01:02:25)
+/out/inkling-refactor-gate-l40sx1-2026-12-13/inkrun-edit-base.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto', 'auto-copy-gate+head'], prealloc False, fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+inkrun edit-base-prealloc exit 0 (01:06:15)
+/out/inkling-refactor-gate-l40sx1-2026-12-13/inkrun-edit-base-prealloc.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto'], prealloc True, fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+== speed: median of 3 timed rounds (measured) beside the copy-gate job's round range [min, max] (measured);
+   within = inside that range widened by 2 % each side; s14 = section 14's rounds, held-out only
+configuration usage     arm                    tok/s rounds                  copy-gate        verdict  s14              verdict 
+base          edit      plain                  67.36 67.37 67.30 67.36       [66.71, 66.98]  within   -                -       
+base          edit      auto                  150.02 150.02 150.03 149.59    [147.43, 149.51]  within   -                -       
+base          edit      auto-copy-gate+head   171.57 172.17 171.57 170.81    [169.26, 170.86]  within   -                -       
+base          reasoning plain                  72.35 72.15 72.41 72.35       [71.52, 72.18]  within   [72.42, 72.57]   within  
+base          reasoning auto                  134.31 133.95 134.31 134.78    [133.93, 134.67]  within   [134.95, 135.41] within  
+base          reasoning auto-copy-gate+head   134.44 134.47 134.23 134.44    [133.43, 134.62]  within   -                -       
+base          code      plain                  72.65 72.60 72.65 72.65       [71.76, 72.41]  within   [72.73, 72.82]   within  
+base          code      auto                  102.92 102.92 102.77 103.21    [102.50, 103.19]  within   [103.36, 103.67] within  
+base          code      auto-copy-gate+head   102.93 102.93 103.00 102.90    [102.42, 103.02]  within   -                -       
+base          chat      plain                  72.38 72.46 72.33 72.38       [71.80, 72.12]  within   [72.54, 72.59]   within  
+base          chat      auto                   80.09 80.09 80.26 79.95       [80.13, 80.26]  within   [80.49, 80.83]   within  
+base          chat      auto-copy-gate+head    80.40 80.26 80.40 80.41       [79.88, 80.12]  within   -                -       
+q8five        edit      plain                  78.56 78.56 78.66 78.53       [78.11, 78.47]  within   -                -       
+q8five        edit      auto                  154.37 154.32 154.37 154.65    [151.75, 154.39]  within   -                -       
+q8five        edit      auto-copy-gate+head   170.62 170.00 170.62 172.37    [167.59, 170.50]  within   -                -       
+q8five        reasoning plain                  84.66 84.79 84.65 84.66       [83.76, 84.17]  within   [84.85, 84.98]   within  
+q8five        reasoning auto                  142.62 142.75 142.53 142.62    [141.17, 141.95]  within   [143.05, 143.25] within  
+q8five        reasoning auto-copy-gate+head   142.39 142.73 142.38 142.39    [141.40, 142.12]  within   -                -       
+q8five        code      plain                  85.15 85.17 85.03 85.15       [84.12, 84.50]  within   [85.08, 85.34]   within  
+q8five        code      auto                  109.83 109.83 109.62 110.36    [108.92, 111.82]  within   [110.26, 110.97] within  
+q8five        code      auto-copy-gate+head   109.72 109.66 109.72 110.38    [111.07, 111.91]  within   -                -       
+q8five        chat      plain                  84.68 84.60 84.68 84.76       [83.49, 83.94]  within   [84.72, 84.94]   within  
+q8five        chat      auto                   89.12 89.12 88.83 89.35       [88.15, 88.92]  within   [88.81, 89.76]   within  
+q8five        chat      auto-copy-gate+head    89.39 89.28 89.52 89.39       [88.06, 88.77]  within   -                -       
+   rows outside the copy-gate band: 0 of 24
+== memory: used after a generation, drafter loaded (measured), beside the copy-gate job's same run (measured)
+   held-base     11.119 GB, reference  11.086 GB: within (+2 %), inside 16 GB
+   edit-base     11.690 GB, reference  11.656 GB: within (+2 %), inside 16 GB
+   held-q8five   10.582 GB, reference  10.448 GB: within (+2 %), inside 16 GB
+   edit-q8five   11.119 GB, reference  11.086 GB: within (+2 %), inside 16 GB
+== S24 (a reading, one timed round): auto with the drafter's context preallocated 150.29 tok/s; edit-base auto of this job [149.59, 150.03]; x1.002 of its median; drafter cache 100.7 MB against 50.9 MB
+== the token gate and the commit check: the PASSES lines and the 32/32 lines above, one per run

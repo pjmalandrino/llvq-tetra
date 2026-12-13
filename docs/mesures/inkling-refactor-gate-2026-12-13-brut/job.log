@@ -1,0 +1,127 @@
+NVIDIA L40S, 8.9, 46068 MiB, 0 MiB, 620.73.04
+Filesystem      Size  Used Avail Use% Mounted on
+overlay         347G  192G  156G  56% /
+overlay         347G  192G  156G  56% /
+== control 1: oracle on this backend ==
+Qwen/Qwen3-0.6B on Cuda(CudaDevice(DeviceId(1))) — max |Δhidden| = 0.000e0   (relative to max|h| = 8.550e1) → 0.000e0
+MATCH — the observable forward reproduces candle's Qwen3
+== control 2: inputs to local disk, at their pins ==
+Sun Dec 13 00:32:36 UTC 2026
+3d271ca52a039a63a68758520c0a8279f1f861016b32e0112221486239baf5ff  /scratch/inkling/config.json
+aaa23ae8b86c57c9198e102729cac6efcdb8fda2e42d4d8dd06bee50ce5576e8  /scratch/inkling/model.safetensors
+0f09e3e902b72965d8b2e146cda116b901273861a56ea13e2aeb5f886c216cdf  /scratch/inkling/tokens.json
+2d8d702ff0885dde9a46f3422d167ed13f65b1ea50892a9af2df0a4380cf5eb1  /scratch/inkling/codes.sha256
+cb26ce0c6145d35db52886b378185910b4adaf3de8024cb28e1e6f0062abcbb7  /scratch/inkling/unembed.q4g64.llvqraw
+89ea14b9f41b5c2b4b9aa9bb88929b4a3c0dfde763fe4f30ece25f2d7e400dfb  /scratch/inkling/w0.json
+7c3b651317f01f73bcf4e1dceba66ef8b7e1a1eac6bc171e882e690a4b10a1d2  /scratch/inkling/mtp.safetensors
+e94fc0c85303d2936f6546c3303b5160edf2772207994bc780e7c43fcdc617b6  /scratch/inkling/spec-prompts.json
+26cdd3718c3348c984ecabbc5d84803b59f12fe4b09682cc45c2def8998dbc88  /scratch/inkling/edit-prompts.json
+160c9bd50895e87d3d4f6b663ccbc9290e45e8ef010c3c93632be4b924449880  /scratch/inkling/mtp-config.json
+Sun Dec 13 00:35:03 UTC 2026
+edit prompt: edit-ts-lru, 1743 ids
+== inkrun rows-base (--tokens /scratch/inkling/w0.json --prompt-key ids --contexts 500 --reps 1 --rows-kinds f,w,s,o --rows 1,4,8 --rows-ab 1) ==
+inkrun: rows-ab context 500 "o1" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 500 "o4" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 500 "o8" vs one-row reference: bit identical true, same argmax true
+inkrun rows-base exit 0 (00:35:49)
+/out/inkling-refactor-gate-l40sx1-2026-12-13/inkrun-rows-base.json: commit check 32/32 bit-identical; arms vs one row: dseq 8/8, f1 1/1, f4 4/4, f8 8/8, w1 1/1, w4 4/4, w8 8/8, s1 1/1, s4 4/4, s8 8/8, o1 1/1, o4 4/4, o8 8/8
+== inkrun rows-q8five (--tokens /scratch/inkling/w0.json --prompt-key ids --contexts 500 --reps 1 --rows-kinds f,w,s,o --rows 1,4,8 --rows-ab 1 --attn-q8 on --p1 five) ==
+inkrun: rows-ab context 500 "o1" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 500 "o4" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 500 "o8" vs one-row reference: bit identical true, same argmax true
+inkrun rows-q8five exit 0 (00:36:59)
+/out/inkling-refactor-gate-l40sx1-2026-12-13/inkrun-rows-q8five.json: commit check 32/32 bit-identical; arms vs one row: dseq 8/8, f1 1/1, f4 4/4, f8 8/8, w1 1/1, w4 4/4, w8 8/8, s1 1/1, s4 4/4, s8 8/8, o1 1/1, o4 4/4, o8 8/8
+== inkrun held-q8five (--tokens /scratch/inkling/tokens.json --mtp /scratch/inkling/mtp.safetensors --mtp-config /scratch/inkling/mtp-config.json --spec-prompts /scratch/inkling/spec-prompts.json --attn-q8 on --p1 five --spec-moe shared --spec-k auto --spec-auto 5,0.8,0,0,8,0 --draft-path fused --spec-draft copy-gate+head --spec 3 --spec-per-kind 2 --spec-max-new 200) ==
+inkrun: spec chat auto-copy-gate+head over auto: x1.002 [1.000, 1.008]
+inkrun: spec: largest memory used after a generation 10.582 GB; drafter weights 0.636 GB, its cache at most 4.3 MB
+inkrun: spec gate: every drafted generation equals the plain one
+inkrun held-q8five exit 0 (00:41:26)
+/out/inkling-refactor-gate-l40sx1-2026-12-13/inkrun-held-q8five.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto', 'auto-copy-gate+head'], prealloc False, fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+== inkrun edit-q8five (--tokens /scratch/inkling/tokens.json --mtp /scratch/inkling/mtp.safetensors --mtp-config /scratch/inkling/mtp-config.json --spec-prompts /scratch/inkling/edit-ts.json --attn-q8 on --p1 five --spec-moe shared --spec-k auto --spec-auto 5,0.8,0,0,8,0 --draft-path fused --spec-draft copy-gate+head --spec 3 --spec-per-kind 1 --spec-max-new 2400) ==
+inkrun: spec edit auto-copy-gate+head over auto: x1.105 [1.102, 1.115]
+inkrun: spec: largest memory used after a generation 11.119 GB; drafter weights 0.636 GB, its cache at most 48.9 MB
+inkrun: spec gate: every drafted generation equals the plain one
+inkrun edit-q8five exit 0 (00:49:35)
+/out/inkling-refactor-gate-l40sx1-2026-12-13/inkrun-edit-q8five.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto', 'auto-copy-gate+head'], prealloc False, fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+== inkrun held-base (--tokens /scratch/inkling/tokens.json --mtp /scratch/inkling/mtp.safetensors --mtp-config /scratch/inkling/mtp-config.json --spec-prompts /scratch/inkling/spec-prompts.json --spec-moe shared --spec-k auto --spec-auto 5,0.8,0,0,8,0 --draft-path fused --spec-draft copy-gate+head --spec 3 --spec-per-kind 2 --spec-max-new 200) ==
+inkrun: spec chat auto-copy-gate+head over auto: x1.002 [1.002, 1.006]
+inkrun: spec: largest memory used after a generation 11.119 GB; drafter weights 0.636 GB, its cache at most 4.3 MB
+inkrun: spec gate: every drafted generation equals the plain one
+inkrun held-base exit 0 (00:53:55)
+/out/inkling-refactor-gate-l40sx1-2026-12-13/inkrun-held-base.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto', 'auto-copy-gate+head'], prealloc False, fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+== inkrun edit-base (--tokens /scratch/inkling/tokens.json --mtp /scratch/inkling/mtp.safetensors --mtp-config /scratch/inkling/mtp-config.json --spec-prompts /scratch/inkling/edit-ts.json --spec-moe shared --spec-k auto --spec-auto 5,0.8,0,0,8,0 --draft-path fused --spec-draft copy-gate+head --spec 3 --spec-per-kind 1 --spec-max-new 2400) ==
+inkrun: spec edit auto-copy-gate+head over auto: x1.144 [1.142, 1.148]
+inkrun: spec: largest memory used after a generation 11.690 GB; drafter weights 0.636 GB, its cache at most 50.9 MB
+inkrun: spec gate: every drafted generation equals the plain one
+inkrun edit-base exit 0 (01:02:25)
+/out/inkling-refactor-gate-l40sx1-2026-12-13/inkrun-edit-base.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto', 'auto-copy-gate+head'], prealloc False, fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+== inkrun edit-base-prealloc (--tokens /scratch/inkling/tokens.json --mtp /scratch/inkling/mtp.safetensors --mtp-config /scratch/inkling/mtp-config.json --spec-prompts /scratch/inkling/edit-ts.json --spec-moe shared --spec-k auto --spec-auto 5,0.8,0,0,8,0 --draft-path fused --draft-prealloc on --spec 1 --spec-per-kind 1 --spec-max-new 2400) ==
+inkrun: spec edit auto: 150.3 tok/s, x2.230 [2.230, 2.230] over plain, accepted 1906/2033, 4.86 tokens a pass
+inkrun: spec: largest memory used after a generation 11.455 GB; drafter weights 0.636 GB, its cache at most 100.7 MB
+inkrun: spec gate: every drafted generation equals the plain one
+inkrun edit-base-prealloc exit 0 (01:06:15)
+/out/inkling-refactor-gate-l40sx1-2026-12-13/inkrun-edit-base-prealloc.json: gate PASSES (0 mismatches), path fused, arms ['plain', 'auto'], prealloc True, fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+NVIDIA L40S, 0 MiB, 46068 MiB
+Sun Dec 13 01:06:15 UTC 2026
+== speed: median of 3 timed rounds (measured) beside the copy-gate job's round range [min, max] (measured);
+   within = inside that range widened by 2 % each side; s14 = section 14's rounds, held-out only
+configuration usage     arm                    tok/s rounds                  copy-gate        verdict  s14              verdict 
+base          edit      plain                  67.36 67.37 67.30 67.36       [66.71, 66.98]  within   -                -       
+base          edit      auto                  150.02 150.02 150.03 149.59    [147.43, 149.51]  within   -                -       
+base          edit      auto-copy-gate+head   171.57 172.17 171.57 170.81    [169.26, 170.86]  within   -                -       
+base          reasoning plain                  72.35 72.15 72.41 72.35       [71.52, 72.18]  within   [72.42, 72.57]   within  
+base          reasoning auto                  134.31 133.95 134.31 134.78    [133.93, 134.67]  within   [134.95, 135.41] within  
+base          reasoning auto-copy-gate+head   134.44 134.47 134.23 134.44    [133.43, 134.62]  within   -                -       
+base          code      plain                  72.65 72.60 72.65 72.65       [71.76, 72.41]  within   [72.73, 72.82]   within  
+base          code      auto                  102.92 102.92 102.77 103.21    [102.50, 103.19]  within   [103.36, 103.67] within  
+base          code      auto-copy-gate+head   102.93 102.93 103.00 102.90    [102.42, 103.02]  within   -                -       
+base          chat      plain                  72.38 72.46 72.33 72.38       [71.80, 72.12]  within   [72.54, 72.59]   within  
+base          chat      auto                   80.09 80.09 80.26 79.95       [80.13, 80.26]  within   [80.49, 80.83]   within  
+base          chat      auto-copy-gate+head    80.40 80.26 80.40 80.41       [79.88, 80.12]  within   -                -       
+q8five        edit      plain                  78.56 78.56 78.66 78.53       [78.11, 78.47]  within   -                -       
+q8five        edit      auto                  154.37 154.32 154.37 154.65    [151.75, 154.39]  within   -                -       
+q8five        edit      auto-copy-gate+head   170.62 170.00 170.62 172.37    [167.59, 170.50]  within   -                -       
+q8five        reasoning plain                  84.66 84.79 84.65 84.66       [83.76, 84.17]  within   [84.85, 84.98]   within  
+q8five        reasoning auto                  142.62 142.75 142.53 142.62    [141.17, 141.95]  within   [143.05, 143.25] within  
+q8five        reasoning auto-copy-gate+head   142.39 142.73 142.38 142.39    [141.40, 142.12]  within   -                -       
+q8five        code      plain                  85.15 85.17 85.03 85.15       [84.12, 84.50]  within   [85.08, 85.34]   within  
+q8five        code      auto                  109.83 109.83 109.62 110.36    [108.92, 111.82]  within   [110.26, 110.97] within  
+q8five        code      auto-copy-gate+head   109.72 109.66 109.72 110.38    [111.07, 111.91]  within   -                -       
+q8five        chat      plain                  84.68 84.60 84.68 84.76       [83.49, 83.94]  within   [84.72, 84.94]   within  
+q8five        chat      auto                   89.12 89.12 88.83 89.35       [88.15, 88.92]  within   [88.81, 89.76]   within  
+q8five        chat      auto-copy-gate+head    89.39 89.28 89.52 89.39       [88.06, 88.77]  within   -                -       
+   rows outside the copy-gate band: 0 of 24
+== memory: used after a generation, drafter loaded (measured), beside the copy-gate job's same run (measured)
+   held-base     11.119 GB, reference  11.086 GB: within (+2 %), inside 16 GB
+   edit-base     11.690 GB, reference  11.656 GB: within (+2 %), inside 16 GB
+   held-q8five   10.582 GB, reference  10.448 GB: within (+2 %), inside 16 GB
+   edit-q8five   11.119 GB, reference  11.086 GB: within (+2 %), inside 16 GB
+== S24 (a reading, one timed round): auto with the drafter's context preallocated 150.29 tok/s; edit-base auto of this job [149.59, 150.03]; x1.002 of its median; drafter cache 100.7 MB against 50.9 MB
+== the token gate and the commit check: the PASSES lines and the 32/32 lines above, one per run
+total 5986
+drwxr-xr-x.   2 root   root          0 Dec 13 01:06 .
+drwxrwxrwx. 440 nobody nogroup       0 Dec 13 00:32 ..
+-rw-r--r--.   1 root   root         87 Dec 13 00:35 clock.txt
+-rw-r--r--.   1 root   root          0 Dec 13 00:34 codes-check.txt
+-rw-r--r--.   1 root   root        129 Dec 13 00:32 disk.txt
+-rw-r--r--.   1 root   root         35 Dec 13 00:35 edit-prompt.txt
+-rw-r--r--.   1 root   root        983 Dec 13 00:35 files.sha256
+-rw-r--r--.   1 root   root         30 Dec 13 01:06 gpu-after.txt
+-rw-r--r--.   1 root   root         46 Dec 13 00:32 gpu-before.txt
+-rw-r--r--.   1 root   root     837559 Dec 13 01:06 inkrun-edit-base-prealloc.json
+-rw-r--r--.   1 root   root       2805 Dec 13 01:02 inkrun-edit-base-prealloc.txt
+-rw-r--r--.   1 root   root    1602466 Dec 13 01:02 inkrun-edit-base.json
+-rw-r--r--.   1 root   root       4724 Dec 13 01:02 inkrun-edit-base.txt
+-rw-r--r--.   1 root   root    1496088 Dec 13 00:49 inkrun-edit-q8five.json
+-rw-r--r--.   1 root   root       5389 Dec 13 00:49 inkrun-edit-q8five.txt
+-rw-r--r--.   1 root   root     995362 Dec 13 00:53 inkrun-held-base.json
+-rw-r--r--.   1 root   root      15058 Dec 13 00:53 inkrun-held-base.txt
+-rw-r--r--.   1 root   root     981976 Dec 13 00:41 inkrun-held-q8five.json
+-rw-r--r--.   1 root   root      15724 Dec 13 00:41 inkrun-held-q8five.txt
+-rw-r--r--.   1 root   root      69432 Dec 13 00:35 inkrun-rows-base.json
+-rw-r--r--.   1 root   root       8565 Dec 13 00:35 inkrun-rows-base.txt
+-rw-r--r--.   1 root   root      69968 Dec 13 00:37 inkrun-rows-q8five.json
+-rw-r--r--.   1 root   root       9225 Dec 13 00:37 inkrun-rows-q8five.txt
+-rw-r--r--.   1 root   root        377 Dec 13 00:32 oracle.txt
+-rw-r--r--.   1 root   root       1510 Dec 13 00:35 references.json
+-rw-r--r--.   1 root   root       6128 Dec 13 01:02 summary.txt

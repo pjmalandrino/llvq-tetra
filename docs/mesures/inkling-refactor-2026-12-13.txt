@@ -56,3 +56,23 @@ WHAT THE CARD JOB CONFIRMS (ops/jobs/inkling-refactor-gate.sh, e7a4b263, L40S, n
   - S24: the edit prompt under base with the context preallocated. The gate, and one timed round of auto (a reading).
   - Not in it: the Qwen arms. Staging the sealed 4B and a drafter costs more than the minute the budget leaves.
   About 34 minutes and $1.02 at 1.80 $/h (*estimated* from the copy-gate job's clock); timeout 45 minutes.
+
+CARD RESULT (job 6b1de78fcc12545d65661290, L40S, image 1d2fb569, 2026-12-13, raw files in
+inkling-refactor-gate-2026-12-13-brut/, every figure *measured*)
+  A first submission, 6b1de69283f78225c4a1e8ae, died at exec with "argument list too long": the job script is one
+  argument and Linux caps one argument at 128 KiB. Fixed in 45ecc71a (the edit prompt travels gzipped; the dry run
+  refuses a job script over 120000 bytes). It ran no measurement.
+  - Token gate: PASSES, 0 mismatches, in the four runs (held-out and edit, base and q8+five), arms plain, auto and
+    auto-copy-gate+head, fused unit b1702bfa. Also in the S24 run.
+  - Rows commit check: 32 of 32 bit-identical in base and in q8+five; every rows arm equals the one-row reference.
+  - Speed, median of 3 rounds: 0 of 24 rows outside the copy-gate job's round range widened by 2 %, and the 12
+    held-out plain and auto rows are within section 14's range as well. Base: edit plain 67.4, auto 150.0,
+    copy-gate+head 171.6; reasoning 72.4 / 134.3; code 72.7 / 102.9; chat 72.4 / 80.1. q8+five: edit 78.6 / 154.4 /
+    170.6; reasoning 84.7 / 142.6; code 85.2 / 109.8; chat 84.7 / 89.1. The full table with rounds is summary.txt.
+  - Memory used after a generation: 11.119 GB held-out base, 11.690 GB edit base, 10.582 GB held-out q8+five,
+    11.119 GB edit q8+five; each within 2 % of the copy-gate job's same run, inside 16 GB.
+  - S24, one timed round (a reading, not a result): auto with the drafter's context preallocated 150.29 tok/s against
+    [149.59, 150.03] without, x1.002; the drafter cache holds 100.7 MB against 50.9 MB. No gain to claim; the lever
+    stays off.
+  Verdict: the refactor changed no token and no speed on the card. 34 minutes billed about $1.03; the failed
+  submission about $0.05 (*estimated*, under 2 minutes).
