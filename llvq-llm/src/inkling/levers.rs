@@ -214,7 +214,7 @@ impl SpecRule {
 
 /// Whether the server's speculative loop picks its greedy tokens on the card (`llvq serve --device-pick`,
 /// [`Levers::device_pick`]) when the option is not given.
-pub const DEVICE_PICK_SERVED: bool = false;
+pub const DEVICE_PICK_SERVED: bool = true;
 
 /// How the server's speculative loop runs (`llvq serve`, `Inkling::decode_served_spec`): one value a model, set at
 /// load from the server's options. Each field keeps the tokens of the plain loop.
