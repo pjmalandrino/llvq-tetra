@@ -44,6 +44,9 @@ pub struct Levers {
     pub p1: u32,
     /// Time every kernel on its own ([`crate::kernel_profile`]): a census, not a step's time.
     pub kernel_profile: bool,
+    /// Pick greedy tokens on the card (`kernels/ink_pick.cu`, [`super::pick_cuda`]): one u32 a row read back
+    /// instead of the row. The same tokens; off by default.
+    pub device_pick: bool,
 }
 
 /// The int8 g64 or BF16 form, and the kernels, of the dense attention of a rows pass.
@@ -72,7 +75,7 @@ impl AttnRowsForm {
 impl Levers {
     /// The served path: every lever off.
     pub const SERVED: Levers =
-        Levers { rows: RowsLevers { wide: false, shared: false, union: false, once: false }, attn_q8: false, p1: 0, kernel_profile: false };
+        Levers { rows: RowsLevers { wide: false, shared: false, union: false, once: false }, attn_q8: false, p1: 0, kernel_profile: false, device_pick: false };
 
     /// Whether phase 1 lever `bit` is on.
     pub fn p1_on(&self, bit: u32) -> bool {

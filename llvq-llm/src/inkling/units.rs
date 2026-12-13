@@ -27,6 +27,10 @@ const ATTN_ROWS_CU: &str = include_str!("../../kernels/ink_attn_rows.cu");
 #[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
 pub const DRAFT_CU: &str = include_str!("../../kernels/ink_draft.cu");
 
+/// The device pick's unit (`pick_cuda::PickKernel`, lever `Levers::device_pick`), the file alone.
+#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+pub const PICK_CU: &str = include_str!("../../kernels/ink_pick.cu");
+
 /// The glue unit, with the phase 1 kernels after it when `p1` (`Glue::new`, `Glue::p1_kernels`).
 #[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
 pub fn glue(p1: bool) -> String {

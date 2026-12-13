@@ -81,17 +81,17 @@ impl Target for CudaTarget<'_> {
 
     fn feed(&mut self, prompt: &[u32], taps: bool) -> Result<(u32, Vec<Tensor>)> {
         let (logits, t) = self.model.read_prompt(self.cache, prompt)?;
-        Ok((host_picks(&logits)?[0], if taps { t } else { vec![] }))
+        Ok((self.model.picks(&logits)?[0], if taps { t } else { vec![] }))
     }
 
     fn step(&mut self, id: u32, taps: bool) -> Result<(u32, Option<Tensor>)> {
         if taps {
             let (o, taps) = self.model.forward_tapped(&[id], self.cache, false, false, &TAP_VISITS)?;
-            let next = host_picks(&o.logits)?[0];
+            let next = self.model.picks(&o.logits)?[0];
             Ok((next, Some(Tensor::stack(&taps, 1)?.to_dtype(DType::F32)?)))
         } else {
             let l = self.model.forward(&[id], self.cache, false, false)?.logits;
-            Ok((host_picks(&l)?[0], None))
+            Ok((self.model.picks(&l)?[0], None))
         }
     }
 
@@ -110,7 +110,7 @@ impl Target for CudaTarget<'_> {
     fn rows(&mut self, rows: &[u32], taps: bool, gate: &dyn Fn(&[u32]) -> (usize, usize)) -> Result<(Vec<u32>, usize, Option<Tensor>)> {
         let visits: &[usize] = if taps { &TAP_VISITS } else { &[] };
         let f = self.model.forward_rows(rows, self.cache, visits)?;
-        let picks = host_picks(&f.logits)?;
+        let picks = self.model.picks(&f.logits)?;
         let (a, c) = gate(&picks);
         check_gate(a, c, rows.len())?;
         let kept = if taps { Some(rows_taps(&f.taps, &f.normed)?.narrow(0, 0, c)?) } else { None };

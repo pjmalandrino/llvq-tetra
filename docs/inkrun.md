@@ -47,6 +47,7 @@ of the same round (the token gate, `gate_identical`). These arms are measured in
 | `--spec-moe` | the routed experts of the rows pass: `slot`, `union`, `wide`, `shared` (comma-separated, each a set of arms) |
 | `--draft-path` | the block drafter's path for every arm that drafts: `old`, `prep`, `fused` |
 | `--draft-prealloc` | `on`: the block drafter's context in preallocated buffers for every arm that drafts (audit S24); `off` by default |
+| `--device-pick` | `on`: every greedy pick of the `--spec` arms on the card (`Levers::device_pick`, `kernels/ink_pick.cu`), one u32 a row read back; `off` by default, the same tokens |
 | `--rows-levers` | the rows pass's int8 dequantize-once and rotation-in-registers forms |
 | `--spec-dtype` | the drafter's dtype |
 

@@ -37,6 +37,7 @@ pub mod layers;
 pub mod loader;
 pub mod moe_act;
 pub mod p1;
+pub mod pick_cuda;
 pub mod tables;
 pub mod units;
 pub mod levers;
@@ -1222,6 +1223,21 @@ impl Inkling {
     /// served path. Each keeps every bit. Takes `&self` so a bench switches them between the arms of one target.
     pub fn set_rows_levers(&self, rows: RowsLevers) {
         self.update_levers(|l| l.rows = rows);
+    }
+
+    /// Pick greedy tokens on the card ([`Levers::device_pick`]) from now on, or on the host (the default).
+    pub fn set_device_pick(&self, on: bool) {
+        self.update_levers(|l| l.device_pick = on);
+    }
+
+    /// Every row's first maximum of `logits`: on the card under [`Levers::device_pick`] on a CUDA build and device,
+    /// else read to the host ([`crate::decode::pick::host_picks`]). The same tokens either way.
+    pub fn picks(&self, logits: &Tensor) -> Result<Vec<u32>> {
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        if self.levers().device_pick && logits.device().is_cuda() {
+            return pick_cuda::device_picks(logits);
+        }
+        crate::decode::pick::host_picks(logits)
     }
 
     /// Time every kernel of this model's forward calls on its own ([`crate::kernel_profile`]), or stop.
