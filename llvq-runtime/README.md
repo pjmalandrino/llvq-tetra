@@ -229,7 +229,9 @@ Two more options choose how Inkling 2 computes on CUDA, under the fused stack. E
 stack), never ignored.
 
 - `llvq serve --attn-q8 on|off`: the attention weights in int8 g64 (`on`, the BF16 rows dropped at load, 0.604 GB
-  less on the device) or in BF16 (`off`). Default: BF16. The int8 read is not bit for bit with BF16 (class B): its
+  less on the device) or in BF16 (`off`). Default on CUDA under the fused stack: int8, since the operator's go of
+  2026-12-13; every other load reads BF16. The int8 read is not bit for bit with BF16 (class B), and the figures
+  published before that date are BF16's; it is served under the tolerance of `docs/ETAT.md` §4. Its
   KL from BF16 is 0.000897 on the card ([inkling-attn-q8-cuda](../docs/mesures/inkling-attn-q8-cuda-2026-12-11.txt))
   and its perplexity reads +0.0121 % on the Mac
   ([inkling-attn-int8-mac](../docs/mesures/inkling-attn-int8-mac-2026-12-11.txt)). On Metal the int8 read exists only

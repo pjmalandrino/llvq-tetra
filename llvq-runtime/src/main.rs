@@ -5,7 +5,7 @@
 //! llvq serve --local inkling.json  also serve a model named by a local file (Inkling 2)
 //! llvq serve --prefix-cache off    no prefix cache on disk (on by default on Metal and the CPU)
 //! llvq serve --speculative on     greedy Inkling 2 answers several tokens a pass (CUDA; off by default)
-//! llvq serve --attn-q8 on         Inkling 2's attention weights in int8 g64 (CUDA; class B; BF16 by default)
+//! llvq serve --attn-q8 off        Inkling 2's attention weights in BF16 (CUDA serves int8 g64 by default, class B)
 //! llvq serve --p1 five            the phase 1 levers of Inkling 2's decode step (CUDA; none by default)
 //! llvq pull qwen3:4b               download, check size and sha256, register
 //! llvq pull qwen3:4b --from FILE   register a local copy, same checks, no network
@@ -78,7 +78,8 @@ enum Cmd {
         speculative: Option<String>,
         /// Inkling 2 on CUDA, fused stack: the attention weights in int8 g64
         /// (on) or BF16 (off). int8 is not bit for bit with BF16 (class B).
-        /// Default: BF16. Refused by name on a load without the int8 kernels.
+        /// Default: on where the int8 kernels are (CUDA, fused stack), BF16
+        /// elsewhere. Asked on, refused by name on a load without them.
         #[arg(long = "attn-q8", value_name = "on|off")]
         attn_q8: Option<String>,
         /// Inkling 2 on CUDA, fused stack: the phase 1 levers of the decode

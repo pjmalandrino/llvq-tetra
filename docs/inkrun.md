@@ -28,7 +28,7 @@ These flags choose a form the runtime also serves, or one a served config may na
 | `--moe` | `four`, `one` | CUDA: the routed experts in four launches or one expert at a time; `one` is the reference |
 | `--moe-act`, `--moe-down`, `--moe-rows`, `--attn-bias` | see the module doc | kernel forms meant to keep every bit, the reference named in each |
 | `--events` | `on`, `off` | CUDA: cudarc's event tracking; the served door of the Qwen path runs `off` |
-| `--attn-q8` | `off`, `on` | the attention weights in int8 g64 (`inkling::attn_q8`). Not bit for bit. `llvq serve --attn-q8 on\|off` serves the same form on CUDA under the fused stack |
+| `--attn-q8` | `off`, `on` | the attention weights in int8 g64 (`inkling::attn_q8`). Not bit for bit. `llvq serve` serves `on` by default on CUDA under the fused stack since 2026-12-13, `--attn-q8 off` the BF16 form |
 | `--p1` | `none`, `five`, lever names | CUDA: the phase 1 levers of the decode step (`inkling::p1`), each meant to keep every bit; `none` is the served path. `llvq serve --p1 none\|five` serves `none` or `five`, no single lever |
 
 ## Speculative decoding

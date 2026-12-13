@@ -589,9 +589,11 @@ pub fn parse_attn_q8(v: &str) -> Result<bool, String> {
 }
 
 /// The attention form Inkling 2 serves when `--attn-q8` is not given, on a
-/// load that has the int8 kernels (CUDA, fused stack). Every other load reads
-/// BF16, the only form it has kernels for.
-pub const ATTN_Q8_SERVED_ON_CUDA: bool = false;
+/// load that has the int8 kernels (CUDA, fused stack): int8 g64 since the
+/// operator's go of 2026-12-13, not bit for bit with BF16 and served under the
+/// tolerance of `docs/ETAT.md` §4. `--attn-q8 off` reads BF16. Every other load
+/// reads BF16, the only form it has kernels for.
+pub const ATTN_Q8_SERVED_ON_CUDA: bool = true;
 
 static ATTN_Q8: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
 
@@ -2246,6 +2248,17 @@ mod tests {
             assert!(e.contains("--p1 five") && e.contains(b.label()), "{b:?} {fused}: {e}");
             assert_eq!(p1_for(0, b, fused), Ok(0));
         }
+    }
+
+    /// The served form on CUDA under the fused stack is the int8 attention (the operator's go of 2026-12-13);
+    /// `--attn-q8 off` reads BF16 back, and a load without the int8 kernels keeps BF16.
+    #[test]
+    fn cuda_serves_the_int8_attention_by_default() {
+        assert_eq!(attn_q8_for(None, Backend::Cuda, true), Ok(true));
+        assert_eq!(attn_q8_for(Some(false), Backend::Cuda, true), Ok(false));
+        assert_eq!(attn_q8_for(None, Backend::Cuda, false), Ok(false));
+        assert_eq!(attn_q8_for(None, Backend::Metal, true), Ok(false));
+        assert_eq!(attn_q8_for(None, Backend::Cpu, false), Ok(false));
     }
 
     #[test]
