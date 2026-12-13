@@ -9,7 +9,16 @@
 //!               [--per-kind 2] [--skip 1] [--max-new 200] [--k 3,5,7] [--rounds 5] [--level 1|2] [--dtype f32]
 //!               [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head] [--copy-n 2..4]
 //!               [--drafter head|dflash2 --dflash2 <dir>]
+//! inkspec sample --model ... --prompts <held-out .json, token ids> --out <report.json> --drafter head|dflash2
+//!               [--mtp ... --mtp-config ... | --dflash2 <dir>] [--k 7] [--temp 1.0] [--top-p 1.0] [--seeds 0,1,2]
+//!               [--max-new 200] [--plain on|off] [--level 1|2] [--dtype f32]
 //! ```
+//!
+//! `sample` decodes each prompt of a held-out file (`ops/inkling/spec-prompts-heldout-*.json`, its `ids` already
+//! the template's) by speculative sampling (`llvq_llm::decode::sample`, `spec::sampled`) at `--k` drafts a pass, one
+//! generation a seed, and plainly sampled beside it unless `--plain off`. Per kind: the tokens a pass
+//! (`1 + accepted / passes`, the replay's figure), the drafts accepted, the mean `ln p` of the tokens after the first
+//! and the decode speed. The tokens of the two paths differ for one seed; their distribution does not.
 //!
 //! `--drafter dflash2` drafts with DFlash2 (`llvq_llm::inkling::dflash2`, `model.safetensors` and `config.json` of
 //! `--dflash2 <dir>`) instead of the head; `--mtp` and `--mtp-config` are then not read. Default `head`.
@@ -71,7 +80,8 @@ fn main() -> Result<()> {
     match mode.as_str() {
         "ident" => run(&o, false),
         "bench" => run(&o, true),
-        _ => bail!("usage: inkspec ident|bench ... (see the file's head)"),
+        "sample" => sample(&o),
+        _ => bail!("usage: inkspec ident|bench|sample ... (see the file's head)"),
     }
 }
 
@@ -156,6 +166,98 @@ fn median(v: &[f64]) -> f64 {
     } else {
         (s[n / 2 - 1] + s[n / 2]) / 2.0
     }
+}
+
+/// `inkspec sample`: speculative sampling at `--k` drafts a pass against plain sampling, per kind.
+fn sample(o: &Opts) -> Result<()> {
+    use llvq_llm::decode::Policy;
+    use llvq_llm::repl::Sampler;
+    let k = o.num("k", 7)?;
+    let max_new = o.num("max-new", 200)?;
+    let temp: f32 = o.0.get("temp").map(|t| t.parse()).transpose()?.unwrap_or(1.0);
+    let top_p: f32 = o.0.get("top-p").map(|t| t.parse()).transpose()?.unwrap_or(1.0);
+    let seeds: Vec<u64> = o.list("seeds", "0,1,2").iter().map(|x| x.parse().with_context(|| format!("--seeds {x}"))).collect::<Result<_>>()?;
+    let with_plain = match o.0.get("plain").map(String::as_str) {
+        None | Some("on") => true,
+        Some("off") => false,
+        Some(v) => bail!("--plain {v}: on or off"),
+    };
+    let dtype = match o.0.get("dtype").map(String::as_str).unwrap_or("f32") {
+        "f32" => DType::F32,
+        "f16" => DType::F16,
+        "bf16" => DType::BF16,
+        v => bail!("--dtype {v}"),
+    };
+    let file: Value = serde_json::from_str(&std::fs::read_to_string(o.path("prompts")?)?)?;
+    let ps: Vec<(String, String, Vec<u32>)> = file["prompts"]
+        .as_array()
+        .context("prompts")?
+        .iter()
+        .map(|p| -> Result<_> {
+            let ids = p["ids"].as_array().context("ids")?.iter().map(|x| x.as_u64().map(|v| v as u32).context("an id")).collect::<Result<_>>()?;
+            Ok((p["kind"].as_str().context("kind")?.into(), p["id"].as_str().context("id")?.into(), ids))
+        })
+        .collect::<Result<_>>()?;
+    let (mut model, dev, chat, lines): (Inkling, Device, InkChat, Vec<String>) =
+        llvq_runtime::inkling::load_for_measurement(&o.path("model")?)?;
+    set_level(&mut model, &dev, o.num("level", 1)? as u8)?;
+    let kind = o.0.get("drafter").map(String::as_str).unwrap_or("head");
+    let mut drafter: Box<dyn InkDrafter> = match kind {
+        "head" => Box::new(Drafter::load(&o.path("mtp")?, DraftConfig::from_config(&o.path("mtp-config")?)?, &dev, dtype)?),
+        "dflash2" => {
+            let dir = o.path("dflash2")?;
+            Box::new(DFlash2::load(&dir.join("model.safetensors"), DFlash2Config::from_config(&dir.join("config.json"))?, &dev, dtype)?)
+        }
+        k => bail!("--drafter {k}: head or dflash2"),
+    };
+    let stop = chat.stop_ids();
+    let mut runs = vec![];
+    // per kind and arm: (tokens a pass sum, passes, accepted, drafted, ln p sum, ln p count, tokens, decode seconds)
+    let mut acc: BTreeMap<(String, &str), [f64; 8]> = BTreeMap::new();
+    for (kind_p, id, ids) in &ps {
+        for &seed in &seeds {
+            let arms: &[&str] = if with_plain { &["plain", "spec"] } else { &["spec"] };
+            for &arm in arms {
+                let mut s = Sampler { temp, top_p, state: seed };
+                let mut cache = model.new_cache();
+                let g = if arm == "plain" {
+                    llvq_llm::inkling::spec::sampled(&model, &mut cache, None, ids, max_new, &stop, Policy::Plain, &mut s)?
+                } else {
+                    llvq_llm::inkling::spec::sampled(&model, &mut cache, Some(drafter.as_mut()), ids, max_new, &stop, Policy::Fixed(k), &mut s)?
+                };
+                let lp: f64 = g.logp.iter().map(|&x| f64::from(x)).sum();
+                let per_pass = 1.0 + g.accepted as f64 / g.passes.max(1) as f64;
+                let e = acc.entry((kind_p.clone(), arm)).or_default();
+                for (i, v) in [per_pass, g.passes as f64, g.accepted as f64, g.drafted as f64, lp, g.logp.len() as f64, g.tokens.len() as f64, g.decode_s].into_iter().enumerate() {
+                    e[i] += v;
+                }
+                eprintln!(
+                    "{kind_p} {id} seed {seed} {arm}: {} tokens, {:.1} tok/s, {} passes, {:.3} tokens a pass, accepted {}/{}, mean ln p {:.4}",
+                    g.tokens.len(),
+                    g.tokens.len() as f64 / g.decode_s.max(1e-9),
+                    g.passes,
+                    per_pass,
+                    g.accepted,
+                    g.drafted,
+                    lp / g.logp.len().max(1) as f64
+                );
+                runs.push(json!({"kind": kind_p, "id": id, "seed": seed, "arm": arm, "tokens_per_pass": per_pass,
+                                 "mean_logp": lp / g.logp.len().max(1) as f64, "gen": gen_json(&g), "token_ids": g.tokens}));
+            }
+        }
+    }
+    let mut summary = BTreeMap::new();
+    for ((kind_p, arm), e) in &acc {
+        let n = (seeds.len() * ps.iter().filter(|p| &p.0 == kind_p).count()) as f64;
+        let x = json!({"tokens_per_pass_mean": e[0] / n, "accepted_per_pass": e[2] / e[1].max(1.0), "acceptance": e[2] / e[3].max(1.0),
+                       "mean_logp": e[4] / e[5].max(1.0), "tok_per_s": e[6] / e[7].max(1e-9), "generations": n});
+        eprintln!("{kind_p} {arm}: {x}");
+        summary.insert(format!("{kind_p} {arm}"), x);
+    }
+    let report = json!({"mode": "sample", "load": lines, "drafter": kind, "k": k, "temp": temp, "top_p": top_p, "seeds": seeds,
+                        "max_new": max_new, "dtype": format!("{dtype:?}"), "summary": summary, "runs": runs});
+    std::fs::write(o.path("out")?, serde_json::to_string(&report)?)?;
+    Ok(())
 }
 
 fn run(o: &Opts, bench: bool) -> Result<()> {
