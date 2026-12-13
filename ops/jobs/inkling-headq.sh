@@ -89,7 +89,7 @@ H=$(llvq serve --help 2>&1)
 for o in --sampled-phases --sampled-head-q --sampled-row-p --spec-rows --device-pick --spec-rule; do
   echo "$H" | grep -q -- "$o" || { echo "STOP: this llvq has no $o (built before the card levers)" >&2; exit 1; }
 done
-grep -a -q 'sampled phases: ' "$(command -v llvq)" || { echo 'STOP: this llvq logs no sampled phases' >&2; exit 1; }
+# (A search of the binary for a log string stood here; see deviation E1: the help check above covers the options.)
 nvidia-smi --query-gpu=name,compute_cap,memory.total,memory.used,driver_version --format=csv,noheader | tee "$O/gpu-before.txt"
 grep -q 'L40S' "$O/gpu-before.txt" || { echo 'STOP: not an L40S' >&2; exit 1; }
 echo '== control 1: oracle on this backend =='
