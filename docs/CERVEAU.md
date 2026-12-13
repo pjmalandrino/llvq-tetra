@@ -36,7 +36,8 @@ On 2026-12-11 stage A of the visit study, a card job a card, added K11: fewer la
 CUDA step faster.
 On 2026-12-13 one L40S job served the speculative loop through `llvq serve` and settled two levers of the auto loop:
 D7, D8 and K12 are added, D6 is restated, and the anomaly N10 joins the list.
-87 claims: 18 established, 2 proved, 57 supported, 6 conjecture, 4 refuted.
+On 2026-12-13 a second L40S job served the public DFlash2 drafter beside the head: D9 is added and D7 is reread.
+88 claims: 18 established, 2 proved, 58 supported, 6 conjecture, 4 refuted.
 
 This document lists what we believe to be true about quantizing LLMs on the Leech lattice, each belief with its
 standing. It is not the served state ([`ETAT.md`](ETAT.md)), the history ([`HISTORIQUE.md`](HISTORIQUE.md)) or a plan
@@ -882,7 +883,9 @@ for 0.66 GiB more at the peak.
   only, the 24-layer file set of `inkrun`'s headline jobs, `TUNED` with `copy-gate+head`, prompts sent as text and
   rendered by the server's template; the option is off by default.
 - Evidence: [inkling-perf](mesures/inkling-perf-2026-12-13.txt) lead 3 (30 of 30 answers equal; peak 10.51 GiB
-  against 9.85).
+  against 9.85). The head servers of [inkling-dflash2-card](mesures/inkling-dflash2-card-2026-12-13.txt) read
+  128.00 / 86.54 / 79.52 / 178.25 tok/s in BF16 (reasoning / code / chat / edit), at other code: reasoning 2.8 % above
+  this range, a cross-job figure that is reported and not published.
 - Overturn: one answer that differs from the plain server's, or a card run outside these round ranges.
 - Checked: 2026-12-13.
 
@@ -891,6 +894,24 @@ the auto rule's loss on a long weak-draft prompt: w0 at 2,000 positions reads x0
 - Standing: supported (*measured*, one job). Scope: L40S, `inkrun`, ledger of 4 passes, base configuration.
 - Evidence: [inkling-perf](mesures/inkling-perf-2026-12-13.txt) lead 6.
 - Overturn: the reopening condition of `ETAT.md` §6.
+- Checked: 2026-12-13.
+
+**D9.** The public DFlash2 drafter out-drafts Inkling 2 Mini's head and still loses served. At a fixed 7 drafts on
+the L40S it emits 5.26 / 3.60 / 3.10 tokens a pass against the head's 4.30 / 2.58 / 2.25 (reasoning / code / chat), so
+it decodes x1.233 / x1.399 / x1.386 faster than the head at 7 drafts. Served under the auto rule TUNED it reads x0.949
+on reasoning and x1.017 on code in BF16 attention, x0.947 and x0.986 in int8. Two causes, from the per-pass records:
+DFlash2 computes its block in about 6.9 ms a chain whatever the number of drafts verified, where the head under TUNED
+drafts 2.1 to 3.0 ms a chain; and TUNED caps a chain at 5 drafts and stops it early, so DFlash2 keeps 3.77 tokens a
+pass on reasoning instead of 5.26. It stays selectable (`"drafter": "dflash2"` in the local file) and off by default.
+- Standing: supported (*measured*, one job, three rounds, ratios formed round by round; the causes *computed* from
+  that job's records, with a cost model that rebuilds the measured tok/s within 1.03 %). Scope: L40S, greedy answers,
+  DFlash2 in BF16 on the candle path, `TUNED` with `copy-gate+head`, two held-out prompts a kind and one edit prompt.
+  DFlash2's draft probabilities were not recorded.
+- Evidence: [inkling-dflash2-card](mesures/inkling-dflash2-card-2026-12-13.txt), the servers table and section WHY
+  (30 of 30 answers equal on four speculative servers; peak 10.79 GiB against the head's 10.42).
+- Overturn: a DFlash2 drafter measured at 3.0 ms a chain or less on the L40S, under a stopping rule that verifies up
+  to 7 drafts, reading x1.10 or more over the head on reasoning and code served. The journal computes x1.104 and
+  x1.141 for that drafter at the best fixed K per kind.
 - Checked: 2026-12-13.
 
 ## M. Memory
