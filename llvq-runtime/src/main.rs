@@ -67,6 +67,12 @@ enum Cmd {
         /// B, Metal under the fused stack only). Hidden: not served.
         #[arg(long = "attn-window", value_name = "full|narrow", hide = true)]
         attn_window: Option<String>,
+        /// Inkling 2 on CUDA: decode greedy answers (temperature 0) several
+        /// tokens a pass, drafted by the block drafter and by copies of the
+        /// prompt, each verified, the tokens those of one step a token. Needs
+        /// "mtp" and "mtp_config" in the local file. Default off.
+        #[arg(long = "speculative", value_name = "on|off")]
+        speculative: Option<String>,
     },
     /// Download a model of the library, check its size and sha256, register it.
     Pull {
@@ -525,10 +531,24 @@ fn run(client: &Client, model: &str, prompt: Vec<String>, o: RunOpts) -> anyhow:
     }
 }
 
-fn serve(local: &[std::path::PathBuf], prefix_cache: Option<&str>, prefix_cache_max: Option<&str>, attn_window: Option<&str>) -> anyhow::Result<()> {
+fn serve(
+    local: &[std::path::PathBuf],
+    prefix_cache: Option<&str>,
+    prefix_cache_max: Option<&str>,
+    attn_window: Option<&str>,
+    speculative: Option<&str>,
+) -> anyhow::Result<()> {
     use llvq_runtime::prefix;
     let window = attn_window.map(llvq_runtime::inkling::parse_attn_window).transpose().map_err(anyhow::Error::msg)?;
     llvq_runtime::inkling::set_attn_window(window.unwrap_or_default());
+    let spec = speculative.map(llvq_runtime::inkling::parse_speculative).transpose().map_err(anyhow::Error::msg)?;
+    // Refused before anything binds: the rows step is CUDA's.
+    anyhow::ensure!(
+        spec != Some(true) || Backend::of_build() == Backend::Cuda,
+        "--speculative on: the rows step runs on CUDA only, and this build is {}",
+        Backend::of_build().label()
+    );
+    llvq_runtime::inkling::set_speculative(spec.unwrap_or(false));
     let enabled = prefix_cache.map(prefix::parse_switch).transpose().map_err(anyhow::Error::msg)?;
     let max_bytes = match prefix_cache_max {
         Some(v) => prefix::parse_size(v).map_err(anyhow::Error::msg)?,
@@ -575,9 +595,13 @@ fn main() -> anyhow::Result<()> {
             Cli::command().print_help()?;
             Ok(())
         }
-        Some(Cmd::Serve { local, prefix_cache, prefix_cache_max, attn_window }) => {
-            serve(&local, prefix_cache.as_deref(), prefix_cache_max.as_deref(), attn_window.as_deref())
-        }
+        Some(Cmd::Serve { local, prefix_cache, prefix_cache_max, attn_window, speculative }) => serve(
+            &local,
+            prefix_cache.as_deref(),
+            prefix_cache_max.as_deref(),
+            attn_window.as_deref(),
+            speculative.as_deref(),
+        ),
         Some(Cmd::Pull { model, from }) => pull(&client, &model, from),
         Some(Cmd::Run { model, prompt, think, verbose, temperature, keepalive }) => {
             run(&client, &model, prompt, RunOpts { think, verbose, temperature, keepalive })

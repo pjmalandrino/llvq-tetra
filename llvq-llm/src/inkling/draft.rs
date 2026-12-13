@@ -148,6 +148,20 @@ struct Prep {
     hob: Tensor,
 }
 
+/// A point of a drafter's context ([`Drafter::mark`]): its positions and the taps of the last one.
+#[derive(Clone)]
+pub struct DrafterMark {
+    held: usize,
+    last: Option<Tensor>,
+}
+
+impl DrafterMark {
+    /// Positions the context held at the mark.
+    pub fn held(&self) -> usize {
+        self.held
+    }
+}
+
 /// The drafter's weights and its context cache for one sequence.
 pub struct Drafter {
     cfg: DraftConfig,
@@ -413,6 +427,28 @@ impl Drafter {
     /// Positions committed to the context.
     pub fn held(&self) -> usize {
         self.held
+    }
+
+    /// The context as it stands, for [`Self::rollback`].
+    pub fn mark(&self) -> DrafterMark {
+        DrafterMark { held: self.held, last: self.last.clone() }
+    }
+
+    /// Forget the positions committed since `m`, as if they had never been appended: the next commit writes at
+    /// `m`'s position. Refused when the context holds fewer positions than `m` (a mark of another sequence, or one
+    /// taken before a reset).
+    pub fn rollback(&mut self, m: &DrafterMark) -> Result<()> {
+        if m.held > self.held {
+            candle_core::bail!("drafter rollback to {} positions; it holds {}", m.held, self.held);
+        }
+        if !self.prealloc {
+            for t in self.keys.iter_mut().chain(self.values.iter_mut()) {
+                *t = t.narrow(1, 0, m.held)?.contiguous()?;
+            }
+        }
+        self.held = m.held;
+        self.last = m.last.clone();
+        Ok(())
     }
 
     /// Forget the sequence.
@@ -1048,6 +1084,50 @@ mod tests {
         assert_eq!(DraftLever::parse_list("old,prep,fused").unwrap(), DraftLever::ALL.to_vec());
         for bad in ["prep", "old,old", "old,quick", "prep,old", ""] {
             assert!(DraftLever::parse_list(bad).is_err(), "{bad} accepted");
+        }
+    }
+
+    /// A rollback forgets the positions after its mark, in both context modes: A, mark, B, rollback, then C drafts
+    /// what A then C drafts on a fresh drafter, bit for bit; a mark past the context is refused.
+    #[test]
+    fn a_rollback_drafts_as_if_the_positions_never_came() {
+        for prealloc in [false, true] {
+            let c = tiny();
+            let mut w = weights(&c, 13);
+            let (head, taps, embed) = (w.remove("head").unwrap(), w.remove("taps").unwrap(), w.remove("embed").unwrap());
+            let new = |w: HashMap<String, Tensor>| {
+                let mut d = Drafter::from_tensors(w, tiny(), &Device::Cpu, DType::F32).unwrap();
+                d.set_context_prealloc(prealloc).unwrap();
+                d
+            };
+            let mut d = new(w.clone());
+            let mut fresh = new(w);
+            let capped = |x: &Tensor| (x.matmul(&head.t()?)? / 30.0)?.tanh()? * 30.0;
+            let emb = |t: u32| embed.narrow(0, t as usize, 1);
+            let chain = |d: &Drafter| -> super::Chain {
+                let mut run = d.begin(17, &emb).unwrap();
+                let h = DraftHead { capped: &capped, raw: None };
+                (0..7).map(|_| run.next_head(d, &h).map(|(t, p)| (t, p.to_bits())).unwrap()).collect()
+            };
+            let (a, b, cc) = (taps.narrow(0, 0, 9).unwrap(), taps.narrow(0, 9, 6).unwrap(), taps.narrow(0, 20, 4).unwrap());
+            d.append(&a).unwrap();
+            let m = d.mark();
+            d.append(&b).unwrap();
+            let after_b = chain(&d);
+            d.rollback(&m).unwrap();
+            assert_eq!(d.held(), 9);
+            d.append(&cc).unwrap();
+            fresh.append(&a).unwrap();
+            fresh.append(&cc).unwrap();
+            assert_eq!(chain(&d), chain(&fresh), "prealloc {prealloc}");
+            assert_ne!(chain(&d), after_b, "the rolled-back positions changed nothing to undo");
+            // drafting right after a rollback reads the mark's last taps: the context of A alone
+            d.rollback(&m).unwrap();
+            let mut only_a = new(weights(&tiny(), 13).into_iter().filter(|(k, _)| !["head", "taps", "embed"].contains(&k.as_str())).collect());
+            only_a.append(&a).unwrap();
+            assert_eq!(chain(&d), chain(&only_a), "prealloc {prealloc}");
+            d.reset().unwrap();
+            assert!(d.rollback(&m).is_err(), "a mark past the context is refused");
         }
     }
 }

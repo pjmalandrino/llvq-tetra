@@ -121,6 +121,15 @@ pub struct LocalModel {
     pub parameter_size: Option<String>,
     #[serde(default)]
     pub bits_per_param: Option<String>,
+    /// The block drafter's weights (`mtp.safetensors`), read only by
+    /// `llvq serve --speculative on`. Not part of the prefix cache's key: the
+    /// drafter changes no bit of the cache.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mtp: Option<PathBuf>,
+    /// The drafter's `config.json` (the checkpoint's own, with its
+    /// `mtp_config`), beside [`Self::mtp`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mtp_config: Option<PathBuf>,
 }
 
 impl LocalModel {
@@ -155,6 +164,14 @@ impl LocalModel {
         if let Some(a) = m.attention.as_mut() {
             abs(a);
         }
+        for p in [m.mtp.as_mut(), m.mtp_config.as_mut()].into_iter().flatten() {
+            abs(p);
+        }
+        anyhow::ensure!(
+            m.mtp.is_some() == m.mtp_config.is_some(),
+            "{}: the drafter needs both \"mtp\" and \"mtp_config\"",
+            path.display()
+        );
         Ok(m)
     }
 
@@ -195,6 +212,15 @@ impl LocalModel {
         }
         v
     }
+
+    /// The drafter's two files, when named: checked at registration, kept
+    /// out of [`Self::paths`] and so out of the prefix cache's key.
+    fn drafter_paths(&self) -> Vec<(&'static str, &Path)> {
+        match (&self.mtp, &self.mtp_config) {
+            (Some(w), Some(c)) => vec![("mtp", w.as_path()), ("mtp_config", c.as_path())],
+            _ => vec![],
+        }
+    }
 }
 
 /// Register the local file `path` in `store` under its name: a manifest of
@@ -204,7 +230,7 @@ impl LocalModel {
 pub fn register(store: &Store, path: &Path) -> anyhow::Result<(ModelName, Manifest)> {
     let path = std::fs::canonicalize(path).map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
     let m = LocalModel::read(&path)?;
-    for (what, p) in m.paths() {
+    for (what, p) in m.paths().into_iter().chain(m.drafter_paths()) {
         anyhow::ensure!(p.exists(), "{}: {what} {} does not exist", path.display(), p.display());
     }
     let name = ModelName::parse(&m.name).map_err(anyhow::Error::msg)?;
@@ -254,18 +280,63 @@ pub trait TurnLm {
     fn load_state(&mut self, _r: &mut dyn std::io::Read) -> anyhow::Result<()> {
         anyhow::bail!("this model does not read a cache")
     }
+    /// Whether a greedy answer goes through [`Self::decode_greedy`] instead
+    /// of one [`Self::feed`] a token. False unless the model says otherwise.
+    fn speculative(&self) -> bool {
+        false
+    }
+    /// Greedy decoding after the prompt the cache holds, several tokens a
+    /// pass, the tokens one feed a token would pick: `first` the pick after
+    /// the prompt, `text` the prompt's ids, at most `max_new` tokens, ended
+    /// before a token of `stop` (not handed). Each pass's tokens go to `sink`
+    /// before the next pass; a `false` from it ends the decoding there, and
+    /// the cache may then hold tokens past the ones taken, so the caller
+    /// rolls back. Returns whether a token of `stop` ended it. The cache
+    /// afterwards holds what one feed a token would have fed: every token
+    /// handed, but the last one when `max_new` ended it.
+    fn decode_greedy(
+        &mut self,
+        _first: u32,
+        _text: &[u32],
+        _max_new: usize,
+        _stop: &[u32],
+        _sink: &mut dyn FnMut(&[u32]) -> bool,
+    ) -> anyhow::Result<bool> {
+        anyhow::bail!("this model decodes one token a feed")
+    }
 }
 
 struct InklingLm {
     model: llvq_llm::inkling::Inkling,
     cache: llvq_llm::inkling::InklingCache,
+    /// The block drafter of `--speculative on`, its context the cache's
+    /// positions since it was last cut. `None`: one feed a token.
+    drafter: Option<llvq_llm::inkling::draft::Drafter>,
+}
+
+impl InklingLm {
+    /// The drafter forgets its context: its drafts get weaker, the tokens do
+    /// not change (every draft is verified).
+    fn cut_drafter(&mut self) {
+        if let Some(d) = self.drafter.as_mut() {
+            if let Err(e) = d.reset() {
+                eprintln!("llvq: the drafter could not forget its context, the answers decode one token a step: {e:#}");
+                self.drafter = None;
+            }
+        }
+    }
 }
 
 impl TurnLm for InklingLm {
-    type Mark = llvq_llm::inkling::InklingMark;
+    type Mark = (llvq_llm::inkling::InklingMark, Option<llvq_llm::inkling::draft::DrafterMark>);
 
     fn feed(&mut self, ids: &[u32]) -> anyhow::Result<Tensor> {
-        // In pieces when the model is set to read a prompt so (`set_prefill_piece`), in one call otherwise.
+        // In pieces when the model is set to read a prompt so (`set_prefill_piece`), in one call otherwise; the
+        // same pieces and the same bits with the drafter's taps kept.
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        if let Some(d) = self.drafter.as_mut() {
+            return Ok(self.model.feed_tapped(&mut self.cache, d, ids)?);
+        }
         Ok(self.model.forward_pieces(ids, &mut self.cache, false)?)
     }
 
@@ -274,15 +345,26 @@ impl TurnLm for InklingLm {
     }
 
     fn mark(&self) -> Self::Mark {
-        self.cache.mark()
+        (self.cache.mark(), self.drafter.as_ref().map(|d| d.mark()))
     }
 
     fn rollback(&mut self, m: &Self::Mark) -> anyhow::Result<()> {
-        Ok(self.cache.rollback(m)?)
+        self.cache.rollback(&m.0)?;
+        let back = match (self.drafter.as_mut(), &m.1) {
+            (Some(d), Some(dm)) => d.rollback(dm).is_ok(),
+            (Some(_), None) => false,
+            (None, _) => true,
+        };
+        if !back {
+            // A mark taken before the drafter's context was cut (a prefix load): it starts again from here.
+            self.cut_drafter();
+        }
+        Ok(())
     }
 
     fn reset(&mut self) {
         self.cache = self.model.new_cache();
+        self.cut_drafter();
     }
 
     fn save_state(&self, w: &mut dyn std::io::Write) -> anyhow::Result<()> {
@@ -290,10 +372,30 @@ impl TurnLm for InklingLm {
     }
 
     fn load_state(&mut self, r: &mut dyn std::io::Read) -> anyhow::Result<()> {
-        // The old cache goes first, so the device never holds both.
+        // The old cache goes first, so the device never holds both. The saved state holds no drafter context: the
+        // drafter reads from here on, at positions counted from here (weaker drafts, the same tokens).
+        self.cut_drafter();
         self.cache = self.model.new_cache();
         self.cache = self.model.read_cache(r)?;
         Ok(())
+    }
+
+    fn speculative(&self) -> bool {
+        self.drafter.is_some()
+    }
+
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    fn decode_greedy(
+        &mut self,
+        first: u32,
+        text: &[u32],
+        max_new: usize,
+        stop: &[u32],
+        sink: &mut dyn FnMut(&[u32]) -> bool,
+    ) -> anyhow::Result<bool> {
+        let d = self.drafter.as_mut().ok_or_else(|| anyhow::anyhow!("decode_greedy without a drafter"))?;
+        let g = self.model.decode_served_spec(&mut self.cache, d, first, text, max_new, stop, sink)?;
+        Ok(g.stopped)
     }
 }
 
@@ -404,6 +506,45 @@ pub fn set_attn_window(a: AttnWindow) {
 /// The arm of this process: the one [`set_attn_window`] set, or `full`.
 pub fn attn_window() -> AttnWindow {
     ATTN_WINDOW.get().copied().unwrap_or_default()
+}
+
+/// `on` or `off`; any other value refused by name.
+pub fn parse_speculative(v: &str) -> Result<bool, String> {
+    match v {
+        "on" => Ok(true),
+        "off" => Ok(false),
+        o => Err(format!("--speculative {o:?}: on or off")),
+    }
+}
+
+static SPECULATIVE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+
+/// Turn the speculative path on for this process, once, before any model
+/// loads (`llvq serve --speculative on`).
+pub fn set_speculative(on: bool) {
+    let _ = SPECULATIVE.set(on);
+}
+
+/// Whether greedy answers of Inkling 2 decode speculatively: what
+/// [`set_speculative`] set, else off, the served default.
+pub fn speculative() -> bool {
+    SPECULATIVE.get().copied().unwrap_or(false)
+}
+
+/// Why a load on `backend` and its stack cannot decode speculatively, or
+/// `None`: the rows step and the fused drafter are CUDA's, under the fused
+/// stack, and the drafter's files must be named.
+fn speculative_refusal(l: &LocalModel, backend: Backend, fused: bool) -> Option<String> {
+    if backend != Backend::Cuda {
+        return Some(format!("--speculative on: the rows step runs on CUDA only, and this build is {}", backend.label()));
+    }
+    if !fused {
+        return Some("--speculative on: the rows step runs under the fused stack, and this local file names candle".into());
+    }
+    if l.mtp.is_none() {
+        return Some("--speculative on: name the drafter's files in \"mtp\" and \"mtp_config\" of the local file".into());
+    }
+    None
 }
 
 /// Whether a load on `backend` and its stack turns the window scores on:
@@ -558,6 +699,47 @@ fn load_model(l: &LocalModel, dev: &Device) -> anyhow::Result<(llvq_llm::inkling
     model.take_launches();
     dev.synchronize()?;
     Ok((model, lines))
+}
+
+/// The block drafter of `--speculative on`, on the fused path, with the rows
+/// units compiled: nothing compiles inside the first answer.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+fn load_drafter(
+    l: &LocalModel,
+    model: &llvq_llm::inkling::Inkling,
+    dev: &Device,
+    lines: &mut Vec<String>,
+) -> anyhow::Result<llvq_llm::inkling::draft::Drafter> {
+    use llvq_llm::inkling::draft::{DraftConfig, DraftLever, Drafter};
+    let (Some(w), Some(c)) = (&l.mtp, &l.mtp_config) else {
+        anyhow::bail!("--speculative on: name the drafter's files in \"mtp\" and \"mtp_config\" of the local file");
+    };
+    if let Some(why) = model.rows_refusal() {
+        anyhow::bail!("--speculative on: the rows step refuses this model: {why}");
+    }
+    anyhow::ensure!(
+        model.head_raw().is_some(),
+        "--speculative on: the fused drafter picks through the int4 head, and this local file names no \"tables\""
+    );
+    let mut d = Drafter::load(w, DraftConfig::from_config(c)?, dev, DType::BF16)?;
+    d.set_lever(DraftLever::Fused)?;
+    model.warm_rows()?;
+    lines.push(format!(
+        "speculative: on for greedy answers, drafter {:.3} GB in BF16 on the fused path, auto rule TUNED (5,0.8,0,0,8,0), sources {}, rows kernels wide and shared",
+        d.weight_bytes() as f64 / 1e9,
+        llvq_llm::inkling::Inkling::served_spec_sources().name()
+    ));
+    Ok(d)
+}
+
+#[cfg(not(all(target_os = "linux", feature = "cuda")))]
+fn load_drafter(
+    _l: &LocalModel,
+    _model: &llvq_llm::inkling::Inkling,
+    _dev: &Device,
+    _lines: &mut Vec<String>,
+) -> anyhow::Result<llvq_llm::inkling::draft::Drafter> {
+    anyhow::bail!("--speculative on: the rows step runs on CUDA only")
 }
 
 /// What identifies the files a local model loads, for the prefix cache's key:
@@ -734,8 +916,18 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store) -> anyhow::Resul
     // Refused before a weight is read; turned on only once the model is loaded.
     let narrow = window_scores_for(window, backend, fused)?;
     let prefix = prefix_cache(store, path, &local, backend, fused, long_prompt(backend, fused), window)?;
+    let spec = speculative();
+    if spec {
+        if let Some(why) = speculative_refusal(&local, backend, fused) {
+            anyhow::bail!("{why}");
+        }
+    }
     let (model, mut lines) = load_model(&local, &dev)?;
     first.append(&mut lines);
+    let drafter = match spec {
+        true => Some(load_drafter(&local, &model, &dev, &mut first)?),
+        false => None,
+    };
     if narrow {
         llvq_llm::inkling::layers::set_window_scores(true);
         first.push("attention: the sliding layers score the keys of their window only (--attn-window narrow, class B)".into());
@@ -753,7 +945,7 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store) -> anyhow::Resul
     for l in &lines {
         eprintln!("llvq: {name}: {l}");
     }
-    let lm = InklingLm { cache: model.new_cache(), model };
+    let lm = InklingLm { cache: model.new_cache(), model, drafter };
     let config = path.file_name().map(|f| f.to_string_lossy().into_owned());
     Ok(InkEngine::with_prefix(lm, chat, local.context.unwrap_or(DEFAULT_CONTEXT), backend.label(), config, prefix))
 }
@@ -1217,32 +1409,61 @@ impl<M: TurnLm> Worker<M> {
         let mut parser = TurnParser::new(&self.chat);
         let mut out = Out { stops: &o.stop, text: String::new(), sent: 0, clean: 0 };
         let mut said: Vec<u32> = Vec::new();
-        let end = loop {
-            let next = pick(&logits, &mut sampler)?;
+        // One picked token through the parser and out to the client: how the turn ends there, or `None` to go on.
+        // Both decoding paths hand every token to it, in order.
+        let mut take = |next: u32| -> Option<End> {
             let deltas = match parser.push_ids(&[next]) {
                 Ok(d) => d,
                 Err(e) => {
                     eprintln!("llvq: the model's turn broke the template's format, the answer ends there: {e:#}");
-                    break End::Refused;
+                    return Some(End::Refused);
                 }
             };
             if next == end_sampling {
-                break End::Turn;
+                return Some(End::Turn);
             }
             said.push(next);
             match out.deltas(deltas, send) {
-                None => break End::Gone,
-                Some(true) => break End::Stop,
+                None => return Some(End::Gone),
+                Some(true) => return Some(End::Stop),
                 // Nothing to send is not nobody to send to: a call's body
                 // streams nothing until its `<|end_message|>`, so no send can
                 // fail while it is written, and the channel is asked.
-                Some(false) if job.events.is_closed() => break End::Gone,
+                Some(false) if job.events.is_closed() => return Some(End::Gone),
                 Some(false) => {}
             }
             if said.len() >= max_new {
-                break End::Length;
+                return Some(End::Length);
             }
-            logits = self.lm.feed(&[next])?;
+            None
+        };
+        let end = if temp == 0.0 && self.lm.speculative() {
+            // Several tokens a pass, each verified: the tokens of the loop below, handed as each pass ends. The
+            // model stops before `end_sampling` without handing it, so it goes to `take` after.
+            let first = pick(&logits, &mut sampler)?;
+            let mut end = None;
+            let stopped = self.lm.decode_greedy(first, &r.ids, max_new, &[end_sampling], &mut |ids: &[u32]| {
+                for &t in ids {
+                    end = take(t);
+                    if end.is_some() {
+                        return false;
+                    }
+                }
+                true
+            })?;
+            match end {
+                Some(e) => e,
+                None if stopped => take(end_sampling).unwrap_or(End::Refused),
+                None => anyhow::bail!("the speculative decoding ended with no stop token and under max_new"),
+            }
+        } else {
+            loop {
+                let next = pick(&logits, &mut sampler)?;
+                if let Some(e) = take(next) {
+                    break e;
+                }
+                logits = self.lm.feed(&[next])?;
+            }
         };
         if end == End::Gone {
             self.drop_answer()?;
@@ -2096,5 +2317,356 @@ mod tests {
             stopped += usize::from(want.0.last() == Some(&Some(true)));
         }
         assert!(stopped > 200, "only {stopped} answers met a stop string");
+    }
+
+    // -----------------------------------------------------------------------
+    // The speculative path (`llvq serve --speculative on`) against the plain one.
+    // -----------------------------------------------------------------------
+
+    use llvq_llm::decode::{self as engine_decode, AutoK, Committed, DraftSource, Exactness, Policy, Sources, Target};
+    use std::rc::Rc;
+
+    /// A model's pick after a history.
+    type NextFn = Rc<dyn Fn(&[u32]) -> u32>;
+
+    /// The model that writes `answer` after any prompt: the pick after a history is the token of `answer` after the
+    /// longest stretch of its start the history ends with, its first token when none. One-hot logits.
+    fn scripted(answer: Vec<u32>) -> NextFn {
+        Rc::new(move |h: &[u32]| {
+            let i = (1..answer.len()).rev().find(|&i| h.ends_with(&answer[..i])).unwrap_or(0);
+            answer[i]
+        })
+    }
+
+    /// Seconds of a plain step and of a rows pass of T rows (the L40S's base ratios, rounded): a clock that moves
+    /// by fixed costs, so every decision of the auto rule is reproducible.
+    const STEP_S: f64 = 1.0;
+    const ROWS_S: [f64; 9] = [0.0, 1.33, 1.55, 1.75, 1.79, 1.95, 2.1, 2.25, 2.4];
+
+    /// What the speculative path did over a worker's life.
+    #[derive(Default, Debug)]
+    struct SpecCount {
+        /// One-row steps, by `feed` of one id or by the engine.
+        steps: usize,
+        /// Rows passes, and the drafts they kept.
+        passes: usize,
+        accepted: usize,
+        /// Calls of `decode_greedy`.
+        calls: usize,
+    }
+
+    /// [`scripted`] as a [`TurnLm`]: the cache is the history. With `spec`, greedy answers go through the decode
+    /// engine on [`HostTarget`] with [`HostHead`] and the served sources, as the CUDA model's do.
+    struct Scripted {
+        next: NextFn,
+        ctx: Vec<u32>,
+        spec: bool,
+        n: SpecCount,
+        /// Dropped at the first decoding call: the client leaves.
+        rx: Option<tokio::sync::mpsc::Receiver<Event>>,
+    }
+
+    impl TurnLm for Scripted {
+        type Mark = usize;
+
+        fn feed(&mut self, ids: &[u32]) -> anyhow::Result<Tensor> {
+            self.ctx.extend_from_slice(ids);
+            if ids.len() == 1 {
+                self.n.steps += 1;
+                self.rx = None;
+            }
+            let mut v = vec![0f32; test_ink::VOCAB];
+            v[(self.next)(&self.ctx) as usize] = 10.0;
+            Ok(Tensor::from_vec(v, (1, test_ink::VOCAB), &Device::Cpu)?)
+        }
+
+        fn held(&self) -> usize {
+            self.ctx.len()
+        }
+
+        fn mark(&self) -> usize {
+            self.ctx.len()
+        }
+
+        fn rollback(&mut self, m: &usize) -> anyhow::Result<()> {
+            anyhow::ensure!(*m <= self.ctx.len(), "a mark past the cache");
+            self.ctx.truncate(*m);
+            Ok(())
+        }
+
+        fn reset(&mut self) {
+            self.ctx.clear();
+        }
+
+        fn speculative(&self) -> bool {
+            self.spec
+        }
+
+        fn decode_greedy(
+            &mut self,
+            first: u32,
+            text: &[u32],
+            max_new: usize,
+            stop: &[u32],
+            sink: &mut dyn FnMut(&[u32]) -> bool,
+        ) -> anyhow::Result<bool> {
+            self.n.calls += 1;
+            self.rx = None;
+            let mut t = HostTarget { next: self.next.clone(), ctx: &mut self.ctx, stop: stop.to_vec(), clock: 0.0, n: &mut self.n };
+            let mut head = HostHead { next: t.next.clone(), chain: vec![] };
+            let policy = Policy::Auto(AutoK::TUNED, Sources::parse("copy-gate+head").unwrap());
+            Ok(engine_decode::decode_stream(&mut t, &mut head, first, text, max_new, policy, sink)?.stopped)
+        }
+    }
+
+    /// The scripted model as a decode target: a rows pass reads each row's pick off the history it would see.
+    struct HostTarget<'a> {
+        next: NextFn,
+        ctx: &'a mut Vec<u32>,
+        stop: Vec<u32>,
+        clock: f64,
+        n: &'a mut SpecCount,
+    }
+
+    impl Target for HostTarget<'_> {
+        type Taps = ();
+        type Mark = usize;
+
+        fn feed(&mut self, prompt: &[u32], _taps: bool) -> llvq_llm::candle::Result<(u32, Vec<()>)> {
+            self.ctx.extend_from_slice(prompt);
+            Ok(((self.next)(self.ctx), vec![]))
+        }
+        fn step(&mut self, id: u32, taps: bool) -> llvq_llm::candle::Result<(u32, Option<()>)> {
+            self.ctx.push(id);
+            self.clock += STEP_S;
+            self.n.steps += 1;
+            Ok(((self.next)(self.ctx), taps.then_some(())))
+        }
+        fn max_rows(&self) -> usize {
+            8
+        }
+        fn exactness(&self) -> Exactness {
+            Exactness::BitIdentical
+        }
+        fn rows(
+            &mut self,
+            rows: &[u32],
+            taps: bool,
+            gate: &dyn Fn(&[u32]) -> (usize, usize),
+        ) -> llvq_llm::candle::Result<(Vec<u32>, usize, Option<()>)> {
+            let mut h = self.ctx.clone();
+            let picks: Vec<u32> = rows
+                .iter()
+                .map(|&r| {
+                    h.push(r);
+                    (self.next)(&h)
+                })
+                .collect();
+            let (a, c) = gate(&picks);
+            engine_decode::check_gate(a, c, rows.len())?;
+            self.ctx.extend_from_slice(&rows[..c]);
+            self.clock += ROWS_S[rows.len()];
+            self.n.passes += 1;
+            self.n.accepted += a;
+            Ok((picks, a, taps.then_some(())))
+        }
+        fn mark(&self) -> usize {
+            self.ctx.len()
+        }
+        fn rollback(&mut self, m: &usize) -> llvq_llm::candle::Result<()> {
+            self.ctx.truncate(*m);
+            Ok(())
+        }
+        fn reset(&mut self) -> llvq_llm::candle::Result<()> {
+            Ok(())
+        }
+        fn stop_tokens(&self) -> &[u32] {
+            &self.stop
+        }
+        fn now(&self) -> f64 {
+            self.clock
+        }
+    }
+
+    /// A block drafter on the host: right three times in four, confident when right.
+    struct HostHead {
+        next: NextFn,
+        chain: Vec<u32>,
+    }
+
+    impl<'a> DraftSource<HostTarget<'a>> for HostHead {
+        fn needs_taps(&self) -> bool {
+            true
+        }
+        fn reset(&mut self) -> llvq_llm::candle::Result<()> {
+            Ok(())
+        }
+        fn observe(&mut self, _t: &mut HostTarget<'a>, _taps: Option<()>, _at: Committed) -> llvq_llm::candle::Result<()> {
+            Ok(())
+        }
+        fn begin(&mut self, t: &mut HostTarget<'a>, anchor: u32) -> llvq_llm::candle::Result<()> {
+            self.chain = t.ctx.clone();
+            self.chain.push(anchor);
+            t.clock += 0.02;
+            Ok(())
+        }
+        fn next(&mut self, t: &mut HostTarget<'a>) -> llvq_llm::candle::Result<(u32, f32)> {
+            let right = (self.next)(&self.chain);
+            let wrong = self.chain.len() % 4 == 3;
+            let tok = if wrong { (right + 1) % 256 } else { right };
+            self.chain.push(tok);
+            t.clock += 0.05;
+            Ok((tok, if wrong { 0.4 } else { 0.95 }))
+        }
+        fn block(&mut self, _t: &mut HostTarget<'a>, _text: &[u32], _anchor: u32, _k: usize, _room: usize) -> llvq_llm::candle::Result<Vec<u32>> {
+            Ok(vec![])
+        }
+    }
+
+    /// A text of `n` bytes of short words that does not repeat for long.
+    fn prose(n: usize, seed: u64) -> String {
+        const W: [&str; 12] = ["fn", "let", "map", "the", "cat", "sat", "on", "a", "mat", "when", "it", "rains"];
+        let mut x = seed;
+        let mut s = String::new();
+        while s.len() < n {
+            x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            s.push_str(W[(x >> 33) as usize % W.len()]);
+            s.push(if (x >> 20).is_multiple_of(7) { '\n' } else { ' ' });
+        }
+        s
+    }
+
+    /// The case `name`: the user's message and the model's answer. `edit` writes the message back with every `cat`
+    /// renamed `dog`; `chat` writes prose of its own.
+    fn spec_case(name: &str) -> (String, String) {
+        let file = prose(600, 3);
+        match name {
+            "edit" => (format!("Rename cat to dog:\n{file}"), file.replace("cat", "dog")),
+            _ => ("Say something.".into(), prose(300, 9)),
+        }
+    }
+
+    fn scripted_worker(answer: &str, spec: bool) -> Worker<Scripted> {
+        let chat = InkChat::new(test_ink::byte_tokenizer()).unwrap();
+        let words = format!("<|message_model|><|content_text|>{answer}<|end_message|><|content_model_end_sampling|>");
+        let ids = chat.tokenizer().encode(words.as_str(), false).unwrap().get_ids().to_vec();
+        let lm = Scripted { next: scripted(ids), ctx: Vec::new(), spec, n: SpecCount::default(), rx: None };
+        Worker { lm, chat, context: 8192, backend: "script".into(), config: None, held: Vec::new(), prefix: None }
+    }
+
+    /// One request: every event as text, then the deltas (their count is how the answer streamed).
+    fn ask_events(w: &mut Worker<Scripted>, msgs: &[(Role, String)], options: crate::engine::Options) -> (Vec<String>, String, usize) {
+        let (tx, mut rx) = tokio::sync::mpsc::channel(100_000);
+        let msgs = msgs.iter().map(|(role, c)| Msg { role: *role, content: c.clone() }).collect();
+        let job = Job {
+            request: crate::engine::Request { prompt: Prompt::Chat(msgs), think: false, options },
+            events: tx,
+            keep_alive: crate::engine::KeepAlive::Forever,
+            queued_at: Instant::now(),
+            patience: None,
+        };
+        w.run(&job, Duration::ZERO);
+        let (mut ev, mut text, mut deltas) = (vec![], String::new(), 0);
+        while let Ok(e) = rx.try_recv() {
+            match e {
+                Event::Accepted { prompt_tokens, cached } => ev.push(format!("accepted {prompt_tokens} {cached}")),
+                Event::Delta { content, thinking } => {
+                    text.push_str(&content);
+                    text.push_str(&thinking);
+                    deltas += 1;
+                }
+                Event::Error { status, message } => ev.push(format!("error {status} {message}")),
+                Event::Done(s) => ev.push(format!(
+                    "done {} eval {} prompt {} cached {}",
+                    s.done_reason, s.eval_count, s.prompt_eval_count, s.prompt_eval_cached_count
+                )),
+            }
+        }
+        (ev, text, deltas)
+    }
+
+    /// Two turns of one conversation under `options`: per turn the events, the text, the cache after it and the
+    /// lengths of the held segments; the worker's counts.
+    #[allow(clippy::type_complexity)]
+    fn conversation(name: &str, spec: bool, options: &crate::engine::Options) -> (Vec<(Vec<String>, String, Vec<u32>, Vec<usize>)>, SpecCount, usize) {
+        let (user, answer) = spec_case(name);
+        let mut w = scripted_worker(&answer, spec);
+        let mut msgs = vec![(Role::System, "You are terse.".to_string()), (Role::User, user)];
+        let mut turns = vec![];
+        let mut deltas = 0;
+        for _ in 0..2 {
+            let (ev, text, d) = ask_events(&mut w, &msgs, options.clone());
+            deltas += d;
+            turns.push((ev, text.clone(), w.lm.ctx.clone(), w.held.iter().map(|h| h.len).collect()));
+            msgs.push((Role::Assistant, text));
+            msgs.push((Role::User, "Again.".into()));
+        }
+        (turns, std::mem::take(&mut w.lm.n), deltas)
+    }
+
+    /// Greedy answers on the speculative path are the plain path's: the same events (text, done reason, eval count,
+    /// cached count), the same cache after each turn and the same held segments, over two turns, under a token cap
+    /// (1, 5, 37 and none) and a stop string; on an edit the passes keep drafts, and the answer streams in many
+    /// deltas.
+    #[test]
+    fn speculative_answers_are_the_plain_answers() {
+        let caps: [Option<i64>; 4] = [None, Some(1), Some(5), Some(37)];
+        let mut stopped = 0;
+        for name in ["edit", "chat"] {
+            for cap in caps {
+                for stop in [vec![], vec!["dog".to_string()], vec!["rains".to_string()]] {
+                    let options = crate::engine::Options { num_predict: cap, stop: stop.clone(), ..Default::default() };
+                    let (want, plain, _) = conversation(name, false, &options);
+                    let (got, n, deltas) = conversation(name, true, &options);
+                    assert_eq!(got, want, "{name} cap {cap:?} stop {stop:?}");
+                    if cap.is_none() && stop.iter().any(|t| spec_case(name).1.contains(t.as_str())) {
+                        assert!(want[0].0.last().unwrap().starts_with("done stop"), "{:?}", want[0].0);
+                        assert!(want[0].1.len() < spec_case(name).1.len(), "{name} {stop:?}: the stop string never came");
+                        stopped += 1;
+                    }
+                    assert_eq!((plain.calls, plain.passes), (0, 0));
+                    assert_eq!(n.calls, 2, "{name} cap {cap:?} stop {stop:?}: both turns decode speculatively");
+                    if name == "edit" && cap.is_none() && stop.is_empty() {
+                        assert!(n.accepted > 400, "{name}: {n:?}");
+                        assert!(n.steps + n.passes < plain.steps / 3, "{name}: {n:?} against {} steps", plain.steps);
+                        assert!(deltas > 100, "{name}: the answer came in {deltas} deltas");
+                    }
+                }
+            }
+        }
+        assert!(stopped >= 3, "{stopped} answers met a stop string");
+    }
+
+    /// A temperature above zero, or a model that does not decode speculatively, stays on the plain path.
+    #[test]
+    fn a_sampled_answer_stays_plain() {
+        let (user, answer) = spec_case("chat");
+        let mut w = scripted_worker(&answer, true);
+        let msgs = [(Role::User, user)];
+        let options = crate::engine::Options { temperature: Some(0.7), num_predict: Some(20), ..Default::default() };
+        let (ev, _, _) = ask_events(&mut w, &msgs, options);
+        assert!(ev.last().unwrap().starts_with("done length eval 20"), "{ev:?}");
+        assert_eq!((w.lm.n.calls, w.lm.n.passes), (0, 0));
+    }
+
+    /// A client that leaves stops the speculative decoding at the pass it left in, and the answer is not kept.
+    #[test]
+    fn a_client_that_leaves_stops_the_speculative_decoding() {
+        let (user, answer) = spec_case("edit");
+        let mut w = scripted_worker(&answer, true);
+        let (tx, rx) = tokio::sync::mpsc::channel(100_000);
+        w.lm.rx = Some(rx);
+        let msgs = vec![Msg { role: Role::User, content: user }];
+        let job = Job {
+            request: crate::engine::Request { prompt: Prompt::Chat(msgs), think: false, options: Default::default() },
+            events: tx,
+            keep_alive: crate::engine::KeepAlive::Forever,
+            queued_at: Instant::now(),
+            patience: None,
+        };
+        w.run(&job, Duration::ZERO);
+        assert_eq!(w.lm.n.calls, 1);
+        assert!(w.lm.n.steps + w.lm.n.passes <= 2, "the engine decoded {:?} for nobody", w.lm.n);
+        assert_eq!(w.lm.ctx.len(), w.held.last().unwrap().len, "the answer was dropped");
     }
 }

@@ -213,12 +213,57 @@ pub fn generate<T: Target, S: DraftSource<T>>(t: &mut T, src: &mut S, prompt: &[
 /// A target of one row ([`Target::max_rows`] 1) has no rows pass to verify drafts with: every policy is plain decoding
 /// there.
 pub fn decode_from<T: Target, S: DraftSource<T>>(t: &mut T, src: &mut S, first: u32, prompt: &[u32], max_new: usize, policy: Policy) -> Result<GenOut> {
+    decode_stream(t, src, first, prompt, max_new, policy, &mut |_| true)
+}
+
+/// [`decode_from`] that hands the emitted tokens to `sink` as the passes emit them: the first token, then each
+/// pass's kept drafts and the target's pick after them, in order, before the next pass runs. When `sink` returns
+/// `false` the generation stops there ([`GenOut::cancelled`]): the cache then holds what the passes so far committed,
+/// which may run past the tokens the caller took, so a caller that stops a generation rolls the cache back. The
+/// decisions of every policy do not read the sink, so a sink that always returns `true` changes nothing.
+pub fn decode_stream<T: Target, S: DraftSource<T>>(
+    t: &mut T,
+    src: &mut S,
+    first: u32,
+    prompt: &[u32],
+    max_new: usize,
+    policy: Policy,
+    sink: &mut dyn FnMut(&[u32]) -> bool,
+) -> Result<GenOut> {
+    let mut em = Emit::new(sink);
     if t.max_rows() < 2 {
-        return fixed::plain_loop(t, first, max_new);
+        return fixed::plain_loop(t, first, max_new, &mut em);
     }
     match policy {
-        Policy::Plain => fixed::plain_loop(t, first, max_new),
-        Policy::Fixed(k) => fixed::fixed_loop(t, src, first, prompt, max_new, k),
-        Policy::Auto(a, s) => auto::run(t, src, first, prompt, max_new, a, s),
+        Policy::Plain => fixed::plain_loop(t, first, max_new, &mut em),
+        Policy::Fixed(k) => fixed::fixed_loop(t, src, first, prompt, max_new, k, &mut em),
+        Policy::Auto(a, s) => auto::run(t, src, first, prompt, max_new, a, s, &mut em),
+    }
+}
+
+/// The tokens a generation has handed to its sink so far ([`decode_stream`]).
+pub(crate) struct Emit<'a> {
+    sink: &'a mut dyn FnMut(&[u32]) -> bool,
+    sent: usize,
+    cancelled: bool,
+}
+
+impl<'a> Emit<'a> {
+    pub(crate) fn new(sink: &'a mut dyn FnMut(&[u32]) -> bool) -> Self {
+        Emit { sink, sent: 0, cancelled: false }
+    }
+
+    /// Hand the tokens of `emitted` not handed yet to the sink. `false` once the sink refused.
+    pub(crate) fn flush(&mut self, emitted: &[u32]) -> bool {
+        if !self.cancelled && emitted.len() > self.sent {
+            self.cancelled = !(self.sink)(&emitted[self.sent..]);
+            self.sent = emitted.len();
+        }
+        !self.cancelled
+    }
+
+    /// Whether the sink stopped the generation.
+    pub(crate) fn cancelled(&self) -> bool {
+        self.cancelled
     }
 }

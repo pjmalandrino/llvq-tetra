@@ -19,7 +19,7 @@
 use candle_core::Result;
 
 use super::copy::{self, CopyConfig, CopyGate, GateState};
-use super::{Committed, Target};
+use super::{Committed, Emit, Target};
 #[cfg(test)]
 use crate::inkling::ROWS_MAX;
 
@@ -217,8 +217,10 @@ pub struct GenOut {
     /// The Mac's fixed-k loop with `LLVQ_SPEC_PHASES` set (a measurement mode; the device drained at each boundary):
     /// seconds in the verify call and its read back, the ring commit, the drafter's append.
     pub parts: [f64; 3],
-    /// Whether a stop token ended the generation (else `max_new` did).
+    /// Whether a stop token ended the generation (else `max_new` did, or the sink).
     pub stopped: bool,
+    /// Whether the sink of [`super::decode_stream`] stopped the generation.
+    pub cancelled: bool,
 }
 
 /// The tests' fake models: a target and its head in one object, the shape the auto loop had before [`Target`] and
@@ -458,8 +460,9 @@ fn rows_pass<T: Target, S: super::DraftSource<T>>(
 /// Greedy decoding with the number of drafts chosen pass by pass (`--spec-k auto`), from `first` (the target's
 /// pick after `prompt`, read by the caller, the head's taps of the prompt given when `src.head`). Every emitted
 /// token is the target's pick, whatever is chosen. The rule is `auto.rule`'s: [`calibrated_loop`] or
-/// [`bucket_loop`]. `head` is read only when `src.head`.
-pub fn run<T: Target, S: super::DraftSource<T>>(
+/// [`bucket_loop`]. `head` is read only when `src.head`. Each pass's tokens go to `em` before the next pass.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn run<T: Target, S: super::DraftSource<T>>(
     t: &mut T,
     head: &mut S,
     first: u32,
@@ -467,6 +470,7 @@ pub fn run<T: Target, S: super::DraftSource<T>>(
     max_new: usize,
     auto: AutoK,
     src: Sources,
+    em: &mut Emit,
 ) -> Result<GenOut> {
     let kmax = auto.kmax;
     let rows_max = t.max_rows();
@@ -482,10 +486,12 @@ pub fn run<T: Target, S: super::DraftSource<T>>(
     }
     let stop = t.stop_tokens().to_vec();
     let mut out = match auto.rule {
-        AutoRule::Calibrated(c) => calibrated_loop(t, head, first, prompt, max_new, &stop, kmax, c, src, prior),
-        AutoRule::Buckets { tau } => bucket_loop(t, head, first, prompt, max_new, &stop, kmax, tau, src, prior),
+        AutoRule::Calibrated(c) => calibrated_loop(t, head, first, prompt, max_new, &stop, kmax, c, src, prior, em),
+        AutoRule::Buckets { tau } => bucket_loop(t, head, first, prompt, max_new, &stop, kmax, tau, src, prior, em),
     }?;
-    out.stopped = out.tokens.len() < max_new;
+    em.flush(&out.tokens);
+    out.cancelled = em.cancelled();
+    out.stopped = !out.cancelled && out.tokens.len() < max_new;
     Ok(out)
 }
 
@@ -577,7 +583,7 @@ pub(crate) fn auto_loop<T: AutoTarget>(t: &mut T, first: u32, prompt: &[u32], ma
         AutoRule::Buckets { .. } => super::linear_prior(ROWS_MAX, 0.5),
     };
     let mut j = Joined { inner: t, stop: stop.to_vec(), prior };
-    run(&mut j, &mut JoinedHead, first, prompt, max_new, auto, src)
+    run(&mut j, &mut JoinedHead, first, prompt, max_new, auto, src, &mut Emit::new(&mut |_| true))
 }
 
 /// The name the tests give [`Sources`], the name it had before the [`super::DraftSource`] trait.
@@ -612,6 +618,7 @@ fn calibrated_loop<T: Target, S: super::DraftSource<T>>(
     auto: Calibrated,
     src: Sources,
     prior: Vec<f64>,
+    em: &mut Emit,
 ) -> Result<GenOut> {
     let rows_max = prior.len() - 1;
     let mut anchor = first;
@@ -634,7 +641,7 @@ fn calibrated_loop<T: Target, S: super::DraftSource<T>>(
         if src.copy.is_some() {
             text.push(anchor);
         }
-        if out.tokens.len() == max_new {
+        if !em.flush(&out.tokens) || out.tokens.len() == max_new {
             break;
         }
         if plain_left > 0 || costs.plain.n == 0 {
@@ -919,6 +926,7 @@ fn bucket_loop<T: Target, S: super::DraftSource<T>>(
     tau: f32,
     src: Sources,
     prior: Vec<f64>,
+    em: &mut Emit,
 ) -> Result<GenOut> {
     if src.gate.is_some() {
         candle_core::bail!("greedy_auto: the bucket rule has no copy gate (source {})", src.name());
@@ -941,7 +949,7 @@ fn bucket_loop<T: Target, S: super::DraftSource<T>>(
         if src.copy.is_some() {
             text.push(anchor);
         }
-        if out.tokens.len() == max_new {
+        if !em.flush(&out.tokens) || out.tokens.len() == max_new {
             break;
         }
         let mut drafts: Vec<(u32, f32)> = vec![];
@@ -2020,5 +2028,63 @@ mod tests {
         assert_eq!(st.choose_rates(&[st.copy_rate(); 7]), 0);
         st.copy_acc = COPY_PRIOR;
         assert!(st.choose_rates(&[st.copy_rate(); 7]) > 0);
+    }
+
+    /// [`run`] on a fake model with `sink` ([`super::super::decode_stream`]'s path), under `auto`.
+    fn run_sink(name: &str, s: &str, max_new: usize, auto: AutoK, sink: &mut dyn FnMut(&[u32]) -> bool) -> GenOut {
+        let (prompt, m) = case(name);
+        let (mut fake, first) = Fake::new(m, &prompt);
+        let mut j = Joined { inner: &mut fake, stop: vec![STOP], prior: ROWS_PRIOR.to_vec() };
+        super::run(&mut j, &mut JoinedHead, first, &prompt, max_new, auto, DraftSource::parse(s).unwrap(), &mut Emit::new(sink)).unwrap()
+    }
+
+    /// The sink sees every emitted token once, in order, pass by pass: one call a pass at least (the server streams
+    /// a run of tokens as soon as its pass is verified), and the generation it watched is the one without a sink.
+    #[test]
+    fn the_sink_sees_every_token_pass_by_pass() {
+        for name in ["edit", "fresh", "rewrite", "chatter"] {
+            for max_new in [1, 7, 30, 301] {
+                for s in SOURCES {
+                    for auto in [AutoK::TUNED, kmin2()] {
+                        let mut seen: Vec<Vec<u32>> = vec![];
+                        let g = run_sink(name, s, max_new, auto, &mut |t: &[u32]| {
+                            seen.push(t.to_vec());
+                            true
+                        });
+                        let all: Vec<u32> = seen.concat();
+                        assert_eq!(all, g.tokens, "{name} {max_new} {s}");
+                        assert!(seen.iter().all(|t| !t.is_empty()), "an empty slice handed to the sink");
+                        assert!(seen.len() >= g.passes.max(1), "{name} {max_new} {s}: {} sink calls for {} passes", seen.len(), g.passes);
+                        let (prompt, m) = case(name);
+                        let (mut fake, first) = Fake::new(m, &prompt);
+                        let plain = auto_loop(&mut fake, first, &prompt, max_new, &[STOP], auto, DraftSource::parse(s).unwrap()).unwrap();
+                        assert_eq!((g.pass_log, g.cancelled, g.stopped), (plain.pass_log, false, plain.stopped), "{name} {max_new} {s}");
+                    }
+                }
+            }
+        }
+    }
+
+    /// A sink that refuses stops the generation after the slice it refused: the tokens so far are plain decoding's,
+    /// at most one pass past the refusal, and the generation says it was cancelled, not stopped.
+    #[test]
+    fn a_sink_that_refuses_ends_the_generation() {
+        for name in ["edit", "rewrite", "chatter"] {
+            let (prompt, m) = case(name);
+            let want = plain_ref(m.as_ref(), &prompt, 400);
+            for s in SOURCES {
+                for at in [1usize, 5, 40] {
+                    let mut taken = 0;
+                    let g = run_sink(name, s, 400, AutoK::TUNED, &mut |t: &[u32]| {
+                        taken += t.len();
+                        taken < at
+                    });
+                    assert!(g.cancelled && !g.stopped, "{name} {s} at {at}: cancelled {} stopped {}", g.cancelled, g.stopped);
+                    assert_eq!(g.tokens[..], want[..g.tokens.len()], "{name} {s} at {at}");
+                    assert!(g.tokens.len() >= at && g.tokens.len() < at + ROWS_MAX, "{name} {s} at {at}: {} tokens", g.tokens.len());
+                    assert_eq!(taken, g.tokens.len(), "every emitted token went to the sink");
+                }
+            }
+        }
     }
 }

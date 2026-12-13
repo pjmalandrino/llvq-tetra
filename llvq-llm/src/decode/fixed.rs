@@ -5,11 +5,11 @@
 use candle_core::Result;
 
 use super::auto::{gate_of, GenOut};
-use super::{Committed, DraftSource, Target};
+use super::{Committed, DraftSource, Emit, Target};
 
 /// Plain greedy decoding from `first` (the target's pick after what its cache holds): one served step a token, up to
-/// `max_new` tokens or a stop token (not kept).
-pub fn plain_loop<T: Target>(t: &mut T, first: u32, max_new: usize) -> Result<GenOut> {
+/// `max_new` tokens or a stop token (not kept), each token handed to `em` before the step that follows it.
+pub(crate) fn plain_loop<T: Target>(t: &mut T, first: u32, max_new: usize, em: &mut Emit) -> Result<GenOut> {
     let stop = t.stop_tokens().to_vec();
     let (mut anchor, mut margin) = (first, t.margin(0));
     let mut out = GenOut::default();
@@ -17,7 +17,7 @@ pub fn plain_loop<T: Target>(t: &mut T, first: u32, max_new: usize) -> Result<Ge
     while out.tokens.len() < max_new && !stop.contains(&anchor) {
         out.tokens.push(anchor);
         out.margins.extend(margin);
-        if out.tokens.len() == max_new {
+        if !em.flush(&out.tokens) || out.tokens.len() == max_new {
             break;
         }
         let tp = t.now();
@@ -26,16 +26,27 @@ pub fn plain_loop<T: Target>(t: &mut T, first: u32, max_new: usize) -> Result<Ge
         out.passes += 1;
         out.pass_log.push((1, 0, t.now() - tp, 0.0));
     }
+    em.flush(&out.tokens);
+    out.cancelled = em.cancelled();
     out.decode_s = t.now() - t1;
-    out.stopped = out.tokens.len() < max_new;
+    out.stopped = !out.cancelled && out.tokens.len() < max_new;
     Ok(out)
 }
 
 /// Greedy decoding with up to `k` drafts a pass from `src` ([`DraftSource::block`]), from `first` (the target's pick
 /// after `prompt`, which its cache holds). A pass of no draft is a served step; a pass of drafts is a rows pass whose
 /// drafts are kept while they equal the target's picks, and which commits what plain decoding would have fed
-/// ([`super::auto::rows_to_commit`]). The emitted tokens are the target's greedy picks whatever the source drafts.
-pub fn fixed_loop<T: Target, S: DraftSource<T>>(t: &mut T, src: &mut S, first: u32, prompt: &[u32], max_new: usize, k: usize) -> Result<GenOut> {
+/// ([`super::auto::rows_to_commit`]). The emitted tokens are the target's greedy picks whatever the source drafts, each
+/// pass's handed to `em` before the next pass.
+pub(crate) fn fixed_loop<T: Target, S: DraftSource<T>>(
+    t: &mut T,
+    src: &mut S,
+    first: u32,
+    prompt: &[u32],
+    max_new: usize,
+    k: usize,
+    em: &mut Emit,
+) -> Result<GenOut> {
     if k == 0 || k + 1 > t.max_rows() {
         candle_core::bail!("decode: {k} drafts a pass, the target's rows pass takes 1 to {}", t.max_rows().saturating_sub(1));
     }
@@ -50,7 +61,7 @@ pub fn fixed_loop<T: Target, S: DraftSource<T>>(t: &mut T, src: &mut S, first: u
         out.tokens.push(anchor);
         out.margins.extend(margin);
         text.push(anchor);
-        if out.tokens.len() == max_new {
+        if !em.flush(&out.tokens) || out.tokens.len() == max_new {
             break;
         }
         let room = max_new - out.tokens.len();
@@ -95,7 +106,9 @@ pub fn fixed_loop<T: Target, S: DraftSource<T>>(t: &mut T, src: &mut S, first: u
         anchor = picks[a];
         margin = t.margin(a);
     }
+    em.flush(&out.tokens);
+    out.cancelled = em.cancelled();
     out.decode_s = t.now() - t1;
-    out.stopped = out.tokens.len() < max_new;
+    out.stopped = !out.cancelled && out.tokens.len() < max_new;
     Ok(out)
 }
