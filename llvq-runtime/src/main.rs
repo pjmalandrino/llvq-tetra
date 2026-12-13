@@ -4,7 +4,7 @@
 //! llvq serve                       start the server on LLVQ_HOST (127.0.0.1:11435)
 //! llvq serve --local inkling.json  also serve a model named by a local file (Inkling 2)
 //! llvq serve --prefix-cache off    no prefix cache on disk (on by default on Metal and the CPU)
-//! llvq serve --speculative on     greedy Inkling 2 answers several tokens a pass (CUDA; off by default)
+//! llvq serve --speculative off    greedy Inkling 2 answers one token a step (CUDA decodes several a pass by default)
 //! llvq serve --attn-q8 off        Inkling 2's attention weights in BF16 (CUDA serves int8 g64 by default, class B)
 //! llvq serve --p1 five            the phase 1 levers of Inkling 2's decode step (CUDA; none by default)
 //! llvq pull qwen3:4b               download, check size and sha256, register
@@ -73,7 +73,10 @@ enum Cmd {
         /// Inkling 2 on CUDA: decode greedy answers (temperature 0) several
         /// tokens a pass, drafted by the block drafter and by copies of the
         /// prompt, each verified, the tokens those of one step a token. Needs
-        /// "mtp" and "mtp_config" in the local file. Default off.
+        /// "mtp" and "mtp_config" in the local file. Default: on where the
+        /// load can (CUDA, fused stack, the drafter named), else the plain
+        /// loop with the reason in the log. Asked on, refused by name where
+        /// it cannot run.
         #[arg(long = "speculative", value_name = "on|off")]
         speculative: Option<String>,
         /// Inkling 2 on CUDA, fused stack: the attention weights in int8 g64

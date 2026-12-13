@@ -121,8 +121,8 @@ pub struct LocalModel {
     pub parameter_size: Option<String>,
     #[serde(default)]
     pub bits_per_param: Option<String>,
-    /// The block drafter's weights (`mtp.safetensors`), read only by
-    /// `llvq serve --speculative on`. Not part of the prefix cache's key: the
+    /// The block drafter's weights (`mtp.safetensors`), read only by the
+    /// speculative loop (on CUDA by default, `llvq serve --speculative`). Not part of the prefix cache's key: the
     /// drafter changes no bit of the cache.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mtp: Option<PathBuf>,
@@ -520,8 +520,10 @@ pub fn parse_speculative(v: &str) -> Result<bool, String> {
 /// Whether greedy answers of Inkling 2 decode speculatively when
 /// `--speculative` is not given, on a load that can (CUDA, fused stack, the
 /// drafter named in the local file). A load that cannot decodes one token a
-/// step, and its log says why.
-pub const SPECULATIVE_SERVED_ON_CUDA: bool = false;
+/// step, and its log says why. On since the operator's go of 2026-12-13; the
+/// tokens are those of the plain loop, so the answers do not change.
+/// `--speculative off` gets the plain loop back.
+pub const SPECULATIVE_SERVED_ON_CUDA: bool = true;
 
 static SPECULATIVE: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
 
@@ -2259,6 +2261,21 @@ mod tests {
         assert_eq!(attn_q8_for(None, Backend::Cuda, false), Ok(false));
         assert_eq!(attn_q8_for(None, Backend::Metal, true), Ok(false));
         assert_eq!(attn_q8_for(None, Backend::Cpu, false), Ok(false));
+    }
+
+    /// Greedy answers on CUDA under the fused stack decode speculatively by default when the local file names the
+    /// drafter (the operator's go of 2026-12-13); without it the plain loop, said once in the log, by name;
+    /// `--speculative off` the plain loop, silently, as asked.
+    #[test]
+    fn cuda_decodes_speculatively_by_default_when_the_drafter_is_named() {
+        assert_eq!(speculative_for(None, Backend::Cuda, true, true), Ok((true, None)));
+        let (on, line) = speculative_for(None, Backend::Cuda, true, false).unwrap();
+        assert!(!on);
+        let line = line.expect("the plain loop on CUDA by default is named in the log");
+        assert!(line.contains("speculative: off") && line.contains("\"mtp\""), "{line}");
+        let (on, line) = speculative_for(None, Backend::Cuda, false, true).unwrap();
+        assert!(!on && line.is_some_and(|l| l.contains("candle")));
+        assert_eq!(speculative_for(Some(false), Backend::Cuda, true, true), Ok((false, None)));
     }
 
     #[test]

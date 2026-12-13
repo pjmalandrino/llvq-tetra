@@ -35,8 +35,9 @@ These flags choose a form the runtime also serves, or one a served config may na
 
 `--spec R` runs the speculative arms of the decode engine (`llvq_llm::decode`) for `R` timed rounds after one discarded
 round, the arms interleaved and rotated a prompt and a round. Every arm's tokens are compared with the plain arm's
-of the same round (the token gate, `gate_identical`). `llvq serve --speculative on` runs one of these arms, the auto
-rule `TUNED` with `copy-gate+head` on the wide and shared rows kernels, off by default; the others are bench arms.
+of the same round (the token gate, `gate_identical`). `llvq serve` runs one of these arms, the auto
+rule `TUNED` with `copy-gate+head` on the wide and shared rows kernels, by default on CUDA when the local file names
+the drafter since 2026-12-13 (`--speculative off` turns it off); the others are bench arms.
 
 | flag | what it sets |
 |---|---|

@@ -212,10 +212,12 @@ instead of 2.687 s (same journal).
 - A system prompt that changes inside its first tokens, a date for instance, loads nothing and
   writes a new file.
 
-`llvq serve --speculative on` decodes greedy answers of Inkling 2 several tokens a pass on CUDA. It is off by
-default, and the served numbers are those of the path without it. The local file then names the drafter's
-weights in `"mtp"` and its `config.json` in `"mtp_config"`; the load refuses by name a build other than CUDA,
-the `candle` stack, a file set with no `tables`, or a missing drafter. Each pass verifies drafts of the block
+The speculative loop decodes greedy answers of Inkling 2 several tokens a pass on CUDA. It is on by default since
+2026-12-13 when the local file names the drafter's weights in `"mtp"` and its `config.json` in `"mtp_config"`, under
+the fused stack; a load that cannot run it (no drafter, the `candle` stack, a file set with no `tables`) decodes one
+token a step and says why in the server's log. `llvq serve --speculative off` gets the plain loop back;
+`--speculative on` refuses by name a build other than CUDA, the `candle` stack, a file set with no `tables`, or a
+missing drafter. The answers are the plain loop's either way. Each pass verifies drafts of the block
 drafter and copies of the prompt behind the copy gate (`copy-gate+head`), with the auto rule `TUNED`
 (`5,0.8,0,0,8,0`) on the wide and shared rows kernels, the arm `inkrun` measured. The tokens are those of one
 step a token, and each pass's tokens stream as soon as it is verified. A temperature above zero decodes one
