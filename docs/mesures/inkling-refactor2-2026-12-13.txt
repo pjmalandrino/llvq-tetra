@@ -1,0 +1,136 @@
+REFACTOR 2 OF THE DAY'S CODE, 2026-12-13
+Branch debit/inkling-consolidation-2026-12-13, from e8c7e2a4. Audit docs/archive/audit-code-2026-12-13.md, findings
+C1, C2, B13, D10 and D11. Mac only, M3 Max, $0. No job launched, no image published, nothing pushed.
+
+RESULT
+  Three items, each green before the next. (1) One decode loop: greedy and sampled, plain, fixed and auto, run one
+  skeleton (decode::engine::drive) through two small traits. (2) The Inkling 2 options of llvq serve, inkrun and
+  inkspec are one value (inkling::options::InkOptions), every default stated once, no OnceLock left. (3) The card
+  scripts' shared checks are in ops/jobs/lib-card.sh, tested with mutants, with a template and the card gate of this
+  refactor, written and not launched. No served default, kernel text, NVRTC unit hash, stamped prereg or earlier
+  journal changed.
+
+ITEM 1: ONE DECODE LOOP (C1)
+  c78e38be pins first: the seeded outputs of every sampled loop (16 cases, SAMPLED_RECORD) and the decisions of the
+  greedy fixed-k loops (4 cases, FIXED_RECORD), recorded on the code before the change.
+  65b4a024 the loop: llvq-llm/src/decode/engine.rs (287 lines) holds `drive`, the one skeleton, `Mode` (greedy or
+  sampled: what a step and a rows pass verify) and `Rule` (plain, fixed k, calibrated, buckets: what a pass plans).
+  The sampled rule's decision before a draw takes a `PreDraw`, which only `PreDraw::of(&Draft)` builds from the
+  draft's confidence: a rule cannot read a draw's fate, by type. Six files, 844 lines added, 845 removed; the five
+  copies of the accepted-run emission are one.
+  Changes of behaviour none in tokens or seeded outputs. Three in bookkeeping: the fixed loop observes every pass in
+  sampled mode too (every source without taps has a no-op observe); greedy calibrated records margins (CUDA returns
+  none, nothing changes there); the plain loop's last sink flush comes after decode_s is read.
+  Seeded sampled outputs: kept. SAMPLED_RECORD (plain, fixed, auto, the copy sources, STEADY, the ledger, the greedy
+  point mass) equal before and after; the chi-square tests and CUDA_RULE_RECORD unchanged.
+
+  Mutants, one site each, applied and counted, seen red, restored:
+    M1 the verdict divides by the argmax's q            RED (6 tests, the pin among them)
+    M2 the residual drawn from p                        RED (6 tests)
+    M3 no final draw from p after a full block          RED
+    M4 the head fed its argmax, not its draw            RED (a_sampled_chain_feeds_the_token_it_drew)
+    M5 the sampled rule reads the fate of the draw      RED (pin, steady_sampled, sampled_drafts)
+    M6 a greedy accept that takes one draft too many    RED
+    M7 a rollback that leaves the drafter ahead         RED (three runtime tests)
+    M8 a stop token inside an accepted run committed    RED (rows_to_commit)
+    M9 the skeleton emits a stop token                  RED
+    M10 the sampled Drop arm keeps the draft            RED (the pin only)
+  The pin catches the ledger and plain_run branches of the sampled calibrated rule (each made inert: RED); it does
+  not catch kmin or count_draft made inert (they do not move the recorded cases).
+
+  Gates, snapshot of 65b4a024:
+    cargo test (workspace, debug): 221 `test result:` lines, 1,761 passed, 0 failed, 171 ignored.
+    cargo test -p llvq-llm --features metal: 90 lines, 893 passed, 0 failed, 80 ignored. The first run read one
+      doctest failed with E0460 (an older llvq_artifact in the shared target directory, built from another source
+      path); rerun alone: 2 passed, 0 failed.
+    cargo test -p llvq-runtime: 16 lines, 170 passed, 0 failed, 3 ignored.
+    cargo test -p llvq-platform: 2 lines, 17 passed, 0 failed.
+    units_are_pinned, the_recording_names_the_units_compiled_today, the_served_spec_selects_a_recorded_configuration:
+      pass, unchanged.
+    cargo clippy --all-targets: 0 warnings; -p llvq-llm -p llvq-runtime with metal: 0 warnings.
+    ops/check-linux-cuda.sh clippy: llvq-cuda, llvq-llm --features cuda, llvq-runtime --features cuda: 0 warnings each.
+    ops/check-windows-types.sh clippy, CLIPPY_FLAGS="-D warnings": the workspace, llvq-cuda, llvq-llm --features cuda,
+      llvq-runtime --features cuda: 0 warnings each; $TMPDIR/llvq-windows-check removed.
+    check_os_gates, check_big_files, check_image_lists (13 mutants), test_ci_changes (37 of 37), test_lib_card,
+      ci.yml parses: all pass.
+
+MERGE
+  c93bd913 merges windows/ci-fix-2026-12-13 (cae58820, the first Windows CI run's fixes), no conflict.
+  Mac identity on c93bd913, the merge with item 1: xident every pair equal; the twins attn_dense 7, attn_scores 5,
+  glue 8, decode_kernels 2 passed; inkrun digest acc472f20aea922d (wanted acc472f20aea922d); inkspec ident 21 same,
+  0 different. Sampled, inkspec sample at T 1.0, seeds 0 and 1, head (k 7) and dflash2 (k 7, top-p 0.9) with the
+  plain sampler beside: the 12 token lists of each drafter equal before item 1 and after the merge. The host gates
+  of item 2 below ran on a tree that holds the merge.
+
+ITEM 2: ONE SOURCE OF TRUTH FOR THE OPTIONS (C2, B13)
+  3eb549bb: llvq-llm/src/inkling/options.rs (new, 668 lines with its tests) holds the parsers (moved from the
+  runtime, error texts unchanged), `Asked` (the options as typed), `InkOptions` (the options resolved, one value),
+  `defaults(door, build, fused)` (each default stated once) and `Resolved::line()` (the printed form; the load line
+  is derived from it). Two doors: `Door::Serve` (llvq serve and inkspec) and `Door::Bench` (inkrun). The bench
+  departs from the server in three named options only (BENCH_DEPARTS: speculative off, attention int8 off, greedy
+  picks on the host), as it did before; those departures are kept, not changed. `InkOptions::of` is the one function
+  every binary calls, and every refusal goes through it. The OnceLocks of the runtime are gone: `engine::DeviceLoader`
+  carries the value to `load_local`. Each binary prints the resolved line; inkrun prints it as `inkrun: options: ...`.
+  Nine files, 831 lines added, 503 removed (the runtime's inkling.rs and main.rs lose 471 and 124 lines gross).
+  No option, field or variable renamed; no served default changed.
+  New tests: the three doors resolve the same defaults (`the_three_doors_resolve_the_same_defaults`, runtime);
+  the README options table matches the code (`the_readme_options_table_matches_the_code`); the options table matches
+  the parsers and the defaults; the bench departs in the named options only; the bench reads its three flags and
+  refuses the server's; inkrun reads the options through the one function; the resolved line names every choice.
+
+  Mutants, each a default stated in one place only, applied, seen red, restored:
+    D1 llvq serve's clap default differs              RED
+    D2 inkrun's own default differs                   RED
+    D3 inkspec's door default differs                 RED
+    D4 the bench default in the library differs       RED
+    D5 the README default differs                     RED
+
+  Gates, snapshot of 3eb549bb:
+    cargo test (workspace, debug): 221 lines, 1,770 passed, 0 failed, 171 ignored.
+    cargo test -p llvq-llm --features metal: 90 lines, 900 passed, 0 failed, 80 ignored.
+    cargo test -p llvq-runtime: 16 lines, 172 passed, 0 failed, 3 ignored.
+    cargo test -p llvq-platform: 2 lines, 17 passed, 0 failed.
+    units_are_pinned and the two recordings: pass, unchanged.
+    cargo clippy --all-targets, and with metal: 0 warnings. ops/check-linux-cuda.sh clippy for llvq-cuda, llvq-llm
+      --features cuda, llvq-runtime --features cuda: 0 warnings each. ops/check-windows-types.sh clippy with
+      -D warnings, the workspace and the three CUDA packages: 0 warnings each; $TMPDIR/llvq-windows-check removed.
+    check_os_gates, check_big_files, check_image_lists (13 mutants), test_ci_changes (37 of 37), test_lib_card,
+      ci.yml parses: all pass.
+
+ITEM 3: THE CARD SCRIPTS' SHARED CHECKS (D10, D11)
+  db525c4d: ops/jobs/lib-card.sh gains the host side (`card_pack`, `card_job_size` with the refusal over 120,000
+  bytes, `card_job_lib`, which ships the job-side functions by `declare -f`) and the job side: the server's start,
+  wait and stop (`card_server_start`, `card_server_wait`, `card_server_stop`), the memory poller (`card_mem_poll`,
+  `card_mem_peak`), the embedded files (`card_unpack`, `card_sha`), the served-form guard derived from the stated
+  flags (`card_served_want`, `card_served_guard`: every form flag required, the wanted load lines and the lines that
+  must be absent derived from them), the identity gate (`card_identity_gate`) and the bench-equals-server
+  cross-check (`card_cross_check`). The header paragraph that lists the failing scripts is kept.
+  ops/jobs/test_lib_card.py runs every helper against stand-ins for llvq, curl and nvidia-smi, each case in its own
+  session, killed afterwards; the derived lines are checked against llvq-runtime/src/inkling.rs. 18 mutants, each
+  caught.
+  ops/jobs/TEMPLATE-inkling-serve.sh: DRY_RUN=1 passes (16,899 bytes); a launch is refused.
+  ops/jobs/inkling-refactor2-gate.sh, from the template, with its prereg
+  proofs/preregistration-inkling-refactor2-2026-12-13.md, stamped (.ots). Three servers (plain, served greedy,
+  served sampled at T 1.0), identity 30 of 30, the chi-square and ln p distribution gates, speed within 2 % of
+  144.20 / 102.61 / 95.42 / 193.93 (T 0) and 107.79 / 84.93 / 81.46 / 134.07 (sampled). DRY_RUN=1 passes (24,213
+  bytes); the readings were run on fabricated logs. Not launched.
+  The scripts of finished, stamped jobs are not edited.
+  Six files, 975 lines added, 5 removed. No Rust changed: the gates of item 3 are the Python checks and the dry runs.
+  Gates on db525c4d: check_os_gates, check_big_files, check_image_lists (13 mutants), test_ci_changes (37 of 37),
+  test_lib_card (9 cases, the job-side helpers, 18 mutants), ci.yml parses, both dry runs: all pass.
+
+TYPE-CHECKED ONLY, NEVER RUN BY THIS REFACTOR
+  The CUDA code: spec_cuda.rs, `load_drafter` and `sampled_words` in the runtime, the CUDA target's rows and device
+  pick through the skeleton, decode_served_spec_sampled. The card gate above runs them.
+
+CARD GATE, WRITTEN AND NOT LAUNCHED
+  ops/jobs/inkling-refactor2-gate.sh: one L40S job, about 18 minutes (15 to 25, *estimated*), $0.54 at 1.80 $/h; at
+  most 30 minutes ($0.90) by its caps, timeout 35 minutes.
+
+FINAL MAC IDENTITY, db525c4d (the Rust of 3eb549bb)
+  xident every pair equal; the twins attn_dense 7, attn_scores 5, glue 8, decode_kernels 2 passed; inkrun digest
+  acc472f20aea922d (wanted acc472f20aea922d); inkspec ident 21 same, 0 different. Sampled: head and dflash2, 12 of 12
+  token lists equal to the run before item 1. The resolved line, printed by inkrun ("inkrun: options shared with llvq
+  serve: attention window full, attention BF16, greedy picks of the spec arms on the host") and first in inkspec's
+  load lines ("options: attention window full, attention BF16, phase 1 none, speculative off (sampled answers on),
+  rows kernels wide, greedy picks on the card, auto rule tuned"). Machine: load under 5, 90 % memory free.

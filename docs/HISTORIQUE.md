@@ -1874,3 +1874,19 @@ O13, the number the long-context speed phase took on main the next day.
   carriage return in any kernel text by file name; Windows path shapes read as directories on every OS; the Unix rule
   judged on the text; the test instant at 500 ns. No hash moved on the Mac, and no test was gated off Windows. The
   rerun on Windows is pending. Journal: [windows-ci-first-run](mesures/windows-ci-first-run-2026-12-13.txt).
+
+## 2026-12-13. Refactor 2: one decode loop, one options value, the card checks in one library; $0
+
+- One skeleton, `decode::engine::drive`, runs every decode policy, greedy and sampled. The sampled rule decides before
+  the draw from a `PreDraw` only, so a rule cannot read a draw's fate. Greedy tokens are bit for bit and the seeded
+  sampled outputs are kept, both pinned before the change. Ten mutants are red. Audit finding C1.
+- The Inkling 2 options of `llvq serve`, `inkspec` and `inkrun` are one value, `InkOptions`, built by one function.
+  Each default is stated once, and inkrun's three departures are named. No `OnceLock` is left. Tests check that the
+  three binaries resolve the same defaults and that the README table matches the code. No option was renamed and no
+  served default changed. Audit findings C2 and B13.
+- `ops/jobs/lib-card.sh` holds the job checks: the server, the memory poller, the served-form guard derived from
+  the stated flags, the identity gate and the cross-check. Its test catches 18 mutants. A template passes its dry
+  run. Audit findings D10 and D11.
+- The card gate `inkling-refactor2-gate.sh` is written and stamped, and was not launched. It costs about $0.54, at
+  most $0.90. The CUDA paths have only been type-checked.
+  Journal: [inkling-refactor2](mesures/inkling-refactor2-2026-12-13.txt).

@@ -175,9 +175,9 @@ the running sum's rounding, about 2^-24 of the kept mass a token, never by a who
 | B10 | left: the word is in every prefix key on disk |
 | B11 | fixed in e8041126 (`HISTORIQUE.md`) |
 | B12 | left: a server that loads both families is legitimate |
-| B13 | left: one served form read by the three binaries (1 day) |
-| C1 | left: helpers half a day, one verifier loop 1-2 days, gated on the pass-log identity tests |
-| C2 | half done by B2 (one checked function); one options struct in place of seven `OnceLock`s left (1 day) |
+| B13 | fixed in 3eb549bb (refactor 2): one options value read by `llvq serve`, `inkspec` and `inkrun`, every default in `options::defaults`, the bench's departures named (`BENCH_DEPARTS`); mutants: a default in one binary only (serve's clap, inkrun, the measurement door, the bench in the library, the README), each red |
+| C1 | fixed in c78e38be (pins of the seeded sampled outputs and the fixed-k decisions) and 65b4a024 (refactor 2): one skeleton `decode::engine::drive` for every policy, greedy and sampled; the sampled rule's decision before a draw takes a `PreDraw` only; 10 mutants red |
+| C2 | fixed in 3eb549bb (refactor 2): `InkOptions`, built once by `InkOptions::of`, carried by `engine::DeviceLoader`; no `OnceLock` of the serve options left |
 | C3, C4, C5, C6 | left: no defect; C4 half a day, the others under a quarter day each |
 | D1 | left: the erratum is on `8ebfcc86`, not here; apply section 0's correction with that merge (operator) |
 | D2 | fixed in 4266079a (merge of `9efb6b8f`, `jobs.csv` resolved by job id) |
@@ -186,7 +186,7 @@ the running sum's rounding, about 2^-24 of the kept mass a token, never by a who
 | D5 | fixed in e8041126 |
 | D6, D7 | left with D3: `8ebfcc86` rewrites both places |
 | D8, D9 | left: scripts of finished, stamped jobs; fixed in `lib-card.sh` with D10 before any rerun |
-| D10, D11 | left: `card_server_form` and `card_inkrun_served` in `lib-card.sh`, shipped in `PRE`, called in `serve()` and `run()` (1 day) |
+| D10, D11 | fixed in db525c4d (refactor 2): the server's start, wait and stop, the memory poller, the served-form guard derived from the stated flags, the identity gate, the cross-check and the embedded-file helpers in `lib-card.sh`, shipped by `card_job_lib`; 18 mutants red; `TEMPLATE-inkling-serve.sh`. The scripts of finished, stamped jobs are not edited |
 | D12 | left: the script of the job running now |
 | D13, D14 | fixed in e8041126 |
 | D15 | left: the running job's guard reads the line |
