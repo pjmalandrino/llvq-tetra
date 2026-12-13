@@ -53,8 +53,9 @@ pub const TAP_LAYERS: [u64; 4] = [5, 23, 41, 48];
 pub const RING_SLACK: usize = 512;
 
 /// Width of the first stage of the top-k: the logits are cut in chunks of this many, and the candidates are sought in
-/// the `top_k` chunks of largest maximum only (they hold every one of the `top_k` largest logits).
-const CHUNK: usize = 256;
+/// the `top_k` chunks of largest maximum only (they hold every one of the `top_k` largest logits). 391 chunks for
+/// 200,058 logits: no sort of the top-k is wider than 512.
+const CHUNK: usize = 512;
 
 /// The drafter's shape, its `config.json`.
 #[derive(Debug, Clone)]
@@ -562,13 +563,18 @@ impl DFlash2 {
         };
         let l3 = lp.reshape((r, nc, CHUNK))?;
         let kc = k.min(nc);
+        let kk = k.min(CHUNK);
+        // Every sort is at most CHUNK wide: candle's Metal arg_sort is wrong past about 1,024 columns (a sort of 4,096
+        // gave chunk starts and zeros, found on 2026-12-13 with real weights on Metal; the fixture's 512 passed).
         let chunks = l3.max(D::Minus1)?.arg_sort_last_dim(false)?.narrow(1, 0, kc)?.contiguous()?; // [r, kc] u32
         let idx = chunks.unsqueeze(2)?.broadcast_as((r, kc, CHUNK))?.contiguous()?;
-        let vals = l3.gather(&idx, 1)?.reshape((r, kc * CHUNK))?;
-        let offs = Tensor::arange(0f32, CHUNK as f32, logits.device())?.reshape((1, 1, CHUNK))?;
-        let cols = (chunks.to_dtype(DType::F32)? * CHUNK as f64)?.unsqueeze(2)?.broadcast_add(&offs)?.reshape((r, kc * CHUNK))?;
-        let order = vals.arg_sort_last_dim(false)?.narrow(1, 0, k)?.contiguous()?;
-        Ok((cols.contiguous()?.gather(&order, 1)?, vals.contiguous()?.gather(&order, 1)?))
+        let vals = l3.gather(&idx, 1)?.contiguous()?; // [r, kc, CHUNK]
+        let within = vals.arg_sort_last_dim(false)?.narrow(2, 0, kk)?.contiguous()?; // [r, kc, kk] u32
+        let v1 = vals.gather(&within, 2)?.reshape((r, kc * kk))?.contiguous()?;
+        let base = (chunks.to_dtype(DType::F32)? * CHUNK as f64)?.unsqueeze(2)?.broadcast_as((r, kc, kk))?.contiguous()?;
+        let cols = (within.to_dtype(DType::F32)? + base)?.reshape((r, kc * kk))?.contiguous()?;
+        let order = v1.arg_sort_last_dim(false)?.narrow(1, 0, k)?.contiguous()?;
+        Ok((cols.gather(&order, 1)?, v1.gather(&order, 1)?))
     }
 
     /// The selector's inputs of a chain: from the block's rows 1.. `hid [r, H]` (f32), their logits before the softcap
@@ -926,5 +932,125 @@ mod tests {
             assert!(DFlash2Config::from_config(&p).is_err(), "{to} accepted");
         }
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// The Rust drafter against the replay on real weights and real taps (not run by default: it reads
+    /// `DFLASH2_WORK` = the replay's work directory, `gen.json`, `taps.f32`, `unembed.f32`, `mask_emb_200056.f32`,
+    /// `dflash2-drafts.json`, and `DFLASH2_DIR` = the publisher's files; about 6 GB of memory). The first `n` anchors
+    /// of one generation, on the CPU in f32: the paths the replay wrote, but for near ties.
+    #[test]
+    #[ignore]
+    fn dflash2_reproduces_the_replay_on_real_taps() {
+        let (Ok(work), Ok(dir)) = (std::env::var("DFLASH2_WORK"), std::env::var("DFLASH2_DIR")) else {
+            panic!("DFLASH2_WORK and DFLASH2_DIR name the replay's work directory and the publisher's files");
+        };
+        let work = PathBuf::from(work);
+        let dir = PathBuf::from(dir);
+        let gi: usize = std::env::var("DFLASH2_GEN").ok().map_or(0, |v| v.parse().unwrap());
+        let n: usize = std::env::var("DFLASH2_ANCHORS").ok().map_or(24, |v| v.parse().unwrap());
+        let h = 2304usize;
+        // DFLASH2_DEVICE=metal and DFLASH2_DTYPE=bf16: the device and the dtype the Mac's server would use.
+        let dev = match std::env::var("DFLASH2_DEVICE").as_deref() {
+            #[cfg(all(target_os = "macos", feature = "metal"))]
+            Ok("metal") => Device::new_metal(0).unwrap(),
+            _ => Device::Cpu,
+        };
+        let dtype = if std::env::var("DFLASH2_DTYPE").as_deref() == Ok("bf16") { DType::BF16 } else { DType::F32 };
+        let read_f32 = |p: PathBuf| -> Vec<f32> {
+            std::fs::read(&p).unwrap().chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect()
+        };
+        let gen: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(work.join("gen.json")).unwrap()).unwrap();
+        let drafts: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(work.join("dflash2-drafts.json")).unwrap()).unwrap();
+        let g = &gen["generations"][gi];
+        let row = &drafts["rows"][gi];
+        let (r0, r1) = (g["tap_rows"][0].as_u64().unwrap() as usize, g["tap_rows"][1].as_u64().unwrap() as usize);
+        let seq: Vec<u32> = serde_json::from_value(row["seq"].clone()).unwrap();
+        let p0 = row["p0"].as_u64().unwrap() as usize;
+        let all = read_f32(work.join("taps.f32"));
+        let taps = Tensor::from_vec(all[r0 * 5 * h..r1 * 5 * h].to_vec(), (r1 - r0, 5, h), &dev).unwrap();
+        drop(all);
+        let mask = Tensor::from_vec(read_f32(work.join("mask_emb_200056.f32")), (1, h), &dev).unwrap();
+        let unembed = read_f32(work.join("unembed.f32"));
+        let v = unembed.len() / h;
+        let head = Tensor::from_vec(unembed, (v, h), &dev).unwrap();
+        let cfg = DFlash2Config::from_config(&dir.join("config.json")).unwrap();
+        let mut d = DFlash2::load(&dir.join("model.safetensors"), cfg, &dev, dtype).unwrap();
+        let unc = |x: &Tensor| x.matmul(&head.t()?);
+        let (mut same, mut total) = (0, 0);
+        for p in p0..(p0 + n).min(seq.len()) {
+            let held = d.held;
+            d.append(&taps.narrow(0, held, p - held).unwrap().narrow(1, 0, 4).unwrap()).unwrap();
+            let at = taps.narrow(0, p, 1).unwrap().narrow(1, 4, 1).unwrap().squeeze(1).unwrap();
+            let emb = |t: u32| if t == 200056 { Ok(mask.clone()) } else { Ok(at.clone()) };
+            d.begin(seq[p], &emb, &unc).unwrap();
+            let path: Vec<u32> = (0..7).map(|_| d.next_draft_host().unwrap().0).collect();
+            let want: Vec<u32> = serde_json::from_value(row["dflash2"][p - p0].clone()).unwrap();
+            eprintln!("anchor {p}: mine {path:?} replay {want:?}");
+            same += usize::from(path == want);
+            total += 1;
+        }
+        eprintln!("{same} of {total} paths equal");
+        assert!(same * 10 >= total * 9, "{same} of {total} paths equal");
+    }
+
+    /// The fixture on the Metal device, in f32 and in BF16, against the replay's paths: what the Mac's server runs.
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    #[test]
+    fn dflash2_on_metal_reproduces_the_fixture() {
+        let dev = Device::new_metal(0).unwrap();
+        let dir = fixture();
+        for dtype in [DType::F32, DType::BF16] {
+            let cfg = DFlash2Config::from_config(&dir.join("config.json")).unwrap();
+            let mut d = DFlash2::load(&dir.join("model.safetensors"), cfg, &dev, dtype).unwrap();
+            let inputs = candle_core::safetensors::load(dir.join("inputs.safetensors"), &dev).unwrap();
+            let expected: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(dir.join("expected.json")).unwrap()).unwrap();
+            let (taps, embed, head) = (inputs["taps"].clone(), inputs["embed"].clone(), inputs["head"].clone());
+            let emb = |t: u32| embed.narrow(0, t as usize, 1);
+            let unc = |h: &Tensor| h.matmul(&head.t()?);
+            let mut same = 0;
+            let anchors = expected["anchors"].as_array().unwrap();
+            for a in anchors {
+                let (p, tok) = (a["pos"].as_u64().unwrap() as usize, a["token"].as_u64().unwrap() as u32);
+                let held = d.held;
+                d.append(&taps.narrow(0, held, p - held).unwrap()).unwrap();
+                d.begin(tok, &emb, &unc).unwrap();
+                let path: Vec<u32> = (0..7).map(|_| d.next_draft_host().unwrap().0).collect();
+                let want: Vec<u32> = serde_json::from_value(a["path"].clone()).unwrap();
+                eprintln!("{dtype:?} anchor {p}: {path:?} {want:?}");
+                same += usize::from(path == want);
+            }
+            eprintln!("{dtype:?}: {same} of {} paths equal", anchors.len());
+            if dtype == DType::F32 {
+                assert_eq!(same, anchors.len(), "f32 on Metal");
+            }
+        }
+    }
+
+    /// The top-k on the Metal device over Inkling's 200,058 logits is the host's exact top-k: the sorts stay narrow
+    /// enough for candle's Metal sort (a 4,096-wide sort returned chunk starts and zeros there). Its mutant: CHUNK
+    /// 4,096.
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    #[test]
+    fn the_top_k_on_metal_is_exact_at_the_served_width() {
+        let dev = Device::new_metal(0).unwrap();
+        let dir = fixture();
+        let cfg = DFlash2Config::from_config(&dir.join("config.json")).unwrap();
+        let d = DFlash2::load(&dir.join("model.safetensors"), cfg, &dev, DType::F32).unwrap();
+        let (r, v) = (7usize, 200_058usize);
+        let mut st = 9u64;
+        let vals: Vec<f32> = (0..r * v)
+            .map(|_| {
+                st = st.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                ((st >> 11) as f64 / (1u64 << 53) as f64 * 60.0 - 30.0) as f32
+            })
+            .collect();
+        let logits = Tensor::from_vec(vals.clone(), (r, v), &dev).unwrap();
+        let (cols, _) = d.top_k(&logits).unwrap();
+        let cols = cols.to_vec2::<f32>().unwrap();
+        for (i, row) in cols.iter().enumerate() {
+            let mut idx: Vec<usize> = (0..v).collect();
+            idx.sort_by(|&a, &b| vals[i * v + b].total_cmp(&vals[i * v + a]));
+            assert_eq!(row, &idx[..16].iter().map(|&j| j as f32).collect::<Vec<_>>(), "row {i}");
+        }
     }
 }
