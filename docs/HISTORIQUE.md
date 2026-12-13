@@ -1812,3 +1812,31 @@ O13, the number the long-context speed phase took on main the next day.
   the runtime README, "no card has measured it yet".
 - Replaced in `ROADMAP.md` §2.10: the lead "speculative sampling at a temperature above 0" becomes what remains of it
   (acceptance on the device, top_k and penalties, a stopping rule fitted for sampling, more prompts and seeds).
+
+## 2026-12-13. The day's branches joined on the consolidation branch; $0
+
+- `debit/inkling-sampling-2026-12-13` and `debit/inkling-perf-2026-12-13` were merged into
+  `debit/inkling-consolidation-2026-12-13`. The DFlash2 line had left the perf branch at 0ebbf345, before its last
+  three commits: the N10 reading, the journal of job 6b1e45d4 and the erratum with its served-form guard.
+- Claims D9 and D10 of the perf branch are now D16 (the int8 attention and the speculative loop as defaults) and D17
+  (the BF16 embedding of the bench explains N10); the other branches had used D9 to D15 first.
+- In `docs/data/inkling-stats.csv` the rows of jobs 6b1e7ed2 and 6b1e8e17 moved from `seq` 2 and 3 to 3 and 4, after
+  the 17 rows of job 6b1e45d4, which ran before them; no value changed.
+- The erratum file said "inkling-refactor-gate.sh never ran (no row in jobs.csv)" and "it named refactor-gate, which
+  never ran". Job 6b1de78fcc12545d65661290 ran on an L40S and read the BF16 embedding like the others; the file now
+  lists thirteen jobs ([erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt)).
+- Replaced in `ETAT.md` §2: the perf branch's "answers at a temperature above 0 take the plain loop" (about 72 tok/s
+  under BF16, 79 under int8), "the greedy pick on the card stays off by default and is not in the server", and the
+  int8 speculative server at 130.03 / 92.56 / 86.48 / 172.89 tok/s as the served figures. The served form is now the
+  wide rows with the pick on the card (144.20 / 102.61 / 95.42 / 193.93, arm s2 of inkling-rows) and sampled answers
+  through speculative sampling (inkling-sampling).
+- Replaced in `ETAT.md` §5: "the greedy pick on the card on by default" as an open decision (served since the rows
+  job); "reverting the int8 attention default" reworded as the decision to keep it or revert 4f09464d, unchanged in
+  substance; and the open code ratio x1.202 against `inkrun`'s x1.383 (CERVEAU N10), explained by D17.
+- Replaced in `ETAT.md` §6: the STEADY row said "the server's loss is not explained"; it is closed as not separated
+  from TUNED, inside the job-to-job spread. A row for `--p1 five` in the server is added.
+- Replaced in `ROADMAP.md` §2.10: the lead "the code ratio of the server against the bench" (N10) by "the server's
+  excess a pass". Replaced in `llvq-runtime/README.md` and `docs/inkrun.md`: the perf branch's "a temperature above
+  zero decodes one token a step", the int8 server on the shared rows as the headline, and "`--device-pick` not wired
+  into `llvq serve`". Replaced in `CLAUDE.md`: the decode paragraph, which named only greedy answers and the int8
+  attention as the server's defaults.

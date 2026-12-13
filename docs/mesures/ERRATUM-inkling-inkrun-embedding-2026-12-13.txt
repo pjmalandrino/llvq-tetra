@@ -14,8 +14,11 @@ WHAT HAPPENED
 
 HOW THE LIST WAS MADE
   `grep -l -- '--spec' ops/jobs/inkling-*.sh | xargs grep -L embed-tables` over the scripts that call inkrun, then
-  each script's jobs in docs/data/jobs.csv. Thirteen scripts match. inkling-refactor-gate.sh never ran (no row in
-  jobs.csv). inkling-serve-q8.sh runs inkrun for its KL only (no `--spec`); it is listed under scope notes. Jobs
+  each script's jobs in docs/data/jobs.csv. Thirteen scripts match. inkling-refactor-gate.sh ran as job
+  6b1de78fcc12545d65661290 on 2026-12-13 on an L40S (journal inkling-refactor-2026-12-13.txt) and read the BF16
+  embedding like the others: its files.sha256 stages no embed.q4g64.llvqraw and its run() passes no --embed-tables.
+  Its token gates and its speed non-regression verdict stand; its speculative figures describe the BF16-embedding
+  variant. inkling-serve-q8.sh runs inkrun for its KL only (no `--spec`); it is listed under scope notes. Jobs
   cancelled before they started ($0) are left out.
 
 THE AFFECTED JOBS (each timed `inkrun --spec` on CUDA without `--embed-tables`)
@@ -33,9 +36,10 @@ THE AFFECTED JOBS (each timed `inkrun --spec` on CUDA without `--embed-tables`)
   6b1d46ab83f78225c4a14057  inkling-copy             L40S  inkling-copy-cuda-2026-12-12.txt
   6b1d568183f78225c4a16dde  inkling-headline-final   L40S  inkling-nuit-cuda-2026-12-12.txt (section 14)
   6b1d89eecc12545d6565dbb4  inkling-copy-gate        L40S  inkling-copy-gate-2026-12-12.txt
+  6b1de78fcc12545d65661290  inkling-refactor-gate    L40S  inkling-refactor-2026-12-13.txt (card result)
   6b1df4ff83f78225c4a1f0ab  inkling-perf             L40S  inkling-perf-2026-12-13.txt (leads 4 and 6 only)
-  The N10 journal named nine scripts; it left out spec-s1, nuit-final and spec-trace, and it named refactor-gate,
-  which never ran. This list replaces it.
+  The N10 journal named nine scripts; it left out spec-s1, nuit-final and spec-trace. It named refactor-gate, whose
+  job ran and is listed above. This list replaces it.
 
 WHAT STANDS
   - Every token gate of these jobs: within one run, each drafted generation equals the plain generation of the same
@@ -73,3 +77,7 @@ WHAT CHANGES
   - ops/jobs/lib-card.sh carries `card_inkrun_served`: a job script calls it on every inkrun command line that stands
     for the served model, and it refuses a `--spec` or timing run without `--embed-tables <dir> --moe-rows batch
     --attn-bias device`. docs/METHODE.md §2 states the rule.
+
+CORRECTED 2026-12-13 (consolidation, audit-code-2026-12-13 section 0 and finding D1)
+  The first version of this file said that inkling-refactor-gate.sh never ran. Job 6b1de78fcc12545d65661290 ran;
+  it is added to the list above, which now holds thirteen jobs. The replaced sentences are in docs/HISTORIQUE.md.

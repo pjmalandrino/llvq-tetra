@@ -1035,7 +1035,7 @@ the server's code ratio x1.202 under `inkrun`'s x1.383 is about two thirds anoth
 whose `inkrun` answer drafts an HTML file) and about a third the server's excess a pass, at most 1.36 ms, not yet
 attributed.
 - Standing: supported (*computed* from the raw files of one job and the tokenizer). Scope: L40S, job
-  6b1df4ff83f78225c4a1f0ab, six held-out prompts; the twelve affected jobs are listed in the erratum.
+  6b1df4ff83f78225c4a1f0ab, six held-out prompts; the thirteen affected jobs are listed in the erratum.
 - Evidence: [inkling-n10-server-vs-inkrun](mesures/inkling-n10-server-vs-inkrun-2026-12-13.txt), [erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt).
 - Overturn: an `inkrun` run with `--embed-tables` whose plain tokens differ from the plain server's, or whose code
   ratio stays at x1.38 on the server's texts.
