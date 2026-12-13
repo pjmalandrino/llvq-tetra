@@ -1,0 +1,8 @@
+{
+ "id": "gsm8k-test-0000",
+ "first_token_acceptance": {
+  "correct": 0.9458128078817734,
+  "shifted_by_one": 0.6748768472906403,
+  "reversed_tap_order": 0.14285714285714285
+ }
+}

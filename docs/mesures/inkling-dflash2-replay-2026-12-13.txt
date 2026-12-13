@@ -1,0 +1,135 @@
+INKLING 2 MINI: DOES THE PUBLIC DFLASH2 DRAFTER ACCEPT MORE TOKENS A PASS THAN THE HEAD, ON OUR SEALED FILE?
+2026-12-13. MAC, $0. OFFLINE REPLAY, GREEDY, NO CARD.
+
+RESULT
+  Verdict: GO, by the prereg's rule. DFlash2 emits 1.32 to 1.39 times the head's tokens a pass at 7 drafts on all
+  three usages (*measured* by replay): reasoning 4.78 against 3.62, code 4.33 against 3.14, chat 3.04 against 2.19.
+  Every paired interval sits above 1.20 (lowest bound 1.262, reasoning). So the lead the publisher measured on the
+  NVFP4 target at T = 1.0 (x1.31 to x1.41) survives our 2.47 b/param file almost whole. The head's control reproduces
+  2026-12-11 to the token. Estimated on an L40S: 131 tok/s reasoning, 119 code, 83 chat at 7 drafts (*estimated*,
+  formula below, which underestimates the head's measured figures by 5 to 24 %).
+  Prereg: proofs/preregistration-inkling-dflash2-replay-2026-12-13.md (commit 5ac8134d, sha256 4986930b, .ots in
+  38719901). Code: ops/inkling/dflash2_replay.py at fefd4f2b. No deviation. Raw files:
+  inkling-dflash2-replay-2026-12-13-brut/.
+
+THE OBJECTS
+  Target: the served LLVQ_S file (~/.llvq/models/sha256-1e9314db...), through its taps written on 2026-12-11 by
+  `inkverify gen` on Metal (gen.json 4ffd742d..., taps.f32 95622baf..., unembed.f32 a02ce003...; inputs.sha256). The
+  taps are the inputs of layer visits 5, 23, 41 and the final normed state, plus each token's normed int4 embedding.
+  SGLang feeds both drafters this same set ("Both drafts use native post-residual visit features and final norm").
+  Head: thinkingmachines/Inkling-2-Mini mtp.safetensors at ed40e7da (7c3b6513...), 3 layers and a rank-256 recurrent
+  head, replayed by ops/inkling/drafter_replay.py unchanged.
+  DFlash2: incoai/Inkling-2-Mini-DFlash2 at revision 4f9088ea66c2, model.safetensors 989,975,616 bytes, sha256
+  217980ab..., equal to the LFS hash the Hub lists; 494,983,424 BF16 parameters, 81 tensors, safetensors only, no
+  code run from the download. Apache-2.0. Files: README.md, config.json, sglang_inkling_dflash2.py,
+  model.safetensors, in ~/llvq-inkling-mini/dflash2-4f9088ea/ (the figure asset not downloaded). Config as the card
+  says: 5 layers, hidden 2304, 32 query and 8 key heads of 128, MLP 6912, window 2048, non-causal, block 8, mask id
+  200056, taps [5, 23, 41, 48], two-tap grouped dynamic convolutions (groups of 16), selector top 16, rank 256,
+  softcap 30 after the correction. It uses the target's output table and the target's normed embedding (mask row
+  included); it holds no mask embedding of its own.
+  Implementation: my own torch code, adapted from the MIT reference z-lab/dflash dflash/model.py at commit 1a3834c3
+  (Copyright (c) 2026 Z Lab, MIT; the layer order, the convolution, the selector walk; the notice is in the script's
+  header). Three Inkling settings follow the publisher's patch and SGLang's srt/models/dflash.py and
+  srt/models/inkling2.py (Apache-2.0, read on GitHub main, not run): the softcap after the bilinear term, the
+  200,058-row valid vocabulary, and noise embeddings that are embed_norm(embed_tokens(ids)). No Seppia code was read
+  or copied.
+  Arithmetic: f32 on the BF16 weights, CPU, 4 threads, nice 10 (another agent was measuring on the GPU).
+
+CONTROLS
+  C1 PASS. The head's CPU replay gives the first-draft hits and the 7-draft pass count of accept.json of 2026-12-11
+  (branch recherche/inkling-brouillon-2026-12-11, 04512908) on all 18 generations, exactly: L = 3.616, 3.140, 2.194.
+  C2 PASS. The MIT reference DFlash2DraftModel, imported from a clone outside the repository with transformers
+  046bdb8cc2, and my module load the same weights. On 4 fake sequences (contexts 37, 64, 120, 300) the 8 output rows
+  agree within 7.9e-5 relative max error, and the 7-token paths are identical in the reference's softcap place
+  (c2-control.json). The reference has no `after_correction` mode, so that mode is checked by reading SGLang and by
+  the selftest that the softcap's place changes only the score, not the greedy pick of a fixed score.
+  C3 PASS. My normed int4 embedding equals the taps' fifth slot at all 7,756 positions within 5.7e-6, so the mask row
+  200056 comes from the served model's own path (mask_emb_200056.f32, RMS 1.33).
+  C4 PASS. On gsm8k-test-0000, first-token acceptance is 0.946 with the right wiring, 0.675 with features shifted by
+  one position and 0.143 with the taps in reverse order (c4-wiring.json).
+
+TOKENS A PASS AT 7 DRAFTS (walk: accept a, emit a + 1; pooled over generations; bootstrap 95 % over generations;
+ratio interval paired; 2,000 resamples, seed 0)
+  usage      gens  head L7                DFlash2 L7             ratio                   prereg rule
+  reasoning    7   3.616 [3.332, 3.971]   4.779 [4.487, 5.179]   1.322 [1.262, 1.374]    >= 1.20, passes
+  code         5   3.140 [2.882, 3.448]   4.329 [3.831, 4.975]   1.379 [1.273, 1.518]    >= 1.20, passes
+  chat         6   2.194 [2.024, 2.487]   3.039 [2.737, 3.595]   1.385 [1.342, 1.444]    >= 1.00, passes
+  all         18   2.812                  3.844                  1.367 [1.322, 1.417]
+  Held-out six against the other twelve: reasoning 1.292 against 1.341, code 1.385 against 1.374, chat 1.328
+  against 1.421. Publisher, T = 1.0, NVFP4 target, H200: GSM8K 4.96 / 3.52 = x1.41, HumanEval 4.80 / 3.66 = x1.31,
+  MT-Bench 3.90 / 2.95 = x1.32.
+
+ACCEPTANCE BY DEPTH AT 7 DRAFTS (share right at depth s among anchors right at 1..s-1; depth 1 = first token)
+  usage      drafter   1      2      3      4      5      6      7
+  reasoning  head      0.835  0.797  0.792  0.773  0.730  0.717  0.656
+             DFlash2   0.900  0.881  0.876  0.859  0.864  0.857  0.856
+  code       head      0.787  0.769  0.774  0.772  0.813  0.821  0.803
+             DFlash2   0.877  0.852  0.849  0.845  0.848  0.866  0.862
+  chat       head      0.610  0.574  0.570  0.602  0.665  0.679  0.597
+             DFlash2   0.754  0.709  0.728  0.729  0.766  0.783  0.783
+  DFlash2 leads at every depth of every usage. Its lead is largest at depth 1 on chat (+14 points) and at depth 7 on
+  reasoning (+20 points, where the head decays).
+
+TOKENS A PASS BY NUMBER OF DRAFTS K
+  usage      drafter   K=1    2      3      4      5      6      7
+  reasoning  head      1.819  2.409  2.808  3.135  3.377  3.522  3.616
+             DFlash2   1.902  2.662  3.328  3.775  4.289  4.576  4.779
+  code       head      1.751  2.281  2.614  2.878  3.003  3.086  3.140
+             DFlash2   1.869  2.561  3.140  3.559  3.891  4.184  4.329
+  chat       head      1.587  1.915  2.071  2.123  2.158  2.190  2.194
+             DFlash2   1.740  2.234  2.575  2.768  2.908  3.004  3.039
+
+PREDICTIONS AGAINST RESULTS
+  R(reasoning) about 1.30 (1.10 to 1.50)          1.322    inside
+  R(code) about 1.25 (1.05 to 1.45)               1.379    inside, above the point
+  R(chat) about 1.25 (1.00 to 1.45)               1.385    inside, above the point
+  L DFlash2 about 4.6 / 3.9 / 2.7                 4.78 / 4.33 / 3.04   all three above
+  first token within 5 points of the head's       +6.5 / +9.0 / +14.4 points   FAILED on all three
+  gain sits at depths 3 to 7                      it sits at every depth, depth 1 included   FAILED
+  P(GO) = 0.55                                    GO
+  The compressed target did not cost DFlash2 its lead: the ratio is at the publisher's level, not under it. The
+  failed predictions are about where the gain sits. DFlash2's first token is already better, so it is not only a
+  drafter that decays less.
+
+SECONDARY, NOT IN THE DECISION
+  Softcap place (softcap-mode.json). The MIT reference softcaps before the bilinear term; the Inkling config asks
+  after. Before reads L7 4.576 / 4.057 / 2.886 (reasoning / code / chat) against 4.779 / 4.329 / 3.039 after, and the
+  two paths agree on only 37 to 60 % of anchors. So the config's mode is the right one, and a port must keep it.
+  Thinking and text parts: report.json "parts".
+  Replay cost on the CPU: head 78 s, DFlash2 625 s for the 18 generations (with both selector modes), 708 s wall,
+  8.5 GB maximum resident. Not a speed figure.
+
+ESTIMATED SPEED ON AN L40S (*estimated*; estimated-toks.txt)
+  tok/s = 72 x L / (R + d / 13.9 ms). R is a pass of K + 1 rows in plain steps, L40S base, from
+  inkling-tree-replay-2026-12-12.txt section 2 (2 / 4 / 6 / 8 rows = 1.43 / 1.74 / 2.05 / 2.35; odd rows
+  interpolated). d is the drafting time of one pass. Head: d = 2.5 + 0.615 (K - 1) ms, from the same table. DFlash2
+  has no measured cost: d = 3.8 ms assumes its 5 layers cost 5/3 of the head's fixed part (1.885 ms) plus one table
+  product (0.615 ms), since it drafts the whole block in one pass and reads the output table once; d = 6.19 ms is the
+  head's own cost at 7 drafts, a pessimistic bound.
+  usage      head K=7   head best fixed K   DFlash2 K=7, d 3.8   d 6.19   DFlash2 best K, d 3.8   measured head
+  reasoning    93.1      102.2 (K=4)          131.1              123.1     133.2 (K=6)            135.1 inkrun, 124.5 server
+  code         80.9       93.9 (K=4)          118.8              111.5     121.8 (K=6)            103.7 inkrun,  86.5 server
+  chat         56.5       76.2 (K=2)           83.4               78.3      92.1 (K=3)             80.6 inkrun,  79.0 server
+  The formula's error shows on the head: its best fixed K reads 24 % under inkrun's measured auto on reasoning,
+  9 % under on code and 5 % under on chat. The auto rule picks the length position by position, and the measured
+  runs decode other tokens on another card, so the formula is a floor, not a forecast. Read as ratios at the best
+  fixed K on both sides, DFlash2 is x1.30 on reasoning, x1.30 on code and x1.21 on chat (*estimated*).
+  Memory: DFlash2 is 990 MB in BF16 against the head's 636 MB, +354 MB, before any quantization of the drafter.
+
+WHAT THIS DOES NOT SAY
+  No speed was measured and no card ran: acceptance is replayed, the tok/s are a formula. Greedy only: the publisher
+  measured at T = 1.0, and sampled acceptance was not read. The verifier is the served model's one-row tokens: a real
+  rows pass reads logits whose low bits differ, so a near-tie can flip a token the replay counts as accepted (the
+  same caveat as 2026-12-11; the CUDA rows pass is bit-identical to the one-row step, so it does not apply there).
+  18 generations of at most 400 tokens, contexts under 700 positions: the 2,048 window and long-context acceptance
+  were never exercised. The 18 are the 2026-12-11 set; six of them are the held-out prompts of the auto rule.
+  Edit was not read: no taps exist for the TypeScript edit prompt, and capturing them loads the full model on Metal
+  while another agent was measuring on the GPU; the prereg leaves edit out of the decision. DFlash2's drafting cost,
+  its sliding-window cache and its selector on the GPU are all unmeasured; they are the port's first questions.
+
+FILES (inkling-dflash2-replay-2026-12-13-brut/)
+  inputs.sha256 (taps, tokens, table, head, and the four downloaded files), replay.machine, replay.log; drafts.json
+  (both drafters' 7 drafts at every anchor, both DFlash2 selector modes, 967 KB); report.json, report.txt (C1 per
+  generation, every usage and split); c2-control.json, c2-control.log; c3-embcheck.json; mask_emb_200056.f32;
+  c4-wiring.json, c4-wiring.log; softcap-mode.json; estimated-toks.txt.
+  Machine: M3 Max, 64 GB. Before the replay: load 12.4 (1 min), 84 % memory free, another agent's process at 6 cores.
