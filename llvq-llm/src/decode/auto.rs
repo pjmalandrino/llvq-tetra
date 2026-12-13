@@ -2482,4 +2482,25 @@ mod tests {
             assert!(led.decode_s <= 1.02 * tuned.decode_s, "{s}: {:.1} s against {:.1}", led.decode_s, tuned.decode_s);
         }
     }
+
+    /// A cost table parsed from `v2,...,vN,draft`, refused by name when a cost is not finite, a row not above zero, a
+    /// draft below zero or a longer pass cheaper; fitted to a target by its last slope, or cut; Inkling's table as
+    /// the journal gives it.
+    #[test]
+    fn a_cost_table_parses_and_fits() {
+        let t = CostTable::parse("1.3, 1.5, 1.7, 0.1").unwrap();
+        assert_eq!((t.rows.clone(), t.draft), (vec![1.0, 1.0, 1.3, 1.5, 1.7], 0.1));
+        for bad in ["", "1.3", "1.3,x", "1.3,inf,0.1", "0,0.1", "1.3,-0.1", "1.5,1.3,0.1"] {
+            assert!(CostTable::parse(bad).is_err(), "{bad}");
+        }
+        let f = t.fit(6).unwrap();
+        assert_eq!(f.rows.len(), 7);
+        assert!((f.rows[6] - 2.1).abs() < 1e-12 && (f.rows[5] - 1.9).abs() < 1e-12, "{:?}", f.rows);
+        assert_eq!(t.fit(3).unwrap().rows, vec![1.0, 1.0, 1.3, 1.5]);
+        assert!(CostTable::of_prior(&[1.0, 1.0]).fit(4).is_err());
+        let k = CostTable::inkling();
+        assert_eq!((k.rows.len(), k.rows[2], k.rows[8], k.draft), (9, 1.327, 2.424, 0.139));
+        assert!((16.66f64 / 12.55 - k.rows[2]).abs() < 5e-4 && (30.42f64 / 12.55 - k.rows[8]).abs() < 5e-4);
+        assert!((1.75f64 / 12.55 - k.draft).abs() < 5e-4);
+    }
 }
