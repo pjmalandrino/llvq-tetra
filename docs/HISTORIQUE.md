@@ -1890,3 +1890,15 @@ O13, the number the long-context speed phase took on main the next day.
 - The card gate `inkling-refactor2-gate.sh` is written and stamped, and was not launched. It costs about $0.54, at
   most $0.90. The CUDA paths have only been type-checked.
   Journal: [inkling-refactor2](mesures/inkling-refactor2-2026-12-13.txt).
+
+## 2026-12-13. Refactor 2 on the card: the greedy loop holds, the speculative sampled text is not reproducible per seed; $0.41
+
+- One L40S job (6b1ede42, code 24c2c8df) ran the card gate of refactor 2. Its 30 greedy answers equal the plain
+  server's, the served-form guard and both distribution gates pass, and the greedy kinds read x1.001 to x1.011 of the
+  published figures. Three jobs of the served greedy form now agree within 1.2 % on every kind.
+- Three of the four sampled kinds read outside the prereg's 2 % band (x0.897, x1.075, x1.076). That is no regression
+  verdict. Against the sampling job, the plain server gave the same answers for the same seeds, 358 of 358, but the
+  speculative sampled server gave other texts on all 28 timed answers, so the two jobs timed other texts. The likely
+  cause is the auto rule's pricing from measured wall-clock costs; it is not established, and a change of the seeded
+  speculative outputs by the refactor on CUDA is not ruled out. CERVEAU gains D18 and the anomaly N11.
+  Journal: [inkling-refactor2-gate](mesures/inkling-refactor2-gate-2026-12-13.txt).

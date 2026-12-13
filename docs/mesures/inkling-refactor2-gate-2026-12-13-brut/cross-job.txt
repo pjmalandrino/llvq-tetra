@@ -1,0 +1,43 @@
+== 1. the plain server, this job against the sampling job (same seed, same prompt)
+plain 6b1ede42 vs plain 6b1e8e17: 358 shared keys (358 and 388 answers on the two sides)
+   distribution         equal 300, different   0
+   greedy               equal  24, different   0
+   greedy second turn   equal   6, different   0
+   sampled              equal  28, different   0
+
+== 2. the speculative sampled server, this job against the sampling job's head server
+served-sampled 6b1ede42 vs head 6b1e8e17: 328 shared keys (328 and 388 answers on the two sides)
+   distribution         equal 300, different   0
+   sampled              equal   0, different  28
+
+== 3. the timed sampled answers that differ: eval_count, length of the common prefix of the reasoning text
+   28 differ; eval_count equal on 28 of them (each ran to its cap)
+   common prefix of the reasoning text, characters: median 117.5, min 53, max 531; zero on 0
+
+== 4. what the server logged for the same timed sampled requests: drafts verified, accepted, passes
+   28 requests with a log line on both sides: drafts verified equal on 1, passes equal on 2
+   summed over them: drafts verified 5810 here against 5815, accepted 4483 against 4313
+   distribution set: drafts verified equal on 300 of 300, passes equal on 300
+   distribution set here: drafts verified a 5-token answer from 3 to 6, none without a draft: True
+
+== 5. within this job: the speculative sampled server against the plain server, same seed
+served-sampled vs plain, 6b1ede42: 328 shared keys (328 and 358 answers on the two sides)
+   distribution         equal 258, different  42
+   sampled              equal   0, different  28
+
+== 6. speeds (measured): eval_count / eval_duration summed over a kind's prompts, a round; median of rounds 1 to 3
+   6b1ede42 served-greedy, T 0        reasoning  145.73 [145.18, 146.04]
+   6b1ede42 served-greedy, T 0        code       103.77 [103.03, 103.78]
+   6b1ede42 served-greedy, T 0        chat        96.44 [96.22, 96.57]
+   6b1ede42 served-greedy, T 0        edit       194.12 [193.35, 196.00]
+   6b1e8e17 head, T 0 (no edit set)   reasoning  145.36 [144.91, 145.58]
+   6b1e8e17 head, T 0 (no edit set)   code       102.98 [102.64, 103.63]
+   6b1e8e17 head, T 0 (no edit set)   chat        96.49 [96.46, 96.69]
+   6b1ede42 served-sampled, T 1.0     reasoning   96.69 [94.45, 107.28]
+   6b1ede42 served-sampled, T 1.0     code        91.33 [90.24, 92.66]
+   6b1ede42 served-sampled, T 1.0     chat        82.72 [82.65, 83.49]
+   6b1ede42 served-sampled, T 1.0     edit       144.27 [121.07, 148.04]
+   6b1e8e17 head, T 1.0               reasoning  107.79 [104.29, 107.82]
+   6b1e8e17 head, T 1.0               code        84.93 [81.71, 91.47]
+   6b1e8e17 head, T 1.0               chat        81.46 [77.29, 83.14]
+   6b1e8e17 head, T 1.0               edit       134.07 [99.32, 140.33]

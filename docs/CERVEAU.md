@@ -45,7 +45,8 @@ D11 are added, D12 is added as refuted, and K12 gains its served counterpart.
 On 2026-12-13 a fifth L40S job served speculative sampling for answers above temperature 0: D13, D14 and D15 are
 added, and D9 is scoped to greedy answers. D16 and D17 were numbered D9 and D10 on their own branch, which reached
 this file last.
-96 claims: 18 established, 2 proved, 65 supported, 6 conjecture, 5 refuted.
+On 2026-12-13 a sixth L40S job ran the card gate of refactor 2: D18 is added, and the anomaly N11 joins the list.
+97 claims: 18 established, 2 proved, 66 supported, 6 conjecture, 5 refuted.
 
 This document lists what we believe to be true about quantizing LLMs on the Leech lattice, each belief with its
 standing. It is not the served state ([`ETAT.md`](ETAT.md)), the history ([`HISTORIQUE.md`](HISTORIQUE.md)) or a plan
@@ -1041,6 +1042,22 @@ attributed.
   ratio stays at x1.38 on the server's texts.
 - Checked: 2026-12-13.
 
+**D18.** The one decode loop of refactor 2 (`decode::engine::drive`, 24c2c8df) keeps the served greedy answers and
+speed on the L40S: 30 of 30 answers equal to the plain server's, and reasoning / code / chat / edit at 145.73 /
+103.77 / 96.44 / 194.12 tok/s, x1.001 to x1.011 of the published figures. Three jobs of the served greedy form now
+agree within 1.2 % on every kind. On sampled answers the plain server's seeded answers equal the previous job's, 358
+of 358, and the speculative server passes both distribution gates; its speed reading is no verdict, because its long
+answers are not the same text from one job to the next (N11).
+- Standing: supported (*measured*, one job, three rounds; spread and cross-job equality *computed* from the raw files).
+  Scope: L40S, int8 attention, wide rows, pick on the card, `TUNED` with `copy-gate+head`, the head; greedy at T 0
+  and sampled at T 1.0, top_p 1.0. Not covered: the speed and the per-seed texts of the speculative sampled path, and
+  whether the refactor kept those texts on the card.
+- Evidence: [inkling-refactor2-gate](mesures/inkling-refactor2-gate-2026-12-13.txt), sections IDENTITY, SPEED, THE
+  SERVED GREEDY FIGURES and THE SEEDED ANSWERS ACROSS JOBS.
+- Overturn: one greedy answer that differs from the plain server's on this code, or a greedy kind outside 2 % of the
+  three jobs' range.
+- Checked: 2026-12-13.
+
 ## M. Memory
 
 **M1.** Short context, the served files occupy 1.98 / 3.36 / 5.64 GB of card after load at 4B / 8B / 14B, of which the
@@ -1263,6 +1280,7 @@ A measured fact that no claim explains. They are the starting points of the expl
 | N7 | On the sealed 4B the blocks after the MMLU answer write carry little of the MMLU loss and at least their share of the GSM8K loss: restoring layers 25 to 35 gains +0.43 [+0.11, +0.77] on MMLU and +4.32 [+2.46, +6.18] on GSM8K. | Q25, Q27, Q28. | Whether anything but the error a problem meets places the GSM8K loss. The two windows repair mostly the same problems (Q28) and both gains contain their even rate: the reading that generation uses every block about evenly, and that MMLU cannot see the last eleven (Q25, Q26), is not rejected. A finer GSM8K window whose interval excludes its even rate would reopen it. |
 | N8 | FP16's attention outputs, written in place of the sealed ones at blocks 0 to 11 of the sealed 4B with its MLP running on, take MMLU from 66.32 to 53.68 % on 570 questions, −12.63 [−16.41, −8.85]. FP16's MLP outputs with the sealed attention running on take it to 69.30 %, and both together give FP16's stream bit for bit. | Q29; [patch-map-4b](mesures/patch-map-4b-2026-11-15.txt), arm attn_0-11. | Why the sealed MLP of the first blocks does worse on FP16's attention than on its own: whether the row scales trained end to end tie the two branches, or the arm breaks something else. |
 | N9 | One M3 Max reads the same 9,000-token prompt through Inkling 2 Mini in 109 to 305 s over one day, same code and same logits. No thermal limit was recorded at the start of the slow reads. | A3; [inkling-mac-decode](mesures/inkling-mac-decode-2026-11-26.txt), [inkling-mac-prefix](mesures/inkling-mac-prefix-2026-11-26.txt). | What slows the read: another client of the GPU, memory, or the reader itself. Until it is known no difference under 30 % on that read is resolved. |
+| N11 | The speculative sampled server is not reproducible per seed across jobs, and the plain server is. Against the sampling job, same prompts and seeds: plain 358 of 358 answers equal; speculative 300 of 300 five-token answers equal and 0 of 28 timed answers (200 and 600 tokens), each pair sharing 53 to 531 characters of reasoning before they part. | D18; [inkling-refactor2-gate](mesures/inkling-refactor2-gate-2026-12-13.txt), section THE SEEDED ANSWERS ACROSS JOBS. | The cause. Likely: the auto rule prices drafts from costs measured with the clock, so the draft count, and the random draws it makes, follow timing. Not ruled out: refactor 2 changed the seeded speculative outputs on CUDA (its host pins run on mock costs). Two runs of one image on one card with the same seeds would separate the two; a deterministic sampled rule, pinned before and after, would remove it. |
 
 ## Open questions
 

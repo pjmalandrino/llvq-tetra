@@ -233,3 +233,7 @@ date,seq,card,metric,value,unit,label,config,job_id
 2026-12-13,4,l40s,serve_peak_plain_gib,9.07,GiB,measured,llvq serve plain; greedy and sampled sets; nvidia-smi every 250 ms,6b1e8e1783f78225c4a28c6d
 2026-12-13,4,l40s,serve_peak_sampled_head_gib,9.73,GiB,measured,head server; greedy and sampled sets; nvidia-smi every 250 ms,6b1e8e1783f78225c4a28c6d
 2026-12-13,4,l40s,serve_peak_sampled_dflash2_gib,10.20,GiB,measured,DFlash2 server; greedy and sampled sets; nvidia-smi every 250 ms,6b1e8e1783f78225c4a28c6d
+2026-12-13,5,l40s,serve_spec_tok_s_reasoning,145.73,tok/s,measured,served greedy form after refactor 2 (24c2c8df; journal inkling-refactor2-gate-2026-12-13); 30 of 30 answers equal to plain; third job of this form: 144.20 / 145.36 / 145.73; spread 1.53 tok/s x1.011 (computed),6b1ede4283f78225c4a2e260
+2026-12-13,5,l40s,serve_spec_tok_s_code,103.77,tok/s,measured,served greedy form after refactor 2; three jobs 102.61 / 102.98 / 103.77; spread 1.16 tok/s x1.011 (computed),6b1ede4283f78225c4a2e260
+2026-12-13,5,l40s,serve_spec_tok_s_chat,96.44,tok/s,measured,served greedy form after refactor 2; three jobs 95.42 / 96.49 / 96.44; spread 1.07 tok/s x1.011 (computed),6b1ede4283f78225c4a2e260
+2026-12-13,5,l40s,serve_spec_tok_s_edit,194.12,tok/s,measured,served greedy form after refactor 2; TypeScript edit; two jobs 193.93 / 194.12 (the sampling job had no greedy edit); spread 0.19 tok/s x1.001 (computed),6b1ede4283f78225c4a2e260
