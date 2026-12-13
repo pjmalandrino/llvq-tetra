@@ -184,7 +184,7 @@ pub enum SpecRule {
 
 impl SpecRule {
     /// The rule the server runs when `--spec-rule` is not given.
-    pub const SERVED: SpecRule = SpecRule::Tuned;
+    pub const SERVED: SpecRule = SpecRule::Steady;
 
     /// The rule's knobs.
     pub fn auto(self) -> AutoK {
