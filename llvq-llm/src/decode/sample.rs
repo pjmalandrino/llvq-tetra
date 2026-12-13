@@ -1115,6 +1115,60 @@ mod tests {
         assert!(e.unwrap_err().to_string().contains("bucket rule"));
     }
 
+    /// The host's cost of the method on Inkling's vocabulary (200,058), measured where it runs: the target's `p` of
+    /// one row (the plain sampler's own weights, whose nucleus sorts the whole row at `top_p` 1), a head draft's
+    /// dense `q`, a DFlash2 draft's `q` of 16 candidates, a verdict of one draft. Timing only, so ignored by default:
+    /// `cargo test --release -p llvq-llm --lib host_cost -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn host_cost_of_the_method() {
+        let n = 200_058;
+        let mut x = 9u64;
+        let row: Vec<f32> = (0..n)
+            .map(|_| {
+                x = mix(x);
+                // A peaked row: a few tokens far above a long tail, as a language model's logits are.
+                let u = (x >> 40) as f32 / (1u64 << 24) as f32;
+                if x % 997 == 0 { 12.0 + 4.0 * u } else { 6.0 * u - 3.0 }
+            })
+            .collect();
+        let time = |what: &str, reps: usize, f: &mut dyn FnMut()| {
+            f();
+            let t = std::time::Instant::now();
+            for _ in 0..reps {
+                f();
+            }
+            eprintln!("{what}: {:.3} ms", t.elapsed().as_secs_f64() * 1e3 / reps as f64);
+        };
+        for (temp, top_p) in [(1.0f32, 1.0f32), (0.7, 0.9), (1.0, 0.95)] {
+            let s = Sampler { temp, top_p, state: 1 };
+            time(&format!("p of one row, T {temp} top_p {top_p}"), 20, &mut || {
+                std::hint::black_box(Dist::of(&s, &row).unwrap());
+            });
+            time(&format!("head q of one draft, T {temp}"), 20, &mut || {
+                std::hint::black_box(q_dense(&row, temp).unwrap());
+            });
+            let mut s2 = Sampler { temp, top_p, state: 2 };
+            let q = q_dense(&row, temp).unwrap();
+            time(&format!("head draw of one draft, T {temp}"), 20, &mut || {
+                std::hint::black_box(draw_draft(q.clone(), &mut s2).unwrap());
+            });
+            let d = draw_draft(q.clone(), &mut s2).unwrap();
+            time(&format!("verdict of one dense draft, T {temp} top_p {top_p}"), 20, &mut || {
+                std::hint::black_box(verdict(std::slice::from_ref(&d), &mut |_| Ok(row.clone()), &mut s2).unwrap());
+            });
+        }
+        let c: Vec<u32> = (0..16).collect();
+        let sc: Vec<f32> = (0..16).map(|i| i as f32 * 0.3).collect();
+        let mut s = Sampler { temp: 1.0, top_p: 1.0, state: 3 };
+        time("dflash2 q and draw of one draft", 10_000, &mut || {
+            std::hint::black_box(draw_draft(q_sparse(&c, &sc, 1.0).unwrap(), &mut s).unwrap());
+        });
+        time("copy of one row (the row's clone)", 200, &mut || {
+            std::hint::black_box(row.clone());
+        });
+    }
+
     /// The tiny Qwen3 through [`crate::decode::lm::LmTarget`]: the plain sampled loop is the plain sampler token for
     /// token, and a copy source in rows passes made of steps decodes, its cache back to the tokens fed.
     #[test]
