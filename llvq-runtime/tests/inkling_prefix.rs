@@ -112,6 +112,8 @@ fn key() -> Key {
         kv_slack: 1024,
         bias: "host".into(),
         attn_window: llvq_runtime::prefix::FULL_WINDOW.into(),
+        attn_weights: llvq_runtime::prefix::BF16_ATTN.into(),
+        phase1: llvq_runtime::prefix::BASE_PHASE1.into(),
     }
 }
 

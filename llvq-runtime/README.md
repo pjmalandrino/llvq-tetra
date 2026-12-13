@@ -224,6 +224,23 @@ token a step. On one L40S it decodes an edit at 176.9 tok/s against 67.0 without
 against 9.85 (*measured*, [inkling-perf](../docs/mesures/inkling-perf-2026-12-13.txt)). After a prefix load its
 context starts at the loaded point, so its drafts are weaker until the turn ends; the tokens do not change.
 
+Two more options choose how Inkling 2 computes on CUDA, under the fused stack. Each works with and without
+`--speculative on`, and each is refused by name on a load that cannot run it (a Metal or CPU build, the `candle`
+stack), never ignored.
+
+- `llvq serve --attn-q8 on|off`: the attention weights in int8 g64 (`on`, the BF16 rows dropped at load, 0.604 GB
+  less on the device) or in BF16 (`off`). Default: BF16. The int8 read is not bit for bit with BF16 (class B): its
+  KL from BF16 is 0.000897 on the card ([inkling-attn-q8-cuda](../docs/mesures/inkling-attn-q8-cuda-2026-12-11.txt))
+  and its perplexity reads +0.0121 % on the Mac
+  ([inkling-attn-int8-mac](../docs/mesures/inkling-attn-int8-mac-2026-12-11.txt)). On Metal the int8 read exists only
+  as `inkrun`'s measurement switch, so the server refuses it there.
+- `llvq serve --p1 none|five`: the five phase 1 levers of the decode step (`gate1`, `msghoist`, `top8`, `bf16w`,
+  `rotreg`), the set `inkrun --p1 five` measured. Each is meant to keep every bit, and `five` wrote the logits of
+  `none` byte for byte on the card. Default: `none`.
+
+The prefix cache's key names both: a state saved under one attention form or one set of levers is never loaded under
+another.
+
 opencode, with the configuration shape its version 1.18.20 reads (`opencode.json`):
 
 ```json

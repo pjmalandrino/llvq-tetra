@@ -151,6 +151,19 @@ pub struct Key {
     /// the switch.
     #[serde(default = "full_window", skip_serializing_if = "is_full_window")]
     pub attn_window: String,
+    /// The form of the attention weights the dense kernels read (`llvq serve
+    /// --attn-q8`): `bf16`, or `int8g64`, whose logits differ from BF16's. A
+    /// file written before the field reads as `bf16`, and a key of `bf16`
+    /// writes no field, so its bytes and its [`Key::id`] are the ones it had
+    /// before the option.
+    #[serde(default = "bf16_attn", skip_serializing_if = "is_bf16_attn")]
+    pub attn_weights: String,
+    /// The phase 1 levers of the CUDA decode step (`llvq serve --p1`): `base`,
+    /// or `five`. Each lever is meant to keep every bit; the key names them
+    /// anyway, so a file is never read under launches that did not write it.
+    /// `base` writes no field, as above.
+    #[serde(default = "base_phase1", skip_serializing_if = "is_base_phase1")]
+    pub phase1: String,
 }
 
 /// The arm a key without `attn_window` was written under.
@@ -162,6 +175,28 @@ fn full_window() -> String {
 
 fn is_full_window(w: &str) -> bool {
     w == FULL_WINDOW
+}
+
+/// The attention form a key without `attn_weights` was written under.
+pub const BF16_ATTN: &str = "bf16";
+
+fn bf16_attn() -> String {
+    BF16_ATTN.into()
+}
+
+fn is_bf16_attn(w: &str) -> bool {
+    w == BF16_ATTN
+}
+
+/// The phase 1 levers a key without `phase1` was written under.
+pub const BASE_PHASE1: &str = "base";
+
+fn base_phase1() -> String {
+    BASE_PHASE1.into()
+}
+
+fn is_base_phase1(w: &str) -> bool {
+    w == BASE_PHASE1
 }
 
 impl Key {
@@ -581,6 +616,8 @@ mod tests {
             kv_slack: 1024,
             bias: "host".into(),
             attn_window: FULL_WINDOW.into(),
+            attn_weights: BF16_ATTN.into(),
+            phase1: BASE_PHASE1.into(),
         }
     }
 
@@ -756,9 +793,11 @@ mod tests {
             ("kv_slack", Key { kv_slack: 256, ..k.clone() }),
             ("bias", Key { bias: "card".into(), ..k.clone() }),
             ("attn_window", Key { attn_window: "narrow".into(), ..k.clone() }),
+            ("attn_weights", Key { attn_weights: "int8g64".into(), ..k.clone() }),
+            ("phase1", Key { phase1: "five".into(), ..k.clone() }),
         ];
-        // The key of `full` writes no `attn_window`: count the fields on a key that writes them all.
-        let every = Key { attn_window: "narrow".into(), ..k.clone() };
+        // The defaults write no field: count the fields on a key that writes them all.
+        let every = Key { attn_window: "narrow".into(), attn_weights: "int8g64".into(), phase1: "five".into(), ..k.clone() };
         assert_eq!(variants.len(), serde_json::to_value(&every).unwrap().as_object().unwrap().len(), "a field of the key is not tested");
         for (field, other) in variants {
             let b = PrefixCache::new(d.clone(), DEFAULT_MAX_BYTES, other);

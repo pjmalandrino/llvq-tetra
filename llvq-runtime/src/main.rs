@@ -5,6 +5,8 @@
 //! llvq serve --local inkling.json  also serve a model named by a local file (Inkling 2)
 //! llvq serve --prefix-cache off    no prefix cache on disk (on by default on Metal and the CPU)
 //! llvq serve --speculative on     greedy Inkling 2 answers several tokens a pass (CUDA; off by default)
+//! llvq serve --attn-q8 on         Inkling 2's attention weights in int8 g64 (CUDA; class B; BF16 by default)
+//! llvq serve --p1 five            the phase 1 levers of Inkling 2's decode step (CUDA; none by default)
 //! llvq pull qwen3:4b               download, check size and sha256, register
 //! llvq pull qwen3:4b --from FILE   register a local copy, same checks, no network
 //! llvq run qwen3:4b                interactive chat; /bye leaves, /clear forgets
@@ -74,6 +76,16 @@ enum Cmd {
         /// "mtp" and "mtp_config" in the local file. Default off.
         #[arg(long = "speculative", value_name = "on|off")]
         speculative: Option<String>,
+        /// Inkling 2 on CUDA, fused stack: the attention weights in int8 g64
+        /// (on) or BF16 (off). int8 is not bit for bit with BF16 (class B).
+        /// Default: BF16. Refused by name on a load without the int8 kernels.
+        #[arg(long = "attn-q8", value_name = "on|off")]
+        attn_q8: Option<String>,
+        /// Inkling 2 on CUDA, fused stack: the phase 1 levers of the decode
+        /// step, none or five (gate1, msghoist, top8, bf16w, rotreg), each
+        /// meant to keep every bit. Default none.
+        #[arg(long = "p1", value_name = "none|five")]
+        p1: Option<String>,
     },
     /// Download a model of the library, check its size and sha256, register it.
     Pull {
@@ -538,6 +550,8 @@ fn serve(
     prefix_cache_max: Option<&str>,
     attn_window: Option<&str>,
     speculative: Option<&str>,
+    attn_q8: Option<&str>,
+    p1: Option<&str>,
 ) -> anyhow::Result<()> {
     use llvq_runtime::prefix;
     let window = attn_window.map(llvq_runtime::inkling::parse_attn_window).transpose().map_err(anyhow::Error::msg)?;
@@ -549,7 +563,23 @@ fn serve(
         "--speculative on: the rows step runs on CUDA only, and this build is {}",
         Backend::of_build().label()
     );
-    llvq_runtime::inkling::set_speculative(spec.unwrap_or(false));
+    llvq_runtime::inkling::set_speculative(spec);
+    let q8 = attn_q8.map(llvq_runtime::inkling::parse_attn_q8).transpose().map_err(anyhow::Error::msg)?;
+    // Refused before anything binds: the int8 attention kernels and the phase 1 levers are CUDA's. The stack is
+    // checked at load, by name, as `--speculative` is.
+    anyhow::ensure!(
+        q8 != Some(true) || Backend::of_build() == Backend::Cuda,
+        "--attn-q8 on: the int8 attention kernels are CUDA's, and this build is {}",
+        Backend::of_build().label()
+    );
+    llvq_runtime::inkling::set_attn_q8(q8);
+    let mask = p1.map(llvq_runtime::inkling::parse_p1).transpose().map_err(anyhow::Error::msg)?.unwrap_or(0);
+    anyhow::ensure!(
+        mask == 0 || Backend::of_build() == Backend::Cuda,
+        "--p1 five: the phase 1 levers are launches of the CUDA fused glue, and this build is {}",
+        Backend::of_build().label()
+    );
+    llvq_runtime::inkling::set_p1(mask);
     let enabled = prefix_cache.map(prefix::parse_switch).transpose().map_err(anyhow::Error::msg)?;
     let max_bytes = match prefix_cache_max {
         Some(v) => prefix::parse_size(v).map_err(anyhow::Error::msg)?,
@@ -596,12 +626,14 @@ fn main() -> anyhow::Result<()> {
             Cli::command().print_help()?;
             Ok(())
         }
-        Some(Cmd::Serve { local, prefix_cache, prefix_cache_max, attn_window, speculative }) => serve(
+        Some(Cmd::Serve { local, prefix_cache, prefix_cache_max, attn_window, speculative, attn_q8, p1 }) => serve(
             &local,
             prefix_cache.as_deref(),
             prefix_cache_max.as_deref(),
             attn_window.as_deref(),
             speculative.as_deref(),
+            attn_q8.as_deref(),
+            p1.as_deref(),
         ),
         Some(Cmd::Pull { model, from }) => pull(&client, &model, from),
         Some(Cmd::Run { model, prompt, think, verbose, temperature, keepalive }) => {

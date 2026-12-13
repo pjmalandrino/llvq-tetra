@@ -517,34 +517,188 @@ pub fn parse_speculative(v: &str) -> Result<bool, String> {
     }
 }
 
-static SPECULATIVE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+/// Whether greedy answers of Inkling 2 decode speculatively when
+/// `--speculative` is not given, on a load that can (CUDA, fused stack, the
+/// drafter named in the local file). A load that cannot decodes one token a
+/// step, and its log says why.
+pub const SPECULATIVE_SERVED_ON_CUDA: bool = false;
 
-/// Turn the speculative path on for this process, once, before any model
-/// loads (`llvq serve --speculative on`).
-pub fn set_speculative(on: bool) {
-    let _ = SPECULATIVE.set(on);
+static SPECULATIVE: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
+
+/// Set what `--speculative` asked for this process (`None`: not given), once,
+/// before any model loads.
+pub fn set_speculative(asked: Option<bool>) {
+    let _ = SPECULATIVE.set(asked);
 }
 
-/// Whether greedy answers of Inkling 2 decode speculatively: what
-/// [`set_speculative`] set, else off, the served default.
-pub fn speculative() -> bool {
-    SPECULATIVE.get().copied().unwrap_or(false)
+/// What [`set_speculative`] set, else `None`.
+pub fn speculative_asked() -> Option<bool> {
+    SPECULATIVE.get().copied().flatten()
 }
 
-/// Why a load on `backend` and its stack cannot decode speculatively, or
-/// `None`: the rows step and the fused drafter are CUDA's, under the fused
-/// stack, and the drafter's files must be named.
-fn speculative_refusal(l: &LocalModel, backend: Backend, fused: bool) -> Option<String> {
+/// Why a load on `backend` and its stack, `drafter` whether its local file
+/// names the drafter's two files, cannot decode speculatively, or `None`: the
+/// rows step and the fused drafter are CUDA's, under the fused stack.
+fn speculative_refusal(backend: Backend, fused: bool, drafter: bool) -> Option<String> {
     if backend != Backend::Cuda {
-        return Some(format!("--speculative on: the rows step runs on CUDA only, and this build is {}", backend.label()));
+        return Some(format!("the rows step runs on CUDA only, and this build is {}", backend.label()));
     }
     if !fused {
-        return Some("--speculative on: the rows step runs under the fused stack, and this local file names candle".into());
+        return Some("the rows step runs under the fused stack, and this local file names candle".into());
     }
-    if l.mtp.is_none() {
-        return Some("--speculative on: name the drafter's files in \"mtp\" and \"mtp_config\" of the local file".into());
+    if !drafter {
+        return Some("the local file names no drafter: name its files in \"mtp\" and \"mtp_config\"".into());
     }
     None
+}
+
+/// Whether a load decodes greedy answers speculatively, and the line its log
+/// prints when the default could not be served. Asked `on`, a load that cannot
+/// is refused by name; asked `off`, the plain loop; not asked,
+/// [`SPECULATIVE_SERVED_ON_CUDA`] where the load can, and otherwise the plain
+/// loop with the reason named (on CUDA, where the default would have served
+/// it), never in silence.
+pub fn speculative_for(asked: Option<bool>, backend: Backend, fused: bool, drafter: bool) -> Result<(bool, Option<String>), String> {
+    let why = speculative_refusal(backend, fused, drafter);
+    match (asked, why) {
+        (Some(true), Some(w)) => Err(format!("--speculative on: {w}")),
+        (Some(true), None) => Ok((true, None)),
+        (Some(false), _) => Ok((false, None)),
+        (None, None) => Ok((SPECULATIVE_SERVED_ON_CUDA, None)),
+        (None, Some(w)) if SPECULATIVE_SERVED_ON_CUDA && backend == Backend::Cuda => {
+            Ok((false, Some(format!("speculative: off, the plain loop, although it is the default on CUDA: {w}"))))
+        }
+        (None, Some(_)) => Ok((false, None)),
+    }
+}
+
+/// What `llvq serve --attn-q8` sets: the attention weights the dense kernels
+/// of Inkling 2 read, `on` for int8 g64 (`llvq_llm::inkling::attn_q8`, the
+/// BF16 buffers dropped, `Q8Mode::On`), `off` for BF16. The int8 read is class
+/// B: its logits differ from BF16's, its quality was read against the
+/// perplexity tolerance of `docs/ETAT.md` §4
+/// (`docs/mesures/inkling-attn-int8-mac-2026-12-11.txt`) and as a KL on the card
+/// (`docs/mesures/inkling-attn-q8-cuda-2026-12-11.txt`). `on` or `off`; any
+/// other value refused by name.
+pub fn parse_attn_q8(v: &str) -> Result<bool, String> {
+    match v {
+        "on" => Ok(true),
+        "off" => Ok(false),
+        o => Err(format!("--attn-q8 {o:?}: on (int8 g64) or off (BF16)")),
+    }
+}
+
+/// The attention form Inkling 2 serves when `--attn-q8` is not given, on a
+/// load that has the int8 kernels (CUDA, fused stack). Every other load reads
+/// BF16, the only form it has kernels for.
+pub const ATTN_Q8_SERVED_ON_CUDA: bool = false;
+
+static ATTN_Q8: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
+
+/// Set what `--attn-q8` asked for this process (`None`: not given), once,
+/// before any model loads.
+pub fn set_attn_q8(asked: Option<bool>) {
+    let _ = ATTN_Q8.set(asked);
+}
+
+/// What [`set_attn_q8`] set, else `None`.
+pub fn attn_q8_asked() -> Option<bool> {
+    ATTN_Q8.get().copied().flatten()
+}
+
+/// Whether a load on `backend` and its stack reads the int8 attention. Asked
+/// `on`, the load must have the int8 kernels (CUDA under the fused stack), and
+/// is refused by name otherwise, never read as BF16 in silence: on Metal the
+/// int8 read exists only as `inkrun`'s measurement switch (`--attn-q8 on` under
+/// `--attn candle`, a round trip in f32 with no memory saved), and `inkrun
+/// --attn-q8 on` under the fused attention refuses a build other than CUDA.
+/// Not asked, [`ATTN_Q8_SERVED_ON_CUDA`] on a load with the kernels, BF16 on
+/// every other.
+pub fn attn_q8_for(asked: Option<bool>, backend: Backend, fused: bool) -> Result<bool, String> {
+    let kernels = backend == Backend::Cuda && fused;
+    match asked {
+        Some(true) if kernels => Ok(true),
+        Some(true) => Err(format!(
+            "--attn-q8 on: the int8 attention kernels are CUDA's, under the fused stack, and this load is {}, stack {}",
+            backend.label(),
+            stack_name(backend, fused)
+        )),
+        Some(false) => Ok(false),
+        None => Ok(kernels && ATTN_Q8_SERVED_ON_CUDA),
+    }
+}
+
+/// What `llvq serve --p1` sets: the phase 1 levers of the CUDA decode step
+/// (`llvq_llm::inkling::p1`), `none` or `five`, the set `inkrun --p1 five`
+/// measured. Each lever is meant to keep every bit; `five` wrote the logits of
+/// `none` byte for byte on the card (`docs/mesures/inkling-phase1-l4-2026-12-11.txt`,
+/// `docs/mesures/inkling-nuit-cuda-2026-12-12.txt`). Any other value, single
+/// lever names included, refused by name: the server serves the measured set.
+pub fn parse_p1(v: &str) -> Result<u32, String> {
+    match v {
+        "none" => Ok(0),
+        "five" => Ok(llvq_llm::inkling::p1::FIVE),
+        o => Err(format!("--p1 {o:?}: none or five")),
+    }
+}
+
+static P1: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+
+/// Set the phase 1 mask of this process, once, before any model loads.
+pub fn set_p1(mask: u32) {
+    let _ = P1.set(mask);
+}
+
+/// What [`set_p1`] set, else 0, the served path.
+pub fn p1() -> u32 {
+    P1.get().copied().unwrap_or(0)
+}
+
+/// The phase 1 mask a load on `backend` and its stack runs: any mask on CUDA
+/// under the fused stack (the levers switch the fused glue's launches), only
+/// 0 on every other load, the rest refused by name.
+pub fn p1_for(mask: u32, backend: Backend, fused: bool) -> Result<u32, String> {
+    if mask == 0 || (backend == Backend::Cuda && fused) {
+        return Ok(mask);
+    }
+    Err(format!(
+        "--p1 {}: the phase 1 levers are launches of the CUDA fused glue, and this load is {}, stack {}",
+        llvq_llm::inkling::p1::name(mask),
+        backend.label(),
+        stack_name(backend, fused)
+    ))
+}
+
+/// The settings of a load that change the state it computes, beyond its
+/// files and its stack: what the prefix cache's key names besides them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ServeForm {
+    pub window: AttnWindow,
+    /// The int8 g64 attention ([`attn_q8_for`]).
+    pub attn_q8: bool,
+    /// The phase 1 mask ([`p1_for`]).
+    pub p1: u32,
+}
+
+impl ServeForm {
+    /// The form a load on `backend` and its stack serves, from this process's
+    /// options; refused by name when an option asks what the load cannot run.
+    fn of_process(backend: Backend, fused: bool) -> anyhow::Result<Self> {
+        Ok(ServeForm {
+            window: attn_window(),
+            attn_q8: attn_q8_for(attn_q8_asked(), backend, fused).map_err(anyhow::Error::msg)?,
+            p1: p1_for(p1(), backend, fused).map_err(anyhow::Error::msg)?,
+        })
+    }
+
+    /// The attention form as the prefix key names it.
+    pub fn attn_weights(&self) -> &'static str {
+        if self.attn_q8 {
+            "int8g64"
+        } else {
+            crate::prefix::BF16_ATTN
+        }
+    }
 }
 
 /// Whether a load on `backend` and its stack turns the window scores on:
@@ -616,7 +770,7 @@ fn load_model_cpu(l: &LocalModel) -> anyhow::Result<(llvq_llm::inkling::Inkling,
     Ok((model, lines))
 }
 
-fn load_model(l: &LocalModel, dev: &Device) -> anyhow::Result<(llvq_llm::inkling::Inkling, Vec<String>)> {
+fn load_model(l: &LocalModel, dev: &Device, form: ServeForm) -> anyhow::Result<(llvq_llm::inkling::Inkling, Vec<String>)> {
     use llvq_llm::inkling::{tables, Inkling, LoadOptions};
     if dev.is_cpu() {
         return load_model_cpu(l);
@@ -638,6 +792,18 @@ fn load_model(l: &LocalModel, dev: &Device) -> anyhow::Result<(llvq_llm::inkling
         _ => Inkling::load_with(&l.config, &l.checkpoint, dev, &LoadOptions { int4_head: None, attention })?,
     };
     lines.extend(model.coded_attention());
+    if form.attn_q8 {
+        // Where `inkrun --attn-q8 on` builds it: after the dense load, before the experts go resident.
+        let (digest, q) = model.set_attention_q8(llvq_llm::inkling::attn_q8::Q8Mode::On)?;
+        lines.push(format!(
+            "attention: int8 g64 (--attn-q8 on, class B), {} matrices, {:.3} GB on the device, the BF16 rows dropped, decoded sha256 {}",
+            q.matrices,
+            q.bytes as f64 / 1e9,
+            &digest[..16]
+        ));
+    } else if !dev.is_cpu() {
+        lines.push("attention: BF16".into());
+    }
     // Refused by name before any upload: a layer given twice or nowhere.
     lines.extend(model.set_expert_files(l.layers.as_deref(), l.native.as_deref(), l.int4.as_deref())?);
     if let Some(layers) = &l.layers {
@@ -648,6 +814,10 @@ fn load_model(l: &LocalModel, dev: &Device) -> anyhow::Result<(llvq_llm::inkling
         model.set_routing_on_device(true);
         model.set_moe_act(true);
         model.set_moe_four_launches(true);
+    }
+    if form.p1 != 0 {
+        model.set_phase1(form.p1)?;
+        lines.push(format!("phase 1: levers {} (--p1), each meant to keep every bit", llvq_llm::inkling::p1::name(form.p1)));
     }
     if let Some(d) = &l.tables {
         if fused {
@@ -796,7 +966,7 @@ fn prefix_cache(
     backend: Backend,
     fused: bool,
     long: LongPrompt,
-    window: AttnWindow,
+    form: ServeForm,
 ) -> anyhow::Result<Option<crate::prefix::PrefixCache>> {
     let o = crate::prefix::options();
     let on = o.enabled.unwrap_or(prefix_on_by_default(backend));
@@ -821,14 +991,15 @@ fn prefix_cache(
         backend,
         fused,
         long,
-        window,
+        form,
     );
     Ok(Some(crate::prefix::PrefixCache::new(store.root().join("prefix"), o.max_bytes, key)))
 }
 
 /// The key of a prefix file: the model's files, the build, and every setting
 /// that changes a bit of the state. A file is loaded only under the backend
-/// and the stack that wrote it, and under the arm of `--attn-window` that wrote it.
+/// and the stack that wrote it, and under the arm of `--attn-window`, the
+/// attention form of `--attn-q8` and the levers of `--p1` that wrote it.
 fn prefix_key(
     model_sha256: String,
     files_sha256: String,
@@ -836,7 +1007,7 @@ fn prefix_key(
     backend: Backend,
     fused: bool,
     long: LongPrompt,
-    window: AttnWindow,
+    form: ServeForm,
 ) -> crate::prefix::Key {
     crate::prefix::Key {
         format: crate::prefix::FORMAT,
@@ -850,7 +1021,9 @@ fn prefix_key(
         score_rows: SCORE_ROWS,
         kv_slack: KV_SLACK,
         bias: if long == LongPrompt::BiasOnCard { "card" } else { "host" }.into(),
-        attn_window: window.label().into(),
+        attn_window: form.window.label().into(),
+        attn_weights: form.attn_weights().into(),
+        phase1: llvq_llm::inkling::p1::name(form.p1),
     }
 }
 
@@ -869,7 +1042,9 @@ pub fn load_for_measurement(path: &Path) -> anyhow::Result<(llvq_llm::inkling::I
     let tok = llvq_llm::tokenizers::Tokenizer::from_file(&local.tokenizer)
         .map_err(|e| anyhow::anyhow!("{}: {e}", local.tokenizer.display()))?;
     let chat = InkChat::new(tok)?;
-    let (model, lines) = load_model(&local, &dev)?;
+    let backend = Backend::of_build();
+    let fused = !dev.is_cpu() && local.fused().map_err(anyhow::Error::msg)?;
+    let (model, lines) = load_model(&local, &dev, ServeForm::of_process(backend, fused)?)?;
     Ok((model, dev, chat, lines))
 }
 
@@ -912,21 +1087,26 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store) -> anyhow::Resul
         ),
     }];
     let fused = !dev.is_cpu() && local.fused().map_err(anyhow::Error::msg)?;
-    let window = attn_window();
     // Refused before a weight is read; turned on only once the model is loaded.
-    let narrow = window_scores_for(window, backend, fused)?;
-    let prefix = prefix_cache(store, path, &local, backend, fused, long_prompt(backend, fused), window)?;
-    let spec = speculative();
-    if spec {
-        if let Some(why) = speculative_refusal(&local, backend, fused) {
-            anyhow::bail!("{why}");
-        }
-    }
-    let (model, mut lines) = load_model(&local, &dev)?;
+    let form = ServeForm::of_process(backend, fused)?;
+    let narrow = window_scores_for(form.window, backend, fused)?;
+    let prefix = prefix_cache(store, path, &local, backend, fused, long_prompt(backend, fused), form)?;
+    let asked = speculative_asked();
+    let (spec, fallback) = speculative_for(asked, backend, fused, local.mtp.is_some()).map_err(anyhow::Error::msg)?;
+    let (model, mut lines) = load_model(&local, &dev, form)?;
     first.append(&mut lines);
-    let drafter = match spec {
-        true => Some(load_drafter(&local, &model, &dev, &mut first)?),
-        false => None,
+    first.extend(fallback);
+    let drafter = match (spec, asked) {
+        (true, Some(true)) => Some(load_drafter(&local, &model, &dev, &mut first)?),
+        // The default: a drafter the load refuses leaves the plain loop, named in the log.
+        (true, _) => match load_drafter(&local, &model, &dev, &mut first) {
+            Ok(d) => Some(d),
+            Err(e) => {
+                first.push(format!("speculative: off, the plain loop, although it is the default on CUDA: {e:#}"));
+                None
+            }
+        },
+        (false, _) => None,
     };
     if narrow {
         llvq_llm::inkling::layers::set_window_scores(true);
@@ -1959,7 +2139,7 @@ mod tests {
 
     #[test]
     fn a_prefix_key_names_the_backend_and_the_stack_that_wrote_it() {
-        let key = |b: Backend, fused: bool| prefix_key("m".into(), "f".into(), "x".into(), b, fused, long_prompt(b, fused), AttnWindow::Full);
+        let key = |b: Backend, fused: bool| prefix_key("m".into(), "f".into(), "x".into(), b, fused, long_prompt(b, fused), ServeForm::default());
         let cpu = key(Backend::Cpu, false);
         assert_eq!((cpu.backend.as_str(), cpu.stack.as_str(), cpu.bias.as_str()), ("cpu", "cpu", "host"));
         assert_eq!(cpu.prompt_piece, llvq_llm::inkling::experts_cpu::PROMPT_PIECE);
@@ -1982,7 +2162,7 @@ mod tests {
 
     #[test]
     fn a_prefix_key_names_the_attention_window_that_wrote_it() {
-        let key = |w: AttnWindow| prefix_key("m".into(), "f".into(), "x".into(), Backend::Metal, true, LongPrompt::BiasOnHost, w);
+        let key = |w: AttnWindow| prefix_key("m".into(), "f".into(), "x".into(), Backend::Metal, true, LongPrompt::BiasOnHost, ServeForm { window: w, ..ServeForm::default() });
         let (full, narrow) = (key(AttnWindow::Full), key(AttnWindow::Narrow));
         assert_eq!((full.attn_window.as_str(), narrow.attn_window.as_str()), ("full", "narrow"));
         // A file of one arm is never found, nor verified, under the other.
@@ -1994,6 +2174,110 @@ mod tests {
         assert!(!serde_json::to_string(&full).unwrap().contains("attn_window"));
         assert_eq!(AttnWindow::default(), AttnWindow::Full);
         assert_eq!(attn_window(), AttnWindow::Full, "no test sets the arm: unset reads full");
+    }
+
+    #[test]
+    fn a_prefix_key_names_the_attention_form_that_wrote_it() {
+        let key = |attn_q8: bool, p1: u32| {
+            let form = ServeForm { attn_q8, p1, ..ServeForm::default() };
+            prefix_key("m".into(), "f".into(), "x".into(), Backend::Cuda, true, LongPrompt::BiasOnCard, form)
+        };
+        let (bf16, int8) = (key(false, 0), key(true, 0));
+        assert_eq!((bf16.attn_weights.as_str(), int8.attn_weights.as_str()), ("bf16", "int8g64"));
+        // A state computed under one attention form is never found, nor verified, under the other.
+        assert_ne!(bf16, int8);
+        assert_ne!(bf16.id(), int8.id());
+        let d = bf16.differing(&int8);
+        assert!(d.len() == 1 && d[0].starts_with("attn_weights "), "{d:?}");
+        // The phase 1 levers too, though each is meant to keep every bit.
+        let five = key(false, llvq_llm::inkling::p1::FIVE);
+        assert_eq!(five.phase1, "five");
+        let d = bf16.differing(&five);
+        assert!(d.len() == 1 && d[0].starts_with("phase1 "), "{d:?}");
+        assert_ne!(key(true, llvq_llm::inkling::p1::FIVE).id(), int8.id());
+        // BF16 and no lever write no field: the bytes of the key before the options.
+        let j = serde_json::to_string(&bf16).unwrap();
+        assert!(!j.contains("attn_weights") && !j.contains("phase1"), "{j}");
+    }
+
+    #[test]
+    fn the_attention_form_and_phase1_parse_or_are_refused_by_name() {
+        assert_eq!(parse_attn_q8("on"), Ok(true));
+        assert_eq!(parse_attn_q8("off"), Ok(false));
+        for bad in ["", "On", "int8", "bf16", "both"] {
+            let e = parse_attn_q8(bad).unwrap_err();
+            assert!(e.contains("--attn-q8"), "{bad}: {e}");
+        }
+        assert_eq!(parse_p1("none"), Ok(0));
+        assert_eq!(parse_p1("five"), Ok(llvq_llm::inkling::p1::FIVE));
+        // The server serves the measured set only: single levers and the bench's aliases are refused.
+        for bad in ["", "base", "gate1", "gate1+top8", "all", "Five"] {
+            let e = parse_p1(bad).unwrap_err();
+            assert!(e.contains("--p1"), "{bad}: {e}");
+        }
+        assert_eq!(attn_q8_asked(), None, "no test sets the option: unset reads not asked");
+        assert_eq!(p1(), 0);
+    }
+
+    #[test]
+    fn int8_attention_is_read_where_its_kernels_are_and_refused_elsewhere() {
+        // Asked on: CUDA under the fused stack only, refused by name everywhere else, never read as BF16 in silence.
+        assert_eq!(attn_q8_for(Some(true), Backend::Cuda, true), Ok(true));
+        for (b, fused, names) in [
+            (Backend::Cuda, false, "cuda, stack candle"),
+            (Backend::Metal, true, "metal, stack fused"),
+            (Backend::Metal, false, "metal, stack candle"),
+            (Backend::Cpu, false, "cpu, stack cpu"),
+        ] {
+            let e = attn_q8_for(Some(true), b, fused).unwrap_err();
+            assert!(e.contains("--attn-q8 on") && e.contains(names), "{b:?} {fused}: {e}");
+        }
+        // Asked off: BF16 everywhere. Not asked: the served default where the kernels are, BF16 elsewhere.
+        for (b, fused) in [(Backend::Cuda, true), (Backend::Cuda, false), (Backend::Metal, true), (Backend::Cpu, false)] {
+            assert_eq!(attn_q8_for(Some(false), b, fused), Ok(false), "{b:?} {fused}");
+            let kernels = b == Backend::Cuda && fused;
+            assert_eq!(attn_q8_for(None, b, fused), Ok(kernels && ATTN_Q8_SERVED_ON_CUDA), "{b:?} {fused}");
+        }
+        // The phase 1 levers: CUDA under the fused stack only; `none` loads everywhere.
+        let five = llvq_llm::inkling::p1::FIVE;
+        assert_eq!(p1_for(five, Backend::Cuda, true), Ok(five));
+        for (b, fused) in [(Backend::Cuda, false), (Backend::Metal, true), (Backend::Cpu, false)] {
+            let e = p1_for(five, b, fused).unwrap_err();
+            assert!(e.contains("--p1 five") && e.contains(b.label()), "{b:?} {fused}: {e}");
+            assert_eq!(p1_for(0, b, fused), Ok(0));
+        }
+    }
+
+    #[test]
+    fn the_speculative_loop_resolves_by_load_and_refuses_on_without_a_drafter() {
+        // Forced off: the plain loop, with or without a drafter, and no line.
+        for drafter in [true, false] {
+            assert_eq!(speculative_for(Some(false), Backend::Cuda, true, drafter), Ok((false, None)));
+        }
+        // Forced on: served where it can be, refused by name otherwise.
+        assert_eq!(speculative_for(Some(true), Backend::Cuda, true, true), Ok((true, None)));
+        for (b, fused, drafter, names) in [
+            (Backend::Cuda, true, false, "\"mtp\""),
+            (Backend::Cuda, false, true, "candle"),
+            (Backend::Metal, true, true, "metal"),
+            (Backend::Cpu, false, true, "cpu"),
+        ] {
+            let e = speculative_for(Some(true), b, fused, drafter).unwrap_err();
+            assert!(e.contains("--speculative on") && e.contains(names), "{b:?} {fused} {drafter}: {e}");
+        }
+        // Not asked, a drafter on CUDA fused: the served default.
+        assert_eq!(speculative_for(None, Backend::Cuda, true, true), Ok((SPECULATIVE_SERVED_ON_CUDA, None)));
+        // Not asked, no drafter on CUDA: the plain loop, and the log says why when the default is on.
+        let (on, line) = speculative_for(None, Backend::Cuda, true, false).unwrap();
+        assert!(!on);
+        assert_eq!(line.is_some(), SPECULATIVE_SERVED_ON_CUDA, "{line:?}");
+        if let Some(l) = line {
+            assert!(l.contains("speculative: off") && l.contains("\"mtp\""), "{l}");
+        }
+        // Not asked off CUDA: the plain loop, as before the option, no line.
+        assert_eq!(speculative_for(None, Backend::Metal, true, true), Ok((false, None)));
+        assert_eq!(speculative_for(None, Backend::Cpu, false, true), Ok((false, None)));
+        assert_eq!(speculative_asked(), None, "no test sets the option: unset reads not asked");
     }
 
     #[test]

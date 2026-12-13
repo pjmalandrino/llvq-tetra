@@ -2,7 +2,8 @@
 
 `inkrun` (`llvq-llm/src/bin/inkrun.rs`) loads Inkling 2 Mini with its experts resident in lattice codes, generates
 greedily on the CPU, Metal or CUDA, and writes one JSON report. It is a bench and a gate harness, not the served door:
-`llvq serve` (`llvq-runtime`) serves the model, and reads none of these flags. The module doc of `inkrun.rs` describes
+`llvq serve` (`llvq-runtime`) serves the model, and reads none of these flags; its options `--attn-q8`, `--p1` and
+`--speculative` choose the same forms (`llvq-runtime/README.md`). The module doc of `inkrun.rs` describes
 each flag in full; this page sorts them by what they are for.
 
 Every flag is refused when unknown, given twice, or combined with a mode it does not belong to. A flag that changes
@@ -27,8 +28,8 @@ These flags choose a form the runtime also serves, or one a served config may na
 | `--moe` | `four`, `one` | CUDA: the routed experts in four launches or one expert at a time; `one` is the reference |
 | `--moe-act`, `--moe-down`, `--moe-rows`, `--attn-bias` | see the module doc | kernel forms meant to keep every bit, the reference named in each |
 | `--events` | `on`, `off` | CUDA: cudarc's event tracking; the served door of the Qwen path runs `off` |
-| `--attn-q8` | `off`, `on` | the attention weights in int8 g64 (`inkling::attn_q8`). Not bit for bit, and not served by default: serving it is the operator's decision. It is an option |
-| `--p1` | `none`, `five`, lever names | CUDA: the phase 1 levers of the decode step (`inkling::p1`), each meant to keep every bit; `none` is the served path |
+| `--attn-q8` | `off`, `on` | the attention weights in int8 g64 (`inkling::attn_q8`). Not bit for bit. `llvq serve --attn-q8 on\|off` serves the same form on CUDA under the fused stack |
+| `--p1` | `none`, `five`, lever names | CUDA: the phase 1 levers of the decode step (`inkling::p1`), each meant to keep every bit; `none` is the served path. `llvq serve --p1 none\|five` serves `none` or `five`, no single lever |
 
 ## Speculative decoding
 
