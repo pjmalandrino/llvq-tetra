@@ -19,7 +19,7 @@ fn a_variable_below_the_door_is_refused_before_the_load() {
     // No such file: before the check, the load failed on reading it.
     let missing = dir.join("no-such-inkling.json");
     std::env::set_var("LLVQ_KERNEL_DIR", "/nowhere");
-    let r = llvq_runtime::inkling::load_local(&name, &missing, &store);
+    let r = llvq_runtime::inkling::load_local(&name, &missing, &store, &Default::default());
     std::env::remove_var("LLVQ_KERNEL_DIR");
     let e = match r {
         Err(e) => format!("{e:#}"),

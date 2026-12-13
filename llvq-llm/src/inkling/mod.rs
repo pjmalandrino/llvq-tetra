@@ -43,6 +43,7 @@ pub mod pick_cuda;
 pub mod tables;
 pub mod units;
 pub mod levers;
+pub mod options;
 pub use levers::{Levers, RowsLevers, ServedSpec, SpecRows, SpecRule, DEVICE_PICK_SERVED};
 #[cfg(test)]
 mod levers_recorded;

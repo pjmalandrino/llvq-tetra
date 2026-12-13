@@ -344,8 +344,11 @@ struct Args {
     /// `--draft-prealloc on|off`: the drafter's context in preallocated buffers for every drafted arm (audit S24),
     /// off by default (each commit concatenates, as every published figure ran).
     draft_prealloc: bool,
-    /// `--device-pick on|off`: the greedy picks of the spec arms on the card (`Levers::device_pick`), off by default.
+    /// `--device-pick on|off`: the greedy picks of the spec arms on the card (`Levers::device_pick`), off by default
+    /// at the bench's door (`inkling::options::defaults`).
     device_pick: bool,
+    /// The three options shared with `llvq serve`, resolved, in one line.
+    options_line: String,
     /// `--spec-draft head,copy-follow,...`: the draft sources of the auto arms; the sources other than `head`, each
     /// an arm beside `auto` (empty: none).
     spec_draft: Vec<llvq_llm::decode::Sources>,
@@ -395,6 +398,11 @@ fn parse() -> Result<Args> {
             bail!("--{name} given twice");
         }
     }
+    let build = match a.get("device").map(String::as_str) {
+        Some("cuda") => llvq_llm::inkling::options::Build::Cuda,
+        Some("metal") => llvq_llm::inkling::options::Build::Metal,
+        _ => llvq_llm::inkling::options::Build::Cpu,
+    };
     let mut take = |k: &str| a.remove(k);
     let need = |v: Option<String>, k: &str| v.ok_or_else(|| anyhow::anyhow!("--{k} is required"));
     // `--spec-k 3,5,auto`: counts, and `auto` for the adaptive arm, its rule `AutoK::TUNED` unless `--spec-auto`.
@@ -408,6 +416,12 @@ fn parse() -> Result<Args> {
     // `--spec-auto kmax,stop_p,plain_run[,kmin,prior,count_draft[,ledger[,steady_plain]]]`: absent fields are the tuned
     // rule's (`AutoK::parse`); `5,0.8,0,0,8,0,0,1` is `AutoK::STEADY`.
     let spec_auto_raw = take("spec-auto");
+    // The three flags inkrun shares with `llvq serve`, parsed by the server's parsers and resolved at the bench's door
+    // (`inkling::options`): every default stated there, none here.
+    use llvq_llm::inkling::options::{Asked, Door, InkOptions};
+    let ink = InkOptions::of_bench(&Asked { attn_window: take("attn-window"), attn_q8: take("attn-q8"), device_pick: take("device-pick"), ..Asked::default() })
+        .map_err(anyhow::Error::msg)?;
+    let ink = ink.resolve(Door::Bench, build, true).map_err(anyhow::Error::msg)?;
     let (spec_k, spec_auto) = {
         let mut ks = vec![];
         let mut auto = None;
@@ -506,16 +520,8 @@ fn parse() -> Result<Args> {
             Some("device") => true,
             Some(o) => bail!("--attn-bias {o}: host or device"),
         },
-        attn_window_narrow: match take("attn-window").as_deref() {
-            None | Some("full") => false,
-            Some("narrow") => true,
-            Some(o) => bail!("--attn-window {o}: full or narrow"),
-        },
-        attn_q8: match take("attn-q8").as_deref() {
-            None | Some("off") => false,
-            Some("on") => true,
-            Some(o) => bail!("--attn-q8 {o}: off or on"),
-        },
+        attn_window_narrow: ink.window_scores,
+        attn_q8: ink.attn_q8,
         q8_ab: take("q8-ab").map(|v| v.parse()).transpose().context("--q8-ab")?,
         q8_kl: take("q8-kl").map(PathBuf::from),
         q8_kl_from: take("q8-kl-from").map(|v| v.parse()).transpose().context("--q8-kl-from")?.unwrap_or(32),
@@ -601,11 +607,8 @@ fn parse() -> Result<Args> {
             Some("on") => true,
             Some(o) => bail!("--draft-prealloc {o}: off or on"),
         },
-        device_pick: match take("device-pick").as_deref() {
-            None | Some("off") => false,
-            Some("on") => true,
-            Some(o) => bail!("--device-pick {o}: off or on"),
-        },
+        device_pick: ink.spec.device_pick,
+        options_line: ink.bench_line(),
         spec_draft: match take("spec-draft") {
             None => vec![],
             Some(v) => {
@@ -2090,6 +2093,7 @@ fn make_resident(model: &mut Inkling, args: &Args, dev: &Device) -> Result<Vec<V
 
 fn main() -> Result<()> {
     let args = parse()?;
+    eprintln!("inkrun: {}", args.options_line);
     let tok_json: Value = serde_json::from_slice(
         &std::fs::read(&args.tokens).with_context(|| format!("read {}", args.tokens.display()))?,
     )

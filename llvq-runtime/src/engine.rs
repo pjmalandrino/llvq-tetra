@@ -98,16 +98,21 @@ pub trait Loader: Send + Sync + 'static {
 /// The loader of this build: the fused backend under the library's served
 /// config, on CUDA, Metal, or the CPU anywhere else. On the CPU the codes stay
 /// encoded too (`llvq_llm::fused_cpu`); nothing reconstructs dense weights.
-pub struct DeviceLoader;
+/// It carries the Inkling 2 options of the process, built once by
+/// `llvq serve` (`llvq_llm::inkling::options::InkOptions::of`).
+#[derive(Default)]
+pub struct DeviceLoader {
+    pub ink: crate::inkling::InkOptions,
+}
 
 impl Loader for DeviceLoader {
     /// Inkling 2 from its local file ([`crate::inkling::LocalModel`]), a
     /// Qwen3 from the store's blob otherwise.
     fn build(&self, name: &ModelName, m: &Manifest, store: &Store) -> anyhow::Result<Built> {
         match m.family.as_str() {
-            crate::inkling::FAMILY => crate::inkling::load_local(name, std::path::Path::new(&m.file), store).map(Built::Inkling),
+            crate::inkling::FAMILY => crate::inkling::load_local(name, std::path::Path::new(&m.file), store, &self.ink).map(Built::Inkling),
             _ => {
-                crate::inkling::window_off_inkling(crate::inkling::attn_window(), name, &m.family)?;
+                crate::inkling::window_off_inkling(self.ink.window, name, &m.family)?;
                 self.load(name, m, store).map(|l| Built::Qwen3(Box::new(l)))
             }
         }

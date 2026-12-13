@@ -596,364 +596,40 @@ fn long_prompt(backend: Backend, fused: bool) -> LongPrompt {
     }
 }
 
-/// What `llvq serve --attn-window` sets: whether the sliding layers of Inkling
-/// 2 score every key their slot holds (`full`, the default and what is
-/// served) or only the keys their window sees (`narrow`,
-/// `layers::set_window_scores`). The arm is class B: its logits differ, its
-/// greedy tokens and its perplexity band held on Metal under the fused stack
-/// (`docs/mesures/inkling-mac-fenetre-2026-11-27.txt`), and it has been read
-/// nowhere else.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum AttnWindow {
-    #[default]
-    Full,
-    Narrow,
-}
+// The Inkling 2 options of `llvq serve` live in `llvq_llm::inkling::options`, with `inkrun`'s: one value,
+// `InkOptions`, built once by `InkOptions::of` and carried to every load (`engine::DeviceLoader`), every default
+// stated once in `options::defaults`. What follows names them for this crate, with the build as `Backend`.
+pub use llvq_llm::inkling::options::{
+    parse_attn_q8, parse_attn_window, parse_device_pick, parse_p1, parse_spec_rows, parse_spec_rule, parse_speculative,
+    parse_speculative_sampling, spec_line, spec_options_without_loop, Asked, AttnWindow, Door, InkOptions, Resolved,
+    ATTN_Q8_SERVED_ON_CUDA, SPECULATIVE_SERVED_ON_CUDA,
+};
 
-impl AttnWindow {
-    pub fn label(self) -> &'static str {
+impl Backend {
+    /// This backend as `llvq_llm::inkling::options` names the build.
+    pub fn build(self) -> llvq_llm::inkling::options::Build {
+        use llvq_llm::inkling::options::Build;
         match self {
-            AttnWindow::Full => "full",
-            AttnWindow::Narrow => "narrow",
+            Backend::Cuda => Build::Cuda,
+            Backend::Metal => Build::Metal,
+            Backend::Cpu => Build::Cpu,
         }
     }
 }
 
-/// `full` or `narrow`; any other value refused by name.
-pub fn parse_attn_window(v: &str) -> Result<AttnWindow, String> {
-    match v {
-        "full" => Ok(AttnWindow::Full),
-        "narrow" => Ok(AttnWindow::Narrow),
-        o => Err(format!("--attn-window {o:?}: full or narrow")),
-    }
-}
-
-static ATTN_WINDOW: std::sync::OnceLock<AttnWindow> = std::sync::OnceLock::new();
-
-/// Set the arm of this process, once, before any model loads.
-pub fn set_attn_window(a: AttnWindow) {
-    let _ = ATTN_WINDOW.set(a);
-}
-
-/// The arm of this process: the one [`set_attn_window`] set, or `full`.
-pub fn attn_window() -> AttnWindow {
-    ATTN_WINDOW.get().copied().unwrap_or_default()
-}
-
-/// `on` or `off`; any other value refused by name.
-pub fn parse_speculative(v: &str) -> Result<bool, String> {
-    match v {
-        "on" => Ok(true),
-        "off" => Ok(false),
-        o => Err(format!("--speculative {o:?}: on or off")),
-    }
-}
-
-/// Whether greedy answers of Inkling 2 decode speculatively when
-/// `--speculative` is not given, on a load that can (CUDA, fused stack, the
-/// drafter named in the local file). A load that cannot decodes one token a
-/// step, and its log says why. On since the operator's go of 2026-12-13; the
-/// tokens are those of the plain loop, so the answers do not change.
-/// `--speculative off` gets the plain loop back.
-pub const SPECULATIVE_SERVED_ON_CUDA: bool = true;
-
-static SPECULATIVE: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
-
-/// Set what `--speculative` asked for this process (`None`: not given), once,
-/// before any model loads.
-pub fn set_speculative(asked: Option<bool>) {
-    let _ = SPECULATIVE.set(asked);
-}
-
-/// What [`set_speculative`] set, else `None`.
-pub fn speculative_asked() -> Option<bool> {
-    SPECULATIVE.get().copied().flatten()
-}
-
-/// Why a load on `backend` and its stack, `drafter` whether its local file
-/// names the drafter's two files, cannot decode speculatively, or `None`: the
-/// rows step and the fused drafter are CUDA's, under the fused stack.
-fn speculative_refusal(backend: Backend, fused: bool, drafter: bool) -> Option<String> {
-    if backend != Backend::Cuda {
-        return Some(format!("the rows step runs on CUDA only, and this build is {}", backend.label()));
-    }
-    if !fused {
-        return Some("the rows step runs under the fused stack, and this local file names candle".into());
-    }
-    if !drafter {
-        return Some(
-            "the local file names no drafter: name its files in \"mtp\" and \"mtp_config\", or \"drafter\": \"dflash2\" with \"dflash2\" and \"dflash2_config\""
-                .into(),
-        );
-    }
-    None
-}
-
-/// `on` or `off` for `--speculative-sampling`; any other value refused by name.
-pub fn parse_speculative_sampling(v: &str) -> Result<bool, String> {
-    match v {
-        "on" => Ok(true),
-        "off" => Ok(false),
-        o => Err(format!("--speculative-sampling {o:?}: on or off")),
-    }
-}
-
-static SPECULATIVE_SAMPLING: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
-
-/// Set what `--speculative-sampling` asked for this process (`None`: not
-/// given), once, before any model loads.
-pub fn set_speculative_sampling(asked: Option<bool>) {
-    let _ = SPECULATIVE_SAMPLING.set(asked);
-}
-
-/// Whether answers at a temperature above zero go through the speculative
-/// loop when it is on: speculative sampling (`llvq_llm::decode::sample`),
-/// whose tokens follow the plain sampler's distribution, not its tokens. On
-/// unless `--speculative-sampling off`.
-pub fn speculative_sampling_on() -> bool {
-    SPECULATIVE_SAMPLING.get().copied().flatten() != Some(false)
-}
-
-/// Whether a load decodes greedy answers speculatively, and the line its log
-/// prints when the default could not be served. Asked `on`, a load that cannot
-/// is refused by name; asked `off`, the plain loop; not asked,
-/// [`SPECULATIVE_SERVED_ON_CUDA`] where the load can, and otherwise the plain
-/// loop with the reason named (on CUDA, where the default would have served
-/// it), never in silence.
+/// [`InkOptions::speculative_for`] of a process asked `asked`.
 pub fn speculative_for(asked: Option<bool>, backend: Backend, fused: bool, drafter: bool) -> Result<(bool, Option<String>), String> {
-    let why = speculative_refusal(backend, fused, drafter);
-    match (asked, why) {
-        (Some(true), Some(w)) => Err(format!("--speculative on: {w}")),
-        (Some(true), None) => Ok((true, None)),
-        (Some(false), _) => Ok((false, None)),
-        (None, None) => Ok((SPECULATIVE_SERVED_ON_CUDA, None)),
-        (None, Some(w)) if SPECULATIVE_SERVED_ON_CUDA && backend == Backend::Cuda => {
-            Ok((false, Some(format!("speculative: off, the plain loop, although it is the default on CUDA: {w}"))))
-        }
-        (None, Some(_)) => Ok((false, None)),
-    }
+    InkOptions { speculative: asked, ..InkOptions::default() }.speculative_for(backend.build(), fused, drafter)
 }
 
-/// What `llvq serve --attn-q8` sets: the attention weights the dense kernels
-/// of Inkling 2 read, `on` for int8 g64 (`llvq_llm::inkling::attn_q8`, the
-/// BF16 buffers dropped, `Q8Mode::On`), `off` for BF16. The int8 read is class
-/// B: its logits differ from BF16's, its quality was read against the
-/// perplexity tolerance of `docs/ETAT.md` §4
-/// (`docs/mesures/inkling-attn-int8-mac-2026-12-11.txt`) and as a KL on the card
-/// (`docs/mesures/inkling-attn-q8-cuda-2026-12-11.txt`). `on` or `off`; any
-/// other value refused by name.
-pub fn parse_attn_q8(v: &str) -> Result<bool, String> {
-    match v {
-        "on" => Ok(true),
-        "off" => Ok(false),
-        o => Err(format!("--attn-q8 {o:?}: on (int8 g64) or off (BF16)")),
-    }
-}
-
-/// The attention form Inkling 2 serves when `--attn-q8` is not given, on a
-/// load that has the int8 kernels (CUDA, fused stack): int8 g64 since the
-/// operator's go of 2026-12-13, not bit for bit with BF16 and served under the
-/// tolerance of `docs/ETAT.md` §4. `--attn-q8 off` reads BF16. Every other load
-/// reads BF16, the only form it has kernels for.
-pub const ATTN_Q8_SERVED_ON_CUDA: bool = true;
-
-static ATTN_Q8: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
-
-/// Set what `--attn-q8` asked for this process (`None`: not given), once,
-/// before any model loads.
-pub fn set_attn_q8(asked: Option<bool>) {
-    let _ = ATTN_Q8.set(asked);
-}
-
-/// What [`set_attn_q8`] set, else `None`.
-pub fn attn_q8_asked() -> Option<bool> {
-    ATTN_Q8.get().copied().flatten()
-}
-
-/// Whether a load on `backend` and its stack reads the int8 attention. Asked
-/// `on`, the load must have the int8 kernels (CUDA under the fused stack), and
-/// is refused by name otherwise, never read as BF16 in silence: on Metal the
-/// int8 read exists only as `inkrun`'s measurement switch (`--attn-q8 on` under
-/// `--attn candle`, a round trip in f32 with no memory saved), and `inkrun
-/// --attn-q8 on` under the fused attention refuses a build other than CUDA.
-/// Not asked, [`ATTN_Q8_SERVED_ON_CUDA`] on a load with the kernels, BF16 on
-/// every other.
+/// [`InkOptions::attn_q8_for`] at the server's door, of a process asked `asked`.
 pub fn attn_q8_for(asked: Option<bool>, backend: Backend, fused: bool) -> Result<bool, String> {
-    let kernels = backend == Backend::Cuda && fused;
-    match asked {
-        Some(true) if kernels => Ok(true),
-        Some(true) => Err(format!(
-            "--attn-q8 on: the int8 attention kernels are CUDA's, under the fused stack, and this load is {}, stack {}",
-            backend.label(),
-            stack_name(backend, fused)
-        )),
-        Some(false) => Ok(false),
-        None => Ok(kernels && ATTN_Q8_SERVED_ON_CUDA),
-    }
+    InkOptions { attn_q8: asked, ..InkOptions::default() }.attn_q8_for(Door::Serve, backend.build(), fused)
 }
 
-/// What `llvq serve --p1` sets: the phase 1 levers of the CUDA decode step
-/// (`llvq_llm::inkling::p1`), `none` or `five`, the set `inkrun --p1 five`
-/// measured. Each lever is meant to keep every bit; `five` wrote the logits of
-/// `none` byte for byte on the card (`docs/mesures/inkling-phase1-l4-2026-12-11.txt`,
-/// `docs/mesures/inkling-nuit-cuda-2026-12-12.txt`). Any other value, single
-/// lever names included, refused by name: the server serves the measured set.
-pub fn parse_p1(v: &str) -> Result<u32, String> {
-    match v {
-        "none" => Ok(0),
-        "five" => Ok(llvq_llm::inkling::p1::FIVE),
-        o => Err(format!("--p1 {o:?}: none or five")),
-    }
-}
-
-static P1: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
-
-/// Set the phase 1 mask of this process, once, before any model loads.
-pub fn set_p1(mask: u32) {
-    let _ = P1.set(mask);
-}
-
-/// What [`set_p1`] set, else 0, the served path.
-pub fn p1() -> u32 {
-    P1.get().copied().unwrap_or(0)
-}
-
-/// The phase 1 mask a load on `backend` and its stack runs: any mask on CUDA
-/// under the fused stack (the levers switch the fused glue's launches), only
-/// 0 on every other load, the rest refused by name.
+/// [`InkOptions::p1_for`] of a process asked `mask`.
 pub fn p1_for(mask: u32, backend: Backend, fused: bool) -> Result<u32, String> {
-    if mask == 0 || (backend == Backend::Cuda && fused) {
-        return Ok(mask);
-    }
-    Err(format!(
-        "--p1 {}: the phase 1 levers are launches of the CUDA fused glue, and this load is {}, stack {}",
-        llvq_llm::inkling::p1::name(mask),
-        backend.label(),
-        stack_name(backend, fused)
-    ))
-}
-
-/// What `llvq serve --spec-rows` sets: the rows kernels of Inkling 2's
-/// speculative passes on CUDA (`llvq_llm::inkling::SpecRows`), `wide` or
-/// `shared`. Both keep the tokens of the plain loop; they differ in time.
-/// Any other value refused by name.
-pub fn parse_spec_rows(v: &str) -> Result<llvq_llm::inkling::SpecRows, String> {
-    llvq_llm::inkling::SpecRows::parse(v).ok_or_else(|| format!("--spec-rows {v:?}: wide or shared"))
-}
-
-static SPEC_ROWS: std::sync::OnceLock<Option<llvq_llm::inkling::SpecRows>> = std::sync::OnceLock::new();
-
-/// Set what `--spec-rows` asked for this process (`None`: not given), once,
-/// before any model loads.
-pub fn set_spec_rows(asked: Option<llvq_llm::inkling::SpecRows>) {
-    let _ = SPEC_ROWS.set(asked);
-}
-
-/// What `llvq serve --device-pick` sets: every greedy pick of Inkling 2's
-/// speculative loop on CUDA taken on the card (`on`, one u32 a row read
-/// back, `kernels/ink_pick.cu`) or on the host (`off`, the rows of logits
-/// read back). The same tokens either way. Greedy answers only: an answer at
-/// a temperature above zero reads its rows on the host whatever this says.
-/// `on` or `off`; any other value refused by name.
-pub fn parse_device_pick(v: &str) -> Result<bool, String> {
-    match v {
-        "on" => Ok(true),
-        "off" => Ok(false),
-        o => Err(format!("--device-pick {o:?}: on or off")),
-    }
-}
-
-static DEVICE_PICK: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
-
-/// Set what `--device-pick` asked for this process (`None`: not given),
-/// once, before any model loads.
-pub fn set_device_pick(asked: Option<bool>) {
-    let _ = DEVICE_PICK.set(asked);
-}
-
-/// What `llvq serve --spec-rule` sets: the auto rule of Inkling 2's
-/// speculative loop (`llvq_llm::inkling::SpecRule`), `tuned` (the published
-/// rule) or `steady` (the same, the first step after the prompt not priced).
-/// Both keep the tokens. Any other value refused by name.
-pub fn parse_spec_rule(v: &str) -> Result<llvq_llm::inkling::SpecRule, String> {
-    llvq_llm::inkling::SpecRule::parse(v).ok_or_else(|| format!("--spec-rule {v:?}: tuned or steady"))
-}
-
-static SPEC_RULE: std::sync::OnceLock<Option<llvq_llm::inkling::SpecRule>> = std::sync::OnceLock::new();
-
-/// Set what `--spec-rule` asked for this process (`None`: not given), once,
-/// before any model loads.
-pub fn set_spec_rule(asked: Option<llvq_llm::inkling::SpecRule>) {
-    let _ = SPEC_RULE.set(asked);
-}
-
-/// The options of the speculative loop this process was given, by name:
-/// `--spec-rows`, `--device-pick`, `--spec-rule`, `--speculative-sampling on`.
-fn spec_options_asked() -> Vec<&'static str> {
-    let mut v = vec![];
-    if SPEC_ROWS.get().copied().flatten().is_some() {
-        v.push("--spec-rows");
-    }
-    if DEVICE_PICK.get().copied().flatten().is_some() {
-        v.push("--device-pick");
-    }
-    if SPEC_RULE.get().copied().flatten().is_some() {
-        v.push("--spec-rule");
-    }
-    if SPECULATIVE_SAMPLING.get().copied().flatten() == Some(true) {
-        v.push("--speculative-sampling on");
-    }
-    v
-}
-
-/// Refused by name when a load decodes one token a step (`why`) while an
-/// option of the speculative loop was asked: the option would be ignored in
-/// silence. `--speculative off` with one of them is refused before the load
-/// (`llvq serve`); this covers the default that falls back to the plain loop
-/// (audit 2026-12-13 B1).
-pub fn spec_options_without_loop(asked: &[&str], why: &str) -> Result<(), String> {
-    match asked {
-        [] => Ok(()),
-        _ => Err(format!("{}: asked, but this load decodes one token a step ({why})", asked.join(", "))),
-    }
-}
-
-/// How this process's speculative loop runs: each option asked, else the
-/// field of `ServedSpec::SERVED`. Read by a load that decodes speculatively.
-pub fn served_spec() -> llvq_llm::inkling::ServedSpec {
-    let mut s = llvq_llm::inkling::ServedSpec::SERVED;
-    if let Some(r) = SPEC_ROWS.get().copied().flatten() {
-        s.rows = r;
-    }
-    if let Some(p) = DEVICE_PICK.get().copied().flatten() {
-        s.device_pick = p;
-    }
-    if let Some(r) = SPEC_RULE.get().copied().flatten() {
-        s.rule = r;
-    }
-    s
-}
-
-/// The speculative form as a load's line names it, `sources` the draft
-/// sources' name.
-pub fn spec_line(s: &llvq_llm::inkling::ServedSpec, sources: &str) -> String {
-    let a = s.rule.auto();
-    let c = a.calibration().expect("the served rules are calibrated");
-    format!(
-        "auto rule {} ({},{},{},{},{},{},{},{}), sources {}, rows kernels {}, greedy picks {}",
-        s.rule.name().to_uppercase(),
-        a.kmax,
-        c.stop_p,
-        c.plain_run,
-        c.kmin,
-        c.prior,
-        c.count_draft as u8,
-        c.ledger,
-        c.steady_plain as u8,
-        sources,
-        s.rows.name(),
-        if s.device_pick { "on the card (sampled answers on the host)" } else { "on the host" }
-    )
+    InkOptions { p1: mask, ..InkOptions::default() }.p1_for(backend.build(), fused)
 }
 
 /// The settings of a load that change the state it computes, beyond its
@@ -961,21 +637,18 @@ pub fn spec_line(s: &llvq_llm::inkling::ServedSpec, sources: &str) -> String {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ServeForm {
     pub window: AttnWindow,
-    /// The int8 g64 attention ([`attn_q8_for`]).
+    /// The int8 g64 attention ([`InkOptions::attn_q8_for`]).
     pub attn_q8: bool,
-    /// The phase 1 mask ([`p1_for`]).
+    /// The phase 1 mask ([`InkOptions::p1_for`]).
     pub p1: u32,
 }
 
 impl ServeForm {
-    /// The form a load on `backend` and its stack serves, from this process's
-    /// options; refused by name when an option asks what the load cannot run.
-    fn of_process(backend: Backend, fused: bool) -> anyhow::Result<Self> {
-        Ok(ServeForm {
-            window: attn_window(),
-            attn_q8: attn_q8_for(attn_q8_asked(), backend, fused).map_err(anyhow::Error::msg)?,
-            p1: p1_for(p1(), backend, fused).map_err(anyhow::Error::msg)?,
-        })
+    /// The form a load on `backend` and its stack serves under `ink`;
+    /// refused by name when an option asks what the load cannot run.
+    fn of(ink: &InkOptions, backend: Backend, fused: bool) -> anyhow::Result<Self> {
+        let r = ink.resolve(Door::Serve, backend.build(), fused).map_err(anyhow::Error::msg)?;
+        Ok(ServeForm { window: r.window, attn_q8: r.attn_q8, p1: r.p1 })
     }
 
     /// The attention form as the prefix key names it.
@@ -988,19 +661,9 @@ impl ServeForm {
     }
 }
 
-/// Whether a load on `backend` and its stack turns the window scores on:
-/// `narrow` on Metal under the fused stack, the only place the arm was read;
-/// refused by name on every other load. `full` never turns them on.
+/// [`InkOptions::window_scores_for`] of the arm `a`.
 fn window_scores_for(a: AttnWindow, backend: Backend, fused: bool) -> anyhow::Result<bool> {
-    match (a, backend, fused) {
-        (AttnWindow::Full, _, _) => Ok(false),
-        (AttnWindow::Narrow, Backend::Metal, true) => Ok(true),
-        (AttnWindow::Narrow, _, _) => anyhow::bail!(
-            "--attn-window narrow: the window scores have been read on Metal under the fused stack only, and this load is {}, stack {}",
-            backend.label(),
-            stack_name(backend, fused)
-        ),
-    }
+    InkOptions { window: a, ..InkOptions::default() }.window_scores_for(backend.build(), fused).map_err(anyhow::Error::msg)
 }
 
 /// A model of another family than Inkling 2 (a Qwen3 of the store) under the
@@ -1017,11 +680,7 @@ pub fn window_off_inkling(a: AttnWindow, name: &ModelName, family: &str) -> anyh
 /// The stack a model loaded on `backend` runs, as the prefix cache's key and
 /// the load's lines name it.
 fn stack_name(backend: Backend, fused: bool) -> &'static str {
-    match (backend, fused) {
-        (Backend::Cpu, _) => "cpu",
-        (_, true) => "fused",
-        (_, false) => "candle",
-    }
+    llvq_llm::inkling::options::stack_name(backend.build(), fused)
 }
 
 /// The model on the CPU: `experts_cpu::load_served`, the load `inkcpu`
@@ -1160,8 +819,8 @@ fn load_model(l: &LocalModel, dev: &Device, form: ServeForm) -> anyhow::Result<(
 
 /// What the load line of the speculative loop says of sampled answers.
 #[cfg(llvq_cuda)]
-fn sampled_words() -> &'static str {
-    if speculative_sampling_on() {
+fn sampled_words(ink: &InkOptions) -> &'static str {
+    if ink.sampling_on() {
         " and for sampled answers (speculative sampling)"
     } else {
         ", sampled answers one token a step (--speculative-sampling off)"
@@ -1176,6 +835,7 @@ fn load_drafter(
     l: &LocalModel,
     model: &llvq_llm::inkling::Inkling,
     dev: &Device,
+    ink: &InkOptions,
     lines: &mut Vec<String>,
 ) -> anyhow::Result<Box<dyn llvq_llm::inkling::drafters::InkDrafter>> {
     use llvq_llm::inkling::dflash2::{DFlash2, DFlash2Config};
@@ -1184,7 +844,7 @@ fn load_drafter(
     let Some(files) = l.drafter_files() else {
         anyhow::bail!("--speculative on: name the drafter's files in \"mtp\" and \"mtp_config\" of the local file");
     };
-    let spec = served_spec();
+    let spec = ink.spec(Door::Serve);
     if let Some(why) = model.rows_refusal() {
         anyhow::bail!("--speculative on: the rows step refuses this model: {why}");
     }
@@ -1197,7 +857,7 @@ fn load_drafter(
             model.warm_rows()?;
             lines.push(format!(
                 "speculative: on for greedy answers{}, drafter dflash2 {:.3} GB in BF16 on the candle path, {}",
-                sampled_words(),
+                sampled_words(ink),
                 d.weight_bytes() as f64 / 1e9,
                 spec_line(&spec, llvq_llm::inkling::Inkling::served_spec_sources().name())
             ));
@@ -1214,7 +874,7 @@ fn load_drafter(
     model.warm_rows()?;
     lines.push(format!(
         "speculative: on for greedy answers{}, drafter {:.3} GB in BF16 on the fused path, {}",
-        sampled_words(),
+        sampled_words(ink),
         d.weight_bytes() as f64 / 1e9,
         spec_line(&spec, llvq_llm::inkling::Inkling::served_spec_sources().name())
     ));
@@ -1226,6 +886,7 @@ fn load_drafter(
     _l: &LocalModel,
     _model: &llvq_llm::inkling::Inkling,
     _dev: &Device,
+    _ink: &InkOptions,
     _lines: &mut Vec<String>,
 ) -> anyhow::Result<Box<dyn llvq_llm::inkling::drafters::InkDrafter>> {
     anyhow::bail!("--speculative on: the rows step runs on CUDA only")
@@ -1349,7 +1010,8 @@ fn prefix_key(
 /// Measurement only (`src/bin/inkverify.rs`): the model a local file names,
 /// loaded as [`load_local`] loads it (the served door, the device, the stack
 /// and its long-prompt settings), with its template and the load's lines.
-/// The server never calls it.
+/// The server never calls it. Its options are those of a server given none
+/// ([`measurement_options`]); the first line is their resolved form.
 pub fn load_for_measurement(path: &Path) -> anyhow::Result<(llvq_llm::inkling::Inkling, Device, InkChat, Vec<String>)> {
     llvq_llm::served::check_door("the measured model", |v| std::env::var(v).ok()).map_err(anyhow::Error::msg)?;
     let local = LocalModel::read(path)?;
@@ -1363,12 +1025,21 @@ pub fn load_for_measurement(path: &Path) -> anyhow::Result<(llvq_llm::inkling::I
     let chat = InkChat::new(tok)?;
     let backend = Backend::of_build();
     let fused = !dev.is_cpu() && local.fused().map_err(anyhow::Error::msg)?;
-    let (model, lines) = load_model(&local, &dev, ServeForm::of_process(backend, fused)?)?;
+    let ink = measurement_options(backend)?;
+    let resolved = ink.resolve(Door::Serve, backend.build(), fused).map_err(anyhow::Error::msg)?;
+    let (model, mut lines) = load_model(&local, &dev, ServeForm::of(&ink, backend, fused)?)?;
+    lines.insert(0, resolved.line());
     Ok((model, dev, chat, lines))
 }
 
+/// The options of the measurement door (`inkspec`, `inkverify`): those of
+/// `llvq serve` given none, by the server's own function.
+pub fn measurement_options(backend: Backend) -> anyhow::Result<InkOptions> {
+    InkOptions::of(&Asked::default(), backend.build()).map_err(anyhow::Error::msg)
+}
+
 /// Load the model a local file names, on this build's device.
-pub fn load_local(name: &ModelName, path: &Path, store: &Store) -> anyhow::Result<InkEngine> {
+pub fn load_local(name: &ModelName, path: &Path, store: &Store, ink: &InkOptions) -> anyhow::Result<InkEngine> {
     // The served door the Qwen3 engine keeps with its config: the expert
     // kernels read `LLVQ_KERNEL_DIR`, `LLVQ_TILE_BLOCKS` and `LLVQ_PREFILL` on
     // CUDA and `LLVQ_METAL_KERNEL` on Metal, which would change the served
@@ -1407,20 +1078,22 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store) -> anyhow::Resul
     }];
     let fused = !dev.is_cpu() && local.fused().map_err(anyhow::Error::msg)?;
     // Refused before a weight is read; turned on only once the model is loaded.
-    let form = ServeForm::of_process(backend, fused)?;
+    let form = ServeForm::of(ink, backend, fused)?;
+    // The resolved form, from the one value: what this load runs where its drafter loads.
+    first.push(ink.resolve(Door::Serve, backend.build(), fused).map_err(anyhow::Error::msg)?.line());
     let narrow = window_scores_for(form.window, backend, fused)?;
     let prefix = prefix_cache(store, path, &local, backend, fused, long_prompt(backend, fused), form)?;
-    let asked = speculative_asked();
-    let (spec, fallback) = speculative_for(asked, backend, fused, local.drafter_files().is_some()).map_err(anyhow::Error::msg)?;
+    let asked = ink.speculative;
+    let (spec, fallback) = ink.speculative_for(backend.build(), fused, local.drafter_files().is_some()).map_err(anyhow::Error::msg)?;
     let (model, mut lines) = load_model(&local, &dev, form)?;
     first.append(&mut lines);
     crate::vram::after_load(&dev, &name.to_string(), &mut first)?;
     let mut plain_why = fallback.clone().unwrap_or_else(|| "the speculative loop is off on this load".into());
     first.extend(fallback);
     let drafter = match (spec, asked) {
-        (true, Some(true)) => Some(load_drafter(&local, &model, &dev, &mut first)?),
+        (true, Some(true)) => Some(load_drafter(&local, &model, &dev, ink, &mut first)?),
         // The default: a drafter the load refuses leaves the plain loop, named in the log.
-        (true, _) => match load_drafter(&local, &model, &dev, &mut first) {
+        (true, _) => match load_drafter(&local, &model, &dev, ink, &mut first) {
             Ok(d) => Some(d),
             Err(e) => {
                 plain_why = format!("speculative: off, the plain loop, although it is the default on CUDA: {e:#}");
@@ -1431,7 +1104,7 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store) -> anyhow::Resul
         (false, _) => None,
     };
     if drafter.is_none() {
-        spec_options_without_loop(&spec_options_asked(), &plain_why).map_err(anyhow::Error::msg)?;
+        spec_options_without_loop(&ink.spec_asked(), &plain_why).map_err(anyhow::Error::msg)?;
     }
     if narrow {
         llvq_llm::inkling::layers::set_window_scores(true);
@@ -1450,7 +1123,7 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store) -> anyhow::Resul
     for l in &lines {
         eprintln!("llvq: {name}: {l}");
     }
-    let lm = InklingLm { cache: model.new_cache(), model, drafter, sampling: speculative_sampling_on() };
+    let lm = InklingLm { cache: model.new_cache(), model, drafter, sampling: ink.sampling_on() };
     let config = path.file_name().map(|f| f.to_string_lossy().into_owned());
     Ok(InkEngine::with_prefix(lm, chat, local.context.unwrap_or(DEFAULT_CONTEXT), backend.label(), config, prefix))
 }
@@ -2550,7 +2223,7 @@ mod tests {
         // The default arm's key writes no field: the bytes of the key before the switch.
         assert!(!serde_json::to_string(&full).unwrap().contains("attn_window"));
         assert_eq!(AttnWindow::default(), AttnWindow::Full);
-        assert_eq!(attn_window(), AttnWindow::Full, "no test sets the arm: unset reads full");
+        assert_eq!(InkOptions::default().window, AttnWindow::Full, "nothing given reads full");
     }
 
     #[test]
@@ -2592,8 +2265,8 @@ mod tests {
             let e = parse_p1(bad).unwrap_err();
             assert!(e.contains("--p1"), "{bad}: {e}");
         }
-        assert_eq!(attn_q8_asked(), None, "no test sets the option: unset reads not asked");
-        assert_eq!(p1(), 0);
+        assert_eq!(InkOptions::default().attn_q8, None, "nothing given reads not asked");
+        assert_eq!(InkOptions::default().p1, 0);
     }
 
     /// The three options of the speculative loop parse by name or are refused by name; unset, the load runs the
@@ -2616,7 +2289,7 @@ mod tests {
         for bad in ["", "TUNED", "auto", "5,0.8,0,0,8,0"] {
             assert!(parse_spec_rule(bad).unwrap_err().contains("--spec-rule"), "{bad}");
         }
-        assert_eq!(served_spec(), ServedSpec::SERVED, "no test sets the options: unset reads the served form");
+        assert_eq!(InkOptions::default().spec(Door::Serve), ServedSpec::SERVED, "nothing given reads the served form");
         let old = ServedSpec { rows: SpecRows::Shared, device_pick: false, rule: SpecRule::Tuned };
         assert_eq!(
             spec_line(&old, "copy-gate+head"),
@@ -2723,7 +2396,19 @@ mod tests {
         // Not asked off CUDA: the plain loop, as before the option, no line.
         assert_eq!(speculative_for(None, Backend::Metal, true, true), Ok((false, None)));
         assert_eq!(speculative_for(None, Backend::Cpu, false, true), Ok((false, None)));
-        assert_eq!(speculative_asked(), None, "no test sets the option: unset reads not asked");
+        assert_eq!(InkOptions::default().speculative, None, "nothing given reads not asked");
+    }
+
+    /// The options table of `llvq-runtime/README.md` is `options::SERVE_OPTIONS`, row for row: a default or a value
+    /// changed on one side only fails here (the rows against the parsers and `options::defaults` are tested in
+    /// `llvq_llm::inkling::options`).
+    #[test]
+    fn the_readme_options_table_matches_the_code() {
+        let readme = include_str!("../README.md");
+        let rows: Vec<String> = readme.lines().filter(|l| l.starts_with("| `--")).map(str::to_string).collect();
+        let want: Vec<String> =
+            llvq_llm::inkling::options::SERVE_OPTIONS.iter().map(|(f, v, d)| format!("| `{f}` | {v} | {d} |")).collect();
+        assert_eq!(rows, want);
     }
 
     #[test]

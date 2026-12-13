@@ -582,76 +582,13 @@ fn run(client: &Client, model: &str, prompt: Vec<String>, o: RunOpts) -> anyhow:
     }
 }
 
-/// The Inkling 2 options of `llvq serve`, as given.
-struct InkOpts<'a> {
-    attn_window: Option<&'a str>,
-    speculative: Option<&'a str>,
-    speculative_sampling: Option<&'a str>,
-    attn_q8: Option<&'a str>,
-    p1: Option<&'a str>,
-    spec_rows: Option<&'a str>,
-    device_pick: Option<&'a str>,
-    spec_rule: Option<&'a str>,
+/// The Inkling 2 options of `llvq serve`, parsed and checked against the build by the one function every door
+/// shares (`llvq_llm::inkling::options::InkOptions::of`, its refusals tested there and below).
+fn ink_settings(ink: &llvq_runtime::inkling::Asked, backend: Backend) -> anyhow::Result<llvq_runtime::inkling::InkOptions> {
+    llvq_runtime::inkling::InkOptions::of(ink, backend.build()).map_err(anyhow::Error::msg)
 }
 
-/// The Inkling 2 options of `llvq serve`, parsed and checked against the build: each value refused by name, an
-/// option of the CUDA loop on another build refused, and an option of the speculative loop with `--speculative off`
-/// refused as a contradiction, not taken as a no-op. Pure, so every refusal has a test (audit 2026-12-13 B2); the
-/// stack and the drafter are checked at load (`llvq_runtime::inkling::load_local`).
-#[derive(Debug, PartialEq)]
-struct InkSettings {
-    window: llvq_runtime::inkling::AttnWindow,
-    speculative: Option<bool>,
-    sampling: Option<bool>,
-    attn_q8: Option<bool>,
-    p1: u32,
-    spec_rows: Option<llvq_llm::inkling::SpecRows>,
-    device_pick: Option<bool>,
-    spec_rule: Option<llvq_llm::inkling::SpecRule>,
-}
-
-fn ink_settings(ink: &InkOpts, backend: Backend) -> anyhow::Result<InkSettings> {
-    use llvq_runtime::inkling as ink_rt;
-    fn parse<T>(v: Option<&str>, f: impl Fn(&str) -> Result<T, String>) -> anyhow::Result<Option<T>> {
-        v.map(f).transpose().map_err(anyhow::Error::msg)
-    }
-    let cuda = backend == Backend::Cuda;
-    // An option of the CUDA loop on another build: refused before anything binds. The stack is checked at load.
-    let on_cuda = |given: bool, why: &str| -> anyhow::Result<()> {
-        anyhow::ensure!(!given || cuda, "{why}, and this build is {}", backend.label());
-        Ok(())
-    };
-    let window = parse(ink.attn_window, ink_rt::parse_attn_window)?.unwrap_or_default();
-    let spec = parse(ink.speculative, ink_rt::parse_speculative)?;
-    on_cuda(spec == Some(true), "--speculative on: the rows step runs on CUDA only")?;
-    // With the loop off, an option of it is a contradiction, not a no-op.
-    let not_off = |given: bool, why: &str| -> anyhow::Result<()> {
-        anyhow::ensure!(!given || spec != Some(false), "{why}");
-        Ok(())
-    };
-    let sampling = parse(ink.speculative_sampling, ink_rt::parse_speculative_sampling)?;
-    not_off(
-        sampling == Some(true),
-        "--speculative-sampling on: sampled answers go through the speculative loop, and --speculative off turns it off",
-    )?;
-    on_cuda(sampling == Some(true), "--speculative-sampling on: the speculative loop runs on CUDA only")?;
-    let attn_q8 = parse(ink.attn_q8, ink_rt::parse_attn_q8)?;
-    on_cuda(attn_q8 == Some(true), "--attn-q8 on: the int8 attention kernels are CUDA's")?;
-    let p1 = parse(ink.p1, ink_rt::parse_p1)?.unwrap_or(0);
-    on_cuda(p1 != 0, "--p1 five: the phase 1 levers are launches of the CUDA fused glue")?;
-    let spec_rows = parse(ink.spec_rows, ink_rt::parse_spec_rows)?;
-    on_cuda(spec_rows.is_some(), "--spec-rows: the rows step runs on CUDA only")?;
-    not_off(spec_rows.is_some(), "--spec-rows with --speculative off: the plain loop runs no rows pass")?;
-    let device_pick = parse(ink.device_pick, ink_rt::parse_device_pick)?;
-    on_cuda(device_pick.is_some(), "--device-pick: the pick kernel runs on CUDA only")?;
-    not_off(device_pick.is_some(), "--device-pick with --speculative off: it serves the speculative loop's picks")?;
-    let spec_rule = parse(ink.spec_rule, ink_rt::parse_spec_rule)?;
-    on_cuda(spec_rule.is_some(), "--spec-rule: the speculative loop runs on CUDA only")?;
-    not_off(spec_rule.is_some(), "--spec-rule with --speculative off: the plain loop has no rule")?;
-    Ok(InkSettings { window, speculative: spec, sampling, attn_q8, p1, spec_rows, device_pick, spec_rule })
-}
-
-fn serve(local: &[std::path::PathBuf], prefix_cache: Option<&str>, prefix_cache_max: Option<&str>, ink: InkOpts) -> anyhow::Result<()> {
+fn serve(local: &[std::path::PathBuf], prefix_cache: Option<&str>, prefix_cache_max: Option<&str>, ink: llvq_runtime::inkling::Asked) -> anyhow::Result<()> {
     use llvq_runtime::prefix;
     // Windows only: out of power throttling, which slows a process with no foreground window, as the server
     // `run` starts in the background is. Nothing on Unix.
@@ -659,14 +596,6 @@ fn serve(local: &[std::path::PathBuf], prefix_cache: Option<&str>, prefix_cache_
         eprintln!("llvq: the server may be slowed by Windows' power throttling: {e}");
     }
     let ink = ink_settings(&ink, Backend::of_build())?;
-    llvq_runtime::inkling::set_attn_window(ink.window);
-    llvq_runtime::inkling::set_speculative(ink.speculative);
-    llvq_runtime::inkling::set_speculative_sampling(ink.sampling);
-    llvq_runtime::inkling::set_attn_q8(ink.attn_q8);
-    llvq_runtime::inkling::set_p1(ink.p1);
-    llvq_runtime::inkling::set_spec_rows(ink.spec_rows);
-    llvq_runtime::inkling::set_device_pick(ink.device_pick);
-    llvq_runtime::inkling::set_spec_rule(ink.spec_rule);
     let enabled = prefix_cache.map(prefix::parse_switch).transpose().map_err(anyhow::Error::msg)?;
     let max_bytes = match prefix_cache_max {
         Some(v) => prefix::parse_size(v).map_err(anyhow::Error::msg)?,
@@ -679,7 +608,7 @@ fn serve(local: &[std::path::PathBuf], prefix_cache: Option<&str>, prefix_cache_
         let (name, _) = llvq_runtime::inkling::register(&store, p)?;
         eprintln!("llvq: {name} registered from {}", p.display());
     }
-    let models = llvq_runtime::engine::Models::from_env(store.clone(), Arc::new(llvq_runtime::engine::DeviceLoader))?;
+    let models = llvq_runtime::engine::Models::from_env(store.clone(), Arc::new(llvq_runtime::engine::DeviceLoader { ink }))?;
     let state = llvq_runtime::api::AppState::new(Arc::new(models), llvq_runtime::store::hub_endpoint());
     let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build()?;
     rt.block_on(async move {
@@ -729,16 +658,7 @@ fn main() -> anyhow::Result<()> {
             &local,
             prefix_cache.as_deref(),
             prefix_cache_max.as_deref(),
-            InkOpts {
-                attn_window: attn_window.as_deref(),
-                speculative: speculative.as_deref(),
-                speculative_sampling: speculative_sampling.as_deref(),
-                attn_q8: attn_q8.as_deref(),
-                p1: p1.as_deref(),
-                spec_rows: spec_rows.as_deref(),
-                device_pick: device_pick.as_deref(),
-                spec_rule: spec_rule.as_deref(),
-            },
+            llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule },
         ),
         Some(Cmd::Pull { model, from }) => pull(&client, &model, from),
         Some(Cmd::Run { model, prompt, think, verbose, temperature, keepalive }) => {
@@ -801,9 +721,9 @@ mod tests {
 mod ink_options_tests {
     use super::*;
 
-    fn opts<'a>(pairs: &[(&str, &'a str)]) -> InkOpts<'a> {
-        let get = |k: &str| pairs.iter().find(|p| p.0 == k).map(|p| p.1);
-        InkOpts {
+    fn opts(pairs: &[(&str, &str)]) -> llvq_runtime::inkling::Asked {
+        let get = |k: &str| pairs.iter().find(|p| p.0 == k).map(|p| p.1.to_string());
+        llvq_runtime::inkling::Asked {
             attn_window: get("attn-window"),
             speculative: get("speculative"),
             speculative_sampling: get("speculative-sampling"),
@@ -812,6 +732,30 @@ mod ink_options_tests {
             spec_rows: get("spec-rows"),
             device_pick: get("device-pick"),
             spec_rule: get("spec-rule"),
+        }
+    }
+
+    /// `llvq serve` given no option and the measurement door (`inkspec`, `inkverify`) resolve the defaults of
+    /// `llvq_llm::inkling::options::defaults`, on every load; `inkrun` departs from them in the named options only
+    /// (`options::BENCH_DEPARTS`, tested there with the bench's own call). A default given in clap here fails.
+    #[test]
+    fn the_three_doors_resolve_the_same_defaults() {
+        use clap::Parser;
+        use llvq_llm::inkling::options::{defaults, Door};
+        let Some(Cmd::Serve { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, .. }) =
+            Cli::try_parse_from(["llvq", "serve"]).unwrap().cmd
+        else {
+            panic!("llvq serve parses as Serve")
+        };
+        let asked = llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule };
+        for (b, fused) in [(Backend::Cuda, true), (Backend::Cuda, false), (Backend::Metal, true), (Backend::Metal, false), (Backend::Cpu, false)] {
+            let serve = ink_settings(&asked, b).unwrap();
+            assert_eq!(serve, llvq_runtime::inkling::InkOptions::default(), "clap gives no default of its own");
+            let measured = llvq_runtime::inkling::measurement_options(b).unwrap();
+            let (r, m) = (serve.resolve(Door::Serve, b.build(), fused).unwrap(), measured.resolve(Door::Serve, b.build(), fused).unwrap());
+            assert_eq!(r, m, "{b:?} {fused}");
+            let d = defaults(Door::Serve, b.build(), fused);
+            assert_eq!((r.window, r.attn_q8, r.p1, r.speculative, r.sampling, r.spec), (d.window, d.attn_q8, d.p1, d.speculative, d.sampling, d.spec), "{b:?} {fused}");
         }
     }
 

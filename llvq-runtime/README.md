@@ -248,6 +248,21 @@ against 9.07. The local file's `"drafter": "dflash2"` reads 111.3 / 96.1 / 82.6 
 [inkling-sampling](../docs/mesures/inkling-sampling-2026-12-13.txt)). A sampled answer is slower than a greedy one
 through the same loop: fewer tokens a pass, and a pass that does its draws on the host.
 
+The Inkling 2 options of `llvq serve`, their values and their defaults, are one value in the code
+(`InkOptions`, `llvq-llm/src/inkling/options.rs`), and each load prints its resolved form on a line that starts
+with `options:`. A test compares this table with that file.
+
+| option | values | default |
+|---|---|---|
+| `--speculative` | `on`, `off` | `on` where the load can (CUDA, fused stack, a drafter named), else the plain loop, named in the log |
+| `--speculative-sampling` | `on`, `off` | `on`, where the speculative loop is on |
+| `--spec-rows` | `wide`, `shared` | `wide` (`SpecRows::SERVED`) |
+| `--device-pick` | `on`, `off` | `on` (`DEVICE_PICK_SERVED`) |
+| `--spec-rule` | `tuned`, `steady` | `tuned` (`SpecRule::SERVED`) |
+| `--attn-q8` | `on`, `off` | `on` on CUDA under the fused stack, `off` (BF16) on every other load |
+| `--p1` | `none`, `five` | `none` |
+| `--attn-window` | `full`, `narrow` | `full`; hidden, `narrow` on Metal under the fused stack only |
+
 Three options choose how the speculative loop runs, on CUDA only, and are refused by name with `--speculative off`,
 on another build, or on a load that falls back to the plain loop (no drafter, the `candle` stack). Each keeps the tokens of one step a token; they change time only. Their defaults are
 `ServedSpec::SERVED` (`llvq-llm/src/inkling/levers.rs`), and the load's line names the form that runs.

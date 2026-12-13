@@ -18,6 +18,12 @@ bias on the card, so a run that stands for the served model on CUDA passes `--em
 are not the served model's ([erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt)). A card script
 checks each such line with `card_inkrun_served` (`ops/jobs/lib-card.sh`).
 
+Three of these flags are the server's own: `--attn-q8`, `--device-pick` and `--attn-window` parse through
+`llvq_llm::inkling::options` (`InkOptions::of_bench`), with the parsers of `llvq serve`. Their defaults here are
+`options::defaults` at the bench's door: BF16 attention, the picks on the host, and no speculative loop outside
+`--spec`. These are the only departures from the server's defaults (`options::BENCH_DEPARTS`, tested). `inkrun`
+prints the resolved three on its first line.
+
 | flag | values (default first) | what it chooses |
 |---|---|---|
 | `--config`, `--checkpoint`, `--layers`, `--require-layers` | paths, count | the model, its dense weights, its resident experts, and the refusal when fewer layers would be resident |
