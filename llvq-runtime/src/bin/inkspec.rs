@@ -1,5 +1,8 @@
 //! `inkspec`: measurement only, never served. Greedy decoding of Inkling 2 Mini with its block drafter, in the
-//! engine (`llvq_llm::inkling::spec`), against plain greedy decoding, the model loaded as `llvq serve` loads it.
+//! engine (`llvq_llm::inkling::spec`), against plain greedy decoding, the model loaded by the loader of `llvq serve`
+//! (`load_for_measurement`); `--level` then turns on several-row levers the server does not set (bf16 products, the
+//! experts of all rows in one launch, the score bias on the device, at level 2 the grouped scores), and the drafter
+//! is in `--dtype` (f32 by default, BF16 in the server). Every option a mode does not read is refused by name.
 //!
 //! ```text
 //! inkspec ident --model <inkling.json> --mtp <mtp.safetensors> --mtp-config <config.json> --prompts <jsonl>
@@ -78,6 +81,11 @@ fn main() -> Result<()> {
     let mode = args.next().unwrap_or_default();
     let o = Opts::parse(&args.collect::<Vec<_>>())?;
     match mode.as_str() {
+        "ident" | "bench" => o.only(&mode, RUN_KEYS)?,
+        "sample" => o.only(&mode, SAMPLE_KEYS)?,
+        _ => {}
+    }
+    match mode.as_str() {
         "ident" => run(&o, false),
         "bench" => run(&o, true),
         "sample" => sample(&o),
@@ -85,9 +93,28 @@ fn main() -> Result<()> {
     }
 }
 
+/// Every option `ident` and `bench` read ([`run`]).
+const RUN_KEYS: &[&str] = &[
+    "copy-n", "drafter", "dflash2", "dtype", "k", "kinds", "kmax", "level", "max-new", "model", "moe-r2", "moe-shared",
+    "mtp", "mtp-config", "out", "per-kind", "prompts", "rounds", "rows-kernels", "skip", "spec-draft", "tau", "verify",
+    "wide-rows",
+];
+/// Every option `sample` reads ([`sample`]).
+const SAMPLE_KEYS: &[&str] = &[
+    "dflash2", "drafter", "dtype", "k", "level", "max-new", "model", "mtp", "mtp-config", "out", "plain", "prompts",
+    "seeds", "temp", "top-p",
+];
+
 struct Opts(BTreeMap<String, String>);
 
 impl Opts {
+    /// Refuse, by name, an option `mode` does not read: a typo or an option of another mode is never dropped in
+    /// silence (audit 2026-12-13 B3).
+    fn only(&self, mode: &str, keys: &[&str]) -> Result<()> {
+        let unknown: Vec<String> = self.0.keys().filter(|k| !keys.contains(&k.as_str())).map(|k| format!("--{k}")).collect();
+        ensure!(unknown.is_empty(), "inkspec {mode}: {} not read by this mode (see the file's head)", unknown.join(", "));
+        Ok(())
+    }
     fn parse(a: &[String]) -> Result<Self> {
         let mut one = BTreeMap::new();
         let mut it = a.iter();
@@ -206,7 +233,9 @@ fn sample(o: &Opts) -> Result<()> {
         "head" => Box::new(Drafter::load(&o.path("mtp")?, DraftConfig::from_config(&o.path("mtp-config")?)?, &dev, dtype)?),
         "dflash2" => {
             let dir = o.path("dflash2")?;
-            Box::new(DFlash2::load(&dir.join("model.safetensors"), DFlash2Config::from_config(&dir.join("config.json"))?, &dev, dtype)?)
+            let d = DFlash2::load(&dir.join("model.safetensors"), DFlash2Config::from_config(&dir.join("config.json"))?, &dev, dtype)?;
+            d.check_target(model.cfg.hidden_size, model.cfg.unpadded_vocab_size)?;
+            Box::new(d)
         }
         k => bail!("--drafter {k}: head or dflash2"),
     };
@@ -344,7 +373,9 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
         (true, "dflash2") => {
             let dir = o.path("dflash2")?;
             let cfg = DFlash2Config::from_config(&dir.join("config.json"))?;
-            Some(Box::new(DFlash2::load(&dir.join("model.safetensors"), cfg, &dev, dtype)?))
+            let d = DFlash2::load(&dir.join("model.safetensors"), cfg, &dev, dtype)?;
+            d.check_target(model.cfg.hidden_size, model.cfg.unpadded_vocab_size)?;
+            Some(Box::new(d))
         }
         (_, k) => bail!("--drafter {k}: head or dflash2"),
     };
@@ -462,5 +493,49 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
         Ok(())
     } else {
         bail!("inkspec: {} drafted generations differ from the plain one", mismatches.len())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn opts(a: &[&str]) -> Opts {
+        Opts::parse(&a.iter().map(|x| x.to_string()).collect::<Vec<_>>()).unwrap()
+    }
+
+    /// An option a mode does not read is refused by name; the options it reads pass. Its mutant: `only` that accepts
+    /// every key.
+    #[test]
+    fn an_option_a_mode_does_not_read_is_refused() {
+        assert!(opts(&["--temp", "0.7", "--top-p", "0.9", "--seeds", "0,1"]).only("sample", SAMPLE_KEYS).is_ok());
+        let e = opts(&["--temp", "0.7", "--top_p", "0.9"]).only("sample", SAMPLE_KEYS).unwrap_err().to_string();
+        assert!(e.contains("--top_p") && !e.contains("--temp"), "{e}");
+        assert!(opts(&["--spec-draft", "copy"]).only("sample", SAMPLE_KEYS).is_err(), "a bench option given to sample");
+        assert!(opts(&["--rounds", "5", "--k", "auto"]).only("bench", RUN_KEYS).is_ok());
+        assert!(opts(&["--seeds", "0"]).only("ident", RUN_KEYS).is_err(), "a sample option given to ident");
+    }
+
+    /// The key lists name every option the modes read: each `o.path`, `o.num`, `o.list` and `o.0.get` key of this
+    /// file is in the list of the mode that reads it.
+    #[test]
+    fn the_key_lists_cover_what_the_modes_read() {
+        let src = include_str!("inkspec.rs");
+        let body = |from: &str, to: &str| -> &str {
+            let a = src.find(from).expect(from);
+            &src[a..a + src[a..].find(to).expect(to)]
+        };
+        for (name, text, keys) in [
+            ("sample", body("fn sample(o: &Opts)", "\nfn run("), SAMPLE_KEYS),
+            ("run", body("fn run(o: &Opts", "\n#[cfg(test)]"), RUN_KEYS),
+        ] {
+            for pat in ["o.path(\"", "o.num(\"", "o.list(\"", "o.0.get(\"", "o.0.contains_key(\""] {
+                for (i, _) in text.match_indices(pat) {
+                    let rest = &text[i + pat.len()..];
+                    let key = &rest[..rest.find('"').unwrap()];
+                    assert!(keys.contains(&key), "{name} reads --{key}, not in its key list");
+                }
+            }
+        }
     }
 }
