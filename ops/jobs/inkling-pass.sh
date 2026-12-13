@@ -104,7 +104,8 @@ H=$(llvq serve --help 2>&1)
 for o in --fused-commit --fold-packs; do
   echo "$H" | grep -q -- "$o" || { echo "STOP: this llvq has no $o" >&2; exit 1; }
 done
-grep -a -q 'fold_packs' "$(command -v inkrun)" || { echo 'STOP: this inkrun has no --fold-packs' >&2; exit 1; }
+# inkrun prints its usage on any bare word; the first submission grepped the binary for a string and stopped wrongly.
+inkrun usage 2>&1 | grep -q -- '--fold-packs' || { echo 'STOP: this inkrun has no --fold-packs' >&2; exit 1; }
 nvidia-smi --query-gpu=name,compute_cap,memory.total,memory.used,driver_version --format=csv,noheader | tee "$O/gpu-before.txt"
 grep -q 'L40S' "$O/gpu-before.txt" || { echo 'STOP: not an L40S' >&2; exit 1; }
 echo '== control 1: oracle on this backend =='
