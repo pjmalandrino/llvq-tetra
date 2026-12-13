@@ -127,9 +127,21 @@ $0.87 on an L40S, and from the leads' study (`docs/archive/runtime-optimisation-
 - **The drafter's O(context) copies** (lead 9). Two copies of the drafter's cache a pass, 25.4 MB at 2,000 positions.
   **Gate**: the drafter's own bits equal the old path's, the tokens equal, and the auto loop x1.01 or more at a long
   prompt. **Cost**: one day of code, one L4 job of about $0.15 (*estimated*).
-- **Speculative sampling at a temperature above 0.** A sampled answer decodes one token a step today. **Gate**: a
-  host test that the accepted tokens follow the plain sampler's distribution, then a server A/B at a fixed seed with
-  the sampled kinds at x1.1 or more. **Cost**: several days of code, one L40S job under $1 (*estimated*).
+- **Speculative sampling, what remains.** Sampled answers go through the loop since the job of
+  [inkling-sampling](mesures/inkling-sampling-2026-12-13.txt): x1.044 to x2.006 over one step a token with the head,
+  but x0.67 to x0.94 of the greedy server, from fewer tokens a pass and a pass 0.7 ms dearer plus 1.68 ms a head
+  draft (*computed*, same journal).
+  - Acceptance on the device. The host draws p for every verified row and the head's q for every draft; on the Mac
+    microbench a pass of 4 head drafts costs about 3.5 to 3.8 ms of host work. **Gate**: first time the phases of a
+    sampled pass on the card (no new kernel), then a device form with the engine's distribution tests unchanged and a
+    server A/B with no kind under x0.99 and two at x1.05 or more. **Cost**: $0 and one L40S job under $1 for the
+    timing; days of code for the kernels (*estimated*).
+  - `top_k` and the repetition and presence penalties, applied to p and q alike. **Gate**: the engine's
+    distribution tests at each setting. **Cost**: a day of code, $0.
+  - A stopping rule fitted for sampling: TUNED was calibrated on greedy text, and the sampled head keeps 0.58 to 0.80
+    of its drafts on reasoning, code and chat. **Gate**: as the stopping-rule lead above, on sampled traces.
+  - More prompts and seeds, which the drafter decision of `ETAT.md` §5 needs: only code at T 0.7 separates DFlash2
+    from the head. **Cost**: one L40S job under $1 (*estimated*).
 
 ## 3. Debt
 
@@ -180,3 +192,4 @@ $0.87 on an L40S, and from the leads' study (`docs/archive/runtime-optimisation-
 | a harder reasoning test, about $3 to $5 at 4B | not done |
 | `ots upgrade` after each new stamp | stamps sit un-upgraded |
 | publishing the speculative server's form (wide rows, pick on the card) on `main` and the Hub | served on its branch only |
+| the drafter of sampled answers: the head, DFlash2, or one per request by temperature | the head |

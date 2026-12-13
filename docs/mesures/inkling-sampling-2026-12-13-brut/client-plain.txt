@@ -1,0 +1,81 @@
+greedy round 0 mtbench-084: 200 tokens, length
+greedy round 0 mtbench-085: 200 tokens, length
+greedy round 0 mtbench-123: 200 tokens, length
+greedy round 0 mtbench-125: 200 tokens, length
+greedy round 0 gsm8k-test-0004: 200 tokens, length
+greedy round 0 gsm8k-test-0005: 200 tokens, length
+greedy round 1 mtbench-084: 200 tokens, length
+greedy round 1 mtbench-085: 200 tokens, length
+greedy round 1 mtbench-123: 200 tokens, length
+greedy round 1 mtbench-125: 200 tokens, length
+greedy round 1 gsm8k-test-0004: 200 tokens, length
+greedy round 1 gsm8k-test-0005: 200 tokens, length
+greedy round 2 mtbench-084: 200 tokens, length
+greedy round 2 mtbench-085: 200 tokens, length
+greedy round 2 mtbench-123: 200 tokens, length
+greedy round 2 mtbench-125: 200 tokens, length
+greedy round 2 gsm8k-test-0004: 200 tokens, length
+greedy round 2 gsm8k-test-0005: 200 tokens, length
+greedy round 3 mtbench-084: 200 tokens, length
+greedy round 3 mtbench-085: 200 tokens, length
+greedy round 3 mtbench-123: 200 tokens, length
+greedy round 3 mtbench-125: 200 tokens, length
+greedy round 3 gsm8k-test-0004: 200 tokens, length
+greedy round 3 gsm8k-test-0005: 200 tokens, length
+T 1.0 round 0 mtbench-084: 200 tokens in 2.626 s, length
+T 1.0 round 0 mtbench-085: 200 tokens in 2.621 s, length
+T 1.0 round 0 mtbench-123: 200 tokens in 2.624 s, length
+T 1.0 round 0 mtbench-125: 200 tokens in 2.617 s, length
+T 1.0 round 0 gsm8k-test-0004: 200 tokens in 2.633 s, length
+T 1.0 round 0 gsm8k-test-0005: 200 tokens in 2.616 s, length
+T 1.0 round 0 edit-ts-lru: 600 tokens in 8.357 s, length
+T 1.0 round 1 mtbench-084: 200 tokens in 2.617 s, length
+T 1.0 round 1 mtbench-085: 200 tokens in 2.618 s, length
+T 1.0 round 1 mtbench-123: 200 tokens in 2.620 s, length
+T 1.0 round 1 mtbench-125: 200 tokens in 2.608 s, length
+T 1.0 round 1 gsm8k-test-0004: 200 tokens in 2.645 s, length
+T 1.0 round 1 gsm8k-test-0005: 200 tokens in 2.615 s, length
+T 1.0 round 1 edit-ts-lru: 600 tokens in 8.338 s, length
+T 1.0 round 2 mtbench-084: 200 tokens in 2.631 s, length
+T 1.0 round 2 mtbench-085: 200 tokens in 2.614 s, length
+T 1.0 round 2 mtbench-123: 200 tokens in 2.611 s, length
+T 1.0 round 2 mtbench-125: 200 tokens in 2.614 s, length
+T 1.0 round 2 gsm8k-test-0004: 200 tokens in 2.641 s, length
+T 1.0 round 2 gsm8k-test-0005: 200 tokens in 2.627 s, length
+T 1.0 round 2 edit-ts-lru: 600 tokens in 8.350 s, length
+T 1.0 round 3 mtbench-084: 200 tokens in 2.632 s, length
+T 1.0 round 3 mtbench-085: 200 tokens in 2.624 s, length
+T 1.0 round 3 mtbench-123: 200 tokens in 2.626 s, length
+T 1.0 round 3 mtbench-125: 200 tokens in 2.623 s, length
+T 1.0 round 3 gsm8k-test-0004: 200 tokens in 2.638 s, length
+T 1.0 round 3 gsm8k-test-0005: 200 tokens in 2.623 s, length
+T 1.0 round 3 edit-ts-lru: 600 tokens in 8.328 s, length
+T 0.7 round 0 mtbench-084: 200 tokens in 2.606 s, length
+T 0.7 round 0 mtbench-085: 200 tokens in 2.597 s, length
+T 0.7 round 0 mtbench-123: 200 tokens in 2.599 s, length
+T 0.7 round 0 mtbench-125: 200 tokens in 2.604 s, length
+T 0.7 round 0 gsm8k-test-0004: 200 tokens in 2.613 s, length
+T 0.7 round 0 gsm8k-test-0005: 200 tokens in 2.604 s, length
+T 0.7 round 0 edit-ts-lru: 600 tokens in 8.304 s, length
+T 0.7 round 1 mtbench-084: 200 tokens in 2.609 s, length
+T 0.7 round 1 mtbench-085: 200 tokens in 2.606 s, length
+T 0.7 round 1 mtbench-123: 200 tokens in 2.598 s, length
+T 0.7 round 1 mtbench-125: 200 tokens in 2.606 s, length
+T 0.7 round 1 gsm8k-test-0004: 200 tokens in 2.623 s, length
+T 0.7 round 1 gsm8k-test-0005: 200 tokens in 2.609 s, length
+T 0.7 round 1 edit-ts-lru: 600 tokens in 8.303 s, length
+T 0.7 round 2 mtbench-084: 200 tokens in 2.604 s, length
+T 0.7 round 2 mtbench-085: 200 tokens in 2.601 s, length
+T 0.7 round 2 mtbench-123: 200 tokens in 2.588 s, length
+T 0.7 round 2 mtbench-125: 200 tokens in 2.591 s, length
+T 0.7 round 2 gsm8k-test-0004: 200 tokens in 2.612 s, length
+T 0.7 round 2 gsm8k-test-0005: 200 tokens in 2.600 s, length
+T 0.7 round 2 edit-ts-lru: 600 tokens in 8.280 s, length
+T 0.7 round 3 mtbench-084: 200 tokens in 2.602 s, length
+T 0.7 round 3 mtbench-085: 200 tokens in 2.593 s, length
+T 0.7 round 3 mtbench-123: 200 tokens in 2.589 s, length
+T 0.7 round 3 mtbench-125: 200 tokens in 2.590 s, length
+T 0.7 round 3 gsm8k-test-0004: 200 tokens in 2.608 s, length
+T 0.7 round 3 gsm8k-test-0005: 200 tokens in 2.600 s, length
+T 0.7 round 3 edit-ts-lru: 600 tokens in 8.269 s, length
+distribution set: 300 answers

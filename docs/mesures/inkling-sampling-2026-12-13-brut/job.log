@@ -1,0 +1,155 @@
+NVIDIA L40S, 8.9, 46068 MiB, 0 MiB, 620.73.04
+Filesystem      Size  Used Avail Use% Mounted on
+overlay         347G   21G  327G   7% /
+overlay         347G   21G  327G   7% /
+== control 1: oracle on this backend ==
+Qwen/Qwen3-0.6B on Cuda(CudaDevice(DeviceId(1))) — max |Δhidden| = 0.000e0   (relative to max|h| = 8.550e1) → 0.000e0
+MATCH — the observable forward reproduces candle's Qwen3
+== control 2: inputs to local disk, at their pins ==
+Sun Dec 13 12:23:31 UTC 2026
+3d271ca52a039a63a68758520c0a8279f1f861016b32e0112221486239baf5ff  /scratch/inkling/config.json
+aaa23ae8b86c57c9198e102729cac6efcdb8fda2e42d4d8dd06bee50ce5576e8  /scratch/inkling/model.safetensors
+0f09e3e902b72965d8b2e146cda116b901273861a56ea13e2aeb5f886c216cdf  /scratch/inkling/tokens.json
+2d8d702ff0885dde9a46f3422d167ed13f65b1ea50892a9af2df0a4380cf5eb1  /scratch/inkling/codes.sha256
+7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6  /scratch/inkling/tokenizer.json
+cb26ce0c6145d35db52886b378185910b4adaf3de8024cb28e1e6f0062abcbb7  /scratch/inkling/tables/unembed.q4g64.llvqraw
+b7e9979f589a8a845215eeb8fecf5ed5a22e7685072b7bbdbddd45fee0bc027e  /scratch/inkling/tables/embed.q4g64.llvqraw
+7c3b651317f01f73bcf4e1dceba66ef8b7e1a1eac6bc171e882e690a4b10a1d2  /scratch/inkling/mtp.safetensors
+e94fc0c85303d2936f6546c3303b5160edf2772207994bc780e7c43fcdc617b6  /scratch/inkling/spec-prompts.json
+2c158b97ce210ed2d5fd25f31b35494c89a59fda5b9bd70fb75d2b0ead7f5559  /scratch/inkling/serve-prompts.json
+160c9bd50895e87d3d4f6b663ccbc9290e45e8ef010c3c93632be4b924449880  /scratch/inkling/mtp-config.json
+d094e435eb939e01fca6297f637c5af35e3da4b552f8e1ab0a181cd278a1cefa  /scratch/inkling/dflash2/config.json
+217980ab00d116693fa5946df7bbfd967caf5fac1f529afd541fbd470ddb54ee  /scratch/inkling/dflash2/model.safetensors
+Sun Dec 13 12:26:17 UTC 2026
+server plain: loaded in 62.6 s
+T 0.7 round 3 gsm8k-test-0005: 200 tokens in 2.600 s, length
+T 0.7 round 3 edit-ts-lru: 600 tokens in 8.269 s, length
+distribution set: 300 answers
+server plain: client exit 0 (12:33:08)
+server head: loaded in 66.9 s
+T 0.7 round 3 gsm8k-test-0005: 200 tokens in 1.734 s, length
+T 0.7 round 3 edit-ts-lru: 600 tokens in 4.123 s, length
+distribution set: 300 answers
+server head: client exit 0 (12:38:49)
+server dflash2: loaded in 63.8 s
+T 0.7 round 3 gsm8k-test-0005: 200 tokens in 1.549 s, length
+T 0.7 round 3 edit-ts-lru: 600 tokens in 4.240 s, length
+distribution set: 300 answers
+server dflash2: client exit 0 (12:44:21)
+server head: served-form guard passes
+server dflash2: served-form guard passes
+server plain: int8 attention
+server head: its log names the head
+server dflash2: its log names DFlash2
+Sun Dec 13 12:44:22 UTC 2026
+== inkrun held (--spec-prompts /scratch/inkling/spec-prompts.json --spec-per-kind 1 --spec-max-new 200) ==
+inkrun: spec chat df-auto-copy-gate+head over auto-copy-gate+head: x0.931 [0.931, 0.931]
+inkrun: spec: largest memory used after a generation 11.488 GB; drafter weights 1.627 GB, its cache at most 52.4 MB
+inkrun: spec gate: every drafted generation equals the plain one
+inkrun held exit 0 (12:46:37)
+NVIDIA L40S, 0 MiB, 46068 MiB
+Sun Dec 13 12:46:37 UTC 2026
+== quality gate 1: greedy identity, each speculative server against plain (30 answers)
+   head: 30 of 30 answers equal (text, reasoning, eval_count, done_reason)
+   dflash2: 30 of 30 answers equal (text, reasoning, eval_count, done_reason)
+== quality gate 2: distribution of the first 5 tokens' text, two-sample chi-square at 1e-3, 300 against 300
+   head: chi2 1.9 on 2 df against 14.1 (2 texts of 10 or more, 7 distinct): PASSES
+   dflash2: chi2 0.1 on 2 df against 14.1 (2 texts of 10 or more, 7 distinct): PASSES
+== quality gate 3: mean ln p of the timed sampled answers, speculative minus plain within 3 standard errors (Welch)
+   head T 1.0: plain -0.7901, head -0.6991, difference +0.0910, 3 SE 0.3172: PASSES
+   head T 0.7: plain -0.2906, head -0.3161, difference -0.0255, 3 SE 0.1674: PASSES
+   dflash2 T 1.0: plain -0.7901, dflash2 -0.6932, difference +0.0968, 3 SE 0.3301: PASSES
+   dflash2 T 0.7: plain -0.2906, dflash2 -0.3194, difference -0.0288, 3 SE 0.1555: PASSES
+== behaviour: the sampled stream and the second turn
+   plain: stream 200 tokens in 198 chunks, length; second turn 200 tokens, length
+   head: stream 200 tokens in 198 chunks, length; second turn 200 tokens, length
+   dflash2: stream 200 tokens in 198 chunks, length; second turn 200 tokens, length
+== quality gates: PASS
+== headline, the servers (measured): tok/s = eval_count / eval_duration summed over a kind's prompts, a round
+   T 1.0 chat      plain   76.26 [76.11, 76.41]  head   81.46 x1.068 [1.016, 1.088]  dflash2   82.63 x1.084 [1.069, 1.180]
+   T 1.0 code      plain   76.50 [76.20, 76.56]  head   84.93 x1.115 [1.067, 1.196]  dflash2   96.05 x1.256 [1.183, 1.399]
+   T 1.0 edit      plain   71.96 [71.86, 72.04]  head  134.07 x1.866 [1.379, 1.950]  dflash2  130.39 x1.815 [1.738, 1.984]
+   T 1.0 reasoning plain   76.03 [75.93, 76.04]  head  107.79 x1.418 [1.371, 1.420]  dflash2  111.30 x1.466 [1.268, 1.543]
+   T 0.7 chat      plain   76.85 [76.71, 77.00]  head   80.09 x1.044 [0.996, 1.076]  dflash2   86.85 x1.130 [1.070, 1.150]
+   T 0.7 code      plain   77.23 [76.87, 77.24]  head   88.22 x1.142 [1.078, 1.184]  dflash2   94.32 x1.227 [1.209, 1.271]
+   T 0.7 edit      plain   72.46 [72.27, 72.56]  head  145.53 x2.006 [1.912, 2.348]  dflash2  147.45 x2.040 [1.950, 2.238]
+   T 0.7 reasoning plain   76.74 [76.44, 76.82]  head  109.72 x1.435 [1.365, 1.510]  dflash2  120.60 x1.572 [1.438, 1.707]
+== the sampler's cost on the card's CPU (measured): the plain server, greedy against sampled, the six held-out prompts
+   greedy 12.758 ms a token [12.743, 12.772]
+   T 1.0: sampled 13.115 ms a token [13.104, 13.139], sampled minus greedy +0.361 [+0.356, +0.367] round by round (the sampler's host work less the greedy pick's argmax)
+   T 0.7: sampled 12.997 ms a token [12.984, 13.043], sampled minus greedy +0.239 [+0.212, +0.300] round by round (the sampler's host work less the greedy pick's argmax)
+== tokens a pass and drafts accepted a pass, from the server's log (every pass counted)
+   head T 1.0 chat      1.830 tokens a pass, 0.832 accepted a pass, 724 of 1219 drafts accepted, copies 0 of 0
+   head T 1.0 code      2.005 tokens a pass, 1.013 accepted a pass, 804 of 1275 drafts accepted, copies 0 of 0
+   head T 1.0 edit      3.598 tokens a pass, 2.604 accepted a pass, 1734 of 2002 drafts accepted, copies 873 of 886
+   head T 1.0 reasoning 2.884 tokens a pass, 1.904 accepted a pass, 1051 of 1319 drafts accepted, copies 0 of 0
+   head T 0.7 chat      1.773 tokens a pass, 0.784 accepted a pass, 704 of 1213 drafts accepted, copies 0 of 0
+   head T 0.7 code      2.081 tokens a pass, 1.089 accepted a pass, 833 of 1345 drafts accepted, copies 0 of 0
+   head T 0.7 edit      4.870 tokens a pass, 3.876 accepted a pass, 1907 of 2094 drafts accepted, copies 1148 of 1190
+   head T 0.7 reasoning 3.289 tokens a pass, 2.316 accepted a pass, 1121 of 1467 drafts accepted, copies 0 of 0
+   dflash2 T 1.0 chat      2.249 tokens a pass, 1.260 accepted a pass, 892 of 1213 drafts accepted, copies 0 of 0
+   dflash2 T 1.0 code      2.662 tokens a pass, 1.677 accepted a pass, 1003 of 1281 drafts accepted, copies 0 of 0
+   dflash2 T 1.0 edit      4.153 tokens a pass, 3.154 accepted a pass, 1820 of 2034 drafts accepted, copies 830 of 886
+   dflash2 T 1.0 reasoning 3.097 tokens a pass, 2.113 accepted a pass, 1086 of 1273 drafts accepted, copies 0 of 0
+   dflash2 T 0.7 chat      2.359 tokens a pass, 1.366 accepted a pass, 922 of 1295 drafts accepted, copies 0 of 0
+   dflash2 T 0.7 code      2.601 tokens a pass, 1.618 accepted a pass, 990 of 1389 drafts accepted, copies 0 of 0
+   dflash2 T 0.7 edit      5.186 tokens a pass, 4.193 accepted a pass, 1937 of 2095 drafts accepted, copies 1204 of 1227
+   dflash2 T 0.7 reasoning 3.685 tokens a pass, 2.727 accepted a pass, 1178 of 1379 drafts accepted, copies 0 of 0
+   memory used at the peak, server plain: 9.07 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server head: 9.73 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server dflash2: 10.20 GiB (nvidia-smi, 250 ms)
+== diagnostics, inkrun in the server's form, greedy (measured)
+   gate PASSES (0 mismatches), arms ['plain', 'auto', 'auto-copy-gate+head', 'df-auto', 'df-auto-copy-gate+head']
+   chat      auto                       98.44 tok/s  1.96 tokens a pass
+   chat      auto-copy-gate+head        98.74 tok/s  1.96 tokens a pass
+   chat      df-auto                    92.93 tok/s  2.33 tokens a pass
+   chat      df-auto-copy-gate+head     91.89 tok/s  2.33 tokens a pass
+   chat      plain                      79.24 tok/s  1.01 tokens a pass
+   code      auto                      102.19 tok/s  2.08 tokens a pass
+   code      auto-copy-gate+head       101.36 tok/s  2.06 tokens a pass
+   code      df-auto                    95.78 tok/s  2.56 tokens a pass
+   code      df-auto-copy-gate+head     98.97 tok/s  2.56 tokens a pass
+   code      plain                      79.05 tok/s  1.01 tokens a pass
+   reasoning auto                      152.68 tok/s  3.85 tokens a pass
+   reasoning auto-copy-gate+head       152.78 tok/s  3.85 tokens a pass
+   reasoning df-auto                   142.28 tok/s  4.17 tokens a pass
+   reasoning df-auto-copy-gate+head    142.81 tok/s  4.17 tokens a pass
+   reasoning plain                      78.22 tok/s  1.01 tokens a pass
+   cross-check gsm8k-test-0004: inkrun plain 200 tokens, server plain 200: the same answer
+   cross-check mtbench-123: inkrun plain 200 tokens, server plain 200: the same answer
+   cross-check mtbench-084: inkrun plain 200 tokens, server plain 200: the same answer
+== cross-check: 3 prompt(s) where inkrun's plain answer is the plain server's
+== rule, head: KEEP (on by default for this drafter)
+== rule, dflash2: KEEP (on by default for this drafter)
+total 1252
+drwxr-xr-x.   2 root   root         0 Dec 13 12:46 .
+drwxrwxrwx. 445 nobody nogroup      0 Dec 13 12:23 ..
+-rw-r--r--.   1 root   root      4446 Dec 13 12:44 client-dflash2.txt
+-rw-r--r--.   1 root   root      4446 Dec 13 12:38 client-head.txt
+-rw-r--r--.   1 root   root      4446 Dec 13 12:33 client-plain.txt
+-rw-r--r--.   1 root   root      4559 Dec 13 12:26 client.py
+-rw-r--r--.   1 root   root       116 Dec 13 12:44 clock.txt
+-rw-r--r--.   1 root   root         0 Dec 13 12:25 codes-check.txt
+-rw-r--r--.   1 root   root       129 Dec 13 12:23 disk.txt
+-rw-r--r--.   1 root   root      1320 Dec 13 12:26 files.sha256
+-rw-r--r--.   1 root   root        30 Dec 13 12:46 gpu-after.txt
+-rw-r--r--.   1 root   root        46 Dec 13 12:23 gpu-before.txt
+-rw-r--r--.   1 root   root       382 Dec 13 12:38 inkling-dflash2.json
+-rw-r--r--.   1 root   root       379 Dec 13 12:33 inkling-head.json
+-rw-r--r--.   1 root   root       379 Dec 13 12:26 inkling-plain.json
+-rw-r--r--.   1 root   root    412170 Dec 13 12:46 inkrun-held.json
+-rw-r--r--.   1 root   root     11728 Dec 13 12:44 inkrun-held.txt
+-rw-r--r--.   1 root   root       323 Dec 13 12:39 load-dflash2.json
+-rw-r--r--.   1 root   root       323 Dec 13 12:34 load-head.json
+-rw-r--r--.   1 root   root       323 Dec 13 12:27 load-plain.json
+-rw-r--r--.   1 root   root       377 Dec 13 12:23 oracle.txt
+-rw-r--r--.   1 root   root    217783 Dec 13 12:44 serve-dflash2.json
+-rw-r--r--.   1 root   root    217805 Dec 13 12:38 serve-head.json
+-rw-r--r--.   1 root   root    218257 Dec 13 12:33 serve-plain.json
+-rw-r--r--.   1 root   root     58577 Dec 13 12:44 server-dflash2.log
+-rw-r--r--.   1 root   root     58665 Dec 13 12:38 server-head.log
+-rw-r--r--.   1 root   root     28653 Dec 13 12:33 server-plain.log
+-rw-r--r--.   1 root   root      7332 Dec 13 12:44 smi-dflash2.txt
+-rw-r--r--.   1 root   root      6759 Dec 13 12:38 smi-head.txt
+-rw-r--r--.   1 root   root      8176 Dec 13 12:33 smi-plain.txt
+-rw-r--r--.   1 root   root      7170 Dec 13 12:44 summary.txt

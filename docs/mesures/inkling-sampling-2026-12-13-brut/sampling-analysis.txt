@@ -1,0 +1,149 @@
+== 1. the servers, recomputed: tok/s a round (rounds 1 to 3), and DFlash2 over the head round by round
+   T 1.0 reasoning plain   76.03 [75.93, 76.04]  head  107.79 [104.29, 107.82]  dflash2  111.30 [96.38, 117.33]  tok/s ranges overlap; dflash2/head x1.032 [0.894, 1.125]
+   T 1.0 code      plain   76.50 [76.20, 76.56]  head   84.93 [81.71, 91.47]  dflash2   96.05 [90.15, 107.08]  tok/s ranges overlap; dflash2/head x1.062 [1.050, 1.311]
+   T 1.0 chat      plain   76.26 [76.11, 76.41]  head   81.46 [77.29, 83.14]  dflash2   82.63 [81.37, 90.19]  tok/s ranges overlap; dflash2/head x1.053 [1.014, 1.085]
+   T 1.0 edit      plain   71.96 [71.86, 72.04]  head  134.07 [99.32, 140.33]  dflash2  130.39 [125.04, 142.94]  tok/s ranges overlap; dflash2/head x0.973 [0.891, 1.439]
+   T 0.7 reasoning plain   76.74 [76.44, 76.82]  head  109.72 [104.75, 116.01]  dflash2  120.60 [109.89, 131.09]  tok/s ranges overlap; dflash2/head x1.130 [1.002, 1.151]
+   T 0.7 code      plain   77.23 [76.87, 77.24]  head   88.22 [82.89, 91.44]  dflash2   94.32 [93.34, 98.19]  tok/s ranges separated; dflash2/head x1.113 [1.021, 1.138]
+   T 0.7 chat      plain   76.85 [76.71, 77.00]  head   80.09 [76.71, 82.70]  dflash2   86.85 [82.41, 88.23]  tok/s ranges overlap; dflash2/head x1.074 [1.050, 1.102]
+   T 0.7 edit      plain   72.46 [72.27, 72.56]  head  145.53 [138.16, 170.15]  dflash2  147.45 [141.52, 162.18]  tok/s ranges overlap; dflash2/head x0.972 [0.953, 1.067]
+== 2. answer lengths of the timed sampled set (rounds 0 to 3): eval_count, and answers that stopped before the cap
+   plain   T 1.0 reasoning 8 answers, tokens 200 to 200, 0 stopped before the cap
+   plain   T 1.0 code      8 answers, tokens 200 to 200, 0 stopped before the cap
+   plain   T 1.0 chat      8 answers, tokens 200 to 200, 0 stopped before the cap
+   plain   T 1.0 edit      4 answers, tokens 600 to 600, 0 stopped before the cap
+   plain   T 0.7 reasoning 8 answers, tokens 200 to 200, 0 stopped before the cap
+   plain   T 0.7 code      8 answers, tokens 200 to 200, 0 stopped before the cap
+   plain   T 0.7 chat      8 answers, tokens 200 to 200, 0 stopped before the cap
+   plain   T 0.7 edit      4 answers, tokens 600 to 600, 0 stopped before the cap
+   head    T 1.0 reasoning 8 answers, tokens 200 to 200, 0 stopped before the cap
+   head    T 1.0 code      8 answers, tokens 200 to 200, 0 stopped before the cap
+   head    T 1.0 chat      8 answers, tokens 200 to 200, 0 stopped before the cap
+   head    T 1.0 edit      4 answers, tokens 600 to 600, 0 stopped before the cap
+   head    T 0.7 reasoning 8 answers, tokens 200 to 200, 0 stopped before the cap
+   head    T 0.7 code      8 answers, tokens 200 to 200, 0 stopped before the cap
+   head    T 0.7 chat      8 answers, tokens 200 to 200, 0 stopped before the cap
+   head    T 0.7 edit      4 answers, tokens 600 to 600, 0 stopped before the cap
+   dflash2 T 1.0 reasoning 8 answers, tokens 200 to 200, 0 stopped before the cap
+   dflash2 T 1.0 code      8 answers, tokens 200 to 200, 0 stopped before the cap
+   dflash2 T 1.0 chat      8 answers, tokens 200 to 200, 0 stopped before the cap
+   dflash2 T 1.0 edit      4 answers, tokens 600 to 600, 0 stopped before the cap
+   dflash2 T 0.7 reasoning 8 answers, tokens 200 to 200, 0 stopped before the cap
+   dflash2 T 0.7 code      8 answers, tokens 200 to 200, 0 stopped before the cap
+   dflash2 T 0.7 chat      8 answers, tokens 200 to 200, 0 stopped before the cap
+   dflash2 T 0.7 edit      4 answers, tokens 600 to 600, 0 stopped before the cap
+== 3. the sampled passes from the server logs (rounds 0 to 3): drafts verified a pass, ms a pass
+   head    T 1.0 reasoning   552 passes, 2.884 tokens a pass, 2.389 drafts verified a pass, 0.797 of drafts accepted, 27.68 ms a pass, 9.599 ms a token
+   head    T 1.0 code        794 passes, 2.005 tokens a pass, 1.606 drafts verified a pass, 0.631 of drafts accepted, 23.51 ms a pass, 11.723 ms a token
+   head    T 1.0 chat        870 passes, 1.830 tokens a pass, 1.401 drafts verified a pass, 0.594 of drafts accepted, 22.69 ms a pass, 12.398 ms a token
+   head    T 1.0 edit        666 passes, 3.598 tokens a pass, 3.006 drafts verified a pass, 0.866 of drafts accepted, 29.55 ms a pass, 8.215 ms a token
+   head    T 0.7 reasoning   484 passes, 3.289 tokens a pass, 3.031 drafts verified a pass, 0.764 of drafts accepted, 29.70 ms a pass, 9.030 ms a token
+   head    T 0.7 code        765 passes, 2.081 tokens a pass, 1.758 drafts verified a pass, 0.619 of drafts accepted, 23.73 ms a pass, 11.403 ms a token
+   head    T 0.7 chat        898 passes, 1.773 tokens a pass, 1.351 drafts verified a pass, 0.580 of drafts accepted, 21.87 ms a pass, 12.335 ms a token
+   head    T 0.7 edit        492 passes, 4.870 tokens a pass, 4.256 drafts verified a pass, 0.911 of drafts accepted, 33.13 ms a pass, 6.804 ms a token
+   dflash2 T 1.0 reasoning   514 passes, 3.097 tokens a pass, 2.477 drafts verified a pass, 0.853 of drafts accepted, 29.28 ms a pass, 9.453 ms a token
+   dflash2 T 1.0 code        598 passes, 2.662 tokens a pass, 2.142 drafts verified a pass, 0.783 of drafts accepted, 28.06 ms a pass, 10.540 ms a token
+   dflash2 T 1.0 chat        708 passes, 2.249 tokens a pass, 1.713 drafts verified a pass, 0.735 of drafts accepted, 26.79 ms a pass, 11.915 ms a token
+   dflash2 T 1.0 edit        577 passes, 4.153 tokens a pass, 3.525 drafts verified a pass, 0.895 of drafts accepted, 32.21 ms a pass, 7.758 ms a token
+   dflash2 T 0.7 reasoning   432 passes, 3.685 tokens a pass, 3.192 drafts verified a pass, 0.854 of drafts accepted, 30.99 ms a pass, 8.408 ms a token
+   dflash2 T 0.7 code        612 passes, 2.601 tokens a pass, 2.270 drafts verified a pass, 0.713 of drafts accepted, 28.03 ms a pass, 10.774 ms a token
+   dflash2 T 0.7 chat        675 passes, 2.359 tokens a pass, 1.919 drafts verified a pass, 0.712 of drafts accepted, 27.12 ms a pass, 11.497 ms a token
+   dflash2 T 0.7 edit        462 passes, 5.186 tokens a pass, 4.535 drafts verified a pass, 0.925 of drafts accepted, 34.35 ms a pass, 6.623 ms a token
+   same, on the one prompt a kind inkrun ran (gsm8k-test-0004, mtbench-123, mtbench-084), rounds 0 to 3
+   head    T 1.0 reasoning gsm8k-test-0004  2.981 tokens a pass, 2.479 drafts a pass, 28.24 ms a pass
+   head    T 1.0 code      mtbench-123      1.909 tokens a pass, 1.535 drafts a pass, 23.12 ms a pass
+   head    T 1.0 chat      mtbench-084      1.913 tokens a pass, 1.466 drafts a pass, 23.11 ms a pass
+   head    T 0.7 reasoning gsm8k-test-0004  3.402 tokens a pass, 3.120 drafts a pass, 30.22 ms a pass
+   head    T 0.7 code      mtbench-123      1.789 tokens a pass, 1.470 drafts a pass, 22.39 ms a pass
+   head    T 0.7 chat      mtbench-084      1.843 tokens a pass, 1.417 drafts a pass, 22.19 ms a pass
+   dflash2 T 1.0 reasoning gsm8k-test-0004  3.236 tokens a pass, 2.602 drafts a pass, 29.61 ms a pass
+   dflash2 T 1.0 code      mtbench-123      2.843 tokens a pass, 2.389 drafts a pass, 28.85 ms a pass
+   dflash2 T 1.0 chat      mtbench-084      2.211 tokens a pass, 1.683 drafts a pass, 26.71 ms a pass
+   dflash2 T 0.7 reasoning gsm8k-test-0004  3.522 tokens a pass, 3.044 drafts a pass, 30.60 ms a pass
+   dflash2 T 0.7 code      mtbench-123      2.627 tokens a pass, 2.399 drafts a pass, 28.39 ms a pass
+   dflash2 T 0.7 chat      mtbench-084      2.449 tokens a pass, 2.025 drafts a pass, 27.45 ms a pass
+== 4. the greedy passes of inkrun in the server's form (this job, timed round 1, one prompt a kind)
+   head    reasoning gsm8k-test-0004   152.78 tok/s, 52 passes, 3.827 tokens a pass, 3.327 drafts a pass, 0.850 accepted, 25.17 ms a pass (drafting 3.50), drafts chosen [1, 9, 7, 9, 7, 19, 0, 0]
+   head    code      mtbench-123       101.36 tok/s, 97 passes, 2.052 tokens a pass, 1.701 drafts a pass, 0.618 accepted, 20.34 ms a pass (drafting 2.24), drafts chosen [1, 59, 19, 11, 0, 7, 0, 0]
+   head    chat      mtbench-084        98.74 tok/s, 102 passes, 1.951 tokens a pass, 1.559 drafts a pass, 0.616 accepted, 19.86 ms a pass (drafting 2.13), drafts chosen [1, 65, 20, 13, 0, 3, 0, 0]
+   dflash2 reasoning gsm8k-test-0004   142.81 tok/s, 48 passes, 4.146 tokens a pass, 3.417 drafts a pass, 0.921 accepted, 29.18 ms a pass (drafting 6.94), drafts chosen [1, 11, 5, 6, 0, 25, 0, 0]
+   dflash2 code      mtbench-123        98.97 tok/s, 78 passes, 2.551 tokens a pass, 2.141 drafts a pass, 0.725 accepted, 25.91 ms a pass (drafting 6.77), drafts chosen [1, 35, 16, 15, 0, 11, 0, 0]
+   dflash2 chat      mtbench-084        91.89 tok/s, 86 passes, 2.314 tokens a pass, 1.779 drafts a pass, 0.758 accepted, 25.31 ms a pass (drafting 6.80), drafts chosen [1, 49, 16, 14, 0, 6, 0, 0]
+   plain   reasoning gsm8k-test-0004    78.22 tok/s, 199 passes, 1.000 tokens a pass, 0.000 drafts a pass, 0.000 accepted, 12.85 ms a pass (drafting 0.00), drafts chosen []
+   plain   code      mtbench-123        79.05 tok/s, 199 passes, 1.000 tokens a pass, 0.000 drafts a pass, 0.000 accepted, 12.71 ms a pass (drafting 0.00), drafts chosen []
+   plain   chat      mtbench-084        79.24 tok/s, 199 passes, 1.000 tokens a pass, 0.000 drafts a pass, 0.000 accepted, 12.68 ms a pass (drafting 0.00), drafts chosen []
+== 5. sampled against greedy, the same prompt, the same drafter: tokens a pass and ms a pass
+   (greedy: inkrun round 1; sampled: the server, rounds 0 to 3; ratio sampled over greedy)
+   head    T 1.0 reasoning tokens a pass 3.827 -> 2.981 (x0.779), drafts a pass 3.327 -> 2.479, ms a pass 25.17 -> 28.24 (+3.07 ms), tok/s x0.694
+   head    T 1.0 code      tokens a pass 2.052 -> 1.909 (x0.930), drafts a pass 1.701 -> 1.535, ms a pass 20.34 -> 23.12 (+2.78 ms), tok/s x0.819
+   head    T 1.0 chat      tokens a pass 1.951 -> 1.913 (x0.981), drafts a pass 1.559 -> 1.466, ms a pass 19.86 -> 23.11 (+3.25 ms), tok/s x0.843
+   head    T 0.7 reasoning tokens a pass 3.827 -> 3.402 (x0.889), drafts a pass 3.327 -> 3.120, ms a pass 25.17 -> 30.22 (+5.05 ms), tok/s x0.740
+   head    T 0.7 code      tokens a pass 2.052 -> 1.789 (x0.872), drafts a pass 1.701 -> 1.470, ms a pass 20.34 -> 22.39 (+2.05 ms), tok/s x0.792
+   head    T 0.7 chat      tokens a pass 1.951 -> 1.843 (x0.944), drafts a pass 1.559 -> 1.417, ms a pass 19.86 -> 22.19 (+2.33 ms), tok/s x0.845
+   dflash2 T 1.0 reasoning tokens a pass 4.146 -> 3.236 (x0.780), drafts a pass 3.417 -> 2.602, ms a pass 29.18 -> 29.61 (+0.44 ms), tok/s x0.769
+   dflash2 T 1.0 code      tokens a pass 2.551 -> 2.843 (x1.114), drafts a pass 2.141 -> 2.389, ms a pass 25.91 -> 28.85 (+2.95 ms), tok/s x1.001
+   dflash2 T 1.0 chat      tokens a pass 2.314 -> 2.211 (x0.956), drafts a pass 1.779 -> 1.683, ms a pass 25.31 -> 26.71 (+1.41 ms), tok/s x0.905
+   dflash2 T 0.7 reasoning tokens a pass 4.146 -> 3.522 (x0.850), drafts a pass 3.417 -> 3.044, ms a pass 29.18 -> 30.60 (+1.42 ms), tok/s x0.810
+   dflash2 T 0.7 code      tokens a pass 2.551 -> 2.627 (x1.030), drafts a pass 2.141 -> 2.399, ms a pass 25.91 -> 28.39 (+2.48 ms), tok/s x0.940
+   dflash2 T 0.7 chat      tokens a pass 2.314 -> 2.449 (x1.058), drafts a pass 1.779 -> 2.025, ms a pass 25.31 -> 27.45 (+2.15 ms), tok/s x0.976
+== 6. against the greedy servers of the rows job (s2, 144.20 / 102.61 / 95.42 / 193.93), head at T 1.0
+   head    T 1.0 reasoning sampled  107.79 over greedy s2  144.20: x0.747; over s1 (pick on the host)  139.45: x0.773
+   head    T 1.0 code      sampled   84.93 over greedy s2  102.61: x0.828; over s1 (pick on the host)  100.68: x0.844
+   head    T 1.0 chat      sampled   81.46 over greedy s2   95.42: x0.854; over s1 (pick on the host)   93.84: x0.868
+   head    T 1.0 edit      sampled  134.07 over greedy s2  193.93: x0.691; over s1 (pick on the host)  183.12: x0.732
+   head    T 0.7 reasoning sampled  109.72 over greedy s2  144.20: x0.761; over s1 (pick on the host)  139.45: x0.787
+   head    T 0.7 code      sampled   88.22 over greedy s2  102.61: x0.860; over s1 (pick on the host)  100.68: x0.876
+   head    T 0.7 chat      sampled   80.09 over greedy s2   95.42: x0.839; over s1 (pick on the host)   93.84: x0.854
+   head    T 0.7 edit      sampled  145.53 over greedy s2  193.93: x0.750; over s1 (pick on the host)  183.12: x0.795
+   dflash2 T 1.0 reasoning sampled  111.30 over greedy s2  144.20: x0.772; over s1 (pick on the host)  139.45: x0.798
+   dflash2 T 1.0 code      sampled   96.05 over greedy s2  102.61: x0.936; over s1 (pick on the host)  100.68: x0.954
+   dflash2 T 1.0 chat      sampled   82.63 over greedy s2   95.42: x0.866; over s1 (pick on the host)   93.84: x0.881
+   dflash2 T 1.0 edit      sampled  130.39 over greedy s2  193.93: x0.672; over s1 (pick on the host)  183.12: x0.712
+   dflash2 T 0.7 reasoning sampled  120.60 over greedy s2  144.20: x0.836; over s1 (pick on the host)  139.45: x0.865
+   dflash2 T 0.7 code      sampled   94.32 over greedy s2  102.61: x0.919; over s1 (pick on the host)  100.68: x0.937
+   dflash2 T 0.7 chat      sampled   86.85 over greedy s2   95.42: x0.910; over s1 (pick on the host)   93.84: x0.925
+   dflash2 T 0.7 edit      sampled  147.45 over greedy s2  193.93: x0.760; over s1 (pick on the host)  183.12: x0.805
+   the plain servers: sampled over the rows job's greedy plain (78.60 / 78.89 / 78.87 / 73.41)
+   T 1.0 reasoning x0.967  code x0.970  chat x0.967  edit x0.980
+   T 0.7 reasoning x0.976  code x0.979  chat x0.974  edit x0.987
+== 7. quality gate 2, the distribution set: its cells, and the bias it can see
+   plain   'The user wants|' 281, 'The user asks|' 14, 'We need answer|' 2, 'The user asked|' 1, 'Write a per|' 1, 'The user is|' 1
+   head    'The user wants|' 276, 'The user asks|' 21, 'We need answer|' 1, 'The user asked|' 1, 'Write persuas|' 1
+   dflash2 'The user wants|' 279, 'The user asks|' 16, 'The user asked|' 3, 'The user is|' 1, 'Persuasive|' 1
+   the plain server's shares: first text 0.937, second 0.047, the rest 0.017
+   second text's share x1.0 (0.047 -> 0.047), taken from the first: the gate fails in 0.000 of 2,000 simulated jobs
+   second text's share x1.5 (0.047 -> 0.070), taken from the first: the gate fails in 0.006 of 2,000 simulated jobs
+   second text's share x2.0 (0.047 -> 0.093), taken from the first: the gate fails in 0.077 of 2,000 simulated jobs
+   second text's share x2.5 (0.047 -> 0.117), taken from the first: the gate fails in 0.293 of 2,000 simulated jobs
+   second text's share x3.0 (0.047 -> 0.140), taken from the first: the gate fails in 0.644 of 2,000 simulated jobs
+== 8. ms a pass against drafts verified a pass, a least-squares line per drafter (reasoning, code, chat)
+   (sampled: the server, both temperatures, 6 points; greedy: inkrun round 1, 3 points; edit left out: copies)
+   head    greedy 15.22 ms + 2.99 ms a draft; sampled 15.89 ms + 4.67 ms a draft; the sampled pass costs +0.67 ms more at no draft and +1.68 ms more a draft
+      sampled point 2.389 drafts, 27.68 ms, line 27.04
+      sampled point 1.606 drafts, 23.51 ms, line 23.38
+      sampled point 1.401 drafts, 22.69 ms, line 22.43
+      sampled point 3.031 drafts, 29.70 ms, line 30.04
+      sampled point 1.758 drafts, 23.73 ms, line 24.09
+      sampled point 1.351 drafts, 21.87 ms, line 22.19
+   dflash2 greedy 20.89 ms + 2.42 ms a draft; sampled 21.63 ms + 2.95 ms a draft; the sampled pass costs +0.74 ms more at no draft and +0.54 ms more a draft
+      sampled point 2.477 drafts, 29.28 ms, line 28.94
+      sampled point 2.142 drafts, 28.06 ms, line 27.95
+      sampled point 1.713 drafts, 26.79 ms, line 26.69
+      sampled point 3.192 drafts, 30.99 ms, line 31.05
+      sampled point 2.270 drafts, 28.03 ms, line 28.33
+      sampled point 1.919 drafts, 27.12 ms, line 27.29
+== 9. the gap to greedy on one prompt a kind, in two factors (inkrun greedy round 1 against the server sampled)
+   tokens: sampled over greedy tokens a pass; pass: greedy ms a pass over sampled ms a pass;
+   extra: sampled ms a pass less the greedy line of section 8 at the sampled drafts a pass
+   head    T 1.0 reasoning tokens x0.779  pass x0.891  product x0.694  extra +5.60 ms at 2.48 drafts (greedy line 22.64 ms)
+   head    T 1.0 code      tokens x0.930  pass x0.880  product x0.819  extra +3.31 ms at 1.53 drafts (greedy line 19.81 ms)
+   head    T 1.0 chat      tokens x0.981  pass x0.859  product x0.843  extra +3.50 ms at 1.47 drafts (greedy line 19.61 ms)
+   head    T 0.7 reasoning tokens x0.889  pass x0.833  product x0.740  extra +5.67 ms at 3.12 drafts (greedy line 24.56 ms)
+   head    T 0.7 code      tokens x0.872  pass x0.909  product x0.792  extra +2.77 ms at 1.47 drafts (greedy line 19.62 ms)
+   head    T 0.7 chat      tokens x0.944  pass x0.895  product x0.845  extra +2.73 ms at 1.42 drafts (greedy line 19.46 ms)
+   dflash2 T 1.0 reasoning tokens x0.780  pass x0.985  product x0.769  extra +2.44 ms at 2.60 drafts (greedy line 27.17 ms)
+   dflash2 T 1.0 code      tokens x1.114  pass x0.898  product x1.001  extra +2.19 ms at 2.39 drafts (greedy line 26.66 ms)
+   dflash2 T 1.0 chat      tokens x0.956  pass x0.947  product x0.905  extra +1.76 ms at 1.68 drafts (greedy line 24.96 ms)
+   dflash2 T 0.7 reasoning tokens x0.850  pass x0.954  product x0.810  extra +2.35 ms at 3.04 drafts (greedy line 28.24 ms)
+   dflash2 T 0.7 code      tokens x1.030  pass x0.913  product x0.940  extra +1.71 ms at 2.40 drafts (greedy line 26.69 ms)
+   dflash2 T 0.7 chat      tokens x1.058  pass x0.922  product x0.976  extra +1.67 ms at 2.02 drafts (greedy line 25.78 ms)

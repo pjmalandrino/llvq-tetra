@@ -235,9 +235,14 @@ probability one. The nucleus applies to p only. The arithmetic of the draws runs
 does. Neither sorts the whole row: the sampler sorts only the weights large enough to move its running sum, and draws
 the same token for a seed as the full sort did (0.49 ms a token at T = 1.0 on an M3 Max, against 3.07, *measured*,
 [inkling-sampler-host](../docs/mesures/inkling-sampler-host-2026-12-13.txt)). `llvq serve --speculative-sampling off` samples one token a step again, the speculative loop kept for greedy
-answers; `--speculative-sampling on` with `--speculative off` is refused. Each answer logs its tokens a pass. No card
-has measured it yet: the job and its prereg are
-[inkling-sampling](../proofs/preregistration-inkling-sampling-2026-12-13.md).
+answers; `--speculative-sampling on` with `--speculative off` is refused. Each answer logs its tokens a pass and the
+mean ln p of its tokens. On one L40S with the head at T 1.0 it decodes reasoning at 107.8 tok/s against 76.0 for one
+step a token, code at 84.9 against 76.5, chat at 81.5 against 76.3 and an edit (600 tokens) at 134.1 against 72.0;
+at T 0.7 with top_p 0.9, 109.7 / 88.2 / 80.1 / 145.5 against 76.7 / 77.2 / 76.9 / 72.5. Its peak is 9.73 GiB
+against 9.07. The local file's `"drafter": "dflash2"` reads 111.3 / 96.1 / 82.6 / 130.4 at T 1.0 and 120.6 / 94.3 /
+86.9 / 147.5 at T 0.7, for 0.47 GiB more (*measured*, 3 rounds,
+[inkling-sampling](../docs/mesures/inkling-sampling-2026-12-13.txt)). A sampled answer is slower than a greedy one
+through the same loop: fewer tokens a pass, and a pass that does its draws on the host.
 
 Three options choose how the speculative loop runs, on CUDA only, and are refused by name with `--speculative off` or
 on another build. Each keeps the tokens of one step a token; they change time only. Their defaults are
