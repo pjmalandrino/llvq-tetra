@@ -1722,3 +1722,16 @@ O13, the number the long-context speed phase took on main the next day.
 - Replaced in `ETAT.md` §2, `CLAUDE.md` and claim D6: Inkling's speculative decoding was a bench that `llvq serve`
   did not run, read in `ETAT.md` as reasoning at 135.1 tok/s against 72.5 plain on the L40S
   ([inkling-nuit-cuda](mesures/inkling-nuit-cuda-2026-12-12.txt) section 14).
+
+## 2026-12-13. Inkling 2 Mini on CUDA: the public DFlash2 drafter in the engine, dropped served; $0.98
+
+- A replay at $0 on the Mac read DFlash2's acceptance on the sealed file's taps: 4.78 / 4.33 / 3.04 tokens a pass at 7
+  drafts against the head's 3.62 / 3.14 / 2.19, a GO on acceptance
+  ([inkling-dflash2-replay](mesures/inkling-dflash2-replay-2026-12-13.txt)). DFlash2 was then ported to the engine
+  as a second drafter, on candle tensors, and `llvq serve` uses it when the local file names `"drafter": "dflash2"`.
+- One L40S job served it beside the head: 30 of 30 answers equal on four speculative servers, but DFlash2 over the head
+  reads x0.949 on reasoning and x1.017 on code in BF16, x0.947 and x0.986 in int8, under a bar of x1.10 (*measured*,
+  job 6b1e5ef983f78225c4a24b01, [inkling-dflash2-card](mesures/inkling-dflash2-card-2026-12-13.txt)). Dropped by its
+  rule; every signed prediction of the served ratios failed. At a fixed 7 drafts it leads the head x1.233 to x1.399.
+  Its 6.9 ms block against the head's 2.1 to 3.0 ms chains, and the auto rule's cap at 5 drafts, explain the loss
+  (claim D9, `ETAT.md` §6). The drafter stays selectable and off by default.

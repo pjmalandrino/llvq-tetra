@@ -3,7 +3,7 @@
 //! `docs/archive/audit-code-2026-12-12.md`). Data only: the test of `levers.rs` compares the selection made from a
 //! configuration value with this list, so a change of what a flag selects fails on every build.
 //!
-//! The four configurations are those of `ops/jobs/inkling-copy-gate.sh` and `inkling-headline-final.sh`: base, and
+//! The first four configurations are those of `ops/jobs/inkling-copy-gate.sh` and `inkling-headline-final.sh`: base, and
 //! `--attn-q8 on --p1 five`; each with the plain arm (one-row visits only) and the auto arms on the fused drafter,
 //! with or without the copy gate (`--spec-moe shared --spec-k auto`, rows wide and shared, rows levers off,
 //! `inkrun.rs:1633-1638`). Both auto arms select the same kernels: the copy gate decides on the host which drafts a
@@ -61,7 +61,31 @@ const ONE_ROW_Q8FIVE: [(&str, &str); 6] = [
     ("moe rotations", "moe_rot_p1"),
 ];
 
-pub(crate) const RECORDED: [Recorded; 4] = [
+/// The one-row kernels of the served form since 2026-12-13: the int8 attention alone, no phase 1 lever.
+const ONE_ROW_SERVED: [(&str, &str); 6] = [
+    ("attn", "ad_products_q8 ad_out_q8"),
+    ("glue gates", "glue_gate_down glue_gate_apply/16"),
+    ("glue messages", "glue_msg a visit"),
+    ("glue router", "glue_router"),
+    ("glue top8", "glue_top8"),
+    ("moe rotations", "moe_rot"),
+];
+
+/// The units of the served speculative form: the int8 attention alone, the rows, the fused drafter.
+const UNITS_SERVED_SPEC: [(&str, &str); 5] =
+    [("attn", "52fcac0a"), ("attn q8", "bd8772a9"), ("attn rows", "cc33d1d4"), ("draft", "b1702bfa"), ("glue", "83b2073f")];
+
+/// [`UNITS_SERVED_SPEC`] and the device pick's unit (`units::PICK_CU`).
+const UNITS_SERVED_SPEC_PICK: [(&str, &str); 6] = [
+    ("attn", "52fcac0a"),
+    ("attn q8", "bd8772a9"),
+    ("attn rows", "cc33d1d4"),
+    ("draft", "b1702bfa"),
+    ("glue", "83b2073f"),
+    ("pick", "eb09c1d8"),
+];
+
+pub(crate) const RECORDED: [Recorded; 8] = [
     Recorded { config: "base plain", kernels: &ONE_ROW_BASE, units: &[("attn", "52fcac0a"), ("glue", "83b2073f")] },
     Recorded {
         config: "base auto",
@@ -109,11 +133,86 @@ pub(crate) const RECORDED: [Recorded; 4] = [
             ("phase 1 glue", "e7013f96"),
         ],
     },
+    // The server's speculative form (`llvq serve`, int8 attention, no phase 1 lever, the fused drafter), its two rows
+    // forms (`SpecRows`, `--spec-rows`), recorded at 530d37d4 from the selection functions of `levers.rs`, before
+    // the served default moves from shared to wide (`proofs/preregistration-inkling-rows-2026-12-13.md`).
+    Recorded {
+        config: "served spec shared",
+        kernels: &[
+            ONE_ROW_SERVED[0],
+            ONE_ROW_SERVED[1],
+            ONE_ROW_SERVED[2],
+            ONE_ROW_SERVED[3],
+            ONE_ROW_SERVED[4],
+            ONE_ROW_SERVED[5],
+            ("rows attn", "ad_pack_rows ad_products_rows_q8w ad_out_rows_q8w"),
+            ("rows glue router", "glue_router_rows_w"),
+            ("rows head", "tv_emb_q4_xf_rows"),
+            ("rows moe", "moe_rot_rows moe_union_build moe_shared_wide moe_union_combine"),
+            ("rows moe down rotation", "moe_rot"),
+        ],
+        units: &UNITS_SERVED_SPEC,
+    },
+    Recorded {
+        config: "served spec wide",
+        kernels: &[
+            ONE_ROW_SERVED[0],
+            ONE_ROW_SERVED[1],
+            ONE_ROW_SERVED[2],
+            ONE_ROW_SERVED[3],
+            ONE_ROW_SERVED[4],
+            ONE_ROW_SERVED[5],
+            ("rows attn", "ad_pack_rows ad_products_rows_q8w ad_out_rows_q8w"),
+            ("rows glue router", "glue_router_rows_w"),
+            ("rows head", "tv_emb_q4_xf_rows"),
+            ("rows moe", "moe_rot_rows moe_slots_wide moe_union_combine"),
+            ("rows moe down rotation", "moe_rot"),
+        ],
+        units: &UNITS_SERVED_SPEC,
+    },
+    // The same two forms with the greedy picks on the card (`ServedSpec::device_pick`, `--device-pick on`), recorded
+    // before that default moves: the pick kernel and its own unit, every other site and unit as above.
+    Recorded {
+        config: "served spec shared, device pick",
+        kernels: &[
+            ONE_ROW_SERVED[0],
+            ONE_ROW_SERVED[1],
+            ONE_ROW_SERVED[2],
+            ONE_ROW_SERVED[3],
+            ONE_ROW_SERVED[4],
+            ONE_ROW_SERVED[5],
+            ("pick", "pk_first_max"),
+            ("rows attn", "ad_pack_rows ad_products_rows_q8w ad_out_rows_q8w"),
+            ("rows glue router", "glue_router_rows_w"),
+            ("rows head", "tv_emb_q4_xf_rows"),
+            ("rows moe", "moe_rot_rows moe_union_build moe_shared_wide moe_union_combine"),
+            ("rows moe down rotation", "moe_rot"),
+        ],
+        units: &UNITS_SERVED_SPEC_PICK,
+    },
+    Recorded {
+        config: "served spec wide, device pick",
+        kernels: &[
+            ONE_ROW_SERVED[0],
+            ONE_ROW_SERVED[1],
+            ONE_ROW_SERVED[2],
+            ONE_ROW_SERVED[3],
+            ONE_ROW_SERVED[4],
+            ONE_ROW_SERVED[5],
+            ("pick", "pk_first_max"),
+            ("rows attn", "ad_pack_rows ad_products_rows_q8w ad_out_rows_q8w"),
+            ("rows glue router", "glue_router_rows_w"),
+            ("rows head", "tv_emb_q4_xf_rows"),
+            ("rows moe", "moe_rot_rows moe_slots_wide moe_union_combine"),
+            ("rows moe down rotation", "moe_rot"),
+        ],
+        units: &UNITS_SERVED_SPEC_PICK,
+    },
 ];
 
 #[cfg(test)]
 mod tests {
-    use super::super::units::{attn, glue, AttnUnit, DRAFT_CU};
+    use super::super::units::{attn, glue, AttnUnit, DRAFT_CU, PICK_CU};
     use super::RECORDED;
 
     /// Each recorded unit prefix is the one its text hashes to at this commit, and every list is sorted with no
@@ -132,6 +231,7 @@ mod tests {
                     "attn q8" => attn(AttnUnit::Q8),
                     "attn rows" => attn(AttnUnit::Rows),
                     "draft" => DRAFT_CU.to_string(),
+                    "pick" => PICK_CU.to_string(),
                     other => panic!("{}: unit {other:?} unknown", r.config),
                 };
                 let got = llvq_artifact::sha256::sha256_hex(text.as_bytes());

@@ -1,0 +1,33 @@
+llvq: inkling2-mini:dflash2 registered from /scratch/inkling/inkling.json
+   /\
+  //\\
+ ///\\\    tetra
+////\\\\
+llvq 0.1.5 (unknown) serving on http://127.0.0.1:11435, backend cuda, store /scratch/inkling/home-head-bf16
+chat in the browser: http://127.0.0.1:11435/
+llvq: loading inkling2-mini:dflash2 (inkling2, /scratch/inkling/inkling.json) on cuda
+NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC head unit: 36794 bytes, sha256 2d5c4b1fb0e857c4acf308ea867c1d56a089bbcacd3b4eb727a4bdfcba669495
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+NVRTC bias unit: 1207 bytes, sha256 d1bde215ac61e3f39a20be770e805b71f8d81fa16ccaf437677bfdec74f5e845
+NVRTC draft unit: 13977 bytes, sha256 b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+NVRTC glue rows unit: 29693 bytes, sha256 cabd96995b04eb043f0b708f6e1b8696318aeba7ca388e77c1ce65ae4b22fa14
+NVRTC attn rows unit: 24514 bytes, sha256 cc33d1d442a41508779f98bdfb21b861e974bc33bf8145a9696224ce485f53f4
+NVRTC scores rows unit: 5901 bytes, sha256 28bc226f78f879ef773e2a26bf65ca11b02de7d0f693e0afdcb37ea0eb37ac9c
+NVRTC moe rows unit: 130819 bytes, sha256 9ed8812db3371f6d602fb452c4fb2c6313f207c6276b3bb2a8372a7ad0fbbb5c (11 parts)
+llvq: inkling2-mini:dflash2: template: no chat_template.jinja beside the tokenizer; inkchat renders sha256 53a9035f32559457
+llvq: inkling2-mini:dflash2: attention: BF16
+llvq: inkling2-mini:dflash2: tables: embed b7e9979f589a8a84, unembed cb26ce0c6145d35d
+llvq: inkling2-mini:dflash2: experts: a prompt's rows in one launch a step
+llvq: inkling2-mini:dflash2: prompt: pieces of 512 tokens, scores in chunks of 128 rows, sliding slots bounded with a slack of 1024, bias on the card
+llvq: inkling2-mini:dflash2: stack fused, 24 layers resident, glue fused, attention fused+scores
+llvq: inkling2-mini:dflash2: speculative: on for greedy answers, drafter 0.636 GB in BF16 on the fused path, auto rule TUNED (5,0.8,0,0,8,0), sources copy-gate+head, rows kernels wide and shared
+llvq: inkling2-mini:dflash2: prefix cache: off
+llvq: the cache could not drop the answer, it starts empty again: rollback: slot 0: slot rollback: too deep for a bounded sliding slot: the mark at position 1743 needs keys from position 720, the slot keeps them from 2039 (window 1024, slack 1024, 4142 positions seen)
+llvq: the cache could not drop the answer, it starts empty again: rollback: slot 0: slot rollback: too deep for a bounded sliding slot: the mark at position 1743 needs keys from position 720, the slot keeps them from 2041 (window 1024, slack 1024, 4142 positions seen)
+llvq: the cache could not drop the answer, it starts empty again: rollback: slot 0: slot rollback: too deep for a bounded sliding slot: the mark at position 1743 needs keys from position 720, the slot keeps them from 2041 (window 1024, slack 1024, 4142 positions seen)
+llvq: the cache could not drop the answer, it starts empty again: rollback: slot 0: slot rollback: too deep for a bounded sliding slot: the mark at position 1743 needs keys from position 720, the slot keeps them from 2041 (window 1024, slack 1024, 4142 positions seen)

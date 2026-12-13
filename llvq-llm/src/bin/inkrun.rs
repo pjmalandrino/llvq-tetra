@@ -380,7 +380,7 @@ fn usage() -> ! {
          [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--attn-q8 off|on] [--q8-ab R [--q8-kl FILE [--q8-kl-from N] [--q8-kl-n N]]] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]] \
          [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--rows-kinds f,u,w,s,o] [--reps 3]] \
-         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on] [--draft-levers old,prep,fused] [--draft-path old|prep|fused] [--draft-prealloc on] [--device-pick on] [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head,copy-gate,copy-gate+head] [--drafter head|dflash2|head,dflash2 --dflash2 <dir>] [--spec-tokenizer <tokenizer.json>]]"
+         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0[,0[,1]]]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on] [--draft-levers old,prep,fused] [--draft-path old|prep|fused] [--draft-prealloc on] [--device-pick on] [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head,copy-gate,copy-gate+head] [--drafter head|dflash2|head,dflash2 --dflash2 <dir>] [--spec-tokenizer <tokenizer.json>]]"
     );
     std::process::exit(2)
 }
@@ -405,7 +405,8 @@ fn parse() -> Result<Args> {
         Some(o) => bail!("--drafter {o}: head, dflash2 or head,dflash2"),
     };
     let spec_k_raw = take("spec-k");
-    // `--spec-auto kmax,stop_p,plain_run[,kmin,prior,count_draft[,ledger]]`: absent fields are the tuned rule's (`AutoK::parse`).
+    // `--spec-auto kmax,stop_p,plain_run[,kmin,prior,count_draft[,ledger[,steady_plain]]]`: absent fields are the tuned
+    // rule's (`AutoK::parse`); `5,0.8,0,0,8,0,0,1` is `AutoK::STEADY`.
     let spec_auto_raw = take("spec-auto");
     let (spec_k, spec_auto) = {
         let mut ks = vec![];
@@ -419,7 +420,7 @@ fn parse() -> Result<Args> {
         }
         if let Some(v) = &spec_auto_raw {
             if auto.is_none() {
-                bail!("--spec-auto {v}: kmax,stop_p,plain_run[,kmin,prior,count_draft[,ledger]], with auto in --spec-k");
+                bail!("--spec-auto {v}: kmax,stop_p,plain_run[,kmin,prior,count_draft[,ledger[,steady_plain]]], with auto in --spec-k");
             }
             auto = Some(AutoK::parse(v).map_err(|e| anyhow::anyhow!("--spec-auto {e}"))?);
         }
@@ -577,7 +578,8 @@ fn parse() -> Result<Args> {
         spec_max_new: take("spec-max-new").map(|v| v.parse()).transpose().context("--spec-max-new")?.unwrap_or(200),
         spec_per_kind: take("spec-per-kind").map(|v| v.parse()).transpose().context("--spec-per-kind")?.unwrap_or(1),
         spec_dtype: take("spec-dtype").unwrap_or_else(|| "bf16".into()),
-        spec_moe: take("spec-moe").unwrap_or_else(|| "slot".into()),
+        // The server's rows form unless named (`SpecRows::SERVED`, `llvq serve --spec-rows`).
+        spec_moe: take("spec-moe").unwrap_or_else(|| llvq_llm::inkling::SpecRows::SERVED.name().into()),
         contexts: list(take("contexts"), "contexts")?,
         rows: list(take("rows"), "rows")?,
         rows_kinds: take("rows-kinds").unwrap_or_else(|| "f,u".into()).split(',').map(|k| k.trim().chars().next().unwrap_or(' ')).collect(),
@@ -673,7 +675,7 @@ fn parse() -> Result<Args> {
         if args.rows_levers {
             bail!("--rows-levers goes with --spec; under --rows-ab the o arms carry it");
         }
-        if args.p1_ab.is_some() || args.kernel_times || args.phases > 0 || args.prefill_phases
+        if args.p1_ab.is_some() || args.phases > 0 || args.prefill_phases
             || args.save_at.is_some() || args.routing_out.is_some() || args.routing_steps_out.is_some()
             || args.rollback_gate || args.score_from.is_some() || args.score_prompt
         {
@@ -1235,9 +1237,6 @@ fn row_top2(v: &[f32]) -> (u32, f32) {
     (i1 as u32, b1 - b2)
 }
 
-/// One call of `arm` on the held context, ended on the host: the seconds of
-/// each timed unit (one for a several-row call, one a step for `dseq`) and the logits rows read. The cache is rolled back to `mark`
-/// after it.
 /// Run `f` with this model's rows levers set to `rows`, then back to the served ones, on success or error.
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 fn with_rows<T>(model: &Inkling, rows: RowsLevers, f: impl FnOnce() -> Result<T>) -> Result<T> {
@@ -1247,8 +1246,15 @@ fn with_rows<T>(model: &Inkling, rows: RowsLevers, f: impl FnOnce() -> Result<T>
     r
 }
 
+/// One call of `arm` on the held context, ended on the host: the seconds of
+/// each timed unit (one for a several-row call, its commit drained, one a step
+/// for `dseq`) and the logits rows read. The cache is rolled back to `mark`
+/// after it and the device drained, so no rollback runs inside the next
+/// timed unit (each arm timed before 2026-12-13 carried the previous call's
+/// rollback, about 3.7 ms on the L40S).
 fn rows_call(
     model: &Inkling,
+    dev: &Device,
     cache: &mut llvq_llm::inkling::InklingCache,
     mark: &llvq_llm::inkling::InklingMark,
     arm: RowsArm,
@@ -1280,6 +1286,7 @@ fn rows_call(
                 let out = model.forward_rows(&g[..n], cache, &[])?;
                 rows = host_rows(&out.logits)?;
                 model.commit_rows(out, n)?;
+                dev.synchronize()?;
                 secs.push(t.elapsed().as_secs_f64());
                 Ok(())
             })?;
@@ -1288,6 +1295,7 @@ fn rows_call(
         RowsArm::Fused(_) | RowsArm::Union(_) | RowsArm::Wide(_) | RowsArm::Shared(_) | RowsArm::Once(_) => bail!("--rows-ab: the fT arm needs CUDA"),
     }
     cache.rollback(mark)?;
+    dev.synchronize()?;
     Ok((secs, rows))
 }
 
@@ -1299,9 +1307,12 @@ fn rows_call(
 /// after the first are the reference rows; the last one is what the commit
 /// check of all `ROWS_MAX` rows reads), a rollback; then one dropped warm-up round and `rounds` rounds, the
 /// arm order rotated by one a round, each arm called `--reps` times and its
-/// median kept. The ratio of an arm is its median over the `dseq` median of
-/// the same round. After the rounds, one drained pass of the four- and
-/// eight-row arms under the phase clock, then one under the kernel census.
+/// median kept, every call drained after its rollback (`rows_call`). The
+/// ratio of an arm is its median over the `dseq` median of the same round;
+/// `w{T}` over `s{T}` is formed round by round at each `T` both ran. After
+/// the rounds, one drained pass of the 1-, 2-, 4- and 8-row arms under the
+/// phase clock, then one under the kernel census (with `--kernel-times on`,
+/// the census of `dseq`'s one-row steps too).
 fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds: usize, provenance: Value) -> Result<()> {
     let med = |v: &[f64]| -> f64 {
         let mut v = v.to_vec();
@@ -1376,7 +1387,7 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
                 let arm = arms[a];
                 let mut s = vec![];
                 for _ in 0..args.reps {
-                    let (secs, rows) = rows_call(model, &mut cache, &mark, arm, &g)?;
+                    let (secs, rows) = rows_call(model, dev, &mut cache, &mark, arm, &g)?;
                     s.push(med(&secs));
                     match &first_rows[a] {
                         None => first_rows[a] = Some(rows),
@@ -1462,25 +1473,19 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         // One drained pass of a few arms under the phase clock, then under the kernel census.
         let mut phase_split = serde_json::Map::new();
         let mut census = serde_json::Map::new();
-        let probe: Vec<RowsArm> = [
-            RowsArm::Fused(4),
-            RowsArm::Union(4),
-            RowsArm::Wide(4),
-            RowsArm::Shared(4),
-            RowsArm::Once(4),
-            RowsArm::Fused(8),
-            RowsArm::Union(8),
-            RowsArm::Wide(8),
-            RowsArm::Shared(8),
-            RowsArm::Once(8),
-        ]
+        // Rows 1, 2, 4 and 8 of each kind run, and with `--kernel-times on` the one-row steps of `dseq` too.
+        let mut probe: Vec<RowsArm> = [1usize, 2, 4, 8]
             .into_iter()
+            .flat_map(|t| [RowsArm::Fused(t), RowsArm::Union(t), RowsArm::Wide(t), RowsArm::Shared(t), RowsArm::Once(t)])
             .filter(|a| arms.contains(a))
             .collect();
+        if args.kernel_times {
+            probe.insert(0, RowsArm::Seq);
+        }
         for &arm in &probe {
             phases::start(dev)?;
             let t = Instant::now();
-            rows_call(model, &mut cache, &mark, arm, &g)?;
+            rows_call(model, dev, &mut cache, &mark, arm, &g)?;
             phases::mark(dev, phases::Phase::Readback)?;
             let acc = phases::stop();
             let parts: serde_json::Map<String, Value> =
@@ -1489,7 +1494,7 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
             llvq_llm::inkling::take_kernel_times();
             llvq_llm::inkling::take_kernel_launches();
             model.set_kernel_profile(true);
-            let r = rows_call(model, &mut cache, &mark, arm, &g);
+            let r = rows_call(model, dev, &mut cache, &mark, arm, &g);
             model.set_kernel_profile(false);
             r?;
             let kt: Vec<Value> = llvq_llm::inkling::take_kernel_times()
@@ -1510,6 +1515,19 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
             eprintln!("inkrun: rows-ab context {n_ctx} {}: {:.2} ms, {:.3} decode steps {}", arms[a].name(),
                       1e3 * med(&arm_med[a]), med(&ratio[a]), range(&ratio[a]));
         }
+        // Wide against shared at each row count both ran: the ratio and the difference of the two medians, formed
+        // round by round.
+        let mut wide_over_shared = vec![];
+        for &t in &args.rows {
+            let (Some(w), Some(sh)) = (arms.iter().position(|&a| a == RowsArm::Wide(t)), arms.iter().position(|&a| a == RowsArm::Shared(t))) else {
+                continue;
+            };
+            let q: Vec<f64> = arm_med[w].iter().zip(&arm_med[sh]).map(|(a, b)| a / b).collect();
+            let d: Vec<f64> = arm_med[w].iter().zip(&arm_med[sh]).map(|(a, b)| 1e3 * (a - b)).collect();
+            eprintln!("inkrun: rows-ab context {n_ctx} w{t} over s{t}: x{:.3} {}, {:+.2} ms {}", med(&q), range(&q), med(&d), range(&d));
+            wide_over_shared.push(json!({"rows": t, "ratio": {"per_round": q, "median": med(&q), "range": range(&q)},
+                                         "difference_ms": {"per_round": d, "median": med(&d), "range": range(&d)}}));
+        }
         for rv in &rows_vs_reference {
             if rv["arm"].as_str().is_some_and(|a| a.starts_with(['f', 'u', 'w', 's', 'o'])) {
                 let rows = rv["rows"].as_array().map(Vec::as_slice).unwrap_or_default();
@@ -1519,7 +1537,7 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
             }
         }
         per_context.push(json!({"context": n_ctx, "seconds_prefill": seconds_prefill, "greedy": g,
-                                "arms": arm_reports,
+                                "arms": arm_reports, "wide_over_shared": wide_over_shared,
                                 "rows_vs_one_row_reference": rows_vs_reference, "ft_commit_check": commit_check, "phases": phase_split,
                                 "census": census, "rounds_log": log, "memory_end": memory(dev)}));
         drop(cache);
@@ -1659,8 +1677,9 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     if kinds.contains(&"shared") {
         arms.extend(args.spec_k.iter().map(|k| SHARED_ARM + k));
     }
-    // auto and trace run on the shared kernels when `shared` is a kind, else on the wide ones when `wide` is
-    let auto_shared = kinds.contains(&"shared");
+    // auto and trace run on the shared kernels when `shared` is a kind, else on the wide ones when `wide` is; with
+    // both, on the server's form (`SpecRows::SERVED`), so the auto arm is the served one
+    let auto_shared = kinds.contains(&"shared") && !(kinds.contains(&"wide") && llvq_llm::inkling::SpecRows::SERVED == llvq_llm::inkling::SpecRows::Wide);
     // The rows levers for every rows pass of this run (`once`), the other rows kernels set arm by arm below.
     let once = args.rows_levers;
     let auto_wide = auto_shared || kinds.contains(&"wide");
@@ -1953,7 +1972,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     let drafters: Vec<&str> = [args.drafter_head.then_some("head"), args.drafter_dflash2.then_some("dflash2")].into_iter().flatten().collect();
     let report = json!({
         "bin": "inkrun", "mode": "spec", "device": args.device, "rounds_timed": rounds, "max_new": args.spec_max_new,
-        "ks": args.spec_k, "auto": args.spec_auto.and_then(|a| a.calibration().map(|c| json!({"kmax": a.kmax, "stop_p": c.stop_p, "plain_run": c.plain_run, "kmin": c.kmin, "prior": c.prior, "count_draft": c.count_draft, "ledger": c.ledger}))), "trace_k": args.spec_trace, "moe": args.spec_moe, "rows_levers": args.rows_levers, "arms": arms.iter().map(|&a| arm_name(a)).collect::<Vec<_>>(), "dtype": format!("{dtype:?}"), "stop": stop,
+        "ks": args.spec_k, "auto": args.spec_auto.and_then(|a| a.calibration().map(|c| json!({"kmax": a.kmax, "stop_p": c.stop_p, "plain_run": c.plain_run, "kmin": c.kmin, "prior": c.prior, "count_draft": c.count_draft, "ledger": c.ledger, "steady_plain": c.steady_plain}))), "trace_k": args.spec_trace, "moe": args.spec_moe, "rows_levers": args.rows_levers, "arms": arms.iter().map(|&a| arm_name(a)).collect::<Vec<_>>(), "dtype": format!("{dtype:?}"), "stop": stop,
         "prompts": ps.iter().map(|(k, i, ids)| json!({"kind": k, "id": i, "len": ids.len()})).collect::<Vec<_>>(),
         "gate_identical": mismatches.is_empty(), "mismatches": mismatches, "summary": summary,
         "draft_levers": args.draft_levers.iter().map(|l| l.name()).collect::<Vec<_>>(), "draft_path": args.draft_path.name(), "draft_prealloc": args.draft_prealloc, "device_pick": args.device_pick, "draft_fused_unit_sha256": fused_unit,

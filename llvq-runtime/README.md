@@ -218,15 +218,15 @@ the fused stack; a load that cannot run it (no drafter, the `candle` stack, a fi
 token a step and says why in the server's log. `llvq serve --speculative off` gets the plain loop back;
 `--speculative on` refuses by name a build other than CUDA, the `candle` stack, a file set with no `tables`, or a
 missing drafter. The answers are the plain loop's either way. Each pass verifies drafts of the block
-drafter and copies of the prompt behind the copy gate (`copy-gate+head`), with the auto rule `TUNED`
-(`5,0.8,0,0,8,0`) on the wide and shared rows kernels, the arm `inkrun` measured. The tokens are those of one
+drafter and copies of the prompt behind the copy gate (`copy-gate+head`), with the auto rule and on the rows kernels
+the load's line names (every figure below: `TUNED`, `5,0.8,0,0,8,0`, the shared kernels), the arm `inkrun` measured. The tokens are those of one
 step a token, and each pass's tokens stream as soon as it is verified. On one L40S it decodes an edit at 176.9 tok/s against 67.0 without it, reasoning at 124.5 against
 71.8, code at 86.5 against 72.0 and chat at 79.0 against 71.9, with the same answers, for a peak of 10.51 GiB
 against 9.85 (*measured*, [inkling-perf](../docs/mesures/inkling-perf-2026-12-13.txt)). After a prefix load its
 context starts at the loaded point, so its drafts are weaker until the turn ends; the tokens do not change.
 
 A temperature above zero goes through the same loop by speculative sampling, on CUDA, whenever the speculative loop
-is on. The drafter draws each draft from its own distribution at the request's temperature, the target keeps a draft
+is on, on the same rows kernels and under the sampled form of the same auto rule. The drafter draws each draft from its own distribution at the request's temperature, the target keeps a draft
 with probability min(1, p/q), and the first refused draft is replaced by a draw from what is left of p. The answers
 then follow the plain loop's distribution exactly, at every temperature and `top_p` the server takes. With one
 `seed`, the two paths give the same distribution but not the same tokens. A copy of the prompt counts as a draft of
@@ -237,6 +237,20 @@ the same token for a seed as the full sort did (0.49 ms a token at T = 1.0 on an
 answers; `--speculative-sampling on` with `--speculative off` is refused. Each answer logs its tokens a pass. No card
 has measured it yet: the job and its prereg are
 [inkling-sampling](../proofs/preregistration-inkling-sampling-2026-12-13.md).
+
+Three options choose how the speculative loop runs, on CUDA only, and are refused by name with `--speculative off` or
+on another build. Each keeps the tokens of one step a token; they change time only. Their defaults are
+`ServedSpec::SERVED` (`llvq-llm/src/inkling/levers.rs`), and the load's line names the form that runs.
+
+- `llvq serve --spec-rows wide|shared`: the rows kernels that verify a pass, the wide ones, or the wide ones with
+  each expert of the pass's rows read once for every row naming it (`shared`).
+- `llvq serve --device-pick on|off`: each greedy pick of the loop taken on the card, one index a row read back
+  instead of a row of 200,058 logits (`on`), or on the host (`off`). An answer at a temperature above zero reads its
+  rows on the host whatever this says: the sampled path never runs under the device pick.
+- `llvq serve --spec-rule tuned|steady`: the auto rule, `TUNED` as published, or `STEADY`, the same with a plain step
+  priced in steady state (the step after the prompt, slower than the rest, is not priced). Sampled answers run the
+  same choice: whether a plain step is priced reads only the pass's position, never a drawn token, so it cannot bias
+  the distribution.
 
 Two more options choose how Inkling 2 computes on CUDA, under the fused stack. Each works with and without
 `--speculative on`, and each is refused by name on a load that cannot run it (a Metal or CPU build, the `candle`

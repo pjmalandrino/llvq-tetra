@@ -36,17 +36,18 @@ These flags choose a form the runtime also serves, or one a served config may na
 `--spec R` runs the speculative arms of the decode engine (`llvq_llm::decode`) for `R` timed rounds after one discarded
 round, the arms interleaved and rotated a prompt and a round. Every arm's tokens are compared with the plain arm's
 of the same round (the token gate, `gate_identical`). `llvq serve` runs one of these arms, the auto
-rule `TUNED` with `copy-gate+head` on the wide and shared rows kernels, by default on CUDA when the local file names
-the drafter since 2026-12-13 (`--speculative off` turns it off); the others are bench arms.
+rule `TUNED` with `copy-gate+head` on the rows kernels `SpecRows::SERVED` names (`--spec-rows wide|shared`), by
+default on CUDA when the local file names the drafter since 2026-12-13 (`--speculative off` turns it off); the others
+are bench arms.
 
 | flag | what it sets |
 |---|---|
 | `--spec-prompts`, `--spec-per-kind`, `--spec-max-new` | the prompt file (kinds reasoning, code, chat, edit), how many of each kind, the tokens a generation |
 | `--mtp`, `--mtp-config` | the block drafter's weights and config |
 | `--spec-k` | `k` drafts a pass for fixed-k arms, or `auto` for the auto rule |
-| `--spec-auto` | the CUDA rule's knobs, `kmax,stop_p,plain_run[,kmin,prior,count_draft[,ledger]]` (`decode::AutoK::parse`); `5,0.8,0,0,8,0` is the headline rule; a seventh field above 0 idles the head that many passes once its realised rate falls under a plain step's (`Calibrated::ledger`); dropped on 2026-12-13 (+0.002 on w0 against a +0.03 bar, `ETAT.md` §6), so keep it at 0 |
+| `--spec-auto` | the CUDA rule's knobs, `kmax,stop_p,plain_run[,kmin,prior,count_draft[,ledger[,steady_plain]]]` (`decode::AutoK::parse`); `5,0.8,0,0,8,0` is the headline rule; a seventh field above 0 idles the head that many passes once its realised rate falls under a plain step's (`Calibrated::ledger`); dropped on 2026-12-13 (+0.002 on w0 against a +0.03 bar, `ETAT.md` §6), so keep it at 0; an eighth field of 1 leaves the first step after the prompt unpriced (`Calibrated::steady_plain`, `AutoK::STEADY` = `5,0.8,0,0,8,0,0,1`, `llvq serve --spec-rule steady`) |
 | `--spec-draft` | the draft sources of the auto arms: `head`, `copy`, `copy+head`, `copy-follow`, `copy-follow+head`, `copy-gate`, `copy-gate+head` |
-| `--spec-moe` | the routed experts of the rows pass: `slot`, `union`, `wide`, `shared` (comma-separated, each a set of arms) |
+| `--spec-moe` | the routed experts of the rows pass: `slot`, `union`, `wide`, `shared` (comma-separated, each a set of arms); default the server's form (`SpecRows::SERVED`, `llvq serve --spec-rows`); with `wide` and `shared` both, the auto arm runs the server's form |
 | `--draft-path` | the block drafter's path for every arm that drafts: `old`, `prep`, `fused` |
 | `--draft-prealloc` | `on`: the block drafter's context in preallocated buffers for every arm that drafts (audit S24); `off` by default |
 | `--device-pick` | `on`: every greedy pick of the `--spec` arms on the card (`Levers::device_pick`, `kernels/ink_pick.cu`), one u32 a row read back; `off` by default, the same tokens; x1.012 plain and x1.018 to x1.029 auto on an L40S (*measured*, [inkling-perf](mesures/inkling-perf-2026-12-13.txt)) |
@@ -61,7 +62,7 @@ These flags exist for one journal each. They change no default and no served for
 |---|---|
 | `--p1-ab`, `--p1-arms` | phase 1 levers alternated in one process |
 | `--q8-ab`, `--q8-kl`, `--q8-kl-from`, `--q8-kl-n` | the int8 attention against BF16, timed and teacher-forced |
-| `--rows-ab`, `--rows`, `--rows-kinds`, `--contexts`, `--reps` | the rows step against one-row steps, at each context length, `--reps` repeats a cell |
+| `--rows-ab`, `--rows`, `--rows-kinds`, `--contexts`, `--reps` | the rows step against one-row steps, at each context length, `--reps` repeats a cell; every call drained after its rollback (since 2026-12-13: each arm before carried the previous call's rollback, about 3.7 ms on the L40S), `w{T}` over `s{T}` formed round by round, the phase clock and the kernel census on rows 1, 2, 4 and 8; with `--kernel-times on`, the census of the one-row steps too |
 | `--draft-levers` | the drafter's paths against each other, with a lever check of every chain |
 | `--spec-trace` | a plain decode that records the drafter's chain at every position, replayed off the card |
 | `--alternate`, `--alt-block` | the Mac switches (`inkling::layers::phases`) flipped between blocks of steps, levers and ablations |

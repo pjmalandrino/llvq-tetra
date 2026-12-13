@@ -8,6 +8,9 @@
 //! llvq serve --speculative-sampling off   sampled Inkling 2 answers one token a step, the speculative loop kept for greedy ones
 //! llvq serve --attn-q8 off        Inkling 2's attention weights in BF16 (CUDA serves int8 g64 by default, class B)
 //! llvq serve --p1 five            the phase 1 levers of Inkling 2's decode step (CUDA; none by default)
+//! llvq serve --spec-rows wide      the rows kernels of Inkling 2's speculative passes (CUDA)
+//! llvq serve --device-pick on      the greedy picks of Inkling 2's speculative loop on the card (CUDA)
+//! llvq serve --spec-rule steady    the auto rule of Inkling 2's speculative loop (CUDA)
 //! llvq pull qwen3:4b               download, check size and sha256, register
 //! llvq pull qwen3:4b --from FILE   register a local copy, same checks, no network
 //! llvq run qwen3:4b                interactive chat; /bye leaves, /clear forgets
@@ -99,6 +102,25 @@ enum Cmd {
         /// meant to keep every bit. Default none.
         #[arg(long = "p1", value_name = "none|five")]
         p1: Option<String>,
+        /// Inkling 2 on CUDA, speculative: the rows kernels that verify the
+        /// drafts, wide or shared (each expert of the rows read once). Both
+        /// keep the tokens of one step a token. Default: the served form,
+        /// named in the load's log.
+        #[arg(long = "spec-rows", value_name = "wide|shared")]
+        spec_rows: Option<String>,
+        /// Inkling 2 on CUDA, speculative: each greedy pick taken on the
+        /// card, one index a row read back instead of the row of logits (on),
+        /// or on the host (off). The same tokens. Answers at a temperature
+        /// above zero read their rows on the host whatever this says.
+        /// Default: the served form, named in the load's log.
+        #[arg(long = "device-pick", value_name = "on|off")]
+        device_pick: Option<String>,
+        /// Inkling 2 on CUDA, speculative: the auto rule that chooses the
+        /// drafts a pass verifies, tuned (the published rule) or steady (the
+        /// same, a plain step priced after the step that follows the prompt).
+        /// Both keep the tokens. Default: the served rule, named in the log.
+        #[arg(long = "spec-rule", value_name = "tuned|steady")]
+        spec_rule: Option<String>,
     },
     /// Download a model of the library, check its size and sha256, register it.
     Pull {
@@ -557,18 +579,21 @@ fn run(client: &Client, model: &str, prompt: Vec<String>, o: RunOpts) -> anyhow:
     }
 }
 
-#[allow(clippy::too_many_arguments)] // one argument an option of `llvq serve`
-fn serve(
-    local: &[std::path::PathBuf],
-    prefix_cache: Option<&str>,
-    prefix_cache_max: Option<&str>,
-    attn_window: Option<&str>,
-    speculative: Option<&str>,
-    speculative_sampling: Option<&str>,
-    attn_q8: Option<&str>,
-    p1: Option<&str>,
-) -> anyhow::Result<()> {
+/// The Inkling 2 options of `llvq serve`, as given.
+struct InkOpts<'a> {
+    attn_window: Option<&'a str>,
+    speculative: Option<&'a str>,
+    speculative_sampling: Option<&'a str>,
+    attn_q8: Option<&'a str>,
+    p1: Option<&'a str>,
+    spec_rows: Option<&'a str>,
+    device_pick: Option<&'a str>,
+    spec_rule: Option<&'a str>,
+}
+
+fn serve(local: &[std::path::PathBuf], prefix_cache: Option<&str>, prefix_cache_max: Option<&str>, ink: InkOpts) -> anyhow::Result<()> {
     use llvq_runtime::prefix;
+    let InkOpts { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule } = ink;
     let window = attn_window.map(llvq_runtime::inkling::parse_attn_window).transpose().map_err(anyhow::Error::msg)?;
     llvq_runtime::inkling::set_attn_window(window.unwrap_or_default());
     let spec = speculative.map(llvq_runtime::inkling::parse_speculative).transpose().map_err(anyhow::Error::msg)?;
@@ -607,6 +632,32 @@ fn serve(
         Backend::of_build().label()
     );
     llvq_runtime::inkling::set_p1(mask);
+    let rows = spec_rows.map(llvq_runtime::inkling::parse_spec_rows).transpose().map_err(anyhow::Error::msg)?;
+    // Refused before anything binds: the speculative loop is CUDA's, and an option of it with the loop off is a
+    // contradiction, not a no-op.
+    anyhow::ensure!(
+        rows.is_none() || Backend::of_build() == Backend::Cuda,
+        "--spec-rows: the rows step runs on CUDA only, and this build is {}",
+        Backend::of_build().label()
+    );
+    anyhow::ensure!(rows.is_none() || spec != Some(false), "--spec-rows with --speculative off: the plain loop runs no rows pass");
+    llvq_runtime::inkling::set_spec_rows(rows);
+    let pick = device_pick.map(llvq_runtime::inkling::parse_device_pick).transpose().map_err(anyhow::Error::msg)?;
+    anyhow::ensure!(
+        pick.is_none() || Backend::of_build() == Backend::Cuda,
+        "--device-pick: the pick kernel runs on CUDA only, and this build is {}",
+        Backend::of_build().label()
+    );
+    anyhow::ensure!(pick.is_none() || spec != Some(false), "--device-pick with --speculative off: it serves the speculative loop's picks");
+    llvq_runtime::inkling::set_device_pick(pick);
+    let rule = spec_rule.map(llvq_runtime::inkling::parse_spec_rule).transpose().map_err(anyhow::Error::msg)?;
+    anyhow::ensure!(
+        rule.is_none() || Backend::of_build() == Backend::Cuda,
+        "--spec-rule: the speculative loop runs on CUDA only, and this build is {}",
+        Backend::of_build().label()
+    );
+    anyhow::ensure!(rule.is_none() || spec != Some(false), "--spec-rule with --speculative off: the plain loop has no rule");
+    llvq_runtime::inkling::set_spec_rule(rule);
     let enabled = prefix_cache.map(prefix::parse_switch).transpose().map_err(anyhow::Error::msg)?;
     let max_bytes = match prefix_cache_max {
         Some(v) => prefix::parse_size(v).map_err(anyhow::Error::msg)?,
@@ -653,15 +704,32 @@ fn main() -> anyhow::Result<()> {
             Cli::command().print_help()?;
             Ok(())
         }
-        Some(Cmd::Serve { local, prefix_cache, prefix_cache_max, attn_window, speculative, speculative_sampling, attn_q8, p1 }) => serve(
+        Some(Cmd::Serve {
+            local,
+            prefix_cache,
+            prefix_cache_max,
+            attn_window,
+            speculative,
+            speculative_sampling,
+            attn_q8,
+            p1,
+            spec_rows,
+            device_pick,
+            spec_rule,
+        }) => serve(
             &local,
             prefix_cache.as_deref(),
             prefix_cache_max.as_deref(),
-            attn_window.as_deref(),
-            speculative.as_deref(),
-            speculative_sampling.as_deref(),
-            attn_q8.as_deref(),
-            p1.as_deref(),
+            InkOpts {
+                attn_window: attn_window.as_deref(),
+                speculative: speculative.as_deref(),
+                speculative_sampling: speculative_sampling.as_deref(),
+                attn_q8: attn_q8.as_deref(),
+                p1: p1.as_deref(),
+                spec_rows: spec_rows.as_deref(),
+                device_pick: device_pick.as_deref(),
+                spec_rule: spec_rule.as_deref(),
+            },
         ),
         Some(Cmd::Pull { model, from }) => pull(&client, &model, from),
         Some(Cmd::Run { model, prompt, think, verbose, temperature, keepalive }) => {

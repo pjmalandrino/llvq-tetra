@@ -43,7 +43,7 @@ pub mod pick_cuda;
 pub mod tables;
 pub mod units;
 pub mod levers;
-pub use levers::{Levers, RowsLevers};
+pub use levers::{Levers, RowsLevers, ServedSpec, SpecRows, SpecRule, DEVICE_PICK_SERVED};
 #[cfg(test)]
 mod levers_recorded;
 #[cfg(all(target_os = "macos", feature = "metal"))]
@@ -502,6 +502,8 @@ pub struct Inkling {
     /// This model's CUDA levers ([`levers`]): read once at the start of each forward call and handed down to every
     /// call that chooses a kernel. [`Levers::SERVED`] unless set.
     levers: std::sync::Mutex<Levers>,
+    /// How the server's speculative loop runs on this model ([`ServedSpec`]); [`ServedSpec::SERVED`] unless set.
+    served_spec: std::sync::Mutex<ServedSpec>,
 }
 
 /// The small steps of a one-row visit: candle's operations (the default) or
@@ -863,6 +865,7 @@ impl Inkling {
             p1_queries: None,
             taps: std::sync::atomic::AtomicBool::new(false),
             levers: std::sync::Mutex::new(Levers::SERVED),
+            served_spec: std::sync::Mutex::new(ServedSpec::SERVED),
         })
     }
 
@@ -1225,6 +1228,16 @@ impl Inkling {
     /// served path. Each keeps every bit. Takes `&self` so a bench switches them between the arms of one target.
     pub fn set_rows_levers(&self, rows: RowsLevers) {
         self.update_levers(|l| l.rows = rows);
+    }
+
+    /// How the server's speculative loop runs on this model from now on ([`ServedSpec`]).
+    pub fn set_served_spec(&self, spec: ServedSpec) {
+        *self.served_spec.lock().expect("no panic holds this lock") = spec;
+    }
+
+    /// How the server's speculative loop runs on this model.
+    pub fn served_spec(&self) -> ServedSpec {
+        *self.served_spec.lock().expect("no panic holds this lock")
     }
 
     /// Pick greedy tokens on the card ([`Levers::device_pick`]) from now on, or on the host (the default).

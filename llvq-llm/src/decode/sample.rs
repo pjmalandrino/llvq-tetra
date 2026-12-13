@@ -593,6 +593,12 @@ fn calibrated_sampled<T: Target, S: DraftSource<T>>(
     let mut source: Option<(usize, usize)> = None;
     let mut gate = GateState::default();
     let (mut ledger_mean, mut ledger_n, mut head_off) = (0.0f64, 0usize, 0usize);
+    // Under `steady_plain` (the STEADY rule), the first step after the prompt is not priced, as in the greedy loop
+    // ([`Calibrated::steady_plain`]): the second step, plain too, prices the rest. The sampled form keeps it because
+    // it cannot bias the output: whether a step is priced reads only its position (the first plain step of the
+    // answer), never a drawn token or a verdict, so it moves only the clock that later passes read to choose their
+    // count before any of their drafts is drawn. Each pass stays exact given what came before it.
+    let mut unpriced = auto.steady_plain;
     'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
         push(&mut out, anchor, lp);
         if src.copy.is_some() {
@@ -662,7 +668,9 @@ fn calibrated_sampled<T: Target, S: DraftSource<T>>(
             let (x, l) = step(t, head, anchor, src.head, s)?;
             (anchor, lp) = (x, Some(l));
             let sec = t.now() - tp;
-            costs.plain.add(sec);
+            if !std::mem::take(&mut unpriced) {
+                costs.plain.add(sec);
+            }
             out.pass_log.push((1, 0, sec, 0.0));
             plain_left = plain_left.saturating_sub(1);
             out.passes += 1;

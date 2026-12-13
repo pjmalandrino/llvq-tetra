@@ -41,6 +41,11 @@ pub struct Calibrated {
     /// drafts nothing for `ledger` passes, which take a plain step (its taps still kept) unless a copy is verified,
     /// then the mean starts again. Unlike `plain_run`, copies are still proposed while the head is off.
     pub ledger: usize,
+    /// Whether a plain step is priced in steady state: the first step after the prompt is taken but not priced (on
+    /// the card it reads 18 to 19 ms against about 13 for the steps after it), so the loop takes a second plain step
+    /// and prices plain from it on. Off, the first step prices plain, and under `kmin` 0 with no plain run a rule
+    /// that rarely takes another plain step keeps that price for the whole answer.
+    pub steady_plain: bool,
 }
 
 /// How [`auto_loop`] chooses the drafts of a pass.
@@ -70,11 +75,18 @@ impl AutoK {
     /// `docs/mesures/inkling-nuit-cuda-2026-12-12.txt` section 4): kmax 5, stop_p 0.8, no plain run, kmin 0,
     /// prior 8, drafting not priced. The rule every CUDA headline job runs (`AUTO=5,0.8,0,0,8,0`), and the default of
     /// `Auto` in `spec_sim.py` (`tuned_rule_is_the_one_default`).
-    pub const TUNED: AutoK = AutoK::calibrated(5, Calibrated { stop_p: 0.8, plain_run: 0, kmin: 0, prior: 8.0, count_draft: false, ledger: 0 });
+    pub const TUNED: AutoK =
+        AutoK::calibrated(5, Calibrated { stop_p: 0.8, plain_run: 0, kmin: 0, prior: 8.0, count_draft: false, ledger: 0, steady_plain: false });
+
+    /// [`Self::TUNED`] with plain priced in steady state ([`Calibrated::steady_plain`]): the first step after the
+    /// prompt is not priced (`proofs/preregistration-inkling-rows-2026-12-13.md`). `--spec-auto 5,0.8,0,0,8,0,0,1`.
+    pub const STEADY: AutoK =
+        AutoK::calibrated(5, Calibrated { stop_p: 0.8, plain_run: 0, kmin: 0, prior: 8.0, count_draft: false, ledger: 0, steady_plain: true });
 
     /// The rule of the CUDA wide rows job of 2026-12-12 (`6b1c92f5`, `old auto` in its journal), before the tuning.
     /// `--spec-auto 6,0.25,8,0,2,0` reproduces it.
-    pub const WIDE_ROWS_JOB: AutoK = AutoK::calibrated(6, Calibrated { stop_p: 0.25, plain_run: 8, kmin: 0, prior: 2.0, count_draft: false, ledger: 0 });
+    pub const WIDE_ROWS_JOB: AutoK =
+        AutoK::calibrated(6, Calibrated { stop_p: 0.25, plain_run: 8, kmin: 0, prior: 2.0, count_draft: false, ledger: 0, steady_plain: false });
 
     /// The Mac's rule as its journals measured it: kmax 7, tau 0.3 (`inkspec --tau 0.3 --kmax 7`,
     /// `docs/mesures/inkling-recopie-mac-2026-12-12.txt` line 6, and S2c of `inkling-spec-mac-2026-12-11.txt`).
@@ -93,13 +105,13 @@ impl AutoK {
         }
     }
 
-    /// `kmax,stop_p,plain_run[,kmin,prior,count_draft[,ledger]]` (`inkrun --spec-auto`, the CUDA rule); the fields
-    /// absent are [`Self::TUNED`]'s. `count_draft` is `0` or `1`; any other word is refused. The ranges are the
-    /// caller's to check.
+    /// `kmax,stop_p,plain_run[,kmin,prior,count_draft[,ledger[,steady_plain]]]` (`inkrun --spec-auto`, the CUDA
+    /// rule); the fields absent are [`Self::TUNED`]'s. `count_draft` and `steady_plain` are `0` or `1`; any other
+    /// word is refused. The ranges are the caller's to check.
     pub fn parse(v: &str) -> std::result::Result<AutoK, String> {
         let f: Vec<&str> = v.split(',').map(str::trim).collect();
-        if ![3, 6, 7].contains(&f.len()) {
-            return Err(format!("{v}: kmax,stop_p,plain_run[,kmin,prior,count_draft[,ledger]]"));
+        if ![3, 6, 7, 8].contains(&f.len()) {
+            return Err(format!("{v}: kmax,stop_p,plain_run[,kmin,prior,count_draft[,ledger[,steady_plain]]]"));
         }
         fn num<T: std::str::FromStr>(v: &str, name: &str, w: &str) -> std::result::Result<T, String> {
             w.parse().map_err(|_| format!("{v}: {name} {w:?} is not a number"))
@@ -117,8 +129,15 @@ impl AutoK {
                 w => return Err(format!("{v}: count_draft {w:?}, 0 or 1")),
             };
         }
-        if f.len() == 7 {
+        if f.len() >= 7 {
             c.ledger = num(v, "ledger", f[6])?;
+        }
+        if f.len() == 8 {
+            c.steady_plain = match f[7] {
+                "0" => false,
+                "1" => true,
+                w => return Err(format!("{v}: steady_plain {w:?}, 0 or 1")),
+            };
         }
         Ok(AutoK::calibrated(kmax, c))
     }
@@ -609,7 +628,8 @@ use self::Sources as DraftSource;
 /// `i` drafts; the pass keeps the `i` (0 to `kmax`) with the most tokens a second, a rows pass of `i + 1` rows priced
 /// at its measured cost and `i = 0` at a plain step's. Drafting stops after a draft under `stop_p`. `i = 0` takes a
 /// plain step. Two passes in a row that delivered fewer tokens a second, drafting included, than a plain step would
-/// have switch to `plain_run` plain steps, then the loop drafts again. The first step is plain: it prices the rest.
+/// have switch to `plain_run` plain steps, then the loop drafts again. The first step is plain: it prices the rest,
+/// unless `steady_plain`, under which it is not priced and the second step, plain too, prices the rest.
 ///
 /// A copy source (`src.copy`): after the first step and outside a plain run, every pass first asks the matcher for
 /// up to `ROWS_MAX - 1` tokens (fewer near `max_new`), from the last copy's source moved on when `follow` is set;
@@ -649,6 +669,8 @@ fn calibrated_loop<T: Target, S: super::DraftSource<T>>(
     let mut gate = GateState::default();
     // The head's ledger ([`Calibrated::ledger`]): the mean realised rate and the passes in it; passes left idle.
     let (mut ledger_mean, mut ledger_n, mut head_off) = (0.0f64, 0usize, 0usize);
+    // Under `steady_plain`, the first step after the prompt is not priced ([`Calibrated::steady_plain`]).
+    let mut unpriced = auto.steady_plain;
     'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
         out.tokens.push(anchor);
         if src.copy.is_some() {
@@ -661,7 +683,9 @@ fn calibrated_loop<T: Target, S: super::DraftSource<T>>(
             let tp = t.now();
             anchor = step(t, head, anchor, src.head)?;
             let s = t.now() - tp;
-            costs.plain.add(s);
+            if !std::mem::take(&mut unpriced) {
+                costs.plain.add(s);
+            }
             out.pass_log.push((1, 0, s, 0.0));
             plain_left = plain_left.saturating_sub(1);
             out.passes += 1;
@@ -1124,6 +1148,14 @@ mod tests {
         /// with `overconfident`, 0.95 always.
         head_right: usize,
         overconfident: bool,
+        /// The head's probability when wrong (0.4 by default).
+        wrong_p: f32,
+        /// From this history length on, the head is right one time in four (never, by default).
+        weak_from: usize,
+        /// Seconds the first plain step costs above [`PLAIN_S`] (0 by default): the step after the prompt.
+        slow_first: f64,
+        /// Plain steps taken.
+        plains: usize,
     }
 
     /// Seconds of a plain step and of a rows pass of T rows (the L40S's base ratios, rounded).
@@ -1144,6 +1176,10 @@ mod tests {
                     commits: vec![],
                     head_right: 3,
                     overconfident: false,
+                    wrong_p: 0.4,
+                    weak_from: usize::MAX,
+                    slow_first: 0.0,
+                    plains: 0,
                 },
                 first,
             )
@@ -1153,7 +1189,8 @@ mod tests {
     impl AutoTarget for Fake {
         fn plain(&mut self, id: u32, tapped: bool) -> Result<u32> {
             self.hist.push(id);
-            self.clock += PLAIN_S;
+            self.clock += PLAIN_S + if self.plains == 0 { self.slow_first } else { 0.0 };
+            self.plains += 1;
             self.taps += tapped as usize;
             Ok((self.next)(&self.hist))
         }
@@ -1183,12 +1220,13 @@ mod tests {
         fn head_next(&mut self) -> Result<(u32, f32)> {
             // Right `head_right` times in four, and confident when right (always, when overconfident).
             let right = (self.next)(&self.chain);
-            let wrong = (self.chain.len() + self.drafted) % 4 >= self.head_right;
+            let right_in_four = if self.chain.len() >= self.weak_from { 1 } else { self.head_right };
+            let wrong = (self.chain.len() + self.drafted) % 4 >= right_in_four;
             let tok = if wrong { right + 1 } else { right };
             self.chain.push(tok);
             self.drafted += 1;
             self.clock += 0.05;
-            Ok((tok, if wrong && !self.overconfident { 0.4 } else { 0.95 }))
+            Ok((tok, if wrong && !self.overconfident { self.wrong_p } else { 0.95 }))
         }
         fn now(&self) -> f64 {
             self.clock
@@ -2147,6 +2185,51 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// Plain priced in steady state ([`Calibrated::steady_plain`]): the step after the prompt costs 1.5 plain steps;
+    /// the head is right three times in four for 100 tokens, then one time in four, saying 0.1 when wrong. TUNED
+    /// prices plain at that first step for the whole answer: once the rows passes are timed, a pass of one weak
+    /// draft always looks cheaper than a plain step, and it never takes another. STEADY prices plain at the second
+    /// step, takes a plain step where the first draft is weak, and decodes faster. The tokens are plain decoding's
+    /// for both.
+    #[test]
+    fn steady_plain_takes_plain_steps_where_a_draft_is_weak() {
+        let go = |auto: AutoK, slow_first: f64, s: &str| {
+            let (prompt, m) = case("chatter");
+            let want = plain_ref(m.as_ref(), &prompt, 300);
+            let (mut fake, first) = Fake::new(m, &prompt);
+            (fake.weak_from, fake.wrong_p, fake.slow_first) = (prompt.len() + 100, 0.1, slow_first);
+            let g = auto_loop(&mut fake, first, &prompt, 300, &[STOP], auto, DraftSource::parse(s).unwrap()).unwrap();
+            assert_eq!(g.tokens, want, "{s}");
+            assert_eq!(fake.plains, g.chosen[0], "{s}: every plain step is a pass of no draft");
+            g
+        };
+        for s in ["head", "copy-gate+head"] {
+            let (tuned, steady) = (go(AutoK::TUNED, 0.5, s), go(AutoK::STEADY, 0.5, s));
+            assert_eq!(tuned.chosen[0], 1, "{s}: TUNED took a plain step after the first");
+            assert!(steady.chosen[0] > 20, "{s}: STEADY took {} plain steps", steady.chosen[0]);
+            assert!(steady.decode_s < 0.95 * tuned.decode_s, "{s}: {:.1} s against {:.1}", steady.decode_s, tuned.decode_s);
+            // The first two passes of STEADY are plain, the first not priced: the same choice with no slow step.
+            let even = go(AutoK::STEADY, 0.0, s);
+            assert_eq!(even.pass_log[..2].iter().map(|p| (p.0, p.1)).collect::<Vec<_>>(), vec![(1, 0), (1, 0)], "{s}");
+            assert_eq!((even.chosen, even.hist), (steady.chosen, steady.hist), "{s}: the slow first step moved a decision");
+        }
+    }
+
+    /// The published rule is reachable and unchanged: TUNED's fields, its parse, and STEADY differing in
+    /// `steady_plain` alone; an eighth field other than 0 or 1 is refused.
+    #[test]
+    fn steady_is_tuned_with_plain_priced_in_steady_state() {
+        let (t, st) = (AutoK::TUNED.calibration().unwrap(), AutoK::STEADY.calibration().unwrap());
+        assert!(!t.steady_plain && st.steady_plain);
+        assert_eq!(AutoK::STEADY, AutoK::calibrated(AutoK::TUNED.kmax, Calibrated { steady_plain: true, ..t }));
+        assert_eq!(AutoK::parse("5,0.8,0,0,8,0"), Ok(AutoK::TUNED));
+        assert_eq!(AutoK::parse("5,0.8,0,0,8,0,0"), Ok(AutoK::TUNED));
+        assert_eq!(AutoK::parse("5,0.8,0,0,8,0,0,0"), Ok(AutoK::TUNED));
+        assert_eq!(AutoK::parse("5,0.8,0,0,8,0,0,1"), Ok(AutoK::STEADY));
+        assert!(AutoK::parse("5,0.8,0,0,8,0,0,2").is_err());
+        assert!(AutoK::parse("5,0.8,0,0,8,0,0,1,1").is_err());
     }
 
     /// The head's ledger idles a head that loses: on a weak, overconfident head (right one time in four, 0.95 always)
