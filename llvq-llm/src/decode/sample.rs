@@ -1142,6 +1142,32 @@ mod tests {
         assert_plain("copy auto", &c, 1.2, 1.0);
     }
 
+    /// The sampled form of STEADY ([`Calibrated::steady_plain`]): the first plain step after the prompt is not priced,
+    /// so the second step is plain too, where TUNED already asks the head. The choice reads the step's position only, never a
+    /// drawn token, so the output keeps the plain sampler's distribution, with dense drafts and with copies.
+    #[test]
+    fn steady_sampled_gives_the_plain_distribution() {
+        let first_two = |auto: AutoK| {
+            let mut t = Toy { ctx: vec![], clock: 0.0 };
+            let mut s = Sampler { temp: 1.0, top_p: 1.0, state: 5 };
+            let g = generate_sampled(&mut t, &mut ToyDraft { q: Q::Dense, chain: vec![] }, &PROMPT, 7, Policy::Auto(auto, Sources::HEAD), &mut s)
+                .unwrap();
+            // (rows, accepted, whether the head drafted): a plain step of the rule's own drafts nothing.
+            g.pass_log.iter().take(2).map(|p| (p.0, p.1, p.3 > 0.0)).collect::<Vec<_>>()
+        };
+        assert_eq!(first_two(AutoK::STEADY), vec![(1, 0, false), (1, 0, false)], "STEADY: two plain steps first");
+        assert!(first_two(AutoK::TUNED)[1].2, "TUNED asks the head at its second pass");
+        for (temp, top_p) in [(1.0f32, 1.0f32), (0.7, 0.9)] {
+            let c = run(|| ToyDraft { q: Q::Dense, chain: vec![] }, Policy::Auto(AutoK::STEADY, Sources::HEAD), temp, top_p, 7, N, 70);
+            assert!(c.drafted > N, "STEADY drafted {} drafts", c.drafted);
+            assert_plain(&format!("dense STEADY T{temp} top_p {top_p}"), &c, temp, top_p);
+        }
+        let copy = Sources { copy: Some(CopyConfig { follow: true, ..CopyConfig::default() }), head: false, gate: None };
+        let c = run(|| NoDraft, Policy::Auto(AutoK::STEADY, copy), 1.2, 1.0, 7, N, 71);
+        assert!(c.drafted > N / 4, "copies verified: {}", c.drafted);
+        assert_plain("copy STEADY", &c, 1.2, 1.0);
+    }
+
     /// (c) A drafter whose `q` is the target's `p` accepts every draft, and the token after a full block is drawn
     /// from `p`.
     #[test]
