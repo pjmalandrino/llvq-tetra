@@ -109,6 +109,10 @@ impl Target for CudaTarget<'_> {
         crate::decode::auto::ROWS_PRIOR.to_vec()
     }
 
+    fn sampled_costs(&self) -> crate::decode::auto::CostTable {
+        crate::decode::auto::CostTable::inkling()
+    }
+
     fn exactness(&self) -> Exactness {
         Exactness::BitIdentical
     }

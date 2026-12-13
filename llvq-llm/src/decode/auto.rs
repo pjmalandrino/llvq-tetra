@@ -368,6 +368,10 @@ impl Ema {
 /// What a pass costs, in seconds, measured as the loop runs: a plain step (its taps given to the drafter
 /// included), a rows pass of T rows (its commit and the drafter's append included). A T not run yet is priced
 /// from the plain step by a prior ratio, scaled by how the rows run so far compare with theirs.
+///
+/// Under a [`CostTable`] (sampled decoding) every price is the table's, in plain steps, and nothing measured is
+/// read: the counts the rule chooses, so the stream a seed consumes, then depend on no clock. The measured means are
+/// still kept, their counts read for the order of the first steps only (a step's position, never its time).
 pub(super) struct Costs {
     pub(super) plain: Ema,
     rows: Vec<Ema>,
@@ -376,6 +380,97 @@ pub(super) struct Costs {
     fit: Ema,
     /// Seconds a draft.
     pub(super) draft: Ema,
+    /// The fixed prices of sampled decoding, `None` for greedy decoding's measured ones.
+    table: Option<CostTable>,
+}
+
+/// The fixed prices of the sampled auto rule, in plain steps: `rows[t]` a rows pass of `t` rows (index 0 unused,
+/// `rows[1]` a plain step, 1), `draft` one draft of the head. Sampled decoding prices from it and from nothing
+/// measured, so that a request with a seed gives the same tokens on every run: the rule's draft counts decide how
+/// many values of the stream a pass reads, and counts priced from wall-clock means made a seed's text depend on
+/// timing (the card gate of refactor 2, 28 of 28 timed sampled answers of the speculative server differ between two
+/// jobs, `docs/mesures/inkling-refactor2-gate-2026-12-13.txt`). The distribution was exact either way: every count is
+/// decided before the draws it covers. Greedy decoding keeps its measured prices: its tokens do not depend on them.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CostTable {
+    pub rows: Vec<f64>,
+    pub draft: f64,
+}
+
+/// Inkling 2 Mini's sampled cost table, measured on the L40S on 2026-12-13, as ratios to a plain step (12.55 ms,
+/// the median of 1,182 later plain steps) so that they carry roughly to other cards: the verify ms of a rows pass
+/// inside the loop, wide kernels, int8 attention, pick on the card, V(2) 16.66, V(4) 20.64, V(6) 25.70, V(8) 30.42
+/// (`docs/mesures/inkling-rows-2026-12-13.txt`, DIAGNOSTICS); V(3), V(5), V(7) the means of their neighbours; one
+/// draft 1.75 ms (the same journal, 1.74 to 1.77 ms of drafting for one draft). The sampled pass also reads its rows
+/// on the host, about 0.36 ms a row read (`docs/mesures/inkling-sampling-2026-12-13.txt`), which the table leaves
+/// out.
+pub const INKLING_SAMPLED_COSTS: [f64; 9] = [1.0, 1.0, 1.327, 1.486, 1.645, 1.846, 2.048, 2.236, 2.424];
+/// One head draft of [`INKLING_SAMPLED_COSTS`], in plain steps.
+pub const INKLING_SAMPLED_DRAFT: f64 = 0.139;
+
+impl CostTable {
+    /// The table a target's prior gives: its rows ratios as they are, no drafting cost (what the toy targets read).
+    pub fn of_prior(prior: &[f64]) -> Self {
+        let mut rows = prior.to_vec();
+        if rows.len() > 1 {
+            rows[1] = 1.0;
+        }
+        CostTable { rows, draft: 0.0 }
+    }
+
+    /// Inkling 2 Mini's L40S table ([`INKLING_SAMPLED_COSTS`]).
+    pub fn inkling() -> Self {
+        CostTable { rows: INKLING_SAMPLED_COSTS.to_vec(), draft: INKLING_SAMPLED_DRAFT }
+    }
+
+    /// `v2,v3,...,vN,draft`: the rows pass of 2 to N rows and one draft, in plain steps, each finite and positive,
+    /// the rows not decreasing; refused by name otherwise. A plain step is 1.
+    pub fn parse(v: &str) -> std::result::Result<Self, String> {
+        let xs: Vec<f64> = v.split(',').map(|x| x.trim().parse::<f64>()).collect::<std::result::Result<_, _>>().map_err(|e| format!("{v:?}: {e}"))?;
+        if xs.len() < 2 {
+            return Err(format!("{v:?}: v2,...,vN,draft in plain steps, at least one row cost and the draft"));
+        }
+        let (rows, draft) = xs.split_at(xs.len() - 1);
+        let mut r = vec![1.0, 1.0];
+        r.extend_from_slice(rows);
+        if r.iter().chain(draft).any(|x| !x.is_finite() || *x < 0.0) || r[2..].iter().any(|x| *x <= 0.0) {
+            return Err(format!("{v:?}: every cost finite, the rows above zero, the draft not below"));
+        }
+        if r.windows(2).any(|w| w[1] < w[0]) {
+            return Err(format!("{v:?}: a pass of more rows costs no less"));
+        }
+        Ok(CostTable { rows: r, draft: draft[0] })
+    }
+
+    /// The table for a target of rows passes of 1 to `rows_max` rows: rows beyond the table priced on its last
+    /// slope; refused when it prices fewer than 2 rows.
+    pub fn fit(&self, rows_max: usize) -> std::result::Result<Self, String> {
+        if self.rows.len() < 3 {
+            return Err("a cost table prices a rows pass of 2 rows at least".into());
+        }
+        let mut rows = self.rows.clone();
+        let n = rows.len();
+        let slope = rows[n - 1] - rows[n - 2];
+        while rows.len() <= rows_max {
+            let last = rows[rows.len() - 1];
+            rows.push(last + slope);
+        }
+        rows.truncate(rows_max + 1);
+        Ok(CostTable { rows, draft: self.draft })
+    }
+}
+
+static SAMPLED_COSTS: std::sync::Mutex<Option<CostTable>> = std::sync::Mutex::new(None);
+
+/// The sampled cost table of this process from now on (`llvq serve --sampled-costs`); `None` for the target's own
+/// ([`super::Target::sampled_costs`]).
+pub fn set_sampled_costs(t: Option<CostTable>) {
+    *SAMPLED_COSTS.lock().unwrap_or_else(|e| e.into_inner()) = t;
+}
+
+/// The table [`set_sampled_costs`] set, if any.
+pub fn sampled_costs_set() -> Option<CostTable> {
+    SAMPLED_COSTS.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
 /// Inkling's rows step on CUDA, its prior cost of a rows pass of T rows over a plain step (T = 0..=8, index 0
@@ -392,10 +487,28 @@ impl Costs {
         Self::with_prior(ROWS_PRIOR.to_vec())
     }
     pub(super) fn with_prior(prior: Vec<f64>) -> Self {
-        Costs { plain: Ema::default(), rows: vec![Ema::default(); prior.len()], prior, fit: Ema::default(), draft: Ema::default() }
+        Costs { plain: Ema::default(), rows: vec![Ema::default(); prior.len()], prior, fit: Ema::default(), draft: Ema::default(), table: None }
+    }
+    /// A plain step's price: 1 under a table, else the measured mean.
+    pub(super) fn plain_v(&self) -> f64 {
+        if self.table.is_some() {
+            1.0
+        } else {
+            self.plain.v
+        }
+    }
+    /// A draft's price, 0 before one is measured.
+    pub(super) fn draft_v(&self) -> f64 {
+        match &self.table {
+            Some(t) => t.draft,
+            None if self.draft.n > 0 => self.draft.v,
+            None => 0.0,
+        }
     }
     pub(super) fn rows(&self, t: usize) -> f64 {
-        if self.rows[t].n > 0 {
+        if let Some(tab) = &self.table {
+            tab.rows[t]
+        } else if self.rows[t].n > 0 {
             self.rows[t].v
         } else {
             self.plain.v * self.prior[t] * if self.fit.n > 0 { self.fit.v } else { 1.0 }
@@ -427,7 +540,7 @@ pub(super) const COPY_FORGET: f64 = 0.95;
 /// measured cost. The `i` of most tokens a second wins, the smaller on a tie. `stop_p`, `kmin` and `count_draft`
 /// govern the head's drafting and are not read: a copy costs no drafting.
 pub(super) fn copy_count(costs: &Costs, q: f64, n: usize) -> usize {
-    let mut best = (1.0 / costs.plain.v, 0usize);
+    let mut best = (1.0 / costs.plain_v(), 0usize);
     let (mut keep, mut expect) = (1.0f64, 1.0f64);
     for i in 1..=n {
         keep *= q;
@@ -645,8 +758,8 @@ pub(crate) enum Admit {
 impl<'a> HeadPricer<'a> {
     /// `c` the calibration ratio, kept drafts over predicted.
     fn new(costs: &'a Costs, c: f64, auto: Calibrated) -> Self {
-        let best_rate = if auto.kmin == 0 { 1.0 / costs.plain.v } else { f64::NEG_INFINITY };
-        let per_draft = if costs.draft.n > 0 { costs.draft.v } else { 0.0 };
+        let best_rate = if auto.kmin == 0 { 1.0 / costs.plain_v() } else { f64::NEG_INFINITY };
+        let per_draft = costs.draft_v();
         HeadPricer { costs, c, auto, per_draft, p_run: 1.0, expect: 1.0, best_k: 0, best_rate, n: 0 }
     }
 
@@ -706,11 +819,11 @@ enum CalPass {
     /// A plain step: the first (it prices the rest), a plain run, the head idled by the ledger, or no head.
     Plain,
     /// The head drafted, and no count was worth a rows pass: a plain step, the drafting lost.
-    Missed { draft_s: f64 },
+    Missed { draft_s: f64, calls: usize },
     /// A rows pass of copied drafts.
     Copy,
     /// A rows pass of the head's drafts, their confidences.
-    Head { confs: Vec<f32>, draft_s: f64 },
+    Head { confs: Vec<f32>, draft_s: f64, calls: usize },
 }
 
 /// [`AutoRule::Calibrated`], CUDA's rule, in either mode.
@@ -756,6 +869,29 @@ pub(crate) struct CalibratedRule {
 }
 
 impl CalibratedRule {
+    /// The rule of sampled decoding: prices from `table` ([`CostTable`]), never from a clock.
+    pub(crate) fn sampled(kmax: usize, auto: Calibrated, src: Sources, prior: Vec<f64>, table: CostTable) -> Self {
+        let mut r = Self::new(kmax, auto, src, prior);
+        r.costs.table = Some(table);
+        r
+    }
+
+    /// A pass's drafting in plain steps: its seconds over a measured plain step, or `calls` drafts of the table.
+    fn drafting(&self, draft_s: f64, calls: usize) -> f64 {
+        match &self.costs.table {
+            Some(t) => t.draft * calls as f64,
+            None => draft_s / self.costs.plain.v,
+        }
+    }
+
+    /// A pass's verify in plain steps: its seconds over a measured plain step, or the table's pass of `rows`.
+    fn verify(&self, sec: f64, rows: usize) -> f64 {
+        match &self.costs.table {
+            Some(t) => t.rows[rows],
+            None => sec / self.costs.plain.v,
+        }
+    }
+
     pub(crate) fn new(kmax: usize, auto: Calibrated, src: Sources, prior: Vec<f64>) -> Self {
         CalibratedRule {
             kmax,
@@ -836,10 +972,10 @@ impl<T: Target, M: Mode<T>> Rule<T, M> for CalibratedRule {
         self.costs.draft.add(draft_s / calls.max(1) as f64);
         out.chosen[drafts.len()] += 1;
         if drafts.is_empty() {
-            self.last = CalPass::Missed { draft_s };
+            self.last = CalPass::Missed { draft_s, calls };
             return Ok(Plan::step(true, draft_s));
         }
-        self.last = CalPass::Head { confs, draft_s };
+        self.last = CalPass::Head { confs, draft_s, calls };
         Ok(Plan::rows(drafts, true, draft_s))
     }
 
@@ -852,10 +988,11 @@ impl<T: Target, M: Mode<T>> Rule<T, M> for CalibratedRule {
                 self.plain_left = self.plain_left.saturating_sub(1);
                 out.chosen[0] += 1;
             }
-            CalPass::Missed { draft_s } => {
+            CalPass::Missed { draft_s, calls } => {
                 self.costs.plain.add(sec);
                 self.missed();
-                self.head_off = ledger(self.auto.ledger, &mut self.ledger_mean, &mut self.ledger_n, self.costs.plain.v / (draft_s + sec));
+                let r = 1.0 / (self.drafting(draft_s, calls) + self.verify(sec, 1));
+                self.head_off = ledger(self.auto.ledger, &mut self.ledger_mean, &mut self.ledger_n, r);
             }
             CalPass::Copy | CalPass::Head { .. } => unreachable!("a rows pass planned"),
         }
@@ -876,17 +1013,17 @@ impl<T: Target, M: Mode<T>> Rule<T, M> for CalibratedRule {
                 }
                 self.costs.add_rows(n + 1, sec);
             }
-            CalPass::Head { confs, draft_s } => {
+            CalPass::Head { confs, draft_s, calls } => {
                 // Each verified draft is a trial: those kept, and the first refused.
                 for (j, &p) in confs.iter().enumerate().take(a + 1) {
                     self.pred_sum += f64::from(p);
                     self.kept_sum += (j < a) as u32 as f64;
                 }
                 self.costs.add_rows(n + 1, sec);
-                // Did the pass, drafting included, beat a plain step?
-                let rate = (a + 1) as f64 / (draft_s + sec);
-                self.head_off = ledger(self.auto.ledger, &mut self.ledger_mean, &mut self.ledger_n, rate * self.costs.plain.v);
-                if rate < 1.0 / self.costs.plain.v {
+                // Did the pass, drafting included, beat a plain step? Its tokens over its cost in plain steps.
+                let r = (a + 1) as f64 / (self.drafting(draft_s, calls) + self.verify(sec, n + 1));
+                self.head_off = ledger(self.auto.ledger, &mut self.ledger_mean, &mut self.ledger_n, r);
+                if r < 1.0 {
                     self.missed();
                 } else {
                     self.misses = 0;

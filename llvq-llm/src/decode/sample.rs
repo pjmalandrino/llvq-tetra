@@ -635,7 +635,9 @@ pub fn decode_sampled<T: Target, S: DraftSource<T>>(
         Policy::Auto(a, so) => match a.rule {
             AutoRule::Calibrated(c) => {
                 let prior = super::auto::check(t, a, so, "sampled auto")?;
-                drive(t, src, m, &mut CalibratedRule::new(a.kmax, c, so, prior), first, prompt, max_new, &mut em)
+                // Priced from a fixed table, never a clock: the counts decide how much of the stream a pass reads.
+                let table = super::auto::sampled_costs_set().unwrap_or_else(|| t.sampled_costs()).fit(t.max_rows()).map_err(candle_core::Error::msg)?;
+                drive(t, src, m, &mut CalibratedRule::sampled(a.kmax, c, so, prior, table), first, prompt, max_new, &mut em)
             }
             AutoRule::Buckets { .. } => unreachable!("refused above"),
         },
@@ -686,6 +688,21 @@ mod tests {
         stop: Vec<u32>,
     }
 
+    thread_local! {
+        /// The toy clock's skew in this test's thread: 0 the fixed costs, else a seed that scales each cost by a factor
+        /// in [0.5, 2), drawn from the seed and the clock's reading: another card, or the same card busier.
+        static TOY_SKEW: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    }
+
+    impl Toy {
+        /// The clock moves by `cost`, scaled under [`TOY_SKEW`].
+        fn tick(&mut self, cost: f64) {
+            let k = TOY_SKEW.with(|c| c.get());
+            let f = if k == 0 { 1.0 } else { 0.5 + 1.5 * (mix(k ^ self.clock.to_bits()) >> 11) as f64 / (1u64 << 53) as f64 };
+            self.clock += cost * f;
+        }
+    }
+
     impl Target for Toy {
         type Taps = ();
         type Mark = usize;
@@ -695,11 +712,17 @@ mod tests {
         }
         fn step(&mut self, id: u32, _taps: bool) -> Result<(u32, Option<()>)> {
             self.ctx.push(id);
-            self.clock += 1.0;
+            self.tick(1.0);
             Ok((super::super::first_max(&target_logits(&self.ctx)), None))
         }
         fn max_rows(&self) -> usize {
             8
+        }
+        /// The toy's own fixed costs as the sampled rule's table: a rows pass of T rows 1 + 0.1 T steps, a draft 0.01.
+        fn sampled_costs(&self) -> crate::decode::auto::CostTable {
+            let mut rows: Vec<f64> = (0..=8).map(|t| 1.0 + 0.1 * t as f64).collect();
+            (rows[0], rows[1]) = (1.0, 1.0);
+            crate::decode::auto::CostTable { rows, draft: 0.01 }
         }
         fn exactness(&self) -> Exactness {
             Exactness::BitIdentical
@@ -712,7 +735,7 @@ mod tests {
         }
         fn step_logits(&mut self, id: u32, _taps: bool) -> Result<(Vec<f32>, Option<()>)> {
             self.ctx.push(id);
-            self.clock += 1.0;
+            self.tick(1.0);
             Ok((target_logits(&self.ctx), None))
         }
         fn rows_logits(&mut self, rows: &[u32], _taps: bool, judge: crate::decode::Judge) -> Result<(usize, Option<()>)> {
@@ -728,7 +751,7 @@ mod tests {
             };
             crate::decode::check_gate(a, c, rows.len())?;
             self.ctx.extend_from_slice(&rows[..c]);
-            self.clock += 1.0 + 0.1 * rows.len() as f64;
+            self.tick(1.0 + 0.1 * rows.len() as f64);
             Ok((a, None))
         }
         fn mark(&self) -> usize {
@@ -2132,5 +2155,40 @@ mod tests {
         }
         let line = phases::line(&g.phases, g.decode_s);
         assert!(line.starts_with(&format!("sampled phases: {} passes, ms draft forward ", g.phases.len())), "{line}");
+    }
+
+    /// A seeded sampled generation gives the same tokens whatever the clock: the auto rule's sampled form prices its
+    /// draft counts from a fixed table ([`super::super::auto::CostTable`]), never from a measured time, so the stream
+    /// a seed consumes does not depend on how long a pass took. Two clocks (fixed costs, and costs scaled by a factor
+    /// in [0.5, 2) a call, under two skews) over every auto form with a head or a copy source, at T 1 and T 0.7 with a
+    /// nucleus: the tokens, the passes and the stream are the same. Under the measured prices (before 2026-12-13) the
+    /// first of these differed.
+    #[test]
+    fn a_seed_gives_the_same_tokens_whatever_the_clock() {
+        let served = Sources::parse("copy-gate+head").unwrap();
+        let copy = Sources::parse("copy").unwrap();
+        let (mut runs, mut differ_tokens) = (0usize, 0usize);
+        for (temp, top_p) in [(1.0f32, 1.0f32), (0.7, 0.9)] {
+            for policy in [Policy::Auto(AutoK::TUNED, Sources::HEAD), Policy::Auto(AutoK::TUNED, served), Policy::Auto(AutoK::STEADY, Sources::HEAD), Policy::Auto(AutoK::TUNED, copy)] {
+                for seed in 0..40u64 {
+                    let go = |skew: u64| {
+                        TOY_SKEW.with(|c| c.set(skew));
+                        let mut t = Toy { ctx: vec![], clock: 0.0, stop: vec![] };
+                        let mut s = Sampler { temp, top_p, state: mix(seed ^ 0x5EED) };
+                        let g = generate_sampled(&mut t, &mut ToyDraft { q: Q::Dense, chain: vec![] }, &PROMPT, 40, policy, &mut s).unwrap();
+                        TOY_SKEW.with(|c| c.set(0));
+                        (g.tokens, g.passes, g.drafted, s.state)
+                    };
+                    let a = go(0);
+                    for skew in [7u64, 99] {
+                        let b = go(skew);
+                        runs += 1;
+                        differ_tokens += usize::from(a.0 != b.0);
+                        assert_eq!(a, b, "T {temp} top_p {top_p} {policy:?} seed {seed} skew {skew}: the tokens follow the clock");
+                    }
+                }
+            }
+        }
+        assert_eq!(differ_tokens, 0, "{differ_tokens} of {runs}");
     }
 }

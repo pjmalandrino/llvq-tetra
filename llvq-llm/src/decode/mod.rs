@@ -112,6 +112,11 @@ pub trait Target {
     fn rows_prior(&self) -> Vec<f64> {
         linear_prior(self.max_rows(), 0.5)
     }
+    /// The fixed prices the sampled auto rule reads ([`auto::CostTable`]): by default [`Self::rows_prior`] as it is,
+    /// no drafting cost. Never a measured quantity: a seed must give the same tokens on every run.
+    fn sampled_costs(&self) -> auto::CostTable {
+        auto::CostTable::of_prior(&self.rows_prior())
+    }
     /// One rows pass of `rows` (the anchor, then the drafts): every row's pick read, `gate(picks) = (a, c)`: `a`
     /// drafts kept, the first `c` rows committed (1 to `a + 1`, [`auto::rows_to_commit`]), the rest forgotten.
     /// Returns the picks, the drafts kept and, with `taps`, the taps of the committed rows.
