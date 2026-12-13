@@ -1751,6 +1751,114 @@ mod tests {
         }
     }
 
+    /// Every sampled loop's seeded outputs, as a digest per case: the tokens, their `ln p` bits, the pass log (its fake
+    /// seconds included), the counts, whether a stop ended the generation, and the cache after it, over 40 seeds,
+    /// lengths 1, 5 and 12, with and without a stop token. Recorded on `e8c7e2a4`, before the greedy and sampled
+    /// loops became one skeleton (`docs/mesures/inkling-refactor2-2026-12-13.txt`): the same digests after mean the
+    /// same tokens for the same seed, the plain sampler's and the speculative loops' alike, and the same reads of the
+    /// stream. Covers the auto rule's branches the chi-square tests leave out (audit F3): `kmin`, the plain run,
+    /// `count_draft`, the ledger.
+    const SAMPLED_RECORD: [(&str, u64); 16] = [
+        ("plain", 0x423958082a1d1186),
+        ("fixed1 dense", 0xb9a8626f8e04da16),
+        ("fixed3 dense", 0xe03acffbbc950969),
+        ("fixed2 sparse", 0x77bb7bf92c1cbbff),
+        ("fixed2 equal", 0x68a28a2b7be7f4e3),
+        ("fixed2 greedy point", 0xbbb8ecfbbbeafa1b),
+        ("fixed3 copy", 0x4af2eafe53af16f3),
+        ("auto head", 0x89b6c009b1fc5982),
+        ("auto copy-gate+head", 0x09737aeac6c62d2a),
+        ("auto copy-follow", 0xa78a8f4b695fc25b),
+        ("auto copy+head", 0xe141a9c82ccb8175),
+        ("auto steady", 0xe5c1993a3f6c9a49),
+        ("auto kmin2 count_draft", 0xa593cabcd2fe8c70),
+        ("auto plain_run", 0xb696092a52bf0d24),
+        ("auto ledger", 0x3121529154bf301c),
+        ("auto greedy point", 0x54426d1ed6381704),
+    ];
+
+    fn sampled_digest(case: &str) -> u64 {
+        let calib = AutoK::TUNED.calibration().unwrap();
+        let auto = |c: Calibrated, kmax: usize| AutoK::calibrated(kmax, c);
+        let copy_follow = Sources { copy: Some(CopyConfig { follow: true, ..CopyConfig::default() }), head: false, gate: None };
+        let policy = match case {
+            "plain" => Policy::Plain,
+            "fixed1 dense" => Policy::Fixed(1),
+            "fixed3 dense" | "fixed3 copy" => Policy::Fixed(3),
+            "fixed2 sparse" | "fixed2 equal" | "fixed2 greedy point" => Policy::Fixed(2),
+            "auto head" | "auto greedy point" => Policy::Auto(AutoK::TUNED, Sources::HEAD),
+            "auto copy-gate+head" => Policy::Auto(AutoK::TUNED, Sources::parse("copy-gate+head").unwrap()),
+            "auto copy-follow" => Policy::Auto(AutoK::TUNED, copy_follow),
+            "auto copy+head" => Policy::Auto(AutoK::TUNED, Sources::parse("copy+head").unwrap()),
+            "auto steady" => Policy::Auto(AutoK::STEADY, Sources::HEAD),
+            "auto kmin2 count_draft" => Policy::Auto(auto(Calibrated { kmin: 2, count_draft: true, ..calib }, 5), Sources::HEAD),
+            "auto plain_run" => Policy::Auto(AutoK::WIDE_ROWS_JOB, Sources::HEAD),
+            "auto ledger" => Policy::Auto(auto(Calibrated { ledger: 3, stop_p: 0.3, ..calib }, 7), Sources::parse("copy-gate+head").unwrap()),
+            c => panic!("{c}"),
+        };
+        let mut h: u64 = 0xcbf29ce484222325;
+        let mut f = |x: u64| {
+            h ^= x;
+            h = h.wrapping_mul(0x100000001b3);
+        };
+        for stop in [vec![], vec![3u32]] {
+            for len in [1usize, 5, 12] {
+                for seed in 0..40u64 {
+                    let (temp, top_p) = if seed % 2 == 0 { (1.0f32, 1.0f32) } else { (0.7, 0.9) };
+                    let mut t = Toy { ctx: vec![], clock: 0.0, stop: stop.clone() };
+                    let mut s = Sampler { temp, top_p, state: mix(seed ^ 0x5eed) };
+                    let g = match case {
+                        "plain" | "auto copy-follow" => generate_sampled(&mut t, &mut NoDraft, &PROMPT, len, policy, &mut s),
+                        "fixed2 sparse" => generate_sampled(&mut t, &mut ToyDraft { q: Q::Sparse, chain: vec![] }, &PROMPT, len, policy, &mut s),
+                        "fixed2 equal" => generate_sampled(&mut t, &mut ToyDraft { q: Q::Equal, chain: vec![] }, &PROMPT, len, policy, &mut s),
+                        "fixed2 greedy point" | "auto greedy point" => {
+                            generate_sampled(&mut t, &mut GreedyDraft { chain: vec![] }, &PROMPT, len, policy, &mut s)
+                        }
+                        "fixed3 copy" => generate_sampled(&mut t, &mut CopySource::new(CopyConfig::default(), 0), &PROMPT, len, policy, &mut s),
+                        _ => generate_sampled(&mut t, &mut ToyDraft { q: Q::Dense, chain: vec![] }, &PROMPT, len, policy, &mut s),
+                    }
+                    .unwrap();
+                    for &x in &g.tokens {
+                        f(u64::from(x));
+                    }
+                    for &l in &g.logp {
+                        f(u64::from(l.to_bits()));
+                    }
+                    for p in &g.pass_log {
+                        f(p.0 as u64);
+                        f(p.1 as u64);
+                        f(p.2.to_bits());
+                        f(p.3.to_bits());
+                    }
+                    for &c in g.chosen.iter().chain(&g.hist) {
+                        f(c as u64);
+                    }
+                    for x in [g.passes, g.drafted, g.accepted, g.copy_passes, g.copy_drafted, g.copy_accepted, g.gate_opens, usize::from(g.stopped)] {
+                        f(x as u64);
+                    }
+                    f(g.draft_s.to_bits());
+                    f(g.decode_s.to_bits());
+                    for &x in &t.ctx {
+                        f(u64::from(x));
+                    }
+                    f(s.state);
+                }
+            }
+        }
+        h
+    }
+
+    #[test]
+    fn sampled_seeded_outputs_are_as_recorded() {
+        let got: Vec<(&str, u64)> = SAMPLED_RECORD.iter().map(|(c, _)| (*c, sampled_digest(c))).collect();
+        for (c, d) in &got {
+            eprintln!("        (\"{c}\", {d:#018x}),");
+        }
+        for ((c, want), (_, d)) in SAMPLED_RECORD.iter().zip(&got) {
+            assert_eq!(*d, *want, "{c}: the seeded sampled outputs moved");
+        }
+    }
+
     /// A refused request reads nothing: the prompt is not fed and the stream not drawn (audit 2026-12-13 A5).
     #[test]
     fn a_refused_sampled_request_reads_nothing() {

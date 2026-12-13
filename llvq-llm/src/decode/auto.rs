@@ -1761,6 +1761,61 @@ mod tests {
         }
     }
 
+    /// The plain and fixed-k greedy loops' outputs, as a digest per case (the copy source in the fixed-k loop, k 1
+    /// to 4, four lengths): tokens, pass log, counts, the rows committed and the taps. Recorded on `e8c7e2a4`, before
+    /// the greedy and sampled loops became one skeleton (`docs/mesures/inkling-refactor2-2026-12-13.txt`).
+    const FIXED_RECORD: [(&str, u64); 4] =
+        [("edit", 0x2687419d95837f59), ("fresh", 0x5f6fc67e726f5fc4), ("rewrite", 0x246f73d4cd465a15), ("chatter", 0x1a73734a8df50804)];
+
+    fn fixed_digest(name: &str) -> u64 {
+        use crate::decode::copy::CopySource;
+        let mut h: u64 = 0xcbf29ce484222325;
+        let mut f = |x: u64| {
+            h ^= x;
+            h = h.wrapping_mul(0x100000001b3);
+        };
+        for policy in [crate::decode::Policy::Plain, crate::decode::Policy::Fixed(1), crate::decode::Policy::Fixed(2), crate::decode::Policy::Fixed(4)] {
+            for max_new in [1usize, 7, 64, 400] {
+                let (prompt, m) = case(name);
+                let (mut fake, first) = Fake::new(m, &prompt);
+                let mut j = Joined { inner: &mut fake, stop: vec![STOP], prior: ROWS_PRIOR.to_vec() };
+                let g = crate::decode::decode_from(&mut j, &mut CopySource::new(CopyConfig::default(), 2), first, &prompt, max_new, policy).unwrap();
+                for p in &g.pass_log {
+                    f(p.0 as u64);
+                    f(p.1 as u64);
+                    f(p.2.to_bits());
+                    f(p.3.to_bits());
+                }
+                for &c in g.chosen.iter().chain(&g.hist) {
+                    f(c as u64);
+                }
+                for &t in &g.tokens {
+                    f(t as u64);
+                }
+                for x in [g.passes, g.drafted, g.accepted, usize::from(g.stopped), fake.taps] {
+                    f(x as u64);
+                }
+                f(g.decode_s.to_bits());
+                for c in &fake.commits {
+                    f(c.0 as u64);
+                    f(c.1 as u64);
+                }
+            }
+        }
+        h
+    }
+
+    #[test]
+    fn the_fixed_loops_decide_as_recorded() {
+        let got: Vec<(&str, u64)> = FIXED_RECORD.iter().map(|(c, _)| (*c, fixed_digest(c))).collect();
+        for (c, d) in &got {
+            eprintln!("        (\"{c}\", {d:#018x}),");
+        }
+        for ((c, want), (_, d)) in FIXED_RECORD.iter().zip(&got) {
+            assert_eq!(*d, *want, "{c}: the fixed-k loop moved");
+        }
+    }
+
     #[test]
     fn auto_k_parses_and_refuses() {
         assert_eq!(AutoK::default(), AutoK::TUNED);
