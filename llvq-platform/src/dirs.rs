@@ -60,9 +60,11 @@ pub fn data_dir() -> Result<PathBuf, String> {
 /// sentence "`<variable>` is unset and ...".
 pub fn cache_base_from(lookup: impl Fn(&str) -> Option<OsString>, os: Os) -> Result<PathBuf, String> {
     match os {
+        // Absolute on Unix means a leading `/`, judged on the text as `Path::is_absolute` does on a Unix host, so
+        // the rule is the same on any host: a Windows host's `is_absolute` refused `/h` (first Windows CI run).
         Os::Unix => match (lookup("XDG_CACHE_HOME"), lookup("HOME")) {
-            (Some(x), _) if std::path::Path::new(&x).is_absolute() => Ok(PathBuf::from(x)),
-            (_, Some(h)) if std::path::Path::new(&h).is_absolute() => Ok(PathBuf::from(h).join(".cache")),
+            (Some(x), _) if unix_absolute(&x) => Ok(PathBuf::from(x)),
+            (_, Some(h)) if unix_absolute(&h) => Ok(PathBuf::from(h).join(".cache")),
             _ => Err("there is no absolute XDG_CACHE_HOME or HOME to default to".into()),
         },
         Os::Windows => absolute_windows(lookup("LOCALAPPDATA"))
@@ -74,6 +76,10 @@ pub fn cache_base_from(lookup: impl Fn(&str) -> Option<OsString>, os: Os) -> Res
 /// [`cache_base_from`] for this process.
 pub fn cache_base() -> Result<PathBuf, String> {
     cache_base_from(crate::env, Os::CURRENT)
+}
+
+fn unix_absolute(v: &OsStr) -> bool {
+    v.as_encoded_bytes().first() == Some(&b'/')
 }
 
 fn nonempty(v: Option<OsString>) -> Option<OsString> {
