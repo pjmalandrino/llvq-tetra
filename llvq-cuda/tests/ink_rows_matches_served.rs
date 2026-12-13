@@ -25,7 +25,11 @@
 //!     wide kernels (two output rows a warp over every slot, 16-byte
 //!     activation loads), gate and up and each row's output; then the wide
 //!     kernels with each union expert read once (`moe_shared_wide`);
-//!   - `H` the int4 head: one launch for T rows against a launch a row.
+//!   - `H` the int4 head: one launch for T rows against a launch a row;
+//!   - `K` the commit of a pass in one launch (`ink_commit.cu`, lead C of
+//!     2026-12-13): the table `inkling::commit_table::plan` builds over mock
+//!     visits (this file compiles that module by path), against one served
+//!     `ad_kv_commit` or `glue_ring_commit` a ring with the served arguments.
 //!
 //! `A` also runs the wide attention forms: each row's activation packed by
 //! `ad_pack_rows` (the gate product formed there), then the products and the
@@ -48,6 +52,11 @@ use llvq_search::rotation::Rotation;
 use llvq_search::tetra::Tetra;
 
 mod common;
+
+// The fused commit's plan, the same source the model compiles (`llvq-llm` is not a dependency of this crate).
+#[path = "../../llvq-llm/src/inkling/commit_table.rs"]
+#[allow(dead_code)]
+mod commit_table;
 
 const KMAX: usize = 32;
 
@@ -365,6 +374,153 @@ fn every_rows_family_has_a_killed_mutant() {
         ("out_w", vec![(AR, "x8_load(xg + (unsigned long long)t * din + 8u * i, x);", "x8_load(xg + 8u * i, x);")], a()),
         // the head rows take a word's columns in reverse order
         ("head_rows", vec![(HD, "acc[t] = __fmaf_rn(wv[k], xs8[k], acc[t]);", "acc[t] = __fmaf_rn(wv[7u - k], xs8[7u - k], acc[t]);")], h()),
+    ];
+    let mut survivors = vec![];
+    for (tag, edits, cmds) in &mutants {
+        let (_tree, bin) = build(tag, edits);
+        if !cmds.iter().any(|cmd| killed(&bin, cmd)) {
+            survivors.push(*tag);
+        }
+    }
+    assert!(survivors.is_empty(), "mutants that survived: {survivors:?}");
+}
+
+/// A pass of mock visits in one arena: each visit's four rings (taps `taps`, at varied positions) and its three
+/// sources (products wider than the key and value columns, the attention outputs, the experts' outputs), filled
+/// with distinct values. Addresses are byte offsets into the arena.
+struct MockPass {
+    arena: Vec<f32>,
+    visits: Vec<commit_table::Visit>,
+}
+
+fn mock_pass(nv: usize, t: usize, h: usize, c: usize, taps: usize, seed: u64) -> MockPass {
+    use commit_table::{RingAt, SrcAt, Visit};
+    let mut arena: Vec<f32> = vec![];
+    let mut x = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
+    let mut alloc = |n: usize| -> u64 {
+        let at = arena.len();
+        for _ in 0..n {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            arena.push(((x >> 40) as f32) / 1024.0 - 8192.0);
+        }
+        // One float between buffers.
+        arena.push(0.5);
+        4 * at as u64
+    };
+    let p_stride = 3 * c + 24;
+    let k1 = taps - 1;
+    let mut visits = vec![];
+    for i in 0..nv {
+        let mut ring = |ch: usize, pos: usize| RingAt { addr: alloc(k1 * ch), taps, c: ch, pos };
+        let key = ring(c, i % k1);
+        let value = ring(c, (i + 1) % k1);
+        let post_attn = ring(h, (i + 2) % k1);
+        let post_mlp = ring(h, (i + 3) % k1);
+        let products = SrcAt { addr: alloc(t * p_stride), floats: t * p_stride };
+        let attn_out = SrcAt { addr: alloc(t * h), floats: t * h };
+        let moe = SrcAt { addr: alloc(t * h), floats: t * h };
+        visits.push(Visit { t, key, value, products, p_stride, off_k: c + 8, off_v: 2 * c + 16, post_attn, post_mlp, attn_out, moe, h });
+    }
+    MockPass { arena, visits }
+}
+
+/// The `K` command: the arena, the served launches of a commit of `n` rows derived from the visits alone (none when
+/// `n` is 0, as the served commit launches nothing then), and `words` with `bpe` blocks a copy.
+fn commit_cmd(m: &MockPass, n: usize, words: &[u32], bpe: usize) -> Vec<u8> {
+    let mut floats = vec![];
+    for f in &m.arena {
+        floats.extend(f.to_le_bytes());
+    }
+    let w = |v: u64| (v / 4) as u32;
+    let mut launches: Vec<[u32; 9]> = vec![];
+    if n > 0 {
+        for v in &m.visits {
+            let (k, nn) = (v.key.taps as u32, n as u32);
+            launches.push([0, w(v.key.addr), w(v.products.addr), v.key.c as u32, k, v.key.pos as u32, nn, v.p_stride as u32, v.off_k as u32]);
+            launches.push([0, w(v.value.addr), w(v.products.addr), v.value.c as u32, k, v.value.pos as u32, nn, v.p_stride as u32, v.off_v as u32]);
+            launches.push([1, w(v.post_attn.addr), w(v.attn_out.addr), v.h as u32, v.post_attn.taps as u32, v.post_attn.pos as u32, nn, v.h as u32, 0]);
+            launches.push([1, w(v.post_mlp.addr), w(v.moe.addr), v.h as u32, v.post_mlp.taps as u32, v.post_mlp.pos as u32, nn, v.h as u32, 0]);
+        }
+    }
+    let mut c = Cmd::new(b'K').u32s(&[m.arena.len() as u32]).bytes(&floats).u32s(&[launches.len() as u32]);
+    for l in &launches {
+        c = c.u32s(l);
+    }
+    c.u32s(&[words.len() as u32]).u32s(words).u32s(&[bpe as u32]).0
+}
+
+/// The commit of a pass as [`commit_table::plan`] builds it, one `K` command.
+fn commit(nv: usize, t: usize, n: usize, h: usize, c: usize, taps: usize, seed: u64) -> Vec<u8> {
+    let m = mock_pass(nv, t, h, c, taps, seed);
+    let table = commit_table::plan(&m.visits, n).unwrap();
+    commit_cmd(&m, n, &table.words().unwrap(), table.blocks_per_entry())
+}
+
+#[test]
+fn commit_in_one_launch_matches_the_served_launches() {
+    // (visits, rows, kept, hidden, key and value channels, taps): the model's taps 4, one history row, the widest
+    // history the served kernels hold (8 rows), passes of 1 to 16 rows, a glue ring wider than a block.
+    for (i, (nv, t, n, h, c, taps)) in [
+        (5usize, 4usize, 2usize, 96usize, 40usize, 4usize),
+        (3, 8, 8, 300, 64, 4),
+        (4, 1, 1, 64, 16, 4),
+        (2, 16, 5, 72, 24, 4),
+        (2, 16, 16, 40, 16, 4),
+        (3, 4, 1, 48, 16, 2),
+        (2, 6, 3, 64, 32, 9),
+        (3, 4, 0, 64, 32, 4),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        check(&format!("K visits {nv} rows {t} kept {n} hidden {h} channels {c} taps {taps}"), &commit(nv, t, n, h, c, taps, 90 + i as u64));
+    }
+}
+
+/// The comparison sees each mistake the orchestration could make in the table: a swapped visit, a family missing,
+/// a count one off, the key read at the value offset.
+#[test]
+fn a_mistaken_commit_table_is_seen() {
+    let (nv, t, n, h, c, taps) = (4, 8, 1, 96, 40, 4);
+    let m = mock_pass(nv, t, h, c, taps, 7);
+    let table = commit_table::plan(&m.visits, n).unwrap();
+    let (words, bpe) = (table.words().unwrap(), table.blocks_per_entry());
+    let wd = commit_table::COMMIT_WORDS;
+    check("K unmutated", &commit_cmd(&m, n, &words, bpe));
+    type Mutate = Box<dyn Fn(&mut Vec<u32>)>;
+    let mutants: Vec<(&str, Mutate)> = vec![
+        ("swapped visit", Box::new(move |w: &mut Vec<u32>| {
+            for j in 2..4 {
+                w.swap(4 * wd + j, 8 * wd + j);
+            }
+        })),
+        ("missing family", Box::new(move |w: &mut Vec<u32>| w.truncate(w.len() - wd))),
+        ("count one off", Box::new(move |w: &mut Vec<u32>| w[5 * wd + 7] += 1)),
+        ("key at the value offset", Box::new(move |w: &mut Vec<u32>| w[9] = w[wd + 9])),
+    ];
+    for (name, mutate) in mutants {
+        let mut w = words.clone();
+        mutate(&mut w);
+        assert!(killed(served(), &commit_cmd(&m, n, &w, bpe)), "{name}: not seen");
+    }
+}
+
+#[test]
+#[cfg_attr(debug_assertions, ignore)]
+fn every_commit_kernel_mutant_is_killed() {
+    const CM: &str = "llvq-llm/kernels/ink_commit.cu";
+    let k = || vec![commit(3, 8, 2, 96, 40, 4, 91), commit(2, 4, 1, 300, 64, 4, 92)];
+    let mutants: Vec<Mutant> = vec![
+        // the history one row late: the off-by-one length
+        ("commit_late", vec![(CM, "const unsigned int s = n + j;", "const unsigned int s = n + j + 1u;")], k()),
+        // the last copy of the table skipped: a family missing
+        ("commit_last", vec![(CM, "if (d >= entries) { return; }", "if (d + 1u >= entries) { return; }")], k()),
+        // the ring read from row 0 instead of its oldest row
+        ("commit_pos", vec![(CM, "ring[(unsigned long long)((pos + s) % k1) * c + ch]", "ring[(unsigned long long)(s % k1) * c + ch]")], k()),
+        // the source read at the ring's stride
+        ("commit_stride", vec![(CM, "src[(unsigned long long)(s - k1) * stride + off + ch]", "src[(unsigned long long)(s - k1) * c + off + ch]")], k()),
     ];
     let mut survivors = vec![];
     for (tag, edits, cmds) in &mutants {
