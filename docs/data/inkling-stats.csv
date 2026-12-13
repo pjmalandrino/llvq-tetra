@@ -237,3 +237,7 @@ date,seq,card,metric,value,unit,label,config,job_id
 2026-12-13,5,l40s,serve_spec_tok_s_code,103.77,tok/s,measured,served greedy form after refactor 2; three jobs 102.61 / 102.98 / 103.77; spread 1.16 tok/s x1.011 (computed),6b1ede4283f78225c4a2e260
 2026-12-13,5,l40s,serve_spec_tok_s_chat,96.44,tok/s,measured,served greedy form after refactor 2; three jobs 95.42 / 96.49 / 96.44; spread 1.07 tok/s x1.011 (computed),6b1ede4283f78225c4a2e260
 2026-12-13,5,l40s,serve_spec_tok_s_edit,194.12,tok/s,measured,served greedy form after refactor 2; TypeScript edit; two jobs 193.93 / 194.12 (the sampling job had no greedy edit); spread 0.19 tok/s x1.001 (computed),6b1ede4283f78225c4a2e260
+2026-12-13,6,l40s,serve_spec_tok_s_reasoning,150.04,tok/s,measured,served greedy form + fused commit (arm s1 of inkling-pass-2026-12-13; code df137d3b); x1.043 over the server before it (s0 143.91); 30 of 30 answers equal to plain,6b1ef82bcc12545d65670109
+2026-12-13,6,l40s,serve_spec_tok_s_code,106.38,tok/s,measured,served greedy form + fused commit; x1.031 over s0 (103.00),6b1ef82bcc12545d65670109
+2026-12-13,6,l40s,serve_spec_tok_s_chat,99.87,tok/s,measured,served greedy form + fused commit; x1.042 over s0 (95.44),6b1ef82bcc12545d65670109
+2026-12-13,6,l40s,serve_spec_tok_s_edit,200.08,tok/s,measured,served greedy form + fused commit; TypeScript edit; x1.027 over s0 (194.81),6b1ef82bcc12545d65670109

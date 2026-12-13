@@ -46,7 +46,8 @@ On 2026-12-13 a fifth L40S job served speculative sampling for answers above tem
 added, and D9 is scoped to greedy answers. D16 and D17 were numbered D9 and D10 on their own branch, which reached
 this file last.
 On 2026-12-13 a sixth L40S job ran the card gate of refactor 2: D18 is added, and the anomaly N11 joins the list.
-97 claims: 18 established, 2 proved, 66 supported, 6 conjecture, 5 refuted.
+On 2026-12-13 a seventh L40S job read two more levers of the verify pass: D19 is added, and D20 is added as refuted.
+99 claims: 18 established, 2 proved, 67 supported, 6 conjecture, 6 refuted.
 
 This document lists what we believe to be true about quantizing LLMs on the Leech lattice, each belief with its
 standing. It is not the served state ([`ETAT.md`](ETAT.md)), the history ([`HISTORIQUE.md`](HISTORIQUE.md)) or a plan
@@ -1056,6 +1057,30 @@ answers are not the same text from one job to the next (N11).
   SERVED GREEDY FIGURES and THE SEEDED ANSWERS ACROSS JOBS.
 - Overturn: one greedy answer that differs from the plain server's on this code, or a greedy kind outside 2 % of the
   three jobs' range.
+- Checked: 2026-12-13.
+
+**D19.** The commit of a verify pass in one launch (`--fused-commit on`: the 192 ring copies of a pass from one table,
+`kernels/ink_commit.cu`) makes the speculative server x1.043 / x1.031 / x1.042 / x1.027 faster on reasoning / code /
+chat / edit than one launch a ring, with the same answers: reasoning at 150.04 tok/s against 143.91. The gain is about
+twice the prereg's estimate from the card's time a launch, so the host's time to issue the launches counted too.
+- Standing: supported (*measured*, one job, three rounds, ratios formed round by round; one server an arm). Scope:
+  L40S, int8 attention, wide rows, pick on the card, `TUNED` with `copy-gate+head`, greedy answers; two held-out
+  prompts a kind and one edit prompt. The bit identity of the commit is proved on the host
+  (`llvq-cuda/tests/ink_rows_matches_served.rs`) and read on the card by `--rows-ab`'s commit check, 11 of 11.
+- Evidence: [inkling-pass](mesures/inkling-pass-2026-12-13.txt), arms s1 over s0 (30 of 30 answers equal on both
+  servers; peak 9.92 GiB).
+- Overturn: a card run with any kind under x0.995, or one answer that differs from the plain server's.
+- Checked: 2026-12-13.
+
+**D20.** Folding the two pack launches of the wide attention rows into the output projection (`--fold-packs on`, 96
+launches a pass fewer) makes the speculative server faster. Refuted: over the fused commit it reads x0.983 / x0.997 /
+x0.989 / x0.971 on reasoning / code / chat / edit, with the same answers. The prereg named the way to fail: the folded
+projection reads two activation buffers where the packed one read one.
+- Standing: refuted (*measured*, one job, three rounds). Scope: L40S, int8 attention, wide rows, pick on the card,
+  `TUNED`, the fused commit on both arms. The census that would show where the time went is not quoted: the job's
+  cross-check is missing.
+- Evidence: [inkling-pass](mesures/inkling-pass-2026-12-13.txt), arms s2 over s1.
+- Overturn: the reopening condition of `ETAT.md` §6.
 - Checked: 2026-12-13.
 
 ## M. Memory

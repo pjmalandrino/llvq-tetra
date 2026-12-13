@@ -1902,3 +1902,14 @@ O13, the number the long-context speed phase took on main the next day.
   cause is the auto rule's pricing from measured wall-clock costs; it is not established, and a change of the seeded
   speculative outputs by the refactor on CUDA is not ruled out. CERVEAU gains D18 and the anomaly N11.
   Journal: [inkling-refactor2-gate](mesures/inkling-refactor2-gate-2026-12-13.txt).
+
+## 2026-12-13. The pass levers on the card: the fused commit is kept, the folded packs are dropped; $0.57
+
+- One L40S job (6b1ef82b, code df137d3b) read two levers of the speculative server's verify pass, one server over the
+  one before. The commit of a pass in one launch reads x1.043 / x1.031 / x1.042 / x1.027 on reasoning / code / chat /
+  edit: KEEP. Folding the pack launches into the output projection reads x0.983 / x0.997 / x0.989 / x0.971 over it:
+  DROP. Every speculative server gives 30 of 30 answers equal to the plain server's.
+- The job ended with exit 1 after measuring: its `inkrun --spec` line named `--spec-draft` without `--spec-auto`, so
+  V(rows) inside the loop and the cross-check are missing. Two earlier submissions stopped at their preflight
+  (deviations E1, E2), $0.03 together. CERVEAU gains D19 and D20.
+  Journal: [inkling-pass](mesures/inkling-pass-2026-12-13.txt).

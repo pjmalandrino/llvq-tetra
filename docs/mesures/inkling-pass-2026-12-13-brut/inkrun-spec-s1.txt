@@ -1,0 +1,1 @@
+Error: --spec-draft: the sources of the auto arms of --spec, so --spec and --spec-auto
