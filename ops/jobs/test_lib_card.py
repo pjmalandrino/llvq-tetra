@@ -78,6 +78,9 @@ MUTANTS = [
     ("the identity gate one answer short", "sys.exit(0 if same == len(P) == len(X) == n else 1)",
      "sys.exit(0 if same >= len(P) - 1 and len(P) == n else 1)"),
     ("a cross-check that compared nothing passes", "sys.exit(0 if same and not diff else 1)", "sys.exit(0 if not diff else 1)"),
+    ("the pass levers not read in the log", 'greedy picks $picks$pass"', 'greedy picks $picks"'),
+    ("the fused commit taken for the commit per ring", "      on) pass=', commit fused' ;;", "      on) pass=', commit per ring' ;;"),
+    ("a pass lever on the plain server accepted", 'if [ -n "$rows$pick$rule$commit$packs" ]', 'if [ -n "$rows$pick$rule" ]'),
 ]
 
 
@@ -198,7 +201,9 @@ def job_failures(lib: Path) -> list[str]:
         logs = {}
         for name, body in (("head", LOG_HEAD), ("dflash2", LOG_DFLASH2), ("plain", LOG_Q8),
                            ("plainspec", LOG_HEAD), ("rows", LOG_HEAD.replace("rows kernels wide", "rows kernels shared")),
-                           ("narrow", LOG_HEAD + "llvq: m: attention: the sliding layers score the keys of their window only (--attn-window narrow, class B)\n")):
+                           ("narrow", LOG_HEAD + "llvq: m: attention: the sliding layers score the keys of their window only (--attn-window narrow, class B)\n"),
+                           ("pass", LOG_HEAD.replace("(sampled answers on the host)", "(sampled answers on the host), commit fused, packs folded")),
+                           ("passoff", LOG_HEAD.replace("(sampled answers on the host)", "(sampled answers on the host), commit per ring, packs kept"))):
             logs[name] = tmp / f"{name}.log"
             logs[name].write_text(body)
         guard = [
@@ -215,6 +220,12 @@ def job_failures(lib: Path) -> list[str]:
             ("--spec-rows left out", "head", "head", drop(SPEC_ON, "--spec-rows"), False),
             ("--attn-window left out", "head", "head", drop(SPEC_ON, "--attn-window"), False),
             ("--speculative off with --spec-rows", "plain", "none", PLAIN + ["--spec-rows", "wide"], False),
+            ("the pass levers on", "pass", "head", SPEC_ON + ["--fused-commit", "on", "--fold-packs", "on"], True),
+            ("the pass levers off", "passoff", "head", SPEC_ON + ["--fused-commit", "off", "--fold-packs", "off"], True),
+            ("the commit stated fused, logged per ring", "passoff", "head", SPEC_ON + ["--fused-commit", "on", "--fold-packs", "off"], False),
+            ("the packs stated folded, logged kept", "passoff", "head", SPEC_ON + ["--fused-commit", "off", "--fold-packs", "on"], False),
+            ("--fused-commit without --fold-packs", "pass", "head", SPEC_ON + ["--fused-commit", "on"], False),
+            ("--speculative off with --fused-commit", "plain", "none", PLAIN + ["--fused-commit", "off"], False),
         ]
         for name, log, drafter, flags, ok in guard:
             code, text = sh(lib, 'card_served_guard "$@"', str(logs[log]), drafter, *flags)
