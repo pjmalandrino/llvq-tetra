@@ -49,8 +49,8 @@ All three sizes share one setting: layout `tetra48`, `LLVQ_EMBED=q4`, `LLVQ_ROT_
   same 8,791-token prompt sent again gets its first token after 0.159 s [0.157, 0.165] against 2.687 s before
   (*measured*, [inkling-cpu-prefix-held](mesures/inkling-cpu-prefix-held-2026-11-26.txt)). Nothing is measured on
   x86 for the cache.
-- **Inkling 2 Mini, speculative decoding**: on by default in `llvq serve` on CUDA, served on branch
-  `debit/inkling-rows-2026-12-13` and not published. A load under the fused stack whose local file names the drafter
+- **Inkling 2 Mini, speculative decoding**: on by default in `llvq serve` on CUDA, not merged into main and not
+  published. A load under the fused stack whose local file names the drafter
   decodes greedy answers through the auto loop (operator's go of 2026-12-13, 291582b5); `--speculative off` gets the
   plain loop back. The loop runs the auto rule `TUNED` with `copy-gate+head`, the wide rows kernels (0d0220d0) and
   the greedy pick on the card (220b4851), over the int8 g64 attention that CUDA reads by default (4f09464d, not bit
@@ -58,7 +58,10 @@ All three sizes share one setting: layout `tetra48`, `LLVQ_EMBED=q4`, `LLVQ_ROT_
   for the plain server (x1.836), code at 102.61 against 78.89 (x1.300), chat at 95.42 against 78.87 (x1.210) and an
   edit at 193.93 against 73.41 (x2.644). All 30 of its answers equal the plain server's, and its memory peak is
   9.86 GiB against 9.25 (*measured*, 3 rounds, ratios formed round by round, arm s2 of
-  [inkling-rows](mesures/inkling-rows-2026-12-13.txt)). A temperature above 0 decodes one token a step. `inkrun` and
+  [inkling-rows](mesures/inkling-rows-2026-12-13.txt)). A temperature above 0 goes through the same loop by
+  speculative sampling, on by default, whose tokens follow the plain sampler's distribution (`llvq-runtime/README.md`);
+  no card has measured it, and the job [inkling-sampling](../proofs/preregistration-inkling-sampling-2026-12-13.md)
+  decides whether it stays on. `--speculative-sampling off` samples one token a step. `inkrun` and
   `inkspec` reach the same loop through `llvq_llm::decode`, the one engine every backend shares; `inkrun` keeps the
   greedy pick on the host unless `--device-pick on`.
 

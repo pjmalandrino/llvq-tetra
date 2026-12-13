@@ -127,9 +127,10 @@ $0.87 on an L40S, and from the leads' study (`docs/archive/runtime-optimisation-
 - **The drafter's O(context) copies** (lead 9). Two copies of the drafter's cache a pass, 25.4 MB at 2,000 positions.
   **Gate**: the drafter's own bits equal the old path's, the tokens equal, and the auto loop x1.01 or more at a long
   prompt. **Cost**: one day of code, one L4 job of about $0.15 (*estimated*).
-- **Speculative sampling at a temperature above 0.** A sampled answer decodes one token a step today. **Gate**: a
-  host test that the accepted tokens follow the plain sampler's distribution, then a server A/B at a fixed seed with
-  the sampled kinds at x1.1 or more. **Cost**: several days of code, one L40S job under $1 (*estimated*).
+- **Speculative sampling at a temperature above 0.** Written and on by default in `llvq serve` on CUDA, with host
+  tests that the emitted tokens follow the plain sampler's distribution; no card has measured it. **Gate**: the
+  server A/B of [inkling-sampling](../proofs/preregistration-inkling-sampling-2026-12-13.md), which keeps it on or
+  turns it off. **Cost**: one L40S job under $1 (*estimated*).
 
 ## 3. Debt
 

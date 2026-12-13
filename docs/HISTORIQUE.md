@@ -1755,3 +1755,18 @@ O13, the number the long-context speed phase took on main the next day.
   by default were open decisions. The first was taken by the operator's go, the second by this measurement under the
   operator's standing instruction to integrate a kept lever; what stays open is their publication.
 - Replaced in CERVEAU K12: the greedy pick on the card was not wired into `llvq serve`.
+
+## 2026-12-13. The day's code consolidated after the served gain; $0
+
+- A fresh audit of the day's Rust and scripts found 57 findings, 3 of them blockers
+  ([audit-code-2026-12-13](archive/audit-code-2026-12-13.md)); the small ones were fixed with a test and, where a
+  guarantee was added, a mutant ([inkling-consolidation](mesures/inkling-consolidation-2026-12-13.txt)). No served
+  default, kernel or unit hash moved, and the Mac's bit-identity gates hold.
+- Speculative sampling and the sort-free sampler reached `llvq serve` the same day, at $0 on the Mac: the sampler draws
+  a token in 0.49 ms against 3.07 at T = 1.0
+  ([inkling-sampler-host](mesures/inkling-sampler-host-2026-12-13.txt)), and a replay on recorded rows read the
+  tokens a pass the method gives ([inkling-spec-sampling-replay](mesures/inkling-spec-sampling-replay-2026-12-13.txt)).
+- `inkrun --spec-moe` defaults to `SpecRows::SERVED` (wide) since the wide rows were served; it defaulted to `slot`
+  before, so an older command line without the flag now runs other arms. The reports record `moe`.
+- Replaced in `ETAT.md` §2 and `ROADMAP.md`: a sampled answer decoded one token a step, and speculative sampling was
+  a lead of several days. Replaced in claim D7: its scope said the speculative option was off by default.

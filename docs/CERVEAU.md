@@ -883,7 +883,7 @@ L40S: an edit at 176.9 tok/s (x2.637), reasoning at 124.5 (x1.735), code at 86.5
 for 0.66 GiB more at the peak.
 - Standing: supported (*measured*, one job, three rounds, ratios formed round by round). Scope: L40S, greedy answers
   only, the 24-layer file set of `inkrun`'s headline jobs, `TUNED` with `copy-gate+head`, prompts sent as text and
-  rendered by the server's template; the option is off by default.
+  rendered by the server's template.
 - Evidence: [inkling-perf](mesures/inkling-perf-2026-12-13.txt) lead 3 (30 of 30 answers equal; peak 10.51 GiB
   against 9.85). The head servers of [inkling-dflash2-card](mesures/inkling-dflash2-card-2026-12-13.txt) read
   128.00 / 86.54 / 79.52 / 178.25 tok/s in BF16 (reasoning / code / chat / edit), at other code: reasoning 2.8 % above
