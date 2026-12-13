@@ -5,7 +5,7 @@
 #   Headline: three `llvq serve --local` runs, one after the other, all with int8 attention (`--attn-q8 on`): plain
 #   (`--speculative off`), the head and DFlash2 (`--speculative on`, sampled answers by speculative sampling, the
 #   default of `--speculative-sampling`). Every server names every form option on its command line (deviation D5), so
-#   no arm depends on the image's defaults: the speculative ones `--spec-rows wide --device-pick on --spec-rule steady
+#   no arm depends on the image's defaults: the speculative ones `--spec-rows wide --device-pick on --spec-rule tuned
 #   --speculative-sampling on --attn-q8 on --attn-window full`, the plain one `--speculative off --speculative-sampling
 #   off --attn-q8 on --attn-window full`, and each local file names its `drafter`. Each answers on /api/chat: the greedy identity set (the six held-out prompts,
 #   200 new tokens, round 0 then 3 rounds, and a second turn after each round 0 answer: 30 answers); the sampled timed
@@ -13,7 +13,7 @@
 #   then 3 timed rounds, a seed per request), a sampled second turn and a streamed sampled answer; the distribution set
 #   (one chat prompt, 5 new tokens, T = 1.0, seeds 0 to 299). The card's memory polled every 250 ms. The server's log
 #   line of each sampled answer gives its tokens a pass and its mean ln p.
-#   Diagnostics: one inkrun process in the server's form (wide rows, device pick, STEADY), both drafters, arms plain, auto, auto-copy-gate+head and
+#   Diagnostics: one inkrun process in the server's form (wide rows, device pick, TUNED), both drafters, arms plain, auto, auto-copy-gate+head and
 #   their DFlash2 twins, one held-out prompt a kind, one timed round, greedy. Its plain answers are checked against the
 #   plain server's (the cross-check gate).
 #   The sampler's cost on the card's own CPU (deviation D2): the plain server's greedy answers against its sampled
@@ -35,7 +35,7 @@ cd "$REPO"
 PREREGS=(proofs/preregistration-inkling-sampling-2026-12-13.md)
 FLAVOR=${FLAVOR:-l40sx1}
 SPEC_ROUNDS=3
-STEADY=5,0.8,0,0,8,0,0,1
+TUNED=5,0.8,0,0,8,0,0,0
 MTP_SHA=7c3b651317f01f73bcf4e1dceba66ef8b7e1a1eac6bc171e882e690a4b10a1d2
 MTP_BYTES=635801416
 DFLASH2_SHA=217980ab00d116693fa5946df7bbfd967caf5fac1f529afd541fbd470ddb54ee
@@ -93,8 +93,8 @@ if [ "$DRY" != 1 ]; then
   echo "bucket inputs present; image $IMAGE_SHA"
 fi
 
-PRE=$(printf 'SPEC_PROMPTS_GZ=%q\nSPEC_PROMPTS_SHA=%q\nSERVE_PROMPTS_GZ=%q\nSERVE_PROMPTS_SHA=%q\nMTP_CONFIG_GZ=%q\nMTP_CONFIG_SHA=%q\nDFLASH2_CONFIG_GZ=%q\nDFLASH2_CONFIG_SHA=%q\nCAPS=%q\nSPEC_ROUNDS=%q\nSTEADY=%q\nMTP_SHA=%q\nMTP_BYTES=%q\nDFLASH2_SHA=%q\nDFLASH2_BYTES=%q\nUNEMBED_TABLE_SHA=%q\nEMBED_TABLE_SHA=%q\nTOKENIZER_SHA=%q\nO=%q\nIN=%q\nLAYERS=%q\nTEXTONLY_SHA=%q\nCONFIG_SHA=%q\nTOKENS_SHA=%q\nMANIFEST_SHA=%q\nTEXTONLY_BYTES=%q\nexport HF_HOME=/tmp/hf' \
-  "$SPEC_PROMPTS_GZ" "$SPEC_PROMPTS_SHA" "$SERVE_PROMPTS_GZ" "$SERVE_PROMPTS_SHA" "$MTP_CONFIG_GZ" "$MTP_CONFIG_SHA" "$DFLASH2_CONFIG_GZ" "$DFLASH2_CONFIG_SHA" "$CAPS" "$SPEC_ROUNDS" "$STEADY" "$MTP_SHA" "$MTP_BYTES" "$DFLASH2_SHA" "$DFLASH2_BYTES" "$UNEMBED_TABLE_SHA" "$EMBED_TABLE_SHA" "$TOKENIZER_SHA" "$O" "$IN" "$LAYERS" "$TEXTONLY_SHA" "$CONFIG_SHA" "$TOKENS_SHA" "$MANIFEST_SHA" "$TEXTONLY_BYTES")
+PRE=$(printf 'SPEC_PROMPTS_GZ=%q\nSPEC_PROMPTS_SHA=%q\nSERVE_PROMPTS_GZ=%q\nSERVE_PROMPTS_SHA=%q\nMTP_CONFIG_GZ=%q\nMTP_CONFIG_SHA=%q\nDFLASH2_CONFIG_GZ=%q\nDFLASH2_CONFIG_SHA=%q\nCAPS=%q\nSPEC_ROUNDS=%q\nTUNED=%q\nMTP_SHA=%q\nMTP_BYTES=%q\nDFLASH2_SHA=%q\nDFLASH2_BYTES=%q\nUNEMBED_TABLE_SHA=%q\nEMBED_TABLE_SHA=%q\nTOKENIZER_SHA=%q\nO=%q\nIN=%q\nLAYERS=%q\nTEXTONLY_SHA=%q\nCONFIG_SHA=%q\nTOKENS_SHA=%q\nMANIFEST_SHA=%q\nTEXTONLY_BYTES=%q\nexport HF_HOME=/tmp/hf' \
+  "$SPEC_PROMPTS_GZ" "$SPEC_PROMPTS_SHA" "$SERVE_PROMPTS_GZ" "$SERVE_PROMPTS_SHA" "$MTP_CONFIG_GZ" "$MTP_CONFIG_SHA" "$DFLASH2_CONFIG_GZ" "$DFLASH2_CONFIG_SHA" "$CAPS" "$SPEC_ROUNDS" "$TUNED" "$MTP_SHA" "$MTP_BYTES" "$DFLASH2_SHA" "$DFLASH2_BYTES" "$UNEMBED_TABLE_SHA" "$EMBED_TABLE_SHA" "$TOKENIZER_SHA" "$O" "$IN" "$LAYERS" "$TEXTONLY_SHA" "$CONFIG_SHA" "$TOKENS_SHA" "$MANIFEST_SHA" "$TEXTONLY_BYTES")
 
 IFS= read -r -d '' BODY <<'JOB' || true
 mkdir -p "$O"
@@ -290,14 +290,14 @@ PY
   wait "$smi" 2>/dev/null || true
 }
 # Every form option named (deviation D5). The plain server takes no rows option: `llvq serve` refuses them with
-# `--speculative off`.
+# `--speculative off`. The device pick serves the greedy identity set; a sampled answer never runs under it.
 ATTN=(--attn-q8 on --attn-window full)
-SPEC=(--speculative on --speculative-sampling on --spec-rows wide --device-pick on --spec-rule steady)
+SPEC=(--speculative on --speculative-sampling on --spec-rows wide --device-pick on --spec-rule tuned)
 serve plain head --speculative off --speculative-sampling off "${ATTN[@]}"
 serve head head "${SPEC[@]}" "${ATTN[@]}"
 serve dflash2 dflash2 "${SPEC[@]}" "${ATTN[@]}"
 # The served-form guard: each speculative server's load line names its form, beside the int8 attention.
-WANT='auto rule STEADY (5,0.8,0,0,8,0,0,1), sources copy-gate+head, rows kernels wide, greedy picks on the card (sampled answers on the host)'
+WANT='auto rule TUNED (5,0.8,0,0,8,0,0,0), sources copy-gate+head, rows kernels wide, greedy picks on the card (sampled answers on the host)'
 for n in head dflash2; do
   if grep -q 'attention: int8 g64' "$O/server-$n.log" \
     && grep -F 'speculative: on for greedy answers and for sampled answers (speculative sampling), drafter ' "$O/server-$n.log" | grep -q -F -- "$WANT"; then
@@ -330,7 +330,7 @@ run() {
     --kv-window bounded=1024 --prefill-chunk 512 --attn-chunk 128 \
     --tokens "$L/tokens.json" --mtp "$L/mtp.safetensors" --mtp-config "$L/mtp-config.json" \
     --drafter head,dflash2 --dflash2 "$L/dflash2" --spec-tokenizer "$L/tokenizer.json" \
-    --spec-moe wide --spec-k auto --spec-auto "$STEADY" --device-pick on --spec-draft copy-gate+head --draft-path fused \
+    --spec-moe wide --spec-k auto --spec-auto "$TUNED" --device-pick on --spec-draft copy-gate+head --draft-path fused \
     --spec 1 "$@" \
     --out "$O/inkrun-$arm.json" > "$O/inkrun-$arm.txt" 2>&1
   local r=$?
