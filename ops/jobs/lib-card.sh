@@ -28,8 +28,13 @@ card_prereg_committed() {
 card_bucket_has() {
   local bucket=$1 dir=$2; shift 2
   local f
+  local sub ls
   for f in "$@"; do
-    hf buckets ls "hf://buckets/$bucket/$dir/$(dirname "$f")/" 2>/dev/null | grep -q "/$(basename "$f")\$" \
+    # The listing is captured before it is searched: under pipefail a `grep -q` that exits at its first match can
+    # leave the lister with a broken pipe, and the pipe then reports a failure for a file that is there.
+    sub=$(dirname "$f"); [ "$sub" = . ] && sub= || sub="$sub/"
+    ls=$(hf buckets ls "hf://buckets/$bucket/$dir/$sub" 2>/dev/null || true)
+    printf '%s\n' "$ls" | grep -q "/$(basename "$f")\$" \
       || { echo "refused: $f absent from $dir/" >&2; exit 1; }
   done
 }
