@@ -300,15 +300,17 @@ impl Inkling {
         self.with_spec(self.served_spec(), f)
     }
 
-    /// Run `f` under the form `spec` (its rows kernels and its pick), then put the levers back.
+    /// Run `f` under the form `spec` (its rows kernels, its pick and its pass levers), then put the levers back.
     fn with_spec<R>(&self, spec: super::ServedSpec, f: impl FnOnce() -> Result<R>) -> Result<R> {
         let before = self.levers();
         let lv = spec.levers(before);
         self.set_rows_levers(lv.rows);
         self.set_device_pick(lv.device_pick);
+        self.set_pass_levers(lv.pass);
         let r = f();
         self.set_rows_levers(before.rows);
         self.set_device_pick(before.device_pick);
+        self.set_pass_levers(before.pass);
         r
     }
 

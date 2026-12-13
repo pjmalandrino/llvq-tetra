@@ -177,9 +177,11 @@ card_server_stop() {
 card_served_want() {
   local drafter=$1
   shift
-  local a prev= spec= samp= rows= pick= rule= q8= win=
+  local a prev= spec= samp= rows= pick= rule= q8= win= commit= packs=
   for a in "$@"; do
     case $prev in
+      --fused-commit) commit=$a ;;
+      --fold-packs) packs=$a ;;
       --speculative) spec=$a ;;
       --speculative-sampling) samp=$a ;;
       --spec-rows) rows=$a ;;
@@ -204,7 +206,7 @@ card_served_want() {
     *) echo "refused: --attn-window $win; the served form is full" >&2; return 1 ;;
   esac
   if [ "$spec" = off ]; then
-    if [ -n "$rows$pick$rule" ] || [ "$samp" != off ]; then
+    if [ -n "$rows$pick$rule$commit$packs" ] || [ "$samp" != off ]; then
       echo "refused: --speculative off with an option of the loop; llvq serve refuses it" >&2
       return 1
     fi
@@ -241,7 +243,21 @@ card_served_want() {
     *) echo "refused: drafter $drafter with --speculative on" >&2; return 1 ;;
   esac
   echo "speculative: on for greedy answers$words, $who"
-  echo "auto rule $(printf '%s' "$rule" | tr '[:lower:]' '[:upper:]') ($knobs), sources copy-gate+head, rows kernels $rows, greedy picks $picks"
+  # The pass levers (2026-12-13): named together or not at all; named, the load line ends with them.
+  local pass=
+  if [ -n "$commit$packs" ]; then
+    case $commit in
+      on) pass=', commit fused' ;;
+      off) pass=', commit per ring' ;;
+      *) echo "refused: --fused-commit '$commit'; name --fused-commit and --fold-packs together" >&2; return 1 ;;
+    esac
+    case $packs in
+      on) pass="$pass, packs folded" ;;
+      off) pass="$pass, packs kept" ;;
+      *) echo "refused: --fold-packs '$packs'; name --fused-commit and --fold-packs together" >&2; return 1 ;;
+    esac
+  fi
+  echo "auto rule $(printf '%s' "$rule" | tr '[:lower:]' '[:upper:]') ($knobs), sources copy-gate+head, rows kernels $rows, greedy picks $picks$pass"
 }
 
 # card_served_guard LOG DRAFTER FLAG...: 0 when LOG holds every text card_served_want derives from the flags and

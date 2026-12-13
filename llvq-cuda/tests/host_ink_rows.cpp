@@ -13,7 +13,8 @@
 // not what NVRTC contracts (the card gate compares the logits).
 //
 // stdin : u32 rows[4096], u8 pref[128], u16 br[1024], u8 suf[128], f32 invnorm[32]
-//         then one command (u32 tag, then its arguments)
+//         then one command (u32 tag, then its arguments); `K` (the commit of a
+//         pass in one launch, `ink_commit.cu`) compares ring copies, not rows.
 // stdout: u64 count of the rows output's words still holding the poison,
 //         u64 bytes of the served output, the served output, the rows output.
 
@@ -87,6 +88,11 @@ namespace gr {
 }  // namespace gr
 #undef __shared__
 #define __shared__
+
+// ---- the commit of a pass in one launch (lead C, 2026-12-13) ----------------
+namespace cm {
+#include "../../llvq-llm/kernels/ink_commit.cu"
+}  // namespace cm
 
 // ---- I/O --------------------------------------------------------------------
 template <typename T>
@@ -902,6 +908,56 @@ static void cmd_moe(Out& o) {
     (void)s_act;
 }
 
+// `K`: the commit of a rows pass. The served side runs, in the list's order,
+// one `ad_kv_commit` or `glue_ring_commit` a ring, with the arguments the
+// served commit gives them; the rows side runs `ink_ring_commit` once over the
+// table (`inkling::commit_table::plan`), whose addresses are byte offsets into
+// the arena, relocated here onto the rows side's copy. Both arenas are written.
+//
+// u32 arena floats, f32 arena[..]; u32 launches, then each: u32 kind (0 the
+// attention's ad_kv_commit, 1 the glue's glue_ring_commit), ring offset, source
+// offset (floats), c, taps, pos, n, stride, off; u32 table words, the words;
+// u32 blocks a copy.
+static void cmd_commit(Out& o) {
+    const u32 nf = rd1<u32>();
+    const auto arena = rd<float>(nf);
+    const u32 nl = rd1<u32>();
+    auto served = arena;
+    for (u32 i = 0; i < nl; i++) {
+        const auto a = rd<u32>(9);
+        const u32 kind = a[0], c = a[3], taps = a[4], pos = a[5], n = a[6], stride = a[7], off = a[8];
+        float* ring = served.data() + a[1];
+        const float* src = served.data() + a[2];
+        if (kind == 0) {
+            hostgrid::launch_seq((c + 255) / 256, 256, [&] { ia::ad_kv_commit(ring, src, c, taps, pos, n, stride, off); });
+        } else {
+            if (stride != c || off != 0) {
+                std::fprintf(stderr, "host_ink_rows: a glue commit reads rows of its width from 0\n");
+                std::exit(2);
+            }
+            hostgrid::launch_seq((c + 255) / 256, 256, [&] { gr::glue_ring_commit(ring, src, c, taps, pos, n); });
+        }
+    }
+    const u32 nw = rd1<u32>();
+    auto words = rd<u32>(nw);
+    const u32 bpe = rd1<u32>();
+    auto rows = arena;
+    const unsigned long long base = (unsigned long long)(uintptr_t)rows.data();
+    for (u32 d = 0; d + 10 <= nw; d += 10) {
+        for (u32 w = 0; w < 4; w += 2) {
+            const unsigned long long at = base + ((unsigned long long)words[d + w + 1] << 32 | words[d + w]);
+            words[d + w] = (u32)at;
+            words[d + w + 1] = (u32)(at >> 32);
+        }
+    }
+    const u32 entries = nw / 10;
+    if (entries) {
+        hostgrid::launch_seq(entries * bpe, 256, [&] { cm::ink_ring_commit(words.data(), entries, bpe); });
+    }
+    o.s(served);
+    o.r(rows);
+}
+
 int main() {
     g_rows = rd<u32>(4096);
     g_pref = rd<unsigned char>(128);
@@ -916,6 +972,7 @@ int main() {
         case 'A': cmd_attn(o); break;
         case 'M': cmd_moe(o); break;
         case 'H': cmd_head(o); break;
+        case 'K': cmd_commit(o); break;
         default:
             std::fprintf(stderr, "host_ink_rows: unknown command %u\n", tag);
             return 2;

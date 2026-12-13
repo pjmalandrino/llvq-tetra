@@ -600,7 +600,7 @@ fn long_prompt(backend: Backend, fused: bool) -> LongPrompt {
 // `InkOptions`, built once by `InkOptions::of` and carried to every load (`engine::DeviceLoader`), every default
 // stated once in `options::defaults`. What follows names them for this crate, with the build as `Backend`.
 pub use llvq_llm::inkling::options::{
-    parse_attn_q8, parse_attn_window, parse_device_pick, parse_p1, parse_spec_rows, parse_spec_rule, parse_speculative,
+    parse_attn_q8, parse_attn_window, parse_device_pick, parse_fold_packs, parse_fused_commit, parse_p1, parse_spec_rows, parse_spec_rule, parse_speculative,
     parse_speculative_sampling, spec_line, spec_options_without_loop, Asked, AttnWindow, Door, InkOptions, Resolved,
     ATTN_Q8_SERVED_ON_CUDA, SPECULATIVE_SERVED_ON_CUDA,
 };
@@ -2290,16 +2290,28 @@ mod tests {
             assert!(parse_spec_rule(bad).unwrap_err().contains("--spec-rule"), "{bad}");
         }
         assert_eq!(InkOptions::default().spec(Door::Serve), ServedSpec::SERVED, "nothing given reads the served form");
-        let old = ServedSpec { rows: SpecRows::Shared, device_pick: false, rule: SpecRule::Tuned };
+        let old = ServedSpec { rows: SpecRows::Shared, device_pick: false, rule: SpecRule::Tuned, ..ServedSpec::SERVED };
         assert_eq!(
             spec_line(&old, "copy-gate+head"),
-            "auto rule TUNED (5,0.8,0,0,8,0,0,0), sources copy-gate+head, rows kernels shared, greedy picks on the host"
+            "auto rule TUNED (5,0.8,0,0,8,0,0,0), sources copy-gate+head, rows kernels shared, greedy picks on the host, commit per ring, packs kept"
         );
-        let new = ServedSpec { rows: SpecRows::Wide, device_pick: true, rule: SpecRule::Steady };
+        let new = ServedSpec { rows: SpecRows::Wide, device_pick: true, rule: SpecRule::Steady, ..ServedSpec::SERVED };
         assert_eq!(
             spec_line(&new, "copy-gate+head"),
-            "auto rule STEADY (5,0.8,0,0,8,0,0,1), sources copy-gate+head, rows kernels wide, greedy picks on the card (sampled answers on the host)"
+            "auto rule STEADY (5,0.8,0,0,8,0,0,1), sources copy-gate+head, rows kernels wide, greedy picks on the card (sampled answers on the host), commit per ring, packs kept"
         );
+        let pass = ServedSpec { pass: llvq_llm::inkling::PassLevers { fused_commit: true, fold_packs: false }, ..ServedSpec::SERVED };
+        assert!(spec_line(&pass, "copy-gate+head").ends_with(", commit fused, packs kept"));
+        let pass = ServedSpec { pass: llvq_llm::inkling::PassLevers { fused_commit: false, fold_packs: true }, ..ServedSpec::SERVED };
+        assert!(spec_line(&pass, "copy-gate+head").ends_with(", commit per ring, packs folded"));
+        assert_eq!(parse_fold_packs("on"), Ok(true));
+        for bad in ["", "On", "fold", "1"] {
+            assert!(parse_fold_packs(bad).unwrap_err().contains("--fold-packs"), "{bad}");
+        }
+        assert_eq!(parse_fused_commit("on"), Ok(true));
+        for bad in ["", "On", "fused", "1"] {
+            assert!(parse_fused_commit(bad).unwrap_err().contains("--fused-commit"), "{bad}");
+        }
     }
 
     /// An option of the speculative loop on a load that decodes one token a step is refused by name, with the

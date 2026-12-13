@@ -223,6 +223,91 @@ fn once_rows_equal_the_one_row_kernel() {
     }
 }
 
+/// The same output case with the gate pack folded (lead D): `f` (int8 wide),
+/// `g` (int8 dequantize-once), against the pack then the served wide kernel.
+fn folded(mut c: Case, tag: u8) -> Case {
+    assert_eq!(c.cmd[0], b'O');
+    c.cmd[0] = tag;
+    c.name = format!("folded {} {}", tag as char, c.name);
+    c
+}
+
+/// The BF16 twin of [`folded`] (`b`): `ad_out_rows_wg` against the pack then `ad_out_rows_w`, BF16 weights over
+/// the range of the floats the cases draw.
+fn folded_bf16(din: u32, rows: u32, t: u32, av_stride: u32, g_stride: u32, seed: u64) -> Case {
+    let mut cmd = vec![b'b'];
+    u32s(&[din, rows, t, av_stride, g_stride], &mut cmd);
+    floats((t * av_stride) as usize, seed + 1, &mut cmd, |v| v);
+    floats((t * g_stride) as usize, seed + 2, &mut cmd, |v| 1.0 / (1.0 + (-v).exp()));
+    let mut w = vec![];
+    floats((rows * din) as usize, seed + 3, &mut w, |v| v * 0.1);
+    for f in w.chunks(4) {
+        cmd.extend(&f[2..4]);
+    }
+    Case { name: format!("folded bf16 din {din} rows {rows} t {t} strides {av_stride} {g_stride}"), cmd }
+}
+
+/// The products case on the unpacked rows (`x`, lead D: the x pack skipped).
+fn unpacked(mut c: Case) -> Case {
+    assert_eq!(c.cmd[0], b'P');
+    c.cmd[0] = b'x';
+    c.name = format!("unpacked {}", c.name);
+    c
+}
+
+fn fold_cases() -> Vec<Case> {
+    let mut v = vec![];
+    for tag in [b'f', b'g'] {
+        v.extend(out_cases().into_iter().map(|c| folded(c, tag)));
+    }
+    v.push(folded_bf16(DIN, 24, 8, DIN + 64, DIN + 320, 31));
+    v.push(folded_bf16(1088, 13, 3, 1088, 1600, 32));
+    v.push(folded_bf16(DIN, 9, 1, DIN, DIN + 8, 33));
+    v.extend(product_cases().into_iter().map(unpacked));
+    v
+}
+
+#[test]
+fn folded_packs_equal_the_packed_forms() {
+    for c in fold_cases() {
+        check(&c);
+    }
+}
+
+#[test]
+#[cfg_attr(debug_assertions, ignore)]
+fn every_fold_kernel_has_a_killed_mutant() {
+    const F: &str = "llvq-llm/kernels/ink_attn_rows_fold.cu";
+    let f = || vec![folded(out(DIN, 24, 8, DIN + 64, DIN + 320, 21), b'f')];
+    let g = || vec![folded(out(DIN, 24, 8, DIN + 64, DIN + 320, 21), b'g')];
+    let b = || vec![folded_bf16(DIN, 24, 8, DIN + 64, DIN + 320, 31)];
+    let mutants: Vec<Mutant> = vec![
+        // the gate left out of the eight-wide load
+        ("f_gate8", vec![(F, "x[k] = __fmul_rn(av[k], gv[k]); }\n}\n\n// Sixteen", "x[k] = av[k]; }\n}\n\n// Sixteen")], b()),
+        // the sixteen-wide load pairs each value with another gate of its chunk
+        ("f_gate16", vec![(F, "x[k] = __fmul_rn(av[k], gv[k]); }\n}\n\n// `ad_out_rows_w`", "x[k] = __fmul_rn(av[k], gv[15u - k]); }\n}\n\n// `ad_out_rows_w`")], f()),
+        // the gates read at the attention outputs' stride
+        ("f_g_stride_w", vec![(F, "gate + (unsigned long long)t * g_stride + 8u * i", "gate + (unsigned long long)t * a_stride + 8u * i")], b()),
+        ("f_g_stride_q8w", vec![(F, "gate + (unsigned long long)t * g_stride + 16u * i, x);", "gate + (unsigned long long)t * a_stride + 16u * i, x);")], f()),
+        ("f_g_stride_q8d", vec![(F, "gate + 16u * i + (unsigned long long)t * g_stride, xs);", "gate + 16u * i + (unsigned long long)t * a_stride, xs);")], g()),
+        // every row reads row 0's attention output
+        ("f_a_row_q8d", vec![(F, "xg16_load(a + 16u * i + (unsigned long long)t * a_stride,", "xg16_load(a + 16u * i,")], g()),
+        // the last row never stored
+        ("f_nrows_q8w", vec![(F, "if (lane == 0u) { out[(unsigned long long)t * rows + r] = s; }\n        }\n    }\n}\n\n// `ad_out_rows_q8d`", "if (lane == 0u && t + 1u < nrows) { out[(unsigned long long)t * rows + r] = s; }\n        }\n    }\n}\n\n// `ad_out_rows_q8d`")], f()),
+        // the chain in another order
+        ("f_order_q8d", vec![(F, "acc[t] = q8_fma16(wq, xs, acc[t]);", "acc[t] = acc[t] + q8_fma16(wq, xs, 0.0f);")], g()),
+    ];
+    let mut survivors = vec![];
+    for (tag, edits, cases) in &mutants {
+        let tree = common::mutant_tree("inkfold", tag, edits);
+        let bin = build(tree.path(), tag);
+        if !cases.iter().any(|c| killed(&bin, c)) {
+            survivors.push(*tag);
+        }
+    }
+    assert!(survivors.is_empty(), "mutants survived: {survivors:?} of {}", mutants.len());
+}
+
 const R: &str = "llvq-llm/kernels/ink_attn_rows_q8.cu";
 const RB: &str = "llvq-llm/kernels/ink_attn_rows.cu";
 

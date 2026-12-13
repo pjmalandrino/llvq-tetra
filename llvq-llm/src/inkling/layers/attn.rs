@@ -705,6 +705,35 @@ impl AttnWeights {
         d.kernels.kv_commit(&d.w, &mut slot.rings, p, t, n)?;
         cache.truncate_kv(len0 + n)
     }
+
+    /// The key and value rings of a [`Self::forward_dense_rows`] call as the fused commit's table names them, with
+    /// where each reads the products `p` (lead C): `(key, value, products, row width, key offset, value offset)`.
+    /// Refused as [`Self::commit_rows`] refuses. Read, not moved: [`Self::commit_settle`] follows the launch.
+    #[allow(clippy::type_complexity)]
+    pub(crate) fn commit_visit(
+        &self,
+        cache: &SlotCache,
+        p: &Tensor,
+        len0: usize,
+        t: usize,
+        stream: &std::sync::Arc<candle_core::cuda_backend::cudarc::driver::CudaStream>,
+    ) -> Result<(crate::inkling::commit_table::RingAt, crate::inkling::commit_table::RingAt, crate::inkling::commit_table::SrcAt, usize, usize, usize)> {
+        let Some(d) = &self.dense else { candle_core::bail!("rows attention: the block has no dense kernels") };
+        if cache.len() != len0 + t {
+            candle_core::bail!("rows attention commit: {t} rows at {len0}, the slot holds {}", cache.len());
+        }
+        let Some(slot) = cache.attn.as_ref() else { candle_core::bail!("rows attention commit: no rings") };
+        let (k, v, stride, off_k, off_v) = super::super::attn_dense::AttnDense::kv_commit_at(&d.w, &slot.rings, stream);
+        Ok((k, v, crate::inkling::commit_cuda::src_at(p, stream)?, stride, off_k, off_v))
+    }
+
+    /// What [`Self::commit_rows`] leaves once the fused commit has copied the rings: the rings' oldest row at 0 (a
+    /// commit of at least one row), the cache cut to `len0 + n`.
+    pub(crate) fn commit_settle(&self, cache: &mut SlotCache, len0: usize, n: usize) -> Result<()> {
+        let Some(slot) = cache.attn.as_mut() else { candle_core::bail!("rows attention commit: no rings") };
+        super::super::attn_dense::AttnDense::kv_settle(&mut slot.rings, n);
+        cache.truncate_kv(len0 + n)
+    }
 }
 
 /// One attention matrix as a candle attention call reads it: an f32

@@ -16,6 +16,15 @@
 //       `ad_products_rows_q8w` or `ad_out_rows_q8w`
 //   'd', 'e' the same as 'p', 'o' through the dequantize-once forms
 //       `ad_products_rows_q8d` and `ad_out_rows_q8d`
+//   'f', 'g' the arguments of 'O'; the gate pack folded (lead D,
+//       `ink_attn_rows_fold.cu`): `ad_out_rows_q8wg` or `ad_out_rows_q8dg`
+//       on the rows side, the pack then `ad_out_rows_q8w` or `ad_out_rows_q8d`
+//       on the other, in place of the one-row kernel
+//   'b' the BF16 twin: u32 din, rows, t, av_stride, g_stride; f32 av, gate;
+//       u32 w[rows * din / 2]; `ad_out_rows_wg` against the pack then
+//       `ad_out_rows_w`
+//   'x' the arguments of 'P'; `ad_products_rows_q8w` on the unpacked rows
+//       (the x pack skipped, lead D) against the pack then the same kernel
 // stdout: u64 count of the rows output's words still holding the poison,
 //         u64 the same for the one-row outputs, then the rows output (f32,
 //         t * rows), then the one-row outputs (f32, t * rows).
@@ -37,6 +46,7 @@ namespace ia {
 #include "../../llvq-llm/kernels/ink_attn_q8.cu"
 #include "../../llvq-llm/kernels/ink_attn_rows_q8.cu"
 #include "../../llvq-llm/kernels/ink_attn_rows.cu"
+#include "../../llvq-llm/kernels/ink_attn_rows_fold.cu"
 }  // namespace ia
 #undef __shared__
 #define __shared__
@@ -95,6 +105,68 @@ static std::vector<float> poisoned(size_t n) {
 
 int main() {
     const unsigned char tag = rd1<unsigned char>();
+    if (tag == 'f' || tag == 'g' || tag == 'b') {
+        const u32 din = rd1<u32>(), rows = rd1<u32>(), t = rd1<u32>(), av_stride = rd1<u32>(), g_stride = rd1<u32>();
+        auto av = rd<float>((size_t)t * av_stride);
+        auto gate = rd<float>((size_t)t * g_stride);
+        std::vector<uint4> codes;
+        std::vector<u32> pairs;
+        if (tag == 'b') {
+            codes = codes16((size_t)rows * din * 2);
+        } else {
+            codes = codes16((size_t)rows * din);
+            pairs = rd<u32>((size_t)rows * din / 64);
+        }
+        const u32* c = reinterpret_cast<const u32*>(codes.data());
+        auto folded = poisoned((size_t)t * rows);
+        hostgrid::launch_seq((rows + 7) / 8, MV_TG, [&] {
+            if (tag == 'b') {
+                ia::ad_out_rows_wg(av.data(), gate.data(), c, folded.data(), din, rows, t, av_stride, g_stride);
+            } else if (tag == 'g') {
+                ia::ad_out_rows_q8dg(av.data(), gate.data(), c, pairs.data(), folded.data(), din, rows, t, av_stride, g_stride);
+            } else {
+                ia::ad_out_rows_q8wg(av.data(), gate.data(), c, pairs.data(), folded.data(), din, rows, t, av_stride, g_stride);
+            }
+        });
+        auto xg = poisoned((size_t)t * din);
+        hostgrid::launch_seq((t * din + 255) / 256, 256, [&] {
+            ia::ad_pack_rows(av.data(), gate.data(), xg.data(), din, t, av_stride, g_stride, 1u);
+        });
+        auto packed = poisoned((size_t)t * rows);
+        hostgrid::launch_seq((rows + 7) / 8, MV_TG, [&] {
+            if (tag == 'b') {
+                ia::ad_out_rows_w(xg.data(), c, packed.data(), din, rows, t);
+            } else if (tag == 'g') {
+                ia::ad_out_rows_q8d(xg.data(), c, pairs.data(), packed.data(), din, rows, t);
+            } else {
+                ia::ad_out_rows_q8w(xg.data(), c, pairs.data(), packed.data(), din, rows, t);
+            }
+        });
+        emit(folded, packed);
+        return 0;
+    }
+    if (tag == 'x') {
+        const u32 h = rd1<u32>(), rows = rd1<u32>(), q_rows = rd1<u32>(), k_rows = rd1<u32>();
+        const u32 t = rd1<u32>(), x_stride = rd1<u32>(), xk_off = rd1<u32>(), xv_off = rd1<u32>();
+        auto x = rd<float>((size_t)t * x_stride);
+        auto codes = codes16((size_t)rows * h);
+        auto pairs = rd<u32>((size_t)rows * h / 64);
+        const u32* c = reinterpret_cast<const u32*>(codes.data());
+        auto direct = poisoned((size_t)t * rows);
+        hostgrid::launch_seq((rows + 7) / 8, MV_TG, [&] {
+            ia::ad_products_rows_q8w(x.data(), c, pairs.data(), direct.data(), h, rows, q_rows, k_rows, t, x_stride, xk_off, xv_off);
+        });
+        auto xw = poisoned((size_t)t * x_stride);
+        hostgrid::launch_seq((t * x_stride + 255) / 256, 256, [&] {
+            ia::ad_pack_rows(x.data(), x.data(), xw.data(), x_stride, t, x_stride, 0u, 0u);
+        });
+        auto packed = poisoned((size_t)t * rows);
+        hostgrid::launch_seq((rows + 7) / 8, MV_TG, [&] {
+            ia::ad_products_rows_q8w(xw.data(), c, pairs.data(), packed.data(), h, rows, q_rows, k_rows, t, x_stride, xk_off, xv_off);
+        });
+        emit(direct, packed);
+        return 0;
+    }
     const bool once = tag == 'd' || tag == 'e';
     const bool wide = tag == 'p' || tag == 'o' || once;
     if (tag == 'P' || tag == 'p' || tag == 'd') {

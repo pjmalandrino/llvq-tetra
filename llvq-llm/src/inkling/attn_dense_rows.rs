@@ -16,7 +16,7 @@ use super::{tau_of, Arg, AttnDense, AttnDenseWeights, KvRing, KvRings, Launch, P
 use crate::inkling::levers::{AttnRowsForm, Levers};
 use crate::inkling::ROWS_MAX;
 
-const SRC_ROWS_Q8_CUDA: &str = include_str!("../../kernels/ink_attn_rows_q8.cu");
+use crate::inkling::units::ATTN_ROWS_Q8_CU as SRC_ROWS_Q8_CUDA;
 
 /// The functions of `ink_attn_rows.cu`, compiled for one device.
 pub struct AttnRowsKernels {
@@ -39,6 +39,23 @@ pub struct AttnRowsQ8Kernels {
     products_d: Pipe,
     out_d: Pipe,
     _module: llvq_cuda::gpu::Cuda,
+}
+
+/// The folded output projections of `ink_attn_rows_fold.cu` (lead D), compiled for one device.
+pub struct AttnRowsFoldKernels {
+    out_wg: Pipe,
+    out_q8wg: Pipe,
+    out_q8dg: Pipe,
+    _module: llvq_cuda::gpu::Cuda,
+}
+
+/// Whether `t` starts on 16 bytes on the device, as the 16-byte loads of the wide forms read it unpacked.
+fn on_16_bytes(t: &Tensor) -> Result<bool> {
+    let Device::Cuda(dev) = t.device() else { return Ok(false) };
+    if !t.is_contiguous() || t.dtype() != candle_core::DType::F32 {
+        return Ok(false);
+    }
+    Ok(crate::inkling::commit_cuda::src_at(t, &dev.cuda_stream())?.addr.is_multiple_of(16))
 }
 
 /// What [`AttnDense::stage_in_rows`] returns: the products and the finished
@@ -141,6 +158,20 @@ impl AttnDense {
         Ok(self.rows_q8.get_or_init(|| k))
     }
 
+    /// Compile the folded output projections (`AttnUnit::RowsFold`), once.
+    pub fn fold_kernels(&self, device: &Device) -> Result<&AttnRowsFoldKernels> {
+        if let Some(k) = self.rows_fold.get() {
+            return Ok(k);
+        }
+        let Device::Cuda(dev) = device else { candle_core::bail!("the folded attention rows want a CUDA device") };
+        let src = llvq_cuda::gpu::KernelSource::new(&[crate::inkling::units::attn(crate::inkling::units::AttnUnit::RowsFold).as_str()]);
+        println!("NVRTC attn rows fold unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
+        let module = llvq_cuda::gpu::Cuda::on_stream(dev.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
+        let f = |n: &str| module.func(n).map_err(candle_core::Error::msg);
+        let k = AttnRowsFoldKernels { out_wg: f("ad_out_rows_wg")?, out_q8wg: f("ad_out_rows_q8wg")?, out_q8dg: f("ad_out_rows_q8dg")?, _module: module };
+        Ok(self.rows_fold.get_or_init(|| k))
+    }
+
     /// Launches 1 and 2 for T rows at absolute positions `pos0..pos0 + T`:
     /// `x` `[T, nout, hidden]` (`nout` 1: one input; 3: query, key, value).
     /// The rings are read, not moved.
@@ -170,7 +201,14 @@ impl AttnDense {
             // The rows packed from a fresh allocation, then the products on
             // 16-byte loads (`ink_attn_rows.cu`, the wide forms).
             let n = nout * h;
-            let xp = x.apply_op1_no_bwd(&pack_launch(k, "attn-dense-pack-rows", n, t, n, 0, false, None))?;
+            // Lead D: the pack is a copy into a buffer whose rows start on 16 bytes. Rows that already do (the
+            // input on 16 bytes, its width a multiple of four floats) are read in place: the same values at the
+            // same offsets, so the same products, with one launch and one buffer fewer.
+            let xp = if lv.pass.fold_packs && h.is_multiple_of(4) && on_16_bytes(&x)? {
+                x.clone()
+            } else {
+                x.apply_op1_no_bwd(&pack_launch(k, "attn-dense-pack-rows", n, t, n, 0, false, None))?
+            };
             let prod = if w.use_q8() {
                 let q = w.q8.as_ref().expect("use_q8");
                 let kq = self.rows_q8_kernels(x.device())?;
@@ -314,8 +352,38 @@ impl AttnDense {
         if lv.rows.wide {
             // Each row's `a * gate` packed by the same rounded product, then
             // the projection on 16-byte loads.
+            let a = a.contiguous()?;
+            if lv.pass.fold_packs && a_stride.is_multiple_of(4) && st.out.is_multiple_of(4) && on_16_bytes(&a)? && on_16_bytes(&gate)? {
+                // Lead D: the gate pack folded into the projection, each product formed by the same `__fmul_rn`
+                // on the same 16-byte loads before the same dot (`ink_attn_rows_fold.cu`).
+                let kf = self.fold_kernels(a.device())?;
+                let args = Words::default().u(din).u(w.hidden).u(t).u(a_stride).u(st.out);
+                let gate_arg = Arg::Tensor(&gate, gate.elem_count());
+                let op = if w.use_q8() {
+                    let q = w.q8.as_ref().expect("use_q8");
+                    let once = form == AttnRowsForm::Q8Once;
+                    Launch {
+                        name: if once { "attn-dense-out-rows-q8dg" } else { "attn-dense-out-rows-q8wg" },
+                        pipe: if once { &kf.out_q8dg } else { &kf.out_q8wg },
+                        args: vec![Arg::Primary, gate_arg, Arg::Owned(&q.wo_codes, false), Arg::Owned(&q.wo_pairs, false), Arg::Out, Arg::Bytes(args)],
+                        out_elems: t * w.hidden,
+                        out_shape: Shape::from((t, w.hidden)),
+                        grid: (w.hidden.div_ceil(MV_TG / 32), MV_TG),
+                    }
+                } else {
+                    Launch {
+                        name: "attn-dense-out-rows-wg",
+                        pipe: &kf.out_wg,
+                        args: vec![Arg::Primary, gate_arg, Arg::Owned(w.bf16_wo()?, false), Arg::Out, Arg::Bytes(args)],
+                        out_elems: t * w.hidden,
+                        out_shape: Shape::from((t, w.hidden)),
+                        grid: (w.hidden.div_ceil(MV_TG / 32), MV_TG),
+                    }
+                };
+                return a.apply_op1_no_bwd(&op);
+            }
             let k = self.rows_kernels(a.device())?;
-            let xg = a.contiguous()?.apply_op1_no_bwd(&pack_launch(k, "attn-dense-pack-gate-rows", din, t, a_stride, st.out, true, Some(&gate)))?;
+            let xg = a.apply_op1_no_bwd(&pack_launch(k, "attn-dense-pack-gate-rows", din, t, a_stride, st.out, true, Some(&gate)))?;
             let args = Words::default().u(din).u(w.hidden).u(t);
             let op = if w.use_q8() {
                 let q = w.q8.as_ref().expect("use_q8");
@@ -370,6 +438,27 @@ impl AttnDense {
             }
         };
         a.contiguous()?.apply_op1_no_bwd(&op)
+    }
+
+    /// The key and value rings of `w` as the fused commit's table names them, with where [`Self::kv_commit`] reads
+    /// each from the products: `(key, value, products row width, key offset, value offset)`. Read, not moved.
+    pub fn kv_commit_at(
+        w: &AttnDenseWeights,
+        rings: &KvRings,
+        stream: &std::sync::Arc<candle_core::cuda_backend::cudarc::driver::CudaStream>,
+    ) -> (crate::inkling::commit_table::RingAt, crate::inkling::commit_table::RingAt, usize, usize, usize) {
+        let at = |r: &KvRing| crate::inkling::commit_table::RingAt { addr: r.buf.addr(stream), taps: r.taps, c: r.c, pos: r.pos };
+        let l = &w.lay;
+        (at(&rings.k), at(&rings.v), l.rows, l.off_k, l.off_v)
+    }
+
+    /// What [`Self::kv_commit`] leaves beside the rings' contents once the fused commit has copied them: each oldest
+    /// row at 0 after a commit of at least one row, nothing after a commit of none.
+    pub fn kv_settle(rings: &mut KvRings, n: usize) {
+        if n > 0 {
+            rings.k.pos = 0;
+            rings.v.pos = 0;
+        }
     }
 
     /// Move both rings past the first `n` rows of `st`: the states n one-row
