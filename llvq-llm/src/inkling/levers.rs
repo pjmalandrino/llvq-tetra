@@ -132,6 +132,64 @@ impl Levers {
     }
 }
 
+/// The rows kernels of the server's speculative passes (`llvq serve --spec-rows`, `inkrun --spec-moe`): the wide
+/// kernels, or the wide kernels with each expert of the rows' union read once for every slot naming it. Both keep
+/// every bit of the one-row step (host replays, `inkrun --rows-ab` commit checks); they differ in time only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SpecRows {
+    Wide,
+    Shared,
+}
+
+impl SpecRows {
+    /// The form the server runs when `--spec-rows` is not given.
+    pub const SERVED: SpecRows = SpecRows::Shared;
+
+    /// The rows levers of the form.
+    pub const fn levers(self) -> RowsLevers {
+        match self {
+            SpecRows::Wide => RowsLevers { wide: true, shared: false, union: false, once: false },
+            SpecRows::Shared => RowsLevers { wide: true, shared: true, union: false, once: false },
+        }
+    }
+
+    /// `wide` or `shared`, as the option and `inkrun --spec-moe` name it.
+    pub fn name(self) -> &'static str {
+        match self {
+            SpecRows::Wide => "wide",
+            SpecRows::Shared => "shared",
+        }
+    }
+
+    /// The form named `v`, else `None`.
+    pub fn parse(v: &str) -> Option<SpecRows> {
+        match v {
+            "wide" => Some(SpecRows::Wide),
+            "shared" => Some(SpecRows::Shared),
+            _ => None,
+        }
+    }
+}
+
+/// How the server's speculative loop runs (`llvq serve`, `Inkling::decode_served_spec`): one value a model, set at
+/// load from the server's options. Each field keeps the tokens of the plain loop.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ServedSpec {
+    /// The rows kernels of every rows pass.
+    pub rows: SpecRows,
+}
+
+impl ServedSpec {
+    /// What the server runs when no option is given.
+    pub const SERVED: ServedSpec = ServedSpec { rows: SpecRows::SERVED };
+}
+
+impl Default for ServedSpec {
+    fn default() -> Self {
+        ServedSpec::SERVED
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::levers_recorded::RECORDED;
@@ -204,6 +262,8 @@ mod tests {
             ("base auto", Levers { rows: auto, ..Levers::SERVED }, true, false, true),
             ("q8five plain", q8five, false, true, false),
             ("q8five auto", Levers { rows: auto, ..q8five }, true, true, true),
+            ("served spec shared", served_spec(&with_rows(SpecRows::Shared)), true, true, true),
+            ("served spec wide", served_spec(&with_rows(SpecRows::Wide)), true, true, true),
         ];
         assert_eq!(configs.len(), RECORDED.len());
         for ((name, lv, rows, q8, draft), r) in configs.into_iter().zip(&RECORDED) {
@@ -214,6 +274,46 @@ mod tests {
             let want: Vec<(&str, String)> = r.units.iter().map(|&(u, h)| (u, h.to_string())).collect();
             assert_eq!(units(&lv, rows, q8, draft), want, "{name}: units");
         }
+    }
+
+    /// The served speculative form with the rows form `r`, the other fields served.
+    fn with_rows(r: SpecRows) -> ServedSpec {
+        let mut s = ServedSpec::SERVED;
+        s.rows = r;
+        s
+    }
+
+    /// The levers a rows pass of the server's speculative loop runs under `spec`, the model loaded as the server
+    /// loads it (int8 attention alone, no phase 1 lever): `Inkling::decode_served_spec` sets the rows kernels.
+    fn served_spec(spec: &ServedSpec) -> Levers {
+        Levers { rows: spec.rows.levers(), ..Levers::SERVED }
+    }
+
+    /// The server's speculative form selects one recorded configuration, the one its name says: a change of the
+    /// served default lands on a recorded selection or fails here.
+    #[test]
+    fn the_served_spec_selects_a_recorded_configuration() {
+        let s = ServedSpec::SERVED;
+        let name = format!("served spec {}", s.rows.name());
+        let r = RECORDED.iter().find(|r| r.config == name).unwrap_or_else(|| panic!("{name}: not recorded"));
+        let want: Vec<(&str, String)> = r.kernels.iter().map(|&(s, k)| (s, k.to_string())).collect();
+        assert_eq!(selection(&served_spec(&s), true, false, true), want, "{name}: kernels");
+        let want: Vec<(&str, String)> = r.units.iter().map(|&(u, h)| (u, h.to_string())).collect();
+        assert_eq!(units(&served_spec(&s), true, true, true), want, "{name}: units");
+    }
+
+    /// Each rows form is named as it parses, the two differ in `shared` alone, and any other name is refused.
+    #[test]
+    fn the_spec_rows_forms_parse_by_name() {
+        for f in [SpecRows::Wide, SpecRows::Shared] {
+            assert_eq!(SpecRows::parse(f.name()), Some(f));
+            assert!(f.levers().wide && !f.levers().union && !f.levers().once);
+        }
+        assert!(SpecRows::Shared.levers().shared && !SpecRows::Wide.levers().shared);
+        for v in ["slot", "union", "both", "Wide", ""] {
+            assert_eq!(SpecRows::parse(v), None, "{v}");
+        }
+        assert_eq!(ServedSpec::default(), ServedSpec::SERVED);
     }
 
     /// The served value is every lever off, and the default is the served value.

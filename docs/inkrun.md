@@ -36,8 +36,9 @@ These flags choose a form the runtime also serves, or one a served config may na
 `--spec R` runs the speculative arms of the decode engine (`llvq_llm::decode`) for `R` timed rounds after one discarded
 round, the arms interleaved and rotated a prompt and a round. Every arm's tokens are compared with the plain arm's
 of the same round (the token gate, `gate_identical`). `llvq serve` runs one of these arms, the auto
-rule `TUNED` with `copy-gate+head` on the wide and shared rows kernels, by default on CUDA when the local file names
-the drafter since 2026-12-13 (`--speculative off` turns it off); the others are bench arms.
+rule `TUNED` with `copy-gate+head` on the rows kernels `SpecRows::SERVED` names (`--spec-rows wide|shared`), by
+default on CUDA when the local file names the drafter since 2026-12-13 (`--speculative off` turns it off); the others
+are bench arms.
 
 | flag | what it sets |
 |---|---|
@@ -46,7 +47,7 @@ the drafter since 2026-12-13 (`--speculative off` turns it off); the others are 
 | `--spec-k` | `k` drafts a pass for fixed-k arms, or `auto` for the auto rule |
 | `--spec-auto` | the CUDA rule's knobs, `kmax,stop_p,plain_run[,kmin,prior,count_draft[,ledger]]` (`decode::AutoK::parse`); `5,0.8,0,0,8,0` is the headline rule; a seventh field above 0 idles the head that many passes once its realised rate falls under a plain step's (`Calibrated::ledger`); dropped on 2026-12-13 (+0.002 on w0 against a +0.03 bar, `ETAT.md` §6), so keep it at 0 |
 | `--spec-draft` | the draft sources of the auto arms: `head`, `copy`, `copy+head`, `copy-follow`, `copy-follow+head`, `copy-gate`, `copy-gate+head` |
-| `--spec-moe` | the routed experts of the rows pass: `slot`, `union`, `wide`, `shared` (comma-separated, each a set of arms) |
+| `--spec-moe` | the routed experts of the rows pass: `slot`, `union`, `wide`, `shared` (comma-separated, each a set of arms); default the server's form (`SpecRows::SERVED`, `llvq serve --spec-rows`); with `wide` and `shared` both, the auto arm runs the server's form |
 | `--draft-path` | the block drafter's path for every arm that drafts: `old`, `prep`, `fused` |
 | `--draft-prealloc` | `on`: the block drafter's context in preallocated buffers for every arm that drafts (audit S24); `off` by default |
 | `--device-pick` | `on`: every greedy pick of the `--spec` arms on the card (`Levers::device_pick`, `kernels/ink_pick.cu`), one u32 a row read back; `off` by default, the same tokens; x1.012 plain and x1.018 to x1.029 auto on an L40S (*measured*, [inkling-perf](mesures/inkling-perf-2026-12-13.txt)) |

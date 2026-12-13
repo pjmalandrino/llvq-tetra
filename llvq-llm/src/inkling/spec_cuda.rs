@@ -226,22 +226,18 @@ impl Inkling {
         logits.ok_or_else(|| candle_core::Error::msg("feed_tapped: no id"))
     }
 
-    /// The rows levers the server's speculative path runs its rows passes on: the wide and shared kernels, the
-    /// arms of every auto measurement since 2026-12-12 (`inkrun --spec-moe shared`). Each keeps every bit.
-    pub const SERVED_SPEC_ROWS: super::RowsLevers = super::RowsLevers { wide: true, shared: true, union: false, once: false };
-
     /// The draft sources of the server's speculative path: the copy gate, then the block drafter.
     pub fn served_spec_sources() -> Sources {
         Sources::parse("copy-gate+head").expect("a source the parser names")
     }
 
-    /// Compile the units of a rows pass under [`Self::SERVED_SPEC_ROWS`] before any request is timed: one pass of
-    /// two rows on a throwaway cache, dropped (its rows undone).
+    /// Compile the units of a rows pass under this model's [`super::ServedSpec`] ([`Self::served_spec`]) before any
+    /// request is timed: one pass of two rows on a throwaway cache, dropped (its rows undone). Set the form first.
     pub fn warm_rows(&self) -> Result<()> {
         let mut cache = self.new_cache();
         self.forward(&[1, 2], &mut cache, false, false)?;
         let before = self.levers().rows;
-        self.set_rows_levers(Self::SERVED_SPEC_ROWS);
+        self.set_rows_levers(self.served_spec().rows.levers());
         let r = self.forward_rows(&[3, 4], &mut cache, &TAP_VISITS).map(drop);
         self.set_rows_levers(before);
         r?;
@@ -250,7 +246,8 @@ impl Inkling {
 
     /// Greedy decoding after a prompt `cache` holds (read by [`Self::feed_tapped`], so `drafter` holds its taps):
     /// the decode engine's auto loop under [`AutoK::TUNED`] with [`Self::served_spec_sources`], on the rows kernels
-    /// of [`Self::SERVED_SPEC_ROWS`], handing each pass's tokens to `sink` ([`decode::decode_stream`]). `first` the
+    /// of this model's [`super::ServedSpec`] ([`Self::served_spec`]), handing each pass's tokens to `sink`
+    /// ([`decode::decode_stream`]). `first` the
     /// pick after the prompt, `text` the tokens the copy source reads (the prompt, every turn of it). The tokens are
     /// the plain loop's. A drafter that holds nothing (cut at a rollback it could not follow) drafts nothing: copies
     /// alone then. The cache afterwards holds what the passes committed.
@@ -270,7 +267,7 @@ impl Inkling {
             src = Sources { head: false, ..src };
         }
         let before = self.levers().rows;
-        self.set_rows_levers(Self::SERVED_SPEC_ROWS);
+        self.set_rows_levers(self.served_spec().rows.levers());
         let g = decode::decode_stream(
             &mut CudaTarget::new(self, cache, stop),
             &mut CudaHead::new(drafter),

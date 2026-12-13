@@ -736,6 +736,37 @@ pub fn p1_for(mask: u32, backend: Backend, fused: bool) -> Result<u32, String> {
     ))
 }
 
+/// What `llvq serve --spec-rows` sets: the rows kernels of Inkling 2's
+/// speculative passes on CUDA (`llvq_llm::inkling::SpecRows`), `wide` or
+/// `shared`. Both keep the tokens of the plain loop; they differ in time.
+/// Any other value refused by name.
+pub fn parse_spec_rows(v: &str) -> Result<llvq_llm::inkling::SpecRows, String> {
+    llvq_llm::inkling::SpecRows::parse(v).ok_or_else(|| format!("--spec-rows {v:?}: wide or shared"))
+}
+
+static SPEC_ROWS: std::sync::OnceLock<Option<llvq_llm::inkling::SpecRows>> = std::sync::OnceLock::new();
+
+/// Set what `--spec-rows` asked for this process (`None`: not given), once,
+/// before any model loads.
+pub fn set_spec_rows(asked: Option<llvq_llm::inkling::SpecRows>) {
+    let _ = SPEC_ROWS.set(asked);
+}
+
+/// How this process's speculative loop runs: each option asked, else the
+/// field of `ServedSpec::SERVED`. Read by a load that decodes speculatively.
+pub fn served_spec() -> llvq_llm::inkling::ServedSpec {
+    let mut s = llvq_llm::inkling::ServedSpec::SERVED;
+    if let Some(r) = SPEC_ROWS.get().copied().flatten() {
+        s.rows = r;
+    }
+    s
+}
+
+/// The speculative form as a load's line names it.
+pub fn spec_line(s: &llvq_llm::inkling::ServedSpec) -> String {
+    format!("rows kernels {}", s.rows.name())
+}
+
 /// The settings of a load that change the state it computes, beyond its
 /// files and its stack: what the prefix cache's key names besides them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -954,6 +985,7 @@ fn load_drafter(
     let Some(files) = l.drafter_files() else {
         anyhow::bail!("--speculative on: name the drafter's files in \"mtp\" and \"mtp_config\" of the local file");
     };
+    let spec = served_spec();
     if let Some(why) = model.rows_refusal() {
         anyhow::bail!("--speculative on: the rows step refuses this model: {why}");
     }
@@ -961,11 +993,13 @@ fn load_drafter(
         DrafterFiles::Head(w, c) => (w, c),
         DrafterFiles::DFlash2(w, c) => {
             let d = DFlash2::load(&w, DFlash2Config::from_config(&c)?, dev, DType::BF16)?;
+            model.set_served_spec(spec);
             model.warm_rows()?;
             lines.push(format!(
-                "speculative: on for greedy answers, drafter dflash2 {:.3} GB in BF16 on the candle path, auto rule TUNED (5,0.8,0,0,8,0), sources {}, rows kernels wide and shared",
+                "speculative: on for greedy answers, drafter dflash2 {:.3} GB in BF16 on the candle path, auto rule TUNED (5,0.8,0,0,8,0), sources {}, {}",
                 d.weight_bytes() as f64 / 1e9,
-                llvq_llm::inkling::Inkling::served_spec_sources().name()
+                llvq_llm::inkling::Inkling::served_spec_sources().name(),
+                spec_line(&spec)
             ));
             return Ok(Box::new(d));
         }
@@ -976,11 +1010,13 @@ fn load_drafter(
     );
     let mut d = Drafter::load(&w, DraftConfig::from_config(&c)?, dev, DType::BF16)?;
     d.set_lever(DraftLever::Fused)?;
+    model.set_served_spec(spec);
     model.warm_rows()?;
     lines.push(format!(
-        "speculative: on for greedy answers, drafter {:.3} GB in BF16 on the fused path, auto rule TUNED (5,0.8,0,0,8,0), sources {}, rows kernels wide and shared",
+        "speculative: on for greedy answers, drafter {:.3} GB in BF16 on the fused path, auto rule TUNED (5,0.8,0,0,8,0), sources {}, {}",
         d.weight_bytes() as f64 / 1e9,
-        llvq_llm::inkling::Inkling::served_spec_sources().name()
+        llvq_llm::inkling::Inkling::served_spec_sources().name(),
+        spec_line(&spec)
     ));
     Ok(Box::new(d))
 }

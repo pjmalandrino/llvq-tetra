@@ -219,12 +219,18 @@ token a step and says why in the server's log. `llvq serve --speculative off` ge
 `--speculative on` refuses by name a build other than CUDA, the `candle` stack, a file set with no `tables`, or a
 missing drafter. The answers are the plain loop's either way. Each pass verifies drafts of the block
 drafter and copies of the prompt behind the copy gate (`copy-gate+head`), with the auto rule `TUNED`
-(`5,0.8,0,0,8,0`) on the wide and shared rows kernels, the arm `inkrun` measured. The tokens are those of one
+(`5,0.8,0,0,8,0`) on the rows kernels the load's line names, the arm `inkrun` measured. The tokens are those of one
 step a token, and each pass's tokens stream as soon as it is verified. A temperature above zero decodes one
 token a step. On one L40S it decodes an edit at 176.9 tok/s against 67.0 without it, reasoning at 124.5 against
 71.8, code at 86.5 against 72.0 and chat at 79.0 against 71.9, with the same answers, for a peak of 10.51 GiB
 against 9.85 (*measured*, [inkling-perf](../docs/mesures/inkling-perf-2026-12-13.txt)). After a prefix load its
 context starts at the loaded point, so its drafts are weaker until the turn ends; the tokens do not change.
+
+One option chooses how the speculative loop runs, on CUDA only, and is refused by name with `--speculative off` or
+on another build. It keeps the tokens of one step a token; it changes time only.
+
+- `llvq serve --spec-rows wide|shared`: the rows kernels that verify a pass, the wide ones, or the wide ones with
+  each expert of the pass's rows read once for every row naming it (`shared`). Default: `shared`.
 
 Two more options choose how Inkling 2 computes on CUDA, under the fused stack. Each works with and without
 `--speculative on`, and each is refused by name on a load that cannot run it (a Metal or CPU build, the `candle`

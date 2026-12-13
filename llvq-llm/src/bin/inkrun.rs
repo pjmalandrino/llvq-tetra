@@ -577,7 +577,8 @@ fn parse() -> Result<Args> {
         spec_max_new: take("spec-max-new").map(|v| v.parse()).transpose().context("--spec-max-new")?.unwrap_or(200),
         spec_per_kind: take("spec-per-kind").map(|v| v.parse()).transpose().context("--spec-per-kind")?.unwrap_or(1),
         spec_dtype: take("spec-dtype").unwrap_or_else(|| "bf16".into()),
-        spec_moe: take("spec-moe").unwrap_or_else(|| "slot".into()),
+        // The server's rows form unless named (`SpecRows::SERVED`, `llvq serve --spec-rows`).
+        spec_moe: take("spec-moe").unwrap_or_else(|| llvq_llm::inkling::SpecRows::SERVED.name().into()),
         contexts: list(take("contexts"), "contexts")?,
         rows: list(take("rows"), "rows")?,
         rows_kinds: take("rows-kinds").unwrap_or_else(|| "f,u".into()).split(',').map(|k| k.trim().chars().next().unwrap_or(' ')).collect(),
@@ -1659,8 +1660,9 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     if kinds.contains(&"shared") {
         arms.extend(args.spec_k.iter().map(|k| SHARED_ARM + k));
     }
-    // auto and trace run on the shared kernels when `shared` is a kind, else on the wide ones when `wide` is
-    let auto_shared = kinds.contains(&"shared");
+    // auto and trace run on the shared kernels when `shared` is a kind, else on the wide ones when `wide` is; with
+    // both, on the server's form (`SpecRows::SERVED`), so the auto arm is the served one
+    let auto_shared = kinds.contains(&"shared") && !(kinds.contains(&"wide") && llvq_llm::inkling::SpecRows::SERVED == llvq_llm::inkling::SpecRows::Wide);
     // The rows levers for every rows pass of this run (`once`), the other rows kernels set arm by arm below.
     let once = args.rows_levers;
     let auto_wide = auto_shared || kinds.contains(&"wide");
