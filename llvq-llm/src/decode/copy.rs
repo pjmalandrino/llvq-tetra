@@ -140,7 +140,7 @@ impl GateState {
     }
 }
 
-/// The copy matcher as a draft source of any target, for the fixed-k loop ([`super::fixed::fixed_loop`]): up to
+/// The copy matcher as a draft source of any target, for the fixed-k loop ([`super::fixed::FixedRule`]): up to
 /// `min(k, room - 1)` tokens a pass from [`propose`], none when no suffix matches (the pass is then a served step).
 /// With `probe > 0`, a pass drafts one token until `probe` drafted tokens in a row were kept, then up to `k`; a pass
 /// that loses a draft goes back to one (Qwen's `lookup-n<N>p<P>` arms, [`crate::speculative::LookupPolicy`]).

@@ -19,7 +19,8 @@
 use candle_core::Result;
 
 use super::copy::{self, CopyConfig, CopyGate, GateState};
-use super::{Committed, Emit, Target};
+use super::engine::{drive, Greedy, Mode, Plan, PreDraw, Rule};
+use super::{Emit, Target};
 #[cfg(test)]
 use crate::inkling::ROWS_MAX;
 
@@ -48,14 +49,14 @@ pub struct Calibrated {
     pub steady_plain: bool,
 }
 
-/// How [`auto_loop`] chooses the drafts of a pass.
+/// How an auto pass chooses its drafts ([`run`] in the greedy mode, [`super::sample::decode_sampled`] in the sampled mode).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum AutoRule {
-    /// CUDA's rule ([`calibrated_loop`]): the drafter's probabilities calibrated by the ratio of drafts kept to
+    /// CUDA's rule ([`CalibratedRule`]): the drafter's probabilities calibrated by the ratio of drafts kept to
     /// probabilities verified, a pass priced from a prior table rescaled by the passes timed, copies behind an
     /// optional gate.
     Calibrated(Calibrated),
-    /// The Mac's rule ([`bucket_loop`]): drafts while the measured chance that every draft so far is kept stays at
+    /// The Mac's rule ([`BucketRule`]): drafts while the measured chance that every draft so far is kept stays at
     /// least `tau`, the acceptance of each probability measured by tenths, the drafter idle 8 plain steps after two
     /// passes that verified no draft. No copy gate.
     Buckets { tau: f32 },
@@ -463,34 +464,28 @@ pub(crate) fn gate_of<'a>(drafts: &'a [u32], stop: &'a [u32], room: usize) -> im
     }
 }
 
-/// A step of `id`, its taps given to the head when `tapped`.
-fn step<T: Target, S: super::DraftSource<T>>(t: &mut T, head: &mut S, id: u32, tapped: bool) -> Result<u32> {
-    let (p, x) = t.step(id, tapped)?;
-    if tapped {
-        head.observe(t, x, Committed::Step)?;
+/// What an auto policy refuses before its first pass, by name (`who` the loop's name in the message): a draft count
+/// the target's rows pass cannot verify, a prior of the wrong length, no source. Returns the target's prior.
+pub(crate) fn check<T: Target>(t: &T, auto: AutoK, src: Sources, who: &str) -> Result<Vec<f64>> {
+    let kmax = auto.kmax;
+    let rows_max = t.max_rows();
+    if kmax == 0 || kmax + 1 > rows_max {
+        candle_core::bail!("{who}: {kmax} drafts at most, the rows step takes 1 to {}", rows_max.saturating_sub(1));
     }
-    Ok(p)
-}
-
-/// A rows pass, the taps of the rows committed given to the head when `tapped`.
-fn rows_pass<T: Target, S: super::DraftSource<T>>(
-    t: &mut T,
-    head: &mut S,
-    rows: &[u32],
-    tapped: bool,
-    gate: &dyn Fn(&[u32]) -> (usize, usize),
-) -> Result<(Vec<u32>, usize)> {
-    let (picks, a, x) = t.rows(rows, tapped, gate)?;
-    if tapped {
-        head.observe(t, x, Committed::Rows)?;
+    let prior = t.rows_prior();
+    if prior.len() != rows_max + 1 {
+        candle_core::bail!("{who}: a prior of {} costs for a rows pass of 1 to {rows_max} rows", prior.len());
     }
-    Ok((picks, a))
+    if src.copy.is_none() && !src.head {
+        candle_core::bail!("{who}: a draft source copies or reads the head");
+    }
+    Ok(prior)
 }
 
 /// Greedy decoding with the number of drafts chosen pass by pass (`--spec-k auto`), from `first` (the target's
 /// pick after `prompt`, read by the caller, the head's taps of the prompt given when `src.head`). Every emitted
-/// token is the target's pick, whatever is chosen. The rule is `auto.rule`'s: [`calibrated_loop`] or
-/// [`bucket_loop`]. `head` is read only when `src.head`. Each pass's tokens go to `em` before the next pass.
+/// token is the target's pick, whatever is chosen. The rule is `auto.rule`'s: [`CalibratedRule`] or
+/// [`BucketRule`]. `head` is read only when `src.head`. Each pass's tokens go to `em` before the next pass.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn run<T: Target, S: super::DraftSource<T>>(
     t: &mut T,
@@ -502,27 +497,17 @@ pub(crate) fn run<T: Target, S: super::DraftSource<T>>(
     src: Sources,
     em: &mut Emit,
 ) -> Result<GenOut> {
-    let kmax = auto.kmax;
-    let rows_max = t.max_rows();
-    if kmax == 0 || kmax + 1 > rows_max {
-        candle_core::bail!("greedy_auto: {kmax} drafts at most, the rows step takes 1 to {}", rows_max.saturating_sub(1));
+    let prior = check(t, auto, src, "greedy_auto")?;
+    match auto.rule {
+        AutoRule::Calibrated(c) => {
+            let mut rule = CalibratedRule::new(auto.kmax, c, src, prior);
+            drive(t, head, &mut Greedy, &mut rule, first, prompt, max_new, em)
+        }
+        AutoRule::Buckets { tau } => {
+            let mut rule = BucketRule::new(auto.kmax, tau, src, prior)?;
+            drive(t, head, &mut Greedy, &mut rule, first, prompt, max_new, em)
+        }
     }
-    let prior = t.rows_prior();
-    if prior.len() != rows_max + 1 {
-        candle_core::bail!("greedy_auto: a prior of {} costs for a rows pass of 1 to {rows_max} rows", prior.len());
-    }
-    if src.copy.is_none() && !src.head {
-        candle_core::bail!("greedy_auto: a draft source copies or reads the head");
-    }
-    let stop = t.stop_tokens().to_vec();
-    let mut out = match auto.rule {
-        AutoRule::Calibrated(c) => calibrated_loop(t, head, first, prompt, max_new, &stop, kmax, c, src, prior, em),
-        AutoRule::Buckets { tau } => bucket_loop(t, head, first, prompt, max_new, &stop, kmax, tau, src, prior, em),
-    }?;
-    em.flush(&out.tokens);
-    out.cancelled = em.cancelled();
-    out.stopped = !out.cancelled && out.tokens.len() < max_new;
-    Ok(out)
 }
 
 /// A fake model of the tests as a [`Target`] (`Taps = ()`; its own `plain` and `rows` count the taps).
@@ -620,241 +605,295 @@ pub(crate) fn auto_loop<T: AutoTarget>(t: &mut T, first: u32, prompt: &[u32], ma
 #[cfg(test)]
 use self::Sources as DraftSource;
 
-/// [`AutoRule::Calibrated`], CUDA's rule.
+/// The calibrated rule's price of a head pass, one draft at a time: with `P_i` the product of the first `i`
+/// calibrated confidences, a rows pass of `i` drafts is expected to give `1 + P_1 + .. + P_i` tokens, priced at a
+/// rows pass of `i + 1` rows (its measured cost or its prior), plus `i` drafts' drafting under `count_draft`.
 ///
-/// The head: each pass drafts one token at a time with the drafter's probability of it,
-/// calibrated by the ratio of the drafts kept to the probabilities of the drafts verified so far. With `P_i` the
-/// product of the first `i` calibrated probabilities, `1 + P_1 + .. + P_i` tokens are expected from a rows pass of
-/// `i` drafts; the pass keeps the `i` (0 to `kmax`) with the most tokens a second, a rows pass of `i + 1` rows priced
-/// at its measured cost and `i = 0` at a plain step's. Drafting stops after a draft under `stop_p`. `i = 0` takes a
-/// plain step. Two passes in a row that delivered fewer tokens a second, drafting included, than a plain step would
-/// have switch to `plain_run` plain steps, then the loop drafts again. The first step is plain: it prices the rest,
-/// unless `steady_plain`, under which it is not priced and the second step, plain too, prices the rest.
+/// Two ways to read it, one a mode ([`super::engine::Mode::head_chain`]). The greedy mode drafts the chain, calls
+/// [`Self::after_draft`] with each draft's probability, and verifies [`Self::best_after_chain`]: the count of most
+/// tokens a second over the whole chain. The sampled mode calls [`Self::before_draw`] with each draft's [`PreDraw`]
+/// alone, which admits it or not before the next is drawn: the count may not depend on a drawn token.
+pub(crate) struct HeadPricer<'a> {
+    costs: &'a Costs,
+    c: f64,
+    auto: Calibrated,
+    per_draft: f64,
+    p_run: f64,
+    expect: f64,
+    best_k: usize,
+    best_rate: f64,
+    /// Drafts priced so far.
+    n: usize,
+}
+
+/// What [`HeadPricer::before_draw`] decides of a sampled draft.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Admit {
+    /// Verified, and drafting goes on.
+    Take,
+    /// Verified, and drafting stops after it (its confidence is under `stop_p`).
+    TakeLast,
+    /// Not worth its row: dropped, and no draft after it.
+    Drop,
+}
+
+impl<'a> HeadPricer<'a> {
+    /// `c` the calibration ratio, kept drafts over predicted.
+    fn new(costs: &'a Costs, c: f64, auto: Calibrated) -> Self {
+        let best_rate = if auto.kmin == 0 { 1.0 / costs.plain.v } else { f64::NEG_INFINITY };
+        let per_draft = if costs.draft.n > 0 { costs.draft.v } else { 0.0 };
+        HeadPricer { costs, c, auto, per_draft, p_run: 1.0, expect: 1.0, best_k: 0, best_rate, n: 0 }
+    }
+
+    fn cost(&self, i: usize) -> f64 {
+        self.costs.rows(i + 1) + if self.auto.count_draft { self.per_draft * i as f64 } else { 0.0 }
+    }
+
+    /// Greedy: draft `n + 1`, of probability `p`, was drafted. Whether drafting stops after it.
+    pub(crate) fn after_draft(&mut self, p: f32) -> bool {
+        let q = (self.c * p as f64).min(1.0);
+        self.p_run *= q;
+        self.expect += self.p_run;
+        self.n += 1;
+        let i = self.n;
+        let rate = self.expect / self.cost(i);
+        if i >= self.auto.kmin && rate > self.best_rate {
+            (self.best_k, self.best_rate) = (i, rate);
+        }
+        q < self.auto.stop_p as f64 && i >= self.auto.kmin
+    }
+
+    /// Greedy: the drafts verified of the chain priced, 0 for a plain step. With `kmin > 0` a plain step is not a
+    /// candidate: the best of `i >= kmin`, or all that was drafted.
+    pub(crate) fn best_after_chain(&self) -> usize {
+        if self.best_k == 0 && self.auto.kmin > 0 {
+            self.n
+        } else {
+            self.best_k
+        }
+    }
+
+    /// Sampled: whether draft `n + 1` is verified, from its confidence before the draw. A draft is verified when it
+    /// raises the expected tokens a second of the pass over the best count so far.
+    pub(crate) fn before_draw(&mut self, conf: PreDraw) -> Admit {
+        let q = (self.c * f64::from(conf.get())).min(1.0);
+        let i = self.n + 1;
+        let rate = (self.expect + self.p_run * q) / self.cost(i);
+        if i > self.auto.kmin && rate <= self.best_rate {
+            return Admit::Drop;
+        }
+        self.p_run *= q;
+        self.expect += self.p_run;
+        if i >= self.auto.kmin {
+            self.best_rate = self.best_rate.max(rate);
+        }
+        self.n = i;
+        if q < f64::from(self.auto.stop_p) && i >= self.auto.kmin {
+            Admit::TakeLast
+        } else {
+            Admit::Take
+        }
+    }
+}
+
+/// What the last pass of [`CalibratedRule`] was, for its bookkeeping after the pass.
+enum CalPass {
+    /// A plain step: the first (it prices the rest), a plain run, the head idled by the ledger, or no head.
+    Plain,
+    /// The head drafted, and no count was worth a rows pass: a plain step, the drafting lost.
+    Missed { draft_s: f64 },
+    /// A rows pass of copied drafts.
+    Copy,
+    /// A rows pass of the head's drafts, their confidences.
+    Head { confs: Vec<f32>, draft_s: f64 },
+}
+
+/// [`AutoRule::Calibrated`], CUDA's rule, in either mode.
+///
+/// The head: each pass drafts one token at a time with the drafter's probability of it, calibrated by the ratio of
+/// the drafts kept to the probabilities of the drafts verified so far, and priced by a [`HeadPricer`]: the greedy
+/// mode verifies the count of most tokens a second over the chain, `i = 0` a plain step at its measured cost, and
+/// drafting stops after a draft under `stop_p`; the sampled mode decides draft by draft before each draw. Two passes
+/// in a row that delivered fewer tokens a second, drafting included, than a plain step would have switch to
+/// `plain_run` plain steps, then the rule drafts again. The first step is plain: it prices the rest, unless
+/// `steady_plain`, under which it is not priced and the second step, plain too, prices the rest. The sampled mode
+/// keeps `steady_plain` because it cannot bias the output: whether a step is priced reads only its position, never a
+/// drawn token or a verdict.
 ///
 /// A copy source (`src.copy`): after the first step and outside a plain run, every pass first asks the matcher for
-/// up to `ROWS_MAX - 1` tokens (fewer near `max_new`), from the last copy's source moved on when `follow` is set;
+/// up to `rows_max - 1` tokens (fewer near `max_new`), from the last copy's source moved on when `follow` is set;
 /// [`copy_count`] picks how many to verify. With a gate (`src.gate`), only while it is open: a proposal whose source
-/// the text has not followed long enough leaves the pass to the head, the copy rate untouched. A pass of at least one copied draft is a rows pass of those drafts; it
-/// does not draft with the head and does not count toward the plain run. Otherwise the pass is the head's (with
-/// `src.head`) or a plain step.
-#[allow(clippy::too_many_arguments)]
-fn calibrated_loop<T: Target, S: super::DraftSource<T>>(
-    t: &mut T,
-    head: &mut S,
-    first: u32,
-    prompt: &[u32],
-    max_new: usize,
-    stop: &[u32],
+/// the text has not followed long enough leaves the pass to the head, the copy rate untouched. A pass of at least
+/// one copied draft is a rows pass of those drafts (point masses in the sampled mode); it does not draft with the
+/// head and does not count toward the plain run. Otherwise the pass is the head's (with `src.head`) or a plain step.
+pub(crate) struct CalibratedRule {
     kmax: usize,
+    rows_max: usize,
     auto: Calibrated,
     src: Sources,
-    prior: Vec<f64>,
-    em: &mut Emit,
-) -> Result<GenOut> {
-    let rows_max = prior.len() - 1;
-    let mut anchor = first;
-    // A copied pass may hold up to rows_max - 1 drafts, more than kmax.
-    let width = if src.copy.is_some() { rows_max } else { kmax + 1 };
-    let mut out = GenOut { hist: vec![0; width], chosen: vec![0; width], ..Default::default() };
-    let t1 = t.now();
-    let mut costs = Costs::with_prior(prior);
-    // Calibration of the drafter's probabilities: kept drafts over predicted, from `prior` pseudo-trials.
-    let (mut kept_sum, mut pred_sum) = (auto.prior, auto.prior);
-    let (mut plain_left, mut misses) = (0usize, 0usize);
-    let mut copy_acc = COPY_PRIOR;
-    // The text so far, for the copy source: the prompt and every emitted token.
-    let mut text: Vec<u32> = if src.copy.is_some() { prompt.to_vec() } else { vec![] };
-    // The last copy's source and the text's length then: where that copy stands now is `from + len - then`.
-    let mut source: Option<(usize, usize)> = None;
-    let mut gate = GateState::default();
-    // The head's ledger ([`Calibrated::ledger`]): the mean realised rate and the passes in it; passes left idle.
-    let (mut ledger_mean, mut ledger_n, mut head_off) = (0.0f64, 0usize, 0usize);
-    // Under `steady_plain`, the first step after the prompt is not priced ([`Calibrated::steady_plain`]).
-    let mut unpriced = auto.steady_plain;
-    'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
-        out.tokens.push(anchor);
-        if src.copy.is_some() {
-            text.push(anchor);
+    costs: Costs,
+    /// Calibration of the drafter's probabilities: kept drafts over predicted, from `prior` pseudo-trials.
+    kept_sum: f64,
+    pred_sum: f64,
+    plain_left: usize,
+    misses: usize,
+    copy_acc: (f64, f64),
+    /// The last copy's source and the text's length then: where that copy stands now is `from + len - then`.
+    source: Option<(usize, usize)>,
+    gate: GateState,
+    /// The head's ledger ([`Calibrated::ledger`]): the mean realised rate and the passes in it; passes left idle.
+    ledger_mean: f64,
+    ledger_n: usize,
+    head_off: usize,
+    /// Under `steady_plain`, the first step after the prompt is not priced ([`Calibrated::steady_plain`]).
+    unpriced: bool,
+    last: CalPass,
+}
+
+impl CalibratedRule {
+    pub(crate) fn new(kmax: usize, auto: Calibrated, src: Sources, prior: Vec<f64>) -> Self {
+        CalibratedRule {
+            kmax,
+            rows_max: prior.len() - 1,
+            auto,
+            src,
+            costs: Costs::with_prior(prior),
+            kept_sum: auto.prior,
+            pred_sum: auto.prior,
+            plain_left: 0,
+            misses: 0,
+            copy_acc: COPY_PRIOR,
+            source: None,
+            gate: GateState::default(),
+            ledger_mean: 0.0,
+            ledger_n: 0,
+            head_off: 0,
+            unpriced: auto.steady_plain,
+            last: CalPass::Plain,
         }
-        if !em.flush(&out.tokens) || out.tokens.len() == max_new {
-            break;
+    }
+
+    /// A pass that drafted and did not pay counts toward a plain run.
+    fn missed(&mut self) {
+        self.misses += 1;
+        if self.misses >= 2 && self.auto.plain_run > 0 {
+            (self.plain_left, self.misses) = (self.auto.plain_run, 0);
         }
-        if plain_left > 0 || costs.plain.n == 0 {
-            let tp = t.now();
-            anchor = step(t, head, anchor, src.head)?;
-            let s = t.now() - tp;
-            if !std::mem::take(&mut unpriced) {
-                costs.plain.add(s);
-            }
-            out.pass_log.push((1, 0, s, 0.0));
-            plain_left = plain_left.saturating_sub(1);
-            out.passes += 1;
-            out.chosen[0] += 1;
-            continue;
-        }
-        if let Some(cfg) = src.copy {
-            let room = (rows_max - 1).min(max_new - out.tokens.len());
-            let prefer = source.map(|(from, then)| from + text.len() - then);
-            let found = copy::propose_from(&text, room, cfg, prefer);
-            if let Some(c) = &found {
-                source = Some((c.from, text.len()));
-            }
-            let open = |c: &copy::CopyDraft, gate: &mut GateState| match src.gate {
-                None => true,
-                Some(g) => gate.see(g, copy::run_before(&text, c.from, g.open_at)),
-            };
-            if let Some(c) = found.filter(|c| open(c, &mut gate)) {
-                copy_acc.0 = COPY_FORGET * copy_acc.0 + (1.0 - COPY_FORGET) * COPY_PRIOR.0;
-                copy_acc.1 = COPY_FORGET * copy_acc.1 + (1.0 - COPY_FORGET) * COPY_PRIOR.1;
-                let n = copy_count(&costs, copy_acc.0 / copy_acc.1, c.tokens.len());
-                if n > 0 {
-                    let tr = t.now();
-                    let mut rows = Vec::with_capacity(n + 1);
-                    rows.push(anchor);
-                    rows.extend_from_slice(&c.tokens[..n]);
-                    let copy_gate = gate_of(&rows[1..], stop, max_new - out.tokens.len());
-                    let (picks, a) = rows_pass(t, head, &rows, src.head, &copy_gate)?;
-                    let s = t.now() - tr;
-                    out.passes += 1;
-                    out.drafted += n;
-                    out.accepted += a;
-                    out.hist[a] += 1;
-                    out.chosen[n] += 1;
-                    out.copy_passes += 1;
-                    out.copy_drafted += n;
-                    out.copy_accepted += a;
-                    // Each verified copy is a trial: those kept, and the first refused.
-                    copy_acc.0 += a as f64;
-                    copy_acc.1 += (a + 1).min(n) as f64;
-                    if let Some(g) = src.gate {
-                        gate.result(g, a);
+    }
+}
+
+impl<T: Target, M: Mode<T>> Rule<T, M> for CalibratedRule {
+    fn out(&self) -> GenOut {
+        // A copied pass may hold up to rows_max - 1 drafts, more than kmax.
+        let width = if self.src.copy.is_some() { self.rows_max } else { self.kmax + 1 };
+        GenOut { hist: vec![0; width], chosen: vec![0; width], ..Default::default() }
+    }
+
+    fn plan<S: super::DraftSource<T>>(&mut self, t: &mut T, head: &mut S, mode: &mut M, text: &[u32], anchor: u32, room: usize, out: &mut GenOut) -> Result<Plan<M::D>> {
+        let plain_step = self.plain_left > 0 || self.costs.plain.n == 0;
+        if !plain_step {
+            if let Some(cfg) = self.src.copy {
+                let prefer = self.source.map(|(from, then)| from + text.len() - then);
+                let found = copy::propose_from(text, (self.rows_max - 1).min(room), cfg, prefer);
+                if let Some(c) = &found {
+                    self.source = Some((c.from, text.len()));
+                }
+                let (gate, sg) = (&mut self.gate, self.src.gate);
+                let open = |c: &copy::CopyDraft| match sg {
+                    None => true,
+                    Some(g) => gate.see(g, copy::run_before(text, c.from, g.open_at)),
+                };
+                if let Some(c) = found.filter(open) {
+                    self.copy_acc.0 = COPY_FORGET * self.copy_acc.0 + (1.0 - COPY_FORGET) * COPY_PRIOR.0;
+                    self.copy_acc.1 = COPY_FORGET * self.copy_acc.1 + (1.0 - COPY_FORGET) * COPY_PRIOR.1;
+                    let n = copy_count(&self.costs, self.copy_acc.0 / self.copy_acc.1, c.tokens.len());
+                    if n > 0 {
+                        self.last = CalPass::Copy;
+                        return Ok(Plan::rows(c.tokens[..n].iter().map(|&x| M::point(x)).collect(), self.src.head, 0.0));
                     }
-                    costs.add_rows(n + 1, s);
-                    out.pass_log.push((n + 1, a, s, 0.0));
-                    for &d in &rows[1..=a] {
-                        if stop.contains(&d) || out.tokens.len() == max_new {
-                            break 'gen;
-                        }
-                        out.tokens.push(d);
-                        text.push(d);
-                    }
-                    anchor = picks[a];
-                    continue;
                 }
             }
         }
-        if src.head && head_off > 0 {
-            // The ledger idles the head: a plain step that keeps its taps.
-            head_off -= 1;
-            let tp = t.now();
-            anchor = step(t, head, anchor, true)?;
-            let s = t.now() - tp;
-            costs.plain.add(s);
-            out.pass_log.push((1, 0, s, 0.0));
-            out.passes += 1;
-            out.chosen[0] += 1;
-            continue;
-        }
-        if !src.head {
-            // No copy verified and no head: a plain step.
-            let tp = t.now();
-            anchor = step(t, head, anchor, false)?;
-            let s = t.now() - tp;
-            costs.plain.add(s);
-            out.pass_log.push((1, 0, s, 0.0));
-            out.passes += 1;
-            out.chosen[0] += 1;
-            continue;
+        if plain_step || !self.src.head || self.head_off > 0 {
+            if !plain_step && self.src.head {
+                // The ledger idles the head: a plain step that keeps its taps.
+                self.head_off -= 1;
+            }
+            self.last = CalPass::Plain;
+            return Ok(Plan::step(self.src.head, 0.0));
         }
         let td = t.now();
-        let c = kept_sum / pred_sum;
+        let c = self.kept_sum / self.pred_sum;
         head.begin(t, anchor)?;
-        let mut drafts: Vec<(u32, f32)> = vec![];
-        let (mut p_run, mut expect) = (1.0f64, 1.0f64);
-        // With kmin > 0 a plain step is not a candidate: the best of i >= kmin, or all that was drafted.
-        let (mut best_k, mut best_rate) = if auto.kmin == 0 { (0usize, 1.0 / costs.plain.v) } else { (0usize, f64::NEG_INFINITY) };
-        let per_draft = if costs.draft.n > 0 { costs.draft.v } else { 0.0 };
-        while drafts.len() < kmax {
-            let (tok, p) = head.next(t)?;
-            let q = (c * p as f64).min(1.0);
-            p_run *= q;
-            expect += p_run;
-            drafts.push((tok, p));
-            let i = drafts.len();
-            let cost = costs.rows(i + 1) + if auto.count_draft { per_draft * i as f64 } else { 0.0 };
-            let rate = expect / cost;
-            if i >= auto.kmin && rate > best_rate {
-                (best_k, best_rate) = (i, rate);
-            }
-            if q < auto.stop_p as f64 && i >= auto.kmin {
-                break;
-            }
-        }
-        if best_k == 0 && auto.kmin > 0 {
-            best_k = drafts.len();
-        }
+        let mut pricer = HeadPricer::new(&self.costs, c, self.auto);
+        let (drafts, confs, calls) = mode.head_chain(t, head, self.kmax, &mut pricer)?;
         let draft_s = t.now() - td;
-        out.draft_s += draft_s;
-        costs.draft.add(draft_s / drafts.len().max(1) as f64);
-        out.chosen[best_k] += 1;
-        if best_k == 0 {
-            // The drafts are not worth a rows pass: a plain step, the drafting lost.
-            let tp = t.now();
-            anchor = step(t, head, anchor, true)?;
-            let s = t.now() - tp;
-            costs.plain.add(s);
-            out.pass_log.push((1, 0, s, draft_s));
-            out.passes += 1;
-            misses += 1;
-            if misses >= 2 && auto.plain_run > 0 {
-                (plain_left, misses) = (auto.plain_run, 0);
-            }
-            head_off = ledger(auto.ledger, &mut ledger_mean, &mut ledger_n, costs.plain.v / (draft_s + s));
-            continue;
+        self.costs.draft.add(draft_s / calls.max(1) as f64);
+        out.chosen[drafts.len()] += 1;
+        if drafts.is_empty() {
+            self.last = CalPass::Missed { draft_s };
+            return Ok(Plan::step(true, draft_s));
         }
-        let tr = t.now();
-        let mut rows = Vec::with_capacity(best_k + 1);
-        rows.push(anchor);
-        rows.extend(drafts[..best_k].iter().map(|d| d.0));
-        let gate = gate_of(&rows[1..], stop, max_new - out.tokens.len());
-        let (picks, a) = rows_pass(t, head, &rows, true, &gate)?;
-        let s = t.now() - tr;
-        out.passes += 1;
-        out.drafted += best_k;
-        out.accepted += a;
-        out.hist[a] += 1;
-        // Each verified draft is a trial: those kept, and the first refused.
-        for (j, d) in drafts[..best_k].iter().enumerate().take(a + 1) {
-            pred_sum += d.1 as f64;
-            kept_sum += (j < a) as u32 as f64;
-        }
-        costs.add_rows(best_k + 1, s);
-        out.pass_log.push((best_k + 1, a, s, draft_s));
-        // Did the pass, drafting included, beat a plain step?
-        let rate = (a + 1) as f64 / (draft_s + s);
-        head_off = ledger(auto.ledger, &mut ledger_mean, &mut ledger_n, rate * costs.plain.v);
-        if rate < 1.0 / costs.plain.v {
-            misses += 1;
-            if misses >= 2 && auto.plain_run > 0 {
-                (plain_left, misses) = (auto.plain_run, 0);
-            }
-        } else {
-            misses = 0;
-        }
-        for &d in &rows[1..=a] {
-            if stop.contains(&d) || out.tokens.len() == max_new {
-                break 'gen;
-            }
-            out.tokens.push(d);
-            if src.copy.is_some() {
-                text.push(d);
-            }
-        }
-        anchor = picks[a];
+        self.last = CalPass::Head { confs, draft_s };
+        Ok(Plan::rows(drafts, true, draft_s))
     }
-    out.decode_s = t.now() - t1;
-    out.gate_opens = gate.opens;
-    Ok(out)
+
+    fn after_step(&mut self, sec: f64, out: &mut GenOut) {
+        match self.last {
+            CalPass::Plain => {
+                if !std::mem::take(&mut self.unpriced) {
+                    self.costs.plain.add(sec);
+                }
+                self.plain_left = self.plain_left.saturating_sub(1);
+                out.chosen[0] += 1;
+            }
+            CalPass::Missed { draft_s } => {
+                self.costs.plain.add(sec);
+                self.missed();
+                self.head_off = ledger(self.auto.ledger, &mut self.ledger_mean, &mut self.ledger_n, self.costs.plain.v / (draft_s + sec));
+            }
+            CalPass::Copy | CalPass::Head { .. } => unreachable!("a rows pass planned"),
+        }
+    }
+
+    fn after_rows(&mut self, n: usize, a: usize, sec: f64, out: &mut GenOut) {
+        match std::mem::replace(&mut self.last, CalPass::Plain) {
+            CalPass::Copy => {
+                out.chosen[n] += 1;
+                out.copy_passes += 1;
+                out.copy_drafted += n;
+                out.copy_accepted += a;
+                // Each verified copy is a trial: those kept, and the first refused.
+                self.copy_acc.0 += a as f64;
+                self.copy_acc.1 += (a + 1).min(n) as f64;
+                if let Some(g) = self.src.gate {
+                    self.gate.result(g, a);
+                }
+                self.costs.add_rows(n + 1, sec);
+            }
+            CalPass::Head { confs, draft_s } => {
+                // Each verified draft is a trial: those kept, and the first refused.
+                for (j, &p) in confs.iter().enumerate().take(a + 1) {
+                    self.pred_sum += f64::from(p);
+                    self.kept_sum += (j < a) as u32 as f64;
+                }
+                self.costs.add_rows(n + 1, sec);
+                // Did the pass, drafting included, beat a plain step?
+                let rate = (a + 1) as f64 / (draft_s + sec);
+                self.head_off = ledger(self.auto.ledger, &mut self.ledger_mean, &mut self.ledger_n, rate * self.costs.plain.v);
+                if rate < 1.0 / self.costs.plain.v {
+                    self.missed();
+                } else {
+                    self.misses = 0;
+                }
+            }
+            CalPass::Plain | CalPass::Missed { .. } => unreachable!("a step planned"),
+        }
+    }
+
+    fn finish(&self, out: &mut GenOut) {
+        out.gate_opens = self.gate.opens;
+    }
 }
 
 /// One head pass into the ledger ([`Calibrated::ledger`]): `r` its realised rate over a plain step's. The passes the
@@ -875,7 +914,7 @@ pub(super) fn ledger(idle: usize, mean: &mut f64, n: &mut usize, r: f64) -> usiz
 /// Probability buckets of [`AutoRule::Buckets`]: tenths.
 const BUCKETS: usize = 10;
 
-/// Plain steps the drafter stays idle ([`bucket_loop`]) after [`IDLE_AFTER`] passes in a row that verified no draft
+/// Plain steps the drafter stays idle ([`BucketRule`]) after [`IDLE_AFTER`] passes in a row that verified no draft
 /// (`docs/mesures/inkling-spec-mac-2026-12-11.txt` line 107).
 const IDLE: usize = 8;
 const IDLE_AFTER: usize = 2;
@@ -884,7 +923,7 @@ const IDLE_AFTER: usize = 2;
 /// (`docs/mesures/inkling-recopie-mac-2026-12-12.txt` line 26), as (kept, seen) pseudo-trials.
 const MAC_COPY_PRIOR: (f64, f64) = (1.0, 2.0);
 
-/// Running estimates of [`bucket_loop`]: the acceptance of a draft by its drafter probability (tenths), the seconds
+/// Running estimates of [`BucketRule`]: the acceptance of a draft by its drafter probability (tenths), the seconds
 /// of a pass by its row count, the seconds of a drafter call.
 struct BucketState {
     /// (accepted, seen) a probability bucket, from a prior of 2 drafts at the bucket's lower edge.
@@ -971,7 +1010,9 @@ impl BucketState {
     }
 }
 
-/// [`AutoRule::Buckets`], the Mac's rule (its `greedy_auto` as measured on 2026-12-12, `9e464d15`).
+/// [`AutoRule::Buckets`], the Mac's rule (its `greedy_auto` as measured on 2026-12-12, `9e464d15`). Greedy only: it
+/// truncates a chain after the drafts are drawn, so it implements [`Rule`] for [`Greedy`] alone and has no sampled
+/// form.
 ///
 /// Each pass first asks the copy source, when there is one, for up to `kmax` tokens (fewer near `max_new`), from the
 /// last copy's source moved on when `follow` is set, and verifies the count of best expected tokens a second under
@@ -980,139 +1021,117 @@ impl BucketState {
 /// of best expected tokens a second, the acceptance of each draft read from its probability's tenth. A count of
 /// zero is a plain one-row step; so is every pass until a plain step has been timed. After two passes in a row that
 /// verified no drafted draft, the drafter stays idle for 8 plain steps; the loop starts with it idle for 2.
-#[allow(clippy::too_many_arguments)]
-fn bucket_loop<T: Target, S: super::DraftSource<T>>(
-    t: &mut T,
-    head: &mut S,
-    first: u32,
-    prompt: &[u32],
-    max_new: usize,
-    stop: &[u32],
+pub(crate) struct BucketRule {
     kmax: usize,
     tau: f32,
     src: Sources,
-    prior: Vec<f64>,
-    em: &mut Emit,
-) -> Result<GenOut> {
-    if src.gate.is_some() {
-        candle_core::bail!("greedy_auto: the bucket rule has no copy gate (source {})", src.name());
+    st: BucketState,
+    /// Plain steps left with the drafter idle; passes in a row that verified no draft.
+    idle_left: usize,
+    empty: usize,
+    /// The last copy's source and the text's length then: where that copy stands now is `from + len - then`.
+    source: Option<(usize, usize)>,
+    /// The last pass: whether its drafts were copied, and their drafter probabilities.
+    copied: bool,
+    probs: Vec<f32>,
+}
+
+impl BucketRule {
+    fn new(kmax: usize, tau: f32, src: Sources, prior: Vec<f64>) -> Result<Self> {
+        if src.gate.is_some() {
+            candle_core::bail!("greedy_auto: the bucket rule has no copy gate (source {})", src.name());
+        }
+        Ok(BucketRule {
+            kmax,
+            tau,
+            src,
+            st: BucketState::with_prior(kmax, prior),
+            idle_left: 2,
+            empty: 0,
+            source: None,
+            copied: false,
+            probs: vec![],
+        })
     }
-    let head_on = src.head;
-    let mut anchor = first;
-    let mut margin = t.margin(0);
-    let mut out = GenOut { hist: vec![0; kmax + 1], ..Default::default() };
-    let t1 = t.now();
-    let mut st = BucketState::with_prior(kmax, prior);
-    // Plain steps left with the drafter idle; passes in a row that verified no draft.
-    let (mut idle_left, mut empty) = (2usize, 0usize);
-    // The text so far, for the copy source: the prompt and every emitted token.
-    let mut text: Vec<u32> = if src.copy.is_some() { prompt.to_vec() } else { vec![] };
-    // The last copy's source and the text's length then: where that copy stands now is `from + len - then`.
-    let mut source: Option<(usize, usize)> = None;
-    'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
-        out.tokens.push(anchor);
-        out.margins.extend(margin);
-        if src.copy.is_some() {
-            text.push(anchor);
-        }
-        if !em.flush(&out.tokens) || out.tokens.len() == max_new {
-            break;
-        }
+}
+
+impl<T: Target> Rule<T, Greedy> for BucketRule {
+    fn out(&self) -> GenOut {
+        GenOut { hist: vec![0; self.kmax + 1], ..Default::default() }
+    }
+
+    fn plan<S: super::DraftSource<T>>(&mut self, t: &mut T, head: &mut S, _mode: &mut Greedy, text: &[u32], anchor: u32, room: usize, _out: &mut GenOut) -> Result<Plan<u32>> {
         let mut drafts: Vec<(u32, f32)> = vec![];
         let (mut copied, mut pass_ds) = (false, 0.0);
-        if let Some(cfg) = src.copy {
-            let room = kmax.min(max_new - out.tokens.len());
-            let prefer = source.map(|(from, then)| from + text.len() - then);
-            if let Some(c) = copy::propose_from(&text, room, cfg, prefer) {
-                source = Some((c.from, text.len()));
-                let rates = vec![st.copy_rate(); c.tokens.len()];
-                let n = st.choose_rates(&rates);
+        if let Some(cfg) = self.src.copy {
+            let prefer = self.source.map(|(from, then)| from + text.len() - then);
+            if let Some(c) = copy::propose_from(text, self.kmax.min(room), cfg, prefer) {
+                self.source = Some((c.from, text.len()));
+                let rates = vec![self.st.copy_rate(); c.tokens.len()];
+                let n = self.st.choose_rates(&rates);
                 drafts = c.tokens[..n].iter().map(|&t| (t, f32::NAN)).collect();
                 copied = n > 0;
             }
         }
-        if !copied && idle_left == 0 && head_on {
+        if !copied && self.idle_left == 0 && self.src.head {
             head.prepare(t)?;
             let td = t.now();
             // Draft while the chance that every draft so far is taken stays at least `tau`.
+            let (st, tau) = (&self.st, self.tau);
             let mut keep = 1.0f64;
             let mut go = |p: f32| {
                 keep *= st.rate(p);
                 keep >= f64::from(tau)
             };
-            drafts = head.chain(t, anchor, kmax, &mut go)?;
+            drafts = head.chain(t, anchor, self.kmax, &mut go)?;
             let ds = t.now() - td;
-            out.draft_s += ds;
             pass_ds = ds;
-            BucketState::ema(&mut st.draft_s, ds);
+            BucketState::ema(&mut self.st.draft_s, ds);
             let probs: Vec<f32> = drafts.iter().map(|d| d.1).collect();
-            drafts.truncate(st.choose(&probs));
+            drafts.truncate(self.st.choose(&probs));
         }
-        let tp = t.now();
-        if drafts.is_empty() {
-            // A plain one-row step.
-            anchor = step(t, head, anchor, head_on)?;
-            margin = t.margin(0);
-            out.passes += 1;
-            out.hist[0] += 1;
-            let s = t.now() - tp;
-            BucketState::ema(&mut st.cost[0], s);
-            out.pass_log.push((1, 0, s, pass_ds));
-            if idle_left > 0 {
-                idle_left -= 1;
-            } else {
-                empty += 1;
-                if empty >= IDLE_AFTER {
-                    idle_left = IDLE;
-                    empty = 0;
-                }
-            }
-            continue;
-        }
-        let mut rows = Vec::with_capacity(drafts.len() + 1);
-        rows.push(anchor);
-        rows.extend(drafts.iter().map(|d| d.0));
-        // The token gate: a draft is kept only while the target's own pick on its row is that draft.
-        let gate = gate_of(&rows[1..], stop, max_new - out.tokens.len());
-        let (picks, a) = rows_pass(t, head, &rows, head_on, &gate)?;
-        out.passes += 1;
-        out.drafted += drafts.len();
-        out.accepted += a;
-        out.hist[a] += 1;
-        let s = t.now() - tp;
-        BucketState::ema(&mut st.cost[drafts.len()], s);
-        out.pass_log.push((rows.len(), a, s, pass_ds));
-        if copied {
-            out.copy_passes += 1;
-            out.copy_drafted += drafts.len();
-            out.copy_accepted += a;
-            st.copy_acc.0 += a as f64;
-            st.copy_acc.1 += (a + 1).min(drafts.len()) as f64;
+        self.copied = copied;
+        self.probs = drafts.iter().map(|d| d.1).collect();
+        Ok(if drafts.is_empty() {
+            Plan::step(self.src.head, pass_ds)
         } else {
-            for (i, d) in drafts.iter().enumerate().take((a + 1).min(drafts.len())) {
-                st.see(d.1, i < a);
-            }
-            empty = if a == 0 { empty + 1 } else { 0 };
-            if empty >= IDLE_AFTER {
-                idle_left = IDLE;
-                empty = 0;
-            }
-        }
-        for (i, d) in drafts[..a].iter().enumerate() {
-            if stop.contains(&d.0) || out.tokens.len() == max_new {
-                break 'gen;
-            }
-            out.tokens.push(d.0);
-            out.margins.extend(t.margin(i));
-            if src.copy.is_some() {
-                text.push(d.0);
-            }
-        }
-        anchor = picks[a];
-        margin = t.margin(a);
+            Plan::rows(drafts.into_iter().map(|d| d.0).collect(), self.src.head, pass_ds)
+        })
     }
-    out.decode_s = t.now() - t1;
-    Ok(out)
+
+    fn after_step(&mut self, sec: f64, out: &mut GenOut) {
+        out.hist[0] += 1;
+        BucketState::ema(&mut self.st.cost[0], sec);
+        if self.idle_left > 0 {
+            self.idle_left -= 1;
+        } else {
+            self.empty += 1;
+            if self.empty >= IDLE_AFTER {
+                self.idle_left = IDLE;
+                self.empty = 0;
+            }
+        }
+    }
+
+    fn after_rows(&mut self, n: usize, a: usize, sec: f64, out: &mut GenOut) {
+        BucketState::ema(&mut self.st.cost[n], sec);
+        if self.copied {
+            out.copy_passes += 1;
+            out.copy_drafted += n;
+            out.copy_accepted += a;
+            self.st.copy_acc.0 += a as f64;
+            self.st.copy_acc.1 += (a + 1).min(n) as f64;
+        } else {
+            for (i, &p) in self.probs.iter().enumerate().take((a + 1).min(n)) {
+                self.st.see(p, i < a);
+            }
+            self.empty = if a == 0 { self.empty + 1 } else { 0 };
+            if self.empty >= IDLE_AFTER {
+                self.idle_left = IDLE;
+                self.empty = 0;
+            }
+        }
+    }
 }
 
 #[cfg(test)]

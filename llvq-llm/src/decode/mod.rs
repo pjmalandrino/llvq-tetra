@@ -3,7 +3,8 @@
 //! target's own greedy picks whatever is drafted.
 //!
 //! - [`generate`] reads a prompt and decodes after it; [`decode_from`] decodes after a prompt the cache already holds.
-//! - [`fixed`]: the plain loop and the fixed-k loop. [`auto`]: the rules that choose the drafts of a pass.
+//! - [`engine`]: the one decode loop, which every policy drives in both modes (greedy here, sampled in [`sample`]).
+//! - [`fixed`]: the plain rule and the fixed-k rule. [`auto`]: the rules that choose the drafts of a pass.
 //! - [`copy`]: drafts copied from the context (prompt lookup), with the gate that lets them through. Host only, so
 //!   every target gets them.
 //! - [`lm`]: a [`Target`] over any [`crate::lm::CausalLm`], one row at a time.
@@ -19,6 +20,7 @@
 
 pub mod auto;
 pub mod copy;
+pub mod engine;
 pub mod fixed;
 pub mod lm;
 pub mod pick;
@@ -278,12 +280,11 @@ pub fn decode_stream<T: Target, S: DraftSource<T>>(
     sink: &mut dyn FnMut(&[u32]) -> bool,
 ) -> Result<GenOut> {
     let mut em = Emit::new(sink);
-    if t.max_rows() < 2 {
-        return fixed::plain_loop(t, first, max_new, &mut em);
-    }
+    let g = &mut engine::Greedy;
     match policy {
-        Policy::Plain => fixed::plain_loop(t, first, max_new, &mut em),
-        Policy::Fixed(k) => fixed::fixed_loop(t, src, first, prompt, max_new, k, &mut em),
+        _ if t.max_rows() < 2 => engine::drive(t, src, g, &mut fixed::PlainRule, first, prompt, max_new, &mut em),
+        Policy::Plain => engine::drive(t, src, g, &mut fixed::PlainRule, first, prompt, max_new, &mut em),
+        Policy::Fixed(k) => engine::drive(t, src, g, &mut fixed::FixedRule::new(t, k)?, first, prompt, max_new, &mut em),
         Policy::Auto(a, s) => auto::run(t, src, first, prompt, max_new, a, s, &mut em),
     }
 }

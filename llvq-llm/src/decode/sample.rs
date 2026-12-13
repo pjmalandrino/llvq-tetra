@@ -25,7 +25,7 @@
 //! - How many drafts a pass verifies may depend on the text and on each draft's distribution before it is drawn
 //!   ([`Draft::conf`], the largest probability of `q_i`), never on a drawn token's own probability or on the drafts
 //!   after it: a count chosen after looking at `x_i` would bias the tokens. So the auto rule's sampled form decides
-//!   draft by draft ([`calibrated_sampled`]) where the greedy rule picks the best count of a whole chain.
+//!   draft by draft ([`super::auto::HeadPricer::before_draw`], from each draft's [`super::engine::PreDraw`] alone) where the greedy rule picks the best count of a whole chain.
 //! - The randomness is one stream a request, the plain sampler's ([`crate::repl::Sampler::next_u64`], SplitMix64 from
 //!   the request's seed). The plain loop reads one value a token; this mode reads one a drawn draft, one an
 //!   acceptance test and one a final draw, so the same seed gives the two paths the same distribution and not the
@@ -36,9 +36,13 @@
 
 use candle_core::Result;
 
-use super::auto::{copy_count, ledger, rows_to_commit, Costs, GenOut, Sources, COPY_FORGET, COPY_PRIOR};
-use super::copy::{self, GateState};
-use super::{AutoRule, Calibrated, Committed, DraftSource, Emit, Policy, Target};
+use super::auto::{rows_to_commit, Admit, CalibratedRule, GenOut, HeadPricer};
+use super::engine::{drive, Mode, PreDraw, Verified};
+use super::fixed::{FixedRule, PlainRule};
+use super::{AutoRule, Committed, DraftSource, Emit, Policy, Target};
+// The tests' names, which the loops here read before they became the engine's.
+#[cfg(test)]
+use super::{auto::Sources, Calibrated};
 use crate::repl::Sampler;
 
 /// A draft's distribution under its source: weights not normalised and their total, so a source whose weights are
@@ -341,51 +345,107 @@ pub fn policy_refusal(p: Policy) -> Option<String> {
     }
 }
 
-/// One served one-row step of `id`, its taps given to `src` when `tapped`, and the token drawn after it with its
-/// `ln p`.
-fn step<T: Target, S: DraftSource<T>>(t: &mut T, src: &mut S, id: u32, tapped: bool, s: &mut Sampler) -> Result<(u32, f64)> {
-    let (l, x) = t.step_logits(id, tapped)?;
-    if tapped {
-        src.observe(t, x, Committed::Step)?;
-    }
-    let p = Dist::of(s, &l)?;
-    let next = p.draw(s);
-    Ok((next, p.p(next).ln()))
+/// Speculative sampling as a mode of the one decode loop ([`super::engine`]): a draft is drawn with its `q`, a row is
+/// judged by [`verdict`] (the acceptance test, the residual draw at a rejection, `p`'s draw after a full acceptance),
+/// and a head chain is priced draft by draft from each draft's [`PreDraw`] before the next is drawn. `s` is the
+/// request's sampler: its settings define `p`, its stream every draw.
+pub(crate) struct Sampled<'s> {
+    pub(crate) s: &'s mut Sampler,
 }
 
-/// One rows pass of `anchor` and `drafts` judged by [`verdict`]: its verdict. The
-/// rows committed are those plain decoding would have fed ([`super::auto::rows_to_commit`]); with `tapped`, their
-/// taps go to `src`.
-#[allow(clippy::too_many_arguments)]
-fn rows<T: Target, S: DraftSource<T>>(
-    t: &mut T,
-    src: &mut S,
-    anchor: u32,
-    drafts: &[Draft],
-    tapped: bool,
-    stop: &[u32],
-    room: usize,
-    s: &mut Sampler,
-) -> Result<Verdict> {
-    let mut all = Vec::with_capacity(drafts.len() + 1);
-    all.push(anchor);
-    all.extend(drafts.iter().map(|d| d.token));
-    let mut got = None;
-    let mut judge = |row: &mut dyn FnMut(usize) -> Result<Vec<f32>>| -> Result<(usize, usize)> {
-        let v = verdict(drafts, row, s)?;
-        let a = v.accepted;
-        got = Some(v);
-        Ok((a, rows_to_commit(&all[1..], a, stop, room)))
-    };
-    let (a, x) = t.rows_logits(&all, tapped, &mut judge)?;
-    if tapped {
-        src.observe(t, x, Committed::Rows)?;
+impl<T: Target> Mode<T> for Sampled<'_> {
+    type D = Draft;
+    type Note = Option<f64>;
+
+    fn token(d: &Draft) -> u32 {
+        d.token
     }
-    let v = got.ok_or_else(|| candle_core::Error::msg("sample: the target never judged its rows"))?;
-    if v.accepted != a {
-        candle_core::bail!("sample: the target kept {a} drafts, the verdict {}", v.accepted);
+
+    fn point(x: u32) -> Draft {
+        Draft::point(x, f32::NAN)
     }
-    Ok(v)
+
+    /// The first token was drawn before the decoding: its `ln p` is not known here.
+    fn first_note(&self, _t: &T) -> Option<f64> {
+        None
+    }
+
+    fn emit(out: &mut GenOut, x: u32, n: Option<f64>) {
+        out.tokens.push(x);
+        if let Some(l) = n {
+            out.logp.push(l as f32);
+        }
+    }
+
+    /// One served one-row step of `id` and the token drawn after it, the plain sampler's draw, with its `ln p`.
+    fn step<S: DraftSource<T>>(&mut self, t: &mut T, src: &mut S, id: u32, taps: bool, observe: bool) -> Result<(u32, Option<f64>)> {
+        let (l, x) = t.step_logits(id, taps)?;
+        if observe {
+            src.observe(t, x, Committed::Step)?;
+        }
+        let p = Dist::of(self.s, &l)?;
+        let next = p.draw(self.s);
+        Ok((next, Some(p.p(next).ln())))
+    }
+
+    /// One rows pass of `anchor` and `drafts` judged by [`verdict`]. The rows committed are those plain decoding would
+    /// have fed ([`super::auto::rows_to_commit`]).
+    fn rows<S: DraftSource<T>>(
+        &mut self,
+        t: &mut T,
+        src: &mut S,
+        anchor: u32,
+        drafts: &[Draft],
+        taps: bool,
+        observe: bool,
+        stop: &[u32],
+        room: usize,
+    ) -> Result<Verified<Option<f64>>> {
+        let mut all = Vec::with_capacity(drafts.len() + 1);
+        all.push(anchor);
+        all.extend(drafts.iter().map(|d| d.token));
+        let mut got = None;
+        let s = &mut *self.s;
+        let mut judge = |row: &mut dyn FnMut(usize) -> Result<Vec<f32>>| -> Result<(usize, usize)> {
+            let v = verdict(drafts, row, s)?;
+            let a = v.accepted;
+            got = Some(v);
+            Ok((a, rows_to_commit(&all[1..], a, stop, room)))
+        };
+        let (a, x) = t.rows_logits(&all, taps, &mut judge)?;
+        if observe {
+            src.observe(t, x, Committed::Rows)?;
+        }
+        let v = got.ok_or_else(|| candle_core::Error::msg("sample: the target never judged its rows"))?;
+        if v.accepted != a {
+            candle_core::bail!("sample: the target kept {a} drafts, the verdict {}", v.accepted);
+        }
+        Ok(Verified { a, next: v.next, notes: v.logp.into_iter().map(Some).collect() })
+    }
+
+    fn block<S: DraftSource<T>>(&mut self, t: &mut T, src: &mut S, text: &[u32], anchor: u32, k: usize, room: usize) -> Result<Vec<Draft>> {
+        src.block_sampled(t, text, anchor, k, room, self.s)
+    }
+
+    /// Each draft drawn by [`DraftSource::next_sampled`], then admitted or not by the pricer from its [`PreDraw`]
+    /// alone; the first draft not admitted is dropped and ends the chain.
+    fn head_chain<S: DraftSource<T>>(&mut self, t: &mut T, src: &mut S, kmax: usize, pricer: &mut HeadPricer) -> Result<(Vec<Draft>, Vec<f32>, usize)> {
+        let (mut drafts, mut calls) = (vec![], 0usize);
+        while drafts.len() < kmax {
+            let d = src.next_sampled(t, self.s)?;
+            calls += 1;
+            match pricer.before_draw(PreDraw::of(&d)) {
+                Admit::Drop => break,
+                Admit::TakeLast => {
+                    drafts.push(d);
+                    break;
+                }
+                Admit::Take => drafts.push(d),
+            }
+        }
+        let confs = drafts.iter().map(|d| d.conf).collect();
+        Ok((drafts, confs, calls))
+    }
 }
 
 /// Read `prompt` into the target and decode after it, sampling under `s`'s settings ([`decode_sampled`]). The first
@@ -434,7 +494,7 @@ pub fn generate_sampled<T: Target, S: DraftSource<T>>(
 /// `s` the request's sampler (its settings define `p`, its stream every draw). The emitted tokens follow the plain
 /// sampler's distribution whatever the policy and the source; each pass's tokens go to `sink` as
 /// [`super::decode_stream`] hands them. Refused by name: a target that hands no logits, settings of [`refusal`], a
-/// policy of [`policy_refusal`].
+/// policy of [`policy_refusal`]. The loop is greedy decoding's ([`super::engine::drive`]) in the [`Sampled`] mode.
 #[allow(clippy::too_many_arguments)]
 pub fn decode_sampled<T: Target, S: DraftSource<T>>(
     t: &mut T,
@@ -448,335 +508,19 @@ pub fn decode_sampled<T: Target, S: DraftSource<T>>(
 ) -> Result<GenOut> {
     check_sampled(t, policy, s)?;
     let mut em = Emit::new(sink);
-    let mut out = match policy {
-        _ if t.max_rows() < 2 => plain(t, first, max_new, s, &mut em)?,
-        Policy::Plain => plain(t, first, max_new, s, &mut em)?,
-        Policy::Fixed(k) => fixed(t, src, first, prompt, max_new, k, s, &mut em)?,
+    let m = &mut Sampled { s };
+    match policy {
+        _ if t.max_rows() < 2 => drive(t, src, m, &mut PlainRule, first, prompt, max_new, &mut em),
+        Policy::Plain => drive(t, src, m, &mut PlainRule, first, prompt, max_new, &mut em),
+        Policy::Fixed(k) => drive(t, src, m, &mut FixedRule::new(t, k)?, first, prompt, max_new, &mut em),
         Policy::Auto(a, so) => match a.rule {
-            AutoRule::Calibrated(c) => calibrated_sampled(t, src, first, prompt, max_new, a.kmax, c, so, s, &mut em)?,
+            AutoRule::Calibrated(c) => {
+                let prior = super::auto::check(t, a, so, "sampled auto")?;
+                drive(t, src, m, &mut CalibratedRule::new(a.kmax, c, so, prior), first, prompt, max_new, &mut em)
+            }
             AutoRule::Buckets { .. } => unreachable!("refused above"),
         },
-    };
-    em.flush(&out.tokens);
-    out.cancelled = em.cancelled();
-    out.stopped = !out.cancelled && out.tokens.len() < max_new;
-    Ok(out)
-}
-
-/// Emit `x`, its `ln p` beside it unless it is the first token (drawn before the decoding, its `ln p` not known
-/// here).
-fn push(out: &mut GenOut, x: u32, lp: Option<f64>) {
-    out.tokens.push(x);
-    if let Some(l) = lp {
-        out.logp.push(l as f32);
     }
-}
-
-/// The plain sampled loop: one served step a token, each drawn by the plain sampler's draw.
-fn plain<T: Target>(t: &mut T, first: u32, max_new: usize, s: &mut Sampler, em: &mut Emit) -> Result<GenOut> {
-    let stop = t.stop_tokens().to_vec();
-    let mut anchor = first;
-    let mut lp = None;
-    let mut out = GenOut::default();
-    let t1 = t.now();
-    while out.tokens.len() < max_new && !stop.contains(&anchor) {
-        push(&mut out, anchor, lp);
-        if !em.flush(&out.tokens) || out.tokens.len() == max_new {
-            break;
-        }
-        let tp = t.now();
-        let (x, l) = step(t, &mut super::NoDraft, anchor, false, s)?;
-        (anchor, lp) = (x, Some(l));
-        out.passes += 1;
-        out.pass_log.push((1, 0, t.now() - tp, 0.0));
-    }
-    out.decode_s = t.now() - t1;
-    Ok(out)
-}
-
-/// Up to `k` drafts a pass from `src` ([`DraftSource::block_sampled`]), each pass judged by [`verdict`]. A pass of no
-/// draft is a served step.
-#[allow(clippy::too_many_arguments)]
-fn fixed<T: Target, S: DraftSource<T>>(
-    t: &mut T,
-    src: &mut S,
-    first: u32,
-    prompt: &[u32],
-    max_new: usize,
-    k: usize,
-    s: &mut Sampler,
-    em: &mut Emit,
-) -> Result<GenOut> {
-    if k == 0 || k + 1 > t.max_rows() {
-        candle_core::bail!("decode: {k} drafts a pass, the target's rows pass takes 1 to {}", t.max_rows().saturating_sub(1));
-    }
-    let stop = t.stop_tokens().to_vec();
-    let taps = src.needs_taps();
-    let mut anchor = first;
-    let mut lp = None;
-    let mut out = GenOut { hist: vec![0; k + 1], ..Default::default() };
-    let mut text = prompt.to_vec();
-    let t1 = t.now();
-    'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
-        push(&mut out, anchor, lp);
-        text.push(anchor);
-        if !em.flush(&out.tokens) || out.tokens.len() == max_new {
-            break;
-        }
-        let room = max_new - out.tokens.len();
-        let td = t.now();
-        let drafts = src.block_sampled(t, &text, anchor, k, room, s)?;
-        let ds = t.now() - td;
-        out.draft_s += ds;
-        if drafts.len() > k {
-            candle_core::bail!("decode: a source asked for {k} drafts made {}", drafts.len());
-        }
-        let tr = t.now();
-        if drafts.is_empty() {
-            let (x, l) = step(t, src, anchor, taps, s)?;
-            (anchor, lp) = (x, Some(l));
-            out.passes += 1;
-            out.hist[0] += 1;
-            out.pass_log.push((1, 0, t.now() - tr, ds));
-            continue;
-        }
-        let v = rows(t, src, anchor, &drafts, taps, &stop, room, s)?;
-        let a = v.accepted;
-        let toks: Vec<u32> = drafts.iter().map(|d| d.token).collect();
-        src.result(t, &toks, a)?;
-        out.passes += 1;
-        out.drafted += drafts.len();
-        out.accepted += a;
-        out.hist[a] += 1;
-        out.pass_log.push((drafts.len() + 1, a, t.now() - tr, ds));
-        for (i, &d) in toks[..a].iter().enumerate() {
-            if stop.contains(&d) || out.tokens.len() == max_new {
-                break 'gen;
-            }
-            push(&mut out, d, Some(v.logp[i]));
-            text.push(d);
-        }
-        (anchor, lp) = (v.next, Some(v.logp[a]));
-    }
-    out.decode_s = t.now() - t1;
-    Ok(out)
-}
-
-/// The sampled form of [`AutoRule::Calibrated`], CUDA's rule: the greedy loop's estimates (the calibration of the
-/// drafter's confidence, the pass costs, the copy rate, the copy gate, the plain run and the ledger), with the
-/// head's count decided draft by draft. Draft `i` is verified when its calibrated confidence, read before it is
-/// drawn, raises the expected tokens a second of the pass over the best count so far; the first draft that does not
-/// is dropped, and drafting stops there, or after a draft whose calibrated confidence is under `stop_p`. A copied
-/// pass is a pass of point masses, its count [`copy_count`]'s, which reads only the text and the rates.
-#[allow(clippy::too_many_arguments)]
-fn calibrated_sampled<T: Target, S: DraftSource<T>>(
-    t: &mut T,
-    head: &mut S,
-    first: u32,
-    prompt: &[u32],
-    max_new: usize,
-    kmax: usize,
-    auto: Calibrated,
-    src: Sources,
-    s: &mut Sampler,
-    em: &mut Emit,
-) -> Result<GenOut> {
-    let rows_max = t.max_rows();
-    if kmax == 0 || kmax + 1 > rows_max {
-        candle_core::bail!("sampled auto: {kmax} drafts at most, the rows step takes 1 to {}", rows_max.saturating_sub(1));
-    }
-    let prior = t.rows_prior();
-    if prior.len() != rows_max + 1 {
-        candle_core::bail!("sampled auto: a prior of {} costs for a rows pass of 1 to {rows_max} rows", prior.len());
-    }
-    if src.copy.is_none() && !src.head {
-        candle_core::bail!("sampled auto: a draft source copies or reads the head");
-    }
-    let stop = t.stop_tokens().to_vec();
-    let mut anchor = first;
-    let mut lp = None;
-    let width = if src.copy.is_some() { rows_max } else { kmax + 1 };
-    let mut out = GenOut { hist: vec![0; width], chosen: vec![0; width], ..Default::default() };
-    let t1 = t.now();
-    let mut costs = Costs::with_prior(prior);
-    let (mut kept_sum, mut pred_sum) = (auto.prior, auto.prior);
-    let (mut plain_left, mut misses) = (0usize, 0usize);
-    let mut copy_acc = COPY_PRIOR;
-    let mut text: Vec<u32> = if src.copy.is_some() { prompt.to_vec() } else { vec![] };
-    let mut source: Option<(usize, usize)> = None;
-    let mut gate = GateState::default();
-    let (mut ledger_mean, mut ledger_n, mut head_off) = (0.0f64, 0usize, 0usize);
-    // Under `steady_plain` (the STEADY rule), the first step after the prompt is not priced, as in the greedy loop
-    // ([`Calibrated::steady_plain`]): the second step, plain too, prices the rest. The sampled form keeps it because
-    // it cannot bias the output: whether a step is priced reads only its position (the first plain step of the
-    // answer), never a drawn token or a verdict, so it moves only the clock that later passes read to choose their
-    // count before any of their drafts is drawn. Each pass stays exact given what came before it.
-    let mut unpriced = auto.steady_plain;
-    'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
-        push(&mut out, anchor, lp);
-        if src.copy.is_some() {
-            text.push(anchor);
-        }
-        if !em.flush(&out.tokens) || out.tokens.len() == max_new {
-            break;
-        }
-        let room = max_new - out.tokens.len();
-        // A plain step: the first one (it prices the rest), a plain run, the head idled by the ledger, no head.
-        let plain_step = plain_left > 0 || costs.plain.n == 0;
-        if !plain_step {
-            if let Some(cfg) = src.copy {
-                let prefer = source.map(|(from, then)| from + text.len() - then);
-                let found = copy::propose_from(&text, (rows_max - 1).min(room), cfg, prefer);
-                if let Some(c) = &found {
-                    source = Some((c.from, text.len()));
-                }
-                let open = |c: &copy::CopyDraft, gate: &mut GateState| match src.gate {
-                    None => true,
-                    Some(g) => gate.see(g, copy::run_before(&text, c.from, g.open_at)),
-                };
-                if let Some(c) = found.filter(|c| open(c, &mut gate)) {
-                    copy_acc.0 = COPY_FORGET * copy_acc.0 + (1.0 - COPY_FORGET) * COPY_PRIOR.0;
-                    copy_acc.1 = COPY_FORGET * copy_acc.1 + (1.0 - COPY_FORGET) * COPY_PRIOR.1;
-                    let n = copy_count(&costs, copy_acc.0 / copy_acc.1, c.tokens.len());
-                    if n > 0 {
-                        let drafts: Vec<Draft> = c.tokens[..n].iter().map(|&x| Draft::point(x, f32::NAN)).collect();
-                        let tr = t.now();
-                        let v = rows(t, head, anchor, &drafts, src.head, &stop, room, s)?;
-                        let a = v.accepted;
-                        let sec = t.now() - tr;
-                        out.passes += 1;
-                        out.drafted += n;
-                        out.accepted += a;
-                        out.hist[a] += 1;
-                        out.chosen[n] += 1;
-                        out.copy_passes += 1;
-                        out.copy_drafted += n;
-                        out.copy_accepted += a;
-                        copy_acc.0 += a as f64;
-                        copy_acc.1 += (a + 1).min(n) as f64;
-                        if let Some(g) = src.gate {
-                            gate.result(g, a);
-                        }
-                        costs.add_rows(n + 1, sec);
-                        out.pass_log.push((n + 1, a, sec, 0.0));
-                        for (i, d) in drafts[..a].iter().enumerate() {
-                            if stop.contains(&d.token) || out.tokens.len() == max_new {
-                                break 'gen;
-                            }
-                            push(&mut out, d.token, Some(v.logp[i]));
-                            text.push(d.token);
-                        }
-                        (anchor, lp) = (v.next, Some(v.logp[a]));
-                        continue;
-                    }
-                }
-            }
-        }
-        if plain_step || !src.head || head_off > 0 {
-            if !plain_step && src.head {
-                // The ledger idles the head: a plain step that keeps its taps.
-                head_off -= 1;
-            }
-            let tp = t.now();
-            let (x, l) = step(t, head, anchor, src.head, s)?;
-            (anchor, lp) = (x, Some(l));
-            let sec = t.now() - tp;
-            if !std::mem::take(&mut unpriced) {
-                costs.plain.add(sec);
-            }
-            out.pass_log.push((1, 0, sec, 0.0));
-            plain_left = plain_left.saturating_sub(1);
-            out.passes += 1;
-            out.chosen[0] += 1;
-            continue;
-        }
-        let td = t.now();
-        let c = kept_sum / pred_sum;
-        head.begin(t, anchor)?;
-        let mut drafts: Vec<Draft> = vec![];
-        let (mut p_run, mut expect) = (1.0f64, 1.0f64);
-        let mut best_rate = if auto.kmin == 0 { 1.0 / costs.plain.v } else { f64::NEG_INFINITY };
-        let per_draft = if costs.draft.n > 0 { costs.draft.v } else { 0.0 };
-        let mut calls = 0usize;
-        while drafts.len() < kmax {
-            let d = head.next_sampled(t, s)?;
-            calls += 1;
-            let q = (c * f64::from(d.conf)).min(1.0);
-            let i = drafts.len() + 1;
-            let cost = costs.rows(i + 1) + if auto.count_draft { per_draft * i as f64 } else { 0.0 };
-            let rate = (expect + p_run * q) / cost;
-            if i > auto.kmin && rate <= best_rate {
-                // Not worth its row: dropped, and no draft after it.
-                break;
-            }
-            p_run *= q;
-            expect += p_run;
-            if i >= auto.kmin {
-                best_rate = best_rate.max(rate);
-            }
-            drafts.push(d);
-            if q < f64::from(auto.stop_p) && i >= auto.kmin {
-                break;
-            }
-        }
-        let k = drafts.len();
-        let draft_s = t.now() - td;
-        out.draft_s += draft_s;
-        costs.draft.add(draft_s / calls.max(1) as f64);
-        out.chosen[k] += 1;
-        if k == 0 {
-            let tp = t.now();
-            let (x, l) = step(t, head, anchor, true, s)?;
-            (anchor, lp) = (x, Some(l));
-            let sec = t.now() - tp;
-            costs.plain.add(sec);
-            out.pass_log.push((1, 0, sec, draft_s));
-            out.passes += 1;
-            misses += 1;
-            if misses >= 2 && auto.plain_run > 0 {
-                (plain_left, misses) = (auto.plain_run, 0);
-            }
-            head_off = ledger(auto.ledger, &mut ledger_mean, &mut ledger_n, costs.plain.v / (draft_s + sec));
-            continue;
-        }
-        let tr = t.now();
-        let v = rows(t, head, anchor, &drafts, true, &stop, room, s)?;
-        let a = v.accepted;
-        let sec = t.now() - tr;
-        out.passes += 1;
-        out.drafted += k;
-        out.accepted += a;
-        out.hist[a] += 1;
-        for (j, d) in drafts.iter().enumerate().take(a + 1) {
-            pred_sum += f64::from(d.conf);
-            kept_sum += (j < a) as u32 as f64;
-        }
-        costs.add_rows(k + 1, sec);
-        out.pass_log.push((k + 1, a, sec, draft_s));
-        let rate = (a + 1) as f64 / (draft_s + sec);
-        head_off = ledger(auto.ledger, &mut ledger_mean, &mut ledger_n, rate * costs.plain.v);
-        if rate < 1.0 / costs.plain.v {
-            misses += 1;
-            if misses >= 2 && auto.plain_run > 0 {
-                (plain_left, misses) = (auto.plain_run, 0);
-            }
-        } else {
-            misses = 0;
-        }
-        for (i, d) in drafts[..a].iter().enumerate() {
-            if stop.contains(&d.token) || out.tokens.len() == max_new {
-                break 'gen;
-            }
-            push(&mut out, d.token, Some(v.logp[i]));
-            if src.copy.is_some() {
-                text.push(d.token);
-            }
-        }
-        (anchor, lp) = (v.next, Some(v.logp[a]));
-    }
-    out.decode_s = t.now() - t1;
-    out.gate_opens = gate.opens;
-    Ok(out)
 }
 
 #[cfg(test)]
