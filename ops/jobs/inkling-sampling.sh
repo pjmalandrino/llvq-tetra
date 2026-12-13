@@ -4,13 +4,16 @@
 # proofs/preregistration-inkling-sampling-2026-12-13-ECARTS.md, which hold where the two differ).
 #   Headline: three `llvq serve --local` runs, one after the other, all with int8 attention (`--attn-q8 on`): plain
 #   (`--speculative off`), the head and DFlash2 (`--speculative on`, sampled answers by speculative sampling, the
-#   default of `--speculative-sampling`). Each answers on /api/chat: the greedy identity set (the six held-out prompts,
+#   default of `--speculative-sampling`). Every server names every form option on its command line (deviation D5), so
+#   no arm depends on the image's defaults: the speculative ones `--spec-rows wide --device-pick on --spec-rule steady
+#   --speculative-sampling on --attn-q8 on --attn-window full`, the plain one `--speculative off --speculative-sampling
+#   off --attn-q8 on --attn-window full`, and each local file names its `drafter`. Each answers on /api/chat: the greedy identity set (the six held-out prompts,
 #   200 new tokens, round 0 then 3 rounds, and a second turn after each round 0 answer: 30 answers); the sampled timed
 #   set at T = 1.0 top_p 1.0 then T = 0.7 top_p 0.9 (the seven prompts, the edit capped at 600 new tokens, round 0
 #   then 3 timed rounds, a seed per request), a sampled second turn and a streamed sampled answer; the distribution set
 #   (one chat prompt, 5 new tokens, T = 1.0, seeds 0 to 299). The card's memory polled every 250 ms. The server's log
 #   line of each sampled answer gives its tokens a pass and its mean ln p.
-#   Diagnostics: one inkrun process in the server's form, both drafters, arms plain, auto, auto-copy-gate+head and
+#   Diagnostics: one inkrun process in the server's form (wide rows, device pick, STEADY), both drafters, arms plain, auto, auto-copy-gate+head and
 #   their DFlash2 twins, one held-out prompt a kind, one timed round, greedy. Its plain answers are checked against the
 #   plain server's (the cross-check gate).
 #   The sampler's cost on the card's own CPU (deviation D2): the plain server's greedy answers against its sampled
@@ -32,7 +35,7 @@ cd "$REPO"
 PREREGS=(proofs/preregistration-inkling-sampling-2026-12-13.md)
 FLAVOR=${FLAVOR:-l40sx1}
 SPEC_ROUNDS=3
-TUNED=5,0.8,0,0,8,0
+STEADY=5,0.8,0,0,8,0,0,1
 MTP_SHA=7c3b651317f01f73bcf4e1dceba66ef8b7e1a1eac6bc171e882e690a4b10a1d2
 MTP_BYTES=635801416
 DFLASH2_SHA=217980ab00d116693fa5946df7bbfd967caf5fac1f529afd541fbd470ddb54ee
@@ -90,8 +93,8 @@ if [ "$DRY" != 1 ]; then
   echo "bucket inputs present; image $IMAGE_SHA"
 fi
 
-PRE=$(printf 'SPEC_PROMPTS_GZ=%q\nSPEC_PROMPTS_SHA=%q\nSERVE_PROMPTS_GZ=%q\nSERVE_PROMPTS_SHA=%q\nMTP_CONFIG_GZ=%q\nMTP_CONFIG_SHA=%q\nDFLASH2_CONFIG_GZ=%q\nDFLASH2_CONFIG_SHA=%q\nCAPS=%q\nSPEC_ROUNDS=%q\nTUNED=%q\nMTP_SHA=%q\nMTP_BYTES=%q\nDFLASH2_SHA=%q\nDFLASH2_BYTES=%q\nUNEMBED_TABLE_SHA=%q\nEMBED_TABLE_SHA=%q\nTOKENIZER_SHA=%q\nO=%q\nIN=%q\nLAYERS=%q\nTEXTONLY_SHA=%q\nCONFIG_SHA=%q\nTOKENS_SHA=%q\nMANIFEST_SHA=%q\nTEXTONLY_BYTES=%q\nexport HF_HOME=/tmp/hf' \
-  "$SPEC_PROMPTS_GZ" "$SPEC_PROMPTS_SHA" "$SERVE_PROMPTS_GZ" "$SERVE_PROMPTS_SHA" "$MTP_CONFIG_GZ" "$MTP_CONFIG_SHA" "$DFLASH2_CONFIG_GZ" "$DFLASH2_CONFIG_SHA" "$CAPS" "$SPEC_ROUNDS" "$TUNED" "$MTP_SHA" "$MTP_BYTES" "$DFLASH2_SHA" "$DFLASH2_BYTES" "$UNEMBED_TABLE_SHA" "$EMBED_TABLE_SHA" "$TOKENIZER_SHA" "$O" "$IN" "$LAYERS" "$TEXTONLY_SHA" "$CONFIG_SHA" "$TOKENS_SHA" "$MANIFEST_SHA" "$TEXTONLY_BYTES")
+PRE=$(printf 'SPEC_PROMPTS_GZ=%q\nSPEC_PROMPTS_SHA=%q\nSERVE_PROMPTS_GZ=%q\nSERVE_PROMPTS_SHA=%q\nMTP_CONFIG_GZ=%q\nMTP_CONFIG_SHA=%q\nDFLASH2_CONFIG_GZ=%q\nDFLASH2_CONFIG_SHA=%q\nCAPS=%q\nSPEC_ROUNDS=%q\nSTEADY=%q\nMTP_SHA=%q\nMTP_BYTES=%q\nDFLASH2_SHA=%q\nDFLASH2_BYTES=%q\nUNEMBED_TABLE_SHA=%q\nEMBED_TABLE_SHA=%q\nTOKENIZER_SHA=%q\nO=%q\nIN=%q\nLAYERS=%q\nTEXTONLY_SHA=%q\nCONFIG_SHA=%q\nTOKENS_SHA=%q\nMANIFEST_SHA=%q\nTEXTONLY_BYTES=%q\nexport HF_HOME=/tmp/hf' \
+  "$SPEC_PROMPTS_GZ" "$SPEC_PROMPTS_SHA" "$SERVE_PROMPTS_GZ" "$SERVE_PROMPTS_SHA" "$MTP_CONFIG_GZ" "$MTP_CONFIG_SHA" "$DFLASH2_CONFIG_GZ" "$DFLASH2_CONFIG_SHA" "$CAPS" "$SPEC_ROUNDS" "$STEADY" "$MTP_SHA" "$MTP_BYTES" "$DFLASH2_SHA" "$DFLASH2_BYTES" "$UNEMBED_TABLE_SHA" "$EMBED_TABLE_SHA" "$TOKENIZER_SHA" "$O" "$IN" "$LAYERS" "$TEXTONLY_SHA" "$CONFIG_SHA" "$TOKENS_SHA" "$MANIFEST_SHA" "$TEXTONLY_BYTES")
 
 IFS= read -r -d '' BODY <<'JOB' || true
 mkdir -p "$O"
@@ -101,7 +104,11 @@ llvq serve --help 2>&1 | grep -q -- '--attn-q8' || { echo 'STOP: this llvq has n
 grep -a -q 'drafter dflash2' "$(command -v llvq)" || { echo 'STOP: this llvq has no DFlash2 drafter' >&2; exit 1; }
 grep -a -q 'DFlash2 weights missing' "$(command -v inkrun)" || { echo 'STOP: this inkrun has no DFlash2 (built before the port)' >&2; exit 1; }
 grep -a -q -- '--drafter head|dflash2|head,dflash2' "$(command -v inkrun)" || { echo 'STOP: this inkrun has no --drafter' >&2; exit 1; }
-llvq serve --help 2>&1 | grep -q -- '--speculative-sampling' || { echo 'STOP: this llvq has no --speculative-sampling' >&2; exit 1; }
+H=$(llvq serve --help 2>&1)
+for o in --speculative-sampling --spec-rows --device-pick --spec-rule; do
+  echo "$H" | grep -q -- "$o" || { echo "STOP: this llvq has no $o" >&2; exit 1; }
+done
+grep -a -q 'steady_plain' "$(command -v inkrun)" || { echo 'STOP: this inkrun has no steady_plain (built before 905f27b3)' >&2; exit 1; }
 grep -a -q 'speculative sampling: ' "$(command -v llvq)" && grep -a -q 'plain sampling: ' "$(command -v llvq)" \
   || { echo 'STOP: this llvq logs no sampled answer (built before speculative sampling)' >&2; exit 1; }
 grep -a -q 'a head value is the weight of a head token' "$(command -v llvq)" \
@@ -242,8 +249,7 @@ f = {"name": "inkling2-mini:sampling", "family": "inkling2", "config": "config.j
      "layers": "layers", "tokenizer": "tokenizer.json", "tables": "tables", "context": 32768,
      "mtp": "mtp.safetensors", "mtp_config": "mtp-config.json",
      "dflash2": "dflash2/model.safetensors", "dflash2_config": "dflash2/config.json"}
-if drafter == "dflash2":
-    f["drafter"] = "dflash2"
+f["drafter"] = drafter
 json.dump(f, open(f"{d}/inkling.json", "w"), indent=1)
 PY
   cp "$L/inkling.json" "$O/inkling-$name.json"
@@ -283,9 +289,25 @@ PY
   kill "$smi" 2>/dev/null || true
   wait "$smi" 2>/dev/null || true
 }
-serve plain head --speculative off --attn-q8 on
-serve head head --speculative on --attn-q8 on
-serve dflash2 dflash2 --speculative on --attn-q8 on
+# Every form option named (deviation D5). The plain server takes no rows option: `llvq serve` refuses them with
+# `--speculative off`.
+ATTN=(--attn-q8 on --attn-window full)
+SPEC=(--speculative on --speculative-sampling on --spec-rows wide --device-pick on --spec-rule steady)
+serve plain head --speculative off --speculative-sampling off "${ATTN[@]}"
+serve head head "${SPEC[@]}" "${ATTN[@]}"
+serve dflash2 dflash2 "${SPEC[@]}" "${ATTN[@]}"
+# The served-form guard: each speculative server's load line names its form, beside the int8 attention.
+WANT='auto rule STEADY (5,0.8,0,0,8,0,0,1), sources copy-gate+head, rows kernels wide, greedy picks on the card (sampled answers on the host)'
+for n in head dflash2; do
+  if grep -q 'attention: int8 g64' "$O/server-$n.log" \
+    && grep -F 'speculative: on for greedy answers and for sampled answers (speculative sampling), drafter ' "$O/server-$n.log" | grep -q -F -- "$WANT"; then
+    note "server $n: served-form guard passes"
+  else
+    note "server $n: served-form guard FAILS (want: $WANT)"; RC=1
+  fi
+done
+grep -q 'attention: int8 g64' "$O/server-plain.log" && note "server plain: int8 attention" \
+  || { note "server plain: served-form guard FAILS (no int8 attention)"; RC=1; }
 grep -q 'speculative: on' "$O/server-head.log" && ! grep -q 'drafter dflash2' "$O/server-head.log" \
   && note "server head: its log names the head" || { note "server head: NOT the head's speculative line"; RC=1; }
 grep -q 'speculative: on.*drafter dflash2' "$O/server-dflash2.log" && note "server dflash2: its log names DFlash2" \
@@ -308,7 +330,7 @@ run() {
     --kv-window bounded=1024 --prefill-chunk 512 --attn-chunk 128 \
     --tokens "$L/tokens.json" --mtp "$L/mtp.safetensors" --mtp-config "$L/mtp-config.json" \
     --drafter head,dflash2 --dflash2 "$L/dflash2" --spec-tokenizer "$L/tokenizer.json" \
-    --spec-moe shared --spec-k auto --spec-auto "$TUNED" --spec-draft copy-gate+head --draft-path fused \
+    --spec-moe wide --spec-k auto --spec-auto "$STEADY" --device-pick on --spec-draft copy-gate+head --draft-path fused \
     --spec 1 "$@" \
     --out "$O/inkrun-$arm.json" > "$O/inkrun-$arm.txt" 2>&1
   local r=$?
