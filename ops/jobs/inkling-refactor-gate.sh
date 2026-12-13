@@ -41,7 +41,7 @@ MTP_SHA=7c3b651317f01f73bcf4e1dceba66ef8b7e1a1eac6bc171e882e690a4b10a1d2
 MTP_BYTES=635801416
 SPEC_PROMPTS_B64=$(base64 < ops/inkling/spec-prompts-heldout-2026-12-12.json | tr -d '\n')
 SPEC_PROMPTS_SHA=$(shasum -a 256 ops/inkling/spec-prompts-heldout-2026-12-12.json | cut -d' ' -f1)
-EDIT_PROMPTS_B64=$(base64 < ops/inkling/spec-prompts-copy-edit-2026-12-12.json | tr -d '\n')
+EDIT_PROMPTS_B64=$(gzip -9nc ops/inkling/spec-prompts-copy-edit-2026-12-12.json | base64 | tr -d '\n')  # gzipped: the job script is one argument, capped at 128 KiB
 EDIT_PROMPTS_SHA=$(shasum -a 256 ops/inkling/spec-prompts-copy-edit-2026-12-12.json | cut -d' ' -f1)
 MTP_CONFIG_B64=$(base64 < ops/inkling/mtp-config-2026-12-11.json | tr -d '\n')
 MTP_CONFIG_SHA=$(shasum -a 256 ops/inkling/mtp-config-2026-12-11.json | cut -d' ' -f1)
@@ -150,7 +150,7 @@ test "$(stat -c %s "$L/mtp.safetensors")" = "$MTP_BYTES"
 test "$(sha256sum "$L/mtp.safetensors" | cut -d' ' -f1)" = "$MTP_SHA"
 printf '%s' "$SPEC_PROMPTS_B64" | base64 -d > "$L/spec-prompts.json"
 test "$(sha256sum "$L/spec-prompts.json" | cut -d' ' -f1)" = "$SPEC_PROMPTS_SHA"
-printf '%s' "$EDIT_PROMPTS_B64" | base64 -d > "$L/edit-prompts.json"
+printf '%s' "$EDIT_PROMPTS_B64" | base64 -d | gunzip > "$L/edit-prompts.json"
 test "$(sha256sum "$L/edit-prompts.json" | cut -d' ' -f1)" = "$EDIT_PROMPTS_SHA"
 printf '%s' "$MTP_CONFIG_B64" | base64 -d > "$L/mtp-config.json"
 test "$(sha256sum "$L/mtp-config.json" | cut -d' ' -f1)" = "$MTP_CONFIG_SHA"
@@ -299,6 +299,8 @@ if [ "$DRY" = 1 ]; then
 $PRE
 $BODY"
   if [ "${PRINT_JOB:-0}" = 1 ]; then printf '%s\n' "$JOBSCRIPT"; exit 0; fi
+  # Linux caps one argument at 128 KiB, and the job script is one argument (job 6b1de692 died on it).
+  test "$(printf '%s' "$JOBSCRIPT" | wc -c)" -lt 120000 || { echo "DRY_RUN: job script over 120000 bytes" >&2; exit 1; }
   printf '%s\n' "$JOBSCRIPT" | bash -n && echo "DRY_RUN: job script parses; nothing launched" >&2
   printf '%s' "$REFS" | python3 -I -c 'import json, sys; json.load(sys.stdin)' || { echo "DRY_RUN: REFS is not JSON" >&2; exit 1; }
   for P in "${PREREGS[@]}"; do test -f "$P" || { echo "DRY_RUN: $P missing" >&2; exit 1; }; done
