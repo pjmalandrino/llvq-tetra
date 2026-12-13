@@ -56,6 +56,11 @@ The lab rules: the rule, then the incident that taught it. Templates are in `doc
   ([G](mesures/g-horloges-planes12x-2026-08-23.txt)). `Planes14` reads 2.14× FP16 on the L40S and 0.79× on the A100
   ([F4](mesures/f4-a100-2026-08-18.txt)). AWQ's ×2.413 under vLLM and our ×1.11 under candle are cited side by side
   ([vLLM](mesures/awq-vllm-4b-2026-08-17.txt)). vLLM preallocates VRAM, so no memory number comes out of it.
+- **A headline figure of a served model comes from `llvq serve`.** A bench run that stands for the served model
+  passes the served form (`card_inkrun_served` in `ops/jobs/lib-card.sh`), and its job checks that the bench's plain
+  tokens equal the plain server's on at least one prompt. Paid on 2026-12-13: every CUDA `inkrun` job of Inkling's
+  speculative loop read the checkpoint's BF16 embedding, not the served int4 table
+  ([erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt)).
 - **Between formats at different bit rates, compare GB/s.**
 
 ## 3. The noise

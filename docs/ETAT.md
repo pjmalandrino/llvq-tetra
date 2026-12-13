@@ -49,16 +49,21 @@ All three sizes share one setting: layout `tetra48`, `LLVQ_EMBED=q4`, `LLVQ_ROT_
   same 8,791-token prompt sent again gets its first token after 0.159 s [0.157, 0.165] against 2.687 s before
   (*measured*, [inkling-cpu-prefix-held](mesures/inkling-cpu-prefix-held-2026-11-26.txt)). Nothing is measured on
   x86 for the cache.
-- **Inkling 2 Mini, speculative decoding**: an option of the server on CUDA, `llvq serve --speculative on`, off by
-  default; no default changed, and turning it on is the operator's decision (§5). On one L40S the speculative server
-  decodes an edit at 176.9 tok/s against 67.0 for the plain server (x2.637), reasoning at 124.5 (x1.735), code at
-  86.5 (x1.202) and chat at 79.0 (x1.099). All 30 of its answers equal the plain server's, and its memory peak is
-  10.51 GiB against 9.85 (*measured*, 3 rounds, ratios formed round by round,
-  [inkling-perf](mesures/inkling-perf-2026-12-13.txt)). A temperature above 0 decodes one token a step. `inkrun` and
-  `inkspec` reach the same loop through `llvq_llm::decode`, the one engine every backend shares. Two options there
-  stay off by default: the int8 attention (`--attn-q8 on`), which is not bit for bit, and the greedy pick on the card
-  (`--device-pick on`), x1.012 on plain decoding and x1.018 to x1.029 on the auto loop with the same tokens (same
-  journal).
+- **Inkling 2 Mini on CUDA, int8 attention and speculative decoding**: both served by default on this branch since
+  the operator's decisions of 2026-12-13 ("Go int8", "Spec défaut oui"), under the fused stack. `llvq serve` with no
+  form flag reads the attention weights in int8 g64 and decodes greedy answers through the speculative loop (the
+  auto rule `TUNED` with `copy-gate+head`) when the local file names the drafter. On one L40S at temperature 0 that
+  server decodes reasoning at 130.03 tok/s, code at 92.56, chat at 86.48 and an edit at 172.89, with a memory peak
+  of 9.95 GiB (*measured*, the `spec-int8` server, 3 rounds,
+  [inkling-serve-q8](mesures/inkling-serve-q8-2026-12-13.txt)). Its answers equal the plain int8 server's, 30 of
+  30, and the server with no flag logs that form and gives the same 16 answers. Answers at a temperature above 0 take
+  the plain loop: about 72 tok/s under BF16 and 79 under int8 (same journal). The int8 attention is not bit for bit
+  with BF16: 26 of 30 answers differ, KL 0.000780, and it is served under the tolerance of §4. `--attn-q8 off` and
+  `--speculative off` give the BF16 and plain forms back. `inkrun` and `inkspec` reach the same loop through
+  `llvq_llm::decode`. Their CUDA speculative figures were read on the checkpoint's BF16 embedding, not the served
+  int4 table, so they are not the served model's
+  ([erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt)). The greedy pick on the card
+  (`inkrun --device-pick on`) stays off by default and is not in the server.
 
 | size | sealed file | b/param | MMLU | GSM8K | ppl | tok/s served | GB weights on card | GB card used after load |
 |---|---|---|---|---|---|---|---|---|
@@ -287,14 +292,18 @@ records of `o`. The groups are super-additive: all exceeds the MLP plus attentio
   max |dlogit| 8.1e-4 and 3.5e-4 against largest logits of 34.8 and 43.1, no step whose argmax differs in 2,047, the
   same tokens. Owed before serving: the paired perplexity of §4 on the CPU, about a night of this Mac
   (*estimated*), and the operator's word. Not read: the 14B, x86.
-- **Speculative decoding on by default in `llvq serve`.** The option passed its prereg rule (edit x1.5 or more,
-  reasoning x1.3 or more, no kind under x0.97, peak within +1.0 GiB) and stays off until the operator turns it on
-  ([inkling-perf](mesures/inkling-perf-2026-12-13.txt)). Open: the server's code ratio, x1.202, sits under the
-  x1.383 that `inkrun` read for code in the same job. The prereg names a likely cause, not checked: the server renders
-  the prompt as text through its template, so its ids and answers differ from `inkrun`'s. The two stacks are not
-  compared as a gain.
+- **Reverting the int8 attention default of Inkling 2 Mini on CUDA (commit `4f09464d`).** Its prereg rule fails on
+  one cell: under the speculative loop int8 decodes the edit at 172.89 tok/s against 175.41 for BF16, x0.986
+  [0.984, 0.987], where the rule asks x1.00 or more on every kind. So the default is not confirmed as written, and
+  reverting it is the operator's decision. Against that loss, int8 gains x1.051 on reasoning, x1.080 on code and
+  x1.103 on chat under the speculative loop, x1.092 to x1.095 on every kind under the plain loop, and 0.53 to 0.75
+  GiB at the peak; it is not bit for bit and loads about 23 s slower
+  ([inkling-serve-q8](mesures/inkling-serve-q8-2026-12-13.txt)). The speculative default passed its own rule (30 of
+  30, 16 of 16). `--p1 five` reads x0.995 to x0.999 in the server: it stays off and is not a lead.
 - **The greedy pick on the card on by default.** Kept by its prereg rule (one cell at x1.010 or more, none under
-  x0.995), with the same tokens; `inkrun --device-pick on` only, off by default, and not wired into `llvq serve`.
+  x0.995), with the same tokens; `inkrun --device-pick on` only, off by default, and not wired into `llvq serve`. Its
+  x1.012 to x1.029 ([inkling-perf](mesures/inkling-perf-2026-12-13.txt) lead 4) were read on the checkpoint's BF16
+  embedding ([erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt)).
 - **A model above 14B.** The 32B has to be encoded first.
 - **`down_proj` instead of `o_proj` in int4 at 4B and 14B.** At 8B it scored 0.77 points better [0.26, 1.28]. Set
   aside by the operator's ruling of 2026-11-12 that per-model, per-type changes are not the project's direction
@@ -338,7 +347,7 @@ records of `o`. The groups are super-additive: all exceeds the MLP plus attentio
 | 4E without its L2 prefetch in attention, or with it moved to gate/up (E1) | bit for bit, x1.003 and x0.996 of v9, x0.978 moved | [large-4e-e1](mesures/large-4e-e1-2026-11-11.txt) |
 | K/V cache read once for a group of 4 rows in the chain prefill (D1), as a speed rule | bit for bit, x1.302 at 8,191 tokens under its x1.5 rule; the arm is kept inside the 32-row pass | [large-prefill-d1](mesures/large-prefill-d1-2026-11-11.txt) |
 | 4E v9ft, the guard-free full attention tile in decode | bit for bit, x1.009 / x1.027 / x0.997 / x1.004 of v9 at 5 / 1,024 / 4,096 / 8,192 tokens, under its x1.05 rule; v9 stays served | [large-attn-ft-4e](mesures/large-attn-ft-4e-2026-11-11.txt) |
-| Inkling 2 Mini on CUDA, the head's ledger in the auto rule (seventh `--spec-auto` field, 4 passes) | w0 at 2,000 positions reads x0.959 against x0.957 without it, +0.002 against a +0.03 bar; held-out kinds move +0.002, -0.005, -0.001. TUNED stays the only rule; the code stays behind `ledger: 0`. Reopen with a rule that, replayed by `ops/inkling/spec_sim.py` on a trace holding a long weak-draft prompt, moves w0 by +0.03 or more with no held-out kind under -0.02 | [inkling-perf](mesures/inkling-perf-2026-12-13.txt) |
+| Inkling 2 Mini on CUDA, the head's ledger in the auto rule (seventh `--spec-auto` field, 4 passes) | w0 at 2,000 positions reads x0.959 against x0.957 without it, +0.002 against a +0.03 bar; held-out kinds move +0.002, -0.005, -0.001. Read through `inkrun` on the checkpoint's BF16 embedding ([erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt)). TUNED stays the only rule; the code stays behind `ledger: 0`. Reopen with a rule that, replayed by `ops/inkling/spec_sim.py` on a trace holding a long weak-draft prompt, moves w0 by +0.03 or more with no held-out kind under -0.02 | [inkling-perf](mesures/inkling-perf-2026-12-13.txt) |
 | A mixed Tetra plus int4 bench arm | the bench compares formats; served files are timed end to end | operator, 2026-10-06 |
 | Batched GEMM at two CTAs a SM (K chunk halved, registers capped at 128) | 5.7 to 17.4 % below one CTA a SM at B = 32 to 128 on the 4B, both int4 orders | [batch-l40s-v4](mesures/batch-l40s-v4-2026-11-08.txt) |
 | An int8 KV cache read by 4E, as a speed lever (arm v9k8) | x1.0109 [1.0108-1.0113] of v9 at 8,192 and x0.9668 [0.9664-0.9670] at 5 tokens, with 8 B of local memory in the token symbol; the attention phase loses 1.8 % for 46.9 % fewer bytes. Kept as a memory lead (§5). Reopen with a measured cause of the attention time at 8,192 that a smaller cache removes | [recherche-debit-kv8-local](mesures/recherche-debit-kv8-local-2026-11-15.txt) |

@@ -221,9 +221,12 @@ missing drafter. The answers are the plain loop's either way. Each pass verifies
 drafter and copies of the prompt behind the copy gate (`copy-gate+head`), with the auto rule `TUNED`
 (`5,0.8,0,0,8,0`) on the wide and shared rows kernels, the arm `inkrun` measured. The tokens are those of one
 step a token, and each pass's tokens stream as soon as it is verified. A temperature above zero decodes one
-token a step. On one L40S it decodes an edit at 176.9 tok/s against 67.0 without it, reasoning at 124.5 against
-71.8, code at 86.5 against 72.0 and chat at 79.0 against 71.9, with the same answers, for a peak of 10.51 GiB
-against 9.85 (*measured*, [inkling-perf](../docs/mesures/inkling-perf-2026-12-13.txt)). After a prefix load its
+token a step. On one L40S, under the default int8 attention, it decodes reasoning at 130.03 tok/s against 78.74
+without it, code at 92.56 against 79.09, chat at 86.48 against 79.08 and an edit at 172.89 against 73.49, with the
+same answers, for a peak of 9.95 GiB against 9.07 (*measured*,
+[inkling-serve-q8](../docs/mesures/inkling-serve-q8-2026-12-13.txt)). Under `--attn-q8 off` it decodes an edit at
+176.9 tok/s against 67.0, reasoning at 124.5 against 71.8, code at 86.5 against 72.0 and chat at 79.0 against 71.9,
+for a peak of 10.51 GiB against 9.85 ([inkling-perf](../docs/mesures/inkling-perf-2026-12-13.txt)). After a prefix load its
 context starts at the loaded point, so its drafts are weaker until the turn ends; the tokens do not change.
 
 Two more options choose how Inkling 2 computes on CUDA, under the fused stack. Each works with and without

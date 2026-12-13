@@ -1722,3 +1722,29 @@ O13, the number the long-context speed phase took on main the next day.
 - Replaced in `ETAT.md` §2, `CLAUDE.md` and claim D6: Inkling's speculative decoding was a bench that `llvq serve`
   did not run, read in `ETAT.md` as reasoning at 135.1 tok/s against 72.5 plain on the L40S
   ([inkling-nuit-cuda](mesures/inkling-nuit-cuda-2026-12-12.txt) section 14).
+
+## 2026-12-13. Inkling 2 Mini on CUDA: the int8 attention and the speculative loop served by default; the bench's embedding erratum; $0.75
+
+- The operator served both forms by default on CUDA ("Go int8", "Spec défaut oui"; commits `4f09464d` and
+  `291582b5`). One L40S job checked them (job 6b1e45d4cc12545d6566512b, prereg ab6adb15,
+  [inkling-serve-q8](mesures/inkling-serve-q8-2026-12-13.txt)). The server with no form flag runs the int8
+  attention and the speculative loop and gives the `spec-int8` server's answers, 16 of 16. That server decodes
+  reasoning at 130.03 tok/s, code at 92.56, chat at 86.48 and an edit at 172.89, peak 9.95 GiB, with the plain int8
+  server's answers, 30 of 30. The speculative default holds by its rule. The int8 default is not confirmed as
+  written: under the speculative loop it reads x0.986 of BF16 on the edit, where the rule asks x1.00 on every kind,
+  so reverting `4f09464d` is the operator's decision. `--p1 five` reads x0.995 to x0.999 in the server and stays off.
+- Every CUDA `inkrun` job that timed the speculative loop, twelve from 2026-12-11 to 2026-12-13, passed no
+  `--embed-tables`, so it decoded the checkpoint's BF16 embedding and not the served int4 table. The list, and what
+  stands, are in [ERRATUM-inkling-inkrun-embedding](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt); the
+  journals are not edited. The anomaly N10 is explained by it (CERVEAU D10) and leaves the list.
+  `card_inkrun_served` in `ops/jobs/lib-card.sh` now refuses such a line, with a self-test in CI
+  (`ops/jobs/test_lib_card.py`), and `METHODE.md` §2 takes headline figures from `llvq serve`.
+- Replaced in `ETAT.md` §2: the speculative loop as an option of `llvq serve`, off by default, at 176.9 tok/s on the
+  edit and 124.5 on reasoning with the BF16 attention ([inkling-perf](mesures/inkling-perf-2026-12-13.txt) lead 3).
+  Replaced in `ETAT.md` §5: the open question of the default, and the code ratio x1.202 against `inkrun`'s x1.383.
+  Replaced in claim D6: `inkrun`'s reasoning at 135.1 tok/s (x1.865) on the L40S as the bench of the served model;
+  it now names the BF16-embedding variant. Replaced in `CLAUDE.md`, `docs/inkrun.md`, `docs/ROADMAP.md` §2.10 and
+  `llvq-runtime/README.md`: the speculative loop off by default, and the BF16 server's figures as the served ones.
+- The rows of `docs/data/inkling-stats.csv` whose `job_id` is one of the erratum's twelve jobs were read on that
+  variant (the speculative and memory rows as figures, the plain rows as step timings). The file has no flag field:
+  the rows stay as they are, and the erratum is their flag. Seventeen rows of the served-forms job are added.

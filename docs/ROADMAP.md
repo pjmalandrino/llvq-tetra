@@ -97,16 +97,18 @@ and the PR go together, from a fork; the drafts are in `upstream/transformers-ll
 
 ### 2.10 Inkling 2 Mini throughput on CUDA, after the speculative server
 
-The speculative server decodes the plain server's answers x1.099 to x2.637 faster on an L40S, behind
-`llvq serve --speculative on`, off by default (*measured*, [inkling-perf](mesures/inkling-perf-2026-12-13.txt);
-[`ETAT.md`](ETAT.md) §2 and §5). Four study leads remain, each off by default until its gate passes. The costs are
-*estimated* from that job, 28 minutes billed for about $0.85 on an L40S, and from the lead's study
+`llvq serve` decodes greedy answers through the speculative loop and the int8 attention by default on CUDA since
+2026-12-13, at 130.03 tok/s on reasoning and 172.89 on an edit on an L40S (*measured*,
+[inkling-serve-q8](mesures/inkling-serve-q8-2026-12-13.txt); [`ETAT.md`](ETAT.md) §2 and §5, where reverting the
+int8 default is open). Four study leads remain, each off by default until its gate passes. The costs are
+*estimated* from that job, 25 minutes running for about $0.75 on an L40S, and from the lead's study
 (`docs/archive/runtime-optimisation-2026-12-12.md`).
 
-- **The code ratio of the server against the bench.** The server reads code at x1.202 and `inkrun` at x1.383 in the
-  same job (CERVEAU N10). **Gate**: the server's prompt ids for the code prompts compared with `inkrun`'s, then
-  `inkrun` run on the server's ids; the cause is named when one arm's ratio moves inside the other's range.
-  **Cost**: $0 for the ids on the Mac, about $0.30 for one `inkrun` arm on an L4 (*estimated*).
+- **The server's excess a pass.** The code gap between the server and `inkrun` is mostly another text, because
+  `inkrun` read the BF16 embedding (CERVEAU D10); the rest is at most 1.36 ms a pass of the server's own, not
+  attributed. **Gate**: one `inkrun` run in the served form (`card_inkrun_served`) whose plain tokens equal the
+  plain server's, then the server's ratio against that run's names the excess a pass. **Cost**: about $0.30 on one
+  card (*estimated*, [N10 journal](mesures/inkling-n10-server-vs-inkrun-2026-12-13.txt)).
 - **The prefix cache on CUDA** (lead 5 of the study). Off on CUDA, where it has not run. **Gate**: cold, saved and
   loaded reads give the same answer, as on the Mac, and the first token after a long static block falls; then the
   default on CUDA is the operator's word. **Cost**: half a day of code, one L4 job of about $0.15 (*estimated*).

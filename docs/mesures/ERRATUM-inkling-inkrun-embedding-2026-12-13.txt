@@ -1,0 +1,75 @@
+ERRATUM, 2026-12-13: EVERY CUDA INKRUN JOB OF INKLING 2 MINI DECODED THE CHECKPOINT'S BF16 EMBEDDING, NOT THE SERVED INT4 TABLE
+
+Source: inkling-n10-server-vs-inkrun-2026-12-13.txt (commit 409ae44d), read from the raw files of job
+6b1df4ff83f78225c4a1f0ab. No card job, $0. The journals listed below are not edited; this file stands beside them.
+
+WHAT HAPPENED
+  `llvq serve` embeds every token through the sealed int4 g64 table (llvq-runtime/src/inkling.rs,
+  `model.embed_table`). `inkrun` does so only when it is given `--embed-tables <dir>`; without it, it reads the BF16
+  `embed.weight` of the text-only checkpoint (llvq-llm/src/inkling/loader.rs). No CUDA job script ever passed
+  `--embed-tables`. The same prompt ids then reach layer 0 as other vectors, and the greedy answers part from the
+  served model's on four of the six held-out prompts (N10 journal, first differing token 16 to 71 on chat and code,
+  none on reasoning). This is an omission of the job scripts, not a defect of the Rust code. The Mac runs passed the
+  tables (inkling-mac-nuit-2026-12-11-brut/arm.sh) and are not affected.
+
+HOW THE LIST WAS MADE
+  `grep -l -- '--spec' ops/jobs/inkling-*.sh | xargs grep -L embed-tables` over the scripts that call inkrun, then
+  each script's jobs in docs/data/jobs.csv. Thirteen scripts match. inkling-refactor-gate.sh never ran (no row in
+  jobs.csv). inkling-serve-q8.sh runs inkrun for its KL only (no `--spec`); it is listed under scope notes. Jobs
+  cancelled before they started ($0) are left out.
+
+THE AFFECTED JOBS (each timed `inkrun --spec` on CUDA without `--embed-tables`)
+  job id                    script                   card  journal
+  6b1c83a5cc12545d65635ba8  inkling-spec-s1          L4    inkling-nuit-cuda-2026-12-12.txt (section 4, S2)
+  6b1c8c53cc12545d65637bfa  inkling-nuit-final       L4    inkling-nuit-cuda-2026-12-12.txt (sections 4 and 5)
+  6b1c92f5cc12545d656396e3  inkling-rows-wide        L4    inkling-nuit-cuda-2026-12-12.txt (section 4)
+  6b1c9f7c83f78225c49f6818  inkling-spec-trace       L4    inkling-nuit-cuda-2026-12-12.txt (section 4, the trace);
+                                                           inkling-draft-mismatch, inkling-approx-replay and
+                                                           inkling-tree-replay-2026-12-12.txt replay its trace
+  6b1ca4b6cc12545d6563ce69  inkling-headline         L4    inkling-nuit-cuda-2026-12-12.txt (section 4, the table)
+  6b1d098dcc12545d6564e337  inkling-headline-levers  L40S  inkling-nuit-cuda-2026-12-12.txt (section 12)
+  6b1d1ece83f78225c4a0da88  inkling-headline-levers  L4    inkling-nuit-cuda-2026-12-12.txt (section 13)
+  6b1d3b57cc12545d6565637d  inkling-draft-levers     L40S  inkling-draft-head-2026-12-12.txt
+  6b1d46ab83f78225c4a14057  inkling-copy             L40S  inkling-copy-cuda-2026-12-12.txt
+  6b1d568183f78225c4a16dde  inkling-headline-final   L40S  inkling-nuit-cuda-2026-12-12.txt (section 14)
+  6b1d89eecc12545d6565dbb4  inkling-copy-gate        L40S  inkling-copy-gate-2026-12-12.txt
+  6b1df4ff83f78225c4a1f0ab  inkling-perf             L40S  inkling-perf-2026-12-13.txt (leads 4 and 6 only)
+  The N10 journal named nine scripts; it left out spec-s1, nuit-final and spec-trace, and it named refactor-gate,
+  which never ran. This list replaces it.
+
+WHAT STANDS
+  - Every token gate of these jobs: within one run, each drafted generation equals the plain generation of the same
+    run. The speculative loop's identity is a property of the loop, and the server confirms it on the served
+    embedding (30 of 30 in inkling-perf lead 3; 30 of 30 in each form in inkling-serve-q8-2026-12-13).
+  - Every bit-for-bit gate between kernel forms (rows kernels, drafter paths, phase 1 levers): both arms read the
+    same embedding.
+  - Comparisons inside one run, as statements about that variant: which arm or lever is faster, the verdicts that
+    kept or dropped a lever. Their size on the served object is not measured.
+  - The plain decode speeds, as timings of the step: a plain step does the same work whatever token it reads. Their
+    tokens are not the served model's.
+  - inkling-perf lead 3 (the servers) and the whole of inkling-serve-q8-2026-12-13's server figures: `llvq serve`
+    reads the int4 table.
+
+WHAT DOES NOT STAND AS A FIGURE OF THE SERVED MODEL
+  - Every speculative tok/s and every speculative ratio over plain in the journals above: reasoning 135.1 tok/s
+    (x1.865) and edit 155.2 on the L40S (section 14), 58.6 (x1.605) on the L4, the gated edit 170.7, the fused
+    drafter's 142.6, the code ratio x1.383 of inkling-perf, and the rest. They describe the BF16-embedding variant:
+    other texts, so other drafts accepted. The figures of the served model are the server's,
+    inkling-perf-2026-12-13.txt lead 3 and inkling-serve-q8-2026-12-13.txt.
+  - The acceptance traces (tokens a pass, K mix) and the offline tuning of the rule `TUNED` on job 6b1c9f7c's trace.
+    The rule is still the one the server runs and the server's figures are measured under it; the replay that chose
+    it was run on the variant's texts.
+  - The memory peaks of those jobs (10.95 to 11.79 GB in jobs.csv): they are inkrun's on that variant. The served
+    peaks are the server's, 9.07 to 10.48 GiB in inkling-serve-q8-2026-12-13.txt.
+
+SCOPE NOTES (not errors)
+  - inkling-attn-q8-cuda-2026-12-11.txt (job 6b1c780883f78225c49ecdab, L4) and the quality control of
+    inkling-serve-q8-2026-12-13.txt: the KL of int8 from BF16 attention is read with both arms on the BF16 embedding.
+    It compares the two attention forms on that variant.
+
+WHAT CHANGES
+  - The living documents cite the server's figures as the headline of Inkling's speculative decoding on CUDA; a
+    bench figure that remains says it was read on the BF16 embedding and points to the N10 journal.
+  - ops/jobs/lib-card.sh carries `card_inkrun_served`: a job script calls it on every inkrun command line that stands
+    for the served model, and it refuses a `--spec` or timing run without `--embed-tables <dir> --moe-rows batch
+    --attn-bias device`. docs/METHODE.md §2 states the rule.

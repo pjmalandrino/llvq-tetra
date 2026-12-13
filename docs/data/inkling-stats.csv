@@ -170,3 +170,20 @@ date,seq,card,metric,value,unit,label,config,job_id
 2026-12-13,1,l40s,serve_peak_plain_gib,9.85,GiB,measured,llvq serve plain; nvidia-smi memory.used polled every 250 ms,6b1df4ff83f78225c4a1f0ab
 2026-12-13,1,l40s,serve_peak_spec_gib,10.51,GiB,measured,llvq serve --speculative on; nvidia-smi memory.used polled every 250 ms,6b1df4ff83f78225c4a1f0ab
 2026-12-13,1,l40s,device_pick_ratio_auto_reasoning,1.029,x,measured,bench not served; inkrun --device-pick on over off; auto loop; same tokens,6b1df4ff83f78225c4a1f0ab
+2026-12-13,2,l40s,serve_plain_tok_s_reasoning,72.05,tok/s,measured,llvq serve --attn-q8 off --speculative off; held-out prompts; median of 3 (journal inkling-serve-q8-2026-12-13),6b1e45d4cc12545d6566512b
+2026-12-13,2,l40s,serve_plain_tok_s_edit,67.28,tok/s,measured,llvq serve --attn-q8 off --speculative off; TypeScript edit; 2400 new tokens,6b1e45d4cc12545d6566512b
+2026-12-13,2,l40s,serve_plain_int8_tok_s_reasoning,78.74,tok/s,measured,llvq serve --attn-q8 on --speculative off; the plain loop of a sampled answer under the default,6b1e45d4cc12545d6566512b
+2026-12-13,2,l40s,serve_plain_int8_tok_s_edit,73.49,tok/s,measured,llvq serve --attn-q8 on --speculative off; 2232 new tokens (stop),6b1e45d4cc12545d6566512b
+2026-12-13,2,l40s,serve_spec_tok_s_edit,175.41,tok/s,measured,llvq serve --attn-q8 off --speculative on; 30 of 30 answers equal to plain-bf16,6b1e45d4cc12545d6566512b
+2026-12-13,2,l40s,serve_spec_tok_s_reasoning,123.68,tok/s,measured,llvq serve --attn-q8 off --speculative on,6b1e45d4cc12545d6566512b
+2026-12-13,2,l40s,serve_default_tok_s_reasoning,130.03,tok/s,measured,llvq serve served default (int8 attention + speculative loop); spec-int8 server; 30 of 30 answers equal to plain-int8,6b1e45d4cc12545d6566512b
+2026-12-13,2,l40s,serve_default_tok_s_code,92.56,tok/s,measured,llvq serve served default; spec-int8 server,6b1e45d4cc12545d6566512b
+2026-12-13,2,l40s,serve_default_tok_s_chat,86.48,tok/s,measured,llvq serve served default; spec-int8 server,6b1e45d4cc12545d6566512b
+2026-12-13,2,l40s,serve_default_tok_s_edit,172.89,tok/s,measured,llvq serve served default; spec-int8 server; 2232 new tokens (stop),6b1e45d4cc12545d6566512b
+2026-12-13,2,l40s,serve_int8_over_bf16_spec_ratio_edit,0.986,x,measured,spec-int8 over spec-bf16; round by round; fails the prereg's x1.00 rule (different texts),6b1e45d4cc12545d6566512b
+2026-12-13,2,l40s,serve_int8_over_bf16_spec_ratio_reasoning,1.051,x,measured,spec-int8 over spec-bf16; round by round,6b1e45d4cc12545d6566512b
+2026-12-13,2,l40s,serve_int8_over_bf16_plain_ratio_reasoning,1.093,x,measured,plain-int8 over plain-bf16; round by round,6b1e45d4cc12545d6566512b
+2026-12-13,2,l40s,serve_peak_plain_gib,9.82,GiB,measured,llvq serve --attn-q8 off --speculative off; nvidia-smi memory.used polled every 250 ms,6b1e45d4cc12545d6566512b
+2026-12-13,2,l40s,serve_peak_spec_gib,10.48,GiB,measured,llvq serve --attn-q8 off --speculative on; nvidia-smi memory.used polled every 250 ms,6b1e45d4cc12545d6566512b
+2026-12-13,2,l40s,serve_peak_default_gib,9.95,GiB,measured,llvq serve served default; spec-int8 server; nvidia-smi memory.used polled every 250 ms,6b1e45d4cc12545d6566512b
+2026-12-13,2,l40s,quality_kl_int8_attn_from_bf16,0.000780,nats,measured,inkrun --q8-ab teacher-forced on w0; 300 positions; top-1 297/300; both arms on the BF16 embedding,6b1e45d4cc12545d6566512b
