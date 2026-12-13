@@ -44,15 +44,15 @@
 //! Greedy 4E, then each `k`: every completion must be the greedy one, token
 //! for token. Decode tok/s summed over the 50 problems, and the correct count.
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 use std::time::Instant;
 
 fn main() -> anyhow::Result<()> {
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     {
         run()
     }
-    #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+    #[cfg(not(llvq_cuda))]
     {
         anyhow::bail!("specrun: the speculative decode runs 4E, one cooperative CUDA launch; this build has no CUDA backend")
     }
@@ -61,7 +61,7 @@ fn main() -> anyhow::Result<()> {
 /// `phases`: one-token 4E launches and 4E's stamped token, then the verify
 /// pass at 1 to `P4V_KMAX` rows, stamped and plain, at each context. Every
 /// launch's tokens must be the greedy ones, or the run is void.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn phases(t: &mut Loaded, contexts: &[(&str, Vec<u32>)]) -> anyhow::Result<()> {
     use llvq_cuda::pers::{p4e_phase_report, p4e_report_lines, p4v_phases, P4V_KMAX, P4V_PHASES};
     use llvq_llm::stats::median_range;
@@ -161,25 +161,25 @@ fn phases(t: &mut Loaded, contexts: &[(&str, Vec<u32>)]) -> anyhow::Result<()> {
     Ok(())
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const ROUNDS_TIMED: usize = 5;
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const N_NEW: usize = 256;
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 struct Loaded {
     f: llvq_llm::fused::FusedSealed,
     dec: llvq_llm::served_decode::Decoder,
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn card_used() -> anyhow::Result<f64> {
     let (free, total) = candle_core::cuda_backend::cudarc::driver::result::mem_get_info()
         .map_err(|e| anyhow::anyhow!("cuMemGetInfo: {e}"))?;
     Ok((total - free) as f64 / 1e9)
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn load(cfg: &llvq_llm::served::Served, path: &str, device: &candle_core::Device, what: &str) -> anyhow::Result<Loaded> {
     anyhow::ensure!(
         cfg.decode == llvq_llm::served::Decode::Persistent && cfg.rows.form() == 7,
@@ -205,7 +205,7 @@ fn load(cfg: &llvq_llm::served::Served, path: &str, device: &candle_core::Device
 }
 
 /// The greedy reference and the speculative arms, one prompt.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 struct Arm {
     tokens: Vec<u32>,
     door_s: f64,
@@ -215,7 +215,7 @@ struct Arm {
 
 /// One generate: the target's prefill (and the drafter's when `k` is some),
 /// then 4E greedy or the speculative loop.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn generate(
     t: &mut Loaded,
     mut d: Option<&mut Loaded>,
@@ -264,14 +264,14 @@ fn generate(
 /// drafter launch in ms, and the verify pass in greedy tokens (`greedy_rate`
 /// the greedy arm's decode tok/s on the same prompts): what one pass of k + 1
 /// rows costs against one 4E token.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn cost_line(s: &llvq_llm::speculative::SpecStats, greedy_rate: f64) -> String {
     let v = s.verify_ns as f64 / 1e6 / s.rounds.max(1) as f64;
     let d = s.draft_ns as f64 / 1e6 / s.draft_launches.max(1) as f64;
     format!("verify {v:.3} ms a pass (x{:.3} a greedy token), drafter {d:.3} ms a launch", v * greedy_rate / 1e3)
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn first_divergence(a: &[u32], b: &[u32]) -> Option<usize> {
     if a == b {
         return None;
@@ -279,7 +279,7 @@ fn first_divergence(a: &[u32], b: &[u32]) -> Option<usize> {
     Some(a.iter().zip(b).take_while(|(x, y)| x == y).count())
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn run() -> anyhow::Result<()> {
     use llvq_llm::stats::median_range;
     use llvq_llm::chatfmt::{open_assistant, turn, Marks};
@@ -502,20 +502,20 @@ fn run() -> anyhow::Result<()> {
     Ok(())
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const DOOR: &str = "The capital of France is";
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const CHAT: &str = "I am planning a three-day trip to Lisbon in late autumn with my partner. We like walking, \
 small museums and local food, and we do not want to rent a car. Could you suggest a plan for each day and a few \
 practical tips?";
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const CODE: &str = "Write a Python function `merge_intervals(intervals)` that takes a list of [start, end] pairs \
 and returns the merged list of overlapping intervals, sorted by start. Include a docstring, type hints, and a few \
 unit tests with pytest.";
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const SUMMARY: &str = "Summarize the following text in five short bullet points.";
 // Written for this gate (2026-11-07), not quoted from any source.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const SUMMARY_TEXT: &str = "The town council met on Tuesday evening to discuss the future of the old railway \
 depot on the east side of the river. The building has stood empty for eleven years, since the freight line was \
 closed and the last maintenance crews moved to the regional hub. Three proposals were presented. The first, from a \
@@ -531,11 +531,11 @@ centre is getting worse. The council's engineer reported that the roof needs urg
 chosen, at an estimated cost of 1.2 million, and that the soil near the old fuel tanks must be cleaned before any \
 housing can be built. The mayor said no decision would be taken before a public consultation in the spring, and \
 asked each group to submit a detailed budget and timetable by the end of February.";
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const EDIT: &str = "Rename the variable `buf` to `pending` everywhere in this function and add type hints to its \
 signature. Return the whole function, changed, and nothing else.";
 // Written for this gate (2026-11-08), not quoted from any source.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const EDIT_CODE: &str = "```python
 def batch_lines(lines, size, sep):
     out = []
@@ -552,6 +552,6 @@ def batch_lines(lines, size, sep):
         out.append(sep.join(buf))
     return out
 ```";
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const RAG: &str = "Answer from the text below only. What did the council's engineer report, and what did the mayor \
 decide? Quote the sentences of the text that support your answer.";

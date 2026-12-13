@@ -26,10 +26,11 @@ which has no config file, refuses the names of `BELOW_THE_DOOR` and of `REMOVED`
 | `LLVQ_PREFILL` | `llvq-cuda/src/tile.rs` | `rows:tile` of the prefill kernel, e.g. `8:64`; unset = served pair | mode, refused beside a config |
 | `LLVQ_METAL_KERNEL` | `fused_metal/` | `lut` (served, default), `c3`, `ar`, `u2`, `plain`; anything else refused | mode, refused beside a config |
 | `LLVQ_NVRTC_ARCH` | `llvq-cuda/src/gpu.rs` | `compute_NN`, default `compute_89` | served (names the card, never refused) |
-| `LLVQ_HOME` | `llvq-runtime` store | directory, default `~/.llvq` | served |
+| `LLVQ_HOME` | `llvq-runtime` store | directory, default `~/.llvq`; `%LOCALAPPDATA%\llvq` on Windows | served |
 | `LLVQ_HOST` | `llvq-runtime` client and server | `host:port`, default `127.0.0.1:11435` | served |
 | `LLVQ_KEEP_ALIVE` | `llvq-runtime` engine | duration, default `5m`; `0`; negative = never | served |
 | `LLVQ_PULL_JOBS` | `llvq-runtime` store | files of a set fetched at once, default `4`; `1` = one after another; `0` or a non-number refused | served |
+| `LLVQ_SYSMEM_CHECK` | `llvq-platform` vram, through `llvq-runtime`; Windows only, not read elsewhere | `refuse` (default: weights larger than the card's free memory are refused before load), `warn`, `off`; other values refused | served |
 | `LLVQ_CPU_WEIGHTS` | `fused_cpu::load_resolved` | how the CPU backend holds the Tetra codes: `packed` (default), the served words decoded at every matvec, 2 bits a weight; `nibbles`, the points decoded once at load into 4.33 bits a weight, the same outputs bit for bit; any other value refused | served |
 | `LLVQ_MAX_LOADED` | `llvq-runtime` engine | count, default `1` | served |
 | `LLVQ_SEND_TIMEOUT` | `llvq-runtime` engine | how long the engine waits on a client that stopped reading before it treats the client as gone; duration in `LLVQ_KEEP_ALIVE`'s forms, default `60s`, also when unset, empty or blank; `0` gives up at the first full channel; negative = never, refused by name when the part after `-` is not a duration | served |

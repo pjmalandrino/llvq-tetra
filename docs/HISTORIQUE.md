@@ -1840,3 +1840,17 @@ O13, the number the long-context speed phase took on main the next day.
   zero decodes one token a step", the int8 server on the shared rows as the headline, and "`--device-pick` not wired
   into `llvq serve`". Replaced in `CLAUDE.md`: the decode paragraph, which named only greedy answers and the int8
   attention as the server's defaults.
+
+## 2026-12-13. Windows, stage 1: the code builds for Windows on paper, nothing has run there; $0
+
+- The CUDA backend gate is the cfg `llvq_cuda`, set by three build scripts on Linux and Windows: 351 code lines and 14
+  comments that said `target_os = "linux"` for "CUDA". On Linux the cfg holds where the old gate held.
+  `ops/check_os_gates.py` lists the 3 system gates left outside `llvq-platform`, each with its reason.
+- `llvq-platform`, a tenth crate, holds the system calls: directories, private files, file identity, positioned reads,
+  the detached background server, console colour, power throttling, store paths, the VRAM spill guard
+  (`LLVQ_SYSMEM_CHECK`). The Unix bodies are the code they replace. On Windows the store moves to
+  `%LOCALAPPDATA%\llvq` and the module cache to `%LOCALAPPDATA%\llvq\modules`.
+- `ops/check-windows-types.sh` type-checks the workspace for `x86_64-pc-windows-msvc`, the CUDA half included, with
+  zero clippy warnings. CI gained `windows` (`windows-latest`) and `windows-types`, not yet run.
+  [`windows.md`](windows.md) gives the WSL2 route, the native route, `ops/windows/install.ps1` and the checklist for
+  the day a Windows PC is available. Journal: [windows-stage1](mesures/windows-stage1-2026-12-13.txt).

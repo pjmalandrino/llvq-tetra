@@ -35,7 +35,7 @@ served configs in `configs/`. `docs/archive/` is not edited. `docs/fiche-4b.md` 
 
 ## Architecture
 
-Nine crates, members of `Cargo.toml`.
+Ten crates, members of `Cargo.toml`.
 
 | crate | role | external dependencies | `unsafe` |
 |---|---|---|---|
@@ -45,8 +45,9 @@ Nine crates, members of `Cargo.toml`.
 | `llvq-artifact` | `.llvq` format: writer, reader, decoder, VRAM transcoding | none | forbid |
 | `llvq-bench` | rate-distortion, encoder throughput, decode cost; `f1/rank.rs`, the independent Rust reference the rank kernel's tests compare with (tests and benches only: no product crate depends on it) | none | forbid |
 | `llvq-metal` | macOS GPU micro-benchmarks, MSL shaders | `metal` | allowed |
-| `llvq-cuda` | NVIDIA kernels compiled by NVRTC, 4E, benchmarks | `cudarc`, `cfg(target_os = "linux")` | allowed |
+| `llvq-cuda` | NVIDIA kernels compiled by NVRTC, 4E, benchmarks | `cudarc` on Linux and Windows; the code gates on the `llvq_cuda` cfg of `build.rs` | allowed |
 | `llvq-llm` | forward pass, served configs, corpora, perplexity, MMLU, GSM8K, CPU backend (`fused_cpu`, `tetra_cpu`), the decode engine (`decode`) | `candle`, `tokenizers`, `hf-hub`, `parquet`, `rayon`, `flate2`, `half`; on macOS `candle-metal-kernels`, `objc2-metal` | allowed |
+| `llvq-platform` | what the system decides: home, data and cache directories, private files, file identity, positioned reads, a detached server, console colour (`docs/windows.md`) | `windows-sys` on Windows only | deny, allowed in `sys/windows.rs` |
 | `llvq-runtime` | the `llvq` binary: model library, store, Ollama and OpenAI routes, OpenAPI | `axum`, `tokio`, `clap`, `utoipa`, `sha2`, `ureq`, `native-tls`; `candle-core` and `tokenizers` only through `llvq-llm` | forbid |
 
 Beside the crates: `llvq-tetra/` is the Python package that reads a packed model in `transformers` (on PyPI; its wheel
@@ -54,7 +55,9 @@ ships a copy of the served kernels that `bin/tetratables` makes). `ops/llvqtune`
 `ops/mlx_tetra/` is the MLX door on the Mac, under `configs/mlx/`. `ops/metal-package/` is a prototype, not served.
 
 `unsafe` is allowed only at hardware boundaries: mmap, kernel launch, reading a device buffer, and the CPU SIMD
-intrinsics (AVX2, NEON) of `llvq-llm/src/tetra_cpu.rs`. The five core crates also set `unsafe_code = "forbid"` under
+intrinsics (AVX2, NEON) of `llvq-llm/src/tetra_cpu.rs`, and the Win32 calls of `llvq-platform/src/sys/windows.rs`. No
+code outside `llvq-platform` names Linux, Windows or Unix in a cfg: `python3 ops/check_os_gates.py` lists the three
+exceptions with their reasons and fails on any other. The five core crates also set `unsafe_code = "forbid"` under
 `[lints.rust]` in their `Cargo.toml`, which covers their tests and binaries as well as the library. Without
 `--features fast-linalg` the factorization is about 40 times slower, and its factor is not `faer`'s to the bit: the
 same mathematics in another order of operations agrees to rounding, so codes encoded on the two paths may differ

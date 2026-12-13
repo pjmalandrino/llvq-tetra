@@ -41,12 +41,12 @@
 //! `--dump DIR` writes the module text (`rowbench_unit.cu`) and the driver's
 //! cubin of it, for the offline SASS count (`ops/rowcand-sass.sh`).
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(llvq_cuda))]
 fn main() {
     eprintln!("rowbench targets NVIDIA GPUs; there is nothing to run here.");
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 fn main() {
     if let Err(e) = linux::run() {
         eprintln!("rowbench: {e}");
@@ -54,7 +54,7 @@ fn main() {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 mod linux {
     use cudarc::driver::{CudaFunction, CudaSlice, DevicePtr, LaunchConfig, PushKernelArg};
     use llvq_cuda::gpu::{Cuda, KernelSource};

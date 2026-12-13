@@ -320,7 +320,7 @@ pub enum Backend {
 
 impl Backend {
     pub fn of_build() -> Self {
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         {
             Backend::Cuda
         }
@@ -328,7 +328,7 @@ impl Backend {
         {
             Backend::Metal
         }
-        #[cfg(not(any(all(target_os = "linux", feature = "cuda"), all(target_os = "macos", feature = "metal"))))]
+        #[cfg(not(any(llvq_cuda, all(target_os = "macos", feature = "metal"))))]
         {
             Backend::Cpu
         }

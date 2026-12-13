@@ -28,7 +28,7 @@ pub mod config;
 pub mod dflash2;
 pub mod draft;
 pub mod drafters;
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub mod draft_cuda;
 pub mod expert_codes;
 pub mod expert_files;
@@ -52,11 +52,11 @@ pub mod snapshot;
 pub mod spec;
 #[cfg(ink_glue)]
 pub mod attn_bias;
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub mod resident_cuda;
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub mod rows_step;
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub mod spec_cuda;
 
 use std::path::Path;
@@ -238,13 +238,13 @@ pub struct InklingCache {
 /// ([`layers::discard_rows`]). So an error between the pass and its commit, or
 /// inside the pass, leaves the cache as it was instead of `T` keys past its
 /// length in every slot.
-#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+#[cfg(any(test, llvq_cuda))]
 pub struct RowsUndo<'c> {
     cache: Option<&'c mut InklingCache>,
     len0: usize,
 }
 
-#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+#[cfg(any(test, llvq_cuda))]
 impl<'c> RowsUndo<'c> {
     /// Armed on `cache` at its current length.
     pub fn new(cache: &'c mut InklingCache) -> Self {
@@ -268,7 +268,7 @@ impl<'c> RowsUndo<'c> {
     }
 }
 
-#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+#[cfg(any(test, llvq_cuda))]
 impl Drop for RowsUndo<'_> {
     fn drop(&mut self) {
         if let Some(c) = self.cache.take() {
@@ -357,7 +357,7 @@ impl InklingCache {
     /// Run a commit that moves the slots one by one. When it fails, some slots may have moved and others not: the
     /// cache is poisoned (every later forward refuses it by name) and the error returned. Smaller than an atomic
     /// commit, which would need every slot's state copied before the first move.
-    #[cfg_attr(not(any(test, all(target_os = "linux", feature = "cuda"), all(ink_glue, target_os = "macos", feature = "metal"))), allow(dead_code))]
+    #[cfg_attr(not(any(test, llvq_cuda, all(ink_glue, target_os = "macos", feature = "metal"))), allow(dead_code))]
     pub(crate) fn commit_slots(&mut self, what: &str, f: impl FnOnce(&mut [SlotCache]) -> Result<()>) -> Result<()> {
         if let Err(e) = f(&mut self.slots) {
             self.poisoned = Some(format!("{what} failed part way at {} tokens: {e}", self.len));
@@ -493,9 +493,9 @@ pub struct Inkling {
     /// Phase 1 ([`Self::set_phase1`]): the BF16 copies of each layer's router
     /// and gates (`bf16w`), and the message queries of every loop layer as
     /// one `[4 n_loop, H]` tensor (`msghoist`); built on first use, kept.
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     p1_layers: Vec<Option<glue::P1Layer>>,
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     p1_queries: Option<Tensor>,
     /// Whether [`Self::forward`] copies out the drafter's taps ([`ForwardOut::taps`]).
     taps: std::sync::atomic::AtomicBool,
@@ -608,7 +608,7 @@ pub use crate::kernel_profile::{count_launch, probe_begin, probe_charge, probe_e
 /// `fused_cuda::load_resolved`). Call it before the first upload: a slice
 /// created while tracking was on keeps recording. Refused on several streams
 /// and on another device.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub fn cuda_events_off(dev: &Device) -> Result<()> {
     let ctx = dev.as_cuda_device()?.cuda_stream().context().clone();
     if ctx.is_in_multi_stream_mode() {
@@ -625,7 +625,7 @@ pub fn cuda_events_off(dev: &Device) -> Result<()> {
     Ok(())
 }
 
-#[cfg(not(all(target_os = "linux", feature = "cuda")))]
+#[cfg(not(llvq_cuda))]
 pub fn cuda_events_off(_: &Device) -> Result<()> {
     candle_core::bail!("events off: a CUDA switch, on a CUDA build")
 }
@@ -859,9 +859,9 @@ impl Inkling {
             attn,
             attn_q8: attn_q8::Q8Mode::Off,
             routing_on_device: true,
-            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            #[cfg(llvq_cuda)]
             p1_layers: vec![],
-            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            #[cfg(llvq_cuda)]
             p1_queries: None,
             taps: std::sync::atomic::AtomicBool::new(false),
             levers: std::sync::Mutex::new(Levers::SERVED),
@@ -969,7 +969,7 @@ impl Inkling {
     pub fn set_attention_q8(&mut self, mode: attn_q8::Q8Mode) -> anyhow::Result<(String, attn_q8::Q8Stats)> {
         anyhow::ensure!(mode != attn_q8::Q8Mode::Off, "set_attention_q8: on or both");
         anyhow::ensure!(self.attn_q8 == attn_q8::Q8Mode::Off, "set_attention_q8: the int8 form is already built");
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         {
             anyhow::ensure!(
                 matches!(self.attn, AttnKind::Fused | AttnKind::FusedScores),
@@ -992,7 +992,7 @@ impl Inkling {
             self.set_attention_q8_read(mode == attn_q8::Q8Mode::On);
             Ok((h.finish(), tot))
         }
-        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        #[cfg(not(llvq_cuda))]
         {
             anyhow::bail!("the int8 attention kernels need a Linux build with cuda")
         }
@@ -1080,7 +1080,7 @@ impl Inkling {
             let h = head::Q4MetalHead::load(rt, path, cfg.unpadded_vocab_size, cfg.hidden_size)?;
             return Ok(Box::new(h));
         }
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         if dev.is_cuda() {
             let rt = resident_cuda::served_runtime(dev, cfg)?;
             let h = head::Q4CudaHead::load(rt, path, cfg.unpadded_vocab_size, cfg.hidden_size)?;
@@ -1170,7 +1170,7 @@ impl Inkling {
     /// unless exact), the hoisted message queries. Applies to one-row visits
     /// with the fused glue on CUDA; a non-zero mask is refused elsewhere.
     pub fn set_phase1(&mut self, mask: u32) -> Result<()> {
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         {
             if mask != 0 {
                 let Some(g) = &self.glue else {
@@ -1199,7 +1199,7 @@ impl Inkling {
             self.update_levers(|l| l.p1 = mask);
             Ok(())
         }
-        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        #[cfg(not(llvq_cuda))]
         {
             if mask != 0 {
                 candle_core::bail!("the phase 1 levers need a Linux build with cuda");
@@ -1248,7 +1248,7 @@ impl Inkling {
     /// Every row's first maximum of `logits`: on the card under [`Levers::device_pick`] on a CUDA build and device,
     /// else read to the host ([`crate::decode::pick::host_picks`]). The same tokens either way.
     pub fn picks(&self, logits: &Tensor) -> Result<Vec<u32>> {
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         if self.levers().device_pick && logits.device().is_cuda() {
             return pick_cuda::device_picks(logits);
         }
@@ -1264,7 +1264,7 @@ impl Inkling {
     /// (`true`) or the BF16 one. A layer holding one form reads it whatever this says.
     pub fn set_attention_q8_read(&self, on: bool) {
         self.update_levers(|l| l.attn_q8 = on);
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         for lw in &self.layers {
             if let Some(d) = lw.attn.dense.as_ref() {
                 d.w.set_read_q8(on);
@@ -1610,7 +1610,7 @@ impl Inkling {
         let mut bs: Vec<Tensor> = vec![]; // block states, line 1360
         let mut pre: Option<(Tensor, Vec<Tensor>)> = None;
         let mut prev: Option<(Vec<Tensor>, Tensor)> = None;
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         let mut hoisted: Option<Tensor> = None;
         let want_taps = self.taps.load(std::sync::atomic::Ordering::Relaxed);
         let mut drafter_taps: Vec<Tensor> = vec![];
@@ -1625,7 +1625,7 @@ impl Inkling {
                 bs = pre_bs;
                 // Phase 1, `msghoist`: the messages of every loop layer of this
                 // pass in one launch; they read only what the pass starts from.
-                #[cfg(all(target_os = "linux", feature = "cuda"))]
+                #[cfg(llvq_cuda)]
                 {
                     hoisted = None;
                     if let (Some(g), Some(q), true) = (&self.glue, &self.p1_queries, lv.p1_on(p1::MSGHOIST)) {
@@ -1641,7 +1641,7 @@ impl Inkling {
                 let (pbs, ph) = prev.as_ref().expect("previous pass");
                 // line 1407: `message_input`, the four queries of this loop layer
                 let queries = &self.message_queries[layer - lc.core_start];
-                #[cfg(all(target_os = "linux", feature = "cuda"))]
+                #[cfg(llvq_cuda)]
                 let from_hoist = match &hoisted {
                     Some(all) => {
                         let at = 4 * (layer - lc.core_start);
@@ -1649,7 +1649,7 @@ impl Inkling {
                     }
                     None => None,
                 };
-                #[cfg(all(ink_glue, not(all(target_os = "linux", feature = "cuda"))))]
+                #[cfg(all(ink_glue, not(llvq_cuda)))]
                 let from_hoist: Option<Vec<Tensor>> = None;
                 #[cfg(ink_glue)]
                 let m = match (&self.glue, from_hoist) {
@@ -1685,9 +1685,9 @@ impl Inkling {
             let (next, routing) = match &self.glue {
                 Some(g) if ids.len() == 1 => {
                     let want_routing = record || !self.routing_on_device;
-                    #[cfg(all(target_os = "linux", feature = "cuda"))]
+                    #[cfg(llvq_cuda)]
                     let p1l = self.p1_layers.get(layer).and_then(|l| l.as_ref());
-                    #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+                    #[cfg(not(llvq_cuda))]
                     let p1l = None;
                     lw.forward_fused(&self.cfg, &h, &bs, messages.as_deref(), src, slot, g, want_routing, p1l, &lv)?
                 }

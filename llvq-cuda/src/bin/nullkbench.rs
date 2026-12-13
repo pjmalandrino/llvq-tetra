@@ -34,17 +34,17 @@
 //! of every output was actually written (finite, and the kernel's staged
 //! accumulation is load-bearing by construction, see `nullk.cu`).
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(llvq_cuda))]
 fn main() {
     eprintln!("nullkbench targets NVIDIA GPUs; there is nothing to run here.");
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 fn main() -> Result<(), String> {
     linux::run()
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 mod linux {
     use cudarc::driver::PushKernelArg;
     use llvq_core::{SplitMix64, DIM};

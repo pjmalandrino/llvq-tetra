@@ -851,7 +851,7 @@ impl LayerWeights {
 
 /// What [`LayerWeights::forward_rows_step`] leaves for [`LayerWeights::commit_rows`]:
 /// the rows the four convolution rings take, and where the slot stood.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub struct RowsPending {
     /// The attention outputs `[T, H]`: the post-attention ring's inputs.
     attn_out: Tensor,
@@ -863,7 +863,7 @@ pub struct RowsPending {
     t: usize,
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 impl LayerWeights {
     /// [`Self::forward_fused`] of T rows in the launches of one, the routing
     /// on the device (stage fT of the draft route): `h` and each block state

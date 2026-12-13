@@ -13,7 +13,7 @@ use super::{EmbedMode, FusedInt4, FusedLayout};
 // These live here rather than next to their only caller (`fused_cuda`) for one
 // reason, and it is the same reason `EmbedTables::wiring` returns a value: on
 // this workspace's development machine, `fused_cuda` **compiles on no target**
-// — it is behind `cfg(all(target_os = "linux", feature = "cuda"))`, and
+// — it is behind `cfg(llvq_cuda)`, and
 // `candle-kernels` needs a real `nvcc` to build, so `--target
 // x86_64-unknown-linux-gnu` does not reach it either. Anything left in that
 // file is unchecked until a billed job. The source list is a real contract —
@@ -257,8 +257,7 @@ pub fn tetra48_tables(t: &llvq_search::tetra::Tetra) -> Tetra48Tables {
 /// The int4 g128 projection source, for a file that carries `Int4G128` records.
 ///
 /// It lives here rather than in `fused_cuda/` for the reason this whole
-/// module is unconditional: `fused_cuda/` is `cfg(target_os = "linux",
-/// feature = "cuda")` and the development machine is a Mac, so a source list
+/// module is unconditional: `fused_cuda/` is `cfg(llvq_cuda)` and the development machine is a Mac, so a source list
 /// that lived there could not be reached by a test until it had already
 /// reached a card. `tv_q4_h.cu` has **never run on a GPU** — it is verified as
 /// host C++ by `tests/proj_q4.rs` and by nothing else — which makes it exactly

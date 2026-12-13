@@ -157,9 +157,12 @@ impl Loader for DeviceLoader {
         // The config whole, its Metal kernels included: `Served::apply`
         // below refuses a model whose runtime does not launch the kernels
         // its config names.
+        // Windows only: weights that cannot fit are refused before the driver spills them to system memory.
+        crate::vram::before_load(&device, &name.to_string(), &path)?;
         let mut f = llvq_llm::served::load_served(&cfg, path_s, &device, dtype, Some("the llvq library"))?;
         let decoder = cfg.serve(&mut f.model, &device)?;
         let mut lines = decoder.lines().to_vec();
+        crate::vram::after_load(&device, &name.to_string(), &mut lines)?;
         // The install's provenance (4E's module and sha256, the chain arm, the
         // module cache's hits and misses) in the server's log.
         for l in &lines {
@@ -190,7 +193,7 @@ impl Loader for DeviceLoader {
 }
 
 /// The CUDA kernels of the batched decode, on the runtime the model lives on.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn batch_engine(
     model: &Qwen3,
     serve: llvq_llm::served::BatchServe,
@@ -204,7 +207,7 @@ fn batch_engine(
     Ok(BatchEngine { dev: Box::new(dev), projs: llvq_llm::batch::BatchProjs::Gemm, serve })
 }
 
-#[cfg(not(all(target_os = "linux", feature = "cuda")))]
+#[cfg(not(llvq_cuda))]
 fn batch_engine(_: &Qwen3, _: llvq_llm::served::BatchServe, _: &mut Vec<String>) -> anyhow::Result<BatchEngine> {
     anyhow::bail!("LLVQ_BATCH: this build has no CUDA kernels for the batched decode")
 }

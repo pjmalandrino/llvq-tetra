@@ -357,7 +357,7 @@ pub fn fuse_arms_are_discriminating(prompt_len: usize, n_new: usize) -> bool {
 /// broken.
 ///
 /// A function here rather than an `if` in `bin/fusedrun`, because the whole
-/// of that binary's body sits behind `cfg(all(target_os = "linux", feature = "cuda"))` and
+/// of that binary's body sits behind `cfg(llvq_cuda)` and
 /// compiles on no machine this suite runs on. Mutation testing found it — a
 /// mutant weakening the bound to zero survived the entire suite until this
 /// predicate moved out. The `if` that calls it is still unchecked; the

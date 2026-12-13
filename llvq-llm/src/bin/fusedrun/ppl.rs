@@ -12,7 +12,7 @@ use super::common::{GqaArm, GqaPplSpec};
 /// the median-free point `exp(mean) − 1` and its paired 95 % t interval.
 /// Every window scores the same number of tokens, so `exp(mean d)` is the
 /// ratio of the two perplexities exactly.
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 pub(super) fn paired_ppl_pct(a: &[f64], b: &[f64]) -> (f64, f64, f64) {
     let d: Vec<f64> = a.iter().zip(b).map(|(x, y)| y - x).collect();
     let n = d.len() as f64;
@@ -30,7 +30,7 @@ pub(super) fn paired_ppl_pct(a: &[f64], b: &[f64]) -> (f64, f64, f64) {
 /// sealed files were calibrated on, never the scored WikiText-2), one prefill
 /// on the f16 cache under the arm's attention form. The steps are printed as a
 /// fingerprint and a range, so two runs can be told to be the same arm.
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 pub(super) fn install_ladder(
     model: &mut llvq_llm::model::Qwen3,
     tokenizer: &tokenizers::Tokenizer,
@@ -94,7 +94,7 @@ pub(super) fn install_ladder(
 /// the kernel form on every decode row. The arm codes each position once, on
 /// its way into the cache, from that position alone, so the decode path reads
 /// the bytes a prefill would write. The windows are the sampling unit.
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 pub(super) fn run_ladder_ppl(
     model: &mut llvq_llm::model::Qwen3,
     ids: &[u32],
@@ -178,7 +178,7 @@ pub(super) fn run_ladder_ppl(
 /// in lockstep. The windows are the sampling unit: each difference is paired
 /// window by window. The published arm's two paths must agree to rounding,
 /// which checks the harness, not the forms.
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 pub(super) fn run_gqa_ppl(
     model: &mut llvq_llm::model::Qwen3,
     ids: &[u32],

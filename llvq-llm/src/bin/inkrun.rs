@@ -256,7 +256,7 @@ use serde_json::{json, Value};
 
 use llvq_llm::inkling::layers::phases;
 use llvq_llm::inkling::Inkling;
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 use llvq_llm::inkling::RowsLevers;
 use llvq_llm::lm::CausalLm;
 
@@ -825,7 +825,7 @@ fn device(name: &str) -> Result<Device> {
 #[allow(clippy::match_single_binding)]
 fn memory(dev: &Device) -> Value {
     match dev {
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         Device::Cuda(d) => {
             let r = d
                 .cuda_stream()
@@ -853,7 +853,7 @@ fn memory(dev: &Device) -> Value {
 #[allow(unused_variables)]
 fn allocated(dev: &Device) -> Option<u64> {
     match dev {
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         Device::Cuda(d) => {
             d.cuda_stream().context().bind_to_thread().ok()?;
             let (free, total) = candle_core::cuda_backend::cudarc::driver::result::mem_get_info().ok()?;
@@ -1205,12 +1205,12 @@ impl RowsArm {
 #[allow(unused_variables)]
 fn set_served_rows(model: &mut Inkling, dev: &Device) -> Result<()> {
     model.set_moe_batch_rows(true);
-    #[cfg(any(all(target_os = "linux", feature = "cuda"), all(target_os = "macos", feature = "metal")))]
+    #[cfg(any(llvq_cuda, all(target_os = "macos", feature = "metal")))]
     {
         llvq_llm::inkling::attn_bias::set_on_device(Some(dev))?;
         Ok(())
     }
-    #[cfg(not(any(all(target_os = "linux", feature = "cuda"), all(target_os = "macos", feature = "metal"))))]
+    #[cfg(not(any(llvq_cuda, all(target_os = "macos", feature = "metal"))))]
     bail!("--rows-ab: the served prompt path needs CUDA or Metal")
 }
 
@@ -1238,7 +1238,7 @@ fn row_top2(v: &[f32]) -> (u32, f32) {
 }
 
 /// Run `f` with this model's rows levers set to `rows`, then back to the served ones, on success or error.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn with_rows<T>(model: &Inkling, rows: RowsLevers, f: impl FnOnce() -> Result<T>) -> Result<T> {
     model.set_rows_levers(rows);
     let r = f();
@@ -1273,7 +1273,7 @@ fn rows_call(
                 rows.extend(r);
             }
         }
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         RowsArm::Fused(n) | RowsArm::Union(n) | RowsArm::Wide(n) | RowsArm::Shared(n) | RowsArm::Once(n) => {
             let lv = RowsLevers {
                 union: matches!(arm, RowsArm::Union(_)),
@@ -1291,7 +1291,7 @@ fn rows_call(
                 Ok(())
             })?;
         }
-        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        #[cfg(not(llvq_cuda))]
         RowsArm::Fused(_) | RowsArm::Union(_) | RowsArm::Wide(_) | RowsArm::Shared(_) | RowsArm::Once(_) => bail!("--rows-ab: the fT arm needs CUDA"),
     }
     cache.rollback(mark)?;
@@ -1324,9 +1324,9 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
     let mut arms = vec![RowsArm::Seq];
     let kind = |c: char| args.rows_kinds.contains(&c);
     // Stage fT, where the served one-row configuration allows it.
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     let fused_refusal = model.rows_refusal();
-    #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+    #[cfg(not(llvq_cuda))]
     let fused_refusal = Some("not a CUDA build".to_string());
     match &fused_refusal {
         None => {
@@ -1436,7 +1436,7 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         // fT's commit: keep m of n rows, then one one-row step of g[m]; its
         // logits must be the reference row m, bit for bit (rings and cache
         // as m one-row steps leave them).
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         let commit_check: Vec<Value> = if fused_refusal.is_none() {
             let mut v = vec![];
             // (wide, shared, once) kernel sets, each checked
@@ -1468,7 +1468,7 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         } else {
             vec![]
         };
-        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        #[cfg(not(llvq_cuda))]
         let commit_check: Vec<Value> = vec![];
         // One drained pass of a few arms under the phase clock, then under the kernel census.
         let mut phase_split = serde_json::Map::new();
@@ -1557,7 +1557,7 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
 }
 
 /// The prompt kinds `--spec` reads from its prompt file, in this order.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const SPEC_KINDS: [&str; 4] = ["reasoning", "code", "chat", "edit"];
 
 /// `--spec R`: greedy decoding with the block drafter verified by the rows step (stage S2, CUDA), against plain greedy
@@ -1565,7 +1565,7 @@ const SPEC_KINDS: [&str; 4] = ["reasoning", "code", "chat", "edit"];
 /// prompt by prompt); rounds 1..=R are timed, the arm order rotated by one a round and a prompt. Every round is gated.
 /// The report: tokens per second a kind and arm, the ratio over the plain arm of the same round, acceptance, the
 /// drafter's share, and the memory the drafter adds.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: Value, mem_resident: Value) -> Result<()> {
     use llvq_llm::inkling::dflash2::{DFlash2, DFlash2Config};
     use llvq_llm::inkling::draft::{DraftConfig, Drafter};
@@ -2006,7 +2006,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     }
 }
 
-#[cfg(not(all(target_os = "linux", feature = "cuda")))]
+#[cfg(not(llvq_cuda))]
 fn spec(_: &Inkling, args: &Args, _: &Device, _: usize, _: Value, _: Value) -> Result<()> {
     bail!("--spec ({} new tokens, {} prompts a kind, drafter in {}, experts {}): the rows step needs CUDA", args.spec_max_new, args.spec_per_kind, args.spec_dtype, args.spec_moe)
 }
@@ -2073,7 +2073,7 @@ fn make_resident(model: &mut Inkling, args: &Args, dev: &Device) -> Result<Vec<V
                     "seconds_transcode": s.seconds_transcode, "seconds_upload": s.seconds_upload}));
             }
         }
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         Device::Cuda(_) => {
             let rt = llvq_llm::inkling::resident_cuda::served_runtime(dev, &model.cfg)?;
             for (l, s) in llvq_llm::inkling::resident_cuda::make_resident(model, &args.layers, rt)? {
@@ -2184,9 +2184,9 @@ fn main() -> Result<()> {
     model.set_moe_batch_rows(args.moe_rows_batch);
     model.set_phase1(args.p1)?;
     llvq_llm::inkling::layers::set_window_scores(args.attn_window_narrow);
-    #[cfg(any(all(target_os = "linux", feature = "cuda"), all(target_os = "macos", feature = "metal")))]
+    #[cfg(any(llvq_cuda, all(target_os = "macos", feature = "metal")))]
     llvq_llm::inkling::attn_bias::set_on_device(args.attn_bias_device.then_some(&dev))?;
-    #[cfg(not(any(all(target_os = "linux", feature = "cuda"), all(target_os = "macos", feature = "metal"))))]
+    #[cfg(not(any(llvq_cuda, all(target_os = "macos", feature = "metal"))))]
     if args.attn_bias_device {
         bail!("--attn-bias device: CUDA or Metal only");
     }

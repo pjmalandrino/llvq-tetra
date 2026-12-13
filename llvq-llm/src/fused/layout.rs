@@ -237,7 +237,7 @@ impl EmbedTables {
     ///
     /// The wiring is returned as a **value** rather than decided at the call
     /// site, and that is deliberate. The call site sits behind
-    /// `cfg(target_os = "linux", feature = "cuda")` and compiles on no machine
+    /// `cfg(llvq_cuda)` and compiles on no machine
     /// this suite runs on, so an `lm_head` pointed at the embedding's buffer
     /// would be caught by nothing until a billed job produced plausible wrong
     /// logits. As data, it is pinned by a test that runs anywhere.

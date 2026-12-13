@@ -143,7 +143,7 @@ pub fn cached_snapshot() -> Option<PathBuf> {
     let hub = std::env::var_os("HF_HUB_CACHE").map(PathBuf::from).or_else(|| {
         std::env::var_os("HF_HOME")
             .map(|h| PathBuf::from(h).join("hub"))
-            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache/huggingface/hub")))
+            .or_else(|| llvq_platform::dirs::home_dir().map(|h| h.join(".cache").join("huggingface").join("hub")))
     })?;
     let dir = hub.join(format!("models--{}", REPO.replace('/', "--"))).join("snapshots").join(REVISION);
     dir.join("model.safetensors").exists().then_some(dir)

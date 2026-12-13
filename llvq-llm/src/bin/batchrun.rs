@@ -38,17 +38,17 @@
 //! Every `LLVQ_*` variable but `LLVQ_CONFIG`, `LLVQ_BATCH_REF`,
 //! `LLVQ_GSM8K_DUMP` and `LLVQ_DATASET_REV` is refused.
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn main() -> anyhow::Result<()> {
     run::main()
 }
 
-#[cfg(not(all(target_os = "linux", feature = "cuda")))]
+#[cfg(not(llvq_cuda))]
 fn main() -> anyhow::Result<()> {
     anyhow::bail!("batchrun runs on a CUDA build on Linux: the batched step's kernels are CUDA only")
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 mod run {
     use std::io::Write;
     use std::time::Instant;

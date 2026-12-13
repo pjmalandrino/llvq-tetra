@@ -132,8 +132,9 @@ def test_a_path_dependency_outside_the_workspace_is_refused():
 def test_the_real_cuda_host_closure_holds_its_dev_dependencies():
     s = C.input_sets(ROOT)["cuda-host-tests"]
     # llvq-bench reaches llvq-cuda as a dev-dependency (and an optional one); llvq-quant only through it.
+    # llvq-platform is a normal dependency since 2026-12-13 (the module cache's directory).
     dirs = {r.dir: r for r in s.derived}
-    assert {"llvq-cuda", "llvq-bench", "llvq-quant", "llvq-artifact", "llvq-core", "llvq-search"} == set(dirs)
+    assert {"llvq-cuda", "llvq-bench", "llvq-quant", "llvq-artifact", "llvq-core", "llvq-search", "llvq-platform"} == set(dirs)
     assert not dirs["llvq-cuda"].excludes, "the tested package keeps its whole directory"
     assert "llvq-bench/examples" in dirs["llvq-bench"].excludes, "a dependency contributes its library only"
     assert "llvq-llm/kernels" in s.explicit and "ops/run-cuda-host-tests.sh" in s.explicit

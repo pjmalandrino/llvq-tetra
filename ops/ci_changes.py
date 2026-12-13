@@ -65,7 +65,7 @@ GLOBAL = (
 
 # The jobs of ci.yml that run on every event, whatever changed. `test` scans every .rs file of the repository
 # (llvq-llm/tests/env_registry.rs), so no input set short of the whole tree describes it.
-ALWAYS = ("lint", "python", "test", "cuda-types", "macos-types")
+ALWAYS = ("lint", "python", "test", "cuda-types", "macos-types", "windows-types", "windows")
 
 
 @dataclass(frozen=True)

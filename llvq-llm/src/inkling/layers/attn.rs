@@ -648,7 +648,7 @@ impl AttnWeights {
     }
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 impl AttnWeights {
     /// [`Self::forward_dense`] of T rows in the launches of one (stage fT of
     /// the draft route): `x` `[T, nout, hidden]`, the rows at positions

@@ -234,7 +234,7 @@ impl OutputProjection for Q4MetalHead {
 
 /// The int4 g64 head on CUDA: [`Q4MetalHead`]'s twin, through
 /// `fused_cuda::head_q4_f32` (`kernels/ink_head.cu`), f32 in and f32 out.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub struct Q4CudaHead {
     rt: std::sync::Arc<crate::fused_cuda::FusedRuntime>,
     table: crate::fused_cuda::Q4HeadF32,
@@ -242,7 +242,7 @@ pub struct Q4CudaHead {
     bytes: u64,
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 impl Q4CudaHead {
     /// Read `path` (`bin/inktable`'s `unembed.q4g64.llvqraw`) and upload the
     /// rows the kernel computes: the vocabulary padded to a multiple of 8.
@@ -277,7 +277,7 @@ impl Q4CudaHead {
     }
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 impl OutputProjection for Q4CudaHead {
     fn name(&self) -> &str {
         &self.table.name

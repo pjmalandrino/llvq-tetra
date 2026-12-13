@@ -576,27 +576,7 @@ impl<W: Write> Write for Capped<'_, W> {
     }
 }
 
-#[cfg(unix)]
-fn create_private(p: &Path) -> std::io::Result<std::fs::File> {
-    use std::os::unix::fs::OpenOptionsExt;
-    std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(p)
-}
-
-#[cfg(not(unix))]
-fn create_private(p: &Path) -> std::io::Result<std::fs::File> {
-    std::fs::OpenOptions::new().write(true).create_new(true).open(p)
-}
-
-#[cfg(unix)]
-fn make_dir(p: &Path) -> std::io::Result<()> {
-    use std::os::unix::fs::DirBuilderExt;
-    std::fs::DirBuilder::new().recursive(true).mode(0o700).create(p)
-}
-
-#[cfg(not(unix))]
-fn make_dir(p: &Path) -> std::io::Result<()> {
-    std::fs::create_dir_all(p)
-}
+use llvq_platform::fs::{create_private, make_private_dir as make_dir};
 
 #[cfg(test)]
 mod tests {
@@ -671,10 +651,8 @@ mod tests {
         let s = state(10_000);
         let (path, n) = save(&c, &p, 2048, &s);
         assert_eq!(std::fs::metadata(&path).unwrap().len(), n);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+        if let Some(mode) = llvq_platform::fs::mode_bits(&std::fs::metadata(&path).unwrap()) {
+            assert_eq!(mode & 0o777, 0o600);
         }
         let found = c.find(&p, 0, &|_| true);
         assert_eq!(found, vec![Found { path: path.clone(), b: 2048 }]);

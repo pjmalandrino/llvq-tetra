@@ -134,9 +134,9 @@ pub fn kernel_for(
     }
     match device {
         Device::Cpu => Ok(Arc::new(CpuAttn::new(canon::UNIT_SERVED)?)),
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         Device::Cuda(_) => crate::attn_cuda::attn_kernel(device, n_kv, groups),
-        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        #[cfg(not(llvq_cuda))]
         Device::Cuda(_) => {
             let _ = (n_kv, groups);
             Err("attention \"kernel\": this build carries no CUDA backend".to_string())

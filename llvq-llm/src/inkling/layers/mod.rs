@@ -45,12 +45,12 @@ pub use attn::{
     set_rows_device_routing, set_window_scores, window_score_chunks, AttnMats, AttnWeights, CpuAttnProj, KvConv,
     DEFAULT_ATTN_CHUNK,
 };
-#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+#[cfg(any(test, llvq_cuda))]
 pub use cache::discard_rows;
 pub use cache::{RowIn, SlotCache, SlotMark, DEFAULT_KV_SLACK};
 pub use conv::{dynamic_conv, set_keep_rows, short_conv, ConvState};
 pub use decoder::{LayerWeights, MessageGate, MessageGates};
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub use decoder::RowsPending;
 #[cfg(ink_glue)]
 pub use decoder::{rows_kernels, set_rows_kernels};

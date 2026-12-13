@@ -15,12 +15,12 @@
 /// of two medians**, not a median of per-round ratios. The summary labels it
 /// as such and prints the conservative envelope
 /// `[fused_lo/dense_hi ; fused_hi/dense_lo]` beside it.
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 pub(super) const ROUNDS_TIMED: usize = 5;
 
 /// Median and min–max of per-round rates. Not cfg-gated: the Mac must
 /// type-check what a paid image build would otherwise be the first to compile.
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 pub(super) fn rate_stats(rounds: &[f64]) -> (f64, f64, f64) {
     assert!(!rounds.is_empty(), "rate_stats over zero rounds");
     let mut sorted = rounds.to_vec();
@@ -43,7 +43,7 @@ pub(super) fn rate_stats(rounds: &[f64]) -> (f64, f64, f64) {
 /// clause exists to prevent. Out here rather than inline for the reason
 /// `rotplan::arms_are_discriminating` is out of this file: a comparison written
 /// inside the cfg-gated body is checked by no machine in this workspace.
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 pub(super) fn first_divergence(a: &[u32], b: &[u32]) -> Result<Option<usize>, String> {
     if a.len() != b.len() {
         return Err(format!(
@@ -57,13 +57,13 @@ pub(super) fn first_divergence(a: &[u32], b: &[u32]) -> Result<Option<usize>, St
 }
 
 /// The prompt lengths of `LLVQ_CONTEXTS`, comma-separated, each above zero.
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 pub(super) fn parse_contexts(v: &str) -> Result<Vec<usize>, String> {
     parse_lengths("LLVQ_CONTEXTS", v)
 }
 
 /// Prompt lengths, comma-separated, each above zero, read from `var`.
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 pub(super) fn parse_lengths(var: &str, v: &str) -> Result<Vec<usize>, String> {
     let lengths = v
         .split(',')
@@ -83,7 +83,7 @@ pub(super) fn parse_lengths(var: &str, v: &str) -> Result<Vec<usize>, String> {
 /// takes windows no earlier control scored. `<ctx>,<windows>,<first>,ladder`
 /// scores the cache of the `LLVQ_KV_LADDER` arm against the f16 cache, both
 /// under the kernel form on every decode row (the served 4E attention).
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct GqaPplSpec {
     pub(super) ctx: usize,
@@ -99,7 +99,7 @@ pub(super) struct GqaPplSpec {
     pub(super) ladder: bool,
 }
 
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 pub(super) fn parse_gqa_ppl(v: &str) -> Result<GqaPplSpec, String> {
     let parts: Vec<&str> = v.split(',').map(str::trim).collect();
     let (nums, kernel, every_row, ladder) = match parts.as_slice() {
@@ -151,7 +151,7 @@ pub(super) fn parse_gqa_ppl(v: &str) -> Result<GqaPplSpec, String> {
 /// The arms of `LLVQ_GQA_AB`: the published attention (`Cat` store, expanded
 /// heads), and the two forms that read the cached heads unexpanded from a
 /// store grown in place by [`llvq_llm::kvq::GROW_CHUNK`] positions.
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum GqaArm {
     Published,
@@ -164,7 +164,7 @@ pub(super) enum GqaArm {
     Kernel,
 }
 
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 impl GqaArm {
     pub(super) const ALL: [GqaArm; 3] = [GqaArm::Published, GqaArm::Shared, GqaArm::Grouped];
 
@@ -200,7 +200,7 @@ impl GqaArm {
 /// The prompt lengths `LLVQ_PERS_4E` runs after the seed prompt when its
 /// value names none: 8,192, the long context of every reading before
 /// 2026-11-11.
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 #[cfg(any(target_os = "macos", feature = "cuda"))] // names llvq_cuda, a dependency on macOS and under `cuda` only
 const PERS_4E_LONG: [usize; 1] = [8192];
 
@@ -220,7 +220,7 @@ const PERS_4E_LONG: [usize; 1] = [8192];
 type Pers4eSpec = (usize, Vec<&'static str>, Vec<usize>, bool);
 
 #[cfg(any(target_os = "macos", feature = "cuda"))] // names llvq_cuda, a dependency on macOS and under `cuda` only
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 pub(super) fn parse_pers_4e(v: &str) -> Result<Pers4eSpec, String> {
     let mut fields = v.splitn(3, ':');
     let count = fields.next().unwrap_or_default();
@@ -271,7 +271,7 @@ pub(super) fn parse_pers_4e(v: &str) -> Result<Pers4eSpec, String> {
 /// and the arms marked. Refused on the first arm: the reference of every
 /// ratio loads under the rule or the run has none.
 #[cfg(any(target_os = "macos", feature = "cuda"))]
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 pub(super) fn split_pers_4e_local(v: &str) -> Result<(String, Vec<String>), String> {
     let suffix = llvq_cuda::pers::P4E_LOCAL_SUFFIX;
     let mut fields: Vec<String> = v.splitn(3, ':').map(str::to_string).collect();
@@ -297,7 +297,7 @@ pub(super) fn split_pers_4e_local(v: &str) -> Result<(String, Vec<String>), Stri
 /// `LLVQ_PERS_4E=check:<arms>`'s arms: E1 arms (`pers::P4E_E1_ARMS`),
 /// comma-separated, each once, at least one.
 #[cfg(any(target_os = "macos", feature = "cuda"))] // names llvq_cuda, a dependency on macOS and under `cuda` only
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 pub(super) fn parse_pers_4e_check(v: &str) -> Result<Vec<&'static str>, String> {
     let mut out: Vec<&'static str> = Vec::new();
     for name in v.split(',') {

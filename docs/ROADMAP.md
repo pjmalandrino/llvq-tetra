@@ -144,6 +144,26 @@ jobs of 2026-12-13, about 29 minutes billed for $0.87 on an L40S, and from the l
   - More prompts and seeds, which the drafter decision of `ETAT.md` §5 needs: only code at T 0.7 separates DFlash2
     from the head. **Cost**: one L40S job under $1 (*estimated*).
 
+### 2.11 Windows
+
+Stage 1 is done: the code builds for Windows on paper, and nothing has run there. The CUDA gate is a cfg,
+`llvq_cuda`, instead of `target_os = "linux"`; the system calls live in `llvq-platform`; the workspace, the CUDA half
+included, type-checks for `x86_64-pc-windows-msvc` with zero clippy warnings; CI gained a `windows-latest` job and a
+Windows type-check, neither run yet. The server refuses weights the card cannot hold before Windows spills them to
+system memory, and opts out of power throttling ([`windows.md`](windows.md),
+[journal](mesures/windows-stage1-2026-12-13.txt)).
+
+| stage | content | gate | needs a Windows PC |
+|---|---|---|---|
+| 0 | WSL2 with the Linux archive ([`windows.md`](windows.md) §2) | `install.sh` passes, the 4B gives the Linux tokens | yes |
+| 1 | `llvq_cuda` cfg, `llvq-platform`, CI, the Windows behaviours | type-checks for Windows, Linux and Mac unchanged; done 2026-12-13, the CI jobs' first run pending | no |
+| 2 | native CUDA build, DLLs beside the exe, `oracle`, bit identity against Linux | the checklist of [`windows.md`](windows.md) §5, steps 2 to 7 | yes, sm_89 |
+| 3 | speed against Linux on the same card, WDDM launch cost, spill, throttling | a prereg; steps 8 to 11 | yes |
+| 4 | the zip, `install.ps1`, scoop and winget, signing | step 12 on a clean VM | yes |
+
+**Cost**: $0 on the operator's own PC; under $20 of rented GPU time otherwise (*estimated*, study §6). Stage 3 may
+show that WDDM launches need CUDA Graphs, which hard rule 3 keeps out of the core: that is an operator decision.
+
 ## 3. Debt
 
 - `[workspace.lints.rust] unsafe_code = "forbid"` on the five core crates. `#![forbid]` in a `lib.rs` does not cover
