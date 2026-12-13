@@ -1707,6 +1707,8 @@ mod tests {
     /// same tokens for the same seed, the plain sampler's and the speculative loops' alike, and the same reads of the
     /// stream. Covers the auto rule's branches the chi-square tests leave out (audit F3): `kmin`, the plain run,
     /// `count_draft`, the ledger.
+    // The nine auto forms re-pinned on 2026-12-13: the sampled rule prices from a fixed table (the toy's own costs),
+    // no longer from the toy's clock; the plain and fixed-k forms did not move.
     const SAMPLED_RECORD: [(&str, u64); 16] = [
         ("plain", 0x423958082a1d1186),
         ("fixed1 dense", 0xb9a8626f8e04da16),
@@ -1715,15 +1717,15 @@ mod tests {
         ("fixed2 equal", 0x68a28a2b7be7f4e3),
         ("fixed2 greedy point", 0xbbb8ecfbbbeafa1b),
         ("fixed3 copy", 0x4af2eafe53af16f3),
-        ("auto head", 0x89b6c009b1fc5982),
-        ("auto copy-gate+head", 0x09737aeac6c62d2a),
-        ("auto copy-follow", 0xa78a8f4b695fc25b),
-        ("auto copy+head", 0xe141a9c82ccb8175),
-        ("auto steady", 0xe5c1993a3f6c9a49),
-        ("auto kmin2 count_draft", 0xa593cabcd2fe8c70),
-        ("auto plain_run", 0xb696092a52bf0d24),
-        ("auto ledger", 0x3121529154bf301c),
-        ("auto greedy point", 0x54426d1ed6381704),
+        ("auto head", 0x4072f06dbc991db4),
+        ("auto copy-gate+head", 0xb6852e9ecd6e8aec),
+        ("auto copy-follow", 0xcaf2e7dd3cc0ed49),
+        ("auto copy+head", 0x114797715fd402ac),
+        ("auto steady", 0x6389ebc4a0489f46),
+        ("auto kmin2 count_draft", 0xff520e39c7906177),
+        ("auto plain_run", 0x9c6f5651d4079d3f),
+        ("auto ledger", 0x7f3d7937333f73e0),
+        ("auto greedy point", 0xf232d54928d04902),
     ];
 
     fn sampled_digest(case: &str) -> u64 {
