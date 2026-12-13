@@ -34,7 +34,7 @@
 //! are tested on the Mac. The card side (`gpu::Cuda::on_stream_cached`) reads
 //! the versions from the driver and NVRTC and calls this module.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 /// The format of a cache file. Bumped when the file layout or the meaning of
 /// a key field changes, so every older file misses.
@@ -176,9 +176,10 @@ impl Dir {
 
 /// The cache directory from the environment, the lookup handed in so a test
 /// sets no variable: `LLVQ_MODULE_CACHE` names one, `off` turns the cache
-/// off (`None`), and unset takes `$XDG_CACHE_HOME/llvq/modules`, else
-/// `$HOME/.cache/llvq/modules`. An empty value, a relative path, and no home
-/// to default to are refused by name.
+/// off (`None`), and unset takes `<cache base>/llvq/modules`, the base from
+/// [`llvq_platform::dirs::cache_base_from`]: `$XDG_CACHE_HOME`, else
+/// `$HOME/.cache`, on Unix; `%LOCALAPPDATA%` on Windows. An empty value, a
+/// relative path, and no base to default to are refused by name.
 pub fn dir_from(lookup: impl Fn(&str) -> Option<String>) -> Result<Option<Dir>, String> {
     match lookup(ENV) {
         Some(v) if v == "off" => Ok(None),
@@ -193,11 +194,8 @@ pub fn dir_from(lookup: impl Fn(&str) -> Option<String>) -> Result<Option<Dir>, 
             Ok(Some(Dir(p)))
         }
         None => {
-            let base = match (lookup("XDG_CACHE_HOME"), lookup("HOME")) {
-                (Some(x), _) if Path::new(&x).is_absolute() => PathBuf::from(x),
-                (_, Some(h)) if Path::new(&h).is_absolute() => PathBuf::from(h).join(".cache"),
-                _ => return Err(format!("{ENV} is unset and there is no absolute XDG_CACHE_HOME or HOME to default to")),
-            };
+            let base = llvq_platform::dirs::cache_base_from(|k| lookup(k).map(Into::into), llvq_platform::Os::CURRENT)
+                .map_err(|e| format!("{ENV} is unset and {e}"))?;
             Ok(Some(Dir(base.join("llvq").join("modules"))))
         }
     }

@@ -10,6 +10,8 @@ llvq-core = { path = "../llvq-core" }
 llvq-search = { path = "../llvq-search" }
 llvq-artifact = { path = "../llvq-artifact" }
 llvq-quant = { path = "../llvq-quant" }
+# The home directory and positioned reads, for every system (`llvq-platform`).
+llvq-platform = { path = "../llvq-platform" }
 candle-core = "0.9"
 half = "2"
 candle-nn = "0.9"

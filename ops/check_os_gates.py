@@ -13,7 +13,7 @@ call with a reason to be one, or a backend gate spelled as a system, which is th
 macOS gates are not checked: on macOS the system and the Metal backend are one thing.
 
 What it reads: every `.rs` file and every `Cargo.toml` under the `llvq-*` crates, tracked or not, comment lines
-skipped. `llvq-platform/src/` is allowed whole, since it is where the system is named on purpose. Each entry of
+skipped. `llvq-platform/` is allowed whole, since it is where the system is named on purpose. Each entry of
 `ALLOW` is a file, the trimmed text of the line, how many times that line appears there, and why. An occurrence
 with no entry fails, and so does an entry whose line is gone or appears a different number of times, so the list
 cannot go stale. Before it scans, the script checks itself on a stray gate it writes in memory: if that stray gate
@@ -36,7 +36,7 @@ GATE = re.compile(
 )
 
 # Where naming the system is the point of the file.
-WHOLE = ("llvq-platform/src/",)
+WHOLE = ("llvq-platform/",)
 
 # (file, trimmed line, count, reason)
 ALLOW = [
@@ -44,26 +44,8 @@ ALLOW = [
      "cudarc builds on Linux and Windows only, and features resolve on the host too, so the table is the gate"),
     ("llvq-llm/Cargo.toml", "[target.'cfg(any(target_os = \"linux\", target_os = \"windows\"))'.dependencies]", 1,
      "llvq-cuda, hence cudarc, is a dependency only where cudarc builds"),
-    ("llvq-runtime/src/store.rs", "#[cfg(unix)]", 1,
-     "blob identity from dev, inode and ctime: a true OS site, moves to llvq-platform"),
-    ("llvq-runtime/src/store.rs", "use std::os::unix::fs::MetadataExt;", 1,
-     "the same blob identity"),
-    ("llvq-runtime/src/store.rs", "#[cfg(not(unix))]", 1,
-     "the same blob identity, zeros elsewhere"),
-    ("llvq-runtime/src/prefix.rs", "#[cfg(unix)]", 3,
-     "prefix cache files 0600 and directories 0700, and the test of the mode: a true OS site, moves to llvq-platform"),
-    ("llvq-runtime/src/prefix.rs", "#[cfg(not(unix))]", 2,
-     "the same two functions where there are no mode bits"),
-    ("llvq-runtime/src/prefix.rs", "use std::os::unix::fs::OpenOptionsExt;", 1, "mode 0600"),
-    ("llvq-runtime/src/prefix.rs", "use std::os::unix::fs::DirBuilderExt;", 1, "mode 0700"),
-    ("llvq-runtime/src/prefix.rs", "use std::os::unix::fs::PermissionsExt;", 1, "the test reads the mode back"),
     ("llvq-cuda/tests/common/mod.rs", 'let null = if cfg!(windows) { "NUL" } else { "/dev/null" };', 1,
      "the null device clang++ -### reads, in the host-compile tests: a file name the system decides"),
-    ("llvq-llm/tests/inkling_coded_attention.rs",
-     'std::os::unix::fs::symlink(&e.record, d.join("attention").join(format!("{}.llvqrec", e.name))).unwrap();', 1,
-     "an ignored test that links multi-GB records only the Mac holds; a symlink needs a privilege on Windows"),
-    ("llvq-llm/src/inkling/resident.rs", "use std::os::unix::fs::FileExt;", 1,
-     "positioned reads of the expert file, in a Metal-only module: a true OS site, moves to llvq-platform"),
 ]
 
 

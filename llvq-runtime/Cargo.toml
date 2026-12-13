@@ -25,6 +25,8 @@ required-features = ["metal"]
 # Also the one source of `candle-core` and `tokenizers`, re-exported as `llvq_llm::candle` and
 # `llvq_llm::tokenizers`, so their versions and features are stated once, in llvq-llm.
 llvq-llm = { path = "../llvq-llm" }
+# What the operating system decides: directories, private files, detached processes.
+llvq-platform = { path = "../llvq-platform" }
 anyhow = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

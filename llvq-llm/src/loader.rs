@@ -164,11 +164,11 @@ fn expand_home(s: &str) -> Result<PathBuf, String> {
     let Some(rest) = s.strip_prefix("~/") else {
         return Ok(PathBuf::from(s));
     };
-    let home = std::env::var("HOME").map_err(|_| {
+    let home = llvq_platform::dirs::home_dir().ok_or_else(|| {
         format!("LLVQ_MODEL={s}: HOME is not set, so \"~/\" cannot be expanded. \
                  Give an absolute path")
     })?;
-    Ok(Path::new(&home).join(rest))
+    Ok(home.join(rest))
 }
 
 /// The distinct shard files an index lists, sorted and deduplicated.
@@ -472,7 +472,7 @@ mod tests {
 
     #[test]
     fn a_tilde_is_expanded() {
-        let home = std::env::var("HOME").expect("HOME on this platform");
+        let home = llvq_platform::dirs::home_dir().expect("a home directory on this platform");
         assert_eq!(
             Source::parse("~/qwen3-4b").unwrap(),
             Source::Local(Path::new(&home).join("qwen3-4b"))
@@ -628,7 +628,7 @@ mod tests {
 
     /// The newest snapshot directory of a cached model, if any.
     fn cached_snapshot(folder: &str) -> Option<PathBuf> {
-        let home = std::env::var("HOME").ok()?;
+        let home = llvq_platform::dirs::home_dir()?;
         let snaps = Path::new(&home)
             .join(".cache/huggingface/hub")
             .join(format!("models--{folder}"))

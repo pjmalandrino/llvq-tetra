@@ -235,7 +235,7 @@ fn the_real_records_are_their_reconstructions() {
     let mut recon: HashMap<String, PathBuf> = HashMap::new();
     for dir in llvq_llm::inkseal::wh_dirs_under(&attn).unwrap() {
         for e in llvq_llm::inkseal::wh_entries(&dir).unwrap() {
-            std::os::unix::fs::symlink(&e.record, d.join("attention").join(format!("{}.llvqrec", e.name))).unwrap();
+            llvq_platform::fs::symlink_file(&e.record, d.join("attention").join(format!("{}.llvqrec", e.name))).unwrap();
             recon.insert(coded_attention_name(&e.name).unwrap_or_else(|| panic!("{}", e.name)), e.recon);
         }
     }

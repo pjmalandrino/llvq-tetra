@@ -34,7 +34,6 @@
 //! states the tolerance this allows and measures it.
 
 use std::io::Read;
-use std::os::unix::fs::FileExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -975,7 +974,7 @@ impl HatExperts {
     fn read(&self, f: &std::fs::File, e: usize, len: usize) -> Result<Vec<f32>> {
         let w = if self.half { 2 } else { 4 };
         let mut buf = vec![0u8; len * w];
-        f.read_exact_at(&mut buf, (e * len * w) as u64)?;
+        llvq_platform::fs::read_exact_at(f, &mut buf, (e * len * w) as u64)?;
         Ok(if self.half {
             buf.chunks_exact(2).map(|c| half::f16::from_le_bytes([c[0], c[1]]).to_f32()).collect()
         } else {

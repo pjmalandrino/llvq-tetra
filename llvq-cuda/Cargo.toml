@@ -24,6 +24,8 @@ llvq-bench = { path = "../llvq-bench", optional = true }
 # The workspace's SHA-256 (`llvq_artifact::sha256`), on every platform: the
 # pinned-unit tests hash the NVRTC text on the Mac. No external dependency.
 llvq-artifact = { path = "../llvq-artifact" }
+# The cache directory of the compiled-module cache, on every system.
+llvq-platform = { path = "../llvq-platform" }
 
 # NVIDIA-only by construction, and target-gated rather than feature-gated on
 # purpose: cudarc cannot build on macOS at all, whichever way it is asked.

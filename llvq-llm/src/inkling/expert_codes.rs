@@ -137,7 +137,7 @@ mod tests {
     fn data_dir() -> PathBuf {
         match std::env::var("INKLING_DATA") {
             Ok(d) => PathBuf::from(d),
-            Err(_) => PathBuf::from(std::env::var("HOME").expect("HOME")).join("llvq-inkling-mini"),
+            Err(_) => llvq_platform::dirs::home_dir().expect("a home directory").join("llvq-inkling-mini"),
         }
     }
 

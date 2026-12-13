@@ -352,7 +352,9 @@ fn ensure_server(client: &Client) -> anyhow::Result<()> {
     let log = logs.join("server.log");
     let out = std::fs::OpenOptions::new().create(true).append(true).open(&log)?;
     eprintln!("starting llvq serve in the background (log: {})", log.display());
-    std::process::Command::new(std::env::current_exe()?)
+    // On Windows the child gets no console and its own process group, so it
+    // outlives the terminal `run` was typed in; unchanged on Unix.
+    llvq_platform::process::detach(&mut std::process::Command::new(std::env::current_exe()?))
         .arg("serve")
         .stdin(std::process::Stdio::null())
         .stdout(out.try_clone()?)
@@ -483,7 +485,7 @@ fn run(client: &Client, model: &str, prompt: Vec<String>, o: RunOpts) -> anyhow:
         return Ok(());
     }
     let err = std::io::stderr();
-    eprint!("{}", llvq_runtime::banner::banner(llvq_runtime::banner::wants_color(err.is_terminal())));
+    eprint!("{}", llvq_runtime::banner::banner(llvq_runtime::banner::wants_color(err.is_terminal() && llvq_platform::console::ansi_ok(llvq_platform::console::Stream::Stderr))));
     eprint!("loading {model}… ");
     let t0 = std::time::Instant::now();
     let mut load = json!({ "model": model, "stream": false });
@@ -570,7 +572,7 @@ fn serve(
             .await
             .map_err(|e| anyhow::anyhow!("binding {host}: {e}"))?;
         let err = std::io::stderr();
-        eprint!("{}", llvq_runtime::banner::banner(llvq_runtime::banner::wants_color(err.is_terminal())));
+        eprint!("{}", llvq_runtime::banner::banner(llvq_runtime::banner::wants_color(err.is_terminal() && llvq_platform::console::ansi_ok(llvq_platform::console::Stream::Stderr))));
         eprintln!(
             "llvq {} ({}) serving on http://{host}, backend {}, store {}",
             env!("CARGO_PKG_VERSION"),

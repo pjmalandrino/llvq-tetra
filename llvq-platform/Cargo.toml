@@ -1,0 +1,25 @@
+[package]
+name = "llvq-platform"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "What the operating system decides for llvq: directories, private files, file identity, detached processes, power throttling, console colours, Windows paths, the VRAM spill check"
+
+# No dependency on Unix: std carries every call. On Windows the four calls std
+# does not carry (file index and change time, power throttling, console mode)
+# go through windows-sys, already in Cargo.lock at this version through tokio,
+# mio and others, so naming it adds no resolution. windows-sys 0.61 links
+# through `windows-link` (raw-dylib), so no import library crate comes with it.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Console",
+    "Win32_System_Threading",
+] }
+
+# `unsafe` is denied crate-wide and allowed in one module, `sys/windows.rs`,
+# where the four Win32 calls are. Every other module, and every test, is safe.
+[lints.rust]
+unsafe_code = "deny"
