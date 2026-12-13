@@ -73,6 +73,7 @@ pub mod kvq;
 pub mod lm;
 pub mod loader;
 pub mod model;
+pub mod nucleus;
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 pub mod persist4e_cuda;
 pub mod rotplan;

@@ -63,7 +63,7 @@ impl DraftQ {
     pub fn conf(&self) -> f32 {
         match self {
             DraftQ::Point => 1.0,
-            DraftQ::Dense { w, total } => (f64::from(w.iter().copied().fold(0.0f32, f32::max)) / total) as f32,
+            DraftQ::Dense { w, total } => (f64::from(crate::nucleus::max_and_bad(w).0.max(0.0)) / total) as f32,
             DraftQ::Sparse { w, total } => (f64::from(w.iter().map(|e| e.1).fold(0.0f32, f32::max)) / total) as f32,
         }
     }
@@ -91,15 +91,22 @@ fn softmax_weights(l: &[f32], temp: f32) -> Result<(Vec<f32>, f64)> {
     if !(temp > 0.0 && temp.is_finite()) {
         candle_core::bail!("sample: a draft at temperature {temp}");
     }
-    if let Some(i) = l.iter().position(|x| x.is_nan() || *x == f32::INFINITY) {
+    let (max, bad) = crate::nucleus::max_and_bad(l);
+    if bad {
+        let i = l.iter().position(|x| x.is_nan() || *x == f32::INFINITY).expect("a bad logit was seen");
         candle_core::bail!("sample: drafter logit {i} is {}", l[i]);
     }
-    let max = l.iter().copied().fold(f32::NEG_INFINITY, f32::max);
     if !max.is_finite() {
         candle_core::bail!("sample: no finite drafter logit in a row of {}", l.len());
     }
-    let w: Vec<f32> = l.iter().map(|&x| ((x - max) / temp).exp()).collect();
-    let total = w.iter().map(|&x| f64::from(x)).sum();
+    // One pass: the weights and their total, summed in token order as before (the same bits).
+    let mut w = Vec::with_capacity(l.len());
+    let mut total = 0.0f64;
+    for &x in l {
+        let e = ((x - max) / temp).exp();
+        w.push(e);
+        total += f64::from(e);
+    }
     Ok((w, total))
 }
 
@@ -145,34 +152,94 @@ fn scan(it: impl Iterator<Item = (u32, f64)>, r: f64) -> Option<u32> {
     last
 }
 
-/// The target's distribution of a row, as the plain sampler computes it ([`Sampler::weights`]).
+/// The target's distribution of a row: the plain sampler's nucleus ([`Sampler::weights`]), each kept token `y` of
+/// weight `w_y` given `p(y) = w_y / M`, `M` the exact sum of the kept weights rounded once to f64
+/// ([`crate::nucleus::ExactSum`]), and zero outside the nucleus.
+///
+/// [`Dist::of`] computes it from [`crate::nucleus::Row`], without the full sort; [`Dist::reference`] from the plain
+/// sampler's own vector. Both give the same bits for every quantity below, and the same tokens for the same stream
+/// (`fast_and_reference_verdicts_agree`). The order-free `M` is what lets the fast path skip the sort: before
+/// 2026-12-13 `M` was the f64 sum in the sorted order, a value a few f64 ulps away.
 pub struct Dist {
-    w: Vec<(u32, f32)>,
+    imp: DistImp,
     mass: f64,
+}
+
+enum DistImp {
+    Fast(crate::nucleus::Row),
+    /// The plain sampler's vector, and its kept tokens sorted by id.
+    Reference {
+        sorted: Vec<(u32, f32)>,
+        by_id: Vec<(u32, f32)>,
+    },
 }
 
 impl Dist {
     pub fn of(s: &Sampler, row: &[f32]) -> Result<Self> {
-        let w = s.weights(row).map_err(|e| candle_core::Error::msg(format!("{e:#}")))?;
-        let mass = w.iter().map(|e| f64::from(e.1)).sum();
-        Ok(Dist { w, mass })
+        let r = s.row(row).map_err(|e| candle_core::Error::msg(format!("{e:#}")))?;
+        let mass = r.kept_mass();
+        Ok(Dist { imp: DistImp::Fast(r), mass })
+    }
+
+    /// The same distribution from the plain sampler's own vector, which sorts the whole row: the reference
+    /// [`Dist::of`] is tested against.
+    pub fn reference(s: &Sampler, row: &[f32]) -> Result<Self> {
+        let sorted = s.weights(row).map_err(|e| candle_core::Error::msg(format!("{e:#}")))?;
+        let mut acc = crate::nucleus::ExactSum::default();
+        sorted.iter().for_each(|e| acc.add(e.1));
+        let mut by_id = sorted.clone();
+        by_id.sort_unstable_by_key(|e| e.0);
+        Ok(Dist { imp: DistImp::Reference { sorted, by_id }, mass: acc.value() })
     }
 
     /// `p(x)`: zero outside the nucleus.
     pub fn p(&self, x: u32) -> f64 {
-        self.w.iter().find(|e| e.0 == x).map_or(0.0, |e| f64::from(e.1) / self.mass)
+        let w = match &self.imp {
+            DistImp::Fast(r) => r.kept(x).then(|| r.weight(x)),
+            DistImp::Reference { by_id, .. } => by_id.binary_search_by_key(&x, |e| e.0).ok().map(|i| by_id[i].1),
+        };
+        w.map_or(0.0, |w| f64::from(w) / self.mass)
     }
 
-    /// One draw, the plain sampler's ([`Sampler::draw`]): the same function, the same value of the stream.
+    /// One draw, the plain sampler's ([`Sampler::draw`]): the same token for the same value of the stream.
     pub fn draw(&self, s: &mut Sampler) -> u32 {
-        s.draw(&self.w)
+        match &self.imp {
+            DistImp::Fast(r) => r.draw(s.next_u64()),
+            DistImp::Reference { sorted, .. } => s.draw(sorted),
+        }
     }
 
-    /// One draw from `max(0, p - q)` normalised, `d` the rejected draft. When rounding leaves no mass (`p` equal to
-    /// `q`, where a rejection has probability zero), a draw from `p`.
+    /// One draw from `max(0, p - q)` normalised, `d` the rejected draft, scanned in token order. When rounding
+    /// leaves no mass (`p` equal to `q`, where a rejection has probability zero), a draw from `p`.
     fn residual(&self, d: &Draft, s: &mut Sampler) -> u32 {
-        let r: Vec<(u32, f64)> =
-            self.w.iter().map(|&(y, v)| (y, (f64::from(v) / self.mass - d.q.prob(y, d.token)).max(0.0))).collect();
+        // q off its support is exactly zero; on it, `DraftQ::prob`'s own value.
+        let support: Vec<(u32, f64)> = match &d.q {
+            DraftQ::Dense { .. } => vec![],
+            DraftQ::Point => vec![(d.token, d.q.prob(d.token, d.token))],
+            DraftQ::Sparse { w, .. } => {
+                let mut ids: Vec<u32> = w.iter().map(|e| e.0).collect();
+                ids.sort_unstable();
+                ids.dedup();
+                ids.into_iter().map(|y| (y, d.q.prob(y, d.token))).collect()
+            }
+        };
+        let q = |y: u32| -> f64 {
+            match &d.q {
+                DraftQ::Dense { .. } => d.q.prob(y, d.token),
+                _ => support.binary_search_by_key(&y, |e| e.0).map_or(0.0, |i| support[i].1),
+            }
+        };
+        let mut r: Vec<(u32, f64)> = vec![];
+        let mut push = |y: u32, w: f32| {
+            let v = (f64::from(w) / self.mass - q(y)).max(0.0);
+            if v > 0.0 {
+                r.push((y, v));
+            }
+        };
+        match &self.imp {
+            DistImp::Fast(row) => row.for_each_kept(&mut push),
+            DistImp::Reference { by_id, .. } => by_id.iter().for_each(|&(y, w)| push(y, w)),
+        }
         let total: f64 = r.iter().map(|e| e.1).sum();
         let u = s.uniform();
         if total <= 0.0 {
@@ -191,9 +258,20 @@ fn accept(u: f64, p: f64, q: f64) -> bool {
 /// anchor and the first `i` drafts. Returns the drafts accepted and the token after them (the residual's draw at a
 /// rejection, `p`'s after a full acceptance). Reads row `i` only when draft `i` is reached.
 pub fn verdict(drafts: &[Draft], row: &mut dyn FnMut(usize) -> Result<Vec<f32>>, s: &mut Sampler) -> Result<Verdict> {
+    verdict_with(drafts, row, s, Dist::of)
+}
+
+/// [`verdict`] with the target's distribution of a row built by `dist`: [`Dist::of`] when serving,
+/// [`Dist::reference`] in the tests that compare the two.
+pub fn verdict_with(
+    drafts: &[Draft],
+    row: &mut dyn FnMut(usize) -> Result<Vec<f32>>,
+    s: &mut Sampler,
+    dist: fn(&Sampler, &[f32]) -> Result<Dist>,
+) -> Result<Verdict> {
     let mut logp = Vec::with_capacity(drafts.len() + 1);
     for (i, d) in drafts.iter().enumerate() {
-        let p = Dist::of(s, &row(i)?)?;
+        let p = dist(s, &row(i)?)?;
         let q = d.q.prob(d.token, d.token);
         if q <= 0.0 {
             candle_core::bail!("sample: draft {i} ({}) has no probability under its own distribution", d.token);
@@ -207,7 +285,7 @@ pub fn verdict(drafts: &[Draft], row: &mut dyn FnMut(usize) -> Result<Vec<f32>>,
         logp.push(p.p(next).ln());
         return Ok(Verdict { accepted: i, next, logp });
     }
-    let p = Dist::of(s, &row(drafts.len())?)?;
+    let p = dist(s, &row(drafts.len())?)?;
     let next = p.draw(s);
     logp.push(p.p(next).ln());
     Ok(Verdict { accepted: drafts.len(), next, logp })
@@ -1136,6 +1214,71 @@ mod tests {
         }
     }
 
+    /// The fast target distribution ([`Dist::of`]) and the reference built on the plain sampler's own sorted vector
+    /// ([`Dist::reference`]) judge every pass alike: the same drafts accepted, the same token after them, the same
+    /// `ln p` bits, the stream left in the same state. Rows of widths 4, 1,000 and 200,058, shaped as a softcapped
+    /// model's, with f16 mantissas (equal weights), all equal, one dominant, a third masked; dense, sparse and point
+    /// drafts; temperatures and nuclei from 0 to 1. A NaN is refused by both, with the same message.
+    #[test]
+    fn fast_and_reference_verdicts_agree() {
+        let settings = [(1.0f32, 1.0f32), (1.0, 0.95), (0.7, 0.9), (1.0, 0.0), (0.7, 1.0), (1.3, 0.5)];
+        let (mut passes, mut rejected) = (0usize, 0usize);
+        for n in [4usize, 1000, 200_058] {
+            let rows = crate::nucleus::tests::rows(n as u64 + 1, n);
+            for (ri, (what, _)) in rows.iter().enumerate() {
+                for (si, &(temp, top_p)) in settings.iter().enumerate() {
+                    if n == 200_058 && si > 2 {
+                        continue;
+                    }
+                    let k = 3usize;
+                    // The target's rows: the row and three others of the set, so drafts meet rows they did not see.
+                    let target: Vec<Vec<f32>> = (0..=k).map(|i| rows[(ri + i) % rows.len()].1.clone()).collect();
+                    let drafter = &rows[(ri + 1) % rows.len()].1;
+                    let reps = if n > 10_000 { 3 } else { 24 };
+                    for rep in 0..reps {
+                        let mut s =
+                            Sampler { temp, top_p, state: mix(n as u64 ^ (ri as u64) << 8 ^ (si as u64) << 16 ^ rep) };
+                        let kind = rep % 3;
+                        let drafts: Vec<Draft> = (0..k)
+                            .map(|i| match kind {
+                                0 => draw_draft(q_dense(&target[(i + rep as usize) % (k + 1)], temp).unwrap(), &mut s)
+                                    .unwrap(),
+                                1 => {
+                                    let c: Vec<u32> =
+                                        (0..16.min(n) as u32).map(|j| (j * 7919 + i as u32) % n as u32).collect();
+                                    let sc: Vec<f32> = c.iter().map(|&j| drafter[j as usize]).collect();
+                                    draw_draft(q_sparse(&c, &sc, temp).unwrap(), &mut s).unwrap()
+                                }
+                                _ => Draft::point((s.next_u64() % n as u64) as u32, 1.0),
+                            })
+                            .collect();
+                        let mut a = Sampler { temp, top_p, state: s.state };
+                        let mut b = Sampler { temp, top_p, state: s.state };
+                        let fast = verdict_with(&drafts, &mut |i| Ok(target[i].clone()), &mut a, Dist::of).unwrap();
+                        let slow =
+                            verdict_with(&drafts, &mut |i| Ok(target[i].clone()), &mut b, Dist::reference).unwrap();
+                        let ctx = format!("{what}, n {n}, T {temp}, top_p {top_p}, rep {rep}");
+                        assert_eq!((fast.accepted, fast.next), (slow.accepted, slow.next), "{ctx}");
+                        let bits = |l: &[f64]| l.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+                        assert_eq!(bits(&fast.logp), bits(&slow.logp), "{ctx}: ln p");
+                        assert_eq!(a.state, b.state, "{ctx}: the stream");
+                        passes += 1;
+                        rejected += usize::from(fast.accepted < k);
+                    }
+                }
+            }
+        }
+        eprintln!("{passes} passes, {rejected} with a rejection");
+        assert!(rejected > passes / 4, "the residual was reached {rejected} times in {passes}");
+        let mut bad = vec![0.5f32; 1000];
+        bad[17] = f32::NAN;
+        let s = Sampler { temp: 1.0, top_p: 0.9, state: 0 };
+        let (e1, e2) =
+            (Dist::of(&s, &bad).err().unwrap().to_string(), Dist::reference(&s, &bad).err().unwrap().to_string());
+        assert!(e1.contains("logit 17 is NaN"), "{e1}");
+        assert_eq!(e1, e2);
+    }
+
     /// The draws of a draft read `q` and nothing else: over a sparse `q` only its candidates come out, in its
     /// proportions, and a point mass is never drawn.
     #[test]
@@ -1224,6 +1367,201 @@ mod tests {
         time("copy of one row (the row's clone)", 200, &mut || {
             std::hint::black_box(row.clone());
         });
+    }
+
+    /// The target's distribution as it stood at 80246247, verbatim but for its name: the plain sampler's sorted
+    /// vector, its f64 mass in that order, `p` by a linear search, the residual in the sorted order. The "before"
+    /// arm of [`host_cost_fast_against_80246247`].
+    struct OldDist {
+        w: Vec<(u32, f32)>,
+        mass: f64,
+    }
+
+    impl OldDist {
+        fn of(s: &Sampler, row: &[f32]) -> Result<Self> {
+            let w = s.weights(row).map_err(|e| candle_core::Error::msg(format!("{e:#}")))?;
+            let mass = w.iter().map(|e| f64::from(e.1)).sum();
+            Ok(OldDist { w, mass })
+        }
+        fn p(&self, x: u32) -> f64 {
+            self.w.iter().find(|e| e.0 == x).map_or(0.0, |e| f64::from(e.1) / self.mass)
+        }
+        fn draw(&self, s: &mut Sampler) -> u32 {
+            s.draw(&self.w)
+        }
+        fn residual(&self, d: &Draft, s: &mut Sampler) -> u32 {
+            let r: Vec<(u32, f64)> =
+                self.w.iter().map(|&(y, v)| (y, (f64::from(v) / self.mass - d.q.prob(y, d.token)).max(0.0))).collect();
+            let total: f64 = r.iter().map(|e| e.1).sum();
+            let u = s.uniform();
+            if total <= 0.0 {
+                return self.draw(s);
+            }
+            scan(r.into_iter(), u * total).expect("a residual of positive mass")
+        }
+    }
+
+    /// [`verdict`] at 80246247 over [`OldDist`].
+    fn old_verdict(
+        drafts: &[Draft],
+        row: &mut dyn FnMut(usize) -> Result<Vec<f32>>,
+        s: &mut Sampler,
+    ) -> Result<Verdict> {
+        let mut logp = Vec::with_capacity(drafts.len() + 1);
+        for (i, d) in drafts.iter().enumerate() {
+            let p = OldDist::of(s, &row(i)?)?;
+            let q = d.q.prob(d.token, d.token);
+            let pd = p.p(d.token);
+            if accept(s.uniform(), pd, q) {
+                logp.push(pd.ln());
+                continue;
+            }
+            let next = p.residual(d, s);
+            logp.push(p.p(next).ln());
+            return Ok(Verdict { accepted: i, next, logp });
+        }
+        let p = OldDist::of(s, &row(drafts.len())?)?;
+        let next = p.draw(s);
+        logp.push(p.p(next).ln());
+        Ok(Verdict { accepted: drafts.len(), next, logp })
+    }
+
+    /// The head's `q` at 80246247: the weights, then their total in a second pass.
+    fn old_q_dense(l: &[f32], temp: f32) -> DraftQ {
+        let max = l.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+        let w: Vec<f32> = l.iter().map(|&x| ((x - max) / temp).exp()).collect();
+        let total = w.iter().map(|&x| f64::from(x)).sum();
+        DraftQ::Dense { w, total }
+    }
+
+    /// The host's cost of sampling on Inkling's vocabulary, before (the code of 80246247, [`OldDist`]) and after
+    /// ([`Dist::of`], [`crate::nucleus::Row`]), on the rows of `LLVQ_SAMPLER_ROWS` (comma-separated files of f32
+    /// rows of 200,058 logits) or, unset, on synthetic softcapped rows. Three arms a setting: the plain sampler's
+    /// pick of one token (`Sampler::pick_reference` against `Sampler::pick`, on the host row), the server's plain
+    /// step (the pick and its `ln p`), and one speculative pass of four head drafts (each a dense `q` and a draw,
+    /// from the row with noise added) judged on five rows, the rows' copies included in both arms. Rounds
+    /// interleave the arms; each round's figure is its mean over the rows; the median and the range of the rounds
+    /// are printed. Also: the share of draws that needed the reference's sort, and the head's size. A host
+    /// microbench, no model: `cargo test --release -p llvq-llm --lib host_cost_fast -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn host_cost_fast_against_80246247() {
+        const N: usize = 200_058;
+        const ROUNDS: usize = 7;
+        const KD: usize = 4;
+        let rows: Vec<Vec<f32>> = match std::env::var("LLVQ_SAMPLER_ROWS") {
+            Ok(paths) => paths
+                .split(',')
+                .flat_map(|path| {
+                    let b = std::fs::read(path).unwrap_or_else(|e| panic!("{path}: {e}"));
+                    assert_eq!(b.len() % (4 * N), 0, "{path}: not rows of {N} f32");
+                    let v: Vec<f32> = b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+                    v.chunks(N).map(|r| r.to_vec()).collect::<Vec<_>>()
+                })
+                .collect(),
+            Err(_) => crate::nucleus::tests::rows(1, N).into_iter().take(3).map(|r| r.1).collect(),
+        };
+        let nr = rows.len();
+        let mut z = 77u64;
+        let noisy: Vec<Vec<f32>> = rows
+            .iter()
+            .map(|r| {
+                r.iter()
+                    .map(|&x| {
+                        z = mix(z ^ 1);
+                        x + ((z >> 40) as f32 / (1u64 << 24) as f32 - 0.5) * 2.0
+                    })
+                    .collect()
+            })
+            .collect();
+        println!("{nr} rows of {N} logits");
+        let med = |v: &mut Vec<f64>| {
+            v.sort_by(f64::total_cmp);
+            format!("median {:.3} ms, range {:.3}..{:.3}", v[v.len() / 2], v[0], v[v.len() - 1])
+        };
+        for (temp, top_p) in [(1.0f32, 1.0f32), (1.0, 0.95), (0.7, 0.9)] {
+            let (mut heads, mut fb, mut draws) = (vec![], 0usize, 0usize);
+            for (i, r) in rows.iter().enumerate() {
+                let s = Sampler { temp, top_p, state: 0 };
+                let row = s.row(r).unwrap();
+                heads.push(row.head_len().unwrap_or(N));
+                let mut st = i as u64;
+                for _ in 0..200 {
+                    st = mix(st + 1);
+                    fb += usize::from(row.draw_detail(st).1);
+                    draws += 1;
+                }
+            }
+            heads.sort_unstable();
+            println!(
+                "T {temp} top_p {top_p}: head of {}..{} tokens (median {}), {fb} of {draws} draws on a shared weight",
+                heads[0],
+                heads[nr - 1],
+                heads[nr / 2]
+            );
+            let mut t = [vec![], vec![], vec![], vec![], vec![], vec![]];
+            for round in 0..ROUNDS {
+                let seed = 1000 * round as u64;
+                let mut time = |slot: usize, f: &mut dyn FnMut(usize)| {
+                    let t0 = std::time::Instant::now();
+                    for i in 0..nr {
+                        f(i);
+                    }
+                    t[slot].push(t0.elapsed().as_secs_f64() * 1e3 / nr as f64);
+                };
+                let tensors: Vec<candle_core::Tensor> = rows
+                    .iter()
+                    .map(|r| candle_core::Tensor::new(r.as_slice(), &candle_core::Device::Cpu).unwrap())
+                    .collect();
+                let (mut a, mut b) = (Sampler { temp, top_p, state: seed }, Sampler { temp, top_p, state: seed });
+                let (mut xa, mut xb) = (vec![], vec![]);
+                time(0, &mut |i| xa.push(a.pick_reference(&tensors[i]).unwrap()));
+                time(1, &mut |i| xb.push(b.pick(&tensors[i]).unwrap()));
+                assert_eq!(xa, xb, "round {round}: the plain picks differ");
+                let (mut a, mut b) = (Sampler { temp, top_p, state: seed }, Sampler { temp, top_p, state: seed });
+                time(2, &mut |i| {
+                    let p = OldDist::of(&a, &rows[i]).unwrap();
+                    let x = p.draw(&mut a);
+                    std::hint::black_box(p.p(x).ln());
+                });
+                time(3, &mut |i| {
+                    let p = Dist::of(&b, &rows[i]).unwrap();
+                    let x = p.draw(&mut b);
+                    std::hint::black_box(p.p(x).ln());
+                });
+                let pass = |i: usize, s: &mut Sampler, old: bool| {
+                    let drafts: Vec<Draft> = (0..KD)
+                        .map(|j| {
+                            let l = &noisy[(i + j) % nr];
+                            let q = if old { old_q_dense(l, temp) } else { q_dense(l, temp).unwrap() };
+                            draw_draft(q, s).unwrap()
+                        })
+                        .collect();
+                    let mut row = |j: usize| Ok(rows[(i + j) % nr].clone());
+                    let v = if old { old_verdict(&drafts, &mut row, s) } else { verdict(&drafts, &mut row, s) };
+                    std::hint::black_box(v.unwrap());
+                };
+                let (mut a, mut b) = (Sampler { temp, top_p, state: seed }, Sampler { temp, top_p, state: seed });
+                time(4, &mut |i| pass(i, &mut a, true));
+                time(5, &mut |i| pass(i, &mut b, false));
+            }
+            let names =
+                ["plain pick, 80246247", "plain pick, now", "server plain step, 80246247", "server plain step, now"];
+            for (slot, name) in names.iter().enumerate() {
+                println!("T {temp} top_p {top_p}: {name}: {} a token", med(&mut t[slot]));
+            }
+            println!(
+                "T {temp} top_p {top_p}: speculative pass of {KD} head drafts, 80246247: {} a pass",
+                med(&mut t[4])
+            );
+            println!("T {temp} top_p {top_p}: speculative pass of {KD} head drafts, now: {} a pass", med(&mut t[5]));
+        }
+        let r = &rows[0];
+        let t0 = std::time::Instant::now();
+        for _ in 0..50 {
+            std::hint::black_box(r.clone());
+        }
+        println!("copy of one row: {:.3} ms", t0.elapsed().as_secs_f64() * 1e3 / 50.0);
     }
 
     /// The tiny Qwen3 through [`crate::decode::lm::LmTarget`]: the plain sampled loop is the plain sampler token for

@@ -75,7 +75,20 @@ impl Sampler {
         Ok(())
     }
 
+    /// The token at temperature zero, a draw above it. The draw is [`Self::pick_reference`]'s token for the same
+    /// value of the stream, bit for bit, computed by [`crate::nucleus::Row`] without sorting the whole row.
     pub fn pick(&mut self, logits: &Tensor) -> anyhow::Result<u32> {
+        self.check()?;
+        if self.temp <= 0.0 {
+            return Ok(logits.argmax(D::Minus1)?.to_scalar::<u32>()?);
+        }
+        let row = self.row(&logits.to_vec1::<f32>()?)?;
+        Ok(row.draw(self.next_u64()))
+    }
+
+    /// [`Self::pick`] by the reference: [`Self::weights`], which sorts the whole row, then [`Self::draw`]. The
+    /// sampler as it stood before [`crate::nucleus`]; kept by name as the reference the tests compare against.
+    pub fn pick_reference(&mut self, logits: &Tensor) -> anyhow::Result<u32> {
         self.check()?;
         if self.temp <= 0.0 {
             return Ok(logits.argmax(D::Minus1)?.to_scalar::<u32>()?);
@@ -84,32 +97,56 @@ impl Sampler {
         Ok(self.draw(&w))
     }
 
-    /// The distribution a pick at a temperature above zero draws from: `(token, weight)` after the temperature and
-    /// the nucleus, the weights not normalised, in the order the draw scans them. The target's distribution of
-    /// speculative sampling is this function's ([`crate::decode::sample`]): one sampler, two callers.
-    pub fn weights(&self, v: &[f32]) -> anyhow::Result<Vec<(u32, f32)>> {
+    /// The row's largest logit after the checks every draw makes: finite settings, a temperature above zero, no
+    /// NaN and no `+inf` logit, at least one finite logit.
+    fn checked_max(&self, v: &[f32]) -> anyhow::Result<f32> {
         self.check()?;
         anyhow::ensure!(self.temp > 0.0, "sampler: weights at temperature {}", self.temp);
         // `-inf` is a masked token, weight zero; NaN and `+inf` poison every
-        // weight, and a row with no finite logit has nothing to weigh.
-        if let Some(i) = v.iter().position(|x| x.is_nan() || *x == f32::INFINITY) {
+        // weight, and a row with no finite logit has nothing to weigh. One
+        // pass for both; the position of a bad logit is looked up only when
+        // there is one.
+        let (max, bad) = crate::nucleus::max_and_bad(v);
+        if bad {
+            let i = v.iter().position(|x| x.is_nan() || *x == f32::INFINITY).expect("a bad logit was seen");
             anyhow::bail!("sampler: logit {i} is {}, refused rather than sampled", v[i]);
         }
-        let max = v.iter().copied().fold(f32::NEG_INFINITY, f32::max);
         anyhow::ensure!(max.is_finite(), "sampler: no finite logit in a row of {}", v.len());
+        Ok(max)
+    }
+
+    /// The row at this sampler's settings, for the draw without the full sort ([`crate::nucleus::Row`]). Refuses
+    /// what [`Self::weights`] refuses, with the same messages, and reads nothing of the stream.
+    pub fn row(&self, v: &[f32]) -> anyhow::Result<crate::nucleus::Row> {
+        let max = self.checked_max(v)?;
+        Ok(crate::nucleus::Row::build(v, max, self.temp, self.top_p))
+    }
+
+    /// The distribution a pick at a temperature above zero draws from: `(token, weight)` after the temperature and
+    /// the nucleus, the weights not normalised, in the order the draw scans them. The target's distribution of
+    /// speculative sampling is this function's ([`crate::decode::sample`]): one sampler, two callers.
+    ///
+    /// The reference: it sorts the whole row. [`Self::pick`] and [`crate::decode::sample::Dist`] go through
+    /// [`Self::row`], which reaches the same vector's draw without the sort.
+    pub fn weights(&self, v: &[f32]) -> anyhow::Result<Vec<(u32, f32)>> {
+        let max = self.checked_max(v)?;
         let p: Vec<(u32, f32)> = v
             .iter()
             .enumerate()
             .map(|(i, &x)| (i as u32, ((x - max) / self.temp).exp()))
             .collect();
-        let top_p = self.top_p;
-        Ok(nucleus_selected(&p, top_p).unwrap_or_else(|| nucleus_sorted(p, top_p)))
+        Ok(nucleus(p, self.top_p))
     }
 
     /// One draw from [`Self::weights`]: one value of the stream.
     pub fn draw(&mut self, p: &[(u32, f32)]) -> u32 {
+        Self::draw_bits(p, self.next_u64())
+    }
+
+    /// [`Self::draw`] with the stream's value `bits` given.
+    pub fn draw_bits(p: &[(u32, f32)], bits: u64) -> u32 {
         let mass: f32 = p.iter().map(|x| x.1).sum();
-        let r = (self.next_u64() >> 11) as f32 / (1u64 << 53) as f32 * mass;
+        let r = unit_f32(bits) * mass;
         let mut acc = 0.0f32;
         for (id, w) in p {
             acc += w;
@@ -130,6 +167,17 @@ pub fn parse_chat_param(key: &str, v: Option<&str>, default: f32) -> anyhow::Res
         Ok(x) if x.is_finite() => Ok(x),
         _ => anyhow::bail!("{key}={s:?}: a finite number is needed"),
     }
+}
+
+/// The uniform number [`Sampler::draw`] scales by the mass: the stream value's top 53 bits as an f32 over `2^53`.
+pub(crate) fn unit_f32(bits: u64) -> f32 {
+    (bits >> 11) as f32 / (1u64 << 53) as f32
+}
+
+/// The nucleus of [`Sampler::weights`] over `p`, every token's weight in token order: the shortcut of
+/// [`nucleus_selected`] where it is shown equal, the full sort otherwise.
+pub(crate) fn nucleus(p: Vec<(u32, f32)>, top_p: f32) -> Vec<(u32, f32)> {
+    nucleus_selected(&p, top_p).unwrap_or_else(|| nucleus_sorted(p, top_p))
 }
 
 /// The nucleus by a full sort: every weight in descending order, then the
