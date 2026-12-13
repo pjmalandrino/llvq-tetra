@@ -258,7 +258,7 @@ impl Inkling {
     }
 
     /// Greedy decoding after a prompt `cache` holds (read by [`Self::feed_tapped`], so `drafter` holds its taps):
-    /// the decode engine's auto loop under [`AutoK::TUNED`] with [`Self::served_spec_sources`], on the rows kernels
+    /// the decode engine's auto loop under the form's rule ([`super::SpecRule`]) with [`Self::served_spec_sources`], on the rows kernels
     /// of this model's [`super::ServedSpec`] ([`Self::served_spec`]) and its pick (on the card under
     /// `device_pick`, the same tokens), handing each pass's tokens to `sink` ([`decode::decode_stream`]). `first` the
     /// pick after the prompt, `text` the tokens the copy source reads (the prompt, every turn of it). The tokens are
@@ -281,6 +281,7 @@ impl Inkling {
         }
         // Greedy by construction: every pick of the loop is a first maximum, so the device pick may serve it. A
         // sampled decoding is not this function and never runs under the served form's pick.
+        let auto = self.served_spec().rule.auto();
         self.with_served_spec(|| {
             decode::decode_stream(
                 &mut CudaTarget::new(self, cache, stop),
@@ -288,7 +289,7 @@ impl Inkling {
                 first,
                 text,
                 max_new,
-                Policy::Auto(AutoK::TUNED, src),
+                Policy::Auto(auto, src),
                 sink,
             )
         })

@@ -13,6 +13,7 @@
 //! before the change).
 
 use super::p1;
+use crate::decode::AutoK;
 use crate::fused::MoeRowsPath;
 
 /// The kernels of a rows pass (stage fT, `Inkling::forward_rows`), each the same bits as the default on its host
@@ -171,6 +172,46 @@ impl SpecRows {
     }
 }
 
+/// The auto rule of the server's speculative loop (`llvq serve --spec-rule`): the published one, or the same with
+/// plain priced in steady state. Both keep the tokens; they choose the drafts a pass verifies.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SpecRule {
+    /// [`AutoK::TUNED`], the rule of every headline since 2026-12-12.
+    Tuned,
+    /// [`AutoK::STEADY`]: TUNED, the first step after the prompt not priced.
+    Steady,
+}
+
+impl SpecRule {
+    /// The rule the server runs when `--spec-rule` is not given.
+    pub const SERVED: SpecRule = SpecRule::Tuned;
+
+    /// The rule's knobs.
+    pub fn auto(self) -> AutoK {
+        match self {
+            SpecRule::Tuned => AutoK::TUNED,
+            SpecRule::Steady => AutoK::STEADY,
+        }
+    }
+
+    /// `tuned` or `steady`, as the option names it.
+    pub fn name(self) -> &'static str {
+        match self {
+            SpecRule::Tuned => "tuned",
+            SpecRule::Steady => "steady",
+        }
+    }
+
+    /// The rule named `v`, else `None`.
+    pub fn parse(v: &str) -> Option<SpecRule> {
+        match v {
+            "tuned" => Some(SpecRule::Tuned),
+            "steady" => Some(SpecRule::Steady),
+            _ => None,
+        }
+    }
+}
+
 /// Whether the server's speculative loop picks its greedy tokens on the card (`llvq serve --device-pick`,
 /// [`Levers::device_pick`]) when the option is not given.
 pub const DEVICE_PICK_SERVED: bool = false;
@@ -185,11 +226,13 @@ pub struct ServedSpec {
     /// pass in one launch and one read. The loop is greedy by construction; a sampled decoding reads full rows and
     /// never runs under it.
     pub device_pick: bool,
+    /// The auto rule.
+    pub rule: SpecRule,
 }
 
 impl ServedSpec {
     /// What the server runs when no option is given.
-    pub const SERVED: ServedSpec = ServedSpec { rows: SpecRows::SERVED, device_pick: DEVICE_PICK_SERVED };
+    pub const SERVED: ServedSpec = ServedSpec { rows: SpecRows::SERVED, device_pick: DEVICE_PICK_SERVED, rule: SpecRule::SERVED };
 
     /// The levers of the loop: the model's `lv` with this form's rows kernels and pick.
     pub fn levers(&self, lv: Levers) -> Levers {
@@ -310,7 +353,7 @@ mod tests {
 
     /// The served speculative form with the rows form `r` and the pick `device_pick`.
     fn form(rows: SpecRows, device_pick: bool) -> ServedSpec {
-        ServedSpec { rows, device_pick }
+        ServedSpec { rows, device_pick, ..ServedSpec::SERVED }
     }
 
     /// The levers a rows pass of the server's speculative loop runs under `spec`, the model loaded as the server
@@ -344,6 +387,11 @@ mod tests {
             assert_eq!(SpecRows::parse(v), None, "{v}");
         }
         assert_eq!(ServedSpec::default(), ServedSpec::SERVED);
+        for r in [SpecRule::Tuned, SpecRule::Steady] {
+            assert_eq!(SpecRule::parse(r.name()), Some(r));
+        }
+        assert_eq!((SpecRule::Tuned.auto(), SpecRule::Steady.auto()), (AutoK::TUNED, AutoK::STEADY));
+        assert_eq!(SpecRule::parse("TUNED"), None);
     }
 
     /// A sampled decoding never runs under the device pick, whatever the form says; the rows kernels stay.
@@ -351,7 +399,7 @@ mod tests {
     fn a_sampled_decoding_reads_its_rows_on_the_host() {
         for rows in [SpecRows::Wide, SpecRows::Shared] {
             for device_pick in [false, true] {
-                let s = ServedSpec { rows, device_pick }.sampled();
+                let s = ServedSpec { rows, device_pick, rule: SpecRule::SERVED }.sampled();
                 assert!(!s.device_pick && !s.levers(Levers::SERVED).device_pick);
                 assert_eq!(s.rows, rows);
             }

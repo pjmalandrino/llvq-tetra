@@ -774,6 +774,22 @@ pub fn set_device_pick(asked: Option<bool>) {
     let _ = DEVICE_PICK.set(asked);
 }
 
+/// What `llvq serve --spec-rule` sets: the auto rule of Inkling 2's
+/// speculative loop (`llvq_llm::inkling::SpecRule`), `tuned` (the published
+/// rule) or `steady` (the same, the first step after the prompt not priced).
+/// Both keep the tokens. Any other value refused by name.
+pub fn parse_spec_rule(v: &str) -> Result<llvq_llm::inkling::SpecRule, String> {
+    llvq_llm::inkling::SpecRule::parse(v).ok_or_else(|| format!("--spec-rule {v:?}: tuned or steady"))
+}
+
+static SPEC_RULE: std::sync::OnceLock<Option<llvq_llm::inkling::SpecRule>> = std::sync::OnceLock::new();
+
+/// Set what `--spec-rule` asked for this process (`None`: not given), once,
+/// before any model loads.
+pub fn set_spec_rule(asked: Option<llvq_llm::inkling::SpecRule>) {
+    let _ = SPEC_RULE.set(asked);
+}
+
 /// How this process's speculative loop runs: each option asked, else the
 /// field of `ServedSpec::SERVED`. Read by a load that decodes speculatively.
 pub fn served_spec() -> llvq_llm::inkling::ServedSpec {
@@ -784,13 +800,29 @@ pub fn served_spec() -> llvq_llm::inkling::ServedSpec {
     if let Some(p) = DEVICE_PICK.get().copied().flatten() {
         s.device_pick = p;
     }
+    if let Some(r) = SPEC_RULE.get().copied().flatten() {
+        s.rule = r;
+    }
     s
 }
 
-/// The speculative form as a load's line names it.
-pub fn spec_line(s: &llvq_llm::inkling::ServedSpec) -> String {
+/// The speculative form as a load's line names it, `sources` the draft
+/// sources' name.
+pub fn spec_line(s: &llvq_llm::inkling::ServedSpec, sources: &str) -> String {
+    let a = s.rule.auto();
+    let c = a.calibration().expect("the served rules are calibrated");
     format!(
-        "rows kernels {}, greedy picks {}",
+        "auto rule {} ({},{},{},{},{},{},{},{}), sources {}, rows kernels {}, greedy picks {}",
+        s.rule.name().to_uppercase(),
+        a.kmax,
+        c.stop_p,
+        c.plain_run,
+        c.kmin,
+        c.prior,
+        c.count_draft as u8,
+        c.ledger,
+        c.steady_plain as u8,
+        sources,
         s.rows.name(),
         if s.device_pick { "on the card (sampled answers on the host)" } else { "on the host" }
     )
@@ -1025,10 +1057,9 @@ fn load_drafter(
             model.set_served_spec(spec);
             model.warm_rows()?;
             lines.push(format!(
-                "speculative: on for greedy answers, drafter dflash2 {:.3} GB in BF16 on the candle path, auto rule TUNED (5,0.8,0,0,8,0), sources {}, {}",
+                "speculative: on for greedy answers, drafter dflash2 {:.3} GB in BF16 on the candle path, {}",
                 d.weight_bytes() as f64 / 1e9,
-                llvq_llm::inkling::Inkling::served_spec_sources().name(),
-                spec_line(&spec)
+                spec_line(&spec, llvq_llm::inkling::Inkling::served_spec_sources().name())
             ));
             return Ok(Box::new(d));
         }
@@ -1042,10 +1073,9 @@ fn load_drafter(
     model.set_served_spec(spec);
     model.warm_rows()?;
     lines.push(format!(
-        "speculative: on for greedy answers, drafter {:.3} GB in BF16 on the fused path, auto rule TUNED (5,0.8,0,0,8,0), sources {}, {}",
+        "speculative: on for greedy answers, drafter {:.3} GB in BF16 on the fused path, {}",
         d.weight_bytes() as f64 / 1e9,
-        llvq_llm::inkling::Inkling::served_spec_sources().name(),
-        spec_line(&spec)
+        spec_line(&spec, llvq_llm::inkling::Inkling::served_spec_sources().name())
     ));
     Ok(Box::new(d))
 }
@@ -2365,6 +2395,39 @@ mod tests {
         }
         assert_eq!(attn_q8_asked(), None, "no test sets the option: unset reads not asked");
         assert_eq!(p1(), 0);
+    }
+
+    /// The three options of the speculative loop parse by name or are refused by name; unset, the load runs the
+    /// served form; the load's line names every choice, the rule with all eight of its knobs.
+    #[test]
+    fn the_speculative_options_parse_and_name_the_form() {
+        use llvq_llm::inkling::{ServedSpec, SpecRows, SpecRule};
+        assert_eq!(parse_spec_rows("wide"), Ok(SpecRows::Wide));
+        assert_eq!(parse_spec_rows("shared"), Ok(SpecRows::Shared));
+        assert_eq!(parse_device_pick("on"), Ok(true));
+        assert_eq!(parse_device_pick("off"), Ok(false));
+        assert_eq!(parse_spec_rule("tuned"), Ok(SpecRule::Tuned));
+        assert_eq!(parse_spec_rule("steady"), Ok(SpecRule::Steady));
+        for bad in ["", "slot", "union", "both", "Wide", "on"] {
+            assert!(parse_spec_rows(bad).unwrap_err().contains("--spec-rows"), "{bad}");
+        }
+        for bad in ["", "On", "device", "host"] {
+            assert!(parse_device_pick(bad).unwrap_err().contains("--device-pick"), "{bad}");
+        }
+        for bad in ["", "TUNED", "auto", "5,0.8,0,0,8,0"] {
+            assert!(parse_spec_rule(bad).unwrap_err().contains("--spec-rule"), "{bad}");
+        }
+        assert_eq!(served_spec(), ServedSpec::SERVED, "no test sets the options: unset reads the served form");
+        let old = ServedSpec { rows: SpecRows::Shared, device_pick: false, rule: SpecRule::Tuned };
+        assert_eq!(
+            spec_line(&old, "copy-gate+head"),
+            "auto rule TUNED (5,0.8,0,0,8,0,0,0), sources copy-gate+head, rows kernels shared, greedy picks on the host"
+        );
+        let new = ServedSpec { rows: SpecRows::Wide, device_pick: true, rule: SpecRule::Steady };
+        assert_eq!(
+            spec_line(&new, "copy-gate+head"),
+            "auto rule STEADY (5,0.8,0,0,8,0,0,1), sources copy-gate+head, rows kernels wide, greedy picks on the card (sampled answers on the host)"
+        );
     }
 
     #[test]
