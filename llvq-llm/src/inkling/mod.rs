@@ -1288,6 +1288,19 @@ impl Inkling {
         }
     }
 
+    /// Read the int8 attention four weight rows a warp ([`Levers::attn_quad`], `kernels/ink_attn_quad.cu`) in every
+    /// layer of this model from the next forward call on, or with today's kernels (the default). The same bits either
+    /// way; a layer that reads BF16 ignores it.
+    pub fn set_attention_quad(&self, on: bool) {
+        self.update_levers(|l| l.attn_quad = on);
+        #[cfg(llvq_cuda)]
+        for lw in &self.layers {
+            if let Some(d) = lw.attn.dense.as_ref() {
+                d.w.set_read_quad(on);
+            }
+        }
+    }
+
     /// The normed embedding of `ids`, `[T, H]`, as [`Self::forward`] computes it.
     pub fn embed_normed(&self, ids: &[u32]) -> Result<Tensor> {
         let rows = match &self.embed_table {

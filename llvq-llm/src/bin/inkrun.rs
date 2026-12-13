@@ -300,6 +300,8 @@ struct Args {
     attn_window_narrow: bool,
     /// Measurement only: the attention matrices through their int8 g64 round trip ([`Inkling::round_attention_q8`]).
     attn_q8: bool,
+    /// The int8 attention four weight rows a warp (`--attn-quad on`, `Levers::attn_quad`): the same bits.
+    attn_quad: bool,
     q8_ab: Option<usize>,
     q8_kl: Option<PathBuf>,
     q8_kl_from: usize,
@@ -386,7 +388,7 @@ fn usage() -> ! {
          [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--attn-q8 off|on] [--q8-ab R [--q8-kl FILE [--q8-kl-from N] [--q8-kl-n N]]] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]] \
          [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--rows-kinds f,u,w,s,o] [--reps 3]] \
-         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0[,0[,1]]]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on] [--draft-levers old,prep,fused] [--draft-path old|prep|fused] [--draft-prealloc on] [--device-pick on] [--fused-commit on] [--fold-packs on] [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head,copy-gate,copy-gate+head] [--drafter head|dflash2|head,dflash2 --dflash2 <dir>] [--spec-tokenizer <tokenizer.json>]]"
+         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0[,0[,1]]]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on] [--draft-levers old,prep,fused] [--draft-path old|prep|fused] [--draft-prealloc on] [--device-pick on] [--fused-commit on] [--fold-packs on] [--attn-quad on] [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head,copy-gate,copy-gate+head] [--drafter head|dflash2|head,dflash2 --dflash2 <dir>] [--spec-tokenizer <tokenizer.json>]]"
     );
     std::process::exit(2)
 }
@@ -422,7 +424,7 @@ fn parse() -> Result<Args> {
     // The three flags inkrun shares with `llvq serve`, parsed by the server's parsers and resolved at the bench's door
     // (`inkling::options`): every default stated there, none here.
     use llvq_llm::inkling::options::{Asked, Door, InkOptions};
-    let ink = InkOptions::of_bench(&Asked { attn_window: take("attn-window"), attn_q8: take("attn-q8"), device_pick: take("device-pick"), fused_commit: take("fused-commit"), fold_packs: take("fold-packs"), ..Asked::default() })
+    let ink = InkOptions::of_bench(&Asked { attn_window: take("attn-window"), attn_q8: take("attn-q8"), device_pick: take("device-pick"), fused_commit: take("fused-commit"), fold_packs: take("fold-packs"), attn_quad: take("attn-quad"), ..Asked::default() })
         .map_err(anyhow::Error::msg)?;
     let ink = ink.resolve(Door::Bench, build, true).map_err(anyhow::Error::msg)?;
     let (spec_k, spec_auto) = {
@@ -525,6 +527,7 @@ fn parse() -> Result<Args> {
         },
         attn_window_narrow: ink.window_scores,
         attn_q8: ink.attn_q8,
+        attn_quad: ink.attn_quad,
         q8_ab: take("q8-ab").map(|v| v.parse()).transpose().context("--q8-ab")?,
         q8_kl: take("q8-kl").map(PathBuf::from),
         q8_kl_from: take("q8-kl-from").map(|v| v.parse()).transpose().context("--q8-kl-from")?.unwrap_or(32),
@@ -2202,12 +2205,14 @@ fn main() -> Result<()> {
         bail!("--attn-bias device: CUDA or Metal only");
     }
     let provenance = json!({"prefill_rows": args.prefill_rows,
-        "moe_down": match args.moe_down_sg { None => "default", Some(true) => "sg", Some(false) => "serial" }, "moe_rows": if args.moe_rows_batch { "batch" } else { "chunk" }, "attn_bias": if args.attn_bias_device { "device" } else { "host" }, "attn_window": if args.attn_window_narrow { "narrow" } else { "full" }, "attn_q8": attn_q8, "glue": model.glue().name(),
+        "moe_down": match args.moe_down_sg { None => "default", Some(true) => "sg", Some(false) => "serial" }, "moe_rows": if args.moe_rows_batch { "batch" } else { "chunk" }, "attn_bias": if args.attn_bias_device { "device" } else { "host" }, "attn_window": if args.attn_window_narrow { "narrow" } else { "full" }, "attn_q8": attn_q8, "attn_quad": args.attn_quad, "glue": model.glue().name(),
         "head": if args.head_table.is_some() { "int4" } else { "bf16" }, "head_table": args.head_table,
         "bf16_head_on_device": model.has_bf16_head(), "attn": model.attn().name(),
         "routing_on_device": model.routing_on_device(), "visit": "base", "p1": llvq_llm::inkling::p1::name(args.p1), "moe": if args.moe_four { "four" } else { "one" }, "events": if args.events_off { "off" } else { "on" }, "moe_act": if args.moe_act { "fused" } else { "candle" },
         "attention_matrix_bytes": {"f32": model.attention_matrix_bytes().0, "bf16": model.attention_matrix_bytes().1},
         "attention_q8_bytes_per_token": model.attention_q8_bytes_per_token()});
+    // The int8 attention's kernels, every arm alike (`Levers::attn_quad`): the one-row step and the rows passes.
+    model.set_attention_quad(args.attn_quad);
     if let Some(rounds) = args.p1_ab {
         return p1_ab(&mut model, &args, &dev, &prompt, rounds, provenance);
     }

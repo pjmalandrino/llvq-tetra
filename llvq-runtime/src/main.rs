@@ -134,6 +134,11 @@ enum Cmd {
         /// same tokens. Default off.
         #[arg(long = "fold-packs", value_name = "on|off")]
         fold_packs: Option<String>,
+        /// Inkling 2 on CUDA, int8 attention: its kernels four weight rows
+        /// a warp (on) or today's (off), the one-row step and the rows of a
+        /// pass. The same values, the same tokens. Default off.
+        #[arg(long = "attn-quad", value_name = "on|off")]
+        attn_quad: Option<String>,
     },
     /// Download a model of the library, check its size and sha256, register it.
     Pull {
@@ -668,11 +673,12 @@ fn main() -> anyhow::Result<()> {
             spec_rule,
             fused_commit,
             fold_packs,
+            attn_quad,
         }) => serve(
             &local,
             prefix_cache.as_deref(),
             prefix_cache_max.as_deref(),
-            llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs },
+            llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs, attn_quad },
         ),
         Some(Cmd::Pull { model, from }) => pull(&client, &model, from),
         Some(Cmd::Run { model, prompt, think, verbose, temperature, keepalive }) => {
@@ -748,6 +754,7 @@ mod ink_options_tests {
             spec_rule: get("spec-rule"),
             fused_commit: get("fused-commit"),
             fold_packs: get("fold-packs"),
+            attn_quad: get("attn-quad"),
         }
     }
 
@@ -758,12 +765,12 @@ mod ink_options_tests {
     fn the_three_doors_resolve_the_same_defaults() {
         use clap::Parser;
         use llvq_llm::inkling::options::{defaults, Door};
-        let Some(Cmd::Serve { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs, .. }) =
+        let Some(Cmd::Serve { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs, attn_quad, .. }) =
             Cli::try_parse_from(["llvq", "serve"]).unwrap().cmd
         else {
             panic!("llvq serve parses as Serve")
         };
-        let asked = llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs };
+        let asked = llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs, attn_quad };
         for (b, fused) in [(Backend::Cuda, true), (Backend::Cuda, false), (Backend::Metal, true), (Backend::Metal, false), (Backend::Cpu, false)] {
             let serve = ink_settings(&asked, b).unwrap();
             assert_eq!(serve, llvq_runtime::inkling::InkOptions::default(), "clap gives no default of its own");
@@ -797,6 +804,7 @@ mod ink_options_tests {
             ("attn-window", "half"),
             ("fused-commit", "yes"),
             ("fold-packs", "yes"),
+            ("attn-quad", "yes"),
         ] {
             let e = refused(&[(k, v)], Backend::Cuda);
             assert!(e.contains(&format!("--{k}")) && e.contains(v), "{k} {v}: {e}");
@@ -811,6 +819,7 @@ mod ink_options_tests {
             ("spec-rule", "tuned"),
             ("fused-commit", "on"),
             ("fold-packs", "on"),
+            ("attn-quad", "on"),
         ] {
             for b in [Backend::Metal, Backend::Cpu] {
                 let e = refused(&[(k, v)], b);

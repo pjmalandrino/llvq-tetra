@@ -68,6 +68,11 @@ pub struct Levers {
     pub device_pick: bool,
     /// The levers of a whole rows pass ([`PassLevers`]); all off by default.
     pub pass: PassLevers,
+    /// With the int8 attention read, its kernels four weight rows a warp (`kernels/ink_attn_quad.cu`,
+    /// `docs/plan-noyau-attention-2026-12-13.md`): the one-row step and, under `wide`, the rows of a pass. The same
+    /// bits as today's int8 kernels (`llvq-cuda/tests/ink_attn_quad_matches_q8.rs`). Off by default; under it the
+    /// packs of the wide rows stay whatever `pass.fold_packs` says.
+    pub attn_quad: bool,
 }
 
 /// The int8 g64 or BF16 form, and the kernels, of the dense attention of a rows pass.
@@ -78,6 +83,8 @@ pub enum AttnRowsForm {
     Q8,
     Q8Wide,
     Q8Once,
+    /// The int8 rows four weight rows a warp (lever `attn_quad`), on packed rows.
+    Q8Quad,
 }
 
 impl AttnRowsForm {
@@ -89,6 +96,7 @@ impl AttnRowsForm {
             AttnRowsForm::Q8 => ("ad_products_rows_q8", "ad_out_rows_q8", false),
             AttnRowsForm::Q8Wide => ("ad_products_rows_q8w", "ad_out_rows_q8w", true),
             AttnRowsForm::Q8Once => ("ad_products_rows_q8d", "ad_out_rows_q8d", true),
+            AttnRowsForm::Q8Quad => ("ad_products_rows_q8q", "ad_out_rows_q8q", true),
         }
     }
 }
@@ -105,6 +113,7 @@ impl Levers {
             kernel_profile: false,
             device_pick: false,
             pass: PassLevers::OFF,
+            attn_quad: false,
         };
 
     /// Whether phase 1 lever `bit` is on.
@@ -131,14 +140,25 @@ impl Levers {
         self.rows.once && self.p1_on(p1::ROTREG)
     }
 
-    /// The dense attention of a rows pass, `q8` whether the layer reads its int8 form.
+    /// The dense attention of a rows pass, `q8` whether the layer reads its int8 form. `attn_quad` acts under `wide`
+    /// on the int8 form, before `once`.
     pub fn attn_rows_form(&self, q8: bool) -> AttnRowsForm {
-        match (self.rows.wide, q8, self.rows.once) {
-            (false, false, _) => AttnRowsForm::Plain,
-            (false, true, _) => AttnRowsForm::Q8,
-            (true, false, _) => AttnRowsForm::Wide,
-            (true, true, false) => AttnRowsForm::Q8Wide,
-            (true, true, true) => AttnRowsForm::Q8Once,
+        match (self.rows.wide, q8, self.attn_quad, self.rows.once) {
+            (false, false, _, _) => AttnRowsForm::Plain,
+            (false, true, _, _) => AttnRowsForm::Q8,
+            (true, false, _, _) => AttnRowsForm::Wide,
+            (true, true, true, _) => AttnRowsForm::Q8Quad,
+            (true, true, false, false) => AttnRowsForm::Q8Wide,
+            (true, true, false, true) => AttnRowsForm::Q8Once,
+        }
+    }
+
+    /// The one-row dense attention's kernels, `q8` whether the layer reads its int8 form.
+    pub fn attn_kernels(&self, q8: bool) -> (&'static str, &'static str) {
+        match (q8, self.attn_quad) {
+            (false, _) => ("ad_products", "ad_out"),
+            (true, false) => ("ad_products_q8", "ad_out_q8"),
+            (true, true) => ("ad_products_q8q", "ad_out_q8q"),
         }
     }
 
@@ -307,7 +327,7 @@ mod tests {
         let q8 = lv.use_q8(bf16_held, q8_held);
         let bf16w = lv.p1_on(p1::BF16W);
         let mut v = vec![
-            ("attn", if q8 { "ad_products_q8 ad_out_q8" } else { "ad_products ad_out" }.to_string()),
+            ("attn", { let (p, o) = lv.attn_kernels(q8); format!("{p} {o}") }),
             (
                 "glue gates",
                 format!(
@@ -326,8 +346,9 @@ mod tests {
             v.push(("pick", "pk_first_max".to_string()));
         }
         if rows {
-            let (products, out, packed) = lv.attn_rows_form(q8).kernels();
-            if packed && lv.pass.fold_packs {
+            let form = lv.attn_rows_form(q8);
+            let (products, out, packed) = form.kernels();
+            if packed && lv.pass.fold_packs && form != AttnRowsForm::Q8Quad {
                 // The packs folded: the input read in place, the gate in the projection (on 16-byte buffers, as the
                 // model's are; the pack stays the fallback of a buffer off 16 bytes and names no site here).
                 v.push(("rows attn", format!("{products} {out}g")));
@@ -374,6 +395,9 @@ mod tests {
         if rows && lv.pass.fold_packs && lv.rows.wide {
             v.push(("attn rows fold", hash(attn(AttnUnit::RowsFold))));
         }
+        if q8_held && lv.attn_quad {
+            v.push(("attn quad", hash(attn(AttnUnit::Quad))));
+        }
         v
     }
 
@@ -396,6 +420,8 @@ mod tests {
             ("served spec wide, device pick", served_spec(&form(SpecRows::Wide, true)), true, true, true),
             ("served spec wide, device pick, fused commit", served_spec(&pass(PassLevers { fused_commit: true, fold_packs: false })), true, true, true),
             ("served spec wide, device pick, fused commit, folded packs", served_spec(&pass(PassLevers { fused_commit: true, fold_packs: true })), true, true, true),
+            ("q8 plain, attn quad", Levers { attn_quad: true, ..Levers::SERVED }, false, true, false),
+            ("served spec wide, device pick, attn quad", Levers { attn_quad: true, ..served_spec(&form(SpecRows::Wide, true)) }, true, true, true),
         ];
         assert_eq!(configs.len(), RECORDED.len());
         for ((name, lv, rows, q8, draft), r) in configs.into_iter().zip(&RECORDED) {
@@ -476,6 +502,8 @@ mod tests {
         assert_eq!(s.moe_rows_path(), MoeRowsPath::Slots);
         assert!(!s.moe_rows_down_p1());
         assert_eq!(s.attn_rows_form(false), AttnRowsForm::Plain);
+        assert!(!s.attn_quad);
+        assert_eq!(s.attn_kernels(true), ("ad_products_q8", "ad_out_q8"));
         assert_eq!(s.glue_gate_channels(16), 16);
         assert!(!s.use_q8(true, true) && s.use_q8(false, true) && !s.use_q8(true, false));
     }
