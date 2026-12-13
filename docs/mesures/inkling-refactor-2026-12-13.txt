@@ -1,0 +1,58 @@
+THE REFACTOR OF THE CUDA HALF, 2026-12-13
+Branch debit/inkling-nuit-refacto-2026-12-12. Findings from docs/archive/audit-code-2026-12-12.md. Nothing in this note
+ran on a card. The CUDA code is type-checked on the Mac (ops/check-linux-cuda.sh). The card job that checks it,
+ops/jobs/inkling-refactor-gate.sh, is prepared and not launched. No kernel source changed. Every figure *measured* on
+the Mac (M3 Max) unless labelled.
+
+FINDINGS
+  S8, CUDA half (eba039c2, ad02e1e2). The seven process-wide switches are the model's state now: ROWS_WIDE,
+  ROWS_SHARED and ROWS_LEVERS (fused_cuda), UNION (moe_rows), ON (attn_q8), MASK (p1), KERNEL_PROFILE (inkling).
+  One value, `inkling::Levers`, lives in the model behind a mutex. Every forward entry reads it once and passes it
+  down to the experts, the head, the rows step, the glue and the attention. The int8 read is copied into each
+  layer's attention weights. The kernel census is a scope on the calling thread (`crate::kernel_profile`), opened by
+  the model from its own levers. inkrun sets them with `set_rows_levers`, `set_attention_q8_read` and
+  `set_kernel_profile`. `Levers::SERVED` is all off, so no default moved.
+  The proof that kernel selection did not move. Commit eba039c2 records, before the change, the kernels and NVRTC
+  unit hashes that base and q8+five select, plain and auto with the fused drafter, read from the code at 39cdf0d4
+  with file and line. The copy gate selects what auto selects. The test
+  `every_job_configuration_selects_what_it_selected_before` builds the same list from `Levers` and compares. Its
+  mutant (shared rows selecting the wide kernel, one site) goes red. A host test cannot see a caller that passes the
+  served levers instead of the model's; the card job's token gate and speed verdicts cover that.
+  S9 (ad02e1e2). fused_cuda no longer reads the model module. The p1 lever and the rows path come in as arguments,
+  the probes moved to `crate::kernel_profile`, ROWS_MAX to `crate::fused`.
+  S2 (5a27de40). A rows undo that cannot roll back poisons the cache instead of panicking in `Drop`. The next forward
+  refuses the cache by name. Test `a_failed_undo_poisons_the_cache`; its mutant (no poison, one site) goes red.
+  S3 (5a27de40). No CPU twin: the rows orchestration runs only on CUDA kernels, so a twin would test a copy of it.
+  The card gate is the test, by decision, and rows_step.rs says so. The refactor job runs it.
+  S10, in part (5a27de40). The normed embedding has one code path, `embed_normed`, for the one-row walk and the rows
+  step. The schedule walk is still written twice. One iterator for both would move the `msghoist` branch, which only
+  the one-row walk has, and no host test can check that move. Not done.
+  S24 (197faa7a). `inkrun --draft-prealloc on` writes the drafter's context into preallocated buffers, doubled when
+  full, instead of a `Tensor::cat` of the whole context at every commit. Off by default, the concatenation every
+  published figure ran. Test `preallocated_context_drafts_what_concatenation_drafts`: the same drafts and
+  probabilities bit for bit, past one growth. Its mutant (old positions not copied on growth, one site) goes red. The
+  field comment is fixed. The local layers still keep every position; bounding them is a separate change.
+  S25 (197faa7a). The drafter checks every weight name it reads at load and refuses a file without one, by name.
+  Test `a_missing_weight_is_refused_at_load`; its mutant (one name dropped from the list, one site) goes red.
+  Not touched, as the audit records them: S16 and S17 (kernel text), S13, S14, S23, C1, C5, C7.
+
+GATES (Mac, every commit)
+  cargo test -p llvq-llm: 90 `test result:` lines at each commit; 741, 742 and 744 passed after ad02e1e2, 5a27de40
+  and 197faa7a, 0 failed, 39 ignored. cargo test -p llvq-runtime: 16 lines, 150 passed, 0 failed, 3 ignored. clippy
+  zero warnings: the workspace, llvq-llm without feature and with metal, and ops/check-linux-cuda.sh for llvq-llm
+  with cuda. llvq-cuda was not touched.
+  Identity on the real model, release builds of ad02e1e2 and of e7a4b263 (same results both times): xident 0:500 and
+  0:8190 at 2, 4, 8 rows, every pair equal. Twins: attn_dense 7 passed, attn_scores 5, glue 8, decode_kernels 2.
+  inkrun 257 steps, levers alternated with all off: logits sha256 acc472f20aea922d, as before. inkspec ident: 21 same,
+  0 different.
+
+WHAT THE CARD JOB CONFIRMS (ops/jobs/inkling-refactor-gate.sh, e7a4b263, L40S, not run)
+  - The token gate: 0 mismatches for plain, auto and auto-copy-gate+head on the fused drafter, base and q8+five, on
+    the six held-out prompts and the TypeScript edit prompt. Every drafted pass goes through `check_gate`.
+  - The rows commit check: 32 of 32 bit-identical in each configuration, kinds f, w, s, o, rows 1, 4, 8.
+  - Speed: 24 medians of 3 rounds, each beside the copy-gate job's round range widened by 2 %. The held-out plain and
+    auto rows are also beside section 14 of inkling-nuit-cuda-2026-12-12.txt.
+  - Memory: used after a generation, beside the copy-gate job's same runs, within 2 %.
+  - S24: the edit prompt under base with the context preallocated. The gate, and one timed round of auto (a reading).
+  - Not in it: the Qwen arms. Staging the sealed 4B and a drafter costs more than the minute the budget leaves.
+  About 34 minutes and $1.02 at 1.80 $/h (*estimated* from the copy-gate job's clock); timeout 45 minutes.
