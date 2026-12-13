@@ -675,7 +675,7 @@ fn parse() -> Result<Args> {
         if args.rows_levers {
             bail!("--rows-levers goes with --spec; under --rows-ab the o arms carry it");
         }
-        if args.p1_ab.is_some() || args.kernel_times || args.phases > 0 || args.prefill_phases
+        if args.p1_ab.is_some() || args.phases > 0 || args.prefill_phases
             || args.save_at.is_some() || args.routing_out.is_some() || args.routing_steps_out.is_some()
             || args.rollback_gate || args.score_from.is_some() || args.score_prompt
         {
@@ -1237,9 +1237,6 @@ fn row_top2(v: &[f32]) -> (u32, f32) {
     (i1 as u32, b1 - b2)
 }
 
-/// One call of `arm` on the held context, ended on the host: the seconds of
-/// each timed unit (one for a several-row call, one a step for `dseq`) and the logits rows read. The cache is rolled back to `mark`
-/// after it.
 /// Run `f` with this model's rows levers set to `rows`, then back to the served ones, on success or error.
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 fn with_rows<T>(model: &Inkling, rows: RowsLevers, f: impl FnOnce() -> Result<T>) -> Result<T> {
@@ -1249,8 +1246,15 @@ fn with_rows<T>(model: &Inkling, rows: RowsLevers, f: impl FnOnce() -> Result<T>
     r
 }
 
+/// One call of `arm` on the held context, ended on the host: the seconds of
+/// each timed unit (one for a several-row call, its commit drained, one a step
+/// for `dseq`) and the logits rows read. The cache is rolled back to `mark`
+/// after it and the device drained, so no rollback runs inside the next
+/// timed unit (each arm timed before 2026-12-13 carried the previous call's
+/// rollback, about 3.7 ms on the L40S).
 fn rows_call(
     model: &Inkling,
+    dev: &Device,
     cache: &mut llvq_llm::inkling::InklingCache,
     mark: &llvq_llm::inkling::InklingMark,
     arm: RowsArm,
@@ -1282,6 +1286,7 @@ fn rows_call(
                 let out = model.forward_rows(&g[..n], cache, &[])?;
                 rows = host_rows(&out.logits)?;
                 model.commit_rows(out, n)?;
+                dev.synchronize()?;
                 secs.push(t.elapsed().as_secs_f64());
                 Ok(())
             })?;
@@ -1290,6 +1295,7 @@ fn rows_call(
         RowsArm::Fused(_) | RowsArm::Union(_) | RowsArm::Wide(_) | RowsArm::Shared(_) | RowsArm::Once(_) => bail!("--rows-ab: the fT arm needs CUDA"),
     }
     cache.rollback(mark)?;
+    dev.synchronize()?;
     Ok((secs, rows))
 }
 
@@ -1301,9 +1307,12 @@ fn rows_call(
 /// after the first are the reference rows; the last one is what the commit
 /// check of all `ROWS_MAX` rows reads), a rollback; then one dropped warm-up round and `rounds` rounds, the
 /// arm order rotated by one a round, each arm called `--reps` times and its
-/// median kept. The ratio of an arm is its median over the `dseq` median of
-/// the same round. After the rounds, one drained pass of the four- and
-/// eight-row arms under the phase clock, then one under the kernel census.
+/// median kept, every call drained after its rollback (`rows_call`). The
+/// ratio of an arm is its median over the `dseq` median of the same round;
+/// `w{T}` over `s{T}` is formed round by round at each `T` both ran. After
+/// the rounds, one drained pass of the 1-, 2-, 4- and 8-row arms under the
+/// phase clock, then one under the kernel census (with `--kernel-times on`,
+/// the census of `dseq`'s one-row steps too).
 fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds: usize, provenance: Value) -> Result<()> {
     let med = |v: &[f64]| -> f64 {
         let mut v = v.to_vec();
@@ -1378,7 +1387,7 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
                 let arm = arms[a];
                 let mut s = vec![];
                 for _ in 0..args.reps {
-                    let (secs, rows) = rows_call(model, &mut cache, &mark, arm, &g)?;
+                    let (secs, rows) = rows_call(model, dev, &mut cache, &mark, arm, &g)?;
                     s.push(med(&secs));
                     match &first_rows[a] {
                         None => first_rows[a] = Some(rows),
@@ -1464,25 +1473,19 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         // One drained pass of a few arms under the phase clock, then under the kernel census.
         let mut phase_split = serde_json::Map::new();
         let mut census = serde_json::Map::new();
-        let probe: Vec<RowsArm> = [
-            RowsArm::Fused(4),
-            RowsArm::Union(4),
-            RowsArm::Wide(4),
-            RowsArm::Shared(4),
-            RowsArm::Once(4),
-            RowsArm::Fused(8),
-            RowsArm::Union(8),
-            RowsArm::Wide(8),
-            RowsArm::Shared(8),
-            RowsArm::Once(8),
-        ]
+        // Rows 1, 2, 4 and 8 of each kind run, and with `--kernel-times on` the one-row steps of `dseq` too.
+        let mut probe: Vec<RowsArm> = [1usize, 2, 4, 8]
             .into_iter()
+            .flat_map(|t| [RowsArm::Fused(t), RowsArm::Union(t), RowsArm::Wide(t), RowsArm::Shared(t), RowsArm::Once(t)])
             .filter(|a| arms.contains(a))
             .collect();
+        if args.kernel_times {
+            probe.insert(0, RowsArm::Seq);
+        }
         for &arm in &probe {
             phases::start(dev)?;
             let t = Instant::now();
-            rows_call(model, &mut cache, &mark, arm, &g)?;
+            rows_call(model, dev, &mut cache, &mark, arm, &g)?;
             phases::mark(dev, phases::Phase::Readback)?;
             let acc = phases::stop();
             let parts: serde_json::Map<String, Value> =
@@ -1491,7 +1494,7 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
             llvq_llm::inkling::take_kernel_times();
             llvq_llm::inkling::take_kernel_launches();
             model.set_kernel_profile(true);
-            let r = rows_call(model, &mut cache, &mark, arm, &g);
+            let r = rows_call(model, dev, &mut cache, &mark, arm, &g);
             model.set_kernel_profile(false);
             r?;
             let kt: Vec<Value> = llvq_llm::inkling::take_kernel_times()
@@ -1512,6 +1515,19 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
             eprintln!("inkrun: rows-ab context {n_ctx} {}: {:.2} ms, {:.3} decode steps {}", arms[a].name(),
                       1e3 * med(&arm_med[a]), med(&ratio[a]), range(&ratio[a]));
         }
+        // Wide against shared at each row count both ran: the ratio and the difference of the two medians, formed
+        // round by round.
+        let mut wide_over_shared = vec![];
+        for &t in &args.rows {
+            let (Some(w), Some(sh)) = (arms.iter().position(|&a| a == RowsArm::Wide(t)), arms.iter().position(|&a| a == RowsArm::Shared(t))) else {
+                continue;
+            };
+            let q: Vec<f64> = arm_med[w].iter().zip(&arm_med[sh]).map(|(a, b)| a / b).collect();
+            let d: Vec<f64> = arm_med[w].iter().zip(&arm_med[sh]).map(|(a, b)| 1e3 * (a - b)).collect();
+            eprintln!("inkrun: rows-ab context {n_ctx} w{t} over s{t}: x{:.3} {}, {:+.2} ms {}", med(&q), range(&q), med(&d), range(&d));
+            wide_over_shared.push(json!({"rows": t, "ratio": {"per_round": q, "median": med(&q), "range": range(&q)},
+                                         "difference_ms": {"per_round": d, "median": med(&d), "range": range(&d)}}));
+        }
         for rv in &rows_vs_reference {
             if rv["arm"].as_str().is_some_and(|a| a.starts_with(['f', 'u', 'w', 's', 'o'])) {
                 let rows = rv["rows"].as_array().map(Vec::as_slice).unwrap_or_default();
@@ -1521,7 +1537,7 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
             }
         }
         per_context.push(json!({"context": n_ctx, "seconds_prefill": seconds_prefill, "greedy": g,
-                                "arms": arm_reports,
+                                "arms": arm_reports, "wide_over_shared": wide_over_shared,
                                 "rows_vs_one_row_reference": rows_vs_reference, "ft_commit_check": commit_check, "phases": phase_split,
                                 "census": census, "rounds_log": log, "memory_end": memory(dev)}));
         drop(cache);

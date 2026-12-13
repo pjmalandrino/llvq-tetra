@@ -62,7 +62,7 @@ These flags exist for one journal each. They change no default and no served for
 |---|---|
 | `--p1-ab`, `--p1-arms` | phase 1 levers alternated in one process |
 | `--q8-ab`, `--q8-kl`, `--q8-kl-from`, `--q8-kl-n` | the int8 attention against BF16, timed and teacher-forced |
-| `--rows-ab`, `--rows`, `--rows-kinds`, `--contexts`, `--reps` | the rows step against one-row steps, at each context length, `--reps` repeats a cell |
+| `--rows-ab`, `--rows`, `--rows-kinds`, `--contexts`, `--reps` | the rows step against one-row steps, at each context length, `--reps` repeats a cell; every call drained after its rollback (since 2026-12-13: each arm before carried the previous call's rollback, about 3.7 ms on the L40S), `w{T}` over `s{T}` formed round by round, the phase clock and the kernel census on rows 1, 2, 4 and 8; with `--kernel-times on`, the census of the one-row steps too |
 | `--draft-levers` | the drafter's paths against each other, with a lever check of every chain |
 | `--spec-trace` | a plain decode that records the drafter's chain at every position, replayed off the card |
 | `--alternate`, `--alt-block` | the Mac switches (`inkling::layers::phases`) flipped between blocks of steps, levers and ablations |
