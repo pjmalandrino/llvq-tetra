@@ -148,11 +148,13 @@ struct Prep {
     hob: Tensor,
 }
 
-/// A point of a drafter's context ([`Drafter::mark`]): its positions and the taps of the last one.
+/// A point of a drafter's context ([`Drafter::mark`]): its positions, the taps of the last one, and the context it
+/// was taken in.
 #[derive(Clone)]
 pub struct DrafterMark {
     held: usize,
     last: Option<Tensor>,
+    seq: u64,
 }
 
 impl DrafterMark {
@@ -161,11 +163,24 @@ impl DrafterMark {
         self.held
     }
 
-    /// A mark of `held` positions and no taps: what a drafter that keeps no last taps marks
+    /// A mark of `held` positions and no taps in context `seq`: what a drafter that keeps no last taps marks
     /// ([`super::dflash2::DFlash2`]).
-    pub(crate) fn at(held: usize) -> Self {
-        DrafterMark { held, last: None }
+    pub(crate) fn at(held: usize, seq: u64) -> Self {
+        DrafterMark { held, last: None, seq }
     }
+
+    /// Whether the mark was taken in context `seq` ([`next_context`]).
+    pub(crate) fn of(&self, seq: u64) -> bool {
+        self.seq == seq
+    }
+}
+
+/// A number no other drafter context of this process has: given at construction and at every reset, carried by
+/// each mark, so a mark taken before a reset, or in another drafter, is refused even once the context has regrown
+/// past its position (audit 2026-12-13 A4).
+pub(crate) fn next_context() -> u64 {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
 }
 
 /// The drafter's weights and its context cache for one sequence.
@@ -193,6 +208,8 @@ pub struct Drafter {
     kernels: Option<std::sync::Arc<super::draft_cuda::DraftKernels>>,
     /// The chain under way of [`super::drafters::InkDrafter::start_chain`].
     pub(super) chain: Option<DraftRun>,
+    /// This context's number ([`next_context`]).
+    seq: u64,
 }
 
 fn rms(x: &Tensor, w: &Tensor, eps: f64) -> Result<Tensor> {
@@ -336,6 +353,7 @@ impl Drafter {
             #[cfg(all(target_os = "linux", feature = "cuda"))]
             kernels: None,
             chain: None,
+            seq: next_context(),
         })
     }
 
@@ -395,6 +413,7 @@ impl Drafter {
             #[cfg(all(target_os = "linux", feature = "cuda"))]
             kernels: self.kernels.clone(),
             chain: None,
+            seq: next_context(),
         })
     }
 
@@ -441,13 +460,16 @@ impl Drafter {
 
     /// The context as it stands, for [`Self::rollback`].
     pub fn mark(&self) -> DrafterMark {
-        DrafterMark { held: self.held, last: self.last.clone() }
+        DrafterMark { held: self.held, last: self.last.clone(), seq: self.seq }
     }
 
     /// Forget the positions committed since `m`, as if they had never been appended: the next commit writes at
     /// `m`'s position. Refused when the context holds fewer positions than `m` (a mark of another sequence, or one
     /// taken before a reset).
     pub fn rollback(&mut self, m: &DrafterMark) -> Result<()> {
+        if !m.of(self.seq) {
+            candle_core::bail!("drafter rollback to a mark of another context (taken before a reset, or in another drafter)");
+        }
         if m.held > self.held {
             candle_core::bail!("drafter rollback to {} positions; it holds {}", m.held, self.held);
         }
@@ -468,6 +490,7 @@ impl Drafter {
         self.values = vec![e; self.cfg.layers];
         self.held = 0;
         self.last = None;
+        self.seq = next_context();
         Ok(())
     }
 
@@ -1225,6 +1248,13 @@ mod tests {
             assert_eq!(chain(&d), chain(&only_a), "prealloc {prealloc}");
             d.reset().unwrap();
             assert!(d.rollback(&m).is_err(), "a mark past the context is refused");
+            // A mark taken before a reset stays refused once the context has regrown past it (audit 2026-12-13 A4),
+            // and so does a mark of another drafter. Its mutant: the context number not checked.
+            d.append(&taps.narrow(0, 0, 12).unwrap()).unwrap();
+            let e = d.rollback(&m).err().expect("a mark from before the reset is refused");
+            assert!(e.to_string().contains("another context"), "{e}");
+            assert!(d.rollback(&fresh.mark()).is_err(), "a mark of another drafter is refused");
+            assert!(d.rollback(&d.mark()).is_ok());
         }
     }
 }

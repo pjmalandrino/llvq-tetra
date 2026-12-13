@@ -1634,6 +1634,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     if let Some(dir) = &args.dflash2 {
         let cfg = DFlash2Config::from_config(&dir.join("config.json"))?;
         let d = DFlash2::load(&dir.join("model.safetensors"), cfg, dev, dtype)?;
+        d.check_target(model.cfg.hidden_size, model.cfg.unpadded_vocab_size)?;
         eprintln!("inkrun: spec: DFlash2 drafter {:.3} GB of weights in {dtype:?}", InkDrafter::weight_bytes(&d) as f64 / 1e9);
         dflash = Some(d);
     }

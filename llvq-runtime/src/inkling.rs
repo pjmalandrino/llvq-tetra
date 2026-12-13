@@ -1158,6 +1158,7 @@ fn load_drafter(
         DrafterFiles::Head(w, c) => (w, c),
         DrafterFiles::DFlash2(w, c) => {
             let d = DFlash2::load(&w, DFlash2Config::from_config(&c)?, dev, DType::BF16)?;
+            d.check_target(model.cfg.hidden_size, model.cfg.unpadded_vocab_size)?;
             model.set_served_spec(spec);
             model.warm_rows()?;
             lines.push(format!(

@@ -138,13 +138,25 @@ impl DFlash2Config {
 
     fn check(&self) -> anyhow::Result<()> {
         anyhow::ensure!(self.layers >= 1, "num_hidden_layers {}", self.layers);
-        anyhow::ensure!(self.heads.is_multiple_of(self.kv_heads.max(1)), "{} heads over {} key heads", self.heads, self.kv_heads);
-        anyhow::ensure!(self.hidden.is_multiple_of(self.conv_group.max(1)), "hidden {} over groups of {}", self.hidden, self.conv_group);
+        anyhow::ensure!(self.kv_heads >= 1 && self.heads >= 1, "{} heads, {} key heads", self.heads, self.kv_heads);
+        anyhow::ensure!(self.heads.is_multiple_of(self.kv_heads), "{} heads over {} key heads", self.heads, self.kv_heads);
+        anyhow::ensure!(self.head_dim >= 2 && self.head_dim.is_multiple_of(2), "head_dim {}: even, for the rope", self.head_dim);
+        anyhow::ensure!(self.conv_group >= 1, "conv_group_size {}", self.conv_group);
+        anyhow::ensure!(self.hidden.is_multiple_of(self.conv_group), "hidden {} over groups of {}", self.hidden, self.conv_group);
+        anyhow::ensure!(self.conv_taps >= 1, "conv_kernel_size {}", self.conv_taps);
         anyhow::ensure!(self.block >= 2 && self.window >= self.block, "block {}, window {}", self.block, self.window);
         anyhow::ensure!(self.top_k >= 1 && self.top_k <= CHUNK, "selector_top_k {}", self.top_k);
         anyhow::ensure!(self.softcap > 0.0, "final_logit_softcapping {}", self.softcap);
         Ok(())
     }
+}
+
+/// [`DFlash2::check_target`] on a config.
+fn check_target(c: &DFlash2Config, hidden: usize, vocab: usize) -> anyhow::Result<()> {
+    anyhow::ensure!(c.hidden == hidden, "DFlash2 hidden_size {}: the target's is {hidden}", c.hidden);
+    anyhow::ensure!(c.vocab_rows >= vocab, "DFlash2 vocab_size {}: under the target's {vocab} tokens", c.vocab_rows);
+    anyhow::ensure!((c.mask_id as usize) < vocab, "DFlash2 mask_token_id {}: outside the target's {vocab} tokens", c.mask_id);
+    Ok(())
 }
 
 /// Every weight name the drafter reads, by layer: all are read by every commit or every chain, so a file without one
@@ -310,6 +322,11 @@ pub struct DFlash2 {
     keys: Vec<Tensor>,
     values: Vec<Tensor>,
     held: usize,
+    /// The lowest position whose ring slot no append has overwritten since: the highest `held - cap` any append
+    /// reached in this context. A rollback whose first block reads below it is refused (audit 2026-12-13 A3).
+    floor: usize,
+    /// This context's number ([`super::draft::next_context`]).
+    seq: u64,
     /// The target's normed embedding of the mask token, `[block - 1, H]` in `dtype`, taken at the first chain.
     mask_rows: Option<Tensor>,
     walk: Option<Walk>,
@@ -367,6 +384,8 @@ impl DFlash2 {
             keys: vec![],
             values: vec![],
             held: 0,
+            floor: 0,
+            seq: super::draft::next_context(),
             mask_rows: None,
             walk: None,
             cfg,
@@ -394,6 +413,13 @@ impl DFlash2 {
     /// The drafter's shape.
     pub fn config(&self) -> &DFlash2Config {
         &self.cfg
+    }
+
+    /// Refused when this drafter was not made for a target of `hidden` channels and a vocabulary of `vocab` tokens
+    /// (unpadded): its taps' width, its selector's codebooks over the vocabulary, its mask token inside it. Checked
+    /// at load, so a mismatched file is refused there by name and not at the first request (audit 2026-12-13 A6).
+    pub fn check_target(&self, hidden: usize, vocab: usize) -> anyhow::Result<()> {
+        check_target(&self.cfg, hidden, vocab)
     }
 
     /// Wait for the drafter's device to finish its queued work.
@@ -459,6 +485,7 @@ impl DFlash2 {
             self.ring_put(&self.values[i], p0, &v)?;
         }
         self.held += n;
+        self.floor = self.floor.max(self.held.saturating_sub(self.cap));
         self.walk = None;
         Ok(())
     }
@@ -686,22 +713,26 @@ impl InkDrafter for DFlash2 {
     }
 
     fn mark(&self) -> DrafterMark {
-        DrafterMark::at(self.held)
+        DrafterMark::at(self.held, self.seq)
     }
 
-    /// Refused when the mark is past the context, or when the ring has overwritten a position the mark's first block
-    /// reads (a rollback deeper than the slack plus one).
+    /// Refused when the mark is of another context (taken before a reset), past the context, or when the ring has
+    /// overwritten a position the mark's first block reads (a rollback deeper than the slack plus one, counted from
+    /// the furthest append since, not from the current end).
     fn rollback(&mut self, m: &DrafterMark) -> Result<()> {
+        if !m.of(self.seq) {
+            candle_core::bail!("DFlash2 rollback to a mark of another context (taken before a reset, or in another drafter)");
+        }
         let to = m.held();
         if to > self.held {
             candle_core::bail!("DFlash2 rollback to {to} positions; it holds {}", self.held);
         }
         let lo = (to + 1).saturating_sub(self.cfg.window);
-        if self.held > self.cap && lo < self.held - self.cap {
+        if lo < self.floor {
             candle_core::bail!(
                 "DFlash2 rollback to {to} positions: the ring of {} no longer holds position {lo} (it holds {} on)",
                 self.cap,
-                self.held - self.cap
+                self.floor
             );
         }
         self.held = to;
@@ -711,6 +742,8 @@ impl InkDrafter for DFlash2 {
 
     fn reset(&mut self) -> Result<()> {
         self.held = 0;
+        self.floor = 0;
+        self.seq = super::draft::next_context();
         self.walk = None;
         Ok(())
     }
@@ -959,6 +992,69 @@ mod tests {
         assert!(e.to_string().contains("no longer holds"), "{e}");
         InkDrafter::reset(&mut f.d).unwrap();
         assert!(InkDrafter::rollback(&mut f.d, &m).is_err(), "a mark past the context is refused");
+        // Regrown past the mark, a mark from before the reset stays refused (audit 2026-12-13 A4).
+        f.d.append(&taps.narrow(0, 0, 25).unwrap()).unwrap();
+        let e = InkDrafter::rollback(&mut f.d, &m).expect_err("a mark from before the reset is refused");
+        assert!(e.to_string().contains("another context"), "{e}");
+    }
+
+    /// A config that would divide by zero or panic at the first chain is refused at load, by name (audit 2026-12-13
+    /// A7): no key head, an odd or empty head, no convolution group, no convolution tap.
+    #[test]
+    fn a_degenerate_dflash2_config_is_refused() {
+        let good = DFlash2Config::from_config(&fixture().join("config.json")).unwrap();
+        assert!(good.check().is_ok());
+        let cases: [(&str, fn(&mut DFlash2Config)); 5] = [
+            ("key heads", |c| c.kv_heads = 0),
+            ("head_dim", |c| c.head_dim = 7),
+            ("head_dim", |c| c.head_dim = 0),
+            ("conv_group_size", |c| c.conv_group = 0),
+            ("conv_kernel_size", |c| c.conv_taps = 0),
+        ];
+        for (word, f) in cases {
+            let mut c = good.clone();
+            f(&mut c);
+            let e = c.check().expect_err(word);
+            assert!(e.to_string().contains(word), "{word}: {e}");
+        }
+    }
+
+    /// A drafter made for another target is refused by name: another width, a codebook short of the vocabulary, a
+    /// mask token outside it (audit 2026-12-13 A6).
+    #[test]
+    fn a_dflash2_of_another_target_is_refused() {
+        let c = DFlash2Config::from_config(&fixture().join("config.json")).unwrap();
+        let (h, v) = (c.hidden, c.vocab_rows);
+        assert!(super::check_target(&c, h, v).is_ok());
+        assert!(super::check_target(&c, h + 1, v).unwrap_err().to_string().contains("hidden_size"));
+        assert!(super::check_target(&c, h, v + 1).unwrap_err().to_string().contains("vocab_size"));
+        assert!(super::check_target(&c, h, c.mask_id as usize).unwrap_err().to_string().contains("mask_token_id"));
+    }
+
+    /// Nested marks on a wrapped ring (slack 2, a ring of 14): after a rollback, a rollback to an older mark is judged
+    /// against the furthest append since, not against the current end. 18, mark m2, 20, mark m1, 23, back to m1
+    /// (3 positions, kept), back to m2: its block reads position 7, which position 21 overwrote, so it is refused;
+    /// a fresh drafter at 18 shows what the old check let through, a different chain. Its mutant: the floor not
+    /// raised by `append` (audit 2026-12-13 A3).
+    #[test]
+    fn a_nested_dflash2_rollback_past_an_overwritten_slot_is_refused() {
+        let mut f = load(2);
+        let taps = f.inputs["taps"].clone();
+        f.d.append(&taps.narrow(0, 0, 18).unwrap()).unwrap();
+        let m2 = InkDrafter::mark(&f.d);
+        f.d.append(&taps.narrow(0, 18, 2).unwrap()).unwrap();
+        let m1 = InkDrafter::mark(&f.d);
+        f.d.append(&taps.narrow(0, 20, 3).unwrap()).unwrap();
+        InkDrafter::rollback(&mut f.d, &m1).expect("3 positions back on a ring of slack 2");
+        let e = InkDrafter::rollback(&mut f.d, &m2).expect_err("position 7 was overwritten by 21");
+        assert!(e.to_string().contains("no longer holds"), "{e}");
+        // What a rollback to m2 would have drafted, against a drafter that holds 18 positions whole.
+        let mut whole = load(2);
+        whole.d.append(&taps.narrow(0, 0, 18).unwrap()).unwrap();
+        let mut torn = load(2);
+        torn.d.append(&taps.narrow(0, 0, 23).unwrap()).unwrap();
+        torn.d.held = 18;
+        assert_ne!(chain(&mut torn, 17), chain(&mut whole, 17), "the overwritten slots change the drafts");
     }
 
     /// Every name the drafter reads is checked at load: the fixture holds exactly those, and without any one of them
