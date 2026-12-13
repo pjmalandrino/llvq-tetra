@@ -31,7 +31,7 @@
 //! 3.0×. Porting them would be porting the losing half of a settled question.
 //! Reclaiming bits happens *inside* `Slot32`, by capping levels.
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 pub mod gpu;
 
 // Portable on purpose, like `f16_bits` below: the parsing rules of
@@ -63,7 +63,7 @@ pub mod pers;
 pub mod rowcand;
 
 // The persistent sections of planesbench, Linux only like `gpu`.
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 pub mod persbench;
 
 // Portable because it can be: the QTIP comparison arm's host codec names no
@@ -116,7 +116,7 @@ pub mod attn_ref;
 pub mod kv8_ref;
 
 // The launcher of that kernel and its load-time check, Linux only like `gpu`.
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 pub mod attn;
 
 /// f32 → binary16 bits, round to nearest even.
@@ -264,7 +264,7 @@ pub const PLANES_CUH: &str = include_str!("../kernels/llvq_planes.cuh");
 pub const PLANES_CU: &str = include_str!("../kernels/planes.cu");
 
 /// Where the two sources come from, and whether that was the committed copy.
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 pub struct Sources {
     pub slot: String,
     pub cu: String,
@@ -291,13 +291,13 @@ pub struct Sources {
 /// NVRTC. A figure taken from an overridden run is traceable to that hash and
 /// to nothing else — which is the honest position, and a stricter one than
 /// silently trusting a path.
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 pub fn load_sources() -> Result<Sources, String> {
     load_sources_named(&["llvq_slot.cuh", "preflight.cu"])
 }
 
 /// [`load_sources`] for a binary whose second file is not `preflight.cu`.
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 pub fn load_sources_named(names: &[&str; 2]) -> Result<Sources, String> {
     let set = load_sources_many(names)?;
     let mut it = set.parts.into_iter();
@@ -315,7 +315,7 @@ pub fn load_sources_named(names: &[&str; 2]) -> Result<Sources, String> {
 /// of each header exist so the very same text also compiles under `clang++`,
 /// which does have one. Order therefore matters: a part may only use what an
 /// earlier part defined.
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 pub struct SourceSet {
     pub parts: Vec<String>,
     /// `None` when the embedded copies were used.
@@ -359,7 +359,7 @@ pub fn embedded_source(name: &str) -> Result<&'static str, String> {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 pub fn load_sources_many(names: &[&str]) -> Result<SourceSet, String> {
     let embedded = embedded_source;
     match std::env::var("LLVQ_KERNEL_DIR") {

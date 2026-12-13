@@ -92,37 +92,37 @@
 //! Every launch's caches are the prompt's: the tree pass reads them and does
 //! not write them.
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 use std::time::Instant;
 
 fn main() -> anyhow::Result<()> {
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     {
         run()
     }
-    #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+    #[cfg(not(llvq_cuda))]
     {
         anyhow::bail!("vtreebench: the tree verify is a cooperative CUDA launch; this build has no CUDA backend")
     }
 }
 
 /// A CTA's grid-wait classes as `p4t_wait_classes` returns them.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 type WaitClass = ([[f64; 2]; 3], [f64; 4]);
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const DISCARD: usize = 2;
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const TIMED: usize = 5;
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const ROWS: [usize; 4] = [1, 2, 8, 16];
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const N_REF: u32 = 64;
 /// a1's and a2's proposed slices at the 4B (job N1's prereg).
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const BALANCED: [u32; 5] = [11, 14, 7, 14, 1];
 
 /// An arm's module text and its symbol at each RoPE form, at a tile define.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn module_of(base: &str, define: &str) -> anyhow::Result<(String, [&'static str; 3], u32)> {
     use llvq_cuda::pers as p;
     let e = anyhow::Error::msg;
@@ -167,7 +167,7 @@ fn module_of(base: &str, define: &str) -> anyhow::Result<(String, [&'static str;
 /// symbol its registers, local bytes, static shared bytes and the CTAs a SM
 /// at 512 threads and the 4B's dynamic shared bytes. A module that does not
 /// build is reported and the others go on. No model is loaded.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn res_only(list: &str) -> anyhow::Result<()> {
     use llvq_cuda::gpu::{Cuda, KernelSource};
     use llvq_cuda::pers as p;
@@ -209,7 +209,7 @@ fn res_only(list: &str) -> anyhow::Result<()> {
 
 /// One arm asked: its name as given, its kernel (`a0` .. `a5`), its explicit
 /// plan, and whether it was added only as another arm's guard.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 struct ArmAsk {
     name: String,
     base: String,
@@ -219,7 +219,7 @@ struct ArmAsk {
 
 /// The guard of an arm: the previous kernel of the family at the same plan
 /// (a3 for a4, a4 for a5, a2 for a3), with the same suffix.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn guard_of(name: &str) -> Option<String> {
     let (base, suffix) = name.split_once('@').map_or((name, String::new()), |(b, p)| (b, format!("@{p}")));
     let g = match base {
@@ -240,7 +240,7 @@ fn guard_of(name: &str) -> Option<String> {
 /// The arms asked, `arm` or `arm@q.o.g.d.h` (a2 .. a5 only, each S in 1..=32;
 /// the stream unit's floor is checked at install), then each guard not asked
 /// added as a guard-only arm. Refuses an unknown or repeated arm.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn parse_arms(want: &[String]) -> Result<Vec<ArmAsk>, String> {
     let mut out: Vec<ArmAsk> = Vec::new();
     for w in want {
@@ -282,7 +282,7 @@ fn parse_arms(want: &[String]) -> Result<Vec<ArmAsk>, String> {
 
 /// The 32-node tree: node i's parent (i - 1) / 4; returns (depth, path) of
 /// `nodes` in that slot order, every path in slots.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn tree_rows(nodes: &[usize]) -> (Vec<u32>, Vec<[u8; 32]>) {
     let up = |i: usize| -> Vec<usize> {
         let mut p = vec![i];
@@ -308,7 +308,7 @@ fn tree_rows(nodes: &[usize]) -> (Vec<u32>, Vec<[u8; 32]>) {
     (depth, path)
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn run() -> anyhow::Result<()> {
     use llvq_cuda::pers::{
         p4e_phase_report, p4e_report_lines, p4t_iparts, p4t_parts, p4t_phases, p4t_phases_a9, p4t_wait_classes, P4T_IPARTS, P4T_PHASES,
@@ -774,12 +774,12 @@ fn run() -> anyhow::Result<()> {
     Ok(())
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const CHAT: &str = "I am planning a three-day trip to Lisbon in late autumn with my partner. We like walking, \
 small museums and local food, and we do not want to rent a car. Could you suggest a plan for each day and a few \
 practical tips?";
 // specrun's (2026-11-07), not quoted from any source.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const SUMMARY_TEXT: &str = "The town council met on Tuesday evening to discuss the future of the old railway \
 depot on the east side of the river. The building has stood empty for eleven years, since the freight line was \
 closed and the last maintenance crews moved to the regional hub. Three proposals were presented. The first, from a \
@@ -795,6 +795,6 @@ centre is getting worse. The council's engineer reported that the roof needs urg
 chosen, at an estimated cost of 1.2 million, and that the soil near the old fuel tanks must be cleaned before any \
 housing can be built. The mayor said no decision would be taken before a public consultation in the spring, and \
 asked each group to submit a detailed budget and timetable by the end of February.";
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const RAG: &str = "Answer from the text below only. What did the council's engineer report, and what did the mayor \
 decide? Quote the sentences of the text that support your answer.";

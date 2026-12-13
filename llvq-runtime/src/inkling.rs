@@ -333,7 +333,7 @@ impl TurnLm for InklingLm {
     fn feed(&mut self, ids: &[u32]) -> anyhow::Result<Tensor> {
         // In pieces when the model is set to read a prompt so (`set_prefill_piece`), in one call otherwise; the
         // same pieces and the same bits with the drafter's taps kept.
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         if let Some(d) = self.drafter.as_mut() {
             return Ok(self.model.feed_tapped(&mut self.cache, d, ids)?);
         }
@@ -384,7 +384,7 @@ impl TurnLm for InklingLm {
         self.drafter.is_some()
     }
 
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     fn decode_greedy(
         &mut self,
         first: u32,
@@ -407,7 +407,7 @@ fn make_resident(model: &mut llvq_llm::inkling::Inkling, layers: &Path, dev: &De
             let rt = llvq_llm::inkling::resident_runtime(dev, llvq_llm::inkling::DEFAULT_PREFILL_ROWS)?;
             model.make_resident(layers, rt)?;
         }
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         Device::Cuda(_) => {
             let rt = llvq_llm::inkling::resident_cuda::served_runtime(dev, &model.cfg)?;
             llvq_llm::inkling::resident_cuda::make_resident(model, layers, rt)?;
@@ -677,7 +677,7 @@ fn load_model(l: &LocalModel, dev: &Device) -> anyhow::Result<(llvq_llm::inkling
         model.set_prefill_piece(PROMPT_PIECE);
         model.set_attn_chunk(SCORE_ROWS);
         model.set_kv_window(Some(KV_SLACK));
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         if long == LongPrompt::BiasOnCard {
             llvq_llm::inkling::attn_bias::set_on_device(Some(dev))?;
         }
@@ -703,7 +703,7 @@ fn load_model(l: &LocalModel, dev: &Device) -> anyhow::Result<(llvq_llm::inkling
 
 /// The block drafter of `--speculative on`, on the fused path, with the rows
 /// units compiled: nothing compiles inside the first answer.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn load_drafter(
     l: &LocalModel,
     model: &llvq_llm::inkling::Inkling,
@@ -732,7 +732,7 @@ fn load_drafter(
     Ok(d)
 }
 
-#[cfg(not(all(target_os = "linux", feature = "cuda")))]
+#[cfg(not(llvq_cuda))]
 fn load_drafter(
     _l: &LocalModel,
     _model: &llvq_llm::inkling::Inkling,

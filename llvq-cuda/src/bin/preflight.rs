@@ -32,17 +32,17 @@
 //! slot is meaningless. Signs are therefore compared only where the decoded
 //! value is nonzero, which is the decoder's actual semantics.
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(llvq_cuda))]
 fn main() {
     eprintln!("preflight targets NVIDIA GPUs; there is nothing to run here.");
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 fn main() -> Result<(), String> {
     linux::run()
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 mod linux {
     use llvq_artifact::runtime::{transcode, ClassTable, Layout};
     use llvq_core::{SplitMix64, DIM};

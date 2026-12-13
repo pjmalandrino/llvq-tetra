@@ -479,7 +479,7 @@ impl SlotCache {
     /// [`Self::check_rollback`] refuses, when a row at `len` would see a key a
     /// bounded slot has dropped. [`Self::check_rows`] refuses the passes
     /// whose commit could come to that.
-    #[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+    #[cfg(any(test, llvq_cuda))]
     pub(super) fn truncate_kv(&mut self, len: usize) -> Result<()> {
         if len > self.len || len < self.base {
             candle_core::bail!("slot truncate: to {len} positions, the slot holds {}..{}", self.base, self.len);
@@ -685,7 +685,7 @@ impl SlotCache {
 /// so the slots are then as they were before it. Refused as
 /// [`SlotCache::truncate_kv`] refuses, which [`SlotCache::check_rows`] rules
 /// out for a pass it accepted.
-#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+#[cfg(any(test, llvq_cuda))]
 pub fn discard_rows(slots: &mut [SlotCache], len0: usize) -> Result<()> {
     for s in slots.iter_mut() {
         if s.len() > len0 {

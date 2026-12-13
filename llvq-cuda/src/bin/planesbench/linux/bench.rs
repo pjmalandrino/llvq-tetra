@@ -52,7 +52,7 @@ pub fn run() -> Result<(), String> {
     // for one day a bare `planesbench <model.llvq>` selected arm 17 and
     // reached `unreachable!("unknown arm")` — after the three minutes of
     // transcoding, on a rented card, with nothing on the development Mac
-    // able to see it: this file is entirely `cfg(target_os = "linux")` and
+    // able to see it: this file is entirely `cfg(llvq_cuda)` and
     // the failure is a runtime panic, not a type error.
     //
     // So the list is stated here and checked in the first second. It is

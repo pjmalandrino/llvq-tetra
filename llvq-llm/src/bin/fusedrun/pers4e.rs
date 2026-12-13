@@ -6,7 +6,7 @@ use std::time::Instant;
 
 use super::common::{first_divergence, GqaArm, ROUNDS_TIMED};
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 /// The served door under a config that names the persistent decode. The eager
 /// path under the same config (the kernel form from position 0) makes the
 /// reference tokens; 4E must make the same ones in every round, or the run is
@@ -95,7 +95,7 @@ pub(super) fn served_door_4e(
     Ok(())
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 /// `LLVQ_PERS_4E` at one prompt length: the reference tokens of the eager
 /// path, each 4E geometry's after the same prefill (identical or void), the
 /// served door's beside, then 2 + 5 interleaved rounds of the decode, eager

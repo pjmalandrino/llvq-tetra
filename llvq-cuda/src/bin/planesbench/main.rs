@@ -65,16 +65,16 @@
 //! 4 GB of VRAM for the two fused streams on top of the ~15 GB the five arms
 //! already hold. It is skipped entirely on the synthetic path.
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(llvq_cuda))]
 fn main() {
     eprintln!("planesbench targets NVIDIA GPUs; there is nothing to run here.");
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 fn main() -> Result<(), String> {
     llvq_cuda::check_removed_bench(|v| std::env::var(v).ok())?;
     linux::run()
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 mod linux;

@@ -26,7 +26,7 @@ pub fn key_first_max(row: &[f32]) -> u32 {
     0xFFFF_FFFF - (best & 0xFFFF_FFFF) as u32
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 mod device {
     use candle_core::cuda_backend::cudarc::driver::{CudaFunction, DevicePtr, DevicePtrMut, LaunchConfig, PushKernelArg};
     use candle_core::{DType, Result, Storage, Tensor};
@@ -82,7 +82,7 @@ mod device {
     }
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub use device::device_picks;
 
 #[cfg(test)]

@@ -36,13 +36,13 @@
 
 mod common;
 mod decode_ab;
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 mod pers4e;
 mod ppl;
 #[cfg(test)]
 mod tests;
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const PROMPT: &str = "The capital of France is";
 
 /// One fused arm's published numbers, so two of them can be run in one process
@@ -50,7 +50,7 @@ const PROMPT: &str = "The capital of France is";
 ///
 /// Not cfg-gated: a Mac cannot type-check gated code, and this struct's shape
 /// is exactly what an image build would otherwise be the first to compile.
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 struct Arm {
     fuse: llvq_llm::fused::FuseMode,
     tokens: Vec<u32>,
@@ -70,7 +70,7 @@ struct Arm {
 /// modes dispatched last returned before reading the ones dispatched after
 /// them, so a mode beside `LLVQ_GQA_PPL` was silently ignored. A mode calls
 /// [`runs_alone`]: every OTHER name here, set beside it, is refused.
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 const ALONE: [&str; 7] = [
     "LLVQ_INT4_WIDE_CHECK", "LLVQ_PERS_4E", "LLVQ_GQA_PPL", "LLVQ_KV_CAPTURE", "LLVQ_GQA_AB", "LLVQ_CONTEXTS",
     "LLVQ_PREFILL_TOKENS",
@@ -78,7 +78,7 @@ const ALONE: [&str; 7] = [
 
 /// `mode` against every other name of [`ALONE`] and the mode's own `extra`
 /// names, with the environment handed in so a test can drive it.
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 fn alone_in(mode: &str, extra: &[&str], lookup: impl Fn(&str) -> Option<String>) -> Result<(), String> {
     debug_assert!(ALONE.contains(&mode), "{mode} is not in ALONE");
     for other in ALONE.iter().chain(extra).filter(|o| **o != mode) {
@@ -90,7 +90,7 @@ fn alone_in(mode: &str, extra: &[&str], lookup: impl Fn(&str) -> Option<String>)
 }
 
 /// [`alone_in`] on the real environment.
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 fn runs_alone(mode: &str, extra: &[&str]) -> anyhow::Result<()> {
     alone_in(mode, extra, |v| std::env::var(v).ok()).map_err(anyhow::Error::msg)
 }
@@ -104,13 +104,13 @@ fn main() -> anyhow::Result<()> {
     // Read by `LLVQ_KV_CAPTURE` only: the directory it writes.
     let out_dir = args.next();
 
-    #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+    #[cfg(not(llvq_cuda))]
     {
         let _ = (path, n_new, out_dir);
         anyhow::bail!("fusedrun requires an NVIDIA card and the `cuda` feature");
     }
 
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     {
         use crate::common::{
             first_divergence, parse_contexts, parse_gqa_ppl, parse_lengths, parse_pers_4e, parse_pers_4e_check,

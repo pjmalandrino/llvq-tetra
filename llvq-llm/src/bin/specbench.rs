@@ -69,25 +69,25 @@
 //! (K + 1) / c_(K + 2), c_R a tree launch of R chained rows against one 4E
 //! token, timed here.
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 use std::time::Instant;
 
 fn main() -> anyhow::Result<()> {
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     {
         run()
     }
-    #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+    #[cfg(not(llvq_cuda))]
     {
         anyhow::bail!("specbench: the verify pass is a cooperative CUDA launch; this build has no CUDA backend")
     }
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const ROUNDS: usize = 3;
 
 /// The loop's verifier on the card: one tree launch of an installed arm.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 struct CardVerifier<'a> {
     rt: &'a mut llvq_llm::persist4e_cuda::Runtime4e,
     caches: &'a mut [llvq_llm::model::KvCache],
@@ -95,7 +95,7 @@ struct CardVerifier<'a> {
     taps: bool,
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 impl llvq_cuda::spec_loop::Verifier for CardVerifier<'_> {
     fn verify(&mut self, l: &llvq_cuda::spec_loop::VerifyLaunch) -> Result<llvq_cuda::spec_loop::VerifyOut, String> {
         let o = self
@@ -106,7 +106,7 @@ impl llvq_cuda::spec_loop::Verifier for CardVerifier<'_> {
     }
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn run() -> anyhow::Result<()> {
     use llvq_cuda::spec_loop::{run as spec_run, Drafter, NullDrafter, OracleDrafter};
     use llvq_llm::stats::median_range;
@@ -623,7 +623,7 @@ fn run() -> anyhow::Result<()> {
 /// (positions before `p` are `toks`' own); the row of position `l + p` is
 /// recomputed by one tree launch of chained rows from the caches' length, at
 /// most 16 rows.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 #[allow(clippy::too_many_arguments)]
 fn margin_at(
     rt: &mut llvq_llm::persist4e_cuda::Runtime4e,
@@ -670,7 +670,7 @@ fn margin_at(
 
 /// One 4E token and a tree launch of `r` chained rows, round by round: the
 /// median ratio c_r, for the oracle's check.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn c_of(
     rt: &mut llvq_llm::persist4e_cuda::Runtime4e,
     caches: &mut [llvq_llm::model::KvCache],
@@ -717,19 +717,19 @@ fn c_of(
     Ok(llvq_llm::stats::median_range(&ratios).0)
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const CHAT: &str = "I am planning a three-day trip to Lisbon in late autumn with my partner. We like walking, \
 small museums and local food, and we do not want to rent a car. Could you suggest a plan for each day and a few \
 practical tips?";
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const CODE: &str = "Write a Python function that takes a list of intervals as pairs of integers and returns the \
 list with every overlapping interval merged, sorted by start. Explain the complexity and give two test cases.";
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const MATH: &str = "A baker makes 12 trays of rolls each morning, with 18 rolls on a tray. She sells 3 rolls for \
 2 euros and sells everything except 25 rolls, which she gives away. How much money does she take in? Explain each \
 step.";
 // specrun's (2026-11-07), as in vtreebench, not quoted from any source.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const SUMMARY_TEXT: &str = "The town council met on Tuesday evening to discuss the future of the old railway \
 depot on the east side of the river. The building has stood empty for eleven years, since the freight line was \
 closed and the last maintenance crews moved to the regional hub. Three proposals were presented. The first, from a \
@@ -745,6 +745,6 @@ centre is getting worse. The council's engineer reported that the roof needs urg
 chosen, at an estimated cost of 1.2 million, and that the soil near the old fuel tanks must be cleaned before any \
 housing can be built. The mayor said no decision would be taken before a public consultation in the spring, and \
 asked each group to submit a detailed budget and timetable by the end of February.";
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const RAG: &str = "Answer from the text below only. What did the council's engineer report, and what did the mayor \
 decide? Quote the sentences of the text that support your answer.";

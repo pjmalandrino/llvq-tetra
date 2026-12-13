@@ -183,7 +183,7 @@ pub struct Drafter {
     last: Option<Tensor>,
     lever: DraftLever,
     prep: Prep,
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     kernels: Option<std::sync::Arc<super::draft_cuda::DraftKernels>>,
 }
 
@@ -325,7 +325,7 @@ impl Drafter {
             last: None,
             lever: DraftLever::Old,
             prep,
-            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            #[cfg(llvq_cuda)]
             kernels: None,
         })
     }
@@ -337,7 +337,7 @@ impl Drafter {
             if self.dtype != DType::BF16 {
                 candle_core::bail!("draft lever fused: the kernels read BF16 matrices, the drafter holds {:?}", self.dtype);
             }
-            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            #[cfg(llvq_cuda)]
             {
                 if !self.dev.is_cuda() {
                     candle_core::bail!("draft lever fused: a CUDA path, the drafter is on {:?}", self.dev);
@@ -346,7 +346,7 @@ impl Drafter {
                     self.kernels = Some(std::sync::Arc::new(super::draft_cuda::DraftKernels::new(&self.dev)?));
                 }
             }
-            #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+            #[cfg(not(llvq_cuda))]
             candle_core::bail!("draft lever fused: a CUDA path, and this build has no CUDA");
         }
         self.lever = lever;
@@ -360,9 +360,9 @@ impl Drafter {
 
     /// The sha256 of the `fused` unit NVRTC compiled, once compiled.
     pub fn fused_unit(&self) -> Option<String> {
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         return self.kernels.as_ref().map(|k| k.sha256.clone());
-        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        #[cfg(not(llvq_cuda))]
         None
     }
 
@@ -383,7 +383,7 @@ impl Drafter {
             last: None,
             lever: DraftLever::Old,
             prep: self.prep.clone(),
-            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            #[cfg(llvq_cuda)]
             kernels: self.kernels.clone(),
         })
     }
@@ -536,9 +536,9 @@ impl Drafter {
         match self.lever {
             DraftLever::Old => self.block_candle(anchor_emb, false),
             DraftLever::Prep => self.block_candle(anchor_emb, true),
-            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            #[cfg(llvq_cuda)]
             DraftLever::Fused => self.block_fused(anchor_emb),
-            #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+            #[cfg(not(llvq_cuda))]
             DraftLever::Fused => candle_core::bail!("draft lever fused without CUDA"),
         }
     }
@@ -608,7 +608,7 @@ impl Drafter {
     }
 
     /// [`Self::block_candle`] with `prep`, its candle chains between the products replaced by the `fused` kernels.
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     fn block_fused(&self, anchor_emb: &Tensor) -> Result<Tensor> {
         let kn = self.kernels.as_ref().ok_or_else(|| candle_core::Error::msg("draft lever fused: kernels not compiled"))?;
         let c = &self.cfg;
@@ -806,7 +806,7 @@ impl DraftRun {
         if s >= c.block {
             candle_core::bail!("draft: {s} drafts from a block of {}", c.block);
         }
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         if let (DraftLever::Fused, Some(kn), Some(raw)) = (d.lever, d.kernels.as_ref(), head.raw) {
             return self.next_fused(d, kn, raw);
         }
@@ -844,7 +844,7 @@ impl DraftRun {
 
     /// [`Self::next_head`] on the `fused` kernels: the recurrent head's chains and the pick as kernels, its two
     /// products cuBLAS's as in the candle path.
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     fn next_fused(
         &mut self,
         d: &Drafter,

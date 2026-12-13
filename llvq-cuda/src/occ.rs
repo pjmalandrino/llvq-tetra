@@ -9,7 +9,7 @@
 //! [`residency`] (`bin/f1rankfloor`).
 //!
 //! Portable on purpose, for the reason `arms.rs` and `shared.rs` give: the
-//! benches are `cfg(target_os = "linux")`, and arithmetic that sizes a launch
+//! benches are `cfg(llvq_cuda)`, and arithmetic that sizes a launch
 //! is tested where tests are free.
 
 /// Floats per staged block under the reference stride: one block.

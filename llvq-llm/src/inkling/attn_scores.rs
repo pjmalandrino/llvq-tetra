@@ -52,17 +52,17 @@ use candle_metal_kernels::metal::{Buffer, ComputePipeline};
 #[cfg(all(target_os = "macos", feature = "metal"))]
 use objc2_metal::{MTLResourceUsage, MTLSize};
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 use candle_core::cuda_backend::cudarc::driver::{CudaFunction, DevicePtr, LaunchConfig, PushKernelArg};
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 use candle_core::CudaStorage;
 
 #[cfg(all(target_os = "macos", feature = "metal"))]
 type Pipe = ComputePipeline;
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 type Pipe = CudaFunction;
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const SRC_CUDA: &str = include_str!("../../kernels/ink_scores.cu");
 
 /// Threads a threadgroup (one query head).
@@ -406,23 +406,23 @@ pub struct AttnRow {
     /// `attn_row_u` (lever `scores_unroll`).
     #[cfg(all(target_os = "macos", feature = "metal"))]
     pipe_u: Pipe,
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     _module: llvq_cuda::gpu::Cuda,
     /// The rows unit of stage fT, compiled on first use.
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     rows: std::sync::OnceLock<(llvq_cuda::gpu::Cuda, Pipe)>,
 }
 
 // Stage fT of the draft route: the scores of T rows in one launch.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 #[path = "attn_scores_rows.rs"]
 mod rows;
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub use rows::RowsInputs;
 
 impl AttnRow {
     /// Compile the kernel for a CUDA device (`kernels/ink_scores.cu`, NVRTC).
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     pub fn new(device: &Device) -> Result<Self> {
         let Device::Cuda(dev) = device else { candle_core::bail!("attn_row wants a CUDA device") };
         let define = format!("#define ATTN_TG {TG}u\n");
@@ -612,7 +612,7 @@ fn bind<'a>(what: &str, t: &'a Tensor, contiguous: bool) -> Result<Bound<'a>> {
     }
     #[cfg(all(target_os = "macos", feature = "metal"))]
     let here = matches!(&*guard, Storage::Metal(_));
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     let here = matches!(&*guard, Storage::Cuda(_));
     if !here {
         candle_core::bail!("attn_row: {what} is not on the device of the kernel");
@@ -630,7 +630,7 @@ impl CustomOp1 for Launch<'_> {
         candle_core::bail!("attn_row: GPU only; its CPU reference is AttnWeights::forward")
     }
 
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     fn cuda_fwd(&self, storage: &CudaStorage, layout: &Layout) -> Result<(CudaStorage, Shape)> {
         if !layout.is_contiguous() {
             candle_core::bail!("attn_row: the query must be contiguous f32");

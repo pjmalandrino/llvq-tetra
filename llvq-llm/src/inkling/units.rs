@@ -11,28 +11,28 @@ pub const FIN_TG: usize = 128;
 /// Widest `wo` input `ad_out_q8` stages in shared memory.
 pub const Q8_MAX_DIN: usize = 4096;
 
-#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+#[cfg(any(test, llvq_cuda))]
 pub const GLUE_CU: &str = include_str!("../../kernels/ink_glue.cu");
 /// Phase 1: the glue levers (`crate::inkling::p1`), appended after `ink_glue.cu` in a unit of their own.
-#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+#[cfg(any(test, llvq_cuda))]
 const P1_CU: &str = include_str!("../../kernels/ink_p1.cu");
-#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+#[cfg(any(test, llvq_cuda))]
 pub const ATTN_CU: &str = include_str!("../../kernels/ink_attn.cu");
 /// Lever L1: the int8 g64 twins of `ad_products`, `ad_out` and `ad_widen`, appended after `ink_attn.cu`.
-#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+#[cfg(any(test, llvq_cuda))]
 pub const ATTN_Q8_CU: &str = include_str!("../../kernels/ink_attn_q8.cu");
-#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+#[cfg(any(test, llvq_cuda))]
 const ATTN_ROWS_CU: &str = include_str!("../../kernels/ink_attn_rows.cu");
 /// The fused drafter's unit (`draft_cuda::DraftKernels`), the file alone.
-#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+#[cfg(any(test, llvq_cuda))]
 pub const DRAFT_CU: &str = include_str!("../../kernels/ink_draft.cu");
 
 /// The device pick's unit (`pick_cuda::PickKernel`, lever `Levers::device_pick`), the file alone.
-#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+#[cfg(any(test, llvq_cuda))]
 pub const PICK_CU: &str = include_str!("../../kernels/ink_pick.cu");
 
 /// The glue unit, with the phase 1 kernels after it when `p1` (`Glue::new`, `Glue::p1_kernels`).
-#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+#[cfg(any(test, llvq_cuda))]
 pub fn glue(p1: bool) -> String {
     let define = format!("#define GLUE_TG {GLUE_TG}u\n");
     let parts: &[&str] = if p1 { &[&define, GLUE_CU, P1_CU] } else { &[&define, GLUE_CU] };
@@ -40,7 +40,7 @@ pub fn glue(p1: bool) -> String {
 }
 
 /// The attention units: `AttnDense::new`, `AttnDense::q8`, the rows unit.
-#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+#[cfg(any(test, llvq_cuda))]
 #[derive(Debug, Clone, Copy)]
 pub enum AttnUnit {
     Attn,
@@ -49,7 +49,7 @@ pub enum AttnUnit {
 }
 
 /// The text of an attention unit.
-#[cfg(any(test, all(target_os = "linux", feature = "cuda")))]
+#[cfg(any(test, llvq_cuda))]
 pub fn attn(u: AttnUnit) -> String {
     let tg = format!("#define MV_TG {MV_TG}u\n#define FIN_TG {FIN_TG}u\n");
     match u {

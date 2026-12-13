@@ -60,9 +60,9 @@ use candle_metal_kernels::metal::{Buffer, ComputePipeline};
 #[cfg(all(target_os = "macos", feature = "metal"))]
 use objc2_metal::{MTLResourceUsage, MTLSize};
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 use candle_core::cuda_backend::cudarc::driver::{CudaFunction, CudaSlice, DevicePtr, LaunchConfig, PushKernelArg};
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 use candle_core::CudaStorage;
 
 /// The score kernel of `super::attn_scores`.
@@ -71,13 +71,13 @@ pub type RowKernel = super::attn_scores::AttnRow;
 /// A compiled kernel.
 #[cfg(all(target_os = "macos", feature = "metal"))]
 type Pipe = ComputePipeline;
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 type Pipe = CudaFunction;
 
 /// A buffer this module owns on the device: BF16 weights or an f32 ring.
 #[cfg(all(target_os = "macos", feature = "metal"))]
 type Buf = Arc<Buffer>;
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub enum Buf {
     U16(CudaSlice<u16>),
     F32(CudaSlice<f32>),
@@ -87,7 +87,7 @@ pub enum Buf {
     U32(CudaSlice<u32>),
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 impl Buf {
     /// The device address.
     fn addr(&self, st: &std::sync::Arc<candle_core::cuda_backend::cudarc::driver::CudaStream>) -> u64 {
@@ -112,7 +112,7 @@ impl Buf {
 
 /// The int8 g64 form of a layer's attention rows (`attn_q8`): the codes and
 /// pairs of the rows `ad_products` reads, then of `wo`.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub struct Q8Bufs {
     rows_codes: Buf,
     rows_pairs: Buf,
@@ -132,12 +132,12 @@ fn up_f32(device: &Device, v: &[f32]) -> Result<Buf> {
     let Device::Metal(dev) = device else { candle_core::bail!("attn_dense wants a Metal device") };
     dev.new_buffer_with_data(v)
 }
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn up_u16(device: &Device, v: &[u16]) -> Result<Buf> {
     let Device::Cuda(dev) = device else { candle_core::bail!("attn_dense wants a CUDA device") };
     Ok(Buf::U16(dev.cuda_stream().clone_htod(v).map_err(|e| candle_core::Error::msg(format!("attn_dense: upload: {e}")))?))
 }
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn up_f32(device: &Device, v: &[f32]) -> Result<Buf> {
     let Device::Cuda(dev) = device else { candle_core::bail!("attn_dense wants a CUDA device") };
     Ok(Buf::F32(dev.cuda_stream().clone_htod(v).map_err(|e| candle_core::Error::msg(format!("attn_dense: upload: {e}")))?))
@@ -187,19 +187,19 @@ pub const MAX_TAPS: usize = 8;
 /// The epsilon `layers::l2_clip` adds to the norm, fixed whatever the config.
 const CLIP_EPS: f64 = 1e-6;
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 use super::units::ATTN_CU as SRC_CUDA;
 // Stage fT of the draft route: the attention of T rows in the launches of
 // one (`attn_dense_rows.rs`), a child module so it reads the private fields.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 #[path = "attn_dense_rows.rs"]
 mod rows;
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub use rows::StageInRows;
 
 /// Lever L1: the int8 g64 twins of `ad_products`, `ad_out` and `ad_widen`
 /// (`kernels/ink_attn_q8.cu`), appended after `ink_attn.cu` in a unit of its own.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 use super::units::ATTN_Q8_CU as SRC_Q8_CUDA;
 /// Widest `wo` input `ad_out_q8` stages in shared memory.
 pub const Q8_MAX_DIN: usize = super::units::Q8_MAX_DIN;
@@ -1223,11 +1223,11 @@ pub struct AttnDenseWeights {
     /// `wo` `[hidden, heads * head_dim]`; `None` as `rows`.
     wo: Option<Buf>,
     /// The int8 g64 form, when `Inkling::set_attention_q8` built it.
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     q8: Option<Q8Bufs>,
     /// With both forms held, read the int8 one: the model's `Levers::attn_q8`, copied here by
     /// `Inkling::set_attention_q8_read` (audit S8; it was the process-wide `attn_q8::ON`).
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     read_q8: std::sync::atomic::AtomicBool,
     /// `q_scale | rel_scale | rel_proj | key conv | value conv`.
     small: Buf,
@@ -1297,7 +1297,7 @@ struct Offsets {
     out: usize,
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 impl AttnDenseWeights {
     /// Build this layer's int8 g64 form from its BF16 buffers (read back
     /// from the device), drop the BF16 ones unless `keep_bf16`, and feed
@@ -1554,9 +1554,9 @@ impl AttnDenseWeights {
             q8_only: q8_only(),
             rows: Some(if q8_only() { up_u16(device, &[0u16])? } else { up_u16(device, &rows)? }),
             wo: Some(if q8_only() { up_u16(device, &[0u16])? } else { up_u16(device, &bf16_bits("wo", w.wo)?)? }),
-            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            #[cfg(llvq_cuda)]
             q8: None,
-            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            #[cfg(llvq_cuda)]
             read_q8: std::sync::atomic::AtomicBool::new(false),
             small: up_u16(device, &small)?,
             lay,
@@ -1567,18 +1567,18 @@ impl AttnDenseWeights {
     /// the only form, as the model's levers say when both are held
     /// ([`super::Levers::use_q8`], [`Self::set_read_q8`]), never on Metal.
     pub fn use_q8(&self) -> bool {
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         {
             super::Levers { attn_q8: self.read_q8.load(std::sync::atomic::Ordering::Relaxed), ..super::Levers::SERVED }.use_q8(self.rows.is_some(), self.q8.is_some())
         }
-        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        #[cfg(not(llvq_cuda))]
         {
             false
         }
     }
 
     /// With both forms held, read the int8 one (`true`) or the BF16 one: the model's `Levers::attn_q8`.
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     pub fn set_read_q8(&self, on: bool) {
         self.read_q8.store(on, std::sync::atomic::Ordering::Relaxed);
     }
@@ -1586,7 +1586,7 @@ impl AttnDenseWeights {
     /// What [`FusedAttn::widen`] reads: the rows' and `wo`'s int8 form when
     /// the kernels read it, else their BF16 buffers.
     fn widen_sources(&self) -> Result<(WidenSrc<'_>, WidenSrc<'_>)> {
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         if self.use_q8() {
             let q = self.q8.as_ref().expect("use_q8");
             return Ok((WidenSrc::Q8(&q.rows_codes, &q.rows_pairs), WidenSrc::Q8(&q.wo_codes, &q.wo_pairs)));
@@ -1618,7 +1618,7 @@ impl AttnDenseWeights {
     /// Device bytes of the int8 form the kernels read, `(ad_products_q8,
     /// ad_out_q8)`, when they read it.
     pub fn q8_bytes(&self) -> Option<(usize, usize)> {
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         if self.use_q8() {
             let q = self.q8.as_ref().expect("use_q8");
             return Some((q.rows_codes.bytes() + q.rows_pairs.bytes(), q.wo_codes.bytes() + q.wo_pairs.bytes()));
@@ -1631,7 +1631,7 @@ impl AttnDenseWeights {
     pub fn held_bytes(&self) -> (usize, usize) {
         #[allow(unused_mut)]
         let mut q8 = 0;
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         if let Some(q) = &self.q8 {
             q8 = q.rows_codes.bytes() + q.rows_pairs.bytes() + q.wo_codes.bytes() + q.wo_pairs.bytes();
         }
@@ -1819,7 +1819,7 @@ impl FusedAttn {
                     out_shape: Shape::from((rows, cols)),
                     grid: (n.div_ceil(256), 256),
                 },
-                #[cfg(all(target_os = "linux", feature = "cuda"))]
+                #[cfg(llvq_cuda)]
                 WidenSrc::Q8(codes, pairs) => Launch {
                     name: "attn-dense-widen-q8",
                     pipe: &self.kernels.q8(&self.dev)?.widen,
@@ -1882,7 +1882,7 @@ impl FusedAttn {
 enum WidenSrc<'a> {
     Bf16(&'a Buf),
     /// int8 codes and pairs.
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     Q8(&'a Buf, &'a Buf),
 }
 
@@ -1973,21 +1973,21 @@ pub struct AttnDense {
     #[cfg(all(target_os = "macos", feature = "metal"))]
     widen_q8: Pipe,
     /// The module the functions live in.
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     _module: llvq_cuda::gpu::Cuda,
     /// The int8 kernels and their unit, compiled on first use ([`Self::q8`]).
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     q8: std::sync::OnceLock<Q8Pipes>,
     /// The rows unit of stage fT, compiled on first use ([`Self::rows_kernels`]).
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     rows: std::sync::OnceLock<rows::AttnRowsKernels>,
     /// The int8 rows unit, compiled on first use ([`Self::rows_q8_kernels`]).
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     rows_q8: std::sync::OnceLock<rows::AttnRowsQ8Kernels>,
 }
 
 /// The int8 g64 kernels of `kernels/ink_attn_q8.cu`.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub struct Q8Pipes {
     products: Pipe,
     out: Pipe,
@@ -2047,7 +2047,7 @@ fn compile(dev: &candle_core::MetalDevice, names: &[&str]) -> Result<Vec<Compute
 impl AttnDense {
     /// Compile the kernels for a CUDA device (`kernels/ink_attn.cu`, NVRTC),
     /// a module of its own on the device's stream.
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     pub fn new(device: &Device) -> Result<Self> {
         let Device::Cuda(dev) = device else { candle_core::bail!("the attn_dense kernels want a CUDA device") };
         let src = llvq_cuda::gpu::KernelSource::new(&[super::units::attn(super::units::AttnUnit::Attn).as_str()]);
@@ -2075,7 +2075,7 @@ impl AttnDense {
     /// The int8 kernels (`kernels/ink_attn_q8.cu` after `ink_attn.cu`), a
     /// unit of their own compiled on first use: the served unit's text does
     /// not change.
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     pub fn q8(&self, device: &Device) -> Result<&Q8Pipes> {
         if self.q8.get().is_none() {
             let Device::Cuda(dev) = device else { candle_core::bail!("the int8 attention kernels want a CUDA device") };
@@ -2166,7 +2166,7 @@ impl AttnDense {
         let pargs = Words::default().u(h).u(l.rows).u(l.q_rows).u(l.k_rows);
         #[allow(unused_mut)]
         let mut prod = None;
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         if w.use_q8() {
             let q = w.q8.as_ref().expect("use_q8");
             prod = Some(Launch {
@@ -2462,7 +2462,7 @@ impl AttnDense {
             candle_core::bail!("stage_out: attention output of {} elements, want {din}", a.elem_count());
         }
         let args = Words::default().u(din).u(w.hidden);
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         if w.use_q8() {
             let q = w.q8.as_ref().expect("use_q8");
             let op = Launch {
@@ -2526,7 +2526,7 @@ impl AttnDense {
 
 /// One buffer argument of a launch, in buffer-index order.
 // On CUDA a pointer carries no usage, so `Owned`'s flag is read on Metal only.
-#[cfg_attr(all(target_os = "linux", feature = "cuda"), allow(dead_code))]
+#[cfg_attr(llvq_cuda, allow(dead_code))]
 enum Arg<'a> {
     /// The tensor the op is applied to.
     Primary,
@@ -2578,7 +2578,7 @@ fn bind<'a>(op: &str, i: usize, t: &'a Tensor, want: usize) -> Result<Bound<'a>>
     }
     #[cfg(all(target_os = "macos", feature = "metal"))]
     let here = matches!(&*guard, Storage::Metal(_));
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     let here = matches!(&*guard, Storage::Cuda(_));
     if !here {
         candle_core::bail!("{op}: buffer {i} is not on the device of the kernels");
@@ -2596,7 +2596,7 @@ impl CustomOp1 for Launch<'_> {
         candle_core::bail!("{}: GPU only; its CPU reference is the layers.rs functions", self.name)
     }
 
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     fn cuda_fwd(&self, storage: &CudaStorage, layout: &Layout) -> Result<(CudaStorage, Shape)> {
         if !layout.is_contiguous() {
             candle_core::bail!("{}: the primary input must be contiguous", self.name);

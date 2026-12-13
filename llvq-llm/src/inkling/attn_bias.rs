@@ -21,15 +21,15 @@
 
 use std::sync::{Arc, Mutex};
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 use candle_core::cuda_backend::cudarc::driver::{CudaFunction, LaunchConfig, PushKernelArg};
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 use candle_core::CudaStorage;
 #[cfg(all(target_os = "macos", feature = "metal"))]
 use candle_core::{backend::BackendStorage, MetalStorage};
 use candle_core::{CpuStorage, CustomOp1, DType, Device, Layout, Result, Shape, Tensor};
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const SRC: &str = r#"
 typedef unsigned int u32;
 typedef unsigned long long u64;
@@ -90,7 +90,7 @@ kernel void attn_bias_rows(device const float *rel [[buffer(0)]],
 }
 "#;
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 struct Kernel {
     _module: llvq_cuda::gpu::Cuda,
     f: CudaFunction,
@@ -119,7 +119,7 @@ pub fn on_device() -> bool {
     KERNEL.lock().expect("no panic holds this lock").is_some()
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn compile(dev: &Device) -> Result<Kernel> {
     let Device::Cuda(d) = dev else { candle_core::bail!("the attention bias kernel here wants a CUDA device") };
     let src = llvq_cuda::gpu::KernelSource::new(&[SRC]);
@@ -183,7 +183,7 @@ fn bias_with(
     window: Option<usize>,
 ) -> Result<Option<Tensor>> {
     let (heads, t, e) = rel_logits.dims3()?;
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     let here = rel_logits.device().is_cuda();
     #[cfg(all(target_os = "macos", feature = "metal"))]
     let here = rel_logits.device().is_metal();
@@ -214,7 +214,7 @@ impl CustomOp1 for Launch<'_> {
         candle_core::bail!("the attention bias kernel has no CPU path")
     }
 
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     fn cuda_fwd(&self, storage: &CudaStorage, layout: &Layout) -> Result<(CudaStorage, Shape)> {
         let rel = storage.as_cuda_slice::<f32>()?;
         let (heads, t, s) = self.out;

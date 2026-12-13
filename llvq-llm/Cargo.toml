@@ -24,10 +24,12 @@ flate2 = "1"
 rayon = "1.12"
 parquet = { version = "55", default-features = false, features = ["snap", "zstd", "brotli", "flate2"] }
 
-# The fused kernels. Target-gated *and* optional: `llvq-cuda` pulls cudarc,
-# which cannot build on macOS whichever way it is asked, and there is no point
-# pulling it on a Linux CPU build either.
-[target.'cfg(target_os = "linux")'.dependencies]
+# The fused kernels, on the two systems cudarc builds for (Linux, and Windows
+# since 2026-12-13, type-checked only: docs/windows.md). Target-gated *and*
+# optional: `llvq-cuda` pulls cudarc, which cannot build on macOS whichever way
+# it is asked, and there is no point pulling it on a CPU build either. The
+# code gates on the `llvq_cuda` cfg of build.rs, never on the system.
+[target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
 llvq-cuda = { path = "../llvq-cuda", optional = true, default-features = false }
 
 # The Metal half of the fused path, under its OWN target table.

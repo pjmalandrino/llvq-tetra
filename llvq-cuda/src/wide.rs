@@ -17,7 +17,7 @@
 //! pin it on L40S bounds.
 //!
 //! Portable for the reason [`crate::shared`] is: the callers are
-//! `cfg(target_os = "linux")`, and the development machine has no card.
+//! `cfg(llvq_cuda)`, and the development machine has no card.
 
 use crate::shared::{ceiling, plan, rot_bytes, Fit};
 use crate::ROT_KMAX;

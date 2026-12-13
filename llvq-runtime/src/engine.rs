@@ -190,7 +190,7 @@ impl Loader for DeviceLoader {
 }
 
 /// The CUDA kernels of the batched decode, on the runtime the model lives on.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn batch_engine(
     model: &Qwen3,
     serve: llvq_llm::served::BatchServe,
@@ -204,7 +204,7 @@ fn batch_engine(
     Ok(BatchEngine { dev: Box::new(dev), projs: llvq_llm::batch::BatchProjs::Gemm, serve })
 }
 
-#[cfg(not(all(target_os = "linux", feature = "cuda")))]
+#[cfg(not(llvq_cuda))]
 fn batch_engine(_: &Qwen3, _: llvq_llm::served::BatchServe, _: &mut Vec<String>) -> anyhow::Result<BatchEngine> {
     anyhow::bail!("LLVQ_BATCH: this build has no CUDA kernels for the batched decode")
 }

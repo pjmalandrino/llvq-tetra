@@ -58,20 +58,20 @@ use candle_metal_kernels::metal::{Buffer, ComputePipeline};
 #[cfg(all(target_os = "macos", feature = "metal"))]
 use objc2_metal::{MTLResourceUsage, MTLSize};
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 use candle_core::cuda_backend::cudarc::driver::{CudaFunction, CudaSlice, DevicePtr, LaunchConfig, PushKernelArg};
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 use candle_core::CudaStorage;
 
 /// A compiled kernel.
 #[cfg(all(target_os = "macos", feature = "metal"))]
 type Pipe = ComputePipeline;
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 type Pipe = CudaFunction;
 /// A buffer this module owns on the device (a ring).
 #[cfg(all(target_os = "macos", feature = "metal"))]
 type Buf = std::sync::Arc<Buffer>;
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 type Buf = CudaSlice<f32>;
 
 /// Block states a call may carry (the model holds at most 4).
@@ -95,10 +95,10 @@ const ELT_GROUP: usize = 256;
 
 // Stage fT of the draft route: the glue of T rows in the launches of one
 // (`glue_rows.rs`), a child module so it reads the rings' private fields.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 #[path = "glue_rows.rs"]
 mod rows;
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub use rows::{PostRows, PostRowsOut, PreRows, ROWS_MAX};
 
 #[cfg(all(target_os = "macos", feature = "metal"))]
@@ -1637,7 +1637,7 @@ impl ConvRing {
             let Device::Metal(dev) = device else { candle_core::bail!("ConvRing wants a Metal device") };
             dev.new_buffer_with_data(&host)?
         };
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         let buf = {
             let Device::Cuda(dev) = device else { candle_core::bail!("ConvRing wants a CUDA device") };
             dev.cuda_stream().clone_htod(&host).map_err(|e| candle_core::Error::msg(format!("ConvRing: upload: {e}")))?
@@ -1689,15 +1689,15 @@ pub struct Glue {
     #[cfg(all(target_os = "macos", feature = "metal"))]
     unroll: [Pipe; 3],
     /// The module the functions live in.
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     _module: llvq_cuda::gpu::Cuda,
     /// The phase 1 unit, compiled on first use ([`Glue::p1_kernels`]).
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     p1: std::sync::OnceLock<P1Glue>,
     /// The rows unit of stage fT, compiled on first use ([`Glue::rows_kernels`]).
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     rows: std::sync::OnceLock<rows::GlueRows>,
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     dev: Device,
 }
 
@@ -1706,7 +1706,7 @@ pub struct Glue {
 /// kernels of the closed levers `bar` and `prefetch`: nothing launches
 /// them, and their text stays so that the unit's SHA-256, which the measured
 /// `five` arm printed, does not move.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub struct P1Glue {
     top8: Pipe,
     gate_down_bf: Pipe,
@@ -1825,7 +1825,7 @@ fn compile(dev: &candle_core::MetalDevice, merged: bool, names: &[&str]) -> Resu
 impl Glue {
     /// Compile the kernels for a CUDA device (`kernels/ink_glue.cu`, NVRTC),
     /// a module of its own on the device's stream.
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     pub fn new(device: &Device) -> Result<Self> {
         let Device::Cuda(dev) = device else { candle_core::bail!("the glue kernels want a CUDA device") };
         let src = llvq_cuda::gpu::KernelSource::new(&[super::units::glue(false).as_str()]);
@@ -1919,7 +1919,7 @@ impl Glue {
     }
 
     /// Compile `ink_p1.cu` after `ink_glue.cu`, once.
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     pub fn p1_kernels(&self) -> Result<&P1Glue> {
         if let Some(k) = self.p1.get() {
             return Ok(k);
@@ -2025,7 +2025,7 @@ impl Glue {
             None => 0,
         };
         let has_msg = a.gates.is_some();
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         if has_msg && !split_gates {
             candle_core::bail!("pre: the CUDA kernels carry the split gates only");
         }
@@ -2145,7 +2145,7 @@ impl Glue {
             candle_core::bail!("gates: stage A wrote {} values for {n} rows of {h}", xa.elem_count());
         }
         // Phase 1: `gate1` takes one channel a warp; `bf16w` the BF16 copies.
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         let (per, bf) = {
             use crate::inkling::p1;
             let lv = crate::inkling::Levers { p1: mask, ..crate::inkling::Levers::SERVED };
@@ -2153,7 +2153,7 @@ impl Glue {
             let bf = if lv.p1_on(p1::BF16W) { bf.filter(|b| b.len() == n) } else { None };
             (per, bf)
         };
-        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        #[cfg(not(llvq_cuda))]
         let (per, bf) = {
             let _ = mask;
             (GATE_CHANNELS, bf.filter(|_| false))
@@ -2167,14 +2167,14 @@ impl Glue {
         }
         for i in 0..3 {
             v.push(match bf {
-                #[cfg(all(target_os = "linux", feature = "cuda"))]
+                #[cfg(llvq_cuda)]
                 Some(b) => Arg::Half(b[at(i)][0], rank * 2 * h),
                 _ => Arg::Tensor(gates[at(i)].down, rank * 2 * h),
             });
         }
         v.push(Arg::Out);
         v.push(Arg::Bytes(args()));
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         let (pipe_down, pipe_apply) = match bf {
             Some(_) => {
                 let k = self.p1_kernels()?;
@@ -2182,7 +2182,7 @@ impl Glue {
             }
             None => (&self.gate_down, &self.gate_apply),
         };
-        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        #[cfg(not(llvq_cuda))]
         let (pipe_down, pipe_apply) = (&self.gate_down, &self.gate_apply);
         let down = Launch {
             name: "glue-gate-down",
@@ -2200,14 +2200,14 @@ impl Glue {
         }
         for i in 0..3 {
             v.push(match bf {
-                #[cfg(all(target_os = "linux", feature = "cuda"))]
+                #[cfg(llvq_cuda)]
                 Some(b) => Arg::Half(b[at(i)][1], h * rank),
                 _ => Arg::Tensor(gates[at(i)].forget, h * rank),
             });
         }
         for i in 0..3 {
             v.push(match bf {
-                #[cfg(all(target_os = "linux", feature = "cuda"))]
+                #[cfg(llvq_cuda)]
                 Some(b) => Arg::Half(b[at(i)][2], h * rank),
                 _ => Arg::Tensor(gates[at(i)].gain, h * rank),
             });
@@ -2262,7 +2262,7 @@ impl Glue {
     pub fn post_attn_x(&self, a: &PostAttnInputs, ring: &mut ConvRing, split: bool, x: &P1Extra) -> Result<PostAttn> {
         let h = a.h.elem_count();
         check_h(h)?;
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         if !split {
             candle_core::bail!("post_attn: the CUDA kernels carry the split gate and router only");
         }
@@ -2321,11 +2321,11 @@ impl Glue {
         v.push(Arg::Tensor(a.norm, h));
         v.push(Arg::Tensor(a.router_w, experts * h));
         v.push(Arg::Out);
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         let bf16w = x.mask & crate::inkling::p1::BF16W != 0;
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         let (router_bf, mlp_bf) = if bf16w { (x.router_bf, x.mlp_gate_bf) } else { (None, None) };
-        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        #[cfg(not(llvq_cuda))]
         let _ = x;
         let (pipe, grid) = (&self.post_attn, 1);
         v.push(Arg::Bytes(args));
@@ -2350,21 +2350,21 @@ impl Glue {
         let xn = match (&a.gate, gate_split) {
             (Some((m, g)), true) => {
                 let xa = out.narrow(0, h, h + 2)?;
-                #[cfg(all(target_os = "linux", feature = "cuda"))]
+                #[cfg(llvq_cuda)]
                 let bf = mlp_bf.map(|b| [b]);
-                #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+                #[cfg(not(llvq_cuda))]
                 let bf: Option<[[&Tensor; 3]; 1]> = None;
                 self.gates_split(&xa, 1, h, rank, &[*m], &[*g], &[a.norm], a.eps, bf.as_ref().map(|b| &b[..]), x.mask)?.reshape(h)?
             }
             _ => out.narrow(0, h, h)?,
         };
         let scores = if split {
-            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            #[cfg(llvq_cuda)]
             let (pipe, w) = match router_bf {
                 Some(r) => (&self.p1_kernels()?.router_bf, Arg::Half(r, experts * h)),
                 None => (&self.router, Arg::Tensor(a.router_w, experts * h)),
             };
-            #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+            #[cfg(not(llvq_cuda))]
             let (pipe, w) = (&self.router, Arg::Tensor(a.router_w, experts * h));
             let op = Launch {
                 name: "glue-router",
@@ -2398,7 +2398,7 @@ impl Glue {
     }
 
     /// `glue_top8`, or `glue_top8_par` under lever `top8_par` (Metal). CUDA picks its own (`p1::TOP8`).
-    #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+    #[cfg(not(llvq_cuda))]
     fn top8_pipe(&self) -> &Pipe {
         #[cfg(all(target_os = "macos", feature = "metal"))]
         if super::layers::phases::lever("top8_par") {
@@ -2420,9 +2420,9 @@ impl Glue {
         }
         let args = Words::default().u(e).u(k).f(scale as f32);
         let n = e + 2 * k + 1;
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         let pipe = if p1 & crate::inkling::p1::TOP8 != 0 { &self.p1_kernels()?.top8 } else { &self.top8 };
-        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        #[cfg(not(llvq_cuda))]
         let pipe = {
             let _ = p1;
             self.top8_pipe()
@@ -2519,7 +2519,7 @@ fn gate_rank(down: &Tensor, h: usize) -> Result<usize> {
 
 /// One buffer argument of a launch, in buffer-index order.
 // On CUDA a pointer carries no usage, so `Owned`'s flag is read on Metal only.
-#[cfg_attr(all(target_os = "linux", feature = "cuda"), allow(dead_code))]
+#[cfg_attr(llvq_cuda, allow(dead_code))]
 enum Arg<'a> {
     /// The tensor the op is applied to.
     Primary,
@@ -2532,10 +2532,10 @@ enum Arg<'a> {
     /// A small constant struct.
     Bytes(Words),
     /// A device address another module owns, passed as it is.
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     Raw(u64),
     /// A BF16 tensor on the device, contiguous, of this many elements (phase 1, `bf16w`).
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     Half(&'a Tensor, usize),
 }
 
@@ -2591,7 +2591,7 @@ fn bind_as<'a>(op: &str, i: usize, t: &'a Tensor, want: usize, dtype: DType) -> 
     }
     #[cfg(all(target_os = "macos", feature = "metal"))]
     let here = matches!(&*guard, Storage::Metal(_));
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     let here = matches!(&*guard, Storage::Cuda(_));
     if !here {
         candle_core::bail!("{op}: buffer {i} is not on the device of the kernels");
@@ -2609,7 +2609,7 @@ impl CustomOp1 for Launch<'_> {
         candle_core::bail!("{}: GPU only; its CPU reference is the layers.rs functions", self.name)
     }
 
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     fn cuda_fwd(&self, storage: &CudaStorage, layout: &Layout) -> Result<(CudaStorage, Shape)> {
         if !layout.is_contiguous() {
             candle_core::bail!("{}: the primary input must be contiguous", self.name);
@@ -2623,7 +2623,7 @@ impl CustomOp1 for Launch<'_> {
         for (i, a) in self.args.iter().enumerate() {
             bound.push(match a {
                 Arg::Tensor(t, want) => Some(bind(self.name, i, t, *want)?),
-                #[cfg(all(target_os = "linux", feature = "cuda"))]
+                #[cfg(llvq_cuda)]
                 Arg::Half(t, want) => Some(bind_as(self.name, i, t, *want, DType::BF16)?),
                 _ => None,
             });
@@ -2710,7 +2710,7 @@ impl CustomOp1 for Launch<'_> {
         for (i, a) in self.args.iter().enumerate() {
             bound.push(match a {
                 Arg::Tensor(t, want) => Some(bind(self.name, i, t, *want)?),
-                #[cfg(all(target_os = "linux", feature = "cuda"))]
+                #[cfg(llvq_cuda)]
                 Arg::Half(t, want) => Some(bind_as(self.name, i, t, *want, DType::BF16)?),
                 _ => None,
             });

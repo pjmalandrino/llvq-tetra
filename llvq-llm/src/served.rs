@@ -1186,7 +1186,7 @@ impl Served {
 //
 // One place, so a second backend registers here and nowhere else. Before the
 // device port every caller carried its own
-// `#[cfg(all(target_os = "linux", feature = "cuda"))]` around a direct
+// `#[cfg(llvq_cuda)]` around a direct
 // `fused_cuda::load_*` call: `bin/mmlu` once and `bin/fusedrun` five times.
 // Those `cfg`s are what a Metal lot would otherwise have to reopen, one by
 // one, in two binaries.
@@ -1219,7 +1219,7 @@ pub fn load_resolved(
     if device.is_cpu() {
         return crate::fused_cpu::load_resolved(path, dtype, layout, emode, share, fuse, kv, int4, origin);
     }
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     {
         crate::fused_cuda::load_resolved(path, device, dtype, layout, emode, share, fuse, kv, int4, origin)
     }
@@ -1233,7 +1233,7 @@ pub fn load_resolved(
         crate::fused_metal::load_resolved(path, device, dtype, layout, emode, share, fuse, kv, origin)
     }
     #[cfg(not(any(
-        all(target_os = "linux", feature = "cuda"),
+        llvq_cuda,
         all(target_os = "macos", feature = "metal")
     )))]
     {
@@ -1279,11 +1279,11 @@ pub fn load_with(
     dtype: candle_core::DType,
     fuse: crate::fused::FuseMode,
 ) -> candle_core::Result<crate::fused::FusedSealed> {
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     {
         crate::fused_cuda::load_with(path, device, dtype, fuse)
     }
-    #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+    #[cfg(not(llvq_cuda))]
     {
         // The measurement door stays CUDA-only. It reads the layout, the
         // embedding mode and the hoist from the environment, and every A/B in

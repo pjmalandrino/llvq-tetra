@@ -20,7 +20,7 @@
 //! ## Why the arithmetic lives here
 //!
 //! Both callers that need it — `bin/rotbench` and `llvq-llm`'s `fused_cuda`
-//! — sit under `cfg(target_os = "linux")`, where nothing on the development
+//! — sit under `cfg(llvq_cuda)`, where nothing on the development
 //! Mac compiles them and the only thing that exercises them is a 40-minute
 //! image build (passation 2026-08-16 §3, three breakages in two days). This
 //! module names no driver type and carries no `cfg`, so the decision itself

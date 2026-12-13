@@ -53,17 +53,17 @@
 //! decides F1 is not reproduced here. That is F1d's job. This says whether F1d
 //! is worth writing.
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(llvq_cuda))]
 fn main() {
     eprintln!("f1floorbench targets NVIDIA GPUs; there is nothing to run here.");
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 fn main() -> Result<(), String> {
     linux::run()
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 mod linux {
     use cudarc::driver::PushKernelArg;
     use llvq_core::{SplitMix64, DIM};

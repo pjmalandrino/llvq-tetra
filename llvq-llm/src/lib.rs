@@ -26,7 +26,7 @@ pub mod attn;
 pub mod batch;
 #[cfg(feature = "cuda")]
 pub mod batch_cuda;
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub mod attn_cuda;
 #[cfg(all(target_os = "macos", feature = "metal"))]
 pub mod attn_metal;
@@ -44,7 +44,7 @@ pub mod dflash;
 #[cfg(any(feature = "cuda", target_os = "macos"))]
 pub mod dflash_spec;
 // the drafter's vocabulary through the target's int4 table, on the card
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub mod dflash_q4;
 pub mod spec_prompts;
 pub mod digest;
@@ -55,7 +55,7 @@ pub mod extq;
 pub mod fused;
 /// The CPU backend: the sealed file served without a card.
 pub mod fused_cpu;
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub mod fused_cuda;
 #[cfg(all(target_os = "macos", feature = "metal"))]
 pub mod fused_metal;
@@ -73,7 +73,7 @@ pub mod kvq;
 pub mod lm;
 pub mod loader;
 pub mod model;
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub mod persist4e_cuda;
 pub mod rotplan;
 pub mod sealed;
