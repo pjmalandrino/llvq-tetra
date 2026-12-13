@@ -1342,7 +1342,8 @@ mod tests {
     fn rfc3339_matches_known_instants() {
         let at = |s: u64, n: u32| rfc3339(SystemTime::UNIX_EPOCH + std::time::Duration::new(s, n));
         assert_eq!(at(0, 0), "1970-01-01T00:00:00.000000000Z");
-        assert_eq!(at(951_782_400, 5), "2000-02-29T00:00:00.000000005Z");
+        // 500 ns, not 5: a Windows `SystemTime` counts 100 ns ticks and drops the rest (first Windows CI run).
+        assert_eq!(at(951_782_400, 500), "2000-02-29T00:00:00.000000500Z");
         assert_eq!(at(1_762_387_200, 0), "2025-11-06T00:00:00.000000000Z");
         assert_eq!(at(253_402_300_799, 0), "9999-12-31T23:59:59.000000000Z");
     }

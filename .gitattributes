@@ -1,0 +1,32 @@
+# Line endings: every checkout gets the bytes the index holds, LF, on every OS.
+#
+# Why: a Windows checkout with core.autocrlf=true (the default on the
+# windows-latest runners) wrote CRLF, so the kernel texts `include_str!`
+# embeds hashed differently from Linux and macOS, and the hash names the
+# compiled unit and the module cache. First Windows CI run, 2026-12-13:
+# docs/mesures/windows-ci-first-run-2026-12-13.txt.
+# `units::tests::no_embedded_text_carries_a_carriage_return` refuses a checkout
+# that still converts, by file name.
+
+# Every file git detects as text; binary files are left alone.
+* text=auto eol=lf
+
+# The files whose bytes are hashed or compared, found by searching the code for
+# `include_str!` and `include_bytes!` (none of the latter): forced text, so
+# the rule does not rest on git's detection.
+*.rs text eol=lf
+*.cu text eol=lf
+*.cuh text eol=lf
+*.metal text eol=lf
+docs/brand/ascii/* text eol=lf
+llvq-llm/tests/fixtures/*.txt text eol=lf
+llvq-llm/tests/fixtures/**/*.json text eol=lf
+llvq-runtime/tests/fixtures/*.json text eol=lf
+llvq-runtime/tests/fixtures/*.yaml text eol=lf
+llvq-runtime/library.json text eol=lf
+llvq-runtime/src/chat.html text eol=lf
+ops/data/*.jsonl text eol=lf
+
+# Two data files committed with CRLF: kept byte for byte as committed.
+docs/data/knee-seeds.csv -text
+docs/data/tetra-schur-pilot-2026-09-14.csv -text

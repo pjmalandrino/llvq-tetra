@@ -61,7 +61,43 @@ pub fn attn(u: AttnUnit) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{attn, glue, AttnUnit, DRAFT_CU};
+    use super::{attn, glue, AttnUnit, DRAFT_CU, PICK_CU};
+
+    /// No kernel text holds a carriage return: a checkout that wrote CRLF (Windows with `core.autocrlf=true`) would
+    /// compile, and hash, other bytes than Linux and macOS. Checks the units embedded here, then every file of the two
+    /// kernel directories and of the test fixtures the crate embeds, so a new kernel is covered without an edit.
+    /// `.gitattributes` pins LF; a checkout made before it needs a fresh checkout.
+    #[test]
+    fn no_embedded_text_carries_a_carriage_return() {
+        let fix = "check the files out again: .gitattributes pins eol=lf";
+        let units = [
+            ("glue", glue(true)),
+            ("attn q8", attn(AttnUnit::Q8)),
+            ("attn rows", attn(AttnUnit::Rows)),
+            ("draft", DRAFT_CU.to_string()),
+            ("pick", PICK_CU.to_string()),
+        ];
+        for (name, text) in units {
+            assert!(!text.contains('\r'), "{name} unit holds a carriage return: {fix}");
+        }
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let mut seen = 0;
+        for dir in ["llvq-llm/kernels", "llvq-cuda/kernels", "llvq-llm/tests/fixtures/dflash2-tiny", "docs/brand/ascii"] {
+            for e in std::fs::read_dir(root.join(dir)).unwrap_or_else(|e| panic!("{dir}: {e}")) {
+                let p = e.unwrap().path();
+                let text = matches!(
+                    p.extension().and_then(|x| x.to_str()),
+                    Some("cu" | "cuh" | "metal" | "json" | "txt" | "ansi")
+                );
+                if text {
+                    let b = std::fs::read(&p).unwrap();
+                    assert!(!b.contains(&b'\r'), "{} holds a carriage return: {fix}", p.display());
+                    seen += 1;
+                }
+            }
+        }
+        assert!(seen > 100, "only {seen} text files read: the directories moved");
+    }
 
     /// The six served units, sha256 of their text as the card logs print it and the journals cite it
     /// (`docs/mesures/inkling-copy-cuda-2026-12-12.txt` line 61): a change to a kernel source, a define or the order

@@ -1863,3 +1863,14 @@ O13, the number the long-context speed phase took on main the next day.
   gates. That code added no system call, so `llvq-platform` is unchanged.
 - The Mac and Linux gates, the four Windows type-checks and the Mac bit-identity gates on the real Inkling 2 Mini model
   hold on the merge. Nothing has run on Windows; `windows.md` stays UNVERIFIED.
+
+## 2026-12-13. Windows, the first CI run: the CPU build runs, 11 tests failed on four causes; $0
+
+- The `windows` job built `llvq.exe` under MSVC, ran `llvq --version` and passed the Win32 tests of `llvq-platform`.
+  Of the library tests, 11 failed: 7 on CRLF line endings from the runner's `core.autocrlf=true` (kernel hashes, a
+  fixture, the banner), 2 because a Windows directory became a Hub repo id (a product defect), 1 on a Unix rule that
+  asked the host whether `/h` is absolute, and 1 on a 5 ns instant a Windows clock cannot hold.
+- Fixed on `windows/ci-fix-2026-12-13`: a `.gitattributes` that checks out LF on every OS, with a test that refuses a
+  carriage return in any kernel text by file name; Windows path shapes read as directories on every OS; the Unix rule
+  judged on the text; the test instant at 500 ns. No hash moved on the Mac, and no test was gated off Windows. The
+  rerun on Windows is pending. Journal: [windows-ci-first-run](mesures/windows-ci-first-run-2026-12-13.txt).

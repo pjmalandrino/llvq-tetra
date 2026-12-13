@@ -1,0 +1,104 @@
+================================================================================
+Windows, the first CI run: the CPU build runs, 11 tests failed, 5 causes fixed
+2026-12-13. CI run 49127023346, job 151121070634 ("Windows CPU build and fast
+tests (windows-latest)"), commit e8c7e2a4, branch
+debit/inkling-nuit-refacto-2026-12-12 (pull request 67). Fixes on branch
+windows/ci-fix-2026-12-13, on the Mac. $0.
+================================================================================
+
+WHAT THE RUN SHOWED                                    [measured, by CI only]
+  `windows-types` (ubuntu): the four type-checks pass.
+  `windows` (windows-latest):
+    cargo build --locked -p llvq-runtime --bin llvq        passes (MSVC: ring,
+                                                           onig_sys, zstd-sys)
+    target/debug/llvq.exe --version                        passes
+    cargo test --locked --no-fail-fast
+      -p llvq-platform -p llvq-runtime -p llvq-llm --lib
+        llvq-llm lib       334 passed  8 failed  6 ignored
+        llvq-platform lib   18 passed  1 failed
+        llvq-runtime lib    90 passed  2 failed  1 ignored
+    python ops/check_os_gates.py                           skipped (step after
+                                                           a failed step)
+  Passed on Windows, among others: the_constants_match_windows_sys,
+  this_process_can_opt_out, positioned_reads_private_files_and_identity
+  (read_exact_at through seek_read).
+
+THE 11 FAILURES, CAUSE AND FIX
+  1. Line endings, 7 tests. The runner's git has core.autocrlf=true and the
+     repository had no .gitattributes, so the checkout wrote CRLF.
+     Evidence: banner::tests::the_banner_is_the_brand_file, right side
+     "   /\\\r\n  //\\\\\r\n ...", read by include_str! from
+     docs/brand/ascii/banner.txt.
+       llvq-llm  inkling::units::tests::units_are_pinned
+                   glue unit sha256 02a0cc11..., pinned 83b2073f
+       llvq-llm  inkling::pick_cuda::tests::the_pick_unit_is_pinned
+                   c7d3051f..., pinned eb09c1d8
+       llvq-llm  inkling::levers::tests::every_job_configuration_selects_
+                   what_it_selected_before (attn a8278c39 against 52fcac0a)
+       llvq-llm  inkling::levers::tests::the_served_spec_selects_a_recorded_
+                   configuration
+       llvq-llm  inkling::levers_recorded::tests::the_recording_names_the_
+                   units_compiled_today
+       llvq-llm  inkling::dflash2::tests::another_dflash2_config_is_refused
+                   panic "48": the fixture config.json holds "48\r\n", not
+                   "48\n"
+       llvq-runtime  banner::tests::the_banner_is_the_brand_file
+     Beyond the tests: the hash names the NVRTC unit and the module cache, so
+     a Windows build would have compiled other kernel bytes than Linux.
+     Fix: .gitattributes, `* text=auto eol=lf`, and `text eol=lf` forced on
+     every file `include_str!` names (searched; no `include_bytes!` exists).
+     The two CSVs committed with CRLF (docs/data/knee-seeds.csv,
+     docs/data/tetra-schur-pilot-2026-09-14.csv) are `-text`, kept as
+     committed. On the Mac, `git add --renormalize .` stages nothing.
+     New test inkling::units::tests::no_embedded_text_carries_a_carriage_return
+     refuses a CR in the embedded units and in every .cu, .cuh, .metal, .json,
+     .txt, .ansi of llvq-llm/kernels, llvq-cuda/kernels, the dflash2 fixture
+     and docs/brand/ascii (111 files), naming the file.
+     Mutant: one CR added to llvq-llm/kernels/ink_scores.cu (a file the units
+     constants do not hold) turns it red, naming the file.
+
+  2. Loader, 2 tests: loader::tests::a_local_directory_serves_a_single_shard
+     and ..._a_sharded_checkpoint. Evidence: "request error:
+     https://huggingface.co/C:/Users/RUNNER~1/AppData/Local/Temp/llvq_loader_
+     single_.../resolve/main/config.json: status code 404". A product defect:
+     `Source::parse` knew only Unix path shapes, so a Windows directory became
+     a repo id. Fix: `is_path` adds `.\`, `..\`, `~\` and every non-relative
+     form of llvq_platform::paths::classify (drive, drive-relative, UNC,
+     verbatim, device, rooted), on every OS; `~\` expands like `~/`. A repo id
+     holds no `:` and no `\`, so no legal id is captured.
+     New test loader::tests::windows_path_shapes_resolve_local, on every OS.
+     Mutant: the classify arm replaced by `starts_with('/')` turns it red
+     ("C:\model should have been a path").
+
+  3. llvq-platform, 1 test: dirs::tests::unix_answers_are_the_ones_before_
+     this_crate. Evidence: left Err("there is no absolute XDG_CACHE_HOME or
+     HOME to default to"), right Ok("/h/.cache"). The Unix rule judged
+     absoluteness with the host's Path::is_absolute, and on Windows "/h" has
+     no drive. Fix: a leading `/`, judged on the text, which is what
+     is_absolute answers on a Unix host, so nothing changes on Unix and the
+     test runs on every OS. No test was gated. Mutant: `unix_absolute`
+     answering `!v.is_empty()` turns the test red.
+
+  4. llvq-runtime, 1 test: api::tests::rfc3339_matches_known_instants.
+     Evidence: left "2000-02-29T00:00:00.000000000Z", right "...000000005Z".
+     A Windows SystemTime counts 100 ns ticks, so EPOCH + 5 ns is EPOCH; the
+     formatter is right. Fix: the test instant is 500 ns, representable on
+     every OS, and still checks the nine-digit padding.
+
+GATES ON THE MAC, AFTER THE FIXES                                    [measured]
+  cargo test -p llvq-llm --features metal --lib   1 line   358 passed 0 failed
+      units_are_pinned passes with its hashes unchanged
+  cargo test -p llvq-runtime                     16 lines  170 passed 0 failed
+  cargo test -p llvq-platform                     2 lines   17 passed 0 failed
+  cargo clippy --all-targets                      exit 0, 0 warnings
+  ops/check-linux-cuda.sh clippy --locked, llvq-cuda, llvq-llm cuda,
+    llvq-runtime cuda                             exit 0, 0 warnings each
+  ops/check-windows-types.sh clippy --locked, CLIPPY_FLAGS="-D warnings",
+    the four configurations of ci.yml             exit 0, 0 warnings each
+  python3 ops/check_os_gates.py                   exit 0, 3 lines listed
+  ops/check_big_files.py, ops/test_ci_changes.py  pass (37 of 37)
+
+WHAT ONLY THE NEXT CI RUN SETTLES
+  The 11 tests above, and the new carriage-return test, on windows-latest.
+  python ops/check_os_gates.py on Windows (skipped this run).
+  Nothing about CUDA, speed or install.ps1: docs/windows.md §5 steps 3 to 12.
