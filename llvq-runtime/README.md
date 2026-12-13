@@ -219,7 +219,9 @@ the `candle` stack, a file set with no `tables`, or a missing drafter. Each pass
 drafter and copies of the prompt behind the copy gate (`copy-gate+head`), with the auto rule `TUNED`
 (`5,0.8,0,0,8,0`) on the wide and shared rows kernels, the arm `inkrun` measured. The tokens are those of one
 step a token, and each pass's tokens stream as soon as it is verified. A temperature above zero decodes one
-token a step. The drafter takes 0.636 GB more on the card (*measured* by `inkrun`). After a prefix load its
+token a step. On one L40S it decodes an edit at 176.9 tok/s against 67.0 without it, reasoning at 124.5 against
+71.8, code at 86.5 against 72.0 and chat at 79.0 against 71.9, with the same answers, for a peak of 10.51 GiB
+against 9.85 (*measured*, [inkling-perf](../docs/mesures/inkling-perf-2026-12-13.txt)). After a prefix load its
 context starts at the loaded point, so its drafts are weaker until the turn ends; the tokens do not change.
 
 opencode, with the configuration shape its version 1.18.20 reads (`opencode.json`):

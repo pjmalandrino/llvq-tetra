@@ -1706,3 +1706,19 @@ O13, the number the long-context speed phase took on main the next day.
   when they are set; the seven CUDA switches stay process-wide. `docs/inkrun.md` sorts `inkrun`'s flags into served
   options and one-measurement flags. New card scripts source `ops/jobs/lib-card.sh` for their preflight; the 32
   earlier ones are named by stamped preregs and are left as they ran.
+
+## 2026-12-13. Inkling 2 Mini on CUDA: the server decodes speculatively behind an option, with the plain answers; $0.85
+
+- `llvq serve --speculative on` runs the auto loop (`TUNED`, `copy-gate+head`, wide and shared rows kernels) for
+  greedy Inkling 2 answers on CUDA, with the drafter named by `mtp` and `mtp_config` in the local file. It is off by
+  default. On one L40S it decodes an edit at 176.9 tok/s (x2.637 over the plain server), reasoning at 124.5
+  (x1.735), code at 86.5 (x1.202) and chat at 79.0 (x1.099). All 30 answers equal the plain server's, and the peak
+  is 10.51 GiB against 9.85 (*measured*, job 6b1df4ff83f78225c4a1f0ab, prereg d4da0c76,
+  [inkling-perf](mesures/inkling-perf-2026-12-13.txt)). Kept by its rule; the default is the operator's decision.
+- The head's ledger (seventh field of `--spec-auto`) is dropped: w0 at 2,000 positions moves +0.002 against a +0.03
+  bar, so `TUNED` stays the only rule (`ETAT.md` §6).
+- The greedy pick on the card (`inkrun --device-pick on`) is kept off by default: x1.012 on plain decoding and
+  x1.018 to x1.029 on the auto loop, with the same tokens.
+- Replaced in `ETAT.md` §2, `CLAUDE.md` and claim D6: Inkling's speculative decoding was a bench that `llvq serve`
+  did not run, read in `ETAT.md` as reasoning at 135.1 tok/s against 72.5 plain on the L40S
+  ([inkling-nuit-cuda](mesures/inkling-nuit-cuda-2026-12-12.txt) section 14).

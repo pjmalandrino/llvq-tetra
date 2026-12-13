@@ -95,6 +95,28 @@ which Metal refuses. The MLX prototype decodes 93.9 (*measured*, [metal-nuit](me
 and the PR go together, from a fork; the drafts are in `upstream/transformers-llvq-tetra/`
 ([`plan-transformers.md`](plan-transformers.md)).
 
+### 2.10 Inkling 2 Mini throughput on CUDA, after the speculative server
+
+The speculative server decodes the plain server's answers x1.099 to x2.637 faster on an L40S, behind
+`llvq serve --speculative on`, off by default (*measured*, [inkling-perf](mesures/inkling-perf-2026-12-13.txt);
+[`ETAT.md`](ETAT.md) §2 and §5). Four study leads remain, each off by default until its gate passes. The costs are
+*estimated* from that job, 28 minutes billed for about $0.85 on an L40S, and from the lead's study
+(`docs/archive/runtime-optimisation-2026-12-12.md`).
+
+- **The code ratio of the server against the bench.** The server reads code at x1.202 and `inkrun` at x1.383 in the
+  same job (CERVEAU N10). **Gate**: the server's prompt ids for the code prompts compared with `inkrun`'s, then
+  `inkrun` run on the server's ids; the cause is named when one arm's ratio moves inside the other's range.
+  **Cost**: $0 for the ids on the Mac, about $0.30 for one `inkrun` arm on an L4 (*estimated*).
+- **The prefix cache on CUDA** (lead 5 of the study). Off on CUDA, where it has not run. **Gate**: cold, saved and
+  loaded reads give the same answer, as on the Mac, and the first token after a long static block falls; then the
+  default on CUDA is the operator's word. **Cost**: half a day of code, one L4 job of about $0.15 (*estimated*).
+- **The drafter's O(context) copies** (lead 9). Two copies of the drafter's cache a pass, 25.4 MB at 2,000 positions.
+  **Gate**: the drafter's own bits equal the old path's, the tokens equal, and the auto loop x1.01 or more at a long
+  prompt. **Cost**: one day of code, one L4 job of about $0.15 (*estimated*).
+- **Speculative sampling at a temperature above 0.** A sampled answer decodes one token a step today. **Gate**: a
+  host test that the accepted tokens follow the plain sampler's distribution, then a server A/B at a fixed seed with
+  the sampled kinds at x1.1 or more. **Cost**: several days of code, one L40S job under $1 (*estimated*).
+
 ## 3. Debt
 
 - `[workspace.lints.rust] unsafe_code = "forbid"` on the five core crates. `#![forbid]` in a `lib.rs` does not cover
@@ -143,3 +165,5 @@ and the PR go together, from a fork; the drafts are in `upstream/transformers-ll
 | the next venue for paper 2 | preprint only |
 | a harder reasoning test, about $3 to $5 at 4B | not done |
 | `ots upgrade` after each new stamp | stamps sit un-upgraded |
+| `llvq serve --speculative on` by default for Inkling 2 Mini on CUDA | off |
+| the greedy pick on the card by default (`--device-pick`) | off |

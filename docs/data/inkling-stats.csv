@@ -157,3 +157,16 @@ date,seq,card,metric,value,unit,label,config,job_id
 2026-12-12,1,mac,spec_copy_follow_tok_s_edit,33.7,tok/s,measured,bench not served; inkspec copy-follow; M3 Max; plain 26.2 (journal inkling-recopie-mac-2026-12-12),
 2026-12-12,1,mac,spec_copy_follow_ratio_edit,1.298,x,measured,bench not served; copy-follow over plain; 2400 tokens,
 2026-12-12,1,mac,mem_peak_plain_gb,15.016,GB,measured,inkspec plain only; peak footprint,
+2026-12-13,1,l40s,serve_plain_tok_s_edit,67.03,tok/s,measured,llvq serve plain; TypeScript edit; 2400 new tokens; median of 3 (journal inkling-perf-2026-12-13 lead 3),6b1df4ff83f78225c4a1f0ab
+2026-12-13,1,l40s,serve_plain_tok_s_reasoning,71.76,tok/s,measured,llvq serve plain; held-out prompts,6b1df4ff83f78225c4a1f0ab
+2026-12-13,1,l40s,serve_spec_tok_s_edit,176.88,tok/s,measured,llvq serve --speculative on (off by default); TUNED copy-gate+head; 30 of 30 answers equal to plain,6b1df4ff83f78225c4a1f0ab
+2026-12-13,1,l40s,serve_spec_tok_s_reasoning,124.52,tok/s,measured,llvq serve --speculative on (off by default),6b1df4ff83f78225c4a1f0ab
+2026-12-13,1,l40s,serve_spec_tok_s_code,86.53,tok/s,measured,llvq serve --speculative on (off by default),6b1df4ff83f78225c4a1f0ab
+2026-12-13,1,l40s,serve_spec_tok_s_chat,79.01,tok/s,measured,llvq serve --speculative on (off by default),6b1df4ff83f78225c4a1f0ab
+2026-12-13,1,l40s,serve_spec_ratio_edit,2.637,x,measured,llvq serve speculative over plain; round by round,6b1df4ff83f78225c4a1f0ab
+2026-12-13,1,l40s,serve_spec_ratio_reasoning,1.735,x,measured,llvq serve speculative over plain; round by round,6b1df4ff83f78225c4a1f0ab
+2026-12-13,1,l40s,serve_spec_ratio_code,1.202,x,measured,llvq serve speculative over plain; inkrun reads x1.383 in the same job (not compared as a gain),6b1df4ff83f78225c4a1f0ab
+2026-12-13,1,l40s,serve_spec_ratio_chat,1.099,x,measured,llvq serve speculative over plain; round by round,6b1df4ff83f78225c4a1f0ab
+2026-12-13,1,l40s,serve_peak_plain_gib,9.85,GiB,measured,llvq serve plain; nvidia-smi memory.used polled every 250 ms,6b1df4ff83f78225c4a1f0ab
+2026-12-13,1,l40s,serve_peak_spec_gib,10.51,GiB,measured,llvq serve --speculative on; nvidia-smi memory.used polled every 250 ms,6b1df4ff83f78225c4a1f0ab
+2026-12-13,1,l40s,device_pick_ratio_auto_reasoning,1.029,x,measured,bench not served; inkrun --device-pick on over off; auto loop; same tokens,6b1df4ff83f78225c4a1f0ab
