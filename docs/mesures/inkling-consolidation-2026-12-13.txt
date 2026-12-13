@@ -1,0 +1,42 @@
+CONSOLIDATION OF THE DAY'S CODE, 2026-12-13
+Branch debit/inkling-consolidation-2026-12-13, from 2961f724. Audit docs/archive/audit-code-2026-12-13.md (43b88317,
+written before any fix; closing table appended at the end). Mac only, M3 Max, $0. No job launched, nothing pushed.
+
+RESULT
+  57 findings: 3 blockers, 25 should, 29 could. 26 fixed, among them blockers A1 (reassessed should: the nucleus
+  already drops what the plain draw's f32 sum absorbs) and D2; D1 (the erratum) lives on debit/inkling-perf-2026-12-13
+  and is left to the operator with that merge. No served default, kernel text, NVRTC unit hash, stamped prereg or
+  earlier journal changed (git diff 2961f724..HEAD empty on llvq-llm/kernels, llvq-cuda, units.rs,
+  levers_recorded.rs, proofs, configs).
+
+COMMITS
+  43b88317 audit, alone.
+  4266079a merge of debit/inkling-nuit-refacto-2026-12-12 (45ecc71a, 9efb6b8f): D2.
+  5a41a9e3 decode: A1, A2, A5, F1, F2, F4.
+  ab4f5a50 drafters: A3, A4, A6, A7.        1eba34df inkspec: B3, B9 (and A6's two inkspec loads).
+  eb43bd5b llvq serve options: B1, B2, B6, B7, B8, A1 (README).
+  493f9956 comments: B5, A10, A11.          e8041126 living documents: B4, B11, D5, D13, D14.
+  983837fd two clippy warnings of the new tests.
+
+MUTANTS (one site each, applied and counted, seen red, restored)
+  A2 or_back_to without rollback; A5 the check removed from generate_sampled; F1 the stop not checked inside an
+  accepted run (fixed loop); A3 the floor not raised by append; A4 the context check removed in the head, then in
+  DFlash2; A7 the conv_group check removed; B3 only() accepting every key; B2 the build check, then the
+  --speculative off check, made to pass; B1 spec_options_without_loop always passing. All red.
+
+GATES (HEAD 983837fd unless named)
+  cargo test (workspace, debug): 219 `test result:` lines, 1,742 passed, 0 failed, 171 ignored (at e8041126).
+  cargo test -p llvq-llm --features metal: 90 lines, 891 passed, 0 failed, 80 ignored (at e8041126).
+  cargo test -p llvq-runtime: 16 lines, 170 passed, 0 failed, 3 ignored; with --features metal: 18 lines, 178
+  passed, 0 failed, 3 ignored.
+  units_are_pinned, the_recording_names_the_units_compiled_today, the_served_spec_selects_a_recorded_configuration:
+  pass, unchanged.
+  cargo clippy --all-targets: 0 warnings; -p llvq-llm -p llvq-runtime --features metal: 0 warnings.
+  ops/check-linux-cuda.sh clippy: llvq-cuda, llvq-llm --features cuda, llvq-runtime --features cuda, 0 warnings each.
+  ops/check_big_files.py passes; ops/check_image_lists.py passes (13 mutants); ops/test_ci_changes.py 37 of 37.
+  DRY_RUN=1 ops/jobs/inkling-refactor-gate.sh (the only job script this branch changed, by the merge): parses,
+  under 120,000 bytes, image lists agree.
+  Real model, release build of 983837fd, one guard hold (load average 11.8 at the start, other sessions' builds;
+  no other process held the model): inkverify xident 0:500 and 0:8190 at 2, 4, 8 rows, every pair equal. Twins:
+  attn_dense 7 passed, attn_scores 5, glue 8, decode_kernels 2. inkrun 257 steps, levers alternated with all off:
+  logits sha256 acc472f20aea922d. inkspec ident: 21 same, 0 different.

@@ -142,3 +142,61 @@ The served options of the day, where each default is stated:
 | F7 | could | `llvq-runtime/src/inkling.rs:2592-2629`, `:2633-2676`; `:3169`, `:3197` | Two pairs of near-duplicate tests; the `Scripted` model hard-codes `AutoK::TUNED` and `"copy-gate+head"` instead of the served constants, so a change of the served rule is not followed by the host tests. | Left. |
 
 Count: **3 blockers, 25 should, 29 could**, 57 findings (the five E rows counted as could).
+
+## 2. Closing table
+
+Written after the fixes. Every fix carries a host test; where it adds a guarantee, a one-site mutant was applied,
+counted, seen red and restored. "Left" gives the reason and the estimated days of work.
+
+One severity changed on fixing. **A1** is a should, not a blocker: the nucleus already leaves out every token the
+plain draw's f32 sum absorbs (`an_absorbed_token_is_outside_p_as_outside_the_plain_draw`), so the two paths differ by
+the running sum's rounding, about 2^-24 of the kept mass a token, never by a whole token. The claim is scoped to that.
+
+| id | status |
+|---|---|
+| A1 | fixed in 5a41a9e3 (module doc, test) and eb43bd5b (README) |
+| A2 | fixed in 5a41a9e3; mutant: no rollback on error, red |
+| A3 | fixed in ab4f5a50; mutant: the floor not raised by `append`, red |
+| A4 | fixed in ab4f5a50; mutants: the context check removed in the head, then in DFlash2, each red |
+| A5 | fixed in 5a41a9e3; mutant: the check removed from `generate_sampled`, red |
+| A6 | fixed in ab4f5a50 (`check_target`, `llvq serve` and `inkrun`) and 1eba34df (`inkspec`'s two loads) |
+| A7 | fixed in ab4f5a50; mutant: the group check removed, red |
+| A8 | left: latent, the engine starts a chain before every draft; a test needs an `InkFns` fixture (0.25 day) |
+| A9 | left: a load refusal or a clamp on the CUDA path, checked only on the card (0.25 day) |
+| A10 | fixed in 493f9956 (documented one-device); keying by ordinal left until a second device is served |
+| A11 | fixed in 493f9956 |
+| B1 | fixed in eb43bd5b; mutant: `spec_options_without_loop` always passing, red. The call in `load_local` has no host test (it needs a model) |
+| B2 | fixed in eb43bd5b; mutants: the build check and the `--speculative off` check made to pass, each red |
+| B3 | fixed in 1eba34df; mutant: `only` accepting every key, red |
+| B4 | documents fixed in e8041126; the default itself is the operator's, and the job `inkling-sampling` decides it |
+| B5 | fixed in 493f9956 (the doc); the rename touches `levers_recorded.rs`, left (0.25 day, operator) |
+| B6, B7, B8 | fixed in eb43bd5b |
+| B9 | fixed in 1eba34df |
+| B10 | left: the word is in every prefix key on disk |
+| B11 | fixed in e8041126 (`HISTORIQUE.md`) |
+| B12 | left: a server that loads both families is legitimate |
+| B13 | left: one served form read by the three binaries (1 day) |
+| C1 | left: helpers half a day, one verifier loop 1-2 days, gated on the pass-log identity tests |
+| C2 | half done by B2 (one checked function); one options struct in place of seven `OnceLock`s left (1 day) |
+| C3, C4, C5, C6 | left: no defect; C4 half a day, the others under a quarter day each |
+| D1 | left: the erratum is on `8ebfcc86`, not here; apply section 0's correction with that merge (operator) |
+| D2 | fixed in 4266079a (merge of `9efb6b8f`, `jobs.csv` resolved by job id) |
+| D3 | left: the operator decides the int8 default against `inkling-serve-q8`, then one merge (half a day) |
+| D4 | left: `CLAUDE.md` is the operator's file; the sentence to replace is at lines 71-72 |
+| D5 | fixed in e8041126 |
+| D6, D7 | left with D3: `8ebfcc86` rewrites both places |
+| D8, D9 | left: scripts of finished, stamped jobs; fixed in `lib-card.sh` with D10 before any rerun |
+| D10, D11 | left: `card_server_form` and `card_inkrun_served` in `lib-card.sh`, shipped in `PRE`, called in `serve()` and `run()` (1 day) |
+| D12 | left: the script of the job running now |
+| D13, D14 | fixed in e8041126 |
+| D15 | left: the running job's guard reads the line |
+| E1-E5 | for the operator, nothing removed |
+| F1, F2, F4 | fixed in 5a41a9e3; F1's mutant: the stop not checked inside an accepted run, red |
+| F3 | left: 40,000 toy generations a rule; whether E1 and E2 stay decides two of them (0.25 day) |
+| F5 | left (0.25 day) |
+| F6 | left: CUDA code is tested by the card gates; a host twin of `CudaTarget` is days |
+| F7 | left (0.25 day) |
+
+Fixed: 26 of 57, among them two of the three blockers (A1, D2; D1's file is on another branch) and 14 of the 25
+should. The
+gates' counts are in [inkling-consolidation](../mesures/inkling-consolidation-2026-12-13.txt).
