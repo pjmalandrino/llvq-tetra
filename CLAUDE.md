@@ -65,15 +65,18 @@ The encoder runs offline once per model; the decoder runs at every matvec, in sh
 while thinking about the other. The derivations are locked by `classes_reproduce_theta_series` and
 `even_repair_matches_dp_reference`. `bin/fusedrun` is the kernel in the model, `bin/run` the dense demo.
 
-`llvq_llm::decode` is the one decode loop: a `Target` (Inkling on CUDA and Metal, Qwen's 4E chain verify, any
-`CausalLm` at one row), a `DraftSource` (the Inkling head, the context copy, the Qwen drafter) and a `Policy` (plain,
-fixed k, auto). Its token gate keeps every emitted token the target's own greedy pick. Speculative decoding is a
-bench (`inkrun`, `inkspec`, `specrun`) and, for Inkling on CUDA, the default of `llvq serve` for greedy answers when
-the local file names `mtp` and `mtp_config`, beside the int8 attention, also default there since 2026-12-13
-(`llvq-runtime/README.md`; `--speculative off`, `--attn-q8 off`). Its headline figures are the server's: an `inkrun`
-line that stands for the served model passes `--embed-tables <dir> --moe-rows batch --attn-bias device`, checked by
-`card_inkrun_served` in `ops/jobs/lib-card.sh`. `inkrun`'s `--device-pick on` and the seventh `--spec-auto` field
-(the head's ledger, dropped) are in `docs/inkrun.md`.
+`llvq_llm::decode` is the one decode loop: a `Target` (Inkling on CUDA and Metal, Qwen's 4E chain verify, any `CausalLm`
+at one row), a `DraftSource` (the Inkling block drafter, the head or DFlash2, the context copy, the Qwen drafter) and a
+`Policy` (plain, fixed k, auto). On a greedy answer its token gate keeps every emitted token the target's own pick.
+Speculative decoding is a bench (`inkrun`, `inkspec`, `specrun`) and, for Inkling on CUDA, the default of `llvq serve`
+when the local file names `mtp` and `mtp_config`: greedy answers through `TUNED` with `copy-gate+head`, the wide rows
+kernels and the pick on the card, sampled answers through lossless speculative sampling, all over the int8 attention,
+also the default there (keeping it is an open decision, `docs/ETAT.md` §5). The server's options (`--speculative`,
+`--speculative-sampling`, `--spec-rows`, `--device-pick`, `--spec-rule`, `--attn-q8`, `--p1`) and the local file's
+`"drafter"` are in `llvq-runtime/README.md`. Its headline figures are the server's: an `inkrun` line that stands for the
+served model passes `--embed-tables <dir> --moe-rows batch --attn-bias device`, checked by `card_inkrun_served` in
+`ops/jobs/lib-card.sh`. `inkrun`'s `--device-pick on` and the seventh `--spec-auto` field (the head's ledger, dropped)
+are in `docs/inkrun.md`.
 
 ## Commands
 
