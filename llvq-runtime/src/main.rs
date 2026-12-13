@@ -8,6 +8,7 @@
 //! llvq serve --attn-q8 off        Inkling 2's attention weights in BF16 (CUDA serves int8 g64 by default, class B)
 //! llvq serve --p1 five            the phase 1 levers of Inkling 2's decode step (CUDA; none by default)
 //! llvq serve --spec-rows wide      the rows kernels of Inkling 2's speculative passes (CUDA)
+//! llvq serve --device-pick on      the greedy picks of Inkling 2's speculative loop on the card (CUDA)
 //! llvq pull qwen3:4b               download, check size and sha256, register
 //! llvq pull qwen3:4b --from FILE   register a local copy, same checks, no network
 //! llvq run qwen3:4b                interactive chat; /bye leaves, /clear forgets
@@ -97,6 +98,13 @@ enum Cmd {
         /// named in the load's log.
         #[arg(long = "spec-rows", value_name = "wide|shared")]
         spec_rows: Option<String>,
+        /// Inkling 2 on CUDA, speculative: each greedy pick taken on the
+        /// card, one index a row read back instead of the row of logits (on),
+        /// or on the host (off). The same tokens. Answers at a temperature
+        /// above zero read their rows on the host whatever this says.
+        /// Default: the served form, named in the load's log.
+        #[arg(long = "device-pick", value_name = "on|off")]
+        device_pick: Option<String>,
     },
     /// Download a model of the library, check its size and sha256, register it.
     Pull {
@@ -562,11 +570,12 @@ struct InkOpts<'a> {
     attn_q8: Option<&'a str>,
     p1: Option<&'a str>,
     spec_rows: Option<&'a str>,
+    device_pick: Option<&'a str>,
 }
 
 fn serve(local: &[std::path::PathBuf], prefix_cache: Option<&str>, prefix_cache_max: Option<&str>, ink: InkOpts) -> anyhow::Result<()> {
     use llvq_runtime::prefix;
-    let InkOpts { attn_window, speculative, attn_q8, p1, spec_rows } = ink;
+    let InkOpts { attn_window, speculative, attn_q8, p1, spec_rows, device_pick } = ink;
     let window = attn_window.map(llvq_runtime::inkling::parse_attn_window).transpose().map_err(anyhow::Error::msg)?;
     llvq_runtime::inkling::set_attn_window(window.unwrap_or_default());
     let spec = speculative.map(llvq_runtime::inkling::parse_speculative).transpose().map_err(anyhow::Error::msg)?;
@@ -603,6 +612,14 @@ fn serve(local: &[std::path::PathBuf], prefix_cache: Option<&str>, prefix_cache_
     );
     anyhow::ensure!(rows.is_none() || spec != Some(false), "--spec-rows with --speculative off: the plain loop runs no rows pass");
     llvq_runtime::inkling::set_spec_rows(rows);
+    let pick = device_pick.map(llvq_runtime::inkling::parse_device_pick).transpose().map_err(anyhow::Error::msg)?;
+    anyhow::ensure!(
+        pick.is_none() || Backend::of_build() == Backend::Cuda,
+        "--device-pick: the pick kernel runs on CUDA only, and this build is {}",
+        Backend::of_build().label()
+    );
+    anyhow::ensure!(pick.is_none() || spec != Some(false), "--device-pick with --speculative off: it serves the speculative loop's picks");
+    llvq_runtime::inkling::set_device_pick(pick);
     let enabled = prefix_cache.map(prefix::parse_switch).transpose().map_err(anyhow::Error::msg)?;
     let max_bytes = match prefix_cache_max {
         Some(v) => prefix::parse_size(v).map_err(anyhow::Error::msg)?,
@@ -649,7 +666,7 @@ fn main() -> anyhow::Result<()> {
             Cli::command().print_help()?;
             Ok(())
         }
-        Some(Cmd::Serve { local, prefix_cache, prefix_cache_max, attn_window, speculative, attn_q8, p1, spec_rows }) => serve(
+        Some(Cmd::Serve { local, prefix_cache, prefix_cache_max, attn_window, speculative, attn_q8, p1, spec_rows, device_pick }) => serve(
             &local,
             prefix_cache.as_deref(),
             prefix_cache_max.as_deref(),
@@ -659,6 +676,7 @@ fn main() -> anyhow::Result<()> {
                 attn_q8: attn_q8.as_deref(),
                 p1: p1.as_deref(),
                 spec_rows: spec_rows.as_deref(),
+                device_pick: device_pick.as_deref(),
             },
         ),
         Some(Cmd::Pull { model, from }) => pull(&client, &model, from),

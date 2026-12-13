@@ -171,17 +171,41 @@ impl SpecRows {
     }
 }
 
+/// Whether the server's speculative loop picks its greedy tokens on the card (`llvq serve --device-pick`,
+/// [`Levers::device_pick`]) when the option is not given.
+pub const DEVICE_PICK_SERVED: bool = false;
+
 /// How the server's speculative loop runs (`llvq serve`, `Inkling::decode_served_spec`): one value a model, set at
 /// load from the server's options. Each field keeps the tokens of the plain loop.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ServedSpec {
     /// The rows kernels of every rows pass.
     pub rows: SpecRows,
+    /// Every greedy pick of the loop on the card ([`Levers::device_pick`]): one u32 a row read back, the rows of a
+    /// pass in one launch and one read. The loop is greedy by construction; a sampled decoding reads full rows and
+    /// never runs under it.
+    pub device_pick: bool,
 }
 
 impl ServedSpec {
     /// What the server runs when no option is given.
-    pub const SERVED: ServedSpec = ServedSpec { rows: SpecRows::SERVED };
+    pub const SERVED: ServedSpec = ServedSpec { rows: SpecRows::SERVED, device_pick: DEVICE_PICK_SERVED };
+
+    /// The levers of the loop: the model's `lv` with this form's rows kernels and pick.
+    pub fn levers(&self, lv: Levers) -> Levers {
+        Levers { rows: self.rows.levers(), device_pick: self.device_pick, ..lv }
+    }
+
+    /// This form for a sampled decoding: the device pick ignored, by name, because a sampler reads whole rows of
+    /// logits and the pick reads back one index a row. Every other field kept.
+    pub fn sampled(&self) -> ServedSpec {
+        ServedSpec { device_pick: false, ..*self }
+    }
+
+    /// The configuration name `levers_recorded.rs` gives this form.
+    pub fn recorded_name(&self) -> String {
+        format!("served spec {}{}", self.rows.name(), if self.device_pick { ", device pick" } else { "" })
+    }
 }
 
 impl Default for ServedSpec {
@@ -193,7 +217,7 @@ impl Default for ServedSpec {
 #[cfg(test)]
 mod tests {
     use super::super::levers_recorded::RECORDED;
-    use super::super::units::{attn, glue, AttnUnit, DRAFT_CU};
+    use super::super::units::{attn, glue, AttnUnit, DRAFT_CU, PICK_CU};
     use super::*;
 
     /// What a configuration selects, site by site, composed from the functions the CUDA path calls; `rows` when an
@@ -217,6 +241,9 @@ mod tests {
             ("glue top8", if lv.p1_on(p1::TOP8) { "p1_top8" } else { "glue_top8" }.to_string()),
             ("moe rotations", if lv.p1_on(p1::ROTREG) { "moe_rot_p1" } else { "moe_rot" }.to_string()),
         ];
+        if lv.device_pick {
+            v.push(("pick", "pk_first_max".to_string()));
+        }
         if rows {
             let (products, out, packed) = lv.attn_rows_form(q8).kernels();
             let pack = if packed { "ad_pack_rows " } else { "" };
@@ -246,6 +273,9 @@ mod tests {
         if lv.p1 != 0 {
             v.push(("phase 1 glue", hash(glue(true))));
         }
+        if lv.device_pick {
+            v.push(("pick", hash(PICK_CU.to_string())));
+        }
         v
     }
 
@@ -262,8 +292,10 @@ mod tests {
             ("base auto", Levers { rows: auto, ..Levers::SERVED }, true, false, true),
             ("q8five plain", q8five, false, true, false),
             ("q8five auto", Levers { rows: auto, ..q8five }, true, true, true),
-            ("served spec shared", served_spec(&with_rows(SpecRows::Shared)), true, true, true),
-            ("served spec wide", served_spec(&with_rows(SpecRows::Wide)), true, true, true),
+            ("served spec shared", served_spec(&form(SpecRows::Shared, false)), true, true, true),
+            ("served spec wide", served_spec(&form(SpecRows::Wide, false)), true, true, true),
+            ("served spec shared, device pick", served_spec(&form(SpecRows::Shared, true)), true, true, true),
+            ("served spec wide, device pick", served_spec(&form(SpecRows::Wide, true)), true, true, true),
         ];
         assert_eq!(configs.len(), RECORDED.len());
         for ((name, lv, rows, q8, draft), r) in configs.into_iter().zip(&RECORDED) {
@@ -276,17 +308,15 @@ mod tests {
         }
     }
 
-    /// The served speculative form with the rows form `r`, the other fields served.
-    fn with_rows(r: SpecRows) -> ServedSpec {
-        let mut s = ServedSpec::SERVED;
-        s.rows = r;
-        s
+    /// The served speculative form with the rows form `r` and the pick `device_pick`.
+    fn form(rows: SpecRows, device_pick: bool) -> ServedSpec {
+        ServedSpec { rows, device_pick }
     }
 
     /// The levers a rows pass of the server's speculative loop runs under `spec`, the model loaded as the server
-    /// loads it (int8 attention alone, no phase 1 lever): `Inkling::decode_served_spec` sets the rows kernels.
+    /// loads it (int8 attention alone, no phase 1 lever): `Inkling::decode_served_spec` sets them.
     fn served_spec(spec: &ServedSpec) -> Levers {
-        Levers { rows: spec.rows.levers(), ..Levers::SERVED }
+        spec.levers(Levers::SERVED)
     }
 
     /// The server's speculative form selects one recorded configuration, the one its name says: a change of the
@@ -294,7 +324,7 @@ mod tests {
     #[test]
     fn the_served_spec_selects_a_recorded_configuration() {
         let s = ServedSpec::SERVED;
-        let name = format!("served spec {}", s.rows.name());
+        let name = s.recorded_name();
         let r = RECORDED.iter().find(|r| r.config == name).unwrap_or_else(|| panic!("{name}: not recorded"));
         let want: Vec<(&str, String)> = r.kernels.iter().map(|&(s, k)| (s, k.to_string())).collect();
         assert_eq!(selection(&served_spec(&s), true, false, true), want, "{name}: kernels");
@@ -314,6 +344,18 @@ mod tests {
             assert_eq!(SpecRows::parse(v), None, "{v}");
         }
         assert_eq!(ServedSpec::default(), ServedSpec::SERVED);
+    }
+
+    /// A sampled decoding never runs under the device pick, whatever the form says; the rows kernels stay.
+    #[test]
+    fn a_sampled_decoding_reads_its_rows_on_the_host() {
+        for rows in [SpecRows::Wide, SpecRows::Shared] {
+            for device_pick in [false, true] {
+                let s = ServedSpec { rows, device_pick }.sampled();
+                assert!(!s.device_pick && !s.levers(Levers::SERVED).device_pick);
+                assert_eq!(s.rows, rows);
+            }
+        }
     }
 
     /// The served value is every lever off, and the default is the served value.

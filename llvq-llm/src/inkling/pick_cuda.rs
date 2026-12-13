@@ -141,6 +141,26 @@ mod tests {
         assert!(key(f32::NAN, 0) < key(f32::NEG_INFINITY, u32::MAX - 1));
     }
 
+    /// The kernel computes the replay's key and starts where the replay starts: each clause of [`key`] and of
+    /// [`key_first_max`] has its line in the unit, so the replay the test above checks is the kernel's arithmetic.
+    /// With the pin below, the kernel cannot drift from it unseen.
+    #[test]
+    fn the_kernel_computes_the_replays_key() {
+        let k = super::super::units::PICK_CU;
+        for line in [
+            "if (v != v) return 0ull;",
+            "if (b == 0x80000000u) b = 0u;",
+            "const u32 o = (b & 0x80000000u) ? ~b : (b | 0x80000000u);",
+            "return ((u64)o << 32) | (u64)(0xFFFFFFFFu - i);",
+            "u64 best = pk_key(__uint_as_float(0xFF800000u), 0u);",
+            "best = k > best ? k : best;",
+            "out[blockIdx.x] = 0xFFFFFFFFu - (u32)(best & 0xFFFFFFFFull);",
+        ] {
+            assert!(k.contains(line), "ink_pick.cu: no line {line:?}");
+        }
+        assert_eq!(f32::from_bits(0xFF80_0000), f32::NEG_INFINITY);
+    }
+
     /// The unit's text, pinned as `units_are_pinned` pins the served ones: a change to the kernel fails here first.
     #[test]
     fn the_pick_unit_is_pinned() {

@@ -43,7 +43,7 @@ pub mod pick_cuda;
 pub mod tables;
 pub mod units;
 pub mod levers;
-pub use levers::{Levers, RowsLevers, ServedSpec, SpecRows};
+pub use levers::{Levers, RowsLevers, ServedSpec, SpecRows, DEVICE_PICK_SERVED};
 #[cfg(test)]
 mod levers_recorded;
 #[cfg(all(target_os = "macos", feature = "metal"))]

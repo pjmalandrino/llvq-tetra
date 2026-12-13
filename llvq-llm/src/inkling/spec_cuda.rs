@@ -232,22 +232,35 @@ impl Inkling {
     }
 
     /// Compile the units of a rows pass under this model's [`super::ServedSpec`] ([`Self::served_spec`]) before any
-    /// request is timed: one pass of two rows on a throwaway cache, dropped (its rows undone). Set the form first.
+    /// request is timed: one pass of two rows on a throwaway cache, its picks taken as the loop takes them (the pick
+    /// unit compiled under `device_pick`), dropped (its rows undone). Set the form first.
     pub fn warm_rows(&self) -> Result<()> {
         let mut cache = self.new_cache();
         self.forward(&[1, 2], &mut cache, false, false)?;
-        let before = self.levers().rows;
-        self.set_rows_levers(self.served_spec().rows.levers());
-        let r = self.forward_rows(&[3, 4], &mut cache, &TAP_VISITS).map(drop);
-        self.set_rows_levers(before);
+        let r = self.with_served_spec(|| {
+            let f = self.forward_rows(&[3, 4], &mut cache, &TAP_VISITS)?;
+            self.picks(&f.logits).map(drop)
+        });
         r?;
         self.dev.synchronize()
     }
 
+    /// Run `f` under this model's [`super::ServedSpec`] (its rows kernels and its pick), then put the levers back.
+    fn with_served_spec<R>(&self, f: impl FnOnce() -> Result<R>) -> Result<R> {
+        let before = self.levers();
+        let lv = self.served_spec().levers(before);
+        self.set_rows_levers(lv.rows);
+        self.set_device_pick(lv.device_pick);
+        let r = f();
+        self.set_rows_levers(before.rows);
+        self.set_device_pick(before.device_pick);
+        r
+    }
+
     /// Greedy decoding after a prompt `cache` holds (read by [`Self::feed_tapped`], so `drafter` holds its taps):
     /// the decode engine's auto loop under [`AutoK::TUNED`] with [`Self::served_spec_sources`], on the rows kernels
-    /// of this model's [`super::ServedSpec`] ([`Self::served_spec`]), handing each pass's tokens to `sink`
-    /// ([`decode::decode_stream`]). `first` the
+    /// of this model's [`super::ServedSpec`] ([`Self::served_spec`]) and its pick (on the card under
+    /// `device_pick`, the same tokens), handing each pass's tokens to `sink` ([`decode::decode_stream`]). `first` the
     /// pick after the prompt, `text` the tokens the copy source reads (the prompt, every turn of it). The tokens are
     /// the plain loop's. A drafter that holds nothing (cut at a rollback it could not follow) drafts nothing: copies
     /// alone then. The cache afterwards holds what the passes committed.
@@ -266,19 +279,19 @@ impl Inkling {
         if drafter.held() == 0 {
             src = Sources { head: false, ..src };
         }
-        let before = self.levers().rows;
-        self.set_rows_levers(self.served_spec().rows.levers());
-        let g = decode::decode_stream(
-            &mut CudaTarget::new(self, cache, stop),
-            &mut CudaHead::new(drafter),
-            first,
-            text,
-            max_new,
-            Policy::Auto(AutoK::TUNED, src),
-            sink,
-        );
-        self.set_rows_levers(before);
-        g
+        // Greedy by construction: every pick of the loop is a first maximum, so the device pick may serve it. A
+        // sampled decoding is not this function and never runs under the served form's pick.
+        self.with_served_spec(|| {
+            decode::decode_stream(
+                &mut CudaTarget::new(self, cache, stop),
+                &mut CudaHead::new(drafter),
+                first,
+                text,
+                max_new,
+                Policy::Auto(AutoK::TUNED, src),
+                sink,
+            )
+        })
     }
 
     /// Plain greedy decoding: the prompt, then one served one-row step a token, up to `max_new` tokens or a token of

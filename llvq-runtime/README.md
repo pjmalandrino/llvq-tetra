@@ -226,11 +226,14 @@ token a step. On one L40S it decodes an edit at 176.9 tok/s against 67.0 without
 against 9.85 (*measured*, [inkling-perf](../docs/mesures/inkling-perf-2026-12-13.txt)). After a prefix load its
 context starts at the loaded point, so its drafts are weaker until the turn ends; the tokens do not change.
 
-One option chooses how the speculative loop runs, on CUDA only, and is refused by name with `--speculative off` or
-on another build. It keeps the tokens of one step a token; it changes time only.
+Two options choose how the speculative loop runs, on CUDA only, and are refused by name with `--speculative off` or
+on another build. Each keeps the tokens of one step a token; they change time only.
 
 - `llvq serve --spec-rows wide|shared`: the rows kernels that verify a pass, the wide ones, or the wide ones with
   each expert of the pass's rows read once for every row naming it (`shared`). Default: `shared`.
+- `llvq serve --device-pick on|off`: each greedy pick of the loop taken on the card, one index a row read back
+  instead of a row of 200,058 logits (`on`), or on the host (`off`). An answer at a temperature above zero reads its
+  rows on the host whatever this says. Default: `off`.
 
 Two more options choose how Inkling 2 computes on CUDA, under the fused stack. Each works with and without
 `--speculative on`, and each is refused by name on a load that cannot run it (a Metal or CPU build, the `candle`

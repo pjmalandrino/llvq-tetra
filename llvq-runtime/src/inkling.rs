@@ -752,6 +752,28 @@ pub fn set_spec_rows(asked: Option<llvq_llm::inkling::SpecRows>) {
     let _ = SPEC_ROWS.set(asked);
 }
 
+/// What `llvq serve --device-pick` sets: every greedy pick of Inkling 2's
+/// speculative loop on CUDA taken on the card (`on`, one u32 a row read
+/// back, `kernels/ink_pick.cu`) or on the host (`off`, the rows of logits
+/// read back). The same tokens either way. Greedy answers only: an answer at
+/// a temperature above zero reads its rows on the host whatever this says.
+/// `on` or `off`; any other value refused by name.
+pub fn parse_device_pick(v: &str) -> Result<bool, String> {
+    match v {
+        "on" => Ok(true),
+        "off" => Ok(false),
+        o => Err(format!("--device-pick {o:?}: on or off")),
+    }
+}
+
+static DEVICE_PICK: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
+
+/// Set what `--device-pick` asked for this process (`None`: not given),
+/// once, before any model loads.
+pub fn set_device_pick(asked: Option<bool>) {
+    let _ = DEVICE_PICK.set(asked);
+}
+
 /// How this process's speculative loop runs: each option asked, else the
 /// field of `ServedSpec::SERVED`. Read by a load that decodes speculatively.
 pub fn served_spec() -> llvq_llm::inkling::ServedSpec {
@@ -759,12 +781,19 @@ pub fn served_spec() -> llvq_llm::inkling::ServedSpec {
     if let Some(r) = SPEC_ROWS.get().copied().flatten() {
         s.rows = r;
     }
+    if let Some(p) = DEVICE_PICK.get().copied().flatten() {
+        s.device_pick = p;
+    }
     s
 }
 
 /// The speculative form as a load's line names it.
 pub fn spec_line(s: &llvq_llm::inkling::ServedSpec) -> String {
-    format!("rows kernels {}", s.rows.name())
+    format!(
+        "rows kernels {}, greedy picks {}",
+        s.rows.name(),
+        if s.device_pick { "on the card (sampled answers on the host)" } else { "on the host" }
+    )
 }
 
 /// The settings of a load that change the state it computes, beyond its
