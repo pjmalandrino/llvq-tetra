@@ -170,3 +170,20 @@ date,seq,card,metric,value,unit,label,config,job_id
 2026-12-13,1,l40s,serve_peak_plain_gib,9.85,GiB,measured,llvq serve plain; nvidia-smi memory.used polled every 250 ms,6b1df4ff83f78225c4a1f0ab
 2026-12-13,1,l40s,serve_peak_spec_gib,10.51,GiB,measured,llvq serve --speculative on; nvidia-smi memory.used polled every 250 ms,6b1df4ff83f78225c4a1f0ab
 2026-12-13,1,l40s,device_pick_ratio_auto_reasoning,1.029,x,measured,bench not served; inkrun --device-pick on over off; auto loop; same tokens,6b1df4ff83f78225c4a1f0ab
+2026-12-13,2,l40s,serve_plain_tok_s_reasoning,78.60,tok/s,measured,llvq serve plain; int8 attention; median of 3,6b1e7ed283f78225c4a2791c
+2026-12-13,2,l40s,serve_plain_tok_s_code,78.89,tok/s,measured,llvq serve plain; int8 attention,6b1e7ed283f78225c4a2791c
+2026-12-13,2,l40s,serve_plain_tok_s_chat,78.87,tok/s,measured,llvq serve plain; int8 attention,6b1e7ed283f78225c4a2791c
+2026-12-13,2,l40s,serve_plain_tok_s_edit,73.41,tok/s,measured,llvq serve plain; int8 attention; TypeScript edit,6b1e7ed283f78225c4a2791c
+2026-12-13,2,l40s,serve_spec_tok_s_reasoning,144.20,tok/s,measured,llvq serve wide rows + pick on the card + TUNED + int8 attention (arm s2; journal inkling-rows-2026-12-13); 30 of 30 answers equal to plain,6b1e7ed283f78225c4a2791c
+2026-12-13,2,l40s,serve_spec_tok_s_code,102.61,tok/s,measured,llvq serve wide rows + pick on the card + TUNED + int8 attention (arm s2; journal inkling-rows-2026-12-13),6b1e7ed283f78225c4a2791c
+2026-12-13,2,l40s,serve_spec_tok_s_chat,95.42,tok/s,measured,llvq serve wide rows + pick on the card + TUNED + int8 attention (arm s2; journal inkling-rows-2026-12-13),6b1e7ed283f78225c4a2791c
+2026-12-13,2,l40s,serve_spec_tok_s_edit,193.93,tok/s,measured,llvq serve wide rows + pick on the card + TUNED + int8 attention (arm s2; journal inkling-rows-2026-12-13); TypeScript edit,6b1e7ed283f78225c4a2791c
+2026-12-13,2,l40s,serve_spec_ratio_reasoning,1.836,x,measured,s2 over the plain server; round by round,6b1e7ed283f78225c4a2791c
+2026-12-13,2,l40s,serve_spec_ratio_code,1.300,x,measured,s2 over the plain server; round by round,6b1e7ed283f78225c4a2791c
+2026-12-13,2,l40s,serve_spec_ratio_chat,1.210,x,measured,s2 over the plain server; round by round,6b1e7ed283f78225c4a2791c
+2026-12-13,2,l40s,serve_spec_ratio_edit,2.644,x,measured,s2 over the plain server; round by round,6b1e7ed283f78225c4a2791c
+2026-12-13,2,l40s,serve_wide_over_shared_ratio_reasoning,1.087,x,measured,lever A: s1 over s0; KEEP,6b1e7ed283f78225c4a2791c
+2026-12-13,2,l40s,serve_device_pick_ratio_reasoning,1.037,x,measured,lever B: s2 over s1; KEEP,6b1e7ed283f78225c4a2791c
+2026-12-13,2,l40s,serve_steady_ratio_reasoning,0.986,x,measured,lever P: s3 over s2; DROP (48b24a85 reverted),6b1e7ed283f78225c4a2791c
+2026-12-13,2,l40s,serve_peak_plain_gib,9.25,GiB,measured,llvq serve plain; int8 attention; nvidia-smi every 250 ms,6b1e7ed283f78225c4a2791c
+2026-12-13,2,l40s,serve_peak_spec_gib,9.86,GiB,measured,arm s2; nvidia-smi every 250 ms,6b1e7ed283f78225c4a2791c

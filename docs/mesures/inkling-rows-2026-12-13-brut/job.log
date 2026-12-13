@@ -1,0 +1,152 @@
+NVIDIA L40S, 8.9, 46068 MiB, 0 MiB, 620.73.04
+Filesystem      Size  Used Avail Use% Mounted on
+overlay         347G   49G  298G  15% /
+overlay         347G   49G  298G  15% /
+== control 1: oracle on this backend ==
+Qwen/Qwen3-0.6B on Cuda(CudaDevice(DeviceId(1))) — max |Δhidden| = 0.000e0   (relative to max|h| = 8.550e1) → 0.000e0
+MATCH — the observable forward reproduces candle's Qwen3
+== control 2: inputs to local disk, at their pins ==
+Sun Dec 13 11:18:17 UTC 2026
+3d271ca52a039a63a68758520c0a8279f1f861016b32e0112221486239baf5ff  /scratch/inkling/config.json
+aaa23ae8b86c57c9198e102729cac6efcdb8fda2e42d4d8dd06bee50ce5576e8  /scratch/inkling/model.safetensors
+0f09e3e902b72965d8b2e146cda116b901273861a56ea13e2aeb5f886c216cdf  /scratch/inkling/tokens.json
+2d8d702ff0885dde9a46f3422d167ed13f65b1ea50892a9af2df0a4380cf5eb1  /scratch/inkling/codes.sha256
+7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6  /scratch/inkling/tokenizer.json
+cb26ce0c6145d35db52886b378185910b4adaf3de8024cb28e1e6f0062abcbb7  /scratch/inkling/tables/unembed.q4g64.llvqraw
+b7e9979f589a8a845215eeb8fecf5ed5a22e7685072b7bbdbddd45fee0bc027e  /scratch/inkling/tables/embed.q4g64.llvqraw
+7c3b651317f01f73bcf4e1dceba66ef8b7e1a1eac6bc171e882e690a4b10a1d2  /scratch/inkling/mtp.safetensors
+89ea14b9f41b5c2b4b9aa9bb88929b4a3c0dfde763fe4f30ece25f2d7e400dfb  /scratch/inkling/w0.json
+e94fc0c85303d2936f6546c3303b5160edf2772207994bc780e7c43fcdc617b6  /scratch/inkling/spec-prompts.json
+2c158b97ce210ed2d5fd25f31b35494c89a59fda5b9bd70fb75d2b0ead7f5559  /scratch/inkling/serve-prompts.json
+160c9bd50895e87d3d4f6b663ccbc9290e45e8ef010c3c93632be4b924449880  /scratch/inkling/mtp-config.json
+Sun Dec 13 11:20:58 UTC 2026
+server plain: loaded in 64.3 s
+round 3 gsm8k-test-0004: 200 tokens in 2.549 s, length
+round 3 gsm8k-test-0005: 200 tokens in 2.537 s, length
+round 3 edit-ts-lru: 2232 tokens in 30.405 s, stop
+server plain: client exit 0 (11:25:36)
+server s0: loaded in 67.2 s
+round 3 gsm8k-test-0004: 200 tokens in 1.442 s, length
+round 3 gsm8k-test-0005: 200 tokens in 1.641 s, length
+round 3 edit-ts-lru: 2232 tokens in 12.985 s, stop
+server s0: client exit 0 (11:28:54)
+server s1: loaded in 65.2 s
+round 3 gsm8k-test-0004: 200 tokens in 1.344 s, length
+round 3 gsm8k-test-0005: 200 tokens in 1.520 s, length
+round 3 edit-ts-lru: 2232 tokens in 12.036 s, stop
+server s1: client exit 0 (11:32:02)
+server s2: loaded in 64.8 s
+round 3 gsm8k-test-0004: 200 tokens in 1.299 s, length
+round 3 gsm8k-test-0005: 200 tokens in 1.478 s, length
+round 3 edit-ts-lru: 2232 tokens in 11.610 s, stop
+server s2: client exit 0 (11:35:06)
+server s3: loaded in 63.7 s
+round 3 gsm8k-test-0004: 200 tokens in 1.345 s, length
+round 3 gsm8k-test-0005: 200 tokens in 1.471 s, length
+round 3 edit-ts-lru: 2232 tokens in 11.578 s, stop
+server s3: client exit 0 (11:38:09)
+server s0: served-form guard passes (auto rule TUNED (5,0.8,0,0,8,0,0,0), sources copy-gate+head, rows kernels shared, greedy picks on the host)
+server s1: served-form guard passes (auto rule TUNED (5,0.8,0,0,8,0,0,0), sources copy-gate+head, rows kernels wide, greedy picks on the host)
+server s2: served-form guard passes (auto rule TUNED (5,0.8,0,0,8,0,0,0), sources copy-gate+head, rows kernels wide, greedy picks on the card)
+server s3: served-form guard passes (auto rule STEADY (5,0.8,0,0,8,0,0,1), sources copy-gate+head, rows kernels wide, greedy picks on the card)
+server plain: int8 attention, the plain loop
+Sun Dec 13 11:38:10 UTC 2026
+== inkrun spec (--tokens /scratch/inkling/tokens.json --mtp /scratch/inkling/mtp.safetensors --mtp-config /scratch/inkling/mtp-config.json --spec-tokenizer /scratch/inkling/tokenizer.json --draft-path fused --device-pick on --spec-moe wide,shared --spec-k 1,3,5,7,auto --spec-auto 5,0.8,0,0,8,0,0,1 --spec-trace 7 --spec-draft copy-gate+head --spec 1 --spec-prompts /scratch/inkling/spec-prompts.json --spec-per-kind 2 --spec-max-new 200) ==
+inkrun: spec chat auto-copy-gate+head over auto: x1.000 [1.000, 1.000]
+inkrun: spec: largest memory used after a generation 10.616 GB; drafter weights 0.636 GB, its cache at most 4.3 MB
+inkrun: spec gate: every drafted generation equals the plain one
+inkrun spec exit 0 (11:45:37)
+== inkrun rows (--tokens /scratch/inkling/w0.json --prompt-key ids --rows-ab 3 --rows-kinds w,s --rows 1,2,4,8 --contexts 500,2000 --reps 3 --kernel-times on) ==
+inkrun: rows-ab context 2000 "s2" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 2000 "s4" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 2000 "s8" vs one-row reference: bit identical true, same argmax true
+inkrun rows exit 0 (11:47:01)
+NVIDIA L40S, 0 MiB, 46068 MiB
+Sun Dec 13 11:47:01 UTC 2026
+== identity gate: every speculative server's 30 answers against the plain server's
+   s0: 30 of 30 answers equal (text, reasoning, eval_count, done_reason)
+   s1: 30 of 30 answers equal (text, reasoning, eval_count, done_reason)
+   s2: 30 of 30 answers equal (text, reasoning, eval_count, done_reason)
+   s3: 30 of 30 answers equal (text, reasoning, eval_count, done_reason)
+== headline, the servers (measured): tok/s = eval_count / eval_duration summed over a kind's prompts, a round;
+   median of the timed rounds [range]; ratios formed round by round
+   reasoning plain   78.60 [78.55, 78.65]  s0  127.87 [127.64, 129.72]  s1  139.45 [138.96, 139.67]  s2  144.20 [144.05, 144.67]  s3  142.56 [142.06, 143.03]
+   code      plain   78.89 [78.86, 78.97]  s0   92.84 [92.32, 92.84]  s1  100.68 [100.67, 100.71]  s2  102.61 [102.53, 103.24]  s3  104.45 [102.81, 104.65]
+   chat      plain   78.87 [78.76, 79.00]  s0   86.07 [85.63, 86.19]  s1   93.84 [93.37, 94.21]  s2   95.42 [95.32, 96.27]  s3   94.66 [94.60, 95.96]
+   edit      plain   73.41 [73.34, 73.42]  s0  173.54 [171.89, 173.56]  s1  183.12 [182.91, 185.44]  s2  193.93 [192.24, 195.31]  s3  193.83 [192.77, 194.18]
+   s1 over s0: reasoning x1.087 [1.077, 1.093], code x1.085 [1.084, 1.090], chat x1.090 [1.083, 1.100], edit x1.055 [1.054, 1.079]
+   s2 over s0: reasoning x1.128 [1.110, 1.133], code x1.111 [1.105, 1.112], chat x1.109 [1.106, 1.124], edit x1.118 [1.117, 1.125]
+   s3 over s0: reasoning x1.117 [1.095, 1.119], code x1.125 [1.107, 1.133], chat x1.105 [1.100, 1.113], edit x1.119 [1.117, 1.121]
+   memory used at the peak, server plain: 9.25 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server s0: 9.86 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server s1: 9.95 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server s2: 9.86 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server s3: 9.79 GiB (nvidia-smi, 250 ms)
+== keep rule, per lever (prereg): no kind under x0.99, two kinds at x1.01 or more, both servers 30 of 30 and through
+   the served-form guard, the later server's peak under 14.9 GiB
+   A wide rows (s1 over s0): reasoning x1.087 [1.077, 1.093], code x1.085 [1.084, 1.090], chat x1.090 [1.083, 1.100], edit x1.055 [1.054, 1.079]: KEEP
+   B device pick (s2 over s1): reasoning x1.037 [1.031, 1.038], code x1.019 [1.018, 1.025], chat x1.021 [1.017, 1.022], edit x1.060 [1.037, 1.067]: KEEP
+   P steady rule (s3 over s2): reasoning x0.986 [0.985, 0.992], code x1.012 [1.002, 1.021], chat x0.992 [0.983, 1.007], edit x1.001 [0.992, 1.003]: DROP (revert 48b24a85)
+== diagnostics, inkrun in the server's form (measured; quoted only if the cross-check passes)
+   gate PASSES (0 mismatches), arms ['plain', 'w1', 'w3', 'w5', 'w7', 's1', 's3', 's5', 's7', 'auto', 'trace', 'auto-copy-gate+head']
+   V(rows) wide   2 rows 16.66 ms (700), 4 rows 20.64 ms (495), 6 rows 25.70 ms (445), 8 rows 30.42 ms (426)
+   V(rows) shared 2 rows 18.59 ms (700), 4 rows 22.72 ms (495), 6 rows 27.77 ms (445), 8 rows 32.40 ms (426)
+   cross-check gsm8k-test-0004: inkrun plain 200 tokens, server plain 200: the same answer
+   cross-check gsm8k-test-0005: inkrun plain 200 tokens, server plain 200: the same answer
+   cross-check mtbench-123: inkrun plain 200 tokens, server plain 200: the same answer
+   cross-check mtbench-125: inkrun plain 200 tokens, server plain 200: the same answer
+   cross-check mtbench-084: inkrun plain 200 tokens, server plain 200: the same answer
+   cross-check mtbench-085: inkrun plain 200 tokens, server plain 200: the same answer
+== cross-check: 6 prompt(s) where inkrun's plain answer is the plain server's
+   rows-ab context 500: w1 over s1 x0.983 [0.9158446741916341, 1.012610027977455], -0.34 ms
+   rows-ab context 500: w2 over s2 x0.932 [0.9141362880767564, 0.9381177924468834], -1.62 ms
+   rows-ab context 500: w4 over s4 x0.942 [0.9275966963308669, 0.9628860997365167], -1.67 ms
+   rows-ab context 500: w8 over s8 x0.939 [0.9337767212221064, 0.9401751475046187], -2.41 ms
+   rows-ab context 500: commit check 22 of 22 bit identical
+   rows-ab context 2000: w1 over s1 x0.922 [0.9205242812155242, 0.9241043902068475], -1.60 ms
+   rows-ab context 2000: w2 over s2 x0.911 [0.8983538800302465, 0.9136166750818574], -2.21 ms
+   rows-ab context 2000: w4 over s4 x0.912 [0.9060668398648112, 0.9202760030949373], -2.59 ms
+   rows-ab context 2000: w8 over s8 x0.926 [0.9250501010088148, 0.9262849724322297], -3.05 ms
+   rows-ab context 2000: commit check 22 of 22 bit identical
+total 3654
+drwxr-xr-x.   2 root   root          0 Dec 13 11:47 .
+drwxrwxrwx. 444 nobody nogroup       0 Dec 13 11:18 ..
+-rw-r--r--.   1 root   root       1460 Dec 13 11:25 client-plain.txt
+-rw-r--r--.   1 root   root       1460 Dec 13 11:28 client-s0.txt
+-rw-r--r--.   1 root   root       1460 Dec 13 11:32 client-s1.txt
+-rw-r--r--.   1 root   root       1460 Dec 13 11:35 client-s2.txt
+-rw-r--r--.   1 root   root       1460 Dec 13 11:38 client-s3.txt
+-rw-r--r--.   1 root   root       2659 Dec 13 11:21 client.py
+-rw-r--r--.   1 root   root        116 Dec 13 11:38 clock.txt
+-rw-r--r--.   1 root   root          0 Dec 13 11:20 codes-check.txt
+-rw-r--r--.   1 root   root        129 Dec 13 11:18 disk.txt
+-rw-r--r--.   1 root   root       1199 Dec 13 11:21 files.sha256
+-rw-r--r--.   1 root   root         30 Dec 13 11:47 gpu-after.txt
+-rw-r--r--.   1 root   root         46 Dec 13 11:18 gpu-before.txt
+-rw-r--r--.   1 root   root        272 Dec 13 11:21 inkling.json
+-rw-r--r--.   1 root   root     140240 Dec 13 11:47 inkrun-rows.json
+-rw-r--r--.   1 root   root      13445 Dec 13 11:45 inkrun-rows.txt
+-rw-r--r--.   1 root   root    3214833 Dec 13 11:45 inkrun-spec.json
+-rw-r--r--.   1 root   root      28384 Dec 13 11:45 inkrun-spec.txt
+-rw-r--r--.   1 root   root        319 Dec 13 11:22 load-plain.json
+-rw-r--r--.   1 root   root        319 Dec 13 11:26 load-s0.json
+-rw-r--r--.   1 root   root        319 Dec 13 11:30 load-s1.json
+-rw-r--r--.   1 root   root        319 Dec 13 11:33 load-s2.json
+-rw-r--r--.   1 root   root        319 Dec 13 11:36 load-s3.json
+-rw-r--r--.   1 root   root        377 Dec 13 11:18 oracle.txt
+-rw-r--r--.   1 root   root      56129 Dec 13 11:25 serve-plain.json
+-rw-r--r--.   1 root   root      56129 Dec 13 11:28 serve-s0.json
+-rw-r--r--.   1 root   root      56126 Dec 13 11:32 serve-s1.json
+-rw-r--r--.   1 root   root      56137 Dec 13 11:35 serve-s2.json
+-rw-r--r--.   1 root   root      56128 Dec 13 11:38 serve-s3.json
+-rw-r--r--.   1 root   root       2251 Dec 13 11:25 server-plain.log
+-rw-r--r--.   1 root   root       3114 Dec 13 11:28 server-s0.log
+-rw-r--r--.   1 root   root       3112 Dec 13 11:32 server-s1.log
+-rw-r--r--.   1 root   root       3243 Dec 13 11:35 server-s2.log
+-rw-r--r--.   1 root   root       3244 Dec 13 11:38 server-s3.log
+-rw-r--r--.   1 root   root       5530 Dec 13 11:25 smi-plain.txt
+-rw-r--r--.   1 root   root       3983 Dec 13 11:28 smi-s0.txt
+-rw-r--r--.   1 root   root       3906 Dec 13 11:32 smi-s1.txt
+-rw-r--r--.   1 root   root       3821 Dec 13 11:35 smi-s2.txt
+-rw-r--r--.   1 root   root       3645 Dec 13 11:38 smi-s3.txt
+-rw-r--r--.   1 root   root       5502 Dec 13 11:45 summary.txt

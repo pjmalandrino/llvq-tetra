@@ -1735,3 +1735,23 @@ O13, the number the long-context speed phase took on main the next day.
   rule; every signed prediction of the served ratios failed. At a fixed 7 drafts it leads the head x1.233 to x1.399.
   Its 6.9 ms block against the head's 2.1 to 3.0 ms chains, and the auto rule's cap at 5 drafts, explain the loss
   (claim D9, `ETAT.md` §6). The drafter stays selectable and off by default.
+
+## 2026-12-13. Inkling 2 Mini on CUDA: the server verifies on the wide rows and picks on the card; STEADY dropped; $0.87
+
+- One L40S job read three levers of the speculative server's verify pass, one server over the one before, with 30 of
+  30 answers equal to the plain server's on all four speculative servers (*measured*, job 6b1e7ed283f78225c4a2791c,
+  prereg c9244a3d, [inkling-rows](mesures/inkling-rows-2026-12-13.txt)). The wide rows kernels read x1.055 to x1.090
+  over the shared ones, served since fd82b622 without an A/B inside the loop: kept (D10). The greedy pick on the card
+  reads x1.019 to x1.060: kept (D11). The auto rule STEADY reads x0.986 / x1.012 / x0.992 / x1.001 of TUNED: dropped,
+  its default switch reverted by 632586fa (D12, `ETAT.md` §6).
+- The served form on branch `debit/inkling-rows-2026-12-13` decodes reasoning at 144.20 tok/s, code 102.61, chat
+  95.42 and an edit 193.93, x1.836 / x1.300 / x1.210 / x2.644 over the plain server, int8 attention, peak 9.86 GiB.
+- Replaced in `ETAT.md` §2: the speculative server was an option off by default, with the int8 attention and the
+  greedy pick on the card off by default too, and read an edit at 176.9 tok/s, reasoning 124.5, code 86.5 and chat
+  79.0 in BF16 attention on the shared kernels ([inkling-perf](mesures/inkling-perf-2026-12-13.txt)). The two
+  defaults of the operator's go of the same day (int8 attention 4f09464d, speculative loop 291582b5) had not reached
+  `ETAT.md`; they are written there now. The same figures are replaced in `llvq-runtime/README.md`.
+- Replaced in `ETAT.md` §5 and `ROADMAP.md` §5: the speculative loop on by default and the greedy pick on the card on
+  by default were open decisions. The first was taken by the operator's go, the second by this measurement under the
+  operator's standing instruction to integrate a kept lever; what stays open is their publication.
+- Replaced in CERVEAU K12: the greedy pick on the card was not wired into `llvq serve`.
