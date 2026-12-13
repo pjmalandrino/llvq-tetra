@@ -1,0 +1,89 @@
+================================================================================
+Windows, stage 1: the code type-checks for Windows; nothing has run on Windows
+2026-12-13, on the Mac (Apple silicon), branch windows/stage1-2026-12-13.
+$0, no accelerator rented, no Windows machine.
+================================================================================
+
+WHAT STAGE 1 IS
+  Four commits on main's 2d2a1b7a:
+    61c5398d  the CUDA backend gate is the cfg `llvq_cuda`, set by build.rs on
+              Linux and Windows (351 code lines, 14 comments)
+    303a4531  `llvq-platform`, the system calls behind one interface
+    a53c5246  Windows behaviours: VRAM spill guard (LLVQ_SYSMEM_CHECK), out of
+              power throttling, store path notes
+    638c93fc  CI: `windows` (windows-latest) and `windows-types` (ubuntu)
+  Every gate below ran on 638c93fc, rustc 1.95.0.
+  No speed is given for Windows: none has been measured.
+
+VERIFIED                                                             [measured]
+
+  Mac, fast loop (debug), `test result:` lines counted, never truncated:
+    cargo test                                  221 lines  1705 passed  0 failed  168 ignored
+    cargo test -p llvq-llm --features metal      90 lines   852 passed  0 failed   77 ignored
+      inkling::units::tests::units_are_pinned ... ok
+    cargo test -p llvq-runtime                   16 lines   153 passed  0 failed    3 ignored
+    cargo clippy --all-targets                   exit 0, 0 warnings
+    cargo clippy --all-targets -p llvq-llm -p llvq-runtime
+      --features llvq-llm/metal,llvq-runtime/metal   exit 0, 0 warnings
+
+  Mac, bit identity on the real Inkling 2 Mini model (release, one guarded
+  hold, 03:21 to 03:26):
+    inkverify xident, windows 0:500 and 0:8190, rows 2,4,8
+                                                every pair equal, max_abs 0.0
+    twins  inkling_attn_dense      7 passed 0 failed
+           inkling_attn_scores     5 passed 0 failed
+           inkling_glue            8 passed 0 failed
+           inkling_decode_kernels  2 passed 0 failed
+    inkrun ab257 logits sha256     acc472f20aea922d, want acc472f20aea922d
+    inkspec ident                  21 same true, 0 same false
+
+  Linux half on the Mac (ops/check-linux-cuda.sh clippy --locked):
+    -p llvq-cuda --all-targets                  exit 0, 0 warnings
+    -p llvq-llm --features cuda --all-targets   exit 0, 0 warnings
+    -p llvq-runtime --features cuda --all-targets  exit 0, 0 warnings
+    Build script outputs carrying `rustc-cfg=llvq_cuda`: 6.
+    Mutant: a compile_error! under cfg(llvq_cuda) fails this check.
+
+  Windows half on the Mac (ops/check-windows-types.sh, target
+  x86_64-pc-windows-msvc, CLIPPY_FLAGS="-D warnings", fresh target dir).
+  Raw output: windows-stage1-2026-12-13-brut/win-clippy-{1..4}.log.
+    1  --workspace --exclude llvq-cuda --exclude llvq-metal --all-targets
+                                                exit 0, 0 warnings
+    2  -p llvq-cuda --all-targets (cudarc in the graph)   exit 0, 0 warnings
+    3  -p llvq-llm --features cuda --all-targets          exit 0, 0 warnings
+    4  -p llvq-runtime --features cuda --all-targets      exit 0, 0 warnings
+    Mutant: a type error in llvq-platform/src/sys/windows.rs fails it.
+    Before stage 1, the only Windows failure was a unix symlink in one test.
+
+  Gate check (python3 ops/check_os_gates.py): exit 0, 3 OS gate lines outside
+  llvq-platform, each listed with its reason (2 Cargo target tables, 1 null
+  device in a host test). Mutant: a stray target_os = "linux" put back in
+  batch.rs turns it red.
+
+  llvq-platform: 17 tests pass. 15 mutants: 14 turn a test red (store
+  directory name, UNC, file mode, identity, end-of-file arm of the read loop,
+  detach flags, 5 in vram, 2 in paths, power throttling state); 1 (the UNC arm
+  dropped) does not compile.
+
+  Other: ops/test_ci_changes.py 37 of 37; ci.yml parses as YAML.
+
+WHAT THE TYPE-CHECKS DO NOT PROVE
+  The C and CUDA build scripts ran against stand-ins (an empty-object C
+  compiler, an empty archiver, an nvcc that answers --version). Nothing was
+  linked, nothing ran on Windows. actionlint was not run.
+
+UNVERIFIED, AND THE CHECK THAT SETTLES IT (docs/windows.md §5)
+  C build scripts under MSVC (ring, onig_sys, zstd-sys) .......... step 2
+  the Win32 calls of sys/windows.rs, read_exact_at by seek_read .. step 2
+  candle-kernels under MSVC with nvcc, cudarc's DLL names, link .. step 3
+  the DLL set beside llvq.exe, and the error when one is missing . step 4
+  oracle on every backend ......................................... step 5
+  bit identity against the Linux dumps (4B, 8B, 14B, Inkling) ..... step 6
+  store and server: detached server outlives its terminal, rm of a
+    mapped file, UNC store, long-path store, NO_COLOR, conhost ... step 7
+  speed, under a prereg, WSL2 against native on one card .......... step 8
+  WDDM launch cost, nullkbench with HAGS on and off ............... step 9
+  cuMemGetInfo counts dedicated VRAM only; the spill guard fires .. step 10
+  Windows accepts the EcoQoS opt-out; its effect on CPU tok/s ..... step 11
+  ops/windows/install.ps1 (never parsed: no pwsh on the Mac) ...... step 12
+  the two CI jobs `windows` and `windows-types` ................... first CI run

@@ -1,0 +1,22 @@
+$ CLIPPY_FLAGS="-D warnings" ops/check-windows-types.sh clippy --locked -p llvq-llm --features cuda --all-targets
+    Checking hyper-util v0.1.20
+    Checking safetensors v0.7.0
+    Checking candle-kernels v0.9.2
+    Checking ahash v0.8.12
+    Checking serde_urlencoded v0.7.1
+    Checking compact_str v0.9.1
+    Checking spm_precompiled v0.1.4
+    Checking ureq v2.12.1
+    Checking serde_plain v1.0.2
+    Checking dary_heap v0.3.9
+    Checking parquet v55.2.0
+    Checking candle-core v0.9.2
+    Checking tokenizers v0.21.4
+    Checking hyper-tls v0.6.0
+    Checking reqwest v0.12.28
+    Checking hf-hub v0.4.3
+    Checking candle-nn v0.9.2
+    Checking candle-transformers v0.9.2
+    Checking llvq-llm v0.1.0 (/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/windows-stage1/llvq-llm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 15.13s
+exit 0
