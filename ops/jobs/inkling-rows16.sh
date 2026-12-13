@@ -1,31 +1,33 @@
 #!/usr/bin/env bash
-# Inkling 2 Mini on CUDA: verify passes of up to 16 rows (`--rows-max 16`), on one L40S
-# (proofs/preregistration-inkling-rows16-2026-12-13.md). Built from ops/jobs/TEMPLATE-inkling-serve.sh.
+# Inkling 2 Mini on CUDA: verify passes of up to 16 rows (`--rows-max 16`), on one L4
+# (proofs/preregistration-inkling-rows16-2026-12-13.md, and its deviations in
+# proofs/preregistration-inkling-rows16-2026-12-13-ECARTS.md: the card is an L4, not the L40S the prereg names, and
+# the job is cut to fit 45 minutes). Built from ops/jobs/TEMPLATE-inkling-serve.sh.
 #   Headline: `llvq serve --local` runs, one after the other, every option named: plain (`--speculative off`), r8 (the
-#   served form, `--rows-max 8`), r16 (r8 with `--rows-max 16`); with CD=1 also r8+cd and r16+cd (the two pass levers
-#   on, `--fused-commit on --fold-packs on`). Each asked the six held-out prompts (200 new tokens, round 0 then 3 timed
-#   rounds, a second turn after each round 0 answer: 30 answers) and two edits uncapped (edit-ts-lru 2,400 and
-#   edit-py-ledger 3,200 new tokens, round 0 then 3 timed rounds; the plain server round 0 only), at temperature 0 on
-#   /api/chat; each speculative server's 32 gated answers against the plain server's (card_identity_gate); each load
-#   line against its flags (card_served_guard); the card's memory polled every 250 ms.
+#   served form, `--rows-max 8`), r16 (r8 with `--rows-max 16`). No `+cd` arm. Each asked the six held-out prompts
+#   (two a kind, 200 new tokens, round 0 then 2 timed rounds, a second turn after each round 0 answer: 24 answers) and
+#   two edits uncapped (edit-ts-lru 2,400 and edit-py-ledger 3,200 new tokens, round 0 then 2 timed rounds; the plain
+#   server round 0 only), at temperature 0 on /api/chat; each speculative server's 26 gated answers against the plain
+#   server's (card_identity_gate); each load line against its flags (card_served_guard); the card's memory polled
+#   every 250 ms. Two timed rounds give a range, not a median of three.
 #   Diagnostics: inkrun in the served form of r16: `--rows-ab` (wide rows 1, 2, 4, 8, 12, 16 at context 500, the
-#   commit check, `--kernel-times on`), `--spec` on the held-out prompts (fixed k 1, 3, 5, 7 and auto: V(rows) to 8
-#   rows inside the loop, the cross-check), `--spec` on the two edits (auto copy-gate+head: rows per pass, V(rows) to
-#   16); inkrun's plain answers against the plain server's (card_cross_check).
-# FLAVOR=l40sx1. Duration, estimated from the clocks of inkling-rows-2026-12-13 and the plan of inkling-pass: inputs
-# 3 min, oracle 0.5, plain server 6, speculative servers 4 each, rows-ab 2.5, spec held-out 2.5, spec edits 4: about
-# 31 minutes with CD=0 and 39 with CD=1, 26 to 46; $0.93 and $1.17 at 1.80 $/h. Timeout 50 min (at most $1.50).
+#   commit check, `--kernel-times on`), `--spec` on the held-out prompts (auto only: the cross-check, and the pass
+#   log), `--spec` on the first edit, edit-py-ledger (auto copy-gate+head: rows per pass, V(rows) to 16); inkrun's
+#   plain answers against the plain server's (card_cross_check).
+# FLAVOR=l4x1 (0.80 $/h). Duration, *estimated* from the L40S plan of the prereg with each decode about twice as long
+# on the L4: inputs 4 min, oracle 1, plain server 8, r8 7, r16 7, rows-ab 4, spec held-out 3, spec edit 4: about
+# 38 minutes, 32 to 45; $0.51 at 0.80 $/h. Timeout 45 min (at most $0.60).
 #
-#   DRY_RUN=1 bash ops/jobs/inkling-rows16.sh                 parses the job script (CD=1), launches nothing
-#   CD=0|1 IMAGE_SHA=<space sha> bash ops/jobs/inkling-rows16.sh  launches; CD must be named
+#   DRY_RUN=1 bash ops/jobs/inkling-rows16.sh                 parses the job script, launches nothing
+#   IMAGE_SHA=<space sha> bash ops/jobs/inkling-rows16.sh     launches
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$REPO"
 . ops/jobs/lib-card.sh
 
 PREREGS=(proofs/preregistration-inkling-rows16-2026-12-13.md)
-FLAVOR=${FLAVOR:-l40sx1}
-SPEC_ROUNDS=3
+FLAVOR=${FLAVOR:-l4x1}
+SPEC_ROUNDS=2
 SPEC_PROMPTS_GZ=$(card_pack ops/inkling/spec-prompts-heldout-2026-12-12.json)
 SPEC_PROMPTS_SHA=$(card_sha ops/inkling/spec-prompts-heldout-2026-12-12.json)
 MTP_SHA=7c3b651317f01f73bcf4e1dceba66ef8b7e1a1eac6bc171e882e690a4b10a1d2
@@ -46,16 +48,14 @@ SPACE=Pier-Jean/llvq-runner-cuda
 IN=/out/inkling2-mini-inputs-2026-11-22
 O=/out/$OUT_NAME${RETRY:+-r$RETRY}
 DRY=${DRY_RUN:-0}
-# CD: the two `+cd` arms (the pass levers on), as the launcher states the verdict of inkling-pass-2026-12-13. Named at
-# launch; a dry run reads the larger job.
-if [ "$DRY" = 1 ]; then CD=${CD:-1}; else CD=${CD:?CD=1 (the r8+cd and r16+cd arms) or CD=0 (without them)}; fi
-case $CD in 0 | 1) ;; *) echo "refused: CD=$CD, 0 or 1" >&2; exit 1 ;; esac
-[ "$FLAVOR" = l40sx1 ] || { echo "refused: FLAVOR=$FLAVOR; the references are L40S figures" >&2; exit 1; }
-TIMEOUT=${TIMEOUT:-50m}
+# The deviation names the L4 (ECARTS): its arms are read against each other, never against an L40S figure.
+[ "$FLAVOR" = l4x1 ] || { echo "refused: FLAVOR=$FLAVOR; the deviation of this prereg names an l4x1" >&2; exit 1; }
+[ -z "${CD:-}" ] || { echo "refused: CD=$CD; the job on the L4 runs no +cd arm" >&2; exit 1; }
+TIMEOUT=${TIMEOUT:-45m}
 CAP_SERVE=10              # minutes of one server's client
 CAP_ROWS=6                # minutes of one inkrun --rows-ab
-CAP_SPEC=6                # minutes of one inkrun --spec
-CAP_EDIT=8                # minutes of the inkrun --spec on the edits
+CAP_SPEC=5                # minutes of one inkrun --spec
+CAP_EDIT=6                # minutes of the inkrun --spec on the edit
 TOKENS_SHA=0f09e3e902b72965d8b2e146cda116b901273861a56ea13e2aeb5f886c216cdf
 W0_SHA=89ea14b9f41b5c2b4b9aa9bb88929b4a3c0dfde763fe4f30ece25f2d7e400dfb
 LAYERS=24
@@ -69,35 +69,36 @@ PLAIN=(--speculative off --speculative-sampling off --attn-q8 on --attn-window f
 SERVED=(--speculative on --speculative-sampling on --spec-rows wide --device-pick on --spec-rule tuned --attn-q8 on --attn-window full)
 R8=("${SERVED[@]}" --fused-commit off --fold-packs off --rows-max 8)
 R16=("${SERVED[@]}" --fused-commit off --fold-packs off --rows-max 16)
-R8CD=("${SERVED[@]}" --fused-commit on --fold-packs on --rows-max 8)
-R16CD=("${SERVED[@]}" --fused-commit on --fold-packs on --rows-max 16)
 card_served_want none "${PLAIN[@]}" > /dev/null
-for a in R8 R16 R8CD R16CD; do eval "card_served_want head \"\${$a[@]}\"" > /dev/null; done
+for a in R8 R16; do eval "card_served_want head \"\${$a[@]}\"" > /dev/null; done
 # inkrun in the served form (card_inkrun_served refuses a timing line without it), the arm's levers after it.
 INK=(--device cuda --require-layers 24 --moe four --glue fused --attn fused+scores --attn-q8 on --head int4
   --embed-tables TABLES --moe-rows batch --attn-bias device --kv-window bounded=1024 --prefill-chunk 512 --attn-chunk 128)
 # The levers of r16 on every inkrun run.
 LV16=(--fused-commit off --fold-packs off --rows-max 16)
 ROWS=(--prompt-key ids --rows-ab 3 --rows-kinds w --rows 1,2,4,8,12,16 --contexts 500 --reps 3 --kernel-times on)
-SPEC=(--spec 1 --spec-k 1,3,5,7,auto --spec-moe wide --spec-draft copy-gate+head --draft-path fused --device-pick on
+# `auto` in --spec-k sets the tuned rule (inkrun's parser), which --spec-draft and --draft-path need.
+SPEC=(--spec 1 --spec-k auto --spec-moe wide --spec-draft copy-gate+head --draft-path fused --device-pick on
   --spec-per-kind 1 --spec-max-new 200)
 EDITS=(--spec 1 --spec-k auto --spec-moe wide --spec-draft copy-gate+head --draft-path fused --device-pick on
-  --spec-per-kind 2 --spec-max-new 2400)
+  --spec-per-kind 1 --spec-max-new 2400)
 card_inkrun_served "${INK[@]}" "${ROWS[@]}"
 card_inkrun_served "${INK[@]}" "${SPEC[@]}"
 card_inkrun_served "${INK[@]}" "${EDITS[@]}"
-# r8 is read beside arm s2 of inkling-rows-2026-12-13 (tok/s, measured; edit-ts-lru there is "edit").
-REFS='{"greedy": {"reasoning": 144.20, "code": 102.61, "chat": 95.42, "edit-ts-lru": 193.93}}'
+# No reference: every earlier figure of this form is an L40S figure, and no ratio is divided across cards.
+REFS='{"greedy": {}}'
 
 if [ "$DRY" != 1 ]; then
   card_prereg_committed "${PREREGS[@]}"
+  # Every listing is captured, then searched from a here-string: no command is piped into `grep -q` under pipefail.
   LS=$(hf buckets ls -R "hf://buckets/$BUCKET/${IN#/out/}/" 2>/dev/null || true)
   for f in config.json model.safetensors tokens.json codes.sha256 tokenizer.json mtp/mtp.safetensors windows/w0.json; do
-    echo "$LS" | grep -q "/$f\$" || { echo "refused: $f absent from ${IN#/out/}/" >&2; exit 1; }
+    grep -q "/$f\$" <<< "$LS" || { echo "refused: $f absent from ${IN#/out/}/" >&2; exit 1; }
   done
-  echo "$LS" | awk -v n=/model.safetensors 'substr($NF, length($NF) - length(n) + 1) == n {print $1}' \
-    | grep -qx "$TEXTONLY_BYTES" || { echo "refused: model.safetensors is not $TEXTONLY_BYTES B in the bucket" >&2; exit 1; }
-  NT=$(hf buckets ls "hf://buckets/$BUCKET/${IN#/out/}/layers/" 2>/dev/null | grep -c '/L[0-9][0-9]\.tar$' || true)
+  SZ=$(awk -v n=/model.safetensors 'substr($NF, length($NF) - length(n) + 1) == n {print $1}' <<< "$LS")
+  grep -qx "$TEXTONLY_BYTES" <<< "$SZ" || { echo "refused: model.safetensors is not $TEXTONLY_BYTES B in the bucket" >&2; exit 1; }
+  LL=$(hf buckets ls "hf://buckets/$BUCKET/${IN#/out/}/layers/" 2>/dev/null || true)
+  NT=$(grep -c '/L[0-9][0-9]\.tar$' <<< "$LL" || true)
   [ "$NT" = "$LAYERS" ] || { echo "refused: $NT layer archives in the bucket, $LAYERS expected" >&2; exit 1; }
   card_bucket_has "$BUCKET" "${IN#/out/}" tables/unembed.q4g64.llvqraw tables/embed.q4g64.llvqraw
   card_out_is_new "$BUCKET" "${O#/out/}"
@@ -106,21 +107,25 @@ if [ "$DRY" != 1 ]; then
   echo "bucket inputs present; image $IMAGE_SHA"
 fi
 
-PRE=$(printf 'SPEC_PROMPTS_GZ=%q\nSPEC_PROMPTS_SHA=%q\nEDIT_PROMPTS_GZ=%q\nEDIT_PROMPTS_SHA=%q\nCD=%q\nCAP_ROWS=%q\nCAP_SPEC=%q\nCAP_EDIT=%q\nTOKENS_SHA=%q\nW0_SHA=%q\nINK=(%s)\nROWS=(%s)\nSPEC=(%s)\nEDITS=(%s)\nLV16=(%s)\nR8=(%s)\nR16=(%s)\nR8CD=(%s)\nR16CD=(%s)\nSERVE_PROMPTS_GZ=%q\nSERVE_PROMPTS_SHA=%q\nMTP_CONFIG_GZ=%q\nMTP_CONFIG_SHA=%q\nCAP_SERVE=%q\nSPEC_ROUNDS=%q\nMTP_SHA=%q\nMTP_BYTES=%q\nUNEMBED_TABLE_SHA=%q\nEMBED_TABLE_SHA=%q\nTOKENIZER_SHA=%q\nO=%q\nIN=%q\nLAYERS=%q\nTEXTONLY_SHA=%q\nCONFIG_SHA=%q\nMANIFEST_SHA=%q\nTEXTONLY_BYTES=%q\nREFS=%q\nPLAIN=(%s)\nSERVED=(%s)\nexport HF_HOME=/tmp/hf' \
-  "$SPEC_PROMPTS_GZ" "$SPEC_PROMPTS_SHA" "$EDIT_PROMPTS_GZ" "$EDIT_PROMPTS_SHA" "$CD" "$CAP_ROWS" "$CAP_SPEC" "$CAP_EDIT" "$TOKENS_SHA" "$W0_SHA" "$(printf '%q ' "${INK[@]}")" "$(printf '%q ' "${ROWS[@]}")" "$(printf '%q ' "${SPEC[@]}")" "$(printf '%q ' "${EDITS[@]}")" "$(printf '%q ' "${LV16[@]}")" "$(printf '%q ' "${R8[@]}")" "$(printf '%q ' "${R16[@]}")" "$(printf '%q ' "${R8CD[@]}")" "$(printf '%q ' "${R16CD[@]}")" "$SERVE_PROMPTS_GZ" "$SERVE_PROMPTS_SHA" "$MTP_CONFIG_GZ" "$MTP_CONFIG_SHA" "$CAP_SERVE" "$SPEC_ROUNDS" "$MTP_SHA" "$MTP_BYTES" "$UNEMBED_TABLE_SHA" "$EMBED_TABLE_SHA" "$TOKENIZER_SHA" "$O" "$IN" "$LAYERS" "$TEXTONLY_SHA" "$CONFIG_SHA" "$MANIFEST_SHA" "$TEXTONLY_BYTES" "$REFS" "$(printf '%q ' "${PLAIN[@]}")" "$(printf '%q ' "${SERVED[@]}")")
+PRE=$(printf 'SPEC_PROMPTS_GZ=%q\nSPEC_PROMPTS_SHA=%q\nEDIT_PROMPTS_GZ=%q\nEDIT_PROMPTS_SHA=%q\nCAP_ROWS=%q\nCAP_SPEC=%q\nCAP_EDIT=%q\nTOKENS_SHA=%q\nW0_SHA=%q\nINK=(%s)\nROWS=(%s)\nSPEC=(%s)\nEDITS=(%s)\nLV16=(%s)\nR8=(%s)\nR16=(%s)\nSERVE_PROMPTS_GZ=%q\nSERVE_PROMPTS_SHA=%q\nMTP_CONFIG_GZ=%q\nMTP_CONFIG_SHA=%q\nCAP_SERVE=%q\nSPEC_ROUNDS=%q\nMTP_SHA=%q\nMTP_BYTES=%q\nUNEMBED_TABLE_SHA=%q\nEMBED_TABLE_SHA=%q\nTOKENIZER_SHA=%q\nO=%q\nIN=%q\nLAYERS=%q\nTEXTONLY_SHA=%q\nCONFIG_SHA=%q\nMANIFEST_SHA=%q\nTEXTONLY_BYTES=%q\nREFS=%q\nPLAIN=(%s)\nSERVED=(%s)\nexport HF_HOME=/tmp/hf' \
+  "$SPEC_PROMPTS_GZ" "$SPEC_PROMPTS_SHA" "$EDIT_PROMPTS_GZ" "$EDIT_PROMPTS_SHA" "$CAP_ROWS" "$CAP_SPEC" "$CAP_EDIT" "$TOKENS_SHA" "$W0_SHA" "$(printf '%q ' "${INK[@]}")" "$(printf '%q ' "${ROWS[@]}")" "$(printf '%q ' "${SPEC[@]}")" "$(printf '%q ' "${EDITS[@]}")" "$(printf '%q ' "${LV16[@]}")" "$(printf '%q ' "${R8[@]}")" "$(printf '%q ' "${R16[@]}")" "$SERVE_PROMPTS_GZ" "$SERVE_PROMPTS_SHA" "$MTP_CONFIG_GZ" "$MTP_CONFIG_SHA" "$CAP_SERVE" "$SPEC_ROUNDS" "$MTP_SHA" "$MTP_BYTES" "$UNEMBED_TABLE_SHA" "$EMBED_TABLE_SHA" "$TOKENIZER_SHA" "$O" "$IN" "$LAYERS" "$TEXTONLY_SHA" "$CONFIG_SHA" "$MANIFEST_SHA" "$TEXTONLY_BYTES" "$REFS" "$(printf '%q ' "${PLAIN[@]}")" "$(printf '%q ' "${SERVED[@]}")")
 
 IFS= read -r -d '' BODY <<'JOB' || true
 mkdir -p "$O"
-if env | grep -q '^LLVQ_'; then echo 'refused: LLVQ_* set in the job env' >&2; exit 1; fi
+if grep -q '^LLVQ_' <<< "$(env)"; then echo 'refused: LLVQ_* set in the job env' >&2; exit 1; fi
 for b in llvq oracle curl; do command -v "$b" > /dev/null || { echo "STOP: no $b in the image" >&2; exit 1; }; done
 for b in inkrun; do command -v "$b" > /dev/null || { echo "STOP: no $b in the image" >&2; exit 1; }; done
-H=$(llvq serve --help 2>&1)
+# Each binary's own help text, captured (clap's --help exits 0; inkrun prints its usage and exits 2 on a bare word),
+# then searched from a here-string; never the binary's bytes.
+H=$(llvq serve --help 2>&1 || true)
 for o in --fused-commit --fold-packs --rows-max; do
-  echo "$H" | grep -q -- "$o" || { echo "STOP: this llvq has no $o" >&2; exit 1; }
+  grep -q -- "$o" <<< "$H" || { echo "STOP: this llvq has no $o" >&2; exit 1; }
 done
-grep -a -q 'rows-max' "$(command -v inkrun)" || { echo 'STOP: this inkrun has no --rows-max' >&2; exit 1; }
+U=$(inkrun usage 2>&1 || true)
+grep -q -F -- '--rows-max 8|16' <<< "$U" || { echo 'STOP: this inkrun has no --rows-max' >&2; exit 1; }
 nvidia-smi --query-gpu=name,compute_cap,memory.total,memory.used,driver_version --format=csv,noheader | tee "$O/gpu-before.txt"
-grep -q 'L40S' "$O/gpu-before.txt" || { echo 'STOP: not an L40S' >&2; exit 1; }
+# The name field exactly: 'L4' alone would also match an L40S.
+[ "$(cut -d, -f1 "$O/gpu-before.txt" | head -1)" = 'NVIDIA L4' ] || { echo 'STOP: not an L4' >&2; exit 1; }
 echo '== control 1: oracle on this backend =='
 timeout 5m oracle Qwen/Qwen3-0.6B 64 cuda 2>&1 | tee "$O/oracle.txt" | tail -2
 grep -q MATCH "$O/oracle.txt"
@@ -232,16 +237,12 @@ serve() {
   note "server $name: peak $(card_mem_peak "$O/smi-$name.txt") GiB (nvidia-smi, 250 ms)"
 }
 ARMS="r8 r16"
-[ "$CD" = 1 ] && ARMS="$ARMS r8cd r16cd"
 serve plain none greedy,edit0 "${PLAIN[@]}"
 serve r8 head greedy,edit "${R8[@]}"
 serve r16 head greedy,edit "${R16[@]}"
-if [ "$CD" = 1 ]; then
-  serve r8cd head greedy,edit "${R8CD[@]}"
-  serve r16cd head greedy,edit "${R16CD[@]}"
-fi
+# 26 gated answers a server: (1 + 2 rounds) x 6 held-out, 6 second turns, 2 edits of round 0.
 for a in $ARMS; do
-  card_identity_gate "$O/serve-plain.json" "$O/serve-$a.json" 32 > "$O/identity-$a.txt" 2>&1 || { RC=1; echo "$a" >> "$O/identity-failed.txt"; }
+  card_identity_gate "$O/serve-plain.json" "$O/serve-$a.json" 26 > "$O/identity-$a.txt" 2>&1 || { RC=1; echo "$a" >> "$O/identity-failed.txt"; }
   note "$a: $(cat "$O/identity-$a.txt")"
 done
 date -u | tee -a "$O/clock.txt"
@@ -268,9 +269,9 @@ note "$(tail -1 "$O/cross-check.txt")"
 nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader | tee "$O/gpu-after.txt"
 printf '%s' "$REFS" > "$O/references.json"
 # The readings, by the rules of the prereg.
-python3 - "$O" "$CD" <<'PY' > "$O/readings.txt" 2>&1 || true
+python3 - "$O" <<'PY' > "$O/readings.txt" 2>&1 || true
 import json, os, statistics, sys
-o, cd = sys.argv[1], sys.argv[2] == "1"
+o, cd = sys.argv[1], False
 med = statistics.median
 def load(n):
     p = os.path.join(o, n)
@@ -298,11 +299,12 @@ def rate(n, kind, r):
         xs = [x for x in S[n] if x["what"] == "greedy" and x["kind"] == kind and x["round"] == r]
     t = sum(x["eval_duration"] or 0 for x in xs) / 1e9
     return sum(x["eval_count"] or 0 for x in xs) / t if t > 0 else 0.0
-R = {(n, k): [rate(n, k, r) for r in (1, 2, 3)] for n in ARMS for k in kinds if S[n]}
-print("== headline (measured): eval_count / eval_duration summed over a kind's prompts, a round; median of rounds 1 to 3 [range]")
+R = {(n, k): [rate(n, k, r) for r in (1, 2)] for n in ARMS for k in kinds if S[n]}
+print("== headline (measured, L4): eval_count / eval_duration summed over a kind's prompts, a round; midpoint of rounds 1 and 2 [range]")
+print("   two rounds give a range, not a median of three")
 for k in kinds:
     print(f"   {k:14s} " + "  ".join(f"{n} {med(v):7.2f} [{min(v):.2f}, {max(v):.2f}]" if (v := R.get((n, k))) else f"{n} -" for n in ARMS)
-          + (f"  (inkling-rows s2: {ref[k]:.2f})" if k in ref else ""))
+          + (f"  (reference: {ref[k]:.2f})" if k in ref else ""))
 def ratio(a, b, k):
     x, y = R.get((a, k)), R.get((b, k))
     if not x or not y or 0.0 in y:
@@ -312,7 +314,7 @@ def ratio(a, b, k):
 fmt = lambda q: f"x{q[0]:.3f} [{q[1]:.3f}, {q[2]:.3f}]" if q else "-"
 for n in ("plain",) + ARMS:
     print(f"   memory used at the peak, server {n}: {peak(n):.2f} GiB (nvidia-smi, 250 ms)")
-print("== keep rule: both edits x1.03 or more, no kind under x0.99, the 16-row server 32 of 32 and through the guard,")
+print("== keep rule: both edits x1.03 or more, no kind under x0.99, the 16-row server 26 of 26 and through the guard,")
 print("   its peak under 14.9 GiB")
 for name, new, old in (("rows 16", "r16", "r8"),) + ((("rows 16 with the pass levers", "r16cd", "r8cd"),) if cd else ()):
     qs = [ratio(new, old, k) for k in kinds]
@@ -373,10 +375,11 @@ if [ "$DRY" = 1 ]; then
   exit 0
 fi
 
-# The servers are read against each other and beside L40S figures, on a pinned flavor.
+# The servers are read against each other on one L4, never beside an L40S figure, hence --any-flavor (run.py's bench
+# list holds the L40S only).
 uv run ops/run.py bench \
   --image hf.co/spaces/$SPACE \
-  --flavor "$FLAVOR" --timeout "$TIMEOUT" \
+  --flavor "$FLAVOR" --any-flavor --timeout "$TIMEOUT" \
   --bucket "$BUCKET" --out-mount /out \
   --name "inkling-rows16-$FLAVOR${RETRY:+-r$RETRY}" \
   "$PRE" "$(card_job_lib)" "$BODY"

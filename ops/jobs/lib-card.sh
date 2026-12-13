@@ -41,7 +41,10 @@ card_bucket_has() {
 
 # card_out_is_new BUCKET DIR: the output directory does not exist yet in the bucket.
 card_out_is_new() {
-  if hf buckets ls "hf://buckets/$1/$2/" 2>/dev/null | grep -v '^(empty)$' | grep -q .; then
+  # Captured before it is searched: a lister piped into `grep -q` can fail the pipe under pipefail and read as new.
+  local ls
+  ls=$(hf buckets ls "hf://buckets/$1/$2/" 2>/dev/null || true)
+  if [ -n "$(grep -v '^(empty)$' <<< "$ls")" ]; then
     echo "refused: $2/ already exists" >&2; exit 1
   fi
 }
