@@ -681,7 +681,10 @@ fn speculative_refusal(backend: Backend, fused: bool, drafter: bool) -> Option<S
         return Some("the rows step runs under the fused stack, and this local file names candle".into());
     }
     if !drafter {
-        return Some("the local file names no drafter: name its files in \"mtp\" and \"mtp_config\"".into());
+        return Some(
+            "the local file names no drafter: name its files in \"mtp\" and \"mtp_config\", or \"drafter\": \"dflash2\" with \"dflash2\" and \"dflash2_config\""
+                .into(),
+        );
     }
     None
 }
@@ -882,6 +885,37 @@ static SPEC_RULE: std::sync::OnceLock<Option<llvq_llm::inkling::SpecRule>> = std
 /// before any model loads.
 pub fn set_spec_rule(asked: Option<llvq_llm::inkling::SpecRule>) {
     let _ = SPEC_RULE.set(asked);
+}
+
+/// The options of the speculative loop this process was given, by name:
+/// `--spec-rows`, `--device-pick`, `--spec-rule`, `--speculative-sampling on`.
+fn spec_options_asked() -> Vec<&'static str> {
+    let mut v = vec![];
+    if SPEC_ROWS.get().copied().flatten().is_some() {
+        v.push("--spec-rows");
+    }
+    if DEVICE_PICK.get().copied().flatten().is_some() {
+        v.push("--device-pick");
+    }
+    if SPEC_RULE.get().copied().flatten().is_some() {
+        v.push("--spec-rule");
+    }
+    if SPECULATIVE_SAMPLING.get().copied().flatten() == Some(true) {
+        v.push("--speculative-sampling on");
+    }
+    v
+}
+
+/// Refused by name when a load decodes one token a step (`why`) while an
+/// option of the speculative loop was asked: the option would be ignored in
+/// silence. `--speculative off` with one of them is refused before the load
+/// (`llvq serve`); this covers the default that falls back to the plain loop
+/// (audit 2026-12-13 B1).
+pub fn spec_options_without_loop(asked: &[&str], why: &str) -> Result<(), String> {
+    match asked {
+        [] => Ok(()),
+        _ => Err(format!("{}: asked, but this load decodes one token a step ({why})", asked.join(", "))),
+    }
 }
 
 /// How this process's speculative loop runs: each option asked, else the
@@ -1380,6 +1414,7 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store) -> anyhow::Resul
     let (spec, fallback) = speculative_for(asked, backend, fused, local.drafter_files().is_some()).map_err(anyhow::Error::msg)?;
     let (model, mut lines) = load_model(&local, &dev, form)?;
     first.append(&mut lines);
+    let mut plain_why = fallback.clone().unwrap_or_else(|| "the speculative loop is off on this load".into());
     first.extend(fallback);
     let drafter = match (spec, asked) {
         (true, Some(true)) => Some(load_drafter(&local, &model, &dev, &mut first)?),
@@ -1387,12 +1422,16 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store) -> anyhow::Resul
         (true, _) => match load_drafter(&local, &model, &dev, &mut first) {
             Ok(d) => Some(d),
             Err(e) => {
-                first.push(format!("speculative: off, the plain loop, although it is the default on CUDA: {e:#}"));
+                plain_why = format!("speculative: off, the plain loop, although it is the default on CUDA: {e:#}");
+                first.push(plain_why.clone());
                 None
             }
         },
         (false, _) => None,
     };
+    if drafter.is_none() {
+        spec_options_without_loop(&spec_options_asked(), &plain_why).map_err(anyhow::Error::msg)?;
+    }
     if narrow {
         llvq_llm::inkling::layers::set_window_scores(true);
         first.push("attention: the sliding layers score the keys of their window only (--attn-window narrow, class B)".into());
@@ -2587,6 +2626,16 @@ mod tests {
             spec_line(&new, "copy-gate+head"),
             "auto rule STEADY (5,0.8,0,0,8,0,0,1), sources copy-gate+head, rows kernels wide, greedy picks on the card (sampled answers on the host)"
         );
+    }
+
+    /// An option of the speculative loop on a load that decodes one token a step is refused by name, with the
+    /// load's reason, and nothing asked passes (audit 2026-12-13 B1). Its mutant: the function that always passes.
+    #[test]
+    fn a_spec_option_on_a_plain_load_is_refused_by_name() {
+        assert_eq!(spec_options_without_loop(&[], "no drafter"), Ok(()));
+        let e = spec_options_without_loop(&["--spec-rows", "--device-pick"], "the local file names no drafter").unwrap_err();
+        assert!(e.contains("--spec-rows, --device-pick") && e.contains("the local file names no drafter"), "{e}");
+        assert!(spec_options_without_loop(&["--speculative-sampling on"], "candle").is_err());
     }
 
     #[test]

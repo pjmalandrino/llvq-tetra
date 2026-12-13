@@ -7,10 +7,8 @@
 //! llvq serve --speculative off    greedy Inkling 2 answers one token a step (CUDA decodes several a pass by default)
 //! llvq serve --speculative-sampling off   sampled Inkling 2 answers one token a step, the speculative loop kept for greedy ones
 //! llvq serve --attn-q8 off        Inkling 2's attention weights in BF16 (CUDA serves int8 g64 by default, class B)
-//! llvq serve --p1 five            the phase 1 levers of Inkling 2's decode step (CUDA; none by default)
 //! llvq serve --spec-rows wide      the rows kernels of Inkling 2's speculative passes (CUDA)
 //! llvq serve --device-pick on      the greedy picks of Inkling 2's speculative loop on the card (CUDA)
-//! llvq serve --spec-rule steady    the auto rule of Inkling 2's speculative loop (CUDA)
 //! llvq pull qwen3:4b               download, check size and sha256, register
 //! llvq pull qwen3:4b --from FILE   register a local copy, same checks, no network
 //! llvq run qwen3:4b                interactive chat; /bye leaves, /clear forgets
@@ -77,7 +75,9 @@ enum Cmd {
         /// Inkling 2 on CUDA: decode greedy answers (temperature 0) several
         /// tokens a pass, drafted by the block drafter and by copies of the
         /// prompt, each verified, the tokens those of one step a token. Needs
-        /// "mtp" and "mtp_config" in the local file. Default: on where the
+        /// the drafter's files in the local file: "mtp" and "mtp_config" for
+        /// the block drafter, or "drafter": "dflash2" with "dflash2" and
+        /// "dflash2_config". Default: on where the
         /// load can (CUDA, fused stack, the drafter named), else the plain
         /// loop with the reason in the log. Asked on, refused by name where
         /// it cannot run.
@@ -88,7 +88,8 @@ enum Cmd {
         /// sampling (drafts drawn from the drafter, accepted with probability
         /// min(1, p/q)): the answers follow the distribution of one token a
         /// step, not its tokens for a seed. Default on; off samples one token
-        /// a step. Asked on with --speculative off, refused.
+        /// a step. Asked on with --speculative off, or on a build other than
+        /// CUDA, refused; off is accepted on every build.
         #[arg(long = "speculative-sampling", value_name = "on|off")]
         speculative_sampling: Option<String>,
         /// Inkling 2 on CUDA, fused stack: the attention weights in int8 g64
@@ -591,73 +592,74 @@ struct InkOpts<'a> {
     spec_rule: Option<&'a str>,
 }
 
+/// The Inkling 2 options of `llvq serve`, parsed and checked against the build: each value refused by name, an
+/// option of the CUDA loop on another build refused, and an option of the speculative loop with `--speculative off`
+/// refused as a contradiction, not taken as a no-op. Pure, so every refusal has a test (audit 2026-12-13 B2); the
+/// stack and the drafter are checked at load (`llvq_runtime::inkling::load_local`).
+#[derive(Debug, PartialEq)]
+struct InkSettings {
+    window: llvq_runtime::inkling::AttnWindow,
+    speculative: Option<bool>,
+    sampling: Option<bool>,
+    attn_q8: Option<bool>,
+    p1: u32,
+    spec_rows: Option<llvq_llm::inkling::SpecRows>,
+    device_pick: Option<bool>,
+    spec_rule: Option<llvq_llm::inkling::SpecRule>,
+}
+
+fn ink_settings(ink: &InkOpts, backend: Backend) -> anyhow::Result<InkSettings> {
+    use llvq_runtime::inkling as ink_rt;
+    fn parse<T>(v: Option<&str>, f: impl Fn(&str) -> Result<T, String>) -> anyhow::Result<Option<T>> {
+        v.map(f).transpose().map_err(anyhow::Error::msg)
+    }
+    let cuda = backend == Backend::Cuda;
+    // An option of the CUDA loop on another build: refused before anything binds. The stack is checked at load.
+    let on_cuda = |given: bool, why: &str| -> anyhow::Result<()> {
+        anyhow::ensure!(!given || cuda, "{why}, and this build is {}", backend.label());
+        Ok(())
+    };
+    let window = parse(ink.attn_window, ink_rt::parse_attn_window)?.unwrap_or_default();
+    let spec = parse(ink.speculative, ink_rt::parse_speculative)?;
+    on_cuda(spec == Some(true), "--speculative on: the rows step runs on CUDA only")?;
+    // With the loop off, an option of it is a contradiction, not a no-op.
+    let not_off = |given: bool, why: &str| -> anyhow::Result<()> {
+        anyhow::ensure!(!given || spec != Some(false), "{why}");
+        Ok(())
+    };
+    let sampling = parse(ink.speculative_sampling, ink_rt::parse_speculative_sampling)?;
+    not_off(
+        sampling == Some(true),
+        "--speculative-sampling on: sampled answers go through the speculative loop, and --speculative off turns it off",
+    )?;
+    on_cuda(sampling == Some(true), "--speculative-sampling on: the speculative loop runs on CUDA only")?;
+    let attn_q8 = parse(ink.attn_q8, ink_rt::parse_attn_q8)?;
+    on_cuda(attn_q8 == Some(true), "--attn-q8 on: the int8 attention kernels are CUDA's")?;
+    let p1 = parse(ink.p1, ink_rt::parse_p1)?.unwrap_or(0);
+    on_cuda(p1 != 0, "--p1 five: the phase 1 levers are launches of the CUDA fused glue")?;
+    let spec_rows = parse(ink.spec_rows, ink_rt::parse_spec_rows)?;
+    on_cuda(spec_rows.is_some(), "--spec-rows: the rows step runs on CUDA only")?;
+    not_off(spec_rows.is_some(), "--spec-rows with --speculative off: the plain loop runs no rows pass")?;
+    let device_pick = parse(ink.device_pick, ink_rt::parse_device_pick)?;
+    on_cuda(device_pick.is_some(), "--device-pick: the pick kernel runs on CUDA only")?;
+    not_off(device_pick.is_some(), "--device-pick with --speculative off: it serves the speculative loop's picks")?;
+    let spec_rule = parse(ink.spec_rule, ink_rt::parse_spec_rule)?;
+    on_cuda(spec_rule.is_some(), "--spec-rule: the speculative loop runs on CUDA only")?;
+    not_off(spec_rule.is_some(), "--spec-rule with --speculative off: the plain loop has no rule")?;
+    Ok(InkSettings { window, speculative: spec, sampling, attn_q8, p1, spec_rows, device_pick, spec_rule })
+}
+
 fn serve(local: &[std::path::PathBuf], prefix_cache: Option<&str>, prefix_cache_max: Option<&str>, ink: InkOpts) -> anyhow::Result<()> {
     use llvq_runtime::prefix;
-    let InkOpts { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule } = ink;
-    let window = attn_window.map(llvq_runtime::inkling::parse_attn_window).transpose().map_err(anyhow::Error::msg)?;
-    llvq_runtime::inkling::set_attn_window(window.unwrap_or_default());
-    let spec = speculative.map(llvq_runtime::inkling::parse_speculative).transpose().map_err(anyhow::Error::msg)?;
-    // Refused before anything binds: the rows step is CUDA's.
-    anyhow::ensure!(
-        spec != Some(true) || Backend::of_build() == Backend::Cuda,
-        "--speculative on: the rows step runs on CUDA only, and this build is {}",
-        Backend::of_build().label()
-    );
-    llvq_runtime::inkling::set_speculative(spec);
-    let sampling =
-        speculative_sampling.map(llvq_runtime::inkling::parse_speculative_sampling).transpose().map_err(anyhow::Error::msg)?;
-    anyhow::ensure!(
-        !(sampling == Some(true) && spec == Some(false)),
-        "--speculative-sampling on: sampled answers go through the speculative loop, and --speculative off turns it off"
-    );
-    anyhow::ensure!(
-        sampling != Some(true) || Backend::of_build() == Backend::Cuda,
-        "--speculative-sampling on: the speculative loop runs on CUDA only, and this build is {}",
-        Backend::of_build().label()
-    );
-    llvq_runtime::inkling::set_speculative_sampling(sampling);
-    let q8 = attn_q8.map(llvq_runtime::inkling::parse_attn_q8).transpose().map_err(anyhow::Error::msg)?;
-    // Refused before anything binds: the int8 attention kernels and the phase 1 levers are CUDA's. The stack is
-    // checked at load, by name, as `--speculative` is.
-    anyhow::ensure!(
-        q8 != Some(true) || Backend::of_build() == Backend::Cuda,
-        "--attn-q8 on: the int8 attention kernels are CUDA's, and this build is {}",
-        Backend::of_build().label()
-    );
-    llvq_runtime::inkling::set_attn_q8(q8);
-    let mask = p1.map(llvq_runtime::inkling::parse_p1).transpose().map_err(anyhow::Error::msg)?.unwrap_or(0);
-    anyhow::ensure!(
-        mask == 0 || Backend::of_build() == Backend::Cuda,
-        "--p1 five: the phase 1 levers are launches of the CUDA fused glue, and this build is {}",
-        Backend::of_build().label()
-    );
-    llvq_runtime::inkling::set_p1(mask);
-    let rows = spec_rows.map(llvq_runtime::inkling::parse_spec_rows).transpose().map_err(anyhow::Error::msg)?;
-    // Refused before anything binds: the speculative loop is CUDA's, and an option of it with the loop off is a
-    // contradiction, not a no-op.
-    anyhow::ensure!(
-        rows.is_none() || Backend::of_build() == Backend::Cuda,
-        "--spec-rows: the rows step runs on CUDA only, and this build is {}",
-        Backend::of_build().label()
-    );
-    anyhow::ensure!(rows.is_none() || spec != Some(false), "--spec-rows with --speculative off: the plain loop runs no rows pass");
-    llvq_runtime::inkling::set_spec_rows(rows);
-    let pick = device_pick.map(llvq_runtime::inkling::parse_device_pick).transpose().map_err(anyhow::Error::msg)?;
-    anyhow::ensure!(
-        pick.is_none() || Backend::of_build() == Backend::Cuda,
-        "--device-pick: the pick kernel runs on CUDA only, and this build is {}",
-        Backend::of_build().label()
-    );
-    anyhow::ensure!(pick.is_none() || spec != Some(false), "--device-pick with --speculative off: it serves the speculative loop's picks");
-    llvq_runtime::inkling::set_device_pick(pick);
-    let rule = spec_rule.map(llvq_runtime::inkling::parse_spec_rule).transpose().map_err(anyhow::Error::msg)?;
-    anyhow::ensure!(
-        rule.is_none() || Backend::of_build() == Backend::Cuda,
-        "--spec-rule: the speculative loop runs on CUDA only, and this build is {}",
-        Backend::of_build().label()
-    );
-    anyhow::ensure!(rule.is_none() || spec != Some(false), "--spec-rule with --speculative off: the plain loop has no rule");
-    llvq_runtime::inkling::set_spec_rule(rule);
+    let ink = ink_settings(&ink, Backend::of_build())?;
+    llvq_runtime::inkling::set_attn_window(ink.window);
+    llvq_runtime::inkling::set_speculative(ink.speculative);
+    llvq_runtime::inkling::set_speculative_sampling(ink.sampling);
+    llvq_runtime::inkling::set_attn_q8(ink.attn_q8);
+    llvq_runtime::inkling::set_p1(ink.p1);
+    llvq_runtime::inkling::set_spec_rows(ink.spec_rows);
+    llvq_runtime::inkling::set_device_pick(ink.device_pick);
+    llvq_runtime::inkling::set_spec_rule(ink.spec_rule);
     let enabled = prefix_cache.map(prefix::parse_switch).transpose().map_err(anyhow::Error::msg)?;
     let max_bytes = match prefix_cache_max {
         Some(v) => prefix::parse_size(v).map_err(anyhow::Error::msg)?,
@@ -785,5 +787,80 @@ mod tests {
         assert!(format!("{e:#}").contains("before the end of the answer"), "{e:#}");
         let c = Client::new(&one_answer("{\"message\": {\"content\": \"whole\"}, \"done\": false}\n{\"done\": true}\n"));
         assert_eq!(turn(&c, "tiny:test", &[], &o).unwrap(), "whole");
+    }
+}
+
+#[cfg(test)]
+mod ink_options_tests {
+    use super::*;
+
+    fn opts<'a>(pairs: &[(&str, &'a str)]) -> InkOpts<'a> {
+        let get = |k: &str| pairs.iter().find(|p| p.0 == k).map(|p| p.1);
+        InkOpts {
+            attn_window: get("attn-window"),
+            speculative: get("speculative"),
+            speculative_sampling: get("speculative-sampling"),
+            attn_q8: get("attn-q8"),
+            p1: get("p1"),
+            spec_rows: get("spec-rows"),
+            device_pick: get("device-pick"),
+            spec_rule: get("spec-rule"),
+        }
+    }
+
+    fn refused(pairs: &[(&str, &str)], backend: Backend) -> String {
+        ink_settings(&opts(pairs), backend).expect_err("refused").to_string()
+    }
+
+    /// Every refusal of the Inkling 2 options of `llvq serve`, by name, and what passes (audit 2026-12-13 B2): a bad
+    /// value, an option of the CUDA loop on another build, an option of the speculative loop with `--speculative
+    /// off`. Its mutants: the build check and the `--speculative off` check, each made to pass.
+    #[test]
+    fn the_serve_options_are_refused_by_name() {
+        let none = ink_settings(&opts(&[]), Backend::Metal).unwrap();
+        assert_eq!((none.speculative, none.sampling, none.attn_q8, none.p1), (None, None, None, 0));
+        for (k, v) in [
+            ("speculative", "yes"),
+            ("speculative-sampling", "1"),
+            ("attn-q8", "int8"),
+            ("p1", "two"),
+            ("spec-rows", "slot"),
+            ("device-pick", "card"),
+            ("spec-rule", "fast"),
+            ("attn-window", "half"),
+        ] {
+            let e = refused(&[(k, v)], Backend::Cuda);
+            assert!(e.contains(&format!("--{k}")) && e.contains(v), "{k} {v}: {e}");
+        }
+        for (k, v) in [
+            ("speculative", "on"),
+            ("speculative-sampling", "on"),
+            ("attn-q8", "on"),
+            ("p1", "five"),
+            ("spec-rows", "wide"),
+            ("device-pick", "on"),
+            ("spec-rule", "tuned"),
+        ] {
+            for b in [Backend::Metal, Backend::Cpu] {
+                let e = refused(&[(k, v)], b);
+                assert!(e.starts_with(&format!("--{k}")) && e.contains("this build is"), "{k} {v} on {}: {e}", b.label());
+            }
+            assert!(ink_settings(&opts(&[(k, v)]), Backend::Cuda).is_ok(), "{k} {v} on CUDA");
+        }
+        // Off is accepted on every build: it asks for what every build does.
+        for (k, v) in [("speculative", "off"), ("speculative-sampling", "off"), ("attn-q8", "off"), ("p1", "none")] {
+            assert!(ink_settings(&opts(&[(k, v)]), Backend::Metal).is_ok(), "{k} {v}");
+        }
+        for (k, v) in [("speculative-sampling", "on"), ("spec-rows", "wide"), ("device-pick", "off"), ("spec-rule", "tuned")] {
+            let e = refused(&[("speculative", "off"), (k, v)], Backend::Cuda);
+            assert!(e.starts_with(&format!("--{k}")) && e.contains("--speculative off"), "{k} {v}: {e}");
+        }
+        let all = ink_settings(
+            &opts(&[("speculative", "on"), ("spec-rows", "shared"), ("device-pick", "off"), ("spec-rule", "steady"), ("p1", "five")]),
+            Backend::Cuda,
+        )
+        .unwrap();
+        assert_eq!(all.spec_rows, Some(llvq_llm::inkling::SpecRows::Shared));
+        assert_eq!((all.speculative, all.device_pick, all.p1), (Some(true), Some(false), llvq_llm::inkling::p1::FIVE));
     }
 }
