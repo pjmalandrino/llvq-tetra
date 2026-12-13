@@ -1,0 +1,43 @@
+INKLING 2 MINI, PERFORMANCE CAMPAIGN OF 2026-12-13: THE SPECULATIVE SERVER, THE HEAD'S LEDGER, THE DEVICE PICK
+
+Prereg: proofs/preregistration-inkling-perf-2026-12-13.md (sha256 d4da0c76, stamped before the job). No deviation.
+Job 6b1df4ff83f78225c4a1f0ab, L40S, image fcc755b7, code 2d2a1b7a. 28 minutes billed, about $0.85. Raw files in
+inkling-perf-2026-12-13-brut/. Every figure below is *measured*: median of 3 timed rounds, [range of the rounds],
+ratios formed round by round.
+
+CONTROLS
+  oracle MATCH. Every input at its pin. Server identity: 30 of 30 answers of the speculative server equal the plain
+  server's (text, reasoning, eval_count, done_reason), the second turn and the streamed answer included; the stream
+  came in 198 chunks of 200 tokens on both. inkrun: every gate passes, 0 mismatches; the plain tokens of held-pick
+  equal those of held-tuned.
+
+LEAD 3, `llvq serve --speculative on` against the plain server (tok/s the server reports)
+  kind       plain                  speculative               ratio
+  edit       67.03 [66.98, 67.07]   176.88 [175.92, 176.94]   x2.637 [2.624, 2.642]
+  reasoning  71.76 [71.65, 71.77]   124.52 [124.00, 124.54]   x1.735 [1.731, 1.735]
+  code       71.97 [71.97, 72.01]    86.53 [86.52, 86.57]     x1.202 [1.201, 1.203]
+  chat       71.89 [71.83, 71.97]    79.01 [78.99, 79.01]     x1.099 [1.098, 1.100]
+  Memory at the peak (nvidia-smi, 250 ms): 9.85 GiB plain, 10.51 GiB speculative, +0.66 GiB.
+  Rule: edit x1.5 or more, reasoning x1.3 or more, no kind under x0.97, peak within +1.0 GiB and under 14.9 GiB.
+  Verdict: KEEP. The option stays off by default; the default is the operator's decision.
+  Prediction: edit x2.4 [2.0, 2.6] was low (x2.637); reasoning x1.8 [1.5, 1.9] held; code x1.4 [1.2, 1.5] was high
+  (x1.202, at the edge); chat x1.08 held.
+  Open: the server's code ratio (x1.202) is under inkrun's on the same card (x1.383 below). The prereg names the
+  likely cause, not checked: the server renders the prompt as text through its template, so its ids and answers
+  differ from inkrun's. The two stacks are not compared as a gain.
+
+LEAD 6, the head's ledger (`--spec-auto 5,0.8,0,0,8,0,4`), auto over plain
+  held-out reasoning x1.809 -> x1.811, code x1.383 -> x1.378, chat x1.075 -> x1.075.
+  w0 at 2,000 positions: x0.957 [0.956, 0.960] -> x0.959 [0.958, 0.960], +0.002 against a bar of +0.03.
+  Verdict: DROP. TUNED stays the only rule. The loss of the auto rule on a long weak-draft prompt (65.2 tok/s against
+  68.1 plain) is not taken back by idling the head; the code stays behind `ledger: 0`.
+
+LEAD 4, the greedy pick on the card (`--device-pick on`), on over off
+  plain: reasoning x1.012, code x1.012, chat x1.013. auto: reasoning x1.029 (134.25 against 130.50), code x1.022,
+  chat x1.018. Tokens identical.
+  Verdict: KEEP (one cell at x1.010 or more, none under x0.995). The lever stays off by default.
+
+WHAT A USER GETS
+  With `--speculative on`, a user of the server on an L40S decodes an edit at 176.9 tok/s, reasoning at 124.5, code
+  at 86.5, chat at 79.0, with the plain server's exact answers, for 0.66 GiB more memory. Sampled answers
+  (temperature above 0) stay on the plain loop.
