@@ -1,13 +1,16 @@
 # llvq on Windows
 
-No Windows machine has run llvq yet. Every command on this page is UNVERIFIED: it is written from the
-documentation it cites and from type-checks run on a Mac, and the checklist of §5 is how each one becomes a fact.
-No speed is given for Windows, because none has been measured. The study behind this page, with its sources, is
+The only Windows machine that has run llvq is a CI runner (`windows-latest`, no GPU): it builds the CPU binary, runs
+`llvq --version` and the library tests of three crates (§1). Everything else on this page is UNVERIFIED, the CUDA
+build, the speed and the installer included: it is written from the documentation it cites and from type-checks run
+on a Mac, and the checklist of §5 is how each one becomes a fact. No speed is given for Windows, because none has been
+measured. The study behind this page, with its sources, is
 [`archive/windows-port-2026-12-12.md`](archive/windows-port-2026-12-12.md).
 
 ## 1. What exists today
 
-Stage 1 of the port (2026-12-13) made the code ready for a Windows build and left the build itself for a Windows PC.
+Stage 1 of the port (2026-12-13) made the code ready for a Windows build. CI builds the CPU binary; the CUDA build
+waits for a Windows PC.
 
 - The CUDA backend is a cfg, `llvq_cuda`, set by `llvq-cuda/build.rs`, `llvq-llm/build.rs` and
   `llvq-runtime/build.rs` on Linux and Windows. No model or decode code names an operating system.
@@ -20,8 +23,16 @@ Stage 1 of the port (2026-12-13) made the code ready for a Windows build and lef
 - `ops/check-windows-types.sh` type-checks the whole workspace for `x86_64-pc-windows-msvc`, the CUDA half included,
   with stand-in C and CUDA compilers. It passes with clippy's zero warnings
   ([journal](mesures/windows-stage1-2026-12-13.txt)). It links nothing and runs nothing.
-- CI has two Windows jobs, not yet run: `windows-types` (the type-check above, on Linux) and `windows` (the CPU build
-  and the fast tests on `windows-latest`).
+- CI has two Windows jobs. `windows-types` runs the type-check above on Linux. `windows` builds the CPU binary on
+  `windows-latest` with MSVC, runs `llvq --version`, then `cargo test -p llvq-platform -p llvq-runtime -p llvq-llm
+  --lib`. Its first run (2026-12-13, [journal](mesures/windows-ci-first-run-2026-12-13.txt)) built and ran the binary,
+  passed the Win32 tests of `llvq-platform` (`the_constants_match_windows_sys`, `this_process_can_opt_out`, the
+  positioned reads through `seek_read`), and failed 11 tests on four causes, fixed since and not yet rerun on Windows.
+- The checkout is LF on every OS (`.gitattributes`). A CRLF checkout, which `core.autocrlf=true` (Git for Windows'
+  default) makes without it, would hash the kernel texts `include_str!` embeds differently from Linux and compile
+  other bytes. `no_embedded_text_carries_a_carriage_return` refuses such a checkout by file name.
+- A model directory is told from a Hub repo id by the shape of the string, Windows shapes included on every OS:
+  `C:\…`, `C:/…`, `\\server\share\…`, `\\?\…`, `.\…`, `~\…`.
 
 There is no Windows archive, no CUDA build for Windows, and no `install.ps1` that has run. The two routes below are
 what to try, in this order.
@@ -148,9 +159,8 @@ prereg comes before step 8, the first measurement.
 1. **WSL2 route** (§2), on the PC's own card: `install.sh` passes its GPU check, and `llvq run` of the 4B gives the
    tokens of the Linux run on the same prompt. Stage 0 of the plan.
 2. **Native CPU build**: `cargo build --release -p llvq-runtime --bin llvq`, then `cargo test -p llvq-platform -p
-   llvq-runtime -p llvq-llm --lib`. Proves the C build scripts under MSVC (ring, onig_sys, zstd-sys), the Win32 calls
-   of `llvq-platform/src/sys/windows.rs` (the Windows-only tests run here: `the_constants_match_windows_sys`,
-   `this_process_can_opt_out`), and `read_exact_at` through `seek_read`.
+   llvq-runtime -p llvq-llm --lib`. The CI job `windows` runs the debug form of both on every pull request (§1); on
+   the PC, the release build and the integration tests (`cargo test -p llvq-runtime`) are what is new.
 3. **Native CUDA build** (§3.1): proves candle-kernels under MSVC, cudarc's Windows library names, and the link
    against `cuda.lib`, `nvrtc.lib`, `cublas.lib`.
 4. **DLLs**: copy the DLLs of §3.2 beside `llvq.exe`, rename one away, check that the error names it; on a PC whose
