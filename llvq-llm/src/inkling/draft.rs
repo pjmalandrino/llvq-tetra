@@ -888,12 +888,12 @@ impl DraftRun {
         if s >= d.cfg.block {
             candle_core::bail!("draft: {s} drafts from a block of {}", d.cfg.block);
         }
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         let x = match (d.lever, d.kernels.as_ref()) {
             (DraftLever::Fused, Some(kn)) => self.state_fused(d, kn, s)?,
             _ => self.state_candle(d, s)?,
         };
-        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        #[cfg(not(llvq_cuda))]
         let x = self.state_candle(d, s)?;
         let l = section(&d.dev, 4, || (head.capped)(&x)?.to_dtype(DType::F32)?.flatten_all()?.to_vec1::<f32>())?;
         self.s = s;
@@ -937,7 +937,7 @@ impl DraftRun {
     }
 
     /// Slot `s`'s recurrent step on the `fused` kernels, fed [`Self::prev`]: the row the head reads.
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     fn state_fused(&mut self, d: &Drafter, kn: &super::draft_cuda::DraftKernels, s: usize) -> Result<Tensor> {
         let c = &d.cfg;
         section(&d.dev, 3, || {

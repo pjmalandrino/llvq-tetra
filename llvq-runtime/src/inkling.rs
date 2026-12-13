@@ -486,10 +486,10 @@ impl TurnLm for InklingLm {
 
     fn speculative_sampling(&self) -> bool {
         // `decode_sampled` is written for the CUDA model only, as `decode_greedy` is.
-        cfg!(all(target_os = "linux", feature = "cuda")) && self.sampling && self.drafter.is_some()
+        cfg!(llvq_cuda) && self.sampling && self.drafter.is_some()
     }
 
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     fn decode_sampled(
         &mut self,
         first: u32,
@@ -512,7 +512,7 @@ fn plain_sampled_line(picks: usize, lp_sum: f64, lp_n: usize, s: f64) -> String 
     format!("plain sampling: {picks} picks, mean ln p {:.5} over {lp_n} tokens, {s:.3} s", lp_sum / lp_n.max(1) as f64)
 }
 
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 /// The server's log line of one answer decoded by speculative sampling: what a card job reads for the tokens a
 /// pass, the drafts verified and kept, and the copies among them.
 fn sampled_line(g: &llvq_llm::decode::GenOut) -> String {
@@ -1159,7 +1159,7 @@ fn load_model(l: &LocalModel, dev: &Device, form: ServeForm) -> anyhow::Result<(
 }
 
 /// What the load line of the speculative loop says of sampled answers.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn sampled_words() -> &'static str {
     if speculative_sampling_on() {
         " and for sampled answers (speculative sampling)"
@@ -1171,7 +1171,7 @@ fn sampled_words() -> &'static str {
 /// The drafter of `--speculative on` the local file chooses, with the rows
 /// units compiled: nothing compiles inside the first answer. The head on its
 /// fused path; DFlash2 on its candle path.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn load_drafter(
     l: &LocalModel,
     model: &llvq_llm::inkling::Inkling,
