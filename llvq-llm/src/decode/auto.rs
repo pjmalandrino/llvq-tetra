@@ -219,6 +219,9 @@ pub struct GenOut {
     /// For every emitted token, the margin of its pick over the second logit on the row that picked it, when the
     /// target reports margins ([`Target::margin`]; the Mac's loops); empty otherwise.
     pub margins: Vec<f32>,
+    /// Sampled decoding ([`super::sample`]) only: `ln p` of every emitted token after the first, under the
+    /// distribution it was drawn from (the plain sampler's, nucleus included); empty otherwise.
+    pub logp: Vec<f32>,
     /// The Mac's fixed-k loop with `Verify::Exact` off the row kernels: calls that read again the rows kept after a
     /// refusal.
     pub replays: usize,

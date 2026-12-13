@@ -506,19 +506,27 @@ impl TurnLm for InklingLm {
     }
 }
 
+/// The server's log line of one sampled answer of the plain loop: its picks, and the mean `ln p` of those after the
+/// first, the stop token left out ([`sampled_line`]'s figure for the other path).
+fn plain_sampled_line(picks: usize, lp_sum: f64, lp_n: usize, s: f64) -> String {
+    format!("plain sampling: {picks} picks, mean ln p {:.5} over {lp_n} tokens, {s:.3} s", lp_sum / lp_n.max(1) as f64)
+}
+
 #[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
 /// The server's log line of one answer decoded by speculative sampling: what a card job reads for the tokens a
 /// pass, the drafts verified and kept, and the copies among them.
 fn sampled_line(g: &llvq_llm::decode::GenOut) -> String {
     let emitted = g.tokens.len();
     format!(
-        "speculative sampling: {emitted} tokens in {} passes ({:.3} a pass), {} drafts verified, {} accepted, copies {} of {}, {:.3} s",
+        "speculative sampling: {emitted} tokens in {} passes ({:.3} a pass), {} drafts verified, {} accepted, copies {} of {}, mean ln p {:.5} over {} tokens, {:.3} s",
         g.passes,
         emitted as f64 / g.passes.max(1) as f64,
         g.drafted,
         g.accepted,
         g.copy_accepted,
         g.copy_drafted,
+        g.logp.iter().map(|&x| f64::from(x)).sum::<f64>() / g.logp.len().max(1) as f64,
+        g.logp.len(),
         g.decode_s
     )
 }
@@ -1514,11 +1522,21 @@ fn effort(e: Option<&str>, think: bool) -> Json {
 
 /// The first maximum at temperature zero, the sampler's draw above it.
 fn pick(logits: &Tensor, sampler: &mut Sampler) -> anyhow::Result<u32> {
+    Ok(pick_logp(logits, sampler)?.0)
+}
+
+/// [`pick`], and above temperature zero the drawn token's `ln p` under the distribution it was drawn from: the
+/// sampler's own weights ([`Sampler::weights`] then [`Sampler::draw`], what [`Sampler::pick`] does), so the token
+/// and the stream are [`pick`]'s.
+fn pick_logp(logits: &Tensor, sampler: &mut Sampler) -> anyhow::Result<(u32, Option<f64>)> {
     let row = host_row(logits)?;
     #[cfg(test)]
     tests::PICKED.with(|p| p.borrow_mut().push(row.to_vec1::<f32>().expect("a host row").iter().map(|x| x.to_bits()).collect()));
     if sampler.temp > 0.0 {
-        return sampler.pick(&row);
+        sampler.check()?;
+        let p = llvq_llm::decode::sample::Dist::of(sampler, &row.to_vec1::<f32>()?)?;
+        let x = p.draw(sampler);
+        return Ok((x, Some(p.p(x).ln())));
     }
     let v = row.to_vec1::<f32>()?;
     let (mut best, mut at) = (f32::NEG_INFINITY, 0usize);
@@ -1529,7 +1547,7 @@ fn pick(logits: &Tensor, sampler: &mut Sampler) -> anyhow::Result<u32> {
         }
     }
     anyhow::ensure!(best.is_finite(), "logits without a finite maximum");
-    Ok(at as u32)
+    Ok((at as u32, None))
 }
 
 /// How a turn ended.
@@ -1847,13 +1865,26 @@ impl<M: TurnLm> Worker<M> {
                 None => anyhow::bail!("the speculative decoding ended with no stop token and under max_new"),
             }
         } else {
-            loop {
-                let next = pick(&logits, &mut sampler)?;
+            // Above temperature zero, `ln p` of every token after the first but the stop token, as the sampled
+            // decoding of the engine counts it (`GenOut::logp`): the server's log line a card job reads.
+            let (mut lp_sum, mut lp_n, mut picks) = (0.0f64, 0usize, 0usize);
+            let t_loop = Instant::now();
+            let end = loop {
+                let (next, lp) = pick_logp(&logits, &mut sampler)?;
+                picks += 1;
+                if let Some(l) = lp.filter(|_| picks > 1 && next != end_sampling) {
+                    lp_sum += l;
+                    lp_n += 1;
+                }
                 if let Some(e) = take(next) {
                     break e;
                 }
                 logits = self.lm.feed(&[next])?;
+            };
+            if temp > 0.0 {
+                eprintln!("llvq: {}", plain_sampled_line(picks, lp_sum, lp_n, t_loop.elapsed().as_secs_f64()));
             }
+            end
         };
         if end == End::Gone {
             self.drop_answer()?;
@@ -3491,6 +3522,30 @@ mod tests {
         let options = crate::engine::Options { temperature: Some(0.7), top_p: Some(f32::INFINITY), ..Default::default() };
         let (ev, _, _) = ask_events(&mut w, &msgs, options);
         assert!(ev[0].starts_with("error 400"), "{ev:?}");
+    }
+
+    /// The plain loop's pick with its `ln p` draws what [`Sampler::pick`] draws, from the same stream, and its
+    /// `ln p` is the token's share of the nucleus.
+    #[test]
+    fn a_pick_with_its_logp_is_the_samplers_pick() {
+        let v: Vec<f32> = (0..300).map(|i| ((i * 37 % 101) as f32 / 101.0 - 0.5) * 8.0).collect();
+        let t = Tensor::from_vec(v.clone(), (1, 300), &Device::Cpu).unwrap();
+        for (temp, top_p) in [(1.0f32, 1.0f32), (0.7, 0.9), (1.3, 0.5)] {
+            for seed in 0..20u64 {
+                let mut a = Sampler { temp, top_p, state: seed };
+                let mut b = Sampler { temp, top_p, state: seed };
+                for _ in 0..5 {
+                    let (x, lp) = pick_logp(&t, &mut a).unwrap();
+                    assert_eq!(x, b.pick(&Tensor::new(v.as_slice(), &Device::Cpu).unwrap()).unwrap());
+                    let w = b.weights(&v).unwrap();
+                    let mass: f64 = w.iter().map(|e| f64::from(e.1)).sum();
+                    let want = (f64::from(w.iter().find(|e| e.0 == x).unwrap().1) / mass).ln();
+                    assert!((lp.unwrap() - want).abs() < 1e-12);
+                }
+            }
+        }
+        let mut g = Sampler { temp: 0.0, top_p: 0.9, state: 0 };
+        assert_eq!(pick_logp(&t, &mut g).unwrap().1, None);
     }
 
     #[test]

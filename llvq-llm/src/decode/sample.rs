@@ -190,20 +190,36 @@ fn accept(u: f64, p: f64, q: f64) -> bool {
 /// Speculative sampling's verdict on one pass: `drafts` against the target's rows, `row(i)` the logits after the
 /// anchor and the first `i` drafts. Returns the drafts accepted and the token after them (the residual's draw at a
 /// rejection, `p`'s after a full acceptance). Reads row `i` only when draft `i` is reached.
-pub fn verdict(drafts: &[Draft], row: &mut dyn FnMut(usize) -> Result<Vec<f32>>, s: &mut Sampler) -> Result<(usize, u32)> {
+pub fn verdict(drafts: &[Draft], row: &mut dyn FnMut(usize) -> Result<Vec<f32>>, s: &mut Sampler) -> Result<Verdict> {
+    let mut logp = Vec::with_capacity(drafts.len() + 1);
     for (i, d) in drafts.iter().enumerate() {
         let p = Dist::of(s, &row(i)?)?;
         let q = d.q.prob(d.token, d.token);
         if q <= 0.0 {
             candle_core::bail!("sample: draft {i} ({}) has no probability under its own distribution", d.token);
         }
-        if accept(s.uniform(), p.p(d.token), q) {
+        let pd = p.p(d.token);
+        if accept(s.uniform(), pd, q) {
+            logp.push(pd.ln());
             continue;
         }
-        return Ok((i, p.residual(d, s)));
+        let next = p.residual(d, s);
+        logp.push(p.p(next).ln());
+        return Ok(Verdict { accepted: i, next, logp });
     }
     let p = Dist::of(s, &row(drafts.len())?)?;
-    Ok((drafts.len(), p.draw(s)))
+    let next = p.draw(s);
+    logp.push(p.p(next).ln());
+    Ok(Verdict { accepted: drafts.len(), next, logp })
+}
+
+/// What [`verdict`] decided: the drafts accepted, the token drawn after them, and `ln p` of each of those
+/// `accepted + 1` tokens under the target's distribution (the plain sampler's, nucleus included).
+#[derive(Debug, Clone)]
+pub struct Verdict {
+    pub accepted: usize,
+    pub next: u32,
+    pub logp: Vec<f64>,
 }
 
 /// Why sampled speculative decoding refuses a sampler's settings, by name, or `None` when it decodes them exactly.
@@ -228,16 +244,19 @@ pub fn policy_refusal(p: Policy) -> Option<String> {
     }
 }
 
-/// One served one-row step of `id`, its taps given to `src` when `tapped`, and the token drawn after it.
-fn step<T: Target, S: DraftSource<T>>(t: &mut T, src: &mut S, id: u32, tapped: bool, s: &mut Sampler) -> Result<u32> {
+/// One served one-row step of `id`, its taps given to `src` when `tapped`, and the token drawn after it with its
+/// `ln p`.
+fn step<T: Target, S: DraftSource<T>>(t: &mut T, src: &mut S, id: u32, tapped: bool, s: &mut Sampler) -> Result<(u32, f64)> {
     let (l, x) = t.step_logits(id, tapped)?;
     if tapped {
         src.observe(t, x, Committed::Step)?;
     }
-    Ok(Dist::of(s, &l)?.draw(s))
+    let p = Dist::of(s, &l)?;
+    let next = p.draw(s);
+    Ok((next, p.p(next).ln()))
 }
 
-/// One rows pass of `anchor` and `drafts` judged by [`verdict`]: the drafts accepted and the token after them. The
+/// One rows pass of `anchor` and `drafts` judged by [`verdict`]: its verdict. The
 /// rows committed are those plain decoding would have fed ([`super::auto::rows_to_commit`]); with `tapped`, their
 /// taps go to `src`.
 #[allow(clippy::too_many_arguments)]
@@ -250,21 +269,26 @@ fn rows<T: Target, S: DraftSource<T>>(
     stop: &[u32],
     room: usize,
     s: &mut Sampler,
-) -> Result<(usize, u32)> {
+) -> Result<Verdict> {
     let mut all = Vec::with_capacity(drafts.len() + 1);
     all.push(anchor);
     all.extend(drafts.iter().map(|d| d.token));
-    let mut next = None;
+    let mut got = None;
     let mut judge = |row: &mut dyn FnMut(usize) -> Result<Vec<f32>>| -> Result<(usize, usize)> {
-        let (a, n) = verdict(drafts, row, s)?;
-        next = Some(n);
+        let v = verdict(drafts, row, s)?;
+        let a = v.accepted;
+        got = Some(v);
         Ok((a, rows_to_commit(&all[1..], a, stop, room)))
     };
     let (a, x) = t.rows_logits(&all, tapped, &mut judge)?;
     if tapped {
         src.observe(t, x, Committed::Rows)?;
     }
-    Ok((a, next.ok_or_else(|| candle_core::Error::msg("sample: the target never judged its rows"))?))
+    let v = got.ok_or_else(|| candle_core::Error::msg("sample: the target never judged its rows"))?;
+    if v.accepted != a {
+        candle_core::bail!("sample: the target kept {a} drafts, the verdict {}", v.accepted);
+    }
+    Ok(v)
 }
 
 /// Read `prompt` into the target and decode after it, sampling under `s`'s settings ([`decode_sampled`]). The first
@@ -348,19 +372,30 @@ pub fn decode_sampled<T: Target, S: DraftSource<T>>(
     Ok(out)
 }
 
+/// Emit `x`, its `ln p` beside it unless it is the first token (drawn before the decoding, its `ln p` not known
+/// here).
+fn push(out: &mut GenOut, x: u32, lp: Option<f64>) {
+    out.tokens.push(x);
+    if let Some(l) = lp {
+        out.logp.push(l as f32);
+    }
+}
+
 /// The plain sampled loop: one served step a token, each drawn by the plain sampler's draw.
 fn plain<T: Target>(t: &mut T, first: u32, max_new: usize, s: &mut Sampler, em: &mut Emit) -> Result<GenOut> {
     let stop = t.stop_tokens().to_vec();
     let mut anchor = first;
+    let mut lp = None;
     let mut out = GenOut::default();
     let t1 = t.now();
     while out.tokens.len() < max_new && !stop.contains(&anchor) {
-        out.tokens.push(anchor);
+        push(&mut out, anchor, lp);
         if !em.flush(&out.tokens) || out.tokens.len() == max_new {
             break;
         }
         let tp = t.now();
-        anchor = step(t, &mut super::NoDraft, anchor, false, s)?;
+        let (x, l) = step(t, &mut super::NoDraft, anchor, false, s)?;
+        (anchor, lp) = (x, Some(l));
         out.passes += 1;
         out.pass_log.push((1, 0, t.now() - tp, 0.0));
     }
@@ -387,11 +422,12 @@ fn fixed<T: Target, S: DraftSource<T>>(
     let stop = t.stop_tokens().to_vec();
     let taps = src.needs_taps();
     let mut anchor = first;
+    let mut lp = None;
     let mut out = GenOut { hist: vec![0; k + 1], ..Default::default() };
     let mut text = prompt.to_vec();
     let t1 = t.now();
     'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
-        out.tokens.push(anchor);
+        push(&mut out, anchor, lp);
         text.push(anchor);
         if !em.flush(&out.tokens) || out.tokens.len() == max_new {
             break;
@@ -406,13 +442,15 @@ fn fixed<T: Target, S: DraftSource<T>>(
         }
         let tr = t.now();
         if drafts.is_empty() {
-            anchor = step(t, src, anchor, taps, s)?;
+            let (x, l) = step(t, src, anchor, taps, s)?;
+            (anchor, lp) = (x, Some(l));
             out.passes += 1;
             out.hist[0] += 1;
             out.pass_log.push((1, 0, t.now() - tr, ds));
             continue;
         }
-        let (a, next) = rows(t, src, anchor, &drafts, taps, &stop, room, s)?;
+        let v = rows(t, src, anchor, &drafts, taps, &stop, room, s)?;
+        let a = v.accepted;
         let toks: Vec<u32> = drafts.iter().map(|d| d.token).collect();
         src.result(t, &toks, a)?;
         out.passes += 1;
@@ -420,14 +458,14 @@ fn fixed<T: Target, S: DraftSource<T>>(
         out.accepted += a;
         out.hist[a] += 1;
         out.pass_log.push((drafts.len() + 1, a, t.now() - tr, ds));
-        for &d in &toks[..a] {
+        for (i, &d) in toks[..a].iter().enumerate() {
             if stop.contains(&d) || out.tokens.len() == max_new {
                 break 'gen;
             }
-            out.tokens.push(d);
+            push(&mut out, d, Some(v.logp[i]));
             text.push(d);
         }
-        anchor = next;
+        (anchor, lp) = (v.next, Some(v.logp[a]));
     }
     out.decode_s = t.now() - t1;
     Ok(out)
@@ -465,6 +503,7 @@ fn calibrated_sampled<T: Target, S: DraftSource<T>>(
     }
     let stop = t.stop_tokens().to_vec();
     let mut anchor = first;
+    let mut lp = None;
     let width = if src.copy.is_some() { rows_max } else { kmax + 1 };
     let mut out = GenOut { hist: vec![0; width], chosen: vec![0; width], ..Default::default() };
     let t1 = t.now();
@@ -477,7 +516,7 @@ fn calibrated_sampled<T: Target, S: DraftSource<T>>(
     let mut gate = GateState::default();
     let (mut ledger_mean, mut ledger_n, mut head_off) = (0.0f64, 0usize, 0usize);
     'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
-        out.tokens.push(anchor);
+        push(&mut out, anchor, lp);
         if src.copy.is_some() {
             text.push(anchor);
         }
@@ -505,7 +544,8 @@ fn calibrated_sampled<T: Target, S: DraftSource<T>>(
                     if n > 0 {
                         let drafts: Vec<Draft> = c.tokens[..n].iter().map(|&x| Draft::point(x, f32::NAN)).collect();
                         let tr = t.now();
-                        let (a, next) = rows(t, head, anchor, &drafts, src.head, &stop, room, s)?;
+                        let v = rows(t, head, anchor, &drafts, src.head, &stop, room, s)?;
+                        let a = v.accepted;
                         let sec = t.now() - tr;
                         out.passes += 1;
                         out.drafted += n;
@@ -522,14 +562,14 @@ fn calibrated_sampled<T: Target, S: DraftSource<T>>(
                         }
                         costs.add_rows(n + 1, sec);
                         out.pass_log.push((n + 1, a, sec, 0.0));
-                        for d in &drafts[..a] {
+                        for (i, d) in drafts[..a].iter().enumerate() {
                             if stop.contains(&d.token) || out.tokens.len() == max_new {
                                 break 'gen;
                             }
-                            out.tokens.push(d.token);
+                            push(&mut out, d.token, Some(v.logp[i]));
                             text.push(d.token);
                         }
-                        anchor = next;
+                        (anchor, lp) = (v.next, Some(v.logp[a]));
                         continue;
                     }
                 }
@@ -541,7 +581,8 @@ fn calibrated_sampled<T: Target, S: DraftSource<T>>(
                 head_off -= 1;
             }
             let tp = t.now();
-            anchor = step(t, head, anchor, src.head, s)?;
+            let (x, l) = step(t, head, anchor, src.head, s)?;
+            (anchor, lp) = (x, Some(l));
             let sec = t.now() - tp;
             costs.plain.add(sec);
             out.pass_log.push((1, 0, sec, 0.0));
@@ -586,7 +627,8 @@ fn calibrated_sampled<T: Target, S: DraftSource<T>>(
         out.chosen[k] += 1;
         if k == 0 {
             let tp = t.now();
-            anchor = step(t, head, anchor, true, s)?;
+            let (x, l) = step(t, head, anchor, true, s)?;
+            (anchor, lp) = (x, Some(l));
             let sec = t.now() - tp;
             costs.plain.add(sec);
             out.pass_log.push((1, 0, sec, draft_s));
@@ -599,7 +641,8 @@ fn calibrated_sampled<T: Target, S: DraftSource<T>>(
             continue;
         }
         let tr = t.now();
-        let (a, next) = rows(t, head, anchor, &drafts, true, &stop, room, s)?;
+        let v = rows(t, head, anchor, &drafts, true, &stop, room, s)?;
+        let a = v.accepted;
         let sec = t.now() - tr;
         out.passes += 1;
         out.drafted += k;
@@ -621,16 +664,16 @@ fn calibrated_sampled<T: Target, S: DraftSource<T>>(
         } else {
             misses = 0;
         }
-        for d in &drafts[..a] {
+        for (i, d) in drafts[..a].iter().enumerate() {
             if stop.contains(&d.token) || out.tokens.len() == max_new {
                 break 'gen;
             }
-            out.tokens.push(d.token);
+            push(&mut out, d.token, Some(v.logp[i]));
             if src.copy.is_some() {
                 text.push(d.token);
             }
         }
-        anchor = next;
+        (anchor, lp) = (v.next, Some(v.logp[a]));
     }
     out.decode_s = t.now() - t1;
     out.gate_opens = gate.opens;
@@ -905,6 +948,17 @@ mod tests {
             let mut s = Sampler { temp, top_p, state: mix(salt ^ i as u64) };
             let g = generate_sampled(&mut t, &mut src(), &PROMPT, len, policy, &mut s).unwrap();
             assert_eq!(g.tokens.len(), len);
+            // `ln p` of every token after the first, the plain sampler's distribution at its row.
+            if i < 50 {
+                assert_eq!(g.logp.len(), len - 1);
+                let s0 = Sampler { temp, top_p, state: 0 };
+                for j in 1..len {
+                    let mut h = PROMPT.to_vec();
+                    h.extend_from_slice(&g.tokens[..j]);
+                    let want = Dist::of(&s0, &target_logits(&h)).unwrap().p(g.tokens[j]).ln();
+                    assert!((f64::from(g.logp[j - 1]) - want).abs() < 1e-5, "token {j}: ln p {} against {want}", g.logp[j - 1]);
+                }
+            }
             assert_eq!(t.ctx.len(), PROMPT.len() + len - 1, "the cache holds what plain decoding fed");
             assert_eq!(&t.ctx[PROMPT.len()..], &g.tokens[..len - 1]);
             c.cells[cell(&g.tokens)] += 1;
@@ -1066,7 +1120,10 @@ mod tests {
                     DraftQ::Point => Draft::point(0, 1.0),
                     _ => draw_draft(q.clone(), &mut s).unwrap(),
                 };
-                let (a, next) = verdict(std::slice::from_ref(&d), &mut |_| Ok(row.clone()), &mut s).unwrap();
+                let v = verdict(std::slice::from_ref(&d), &mut |_| Ok(row.clone()), &mut s).unwrap();
+                let (a, next) = (v.accepted, v.next);
+                let emitted = if a == 1 { d.token } else { next };
+                assert!((v.logp[0] - p.p(emitted).ln()).abs() < 1e-12);
                 cells[(if a == 1 { d.token } else { next }) as usize] += 1;
                 rejected += usize::from(a == 0);
             }
@@ -1129,7 +1186,7 @@ mod tests {
                 x = mix(x);
                 // A peaked row: a few tokens far above a long tail, as a language model's logits are.
                 let u = (x >> 40) as f32 / (1u64 << 24) as f32;
-                if x % 997 == 0 { 12.0 + 4.0 * u } else { 6.0 * u - 3.0 }
+                if x.is_multiple_of(997) { 12.0 + 4.0 * u } else { 6.0 * u - 3.0 }
             })
             .collect();
         let time = |what: &str, reps: usize, f: &mut dyn FnMut()| {
