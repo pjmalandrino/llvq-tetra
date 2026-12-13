@@ -2,23 +2,32 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""The served-form guard of ops/jobs/lib-card.sh: `python3 ops/jobs/test_lib_card.py`, exit 0 when it holds.
+"""The shared checks of ops/jobs/lib-card.sh: `python3 ops/jobs/test_lib_card.py`, exit 0 when they hold.
 
 `card_inkrun_served` refuses an inkrun `--spec` or timing line that stands for the served model and lacks the
 served form (`--embed-tables <dir> --moe-rows batch --attn-bias device`). Every CUDA inkrun job of 2026-12-11 to
 2026-12-13 timed the speculative loop without `--embed-tables`, so it decoded the checkpoint's BF16 embedding
 (docs/mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt).
 
-The cases run the real function in bash. Then each code mutant, a form of that omission put into the real
+The job-side helpers (refactor 2 of 2026-12-13) are tested the same way: the embedded-file helpers and the size
+refusal, the server's start, wait and stop and the memory poller (against stand-ins for `llvq`, `curl` and
+`nvidia-smi` on PATH), the served-form guard of a server's log, derived from the flags the caller states and checked
+against the load lines of llvq-runtime/src/inkling.rs, the identity gate and the bench-equals-server cross-check.
+
+The cases run the real functions in bash. Then each code mutant, a form of that omission put into the real
 lib-card.sh, must make at least one case fail; a mutant whose text matches no site fails the self-test by name.
 Standard library and bash only.
 """
+import json
+import os
+import signal
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 LIB = Path(__file__).resolve().parent / "lib-card.sh"
+RUNTIME = Path(__file__).resolve().parents[2] / "llvq-runtime" / "src" / "inkling.rs"
 
 SERVED = ["--embed-tables", "/s/tables", "--moe-rows", "batch", "--attn-bias", "device"]
 BASE = ["--config", "c", "--checkpoint", "m", "--layers", "l", "--device", "cuda", "--out", "o.json"]
@@ -54,6 +63,21 @@ MUTANTS = [
     ("--moe-rows not checked", '  [ -n "$why" ] || [ "$rows" = batch ] || why=', '  [ -n "$why" ] || true || why='),
     ("--attn-bias not checked", '  [ -n "$why" ] || [ "$bias" = device ] || why=', '  [ -n "$why" ] || true || why='),
     ("the refusal does not exit", "  echo \"refused: inkrun $timing", "  return 0; echo \"refused: inkrun $timing"),
+    # the job-side helpers
+    ("an unpacked file not checked against its pin", '  [ "$s" = "$3" ] || {', '  true || {'),
+    ("the size refusal removed", '  if [ "$n" -gt "$CARD_JOB_MAX" ]; then', '  if false; then'),
+    ("a function missing from the job's text", "card_identity_gate card_cross_check)", "card_identity_gate)"),
+    ("the peak is the last reading", "{ if ($1 + 0 > m) m = $1 + 0 }", "{ m = $1 + 0 }"),
+    ("a dead server waited on as up", '    kill -0 "$CARD_SRV" 2> /dev/null || return 1', '    kill -0 "$CARD_SRV" 2> /dev/null || return 0'),
+    ("the server left running", '      kill "$p" 2> /dev/null || true\n', ""),
+    ("a form option the caller left out accepted",
+     '  if [ -z "$spec" ] || [ -z "$samp" ] || [ -z "$q8" ] || [ -z "$win" ]; then', '  if false; then'),
+    ("STEADY's knobs taken for TUNED's", "steady) knobs='5,0.8,0,0,8,0,0,1'", "steady) knobs='5,0.8,0,0,8,0,0,0'"),
+    ("a text the log must not hold ignored", """'!'*) if grep -q -F -- "${w#!}" "$log"; then""", "'!'*) if false; then"),
+    ("the head's log taken for DFlash2's", "    head) who='drafter 0.' ; echo '!drafter dflash2' ;;", "    head) who='drafter ' ;;"),
+    ("the identity gate one answer short", "sys.exit(0 if same == len(P) == len(X) == n else 1)",
+     "sys.exit(0 if same >= len(P) - 1 and len(P) == n else 1)"),
+    ("a cross-check that compared nothing passes", "sys.exit(0 if same and not diff else 1)", "sys.exit(0 if not diff else 1)"),
 ]
 
 
@@ -63,8 +87,182 @@ def run(lib: Path, args: list[str]) -> tuple[int, str]:
     return r.returncode, r.stdout + r.stderr
 
 
-def failures(lib: Path) -> list[str]:
+def sh(lib: Path, script: str, *args: str, env: dict | None = None, timeout: float = 30) -> tuple[int, str]:
+    """`script` run in bash after sourcing lib, in a session of its own whose every process is killed after it (a
+    mutant that leaves a stand-in running leaves nothing behind); a timeout counts as exit 124."""
+    p = subprocess.Popen(["bash", "-c", '. "$0"; ' + script, str(lib), *args], stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, text=True, env=env, start_new_session=True)
+    try:
+        text, _ = p.communicate(timeout=timeout)
+        code = p.returncode
+    except subprocess.TimeoutExpired:
+        text, code = "timed out", 124
+    try:
+        os.killpg(p.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    if code == 124:
+        p.communicate()
+    return code, text
+
+
+SPEC_ON = ["--speculative", "on", "--speculative-sampling", "on", "--spec-rows", "wide", "--device-pick", "on",
+           "--spec-rule", "tuned", "--attn-q8", "on", "--attn-window", "full"]
+PLAIN = ["--speculative", "off", "--speculative-sampling", "off", "--attn-q8", "on", "--attn-window", "full"]
+LOG_Q8 = "llvq: m: attention: int8 g64 (--attn-q8 on, class B), 168 matrices, 0.604 GB on the device\n"
+LOG_HEAD = (LOG_Q8 + "llvq: m: speculative: on for greedy answers and for sampled answers (speculative sampling), drafter "
+            "0.636 GB in BF16 on the fused path, auto rule TUNED (5,0.8,0,0,8,0,0,0), sources copy-gate+head, rows "
+            "kernels wide, greedy picks on the card (sampled answers on the host)\n")
+LOG_DFLASH2 = LOG_HEAD.replace("drafter 0.636 GB in BF16 on the fused path", "drafter dflash2 0.990 GB in BF16 on the candle path")
+
+
+def with_flag(args: list[str], flag: str, value: str) -> list[str]:
+    i = args.index(flag)
+    return args[:i + 1] + [value] + args[i + 2:]
+
+
+def answers(n: int, change: int | None = None) -> dict:
     out = []
+    for i in range(n):
+        out.append({"round": i // 6, "id": f"p{i % 6}", "what": "greedy", "content": f"a{i}", "thinking": "t",
+                    "eval_count": 200, "done_reason": "length"})
+    if change is not None:
+        out[change]["content"] += "!"
+    out.append({"round": 0, "id": "p0", "what": "sampled", "content": "x", "thinking": "", "eval_count": 5,
+                "done_reason": "length"})
+    return {"answers": out}
+
+
+def job_failures(lib: Path) -> list[str]:
+    out = []
+    with tempfile.TemporaryDirectory(prefix="lib_card_job_") as t:
+        tmp = Path(t)
+        # card_pack, card_unpack: a round trip at its pin; a wrong pin stops the job.
+        src = tmp / "in.json"
+        src.write_text(json.dumps({"x": list(range(200))}))
+        code, text = sh(lib, 'b=$(card_pack "$1"); card_unpack "$b" "$2" "$(card_sha "$1")" && cmp "$1" "$2"',
+                        str(src), str(tmp / "out.json"))
+        if code != 0:
+            out.append(f"pack and unpack: a round trip fails: {text.strip()}")
+        code, text = sh(lib, 'b=$(card_pack "$1"); card_unpack "$b" "$2" 0000', str(src), str(tmp / "bad.json"))
+        if code == 0 or "STOP" not in text:
+            out.append(f"unpack: a file off its pin passes: exit {code} {text.strip()}")
+        # card_job_size: a script within the cap prints its size; one over it is refused by name.
+        code, text = sh(lib, 'card_job_size "PRE=1" "echo body"')
+        if code != 0 or not text.strip().isdigit():
+            out.append(f"job size: a small script refused: {text.strip()}")
+        code, text = sh(lib, 'card_job_size "$(head -c 130000 /dev/zero | tr "\\0" a)" "echo body"; echo after')
+        if code == 0 or "refused" not in text or "after" in text:
+            out.append(f"job size: a script over the cap passes: exit {code} {text.strip()[-200:]}")
+        # card_job_lib: the job's text defines every job-side function and parses.
+        code, text = sh(lib, 'card_job_lib > "$1"; bash -n "$1" && bash -c \'. "$0"; for f in card_sha card_unpack card_mem_poll '
+                        'card_mem_peak card_server_start card_server_wait card_server_stop card_served_want '
+                        'card_served_guard card_identity_gate card_cross_check; do declare -F "$f" > /dev/null || '
+                        '{ echo "missing $f"; exit 1; }; done\' "$1"', str(tmp / "joblib.sh"))
+        if code != 0:
+            out.append(f"job lib: {text.strip()}")
+        # card_mem_peak: the largest reading, in GiB; nothing read is 0.00.
+        smi = tmp / "smi.txt"
+        smi.write_text("1024\n4096\n2048\n[N/A]\n")
+        code, text = sh(lib, 'card_mem_peak "$1"', str(smi))
+        if text.strip() != "4.00":
+            out.append(f"memory peak: {text.strip()} for a peak of 4096 MiB, wants 4.00")
+        (tmp / "empty.txt").write_text("")
+        code, text = sh(lib, 'card_mem_peak "$1"', str(tmp / "empty.txt"))
+        if text.strip() != "0.00":
+            out.append(f"memory peak of nothing: {text.strip()}")
+        # The server: stand-ins for llvq, curl and nvidia-smi. llvq writes a mark and sleeps; curl answers once the
+        # mark is there; nvidia-smi prints readings and sleeps. A dead server is not waited on as up.
+        bin_ = tmp / "bin"
+        bin_.mkdir()
+        mark = tmp / "up"
+        (bin_ / "llvq").write_text(f'#!/bin/bash\necho "args: $*"\n[ "${{FAKE_DIE:-0}}" = 1 ] && exit 3\n: > {mark}\nexec sleep 60\n')
+        (bin_ / "curl").write_text(f"#!/bin/bash\ntest -f {mark}\n")
+        (bin_ / "nvidia-smi").write_text("#!/bin/bash\necho 1000\necho 3000\nexec sleep 60\n")
+        for f in bin_.iterdir():
+            f.chmod(0o755)
+        env = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}")
+        script = ('card_mem_poll "$1/smi-s.txt"; card_server_start "$1/server.log" "$1/local.json" "$1/home" --speculative off; '
+                  'card_server_wait 10; w=$?; s=$CARD_SRV; m=$CARD_SMI; card_server_stop; '
+                  'sleep 0.2; alive=0; kill -0 "$s" 2> /dev/null && alive=1; kill -0 "$m" 2> /dev/null && alive=1; '
+                  'echo "wait $w alive $alive"; cat "$1/server.log"')
+        code, text = sh(lib, script, str(tmp), env=env, timeout=40)
+        if "wait 0 alive 0" not in text or "args: serve --local" not in text or "--speculative off" not in text:
+            out.append(f"server start, wait, stop: {text.strip()} (exit {code})")
+        mark.unlink(missing_ok=True)
+        code, text = sh(lib, 'card_server_start "$1/server2.log" "$1/local.json" "$1/home"; card_server_wait 5; echo "wait $?"; '
+                        'card_server_stop', str(tmp), env=dict(env, FAKE_DIE="1"), timeout=20)
+        if "wait 1" not in text:
+            out.append(f"server wait: a server that exits is waited on as up: {text.strip()}")
+        # The served-form guard, derived from the flags.
+        logs = {}
+        for name, body in (("head", LOG_HEAD), ("dflash2", LOG_DFLASH2), ("plain", LOG_Q8),
+                           ("plainspec", LOG_HEAD), ("rows", LOG_HEAD.replace("rows kernels wide", "rows kernels shared")),
+                           ("narrow", LOG_HEAD + "llvq: m: attention: the sliding layers score the keys of their window only (--attn-window narrow, class B)\n")):
+            logs[name] = tmp / f"{name}.log"
+            logs[name].write_text(body)
+        guard = [
+            ("the head served", "head", "head", SPEC_ON, True),
+            ("DFlash2 served", "dflash2", "dflash2", SPEC_ON, True),
+            ("the plain server", "plain", "none", PLAIN, True),
+            ("DFlash2's log for the head", "dflash2", "head", SPEC_ON, False),
+            ("the head's log for DFlash2", "head", "dflash2", SPEC_ON, False),
+            ("the shared rows for the wide", "rows", "head", SPEC_ON, False),
+            ("a speculative line on a plain server", "plainspec", "none", PLAIN, False),
+            ("BF16 stated, int8 logged", "head", "head", with_flag(SPEC_ON, "--attn-q8", "off"), False),
+            ("STEADY stated, TUNED logged", "head", "head", with_flag(SPEC_ON, "--spec-rule", "steady"), False),
+            ("the narrow window logged", "narrow", "head", SPEC_ON, False),
+            ("--spec-rows left out", "head", "head", drop(SPEC_ON, "--spec-rows"), False),
+            ("--attn-window left out", "head", "head", drop(SPEC_ON, "--attn-window"), False),
+            ("--speculative off with --spec-rows", "plain", "none", PLAIN + ["--spec-rows", "wide"], False),
+        ]
+        for name, log, drafter, flags, ok in guard:
+            code, text = sh(lib, 'card_served_guard "$@"', str(logs[log]), drafter, *flags)
+            if (code == 0) != ok:
+                out.append(f"served guard, {name}: exit {code}, wants {'a pass' if ok else 'a failure'}: {text.strip()}")
+        # A form option left out is refused by name before any log is read.
+        for flag in ("--speculative-sampling", "--attn-q8", "--attn-window"):
+            code, text = sh(lib, 'card_served_want head "$@"', *drop(SPEC_ON, flag))
+            if code == 0 or "name --speculative, --speculative-sampling, --attn-q8 and --attn-window" not in text:
+                out.append(f"served want, {flag} left out: not refused by name: exit {code} {text.strip()}")
+        # The derived texts are the load lines the server prints: llvq-runtime/src/inkling.rs holds each.
+        rt = RUNTIME.read_text()
+        for flags in (with_flag(with_flag(SPEC_ON, "--spec-rows", "shared"), "--device-pick", "off"),
+                      with_flag(SPEC_ON, "--spec-rule", "steady")):
+            code, text = sh(lib, 'card_served_want head "$@"', *flags)
+            last = text.strip().splitlines()[-1] if text.strip() else ""
+            if code != 0 or last not in rt:
+                out.append(f"served want: '{last}' is not a load line of {RUNTIME.name}")
+        for frag in (" and for sampled answers (speculative sampling)", ", sampled answers one token a step (--speculative-sampling off)",
+                     '"attention: BF16"', '"attention: int8 g64 (--attn-q8 on', "speculative: on for greedy answers{}, drafter {:.3}",
+                     "speculative: on for greedy answers{}, drafter dflash2 {:.3}", "(--attn-window narrow, class B)"):
+            if frag not in rt:
+                out.append(f"served want: {frag!r} is no longer in {RUNTIME.name}")
+        # The identity gate: 30 of 30, one answer changed, one missing.
+        for name, a, b, ok in (("30 of 30", answers(30), answers(30), True), ("one answer differs", answers(30), answers(30, 7), False),
+                               ("29 against 30", answers(30), answers(29), False)):
+            pa, pb = tmp / "ia.json", tmp / "ib.json"
+            pa.write_text(json.dumps(a))
+            pb.write_text(json.dumps(b))
+            code, text = sh(lib, 'card_identity_gate "$1" "$2" 30', str(pa), str(pb))
+            if (code == 0) != ok:
+                out.append(f"identity gate, {name}: exit {code}: {text.strip()}")
+        # The cross-check: the same answer, a different one, nothing compared.
+        srv = {"answers": [{"round": 0, "id": "q1", "what": "greedy", "thinking": "think ", "content": "a b", "eval_count": 3}]}
+        for name, runs, ok in (("the same", [{"round": 0, "arm": "plain", "id": "q1", "text": "thinka  b", "token_ids": [1, 2, 3]}], True),
+                               ("different", [{"round": 0, "arm": "plain", "id": "q1", "text": "other", "token_ids": [1, 2, 3]}], False),
+                               ("nothing compared", [{"round": 0, "arm": "auto", "id": "q1", "text": "x", "token_ids": [1]}], False)):
+            pi, ps = tmp / "ink.json", tmp / "srv.json"
+            pi.write_text(json.dumps({"runs": runs}))
+            ps.write_text(json.dumps(srv))
+            code, text = sh(lib, 'card_cross_check "$1" "$2"', str(pi), str(ps))
+            if (code == 0) != ok:
+                out.append(f"cross-check, {name}: exit {code}: {text.strip()}")
+    return out
+
+
+def failures(lib: Path) -> list[str]:
+    out = job_failures(lib)
     for name, args, word in CASES:
         code, text = run(lib, args)
         if word is None and code != 0:
@@ -92,7 +290,7 @@ def main() -> int:
         print(b, file=sys.stderr)
     if bad:
         return 1
-    print(f"card_inkrun_served holds ({len(CASES)} cases; self-test: {len(MUTANTS)} mutants, each caught)")
+    print(f"lib-card.sh holds (card_inkrun_served: {len(CASES)} cases; the job-side helpers; self-test: {len(MUTANTS)} mutants, each caught)")
     return 0
 
 
