@@ -1,0 +1,32 @@
+   Compiling llvq-llm v0.1.0 (/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/inkling-sampling/llvq-llm)
+    Finished `release` profile [optimized] target(s) in 1m 04s
+     Running unittests src/lib.rs (/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/inkling-nuit-refacto/target/release/deps/llvq_llm-8a4ccea8db8e257c)
+
+running 1 test
+34 rows of 200058 logits
+T 1 top_p 1: head of 216..40577 tokens (median 11151), 0 of 6800 draws on a shared weight
+T 1 top_p 1: plain pick, 80246247: median 3.068 ms, range 2.995..3.149 a token
+T 1 top_p 1: plain pick, now: median 0.485 ms, range 0.472..0.494 a token
+T 1 top_p 1: server plain step, 80246247: median 3.056 ms, range 2.985..3.075 a token
+T 1 top_p 1: server plain step, now: median 0.493 ms, range 0.480..0.502 a token
+T 1 top_p 1: speculative pass of 4 head drafts, 80246247: median 13.349 ms, range 12.224..14.068 a pass
+T 1 top_p 1: speculative pass of 4 head drafts, now: median 3.781 ms, range 3.581..3.997 a pass
+T 1 top_p 0.95: head of 216..40577 tokens (median 11151), 0 of 6800 draws on a shared weight
+T 1 top_p 0.95: plain pick, 80246247: median 3.963 ms, range 3.905..4.036 a token
+T 1 top_p 0.95: plain pick, now: median 0.481 ms, range 0.475..0.547 a token
+T 1 top_p 0.95: server plain step, 80246247: median 3.970 ms, range 3.902..4.021 a token
+T 1 top_p 0.95: server plain step, now: median 0.471 ms, range 0.467..0.485 a token
+T 1 top_p 0.95: speculative pass of 4 head drafts, 80246247: median 16.304 ms, range 15.384..17.784 a pass
+T 1 top_p 0.95: speculative pass of 4 head drafts, now: median 3.535 ms, range 3.460..3.858 a pass
+T 0.7 top_p 0.9: head of 10..12797 tokens (median 1411), 0 of 6800 draws on a shared weight
+T 0.7 top_p 0.9: plain pick, 80246247: median 2.476 ms, range 2.424..2.582 a token
+T 0.7 top_p 0.9: plain pick, now: median 0.218 ms, range 0.208..0.229 a token
+T 0.7 top_p 0.9: server plain step, 80246247: median 2.506 ms, range 2.450..2.559 a token
+T 0.7 top_p 0.9: server plain step, now: median 0.207 ms, range 0.204..0.253 a token
+T 0.7 top_p 0.9: speculative pass of 4 head drafts, 80246247: median 10.752 ms, range 9.251..11.462 a pass
+T 0.7 top_p 0.9: speculative pass of 4 head drafts, now: median 2.623 ms, range 2.529..2.697 a pass
+copy of one row: 0.010 ms
+test decode::sample::tests::host_cost_fast_against_80246247 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 348 filtered out; finished in 17.13s
+

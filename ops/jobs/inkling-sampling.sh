@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Inkling 2 Mini on CUDA: speculative sampling in `llvq serve` against one step a token, on one L40S
-# (proofs/preregistration-inkling-sampling-2026-12-13.md).
+# (proofs/preregistration-inkling-sampling-2026-12-13.md, and its deviations
+# proofs/preregistration-inkling-sampling-2026-12-13-ECARTS.md, which hold where the two differ).
 #   Headline: three `llvq serve --local` runs, one after the other, all with int8 attention (`--attn-q8 on`): plain
 #   (`--speculative off`), the head and DFlash2 (`--speculative on`, sampled answers by speculative sampling, the
 #   default of `--speculative-sampling`). Each answers on /api/chat: the greedy identity set (the six held-out prompts,
@@ -12,9 +13,12 @@
 #   Diagnostics: one inkrun process in the server's form, both drafters, arms plain, auto, auto-copy-gate+head and
 #   their DFlash2 twins, one held-out prompt a kind, one timed round, greedy. Its plain answers are checked against the
 #   plain server's (the cross-check gate).
-# FLAVOR=l40sx1. Duration, estimated: inputs 3 min, oracle 0.5, plain server 7.3, head 6, DFlash2 5.5, inkrun 3: about
-# 27 minutes, 22 to 38; $0.81 at 1.80 $/h. Caps: about 40 minutes ($1.20) when the servers start; timeout 50 min
-# (at most $1.50).
+#   The sampler's cost on the card's own CPU (deviation D2): the plain server's greedy answers against its sampled
+#   ones on the six held-out prompts it answers both ways (200 new tokens, rounds 1 to 3), in milliseconds a token.
+#   No request is added: the two sets were already in the job.
+# FLAVOR=l40sx1. Duration, estimated: inputs 3 min, oracle 0.5, plain server 6.5 (7.3 before the sort-free sampler),
+# head 5.5, DFlash2 5, inkrun 3: about 25 minutes, 21 to 36; $0.75 at 1.80 $/h. Caps: about 40 minutes ($1.20) when
+# the servers start; timeout 50 min (at most $1.50).
 #
 # DFlash2's weights are read from the bucket, where the DFlash2 card job put them (its header has the command).
 #
@@ -100,6 +104,8 @@ grep -a -q -- '--drafter head|dflash2|head,dflash2' "$(command -v inkrun)" || { 
 llvq serve --help 2>&1 | grep -q -- '--speculative-sampling' || { echo 'STOP: this llvq has no --speculative-sampling' >&2; exit 1; }
 grep -a -q 'speculative sampling: ' "$(command -v llvq)" && grep -a -q 'plain sampling: ' "$(command -v llvq)" \
   || { echo 'STOP: this llvq logs no sampled answer (built before speculative sampling)' >&2; exit 1; }
+grep -a -q 'a head value is the weight of a head token' "$(command -v llvq)" \
+  || { echo 'STOP: this llvq sorts the whole row to sample (built before llvq-llm/src/nucleus.rs)' >&2; exit 1; }
 nvidia-smi --query-gpu=name,compute_cap,memory.total,memory.used,driver_version --format=csv,noheader | tee "$O/gpu-before.txt"
 grep -q 'L40S' "$O/gpu-before.txt" || { echo 'STOP: not an L40S' >&2; exit 1; }
 df -h "${SCRATCH:-/scratch}" /tmp | tee "$O/disk.txt"
@@ -441,6 +447,18 @@ for temp in (1.0, 0.7):
             ratios[(n, temp, kind)] = med(q)
             line += f"  {n} {med(rx):7.2f} x{med(q):.3f} [{min(q):.3f}, {max(q):.3f}]"
         print(line)
+print("== the sampler's cost on the card's CPU (measured): the plain server, greedy against sampled, the six held-out prompts")
+def ms_tok(what, temp, r):
+    xs = [x for x in A["plain"] if x["what"] == what and x["temp"] == temp and x["round"] == r and x["kind"] != "edit"]
+    c = sum(x["eval_count"] or 0 for x in xs)
+    return sum(x["eval_duration"] or 0 for x in xs) / 1e6 / c if c else float("nan")
+if A["plain"]:
+    g = [ms_tok("greedy", 0.0, r) for r in (1, 2, 3)]
+    print(f"   greedy {med(g):.3f} ms a token [{min(g):.3f}, {max(g):.3f}]")
+    for temp in (1.0, 0.7):
+        sm = [ms_tok("sampled", temp, r) for r in (1, 2, 3)]
+        dd = [b - a for a, b in zip(g, sm)]
+        print(f"   T {temp}: sampled {med(sm):.3f} ms a token [{min(sm):.3f}, {max(sm):.3f}], sampled minus greedy {med(dd):+.3f} [{min(dd):+.3f}, {max(dd):+.3f}] round by round (the sampler's host work less the greedy pick's argmax)")
 print("== tokens a pass and drafts accepted a pass, from the server's log (every pass counted)")
 for n in ("head", "dflash2"):
     for temp in (1.0, 0.7):

@@ -231,7 +231,9 @@ with probability min(1, p/q), and the first refused draft is replaced by a draw 
 then follow the plain loop's distribution exactly, at every temperature and `top_p` the server takes. With one
 `seed`, the two paths give the same distribution but not the same tokens. A copy of the prompt counts as a draft of
 probability one. The nucleus applies to p only. The arithmetic of the draws runs on the host, as the plain sampler's
-does. `llvq serve --speculative-sampling off` samples one token a step again, the speculative loop kept for greedy
+does. Neither sorts the whole row: the sampler sorts only the weights large enough to move its running sum, and draws
+the same token for a seed as the full sort did (0.49 ms a token at T = 1.0 on an M3 Max, against 3.07, *measured*,
+[inkling-sampler-host](../docs/mesures/inkling-sampler-host-2026-12-13.txt)). `llvq serve --speculative-sampling off` samples one token a step again, the speculative loop kept for greedy
 answers; `--speculative-sampling on` with `--speculative off` is refused. Each answer logs its tokens a pass. No card
 has measured it yet: the job and its prereg are
 [inkling-sampling](../proofs/preregistration-inkling-sampling-2026-12-13.md).
