@@ -130,6 +130,29 @@ pub struct LocalModel {
     /// `mtp_config`), beside [`Self::mtp`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mtp_config: Option<PathBuf>,
+    /// The DFlash2 drafter's weights (`model.safetensors` of
+    /// `incoai/Inkling-2-Mini-DFlash2`), read only by the speculative loop
+    /// when [`Self::drafter`] names it. Out of the prefix cache's key, as
+    /// [`Self::mtp`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dflash2: Option<PathBuf>,
+    /// DFlash2's `config.json`, beside [`Self::dflash2`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dflash2_config: Option<PathBuf>,
+    /// The drafter of the speculative loop: `head` (default, the files of
+    /// [`Self::mtp`]) or `dflash2` (the files of [`Self::dflash2`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drafter: Option<String>,
+}
+
+/// The drafter a local file names for the speculative loop, with its two
+/// files: its weights and its `config.json`.
+#[derive(Debug, Clone, PartialEq)]
+pub enum DrafterFiles {
+    /// The block drafter of the checkpoint (`mtp`, `mtp_config`).
+    Head(PathBuf, PathBuf),
+    /// DFlash2 (`dflash2`, `dflash2_config`).
+    DFlash2(PathBuf, PathBuf),
 }
 
 impl LocalModel {
@@ -164,7 +187,7 @@ impl LocalModel {
         if let Some(a) = m.attention.as_mut() {
             abs(a);
         }
-        for p in [m.mtp.as_mut(), m.mtp_config.as_mut()].into_iter().flatten() {
+        for p in [m.mtp.as_mut(), m.mtp_config.as_mut(), m.dflash2.as_mut(), m.dflash2_config.as_mut()].into_iter().flatten() {
             abs(p);
         }
         anyhow::ensure!(
@@ -172,7 +195,29 @@ impl LocalModel {
             "{}: the drafter needs both \"mtp\" and \"mtp_config\"",
             path.display()
         );
+        anyhow::ensure!(
+            m.dflash2.is_some() == m.dflash2_config.is_some(),
+            "{}: DFlash2 needs both \"dflash2\" and \"dflash2_config\"",
+            path.display()
+        );
+        match m.drafter.as_deref() {
+            None | Some("head") => {}
+            Some("dflash2") => anyhow::ensure!(
+                m.dflash2.is_some(),
+                "{}: drafter \"dflash2\": name its files in \"dflash2\" and \"dflash2_config\"",
+                path.display()
+            ),
+            Some(o) => anyhow::bail!("{}: drafter {o:?}: head or dflash2", path.display()),
+        }
         Ok(m)
+    }
+
+    /// The drafter [`Self::drafter`] chooses, when its files are named.
+    pub fn drafter_files(&self) -> Option<DrafterFiles> {
+        match self.drafter.as_deref() {
+            Some("dflash2") => Some(DrafterFiles::DFlash2(self.dflash2.clone()?, self.dflash2_config.clone()?)),
+            _ => Some(DrafterFiles::Head(self.mtp.clone()?, self.mtp_config.clone()?)),
+        }
     }
 
     /// Whether the stack is the fused one, or why the file is refused.
@@ -216,10 +261,14 @@ impl LocalModel {
     /// The drafter's two files, when named: checked at registration, kept
     /// out of [`Self::paths`] and so out of the prefix cache's key.
     fn drafter_paths(&self) -> Vec<(&'static str, &Path)> {
-        match (&self.mtp, &self.mtp_config) {
-            (Some(w), Some(c)) => vec![("mtp", w.as_path()), ("mtp_config", c.as_path())],
-            _ => vec![],
+        let mut v = vec![];
+        if let (Some(w), Some(c)) = (&self.mtp, &self.mtp_config) {
+            v.extend([("mtp", w.as_path()), ("mtp_config", c.as_path())]);
         }
+        if let (Some(w), Some(c)) = (&self.dflash2, &self.dflash2_config) {
+            v.extend([("dflash2", w.as_path()), ("dflash2_config", c.as_path())]);
+        }
+        v
     }
 }
 
@@ -306,25 +355,46 @@ pub trait TurnLm {
     }
 }
 
+/// The block drafter of `--speculative on` beside a cache (the head or
+/// DFlash2, whichever the local file names), its context the cache's
+/// positions since it was last cut. `None`: one feed a token. The three
+/// functions below are all the server does with it outside a decoding, the
+/// same for every drafter kind.
+type DraftSlot = Option<Box<dyn llvq_llm::inkling::drafters::InkDrafter>>;
+
+/// The drafter forgets its context: its drafts get weaker, the tokens do not
+/// change (every draft is verified). A drafter that cannot is dropped.
+fn cut_drafter(slot: &mut DraftSlot) {
+    if let Some(d) = slot.as_mut() {
+        if let Err(e) = d.reset() {
+            eprintln!("llvq: the drafter could not forget its context, the answers decode one token a step: {e:#}");
+            *slot = None;
+        }
+    }
+}
+
+/// The drafter's half of a cache mark.
+fn drafter_mark(slot: &DraftSlot) -> Option<llvq_llm::inkling::draft::DrafterMark> {
+    slot.as_ref().map(|d| d.mark())
+}
+
+/// The drafter back to its half of a cache mark, or cut when it cannot go
+/// there (a mark taken before a cut, or positions DFlash2's ring overwrote).
+fn drafter_rollback(slot: &mut DraftSlot, m: &Option<llvq_llm::inkling::draft::DrafterMark>) {
+    let back = match (slot.as_mut(), m) {
+        (Some(d), Some(dm)) => d.rollback(dm).is_ok(),
+        (Some(_), None) => false,
+        (None, _) => true,
+    };
+    if !back {
+        cut_drafter(slot);
+    }
+}
+
 struct InklingLm {
     model: llvq_llm::inkling::Inkling,
     cache: llvq_llm::inkling::InklingCache,
-    /// The block drafter of `--speculative on`, its context the cache's
-    /// positions since it was last cut. `None`: one feed a token.
-    drafter: Option<llvq_llm::inkling::draft::Drafter>,
-}
-
-impl InklingLm {
-    /// The drafter forgets its context: its drafts get weaker, the tokens do
-    /// not change (every draft is verified).
-    fn cut_drafter(&mut self) {
-        if let Some(d) = self.drafter.as_mut() {
-            if let Err(e) = d.reset() {
-                eprintln!("llvq: the drafter could not forget its context, the answers decode one token a step: {e:#}");
-                self.drafter = None;
-            }
-        }
-    }
+    drafter: DraftSlot,
 }
 
 impl TurnLm for InklingLm {
@@ -335,7 +405,7 @@ impl TurnLm for InklingLm {
         // same pieces and the same bits with the drafter's taps kept.
         #[cfg(all(target_os = "linux", feature = "cuda"))]
         if let Some(d) = self.drafter.as_mut() {
-            return Ok(self.model.feed_tapped(&mut self.cache, d, ids)?);
+            return Ok(self.model.feed_tapped(&mut self.cache, d.as_mut(), ids)?);
         }
         Ok(self.model.forward_pieces(ids, &mut self.cache, false)?)
     }
@@ -345,26 +415,19 @@ impl TurnLm for InklingLm {
     }
 
     fn mark(&self) -> Self::Mark {
-        (self.cache.mark(), self.drafter.as_ref().map(|d| d.mark()))
+        (self.cache.mark(), drafter_mark(&self.drafter))
     }
 
     fn rollback(&mut self, m: &Self::Mark) -> anyhow::Result<()> {
         self.cache.rollback(&m.0)?;
-        let back = match (self.drafter.as_mut(), &m.1) {
-            (Some(d), Some(dm)) => d.rollback(dm).is_ok(),
-            (Some(_), None) => false,
-            (None, _) => true,
-        };
-        if !back {
-            // A mark taken before the drafter's context was cut (a prefix load): it starts again from here.
-            self.cut_drafter();
-        }
+        // A mark taken before the drafter's context was cut (a prefix load): it starts again from here.
+        drafter_rollback(&mut self.drafter, &m.1);
         Ok(())
     }
 
     fn reset(&mut self) {
         self.cache = self.model.new_cache();
-        self.cut_drafter();
+        cut_drafter(&mut self.drafter);
     }
 
     fn save_state(&self, w: &mut dyn std::io::Write) -> anyhow::Result<()> {
@@ -374,7 +437,7 @@ impl TurnLm for InklingLm {
     fn load_state(&mut self, r: &mut dyn std::io::Read) -> anyhow::Result<()> {
         // The old cache goes first, so the device never holds both. The saved state holds no drafter context: the
         // drafter reads from here on, at positions counted from here (weaker drafts, the same tokens).
-        self.cut_drafter();
+        cut_drafter(&mut self.drafter);
         self.cache = self.model.new_cache();
         self.cache = self.model.read_cache(r)?;
         Ok(())
@@ -394,7 +457,7 @@ impl TurnLm for InklingLm {
         sink: &mut dyn FnMut(&[u32]) -> bool,
     ) -> anyhow::Result<bool> {
         let d = self.drafter.as_mut().ok_or_else(|| anyhow::anyhow!("decode_greedy without a drafter"))?;
-        let g = self.model.decode_served_spec(&mut self.cache, d, first, text, max_new, stop, sink)?;
+        let g = self.model.decode_served_spec(&mut self.cache, d.as_mut(), first, text, max_new, stop, sink)?;
         Ok(g.stopped)
     }
 }
@@ -875,27 +938,43 @@ fn load_model(l: &LocalModel, dev: &Device, form: ServeForm) -> anyhow::Result<(
     Ok((model, lines))
 }
 
-/// The block drafter of `--speculative on`, on the fused path, with the rows
-/// units compiled: nothing compiles inside the first answer.
+/// The drafter of `--speculative on` the local file chooses, with the rows
+/// units compiled: nothing compiles inside the first answer. The head on its
+/// fused path; DFlash2 on its candle path.
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 fn load_drafter(
     l: &LocalModel,
     model: &llvq_llm::inkling::Inkling,
     dev: &Device,
     lines: &mut Vec<String>,
-) -> anyhow::Result<llvq_llm::inkling::draft::Drafter> {
+) -> anyhow::Result<Box<dyn llvq_llm::inkling::drafters::InkDrafter>> {
+    use llvq_llm::inkling::dflash2::{DFlash2, DFlash2Config};
     use llvq_llm::inkling::draft::{DraftConfig, DraftLever, Drafter};
-    let (Some(w), Some(c)) = (&l.mtp, &l.mtp_config) else {
+    use llvq_llm::inkling::drafters::InkDrafter as _;
+    let Some(files) = l.drafter_files() else {
         anyhow::bail!("--speculative on: name the drafter's files in \"mtp\" and \"mtp_config\" of the local file");
     };
     if let Some(why) = model.rows_refusal() {
         anyhow::bail!("--speculative on: the rows step refuses this model: {why}");
     }
+    let (w, c) = match files {
+        DrafterFiles::Head(w, c) => (w, c),
+        DrafterFiles::DFlash2(w, c) => {
+            let d = DFlash2::load(&w, DFlash2Config::from_config(&c)?, dev, DType::BF16)?;
+            model.warm_rows()?;
+            lines.push(format!(
+                "speculative: on for greedy answers, drafter dflash2 {:.3} GB in BF16 on the candle path, auto rule TUNED (5,0.8,0,0,8,0), sources {}, rows kernels wide and shared",
+                d.weight_bytes() as f64 / 1e9,
+                llvq_llm::inkling::Inkling::served_spec_sources().name()
+            ));
+            return Ok(Box::new(d));
+        }
+    };
     anyhow::ensure!(
         model.head_raw().is_some(),
         "--speculative on: the fused drafter picks through the int4 head, and this local file names no \"tables\""
     );
-    let mut d = Drafter::load(w, DraftConfig::from_config(c)?, dev, DType::BF16)?;
+    let mut d = Drafter::load(&w, DraftConfig::from_config(&c)?, dev, DType::BF16)?;
     d.set_lever(DraftLever::Fused)?;
     model.warm_rows()?;
     lines.push(format!(
@@ -903,7 +982,7 @@ fn load_drafter(
         d.weight_bytes() as f64 / 1e9,
         llvq_llm::inkling::Inkling::served_spec_sources().name()
     ));
-    Ok(d)
+    Ok(Box::new(d))
 }
 
 #[cfg(not(all(target_os = "linux", feature = "cuda")))]
@@ -912,7 +991,7 @@ fn load_drafter(
     _model: &llvq_llm::inkling::Inkling,
     _dev: &Device,
     _lines: &mut Vec<String>,
-) -> anyhow::Result<llvq_llm::inkling::draft::Drafter> {
+) -> anyhow::Result<Box<dyn llvq_llm::inkling::drafters::InkDrafter>> {
     anyhow::bail!("--speculative on: the rows step runs on CUDA only")
 }
 
@@ -1096,7 +1175,7 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store) -> anyhow::Resul
     let narrow = window_scores_for(form.window, backend, fused)?;
     let prefix = prefix_cache(store, path, &local, backend, fused, long_prompt(backend, fused), form)?;
     let asked = speculative_asked();
-    let (spec, fallback) = speculative_for(asked, backend, fused, local.mtp.is_some()).map_err(anyhow::Error::msg)?;
+    let (spec, fallback) = speculative_for(asked, backend, fused, local.drafter_files().is_some()).map_err(anyhow::Error::msg)?;
     let (model, mut lines) = load_model(&local, &dev, form)?;
     first.append(&mut lines);
     first.extend(fallback);
@@ -2467,6 +2546,56 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// The drafter a local file chooses: the head by default (its `mtp` files), DFlash2 when `drafter` names it (its
+    /// `dflash2` files, which it then requires); any other drafter, or one file of a pair alone, refused by name. The
+    /// files of both are checked at registration, and stay out of the prefix cache's key. A file without these keys
+    /// writes none of them.
+    #[test]
+    fn a_local_file_chooses_its_drafter() {
+        let dir = std::env::temp_dir().join(format!("llvq-local-drafter-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("tables")).unwrap();
+        for f in ["config.json", "model.safetensors", "tokenizer.json", "mtp.safetensors", "mtp.json", "df.safetensors"] {
+            std::fs::write(dir.join(f), f).unwrap();
+        }
+        let p = dir.join("inkling.json");
+        let base = r#""name": "inkling2:mini", "family": "inkling2", "config": "config.json", "checkpoint": "model.safetensors",
+                      "tokenizer": "tokenizer.json", "tables": "tables""#;
+        let head = r#", "mtp": "mtp.safetensors", "mtp_config": "mtp.json""#;
+        let df = r#", "dflash2": "df.safetensors", "dflash2_config": "df.json""#;
+        let read = |extra: &str| {
+            std::fs::write(&p, format!("{{{base}{extra}}}")).unwrap();
+            LocalModel::read(&p)
+        };
+        let m = read(head).unwrap();
+        assert_eq!(m.drafter_files(), Some(DrafterFiles::Head(dir.join("mtp.safetensors"), dir.join("mtp.json"))));
+        let text = serde_json::to_string(&m).unwrap();
+        assert!(!text.contains("dflash2") && !text.contains(r#""drafter""#), "{text}");
+        let m = read(&format!("{head}{df}")).unwrap();
+        assert!(matches!(m.drafter_files(), Some(DrafterFiles::Head(..))), "the head unless DFlash2 is named");
+        let m = read(&format!(r#"{head}{df}, "drafter": "dflash2""#)).unwrap();
+        assert_eq!(m.drafter_files(), Some(DrafterFiles::DFlash2(dir.join("df.safetensors"), dir.join("df.json"))));
+        assert_eq!(m.paths(), read(head).unwrap().paths(), "the drafters stay out of the prefix cache's key");
+        // registering checks DFlash2's files by name: df.json is not on disk
+        read(&format!(r#"{head}{df}, "drafter": "dflash2""#)).unwrap();
+        let store = Store::at(dir.join("home"));
+        assert!(format!("{:#}", register(&store, &p).unwrap_err()).contains("dflash2_config"));
+        std::fs::write(dir.join("df.json"), "{}").unwrap();
+        assert!(register(&store, &p).is_ok());
+        for (extra, word) in [
+            (r#", "drafter": "dflash2""#.to_string(), "\"dflash2\""),
+            (format!(r#"{head}, "drafter": "dflash2""#), "\"dflash2\""),
+            (r#", "dflash2": "df.safetensors""#.to_string(), "dflash2_config"),
+            (format!(r#"{df}, "drafter": "dflash3""#), "dflash3"),
+        ] {
+            let e = format!("{:#}", read(&extra).unwrap_err());
+            assert!(e.contains(word), "{extra}: {e}");
+        }
+        // DFlash2 alone, named: the speculative loop has its drafter
+        assert!(read(&format!(r#"{df}, "drafter": "dflash2""#)).unwrap().drafter_files().is_some());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// The local file of a larger size: `native` and `int4` read from its
     /// directory, parts of the load and of the files id; no `layers` when no
     /// layer is lattice; the fused stack named without tables takes the
@@ -2667,10 +2796,13 @@ mod tests {
         accepted: usize,
         /// Calls of `decode_greedy`.
         calls: usize,
+        /// Chains the drafter of [`HostInk`] started.
+        chains: usize,
     }
 
     /// [`scripted`] as a [`TurnLm`]: the cache is the history. With `spec`, greedy answers go through the decode
-    /// engine on [`HostTarget`] with [`HostHead`] and the served sources, as the CUDA model's do.
+    /// engine on [`HostTarget`] with the served sources, as the CUDA model's do: with [`HostHead`], or with the
+    /// drafter in `drafter` behind [`HostInk`], marked, rolled back and cut by the functions [`InklingLm`] calls.
     struct Scripted {
         next: NextFn,
         ctx: Vec<u32>,
@@ -2678,12 +2810,18 @@ mod tests {
         n: SpecCount,
         /// Dropped at the first decoding call: the client leaves.
         rx: Option<tokio::sync::mpsc::Receiver<Event>>,
+        drafter: DraftSlot,
+        tables: Option<Rc<InkTables>>,
     }
 
     impl TurnLm for Scripted {
-        type Mark = usize;
+        type Mark = (usize, Option<llvq_llm::inkling::draft::DrafterMark>);
 
         fn feed(&mut self, ids: &[u32]) -> anyhow::Result<Tensor> {
+            // As `feed_tapped` does on CUDA: the drafter reads the taps of every position the cache takes.
+            if let (Some(d), Some(t)) = (self.drafter.as_mut(), self.tables.as_ref()) {
+                d.append(&t.taps(ids)?)?;
+            }
             self.ctx.extend_from_slice(ids);
             if ids.len() == 1 {
                 self.n.steps += 1;
@@ -2698,18 +2836,20 @@ mod tests {
             self.ctx.len()
         }
 
-        fn mark(&self) -> usize {
-            self.ctx.len()
+        fn mark(&self) -> Self::Mark {
+            (self.ctx.len(), drafter_mark(&self.drafter))
         }
 
-        fn rollback(&mut self, m: &usize) -> anyhow::Result<()> {
-            anyhow::ensure!(*m <= self.ctx.len(), "a mark past the cache");
-            self.ctx.truncate(*m);
+        fn rollback(&mut self, m: &Self::Mark) -> anyhow::Result<()> {
+            anyhow::ensure!(m.0 <= self.ctx.len(), "a mark past the cache");
+            self.ctx.truncate(m.0);
+            drafter_rollback(&mut self.drafter, &m.1);
             Ok(())
         }
 
         fn reset(&mut self) {
             self.ctx.clear();
+            cut_drafter(&mut self.drafter);
         }
 
         fn speculative(&self) -> bool {
@@ -2726,9 +2866,16 @@ mod tests {
         ) -> anyhow::Result<bool> {
             self.n.calls += 1;
             self.rx = None;
-            let mut t = HostTarget { next: self.next.clone(), ctx: &mut self.ctx, stop: stop.to_vec(), clock: 0.0, n: &mut self.n };
-            let mut head = HostHead { next: t.next.clone(), chain: vec![] };
+            let tables = self.tables.clone();
+            let mut t = HostTarget { next: self.next.clone(), ctx: &mut self.ctx, stop: stop.to_vec(), clock: 0.0, n: &mut self.n, tables: tables.clone() };
             let policy = Policy::Auto(AutoK::TUNED, Sources::parse("copy-gate+head").unwrap());
+            if let (Some(d), Some(tables)) = (self.drafter.as_mut(), tables) {
+                let mut src = HostInk { d: d.as_mut(), tables, chains: 0 };
+                let g = engine_decode::decode_stream(&mut t, &mut src, first, text, max_new, policy, sink)?;
+                t.n.chains += src.chains;
+                return Ok(g.stopped);
+            }
+            let mut head = HostHead { next: t.next.clone(), chain: vec![] };
             Ok(engine_decode::decode_stream(&mut t, &mut head, first, text, max_new, policy, sink)?.stopped)
         }
     }
@@ -2740,21 +2887,34 @@ mod tests {
         stop: Vec<u32>,
         clock: f64,
         n: &'a mut SpecCount,
+        /// The taps the target hands its drafter; `None`: an empty tensor.
+        tables: Option<Rc<InkTables>>,
+    }
+
+    impl HostTarget<'_> {
+        fn taps(&self, ids: &[u32]) -> llvq_llm::candle::Result<Tensor> {
+            match &self.tables {
+                Some(t) => t.taps(ids),
+                None => Tensor::zeros((ids.len(), 4, 1), llvq_llm::candle::DType::F32, &Device::Cpu),
+            }
+        }
     }
 
     impl Target for HostTarget<'_> {
-        type Taps = ();
+        type Taps = Tensor;
         type Mark = usize;
 
-        fn feed(&mut self, prompt: &[u32], _taps: bool) -> llvq_llm::candle::Result<(u32, Vec<()>)> {
+        fn feed(&mut self, prompt: &[u32], taps: bool) -> llvq_llm::candle::Result<(u32, Vec<Tensor>)> {
+            let tp = if taps { vec![self.taps(prompt)?] } else { vec![] };
             self.ctx.extend_from_slice(prompt);
-            Ok(((self.next)(self.ctx), vec![]))
+            Ok(((self.next)(self.ctx), tp))
         }
-        fn step(&mut self, id: u32, taps: bool) -> llvq_llm::candle::Result<(u32, Option<()>)> {
+        fn step(&mut self, id: u32, taps: bool) -> llvq_llm::candle::Result<(u32, Option<Tensor>)> {
+            let tp = if taps { Some(self.taps(&[id])?) } else { None };
             self.ctx.push(id);
             self.clock += STEP_S;
             self.n.steps += 1;
-            Ok(((self.next)(self.ctx), taps.then_some(())))
+            Ok(((self.next)(self.ctx), tp))
         }
         fn max_rows(&self) -> usize {
             8
@@ -2767,7 +2927,7 @@ mod tests {
             rows: &[u32],
             taps: bool,
             gate: &dyn Fn(&[u32]) -> (usize, usize),
-        ) -> llvq_llm::candle::Result<(Vec<u32>, usize, Option<()>)> {
+        ) -> llvq_llm::candle::Result<(Vec<u32>, usize, Option<Tensor>)> {
             let mut h = self.ctx.clone();
             let picks: Vec<u32> = rows
                 .iter()
@@ -2778,11 +2938,13 @@ mod tests {
                 .collect();
             let (a, c) = gate(&picks);
             engine_decode::check_gate(a, c, rows.len())?;
+            // The taps of the rows the pass keeps, as the CUDA rows step hands them.
+            let tp = if taps { Some(self.taps(&rows[..c])?) } else { None };
             self.ctx.extend_from_slice(&rows[..c]);
             self.clock += ROWS_S[rows.len()];
             self.n.passes += 1;
             self.n.accepted += a;
-            Ok((picks, a, taps.then_some(())))
+            Ok((picks, a, tp))
         }
         fn mark(&self) -> usize {
             self.ctx.len()
@@ -2815,7 +2977,7 @@ mod tests {
         fn reset(&mut self) -> llvq_llm::candle::Result<()> {
             Ok(())
         }
-        fn observe(&mut self, _t: &mut HostTarget<'a>, _taps: Option<()>, _at: Committed) -> llvq_llm::candle::Result<()> {
+        fn observe(&mut self, _t: &mut HostTarget<'a>, _taps: Option<Tensor>, _at: Committed) -> llvq_llm::candle::Result<()> {
             Ok(())
         }
         fn begin(&mut self, t: &mut HostTarget<'a>, anchor: u32) -> llvq_llm::candle::Result<()> {
@@ -2835,6 +2997,100 @@ mod tests {
         fn block(&mut self, _t: &mut HostTarget<'a>, _text: &[u32], _anchor: u32, _k: usize, _room: usize) -> llvq_llm::candle::Result<Vec<u32>> {
             Ok(vec![])
         }
+    }
+
+    /// The target's side of a drafter of Inkling on the host: the tables of the DFlash2 fixture
+    /// (`llvq-llm/tests/fixtures/dflash2-tiny`, hidden 64), and taps of a token drawn once per token id.
+    struct InkTables {
+        embed: Tensor,
+        head: Tensor,
+        taps: Tensor,
+    }
+
+    impl InkTables {
+        fn fixture() -> Self {
+            let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../llvq-llm/tests/fixtures/dflash2-tiny");
+            let t = llvq_llm::candle::safetensors::load(dir.join("inputs.safetensors"), &Device::Cpu).expect("the fixture");
+            let mut x = 11u64;
+            let v: Vec<f32> = (0..test_ink::VOCAB * 4 * 64)
+                .map(|i| {
+                    x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                    let u = ((x >> 11) as f64 / (1u64 << 53) as f64) as f32 * 2.0 - 1.0;
+                    u * [3.0, 6.0, 10.0, 1.0][(i / 64) % 4]
+                })
+                .collect();
+            let taps = Tensor::from_vec(v, (test_ink::VOCAB, 4, 64), &Device::Cpu).unwrap();
+            InkTables { embed: t["embed"].clone(), head: t["head"].clone(), taps }
+        }
+
+        fn taps(&self, ids: &[u32]) -> llvq_llm::candle::Result<Tensor> {
+            let i = Tensor::new(ids, &Device::Cpu)?;
+            self.taps.index_select(&i, 0)
+        }
+
+        /// The [`InkFns`](llvq_llm::inkling::drafters::InkFns) of these tables, handed to `f`.
+        fn with_fns<R>(&self, f: impl FnOnce(&llvq_llm::inkling::drafters::InkFns) -> R) -> R {
+            let rows = self.embed.dim(0).unwrap();
+            let embed = |t: u32| self.embed.narrow(0, t as usize % rows, 1);
+            let uncapped = |h: &Tensor| h.matmul(&self.head.t()?);
+            let capped = |h: &Tensor| (h.matmul(&self.head.t()?)? / 30.0)?.tanh()? * 30.0;
+            let fns = llvq_llm::inkling::drafters::InkFns {
+                embed: &embed,
+                head: llvq_llm::inkling::draft::DraftHead { capped: &capped, raw: None },
+                uncapped: &uncapped,
+            };
+            f(&fns)
+        }
+    }
+
+    /// A drafter of Inkling (`dyn InkDrafter`, here DFlash2) as a draft source of the host target: what
+    /// `spec_cuda::CudaHead` is to the CUDA model, its taps committed by `observe`.
+    struct HostInk<'d> {
+        d: &'d mut dyn llvq_llm::inkling::drafters::InkDrafter,
+        tables: Rc<InkTables>,
+        chains: usize,
+    }
+
+    impl<'a> DraftSource<HostTarget<'a>> for HostInk<'_> {
+        fn needs_taps(&self) -> bool {
+            true
+        }
+        fn reset(&mut self) -> llvq_llm::candle::Result<()> {
+            self.d.reset()
+        }
+        fn observe(&mut self, _t: &mut HostTarget<'a>, taps: Option<Tensor>, _at: Committed) -> llvq_llm::candle::Result<()> {
+            match taps {
+                Some(x) => self.d.append(&x),
+                None => Ok(()),
+            }
+        }
+        fn begin(&mut self, t: &mut HostTarget<'a>, anchor: u32) -> llvq_llm::candle::Result<()> {
+            self.chains += 1;
+            t.clock += 0.02;
+            let d = &mut *self.d;
+            self.tables.with_fns(|f| d.start_chain(f, anchor))
+        }
+        fn next(&mut self, t: &mut HostTarget<'a>) -> llvq_llm::candle::Result<(u32, f32)> {
+            t.clock += 0.05;
+            let d = &mut *self.d;
+            self.tables.with_fns(|f| d.next_draft(f))
+        }
+        fn block(&mut self, _t: &mut HostTarget<'a>, _text: &[u32], anchor: u32, k: usize, _room: usize) -> llvq_llm::candle::Result<Vec<u32>> {
+            self.chains += 1;
+            let d = &mut *self.d;
+            self.tables.with_fns(|f| d.block(f, anchor, k))
+        }
+    }
+
+    /// The DFlash2 fixture as the drafter of a [`Scripted`] model, its ring long enough that no rollback of these
+    /// conversations is refused.
+    fn fixture_drafter() -> DraftSlot {
+        use llvq_llm::inkling::dflash2::{DFlash2, DFlash2Config};
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../llvq-llm/tests/fixtures/dflash2-tiny");
+        let cfg = DFlash2Config::from_config(&dir.join("config.json")).unwrap();
+        let mut d = DFlash2::load(&dir.join("model.safetensors"), cfg, &Device::Cpu, llvq_llm::candle::DType::F32).unwrap();
+        d.set_ring_slack(8192).unwrap();
+        Some(Box::new(d))
     }
 
     /// A text of `n` bytes of short words that does not repeat for long.
@@ -2861,10 +3117,16 @@ mod tests {
     }
 
     fn scripted_worker(answer: &str, spec: bool) -> Worker<Scripted> {
+        scripted_worker_with(answer, spec, false)
+    }
+
+    /// [`scripted_worker`], with the DFlash2 fixture as its drafter when `dflash2`.
+    fn scripted_worker_with(answer: &str, spec: bool, dflash2: bool) -> Worker<Scripted> {
         let chat = InkChat::new(test_ink::byte_tokenizer()).unwrap();
         let words = format!("<|message_model|><|content_text|>{answer}<|end_message|><|content_model_end_sampling|>");
         let ids = chat.tokenizer().encode(words.as_str(), false).unwrap().get_ids().to_vec();
-        let lm = Scripted { next: scripted(ids), ctx: Vec::new(), spec, n: SpecCount::default(), rx: None };
+        let (drafter, tables) = if dflash2 { (fixture_drafter(), Some(Rc::new(InkTables::fixture()))) } else { (None, None) };
+        let lm = Scripted { next: scripted(ids), ctx: Vec::new(), spec, n: SpecCount::default(), rx: None, drafter, tables };
         Worker { lm, chat, context: 8192, backend: "script".into(), config: None, held: Vec::new(), prefix: None }
     }
 
@@ -2903,8 +3165,22 @@ mod tests {
     /// lengths of the held segments; the worker's counts.
     #[allow(clippy::type_complexity)]
     fn conversation(name: &str, spec: bool, options: &crate::engine::Options) -> (Vec<(Vec<String>, String, Vec<u32>, Vec<usize>)>, SpecCount, usize) {
+        let (turns, n, deltas, _) = conversation_with(name, spec, false, options);
+        (turns, n, deltas)
+    }
+
+    /// [`conversation`], with the DFlash2 fixture as the drafter when `dflash2`; also the drafter's held positions
+    /// after each turn.
+    #[allow(clippy::type_complexity)]
+    fn conversation_with(
+        name: &str,
+        spec: bool,
+        dflash2: bool,
+        options: &crate::engine::Options,
+    ) -> (Vec<(Vec<String>, String, Vec<u32>, Vec<usize>)>, SpecCount, usize, Vec<Option<usize>>) {
         let (user, answer) = spec_case(name);
-        let mut w = scripted_worker(&answer, spec);
+        let mut w = scripted_worker_with(&answer, spec, dflash2);
+        let mut drafter_held = vec![];
         let mut msgs = vec![(Role::System, "You are terse.".to_string()), (Role::User, user)];
         let mut turns = vec![];
         let mut deltas = 0;
@@ -2912,10 +3188,11 @@ mod tests {
             let (ev, text, d) = ask_events(&mut w, &msgs, options.clone());
             deltas += d;
             turns.push((ev, text.clone(), w.lm.ctx.clone(), w.held.iter().map(|h| h.len).collect()));
+            drafter_held.push(w.lm.drafter.as_ref().map(|d| d.held()));
             msgs.push((Role::Assistant, text));
             msgs.push((Role::User, "Again.".into()));
         }
-        (turns, std::mem::take(&mut w.lm.n), deltas)
+        (turns, std::mem::take(&mut w.lm.n), deltas, drafter_held)
     }
 
     /// Greedy answers on the speculative path are the plain path's: the same events (text, done reason, eval count,
@@ -2982,5 +3259,95 @@ mod tests {
         assert_eq!(w.lm.n.calls, 1);
         assert!(w.lm.n.steps + w.lm.n.passes <= 2, "the engine decoded {:?} for nobody", w.lm.n);
         assert_eq!(w.lm.ctx.len(), w.held.last().unwrap().len, "the answer was dropped");
+    }
+
+    // -----------------------------------------------------------------------
+    // The server with DFlash2 as its drafter: the same loop, the drafter behind `dyn InkDrafter`.
+    // -----------------------------------------------------------------------
+
+    /// With DFlash2 drafting (the fixture's random weights: its drafts are mostly refused, and every one is
+    /// verified), greedy answers are the plain path's over two turns, under a token cap and a stop string, through the
+    /// served sources (the copy gate, then the drafter) and the auto rule; the answer streams pass by pass; after each
+    /// turn the drafter holds exactly the positions the cache holds, so every rollback of the server's loop (the
+    /// tail of an answer cut at a stop, the second turn's prompt) reached it. Its mutants: `drafter_rollback` that does
+    /// not roll the drafter back, and `cut_drafter` that does not cut it.
+    #[test]
+    fn dflash2_answers_are_the_plain_answers() {
+        let mut chains = 0;
+        for name in ["edit", "chat"] {
+            for cap in [None, Some(5)] {
+                for stop in [vec![], vec!["dog".to_string()]] {
+                    let options = crate::engine::Options { num_predict: cap, stop: stop.clone(), ..Default::default() };
+                    let (want, _, _) = conversation(name, false, &options);
+                    let (got, n, deltas, held) = conversation_with(name, true, true, &options);
+                    assert_eq!(got, want, "{name} cap {cap:?} stop {stop:?}");
+                    assert_eq!(n.calls, 2, "{name} cap {cap:?} stop {stop:?}: both turns decode speculatively");
+                    for (turn, h) in got.iter().zip(&held) {
+                        assert_eq!(*h, Some(turn.2.len()), "{name} cap {cap:?} stop {stop:?}: the drafter holds the cache's positions");
+                    }
+                    if cap.is_none() && stop.is_empty() {
+                        assert!(deltas > 50, "{name}: the answer came in {deltas} deltas");
+                    }
+                    chains += n.chains;
+                }
+            }
+        }
+        assert!(chains > 100, "DFlash2 drafted {chains} chains");
+    }
+
+    /// A client that leaves stops the decoding with DFlash2 at the pass it left in; the answer is not kept, and the
+    /// drafter is rolled back with the cache.
+    #[test]
+    fn a_client_that_leaves_stops_the_dflash2_decoding() {
+        let (user, answer) = spec_case("edit");
+        let mut w = scripted_worker_with(&answer, true, true);
+        let (tx, rx) = tokio::sync::mpsc::channel(100_000);
+        w.lm.rx = Some(rx);
+        let msgs = vec![Msg { role: Role::User, content: user }];
+        let job = Job {
+            request: crate::engine::Request { prompt: Prompt::Chat(msgs), think: false, options: Default::default() },
+            events: tx,
+            keep_alive: crate::engine::KeepAlive::Forever,
+            queued_at: Instant::now(),
+            patience: None,
+        };
+        w.run(&job, Duration::ZERO);
+        assert_eq!(w.lm.n.calls, 1);
+        assert!(w.lm.n.steps + w.lm.n.passes <= 2, "the engine decoded {:?} for nobody", w.lm.n);
+        assert_eq!(w.lm.ctx.len(), w.held.last().unwrap().len, "the answer was dropped");
+        assert_eq!(w.lm.drafter.as_ref().map(|d| d.held()), Some(w.lm.ctx.len()), "the drafter was rolled back with it");
+    }
+
+    /// The drafter's bookkeeping, as the server does it for any drafter kind, on DFlash2: a mark and a rollback bring
+    /// its context back; a reset cuts it; a mark taken before a cut (a prefix load) cuts it again instead of failing,
+    /// and its drafts are those of a fresh drafter fed the same positions.
+    #[test]
+    fn the_server_marks_rolls_back_and_cuts_dflash2() {
+        let tables = InkTables::fixture();
+        let mut slot = fixture_drafter();
+        let mut fresh = fixture_drafter();
+        let feed = |slot: &mut DraftSlot, ids: &[u32]| slot.as_mut().unwrap().append(&tables.taps(ids).unwrap()).unwrap();
+        let chain = |slot: &mut DraftSlot| {
+            let d = slot.as_mut().unwrap();
+            tables.with_fns(|f| d.block(f, 7, 7)).unwrap()
+        };
+        feed(&mut slot, &[1, 2, 3, 4, 5]);
+        let m = drafter_mark(&slot);
+        feed(&mut slot, &[9, 9, 9]);
+        drafter_rollback(&mut slot, &m);
+        assert_eq!(slot.as_ref().unwrap().held(), 5);
+        feed(&mut slot, &[6, 7]);
+        feed(&mut fresh, &[1, 2, 3, 4, 5, 6, 7]);
+        assert_eq!(chain(&mut slot), chain(&mut fresh), "after a rollback, the drafts of a drafter that never saw 9 9 9");
+        cut_drafter(&mut slot);
+        assert_eq!(slot.as_ref().unwrap().held(), 0, "a cut forgets the context");
+        feed(&mut slot, &[1, 2]);
+        drafter_rollback(&mut slot, &m);
+        assert_eq!(slot.as_ref().unwrap().held(), 0, "a mark from before the cut cuts again");
+        assert!(slot.is_some(), "the drafter stays");
+        let mut none: DraftSlot = None;
+        drafter_rollback(&mut none, &m);
+        cut_drafter(&mut none);
+        assert!(drafter_mark(&none).is_none());
     }
 }

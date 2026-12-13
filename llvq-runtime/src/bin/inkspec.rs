@@ -8,7 +8,11 @@
 //! inkspec bench --model ... --mtp ... --mtp-config ... --prompts ... --out <report.json> [--kinds math,code,chat]
 //!               [--per-kind 2] [--skip 1] [--max-new 200] [--k 3,5,7] [--rounds 5] [--level 1|2] [--dtype f32]
 //!               [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head] [--copy-n 2..4]
+//!               [--drafter head|dflash2 --dflash2 <dir>]
 //! ```
+//!
+//! `--drafter dflash2` drafts with DFlash2 (`llvq_llm::inkling::dflash2`, `model.safetensors` and `config.json` of
+//! `--dflash2 <dir>`) instead of the head; `--mtp` and `--mtp-config` are then not read. Default `head`.
 //!
 //! `--k auto` gives one arm for each draft source of `--spec-draft` (default `head`, the block drafter only):
 //! `copy` drafts the tokens that followed the last occurrence of the text's last 2 to 4 tokens (`--copy-n`) in the
@@ -30,7 +34,9 @@ use std::path::PathBuf;
 use anyhow::{bail, ensure, Context, Result};
 use llvq_llm::candle::{DType, Device};
 use llvq_llm::inkchat::{InkChat, Json};
+use llvq_llm::inkling::dflash2::{DFlash2, DFlash2Config};
 use llvq_llm::inkling::draft::{DraftConfig, Drafter};
+use llvq_llm::inkling::drafters::InkDrafter;
 use llvq_llm::decode::copy::CopyConfig;
 use llvq_llm::inkling::spec::{greedy_auto, greedy_drafted, greedy_plain, AutoK, AutoRule, GenOut, Sources, Verify};
 
@@ -225,9 +231,21 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
         Some("on") => llvq_llm::fused_metal::set_moe_rows_r2(true),
         Some(v) => bail!("--moe-r2 {v}: on or off"),
     }
-    let dcfg = DraftConfig::from_config(&o.path("mtp-config")?)?;
     let needs_head = ks.iter().any(|&k| source_of(k, copy).is_none_or(|s| s.uses_head()));
-    let mut drafter = if needs_head { Some(Drafter::load(&o.path("mtp")?, dcfg, &dev, dtype)?) } else { None };
+    let kind = o.0.get("drafter").map(String::as_str).unwrap_or("head");
+    let mut drafter: Option<Box<dyn InkDrafter>> = match (needs_head, kind) {
+        (false, "head" | "dflash2") => None,
+        (true, "head") => {
+            let dcfg = DraftConfig::from_config(&o.path("mtp-config")?)?;
+            Some(Box::new(Drafter::load(&o.path("mtp")?, dcfg, &dev, dtype)?))
+        }
+        (true, "dflash2") => {
+            let dir = o.path("dflash2")?;
+            let cfg = DFlash2Config::from_config(&dir.join("config.json"))?;
+            Some(Box::new(DFlash2::load(&dir.join("model.safetensors"), cfg, &dev, dtype)?))
+        }
+        (_, k) => bail!("--drafter {k}: head or dflash2"),
+    };
     let stop = chat.stop_ids();
     let ids: Vec<Vec<u32>> = ps
         .iter()
@@ -256,9 +274,9 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
                 let g = if k == 0 {
                     greedy_plain(&model, &mut cache, &ids[pi], max_new, &stop)?
                 } else if let Some(src) = source_of(k, copy) {
-                    greedy_auto(&model, &mut cache, drafter.as_mut(), &ids[pi], max_new, &stop, auto, src)?
+                    greedy_auto(&model, &mut cache, drafter.as_mut().map(|d| &mut **d as &mut dyn InkDrafter), &ids[pi], max_new, &stop, auto, src)?
                 } else {
-                    greedy_drafted(&model, &mut cache, drafter.as_mut().expect("loaded when K is given"), &ids[pi], max_new, &stop, k, verify, phases)?
+                    greedy_drafted(&model, &mut cache, drafter.as_deref_mut().expect("loaded when K is given"), &ids[pi], max_new, &stop, k, verify, phases)?
                 };
                 got.insert(k, g);
             }
@@ -329,7 +347,7 @@ fn run(o: &Opts, bench: bool) -> Result<()> {
                         "copy_n": [copy.n_min, copy.n_max],
                         "arms": arms.iter().map(|&k| json!([k, k.checked_sub(AUTO).and_then(|i| SOURCES.get(i)).map_or("fixed", |s| s.0)])).collect::<Vec<_>>(),
                         "verify": format!("{verify:?}"),
-                        "dtype": format!("{dtype:?}"), "max_new": max_new, "ks": ks, "rounds_timed": timed.len(),
+                        "dtype": format!("{dtype:?}"), "drafter": kind, "max_new": max_new, "ks": ks, "rounds_timed": timed.len(),
                         "prompts": ps.iter().map(|(k, i, _)| json!([k, i])).collect::<Vec<_>>(),
                         "drafter_weight_bytes": drafter.as_ref().map(|d| d.weight_bytes()), "drafter_cache_bytes_last": drafter.as_ref().map(|d| d.cache_bytes()),
                         "mismatches": mismatches, "summary": summary, "runs": runs});

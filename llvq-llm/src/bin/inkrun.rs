@@ -349,6 +349,15 @@ struct Args {
     /// `--spec-draft head,copy-follow,...`: the draft sources of the auto arms; the sources other than `head`, each
     /// an arm beside `auto` (empty: none).
     spec_draft: Vec<llvq_llm::decode::Sources>,
+    /// `--drafter head|dflash2|head,dflash2`: the drafters of the drafted arms of `--spec` (default the head alone).
+    /// Both: every drafted arm of the head gets a DFlash2 twin (`df-` before its name), timed in the same rounds.
+    drafter_head: bool,
+    drafter_dflash2: bool,
+    /// `--dflash2 <dir>`: DFlash2's `model.safetensors` and `config.json`.
+    dflash2: Option<PathBuf>,
+    /// `--spec-tokenizer <tokenizer.json>`: the text of every plain generation of round 0 in the report (`text`, special
+    /// tokens skipped), for a job to set beside a server's answer.
+    spec_tokenizer: Option<PathBuf>,
     reps: usize,
 }
 
@@ -371,7 +380,7 @@ fn usage() -> ! {
          [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--attn-q8 off|on] [--q8-ab R [--q8-kl FILE [--q8-kl-from N] [--q8-kl-n N]]] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]] \
          [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--rows-kinds f,u,w,s,o] [--reps 3]] \
-         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on] [--draft-levers old,prep,fused] [--draft-path old|prep|fused] [--draft-prealloc on] [--device-pick on] [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head,copy-gate,copy-gate+head]]"
+         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on] [--draft-levers old,prep,fused] [--draft-path old|prep|fused] [--draft-prealloc on] [--device-pick on] [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head,copy-gate,copy-gate+head] [--drafter head|dflash2|head,dflash2 --dflash2 <dir>] [--spec-tokenizer <tokenizer.json>]]"
     );
     std::process::exit(2)
 }
@@ -389,6 +398,12 @@ fn parse() -> Result<Args> {
     let mut take = |k: &str| a.remove(k);
     let need = |v: Option<String>, k: &str| v.ok_or_else(|| anyhow::anyhow!("--{k} is required"));
     // `--spec-k 3,5,auto`: counts, and `auto` for the adaptive arm, its rule `AutoK::TUNED` unless `--spec-auto`.
+    let (drafter_head, drafter_dflash2) = match take("drafter").as_deref() {
+        None | Some("head") => (true, false),
+        Some("dflash2") => (false, true),
+        Some("head,dflash2") => (true, true),
+        Some(o) => bail!("--drafter {o}: head, dflash2 or head,dflash2"),
+    };
     let spec_k_raw = take("spec-k");
     // `--spec-auto kmax,stop_p,plain_run[,kmin,prior,count_draft[,ledger]]`: absent fields are the tuned rule's (`AutoK::parse`).
     let spec_auto_raw = take("spec-auto");
@@ -607,6 +622,10 @@ fn parse() -> Result<Args> {
                 out
             }
         },
+        drafter_head,
+        drafter_dflash2,
+        dflash2: take("dflash2").map(PathBuf::from),
+        spec_tokenizer: take("spec-tokenizer").map(PathBuf::from),
         reps: take("reps").map(|v| v.parse()).transpose().context("--reps")?.unwrap_or(0),
     };
     if args.q8_kl.is_some() && args.q8_ab.is_none() {
@@ -666,8 +685,8 @@ fn parse() -> Result<Args> {
             bail!("--kv-window bounded={slack}: a rows pass of up to {ROWS_MAX} rows needs a slack of at least {} (--spec, --rows-ab)", ROWS_MAX - 1);
         }
     }
-    if args.spec.is_none() && (args.spec_prompts.is_some() || args.mtp.is_some() || args.mtp_config.is_some() || !args.spec_k.is_empty() || args.spec_auto.is_some() || args.spec_trace.is_some()) {
-        bail!("--spec-prompts, --mtp, --mtp-config and --spec-k go with --spec");
+    if args.spec.is_none() && (args.spec_prompts.is_some() || args.mtp.is_some() || args.mtp_config.is_some() || !args.spec_k.is_empty() || args.spec_auto.is_some() || args.spec_trace.is_some() || args.dflash2.is_some() || !args.drafter_head || args.drafter_dflash2 || args.spec_tokenizer.is_some()) {
+        bail!("--spec-prompts, --mtp, --mtp-config, --spec-k, --drafter, --dflash2 and --spec-tokenizer go with --spec");
     }
     if args.spec.is_some() {
         if args.spec_k.is_empty() && args.spec_auto.is_none() && args.spec_trace.is_none() {
@@ -687,8 +706,20 @@ fn parse() -> Result<Args> {
         if args.spec_moe.split(',').any(|m| !matches!(m, "slot" | "union" | "both" | "wide" | "shared")) {
             bail!("--spec-moe {}: a comma list of slot, union, wide, shared (both = slot,union)", args.spec_moe);
         }
-        if args.spec_prompts.is_none() || args.mtp.is_none() || args.mtp_config.is_none() {
-            bail!("--spec needs --spec-prompts, --mtp and --mtp-config");
+        if args.spec_prompts.is_none() {
+            bail!("--spec needs --spec-prompts");
+        }
+        if args.drafter_head && (args.mtp.is_none() || args.mtp_config.is_none()) {
+            bail!("--spec with the head drafter needs --mtp and --mtp-config");
+        }
+        if args.drafter_dflash2 != args.dflash2.is_some() {
+            bail!("--dflash2 <dir> goes with --drafter dflash2 (or head,dflash2), and --drafter dflash2 needs it");
+        }
+        if !args.drafter_head
+            && (args.mtp.is_some() || args.mtp_config.is_some() || args.spec_trace.is_some() || !args.draft_levers.is_empty()
+                || args.draft_path != llvq_llm::inkling::draft::DraftLever::Old || args.draft_prealloc)
+        {
+            bail!("--drafter dflash2: --mtp, --mtp-config, --spec-trace, --draft-levers, --draft-path and --draft-prealloc are the head's");
         }
         if args.rows_ab.is_some() || args.p1_ab.is_some() || args.kernel_times
             || args.phases > 0 || args.prefill_phases || args.save_at.is_some() || args.routing_out.is_some()
@@ -1518,7 +1549,9 @@ const SPEC_KINDS: [&str; 4] = ["reasoning", "code", "chat", "edit"];
 /// drafter's share, and the memory the drafter adds.
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: Value, mem_resident: Value) -> Result<()> {
+    use llvq_llm::inkling::dflash2::{DFlash2, DFlash2Config};
     use llvq_llm::inkling::draft::{DraftConfig, Drafter};
+    use llvq_llm::inkling::drafters::InkDrafter;
     if let Some(why) = model.rows_refusal() {
         bail!("--spec: the rows step refuses this model: {why}");
     }
@@ -1568,12 +1601,33 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
         model.set_visit_probe(Some(Box::new(r)));
     }
     let mem_before_drafter = memory(dev);
-    let dcfg = DraftConfig::from_config(args.mtp_config.as_ref().expect("checked"))?;
-    let mut drafter = Drafter::load(args.mtp.as_ref().expect("checked"), dcfg, dev, dtype)?;
-    drafter.set_context_prealloc(args.draft_prealloc)?;
+    // The head (`--mtp`), DFlash2 (`--dflash2`), or both (`--drafter head,dflash2`).
+    let mut head: Option<Drafter> = None;
+    if args.drafter_head {
+        let dcfg = DraftConfig::from_config(args.mtp_config.as_ref().expect("checked"))?;
+        let mut d = Drafter::load(args.mtp.as_ref().expect("checked"), dcfg, dev, dtype)?;
+        d.set_context_prealloc(args.draft_prealloc)?;
+        eprintln!("inkrun: spec: head drafter {:.3} GB of weights in {dtype:?}", d.weight_bytes() as f64 / 1e9);
+        head = Some(d);
+    }
     dev.synchronize()?;
     let mem_after_drafter = memory(dev);
-    eprintln!("inkrun: spec: drafter {:.3} GB of weights in {dtype:?}; {} prompts", drafter.weight_bytes() as f64 / 1e9, ps.len());
+    let mut dflash: Option<DFlash2> = None;
+    if let Some(dir) = &args.dflash2 {
+        let cfg = DFlash2Config::from_config(&dir.join("config.json"))?;
+        let d = DFlash2::load(&dir.join("model.safetensors"), cfg, dev, dtype)?;
+        eprintln!("inkrun: spec: DFlash2 drafter {:.3} GB of weights in {dtype:?}", InkDrafter::weight_bytes(&d) as f64 / 1e9);
+        dflash = Some(d);
+    }
+    dev.synchronize()?;
+    let mem_after_dflash2 = memory(dev);
+    let drafter_bytes = head.as_ref().map_or(0, |d| d.weight_bytes());
+    let dflash2_bytes = dflash.as_ref().map_or(0, InkDrafter::weight_bytes);
+    eprintln!("inkrun: spec: {} prompts", ps.len());
+    let tokenizer = match &args.spec_tokenizer {
+        Some(p) => Some(llvq_llm::tokenizers::Tokenizer::from_file(p).map_err(|e| anyhow::anyhow!("--spec-tokenizer {}: {e}", p.display()))?),
+        None => None,
+    };
     // Arm codes: 0 plain, k drafted with the experts read once a slot, UNION_ARM + k once an expert of the union,
     // WIDE_ARM + k on the wide rows kernels, AUTO_ARM the drafts chosen pass by pass (on the wide kernels when
     // `wide` is among the kinds of --spec-moe).
@@ -1586,6 +1640,9 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     const LEVER_ARM: usize = 600;
     // COPY_ARM + i: the auto arm with draft source i of --spec-draft (sources other than `head`)
     const COPY_ARM: usize = 700;
+    // DF_ARM + a: arm `a` with DFlash2 as its drafter, beside the head's (`--drafter head,dflash2`); with DFlash2 alone
+    // every drafted arm keeps its code and drafts with DFlash2.
+    const DF_ARM: usize = 10_000;
     use llvq_llm::decode::Sources;
     use llvq_llm::inkling::draft::DraftLever;
     let kinds: Vec<&str> = args.spec_moe.split(',').flat_map(|m| if m == "both" { vec!["slot", "union"] } else { vec![m] }).collect();
@@ -1619,9 +1676,16 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     for i in 0..args.spec_draft.len() {
         arms.push(COPY_ARM + i);
     }
+    // Both drafters: a DFlash2 twin of every drafted arm but the trace and the lever arms, which time the head.
+    if head.is_some() && dflash.is_some() {
+        let twins: Vec<usize> =
+            arms.iter().filter(|&&a| a != 0 && a != TRACE_ARM && !(LEVER_ARM + 1..COPY_ARM).contains(&a)).map(|a| DF_ARM + a).collect();
+        arms.extend(twins);
+    }
     // the fused path compiles its unit now, before any timing
     let mut fused_unit = None;
     if args.draft_levers.contains(&DraftLever::Fused) || args.draft_path == DraftLever::Fused {
+        let drafter = head.as_mut().expect("the head's levers need the head");
         drafter.set_lever(DraftLever::Fused)?;
         fused_unit = drafter.fused_unit();
         drafter.set_lever(DraftLever::Old)?;
@@ -1630,7 +1694,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
         }
     }
     let auto = args.spec_auto;
-    let arm_name = |a: usize| match a {
+    let base_name = |a: usize| match a {
         0 => "plain".to_string(),
         AUTO_ARM => "auto".to_string(),
         a if a >= COPY_ARM => format!("auto-{}", args.spec_draft[a - COPY_ARM].name()),
@@ -1641,6 +1705,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
         a if a >= UNION_ARM => format!("u{}", a - UNION_ARM),
         a => format!("k{a}"),
     };
+    let arm_name = |a: usize| if a >= DF_ARM { format!("df-{}", base_name(a - DF_ARM)) } else { base_name(a) };
     let mut runs = vec![];
     let mut mismatches = vec![];
     let mut draft_mismatches: Vec<Value> = vec![];
@@ -1655,9 +1720,11 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
             let mut order = arms.clone();
             order.rotate_left((r + pi) % arms.len());
             let mut got: std::collections::BTreeMap<usize, llvq_llm::inkling::spec_cuda::GenOut> = Default::default();
-            for &k in &order {
+            for &arm in &order {
                 let mut cache = model.new_cache();
                 cache.reserve(ids.len() + args.spec_max_new + ROWS_MAX + 2)?;
+                // The arm's code without its drafter, and whether DFlash2 drafts it.
+                let (k, use_df) = if arm >= DF_ARM { (arm - DF_ARM, true) } else { (arm, head.is_none()) };
                 let lever = (LEVER_ARM + 1..COPY_ARM).contains(&k);
                 let copy_arm = k >= COPY_ARM;
                 let adaptive = k == AUTO_ARM || k == TRACE_ARM || lever || copy_arm;
@@ -1667,19 +1734,29 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                     shared: (k > SHARED_ARM && !lever && !copy_arm) || (adaptive && auto_shared),
                     once,
                 });
-                drafter.set_lever(if lever { args.draft_levers[k - LEVER_ARM] } else { args.draft_path })?;
+                if let Some(h) = head.as_mut() {
+                    h.set_lever(if lever { args.draft_levers[k - LEVER_ARM] } else { args.draft_path })?;
+                }
+                let d: &mut dyn InkDrafter = match (use_df, head.as_mut(), dflash.as_mut()) {
+                    (true, _, Some(df)) => df,
+                    (false, Some(h), _) => h,
+                    _ => bail!("arm {}: its drafter is not loaded", arm_name(arm)),
+                };
                 let g = if k == 0 {
                     model.greedy_plain(&mut cache, ids, args.spec_max_new, &stop)
                 } else if k == TRACE_ARM {
-                    model.greedy_trace(&mut cache, &mut drafter, ids, args.spec_max_new, &stop, args.spec_trace.expect("a trace arm"))
+                    let h = head.as_mut().expect("the trace arm drafts with the head");
+                    model.greedy_trace(&mut cache, h, ids, args.spec_max_new, &stop, args.spec_trace.expect("a trace arm"))
                 } else if k == AUTO_ARM || lever || copy_arm {
                     let src = if copy_arm { args.spec_draft[k - COPY_ARM] } else { Sources::HEAD };
-                    model.greedy_auto(&mut cache, &mut drafter, ids, args.spec_max_new, &stop, auto.expect("an auto arm"), src)
+                    model.greedy_auto(&mut cache, d, ids, args.spec_max_new, &stop, auto.expect("an auto arm"), src)
                 } else {
-                    model.greedy_drafted(&mut cache, &mut drafter, ids, args.spec_max_new, &stop, k % UNION_ARM)
+                    model.greedy_drafted(&mut cache, d, ids, args.spec_max_new, &stop, k % UNION_ARM)
                 };
                 model.set_rows_levers(RowsLevers { once, ..RowsLevers::default() });
-                drafter.set_lever(DraftLever::Old)?;
+                if let Some(h) = head.as_mut() {
+                    h.set_lever(DraftLever::Old)?;
+                }
                 let g = g?;
                 dev.synchronize()?;
                 if args.peak_probe {
@@ -1688,12 +1765,13 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                 if let Some(u) = memory(dev)["used"].as_u64() {
                     used_max = used_max.max(u);
                 }
-                cache_max = cache_max.max(drafter.cache_bytes());
-                got.insert(k, g);
+                cache_max = cache_max.max(head.as_ref().map_or(0, |d| d.cache_bytes())).max(dflash.as_ref().map_or(0, |d| d.cache_bytes()));
+                got.insert(arm, g);
                 drop(cache);
             }
             let plain = got[&0].tokens.clone();
             if r == 0 && !args.draft_levers.is_empty() {
+                let drafter = head.as_ref().expect("the lever check drafts with the head");
                 let mut forks = vec![];
                 for &l in &args.draft_levers {
                     let mut f = drafter.fork()?;
@@ -1752,12 +1830,17 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                           if g.chosen.is_empty() { String::new() } else { format!(", drafts chosen a pass {:?}", g.chosen) },
                           if g.copy_passes == 0 { String::new() } else { format!(", copied passes {}, copies kept {}/{}", g.copy_passes, g.copy_accepted, g.copy_drafted) },
                           if g.gate_opens == 0 { String::new() } else { format!(", copy gate opened {}", g.gate_opens) });
-                runs.push(json!({"round": r, "kind": kind, "id": id, "k": if k >= AUTO_ARM { 0 } else { k % UNION_ARM }, "arm": arm_name(k), "same_as_plain": d.is_none(),
+                runs.push(json!({"round": r, "kind": kind, "id": id, "k": if k % DF_ARM >= AUTO_ARM { 0 } else { k % DF_ARM % UNION_ARM }, "arm": arm_name(k), "same_as_plain": d.is_none(),
+                                 "drafter": if k == 0 { "none" } else if k >= DF_ARM || head.is_none() { "dflash2" } else { "head" },
                                  "tokens": g.tokens.len(), "first_s": g.first_s, "decode_s": g.decode_s, "passes": g.passes,
                                  "drafted": g.drafted, "accepted": g.accepted, "draft_s": g.draft_s, "hist": g.hist, "chosen": g.chosen,
                                  "copy_passes": g.copy_passes, "copy_drafted": g.copy_drafted, "copy_accepted": g.copy_accepted,
                                  "gate_opens": g.gate_opens,
                                  "tok_per_s": tps, "token_ids": if r == 0 { json!(g.tokens) } else { Value::Null },
+                                 "text": match (&tokenizer, r == 0 && k == 0) {
+                                     (Some(t), true) => json!(t.decode(&g.tokens, true).map_err(|e| anyhow::anyhow!("decode: {e}"))?),
+                                     _ => Value::Null,
+                                 },
                                  "pass_log": g.pass_log, "trace": if g.trace.is_empty() { Value::Null } else { json!(g.trace) }}));
             }
         }
@@ -1797,7 +1880,23 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
             per.insert(arm_name(k), json!({"tok_per_s_median": med(&tps), "tok_per_s_rounds": tps, "ratio_median": med(&ratios),
                                                "ratio_range": [lo, hi], "ratio_rounds": ratios, "drafted": dr, "accepted": ac,
                                                "tokens_per_pass": tokens as f64 / passes.max(1) as f64}));
-            if k >= COPY_ARM {
+            // The drafter's time a chain: the drafting seconds of the passes that drafted, over their count (*measured*,
+            // the chain read back to the host, so its device work is drained).
+            let (dsum, dn) = runs
+                .iter()
+                .filter(|x| x["kind"] == kind && x["arm"] == arm_name(k) && x["round"].as_u64().is_some_and(|r| r > 0))
+                .flat_map(|x| x["pass_log"].as_array().cloned().unwrap_or_default())
+                .filter_map(|p| p.get(3).and_then(Value::as_f64))
+                .filter(|&ds| ds > 0.0)
+                .fold((0.0f64, 0usize), |(a, n), ds| (a + ds, n + 1));
+            if dn > 0 {
+                eprintln!("inkrun: spec {kind} {}: the drafter {:.3} ms a chain over {dn} chains", arm_name(k), 1e3 * dsum / dn as f64);
+                if let Some(Value::Object(o)) = per.get_mut(&arm_name(k)) {
+                    o.insert("draft_ms_per_chain".into(), json!(1e3 * dsum / dn as f64));
+                    o.insert("chains".into(), json!(dn));
+                }
+            }
+            if k % DF_ARM >= COPY_ARM {
                 eprintln!("inkrun: spec {kind} {}: {cp} of {passes} passes copied, copies kept {ca}/{cd}, copy gate opened {go}", arm_name(k));
                 if let Some(Value::Object(o)) = per.get_mut(&arm_name(k)) {
                     o.insert("copy_passes".into(), json!(cp));
@@ -1829,8 +1928,29 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
                 o.insert("over_auto_rounds".into(), json!(ratios));
             }
         }
+        // Each DFlash2 twin against the head's arm it twins, round by round: the keep criterion of DFlash2.
+        for k in arms.iter().copied().filter(|&a| a >= DF_ARM) {
+            let ratios: Vec<f64> = (1..=rounds)
+                .filter_map(|r| {
+                    let (t, s) = acc.get(&(kind.to_string(), k, r))?;
+                    let (t0, s0) = acc.get(&(kind.to_string(), k - DF_ARM, r))?;
+                    Some((*t as f64 / s) / (*t0 as f64 / s0))
+                })
+                .collect();
+            if ratios.is_empty() {
+                continue;
+            }
+            let (lo, hi) = ratios.iter().fold((f64::MAX, f64::MIN), |(a, b), &x| (a.min(x), b.max(x)));
+            eprintln!("inkrun: spec {kind} {} over {}: x{:.3} [{lo:.3}, {hi:.3}]", arm_name(k), arm_name(k - DF_ARM), med(&ratios));
+            if let Some(Value::Object(o)) = per.get_mut(&arm_name(k)) {
+                o.insert("over_head_median".into(), json!(med(&ratios)));
+                o.insert("over_head_range".into(), json!([lo, hi]));
+                o.insert("over_head_rounds".into(), json!(ratios));
+            }
+        }
         summary.insert(kind.into(), Value::Object(per));
     }
+    let drafters: Vec<&str> = [args.drafter_head.then_some("head"), args.drafter_dflash2.then_some("dflash2")].into_iter().flatten().collect();
     let report = json!({
         "bin": "inkrun", "mode": "spec", "device": args.device, "rounds_timed": rounds, "max_new": args.spec_max_new,
         "ks": args.spec_k, "auto": args.spec_auto.and_then(|a| a.calibration().map(|c| json!({"kmax": a.kmax, "stop_p": c.stop_p, "plain_run": c.plain_run, "kmin": c.kmin, "prior": c.prior, "count_draft": c.count_draft, "ledger": c.ledger}))), "trace_k": args.spec_trace, "moe": args.spec_moe, "rows_levers": args.rows_levers, "arms": arms.iter().map(|&a| arm_name(a)).collect::<Vec<_>>(), "dtype": format!("{dtype:?}"), "stop": stop,
@@ -1838,12 +1958,14 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
         "gate_identical": mismatches.is_empty(), "mismatches": mismatches, "summary": summary,
         "draft_levers": args.draft_levers.iter().map(|l| l.name()).collect::<Vec<_>>(), "draft_path": args.draft_path.name(), "draft_prealloc": args.draft_prealloc, "device_pick": args.device_pick, "draft_fused_unit_sha256": fused_unit,
         "spec_draft": args.spec_draft.iter().map(|d| d.name()).collect::<Vec<_>>(),
+        "drafters": drafters,
         "draft_identical": if args.draft_levers.is_empty() { Value::Null } else { json!(draft_mismatches.is_empty()) },
         "draft_mismatches": draft_mismatches, "draft_check_positions": lever_positions,
         "draft_census": draft_census.iter().map(|(l, m)| (l.to_string(), json!(m.iter().map(|(n, (c, s))| json!({"name": n, "calls": c, "secs": s})).collect::<Vec<_>>()))).collect::<serde_json::Map<String, Value>>(),
         "memory": {"after_resident": mem_resident, "before_drafter": mem_before_drafter, "after_drafter": mem_after_drafter,
                    "used_max_after_a_generation": used_max,
-                   "peak_probe": if args.peak_probe { json!({"kind": "largest used (total minus free) read after every layer visit and every generation, before and after a drain, drafter loaded", "whole_run": peak.load(std::sync::atomic::Ordering::Relaxed)}) } else { Value::Null }, "drafter_weight_bytes": drafter.weight_bytes(),
+                   "peak_probe": if args.peak_probe { json!({"kind": "largest used (total minus free) read after every layer visit and every generation, before and after a drain, drafter loaded", "whole_run": peak.load(std::sync::atomic::Ordering::Relaxed)}) } else { Value::Null }, "drafter_weight_bytes": drafter_bytes,
+                   "after_dflash2": mem_after_dflash2, "dflash2_weight_bytes": dflash2_bytes,
                    "drafter_cache_bytes_max": cache_max},
         "prefill_chunk": model.prefill_piece(), "attn_chunk": model.attn_chunk(),
         "kv_window": match model.kv_window() { None => json!("full"), Some(s) => json!({"bounded_slack": s}) },
@@ -1851,7 +1973,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     });
     std::fs::write(&args.out, serde_json::to_string_pretty(&report)?).with_context(|| format!("write {}", args.out.display()))?;
     eprintln!("inkrun: spec: largest memory used after a generation {:.3} GB; drafter weights {:.3} GB, its cache at most {:.1} MB",
-              used_max as f64 / 1e9, drafter.weight_bytes() as f64 / 1e9, cache_max as f64 / 1e6);
+              used_max as f64 / 1e9, (drafter_bytes + dflash2_bytes) as f64 / 1e9, cache_max as f64 / 1e6);
     if report["draft_identical"] == json!(false) {
         bail!("inkrun: spec draft gate: {} prompts drafted differently under a lever than under old", report["draft_mismatches"].as_array().map_or(0, Vec::len))
     }

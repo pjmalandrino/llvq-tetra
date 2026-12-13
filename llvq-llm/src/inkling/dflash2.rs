@@ -878,7 +878,7 @@ mod tests {
         f.d.append(&taps.narrow(0, 20, 3).unwrap()).unwrap();
         assert!(InkDrafter::rollback(&mut f.d, &m).is_ok(), "3 positions back");
         f.d.append(&taps.narrow(0, 20, 4).unwrap()).unwrap();
-        let e = InkDrafter::rollback(&mut f.d, &m).err().expect("4 positions back is refused");
+        let e = InkDrafter::rollback(&mut f.d, &m).expect_err("4 positions back is refused");
         assert!(e.to_string().contains("no longer holds"), "{e}");
         InkDrafter::reset(&mut f.d).unwrap();
         assert!(InkDrafter::rollback(&mut f.d, &m).is_err(), "a mark past the context is refused");
