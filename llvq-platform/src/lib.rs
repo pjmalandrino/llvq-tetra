@@ -14,6 +14,9 @@
 //! | positioned reads | [`fs::read_exact_at`] | `pread` | `ReadFile` at an offset |
 //! | a server that outlives its terminal | [`process::detach`] | unchanged | `DETACHED_PROCESS`, own process group |
 //! | colour on a console | [`console::ansi_ok`] | always | virtual terminal processing, switched on |
+//! | a server the system does not slow down | [`process::keep_full_speed`] | nothing to do | out of power throttling (EcoQoS) |
+//! | a store root that works | [`paths::store_root_notes`] | nothing to say | relative, network share, over `MAX_PATH` |
+//! | VRAM spilled to system memory | [`vram`] | an allocation error, nothing to do | read before and after load, refused or said |
 //!
 //! What stays elsewhere, because std or a dependency already carries both
 //! systems: file locks (`std::fs::File::lock`, `LockFileEx` on Windows), the
@@ -29,7 +32,9 @@
 pub mod console;
 pub mod dirs;
 pub mod fs;
+pub mod paths;
 pub mod process;
+pub mod vram;
 
 mod sys;
 

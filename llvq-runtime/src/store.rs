@@ -192,7 +192,14 @@ impl Store {
             })?,
             Err(_) => PULL_JOBS,
         };
-        Ok(Self::at(default_home()?).jobs(jobs))
+        let root = default_home()?;
+        // Windows only: a relative root, a network share, a root whose paths pass MAX_PATH. Nothing on Unix.
+        for note in llvq_platform::paths::store_root_notes(&root.to_string_lossy(), llvq_platform::Os::CURRENT)
+            .map_err(anyhow::Error::msg)?
+        {
+            eprintln!("llvq: {note}");
+        }
+        Ok(Self::at(root).jobs(jobs))
     }
 
     pub fn root(&self) -> &Path {

@@ -2,6 +2,7 @@
 //! llvq-runtime, llvq-cuda and llvq-llm before 2026-12-13, moved unchanged.
 
 use crate::console::Stream;
+use crate::process::{PowerThrottling, Throttle};
 use std::fs::{File, Metadata};
 use std::io;
 use std::os::unix::fs::{DirBuilderExt, FileExt, MetadataExt, OpenOptionsExt, PermissionsExt};
@@ -38,4 +39,8 @@ pub(crate) fn detach(cmd: &mut Command) -> &mut Command {
 
 pub(crate) fn ansi_ok(_: Stream) -> bool {
     true
+}
+
+pub(crate) fn keep_full_speed(_: PowerThrottling) -> Throttle {
+    Throttle::NotApplicable
 }

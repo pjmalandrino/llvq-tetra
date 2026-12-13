@@ -542,6 +542,11 @@ fn serve(
     speculative: Option<&str>,
 ) -> anyhow::Result<()> {
     use llvq_runtime::prefix;
+    // Windows only: out of power throttling, which slows a process with no foreground window, as the server
+    // `run` starts in the background is. Nothing on Unix.
+    if let llvq_platform::process::Throttle::Failed(e) = llvq_platform::process::keep_full_speed() {
+        eprintln!("llvq: the server may be slowed by Windows' power throttling: {e}");
+    }
     let window = attn_window.map(llvq_runtime::inkling::parse_attn_window).transpose().map_err(anyhow::Error::msg)?;
     llvq_runtime::inkling::set_attn_window(window.unwrap_or_default());
     let spec = speculative.map(llvq_runtime::inkling::parse_speculative).transpose().map_err(anyhow::Error::msg)?;

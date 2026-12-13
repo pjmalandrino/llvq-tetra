@@ -924,6 +924,7 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store) -> anyhow::Resul
     }
     let (model, mut lines) = load_model(&local, &dev)?;
     first.append(&mut lines);
+    crate::vram::after_load(&dev, &name.to_string(), &mut first)?;
     let drafter = match spec {
         true => Some(load_drafter(&local, &model, &dev, &mut first)?),
         false => None,

@@ -23,6 +23,7 @@ pub mod inkling;
 pub mod prefix;
 pub mod library;
 pub mod store;
+pub mod vram;
 pub mod api;
 pub mod openai;
 pub mod client;

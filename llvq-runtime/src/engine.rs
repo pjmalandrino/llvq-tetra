@@ -157,9 +157,12 @@ impl Loader for DeviceLoader {
         // The config whole, its Metal kernels included: `Served::apply`
         // below refuses a model whose runtime does not launch the kernels
         // its config names.
+        // Windows only: weights that cannot fit are refused before the driver spills them to system memory.
+        crate::vram::before_load(&device, &name.to_string(), &path)?;
         let mut f = llvq_llm::served::load_served(&cfg, path_s, &device, dtype, Some("the llvq library"))?;
         let decoder = cfg.serve(&mut f.model, &device)?;
         let mut lines = decoder.lines().to_vec();
+        crate::vram::after_load(&device, &name.to_string(), &mut lines)?;
         // The install's provenance (4E's module and sha256, the chain arm, the
         // module cache's hits and misses) in the server's log.
         for l in &lines {

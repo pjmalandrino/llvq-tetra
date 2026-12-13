@@ -8,6 +8,7 @@
 #![allow(unsafe_code)]
 
 use crate::console::Stream;
+use crate::process::{PowerThrottling, Throttle};
 use std::fs::{File, Metadata};
 use std::io;
 use std::os::windows::fs::FileExt;
@@ -21,6 +22,9 @@ use windows_sys::Win32::Storage::FileSystem::{
 use windows_sys::Win32::System::Console::{
     GetConsoleMode, GetStdHandle, SetConsoleMode, ENABLE_VIRTUAL_TERMINAL_PROCESSING, STD_ERROR_HANDLE,
     STD_OUTPUT_HANDLE,
+};
+use windows_sys::Win32::System::Threading::{
+    GetCurrentProcess, ProcessPowerThrottling, SetProcessInformation, PROCESS_POWER_THROTTLING_STATE,
 };
 
 pub(crate) fn create_private(p: &Path) -> io::Result<File> {
@@ -88,4 +92,22 @@ pub(crate) fn ansi_ok(s: Stream) -> bool {
     }
     // SAFETY: the same handle, a mode value.
     unsafe { SetConsoleMode(h, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING) != 0 }
+}
+
+pub(crate) fn keep_full_speed(p: PowerThrottling) -> Throttle {
+    let state = PROCESS_POWER_THROTTLING_STATE { Version: p.version, ControlMask: p.control_mask, StateMask: p.state_mask };
+    // SAFETY: GetCurrentProcess returns a pseudo-handle that needs no closing; `state` lives on the stack for the
+    // call and its size is passed.
+    let ok = unsafe {
+        SetProcessInformation(
+            GetCurrentProcess(),
+            ProcessPowerThrottling,
+            (&state as *const PROCESS_POWER_THROTTLING_STATE).cast(),
+            std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
+        )
+    };
+    match ok {
+        0 => Throttle::Failed(format!("SetProcessInformation(ProcessPowerThrottling): {}", io::Error::last_os_error())),
+        _ => Throttle::OptedOut,
+    }
 }
