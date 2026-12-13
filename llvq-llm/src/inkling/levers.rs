@@ -144,7 +144,7 @@ pub enum SpecRows {
 
 impl SpecRows {
     /// The form the server runs when `--spec-rows` is not given.
-    pub const SERVED: SpecRows = SpecRows::Shared;
+    pub const SERVED: SpecRows = SpecRows::Wide;
 
     /// The rows levers of the form.
     pub const fn levers(self) -> RowsLevers {
