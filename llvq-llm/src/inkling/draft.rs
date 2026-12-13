@@ -160,6 +160,12 @@ impl DrafterMark {
     pub fn held(&self) -> usize {
         self.held
     }
+
+    /// A mark of `held` positions and no taps: what a drafter that keeps no last taps marks
+    /// ([`super::dflash2::DFlash2`]).
+    pub(crate) fn at(held: usize) -> Self {
+        DrafterMark { held, last: None }
+    }
 }
 
 /// The drafter's weights and its context cache for one sequence.
@@ -185,6 +191,8 @@ pub struct Drafter {
     prep: Prep,
     #[cfg(all(target_os = "linux", feature = "cuda"))]
     kernels: Option<std::sync::Arc<super::draft_cuda::DraftKernels>>,
+    /// The chain under way of [`super::drafters::InkDrafter::start_chain`].
+    pub(super) chain: Option<DraftRun>,
 }
 
 fn rms(x: &Tensor, w: &Tensor, eps: f64) -> Result<Tensor> {
@@ -327,6 +335,7 @@ impl Drafter {
             prep,
             #[cfg(all(target_os = "linux", feature = "cuda"))]
             kernels: None,
+            chain: None,
         })
     }
 
@@ -385,6 +394,7 @@ impl Drafter {
             prep: self.prep.clone(),
             #[cfg(all(target_os = "linux", feature = "cuda"))]
             kernels: self.kernels.clone(),
+            chain: None,
         })
     }
 

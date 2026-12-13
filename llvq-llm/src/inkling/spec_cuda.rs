@@ -1,5 +1,6 @@
 //! Inkling on CUDA as a target of the decode engine ([`crate::decode`]): [`CudaTarget`] (the served one-row step and
-//! the rows step of stage fT, [`Inkling::forward_rows`]) and [`CudaHead`] (the block drafter, [`super::draft`]).
+//! the rows step of stage fT, [`Inkling::forward_rows`]) and [`CudaHead`] (a block drafter, the head or DFlash2,
+//! through [`super::drafters::InkDrafter`]).
 //!
 //! Every loop reads the prompt the same way (pieces of [`Inkling::prefill_piece`], visits recorded so the drafter's
 //! taps can be read) and picks every token as the first maximum of the logits read to the host. A rows pass feeds
@@ -12,7 +13,8 @@ use std::time::Instant;
 
 use candle_core::{DType, Result, Tensor};
 
-use super::draft::{Chain, DraftHead, DraftRun, Drafter, RowsFn};
+use super::draft::{Chain, DraftHead, Drafter, RowsFn};
+use super::drafters::{InkDrafter, InkFns};
 use super::{prefill_pieces, Inkling, InklingCache, InklingMark};
 use crate::decode::{self, check_gate, Committed, DraftSource, Exactness, NoDraft, Policy, Target};
 
@@ -139,17 +141,27 @@ impl Target for CudaTarget<'_> {
     }
 }
 
-/// The block drafter as a draft source of [`CudaTarget`]: its taps appended as the target commits, its chains drawn
-/// through the target's embedding and head.
+/// A block drafter as a draft source of [`CudaTarget`], whatever [`InkDrafter`] it holds (the head or DFlash2): its
+/// taps appended as the target commits, its chains drawn through the target's embedding and head.
 pub struct CudaHead<'d> {
-    drafter: &'d mut Drafter,
-    run: Option<DraftRun>,
+    drafter: &'d mut dyn InkDrafter,
 }
 
 impl<'d> CudaHead<'d> {
-    pub fn new(drafter: &'d mut Drafter) -> Self {
-        CudaHead { drafter, run: None }
+    pub fn new(drafter: &'d mut dyn InkDrafter) -> Self {
+        CudaHead { drafter }
     }
+}
+
+/// What a drafter reads of the model on CUDA: its normed embedding, its head (with the projection the head's `fused`
+/// pick reads), and its head before the softcap.
+fn with_fns<R>(model: &Inkling, f: impl FnOnce(&InkFns) -> R) -> R {
+    let embed = |x: u32| model.embed_normed(&[x]);
+    let head = |h: &Tensor| model.head(h);
+    let uncapped = |h: &Tensor| model.head_logits_uncapped(h);
+    let raw = model.head_raw();
+    let dh = DraftHead { capped: &head, raw: raw.as_ref().map(|(f, v, c)| (f as RowsFn, *v, *c)) };
+    f(&InkFns { embed: &embed, head: dh, uncapped: &uncapped })
 }
 
 impl DraftSource<CudaTarget<'_>> for CudaHead<'_> {
@@ -169,27 +181,19 @@ impl DraftSource<CudaTarget<'_>> for CudaHead<'_> {
     }
 
     fn begin(&mut self, t: &mut CudaTarget<'_>, anchor: u32) -> Result<()> {
-        let model = t.model;
-        let embed = |x: u32| model.embed_normed(&[x]);
-        self.run = Some(self.drafter.begin(anchor, &embed)?);
-        Ok(())
+        let d = &mut *self.drafter;
+        with_fns(t.model, |f| d.start_chain(f, anchor))
     }
 
     fn next(&mut self, t: &mut CudaTarget<'_>) -> Result<(u32, f32)> {
-        let model = t.model;
-        let head = |h: &Tensor| model.head(h);
-        let raw = model.head_raw();
-        let dh = DraftHead { capped: &head, raw: raw.as_ref().map(|(f, v, c)| (f as RowsFn, *v, *c)) };
-        let run = self.run.as_mut().ok_or_else(|| candle_core::Error::msg("greedy_auto: a draft before a chain"))?;
-        run.next_head(self.drafter, &dh)
+        let d = &mut *self.drafter;
+        with_fns(t.model, |f| d.next_draft(f))
     }
 
-    /// `k` drafts by [`Drafter::draft`] whatever the room left, as every fixed-k arm of `inkrun` measured.
+    /// `k` drafts by [`InkDrafter::block`] whatever the room left, as every fixed-k arm of `inkrun` measured.
     fn block(&mut self, t: &mut CudaTarget<'_>, _text: &[u32], anchor: u32, k: usize, _room: usize) -> Result<Vec<u32>> {
-        let model = t.model;
-        let embed = |x: u32| model.embed_normed(&[x]);
-        let head = |h: &Tensor| model.head(h);
-        self.drafter.draft(anchor, k, &embed, &head)
+        let d = &mut *self.drafter;
+        with_fns(t.model, |f| d.block(f, anchor, k))
     }
 }
 
@@ -212,7 +216,7 @@ impl Inkling {
     /// Read `ids` after what `cache` holds as [`Self::forward_pieces`] reads them, the same pieces on the unrecorded
     /// path, and commit every position's taps to `drafter`: the served read of a prompt, bit for bit
     /// ([`Self::forward_tapped`]), that also feeds the drafter. The logits of the last position, `[1, vocab]`.
-    pub fn feed_tapped(&self, cache: &mut InklingCache, drafter: &mut Drafter, ids: &[u32]) -> Result<Tensor> {
+    pub fn feed_tapped(&self, cache: &mut InklingCache, drafter: &mut dyn InkDrafter, ids: &[u32]) -> Result<Tensor> {
         let mut logits = None;
         for (start, n) in prefill_pieces(ids.len(), self.prefill_piece) {
             let (o, taps) = self.forward_tapped(&ids[start..start + n], cache, false, false, &TAP_VISITS)?;
@@ -254,7 +258,7 @@ impl Inkling {
     pub fn decode_served_spec(
         &self,
         cache: &mut InklingCache,
-        drafter: &mut Drafter,
+        drafter: &mut dyn InkDrafter,
         first: u32,
         text: &[u32],
         max_new: usize,
@@ -291,7 +295,7 @@ impl Inkling {
     pub fn greedy_drafted(
         &self,
         cache: &mut InklingCache,
-        drafter: &mut Drafter,
+        drafter: &mut dyn InkDrafter,
         prompt: &[u32],
         max_new: usize,
         stop: &[u32],
@@ -452,7 +456,7 @@ impl Inkling {
     pub fn greedy_auto(
         &self,
         cache: &mut InklingCache,
-        drafter: &mut Drafter,
+        drafter: &mut dyn InkDrafter,
         prompt: &[u32],
         max_new: usize,
         stop: &[u32],

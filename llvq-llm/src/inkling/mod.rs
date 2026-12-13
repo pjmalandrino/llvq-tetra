@@ -25,7 +25,9 @@ pub mod attn_scores;
 #[cfg(all(target_os = "macos", feature = "metal"))]
 pub mod attn_wgemm;
 pub mod config;
+pub mod dflash2;
 pub mod draft;
+pub mod drafters;
 #[cfg(all(target_os = "linux", feature = "cuda"))]
 pub mod draft_cuda;
 pub mod expert_codes;
@@ -1966,10 +1968,23 @@ impl Inkling {
         if layers::phases::switch("skip_head") {
             return Tensor::zeros((h.dim(0)?, self.cfg.unpadded_vocab_size), DType::F32, h.device());
         }
+        let logits = self.head_rows_uncapped(h, lv)?;
+        let cap = self.cfg.final_logit_softcapping;
+        (logits / cap)?.tanh()? * cap
+    }
+
+    /// The served head on states `h` `[T, H]` before its softcap: logits `[T, vocab]` over the unpadded vocabulary,
+    /// the values [`Self::head_logits`] caps. What a drafter that softcaps after its own correction reads (DFlash2,
+    /// [`dflash2`]).
+    pub fn head_logits_uncapped(&self, h: &Tensor) -> Result<Tensor> {
+        let _census = crate::kernel_profile::scope(self.levers().kernel_profile);
+        self.head_rows_uncapped(h, &self.levers())
+    }
+
+    /// [`Self::head_rows`] before the softcap.
+    fn head_rows_uncapped(&self, h: &Tensor, lv: &Levers) -> Result<Tensor> {
         if let Some(p) = &self.out_proj {
-            let logits = p.project_rows(h, lv.rows.wide)?;
-            let cap = self.cfg.final_logit_softcapping;
-            return (logits / cap)?.tanh()? * cap;
+            return p.project_rows(h, lv.rows.wide);
         }
         let Some(unembed) = &self.unembed else {
             candle_core::bail!("no output head: the BF16 rows were not loaded and no projection is set")
@@ -1983,9 +1998,7 @@ impl Inkling {
             parts.push(layers::linear(h, &w)?);
             start += n;
         }
-        let logits = Tensor::cat(&parts, 1)?;
-        let cap = self.cfg.final_logit_softcapping;
-        (logits / cap)?.tanh()? * cap
+        Tensor::cat(&parts, 1)
     }
 }
 

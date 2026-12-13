@@ -1,5 +1,6 @@
 //! Inkling on Metal as a target of the decode engine ([`crate::decode`]): [`MetalTarget`] (the one-row step and a
-//! rows pass in one of three forms, [`Verify`]) and [`MetalHead`] (the block drafter, [`super::draft`]).
+//! rows pass in one of three forms, [`Verify`]) and [`MetalHead`] (a block drafter, the head or DFlash2, through
+//! [`super::drafters::InkDrafter`]).
 //!
 //! Every loop reads the prompt the same way (pieces of [`Inkling::prefill_piece`]) and picks every token as the first
 //! maximum of the logits read to the host. A rows pass feeds `[anchor, d1..dK]` in one call, keeps the drafts the
@@ -12,7 +13,8 @@ use std::time::Instant;
 
 use candle_core::{Result, Tensor};
 
-use super::draft::{DraftRun, Drafter};
+use super::draft::DraftHead;
+use super::drafters::{InkDrafter, InkFns};
 use super::{Inkling, InklingCache, InklingMark};
 use crate::decode::auto::TapQueue;
 use crate::decode::{self, check_gate, Committed, DraftSource, Exactness, NoDraft, Policy, Target};
@@ -235,20 +237,28 @@ impl Target for MetalTarget<'_> {
     }
 }
 
-/// The block drafter as a draft source of [`MetalTarget`]. Under the auto rule its taps queue ([`TapQueue`]): the
-/// taps of plain steps and of copied passes wait and reach the drafter in one append just before its next chain,
-/// those of a pass the head drafted at once, as the Mac's loop of `9e464d15` did. In a fixed-k loop every pass's taps
-/// reach it at once.
+/// A block drafter as a draft source of [`MetalTarget`]: whatever [`InkDrafter`] it holds, the head or DFlash2. Under
+/// the auto rule its taps queue ([`TapQueue`]): the taps of plain steps and of copied passes wait and reach the
+/// drafter in one append just before its next chain, those of a pass the head drafted at once, as the Mac's loop of
+/// `9e464d15` did. In a fixed-k loop every pass's taps reach it at once.
 pub struct MetalHead<'d> {
-    drafter: &'d mut Drafter,
-    run: Option<DraftRun>,
+    drafter: &'d mut dyn InkDrafter,
     queue: Option<TapQueue<Tensor>>,
+}
+
+/// What a drafter reads of the model on Metal: its normed embedding, its head as `head_logits` caps it, and before the
+/// softcap.
+fn with_fns<R>(model: &Inkling, f: impl FnOnce(&InkFns) -> R) -> R {
+    let embed = |x: u32| model.embed_normed(&[x]);
+    let head = |h: &Tensor| model.head_logits(h);
+    let uncapped = |h: &Tensor| model.head_logits_uncapped(h);
+    f(&InkFns { embed: &embed, head: DraftHead { capped: &head, raw: None }, uncapped: &uncapped })
 }
 
 impl<'d> MetalHead<'d> {
     /// `queued`: the auto rule's appends; else every pass's taps at once.
-    pub fn new(drafter: &'d mut Drafter, queued: bool) -> Self {
-        MetalHead { drafter, run: None, queue: queued.then(TapQueue::default) }
+    pub fn new(drafter: &'d mut dyn InkDrafter, queued: bool) -> Self {
+        MetalHead { drafter, queue: queued.then(TapQueue::default) }
     }
 
     /// The head starts a chain: the taps held go to the drafter in one append.
@@ -298,34 +308,27 @@ impl DraftSource<MetalTarget<'_>> for MetalHead<'_> {
 
     fn begin(&mut self, t: &mut MetalTarget<'_>, anchor: u32) -> Result<()> {
         self.flush()?;
-        let model = t.model;
-        let embed = |x: u32| model.embed_normed(&[x]);
-        self.run = Some(self.drafter.begin(anchor, &embed)?);
-        Ok(())
+        let d = &mut *self.drafter;
+        with_fns(t.model, |f| d.start_chain(f, anchor))
     }
 
     fn next(&mut self, t: &mut MetalTarget<'_>) -> Result<(u32, f32)> {
-        let model = t.model;
-        let head = |h: &Tensor| model.head_logits(h);
-        let run = self.run.as_mut().ok_or_else(|| candle_core::Error::msg("greedy_auto: a draft before a chain"))?;
-        run.next(self.drafter, &head)
+        let d = &mut *self.drafter;
+        with_fns(t.model, |f| d.next_draft(f))
     }
 
+    /// The drafter's [`InkDrafter::chain_until`]: for the head the `old` path's chain the Mac's bucket rule measured.
     fn chain(&mut self, t: &mut MetalTarget<'_>, anchor: u32, k: usize, go: &mut dyn FnMut(f32) -> bool) -> Result<Vec<(u32, f32)>> {
         // `prepare` gave the drafter its taps; a second flush finds none and marks the pass drafted.
         self.flush()?;
-        let model = t.model;
-        let embed = |x: u32| model.embed_normed(&[x]);
-        let head = |h: &Tensor| model.head_logits(h);
-        self.drafter.draft_until(anchor, k, go, &embed, &head)
+        let d = &mut *self.drafter;
+        with_fns(t.model, |f| d.chain_until(f, anchor, k, go))
     }
 
-    /// `k` drafts by [`Drafter::draft`] whatever the room left, as the Mac's fixed-k arms measured.
+    /// `k` drafts by [`InkDrafter::block`] whatever the room left, as the Mac's fixed-k arms measured.
     fn block(&mut self, t: &mut MetalTarget<'_>, _text: &[u32], anchor: u32, k: usize, _room: usize) -> Result<Vec<u32>> {
-        let model = t.model;
-        let embed = |x: u32| model.embed_normed(&[x]);
-        let head = |h: &Tensor| model.head_logits(h);
-        self.drafter.draft(anchor, k, &embed, &head)
+        let d = &mut *self.drafter;
+        with_fns(t.model, |f| d.block(f, anchor, k))
     }
 }
 
@@ -341,7 +344,7 @@ pub fn greedy_plain(model: &Inkling, cache: &mut InklingCache, prompt: &[u32], m
 pub fn greedy_drafted(
     model: &Inkling,
     cache: &mut InklingCache,
-    drafter: &mut Drafter,
+    drafter: &mut dyn InkDrafter,
     prompt: &[u32],
     max_new: usize,
     stop: &[u32],
@@ -367,7 +370,7 @@ pub fn greedy_drafted(
 pub fn greedy_auto(
     model: &Inkling,
     cache: &mut InklingCache,
-    drafter: Option<&mut Drafter>,
+    drafter: Option<&mut dyn InkDrafter>,
     prompt: &[u32],
     max_new: usize,
     stop: &[u32],
