@@ -8,6 +8,8 @@
 //!   every target gets them.
 //! - [`lm`]: a [`Target`] over any [`crate::lm::CausalLm`], one row at a time.
 //! - [`pick`]: the host argmax.
+//! - [`sample`]: speculative sampling, the engine's mode for a temperature above zero: drafts drawn from the source's
+//!   distribution, accepted with probability `min(1, p/q)`, the target's distribution `p` the plain sampler's.
 //!
 //! Implementations: Inkling on CUDA (`inkling::spec_cuda`, rows step of 8 rows, bit for bit) and on Metal
 //! ([`crate::inkling::spec`], exact rows of 8), the Qwen family on 4E's chain verify ([`crate::speculative`], 4 rows,
@@ -20,11 +22,21 @@ pub mod copy;
 pub mod fixed;
 pub mod lm;
 pub mod pick;
+pub mod sample;
 
 use candle_core::Result;
 
 pub use auto::{AutoK, AutoRule, Calibrated, GenOut, Sources};
 pub use pick::{first_max, host_picks, host_picks_margins};
+pub use sample::{decode_sampled, generate_sampled, Draft, DraftQ};
+
+/// Row `i`'s logits of a rows pass on the host, f32, one a vocabulary entry: what the judge of a sampled rows pass
+/// reads ([`Target::rows_logits`]), each row read when asked.
+pub type RowLogits<'a> = &'a mut dyn FnMut(usize) -> Result<Vec<f32>>;
+
+/// The gate of a sampled rows pass ([`Target::rows_logits`]): reads the rows it needs and returns `(a, c)`, `a` drafts
+/// kept and the first `c` rows committed, as the token gate of [`Target::rows`] does.
+pub type Judge<'a> = &'a mut dyn FnMut(RowLogits) -> Result<(usize, usize)>;
 
 /// What a rows pass owes the one-row step. Stated by the target and printed by the benches.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -81,6 +93,20 @@ pub trait Target {
     /// reads margins.
     fn margin(&self, _row: usize) -> Option<f32> {
         None
+    }
+    /// Whether the target hands the logits of its rows ([`Self::step_logits`], [`Self::rows_logits`]): what sampled
+    /// decoding ([`sample`]) reads. False by default, and such a target decodes greedily only.
+    fn hands_logits(&self) -> bool {
+        false
+    }
+    /// [`Self::step`] that returns the row's logits on the host (f32, one a vocabulary entry) instead of its pick.
+    fn step_logits(&mut self, _id: u32, _taps: bool) -> Result<(Vec<f32>, Option<Self::Taps>)> {
+        candle_core::bail!("this target hands no logits: it decodes greedily only")
+    }
+    /// [`Self::rows`] whose gate reads the rows' logits instead of their picks: `judge` is called once, reads the rows
+    /// it needs, and returns `(a, c)`. Returns the drafts kept and, with `taps`, the taps of the committed rows.
+    fn rows_logits(&mut self, _rows: &[u32], _taps: bool, _judge: Judge) -> Result<(usize, Option<Self::Taps>)> {
+        candle_core::bail!("this target hands no logits: it decodes greedily only")
     }
     /// The cache's state now.
     fn mark(&self) -> Self::Mark;
@@ -141,6 +167,27 @@ pub trait DraftSource<T: Target> {
     /// The drafts of a fixed-k pass after `anchor` (`text` the prompt and every emitted token, `anchor` last):
     /// `k` asked, `room` tokens still to emit (at least 1). The source decides whether it drafts past `room - 1`.
     fn block(&mut self, t: &mut T, text: &[u32], anchor: u32, k: usize, room: usize) -> Result<Vec<u32>>;
+    /// Sampled decoding: the chain's next draft drawn from the source's distribution at the sampler's temperature,
+    /// with randomness from its stream, and that distribution ([`sample::Draft`]). By default the draft of
+    /// [`Self::next`] as a point mass, its probability the confidence: a source that does not sample proposes a token
+    /// that is a function of the text, accepted with probability `p(x)`, which keeps the method exact.
+    fn next_sampled(&mut self, t: &mut T, _s: &mut crate::repl::Sampler) -> Result<Draft> {
+        let (x, p) = self.next(t)?;
+        Ok(Draft::point(x, p))
+    }
+    /// Sampled decoding: the drafts of a fixed-k pass ([`Self::block`]'s arguments), drawn from the source's
+    /// distribution. By default [`Self::block`]'s drafts as point masses.
+    fn block_sampled(
+        &mut self,
+        t: &mut T,
+        text: &[u32],
+        anchor: u32,
+        k: usize,
+        room: usize,
+        _s: &mut crate::repl::Sampler,
+    ) -> Result<Vec<Draft>> {
+        Ok(self.block(t, text, anchor, k, room)?.into_iter().map(|x| Draft::point(x, f32::NAN)).collect())
+    }
     /// A pass verified `drafts` of this source and kept `kept`, after the target committed.
     fn result(&mut self, _t: &mut T, _drafts: &[u32], _kept: usize) -> Result<()> {
         Ok(())

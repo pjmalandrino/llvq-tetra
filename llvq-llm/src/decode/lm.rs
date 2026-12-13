@@ -94,6 +94,33 @@ impl<M: CausalLm> Target for LmTarget<'_, M> {
         Ok((picks, a, None))
     }
 
+    fn hands_logits(&self) -> bool {
+        true
+    }
+
+    fn step_logits(&mut self, id: u32, _taps: bool) -> Result<(Vec<f32>, Option<()>)> {
+        let l = self.model.step(id, self.held, self.cache)?;
+        self.held += 1;
+        Ok((super::pick::host_row(&l.flatten_all()?, 0)?, None))
+    }
+
+    fn rows_logits(&mut self, rows: &[u32], _taps: bool, judge: super::Judge) -> Result<(usize, Option<()>)> {
+        if rows.len() > self.max_rows {
+            candle_core::bail!("decode: {} rows, this target takes {}", rows.len(), self.max_rows);
+        }
+        let mut marks = vec![self.mark()];
+        let mut logits = Vec::with_capacity(rows.len());
+        for &r in rows {
+            logits.push(self.step_logits(r, false)?.0);
+            marks.push(self.mark());
+        }
+        let (a, c) = judge(&mut |i: usize| Ok(logits[i].clone()))?;
+        check_gate(a, c, rows.len())?;
+        let m = marks.swap_remove(c);
+        self.rollback(&m)?;
+        Ok((a, None))
+    }
+
     fn mark(&self) -> (M::Mark, usize) {
         (self.model.mark(self.cache), self.held)
     }

@@ -253,13 +253,13 @@ impl Walk {
         self.cand.len() / self.k
     }
 
-    /// Slot `s`'s pick under the softcap `cap` (`after`: on the corrected score; else on the logit before the
-    /// correction): the token and the softmax of the capped scores at it.
-    fn step(&mut self, cap: f32, after: bool) -> (u32, f32) {
+    /// Slot `s`'s scores under the softcap `cap` (`after`: on the corrected score; else on the logit before the
+    /// correction), the predecessor the last candidate chosen (the anchor at slot 0).
+    fn scores(&self, cap: f32, after: bool) -> Vec<f32> {
         let (k, s) = (self.k, self.s);
         let row = if s == 0 { 0 } else { self.prev };
         let capf = |x: f32| (x / cap).tanh() * cap;
-        let scores: Vec<f32> = (0..k)
+        (0..k)
             .map(|j| {
                 let (u, b) = (self.unary[s * k + j], self.pair[(s * k + row) * k + j]);
                 if after {
@@ -268,13 +268,31 @@ impl Walk {
                     capf(u) + b
                 }
             })
-            .collect();
+            .collect()
+    }
+
+    /// Slot `s`'s pick: the first maximum of its scores, and the softmax of the scores at it.
+    fn step(&mut self, cap: f32, after: bool) -> (u32, f32) {
+        let (k, s) = (self.k, self.s);
+        let scores = self.scores(cap, after);
         let best = crate::decode::first_max(&scores) as usize;
         let m = scores[best];
         let z: f32 = scores.iter().map(|&x| (x - m).exp()).sum();
         self.prev = best;
         self.s += 1;
         (self.cand[s * k + best], 1.0 / z)
+    }
+
+    /// Sampled decoding: slot `s`'s draft drawn from the softmax of its scores at `s`'s temperature over the slot's
+    /// candidates ([`crate::decode::sample::q_sparse`]), the candidate drawn the next slot's predecessor.
+    fn step_sampled(&mut self, cap: f32, after: bool, sm: &mut crate::repl::Sampler) -> Result<crate::decode::Draft> {
+        let (k, s) = (self.k, self.s);
+        let scores = self.scores(cap, after);
+        let cands = &self.cand[s * k..(s + 1) * k];
+        let d = crate::decode::sample::draw_draft(crate::decode::sample::q_sparse(cands, &scores, sm.temp)?, sm)?;
+        self.prev = cands.iter().position(|&c| c == d.token).expect("a draft among the slot's candidates");
+        self.s += 1;
+        Ok(d)
     }
 }
 
@@ -632,6 +650,17 @@ impl DFlash2 {
         Ok(w.step(cap, after))
     }
 
+    /// Sampled decoding: the chain's next draft drawn from the selector's softmax at `sm`'s temperature; host work
+    /// only.
+    pub fn next_sampled_host(&mut self, sm: &mut crate::repl::Sampler) -> Result<crate::decode::Draft> {
+        let (cap, after) = (self.cfg.softcap, self.cfg.cap_after);
+        let w = self.walk.as_mut().ok_or_else(|| candle_core::Error::msg("DFlash2: a draft before a chain"))?;
+        if w.s >= w.slots() {
+            candle_core::bail!("DFlash2: {} drafts from a block of {}", w.s + 1, w.slots() + 1);
+        }
+        w.step_sampled(cap, after, sm)
+    }
+
     /// The final normed rows of the block of `anchor` at position [`Self::held`], `[block, H]` f32: what the selector
     /// reads (the fixture test compares them with the replay's).
     pub fn rows(&mut self, anchor: u32, embed: &dyn Fn(u32) -> Result<Tensor>) -> Result<Tensor> {
@@ -706,6 +735,10 @@ impl InkDrafter for DFlash2 {
         self.next_draft_host()
     }
 
+    fn next_sampled(&mut self, _f: &InkFns, s: &mut crate::repl::Sampler) -> Result<crate::decode::Draft> {
+        self.next_sampled_host(s)
+    }
+
     fn block(&mut self, f: &InkFns, anchor: u32, k: usize) -> Result<Vec<u32>> {
         if k == 0 {
             return Ok(vec![]);
@@ -724,6 +757,44 @@ mod tests {
     use candle_core::{DType, Device, Tensor};
     use std::collections::HashMap;
     use std::path::PathBuf;
+
+    /// DFlash2's sampled walk: each slot's draft is drawn from the softmax of that slot's scores at the temperature
+    /// over its candidates, the scores read with the drawn candidate as the predecessor (the pair term of the next
+    /// slot follows the draw), and the draft is always one of the slot's candidates. A synthetic walk of 3 slots of 4
+    /// candidates whose pair terms are large, so the predecessor moves the scores.
+    #[test]
+    fn a_sampled_walk_follows_the_drawn_predecessor() {
+        let k = 4;
+        let mut x = 5u64;
+        let mut r = || {
+            x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            ((x >> 11) as f64 / (1u64 << 53) as f64) as f32 * 6.0 - 3.0
+        };
+        let unary: Vec<f32> = (0..3 * k).map(|_| r()).collect();
+        let pair: Vec<f32> = (0..3 * k * k).map(|_| r() * 2.0).collect();
+        let cand: Vec<u32> = (0..3 * k as u32).map(|i| 100 + i).collect();
+        let walk = super::Walk { k, unary, cand: cand.clone(), pair, s: 0, prev: 0 };
+        let mut seen_prev = std::collections::BTreeSet::new();
+        for seed in 0..200u64 {
+            let mut sm = crate::repl::Sampler { temp: 2.0, top_p: 1.0, state: seed };
+            let mut w = walk.clone();
+            let mut reference = walk.clone();
+            for slot in 0..3 {
+                let scores = reference.scores(30.0, true);
+                let d = w.step_sampled(30.0, true, &mut sm).unwrap();
+                let cands = &cand[slot * k..(slot + 1) * k];
+                assert_eq!(d.q, crate::decode::sample::q_sparse(cands, &scores, 2.0).unwrap(), "seed {seed} slot {slot}");
+                let j = cands.iter().position(|&c| c == d.token).expect("a draft among the slot's candidates");
+                assert_eq!(w.prev, j, "the drawn candidate is the next predecessor");
+                if slot == 0 {
+                    seen_prev.insert(j);
+                }
+                reference.prev = j;
+                reference.s += 1;
+            }
+        }
+        assert!(seen_prev.len() > 2, "the draws at slot 0 never left one candidate: {seen_prev:?}");
+    }
 
     /// The fixture `ops/inkling/dflash2_fixture.py` wrote from the replay's own module: a tiny DFlash2 (hidden 64, 2
     /// layers, window 12), 30 positions of taps, the target's tables, and per anchor the rows and paths the replay

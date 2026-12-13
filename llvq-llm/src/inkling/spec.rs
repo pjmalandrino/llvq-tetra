@@ -17,7 +17,9 @@ use super::draft::DraftHead;
 use super::drafters::{InkDrafter, InkFns};
 use super::{Inkling, InklingCache, InklingMark};
 use crate::decode::auto::TapQueue;
-use crate::decode::{self, check_gate, Committed, DraftSource, Exactness, NoDraft, Policy, Target};
+use crate::decode::pick::host_row;
+use crate::decode::{self, check_gate, Committed, Draft, DraftSource, Exactness, NoDraft, Policy, Target};
+use crate::repl::Sampler;
 pub use crate::decode::pick::{first_max, host_picks, host_picks_margins};
 pub use crate::decode::{AutoK, AutoRule, GenOut, Sources};
 
@@ -212,6 +214,39 @@ impl Target for MetalTarget<'_> {
         Ok((picks, a, kept))
     }
 
+    fn hands_logits(&self) -> bool {
+        true
+    }
+
+    /// The one-row step of [`Target::step`], its row read to the host.
+    fn step_logits(&mut self, id: u32, taps: bool) -> Result<(Vec<f32>, Option<Tensor>)> {
+        let f = self.model.forward(&[id], self.cache, false, false)?;
+        let taps = if taps { Some(f.taps.ok_or_else(|| candle_core::Error::msg("no taps from the one-row step"))?) } else { None };
+        self.margins.clear();
+        Ok((host_row(&f.logits, 0)?, taps))
+    }
+
+    /// The rows pass of [`Target::rows`], each row read to the host only when the judge asks for it.
+    fn rows_logits(&mut self, rows: &[u32], taps: bool, judge: decode::Judge) -> Result<(usize, Option<Tensor>)> {
+        let start = if self.verify == Verify::Exact && !self.stacked { Some(self.cache.mark()) } else { None };
+        self.part_start()?;
+        let f = self.rows_call(rows)?;
+        let (a, c) = {
+            let mut row = |i: usize| host_row(&f.logits, i);
+            judge(&mut row)?
+        };
+        self.part(0)?;
+        check_gate(a, c, rows.len())?;
+        self.keep(rows, c, start)?;
+        let kept = match (taps, f.taps) {
+            (true, Some(t)) => Some(t.narrow(0, 0, c)?),
+            (true, None) => candle_core::bail!("no taps from the verify call"),
+            (false, _) => None,
+        };
+        self.margins.clear();
+        Ok((a, kept))
+    }
+
     fn margin(&self, row: usize) -> Option<f32> {
         self.margins.get(row).copied()
     }
@@ -330,6 +365,53 @@ impl DraftSource<MetalTarget<'_>> for MetalHead<'_> {
         let d = &mut *self.drafter;
         with_fns(t.model, |f| d.block(f, anchor, k))
     }
+
+    fn next_sampled(&mut self, t: &mut MetalTarget<'_>, s: &mut Sampler) -> Result<Draft> {
+        let d = &mut *self.drafter;
+        with_fns(t.model, |f| d.next_sampled(f, s))
+    }
+
+    /// `k` drafts drawn by [`InkDrafter::next_sampled`] after one chain start, whatever the room left.
+    fn block_sampled(&mut self, t: &mut MetalTarget<'_>, _text: &[u32], anchor: u32, k: usize, _room: usize, s: &mut Sampler) -> Result<Vec<Draft>> {
+        if k == 0 {
+            return Ok(vec![]);
+        }
+        self.flush()?;
+        let d = &mut *self.drafter;
+        with_fns(t.model, |f| {
+            d.start_chain(f, anchor)?;
+            (0..k).map(|_| d.next_sampled(f, s)).collect()
+        })
+    }
+}
+
+/// Sampled decoding under `policy` through the exact rows pass, `s` the request's sampler: the decode engine's
+/// sampled mode ([`decode::sample`]), the tokens distributed as the plain sampler's. With a drafter, it is reset
+/// first and the model's taps are on for the call; `Policy::Plain` reads no drafter. Measurement only on the Mac: the
+/// server's speculative loop runs on CUDA.
+#[allow(clippy::too_many_arguments)]
+pub fn sampled(
+    model: &Inkling,
+    cache: &mut InklingCache,
+    drafter: Option<&mut dyn InkDrafter>,
+    prompt: &[u32],
+    max_new: usize,
+    stop: &[u32],
+    policy: Policy,
+    s: &mut Sampler,
+) -> Result<GenOut> {
+    let reads = drafter.is_some() && !matches!(policy, Policy::Plain);
+    model.set_taps(reads);
+    let mut t = MetalTarget::new(model, cache, stop, Verify::Exact, false);
+    let queued = matches!(policy, Policy::Auto(..));
+    let r = match drafter {
+        Some(d) if reads => decode::generate_sampled(&mut t, &mut MetalHead::new(d, queued), prompt, max_new, policy, s),
+        _ => decode::generate_sampled(&mut t, &mut NoDraft, prompt, max_new, policy, s),
+    };
+    model.set_taps(false);
+    super::layers::set_keep_rows(false);
+    super::set_defer_rows(false);
+    r
 }
 
 /// Plain greedy decoding: the prompt, then one token a call, up to `max_new` tokens or a token of `stop` (not kept).

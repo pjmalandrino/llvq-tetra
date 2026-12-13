@@ -16,7 +16,9 @@ use candle_core::{DType, Result, Tensor};
 use super::draft::{Chain, DraftHead, Drafter, RowsFn};
 use super::drafters::{InkDrafter, InkFns};
 use super::{prefill_pieces, Inkling, InklingCache, InklingMark};
-use crate::decode::{self, check_gate, Committed, DraftSource, Exactness, NoDraft, Policy, Target};
+use crate::decode::pick::host_row;
+use crate::decode::{self, check_gate, Committed, Draft, DraftSource, Exactness, NoDraft, Policy, Target};
+use crate::repl::Sampler;
 
 /// The visits whose outputs are the drafter's first three taps: the visits before
 /// [`super::DRAFT_TAP_INPUTS`] (the inputs of visits 5, 23 and 41, `mtp_config.target_layer_ids`); the fourth is the
@@ -120,6 +122,35 @@ impl Target for CudaTarget<'_> {
         Ok((picks, a, kept))
     }
 
+    fn hands_logits(&self) -> bool {
+        true
+    }
+
+    /// The step of [`Target::step`], its row read to the host as the server's plain sampler reads it.
+    fn step_logits(&mut self, id: u32, taps: bool) -> Result<(Vec<f32>, Option<Tensor>)> {
+        if taps {
+            let (o, taps) = self.model.forward_tapped(&[id], self.cache, false, false, &TAP_VISITS)?;
+            Ok((host_row(&o.logits, 0)?, Some(Tensor::stack(&taps, 1)?.to_dtype(DType::F32)?)))
+        } else {
+            let l = self.model.forward(&[id], self.cache, false, false)?.logits;
+            Ok((host_row(&l, 0)?, None))
+        }
+    }
+
+    /// The rows step of [`Target::rows`], each row read to the host only when the judge asks for it.
+    fn rows_logits(&mut self, rows: &[u32], taps: bool, judge: decode::Judge) -> Result<(usize, Option<Tensor>)> {
+        let visits: &[usize] = if taps { &TAP_VISITS } else { &[] };
+        let f = self.model.forward_rows(rows, self.cache, visits)?;
+        let (a, c) = {
+            let mut row = |i: usize| host_row(&f.logits, i);
+            judge(&mut row)?
+        };
+        check_gate(a, c, rows.len())?;
+        let kept = if taps { Some(rows_taps(&f.taps, &f.normed)?.narrow(0, 0, c)?) } else { None };
+        self.model.commit_rows(f, c)?;
+        Ok((a, kept))
+    }
+
     fn mark(&self) -> InklingMark {
         self.cache.mark()
     }
@@ -194,6 +225,23 @@ impl DraftSource<CudaTarget<'_>> for CudaHead<'_> {
     fn block(&mut self, t: &mut CudaTarget<'_>, _text: &[u32], anchor: u32, k: usize, _room: usize) -> Result<Vec<u32>> {
         let d = &mut *self.drafter;
         with_fns(t.model, |f| d.block(f, anchor, k))
+    }
+
+    fn next_sampled(&mut self, t: &mut CudaTarget<'_>, s: &mut Sampler) -> Result<Draft> {
+        let d = &mut *self.drafter;
+        with_fns(t.model, |f| d.next_sampled(f, s))
+    }
+
+    /// `k` drafts drawn by [`InkDrafter::next_sampled`] after one chain start, whatever the room left.
+    fn block_sampled(&mut self, t: &mut CudaTarget<'_>, _text: &[u32], anchor: u32, k: usize, _room: usize, s: &mut Sampler) -> Result<Vec<Draft>> {
+        if k == 0 {
+            return Ok(vec![]);
+        }
+        let d = &mut *self.drafter;
+        with_fns(t.model, |f| {
+            d.start_chain(f, anchor)?;
+            (0..k).map(|_| d.next_sampled(f, s)).collect()
+        })
     }
 }
 
@@ -278,6 +326,44 @@ impl Inkling {
             text,
             max_new,
             Policy::Auto(AutoK::TUNED, src),
+            sink,
+        );
+        self.set_rows_levers(before);
+        g
+    }
+
+    /// Sampled decoding after a prompt `cache` holds, [`Self::decode_served_spec`]'s loop in the decode engine's sampled
+    /// mode ([`decode::sample`]): the same sources and rows kernels, the auto rule's sampled form, drafts drawn from
+    /// the drafter's distribution and accepted with probability `min(1, p/q)`. `first` is the token the request's
+    /// sampler `s` drew after the prompt; every later draw reads `s`'s stream, and `p` is `s`'s distribution, so the
+    /// tokens follow the plain loop's distribution (not its tokens). The cache afterwards holds what the passes
+    /// committed, as in the greedy loop.
+    #[allow(clippy::too_many_arguments)]
+    pub fn decode_served_spec_sampled(
+        &self,
+        cache: &mut InklingCache,
+        drafter: &mut dyn InkDrafter,
+        first: u32,
+        text: &[u32],
+        max_new: usize,
+        stop: &[u32],
+        s: &mut Sampler,
+        sink: &mut dyn FnMut(&[u32]) -> bool,
+    ) -> Result<GenOut> {
+        let mut src = Self::served_spec_sources();
+        if drafter.held() == 0 {
+            src = Sources { head: false, ..src };
+        }
+        let before = self.levers().rows;
+        self.set_rows_levers(Self::SERVED_SPEC_ROWS);
+        let g = decode::decode_sampled(
+            &mut CudaTarget::new(self, cache, stop),
+            &mut CudaHead::new(drafter),
+            first,
+            text,
+            max_new,
+            Policy::Auto(AutoK::TUNED, src),
+            s,
             sink,
         );
         self.set_rows_levers(before);

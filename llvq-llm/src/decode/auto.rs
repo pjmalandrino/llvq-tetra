@@ -325,13 +325,13 @@ impl<X> TapQueue<X> {
 
 /// A running mean that forgets: the first value, then 0.8 old + 0.2 new.
 #[derive(Debug, Clone, Copy, Default)]
-struct Ema {
-    v: f64,
-    n: usize,
+pub(super) struct Ema {
+    pub(super) v: f64,
+    pub(super) n: usize,
 }
 
 impl Ema {
-    fn add(&mut self, x: f64) {
+    pub(super) fn add(&mut self, x: f64) {
         self.v = if self.n == 0 { x } else { 0.8 * self.v + 0.2 * x };
         self.n += 1;
     }
@@ -340,14 +340,14 @@ impl Ema {
 /// What a pass costs, in seconds, measured as the loop runs: a plain step (its taps given to the drafter
 /// included), a rows pass of T rows (its commit and the drafter's append included). A T not run yet is priced
 /// from the plain step by a prior ratio, scaled by how the rows run so far compare with theirs.
-struct Costs {
-    plain: Ema,
+pub(super) struct Costs {
+    pub(super) plain: Ema,
     rows: Vec<Ema>,
     /// The target's prior cost of a rows pass of T rows over a plain step ([`super::Target::rows_prior`]).
     prior: Vec<f64>,
     fit: Ema,
     /// Seconds a draft.
-    draft: Ema,
+    pub(super) draft: Ema,
 }
 
 /// Inkling's rows step on CUDA, its prior cost of a rows pass of T rows over a plain step (T = 0..=8, index 0
@@ -363,17 +363,17 @@ impl Costs {
     fn new() -> Self {
         Self::with_prior(ROWS_PRIOR.to_vec())
     }
-    fn with_prior(prior: Vec<f64>) -> Self {
+    pub(super) fn with_prior(prior: Vec<f64>) -> Self {
         Costs { plain: Ema::default(), rows: vec![Ema::default(); prior.len()], prior, fit: Ema::default(), draft: Ema::default() }
     }
-    fn rows(&self, t: usize) -> f64 {
+    pub(super) fn rows(&self, t: usize) -> f64 {
         if self.rows[t].n > 0 {
             self.rows[t].v
         } else {
             self.plain.v * self.prior[t] * if self.fit.n > 0 { self.fit.v } else { 1.0 }
         }
     }
-    fn add_rows(&mut self, t: usize, s: f64) {
+    pub(super) fn add_rows(&mut self, t: usize, s: f64) {
         self.rows[t].add(s);
         if self.plain.n > 0 {
             self.fit.add(s / (self.plain.v * self.prior[t]));
@@ -385,20 +385,20 @@ impl Costs {
 /// pseudo-trials, starting at this prior of three in four. One in two (the Mac's) verifies nothing under
 /// [`ROWS_PRIOR`]: two rows at 1.5 steps for an expected 1.5 tokens never beats a plain step, so the rate would
 /// never be measured.
-const COPY_PRIOR: (f64, f64) = (3.0, 4.0);
+pub(super) const COPY_PRIOR: (f64, f64) = (3.0, 4.0);
 
 /// At every pass where the matcher proposes a copy, both counts move this far back toward [`COPY_PRIOR`]
 /// (`c <- f c + (1 - f) prior`) before the choice. The rate follows the last twenty or so copies, and a rate that
 /// fell low enough to stop the copies climbs back to the prior while matches keep coming, so a copy that starts
 /// late (a file after the reasoning) is tried again.
-const COPY_FORGET: f64 = 0.95;
+pub(super) const COPY_FORGET: f64 = 0.95;
 
 /// How many of `n` copied drafts a pass verifies: the auto rule's cost model with a zero drafting cost. With `q`
 /// the copy acceptance rate, a pass of `i` copied drafts is expected to give `1 + q + .. + q^i` tokens for the cost
 /// of a rows pass of `i + 1` rows ([`Costs::rows`], the measured cost or its prior); `i = 0` is a plain step at its
 /// measured cost. The `i` of most tokens a second wins, the smaller on a tie. `stop_p`, `kmin` and `count_draft`
 /// govern the head's drafting and are not read: a copy costs no drafting.
-fn copy_count(costs: &Costs, q: f64, n: usize) -> usize {
+pub(super) fn copy_count(costs: &Costs, q: f64, n: usize) -> usize {
     let mut best = (1.0 / costs.plain.v, 0usize);
     let (mut keep, mut expect) = (1.0f64, 1.0f64);
     for i in 1..=n {
@@ -832,7 +832,7 @@ fn calibrated_loop<T: Target, S: super::DraftSource<T>>(
 
 /// One head pass into the ledger ([`Calibrated::ledger`]): `r` its realised rate over a plain step's. The passes the
 /// head now stays idle: `idle` when the mean of two passes or more is under 1 (the mean then starts again), else 0.
-fn ledger(idle: usize, mean: &mut f64, n: &mut usize, r: f64) -> usize {
+pub(super) fn ledger(idle: usize, mean: &mut f64, n: &mut usize, r: f64) -> usize {
     if idle == 0 {
         return 0;
     }

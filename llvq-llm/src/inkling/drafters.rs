@@ -9,6 +9,8 @@
 use candle_core::{Result, Tensor};
 
 use super::draft::{DraftHead, Drafter, DrafterMark, RowsFn};
+use crate::decode::Draft;
+use crate::repl::Sampler;
 
 /// What a drafter reads of the target, built by the draft source of a backend.
 pub struct InkFns<'a> {
@@ -47,6 +49,11 @@ pub trait InkDrafter {
     fn start_chain(&mut self, f: &InkFns, anchor: u32) -> Result<()>;
     /// The chain's next draft and the drafter's probability of it.
     fn next_draft(&mut self, f: &InkFns) -> Result<(u32, f32)>;
+    /// Sampled decoding: the chain's next draft drawn from the drafter's own distribution at the sampler's
+    /// temperature, with that distribution ([`crate::decode::Draft`]); the token drawn is the next slot's
+    /// predecessor. The head: its softcapped softmax over the vocabulary. DFlash2: its selector's softmax over its
+    /// candidates.
+    fn next_sampled(&mut self, f: &InkFns, s: &mut Sampler) -> Result<Draft>;
     /// Up to `k` drafts after `anchor`, stopped before the first whose probability `go` refuses. By default
     /// [`Self::start_chain`] then [`Self::next_draft`].
     fn chain_until(&mut self, f: &InkFns, anchor: u32, k: usize, go: &mut dyn FnMut(f32) -> bool) -> Result<Vec<(u32, f32)>> {
@@ -115,6 +122,13 @@ impl InkDrafter for Drafter {
     fn next_draft(&mut self, f: &InkFns) -> Result<(u32, f32)> {
         let mut run = self.chain.take().ok_or_else(|| candle_core::Error::msg("greedy_auto: a draft before a chain"))?;
         let r = run.next_head(self, &f.head);
+        self.chain = Some(run);
+        r
+    }
+
+    fn next_sampled(&mut self, f: &InkFns, s: &mut Sampler) -> Result<Draft> {
+        let mut run = self.chain.take().ok_or_else(|| candle_core::Error::msg("sampled draft: a draft before a chain"))?;
+        let r = run.next_sampled(self, &f.head, s);
         self.chain = Some(run);
         r
     }

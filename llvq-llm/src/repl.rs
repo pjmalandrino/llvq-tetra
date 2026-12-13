@@ -47,7 +47,10 @@ pub struct Sampler {
 }
 
 impl Sampler {
-    fn next_u64(&mut self) -> u64 {
+    /// The next 64 bits of the request's stream. Every draw of a request reads this one stream: the plain loop's
+    /// one draw a token, and speculative sampling's draws ([`crate::decode::sample`]), which read it in another
+    /// order, so one seed gives the two paths the same distribution and not the same tokens.
+    pub fn next_u64(&mut self) -> u64 {
         // SplitMix64, the generator the rest of the repository uses.
         self.state = self.state.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = self.state;
@@ -56,17 +59,37 @@ impl Sampler {
         z ^ (z >> 31)
     }
 
-    pub fn pick(&mut self, logits: &Tensor) -> anyhow::Result<u32> {
+    /// A uniform number in `[0, 1)` from the stream, 53 bits.
+    pub fn uniform(&mut self) -> f64 {
+        (self.next_u64() >> 11) as f64 / (1u64 << 53) as f64
+    }
+
+    /// Refuses a NaN or infinite temperature or nucleus, as every pick does.
+    pub fn check(&self) -> anyhow::Result<()> {
         anyhow::ensure!(
             self.temp.is_finite() && self.top_p.is_finite(),
             "sampler: temperature {} and top_p {} must both be finite",
             self.temp,
             self.top_p
         );
+        Ok(())
+    }
+
+    pub fn pick(&mut self, logits: &Tensor) -> anyhow::Result<u32> {
+        self.check()?;
         if self.temp <= 0.0 {
             return Ok(logits.argmax(D::Minus1)?.to_scalar::<u32>()?);
         }
-        let v = logits.to_vec1::<f32>()?;
+        let w = self.weights(&logits.to_vec1::<f32>()?)?;
+        Ok(self.draw(&w))
+    }
+
+    /// The distribution a pick at a temperature above zero draws from: `(token, weight)` after the temperature and
+    /// the nucleus, the weights not normalised, in the order the draw scans them. The target's distribution of
+    /// speculative sampling is this function's ([`crate::decode::sample`]): one sampler, two callers.
+    pub fn weights(&self, v: &[f32]) -> anyhow::Result<Vec<(u32, f32)>> {
+        self.check()?;
+        anyhow::ensure!(self.temp > 0.0, "sampler: weights at temperature {}", self.temp);
         // `-inf` is a masked token, weight zero; NaN and `+inf` poison every
         // weight, and a row with no finite logit has nothing to weigh.
         if let Some(i) = v.iter().position(|x| x.is_nan() || *x == f32::INFINITY) {
@@ -80,18 +103,21 @@ impl Sampler {
             .map(|(i, &x)| (i as u32, ((x - max) / self.temp).exp()))
             .collect();
         let top_p = self.top_p;
-        let p = nucleus_selected(&p, top_p).unwrap_or_else(|| nucleus_sorted(p, top_p));
+        Ok(nucleus_selected(&p, top_p).unwrap_or_else(|| nucleus_sorted(p, top_p)))
+    }
 
+    /// One draw from [`Self::weights`]: one value of the stream.
+    pub fn draw(&mut self, p: &[(u32, f32)]) -> u32 {
         let mass: f32 = p.iter().map(|x| x.1).sum();
         let r = (self.next_u64() >> 11) as f32 / (1u64 << 53) as f32 * mass;
         let mut acc = 0.0f32;
-        for (id, w) in &p {
+        for (id, w) in p {
             acc += w;
             if acc >= r {
-                return Ok(*id);
+                return *id;
             }
         }
-        Ok(p.last().expect("the nucleus keeps at least one token").0)
+        p.last().expect("the nucleus keeps at least one token").0
     }
 }
 

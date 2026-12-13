@@ -820,10 +820,27 @@ impl DraftRun {
         if let (DraftLever::Fused, Some(kn), Some(raw)) = (d.lever, d.kernels.as_ref(), head.raw) {
             return self.next_fused(d, kn, raw);
         }
+        let x = self.state_candle(d, s)?;
+        let logits = section(&d.dev, 4, || (head.capped)(&x)?.to_dtype(DType::F32))?;
+        let (tok, p) = section(&d.dev, 5, || {
+            let m = logits.max_keepdim(D::Minus1)?;
+            let z = logits.broadcast_sub(&m)?.exp()?.sum_keepdim(D::Minus1)?;
+            let t = logits.argmax_keepdim(D::Minus1)?.to_dtype(DType::F32)?;
+            let v = Tensor::cat(&[&t, &z], 1)?.flatten_all()?.to_vec1::<f32>()?;
+            Ok((v[0] as u32, 1.0 / v[1]))
+        })?;
+        self.prev = tok;
+        self.s = s;
+        Ok((tok, p))
+    }
+
+    /// Slot `s`'s recurrent step on the candle ops, fed [`Self::prev`]: the row the head reads, `[1, H]` f32.
+    fn state_candle(&mut self, d: &Drafter, s: usize) -> Result<Tensor> {
+        let c = &d.cfg;
         let w1 = d.wt("markov_head.markov_w1.weight");
         let (rp, rpb) = (d.wt("markov_head.rnn_proj.weight"), d.wt("markov_head.rnn_proj.bias"));
         let (ho, hob) = (d.wt("markov_head.hidden_out.weight"), d.wt("markov_head.hidden_out.bias"));
-        let x = section(&d.dev, 3, || {
+        section(&d.dev, 3, || {
             let (rpb, hob) = if d.lever == DraftLever::Old {
                 (rpb.to_dtype(d.dtype)?, hob.to_dtype(d.dtype)?)
             } else {
@@ -838,18 +855,44 @@ impl DraftRun {
             self.state = ((&g * &self.state)? + ((1.0 - &g)? * cc)?)?;
             let delta = lin(&o, ho)?.broadcast_add(&hob)?;
             (row + delta)?.to_dtype(DType::F32)
-        })?;
-        let logits = section(&d.dev, 4, || (head.capped)(&x)?.to_dtype(DType::F32))?;
-        let (tok, p) = section(&d.dev, 5, || {
-            let m = logits.max_keepdim(D::Minus1)?;
-            let z = logits.broadcast_sub(&m)?.exp()?.sum_keepdim(D::Minus1)?;
-            let t = logits.argmax_keepdim(D::Minus1)?.to_dtype(DType::F32)?;
-            let v = Tensor::cat(&[&t, &z], 1)?.flatten_all()?.to_vec1::<f32>()?;
-            Ok((v[0] as u32, 1.0 / v[1]))
-        })?;
-        self.prev = tok;
+        })
+    }
+
+    /// The next slot's softcapped logits on the host (the head's `capped`, whatever the lever), the recurrent state
+    /// fed [`Self::prev`] and advanced. [`Self::prev`] is left for the caller to set: the token the slot emits.
+    fn slot_logits(&mut self, d: &Drafter, head: &DraftHead) -> Result<Vec<f32>> {
+        let s = self.s + 1;
+        if s >= d.cfg.block {
+            candle_core::bail!("draft: {s} drafts from a block of {}", d.cfg.block);
+        }
+        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        let x = match (d.lever, d.kernels.as_ref()) {
+            (DraftLever::Fused, Some(kn)) => self.state_fused(d, kn, s)?,
+            _ => self.state_candle(d, s)?,
+        };
+        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        let x = self.state_candle(d, s)?;
+        let l = section(&d.dev, 4, || (head.capped)(&x)?.to_dtype(DType::F32)?.flatten_all()?.to_vec1::<f32>())?;
         self.s = s;
-        Ok((tok, p))
+        Ok(l)
+    }
+
+    /// Sampled decoding: the next draft drawn from the head's softcapped softmax over the vocabulary at the
+    /// sampler's temperature ([`crate::decode::sample::q_dense`]), and the recurrent state fed the token drawn, so the
+    /// slot after it is drafted given that token.
+    pub fn next_sampled(&mut self, d: &Drafter, head: &DraftHead, s: &mut crate::repl::Sampler) -> Result<crate::decode::Draft> {
+        let l = self.slot_logits(d, head)?;
+        let draft = crate::decode::sample::draw_draft(crate::decode::sample::q_dense(&l, s.temp)?, s)?;
+        self.prev = draft.token;
+        Ok(draft)
+    }
+
+    /// The next slot's softcapped logits, the recurrent state then fed `token` whatever the logits say: teacher
+    /// forcing, what the tests compare [`Self::next_sampled`] with.
+    pub fn next_forced(&mut self, d: &Drafter, head: &DraftHead, token: u32) -> Result<Vec<f32>> {
+        let l = self.slot_logits(d, head)?;
+        self.prev = token;
+        Ok(l)
     }
 
     /// [`Self::next_head`] on the `fused` kernels: the recurrent head's chains and the pick as kernels, its two
@@ -861,9 +904,20 @@ impl DraftRun {
         kn: &super::draft_cuda::DraftKernels,
         (raw, vocab, cap): RawHead,
     ) -> Result<(u32, f32)> {
-        let c = &d.cfg;
         let s = self.s + 1;
-        let x = section(&d.dev, 3, || {
+        let x = self.state_fused(d, kn, s)?;
+        let l = section(&d.dev, 4, || raw(&x))?;
+        let (tok, p) = section(&d.dev, 5, || kn.pick(&l, vocab, cap))?;
+        self.prev = tok;
+        self.s = s;
+        Ok((tok, p))
+    }
+
+    /// Slot `s`'s recurrent step on the `fused` kernels, fed [`Self::prev`]: the row the head reads.
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    fn state_fused(&mut self, d: &Drafter, kn: &super::draft_cuda::DraftKernels, s: usize) -> Result<Tensor> {
+        let c = &d.cfg;
+        section(&d.dev, 3, || {
             let row = self.hb.narrow(0, s, 1)?;
             let inp = kn.rnn_in(&self.state, d.wt("markov_head.markov_w1.weight"), self.prev, &row, &self.f_rnn)?;
             let proj = kn.bias(&lin(&inp, d.wt("markov_head.rnn_proj.weight"))?, &d.prep.rpb)?;
@@ -871,12 +925,7 @@ impl DraftRun {
             let (state, o) = kn.gate(&proj, &g, &self.state)?;
             self.state = state;
             kn.out(&lin(&o, d.wt("markov_head.hidden_out.weight"))?, &d.prep.hob, &row)
-        })?;
-        let l = section(&d.dev, 4, || raw(&x))?;
-        let (tok, p) = section(&d.dev, 5, || kn.pick(&l, vocab, cap))?;
-        self.prev = tok;
-        self.s = s;
-        Ok((tok, p))
+        })
     }
 }
 
@@ -1014,6 +1063,44 @@ mod tests {
         }
         assert_eq!(d.held(), at);
         out
+    }
+
+    /// Sampled drafting feeds the recurrent head the token it drew, not its argmax: a sampled chain's logits at
+    /// every slot are those of a chain teacher-forced on the drawn tokens, its `q` the softmax of those logits at the
+    /// temperature, and forcing another token at slot 1 changes slot 2. At a temperature of 3 most draws are not the
+    /// argmax, so a chain fed its argmax differs at once. Its mutant: `next_sampled` setting `prev` to the argmax.
+    #[test]
+    fn a_sampled_chain_feeds_the_token_it_drew() {
+        let c = tiny();
+        let mut w = weights(&c, 7);
+        let (head, taps, embed) = (w.remove("head").unwrap(), w.remove("taps").unwrap(), w.remove("embed").unwrap());
+        let mut d = Drafter::from_tensors(w, c, &Device::Cpu, DType::F32).unwrap();
+        d.set_lever(DraftLever::Prep).unwrap();
+        let capped = |x: &Tensor| (x.matmul(&head.t()?)? / 30.0)?.tanh()? * 30.0;
+        let emb = |t: u32| embed.narrow(0, t as usize, 1);
+        let h = DraftHead { capped: &capped, raw: None };
+        d.append(&taps.narrow(0, 0, 6).unwrap()).unwrap();
+        let (mut off_argmax, mut changed) = (0, 0);
+        for seed in 0..40u64 {
+            let mut s = crate::repl::Sampler { temp: 3.0, top_p: 1.0, state: seed };
+            let mut run = d.begin(17, &emb).unwrap();
+            let drawn: Vec<crate::decode::Draft> = (0..4).map(|_| run.next_sampled(&d, &h, &mut s).unwrap()).collect();
+            let mut forced = d.begin(17, &emb).unwrap();
+            for (i, x) in drawn.iter().enumerate() {
+                let l = forced.next_forced(&d, &h, x.token).unwrap();
+                assert_eq!(x.q, crate::decode::sample::q_dense(&l, 3.0).unwrap(), "seed {seed}, slot {}: not the teacher-forced q", i + 1);
+                off_argmax += usize::from(x.token != crate::decode::first_max(&l));
+            }
+            // Slot 2 after two different tokens at slot 1.
+            let mut a = d.begin(17, &emb).unwrap();
+            let l1 = a.next_forced(&d, &h, drawn[0].token).unwrap();
+            let other = (drawn[0].token + 1) % VOCAB as u32;
+            let mut b = d.begin(17, &emb).unwrap();
+            assert_eq!(b.next_forced(&d, &h, other).unwrap(), l1);
+            changed += usize::from(a.next_forced(&d, &h, 0).unwrap() != b.next_forced(&d, &h, 0).unwrap());
+        }
+        assert!(off_argmax > 40, "only {off_argmax} draws off the argmax: the test would not see the feed");
+        assert_eq!(changed, 40, "slot 2 does not read slot 1's token");
     }
 
     /// `prep` computes what `old` computes: the same drafts and the same probabilities, bit for bit, by both entry

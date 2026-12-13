@@ -1,0 +1,1149 @@
+//! Speculative sampling: the engine's mode for a temperature above zero. The emitted tokens follow the plain
+//! sampler's distribution exactly, whatever is drafted, and several of them can come out of one rows pass.
+//!
+//! The method (Leviathan et al. 2023; Chen et al. 2023). A source drafts `x_1..x_n`, each drawn from its own
+//! distribution `q_i` given the text and the drafts before it ([`Draft`]). The target reads the anchor and the drafts
+//! in one rows pass; row `i` gives `p_i`, the target's distribution of the token after the anchor and `x_1..x_i`.
+//! For `i = 1..n` in order, draft `x_i` is accepted when `u < min(1, p_i(x_i) / q_i(x_i))`, `u` uniform on `[0, 1)`;
+//! at the first rejection the token is drawn from `max(0, p_i - q_i)` normalised, and the pass ends; when every
+//! draft is accepted, the next token is drawn from `p_{n+1}` ([`verdict`]). Each emitted token is then distributed as
+//! `p` given the text before it, for any `q`: the method is lossless.
+//!
+//! - `p` is the plain sampler's distribution, computed by the plain sampler's own function
+//!   ([`crate::repl::Sampler::weights`]: the temperature, then the nucleus `top_p`). Those are every setting the plain
+//!   sampler applies; `top_k` and the repetition penalties are not settings of it (the server lists them as ignored for
+//!   both paths). The nucleus is applied to `p` only: `q` stays the source's own distribution at the temperature, which
+//!   the method allows, so a token outside the nucleus is drafted, rejected, and never emitted.
+//! - `q`: the head's softcapped softmax over the vocabulary at the temperature, DFlash2's selector softmax over its 16
+//!   candidates ([`DraftQ`]). A source that does not sample (the copies of the context, any [`DraftSource`] that keeps
+//!   the default [`DraftSource::next_sampled`]) proposes a point mass: `q = 1` on its token, accepted with
+//!   probability `p(x)`. Its token must be a function of the text alone, as a greedy chain's is.
+//! - How many drafts a pass verifies may depend on the text and on each draft's distribution before it is drawn
+//!   ([`Draft::conf`], the largest probability of `q_i`), never on a drawn token's own probability or on the drafts
+//!   after it: a count chosen after looking at `x_i` would bias the tokens. So the auto rule's sampled form decides
+//!   draft by draft ([`calibrated_sampled`]) where the greedy rule picks the best count of a whole chain.
+//! - The randomness is one stream a request, the plain sampler's ([`crate::repl::Sampler::next_u64`], SplitMix64 from
+//!   the request's seed). The plain loop reads one value a token; this mode reads one a drawn draft, one an
+//!   acceptance test and one a final draw, so the same seed gives the two paths the same distribution and not the
+//!   same tokens.
+//! - The arithmetic runs on the host: each row of `p` is read to the host (200,058 f32 for Inkling, 0.8 MB) only when
+//!   the verdict reaches it, as the plain sampler reads its one row a token. At temperature zero this mode is not
+//!   used: the greedy loops ([`super::fixed`], [`super::auto`]) are unchanged, bit for bit.
+
+use candle_core::Result;
+
+use super::auto::{copy_count, ledger, rows_to_commit, Costs, GenOut, Sources, COPY_FORGET, COPY_PRIOR};
+use super::copy::{self, GateState};
+use super::{AutoRule, Calibrated, Committed, DraftSource, Emit, Policy, Target};
+use crate::repl::Sampler;
+
+/// A draft's distribution under its source: weights not normalised and their total, so a source whose weights are
+/// the target's own has `p / q` exactly 1.
+#[derive(Debug, Clone, PartialEq)]
+pub enum DraftQ {
+    /// `q = 1` on the draft: a token chosen without a draw.
+    Point,
+    /// Over the whole vocabulary, `w[token]`.
+    Dense { w: Vec<f32>, total: f64 },
+    /// On a few tokens, zero elsewhere.
+    Sparse { w: Vec<(u32, f32)>, total: f64 },
+}
+
+impl DraftQ {
+    /// `q(x)`, `drafted` the token the draft holds (a point mass's).
+    pub fn prob(&self, x: u32, drafted: u32) -> f64 {
+        match self {
+            DraftQ::Point => f64::from(u8::from(x == drafted)),
+            DraftQ::Dense { w, total } => w.get(x as usize).map_or(0.0, |&v| f64::from(v) / total),
+            DraftQ::Sparse { w, total } => w.iter().filter(|e| e.0 == x).map(|e| f64::from(e.1)).sum::<f64>() / total,
+        }
+    }
+
+    /// The largest probability: what a rule may read before the draw.
+    pub fn conf(&self) -> f32 {
+        match self {
+            DraftQ::Point => 1.0,
+            DraftQ::Dense { w, total } => (f64::from(w.iter().copied().fold(0.0f32, f32::max)) / total) as f32,
+            DraftQ::Sparse { w, total } => (f64::from(w.iter().map(|e| e.1).fold(0.0f32, f32::max)) / total) as f32,
+        }
+    }
+}
+
+/// A draft of sampled decoding: its token, the distribution it was drawn from, and the confidence a rule reads (the
+/// largest probability of that distribution, known before the draw).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Draft {
+    pub token: u32,
+    pub q: DraftQ,
+    pub conf: f32,
+}
+
+impl Draft {
+    /// A point mass on `token`, with the confidence `conf` a greedy source reports.
+    pub fn point(token: u32, conf: f32) -> Self {
+        Draft { token, q: DraftQ::Point, conf }
+    }
+}
+
+/// Weights `exp((l - max) / temp)` of a row of logits, and their total in f64. Refuses NaN and `+inf`, and a row
+/// with no finite logit, as the plain sampler does.
+fn softmax_weights(l: &[f32], temp: f32) -> Result<(Vec<f32>, f64)> {
+    if !(temp > 0.0 && temp.is_finite()) {
+        candle_core::bail!("sample: a draft at temperature {temp}");
+    }
+    if let Some(i) = l.iter().position(|x| x.is_nan() || *x == f32::INFINITY) {
+        candle_core::bail!("sample: drafter logit {i} is {}", l[i]);
+    }
+    let max = l.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+    if !max.is_finite() {
+        candle_core::bail!("sample: no finite drafter logit in a row of {}", l.len());
+    }
+    let w: Vec<f32> = l.iter().map(|&x| ((x - max) / temp).exp()).collect();
+    let total = w.iter().map(|&x| f64::from(x)).sum();
+    Ok((w, total))
+}
+
+/// The softmax of a row of logits over the whole vocabulary at `temp`: the head's `q`.
+pub fn q_dense(logits: &[f32], temp: f32) -> Result<DraftQ> {
+    let (w, total) = softmax_weights(logits, temp)?;
+    Ok(DraftQ::Dense { w, total })
+}
+
+/// The softmax of `scores` at `temp` on the tokens `cands`, zero elsewhere: DFlash2's `q`.
+pub fn q_sparse(cands: &[u32], scores: &[f32], temp: f32) -> Result<DraftQ> {
+    let (w, total) = softmax_weights(scores, temp)?;
+    Ok(DraftQ::Sparse { w: cands.iter().copied().zip(w).collect(), total })
+}
+
+/// A draft drawn from `q` with one value of the stream. `Point` has nothing to draw from and is refused.
+pub fn draw_draft(q: DraftQ, s: &mut Sampler) -> Result<Draft> {
+    let conf = q.conf();
+    let r = s.uniform();
+    let token = match &q {
+        DraftQ::Point => candle_core::bail!("sample: a point mass is not drawn"),
+        DraftQ::Dense { w, total } => scan(w.iter().enumerate().map(|(i, &v)| (i as u32, f64::from(v))), r * total),
+        DraftQ::Sparse { w, total } => scan(w.iter().map(|&(i, v)| (i, f64::from(v))), r * total),
+    };
+    let token = token.ok_or_else(|| candle_core::Error::msg("sample: a distribution of no weight"))?;
+    Ok(Draft { token, q, conf })
+}
+
+/// The first entry whose running sum of weights exceeds `r`, the last of positive weight when rounding leaves `r`
+/// past the sum.
+fn scan(it: impl Iterator<Item = (u32, f64)>, r: f64) -> Option<u32> {
+    let (mut acc, mut last) = (0.0f64, None);
+    for (i, v) in it {
+        if v <= 0.0 {
+            continue;
+        }
+        acc += v;
+        last = Some(i);
+        if acc > r {
+            return last;
+        }
+    }
+    last
+}
+
+/// The target's distribution of a row, as the plain sampler computes it ([`Sampler::weights`]).
+pub struct Dist {
+    w: Vec<(u32, f32)>,
+    mass: f64,
+}
+
+impl Dist {
+    pub fn of(s: &Sampler, row: &[f32]) -> Result<Self> {
+        let w = s.weights(row).map_err(|e| candle_core::Error::msg(format!("{e:#}")))?;
+        let mass = w.iter().map(|e| f64::from(e.1)).sum();
+        Ok(Dist { w, mass })
+    }
+
+    /// `p(x)`: zero outside the nucleus.
+    pub fn p(&self, x: u32) -> f64 {
+        self.w.iter().find(|e| e.0 == x).map_or(0.0, |e| f64::from(e.1) / self.mass)
+    }
+
+    /// One draw, the plain sampler's ([`Sampler::draw`]): the same function, the same value of the stream.
+    pub fn draw(&self, s: &mut Sampler) -> u32 {
+        s.draw(&self.w)
+    }
+
+    /// One draw from `max(0, p - q)` normalised, `d` the rejected draft. When rounding leaves no mass (`p` equal to
+    /// `q`, where a rejection has probability zero), a draw from `p`.
+    fn residual(&self, d: &Draft, s: &mut Sampler) -> u32 {
+        let r: Vec<(u32, f64)> =
+            self.w.iter().map(|&(y, v)| (y, (f64::from(v) / self.mass - d.q.prob(y, d.token)).max(0.0))).collect();
+        let total: f64 = r.iter().map(|e| e.1).sum();
+        let u = s.uniform();
+        if total <= 0.0 {
+            return self.draw(s);
+        }
+        scan(r.into_iter(), u * total).expect("a residual of positive mass")
+    }
+}
+
+/// The acceptance test of a draft: `u < min(1, p / q)`.
+fn accept(u: f64, p: f64, q: f64) -> bool {
+    u < (p / q).min(1.0)
+}
+
+/// Speculative sampling's verdict on one pass: `drafts` against the target's rows, `row(i)` the logits after the
+/// anchor and the first `i` drafts. Returns the drafts accepted and the token after them (the residual's draw at a
+/// rejection, `p`'s after a full acceptance). Reads row `i` only when draft `i` is reached.
+pub fn verdict(drafts: &[Draft], row: &mut dyn FnMut(usize) -> Result<Vec<f32>>, s: &mut Sampler) -> Result<(usize, u32)> {
+    for (i, d) in drafts.iter().enumerate() {
+        let p = Dist::of(s, &row(i)?)?;
+        let q = d.q.prob(d.token, d.token);
+        if q <= 0.0 {
+            candle_core::bail!("sample: draft {i} ({}) has no probability under its own distribution", d.token);
+        }
+        if accept(s.uniform(), p.p(d.token), q) {
+            continue;
+        }
+        return Ok((i, p.residual(d, s)));
+    }
+    let p = Dist::of(s, &row(drafts.len())?)?;
+    Ok((drafts.len(), p.draw(s)))
+}
+
+/// Why sampled speculative decoding refuses a sampler's settings, by name, or `None` when it decodes them exactly.
+/// Temperature zero is the greedy loops'; a NaN or infinite setting is refused by the plain sampler too.
+pub fn refusal(s: &Sampler) -> Option<String> {
+    if !s.temp.is_finite() || !s.top_p.is_finite() {
+        return Some(format!("temperature {} and top_p {} must both be finite", s.temp, s.top_p));
+    }
+    if s.temp <= 0.0 {
+        return Some(format!("temperature {}: greedy decoding, not sampling", s.temp));
+    }
+    None
+}
+
+/// Why sampled speculative decoding refuses a policy, by name, or `None`.
+pub fn policy_refusal(p: Policy) -> Option<String> {
+    match p {
+        Policy::Auto(a, _) if matches!(a.rule, AutoRule::Buckets { .. }) => {
+            Some("the bucket rule (the Mac's auto rule) has no sampled form: it truncates a chain after the drafts are drawn".into())
+        }
+        _ => None,
+    }
+}
+
+/// One served one-row step of `id`, its taps given to `src` when `tapped`, and the token drawn after it.
+fn step<T: Target, S: DraftSource<T>>(t: &mut T, src: &mut S, id: u32, tapped: bool, s: &mut Sampler) -> Result<u32> {
+    let (l, x) = t.step_logits(id, tapped)?;
+    if tapped {
+        src.observe(t, x, Committed::Step)?;
+    }
+    Ok(Dist::of(s, &l)?.draw(s))
+}
+
+/// One rows pass of `anchor` and `drafts` judged by [`verdict`]: the drafts accepted and the token after them. The
+/// rows committed are those plain decoding would have fed ([`super::auto::rows_to_commit`]); with `tapped`, their
+/// taps go to `src`.
+#[allow(clippy::too_many_arguments)]
+fn rows<T: Target, S: DraftSource<T>>(
+    t: &mut T,
+    src: &mut S,
+    anchor: u32,
+    drafts: &[Draft],
+    tapped: bool,
+    stop: &[u32],
+    room: usize,
+    s: &mut Sampler,
+) -> Result<(usize, u32)> {
+    let mut all = Vec::with_capacity(drafts.len() + 1);
+    all.push(anchor);
+    all.extend(drafts.iter().map(|d| d.token));
+    let mut next = None;
+    let mut judge = |row: &mut dyn FnMut(usize) -> Result<Vec<f32>>| -> Result<(usize, usize)> {
+        let (a, n) = verdict(drafts, row, s)?;
+        next = Some(n);
+        Ok((a, rows_to_commit(&all[1..], a, stop, room)))
+    };
+    let (a, x) = t.rows_logits(&all, tapped, &mut judge)?;
+    if tapped {
+        src.observe(t, x, Committed::Rows)?;
+    }
+    Ok((a, next.ok_or_else(|| candle_core::Error::msg("sample: the target never judged its rows"))?))
+}
+
+/// Read `prompt` into the target and decode after it, sampling under `s`'s settings ([`decode_sampled`]). The first
+/// token is drawn from the prompt's last row: the prompt but its last token goes through [`Target::feed`], the last
+/// token through [`Target::step_logits`].
+pub fn generate_sampled<T: Target, S: DraftSource<T>>(
+    t: &mut T,
+    src: &mut S,
+    prompt: &[u32],
+    max_new: usize,
+    policy: Policy,
+    s: &mut Sampler,
+) -> Result<GenOut> {
+    let Some((&last, head)) = prompt.split_last() else { candle_core::bail!("decode: an empty prompt") };
+    let reads = match policy {
+        Policy::Plain => false,
+        Policy::Fixed(_) => src.needs_taps(),
+        Policy::Auto(_, so) => so.head && src.needs_taps(),
+    };
+    if !matches!(policy, Policy::Plain) {
+        src.reset()?;
+    }
+    let t0 = t.now();
+    if !head.is_empty() {
+        let (_, taps) = t.feed(head, reads)?;
+        if reads {
+            for x in taps {
+                src.observe(t, Some(x), Committed::Prompt)?;
+            }
+        }
+    }
+    let (l, x) = t.step_logits(last, reads)?;
+    if reads {
+        src.observe(t, x, Committed::Prompt)?;
+    }
+    let first = Dist::of(s, &l)?.draw(s);
+    let first_s = t.now() - t0;
+    let mut out = decode_sampled(t, src, first, prompt, max_new, policy, s, &mut |_| true)?;
+    out.first_s = first_s;
+    Ok(out)
+}
+
+/// Sampled decoding after a prompt the cache holds: `first` the token drawn after it (emitted first, not fed yet),
+/// `s` the request's sampler (its settings define `p`, its stream every draw). The emitted tokens follow the plain
+/// sampler's distribution whatever the policy and the source; each pass's tokens go to `sink` as
+/// [`super::decode_stream`] hands them. Refused by name: a target that hands no logits, settings of [`refusal`], a
+/// policy of [`policy_refusal`].
+#[allow(clippy::too_many_arguments)]
+pub fn decode_sampled<T: Target, S: DraftSource<T>>(
+    t: &mut T,
+    src: &mut S,
+    first: u32,
+    prompt: &[u32],
+    max_new: usize,
+    policy: Policy,
+    s: &mut Sampler,
+    sink: &mut dyn FnMut(&[u32]) -> bool,
+) -> Result<GenOut> {
+    if !t.hands_logits() {
+        candle_core::bail!("sampled decoding: this target hands no logits");
+    }
+    if let Some(why) = refusal(s) {
+        candle_core::bail!("sampled decoding: {why}");
+    }
+    if let Some(why) = policy_refusal(policy) {
+        candle_core::bail!("sampled decoding: {why}");
+    }
+    let mut em = Emit::new(sink);
+    let mut out = match policy {
+        _ if t.max_rows() < 2 => plain(t, first, max_new, s, &mut em)?,
+        Policy::Plain => plain(t, first, max_new, s, &mut em)?,
+        Policy::Fixed(k) => fixed(t, src, first, prompt, max_new, k, s, &mut em)?,
+        Policy::Auto(a, so) => match a.rule {
+            AutoRule::Calibrated(c) => calibrated_sampled(t, src, first, prompt, max_new, a.kmax, c, so, s, &mut em)?,
+            AutoRule::Buckets { .. } => unreachable!("refused above"),
+        },
+    };
+    em.flush(&out.tokens);
+    out.cancelled = em.cancelled();
+    out.stopped = !out.cancelled && out.tokens.len() < max_new;
+    Ok(out)
+}
+
+/// The plain sampled loop: one served step a token, each drawn by the plain sampler's draw.
+fn plain<T: Target>(t: &mut T, first: u32, max_new: usize, s: &mut Sampler, em: &mut Emit) -> Result<GenOut> {
+    let stop = t.stop_tokens().to_vec();
+    let mut anchor = first;
+    let mut out = GenOut::default();
+    let t1 = t.now();
+    while out.tokens.len() < max_new && !stop.contains(&anchor) {
+        out.tokens.push(anchor);
+        if !em.flush(&out.tokens) || out.tokens.len() == max_new {
+            break;
+        }
+        let tp = t.now();
+        anchor = step(t, &mut super::NoDraft, anchor, false, s)?;
+        out.passes += 1;
+        out.pass_log.push((1, 0, t.now() - tp, 0.0));
+    }
+    out.decode_s = t.now() - t1;
+    Ok(out)
+}
+
+/// Up to `k` drafts a pass from `src` ([`DraftSource::block_sampled`]), each pass judged by [`verdict`]. A pass of no
+/// draft is a served step.
+#[allow(clippy::too_many_arguments)]
+fn fixed<T: Target, S: DraftSource<T>>(
+    t: &mut T,
+    src: &mut S,
+    first: u32,
+    prompt: &[u32],
+    max_new: usize,
+    k: usize,
+    s: &mut Sampler,
+    em: &mut Emit,
+) -> Result<GenOut> {
+    if k == 0 || k + 1 > t.max_rows() {
+        candle_core::bail!("decode: {k} drafts a pass, the target's rows pass takes 1 to {}", t.max_rows().saturating_sub(1));
+    }
+    let stop = t.stop_tokens().to_vec();
+    let taps = src.needs_taps();
+    let mut anchor = first;
+    let mut out = GenOut { hist: vec![0; k + 1], ..Default::default() };
+    let mut text = prompt.to_vec();
+    let t1 = t.now();
+    'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
+        out.tokens.push(anchor);
+        text.push(anchor);
+        if !em.flush(&out.tokens) || out.tokens.len() == max_new {
+            break;
+        }
+        let room = max_new - out.tokens.len();
+        let td = t.now();
+        let drafts = src.block_sampled(t, &text, anchor, k, room, s)?;
+        let ds = t.now() - td;
+        out.draft_s += ds;
+        if drafts.len() > k {
+            candle_core::bail!("decode: a source asked for {k} drafts made {}", drafts.len());
+        }
+        let tr = t.now();
+        if drafts.is_empty() {
+            anchor = step(t, src, anchor, taps, s)?;
+            out.passes += 1;
+            out.hist[0] += 1;
+            out.pass_log.push((1, 0, t.now() - tr, ds));
+            continue;
+        }
+        let (a, next) = rows(t, src, anchor, &drafts, taps, &stop, room, s)?;
+        let toks: Vec<u32> = drafts.iter().map(|d| d.token).collect();
+        src.result(t, &toks, a)?;
+        out.passes += 1;
+        out.drafted += drafts.len();
+        out.accepted += a;
+        out.hist[a] += 1;
+        out.pass_log.push((drafts.len() + 1, a, t.now() - tr, ds));
+        for &d in &toks[..a] {
+            if stop.contains(&d) || out.tokens.len() == max_new {
+                break 'gen;
+            }
+            out.tokens.push(d);
+            text.push(d);
+        }
+        anchor = next;
+    }
+    out.decode_s = t.now() - t1;
+    Ok(out)
+}
+
+/// The sampled form of [`AutoRule::Calibrated`], CUDA's rule: the greedy loop's estimates (the calibration of the
+/// drafter's confidence, the pass costs, the copy rate, the copy gate, the plain run and the ledger), with the
+/// head's count decided draft by draft. Draft `i` is verified when its calibrated confidence, read before it is
+/// drawn, raises the expected tokens a second of the pass over the best count so far; the first draft that does not
+/// is dropped, and drafting stops there, or after a draft whose calibrated confidence is under `stop_p`. A copied
+/// pass is a pass of point masses, its count [`copy_count`]'s, which reads only the text and the rates.
+#[allow(clippy::too_many_arguments)]
+fn calibrated_sampled<T: Target, S: DraftSource<T>>(
+    t: &mut T,
+    head: &mut S,
+    first: u32,
+    prompt: &[u32],
+    max_new: usize,
+    kmax: usize,
+    auto: Calibrated,
+    src: Sources,
+    s: &mut Sampler,
+    em: &mut Emit,
+) -> Result<GenOut> {
+    let rows_max = t.max_rows();
+    if kmax == 0 || kmax + 1 > rows_max {
+        candle_core::bail!("sampled auto: {kmax} drafts at most, the rows step takes 1 to {}", rows_max.saturating_sub(1));
+    }
+    let prior = t.rows_prior();
+    if prior.len() != rows_max + 1 {
+        candle_core::bail!("sampled auto: a prior of {} costs for a rows pass of 1 to {rows_max} rows", prior.len());
+    }
+    if src.copy.is_none() && !src.head {
+        candle_core::bail!("sampled auto: a draft source copies or reads the head");
+    }
+    let stop = t.stop_tokens().to_vec();
+    let mut anchor = first;
+    let width = if src.copy.is_some() { rows_max } else { kmax + 1 };
+    let mut out = GenOut { hist: vec![0; width], chosen: vec![0; width], ..Default::default() };
+    let t1 = t.now();
+    let mut costs = Costs::with_prior(prior);
+    let (mut kept_sum, mut pred_sum) = (auto.prior, auto.prior);
+    let (mut plain_left, mut misses) = (0usize, 0usize);
+    let mut copy_acc = COPY_PRIOR;
+    let mut text: Vec<u32> = if src.copy.is_some() { prompt.to_vec() } else { vec![] };
+    let mut source: Option<(usize, usize)> = None;
+    let mut gate = GateState::default();
+    let (mut ledger_mean, mut ledger_n, mut head_off) = (0.0f64, 0usize, 0usize);
+    'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
+        out.tokens.push(anchor);
+        if src.copy.is_some() {
+            text.push(anchor);
+        }
+        if !em.flush(&out.tokens) || out.tokens.len() == max_new {
+            break;
+        }
+        let room = max_new - out.tokens.len();
+        // A plain step: the first one (it prices the rest), a plain run, the head idled by the ledger, no head.
+        let plain_step = plain_left > 0 || costs.plain.n == 0;
+        if !plain_step {
+            if let Some(cfg) = src.copy {
+                let prefer = source.map(|(from, then)| from + text.len() - then);
+                let found = copy::propose_from(&text, (rows_max - 1).min(room), cfg, prefer);
+                if let Some(c) = &found {
+                    source = Some((c.from, text.len()));
+                }
+                let open = |c: &copy::CopyDraft, gate: &mut GateState| match src.gate {
+                    None => true,
+                    Some(g) => gate.see(g, copy::run_before(&text, c.from, g.open_at)),
+                };
+                if let Some(c) = found.filter(|c| open(c, &mut gate)) {
+                    copy_acc.0 = COPY_FORGET * copy_acc.0 + (1.0 - COPY_FORGET) * COPY_PRIOR.0;
+                    copy_acc.1 = COPY_FORGET * copy_acc.1 + (1.0 - COPY_FORGET) * COPY_PRIOR.1;
+                    let n = copy_count(&costs, copy_acc.0 / copy_acc.1, c.tokens.len());
+                    if n > 0 {
+                        let drafts: Vec<Draft> = c.tokens[..n].iter().map(|&x| Draft::point(x, f32::NAN)).collect();
+                        let tr = t.now();
+                        let (a, next) = rows(t, head, anchor, &drafts, src.head, &stop, room, s)?;
+                        let sec = t.now() - tr;
+                        out.passes += 1;
+                        out.drafted += n;
+                        out.accepted += a;
+                        out.hist[a] += 1;
+                        out.chosen[n] += 1;
+                        out.copy_passes += 1;
+                        out.copy_drafted += n;
+                        out.copy_accepted += a;
+                        copy_acc.0 += a as f64;
+                        copy_acc.1 += (a + 1).min(n) as f64;
+                        if let Some(g) = src.gate {
+                            gate.result(g, a);
+                        }
+                        costs.add_rows(n + 1, sec);
+                        out.pass_log.push((n + 1, a, sec, 0.0));
+                        for d in &drafts[..a] {
+                            if stop.contains(&d.token) || out.tokens.len() == max_new {
+                                break 'gen;
+                            }
+                            out.tokens.push(d.token);
+                            text.push(d.token);
+                        }
+                        anchor = next;
+                        continue;
+                    }
+                }
+            }
+        }
+        if plain_step || !src.head || head_off > 0 {
+            if !plain_step && src.head {
+                // The ledger idles the head: a plain step that keeps its taps.
+                head_off -= 1;
+            }
+            let tp = t.now();
+            anchor = step(t, head, anchor, src.head, s)?;
+            let sec = t.now() - tp;
+            costs.plain.add(sec);
+            out.pass_log.push((1, 0, sec, 0.0));
+            plain_left = plain_left.saturating_sub(1);
+            out.passes += 1;
+            out.chosen[0] += 1;
+            continue;
+        }
+        let td = t.now();
+        let c = kept_sum / pred_sum;
+        head.begin(t, anchor)?;
+        let mut drafts: Vec<Draft> = vec![];
+        let (mut p_run, mut expect) = (1.0f64, 1.0f64);
+        let mut best_rate = if auto.kmin == 0 { 1.0 / costs.plain.v } else { f64::NEG_INFINITY };
+        let per_draft = if costs.draft.n > 0 { costs.draft.v } else { 0.0 };
+        let mut calls = 0usize;
+        while drafts.len() < kmax {
+            let d = head.next_sampled(t, s)?;
+            calls += 1;
+            let q = (c * f64::from(d.conf)).min(1.0);
+            let i = drafts.len() + 1;
+            let cost = costs.rows(i + 1) + if auto.count_draft { per_draft * i as f64 } else { 0.0 };
+            let rate = (expect + p_run * q) / cost;
+            if i > auto.kmin && rate <= best_rate {
+                // Not worth its row: dropped, and no draft after it.
+                break;
+            }
+            p_run *= q;
+            expect += p_run;
+            if i >= auto.kmin {
+                best_rate = best_rate.max(rate);
+            }
+            drafts.push(d);
+            if q < f64::from(auto.stop_p) && i >= auto.kmin {
+                break;
+            }
+        }
+        let k = drafts.len();
+        let draft_s = t.now() - td;
+        out.draft_s += draft_s;
+        costs.draft.add(draft_s / calls.max(1) as f64);
+        out.chosen[k] += 1;
+        if k == 0 {
+            let tp = t.now();
+            anchor = step(t, head, anchor, true, s)?;
+            let sec = t.now() - tp;
+            costs.plain.add(sec);
+            out.pass_log.push((1, 0, sec, draft_s));
+            out.passes += 1;
+            misses += 1;
+            if misses >= 2 && auto.plain_run > 0 {
+                (plain_left, misses) = (auto.plain_run, 0);
+            }
+            head_off = ledger(auto.ledger, &mut ledger_mean, &mut ledger_n, costs.plain.v / (draft_s + sec));
+            continue;
+        }
+        let tr = t.now();
+        let (a, next) = rows(t, head, anchor, &drafts, true, &stop, room, s)?;
+        let sec = t.now() - tr;
+        out.passes += 1;
+        out.drafted += k;
+        out.accepted += a;
+        out.hist[a] += 1;
+        for (j, d) in drafts.iter().enumerate().take(a + 1) {
+            pred_sum += f64::from(d.conf);
+            kept_sum += (j < a) as u32 as f64;
+        }
+        costs.add_rows(k + 1, sec);
+        out.pass_log.push((k + 1, a, sec, draft_s));
+        let rate = (a + 1) as f64 / (draft_s + sec);
+        head_off = ledger(auto.ledger, &mut ledger_mean, &mut ledger_n, rate * costs.plain.v);
+        if rate < 1.0 / costs.plain.v {
+            misses += 1;
+            if misses >= 2 && auto.plain_run > 0 {
+                (plain_left, misses) = (auto.plain_run, 0);
+            }
+        } else {
+            misses = 0;
+        }
+        for d in &drafts[..a] {
+            if stop.contains(&d.token) || out.tokens.len() == max_new {
+                break 'gen;
+            }
+            out.tokens.push(d.token);
+            if src.copy.is_some() {
+                text.push(d.token);
+            }
+        }
+        anchor = next;
+    }
+    out.decode_s = t.now() - t1;
+    out.gate_opens = gate.opens;
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    //! The gate of sampled decoding, which replaces token identity above temperature zero: on a toy target of four
+    //! tokens, the distribution of the last `K` tokens of a generation of `len` equals the plain sampler's, computed
+    //! exactly by enumerating every sequence, by a chi-square test over `N` seeded generations. The false-alarm rate of each test is 1e-6
+    //! (Wilson-Hilferty's approximation of the chi-square quantile); the seeds are fixed, so the suite is
+    //! deterministic. A sequence of probability zero must never come out.
+    use super::*;
+    use crate::decode::copy::{CopyConfig, CopySource};
+    use crate::decode::{AutoK, Exactness, NoDraft};
+
+    const V: usize = 4;
+    const K: usize = 3;
+
+    fn mix(mut z: u64) -> u64 {
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+
+    /// Logits after a history, a function of its last two tokens and its length, in [-1.5, 1.5], salted by `salt`.
+    fn logits_of(h: &[u32], salt: u64) -> Vec<f32> {
+        let n = h.len() as u64;
+        let a = h.last().map_or(9, |&x| u64::from(x));
+        let b = if h.len() > 1 { u64::from(h[h.len() - 2]) } else { 7 };
+        (0..V as u64).map(|i| ((mix(salt ^ (n * 1_000_003 + a * 101 + b * 13 + i)) >> 40) as f32 / (1u64 << 24) as f32) * 3.0 - 1.5).collect()
+    }
+
+    /// The target's logits: token 3 masked (`-inf`) after a token 2, so `p` has zeros where a drafter's `q` does not.
+    fn target_logits(h: &[u32]) -> Vec<f32> {
+        let mut l = logits_of(h, 0xA5A5);
+        if h.last() == Some(&2) {
+            l[3] = f32::NEG_INFINITY;
+        }
+        l
+    }
+
+    /// The toy target: the cache is the history, a rows pass of up to 8 rows, a clock that moves by fixed costs.
+    struct Toy {
+        ctx: Vec<u32>,
+        clock: f64,
+    }
+
+    impl Target for Toy {
+        type Taps = ();
+        type Mark = usize;
+        fn feed(&mut self, prompt: &[u32], _taps: bool) -> Result<(u32, Vec<()>)> {
+            self.ctx.extend_from_slice(prompt);
+            Ok((super::super::first_max(&target_logits(&self.ctx)), vec![]))
+        }
+        fn step(&mut self, id: u32, _taps: bool) -> Result<(u32, Option<()>)> {
+            self.ctx.push(id);
+            self.clock += 1.0;
+            Ok((super::super::first_max(&target_logits(&self.ctx)), None))
+        }
+        fn max_rows(&self) -> usize {
+            8
+        }
+        fn exactness(&self) -> Exactness {
+            Exactness::BitIdentical
+        }
+        fn rows(&mut self, _rows: &[u32], _taps: bool, _gate: &dyn Fn(&[u32]) -> (usize, usize)) -> Result<(Vec<u32>, usize, Option<()>)> {
+            candle_core::bail!("the toy target is sampled only")
+        }
+        fn hands_logits(&self) -> bool {
+            true
+        }
+        fn step_logits(&mut self, id: u32, _taps: bool) -> Result<(Vec<f32>, Option<()>)> {
+            self.ctx.push(id);
+            self.clock += 1.0;
+            Ok((target_logits(&self.ctx), None))
+        }
+        fn rows_logits(&mut self, rows: &[u32], _taps: bool, judge: crate::decode::Judge) -> Result<(usize, Option<()>)> {
+            let base = self.ctx.clone();
+            let (a, c) = judge(&mut |i: usize| {
+                let mut h = base.clone();
+                h.extend_from_slice(&rows[..=i]);
+                Ok(target_logits(&h))
+            })?;
+            crate::decode::check_gate(a, c, rows.len())?;
+            self.ctx.extend_from_slice(&rows[..c]);
+            self.clock += 1.0 + 0.1 * rows.len() as f64;
+            Ok((a, None))
+        }
+        fn mark(&self) -> usize {
+            self.ctx.len()
+        }
+        fn rollback(&mut self, m: &usize) -> Result<()> {
+            self.ctx.truncate(*m);
+            Ok(())
+        }
+        fn reset(&mut self) -> Result<()> {
+            Ok(())
+        }
+        fn stop_tokens(&self) -> &[u32] {
+            &[]
+        }
+        fn now(&self) -> f64 {
+            self.clock
+        }
+    }
+
+    /// What a toy drafter's `q` is.
+    #[derive(Clone, Copy, Debug)]
+    enum Q {
+        /// Its own logits (half the target's plus a salted noise), softmax over the vocabulary.
+        Dense,
+        /// The same, restricted to its two largest: `q` is zero where `p` is not.
+        Sparse,
+        /// The plain sampler's own weights of the target's row: `q = p`.
+        Equal,
+    }
+
+    /// A toy chain drafter: its chain is the history and every token it drew, so a draft depends on the drafts before
+    /// it, as a recurrent drafter's does.
+    struct ToyDraft {
+        q: Q,
+        chain: Vec<u32>,
+    }
+
+    fn draft_logits(h: &[u32]) -> Vec<f32> {
+        let t = target_logits(h);
+        let n = logits_of(h, 0x5A5A);
+        t.iter().zip(n).map(|(&a, b)| if a.is_finite() { 0.5 * a + b } else { b }).collect()
+    }
+
+    impl ToyDraft {
+        fn q(&self, s: &Sampler) -> DraftQ {
+            match self.q {
+                Q::Dense => q_dense(&draft_logits(&self.chain), s.temp).unwrap(),
+                Q::Sparse => {
+                    let l = draft_logits(&self.chain);
+                    let mut idx: Vec<u32> = (0..V as u32).collect();
+                    idx.sort_by(|&a, &b| l[b as usize].total_cmp(&l[a as usize]));
+                    let c = &idx[..2];
+                    q_sparse(c, &[l[c[0] as usize], l[c[1] as usize]], s.temp).unwrap()
+                }
+                Q::Equal => {
+                    let w = s.weights(&target_logits(&self.chain)).unwrap();
+                    let mut d = vec![0f32; V];
+                    for (i, x) in &w {
+                        d[*i as usize] = *x;
+                    }
+                    DraftQ::Dense { total: w.iter().map(|e| f64::from(e.1)).sum(), w: d }
+                }
+            }
+        }
+    }
+
+    impl DraftSource<Toy> for ToyDraft {
+        fn needs_taps(&self) -> bool {
+            true
+        }
+        fn reset(&mut self) -> Result<()> {
+            Ok(())
+        }
+        fn begin(&mut self, t: &mut Toy, anchor: u32) -> Result<()> {
+            self.chain = t.ctx.clone();
+            self.chain.push(anchor);
+            t.clock += 0.01;
+            Ok(())
+        }
+        fn next(&mut self, _t: &mut Toy) -> Result<(u32, f32)> {
+            candle_core::bail!("the toy drafter samples")
+        }
+        fn next_sampled(&mut self, t: &mut Toy, s: &mut Sampler) -> Result<Draft> {
+            let d = draw_draft(self.q(s), s)?;
+            self.chain.push(d.token);
+            t.clock += 0.01;
+            Ok(d)
+        }
+        fn block(&mut self, _t: &mut Toy, _text: &[u32], _anchor: u32, _k: usize, _room: usize) -> Result<Vec<u32>> {
+            candle_core::bail!("the toy drafter samples")
+        }
+        fn block_sampled(&mut self, t: &mut Toy, _text: &[u32], anchor: u32, k: usize, _room: usize, s: &mut Sampler) -> Result<Vec<Draft>> {
+            self.begin(t, anchor)?;
+            (0..k).map(|_| self.next_sampled(t, s)).collect()
+        }
+    }
+
+    /// A greedy chain drafter that knows nothing of sampling: [`DraftSource::next`] only, the argmax of its logits,
+    /// so the engine's default makes it a point-mass source.
+    struct GreedyDraft {
+        chain: Vec<u32>,
+    }
+
+    impl DraftSource<Toy> for GreedyDraft {
+        fn needs_taps(&self) -> bool {
+            false
+        }
+        fn reset(&mut self) -> Result<()> {
+            Ok(())
+        }
+        fn begin(&mut self, t: &mut Toy, anchor: u32) -> Result<()> {
+            self.chain = t.ctx.clone();
+            self.chain.push(anchor);
+            Ok(())
+        }
+        fn next(&mut self, _t: &mut Toy) -> Result<(u32, f32)> {
+            let x = super::super::first_max(&draft_logits(&self.chain));
+            self.chain.push(x);
+            Ok((x, 0.9))
+        }
+        fn block(&mut self, t: &mut Toy, _text: &[u32], anchor: u32, k: usize, _room: usize) -> Result<Vec<u32>> {
+            self.begin(t, anchor)?;
+            (0..k).map(|_| self.next(t).map(|d| d.0)).collect()
+        }
+    }
+
+    const PROMPT: [u32; 6] = [0, 1, 2, 0, 1, 2];
+
+    /// The cell of a generation: its last `K` tokens, `Σ x_i V^i`.
+    fn cell(tokens: &[u32]) -> usize {
+        tokens[tokens.len() - K..].iter().enumerate().map(|(j, &x)| x as usize * V.pow(j as u32)).sum()
+    }
+
+    /// The plain sampler's exact probability of every cell after `PROMPT` in a generation of `len` tokens: every
+    /// sequence enumerated, its probability the product of the plain sampler's `p` along it.
+    fn exact(temp: f32, top_p: f32, len: usize) -> Vec<f64> {
+        let s = Sampler { temp, top_p, state: 0 };
+        let mut out = vec![0.0; V.pow(K as u32)];
+        for seq in 0..V.pow(len as u32) {
+            let mut h = PROMPT.to_vec();
+            let mut pr = 1.0;
+            for i in 0..len {
+                let x = ((seq / V.pow(i as u32)) % V) as u32;
+                pr *= Dist::of(&s, &target_logits(&h)).unwrap().p(x);
+                h.push(x);
+                if pr == 0.0 {
+                    break;
+                }
+            }
+            if pr > 0.0 {
+                out[cell(&h[PROMPT.len()..])] += pr;
+            }
+        }
+        out
+    }
+
+    /// The chi-square quantile of `df` degrees of freedom at an upper tail of 1e-6 (Wilson-Hilferty); with no degree
+    /// of freedom (one cell), only a statistic of zero passes.
+    fn chi2_crit(df: f64) -> f64 {
+        if df < 1.0 {
+            return 1e-9;
+        }
+        let z = 4.753_424; // the standard normal's upper 1e-6 quantile
+        let a = 2.0 / (9.0 * df);
+        df * (1.0 - a + z * a.sqrt()).powi(3)
+    }
+
+    /// What a run of generations gave: the counts per cell and the engine's totals.
+    struct Counts {
+        cells: Vec<u64>,
+        drafted: usize,
+        accepted: usize,
+        passes: usize,
+        len: usize,
+    }
+
+    /// `n` seeded generations of `len` tokens under `policy`, each from a fresh toy target and its own stream.
+    #[allow(clippy::too_many_arguments)]
+    fn run<S: DraftSource<Toy>>(mut src: impl FnMut() -> S, policy: Policy, temp: f32, top_p: f32, len: usize, n: usize, salt: u64) -> Counts {
+        let mut c = Counts { cells: vec![0; V.pow(K as u32)], drafted: 0, accepted: 0, passes: 0, len };
+        for i in 0..n {
+            let mut t = Toy { ctx: vec![], clock: 0.0 };
+            let mut s = Sampler { temp, top_p, state: mix(salt ^ i as u64) };
+            let g = generate_sampled(&mut t, &mut src(), &PROMPT, len, policy, &mut s).unwrap();
+            assert_eq!(g.tokens.len(), len);
+            assert_eq!(t.ctx.len(), PROMPT.len() + len - 1, "the cache holds what plain decoding fed");
+            assert_eq!(&t.ctx[PROMPT.len()..], &g.tokens[..len - 1]);
+            c.cells[cell(&g.tokens)] += 1;
+            c.drafted += g.drafted;
+            c.accepted += g.accepted;
+            c.passes += g.passes;
+        }
+        c
+    }
+
+    /// The chi-square statistic of `c` against `exact`, its quantile at 1e-6, and the count that fell in cells of
+    /// probability zero.
+    fn chi2(c: &Counts, exact: &[f64]) -> (f64, f64, u64) {
+        let n: u64 = c.cells.iter().sum();
+        let (mut x, mut df, mut impossible) = (0.0, -1.0, 0);
+        for (&o, &p) in c.cells.iter().zip(exact) {
+            if p == 0.0 {
+                impossible += o;
+                continue;
+            }
+            let e = p * n as f64;
+            x += (o as f64 - e).powi(2) / e;
+            df += 1.0;
+        }
+        (x, chi2_crit(df), impossible)
+    }
+
+    fn assert_plain(name: &str, c: &Counts, temp: f32, top_p: f32) {
+        let (x, crit, impossible) = chi2(c, &exact(temp, top_p, c.len));
+        eprintln!("{name}: chi2 {x:.1} against {crit:.1}, drafted {}, accepted {}, passes {}", c.drafted, c.accepted, c.passes);
+        assert_eq!(impossible, 0, "{name}: a sequence of probability zero came out");
+        assert!(x < crit, "{name}: chi2 {x:.1} over its 1e-6 quantile {crit:.1}: not the plain sampler's distribution");
+    }
+
+    const N: usize = 40_000;
+
+    /// The plain sampled loop of the engine is the plain sampler: one draw a token from the same weights.
+    #[test]
+    fn the_plain_sampled_loop_is_the_plain_sampler() {
+        let c = run(|| NoDraft, Policy::Plain, 1.0, 1.0, 5, N, 1);
+        assert_plain("plain", &c, 1.0, 1.0);
+        // Token for token: the engine's plain loop reads the stream as the server's plain loop does.
+        for seed in 0..50u64 {
+            let mut t = Toy { ctx: vec![], clock: 0.0 };
+            let mut s = Sampler { temp: 0.8, top_p: 0.9, state: seed };
+            let g = generate_sampled(&mut t, &mut NoDraft, &PROMPT, 6, Policy::Plain, &mut s).unwrap();
+            let mut s = Sampler { temp: 0.8, top_p: 0.9, state: seed };
+            let mut h = PROMPT.to_vec();
+            let want: Vec<u32> = (0..6)
+                .map(|_| {
+                    let l = target_logits(&h);
+                    let x = s.pick(&candle_core::Tensor::new(l.as_slice(), &candle_core::Device::Cpu).unwrap()).unwrap();
+                    h.push(x);
+                    x
+                })
+                .collect();
+            assert_eq!(g.tokens, want, "seed {seed}");
+        }
+    }
+
+    /// (a) A drafter that samples from its own `q`, fixed k of 1 to 3 and the auto rule's sampled form: the plain
+    /// distribution, at T = 1 and T = 0.7 with a nucleus of 0.9 (`p` truncated, `q` not).
+    #[test]
+    fn sampled_drafts_give_the_plain_distribution() {
+        for (temp, top_p) in [(1.0f32, 1.0f32), (0.7, 0.9)] {
+            for k in 1..=3 {
+                let c = run(|| ToyDraft { q: Q::Dense, chain: vec![] }, Policy::Fixed(k), temp, top_p, 5, N, 10 + k as u64);
+                assert!(c.accepted > N / 4 && c.accepted < c.drafted, "k {k}: {} of {}", c.accepted, c.drafted);
+                assert_plain(&format!("dense k{k} T{temp} top_p {top_p}"), &c, temp, top_p);
+            }
+            let auto = Policy::Auto(AutoK::TUNED, Sources::HEAD);
+            let c = run(|| ToyDraft { q: Q::Dense, chain: vec![] }, auto, temp, top_p, 7, N, 20);
+            assert!(c.drafted > N, "the auto rule drafted {} drafts", c.drafted);
+            assert_plain(&format!("dense auto T{temp} top_p {top_p}"), &c, temp, top_p);
+        }
+    }
+
+    /// (b) Point masses: a greedy drafter through the default [`DraftSource::next_sampled`], and the copies of the
+    /// context (a prompt that repeats, so the matcher proposes).
+    #[test]
+    fn point_mass_sources_give_the_plain_distribution() {
+        let c = run(|| GreedyDraft { chain: vec![] }, Policy::Fixed(2), 1.0, 1.0, 5, N, 30);
+        assert!(c.drafted > 0 && c.accepted > 0);
+        assert_plain("greedy point k2", &c, 1.0, 1.0);
+        let auto = Policy::Auto(AutoK::TUNED, Sources::HEAD);
+        let c = run(|| GreedyDraft { chain: vec![] }, auto, 1.0, 1.0, 7, N, 31);
+        assert!(c.drafted > 0);
+        assert_plain("greedy point auto", &c, 1.0, 1.0);
+        let c = run(|| CopySource::new(CopyConfig::default(), 0), Policy::Fixed(3), 1.2, 1.0, 6, N, 32);
+        assert!(c.drafted > N / 2, "copies verified: {}", c.drafted);
+        assert_plain("copy k3", &c, 1.2, 1.0);
+        let copy = Sources { copy: Some(CopyConfig { follow: true, ..CopyConfig::default() }), head: false, gate: None };
+        let c = run(|| NoDraft, Policy::Auto(AutoK::TUNED, copy), 1.2, 1.0, 7, N, 33);
+        assert!(c.drafted > N / 4, "copies verified: {}", c.drafted);
+        assert_plain("copy auto", &c, 1.2, 1.0);
+    }
+
+    /// (c) A drafter whose `q` is the target's `p` accepts every draft, and the token after a full block is drawn
+    /// from `p`.
+    #[test]
+    fn a_drafter_equal_to_the_target_accepts_everything() {
+        for k in [1usize, 2] {
+            let c = run(|| ToyDraft { q: Q::Equal, chain: vec![] }, Policy::Fixed(k), 1.0, 1.0, 5, N, 40 + k as u64);
+            assert!(c.drafted > 0);
+            assert_eq!(c.accepted, c.drafted, "k {k}: a draft of q = p was rejected");
+            assert_plain(&format!("equal k{k}"), &c, 1.0, 1.0);
+        }
+    }
+
+    /// (d) `q` zero where `p` is not (two candidates of four), and `p` zero where `q` is not (token 3 masked after a
+    /// 2, and a nucleus of 0.5 that cuts most of the row).
+    #[test]
+    fn zeros_on_either_side_give_the_plain_distribution() {
+        let c = run(|| ToyDraft { q: Q::Sparse, chain: vec![] }, Policy::Fixed(3), 1.0, 1.0, 5, N, 50);
+        assert_plain("sparse k3", &c, 1.0, 1.0);
+        let c = run(|| ToyDraft { q: Q::Sparse, chain: vec![] }, Policy::Fixed(2), 1.3, 0.5, 5, N, 51);
+        assert_plain("sparse k2 top_p 0.5", &c, 1.3, 0.5);
+        let c = run(|| ToyDraft { q: Q::Dense, chain: vec![] }, Policy::Fixed(3), 1.0, 0.5, 5, N, 52);
+        assert_plain("dense k3 top_p 0.5", &c, 1.0, 0.5);
+    }
+
+    /// (e) The nucleus: `top_p` from a single token (0) to the whole row (1), the drafter's `q` left whole. `top_k`
+    /// and the repetition penalties are not settings of the plain sampler (the server lists them as ignored for both
+    /// paths), so there is no case of them.
+    #[test]
+    fn every_nucleus_gives_the_plain_distribution() {
+        for (i, top_p) in [0.0f32, 0.3, 0.8, 0.95].into_iter().enumerate() {
+            let c = run(|| ToyDraft { q: Q::Dense, chain: vec![] }, Policy::Fixed(2), 0.9, top_p, 5, N / 2, 60 + i as u64);
+            assert_plain(&format!("dense k2 top_p {top_p}"), &c, 0.9, top_p);
+        }
+    }
+
+    /// One draft against one row, enumerated where it can be: the token out of [`verdict`] has the target's
+    /// distribution, for a dense, a sparse and a point-mass draft; every draft of `q = p` is accepted.
+    #[test]
+    fn the_verdict_of_one_draft_is_p() {
+        let row = vec![0.9f32, -0.4, 1.7, 0.2];
+        let s0 = Sampler { temp: 1.0, top_p: 1.0, state: 0 };
+        let p = Dist::of(&s0, &row).unwrap();
+        let ql = vec![1.5f32, 0.8, -1.0, 0.0];
+        for (name, q) in [
+            ("dense", q_dense(&ql, 1.0).unwrap()),
+            ("sparse", q_sparse(&[0, 1], &[1.5, 0.8], 1.0).unwrap()),
+            ("point", DraftQ::Point),
+            ("equal", {
+                let mut w = vec![0f32; V];
+                for (i, x) in s0.weights(&row).unwrap() {
+                    w[i as usize] = x;
+                }
+                DraftQ::Dense { w, total: p.mass }
+            }),
+        ] {
+            let mut s = Sampler { temp: 1.0, top_p: 1.0, state: 77 };
+            let n = 200_000;
+            let mut cells = [0u64; V];
+            let mut rejected = 0;
+            for _ in 0..n {
+                let d = match q {
+                    DraftQ::Point => Draft::point(0, 1.0),
+                    _ => draw_draft(q.clone(), &mut s).unwrap(),
+                };
+                let (a, next) = verdict(std::slice::from_ref(&d), &mut |_| Ok(row.clone()), &mut s).unwrap();
+                cells[(if a == 1 { d.token } else { next }) as usize] += 1;
+                rejected += usize::from(a == 0);
+            }
+            let x: f64 = cells.iter().enumerate().map(|(y, &o)| (o as f64 - p.p(y as u32) * n as f64).powi(2) / (p.p(y as u32) * n as f64)).sum();
+            eprintln!("verdict {name}: chi2 {x:.1} against {:.1}, rejected {rejected}", chi2_crit(3.0));
+            assert!(x < chi2_crit(3.0), "{name}: chi2 {x:.1}");
+            if name == "equal" {
+                assert_eq!(rejected, 0);
+            }
+        }
+    }
+
+    /// The draws of a draft read `q` and nothing else: over a sparse `q` only its candidates come out, in its
+    /// proportions, and a point mass is never drawn.
+    #[test]
+    fn a_draft_is_drawn_from_its_own_q() {
+        let q = q_sparse(&[5, 9, 2], &[0.0, 1.0, -1.0], 0.5).unwrap();
+        let mut s = Sampler { temp: 0.5, top_p: 1.0, state: 3 };
+        let mut c = [0u64; 10];
+        for _ in 0..100_000 {
+            let d = draw_draft(q.clone(), &mut s).unwrap();
+            assert_eq!(d.conf, q.conf());
+            c[d.token as usize] += 1;
+        }
+        let want = |x: u32| q.prob(x, x) * 100_000.0;
+        let x: f64 = [5u32, 9, 2].iter().map(|&t| (c[t as usize] as f64 - want(t)).powi(2) / want(t)).sum();
+        assert!(x < chi2_crit(2.0), "chi2 {x:.1}");
+        assert_eq!(c.iter().sum::<u64>(), c[5] + c[9] + c[2]);
+        assert!(draw_draft(DraftQ::Point, &mut s).is_err());
+    }
+
+    /// The settings and policies refused by name, and a target with no logits.
+    #[test]
+    fn what_sampled_decoding_refuses_is_named() {
+        assert!(refusal(&Sampler { temp: 0.0, top_p: 1.0, state: 0 }).unwrap().contains("greedy"));
+        assert!(refusal(&Sampler { temp: f32::NAN, top_p: 1.0, state: 0 }).unwrap().contains("finite"));
+        assert!(refusal(&Sampler { temp: 0.7, top_p: f32::INFINITY, state: 0 }).unwrap().contains("finite"));
+        assert_eq!(refusal(&Sampler { temp: 0.7, top_p: 0.9, state: 0 }), None);
+        assert!(policy_refusal(Policy::Auto(AutoK::METAL, Sources::HEAD)).unwrap().contains("bucket rule"));
+        assert_eq!(policy_refusal(Policy::Auto(AutoK::TUNED, Sources::HEAD)), None);
+        let m = crate::model::tests_support::tiny_model_kernel();
+        let mut cache = crate::lm::CausalLm::new_cache(&m);
+        let mut t = crate::decode::lm::LmTarget::new(&m, &mut cache, 0, &[]);
+        let mut s = Sampler { temp: 1.0, top_p: 1.0, state: 0 };
+        let e = decode_sampled(&mut t, &mut NoDraft, 1, &[1], 4, Policy::Auto(AutoK::METAL, Sources::HEAD), &mut s, &mut |_| true);
+        assert!(e.unwrap_err().to_string().contains("bucket rule"));
+    }
+
+    /// The tiny Qwen3 through [`crate::decode::lm::LmTarget`]: the plain sampled loop is the plain sampler token for
+    /// token, and a copy source in rows passes made of steps decodes, its cache back to the tokens fed.
+    #[test]
+    fn the_tiny_qwen_samples_through_the_engine() {
+        let m = crate::model::tests_support::tiny_model_kernel();
+        let prompt: Vec<u32> = [1u32, 5, 9, 2, 7, 5, 9, 2, 7, 5, 9].to_vec();
+        for seed in 0..4u64 {
+            let mut cache = crate::lm::CausalLm::new_cache(&m);
+            let mut t = crate::decode::lm::LmTarget::new(&m, &mut cache, 0, &[]).rows_by_steps(8);
+            let mut s = Sampler { temp: 1.0, top_p: 0.95, state: seed };
+            let g = generate_sampled(&mut t, &mut CopySource::new(CopyConfig::default(), 0), &prompt, 12, Policy::Fixed(3), &mut s).unwrap();
+            assert_eq!(g.tokens.len(), 12);
+            let mut cache = crate::lm::CausalLm::new_cache(&m);
+            let mut t = crate::decode::lm::LmTarget::new(&m, &mut cache, 0, &[]);
+            let mut s = Sampler { temp: 1.0, top_p: 0.95, state: seed };
+            let plain = generate_sampled(&mut t, &mut NoDraft, &prompt, 12, Policy::Plain, &mut s).unwrap();
+            let mut cache = crate::lm::CausalLm::new_cache(&m);
+            let mut s = Sampler { temp: 1.0, top_p: 0.95, state: seed };
+            // The engine reads the prompt but its last token, then steps that token: the same here.
+            let n = prompt.len();
+            crate::lm::CausalLm::prefill(&m, &prompt[..n - 1], &mut cache).unwrap();
+            let mut l = crate::lm::CausalLm::step(&m, prompt[n - 1], n - 1, &mut cache).unwrap();
+            let mut want = vec![];
+            for i in 0..12 {
+                let x = s.pick(&l.flatten_all().unwrap().to_dtype(candle_core::DType::F32).unwrap()).unwrap();
+                want.push(x);
+                l = crate::lm::CausalLm::step(&m, x, n + i, &mut cache).unwrap();
+            }
+            assert_eq!(plain.tokens, want, "seed {seed}");
+        }
+    }
+}

@@ -38,3 +38,10 @@ pub fn host_picks_margins(logits: &Tensor) -> Result<Vec<(u32, f32)>> {
         })
         .collect())
 }
+
+/// Row `i` of a logits tensor (`[rows, vocab]`, or `[vocab]` for row 0) on the host as f32: what sampled decoding
+/// reads of a row ([`super::Target::rows_logits`]).
+pub fn host_row(logits: &Tensor, i: usize) -> Result<Vec<f32>> {
+    let l = if logits.rank() == 1 { logits.unsqueeze(0)? } else { logits.clone() };
+    l.narrow(0, i, 1)?.to_dtype(DType::F32)?.to_device(&Device::Cpu)?.flatten_all()?.to_vec1::<f32>()
+}
