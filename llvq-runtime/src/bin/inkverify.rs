@@ -606,7 +606,7 @@ fn ident(o: &Opts) -> Result<()> {
 /// Back-to-back cost of the decode loop's own calls after a held context, nothing drained between calls:
 /// `--calls` one-row steps (`forward`, its pick on the host) against `--calls` passes of `t` rows through the
 /// several-row kernels (rings committed for one row after each, its picks on the host), arms rotated a round, one
-/// warm-up round dropped. Measurement only.
+/// warm-up round dropped. `--phases on` adds one pass an arm under the drained phase clock. Measurement only.
 fn steady(o: &Opts) -> Result<()> {
     let n: usize = o.one.get("ctx").map(String::as_str).unwrap_or("500").parse()?;
     let ts: Vec<usize> = o.one.get("rows").map(String::as_str).unwrap_or("2,4,8").split(',').map(str::parse).collect::<Result<_, _>>()?;
@@ -699,6 +699,37 @@ fn steady(o: &Opts) -> Result<()> {
             rows_ms.push(m);
         }
     }
+    // `--phases on`: after the timed rounds, one pass of `calls` calls an arm under the drained phase clock, ms a call
+    // by part. Each mark drains the device, so the parts attribute a call's time and their sum overstates it.
+    let mut phased = serde_json::Map::new();
+    if o.one.get("phases").map(String::as_str) == Some("on") {
+        for &(t, sh) in &arms {
+            set_ab(sh);
+            phases::start(&dev)?;
+            for c in 0..calls {
+                if t == 1 {
+                    let l = model.forward(&g[c..c + 1], &mut cache, false, false)?.logits;
+                    host_argmax(&l)?;
+                    phases::mark(&dev, phases::Phase::Readback)?;
+                } else {
+                    llvq_llm::inkling::set_defer_rows(true);
+                    let f = model.forward_rows_exact(&g[c..c + t], &mut cache);
+                    llvq_llm::inkling::set_defer_rows(false);
+                    host_argmax(&f?.logits)?;
+                    phases::mark(&dev, phases::Phase::Readback)?;
+                    cache.commit_rows(1)?;
+                    phases::mark(&dev, phases::Phase::CacheCopies)?;
+                }
+            }
+            let acc = phases::stop();
+            set_ab(base);
+            cache.rollback(&m0)?;
+            let parts: serde_json::Map<String, Value> =
+                phases::ALL.iter().zip(acc.iter()).map(|(p, s)| (p.name().to_string(), json!(s * 1e3 / calls as f64))).collect();
+            eprintln!("phases {}: {}", name(t, sh), serde_json::to_string(&parts)?);
+            phased.insert(name(t, sh), Value::Object(parts));
+        }
+    }
     let mut arms_out = serde_json::Map::new();
     for &(t, sh) in &arms {
         let k = name(t, sh);
@@ -710,7 +741,7 @@ fn steady(o: &Opts) -> Result<()> {
             median(&ms), median(&ratio), part("enc"), part("wait"), part("commit"));
         arms_out.insert(k, json!({"ms_median": median(&ms), "ratio_median": median(&ratio), "ratio_min": lo, "ratio_max": hi, "ratio_rounds": ratio}));
     }
-    let report = json!({"mode": "steady", "level": level, "load": lines, "ctx": n, "calls": calls, "rounds_timed": rows_ms.len(), "arms": arms_out});
+    let report = json!({"mode": "steady", "level": level, "load": lines, "ctx": n, "calls": calls, "rounds_timed": rows_ms.len(), "arms": arms_out, "phases": phased});
     std::fs::write(o.path("out")?, serde_json::to_string_pretty(&report)?)?;
     Ok(())
 }

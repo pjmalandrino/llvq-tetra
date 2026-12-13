@@ -227,8 +227,17 @@ kernel void attn_rows(
     for (uint i = tid; i < nvis; i += ATTN_TG) {
         uint j = lo + i;
         device const float *kp = kh + j * a.ks_p;
+        // The key loads issued eight at a time ahead of the chain (attn_row_u, the served one-row form since
+        // 2026-12-11); the fma chain is attn_row's, term for term.
         float acc = 0.0f;
-        for (uint c = 0; c < a.hd; c++) { acc = fma(Q[c], kp[c * a.ks_d], acc); }
+        uint c = 0;
+        for (; c + 8u <= a.hd; c += 8u) {
+            float k0 = kp[c * a.ks_d], k1 = kp[(c + 1u) * a.ks_d], k2 = kp[(c + 2u) * a.ks_d], k3 = kp[(c + 3u) * a.ks_d];
+            float k4 = kp[(c + 4u) * a.ks_d], k5 = kp[(c + 5u) * a.ks_d], k6 = kp[(c + 6u) * a.ks_d], k7 = kp[(c + 7u) * a.ks_d];
+            acc = fma(Q[c], k0, acc); acc = fma(Q[c + 1u], k1, acc); acc = fma(Q[c + 2u], k2, acc); acc = fma(Q[c + 3u], k3, acc);
+            acc = fma(Q[c + 4u], k4, acc); acc = fma(Q[c + 5u], k5, acc); acc = fma(Q[c + 6u], k6, acc); acc = fma(Q[c + 7u], k7, acc);
+        }
+        for (; c < a.hd; c++) { acc = fma(Q[c], kp[c * a.ks_d], acc); }
         float s = acc * a.scale;
         uint d = pos - j;
         float b = d < a.extent ? rh[d] : 0.0f;
