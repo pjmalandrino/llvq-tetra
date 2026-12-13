@@ -11,3 +11,12 @@ which is not how the option is tested elsewhere. No server started and no figure
 
 The job script now asks `inkrun` for its usage and looks for `--fold-packs` there. Nothing else changes: same arms,
 same prompts, same rules, same predictions. Cost of the stopped job: about $0.02 (*computed*, 31 s at 1.80 $/h).
+
+## E2. The second submission stopped at the same preflight line, for a fault of the correction
+
+Job 6b1ef42ecc12545d6566faed ran 20 seconds after 903 seconds of scheduling and stopped with the same message.
+The correction of E1 piped `inkrun usage` into `grep`: `inkrun` exits non-zero after printing its usage, and the job
+runs under `pipefail`, so the pipe reported that exit whatever `grep` found. The check now captures the usage first,
+as the script already did for `llvq serve --help`, and prints the first bytes of what it read if the option is
+missing. No server started and no figure was read. Cost: about $0.01 (*computed*, 20 s at 1.80 $/h). Nothing else
+changes.
