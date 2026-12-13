@@ -248,6 +248,11 @@ pub struct GenOut {
     /// The Mac's fixed-k loop with `LLVQ_SPEC_PHASES` set (a measurement mode; the device drained at each boundary):
     /// seconds in the verify call and its read back, the ring commit, the drafter's append.
     pub parts: [f64; 3],
+    /// Sampled decoding with the phases timed ([`super::phases`], `llvq serve --sampled-phases on`): every pass's
+    /// seconds a phase, in the order of `pass_log`; empty otherwise.
+    pub phases: Vec<super::phases::Phases>,
+    /// Sampled decoding: how the acceptance tests were decided ([`super::card::RowCounts`]).
+    pub row_counts: super::card::RowCounts,
     /// Whether a stop token ended the generation (else `max_new` did, or the sink).
     pub stopped: bool,
     /// Whether the sink of [`super::decode_stream`] stopped the generation.

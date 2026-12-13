@@ -19,10 +19,12 @@
 //! auto loop, any target), and the Qwen drafter model of `specrun` ([`crate::speculative`]).
 
 pub mod auto;
+pub mod card;
 pub mod copy;
 pub mod engine;
 pub mod fixed;
 pub mod lm;
+pub mod phases;
 pub mod pick;
 pub mod sample;
 
@@ -32,9 +34,32 @@ pub use auto::{AutoK, AutoRule, Calibrated, GenOut, Sources};
 pub use pick::{first_max, host_picks, host_picks_margins};
 pub use sample::{decode_sampled, generate_sampled, Draft, DraftQ};
 
-/// Row `i`'s logits of a rows pass on the host, f32, one a vocabulary entry: what the judge of a sampled rows pass
-/// reads ([`Target::rows_logits`]), each row read when asked.
-pub type RowLogits<'a> = &'a mut dyn FnMut(usize) -> Result<Vec<f32>>;
+/// The rows of a sampled rows pass as the judge reads them ([`Target::rows_logits`]): row `i`'s logits on the host,
+/// f32, one a vocabulary entry, each row read when asked; and, on a target that computes them, the card's statistics
+/// of the rows ([`card::RowStats`]), from which the acceptance test of a draft is decided without reading its row.
+/// Every closure `FnMut(usize) -> Result<Vec<f32>>` is a source with no statistics.
+pub trait RowSource {
+    /// Row `i`'s logits.
+    fn row(&mut self, i: usize) -> Result<Vec<f32>>;
+    /// How the judge reads `p` at a drafted token: on the host by default ([`card::CardMode::Host`]).
+    fn row_p(&self) -> card::CardMode {
+        card::CardMode::Host
+    }
+    /// The statistics of rows `0..xs.len()`, `xs[i]` the token drafted after row `i`, at temperature `temp`: one
+    /// launch for every row. Called only when [`Self::row_p`] is not `Host`.
+    fn stats(&mut self, _xs: &[u32], _temp: f32) -> Result<Vec<card::RowStats>> {
+        candle_core::bail!("this target computes no statistics of its rows")
+    }
+}
+
+impl<F: FnMut(usize) -> Result<Vec<f32>>> RowSource for F {
+    fn row(&mut self, i: usize) -> Result<Vec<f32>> {
+        self(i)
+    }
+}
+
+/// The rows of a sampled rows pass, as the judge reads them.
+pub type RowLogits<'a> = &'a mut dyn RowSource;
 
 /// The gate of a sampled rows pass ([`Target::rows_logits`]): reads the rows it needs and returns `(a, c)`, `a` drafts
 /// kept and the first `c` rows committed, as the token gate of [`Target::rows`] does.

@@ -12,6 +12,7 @@
 //! and compares it with this constant; a test here checks each row against the parsers and [`defaults`].
 
 use super::{ServedSpec, SpecRows, SpecRule};
+use crate::decode::card::CardMode;
 
 /// The build a door runs on, as the server's `Backend` names it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -92,6 +93,19 @@ pub struct Defaults {
     pub attn_q8: bool,
     pub p1: u32,
     pub spec: ServedSpec,
+    pub sampled: SampledCard,
+}
+
+/// Speculative sampling's three levers of `llvq serve` (`--sampled-phases`, `--sampled-head-q`, `--sampled-row-p`),
+/// all off by default: the phases of each pass timed on the host and logged a line an answer
+/// ([`crate::decode::phases`]); the head's `q` drawn on the card; the acceptance tests decided from the card's
+/// statistics of the rows ([`crate::decode::card`]). `check` runs the card's form and the host's and refuses a
+/// difference: a card job's gate, not a served form.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct SampledCard {
+    pub phases: bool,
+    pub head_q: CardMode,
+    pub row_p: CardMode,
 }
 
 /// The options [`defaults`] gives the bench another default than the server, by flag: `inkrun` runs BF16 attention
@@ -109,6 +123,7 @@ pub fn defaults(door: Door, build: Build, fused: bool) -> Defaults {
         attn_q8: cuda_fused && ATTN_Q8_SERVED_ON_CUDA,
         p1: 0,
         spec: ServedSpec::SERVED,
+        sampled: SampledCard::default(),
     };
     match door {
         Door::Serve => served,
@@ -123,7 +138,7 @@ pub fn defaults(door: Door, build: Build, fused: bool) -> Defaults {
 
 /// One row of the options table of `llvq-runtime/README.md`: the flag, its values, its default as the README says
 /// it. The first value in backticks of the default is what [`defaults`] gives on CUDA under the fused stack.
-pub const SERVE_OPTIONS: [(&str, &str, &str); 8] = [
+pub const SERVE_OPTIONS: [(&str, &str, &str); 11] = [
     ("--speculative", "`on`, `off`", "`on` where the load can (CUDA, fused stack, a drafter named), else the plain loop, named in the log"),
     ("--speculative-sampling", "`on`, `off`", "`on`, where the speculative loop is on"),
     ("--spec-rows", "`wide`, `shared`", "`wide` (`SpecRows::SERVED`)"),
@@ -132,6 +147,9 @@ pub const SERVE_OPTIONS: [(&str, &str, &str); 8] = [
     ("--attn-q8", "`on`, `off`", "`on` on CUDA under the fused stack, `off` (BF16) on every other load"),
     ("--p1", "`none`, `five`", "`none`"),
     ("--attn-window", "`full`, `narrow`", "`full`; hidden, `narrow` on Metal under the fused stack only"),
+    ("--sampled-phases", "`on`, `off`", "`off`; `on` logs the host time of each phase of the sampled passes, an answer a line"),
+    ("--sampled-head-q", "`host`, `card`, `check`", "`host`; `card` draws the head's q on the card (the same distribution, another draft a seed)"),
+    ("--sampled-row-p", "`host`, `card`, `check`", "`host`; `card` decides the acceptance tests from the card's sums of the rows at top_p 1 (the same tokens a seed)"),
 ];
 
 /// `full` or `narrow`; any other value refused by name.
@@ -204,6 +222,25 @@ pub fn parse_device_pick(v: &str) -> Result<bool, String> {
     }
 }
 
+/// `on` or `off` for `--sampled-phases`; any other value refused by name.
+pub fn parse_sampled_phases(v: &str) -> Result<bool, String> {
+    match v {
+        "on" => Ok(true),
+        "off" => Ok(false),
+        o => Err(format!("--sampled-phases {o:?}: on or off")),
+    }
+}
+
+/// `host`, `card` or `check` for `--sampled-head-q`; any other value refused by name.
+pub fn parse_sampled_head_q(v: &str) -> Result<CardMode, String> {
+    CardMode::parse(v).ok_or_else(|| format!("--sampled-head-q {v:?}: host, card or check"))
+}
+
+/// `host`, `card` or `check` for `--sampled-row-p`; any other value refused by name.
+pub fn parse_sampled_row_p(v: &str) -> Result<CardMode, String> {
+    CardMode::parse(v).ok_or_else(|| format!("--sampled-row-p {v:?}: host, card or check"))
+}
+
 /// What `--spec-rule` sets: the auto rule of the speculative loop ([`SpecRule`]), `tuned` (the published rule) or
 /// `steady` (the same, the first step after the prompt not priced). Both keep the tokens. Any other value refused by
 /// name.
@@ -223,6 +260,9 @@ pub struct Asked {
     pub spec_rows: Option<String>,
     pub device_pick: Option<String>,
     pub spec_rule: Option<String>,
+    pub sampled_phases: Option<String>,
+    pub sampled_head_q: Option<String>,
+    pub sampled_row_p: Option<String>,
 }
 
 /// The Inkling 2 options of one process, parsed and checked against the build: what was asked, `None` (or the
@@ -238,6 +278,9 @@ pub struct InkOptions {
     pub spec_rows: Option<SpecRows>,
     pub device_pick: Option<bool>,
     pub spec_rule: Option<SpecRule>,
+    pub sampled_phases: Option<bool>,
+    pub sampled_head_q: Option<CardMode>,
+    pub sampled_row_p: Option<CardMode>,
 }
 
 fn parse<T>(v: &Option<String>, f: impl Fn(&str) -> Result<T, String>) -> Result<Option<T>, String> {
@@ -287,7 +330,33 @@ impl InkOptions {
         let spec_rule = parse(&a.spec_rule, parse_spec_rule)?;
         on_cuda(spec_rule.is_some(), "--spec-rule: the speculative loop runs on CUDA only")?;
         not_off(spec_rule.is_some(), "--spec-rule with --speculative off: the plain loop has no rule")?;
-        Ok(InkOptions { window, speculative: spec, sampling, attn_q8, p1, spec_rows, device_pick, spec_rule })
+        let sampled_phases = parse(&a.sampled_phases, parse_sampled_phases)?;
+        let sampled_head_q = parse(&a.sampled_head_q, parse_sampled_head_q)?;
+        let sampled_row_p = parse(&a.sampled_row_p, parse_sampled_row_p)?;
+        for (given, flag) in [
+            (sampled_phases.is_some(), "--sampled-phases"),
+            (sampled_head_q.is_some(), "--sampled-head-q"),
+            (sampled_row_p.is_some(), "--sampled-row-p"),
+        ] {
+            on_cuda(given, &format!("{flag}: speculative sampling runs on CUDA only"))?;
+            not_off(given, &format!("{flag} with --speculative off: the plain loop samples one token a step"))?;
+            if given && sampling == Some(false) {
+                return Err(format!("{flag} with --speculative-sampling off: sampled answers take one token a step"));
+            }
+        }
+        Ok(InkOptions {
+            window,
+            speculative: spec,
+            sampling,
+            attn_q8,
+            p1,
+            spec_rows,
+            device_pick,
+            spec_rule,
+            sampled_phases,
+            sampled_head_q,
+            sampled_row_p,
+        })
     }
 
     /// The options `inkrun` shares with the server, by the same parsers: `--attn-window`, `--attn-q8`,
@@ -301,6 +370,9 @@ impl InkOptions {
             ("--p1", &a.p1),
             ("--spec-rows", &a.spec_rows),
             ("--spec-rule", &a.spec_rule),
+            ("--sampled-phases", &a.sampled_phases),
+            ("--sampled-head-q", &a.sampled_head_q),
+            ("--sampled-row-p", &a.sampled_row_p),
         ];
         if let Some((k, _)) = foreign.iter().find(|(_, v)| v.is_some()) {
             return Err(format!("{k}: an option of llvq serve, not of the bench"));
@@ -329,7 +401,26 @@ impl InkOptions {
         if self.sampling == Some(true) {
             v.push("--speculative-sampling on");
         }
+        if self.sampled_phases.is_some() {
+            v.push("--sampled-phases");
+        }
+        if self.sampled_head_q.is_some() {
+            v.push("--sampled-head-q");
+        }
+        if self.sampled_row_p.is_some() {
+            v.push("--sampled-row-p");
+        }
         v
+    }
+
+    /// Speculative sampling's levers: each option asked, else the field of [`defaults`] (all off).
+    pub fn sampled(&self) -> SampledCard {
+        let d = defaults(Door::Serve, Build::Cuda, true).sampled;
+        SampledCard {
+            phases: self.sampled_phases.unwrap_or(d.phases),
+            head_q: self.sampled_head_q.unwrap_or(d.head_q),
+            row_p: self.sampled_row_p.unwrap_or(d.row_p),
+        }
     }
 
     /// The speculative loop's form at `door`: each option asked, else the field of [`defaults`].
@@ -426,6 +517,7 @@ impl InkOptions {
                 speculative: self.speculative_for(build, fused, true)?.0,
                 sampling: self.sampling_on(),
                 spec: self.spec(door),
+                sampled: self.sampled(),
             },
             Door::Bench => Resolved {
                 window: self.window,
@@ -435,6 +527,7 @@ impl InkOptions {
                 speculative: self.speculative.unwrap_or(d.speculative),
                 sampling: self.sampling.unwrap_or(d.sampling),
                 spec: self.spec(door),
+                sampled: d.sampled,
             },
         })
     }
@@ -510,6 +603,8 @@ pub struct Resolved {
     pub speculative: bool,
     pub sampling: bool,
     pub spec: ServedSpec,
+    /// Speculative sampling's levers.
+    pub sampled: SampledCard,
 }
 
 impl Resolved {
@@ -517,7 +612,7 @@ impl Resolved {
     pub fn line(&self) -> String {
         let onoff = |b: bool| if b { "on" } else { "off" };
         format!(
-            "options: attention window {}, attention {}, phase 1 {}, speculative {} (sampled answers {}), rows kernels {}, greedy picks {}, auto rule {}",
+            "options: attention window {}, attention {}, phase 1 {}, speculative {} (sampled answers {}), rows kernels {}, greedy picks {}, auto rule {}, sampled phases {}, sampled head q {}, sampled rows p {}",
             self.window.label(),
             if self.attn_q8 { "int8 g64" } else { "BF16" },
             p1_label(self.p1),
@@ -525,7 +620,10 @@ impl Resolved {
             onoff(self.sampling),
             self.spec.rows.name(),
             if self.spec.device_pick { "on the card" } else { "on the host" },
-            self.spec.rule.name()
+            self.spec.rule.name(),
+            onoff(self.sampled.phases),
+            self.sampled.head_q.name(),
+            self.sampled.row_p.name()
         )
     }
 
@@ -564,6 +662,9 @@ mod tests {
                     "--attn-q8" => parse_attn_q8(v).is_ok(),
                     "--p1" => parse_p1(v).is_ok(),
                     "--attn-window" => parse_attn_window(v).is_ok(),
+                    "--sampled-phases" => parse_sampled_phases(v).is_ok(),
+                    "--sampled-head-q" => parse_sampled_head_q(v).is_ok(),
+                    "--sampled-row-p" => parse_sampled_row_p(v).is_ok(),
                     f => panic!("{f}: a row with no parser"),
                 }
             };
@@ -579,6 +680,9 @@ mod tests {
                 "--attn-q8" => onoff(d.attn_q8).to_string(),
                 "--p1" => p1_label(d.p1),
                 "--attn-window" => d.window.label().to_string(),
+                "--sampled-phases" => onoff(d.sampled.phases).to_string(),
+                "--sampled-head-q" => d.sampled.head_q.name().to_string(),
+                "--sampled-row-p" => d.sampled.row_p.name().to_string(),
                 _ => unreachable!(),
             };
             let first = default.split('`').nth(1).expect("a default names its value in backticks");
@@ -603,7 +707,10 @@ mod tests {
             if s.speculative != r.speculative {
                 differ.push("--speculative");
             }
-            assert_eq!((s.window, s.sampling, s.p1, s.spec.rows, s.spec.rule), (r.window, r.sampling, r.p1, r.spec.rows, r.spec.rule));
+            assert_eq!(
+                (s.window, s.sampling, s.p1, s.spec.rows, s.spec.rule, s.sampled),
+                (r.window, r.sampling, r.p1, r.spec.rows, r.spec.rule, r.sampled)
+            );
             for d in &differ {
                 assert!(BENCH_DEPARTS.contains(d), "{d} departs on {b:?} {fused} and is not named");
             }
@@ -660,9 +767,50 @@ mod tests {
         let r = InkOptions::default().resolve(Door::Serve, Build::Cuda, true).unwrap();
         assert_eq!(
             r.line(),
-            "options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned"
+            "options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, sampled phases off, sampled head q host, sampled rows p host"
         );
         let m = InkOptions::default().resolve(Door::Serve, Build::Metal, true).unwrap();
         assert!(m.line().contains("attention BF16") && m.line().contains("speculative off"), "{}", m.line());
+    }
+
+    /// Speculative sampling's three levers: off by default, parsed by name, refused off CUDA, with the loop off and
+    /// with sampled answers one token a step, and named in the resolved line and among the loop's options.
+    #[test]
+    fn the_sampled_levers_are_off_by_default_and_refused_where_they_cannot_run() {
+        let none = InkOptions::of(&Asked::default(), Build::Cuda).unwrap();
+        assert_eq!(none.sampled(), SampledCard::default());
+        assert_eq!(SampledCard::default(), SampledCard { phases: false, head_q: CardMode::Host, row_p: CardMode::Host });
+        let a = Asked {
+            sampled_phases: Some("on".into()),
+            sampled_head_q: Some("card".into()),
+            sampled_row_p: Some("check".into()),
+            ..Asked::default()
+        };
+        let o = InkOptions::of(&a, Build::Cuda).unwrap();
+        assert_eq!(o.sampled(), SampledCard { phases: true, head_q: CardMode::Card, row_p: CardMode::Check });
+        let r = o.resolve(Door::Serve, Build::Cuda, true).unwrap();
+        assert!(r.line().ends_with("sampled phases on, sampled head q card, sampled rows p check"), "{}", r.line());
+        assert_eq!(o.spec_asked(), vec!["--sampled-phases", "--sampled-head-q", "--sampled-row-p"]);
+        for (flag, a) in [
+            ("--sampled-phases", Asked { sampled_phases: Some("yes".into()), ..Asked::default() }),
+            ("--sampled-head-q", Asked { sampled_head_q: Some("gpu".into()), ..Asked::default() }),
+            ("--sampled-row-p", Asked { sampled_row_p: Some("Card".into()), ..Asked::default() }),
+        ] {
+            assert!(InkOptions::of(&a, Build::Cuda).unwrap_err().contains(flag), "{flag}");
+        }
+        let one = |k: &str| match k {
+            "phases" => Asked { sampled_phases: Some("off".into()), ..Asked::default() },
+            "head" => Asked { sampled_head_q: Some("host".into()), ..Asked::default() },
+            _ => Asked { sampled_row_p: Some("host".into()), ..Asked::default() },
+        };
+        for k in ["phases", "head", "rows"] {
+            assert!(InkOptions::of(&one(k), Build::Metal).unwrap_err().contains("CUDA only"), "{k}");
+            let off = Asked { speculative: Some("off".into()), ..one(k) };
+            assert!(InkOptions::of(&off, Build::Cuda).unwrap_err().contains("--speculative off"), "{k}");
+            let plain = Asked { speculative_sampling: Some("off".into()), ..one(k) };
+            assert!(InkOptions::of(&plain, Build::Cuda).unwrap_err().contains("--speculative-sampling off"), "{k}");
+            assert!(InkOptions::of_bench(&one(k)).unwrap_err().contains("not of the bench"), "{k}");
+        }
+        assert_eq!(InkOptions::default().resolve(Door::Bench, Build::Cuda, true).unwrap().sampled, SampledCard::default());
     }
 }

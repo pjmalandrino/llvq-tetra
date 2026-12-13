@@ -262,6 +262,9 @@ with `options:`. A test compares this table with that file.
 | `--attn-q8` | `on`, `off` | `on` on CUDA under the fused stack, `off` (BF16) on every other load |
 | `--p1` | `none`, `five` | `none` |
 | `--attn-window` | `full`, `narrow` | `full`; hidden, `narrow` on Metal under the fused stack only |
+| `--sampled-phases` | `on`, `off` | `off`; `on` logs the host time of each phase of the sampled passes, an answer a line |
+| `--sampled-head-q` | `host`, `card`, `check` | `host`; `card` draws the head's q on the card (the same distribution, another draft a seed) |
+| `--sampled-row-p` | `host`, `card`, `check` | `host`; `card` decides the acceptance tests from the card's sums of the rows at top_p 1 (the same tokens a seed) |
 
 Three options choose how the speculative loop runs, on CUDA only, and are refused by name with `--speculative off`,
 on another build, or on a load that falls back to the plain loop (no drafter, the `candle` stack). Each keeps the tokens of one step a token; they change time only. Their defaults are
@@ -277,6 +280,23 @@ on another build, or on a load that falls back to the plain loop (no drafter, th
   priced in steady state (the step after the prompt, slower than the rest, is not priced). `STEADY` read x0.986 to
   x1.012 of `TUNED` served, so it is not the default. A sampled answer under `STEADY` takes the same pricing only:
   whether a plain step is priced reads the pass's position, never a drawn token, so it cannot bias the distribution.
+
+Three options time and move the work of speculative sampling, on CUDA only, each off by default and refused by name
+with `--speculative off`, with `--speculative-sampling off`, on another build, or on a load that falls back to the
+plain loop (`llvq-llm/src/decode/card.rs` and `phases.rs`). None is a served form yet: each is measured first.
+
+- `llvq serve --sampled-phases on|off`: the host time of each phase of every sampled pass (the drafter's forward, its
+  `q`, the read of the rows, the acceptance tests, the residual draw), logged a line an answer
+  (`sampled phases: ...`). Host timers around the existing code: the tokens do not change.
+- `llvq serve --sampled-head-q host|card|check`: the head's `q` drawn on the card (`card`), 40 bytes read back a draft
+  instead of a row of 200,058 logits and the host's softmax. The card's `q` is integer weights of the softcapped
+  softmax, exact; a draft is drawn from it and tested against it, so the answers keep the plain sampler's distribution,
+  but a seed gives another draft than the host's `q`. `check` also reads the weights back and replays the draw on the
+  host, and refuses a difference.
+- `llvq serve --sampled-row-p host|card|check`: each acceptance test decided from the card's sums of the drafted rows
+  where their bounds decide it, the row read otherwise (`card`), at `top_p` 1 or more only; under a nucleus every row
+  is read on the host. The tokens are those of `host` for a seed; the `ln p` of a draft so accepted is estimated from
+  the bounds. `check` reads every row and refuses a decision of the bounds the host does not make.
 
 Two more options choose how Inkling 2 computes on CUDA, under the fused stack. Each works with and without
 `--speculative on`, and each is refused by name on a load that cannot run it (a Metal or CPU build, the `candle`

@@ -50,6 +50,9 @@ struct Cli {
     cmd: Option<Cmd>,
 }
 
+// The command line is parsed once a process: the size of its largest variant (`serve`, every option a string) costs
+// nothing worth a box.
+#[allow(clippy::large_enum_variant)]
 #[derive(Subcommand)]
 enum Cmd {
     /// Start the server on LLVQ_HOST.
@@ -122,6 +125,23 @@ enum Cmd {
         /// Both keep the tokens. Default: the served rule, named in the log.
         #[arg(long = "spec-rule", value_name = "tuned|steady")]
         spec_rule: Option<String>,
+        /// Inkling 2 on CUDA, speculative sampling: log the host time of
+        /// each phase of the sampled passes, a line an answer (on). The
+        /// tokens do not change. Default off.
+        #[arg(long = "sampled-phases", value_name = "on|off")]
+        sampled_phases: Option<String>,
+        /// Inkling 2 on CUDA, speculative sampling: draw the head's q on the
+        /// card (card), or on the host (host); check runs the card's draw
+        /// and replays it on the host. The same distribution, another draft
+        /// for a seed. Default host.
+        #[arg(long = "sampled-head-q", value_name = "host|card|check")]
+        sampled_head_q: Option<String>,
+        /// Inkling 2 on CUDA, speculative sampling: decide the acceptance
+        /// tests from the card's sums of the rows where they decide them, at
+        /// top_p 1 or more (card); check decides on both and refuses a
+        /// difference. The same tokens for a seed. Default host.
+        #[arg(long = "sampled-row-p", value_name = "host|card|check")]
+        sampled_row_p: Option<String>,
     },
     /// Download a model of the library, check its size and sha256, register it.
     Pull {
@@ -654,11 +674,26 @@ fn main() -> anyhow::Result<()> {
             spec_rows,
             device_pick,
             spec_rule,
+            sampled_phases,
+            sampled_head_q,
+            sampled_row_p,
         }) => serve(
             &local,
             prefix_cache.as_deref(),
             prefix_cache_max.as_deref(),
-            llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule },
+            llvq_runtime::inkling::Asked {
+                attn_window,
+                speculative,
+                speculative_sampling,
+                attn_q8,
+                p1,
+                spec_rows,
+                device_pick,
+                spec_rule,
+                sampled_phases,
+                sampled_head_q,
+                sampled_row_p,
+            },
         ),
         Some(Cmd::Pull { model, from }) => pull(&client, &model, from),
         Some(Cmd::Run { model, prompt, think, verbose, temperature, keepalive }) => {
@@ -732,6 +767,9 @@ mod ink_options_tests {
             spec_rows: get("spec-rows"),
             device_pick: get("device-pick"),
             spec_rule: get("spec-rule"),
+            sampled_phases: get("sampled-phases"),
+            sampled_head_q: get("sampled-head-q"),
+            sampled_row_p: get("sampled-row-p"),
         }
     }
 
@@ -742,12 +780,36 @@ mod ink_options_tests {
     fn the_three_doors_resolve_the_same_defaults() {
         use clap::Parser;
         use llvq_llm::inkling::options::{defaults, Door};
-        let Some(Cmd::Serve { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, .. }) =
-            Cli::try_parse_from(["llvq", "serve"]).unwrap().cmd
+        let Some(Cmd::Serve {
+            attn_window,
+            speculative,
+            speculative_sampling,
+            attn_q8,
+            p1,
+            spec_rows,
+            device_pick,
+            spec_rule,
+            sampled_phases,
+            sampled_head_q,
+            sampled_row_p,
+            ..
+        }) = Cli::try_parse_from(["llvq", "serve"]).unwrap().cmd
         else {
             panic!("llvq serve parses as Serve")
         };
-        let asked = llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule };
+        let asked = llvq_runtime::inkling::Asked {
+            attn_window,
+            speculative,
+            speculative_sampling,
+            attn_q8,
+            p1,
+            spec_rows,
+            device_pick,
+            spec_rule,
+            sampled_phases,
+            sampled_head_q,
+            sampled_row_p,
+        };
         for (b, fused) in [(Backend::Cuda, true), (Backend::Cuda, false), (Backend::Metal, true), (Backend::Metal, false), (Backend::Cpu, false)] {
             let serve = ink_settings(&asked, b).unwrap();
             assert_eq!(serve, llvq_runtime::inkling::InkOptions::default(), "clap gives no default of its own");

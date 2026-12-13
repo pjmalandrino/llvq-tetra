@@ -139,13 +139,14 @@ impl Target for CudaTarget<'_> {
         }
     }
 
-    /// The rows step of [`Target::rows`], each row read to the host only when the judge asks for it.
+    /// The rows step of [`Target::rows`], each row read to the host only when the judge asks for it, and under
+    /// [`super::Levers::sampled_row_p`] the drafted rows' statistics computed on the card ([`CardRows`]).
     fn rows_logits(&mut self, rows: &[u32], taps: bool, judge: decode::Judge) -> Result<(usize, Option<Tensor>)> {
         let visits: &[usize] = if taps { &TAP_VISITS } else { &[] };
         let f = self.model.forward_rows(rows, self.cache, visits)?;
         let (a, c) = {
-            let mut row = |i: usize| host_row(&f.logits, i);
-            judge(&mut row)?
+            let mut src = CardRows { logits: &f.logits, mode: self.model.levers().sampled_row_p };
+            judge(&mut src)?
         };
         check_gate(a, c, rows.len())?;
         let kept = if taps { Some(rows_taps(&f.taps, &f.normed)?.narrow(0, 0, c)?) } else { None };
@@ -171,6 +172,28 @@ impl Target for CudaTarget<'_> {
 
     fn now(&self) -> f64 {
         self.t0.elapsed().as_secs_f64()
+    }
+}
+
+/// The rows of a sampled rows pass on CUDA: each row read to the host when asked, and under `mode` (lever
+/// [`super::Levers::sampled_row_p`]) the drafted rows' statistics in one launch of `hq_rowstats`
+/// ([`super::headq_cuda::card_row_stats`]).
+struct CardRows<'a> {
+    logits: &'a Tensor,
+    mode: decode::card::CardMode,
+}
+
+impl decode::RowSource for CardRows<'_> {
+    fn row(&mut self, i: usize) -> Result<Vec<f32>> {
+        host_row(self.logits, i)
+    }
+
+    fn row_p(&self) -> decode::card::CardMode {
+        self.mode
+    }
+
+    fn stats(&mut self, xs: &[u32], temp: f32) -> Result<Vec<decode::card::RowStats>> {
+        super::headq_cuda::card_row_stats(self.logits, xs, temp)
     }
 }
 
@@ -215,7 +238,7 @@ impl DraftSource<CudaTarget<'_>> for CudaHead<'_> {
 
     fn begin(&mut self, t: &mut CudaTarget<'_>, anchor: u32) -> Result<()> {
         let d = &mut *self.drafter;
-        with_fns(t.model, |f| d.start_chain(f, anchor))
+        decode::phases::timed(decode::phases::Phase::DraftForward, || with_fns(t.model, |f| d.start_chain(f, anchor)))
     }
 
     fn next(&mut self, t: &mut CudaTarget<'_>) -> Result<(u32, f32)> {
@@ -377,10 +400,13 @@ impl Inkling {
         // (`decode::sample`), which decides each draft before its draw.
         let spec = self.served_spec().sampled();
         let auto = spec.rule.auto();
-        self.with_spec(spec, || {
+        // Speculative sampling's card levers ([`super::Levers::sampled_head_q`], `sampled_row_p`): the head's `q` is
+        // the drafter's to compute, so it is told; the rows' `p` is read by [`CardRows`] from the levers.
+        drafter.set_card_q(self.levers().sampled_head_q);
+        let r = self.with_spec(spec, || {
             decode::decode_sampled(
                 &mut CudaTarget::new(self, cache, stop),
-                &mut CudaHead::new(drafter),
+                &mut CudaHead::new(&mut *drafter),
                 first,
                 text,
                 max_new,
@@ -388,7 +414,9 @@ impl Inkling {
                 s,
                 sink,
             )
-        })
+        });
+        drafter.set_card_q(decode::card::CardMode::Host);
+        r
     }
 
     /// Plain greedy decoding: the prompt, then one served one-row step a token, up to `max_new` tokens or a token of

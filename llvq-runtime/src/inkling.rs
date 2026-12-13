@@ -418,6 +418,10 @@ struct InklingLm {
     drafter: DraftSlot,
     /// Whether sampled answers decode speculatively when the drafter is there (`--speculative-sampling`).
     sampling: bool,
+    /// Speculative sampling's levers (`--sampled-phases`, `--sampled-head-q`, `--sampled-row-p`): the phases are
+    /// timed and logged here, the card levers are the model's.
+    #[cfg_attr(not(llvq_cuda), allow(dead_code))]
+    sampled: llvq_llm::inkling::options::SampledCard,
 }
 
 impl TurnLm for InklingLm {
@@ -500,8 +504,17 @@ impl TurnLm for InklingLm {
         sink: &mut dyn FnMut(&[u32]) -> bool,
     ) -> anyhow::Result<bool> {
         let d = self.drafter.as_mut().ok_or_else(|| anyhow::anyhow!("decode_sampled without a drafter"))?;
-        let g = self.model.decode_served_spec_sampled(&mut self.cache, d.as_mut(), first, text, max_new, stop, sampler, sink)?;
+        llvq_llm::decode::phases::enable(self.sampled.phases);
+        let g = self.model.decode_served_spec_sampled(&mut self.cache, d.as_mut(), first, text, max_new, stop, sampler, sink);
+        llvq_llm::decode::phases::enable(false);
+        let g = g?;
         eprintln!("llvq: {}", sampled_line(&g));
+        if self.sampled.phases {
+            eprintln!("llvq: {}", llvq_llm::decode::phases::line(&g.phases, g.decode_s));
+        }
+        if self.sampled != llvq_llm::inkling::options::SampledCard::default() {
+            eprintln!("llvq: {}", sampled_rows_line(&g.row_counts));
+        }
         Ok(g.stopped)
     }
 }
@@ -510,6 +523,16 @@ impl TurnLm for InklingLm {
 /// first, the stop token left out ([`sampled_line`]'s figure for the other path).
 fn plain_sampled_line(picks: usize, lp_sum: f64, lp_n: usize, s: f64) -> String {
     format!("plain sampling: {picks} picks, mean ln p {:.5} over {lp_n} tokens, {s:.3} s", lp_sum / lp_n.max(1) as f64)
+}
+
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
+/// The server's log line of how one sampled answer's acceptance tests were decided, under speculative sampling's
+/// levers: on the card's bounds, read because the bounds straddled the uniform, on the host.
+fn sampled_rows_line(c: &llvq_llm::decode::card::RowCounts) -> String {
+    format!(
+        "sampled rows: tests decided on the card {} accepted {} rejected, straddled {}, on the host {}",
+        c.card_accept, c.card_reject, c.straddled, c.host
+    )
 }
 
 #[cfg_attr(not(llvq_cuda), allow(dead_code))]
@@ -1106,6 +1129,16 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store, ink: &InkOptions
     if drafter.is_none() {
         spec_options_without_loop(&ink.spec_asked(), &plain_why).map_err(anyhow::Error::msg)?;
     }
+    let sampled = ink.sampled();
+    if drafter.is_some() && sampled != llvq_llm::inkling::options::SampledCard::default() {
+        model.set_sampled_card(sampled.head_q, sampled.row_p)?;
+        first.push(format!(
+            "speculative sampling: phases {}, head q on the {}, rows p on the {}",
+            if sampled.phases { "timed" } else { "untimed" },
+            sampled.head_q.name(),
+            sampled.row_p.name()
+        ));
+    }
     if narrow {
         llvq_llm::inkling::layers::set_window_scores(true);
         first.push("attention: the sliding layers score the keys of their window only (--attn-window narrow, class B)".into());
@@ -1123,7 +1156,7 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store, ink: &InkOptions
     for l in &lines {
         eprintln!("llvq: {name}: {l}");
     }
-    let lm = InklingLm { cache: model.new_cache(), model, drafter, sampling: ink.sampling_on() };
+    let lm = InklingLm { cache: model.new_cache(), model, drafter, sampling: ink.sampling_on(), sampled };
     let config = path.file_name().map(|f| f.to_string_lossy().into_owned());
     Ok(InkEngine::with_prefix(lm, chat, local.context.unwrap_or(DEFAULT_CONTEXT), backend.label(), config, prefix))
 }
