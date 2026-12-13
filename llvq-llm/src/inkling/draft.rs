@@ -210,6 +210,9 @@ pub struct Drafter {
     pub(super) chain: Option<DraftRun>,
     /// This context's number ([`next_context`]).
     seq: u64,
+    /// Where a sampled draft's `q` is computed and drawn ([`crate::decode::card`], lever
+    /// [`super::Levers::sampled_head_q`]): the host by default.
+    pub(super) card_q: crate::decode::card::CardMode,
 }
 
 fn rms(x: &Tensor, w: &Tensor, eps: f64) -> Result<Tensor> {
@@ -354,6 +357,7 @@ impl Drafter {
             kernels: None,
             chain: None,
             seq: next_context(),
+            card_q: crate::decode::card::CardMode::Host,
         })
     }
 
@@ -414,6 +418,7 @@ impl Drafter {
             kernels: self.kernels.clone(),
             chain: None,
             seq: next_context(),
+            card_q: crate::decode::card::CardMode::Host,
         })
     }
 
@@ -904,10 +909,78 @@ impl DraftRun {
     /// sampler's temperature ([`crate::decode::sample::q_dense`]), and the recurrent state fed the token drawn, so the
     /// slot after it is drafted given that token.
     pub fn next_sampled(&mut self, d: &Drafter, head: &DraftHead, s: &mut crate::repl::Sampler) -> Result<crate::decode::Draft> {
-        let l = self.slot_logits(d, head)?;
-        let draft = crate::decode::sample::draw_draft(crate::decode::sample::q_dense(&l, s.temp)?, s)?;
+        use crate::decode::phases::{timed, Phase};
+        if d.card_q != crate::decode::card::CardMode::Host {
+            #[cfg(llvq_cuda)]
+            if let Some(raw) = head.raw {
+                return self.next_sampled_card(d, raw, s);
+            }
+            candle_core::bail!(
+                "sampled head q on the card ({}): this load's head hands no projection before its softcap (a CUDA load with its int4 head)",
+                d.card_q.name()
+            );
+        }
+        let l = timed(Phase::DraftForward, || self.slot_logits(d, head))?;
+        let draft = timed(Phase::DraftQ, || crate::decode::sample::draw_draft(crate::decode::sample::q_dense(&l, s.temp)?, s))?;
         self.prev = draft.token;
         Ok(draft)
+    }
+
+    /// [`Self::next_sampled`] with the head's `q` drawn on the card ([`crate::decode::card`], `hq_draw`): the
+    /// projection before the softcap stays on the card, 40 bytes come back. One value of the stream, as the host's
+    /// draw reads one. The draft's whole row of weights is read only when a residual needs it, by a second launch on
+    /// the same projection, which must give the same draw. Under `check` the weights are read at once and the draw
+    /// replayed on the host ([`crate::decode::card::fixed_draw`]): any difference is refused by name.
+    #[cfg(llvq_cuda)]
+    fn next_sampled_card(&mut self, d: &Drafter, (raw, vocab, cap): RawHead, s: &mut crate::repl::Sampler) -> Result<crate::decode::Draft> {
+        use crate::decode::card::{fixed_draw, fixed_target, CardMode, FixedRow, HQ_TG};
+        use crate::decode::phases::{timed, Phase};
+        use super::headq_cuda::card_draw;
+        let slot = self.s + 1;
+        if slot >= d.cfg.block {
+            candle_core::bail!("draft: {slot} drafts from a block of {}", d.cfg.block);
+        }
+        let l = timed(Phase::DraftForward, || -> Result<Tensor> {
+            let x = match (d.lever, d.kernels.as_ref()) {
+                (DraftLever::Fused, Some(kn)) => self.state_fused(d, kn, slot)?,
+                _ => self.state_candle(d, slot)?,
+            };
+            section(&d.dev, 4, || raw(&x))
+        })?;
+        let (temp, u53) = (s.temp, s.next_u64() >> 11);
+        let check = d.card_q == CardMode::Check;
+        let (w, all) = timed(Phase::DraftQ, || card_draw(&l, vocab, cap, temp, u53, check))?;
+        if w[4] != 0 {
+            candle_core::bail!("sample: a NaN among the head's softcapped logits (sampled head q on the card)");
+        }
+        let (token, wx, total, wmax) = (w[0] as u32, w[1], w[2], w[3]);
+        if let Some(all) = &all {
+            let t: u64 = all.iter().sum();
+            let replay = fixed_draw(all, fixed_target(u53, t), HQ_TG);
+            let big = all.iter().copied().max().unwrap_or(0);
+            if t != total || replay != Some(token) || all.get(token as usize) != Some(&wx) || big != wmax {
+                candle_core::bail!(
+                    "sampled head q check: the card drew {token} (W {wx}, total {total}, largest {wmax}), the host's replay of its weights {replay:?} (total {t}, largest {big})"
+                );
+            }
+        }
+        let row = match all {
+            Some(all) => FixedRow::host(all),
+            None => {
+                let l = l.clone();
+                FixedRow::new(move || {
+                    let (again, all) = card_draw(&l, vocab, cap, temp, u53, true)?;
+                    if again != w {
+                        candle_core::bail!("sampled head q: the card's second draw {again:?} is not its first {w:?}");
+                    }
+                    all.ok_or_else(|| candle_core::Error::msg("sampled head q: no weights read back"))
+                })
+            }
+        };
+        self.prev = token;
+        self.s = slot;
+        let q = crate::decode::DraftQ::Fixed { wx, total, wmax, row };
+        Ok(crate::decode::Draft { token, conf: q.conf(), q })
     }
 
     /// The next slot's softcapped logits, the recurrent state then fed `token` whatever the logits say: teacher

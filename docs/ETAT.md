@@ -65,9 +65,9 @@ All three sizes share one setting: layout `tetra48`, `LLVQ_EMBED=q4`, `LLVQ_ROT_
   against 9.25 (*measured*, 3 rounds, ratios formed round by round, arm s2 of
   [inkling-rows](mesures/inkling-rows-2026-12-13.txt)). An answer at a temperature above 0 goes through the same loop
   by speculative sampling, on by default, with the plain sampler's distribution and the device pick off;
-  `--speculative-sampling off` samples one token a step. A seed reproduces a sampled answer on the plain path only,
-  today: the speculative sampled server gave other long texts for the same seeds in two jobs (CERVEAU N11). With
-  the head, the default drafter, at T 1.0 the server
+  `--speculative-sampling off` samples one token a step. A seed reproduces a sampled answer (job
+  6b1f0229cc12545d65671610: the same request twice 7 of 7, across server starts 358 of 358, the plain server equal to
+  the earlier job 388 of 388), which resolves anomaly N11. With the head, the default drafter, at T 1.0 the server
   decodes reasoning at 107.79 tok/s against 76.03 for the plain sampled server (x1.418), code at 84.93 against 76.50
   (x1.115), chat at 81.46 against 76.26 (x1.068) and an edit capped at 600 tokens at 134.07 against 71.96 (x1.866).
   At T 0.7 with top_p 0.9 it reads 109.72 / 88.22 / 80.09 / 145.53 against 76.74 / 77.23 / 76.85 / 72.46 (x1.435 /

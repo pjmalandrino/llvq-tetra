@@ -85,7 +85,7 @@ const UNITS_SERVED_SPEC_PICK: [(&str, &str); 6] = [
     ("pick", "eb09c1d8"),
 ];
 
-pub(crate) const RECORDED: [Recorded; 10] = [
+pub(crate) const RECORDED: [Recorded; 11] = [
     Recorded { config: "base plain", kernels: &ONE_ROW_BASE, units: &[("attn", "52fcac0a"), ("glue", "83b2073f")] },
     Recorded {
         config: "base auto",
@@ -271,11 +271,40 @@ pub(crate) const RECORDED: [Recorded; 10] = [
             ("attn rows fold", "d90b85ba"),
         ],
     },
+    // A sampled answer of the wide form with speculative sampling's two card levers on (`--sampled-head-q card
+    // --sampled-row-p card`), recorded on 2026-12-13 when the levers were added: the device pick off, as every sampled
+    // answer has it, and the headq unit (`units::HEADQ_CU`).
+    Recorded {
+        config: "served spec wide, sampled on the card",
+        kernels: &[
+            ONE_ROW_SERVED[0],
+            ONE_ROW_SERVED[1],
+            ONE_ROW_SERVED[2],
+            ONE_ROW_SERVED[3],
+            ONE_ROW_SERVED[4],
+            ONE_ROW_SERVED[5],
+            ("rows attn", "ad_pack_rows ad_products_rows_q8w ad_out_rows_q8w"),
+            ("rows glue router", "glue_router_rows_w"),
+            ("rows head", "tv_emb_q4_xf_rows"),
+            ("rows moe", "moe_rot_rows moe_slots_wide moe_union_combine"),
+            ("rows moe down rotation", "moe_rot"),
+            ("sampled head q", "hq_draw"),
+            ("sampled rows p", "hq_rowstats"),
+        ],
+        units: &[
+            ("attn", "52fcac0a"),
+            ("attn q8", "bd8772a9"),
+            ("attn rows", "cc33d1d4"),
+            ("draft", "b1702bfa"),
+            ("glue", "83b2073f"),
+            ("headq", "91ee1858"),
+        ],
+    },
 ];
 
 #[cfg(test)]
 mod tests {
-    use super::super::units::{attn, glue, AttnUnit, COMMIT_CU, DRAFT_CU, PICK_CU};
+    use super::super::units::{attn, glue, AttnUnit, COMMIT_CU, DRAFT_CU, HEADQ_CU, PICK_CU};
     use super::RECORDED;
 
     /// Each recorded unit prefix is the one its text hashes to at this commit, and every list is sorted with no
@@ -297,6 +326,7 @@ mod tests {
                     "pick" => PICK_CU.to_string(),
                     "commit" => COMMIT_CU.to_string(),
                     "attn rows fold" => attn(AttnUnit::RowsFold),
+                    "headq" => HEADQ_CU.to_string(),
                     other => panic!("{}: unit {other:?} unknown", r.config),
                 };
                 let got = llvq_artifact::sha256::sha256_hex(text.as_bytes());

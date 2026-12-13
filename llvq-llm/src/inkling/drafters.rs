@@ -73,6 +73,9 @@ pub trait InkDrafter {
     }
     /// The `k` drafts of a fixed-k pass after `anchor`.
     fn block(&mut self, f: &InkFns, anchor: u32, k: usize) -> Result<Vec<u32>>;
+    /// Where [`Self::next_sampled`] computes its `q` and its draw ([`crate::decode::card::CardMode`]): only the head
+    /// has a card form (lever `Levers::sampled_head_q`); DFlash2's `q` covers 16 candidates and stays on the host.
+    fn set_card_q(&mut self, _mode: crate::decode::card::CardMode) {}
 }
 
 /// The head drafter through the trait: every call the inherent method the sources called before the trait existed,
@@ -140,5 +143,9 @@ impl InkDrafter for Drafter {
 
     fn block(&mut self, f: &InkFns, anchor: u32, k: usize) -> Result<Vec<u32>> {
         Drafter::draft(self, anchor, k, f.embed, f.head.capped)
+    }
+
+    fn set_card_q(&mut self, mode: crate::decode::card::CardMode) {
+        self.card_q = mode;
     }
 }

@@ -41,6 +41,7 @@ pub mod head;
 pub mod layers;
 pub mod loader;
 pub mod moe_act;
+pub mod headq_cuda;
 pub mod p1;
 pub mod pick_cuda;
 pub mod tables;
@@ -1259,6 +1260,25 @@ impl Inkling {
     /// Pick greedy tokens on the card ([`Levers::device_pick`]) from now on, or on the host (the default).
     pub fn set_device_pick(&self, on: bool) {
         self.update_levers(|l| l.device_pick = on);
+    }
+
+    /// Speculative sampling's card levers from now on ([`Levers::sampled_head_q`], [`Levers::sampled_row_p`]), both
+    /// `Host` by default. A card mode is refused by name off CUDA, and for the head's `q` on a load whose head hands
+    /// no projection before its softcap (the fused int4 head's, [`Self::head_raw`]).
+    pub fn set_sampled_card(&self, head_q: crate::decode::card::CardMode, row_p: crate::decode::card::CardMode) -> Result<()> {
+        use crate::decode::card::CardMode;
+        let card = head_q != CardMode::Host || row_p != CardMode::Host;
+        if card && !(cfg!(llvq_cuda) && self.dev.is_cuda()) {
+            candle_core::bail!("speculative sampling on the card: a CUDA path, and this load is on {:?}", self.dev);
+        }
+        if head_q != CardMode::Host && self.head_raw().is_none() {
+            candle_core::bail!("--sampled-head-q {}: this load's head hands no projection before its softcap", head_q.name());
+        }
+        self.update_levers(|l| {
+            l.sampled_head_q = head_q;
+            l.sampled_row_p = row_p;
+        });
+        Ok(())
     }
 
     /// Every row's first maximum of `logits`: on the card under [`Levers::device_pick`] on a CUDA build and device,

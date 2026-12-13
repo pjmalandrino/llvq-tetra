@@ -301,7 +301,9 @@ impl Walk {
         let (k, s) = (self.k, self.s);
         let scores = self.scores(cap, after);
         let cands = &self.cand[s * k..(s + 1) * k];
-        let d = crate::decode::sample::draw_draft(crate::decode::sample::q_sparse(cands, &scores, sm.temp)?, sm)?;
+        let d = crate::decode::phases::timed(crate::decode::phases::Phase::DraftQ, || {
+            crate::decode::sample::draw_draft(crate::decode::sample::q_sparse(cands, &scores, sm.temp)?, sm)
+        })?;
         self.prev = cands.iter().position(|&c| c == d.token).expect("a draft among the slot's candidates");
         self.s += 1;
         Ok(d)

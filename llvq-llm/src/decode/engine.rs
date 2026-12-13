@@ -155,6 +155,10 @@ pub(crate) fn drive<T: Target, S: DraftSource<T>, M: Mode<T>, R: Rule<T, M>>(
     // The text so far, for the copy sources: the prompt and every emitted token.
     let mut text = prompt.to_vec();
     let (mut anchor, mut note) = (first, mode.first_note(t));
+    // The phases and counts of this generation only.
+    super::phases::take();
+    super::phases::take_rows();
+    let timed = super::phases::enabled();
     let t1 = t.now();
     'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
         M::emit(&mut out, anchor, note);
@@ -172,6 +176,9 @@ pub(crate) fn drive<T: Target, S: DraftSource<T>, M: Mode<T>, R: Rule<T, M>>(
                 let sec = t.now() - tp;
                 out.passes += 1;
                 out.pass_log.push((1, 0, sec, plan.ds));
+                if timed {
+                    out.phases.push(super::phases::take());
+                }
                 rule.after_step(sec, &mut out);
             }
             Pass::Rows(drafts) => {
@@ -188,6 +195,9 @@ pub(crate) fn drive<T: Target, S: DraftSource<T>, M: Mode<T>, R: Rule<T, M>>(
                 out.accepted += v.a;
                 out.hist[v.a] += 1;
                 out.pass_log.push((n + 1, v.a, sec, plan.ds));
+                if timed {
+                    out.phases.push(super::phases::take());
+                }
                 rule.after_rows(n, v.a, sec, &mut out);
                 for (d, &nt) in drafts[..v.a].iter().zip(&v.notes) {
                     let x = M::token(d);
@@ -202,6 +212,7 @@ pub(crate) fn drive<T: Target, S: DraftSource<T>, M: Mode<T>, R: Rule<T, M>>(
         }
     }
     out.decode_s = t.now() - t1;
+    out.row_counts = super::phases::take_rows();
     rule.finish(&mut out);
     em.flush(&out.tokens);
     out.cancelled = em.cancelled();

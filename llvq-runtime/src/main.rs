@@ -50,7 +50,8 @@ struct Cli {
     cmd: Option<Cmd>,
 }
 
-// Parsed once a process: the size of `Serve`, its options as strings, costs nothing.
+// The command line is parsed once a process: the size of its largest variant (`serve`, every option a string) costs
+// nothing worth a box.
 #[allow(clippy::large_enum_variant)]
 #[derive(Subcommand)]
 enum Cmd {
@@ -139,6 +140,30 @@ enum Cmd {
         /// line printed, exit 0; a refusal exits non-zero. For a card job's dry run on another machine. Hidden.
         #[arg(long = "check-args", value_name = "cuda|metal|cpu", hide = true)]
         check_args: Option<String>,
+        /// Inkling 2 on CUDA, speculative sampling: log the host time of
+        /// each phase of the sampled passes, a line an answer (on). The
+        /// tokens do not change. Default off.
+        #[arg(long = "sampled-phases", value_name = "on|off")]
+        sampled_phases: Option<String>,
+        /// Inkling 2 on CUDA, speculative sampling: draw the head's q on the
+        /// card (card), or on the host (host); check runs the card's draw
+        /// and replays it on the host. The same distribution, another draft
+        /// for a seed. Default host.
+        #[arg(long = "sampled-head-q", value_name = "host|card|check")]
+        sampled_head_q: Option<String>,
+        /// Inkling 2 on CUDA, speculative sampling: decide the acceptance
+        /// tests from the card's sums of the rows where they decide them, at
+        /// top_p 1 or more (card); check decides on both and refuses a
+        /// difference. The same tokens for a seed. Default host.
+        #[arg(long = "sampled-row-p", value_name = "host|card|check")]
+        sampled_row_p: Option<String>,
+        /// Inkling 2 on CUDA, speculative sampling: the auto rule's fixed
+        /// prices of a rows pass of 2 to 8 rows and of one draft, in plain
+        /// steps (v2,...,v8,draft), or card for the table measured on the
+        /// L40S. Never measured: a seed gives the same answer on every run.
+        /// Default card.
+        #[arg(long = "sampled-costs", value_name = "card|v2,...,v8,draft")]
+        sampled_costs: Option<String>,
     },
     /// Download a model of the library, check its size and sha256, register it.
     Pull {
@@ -703,9 +728,26 @@ fn main() -> anyhow::Result<()> {
             fused_commit,
             fold_packs,
             check_args,
+            sampled_phases,
+            sampled_head_q,
+            sampled_row_p,
+            sampled_costs,
         }) => {
             let asked = llvq_runtime::inkling::Asked {
-                attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs,
+                attn_window,
+                speculative,
+                speculative_sampling,
+                attn_q8,
+                p1,
+                spec_rows,
+                device_pick,
+                spec_rule,
+                fused_commit,
+                fold_packs,
+                sampled_phases,
+                sampled_head_q,
+                sampled_row_p,
+                sampled_costs,
             };
             match check_args {
                 Some(build) => {
@@ -789,6 +831,10 @@ mod ink_options_tests {
             spec_rule: get("spec-rule"),
             fused_commit: get("fused-commit"),
             fold_packs: get("fold-packs"),
+            sampled_phases: get("sampled-phases"),
+            sampled_head_q: get("sampled-head-q"),
+            sampled_row_p: get("sampled-row-p"),
+            sampled_costs: get("sampled-costs"),
         }
     }
 
@@ -799,12 +845,42 @@ mod ink_options_tests {
     fn the_three_doors_resolve_the_same_defaults() {
         use clap::Parser;
         use llvq_llm::inkling::options::{defaults, Door};
-        let Some(Cmd::Serve { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs, .. }) =
-            Cli::try_parse_from(["llvq", "serve"]).unwrap().cmd
+        let Some(Cmd::Serve {
+            attn_window,
+            speculative,
+            speculative_sampling,
+            attn_q8,
+            p1,
+            spec_rows,
+            device_pick,
+            spec_rule,
+            fused_commit,
+            fold_packs,
+            sampled_phases,
+            sampled_head_q,
+            sampled_row_p,
+            sampled_costs,
+            ..
+        }) = Cli::try_parse_from(["llvq", "serve"]).unwrap().cmd
         else {
             panic!("llvq serve parses as Serve")
         };
-        let asked = llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs };
+        let asked = llvq_runtime::inkling::Asked {
+            attn_window,
+            speculative,
+            speculative_sampling,
+            attn_q8,
+            p1,
+            spec_rows,
+            device_pick,
+            spec_rule,
+            fused_commit,
+            fold_packs,
+            sampled_phases,
+            sampled_head_q,
+            sampled_row_p,
+            sampled_costs,
+        };
         for (b, fused) in [(Backend::Cuda, true), (Backend::Cuda, false), (Backend::Metal, true), (Backend::Metal, false), (Backend::Cpu, false)] {
             let serve = ink_settings(&asked, b).unwrap();
             assert_eq!(serve, llvq_runtime::inkling::InkOptions::default(), "clap gives no default of its own");
@@ -824,13 +900,14 @@ mod ink_options_tests {
         let run = |argv: &[&str]| -> anyhow::Result<String> {
             let Some(Cmd::Serve {
                 local, prefix_cache, prefix_cache_max, attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick,
-                spec_rule, fused_commit, fold_packs, check_args,
+                spec_rule, fused_commit, fold_packs, check_args, sampled_phases, sampled_head_q, sampled_row_p, sampled_costs,
             }) = Cli::try_parse_from(argv)?.cmd
             else {
                 panic!("llvq serve parses as Serve")
             };
             let asked = llvq_runtime::inkling::Asked {
                 attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs,
+                sampled_phases, sampled_head_q, sampled_row_p, sampled_costs,
             };
             check_serve_args(&local, prefix_cache.as_deref(), prefix_cache_max.as_deref(), &asked, &check_args.expect("given"))
         };

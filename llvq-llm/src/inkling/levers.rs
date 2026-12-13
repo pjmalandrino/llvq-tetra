@@ -13,6 +13,7 @@
 //! before the change).
 
 use super::p1;
+use crate::decode::card::CardMode;
 use crate::decode::AutoK;
 use crate::fused::MoeRowsPath;
 
@@ -73,6 +74,14 @@ pub struct Levers {
     pub device_pick: bool,
     /// The levers of a whole rows pass ([`PassLevers`]); all off by default.
     pub pass: PassLevers,
+    /// Sampled answers: the head's `q` drawn on the card (`kernels/ink_headq.cu`, `hq_draw`), 40 bytes read back a
+    /// draft instead of a row; `Check` also reads the weights and replays the draw on the host. Another `q`, so
+    /// another draft for a seed, the same distribution of the tokens. Off (`Host`) by default.
+    pub sampled_head_q: crate::decode::card::CardMode,
+    /// Sampled answers: the acceptance tests decided from the card's statistics of the drafted rows (`hq_rowstats`)
+    /// where their bounds decide them, at `top_p >= 1`; the same tokens for a seed. `Check` reads every row and
+    /// refuses a decision of the bounds the host does not make. Off (`Host`) by default.
+    pub sampled_row_p: crate::decode::card::CardMode,
 }
 
 /// The int8 g64 or BF16 form, and the kernels, of the dense attention of a rows pass.
@@ -110,6 +119,8 @@ impl Levers {
             kernel_profile: false,
             device_pick: false,
             pass: PassLevers::OFF,
+            sampled_head_q: CardMode::Host,
+            sampled_row_p: CardMode::Host,
         };
 
     /// Whether phase 1 lever `bit` is on.
@@ -303,7 +314,7 @@ impl Default for ServedSpec {
 #[cfg(test)]
 mod tests {
     use super::super::levers_recorded::RECORDED;
-    use super::super::units::{attn, glue, AttnUnit, COMMIT_CU, DRAFT_CU, PICK_CU};
+    use super::super::units::{attn, glue, AttnUnit, COMMIT_CU, DRAFT_CU, HEADQ_CU, PICK_CU};
     use super::*;
 
     /// What a configuration selects, site by site, composed from the functions the CUDA path calls; `rows` when an
@@ -350,6 +361,12 @@ mod tests {
             v.push(("rows moe", lv.moe_rows_path().kernels().to_string()));
             v.push(("rows moe down rotation", if lv.moe_rows_down_p1() { "moe_rot_p1" } else { "moe_rot" }.to_string()));
         }
+        if lv.sampled_head_q != CardMode::Host {
+            v.push(("sampled head q", "hq_draw".to_string()));
+        }
+        if lv.sampled_row_p != CardMode::Host {
+            v.push(("sampled rows p", "hq_rowstats".to_string()));
+        }
         v
     }
 
@@ -379,6 +396,9 @@ mod tests {
         if rows && lv.pass.fold_packs && lv.rows.wide {
             v.push(("attn rows fold", hash(attn(AttnUnit::RowsFold))));
         }
+        if lv.sampled_head_q != CardMode::Host || lv.sampled_row_p != CardMode::Host {
+            v.push(("headq", hash(HEADQ_CU.to_string())));
+        }
         v
     }
 
@@ -401,6 +421,7 @@ mod tests {
             ("served spec wide, device pick", served_spec(&form(SpecRows::Wide, true)), true, true, true),
             ("served spec wide, device pick, fused commit", served_spec(&pass(PassLevers { fused_commit: true, fold_packs: false })), true, true, true),
             ("served spec wide, device pick, fused commit, folded packs", served_spec(&pass(PassLevers { fused_commit: true, fold_packs: true })), true, true, true),
+            ("served spec wide, sampled on the card", sampled_card(&form(SpecRows::Wide, true)), true, true, true),
         ];
         assert_eq!(configs.len(), RECORDED.len());
         for ((name, lv, rows, q8, draft), r) in configs.into_iter().zip(&RECORDED) {
@@ -422,6 +443,12 @@ mod tests {
     /// The served speculative form (wide rows, the pick on the card) with the pass levers `p`.
     fn pass(p: PassLevers) -> ServedSpec {
         ServedSpec { pass: p, ..form(SpecRows::Wide, true) }
+    }
+
+    /// The levers of a sampled answer under `spec` with both of speculative sampling's card levers on: the device
+    /// pick off ([`ServedSpec::sampled`]), the head's `q` and the rows' `p` on the card.
+    fn sampled_card(spec: &ServedSpec) -> Levers {
+        Levers { sampled_head_q: CardMode::Card, sampled_row_p: CardMode::Card, ..spec.sampled().levers(Levers::SERVED) }
     }
 
     /// The levers a rows pass of the server's speculative loop runs under `spec`, the model loaded as the server

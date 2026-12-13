@@ -40,6 +40,10 @@ pub const PICK_CU: &str = include_str!("../../kernels/ink_pick.cu");
 /// The fused commit's unit (`commit_cuda`, lever `Levers::pass.fused_commit`), the file alone.
 #[cfg(any(test, llvq_cuda))]
 pub const COMMIT_CU: &str = include_str!("../../kernels/ink_commit.cu");
+/// Speculative sampling's unit (`headq_cuda`, levers `Levers::sampled_head_q` and `Levers::sampled_row_p`), the file
+/// alone.
+#[cfg(any(test, llvq_cuda))]
+pub const HEADQ_CU: &str = include_str!("../../kernels/ink_headq.cu");
 
 /// The glue unit, with the phase 1 kernels after it when `p1` (`Glue::new`, `Glue::p1_kernels`).
 #[cfg(any(test, llvq_cuda))]
@@ -82,7 +86,7 @@ pub fn attn(u: AttnUnit) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{attn, glue, AttnUnit, COMMIT_CU, DRAFT_CU, PICK_CU};
+    use super::{attn, glue, AttnUnit, COMMIT_CU, DRAFT_CU, HEADQ_CU, PICK_CU};
 
     /// No kernel text holds a carriage return: a checkout that wrote CRLF (Windows with `core.autocrlf=true`) would
     /// compile, and hash, other bytes than Linux and macOS. Checks the units embedded here, then every file of the two
@@ -98,6 +102,7 @@ mod tests {
             ("draft", DRAFT_CU.to_string()),
             ("pick", PICK_CU.to_string()),
             ("commit", COMMIT_CU.to_string()),
+            ("headq", HEADQ_CU.to_string()),
         ];
         for (name, text) in units {
             assert!(!text.contains('\r'), "{name} unit holds a carriage return: {fix}");
@@ -121,7 +126,7 @@ mod tests {
         assert!(seen > 100, "only {seen} text files read: the directories moved");
     }
 
-    /// The six served units, sha256 of their text as the card logs print it and the journals cite it
+    /// The six served units, then the units of levers off by default (each appended at the end), sha256 of their text as the card logs print it and the journals cite it
     /// (`docs/mesures/inkling-copy-cuda-2026-12-12.txt` line 61): a change to a kernel source, a define or the order
     /// of the parts fails here, on every build, before a card sees it.
     #[test]
@@ -136,6 +141,7 @@ mod tests {
             // Lead C of 2026-12-13: a unit of its own, served by `llvq serve` since D19 (`Levers::pass.fused_commit`).
             ("commit", COMMIT_CU.to_string(), "088b4fa4"),
             ("attn rows fold", attn(AttnUnit::RowsFold), "d90b85ba"),
+            ("headq", HEADQ_CU.to_string(), "91ee1858"),
         ];
         for (name, text, want) in units {
             let got = llvq_artifact::sha256::sha256_hex(text.as_bytes());
