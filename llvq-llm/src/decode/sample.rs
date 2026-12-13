@@ -1,5 +1,9 @@
 //! Speculative sampling: the engine's mode for a temperature above zero. The emitted tokens follow the plain
-//! sampler's distribution exactly, whatever is drafted, and several of them can come out of one rows pass.
+//! sampler's distribution `p` exactly, whatever is drafted, and several of them can come out of one rows pass. The
+//! plain sampler's own draw follows `p` up to the f32 rounding of its running sum ([`Sampler::draw_bits`]: an f32
+//! sum against an f32 uniform of 24 bits), so the two paths agree to that rounding, about 2^-24 of the kept mass a
+//! token, and not to the bit of probability. A token the f32 sum absorbs is out of the nucleus, so out of `p` as well
+//! (`an_absorbed_token_is_outside_p_as_outside_the_plain_draw`).
 //!
 //! The method (Leviathan et al. 2023; Chen et al. 2023). A source drafts `x_1..x_n`, each drawn from its own
 //! distribution `q_i` given the text and the drafts before it ([`Draft`]). The target reads the anchor and the drafts
@@ -7,7 +11,7 @@
 //! For `i = 1..n` in order, draft `x_i` is accepted when `u < min(1, p_i(x_i) / q_i(x_i))`, `u` uniform on `[0, 1)`;
 //! at the first rejection the token is drawn from `max(0, p_i - q_i)` normalised, and the pass ends; when every
 //! draft is accepted, the next token is drawn from `p_{n+1}` ([`verdict`]). Each emitted token is then distributed as
-//! `p` given the text before it, for any `q`: the method is lossless.
+//! `p` given the text before it, for any `q`: the method is lossless with respect to `p`.
 //!
 //! - `p` is the plain sampler's distribution, computed by the plain sampler's own function
 //!   ([`crate::repl::Sampler::weights`]: the temperature, then the nucleus `top_p`). Those are every setting the plain
@@ -312,6 +316,21 @@ pub fn refusal(s: &Sampler) -> Option<String> {
     None
 }
 
+/// What sampled decoding refuses, by name: a target that hands no logits, settings of [`refusal`], a policy of
+/// [`policy_refusal`].
+fn check_sampled<T: Target>(t: &T, policy: Policy, s: &Sampler) -> Result<()> {
+    if !t.hands_logits() {
+        candle_core::bail!("sampled decoding: this target hands no logits");
+    }
+    if let Some(why) = refusal(s) {
+        candle_core::bail!("sampled decoding: {why}");
+    }
+    if let Some(why) = policy_refusal(policy) {
+        candle_core::bail!("sampled decoding: {why}");
+    }
+    Ok(())
+}
+
 /// Why sampled speculative decoding refuses a policy, by name, or `None`.
 pub fn policy_refusal(p: Policy) -> Option<String> {
     match p {
@@ -381,6 +400,8 @@ pub fn generate_sampled<T: Target, S: DraftSource<T>>(
     s: &mut Sampler,
 ) -> Result<GenOut> {
     let Some((&last, head)) = prompt.split_last() else { candle_core::bail!("decode: an empty prompt") };
+    // Refused before the prompt is read or the stream drawn (audit 2026-12-13 A5).
+    check_sampled(t, policy, s)?;
     let reads = match policy {
         Policy::Plain => false,
         Policy::Fixed(_) => src.needs_taps(),
@@ -425,15 +446,7 @@ pub fn decode_sampled<T: Target, S: DraftSource<T>>(
     s: &mut Sampler,
     sink: &mut dyn FnMut(&[u32]) -> bool,
 ) -> Result<GenOut> {
-    if !t.hands_logits() {
-        candle_core::bail!("sampled decoding: this target hands no logits");
-    }
-    if let Some(why) = refusal(s) {
-        candle_core::bail!("sampled decoding: {why}");
-    }
-    if let Some(why) = policy_refusal(policy) {
-        candle_core::bail!("sampled decoding: {why}");
-    }
+    check_sampled(t, policy, s)?;
     let mut em = Emit::new(sink);
     let mut out = match policy {
         _ if t.max_rows() < 2 => plain(t, first, max_new, s, &mut em)?,
@@ -807,6 +820,7 @@ mod tests {
     struct Toy {
         ctx: Vec<u32>,
         clock: f64,
+        stop: Vec<u32>,
     }
 
     impl Target for Toy {
@@ -861,7 +875,7 @@ mod tests {
             Ok(())
         }
         fn stop_tokens(&self) -> &[u32] {
-            &[]
+            &self.stop
         }
         fn now(&self) -> f64 {
             self.clock
@@ -1030,7 +1044,7 @@ mod tests {
     fn run<S: DraftSource<Toy>>(mut src: impl FnMut() -> S, policy: Policy, temp: f32, top_p: f32, len: usize, n: usize, salt: u64) -> Counts {
         let mut c = Counts { cells: vec![0; V.pow(K as u32)], drafted: 0, accepted: 0, passes: 0, len };
         for i in 0..n {
-            let mut t = Toy { ctx: vec![], clock: 0.0 };
+            let mut t = Toy { ctx: vec![], clock: 0.0, stop: vec![] };
             let mut s = Sampler { temp, top_p, state: mix(salt ^ i as u64) };
             let g = generate_sampled(&mut t, &mut src(), &PROMPT, len, policy, &mut s).unwrap();
             assert_eq!(g.tokens.len(), len);
@@ -1088,7 +1102,7 @@ mod tests {
         assert_plain("plain", &c, 1.0, 1.0);
         // Token for token: the engine's plain loop reads the stream as the server's plain loop does.
         for seed in 0..50u64 {
-            let mut t = Toy { ctx: vec![], clock: 0.0 };
+            let mut t = Toy { ctx: vec![], clock: 0.0, stop: vec![] };
             let mut s = Sampler { temp: 0.8, top_p: 0.9, state: seed };
             let g = generate_sampled(&mut t, &mut NoDraft, &PROMPT, 6, Policy::Plain, &mut s).unwrap();
             let mut s = Sampler { temp: 0.8, top_p: 0.9, state: seed };
@@ -1120,6 +1134,62 @@ mod tests {
             assert!(c.drafted > N, "the auto rule drafted {} drafts", c.drafted);
             assert_plain(&format!("dense auto T{temp} top_p {top_p}"), &c, temp, top_p);
         }
+        // The sources the server runs on CUDA: the copy gate in front of the head (audit 2026-12-13 F2).
+        let served = Sources::parse("copy-gate+head").expect("the served sources");
+        let c = run(|| ToyDraft { q: Q::Dense, chain: vec![] }, Policy::Auto(AutoK::TUNED, served), 1.0, 1.0, 7, N, 21);
+        assert!(c.drafted > N, "copy-gate+head drafted {} drafts", c.drafted);
+        assert_plain("dense auto copy-gate+head", &c, 1.0, 1.0);
+    }
+
+    /// A stop token inside a sampled generation (token 3, which the target masks after a 2): every policy ends at
+    /// the stop without emitting it, the cache holds the prompt and every token emitted, nothing after the stop, and
+    /// the plain policy is the plain sampler token for token up to the stop (audit 2026-12-13 F1).
+    #[test]
+    fn a_stop_token_ends_every_sampled_loop_at_the_stop() {
+        let copy = Sources { copy: Some(CopyConfig { follow: true, ..CopyConfig::default() }), head: false, gate: None };
+        let served = Sources::parse("copy-gate+head").unwrap();
+        let mut stopped = 0;
+        for seed in 0..300u64 {
+            let mut t = Toy { ctx: vec![], clock: 0.0, stop: vec![3] };
+            let mut s = Sampler { temp: 1.0, top_p: 1.0, state: seed };
+            let plain = generate_sampled(&mut t, &mut NoDraft, &PROMPT, 12, Policy::Plain, &mut s).unwrap();
+            let mut s = Sampler { temp: 1.0, top_p: 1.0, state: seed };
+            let mut h = PROMPT.to_vec();
+            let mut want = vec![];
+            for _ in 0..12 {
+                let x = s.pick(&candle_core::Tensor::new(target_logits(&h).as_slice(), &candle_core::Device::Cpu).unwrap()).unwrap();
+                if x == 3 {
+                    break;
+                }
+                want.push(x);
+                h.push(x);
+            }
+            assert_eq!(plain.tokens, want, "seed {seed}: the plain policy");
+            let policies = [
+                Policy::Fixed(1),
+                Policy::Fixed(3),
+                Policy::Auto(AutoK::TUNED, Sources::HEAD),
+                Policy::Auto(AutoK::TUNED, served),
+                Policy::Auto(AutoK::TUNED, copy),
+            ];
+            for (i, policy) in policies.into_iter().enumerate() {
+                let mut t = Toy { ctx: vec![], clock: 0.0, stop: vec![3] };
+                let mut s = Sampler { temp: 1.0, top_p: 1.0, state: seed };
+                let g = if i == 4 {
+                    generate_sampled(&mut t, &mut NoDraft, &PROMPT, 12, policy, &mut s)
+                } else {
+                    generate_sampled(&mut t, &mut ToyDraft { q: Q::Dense, chain: vec![] }, &PROMPT, 12, policy, &mut s)
+                }
+                .unwrap();
+                assert!(!g.tokens.contains(&3), "seed {seed} policy {i}: the stop emitted");
+                assert_eq!(g.stopped, g.tokens.len() < 12, "seed {seed} policy {i}");
+                let fed = if g.stopped { g.tokens.len() } else { g.tokens.len() - 1 };
+                assert_eq!(&t.ctx[..PROMPT.len()], &PROMPT, "seed {seed} policy {i}");
+                assert_eq!(&t.ctx[PROMPT.len()..], &g.tokens[..fed], "seed {seed} policy {i}: the cache past the stop");
+                stopped += usize::from(g.stopped);
+            }
+        }
+        assert!(stopped > 100, "the stop came out {stopped} times only");
     }
 
     /// (b) Point masses: a greedy drafter through the default [`DraftSource::next_sampled`], and the copies of the
@@ -1148,7 +1218,7 @@ mod tests {
     #[test]
     fn steady_sampled_gives_the_plain_distribution() {
         let first_two = |auto: AutoK| {
-            let mut t = Toy { ctx: vec![], clock: 0.0 };
+            let mut t = Toy { ctx: vec![], clock: 0.0, stop: vec![] };
             let mut s = Sampler { temp: 1.0, top_p: 1.0, state: 5 };
             let g = generate_sampled(&mut t, &mut ToyDraft { q: Q::Dense, chain: vec![] }, &PROMPT, 7, Policy::Auto(auto, Sources::HEAD), &mut s)
                 .unwrap();
@@ -1599,17 +1669,28 @@ mod tests {
     }
 
     /// The tiny Qwen3 through [`crate::decode::lm::LmTarget`]: the plain sampled loop is the plain sampler token for
-    /// token, and a copy source in rows passes made of steps decodes, its cache back to the tokens fed.
+    /// token, and a copy source in rows passes made of steps decodes, its drafts verified by `rows_logits` and its
+    /// cache back to the tokens fed.
     #[test]
     fn the_tiny_qwen_samples_through_the_engine() {
         let m = crate::model::tests_support::tiny_model_kernel();
         let prompt: Vec<u32> = [1u32, 5, 9, 2, 7, 5, 9, 2, 7, 5, 9].to_vec();
+        let mut drafted = 0;
         for seed in 0..4u64 {
             let mut cache = crate::lm::CausalLm::new_cache(&m);
             let mut t = crate::decode::lm::LmTarget::new(&m, &mut cache, 0, &[]).rows_by_steps(8);
             let mut s = Sampler { temp: 1.0, top_p: 0.95, state: seed };
             let g = generate_sampled(&mut t, &mut CopySource::new(CopyConfig::default(), 0), &prompt, 12, Policy::Fixed(3), &mut s).unwrap();
             assert_eq!(g.tokens.len(), 12);
+            assert_eq!(t.mark().1, prompt.len() + 11, "seed {seed}: the cache holds the prompt and the tokens fed");
+            // A source that drafts at every pass, so `rows_logits` runs whatever the tiny model samples.
+            let mut cache = crate::lm::CausalLm::new_cache(&m);
+            let mut t = crate::decode::lm::LmTarget::new(&m, &mut cache, 0, &[]).rows_by_steps(8);
+            let mut s = Sampler { temp: 1.0, top_p: 0.95, state: seed };
+            let g = generate_sampled(&mut t, &mut Always(5), &prompt, 12, Policy::Fixed(3), &mut s).unwrap();
+            assert_eq!(g.tokens.len(), 12);
+            assert_eq!(t.mark().1, prompt.len() + 11, "seed {seed}: drafted, the cache holds the prompt and the tokens fed");
+            drafted += g.drafted;
             let mut cache = crate::lm::CausalLm::new_cache(&m);
             let mut t = crate::decode::lm::LmTarget::new(&m, &mut cache, 0, &[]);
             let mut s = Sampler { temp: 1.0, top_p: 0.95, state: seed };
@@ -1627,6 +1708,62 @@ mod tests {
                 l = crate::lm::CausalLm::step(&m, x, n + i, &mut cache).unwrap();
             }
             assert_eq!(plain.tokens, want, "seed {seed}");
+        }
+        assert!(drafted > 0, "no draft reached rows_logits");
+    }
+
+    /// A source that drafts `k` times the same token at every pass, a point mass.
+    struct Always(u32);
+
+    impl<T: Target> DraftSource<T> for Always {
+        fn needs_taps(&self) -> bool {
+            false
+        }
+        fn reset(&mut self) -> Result<()> {
+            Ok(())
+        }
+        fn begin(&mut self, _t: &mut T, _anchor: u32) -> Result<()> {
+            Ok(())
+        }
+        fn next(&mut self, _t: &mut T) -> Result<(u32, f32)> {
+            Ok((self.0, 0.9))
+        }
+        fn block(&mut self, _t: &mut T, _text: &[u32], _anchor: u32, k: usize, room: usize) -> Result<Vec<u32>> {
+            Ok(vec![self.0; k.min(room)])
+        }
+    }
+
+    /// The scope of the module's claim (audit 2026-12-13 A1): a token whose weight the plain draw's f32 running sum
+    /// absorbs is never drawn plainly, whatever the stream gives, and the nucleus leaves it out of `p` too, even at
+    /// `top_p` 1, so the two paths differ by the running sum's rounding only, never by a whole token.
+    #[test]
+    fn an_absorbed_token_is_outside_p_as_outside_the_plain_draw() {
+        // Token 0 at logit 0, token 1 at -20: weight e^-20 = 2.1e-9, under half an f32 ulp of token 0's.
+        let row = [0.0f32, -20.0];
+        let s = Sampler { temp: 1.0, top_p: 1.0, state: 0 };
+        assert_eq!(Dist::of(&s, &row).unwrap().p(1), 0.0, "the fast path");
+        assert_eq!(Dist::reference(&s, &row).unwrap().p(1), 0.0, "the reference");
+        // At -16 (1.1e-7, over half an ulp) the token moves the sum: kept, `p > 0`.
+        assert!(Dist::of(&s, &[0.0, -16.0]).unwrap().p(1) > 0.0);
+        let w = s.weights(&row).unwrap();
+        for bits in [0u64, 1, u64::MAX / 2, u64::MAX - 1, u64::MAX].into_iter().chain((0..20_000u64).map(|i| i.wrapping_mul(0x9E37_79B9_7F4A_7C15))) {
+            assert_eq!(Sampler::draw_bits(&w, bits), 0, "bits {bits:#x}");
+        }
+    }
+
+    /// A refused request reads nothing: the prompt is not fed and the stream not drawn (audit 2026-12-13 A5).
+    #[test]
+    fn a_refused_sampled_request_reads_nothing() {
+        for (temp, policy, word) in [
+            (1.0f32, Policy::Auto(AutoK::METAL, Sources::HEAD), "bucket rule"),
+            (0.0, Policy::Plain, "greedy decoding"),
+        ] {
+            let mut t = Toy { ctx: vec![], clock: 0.0, stop: vec![] };
+            let mut s = Sampler { temp, top_p: 1.0, state: 77 };
+            let e = generate_sampled(&mut t, &mut NoDraft, &PROMPT, 4, policy, &mut s).unwrap_err();
+            assert!(e.to_string().contains(word), "{e}");
+            assert!(t.ctx.is_empty(), "{word}: the prompt was fed");
+            assert_eq!(s.state, 77, "{word}: the stream was drawn");
         }
     }
 }

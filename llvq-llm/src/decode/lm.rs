@@ -40,6 +40,49 @@ impl<'a, M: CausalLm> LmTarget<'a, M> {
         self.max_rows = max_rows.max(1);
         self
     }
+
+    /// The steps of [`Target::rows`], then the cut to the rows the gate commits. On error the cache may hold steps
+    /// past the pass's start: the caller goes back ([`Self::or_back_to`]).
+    fn rows_steps(&mut self, rows: &[u32], gate: &dyn Fn(&[u32]) -> (usize, usize)) -> Result<(Vec<u32>, usize, Option<()>)> {
+        let mut marks = vec![self.mark()];
+        let mut picks = Vec::with_capacity(rows.len());
+        for &r in rows {
+            picks.push(self.step(r, false)?.0);
+            marks.push(self.mark());
+        }
+        let (a, c) = gate(&picks);
+        check_gate(a, c, rows.len())?;
+        let m = marks.swap_remove(c);
+        self.rollback(&m)?;
+        Ok((picks, a, None))
+    }
+
+    /// The steps of [`Target::rows_logits`], then the cut, as [`Self::rows_steps`].
+    fn rows_logits_steps(&mut self, rows: &[u32], judge: super::Judge) -> Result<(usize, Option<()>)> {
+        let mut marks = vec![self.mark()];
+        let mut logits = Vec::with_capacity(rows.len());
+        for &r in rows {
+            logits.push(self.step_logits(r, false)?.0);
+            marks.push(self.mark());
+        }
+        let (a, c) = judge(&mut |i: usize| Ok(logits[i].clone()))?;
+        check_gate(a, c, rows.len())?;
+        let m = marks.swap_remove(c);
+        self.rollback(&m)?;
+        Ok((a, None))
+    }
+
+    /// `r`, and on error the cache back at `start`, the pass's first mark: a failed pass leaves no step behind
+    /// (audit 2026-12-13 A2).
+    fn or_back_to<R>(&mut self, start: &(M::Mark, usize), r: Result<R>) -> Result<R> {
+        match r {
+            Ok(v) => Ok(v),
+            Err(e) => match self.rollback(start) {
+                Ok(()) => Err(e),
+                Err(b) => Err(candle_core::Error::msg(format!("{e}; and the rollback to the pass's start failed: {b}"))),
+            },
+        }
+    }
 }
 
 impl<M: CausalLm> Target for LmTarget<'_, M> {
@@ -81,17 +124,9 @@ impl<M: CausalLm> Target for LmTarget<'_, M> {
         if rows.len() > self.max_rows {
             candle_core::bail!("decode: {} rows, this target takes {}", rows.len(), self.max_rows);
         }
-        let mut marks = vec![self.mark()];
-        let mut picks = Vec::with_capacity(rows.len());
-        for &r in rows {
-            picks.push(self.step(r, false)?.0);
-            marks.push(self.mark());
-        }
-        let (a, c) = gate(&picks);
-        check_gate(a, c, rows.len())?;
-        let m = marks.swap_remove(c);
-        self.rollback(&m)?;
-        Ok((picks, a, None))
+        let start = self.mark();
+        let r = self.rows_steps(rows, gate);
+        self.or_back_to(&start, r)
     }
 
     fn hands_logits(&self) -> bool {
@@ -108,17 +143,9 @@ impl<M: CausalLm> Target for LmTarget<'_, M> {
         if rows.len() > self.max_rows {
             candle_core::bail!("decode: {} rows, this target takes {}", rows.len(), self.max_rows);
         }
-        let mut marks = vec![self.mark()];
-        let mut logits = Vec::with_capacity(rows.len());
-        for &r in rows {
-            logits.push(self.step_logits(r, false)?.0);
-            marks.push(self.mark());
-        }
-        let (a, c) = judge(&mut |i: usize| Ok(logits[i].clone()))?;
-        check_gate(a, c, rows.len())?;
-        let m = marks.swap_remove(c);
-        self.rollback(&m)?;
-        Ok((a, None))
+        let start = self.mark();
+        let r = self.rows_logits_steps(rows, judge);
+        self.or_back_to(&start, r)
     }
 
     fn mark(&self) -> (M::Mark, usize) {
@@ -206,5 +233,28 @@ mod tests {
                 assert_eq!(run(8, Policy::Fixed(3), max_new, &[s]).tokens, want, "stop {s}");
             }
         }
+    }
+
+    /// A rows pass that fails after its steps (a gate out of range, a judge that errors) leaves the cache where the
+    /// pass started: the next step gives the logits of a cache that never saw the rows. Its mutant: `or_back_to`
+    /// that returns the error without the rollback.
+    #[test]
+    fn a_failed_rows_pass_leaves_the_cache_at_its_start() {
+        let m = tiny_model_kernel();
+        let p = prompt();
+        let mut cache = CausalLm::new_cache(&m);
+        let mut t = LmTarget::new(&m, &mut cache, 0, &[]).rows_by_steps(8);
+        let (first, _) = t.feed(&p, false).unwrap();
+        let (held, base) = (t.held, t.mark());
+        let want = t.step_logits(first, false).unwrap().0;
+        t.rollback(&base).unwrap();
+        assert!(t.rows(&[first, 3, 4], false, &|_| (3, 9)).is_err(), "a gate past the rows is refused");
+        assert_eq!(t.held, held, "rows: the cache back at the pass's start");
+        assert_eq!(t.step_logits(first, false).unwrap().0, want, "rows: the next step as if no pass had run");
+        t.rollback(&base).unwrap();
+        let mut judge = |_: crate::decode::RowLogits| -> Result<(usize, usize)> { candle_core::bail!("a NaN row") };
+        assert!(t.rows_logits(&[first, 3, 4], false, &mut judge).is_err());
+        assert_eq!(t.held, held, "rows_logits: the cache back at the pass's start");
+        assert_eq!(t.step_logits(first, false).unwrap().0, want, "rows_logits: the next step as if no pass had run");
     }
 }
