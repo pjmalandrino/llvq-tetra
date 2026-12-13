@@ -1854,3 +1854,12 @@ O13, the number the long-context speed phase took on main the next day.
   zero clippy warnings. CI gained `windows` (`windows-latest`) and `windows-types`, not yet run.
   [`windows.md`](windows.md) gives the WSL2 route, the native route, `ops/windows/install.ps1` and the checklist for
   the day a Windows PC is available. Journal: [windows-stage1](mesures/windows-stage1-2026-12-13.txt).
+
+## 2026-12-13. The Windows branch joined on the consolidation branch; $0
+
+- `windows/stage1-2026-12-13` was merged into `debit/inkling-consolidation-2026-12-13`. The decode engine's code written
+  after the Windows branch was cut gated eight more lines on `target_os = "linux"` for the CUDA backend (speculative
+  sampling and the drafter choice); they say `llvq_cuda` now, and `ops/check_os_gates.py` still lists three system
+  gates. That code added no system call, so `llvq-platform` is unchanged.
+- The Mac and Linux gates, the four Windows type-checks and the Mac bit-identity gates on the real Inkling 2 Mini model
+  hold on the merge. Nothing has run on Windows; `windows.md` stays UNVERIFIED.
