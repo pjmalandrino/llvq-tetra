@@ -1,13 +1,18 @@
 #!/usr/bin/env bash
 # Inkling 2 Mini on CUDA: the public DFlash2 drafter (incoai/Inkling-2-Mini-DFlash2 at 4f9088ea) against the model's
-# own head, in one inkrun process on one L40S (proofs/preregistration-inkling-dflash2-card-2026-12-13.md).
-#   Arms, round by round in a shuffled order: plain; s7, auto, auto-copy-gate+head with the head; df-s7, df-auto,
-#   df-auto-copy-gate+head with DFlash2. Served form: the sealed int4 embedding (--embed-tables), --moe-rows batch,
-#   --attn-bias device. Six held-out prompts (200 new tokens) then the TypeScript edit prompt (600), round 0 the
-#   identity gate then 3 timed rounds; the card's memory polled every 250 ms over each process.
-# FLAVOR=l40sx1. Duration, estimated: inputs 3 min (2.3 plus DFlash2's 0.99 GB), oracle 0.5, held-out inkrun 12
-# (7 arms, 6 prompts, 4 rounds, load 2.5), edit inkrun 7: about 25 minutes, 18 to 35; $0.75 at 1.80 $/h. Timeout 45
-# min (at most $1.35).
+# own head, in the runtime engine, on one L40S (proofs/preregistration-inkling-dflash2-card-2026-12-13.md and its
+# -ECARTS.md, which moves the headline to the servers).
+#   Headline: six `llvq serve --local` runs, one after the other: plain, the head and DFlash2 (`--speculative on`, the
+#   drafter named by the local file's `drafter` field), in BF16 attention then in int8 (`--attn-q8 off|on`); each asked
+#   the six held-out prompts (200 new tokens) and the TypeScript edit prompt (2,400) on /api/chat at temperature 0,
+#   round 0 then 3 timed rounds, then a second turn and a streamed answer: 30 answers a server, each speculative
+#   server's compared with the plain server's of its attention form; the card's memory polled every 250 ms.
+#   Diagnostics: one inkrun process in the server's form (--embed-tables, --moe-rows batch, --attn-bias device,
+#   --attn-q8 on), both drafters, arms plain, s7, auto, auto-copy-gate+head and their DFlash2 twins, the held-out
+#   prompts: tokens a pass and the drafter's milliseconds a chain. Its plain answers are checked against the plain
+#   int8 server's (the cross-check gate).
+# FLAVOR=l40sx1. Duration, estimated: inputs 3 min, oracle 0.5, plain servers 2 x 4.5, head servers 2 x 2.7, DFlash2
+# servers 2 x 3.5, inkrun 9: about 34 minutes, 26 to 40; $1.02 at 1.80 $/h. Timeout 50 min (at most $1.50).
 #
 # DFlash2's weights are read from the bucket. The operator uploads them once, before the first launch:
 #   hf buckets cp ~/llvq-inkling-mini/dflash2-4f9088ea/model.safetensors \
@@ -22,6 +27,7 @@ cd "$REPO"
 . ops/jobs/lib-card.sh
 
 PREREGS=(proofs/preregistration-inkling-dflash2-card-2026-12-13.md)
+ECARTS=proofs/preregistration-inkling-dflash2-card-2026-12-13-ECARTS.md
 FLAVOR=${FLAVOR:-l40sx1}
 SPEC_ROUNDS=3
 TUNED=5,0.8,0,0,8,0
@@ -34,8 +40,8 @@ pack() { gzip -9nc < "$1" | base64 | tr -d '\n'; }
 sha() { shasum -a 256 "$1" | cut -d' ' -f1; }
 SPEC_PROMPTS_GZ=$(pack ops/inkling/spec-prompts-heldout-2026-12-12.json)
 SPEC_PROMPTS_SHA=$(sha ops/inkling/spec-prompts-heldout-2026-12-12.json)
-EDIT_PROMPTS_GZ=$(pack ops/inkling/spec-prompts-copy-edit-2026-12-12.json)
-EDIT_PROMPTS_SHA=$(sha ops/inkling/spec-prompts-copy-edit-2026-12-12.json)
+SERVE_PROMPTS_GZ=$(pack ops/inkling/serve-prompts-perf-2026-12-13.json)
+SERVE_PROMPTS_SHA=$(sha ops/inkling/serve-prompts-perf-2026-12-13.json)
 MTP_CONFIG_GZ=$(pack ops/inkling/mtp-config-2026-12-11.json)
 MTP_CONFIG_SHA=$(sha ops/inkling/mtp-config-2026-12-11.json)
 DFLASH2_CONFIG_GZ=$(pack ops/inkling/dflash2-config-4f9088ea.json)
@@ -53,9 +59,9 @@ IN=/out/inkling2-mini-inputs-2026-11-22
 O=/out/$OUT_NAME${RETRY:+-r$RETRY}
 DRY=${DRY_RUN:-0}
 [ "$FLAVOR" = l40sx1 ] || { echo "refused: FLAVOR=$FLAVOR; the prereg names an L40S" >&2; exit 1; }
-TIMEOUT=${TIMEOUT:-45m}
-# caps in minutes: the held-out inkrun, the edit inkrun (about 1.5 times the estimate)
-CAPS="18 11"
+TIMEOUT=${TIMEOUT:-50m}
+# caps in minutes: the inkrun diagnostics, one server's requests (about 1.5 to 2 times the estimate)
+CAPS="15 9"
 LAYERS=24
 TEXTONLY_SHA=aaa23ae8b86c57c9198e102729cac6efcdb8fda2e42d4d8dd06bee50ce5576e8
 CONFIG_SHA=3d271ca52a039a63a68758520c0a8279f1f861016b32e0112221486239baf5ff
@@ -65,6 +71,8 @@ TEXTONLY_BYTES=3218968280
 
 if [ "$DRY" != 1 ]; then
   card_prereg_committed "${PREREGS[@]}"
+  git ls-files --error-unmatch "$ECARTS" > /dev/null 2>&1 && git diff --quiet HEAD -- "$ECARTS" \
+    || { echo "refused: $ECARTS is not committed as it stands" >&2; exit 1; }
   LS=$(hf buckets ls -R "hf://buckets/$BUCKET/${IN#/out/}/" 2>/dev/null || true)
   for f in config.json model.safetensors tokens.json codes.sha256 tokenizer.json mtp/mtp.safetensors dflash2/model.safetensors; do
     echo "$LS" | grep -q "/$f\$" || { echo "refused: $f absent from ${IN#/out/}/" >&2; exit 1; }
@@ -82,13 +90,15 @@ if [ "$DRY" != 1 ]; then
   echo "bucket inputs present; image $IMAGE_SHA"
 fi
 
-PRE=$(printf 'SPEC_PROMPTS_GZ=%q\nSPEC_PROMPTS_SHA=%q\nEDIT_PROMPTS_GZ=%q\nEDIT_PROMPTS_SHA=%q\nMTP_CONFIG_GZ=%q\nMTP_CONFIG_SHA=%q\nDFLASH2_CONFIG_GZ=%q\nDFLASH2_CONFIG_SHA=%q\nCAPS=%q\nSPEC_ROUNDS=%q\nTUNED=%q\nMTP_SHA=%q\nMTP_BYTES=%q\nDFLASH2_SHA=%q\nDFLASH2_BYTES=%q\nUNEMBED_TABLE_SHA=%q\nEMBED_TABLE_SHA=%q\nTOKENIZER_SHA=%q\nO=%q\nIN=%q\nLAYERS=%q\nTEXTONLY_SHA=%q\nCONFIG_SHA=%q\nTOKENS_SHA=%q\nMANIFEST_SHA=%q\nTEXTONLY_BYTES=%q\nexport HF_HOME=/tmp/hf' \
-  "$SPEC_PROMPTS_GZ" "$SPEC_PROMPTS_SHA" "$EDIT_PROMPTS_GZ" "$EDIT_PROMPTS_SHA" "$MTP_CONFIG_GZ" "$MTP_CONFIG_SHA" "$DFLASH2_CONFIG_GZ" "$DFLASH2_CONFIG_SHA" "$CAPS" "$SPEC_ROUNDS" "$TUNED" "$MTP_SHA" "$MTP_BYTES" "$DFLASH2_SHA" "$DFLASH2_BYTES" "$UNEMBED_TABLE_SHA" "$EMBED_TABLE_SHA" "$TOKENIZER_SHA" "$O" "$IN" "$LAYERS" "$TEXTONLY_SHA" "$CONFIG_SHA" "$TOKENS_SHA" "$MANIFEST_SHA" "$TEXTONLY_BYTES")
+PRE=$(printf 'SPEC_PROMPTS_GZ=%q\nSPEC_PROMPTS_SHA=%q\nSERVE_PROMPTS_GZ=%q\nSERVE_PROMPTS_SHA=%q\nMTP_CONFIG_GZ=%q\nMTP_CONFIG_SHA=%q\nDFLASH2_CONFIG_GZ=%q\nDFLASH2_CONFIG_SHA=%q\nCAPS=%q\nSPEC_ROUNDS=%q\nTUNED=%q\nMTP_SHA=%q\nMTP_BYTES=%q\nDFLASH2_SHA=%q\nDFLASH2_BYTES=%q\nUNEMBED_TABLE_SHA=%q\nEMBED_TABLE_SHA=%q\nTOKENIZER_SHA=%q\nO=%q\nIN=%q\nLAYERS=%q\nTEXTONLY_SHA=%q\nCONFIG_SHA=%q\nTOKENS_SHA=%q\nMANIFEST_SHA=%q\nTEXTONLY_BYTES=%q\nexport HF_HOME=/tmp/hf' \
+  "$SPEC_PROMPTS_GZ" "$SPEC_PROMPTS_SHA" "$SERVE_PROMPTS_GZ" "$SERVE_PROMPTS_SHA" "$MTP_CONFIG_GZ" "$MTP_CONFIG_SHA" "$DFLASH2_CONFIG_GZ" "$DFLASH2_CONFIG_SHA" "$CAPS" "$SPEC_ROUNDS" "$TUNED" "$MTP_SHA" "$MTP_BYTES" "$DFLASH2_SHA" "$DFLASH2_BYTES" "$UNEMBED_TABLE_SHA" "$EMBED_TABLE_SHA" "$TOKENIZER_SHA" "$O" "$IN" "$LAYERS" "$TEXTONLY_SHA" "$CONFIG_SHA" "$TOKENS_SHA" "$MANIFEST_SHA" "$TEXTONLY_BYTES")
 
 IFS= read -r -d '' BODY <<'JOB' || true
 mkdir -p "$O"
 if env | grep -q '^LLVQ_'; then echo 'refused: LLVQ_* set in the job env' >&2; exit 1; fi
-for b in inkrun oracle; do command -v "$b" > /dev/null || { echo "STOP: no $b in the image" >&2; exit 1; }; done
+for b in inkrun llvq oracle curl; do command -v "$b" > /dev/null || { echo "STOP: no $b in the image" >&2; exit 1; }; done
+llvq serve --help 2>&1 | grep -q -- '--attn-q8' || { echo 'STOP: this llvq has no --attn-q8' >&2; exit 1; }
+grep -a -q 'drafter dflash2' "$(command -v llvq)" || { echo 'STOP: this llvq has no DFlash2 drafter' >&2; exit 1; }
 grep -a -q 'DFlash2 weights missing' "$(command -v inkrun)" || { echo 'STOP: this inkrun has no DFlash2 (built before the port)' >&2; exit 1; }
 grep -a -q -- '--drafter head|dflash2|head,dflash2' "$(command -v inkrun)" || { echo 'STOP: this inkrun has no --drafter' >&2; exit 1; }
 nvidia-smi --query-gpu=name,compute_cap,memory.total,memory.used,driver_version --format=csv,noheader | tee "$O/gpu-before.txt"
@@ -119,7 +129,7 @@ test "$(stat -c %s "$L/mtp.safetensors")" = "$MTP_BYTES"
 test "$(sha256sum "$L/mtp.safetensors" | cut -d' ' -f1)" = "$MTP_SHA"
 unpack() { printf '%s' "$1" | base64 -d | gunzip > "$2"; test "$(sha256sum "$2" | cut -d' ' -f1)" = "$3"; }
 unpack "$SPEC_PROMPTS_GZ" "$L/spec-prompts.json" "$SPEC_PROMPTS_SHA"
-unpack "$EDIT_PROMPTS_GZ" "$L/edit-prompts-all.json" "$EDIT_PROMPTS_SHA"
+unpack "$SERVE_PROMPTS_GZ" "$L/serve-prompts.json" "$SERVE_PROMPTS_SHA"
 mkdir -p "$L/dflash2"
 unpack "$DFLASH2_CONFIG_GZ" "$L/dflash2/config.json" "$DFLASH2_CONFIG_SHA"
 cp "$IN/dflash2/model.safetensors" "$L/dflash2/model.safetensors"
@@ -128,108 +138,244 @@ test "$(sha256sum "$L/dflash2/model.safetensors" | cut -d' ' -f1)" = "$DFLASH2_S
 unpack "$MTP_CONFIG_GZ" "$L/mtp-config.json" "$MTP_CONFIG_SHA"
 sha256sum "$L/config.json" "$L/model.safetensors" "$L/tokens.json" "$L/codes.sha256" "$L/tokenizer.json" \
   "$L/tables/unembed.q4g64.llvqraw" "$L/tables/embed.q4g64.llvqraw" "$L/mtp.safetensors" \
-  "$L/spec-prompts.json" "$L/edit-prompts-all.json" "$L/mtp-config.json" "$L/dflash2/config.json" \
+  "$L/spec-prompts.json" "$L/serve-prompts.json" "$L/mtp-config.json" "$L/dflash2/config.json" \
   "$L/dflash2/model.safetensors" | tee "$O/files.sha256"
-python3 - "$L" <<'PY' | tee "$O/edit-prompt.txt"
-import json, sys
-d = sys.argv[1]
-a = json.load(open(f"{d}/edit-prompts-all.json"))
-p = [x for x in a["prompts"] if x["id"] == "edit-ts-lru"]
-assert len(p) == 1 and p[0]["kind"] == "edit"
-json.dump({"stop": a["stop"], "prompts": p}, open(f"{d}/edit-prompt.json", "w"))
-print(f"edit prompt: edit-ts-lru, {len(p[0]['ids'])} ids")
-PY
 date -u | tee -a "$O/clock.txt"
 RC=0
-read -r CAP_HELD CAP_EDIT <<< "$CAPS"
+read -r CAP_HELD CAP_SERVE <<< "$CAPS"
 note() { echo "$*" | tee -a "$O/summary.txt"; }
 
 
-# ---------------------------------------------------------------- head against DFlash2, one process, served form
+# ---------------------------------------------------------------- headline: six servers, plain / head / dflash2 x BF16 / int8
+cat > "$O/client.py" <<'PY'
+"""client.py HOST MODEL PROMPTS ROUNDS OUT: every prompt every round on /api/chat, then a second turn and a stream."""
+import json, sys, time, urllib.request
+host, model, prompts, rounds, out = sys.argv[1], sys.argv[2], json.load(open(sys.argv[3]))["prompts"], int(sys.argv[4]), sys.argv[5]
+def chat(messages, n, stream=False):
+    body = {"model": model, "messages": messages, "think": True, "stream": stream, "keep_alive": -1,
+            "options": {"temperature": 0, "num_predict": n}}
+    rq = urllib.request.Request(host + "/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"})
+    t0 = time.time()
+    with urllib.request.urlopen(rq, timeout=900) as r:
+        if not stream:
+            a = json.load(r)
+            a["wall_s"] = time.time() - t0
+            return a
+        chunks, content, thinking, last = 0, "", "", None
+        for line in r:
+            if not line.strip():
+                continue
+            x = json.loads(line)
+            m = x.get("message") or {}
+            if m.get("content") or m.get("thinking"):
+                chunks += 1
+            content += m.get("content") or ""
+            thinking += m.get("thinking") or ""
+            last = x
+        last["message"] = {"role": "assistant", "content": content, "thinking": thinking}
+        last["chunks"] = chunks
+        last["wall_s"] = time.time() - t0
+        return last
+def rec(a, r, p, what):
+    m = a.get("message") or {}
+    return {"round": r, "id": p["id"], "kind": p["kind"], "what": what, "content": m.get("content", ""),
+            "thinking": m.get("thinking", ""), "eval_count": a.get("eval_count"), "eval_duration": a.get("eval_duration"),
+            "prompt_eval_count": a.get("prompt_eval_count"), "done_reason": a.get("done_reason"),
+            "chunks": a.get("chunks"), "wall_s": a["wall_s"]}
+res = []
+for r in range(rounds + 1):
+    for p in prompts:
+        a = chat([{"role": "user", "content": p["text"]}], p["max_new"])
+        res.append(rec(a, r, p, "first"))
+        print(f"round {r} {p['id']}: {a.get('eval_count')} tokens in {a.get('eval_duration', 0) / 1e9:.3f} s, {a.get('done_reason')}", flush=True)
+p = prompts[0]
+first = next(x for x in res if x["round"] == 0 and x["id"] == p["id"])
+two = [{"role": "user", "content": p["text"]}, {"role": "assistant", "content": first["content"]}, {"role": "user", "content": "Say it again in fewer words."}]
+res.append(rec(chat(two, 200), 0, p, "second turn"))
+q = next(x for x in prompts if x["kind"] == "reasoning")
+res.append(rec(chat([{"role": "user", "content": q["text"]}], q["max_new"], stream=True), 0, q, "stream"))
+json.dump(res, open(out, "w"), indent=1)
+PY
+serve() {
+  local name=$1 drafter=$2; shift 2
+  local home="$L/home-$name"
+  mkdir -p "$home"
+  python3 - "$L" "$drafter" <<'PY'
+import json, sys
+d, drafter = sys.argv[1], sys.argv[2]
+f = {"name": "inkling2-mini:dflash2", "family": "inkling2", "config": "config.json", "checkpoint": "model.safetensors",
+     "layers": "layers", "tokenizer": "tokenizer.json", "tables": "tables", "context": 32768,
+     "mtp": "mtp.safetensors", "mtp_config": "mtp-config.json",
+     "dflash2": "dflash2/model.safetensors", "dflash2_config": "dflash2/config.json"}
+if drafter == "dflash2":
+    f["drafter"] = "dflash2"
+json.dump(f, open(f"{d}/inkling.json", "w"), indent=1)
+PY
+  cp "$L/inkling.json" "$O/inkling-$name.json"
+  nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -lms 250 > "$O/smi-$name.txt" &
+  local smi=$!
+  env LLVQ_HOME="$home" LLVQ_HOST=127.0.0.1:11435 LLVQ_KEEP_ALIVE=-1 \
+    llvq serve --local "$L/inkling.json" "$@" > "$O/server-$name.log" 2>&1 &
+  local srv=$!
+  local up=0
+  for _ in $(seq 1 120); do
+    if curl -sS --max-time 2 http://127.0.0.1:11435/api/version > /dev/null 2>&1; then up=1; break; fi
+    kill -0 "$srv" 2>/dev/null || break
+    sleep 1
+  done
+  if [ "$up" = 1 ]; then
+    local t0
+    t0=$(date +%s.%N)
+    curl -sS --max-time 600 -H 'Content-Type: application/json' \
+      --data-binary '{"model": "inkling2-mini:dflash2", "messages": [], "stream": false, "keep_alive": -1}' \
+      http://127.0.0.1:11435/api/chat > "$O/load-$name.json" 2>&1 || true
+    echo "server $name: loaded in $(python3 -c "import time; print(round(time.time() - $t0, 1))") s" | tee -a "$O/summary.txt"
+    set +e
+    timeout "${CAP_SERVE}m" python3 "$O/client.py" http://127.0.0.1:11435 inkling2-mini:dflash2 "$L/serve-prompts.json" \
+      "$SPEC_ROUNDS" "$O/serve-$name.json" > "$O/client-$name.txt" 2>&1
+    local r=$?
+    set -e
+    tail -3 "$O/client-$name.txt"
+    echo "server $name: client exit $r ($(date -u +%H:%M:%S))" | tee -a "$O/summary.txt"
+    [ "$r" = 0 ] || RC=$r
+  else
+    echo "server $name: did not answer /api/version within 120 s" | tee -a "$O/summary.txt"
+    tail -20 "$O/server-$name.log"
+    RC=1
+  fi
+  kill "$srv" 2>/dev/null || true
+  wait "$srv" 2>/dev/null || true
+  kill "$smi" 2>/dev/null || true
+  wait "$smi" 2>/dev/null || true
+}
+for form in bf16 q8; do
+  q8=off; [ "$form" = q8 ] && q8=on
+  serve "plain-$form" head --speculative off --attn-q8 "$q8"
+  serve "head-$form" head --speculative on --attn-q8 "$q8"
+  serve "dflash2-$form" dflash2 --speculative on --attn-q8 "$q8"
+done
+for n in head-bf16 head-q8; do
+  grep -q 'speculative: on' "$O/server-$n.log" && ! grep -q 'drafter dflash2' "$O/server-$n.log" \
+    && note "server $n: its log names the head" || { note "server $n: NOT the head's speculative line"; RC=1; }
+done
+for n in dflash2-bf16 dflash2-q8; do
+  grep -q 'speculative: on.*drafter dflash2' "$O/server-$n.log" && note "server $n: its log names DFlash2" \
+    || { note "server $n: NO DFlash2 line in its log"; RC=1; }
+done
+for n in plain-bf16 plain-q8; do
+  grep -q 'speculative: on' "$O/server-$n.log" && { note "server $n: a speculative line in its log"; RC=1; } || true
+done
+date -u | tee -a "$O/clock.txt"
+
+# ---------------------------------------------------------------- diagnostics: inkrun in the server's form
 run() {
   local arm=$1 cap=$2; shift 2
   echo "== inkrun $arm ($*) =="
-  nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -lms 250 > "$O/smi-$arm.txt" &
-  local smi=$!
   set +e
   timeout "${cap}m" inkrun --config "$L/config.json" --checkpoint "$L/model.safetensors" --layers "$L/layers" \
-    --device cuda --require-layers "$LAYERS" --moe four --glue fused --attn fused+scores \
+    --device cuda --require-layers "$LAYERS" --moe four --glue fused --attn fused+scores --attn-q8 on \
     --head int4 --head-table "$L/tables/unembed.q4g64.llvqraw" --embed-tables "$L/tables" \
     --moe-rows batch --attn-bias device \
     --kv-window bounded=1024 --prefill-chunk 512 --attn-chunk 128 \
     --tokens "$L/tokens.json" --mtp "$L/mtp.safetensors" --mtp-config "$L/mtp-config.json" \
-    --drafter head,dflash2 --dflash2 "$L/dflash2" \
+    --drafter head,dflash2 --dflash2 "$L/dflash2" --spec-tokenizer "$L/tokenizer.json" \
     --spec-moe shared --spec-k 7,auto --spec-auto "$TUNED" --spec-draft copy-gate+head --draft-path fused \
     --spec "$SPEC_ROUNDS" "$@" \
     --out "$O/inkrun-$arm.json" > "$O/inkrun-$arm.txt" 2>&1
   local r=$?
   set -e
-  kill "$smi" 2>/dev/null || true
-  wait "$smi" 2>/dev/null || true
   tail -3 "$O/inkrun-$arm.txt"
   echo "inkrun $arm exit $r ($(date -u +%H:%M:%S))" | tee -a "$O/summary.txt"
   [ "$r" = 0 ] || RC=$r
 }
 run held "$CAP_HELD" --spec-prompts "$L/spec-prompts.json" --spec-per-kind 2 --spec-max-new 200
-run edit "$CAP_EDIT" --spec-prompts "$L/edit-prompt.json" --spec-per-kind 1 --spec-max-new 600
 nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader | tee "$O/gpu-after.txt"
 date -u | tee -a "$O/clock.txt"
 
-# ---------------------------------------------------------------- the readings, by the prereg's rules
+# ---------------------------------------------------------------- the readings, by the prereg's rules and its ECARTS
 python3 - "$O" <<'PY' | tee -a "$O/summary.txt"
-import json, os, sys
+import json, os, statistics, sys
 o = sys.argv[1]
+med = statistics.median
 def load(n):
     p = os.path.join(o, n)
     return json.load(open(p)) if os.path.exists(p) else None
-R = {n: load(f"inkrun-{n}.json") for n in ("held", "edit")}
-served, gate = {}, True
-for n, r in R.items():
-    if not r:
-        print(f"== {n}: no report")
+S = {n: load(f"serve-{n}.json") for f in ("bf16", "q8") for n in (f"plain-{f}", f"head-{f}", f"dflash2-{f}")}
+key = lambda x: (x["round"], x["id"], x["what"])
+FIELDS = ("content", "thinking", "eval_count", "done_reason")
+def same(a, b):
+    A, B = {key(x): x for x in a}, {key(x): x for x in b}
+    return sum(1 for k in A if k in B and all(A[k][f] == B[k][f] for f in FIELDS)), len(A)
+def rate(d, kind, r):
+    xs = [x for x in d if x["kind"] == kind and x["round"] == r and x["what"] == "first"]
+    return sum(x["eval_count"] for x in xs) / (sum(x["eval_duration"] for x in xs) / 1e9)
+gate, ratios = True, {}
+print("== headline, the servers (measured): tok/s = eval_count / eval_duration summed over a kind's prompts, a round")
+for f in ("bf16", "q8"):
+    p, h, d = S[f"plain-{f}"], S[f"head-{f}"], S[f"dflash2-{f}"]
+    if not (p and h and d):
+        print(f"   {f}: a server run failed, no figure")
         gate = False
         continue
-    ok = r["gate_identical"] and not r["mismatches"] and r.get("drafters") == ["head", "dflash2"]
-    gate = gate and ok
-    print(f"== {n} (measured): gate {'PASSES' if r['gate_identical'] else 'FAILS'} ({len(r['mismatches'])} mismatches), "
-          f"arms {r['arms']}, drafters {r.get('drafters')}")
-    for kind, per in sorted((r.get("summary") or {}).items()):
+    for n, x in ((f"head-{f}", h), (f"dflash2-{f}", d)):
+        k, t = same(p, x)
+        gate = gate and k == t == 30
+        print(f"   identity {n} against plain-{f}: {k} of {t} answers equal (text, reasoning, eval_count, done_reason)")
+    rounds = sorted({x["round"] for x in p if x["round"] > 0})
+    for kind in sorted({x["kind"] for x in p}):
+        rp, rh, rd = ([rate(s, kind, r) for r in rounds] for s in (p, h, d))
+        q = [b / a for a, b in zip(rh, rd)]
+        ratios[(f, kind)] = med(q)
+        print(f"   {f} {kind:9s} plain {med(rp):7.2f} [{min(rp):.2f}, {max(rp):.2f}]  head {med(rh):7.2f} [{min(rh):.2f}, {max(rh):.2f}]"
+              f"  dflash2 {med(rd):7.2f} [{min(rd):.2f}, {max(rd):.2f}]  dflash2/head x{med(q):.3f} [{min(q):.3f}, {max(q):.3f}]")
+peaks = {}
+for n in S:
+    pth = os.path.join(o, f"smi-{n}.txt")
+    v = [int(l) for l in open(pth) if l.strip().isdigit()] if os.path.exists(pth) else []
+    peaks[n] = max(v) / 1024 if v else 0.0
+    print(f"   memory used at the peak, server {n}: {peaks[n]:.2f} GiB (nvidia-smi, 250 ms)")
+print("== diagnostics, inkrun in the server's form (measured)")
+I = load("inkrun-held.json")
+cross = 0
+if I:
+    print(f"   gate {'PASSES' if I['gate_identical'] else 'FAILS'} ({len(I['mismatches'])} mismatches), arms {I['arms']}")
+    for kind, per in sorted((I.get("summary") or {}).items()):
         if not isinstance(per, dict):
             continue
         for arm, x in per.items():
             if not isinstance(x, dict) or "tok_per_s_median" not in x:
                 continue
-            rng = x["tok_per_s_rounds"]
-            line = (f"   {kind:9s} {arm:24s} {x['tok_per_s_median']:7.2f} tok/s [{min(rng):.2f}, {max(rng):.2f}]  "
-                    f"x{x['ratio_median']:.3f} over plain  {x.get('tokens_per_pass', 0):.2f} tokens a pass")
+            line = f"   {kind:9s} {arm:24s} {x['tok_per_s_median']:7.2f} tok/s  {x.get('tokens_per_pass', 0):.2f} tokens a pass"
             if "draft_ms_per_chain" in x:
-                line += f"  drafter {x['draft_ms_per_chain']:.2f} ms a chain"
+                line += f"  drafter {x['draft_ms_per_chain']:.2f} ms a chain over {x['chains']} chains"
             if "over_head_median" in x:
-                lo, hi = x["over_head_range"]
-                line += f"  OVER HEAD x{x['over_head_median']:.3f} [{lo:.3f}, {hi:.3f}]"
-                if arm == "df-auto-copy-gate+head":
-                    served[kind] = x["over_head_median"]
+                line += f"  over the head x{x['over_head_median']:.3f} [{x['over_head_range'][0]:.3f}, {x['over_head_range'][1]:.3f}]"
             print(line)
-peaks = {}
-for n in R:
-    p = os.path.join(o, f"smi-{n}.txt")
-    v = [int(l) for l in open(p) if l.strip().isdigit()] if os.path.exists(p) else []
-    peaks[n] = max(v) / 1024 if v else 0.0
-mem = (R.get("held") or {}).get("memory") or {}
-head_gib = mem.get("drafter_weight_bytes", 0) / 2**30
-peak = max(peaks.values()) - head_gib
-print(f"== memory (nvidia-smi, 250 ms): peak {max(peaks.values()):.2f} GiB with both drafters; minus the head's "
-      f"{head_gib:.2f} GiB (computed): {peak:.2f} GiB; DFlash2 weights {mem.get('dflash2_weight_bytes', 0) / 1e9:.3f} GB")
+    # The cross-check: inkrun's plain answer against the plain int8 server's, prompt by prompt (round 0).
+    flat = lambda t: "".join(t.split())
+    srv = {x["id"]: x for x in (S["plain-q8"] or []) if x["round"] == 0 and x["what"] == "first"}
+    for x in I["runs"]:
+        if x["round"] != 0 or x["arm"] != "plain" or x["id"] not in srv:
+            continue
+        s = srv[x["id"]]
+        ok = x.get("text") is not None and len(x["token_ids"]) == s["eval_count"] and flat(x["text"]) == flat(s["thinking"] + s["content"])
+        cross += ok
+        print(f"   cross-check {x['id']}: inkrun plain {len(x['token_ids'])} tokens, server plain-q8 {s['eval_count']}: "
+              f"{'the same answer' if ok else 'DIFFERENT'}")
+print(f"== cross-check: {cross} prompt(s) where inkrun's plain answer is the plain server's"
+      + ("" if cross else ": NO bench figure of this job is published"))
 need = {"reasoning": 1.10, "code": 1.10, "chat": 0.97, "edit": 0.97}
-miss = [k for k, t in need.items() if served.get(k, 0) < t]
-keep = gate and not miss and 0 < peak < 14.9
+miss = [(f, k) for f in ("bf16", "q8") for k, t in need.items() if ratios.get((f, k), 0) < t]
+dpeak = max(peaks.get("dflash2-bf16", 0), peaks.get("dflash2-q8", 0))
+keep = gate and cross > 0 and not miss and 0 < dpeak < 14.9
 verdict = "KEEP (the served default stays the head; the operator decides)" if keep else "DROP"
 if miss:
     verdict += f" (short: {miss})"
 if not gate:
-    verdict += " (gate failed or a report is missing)"
-print("== rule, served form (df-auto-copy-gate+head over auto-copy-gate+head): "
-      + ", ".join(f"{k} x{served.get(k, 0):.3f}" for k in need) + f": {verdict}")
+    verdict += " (identity not 30 of 30, or a server failed)"
+if not cross:
+    verdict += " (no cross-check)"
+print(f"== rule (ECARTS): dflash2 over head, servers, both attention forms; DFlash2 peak {dpeak:.2f} GiB: {verdict}")
 PY
 ls -la "$O"
 exit $RC
@@ -244,8 +390,9 @@ $BODY"
   N=$(printf '%s\n' "$JOBSCRIPT" | wc -c | tr -d ' ')
   [ "$N" -le 120000 ] || { echo "DRY_RUN: the job script is $N bytes; one argument holds 128 KiB on Linux, refused over 120000" >&2; exit 1; }
   echo "DRY_RUN: job script $N bytes" >&2
+  test -f "$ECARTS" || { echo "DRY_RUN: $ECARTS missing" >&2; exit 1; }
   for P in "${PREREGS[@]}"; do test -f "$P" || { echo "DRY_RUN: $P missing" >&2; exit 1; }; done
-  for b in inkrun oracle; do
+  for b in inkrun llvq; do
     grep -q -- "--bin $b\b" ops/Dockerfile.cuda && grep -q "/src/target/release/$b\b" ops/Dockerfile.cuda \
       || { echo "DRY_RUN: $b is not in both lists of ops/Dockerfile.cuda" >&2; exit 1; }
   done
@@ -253,7 +400,7 @@ $BODY"
   exit 0
 fi
 
-# The figures are read against arms of this same process, on a pinned flavor.
+# The servers are read against each other, on a pinned flavor; inkrun against its own arms, on a pinned flavor.
 uv run ops/run.py bench \
   --image hf.co/spaces/$SPACE \
   --flavor "$FLAVOR" --timeout "$TIMEOUT" \
