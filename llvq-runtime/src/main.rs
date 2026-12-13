@@ -4,6 +4,7 @@
 //! llvq serve                       start the server on LLVQ_HOST (127.0.0.1:11435)
 //! llvq serve --local inkling.json  also serve a model named by a local file (Inkling 2)
 //! llvq serve --prefix-cache off    no prefix cache on disk (on by default on Metal and the CPU)
+//! llvq serve --speculative on     greedy Inkling 2 answers several tokens a pass (CUDA; off by default)
 //! llvq pull qwen3:4b               download, check size and sha256, register
 //! llvq pull qwen3:4b --from FILE   register a local copy, same checks, no network
 //! llvq run qwen3:4b                interactive chat; /bye leaves, /clear forgets
