@@ -1132,11 +1132,14 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store, ink: &InkOptions
     let sampled = ink.sampled();
     if drafter.is_some() && sampled != llvq_llm::inkling::options::SampledCard::default() {
         model.set_sampled_card(sampled.head_q, sampled.row_p)?;
+        // The process's sampled prices: the table named, else the target's (`CostTable::inkling` on CUDA).
+        llvq_llm::decode::auto::set_sampled_costs(sampled.cost_table());
         first.push(format!(
-            "speculative sampling: phases {}, head q on the {}, rows p on the {}",
+            "speculative sampling: phases {}, head q on the {}, rows p on the {}, costs {}",
             if sampled.phases { "timed" } else { "untimed" },
             sampled.head_q.name(),
-            sampled.row_p.name()
+            sampled.row_p.name(),
+            if sampled.costs.is_some() { "as named" } else { "the card's table" }
         ));
     }
     if narrow {

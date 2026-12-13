@@ -142,6 +142,13 @@ enum Cmd {
         /// difference. The same tokens for a seed. Default host.
         #[arg(long = "sampled-row-p", value_name = "host|card|check")]
         sampled_row_p: Option<String>,
+        /// Inkling 2 on CUDA, speculative sampling: the auto rule's fixed
+        /// prices of a rows pass of 2 to 8 rows and of one draft, in plain
+        /// steps (v2,...,v8,draft), or card for the table measured on the
+        /// L40S. Never measured: a seed gives the same answer on every run.
+        /// Default card.
+        #[arg(long = "sampled-costs", value_name = "card|v2,...,v8,draft")]
+        sampled_costs: Option<String>,
     },
     /// Download a model of the library, check its size and sha256, register it.
     Pull {
@@ -677,6 +684,7 @@ fn main() -> anyhow::Result<()> {
             sampled_phases,
             sampled_head_q,
             sampled_row_p,
+            sampled_costs,
         }) => serve(
             &local,
             prefix_cache.as_deref(),
@@ -693,6 +701,7 @@ fn main() -> anyhow::Result<()> {
                 sampled_phases,
                 sampled_head_q,
                 sampled_row_p,
+                sampled_costs,
             },
         ),
         Some(Cmd::Pull { model, from }) => pull(&client, &model, from),
@@ -770,6 +779,7 @@ mod ink_options_tests {
             sampled_phases: get("sampled-phases"),
             sampled_head_q: get("sampled-head-q"),
             sampled_row_p: get("sampled-row-p"),
+            sampled_costs: get("sampled-costs"),
         }
     }
 
@@ -792,6 +802,7 @@ mod ink_options_tests {
             sampled_phases,
             sampled_head_q,
             sampled_row_p,
+            sampled_costs,
             ..
         }) = Cli::try_parse_from(["llvq", "serve"]).unwrap().cmd
         else {
@@ -809,6 +820,7 @@ mod ink_options_tests {
             sampled_phases,
             sampled_head_q,
             sampled_row_p,
+            sampled_costs,
         };
         for (b, fused) in [(Backend::Cuda, true), (Backend::Cuda, false), (Backend::Metal, true), (Backend::Metal, false), (Backend::Cpu, false)] {
             let serve = ink_settings(&asked, b).unwrap();

@@ -106,6 +106,21 @@ pub struct SampledCard {
     pub phases: bool,
     pub head_q: CardMode,
     pub row_p: CardMode,
+    /// `--sampled-costs`: the sampled auto rule's fixed prices, a rows pass of 2 to 8 rows and one draft, in
+    /// thousandths of a plain step; `None` for the target's table (Inkling 2 Mini's on the L40S,
+    /// [`crate::decode::auto::INKLING_SAMPLED_COSTS`]). Never measured: a seed gives the same tokens on every run.
+    pub costs: Option<[u32; 8]>,
+}
+
+impl SampledCard {
+    /// The cost table `--sampled-costs` names, if any.
+    pub fn cost_table(&self) -> Option<crate::decode::auto::CostTable> {
+        self.costs.map(|c| {
+            let mut rows = vec![1.0, 1.0];
+            rows.extend(c[..7].iter().map(|&x| f64::from(x) / 1000.0));
+            crate::decode::auto::CostTable { rows, draft: f64::from(c[7]) / 1000.0 }
+        })
+    }
 }
 
 /// The options [`defaults`] gives the bench another default than the server, by flag: `inkrun` runs BF16 attention
@@ -138,7 +153,7 @@ pub fn defaults(door: Door, build: Build, fused: bool) -> Defaults {
 
 /// One row of the options table of `llvq-runtime/README.md`: the flag, its values, its default as the README says
 /// it. The first value in backticks of the default is what [`defaults`] gives on CUDA under the fused stack.
-pub const SERVE_OPTIONS: [(&str, &str, &str); 11] = [
+pub const SERVE_OPTIONS: [(&str, &str, &str); 12] = [
     ("--speculative", "`on`, `off`", "`on` where the load can (CUDA, fused stack, a drafter named), else the plain loop, named in the log"),
     ("--speculative-sampling", "`on`, `off`", "`on`, where the speculative loop is on"),
     ("--spec-rows", "`wide`, `shared`", "`wide` (`SpecRows::SERVED`)"),
@@ -150,6 +165,7 @@ pub const SERVE_OPTIONS: [(&str, &str, &str); 11] = [
     ("--sampled-phases", "`on`, `off`", "`off`; `on` logs the host time of each phase of the sampled passes, an answer a line"),
     ("--sampled-head-q", "`host`, `card`, `check`", "`host`; `card` draws the head's q on the card (the same distribution, another draft a seed)"),
     ("--sampled-row-p", "`host`, `card`, `check`", "`host`; `card` decides the acceptance tests from the card's sums of the rows at top_p 1 (the same tokens a seed)"),
+    ("--sampled-costs", "`card`, `v2,...,v8,draft`", "`card`: the target's table (L40S, 2026-12-13); the sampled auto rule's prices in plain steps, never measured, so a seed gives the same tokens"),
 ];
 
 /// `full` or `narrow`; any other value refused by name.
@@ -241,6 +257,27 @@ pub fn parse_sampled_row_p(v: &str) -> Result<CardMode, String> {
     CardMode::parse(v).ok_or_else(|| format!("--sampled-row-p {v:?}: host, card or check"))
 }
 
+/// `card` (the target's table) or `v2,v3,v4,v5,v6,v7,v8,draft` for `--sampled-costs`: the sampled auto rule's price
+/// of a rows pass of 2 to 8 rows and of one draft, in plain steps ([`crate::decode::auto::CostTable::parse`]), kept
+/// to a thousandth.
+pub fn parse_sampled_costs(v: &str) -> Result<Option<[u32; 8]>, String> {
+    if v == "card" {
+        return Ok(None);
+    }
+    let t = crate::decode::auto::CostTable::parse(v).map_err(|e| format!("--sampled-costs {e}"))?;
+    if t.rows.len() != 9 {
+        return Err(format!("--sampled-costs {v:?}: eight values, v2 to v8 and the draft, in plain steps"));
+    }
+    let mut out = [0u32; 8];
+    for (o, x) in out.iter_mut().zip(t.rows[2..].iter().chain(std::iter::once(&t.draft))) {
+        if *x > 1000.0 {
+            return Err(format!("--sampled-costs {v:?}: a pass of a thousand plain steps"));
+        }
+        *o = (x * 1000.0).round() as u32;
+    }
+    Ok(Some(out))
+}
+
 /// What `--spec-rule` sets: the auto rule of the speculative loop ([`SpecRule`]), `tuned` (the published rule) or
 /// `steady` (the same, the first step after the prompt not priced). Both keep the tokens. Any other value refused by
 /// name.
@@ -263,6 +300,7 @@ pub struct Asked {
     pub sampled_phases: Option<String>,
     pub sampled_head_q: Option<String>,
     pub sampled_row_p: Option<String>,
+    pub sampled_costs: Option<String>,
 }
 
 /// The Inkling 2 options of one process, parsed and checked against the build: what was asked, `None` (or the
@@ -281,6 +319,8 @@ pub struct InkOptions {
     pub sampled_phases: Option<bool>,
     pub sampled_head_q: Option<CardMode>,
     pub sampled_row_p: Option<CardMode>,
+    /// `--sampled-costs` asked: `Some(None)` for `card`.
+    pub sampled_costs: Option<Option<[u32; 8]>>,
 }
 
 fn parse<T>(v: &Option<String>, f: impl Fn(&str) -> Result<T, String>) -> Result<Option<T>, String> {
@@ -333,10 +373,12 @@ impl InkOptions {
         let sampled_phases = parse(&a.sampled_phases, parse_sampled_phases)?;
         let sampled_head_q = parse(&a.sampled_head_q, parse_sampled_head_q)?;
         let sampled_row_p = parse(&a.sampled_row_p, parse_sampled_row_p)?;
+        let sampled_costs = parse(&a.sampled_costs, parse_sampled_costs)?;
         for (given, flag) in [
             (sampled_phases.is_some(), "--sampled-phases"),
             (sampled_head_q.is_some(), "--sampled-head-q"),
             (sampled_row_p.is_some(), "--sampled-row-p"),
+            (sampled_costs.is_some(), "--sampled-costs"),
         ] {
             on_cuda(given, &format!("{flag}: speculative sampling runs on CUDA only"))?;
             not_off(given, &format!("{flag} with --speculative off: the plain loop samples one token a step"))?;
@@ -356,6 +398,7 @@ impl InkOptions {
             sampled_phases,
             sampled_head_q,
             sampled_row_p,
+            sampled_costs,
         })
     }
 
@@ -373,6 +416,7 @@ impl InkOptions {
             ("--sampled-phases", &a.sampled_phases),
             ("--sampled-head-q", &a.sampled_head_q),
             ("--sampled-row-p", &a.sampled_row_p),
+            ("--sampled-costs", &a.sampled_costs),
         ];
         if let Some((k, _)) = foreign.iter().find(|(_, v)| v.is_some()) {
             return Err(format!("{k}: an option of llvq serve, not of the bench"));
@@ -410,6 +454,9 @@ impl InkOptions {
         if self.sampled_row_p.is_some() {
             v.push("--sampled-row-p");
         }
+        if self.sampled_costs.is_some() {
+            v.push("--sampled-costs");
+        }
         v
     }
 
@@ -420,6 +467,7 @@ impl InkOptions {
             phases: self.sampled_phases.unwrap_or(d.phases),
             head_q: self.sampled_head_q.unwrap_or(d.head_q),
             row_p: self.sampled_row_p.unwrap_or(d.row_p),
+            costs: self.sampled_costs.flatten().or(d.costs),
         }
     }
 
@@ -612,7 +660,7 @@ impl Resolved {
     pub fn line(&self) -> String {
         let onoff = |b: bool| if b { "on" } else { "off" };
         format!(
-            "options: attention window {}, attention {}, phase 1 {}, speculative {} (sampled answers {}), rows kernels {}, greedy picks {}, auto rule {}, sampled phases {}, sampled head q {}, sampled rows p {}",
+            "options: attention window {}, attention {}, phase 1 {}, speculative {} (sampled answers {}), rows kernels {}, greedy picks {}, auto rule {}, sampled phases {}, sampled head q {}, sampled rows p {}, sampled costs {}",
             self.window.label(),
             if self.attn_q8 { "int8 g64" } else { "BF16" },
             p1_label(self.p1),
@@ -623,7 +671,11 @@ impl Resolved {
             self.spec.rule.name(),
             onoff(self.sampled.phases),
             self.sampled.head_q.name(),
-            self.sampled.row_p.name()
+            self.sampled.row_p.name(),
+            match self.sampled.costs {
+                None => "the target's".to_string(),
+                Some(c) => c.iter().map(|x| format!("{:.3}", f64::from(*x) / 1000.0)).collect::<Vec<_>>().join(","),
+            }
         )
     }
 
@@ -665,6 +717,7 @@ mod tests {
                     "--sampled-phases" => parse_sampled_phases(v).is_ok(),
                     "--sampled-head-q" => parse_sampled_head_q(v).is_ok(),
                     "--sampled-row-p" => parse_sampled_row_p(v).is_ok(),
+                    "--sampled-costs" => v == "v2,...,v8,draft" || parse_sampled_costs(v).is_ok(),
                     f => panic!("{f}: a row with no parser"),
                 }
             };
@@ -683,6 +736,7 @@ mod tests {
                 "--sampled-phases" => onoff(d.sampled.phases).to_string(),
                 "--sampled-head-q" => d.sampled.head_q.name().to_string(),
                 "--sampled-row-p" => d.sampled.row_p.name().to_string(),
+                "--sampled-costs" => if d.sampled.costs.is_none() { "card" } else { "a table" }.to_string(),
                 _ => unreachable!(),
             };
             let first = default.split('`').nth(1).expect("a default names its value in backticks");
@@ -767,19 +821,19 @@ mod tests {
         let r = InkOptions::default().resolve(Door::Serve, Build::Cuda, true).unwrap();
         assert_eq!(
             r.line(),
-            "options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, sampled phases off, sampled head q host, sampled rows p host"
+            "options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, sampled phases off, sampled head q host, sampled rows p host, sampled costs the target's"
         );
         let m = InkOptions::default().resolve(Door::Serve, Build::Metal, true).unwrap();
         assert!(m.line().contains("attention BF16") && m.line().contains("speculative off"), "{}", m.line());
     }
 
-    /// Speculative sampling's three levers: off by default, parsed by name, refused off CUDA, with the loop off and
+    /// Speculative sampling's four options: off or the card's table by default, parsed by name, refused off CUDA, with the loop off and
     /// with sampled answers one token a step, and named in the resolved line and among the loop's options.
     #[test]
     fn the_sampled_levers_are_off_by_default_and_refused_where_they_cannot_run() {
         let none = InkOptions::of(&Asked::default(), Build::Cuda).unwrap();
         assert_eq!(none.sampled(), SampledCard::default());
-        assert_eq!(SampledCard::default(), SampledCard { phases: false, head_q: CardMode::Host, row_p: CardMode::Host });
+        assert_eq!(SampledCard::default(), SampledCard { phases: false, head_q: CardMode::Host, row_p: CardMode::Host, costs: None });
         let a = Asked {
             sampled_phases: Some("on".into()),
             sampled_head_q: Some("card".into()),
@@ -787,10 +841,23 @@ mod tests {
             ..Asked::default()
         };
         let o = InkOptions::of(&a, Build::Cuda).unwrap();
-        assert_eq!(o.sampled(), SampledCard { phases: true, head_q: CardMode::Card, row_p: CardMode::Check });
+        assert_eq!(o.sampled(), SampledCard { phases: true, head_q: CardMode::Card, row_p: CardMode::Check, costs: None });
         let r = o.resolve(Door::Serve, Build::Cuda, true).unwrap();
-        assert!(r.line().ends_with("sampled phases on, sampled head q card, sampled rows p check"), "{}", r.line());
+        assert!(r.line().ends_with("sampled phases on, sampled head q card, sampled rows p check, sampled costs the target's"), "{}", r.line());
+        let c = Asked { sampled_costs: Some("1.3,1.5,1.6,1.8,2,2.2,2.4,0.14".into()), ..Asked::default() };
         assert_eq!(o.spec_asked(), vec!["--sampled-phases", "--sampled-head-q", "--sampled-row-p"]);
+        let o = InkOptions::of(&c, Build::Cuda).unwrap();
+        assert_eq!(o.sampled().costs, Some([1300, 1500, 1600, 1800, 2000, 2200, 2400, 140]));
+        let t = o.sampled().cost_table().unwrap();
+        assert_eq!((t.rows.len(), t.rows[1], t.rows[8], t.draft), (9, 1.0, 2.4, 0.14));
+        assert!(o.resolve(Door::Serve, Build::Cuda, true).unwrap().line().ends_with("sampled costs 1.300,1.500,1.600,1.800,2.000,2.200,2.400,0.140"));
+        for bad in ["1.3,1.5", "1.3,1.2,1.6,1.8,2,2.2,2.4,0.1", "1.3,1.5,1.6,1.8,2,2.2,nan,0.1", "1.3,1.5,1.6,1.8,2,2.2,2.4,-1", "a"] {
+            let a = Asked { sampled_costs: Some(bad.into()), ..Asked::default() };
+            assert!(InkOptions::of(&a, Build::Cuda).unwrap_err().contains("--sampled-costs"), "{bad}");
+        }
+        assert_eq!(o.spec_asked(), vec!["--sampled-costs"]);
+        let card = InkOptions::of(&Asked { sampled_costs: Some("card".into()), ..Asked::default() }, Build::Cuda).unwrap();
+        assert_eq!((card.sampled().costs, card.spec_asked()), (None, vec!["--sampled-costs"]));
         for (flag, a) in [
             ("--sampled-phases", Asked { sampled_phases: Some("yes".into()), ..Asked::default() }),
             ("--sampled-head-q", Asked { sampled_head_q: Some("gpu".into()), ..Asked::default() }),
@@ -801,9 +868,10 @@ mod tests {
         let one = |k: &str| match k {
             "phases" => Asked { sampled_phases: Some("off".into()), ..Asked::default() },
             "head" => Asked { sampled_head_q: Some("host".into()), ..Asked::default() },
+            "costs" => Asked { sampled_costs: Some("1.3,1.5,1.6,1.8,2,2.2,2.4,0.14".into()), ..Asked::default() },
             _ => Asked { sampled_row_p: Some("host".into()), ..Asked::default() },
         };
-        for k in ["phases", "head", "rows"] {
+        for k in ["phases", "head", "rows", "costs"] {
             assert!(InkOptions::of(&one(k), Build::Metal).unwrap_err().contains("CUDA only"), "{k}");
             let off = Asked { speculative: Some("off".into()), ..one(k) };
             assert!(InkOptions::of(&off, Build::Cuda).unwrap_err().contains("--speculative off"), "{k}");

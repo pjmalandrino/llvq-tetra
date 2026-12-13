@@ -265,6 +265,7 @@ with `options:`. A test compares this table with that file.
 | `--sampled-phases` | `on`, `off` | `off`; `on` logs the host time of each phase of the sampled passes, an answer a line |
 | `--sampled-head-q` | `host`, `card`, `check` | `host`; `card` draws the head's q on the card (the same distribution, another draft a seed) |
 | `--sampled-row-p` | `host`, `card`, `check` | `host`; `card` decides the acceptance tests from the card's sums of the rows at top_p 1 (the same tokens a seed) |
+| `--sampled-costs` | `card`, `v2,...,v8,draft` | `card`: the target's table (L40S, 2026-12-13); the sampled auto rule's prices in plain steps, never measured, so a seed gives the same tokens |
 
 Three options choose how the speculative loop runs, on CUDA only, and are refused by name with `--speculative off`,
 on another build, or on a load that falls back to the plain loop (no drafter, the `candle` stack). Each keeps the tokens of one step a token; they change time only. Their defaults are
@@ -281,9 +282,10 @@ on another build, or on a load that falls back to the plain loop (no drafter, th
   x1.012 of `TUNED` served, so it is not the default. A sampled answer under `STEADY` takes the same pricing only:
   whether a plain step is priced reads the pass's position, never a drawn token, so it cannot bias the distribution.
 
-Three options time and move the work of speculative sampling, on CUDA only, each off by default and refused by name
+Four options time, move and price the work of speculative sampling, on CUDA only, each at its default when unnamed and refused by name
 with `--speculative off`, with `--speculative-sampling off`, on another build, or on a load that falls back to the
-plain loop (`llvq-llm/src/decode/card.rs` and `phases.rs`). None is a served form yet: each is measured first.
+plain loop (`llvq-llm/src/decode/card.rs`, `phases.rs`, `auto.rs`). The first three are off until measured; the
+fourth's default is the served pricing.
 
 - `llvq serve --sampled-phases on|off`: the host time of each phase of every sampled pass (the drafter's forward, its
   `q`, the read of the rows, the acceptance tests, the residual draw), logged a line an answer
@@ -297,6 +299,13 @@ plain loop (`llvq-llm/src/decode/card.rs` and `phases.rs`). None is a served for
   where their bounds decide it, the row read otherwise (`card`), at `top_p` 1 or more only; under a nucleus every row
   is read on the host. The tokens are those of `host` for a seed; the `ln p` of a draft so accepted is estimated from
   the bounds. `check` reads every row and refuses a decision of the bounds the host does not make.
+
+- `llvq serve --sampled-costs card|v2,...,v8,draft`: the prices the auto rule reads when it decides a sampled
+  pass's draft count, in plain steps: a rows pass of 2 to 8 rows and one draft. Sampled decoding reads no clock, so
+  a request with a seed gives the same answer on every run and every card; `card` (the default) is the table
+  measured on the L40S on 2026-12-13 (`llvq-llm/src/decode/auto.rs`, `INKLING_SAMPLED_COSTS`). On another card the
+  table may choose more or fewer drafts than that card's own costs would; the distribution is the same either way.
+  Greedy answers keep their measured prices.
 
 Two more options choose how Inkling 2 computes on CUDA, under the fused stack. Each works with and without
 `--speculative on`, and each is refused by name on a load that cannot run it (a Metal or CPU build, the `candle`
