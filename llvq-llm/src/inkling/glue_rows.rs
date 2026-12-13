@@ -16,6 +16,7 @@ use super::{Arg, ConvRing, GateW, Glue, Grid, Launch, Pipe, Words, BAR_EPS, GATE
 
 /// Rows a call holds, `ROWS_MAX` of `ink_glue_rows.cu` (checked at compile time against this value).
 pub use crate::inkling::ROWS_MAX;
+use crate::inkling::ROWS16;
 
 const SRC_ROWS_CUDA: &str = include_str!("../../kernels/ink_glue_rows.cu");
 
@@ -84,10 +85,12 @@ fn from(t: &Tensor, off: usize) -> Result<(Tensor, usize)> {
     Ok((f.narrow(0, off, n)?, n))
 }
 
+/// The rows of a call: 1 to [`ROWS16`]; a call of more than [`ROWS_MAX`] runs the 16-row unit
+/// ([`Glue::rows_kernels_for`]), which the pass levers allow only under `--rows-max 16`.
 fn check_rows(what: &str, x: &Tensor, h: usize) -> Result<usize> {
     let (t, w) = x.dims2()?;
-    if t == 0 || t > ROWS_MAX || w != h {
-        candle_core::bail!("{what}: rows {:?}, want [1..={ROWS_MAX}, {h}]", x.dims());
+    if t == 0 || t > ROWS16 || w != h {
+        candle_core::bail!("{what}: rows {:?}, want [1..={ROWS16}, {h}]", x.dims());
     }
     Ok(t)
 }
@@ -98,6 +101,28 @@ impl Glue {
         if let Some(k) = self.rows.get() {
             return Ok(k);
         }
+        let k = self.build_rows(SRC_ROWS_CUDA, "")?;
+        Ok(self.rows.get_or_init(|| k))
+    }
+
+    /// The rows unit of a call of `t` rows: the 8-row unit ([`Self::rows_kernels`]) for 8 rows or fewer, so every
+    /// pass the measured bound allows runs the kernels it ran; the 16-row unit (`inkling::rows16`, compiled on the
+    /// first call of more than 8 rows) for 9 to 16.
+    pub fn rows_kernels_for(&self, t: usize) -> Result<&GlueRows> {
+        if t <= ROWS_MAX {
+            return self.rows_kernels();
+        }
+        if t > ROWS16 {
+            candle_core::bail!("glue rows: {t} rows, the units hold 1 to {ROWS16}");
+        }
+        if let Some(k) = self.rows16.get() {
+            return Ok(k);
+        }
+        let k = self.build_rows(&super::super::units::glue_rows16(), " 16")?;
+        Ok(self.rows16.get_or_init(|| k))
+    }
+
+    fn build_rows(&self, src_rows: &str, tag: &str) -> Result<GlueRows> {
         let Device::Cuda(dev) = &self.dev else { candle_core::bail!("the rows glue wants a CUDA device") };
         let names = llvq_cuda::bodies::ROWS_SOURCES
             .iter()
@@ -106,8 +131,8 @@ impl Glue {
             .expect("ink_glue.cu is a rows source");
         let bodies = llvq_cuda::bodies::kernel_bodies(super::super::units::GLUE_CU, names).map_err(candle_core::Error::msg)?;
         let define = format!("#define GLUE_TG {TG}u\n");
-        let src = llvq_cuda::gpu::KernelSource::new(&[define.as_str(), bodies.as_str(), SRC_ROWS_CUDA]);
-        println!("NVRTC glue rows unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
+        let src = llvq_cuda::gpu::KernelSource::new(&[define.as_str(), bodies.as_str(), src_rows]);
+        println!("NVRTC glue rows{tag} unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
         let module = llvq_cuda::gpu::Cuda::on_stream(dev.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
         let f = |n: &str| module.func(n).map_err(candle_core::Error::msg);
         let k = GlueRows {
@@ -125,7 +150,7 @@ impl Glue {
             commit: f("glue_ring_commit")?,
             _module: module,
         };
-        Ok(self.rows.get_or_init(|| k))
+        Ok(k)
     }
 
     /// The message inputs of a loop visit for T rows, `[T, nq, H]`:
@@ -154,7 +179,7 @@ impl Glue {
         v.push(Arg::Tensor(queries, nq * h));
         v.push(Arg::Out);
         v.push(Arg::Bytes(args));
-        let k = self.rows_kernels()?;
+        let k = self.rows_kernels_for(t)?;
         let op = Launch {
             name: "glue-msg-rows",
             pipe: &k.msg,
@@ -244,7 +269,7 @@ impl Glue {
         }
         v.push(Arg::Out);
         v.push(Arg::Bytes(args));
-        let k = self.rows_kernels()?;
+        let k = self.rows_kernels_for(t)?;
         let op = Launch {
             name: "glue-pre-rows",
             pipe: &k.pre,
@@ -287,7 +312,7 @@ impl Glue {
             candle_core::bail!("gates rows: {n} gates, {} weights, {} norms", gates.len(), norms.len());
         }
         let per = GATE_CHANNELS;
-        let k = self.rows_kernels()?;
+        let k = self.rows_kernels_for(t)?;
         let at = |i: usize| i.min(n - 1);
         let args = || {
             Words::default().u(h).u(rank).u(n).u(norms.len()).f(eps as f32).f((1.0 / h as f64) as f32).u(per)
@@ -426,7 +451,7 @@ impl Glue {
         v.push(Arg::Tensor(a.router_w, experts * h));
         v.push(Arg::Out);
         v.push(Arg::Bytes(args));
-        let kr = self.rows_kernels()?;
+        let kr = self.rows_kernels_for(t)?;
         let op = Launch {
             name: "glue-post-attn-rows",
             pipe: &kr.post_attn,
@@ -468,10 +493,10 @@ impl Glue {
     /// [`Self::top8`] of T rows: `[T, E + 2k + 1]`.
     pub fn top8_rows(&self, scores: &Tensor, bias: &Tensor, k: usize, scale: f64) -> Result<Tensor> {
         let (t, e) = scores.dims2()?;
-        if e > super::MAX_EXPERTS || k == 0 || k >= e || t == 0 || t > ROWS_MAX {
+        if e > super::MAX_EXPERTS || k == 0 || k >= e || t == 0 || t > ROWS16 {
             candle_core::bail!("top8 rows: {t} rows, {k} of {e} experts");
         }
-        let kr = self.rows_kernels()?;
+        let kr = self.rows_kernels_for(t)?;
         let n = e + 2 * k + 1;
         let op = Launch {
             name: "glue-top8-rows",
@@ -493,7 +518,7 @@ impl Glue {
             candle_core::bail!("sel rows: a top8 output of {n} values for k = {k}");
         }
         let e = n - 2 * k - 1;
-        let kr = self.rows_kernels()?;
+        let kr = self.rows_kernels_for(t)?;
         let op = Launch {
             name: "glue-sel-rows",
             pipe: &kr.sel,
@@ -512,7 +537,7 @@ impl Glue {
         let (t, h) = moe.dims2()?;
         let k = conv_w.dims2()?.1;
         super::check_ring(ring, k, h)?;
-        let kr = self.rows_kernels()?;
+        let kr = self.rows_kernels_for(t)?;
         let args = Words::default().u(h).u(k).u(ring.pos).f(super::conv_scale(k)).u(t).u(res_stride);
         let op = Launch {
             name: "glue-post-mlp-rows",
@@ -562,7 +587,7 @@ impl Glue {
         if n == 0 {
             return Ok(());
         }
-        let kr = self.rows_kernels()?;
+        let kr = self.rows_kernels_for(t)?;
         let args = Words::default().u(h).u(ring.k).u(ring.pos).u(n);
         // The launch writes the ring. Its output is one word the kernel never
         // writes and nobody reads, dropped below: `Launch` always allocates one.

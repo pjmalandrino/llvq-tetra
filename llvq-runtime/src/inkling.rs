@@ -600,7 +600,7 @@ fn long_prompt(backend: Backend, fused: bool) -> LongPrompt {
 // `InkOptions`, built once by `InkOptions::of` and carried to every load (`engine::DeviceLoader`), every default
 // stated once in `options::defaults`. What follows names them for this crate, with the build as `Backend`.
 pub use llvq_llm::inkling::options::{
-    parse_attn_q8, parse_attn_window, parse_device_pick, parse_fold_packs, parse_fused_commit, parse_p1, parse_spec_rows, parse_spec_rule, parse_speculative,
+    parse_attn_q8, parse_attn_window, parse_device_pick, parse_fold_packs, parse_fused_commit, parse_p1, parse_rows_max, parse_spec_rows, parse_spec_rule, parse_speculative,
     parse_speculative_sampling, spec_line, spec_options_without_loop, Asked, AttnWindow, Door, InkOptions, Resolved,
     ATTN_Q8_SERVED_ON_CUDA, SPECULATIVE_SERVED_ON_CUDA,
 };
@@ -2293,17 +2293,24 @@ mod tests {
         let old = ServedSpec { rows: SpecRows::Shared, device_pick: false, rule: SpecRule::Tuned, ..ServedSpec::SERVED };
         assert_eq!(
             spec_line(&old, "copy-gate+head"),
-            "auto rule TUNED (5,0.8,0,0,8,0,0,0), sources copy-gate+head, rows kernels shared, greedy picks on the host, commit per ring, packs kept"
+            "auto rule TUNED (5,0.8,0,0,8,0,0,0), sources copy-gate+head, rows kernels shared, greedy picks on the host, commit per ring, packs kept, rows max 8"
         );
         let new = ServedSpec { rows: SpecRows::Wide, device_pick: true, rule: SpecRule::Steady, ..ServedSpec::SERVED };
         assert_eq!(
             spec_line(&new, "copy-gate+head"),
-            "auto rule STEADY (5,0.8,0,0,8,0,0,1), sources copy-gate+head, rows kernels wide, greedy picks on the card (sampled answers on the host), commit per ring, packs kept"
+            "auto rule STEADY (5,0.8,0,0,8,0,0,1), sources copy-gate+head, rows kernels wide, greedy picks on the card (sampled answers on the host), commit per ring, packs kept, rows max 8"
         );
-        let pass = ServedSpec { pass: llvq_llm::inkling::PassLevers { fused_commit: true, fold_packs: false }, ..ServedSpec::SERVED };
-        assert!(spec_line(&pass, "copy-gate+head").ends_with(", commit fused, packs kept"));
-        let pass = ServedSpec { pass: llvq_llm::inkling::PassLevers { fused_commit: false, fold_packs: true }, ..ServedSpec::SERVED };
-        assert!(spec_line(&pass, "copy-gate+head").ends_with(", commit per ring, packs folded"));
+        use llvq_llm::inkling::{PassLevers, RowsMax};
+        let pass = ServedSpec { pass: PassLevers { fused_commit: true, ..PassLevers::OFF }, ..ServedSpec::SERVED };
+        assert!(spec_line(&pass, "copy-gate+head").ends_with(", commit fused, packs kept, rows max 8"));
+        let pass = ServedSpec { pass: PassLevers { fold_packs: true, ..PassLevers::OFF }, ..ServedSpec::SERVED };
+        assert!(spec_line(&pass, "copy-gate+head").ends_with(", commit per ring, packs folded, rows max 8"));
+        let pass = ServedSpec { pass: PassLevers { rows_max: RowsMax::R16, ..PassLevers::OFF }, ..ServedSpec::SERVED };
+        assert!(spec_line(&pass, "copy-gate+head").ends_with(", commit per ring, packs kept, rows max 16"));
+        assert_eq!(parse_rows_max("16"), Ok(RowsMax::R16));
+        for bad in ["", "15", "32", "sixteen"] {
+            assert!(parse_rows_max(bad).unwrap_err().contains("--rows-max"), "{bad}");
+        }
         assert_eq!(parse_fold_packs("on"), Ok(true));
         for bad in ["", "On", "fold", "1"] {
             assert!(parse_fold_packs(bad).unwrap_err().contains("--fold-packs"), "{bad}");

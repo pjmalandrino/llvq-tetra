@@ -43,11 +43,12 @@ pub mod loader;
 pub mod moe_act;
 pub mod p1;
 pub mod pick_cuda;
+pub mod rows16;
 pub mod tables;
 pub mod units;
 pub mod levers;
 pub mod options;
-pub use levers::{Levers, PassLevers, RowsLevers, ServedSpec, SpecRows, SpecRule, DEVICE_PICK_SERVED};
+pub use levers::{Levers, PassLevers, RowsLevers, RowsMax, ServedSpec, SpecRows, SpecRule, DEVICE_PICK_SERVED};
 #[cfg(test)]
 mod levers_recorded;
 #[cfg(all(target_os = "macos", feature = "metal"))]
@@ -111,6 +112,17 @@ const _: () = {
     assert!(cu_define(include_str!("../../kernels/ink_attn_rows_q8.cu"), "Q8_ROWS_MAX") == ROWS_MAX);
     assert!(cu_define(include_str!("../../kernels/ink_head.cu"), "HEAD_ROWS_MAX") == ROWS_MAX);
 };
+
+// The 16-row units (`rows16`, `--rows-max 16`): one value of their bound, the kernel runtime's and the derivation's;
+// the fused commit's table holds the history rows of a pass that long; the commit kernels' history arrays are sized
+// by the 8-row bound and hold the taps (at most 8 history rows), not the pass's rows.
+const _: () = {
+    assert!(rows16::ROWS16 == crate::fused::ROWS16 && ROWS16 == 2 * ROWS_MAX);
+    assert!(commit_table::COMMIT_K1_MAX >= ROWS_MAX);
+};
+
+/// The most rows of a pass of the 16-row units ([`crate::fused::ROWS16`], `--rows-max 16`).
+pub use crate::fused::ROWS16;
 
 // The fused commit's table (`commit_table`) is laid out and bounded as `ink_commit.cu` reads it.
 const _: () = {
@@ -1773,8 +1785,8 @@ impl Inkling {
     /// when the head is `out_proj`. `None` on the BF16 rows.
     pub fn head_raw(&self) -> Option<(impl Fn(&Tensor) -> Result<Tensor> + '_, usize, f64)> {
         let p = self.out_proj.as_ref()?;
-        let wide = self.levers().rows.wide;
-        Some((move |h: &Tensor| p.project_padded_rows(h, wide), p.vocab(), self.cfg.final_logit_softcapping))
+        let launch_rows = self.levers().head_launch_rows();
+        Some((move |h: &Tensor| p.project_padded_rows(h, launch_rows), p.vocab(), self.cfg.final_logit_softcapping))
     }
 
     /// `ids` read as [`Self::forward`] would read them one at a time, in one
@@ -2013,7 +2025,7 @@ impl Inkling {
     /// [`Self::head_rows`] before the softcap.
     fn head_rows_uncapped(&self, h: &Tensor, lv: &Levers) -> Result<Tensor> {
         if let Some(p) = &self.out_proj {
-            return p.project_rows(h, lv.rows.wide);
+            return p.project_rows(h, lv.head_launch_rows());
         }
         let Some(unembed) = &self.unembed else {
             candle_core::bail!("no output head: the BF16 rows were not loaded and no projection is set")

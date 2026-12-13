@@ -21,6 +21,11 @@ use std::sync::OnceLock;
 mod common;
 use common::repo;
 
+// The 16-row texts (`--rows-max 16`): the edits the model applies to the 8-row files, by path.
+#[path = "../../llvq-llm/src/inkling/rows16.rs"]
+#[allow(dead_code)]
+mod rows16;
+
 /// The model's hidden width and `wo` input width.
 const H: u32 = 2304;
 const DIN: u32 = 3072;
@@ -131,8 +136,25 @@ fn run(bin: &Path, cmd: &[u8]) -> Result<Outs, String> {
     Ok((a, c, w[..half].to_vec(), w[half..].to_vec()))
 }
 
+/// The probe of the 16-row texts: [`rows16::EDITS`] then `more`, each once.
+fn build16(tag: &str, more: &[(&'static str, &'static str, &'static str)]) -> (common::Tree, PathBuf) {
+    let edits: Vec<(&str, &str, &str)> = rows16::EDITS.iter().copied().chain(more.iter().copied()).collect();
+    let tree = common::mutant_tree("inkrowsq8", &format!("rows16_{tag}"), &edits);
+    let bin = build(tree.path(), &format!("rows16 {tag}"));
+    (tree, bin)
+}
+
+fn sixteen() -> &'static Path {
+    static B: OnceLock<(common::Tree, PathBuf)> = OnceLock::new();
+    &B.get_or_init(|| build16("repository", &[])).1
+}
+
 fn check(c: &Case) {
-    let (a, b, rows, one) = run(served(), &c.cmd).unwrap_or_else(|e| panic!("{}: {e}", c.name));
+    check_on(served(), c)
+}
+
+fn check_on(bin: &Path, c: &Case) {
+    let (a, b, rows, one) = run(bin, &c.cmd).unwrap_or_else(|e| panic!("{}: {e}", c.name));
     assert_eq!(b, 0, "{}: {b} one-row output words never written", c.name);
     assert_eq!(a, 0, "{}: {a} rows output words never written", c.name);
     let diff: Vec<usize> = (0..rows.len()).filter(|&i| rows[i] != one[i]).collect();
@@ -375,6 +397,60 @@ fn every_rows_q8_kernel_has_a_killed_mutant() {
     for (tag, edits, cases) in &mutants {
         let tree = common::mutant_tree("inkrowsq8", tag, edits);
         let bin = build(tree.path(), tag);
+        if !cases.iter().any(|c| killed(&bin, c)) {
+            survivors.push(*tag);
+        }
+    }
+    assert!(survivors.is_empty(), "mutants survived: {survivors:?} of {}", mutants.len());
+}
+
+/// Every form of the int8 rows, the folded ones and the BF16 fold, at 9 to 16 rows (and 1 and 8, which the 16-row
+/// texts also take): each row against the one-row kernel, on the 16-row texts.
+fn sixteen_cases() -> Vec<Case> {
+    let mut v = vec![];
+    for (i, t) in [1u32, 8, 9, 12, 16].into_iter().enumerate() {
+        let seed = 100 + 10 * i as u64;
+        let p = || products(H, 37, 12, 9, t, 3, seed);
+        let o = || out(DIN, 24, t, DIN + 64, DIN + 320, seed + 1);
+        v.push(p());
+        v.push(o());
+        v.push(wide(p()));
+        v.push(wide(o()));
+        v.push(once(p()));
+        v.push(once(o()));
+        v.push(folded(o(), b'f'));
+        v.push(folded(o(), b'g'));
+        v.push(folded_bf16(1088, 13, t, 1088, 1600, seed + 2));
+        v.push(unpacked(p()));
+    }
+    v
+}
+
+#[test]
+fn sixteen_rows_equal_the_one_row_kernel() {
+    for c in sixteen_cases() {
+        check_on(sixteen(), &Case { name: format!("16-row texts, {}", c.name), cmd: c.cmd });
+    }
+}
+
+#[test]
+#[cfg_attr(debug_assertions, ignore)]
+fn every_sixteen_row_q8_mutant_is_killed() {
+    let past8 = || sixteen_cases().into_iter().filter(|c| c.name.contains(" t 9") || c.name.contains(" t 12") || c.name.contains(" t 16")).collect::<Vec<_>>();
+    // The 8-row texts themselves: no call of more than 8 rows is theirs.
+    for c in past8() {
+        assert!(killed(served(), &c), "the 8-row texts took {}", c.name);
+    }
+    let mutants: Vec<Mutant> = vec![
+        // the int8 rows' arrays sized for 8 rows
+        ("q8_sized_8", vec![(R, "#define Q8_ROWS_MAX 16u", "#define Q8_ROWS_MAX 8u")], past8()),
+        // the int8 rows' bound one short: the last row of a 16-row call left out
+        ("q8_bound_15", vec![(R, "#define Q8_ROWS_MAX 16u", "#define Q8_ROWS_MAX 15u")], past8()),
+    ];
+    let mut survivors = vec![];
+    for (tag, edits, cases) in &mutants {
+        assert!(!cases.is_empty(), "{tag}: no case");
+        let (_tree, bin) = build16(tag, edits);
         if !cases.iter().any(|c| killed(&bin, c)) {
             survivors.push(*tag);
         }

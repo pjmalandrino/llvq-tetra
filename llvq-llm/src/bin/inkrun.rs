@@ -386,7 +386,7 @@ fn usage() -> ! {
          [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--attn-q8 off|on] [--q8-ab R [--q8-kl FILE [--q8-kl-from N] [--q8-kl-n N]]] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]] \
          [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--rows-kinds f,u,w,s,o] [--reps 3]] \
-         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0[,0[,1]]]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on] [--draft-levers old,prep,fused] [--draft-path old|prep|fused] [--draft-prealloc on] [--device-pick on] [--fused-commit on] [--fold-packs on] [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head,copy-gate,copy-gate+head] [--drafter head|dflash2|head,dflash2 --dflash2 <dir>] [--spec-tokenizer <tokenizer.json>]]"
+         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0[,0[,1]]]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on] [--draft-levers old,prep,fused] [--draft-path old|prep|fused] [--draft-prealloc on] [--device-pick on] [--fused-commit on] [--fold-packs on] [--rows-max 8|16] [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head,copy-gate,copy-gate+head] [--drafter head|dflash2|head,dflash2 --dflash2 <dir>] [--spec-tokenizer <tokenizer.json>]]"
     );
     std::process::exit(2)
 }
@@ -422,7 +422,7 @@ fn parse() -> Result<Args> {
     // The three flags inkrun shares with `llvq serve`, parsed by the server's parsers and resolved at the bench's door
     // (`inkling::options`): every default stated there, none here.
     use llvq_llm::inkling::options::{Asked, Door, InkOptions};
-    let ink = InkOptions::of_bench(&Asked { attn_window: take("attn-window"), attn_q8: take("attn-q8"), device_pick: take("device-pick"), fused_commit: take("fused-commit"), fold_packs: take("fold-packs"), ..Asked::default() })
+    let ink = InkOptions::of_bench(&Asked { attn_window: take("attn-window"), attn_q8: take("attn-q8"), device_pick: take("device-pick"), fused_commit: take("fused-commit"), fold_packs: take("fold-packs"), rows_max: take("rows-max"), ..Asked::default() })
         .map_err(anyhow::Error::msg)?;
     let ink = ink.resolve(Door::Bench, build, true).map_err(anyhow::Error::msg)?;
     let (spec_k, spec_auto) = {
@@ -673,8 +673,14 @@ fn parse() -> Result<Args> {
         if r == 0 || args.rows.is_empty() || args.contexts.is_empty() {
             bail!("--rows-ab {r}: at least one round, one rep, one row count and one context");
         }
-        if args.rows.iter().any(|&t| t == 0 || t > ROWS_MAX) {
-            bail!("--rows {:?}: each between 1 and {ROWS_MAX}", args.rows);
+        // The pass's bound: 8, or 16 under `--rows-max 16`; the union and shared kinds hold 8 rows
+        // (`fused::moe_rows_fit`).
+        let bound = args.pass.rows_max.rows();
+        if args.rows.iter().any(|&t| t == 0 || t > bound) {
+            bail!("--rows {:?}: each between 1 and {bound} (--rows-max {})", args.rows, args.pass.rows_max.name());
+        }
+        if args.rows.iter().any(|&t| t > ROWS_MAX) && args.rows_kinds.iter().any(|c| "uso".contains(*c)) {
+            bail!("--rows {:?} with --rows-kinds {:?}: the union and shared kinds hold {ROWS_MAX} rows; past it, f and w", args.rows, args.rows_kinds);
         }
         if args.rows_kinds.iter().any(|c| !"fuwso".contains(*c)) {
             bail!("--rows-kinds {:?}: a comma list of f (rows), u (union), w (wide rows), s (wide, experts shared), o (s with the rows levers); the prompt-path arms p and l were removed on 2026-12-12", args.rows_kinds);
@@ -690,8 +696,9 @@ fn parse() -> Result<Args> {
         }
     }
     if let (Some(slack), true) = (args.kv_slack, args.spec.is_some() || args.rows_ab.is_some()) {
-        if slack + 1 < ROWS_MAX {
-            bail!("--kv-window bounded={slack}: a rows pass of up to {ROWS_MAX} rows needs a slack of at least {} (--spec, --rows-ab)", ROWS_MAX - 1);
+        let bound = args.pass.rows_max.rows();
+        if slack + 1 < bound {
+            bail!("--kv-window bounded={slack}: a rows pass of up to {bound} rows needs a slack of at least {} (--spec, --rows-ab)", bound - 1);
         }
     }
     if args.spec.is_none() && (args.spec_prompts.is_some() || args.mtp.is_some() || args.mtp_config.is_some() || !args.spec_k.is_empty() || args.spec_auto.is_some() || args.spec_trace.is_some() || args.dflash2.is_some() || !args.drafter_head || args.drafter_dflash2 || args.spec_tokenizer.is_some()) {
@@ -755,7 +762,7 @@ fn parse() -> Result<Args> {
         bail!("--device-pick: the picks of the arms of --spec, so --spec");
     }
     if args.pass != llvq_llm::inkling::PassLevers::OFF && args.spec.is_none() && args.rows_ab.is_none() {
-        bail!("--fused-commit, --fold-packs: levers of the rows passes of --spec and --rows-ab, so one of them");
+        bail!("--fused-commit, --fold-packs, --rows-max: levers of the rows passes of --spec and --rows-ab, so one of them");
     }
     if args.draft_prealloc && args.spec.is_none() {
         bail!("--draft-prealloc: the drafter's context of the drafted arms of --spec, so --spec");
@@ -1320,7 +1327,7 @@ fn rows_call(
 /// median kept, every call drained after its rollback (`rows_call`). The
 /// ratio of an arm is its median over the `dseq` median of the same round;
 /// `w{T}` over `s{T}` is formed round by round at each `T` both ran. After
-/// the rounds, one drained pass of the 1-, 2-, 4- and 8-row arms under the
+/// the rounds, one drained pass of the 1-, 2-, 4-, 8-, 12- and 16-row arms that ran under the
 /// phase clock, then one under the kernel census (with `--kernel-times on`,
 /// the census of `dseq`'s one-row steps too).
 fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds: usize, provenance: Value) -> Result<()> {
@@ -1360,13 +1367,15 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
     }
     let na = arms.len();
     set_served_rows(model, dev)?;
+    // The longest pass of the arms: 8, or up to 16 under `--rows-max 16`; the reference rows reach it.
+    let rmax = args.rows.iter().copied().max().unwrap_or(ROWS_MAX).max(ROWS_MAX);
     let mut per_context = vec![];
     for &n_ctx in &args.contexts {
-        if n_ctx + ROWS_MAX + 1 > text.len() {
-            bail!("--contexts {n_ctx}: the prompt array holds {} ids, {} needed", text.len(), n_ctx + ROWS_MAX + 1);
+        if n_ctx + rmax + 1 > text.len() {
+            bail!("--contexts {n_ctx}: the prompt array holds {} ids, {} needed", text.len(), n_ctx + rmax + 1);
         }
         let mut cache = model.new_cache();
-        cache.reserve(n_ctx + 2 * ROWS_MAX + 2)?;
+        cache.reserve(n_ctx + 2 * rmax + 2)?;
         dev.synchronize()?;
         let t = Instant::now();
         let logits = CausalLm::prefill(model, &text[..n_ctx], &mut cache)?;
@@ -1374,10 +1383,10 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         let seconds_prefill = t.elapsed().as_secs_f64();
         let mark = cache.mark();
         // The model's own greedy continuation g0..g9 and the one-row logits after each: the reference rows.
-        // Row ROWS_MAX is read by the commit check that keeps all ROWS_MAX rows of a pass.
+        // Row rmax is read by the commit check that keeps all rmax rows of a pass.
         let mut g = vec![row_top2(&first[0]).0];
         let mut reference: Vec<Vec<f32>> = vec![];
-        for i in 0..=ROWS_MAX {
+        for i in 0..=rmax {
             let l = CausalLm::step(model, g[i], n_ctx + i, &mut cache)?;
             let r = host_rows(&l)?.remove(0);
             g.push(row_top2(&r).0);
@@ -1483,8 +1492,8 @@ fn rows_ab(model: &mut Inkling, args: &Args, dev: &Device, text: &[u32], rounds:
         // One drained pass of a few arms under the phase clock, then under the kernel census.
         let mut phase_split = serde_json::Map::new();
         let mut census = serde_json::Map::new();
-        // Rows 1, 2, 4 and 8 of each kind run, and with `--kernel-times on` the one-row steps of `dseq` too.
-        let mut probe: Vec<RowsArm> = [1usize, 2, 4, 8]
+        // Rows 1, 2, 4, 8, 12 and 16 of each kind run (12 and 16 under `--rows-max 16`), and with `--kernel-times on` the one-row steps of `dseq` too.
+        let mut probe: Vec<RowsArm> = [1usize, 2, 4, 8, 12, 16]
             .into_iter()
             .flat_map(|t| [RowsArm::Fused(t), RowsArm::Union(t), RowsArm::Wide(t), RowsArm::Shared(t), RowsArm::Once(t)])
             .filter(|a| arms.contains(a))
@@ -1986,7 +1995,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
         "ks": args.spec_k, "auto": args.spec_auto.and_then(|a| a.calibration().map(|c| json!({"kmax": a.kmax, "stop_p": c.stop_p, "plain_run": c.plain_run, "kmin": c.kmin, "prior": c.prior, "count_draft": c.count_draft, "ledger": c.ledger, "steady_plain": c.steady_plain}))), "trace_k": args.spec_trace, "moe": args.spec_moe, "rows_levers": args.rows_levers, "arms": arms.iter().map(|&a| arm_name(a)).collect::<Vec<_>>(), "dtype": format!("{dtype:?}"), "stop": stop,
         "prompts": ps.iter().map(|(k, i, ids)| json!({"kind": k, "id": i, "len": ids.len()})).collect::<Vec<_>>(),
         "gate_identical": mismatches.is_empty(), "mismatches": mismatches, "summary": summary,
-        "draft_levers": args.draft_levers.iter().map(|l| l.name()).collect::<Vec<_>>(), "draft_path": args.draft_path.name(), "draft_prealloc": args.draft_prealloc, "device_pick": args.device_pick, "fused_commit": args.pass.fused_commit, "fold_packs": args.pass.fold_packs, "draft_fused_unit_sha256": fused_unit,
+        "draft_levers": args.draft_levers.iter().map(|l| l.name()).collect::<Vec<_>>(), "draft_path": args.draft_path.name(), "draft_prealloc": args.draft_prealloc, "device_pick": args.device_pick, "fused_commit": args.pass.fused_commit, "fold_packs": args.pass.fold_packs, "rows_max": args.pass.rows_max.rows(), "draft_fused_unit_sha256": fused_unit,
         "spec_draft": args.spec_draft.iter().map(|d| d.name()).collect::<Vec<_>>(),
         "drafters": drafters,
         "draft_identical": if args.draft_levers.is_empty() { Value::Null } else { json!(draft_mismatches.is_empty()) },

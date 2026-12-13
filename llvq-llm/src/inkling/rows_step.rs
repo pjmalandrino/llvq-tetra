@@ -91,8 +91,10 @@ impl Inkling {
         let lv = self.levers();
         let _census = crate::kernel_profile::scope(lv.kernel_profile);
         let t = ids.len();
-        if t == 0 || t > glue::ROWS_MAX {
-            candle_core::bail!("forward_rows: {t} rows, the step takes 1 to {}", glue::ROWS_MAX);
+        // The pass levers' bound: 8 rows, or 16 under `--rows-max 16` (a pass of 9 to 16 runs the 16-row units).
+        let bound = lv.pass.rows_max.rows();
+        if t == 0 || t > bound {
+            candle_core::bail!("forward_rows: {t} rows, the step takes 1 to {bound} (--rows-max {})", lv.pass.rows_max.name());
         }
         self.check_cache(cache, "forward_rows")?;
         // A bounded slot whose slack is below t - 1 could keep fewer than its window after the commit.

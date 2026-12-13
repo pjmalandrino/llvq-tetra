@@ -101,12 +101,19 @@ impl Target for CudaTarget<'_> {
         }
     }
 
+    /// The rows bound of the model's pass levers: 8, or 16 under `--rows-max 16` (`PassLevers::rows_max`), which a
+    /// sampled answer sets back to 8 (`ServedSpec::sampled`).
     fn max_rows(&self) -> usize {
-        super::ROWS_MAX
+        self.model.levers().pass.rows_max.rows()
     }
 
+    /// CUDA's prior to 8 rows ([`crate::decode::auto::ROWS_PRIOR`]), carried to 16 rows by an estimate the greedy
+    /// loop corrects online ([`crate::decode::auto::ROWS_PRIOR_16`]).
     fn rows_prior(&self) -> Vec<f64> {
-        crate::decode::auto::ROWS_PRIOR.to_vec()
+        match self.model.levers().pass.rows_max {
+            super::RowsMax::R8 => crate::decode::auto::ROWS_PRIOR.to_vec(),
+            super::RowsMax::R16 => crate::decode::auto::ROWS_PRIOR_16.to_vec(),
+        }
     }
 
     fn exactness(&self) -> Exactness {

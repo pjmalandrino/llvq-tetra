@@ -85,7 +85,7 @@ const UNITS_SERVED_SPEC_PICK: [(&str, &str); 6] = [
     ("pick", "eb09c1d8"),
 ];
 
-pub(crate) const RECORDED: [Recorded; 10] = [
+pub(crate) const RECORDED: [Recorded; 12] = [
     Recorded { config: "base plain", kernels: &ONE_ROW_BASE, units: &[("attn", "52fcac0a"), ("glue", "83b2073f")] },
     Recorded {
         config: "base auto",
@@ -270,11 +270,78 @@ pub(crate) const RECORDED: [Recorded; 10] = [
             ("attn rows fold", "d90b85ba"),
         ],
     },
+    // `--rows-max 16` (2026-12-13), recorded from the selection functions before the lever is served: the kernels of
+    // a pass of eight rows or fewer are those above; a pass of nine to sixteen runs the same kernels from the 16-row
+    // units (`rows over 8`), which compile after every 8-row unit.
+    Recorded {
+        config: "served spec wide, device pick, 16 rows",
+        kernels: &[
+            ONE_ROW_SERVED[0],
+            ONE_ROW_SERVED[1],
+            ONE_ROW_SERVED[2],
+            ONE_ROW_SERVED[3],
+            ONE_ROW_SERVED[4],
+            ONE_ROW_SERVED[5],
+            ("pick", "pk_first_max"),
+            ("rows attn", "ad_pack_rows ad_products_rows_q8w ad_out_rows_q8w"),
+            ("rows glue router", "glue_router_rows_w"),
+            ("rows head", "tv_emb_q4_xf_rows"),
+            ("rows moe", "moe_rot_rows moe_slots_wide moe_union_combine"),
+            ("rows moe down rotation", "moe_rot"),
+            ("rows over 8", "the 16-row units"),
+        ],
+        units: &[
+            ("attn", "52fcac0a"),
+            ("attn q8", "bd8772a9"),
+            ("attn rows", "cc33d1d4"),
+            ("draft", "b1702bfa"),
+            ("glue", "83b2073f"),
+            ("pick", "eb09c1d8"),
+            ("attn rows 16", "fa0c069e"),
+            ("attn rows q8 16", "8b38c05f"),
+            ("glue rows 16 part", "cc8640ea"),
+            ("head 16 part", "5f608708"),
+        ],
+    },
+    Recorded {
+        config: "served spec wide, device pick, fused commit, folded packs, 16 rows",
+        kernels: &[
+            ONE_ROW_SERVED[0],
+            ONE_ROW_SERVED[1],
+            ONE_ROW_SERVED[2],
+            ONE_ROW_SERVED[3],
+            ONE_ROW_SERVED[4],
+            ONE_ROW_SERVED[5],
+            ("pick", "pk_first_max"),
+            ("rows attn", "ad_products_rows_q8w ad_out_rows_q8wg"),
+            ("rows commit", "ink_ring_commit"),
+            ("rows glue router", "glue_router_rows_w"),
+            ("rows head", "tv_emb_q4_xf_rows"),
+            ("rows moe", "moe_rot_rows moe_slots_wide moe_union_combine"),
+            ("rows moe down rotation", "moe_rot"),
+            ("rows over 8", "the 16-row units"),
+        ],
+        units: &[
+            ("attn", "52fcac0a"),
+            ("attn q8", "bd8772a9"),
+            ("attn rows", "cc33d1d4"),
+            ("draft", "b1702bfa"),
+            ("glue", "83b2073f"),
+            ("pick", "eb09c1d8"),
+            ("commit", "088b4fa4"),
+            ("attn rows fold", "d90b85ba"),
+            ("attn rows 16", "fa0c069e"),
+            ("attn rows q8 16", "8b38c05f"),
+            ("attn rows fold 16", "f2dc2cc5"),
+            ("glue rows 16 part", "cc8640ea"),
+            ("head 16 part", "5f608708"),
+        ],
+    },
 ];
 
 #[cfg(test)]
 mod tests {
-    use super::super::units::{attn, glue, AttnUnit, COMMIT_CU, DRAFT_CU, PICK_CU};
+    use super::super::units::{attn, glue, glue_rows16, head16, AttnUnit, COMMIT_CU, DRAFT_CU, PICK_CU};
     use super::RECORDED;
 
     /// Each recorded unit prefix is the one its text hashes to at this commit, and every list is sorted with no
@@ -296,6 +363,11 @@ mod tests {
                     "pick" => PICK_CU.to_string(),
                     "commit" => COMMIT_CU.to_string(),
                     "attn rows fold" => attn(AttnUnit::RowsFold),
+                    "attn rows 16" => attn(AttnUnit::Rows16),
+                    "attn rows q8 16" => attn(AttnUnit::Q8Rows16),
+                    "attn rows fold 16" => attn(AttnUnit::RowsFold16),
+                    "glue rows 16 part" => glue_rows16(),
+                    "head 16 part" => head16(),
                     other => panic!("{}: unit {other:?} unknown", r.config),
                 };
                 let got = llvq_artifact::sha256::sha256_hex(text.as_bytes());

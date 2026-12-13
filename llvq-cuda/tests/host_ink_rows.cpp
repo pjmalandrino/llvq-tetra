@@ -61,6 +61,13 @@ namespace ia {
 #include "../../llvq-llm/kernels/ink_attn.cu"
 #include "../../llvq-llm/kernels/ink_attn_rows.cu"
 }  // namespace ia
+// The attention rows' bound: 8 in the served text, 16 in the 16-row text (`llvq-llm/src/inkling/rows16.rs`), whose
+// finish takes sixteen log scales.
+#if ROWS_MAX == 16u
+#define HOST_ROWS 16u
+#else
+#define HOST_ROWS 8u
+#endif
 #undef NSG
 #undef MAX_HD
 #undef MAX_DREL
@@ -510,8 +517,8 @@ static void cmd_attn(Out& o) {
     const u32 cap = held + T + 3;
     auto kc0 = r.vec((size_t)C * cap, 120, 128, true);
     auto vc0 = r.vec((size_t)C * cap, 120, 128, true);
-    std::vector<float> taus(8);
-    for (u32 t = 0; t < 8; ++t) taus[t] = r.f32(126, 127, false);
+    std::vector<float> taus(HOST_ROWS);
+    for (u32 t = 0; t < HOST_ROWS; ++t) taus[t] = r.f32(126, 127, false);
     const float conv_scale = (float)(1.0 / std::sqrt((double)((dyn ? 2 : 1) * taps + 1)));
     const float qk = 1.5f, rel = 2.5f, scale = (float)std::pow((double)hd, -0.5);
     const u32 xk = nout == 3 ? h : 0, xv = nout == 3 ? 2 * h : 0;
@@ -585,7 +592,11 @@ static void cmd_attn(Out& o) {
                            has_tau, 1 % k1, (k1 - 1) % k1, off_r, off_s, off_g, off_k, off_pk, off_v, off_pv, so_rs,
                            so_rp, so_kc, so_vc, oo_k, oo_v, oo_rel, oo_s, oo_g, qk, rel, 1e-6f, EPS,
                            (float)(1.0 / hd), conv_scale, rows, nfin, taus[0], taus[1], taus[2], taus[3], taus[4],
-                           taus[5], taus[6], taus[7]);
+                           taus[5], taus[6], taus[7]
+#if HOST_ROWS == 16u
+                           , taus[8], taus[9], taus[10], taus[11], taus[12], taus[13], taus[14], taus[15]
+#endif
+                           );
     });
     o.ro(fin);
     auto kc2 = kc0, vc2 = vc0;
@@ -850,26 +861,31 @@ static void cmd_moe(Out& o) {
                                 g_inv.data(), ar.data(), y.data(), m2.nblocks, m2.tail_w, k, hidden);
     });
     o.ro(y);
-    // the union: each expert read once for the slots that name it; gate and up
-    // against the served flat call, each row's output against the served rows
+    // The union table holds eight slots an expert (`UNION_MAX_ROWS`): a pass of more rows runs the wide kernels
+    // only (`llvq_llm::fused::moe_rows_fit`), so the union and shared parts are left out past eight rows.
+    const bool union_fits = T <= 8;
     std::vector<u32> utab(1 + (size_t)nsel * (2 + 8), 0xdeadbeefu);
-    hostgrid::launch_seq(1, 32, [&] { rm::moe_union_build(flat.data(), nsel, utab.data()); });
-    auto gu_u = poison_f(2 * (size_t)nsel * inter);
-    hostgrid::launch_seq(2 * nsel * inter / rpb, 256, [&] {
-        rm::moe_union_gu(rptr, utab.data(), m0.stride, tb.rows, tb.prefixes, tb.branches, tb.suffixes, g_inv.data(),
-                         xr.data(), gu_u.data(), m0.nblocks, m0.tail_w, inter, nsel);
-    });
-    o.s(s_gu_flat);
-    o.ro(gu_u);
-    auto yd = poison_f((size_t)nsel * hidden);
-    hostgrid::launch_seq(nsel * hidden / rpb, 256, [&] {
-        rm::moe_union_down(rptr, utab.data(), m2.stride, tb.rows, tb.prefixes, tb.branches, tb.suffixes, g_inv.data(),
-                           ar.data(), yd.data(), m2.nblocks, m2.tail_w, hidden, nsel);
-    });
-    auto y_u = poison_f((size_t)T * hidden);
-    hostgrid::launch_seq((T * hidden + 255) / 256, 256, [&] { rm::moe_union_combine(yd.data(), tok.data(), y_u.data(), k, hidden, T); });
-    o.s(s_y);
-    o.ro(y_u);
+    if (union_fits) {
+        // the union: each expert read once for the slots that name it; gate and up
+        // against the served flat call, each row's output against the served rows
+        hostgrid::launch_seq(1, 32, [&] { rm::moe_union_build(flat.data(), nsel, utab.data()); });
+        auto gu_u = poison_f(2 * (size_t)nsel * inter);
+        hostgrid::launch_seq(2 * nsel * inter / rpb, 256, [&] {
+            rm::moe_union_gu(rptr, utab.data(), m0.stride, tb.rows, tb.prefixes, tb.branches, tb.suffixes, g_inv.data(),
+                             xr.data(), gu_u.data(), m0.nblocks, m0.tail_w, inter, nsel);
+        });
+        o.s(s_gu_flat);
+        o.ro(gu_u);
+        auto yd = poison_f((size_t)nsel * hidden);
+        hostgrid::launch_seq(nsel * hidden / rpb, 256, [&] {
+            rm::moe_union_down(rptr, utab.data(), m2.stride, tb.rows, tb.prefixes, tb.branches, tb.suffixes, g_inv.data(),
+                               ar.data(), yd.data(), m2.nblocks, m2.tail_w, hidden, nsel);
+        });
+        auto y_u = poison_f((size_t)T * hidden);
+        hostgrid::launch_seq((T * hidden + 255) / 256, 256, [&] { rm::moe_union_combine(yd.data(), tok.data(), y_u.data(), k, hidden, T); });
+        o.s(s_y);
+        o.ro(y_u);
+    }
     // the wide kernels: gate and up over every slot in one launch, then down a
     // slot and the combine, against the served flat call and the served rows
     auto gu_w = poison_f(2 * (size_t)nsel * inter);
@@ -888,6 +904,10 @@ static void cmd_moe(Out& o) {
     hostgrid::launch_seq((T * hidden + 255) / 256, 256, [&] { rm::moe_union_combine(yd_w.data(), tok.data(), y_w.data(), k, hidden, T); });
     o.s(s_y);
     o.ro(y_w);
+    if (!union_fits) {
+        (void)s_act;
+        return;
+    }
     // the wide kernels with each union expert read once: the same outputs
     auto gu_s = poison_f(2 * (size_t)nsel * inter);
     hostgrid::launch_seq((2 * nsel * inter + 15) / 16, 256, [&] {

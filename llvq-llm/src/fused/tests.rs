@@ -475,3 +475,27 @@ fn a_huge_count_in_a_short_file_is_an_error_not_an_abort() {
 
     let _ = std::fs::remove_file(&path);
 }
+
+/// The routed experts of a rows pass hold sixteen rows of eight experts on the wide and slot paths, and eight rows
+/// on the two paths that build the union table, whose entry holds eight slots an expert: a ninth row is refused by
+/// name there, never dropped in silence.
+#[test]
+fn moe_rows_hold_sixteen_rows_on_the_wide_path_and_eight_on_the_union() {
+    use super::{moe_rows_fit, MoeRowsPath, MOE_EXPERTS_A_ROW, ROWS16, ROWS_MAX};
+    let k = MOE_EXPERTS_A_ROW;
+    for path in [MoeRowsPath::Slots, MoeRowsPath::Wide, MoeRowsPath::Union, MoeRowsPath::Shared] {
+        for t in 1..=ROWS_MAX {
+            assert!(moe_rows_fit(path, t, k).is_ok(), "{path:?} {t}");
+        }
+        assert!(moe_rows_fit(path, ROWS16 + 1, k).is_err(), "{path:?} {}", ROWS16 + 1);
+        assert!(moe_rows_fit(path, 0, k).is_err());
+    }
+    for t in ROWS_MAX + 1..=ROWS16 {
+        for path in [MoeRowsPath::Slots, MoeRowsPath::Wide] {
+            assert!(moe_rows_fit(path, t, k).is_ok(), "{path:?} {t}");
+        }
+        for path in [MoeRowsPath::Union, MoeRowsPath::Shared] {
+            assert!(moe_rows_fit(path, t, k).unwrap_err().contains("union table"), "{path:?} {t}");
+        }
+    }
+}

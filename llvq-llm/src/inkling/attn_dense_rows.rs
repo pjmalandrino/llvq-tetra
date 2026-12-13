@@ -14,7 +14,8 @@ use super::{tau_of, Arg, AttnDense, AttnDenseWeights, KvRing, KvRings, Launch, P
 /// Rows a call holds, `ROWS_MAX` of `ink_attn_rows.cu` and `Q8_ROWS_MAX` of `ink_attn_rows_q8.cu` (checked at
 /// compile time against this value).
 use crate::inkling::levers::{AttnRowsForm, Levers};
-use crate::inkling::ROWS_MAX;
+use crate::inkling::units::{attn, AttnUnit};
+use crate::inkling::{ROWS16, ROWS_MAX};
 
 use crate::inkling::units::ATTN_ROWS_Q8_CU as SRC_ROWS_Q8_CUDA;
 
@@ -112,14 +113,17 @@ impl StageInRows {
 }
 
 impl AttnDense {
-    /// Compile `ink_attn_rows.cu` after `ink_attn.cu`, once.
-    pub fn rows_kernels(&self, device: &Device) -> Result<&AttnRowsKernels> {
-        if let Some(k) = self.rows.get() {
+    /// Compile `ink_attn_rows.cu` after `ink_attn.cu`, once: the 8-row unit for a call of `t` rows up to
+    /// [`ROWS_MAX`], so every pass the measured bound allows runs the kernels it ran; the 16-row unit
+    /// ([`AttnUnit::Rows16`]) for 9 to [`ROWS16`].
+    pub fn rows_kernels(&self, device: &Device, t: usize) -> Result<&AttnRowsKernels> {
+        let (cell, unit, tag) = if t <= ROWS_MAX { (&self.rows, AttnUnit::Rows, "") } else { (&self.rows16, AttnUnit::Rows16, " 16") };
+        if let Some(k) = cell.get() {
             return Ok(k);
         }
         let Device::Cuda(dev) = device else { candle_core::bail!("the attention rows want a CUDA device") };
-        let src = llvq_cuda::gpu::KernelSource::new(&[crate::inkling::units::attn(crate::inkling::units::AttnUnit::Rows).as_str()]);
-        println!("NVRTC attn rows unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
+        let src = llvq_cuda::gpu::KernelSource::new(&[attn(unit).as_str()]);
+        println!("NVRTC attn rows{tag} unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
         let module = llvq_cuda::gpu::Cuda::on_stream(dev.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
         let f = |n: &str| module.func(n).map_err(candle_core::Error::msg);
         let k = AttnRowsKernels {
@@ -132,18 +136,25 @@ impl AttnDense {
             out_w: f("ad_out_rows_w")?,
             _module: module,
         };
-        Ok(self.rows.get_or_init(|| k))
+        Ok(cell.get_or_init(|| k))
     }
 
-    /// Compile `ink_attn_q8.cu` and `ink_attn_rows_q8.cu` after `ink_attn.cu`, once.
-    pub fn rows_q8_kernels(&self, device: &Device) -> Result<&AttnRowsQ8Kernels> {
-        if let Some(k) = self.rows_q8.get() {
+    /// Compile `ink_attn_q8.cu` and `ink_attn_rows_q8.cu` after `ink_attn.cu`, once; for 9 to [`ROWS16`] rows the
+    /// 16-row unit ([`AttnUnit::Q8Rows16`]), as [`Self::rows_kernels`].
+    pub fn rows_q8_kernels(&self, device: &Device, t: usize) -> Result<&AttnRowsQ8Kernels> {
+        let cell = if t <= ROWS_MAX { &self.rows_q8 } else { &self.rows_q8_16 };
+        if let Some(k) = cell.get() {
             return Ok(k);
         }
         let Device::Cuda(dev) = device else { candle_core::bail!("the int8 attention rows want a CUDA device") };
         let define = format!("#define MV_TG {MV_TG}u\n#define FIN_TG {FIN_TG}u\n#define Q8_MAX_DIN {Q8_MAX_DIN}u\n");
-        let src = llvq_cuda::gpu::KernelSource::new(&[define.as_str(), SRC_CUDA, SRC_Q8_CUDA, SRC_ROWS_Q8_CUDA]);
-        println!("NVRTC attn rows q8 unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
+        let src = if t <= ROWS_MAX {
+            llvq_cuda::gpu::KernelSource::new(&[define.as_str(), SRC_CUDA, SRC_Q8_CUDA, SRC_ROWS_Q8_CUDA])
+        } else {
+            llvq_cuda::gpu::KernelSource::new(&[attn(AttnUnit::Q8Rows16).as_str()])
+        };
+        let tag = if t <= ROWS_MAX { "" } else { " 16" };
+        println!("NVRTC attn rows q8{tag} unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
         let module = llvq_cuda::gpu::Cuda::on_stream(dev.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
         let f = |n: &str| module.func(n).map_err(candle_core::Error::msg);
         let k = AttnRowsQ8Kernels {
@@ -155,21 +166,23 @@ impl AttnDense {
             out_d: f("ad_out_rows_q8d")?,
             _module: module,
         };
-        Ok(self.rows_q8.get_or_init(|| k))
+        Ok(cell.get_or_init(|| k))
     }
 
-    /// Compile the folded output projections (`AttnUnit::RowsFold`), once.
-    pub fn fold_kernels(&self, device: &Device) -> Result<&AttnRowsFoldKernels> {
-        if let Some(k) = self.rows_fold.get() {
+    /// Compile the folded output projections (`AttnUnit::RowsFold`), once; for 9 to [`ROWS16`] rows
+    /// [`AttnUnit::RowsFold16`], as [`Self::rows_kernels`].
+    pub fn fold_kernels(&self, device: &Device, t: usize) -> Result<&AttnRowsFoldKernels> {
+        let (cell, unit, tag) = if t <= ROWS_MAX { (&self.rows_fold, AttnUnit::RowsFold, "") } else { (&self.rows_fold16, AttnUnit::RowsFold16, " 16") };
+        if let Some(k) = cell.get() {
             return Ok(k);
         }
         let Device::Cuda(dev) = device else { candle_core::bail!("the folded attention rows want a CUDA device") };
-        let src = llvq_cuda::gpu::KernelSource::new(&[crate::inkling::units::attn(crate::inkling::units::AttnUnit::RowsFold).as_str()]);
-        println!("NVRTC attn rows fold unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
+        let src = llvq_cuda::gpu::KernelSource::new(&[attn(unit).as_str()]);
+        println!("NVRTC attn rows fold{tag} unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
         let module = llvq_cuda::gpu::Cuda::on_stream(dev.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
         let f = |n: &str| module.func(n).map_err(candle_core::Error::msg);
         let k = AttnRowsFoldKernels { out_wg: f("ad_out_rows_wg")?, out_q8wg: f("ad_out_rows_q8wg")?, out_q8dg: f("ad_out_rows_q8dg")?, _module: module };
-        Ok(self.rows_fold.get_or_init(|| k))
+        Ok(cell.get_or_init(|| k))
     }
 
     /// Launches 1 and 2 for T rows at absolute positions `pos0..pos0 + T`:
@@ -178,7 +191,7 @@ impl AttnDense {
     /// `lv` is the model's levers: the wide forms and the dequantize-once forms ([`Levers::attn_rows_form`]).
     pub fn stage_in_rows(&self, w: &AttnDenseWeights, x: &Tensor, pos0: usize, rings: &KvRings, lv: &Levers) -> Result<StageInRows> {
         let (t, nout, h) = x.dims3()?;
-        if t == 0 || t > ROWS_MAX || !(nout == 1 || nout == 3) || h != w.hidden {
+        if t == 0 || t > ROWS16 || !(nout == 1 || nout == 3) || h != w.hidden {
             candle_core::bail!("stage_in_rows: inputs {:?} for {} hidden", x.dims(), w.hidden);
         }
         if w.taps - 1 > ROWS_MAX {
@@ -191,7 +204,7 @@ impl AttnDense {
                 candle_core::bail!("stage_in_rows: {name} ring of {} taps over {} for {} over {c}", r.taps, r.c, w.taps);
             }
         }
-        let k = self.rows_kernels(x.device())?;
+        let k = self.rows_kernels(x.device(), t)?;
         let l = &w.lay;
         let x = x.contiguous()?;
         let (xk, xv) = if nout == 3 { (h, 2 * h) } else { (0, 0) };
@@ -211,7 +224,7 @@ impl AttnDense {
             };
             let prod = if w.use_q8() {
                 let q = w.q8.as_ref().expect("use_q8");
-                let kq = self.rows_q8_kernels(x.device())?;
+                let kq = self.rows_q8_kernels(x.device(), t)?;
                 let once = form == AttnRowsForm::Q8Once;
                 Launch {
                     name: if once { "attn-dense-products-rows-q8d" } else { "attn-dense-products-rows-q8w" },
@@ -238,7 +251,7 @@ impl AttnDense {
             let q = w.q8.as_ref().expect("use_q8");
             Launch {
                 name: "attn-dense-products-rows-q8",
-                pipe: &self.rows_q8_kernels(x.device())?.products,
+                pipe: &self.rows_q8_kernels(x.device(), t)?.products,
                 args: vec![Arg::Primary, Arg::Owned(&q.rows_codes, false), Arg::Owned(&q.rows_pairs, false), Arg::Out, Arg::Bytes(pargs)],
                 out_elems: t * l.rows,
                 out_shape: Shape::from(t * l.rows),
@@ -303,8 +316,9 @@ impl AttnDense {
             .f(conv_scale)
             .u(l.rows)
             .u(l.out);
-        // Each row's log scale, at its own position (1 in sliding layers, unread there).
-        for i in 0..ROWS_MAX {
+        // Each row's log scale, at its own position (1 in sliding layers, unread there): as many as the unit's finish
+        // names, 8 or 16 (`k` is the unit of `t` rows).
+        for i in 0..if t <= ROWS_MAX { ROWS_MAX } else { ROWS16 } {
             fargs = fargs.f(if w.sliding || i >= t { 1.0 } else { tau_of(w.log_alpha, w.log_floor, pos0 + i) });
         }
         let fin = Launch {
@@ -356,7 +370,7 @@ impl AttnDense {
             if lv.pass.fold_packs && a_stride.is_multiple_of(4) && st.out.is_multiple_of(4) && on_16_bytes(&a)? && on_16_bytes(&gate)? {
                 // Lead D: the gate pack folded into the projection, each product formed by the same `__fmul_rn`
                 // on the same 16-byte loads before the same dot (`ink_attn_rows_fold.cu`).
-                let kf = self.fold_kernels(a.device())?;
+                let kf = self.fold_kernels(a.device(), t)?;
                 let args = Words::default().u(din).u(w.hidden).u(t).u(a_stride).u(st.out);
                 let gate_arg = Arg::Tensor(&gate, gate.elem_count());
                 let op = if w.use_q8() {
@@ -382,12 +396,12 @@ impl AttnDense {
                 };
                 return a.apply_op1_no_bwd(&op);
             }
-            let k = self.rows_kernels(a.device())?;
+            let k = self.rows_kernels(a.device(), t)?;
             let xg = a.apply_op1_no_bwd(&pack_launch(k, "attn-dense-pack-gate-rows", din, t, a_stride, st.out, true, Some(&gate)))?;
             let args = Words::default().u(din).u(w.hidden).u(t);
             let op = if w.use_q8() {
                 let q = w.q8.as_ref().expect("use_q8");
-                let kq = self.rows_q8_kernels(a.device())?;
+                let kq = self.rows_q8_kernels(a.device(), t)?;
                 let once = form == AttnRowsForm::Q8Once;
                 Launch {
                     name: if once { "attn-dense-out-rows-q8d" } else { "attn-dense-out-rows-q8w" },
@@ -414,7 +428,7 @@ impl AttnDense {
             let q = w.q8.as_ref().expect("use_q8");
             Launch {
                 name: "attn-dense-out-rows-q8",
-                pipe: &self.rows_q8_kernels(a.device())?.out,
+                pipe: &self.rows_q8_kernels(a.device(), t)?.out,
                 args: vec![
                     Arg::Primary,
                     Arg::Tensor(&gate, gate.elem_count()),
@@ -430,7 +444,7 @@ impl AttnDense {
         } else {
             Launch {
                 name: "attn-dense-out-rows",
-                pipe: &self.rows_kernels(a.device())?.out,
+                pipe: &self.rows_kernels(a.device(), t)?.out,
                 args: vec![Arg::Primary, Arg::Tensor(&gate, gate.elem_count()), Arg::Owned(w.bf16_wo()?, false), Arg::Out, Arg::Bytes(args)],
                 out_elems: t * w.hidden,
                 out_shape: Shape::from((t, w.hidden)),
@@ -470,7 +484,9 @@ impl AttnDense {
         if n == 0 {
             return Ok(());
         }
-        let k = self.rows_kernels(st_p.device())?;
+        // The commit reads the products row by row and holds the taps, not the pass's rows: the 8-row unit's for
+        // any pass.
+        let k = self.rows_kernels(st_p.device(), 1)?;
         let l = &w.lay;
         let one = |ring: &mut KvRing, off: usize| -> Result<()> {
             let args = Words::default().u(ring.c).u(ring.taps).u(ring.pos).u(n).u(l.rows).u(off);

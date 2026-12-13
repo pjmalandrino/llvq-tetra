@@ -264,6 +264,7 @@ with `options:`. A test compares this table with that file.
 | `--attn-window` | `full`, `narrow` | `full`; hidden, `narrow` on Metal under the fused stack only |
 | `--fused-commit` | `on`, `off` | `off` (`PassLevers::OFF`) |
 | `--fold-packs` | `on`, `off` | `off` (`PassLevers::OFF`) |
+| `--rows-max` | `8`, `16` | `8` (`PassLevers::OFF`) |
 
 Three options choose how the speculative loop runs, on CUDA only, and are refused by name with `--speculative off`,
 on another build, or on a load that falls back to the plain loop (no drafter, the `candle` stack). Each keeps the tokens of one step a token; they change time only. Their defaults are
@@ -279,6 +280,10 @@ on another build, or on a load that falls back to the plain loop (no drafter, th
   priced in steady state (the step after the prompt, slower than the rest, is not priced). `STEADY` read x0.986 to
   x1.012 of `TUNED` served, so it is not the default. A sampled answer under `STEADY` takes the same pricing only:
   whether a plain step is priced reads the pass's position, never a drawn token, so it cannot bias the distribution.
+- `llvq serve --rows-max 8|16`: the most rows one verify pass holds. `8` (the default) is the bound every figure
+  ran; `16` lets a pass of 9 to 16 rows run the 16-row kernels, so a long copy from the context (an edit) is verified
+  in half the passes. Each row is the one-row step's, so the tokens do not change. Greedy answers only; with
+  `--spec-rows shared` it is refused, since the shared kernels hold 8 rows. Not yet measured on a card.
 
 Two more options choose how Inkling 2 computes on CUDA, under the fused stack. Each works with and without
 `--speculative on`, and each is refused by name on a load that cannot run it (a Metal or CPU build, the `candle`

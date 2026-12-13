@@ -1697,6 +1697,9 @@ pub struct Glue {
     /// The rows unit of stage fT, compiled on first use ([`Glue::rows_kernels`]).
     #[cfg(llvq_cuda)]
     rows: std::sync::OnceLock<rows::GlueRows>,
+    /// The 16-row unit (`--rows-max 16`), compiled on the first call of more than 8 rows.
+    #[cfg(llvq_cuda)]
+    rows16: std::sync::OnceLock<rows::GlueRows>,
     #[cfg(llvq_cuda)]
     dev: Device,
 }
@@ -1852,6 +1855,7 @@ impl Glue {
             _module: module,
             p1: std::sync::OnceLock::new(),
             rows: std::sync::OnceLock::new(),
+            rows16: std::sync::OnceLock::new(),
             dev: device.clone(),
         })
     }

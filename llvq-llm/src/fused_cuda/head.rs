@@ -25,6 +25,25 @@ pub struct Q4HeadF32 {
     f: CudaFunction,
     f_rows: CudaFunction,
     _module: llvq_cuda::gpu::Cuda,
+    /// The unit's text with the 16-row head (`inkling::units::head16`, `--rows-max 16`) in place of `ink_head.cu`,
+    /// compiled on the first launch of more than 8 rows into [`Self::rows16`].
+    parts16: Vec<String>,
+    rows16: std::sync::OnceLock<(CudaFunction, llvq_cuda::gpu::Cuda)>,
+}
+
+impl Q4HeadF32 {
+    /// `tv_emb_q4_xf_rows` of the 16-row unit, compiled once.
+    fn f_rows16(&self, rt: &FusedRuntime) -> candle_core::Result<&CudaFunction> {
+        if let Some((f, _)) = self.rows16.get() {
+            return Ok(f);
+        }
+        let parts: Vec<&str> = self.parts16.iter().map(String::as_str).collect();
+        let src = llvq_cuda::gpu::KernelSource::new(&parts);
+        println!("NVRTC head 16 unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
+        let module = llvq_cuda::gpu::Cuda::on_stream(rt.device.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
+        let f = module.func("tv_emb_q4_xf_rows").map_err(candle_core::Error::msg)?;
+        Ok(&self.rows16.get_or_init(|| (f, module)).0)
+    }
 }
 
 impl FusedRuntime {
@@ -55,6 +74,8 @@ impl FusedRuntime {
             .chain([emb.as_str(), INK_HEAD_CU_EMBED])
             .collect();
         let src = llvq_cuda::gpu::KernelSource::new(&parts);
+        let head16 = crate::inkling::units::head16();
+        let parts16: Vec<String> = parts[..parts.len() - 1].iter().map(|p| p.to_string()).chain([head16]).collect();
         println!("NVRTC head unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
         let module = llvq_cuda::gpu::Cuda::on_stream(self.device.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
         let f = module.func_dynamic_shared("tv_emb_q4_xf", (d * 4) as u32).map_err(candle_core::Error::msg)?;
@@ -71,23 +92,27 @@ impl FusedRuntime {
             f,
             f_rows,
             _module: module,
+            parts16,
+            rows16: std::sync::OnceLock::new(),
         })
     }
 
     /// `h` `[.., d]` f32 through the table: f32 `[.., rows]`, a launch a row.
     pub fn head_q4_f32(&self, t: &Q4HeadF32, h: &Tensor) -> candle_core::Result<Tensor> {
-        self.head_q4_f32_rows(t, h, false)
+        self.head_q4_f32_rows(t, h, 1)
     }
 
     /// [`Self::head_q4_f32`], with up to `ROWS_MAX` rows a launch when `wide` (`tv_emb_q4_xf_rows`, each row's
-    /// logits the one-row launch's): the model's rows levers, handed down as an argument.
-    pub fn head_q4_f32_rows(&self, t: &Q4HeadF32, h: &Tensor, wide: bool) -> candle_core::Result<Tensor> {
+    /// logits the one-row launch's): the model's rows levers, handed down as `launch_rows` (1: a launch a row; 8;
+    /// 16). Under 16 (`--rows-max 16`) a call of 9 to `ROWS16` rows runs in one launch of the 16-row unit; any other
+    /// call runs the 8-row unit's launches, as before the lever.
+    pub fn head_q4_f32_rows(&self, t: &Q4HeadF32, h: &Tensor, launch_rows: usize) -> candle_core::Result<Tensor> {
         let d = *h.dims().last().expect("rank >= 1");
         if d != t.d {
             candle_core::bail!("{}: hidden of {d} for d={}", t.name, t.d);
         }
         let h = h.to_dtype(DType::F32)?.contiguous()?;
-        h.apply_op1_no_bwd(&HeadF32Op { rt: self, t, wide })
+        h.apply_op1_no_bwd(&HeadF32Op { rt: self, t, wide: launch_rows > 1, sixteen: launch_rows >= crate::fused::ROWS16 })
     }
 }
 
@@ -96,6 +121,8 @@ struct HeadF32Op<'a> {
     t: &'a Q4HeadF32,
     /// Several rows a launch ([`FusedRuntime::head_q4_f32_rows`]).
     wide: bool,
+    /// Up to 16 rows a launch: a call of 9 to 16 rows in one launch of the 16-row unit (`--rows-max 16`).
+    sixteen: bool,
 }
 
 impl candle_core::CustomOp1 for HeadF32Op<'_> {
@@ -135,14 +162,19 @@ impl candle_core::CustomOp1 for HeadF32Op<'_> {
         // launch, each row's activation read as 16-byte loads, so its start
         // must be a multiple of 4 floats (`d` is a multiple of 64).
         if self.wide && n > 1 && start % 4 == 0 {
-            // `HEAD_ROWS_MAX` of `ink_head.cu`, checked at compile time against this value.
-            use crate::fused::ROWS_MAX as HEAD_ROWS_MAX;
+            // `HEAD_ROWS_MAX` of `ink_head.cu`, checked at compile time against this value; 16 in the 16-row unit,
+            // which only a call of more than 8 rows compiles, so a call of 8 rows or fewer is the launch it was.
+            let (f_rows, head_rows_max) = if self.sixteen && n > crate::fused::ROWS_MAX && n <= crate::fused::ROWS16 {
+                (t.f_rows16(self.rt)?, crate::fused::ROWS16)
+            } else {
+                (&t.f_rows, crate::fused::ROWS_MAX)
+            };
             let cfg = LaunchConfig { grid_dim: ((t.rows as u32) * 32 / THREADS, 1, 1), block_dim: (THREADS, 1, 1), shared_mem_bytes: 0 };
             let vocab = t.rows as u32;
-            for r0 in (0..n).step_by(HEAD_ROWS_MAX) {
-                let nr = HEAD_ROWS_MAX.min(n - r0) as u32;
+            for r0 in (0..n).step_by(head_rows_max) {
+                let nr = head_rows_max.min(n - r0) as u32;
                 let (x_off, y_off) = ((start + r0 * t.d) as u32, (r0 * t.rows) as u32);
-                let mut b = stream.launch_builder(&t.f_rows);
+                let mut b = stream.launch_builder(f_rows);
                 b.arg(&t.wq).arg(&t.scales).arg(&t.biases).arg(x).arg(&mut y).arg(&d).arg(&gpr).arg(&x_off).arg(&y_off).arg(&nr).arg(&vocab);
                 let probe = crate::kernel_profile::probe_begin(|| stream.synchronize().is_ok());
                 crate::kernel_profile::count_launch();
