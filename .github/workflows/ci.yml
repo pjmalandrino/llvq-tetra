@@ -312,6 +312,10 @@ jobs:
         run: python3 ops/check_image_lists.py
       - name: no new tracked file over 1 MB
         run: python3 ops/check_big_files.py
+      # A card job's inkrun line that stands for the served model passes the
+      # served form (docs/mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt).
+      - name: the served-form guard of ops/jobs/lib-card.sh
+        run: python3 ops/jobs/test_lib_card.py
       - name: the MLX door's refusals
         run: python3 ops/mlx_tetra/test_served.py
       # The script that decides which jobs run, and the wiring of this file to

@@ -98,10 +98,10 @@ and the PR go together, from a fork; the drafts are in `upstream/transformers-ll
 ### 2.10 Inkling 2 Mini throughput on CUDA, after the speculative server
 
 The speculative server decodes the plain server's answers x1.210 to x2.644 faster on an L40S, on the wide rows
-kernels with the greedy pick on the card, on by default on CUDA on branch `debit/inkling-rows-2026-12-13` (*measured*,
-[inkling-rows](mesures/inkling-rows-2026-12-13.txt); [`ETAT.md`](ETAT.md) §2 and §5). The leads below remain, each off
-by default until its gate passes. The costs are *estimated* from the jobs of 2026-12-13, about 29 minutes billed for
-$0.87 on an L40S, and from the leads' study (`docs/archive/runtime-optimisation-2026-12-12.md`).
+kernels with the greedy pick on the card, over the int8 attention, on by default on CUDA on this branch (*measured*,
+[inkling-rows](mesures/inkling-rows-2026-12-13.txt); [`ETAT.md`](ETAT.md) §2, and §5 where keeping the int8 default
+is open). The leads below remain, each off by default until its gate passes. The costs are *estimated* from the
+jobs of 2026-12-13, about 29 minutes billed for $0.87 on an L40S, and from the leads' study (`docs/archive/runtime-optimisation-2026-12-12.md`).
 
 - **The fused commit.** A verify pass commits its kept rows in 192 small launches, about 0.6 ms a pass (*estimated*,
   prereg of [inkling-rows](mesures/inkling-rows-2026-12-13.txt)); one kernel would do it. **Gate**: the commit check
@@ -117,10 +117,11 @@ $0.87 on an L40S, and from the leads' study (`docs/archive/runtime-optimisation-
 - **16-row passes for edits.** A pass holds at most 8 rows today, so a copy of the prompt verifies at most 7 drafts
   however long the copied run is. **Gate**: the rows kernels at 16 rows bit identical to the one-row reference, then the edit served x1.05 or
   more with no other kind under x0.99. **Cost**: one to two days of code, one L40S job under $1.
-- **The code ratio of the server against the bench.** The server reads code at x1.202 and `inkrun` at x1.383 in the
-  same job (CERVEAU N10). **Gate**: the server's prompt ids for the code prompts compared with `inkrun`'s, then
-  `inkrun` run on the server's ids; the cause is named when one arm's ratio moves inside the other's range.
-  **Cost**: $0 for the ids on the Mac, about $0.30 for one `inkrun` arm on an L4 (*estimated*).
+- **The server's excess a pass.** The code gap between the server and `inkrun` is mostly another text, because
+  `inkrun` read the BF16 embedding (CERVEAU D17); the rest is at most 1.36 ms a pass of the server's own, not
+  attributed. **Gate**: one `inkrun` run in the served form (`card_inkrun_served`) whose plain tokens equal the
+  plain server's, then the server's ratio against that run's names the excess a pass. **Cost**: about $0.30 on one
+  card (*estimated*, [N10 journal](mesures/inkling-n10-server-vs-inkrun-2026-12-13.txt)).
 - **The prefix cache on CUDA** (lead 5 of the study). Off on CUDA, where it has not run. **Gate**: cold, saved and
   loaded reads give the same answer, as on the Mac, and the first token after a long static block falls; then the
   default on CUDA is the operator's word. **Cost**: half a day of code, one L4 job of about $0.15 (*estimated*).

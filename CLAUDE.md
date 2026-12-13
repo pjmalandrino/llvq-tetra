@@ -68,9 +68,12 @@ while thinking about the other. The derivations are locked by `classes_reproduce
 `llvq_llm::decode` is the one decode loop: a `Target` (Inkling on CUDA and Metal, Qwen's 4E chain verify, any
 `CausalLm` at one row), a `DraftSource` (the Inkling head, the context copy, the Qwen drafter) and a `Policy` (plain,
 fixed k, auto). Its token gate keeps every emitted token the target's own greedy pick. Speculative decoding is a
-bench (`inkrun`, `inkspec`, `specrun`) and, for Inkling on CUDA, the option `llvq serve --speculative on`, off by
-default, which needs `mtp` and `mtp_config` in the local file (`llvq-runtime/README.md`). `inkrun`'s
-`--device-pick on` and the seventh `--spec-auto` field (the head's ledger, dropped) are in `docs/inkrun.md`.
+bench (`inkrun`, `inkspec`, `specrun`) and, for Inkling on CUDA, the default of `llvq serve` for greedy answers when
+the local file names `mtp` and `mtp_config`, beside the int8 attention, also default there since 2026-12-13
+(`llvq-runtime/README.md`; `--speculative off`, `--attn-q8 off`). Its headline figures are the server's: an `inkrun`
+line that stands for the served model passes `--embed-tables <dir> --moe-rows batch --attn-bias device`, checked by
+`card_inkrun_served` in `ops/jobs/lib-card.sh`. `inkrun`'s `--device-pick on` and the seventh `--spec-auto` field
+(the head's ledger, dropped) are in `docs/inkrun.md`.
 
 ## Commands
 

@@ -36,3 +36,32 @@ card_image_is() {
     "from huggingface_hub import HfApi; print(HfApi().space_info('$1').sha)")
   [ "$now" = "$2" ] || { echo "refused: the Space is at $now, expected $2" >&2; exit 1; }
 }
+
+# card_inkrun_served ARG...: the arguments of one inkrun command line that stands for the served model. A `--spec`
+# or timing run must pass the served form, or it decodes another model: without `--embed-tables` inkrun reads the
+# checkpoint's BF16 embedding where `llvq serve` reads the sealed int4 table, and its greedy texts part on four of
+# six held-out prompts (docs/mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt). Self-test:
+# ops/jobs/test_lib_card.py.
+CARD_INKRUN_SERVED_FORM='--embed-tables <dir> --moe-rows batch --attn-bias device'
+card_inkrun_served() {
+  local a prev= timing= tables= rows= bias=
+  for a in "$@"; do
+    case $prev in
+      --embed-tables) tables=$a ;;
+      --moe-rows) rows=$a ;;
+      --attn-bias) bias=$a ;;
+    esac
+    case $a in
+      --spec | --spec-trace | --draft-levers | --q8-ab | --p1-ab | --rows-ab) timing=$a ;;
+    esac
+    prev=$a
+  done
+  [ -n "$timing" ] || return 0
+  local why=
+  case $tables in '' | -*) why='no --embed-tables <dir>' ;; esac
+  [ -n "$why" ] || [ "$rows" = batch ] || why="--moe-rows ${rows:-unset}, not batch"
+  [ -n "$why" ] || [ "$bias" = device ] || why="--attn-bias ${bias:-unset}, not device"
+  [ -n "$why" ] || return 0
+  echo "refused: inkrun $timing stands for the served model with $why; the served form is $CARD_INKRUN_SERVED_FORM" >&2
+  exit 1
+}

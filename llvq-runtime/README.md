@@ -221,10 +221,12 @@ token a step and says why in the server's log. `llvq serve --speculative off` ge
 missing drafter. The answers are the plain loop's either way. Each pass verifies drafts of the block
 drafter and copies of the prompt behind the copy gate (`copy-gate+head`), with the auto rule and on the rows kernels
 the load's line names (every figure below: `TUNED`, `5,0.8,0,0,8,0,0,0`, the wide kernels, the greedy picks on the card,
-the int8 attention). The tokens are those of one
-step a token, and each pass's tokens stream as soon as it is verified. On one L40S it decodes an edit at 193.9 tok/s against 73.4 without it, reasoning at 144.2 against
-78.6, code at 102.6 against 78.9 and chat at 95.4 against 78.9, with the same answers, for a peak of 9.86 GiB
-against 9.25 (*measured*, arm s2 of [inkling-rows](../docs/mesures/inkling-rows-2026-12-13.txt)). After a prefix load its
+the int8 attention). The tokens are those of one step a token, and each pass's tokens stream as soon as it is
+verified. On one L40S it decodes an edit at 193.9 tok/s against 73.4 without it, reasoning at 144.2 against 78.6, code at 102.6 against 78.9 and chat at 95.4 against 78.9, with the same answers, for a peak of 9.86 GiB
+against 9.25 (*measured*, arm s2 of [inkling-rows](../docs/mesures/inkling-rows-2026-12-13.txt)). The int8 attention
+against BF16 under this loop was last read on the shared rows kernels: x0.986 [0.984, 0.987] on the edit, x1.051 /
+x1.080 / x1.103 on reasoning / code / chat ([inkling-serve-q8](../docs/mesures/inkling-serve-q8-2026-12-13.txt)); its
+default is an open decision ([`ETAT.md`](../docs/ETAT.md) §5). After a prefix load its
 context starts at the loaded point, so its drafts are weaker until the turn ends; the tokens do not change.
 
 A temperature above zero goes through the same loop by speculative sampling, on CUDA, whenever the speculative loop

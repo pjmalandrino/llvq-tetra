@@ -1,0 +1,156 @@
+NVIDIA L40S, 8.9, 46068 MiB, 0 MiB, 620.73.04
+Filesystem      Size  Used Avail Use% Mounted on
+overlay         347G   20G  328G   6% /
+overlay         347G   20G  328G   6% /
+== control 1: oracle on this backend ==
+Qwen/Qwen3-0.6B on Cuda(CudaDevice(DeviceId(1))) — max |Δhidden| = 0.000e0   (relative to max|h| = 8.550e1) → 0.000e0
+MATCH — the observable forward reproduces candle's Qwen3
+== control 2: inputs to local disk, at their pins ==
+Sun Dec 13 07:17:00 UTC 2026
+3d271ca52a039a63a68758520c0a8279f1f861016b32e0112221486239baf5ff  /scratch/inkling/config.json
+aaa23ae8b86c57c9198e102729cac6efcdb8fda2e42d4d8dd06bee50ce5576e8  /scratch/inkling/model.safetensors
+0f09e3e902b72965d8b2e146cda116b901273861a56ea13e2aeb5f886c216cdf  /scratch/inkling/tokens.json
+2d8d702ff0885dde9a46f3422d167ed13f65b1ea50892a9af2df0a4380cf5eb1  /scratch/inkling/codes.sha256
+7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6  /scratch/inkling/tokenizer.json
+cb26ce0c6145d35db52886b378185910b4adaf3de8024cb28e1e6f0062abcbb7  /scratch/inkling/tables/unembed.q4g64.llvqraw
+b7e9979f589a8a845215eeb8fecf5ed5a22e7685072b7bbdbddd45fee0bc027e  /scratch/inkling/tables/embed.q4g64.llvqraw
+89ea14b9f41b5c2b4b9aa9bb88929b4a3c0dfde763fe4f30ece25f2d7e400dfb  /scratch/inkling/w0.json
+7c3b651317f01f73bcf4e1dceba66ef8b7e1a1eac6bc171e882e690a4b10a1d2  /scratch/inkling/mtp.safetensors
+2c158b97ce210ed2d5fd25f31b35494c89a59fda5b9bd70fb75d2b0ead7f5559  /scratch/inkling/serve-prompts.json
+160c9bd50895e87d3d4f6b663ccbc9290e45e8ef010c3c93632be4b924449880  /scratch/inkling/mtp-config.json
+Sun Dec 13 07:19:39 UTC 2026
+server plain-bf16: loaded in 37.6 s
+round 3 gsm8k-test-0004: 200 tokens in 2.782 s, length
+round 3 gsm8k-test-0005: 200 tokens in 2.771 s, length
+round 3 edit-ts-lru: 2400 tokens in 35.659 s, length
+server plain-bf16: client exit 0 (07:24:17)
+server plain-bf16: its log names attention bf16, speculative off, phase 1 none
+server plain-int8: loaded in 60.2 s
+round 3 gsm8k-test-0004: 200 tokens in 2.547 s, length
+round 3 gsm8k-test-0005: 200 tokens in 2.534 s, length
+round 3 edit-ts-lru: 2232 tokens in 30.371 s, stop
+server plain-int8: client exit 0 (07:28:52)
+server plain-int8: its log names attention int8, speculative off, phase 1 none
+server spec-bf16: loaded in 39.5 s
+round 3 gsm8k-test-0004: 200 tokens in 1.554 s, length
+round 3 gsm8k-test-0005: 200 tokens in 1.680 s, length
+round 3 edit-ts-lru: 2400 tokens in 13.691 s, length
+server spec-bf16: client exit 0 (07:31:48)
+server spec-bf16: its log names attention bf16, speculative on, phase 1 none
+server spec-int8: loaded in 63.5 s
+round 3 gsm8k-test-0004: 200 tokens in 1.438 s, length
+round 3 gsm8k-test-0005: 200 tokens in 1.638 s, length
+round 3 edit-ts-lru: 2232 tokens in 12.910 s, stop
+server spec-int8: client exit 0 (07:35:01)
+server spec-int8: its log names attention int8, speculative on, phase 1 none
+server spec-int8-five: loaded in 64.6 s
+round 3 gsm8k-test-0004: 200 tokens in 1.447 s, length
+round 3 gsm8k-test-0005: 200 tokens in 1.650 s, length
+round 3 edit-ts-lru: 2232 tokens in 12.921 s, stop
+server spec-int8-five: client exit 0 (07:38:18)
+server spec-int8-five: its log names attention int8, speculative on, phase 1 five
+server default: loaded in 62.9 s
+round 1 gsm8k-test-0004: 200 tokens in 1.484 s, length
+round 1 gsm8k-test-0005: 200 tokens in 1.695 s, length
+round 1 edit-ts-lru: 2232 tokens in 13.149 s, stop
+server default: client exit 0 (07:40:30)
+server default: its log names attention int8, speculative on, phase 1 none
+Sun Dec 13 07:40:31 UTC 2026
+== inkrun q8-ab (both forms held, the KL of int8 from BF16 on w0) ==
+inkrun: q8-ab round 2 q8: step median 12.61 ms, issue median 4.82 ms, logits as its round 0: true
+inkrun: q8-kl 300 positions: KL mean 0.000780, max 0.035176, top-1 agreement 297/300, max |dlogit| 2.6142
+inkrun: q8-ab ratio q8 over base median 1.0870 range [1.0630758764256956,1.0908915583355925], tokens equal in round 0: false
+inkrun q8ab exit 0 (07:41:43)
+q8ab: the int8 values are the Mac reading's (sha256 d4cb2bf2096e58ab)
+NVIDIA L40S, 0 MiB, 46068 MiB
+Sun Dec 13 07:41:44 UTC 2026
+== identity WITHIN each attention form (measured): answers equal in text, reasoning, eval_count, done_reason
+   spec-bf16 against plain-bf16: 30 of 30 equal; different: []
+   spec-int8 against plain-int8: 30 of 30 equal; different: []
+   spec-int8-five against plain-int8: 30 of 30 equal; different: []
+   default against spec-int8: 16 of 16 equal; different: []
+== BETWEEN the forms (a reading, not a gate: int8 is not bit for bit with BF16)
+   plain-int8 against plain-bf16: 26 of 30 answers differ (6 of the 7 round 0 first answers); first differing character of reasoning then text, median 279.5, smallest 63
+   spec-int8 against spec-bf16: 26 of 30 answers differ (6 of the 7 round 0 first answers); first differing character of reasoning then text, median 279.5, smallest 63
+== tok/s per kind (measured): eval_count / eval_duration summed over a kind's prompts, a round; median [range]
+   plain-bf16      chat   72.26 [72.26, 72.30]  code   72.20 [72.19, 72.27]  edit   67.28 [67.28, 67.30]  reasoning   72.05 [72.04, 72.06]
+   plain-int8      chat   79.08 [78.88, 79.14]  code   79.09 [79.07, 79.21]  edit   73.49 [73.46, 73.55]  reasoning   78.74 [78.66, 78.85]
+   spec-bf16       chat   78.46 [78.13, 78.98]  code   85.77 [85.66, 85.97]  edit  175.41 [175.30, 175.72]  reasoning  123.68 [123.50, 123.92]
+   spec-int8       chat   86.48 [86.43, 86.53]  code   92.56 [92.48, 92.68]  edit  172.89 [172.83, 173.06]  reasoning  130.03 [129.93, 130.09]
+   spec-int8-five  chat   86.27 [86.13, 86.89]  code   92.35 [92.28, 92.87]  edit  172.74 [171.86, 172.98]  reasoning  129.40 [129.17, 129.58]
+   default         chat   85.69 [85.69, 85.69]  code   91.16 [91.16, 91.16]  edit  169.75 [169.75, 169.75]  reasoning  125.81 [125.81, 125.81]
+== ratios formed round by round (measured), median [range]
+   plain-int8 over plain-bf16: chat x1.094 [1.092, 1.095], code x1.095 [1.094, 1.097], edit x1.092 [1.092, 1.093], reasoning x1.093 [1.092, 1.094]
+   spec-bf16 over plain-bf16: chat x1.086 [1.081, 1.093], code x1.188 [1.185, 1.191], edit x2.607 [2.605, 2.612], reasoning x1.717 [1.714, 1.720]
+   spec-int8 over spec-bf16: chat x1.103 [1.095, 1.106], code x1.080 [1.077, 1.081], edit x0.986 [0.984, 0.987], reasoning x1.051 [1.050, 1.052]
+   spec-int8 over plain-bf16: chat x1.197 [1.195, 1.197], code x1.282 [1.280, 1.284], edit x2.569 [2.569, 2.572], reasoning x1.805 [1.803, 1.805]
+   spec-int8-five over spec-int8: chat x0.998 [0.997, 1.004], code x0.997 [0.996, 1.004], edit x0.999 [0.994, 1.000], reasoning x0.995 [0.993, 0.997]
+== memory at the peak (measured, nvidia-smi every 250 ms over the server's life)
+   plain-bf16      9.82 GiB; streamed answer in 198 chunks of 200 tokens
+   plain-int8      9.07 GiB; streamed answer in 198 chunks of 200 tokens
+   spec-bf16       10.48 GiB; streamed answer in 198 chunks of 200 tokens
+   spec-int8       9.95 GiB; streamed answer in 198 chunks of 200 tokens
+   spec-int8-five  9.92 GiB; streamed answer in 198 chunks of 200 tokens
+   default         9.67 GiB; streamed answer in 198 chunks of 200 tokens
+   default, its one timed round over spec-int8's median: chat x0.991, code x0.985, edit x0.982, reasoning x0.968
+== quality control of the day (measured, inkrun --q8-ab, teacher-forced on w0)
+   KL mean 0.000780, median 0.000323, p95 0.002687, max 0.035176; top-1 297/300; max |dlogit| 2.6142; one-row step q8 over base x1.0870 [1.0631, 1.0909]; tokens of round 0 equal False, first difference at step 18
+== the rules of the prereg
+   control 3 (identity within each form): HOLDS
+   control 4 (five within int8): HOLDS
+   control 5 (the default is spec-int8, its answers equal): HOLDS
+   control 6 (KL mean 0.005 or less, top-1 290 of 300 or more): HOLDS
+   plain-int8 over plain-bf16 x1.05 or more on reasoning, code and chat: True; spec-int8 over spec-bf16 x1.00 or more on every kind: False; each int8 peak 0.4 GiB or more under its BF16 peak: True
+   the int8 default: NOT confirmed as written: the operator decides on reverting 4f09464d
+   the speculative default: HOLDS
+   five over spec-int8 (a reading; five stays off by default): chat x0.998, code x0.997, edit x0.999, reasoning x0.995
+total 416
+drwxr-xr-x.   2 root   root        0 Dec 13 07:41 .
+drwxrwxrwx. 442 nobody nogroup     0 Dec 13 07:16 ..
+-rw-r--r--.   1 root   root      730 Dec 13 07:40 client-default.txt
+-rw-r--r--.   1 root   root     1468 Dec 13 07:24 client-plain-bf16.txt
+-rw-r--r--.   1 root   root     1460 Dec 13 07:28 client-plain-int8.txt
+-rw-r--r--.   1 root   root     1468 Dec 13 07:31 client-spec-bf16.txt
+-rw-r--r--.   1 root   root     1460 Dec 13 07:38 client-spec-int8-five.txt
+-rw-r--r--.   1 root   root     1460 Dec 13 07:35 client-spec-int8.txt
+-rw-r--r--.   1 root   root     2659 Dec 13 07:19 client.py
+-rw-r--r--.   1 root   root      116 Dec 13 07:40 clock.txt
+-rw-r--r--.   1 root   root        0 Dec 13 07:19 codes-check.txt
+-rw-r--r--.   1 root   root      129 Dec 13 07:16 disk.txt
+-rw-r--r--.   1 root   root     1098 Dec 13 07:19 files.sha256
+-rw-r--r--.   1 root   root       30 Dec 13 07:41 gpu-after.txt
+-rw-r--r--.   1 root   root       46 Dec 13 07:16 gpu-before.txt
+-rw-r--r--.   1 root   root      272 Dec 13 07:38 inkling-default.json
+-rw-r--r--.   1 root   root      272 Dec 13 07:19 inkling-plain-bf16.json
+-rw-r--r--.   1 root   root      272 Dec 13 07:24 inkling-plain-int8.json
+-rw-r--r--.   1 root   root      272 Dec 13 07:28 inkling-spec-bf16.json
+-rw-r--r--.   1 root   root      272 Dec 13 07:35 inkling-spec-int8-five.json
+-rw-r--r--.   1 root   root      272 Dec 13 07:31 inkling-spec-int8.json
+-rw-r--r--.   1 root   root    32568 Dec 13 07:41 inkrun-q8ab.json
+-rw-r--r--.   1 root   root     2376 Dec 13 07:40 inkrun-q8ab.txt
+-rw-r--r--.   1 root   root      319 Dec 13 07:39 load-default.json
+-rw-r--r--.   1 root   root      319 Dec 13 07:20 load-plain-bf16.json
+-rw-r--r--.   1 root   root      319 Dec 13 07:25 load-plain-int8.json
+-rw-r--r--.   1 root   root      319 Dec 13 07:29 load-spec-bf16.json
+-rw-r--r--.   1 root   root      319 Dec 13 07:36 load-spec-int8-five.json
+-rw-r--r--.   1 root   root      319 Dec 13 07:32 load-spec-int8.json
+-rw-r--r--.   1 root   root      377 Dec 13 07:17 oracle.txt
+-rw-r--r--.   1 root   root    29149 Dec 13 07:40 serve-default.json
+-rw-r--r--.   1 root   root    57875 Dec 13 07:24 serve-plain-bf16.json
+-rw-r--r--.   1 root   root    56126 Dec 13 07:28 serve-plain-int8.json
+-rw-r--r--.   1 root   root    57873 Dec 13 07:31 serve-spec-bf16.json
+-rw-r--r--.   1 root   root    56130 Dec 13 07:38 serve-spec-int8-five.json
+-rw-r--r--.   1 root   root    56133 Dec 13 07:35 serve-spec-int8.json
+-rw-r--r--.   1 root   root     3098 Dec 13 07:40 server-default.log
+-rw-r--r--.   1 root   root     3105 Dec 13 07:24 server-plain-bf16.log
+-rw-r--r--.   1 root   root     2256 Dec 13 07:28 server-plain-int8.log
+-rw-r--r--.   1 root   root     3839 Dec 13 07:31 server-spec-bf16.log
+-rw-r--r--.   1 root   root     3420 Dec 13 07:38 server-spec-int8-five.log
+-rw-r--r--.   1 root   root     3100 Dec 13 07:35 server-spec-int8.log
+-rw-r--r--.   1 root   root     2609 Dec 13 07:40 smi-default.txt
+-rw-r--r--.   1 root   root     5697 Dec 13 07:24 smi-plain-bf16.txt
+-rw-r--r--.   1 root   root     5439 Dec 13 07:28 smi-plain-int8.txt
+-rw-r--r--.   1 root   root     3966 Dec 13 07:31 smi-spec-bf16.txt
+-rw-r--r--.   1 root   root     4084 Dec 13 07:38 smi-spec-int8-five.txt
+-rw-r--r--.   1 root   root     4026 Dec 13 07:35 smi-spec-int8.txt
+-rw-r--r--.   1 root   root     5197 Dec 13 07:40 summary.txt

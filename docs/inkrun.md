@@ -11,7 +11,12 @@ which arithmetic runs says whether it is meant to keep every bit; the gates that
 
 ## Served options
 
-These flags choose a form the runtime also serves, or one a served config may name. Their default is the served form.
+These flags choose a form the runtime also serves, or one a served config may name. Their default is the served form,
+except three: the server reads the embedding from its int4 table, a prompt's expert rows in one launch and the score
+bias on the card, so a run that stands for the served model on CUDA passes `--embed-tables <dir> --moe-rows batch
+--attn-bias device`. Without `--embed-tables`, `inkrun` reads the checkpoint's BF16 embedding and its greedy texts
+are not the served model's ([erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt)). A card script
+checks each such line with `card_inkrun_served` (`ops/jobs/lib-card.sh`).
 
 | flag | values (default first) | what it chooses |
 |---|---|---|
@@ -21,7 +26,7 @@ These flags choose a form the runtime also serves, or one a served config may na
 | `--glue` | `candle`, `fused` | the small steps of a one-row visit; `fused` is the served form on Metal and CUDA |
 | `--attn` | `candle`, `fused`, `fused+scores` | the attention of a one-row visit; `fused+scores` is the served form |
 | `--head`, `--head-table` | `bf16`, `int4` and its table | the output head |
-| `--embed-tables` | path | the embedding read from its int4 tables |
+| `--embed-tables` | path | the embedding read from its int4 tables, the served form; absent, the checkpoint's BF16 embedding |
 | `--kv-window` | `full`, `bounded`, `bounded=S` | the sliding slots bounded to `window + S` positions; `bounded=1024` is the served form |
 | `--prefill-chunk`, `--attn-chunk` | count | a prompt read in pieces, its scores in chunks of rows |
 | `--routing` | `device`, `host` | where a one-row visit's routing goes; `host` is the reference |
@@ -37,8 +42,9 @@ These flags choose a form the runtime also serves, or one a served config may na
 round, the arms interleaved and rotated a prompt and a round. Every arm's tokens are compared with the plain arm's
 of the same round (the token gate, `gate_identical`). `llvq serve` runs one of these arms, the auto
 rule `TUNED` with `copy-gate+head` on the rows kernels `SpecRows::SERVED` names (`--spec-rows wide|shared`), by
-default on CUDA when the local file names the drafter since 2026-12-13 (`--speculative off` turns it off); the others
-are bench arms.
+default on CUDA when the local file names the drafter since 2026-12-13 (`--speculative off` turns it off); the
+others are bench arms. Every CUDA `--spec` figure before 2026-12-13 was read without `--embed-tables`, on the BF16 embedding
+([erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt)).
 
 | flag | what it sets |
 |---|---|
@@ -50,7 +56,7 @@ are bench arms.
 | `--spec-moe` | the routed experts of the rows pass: `slot`, `union`, `wide`, `shared` (comma-separated, each a set of arms); default the server's form (`SpecRows::SERVED`, `llvq serve --spec-rows`); with `wide` and `shared` both, the auto arm runs the server's form |
 | `--draft-path` | the block drafter's path for every arm that drafts: `old`, `prep`, `fused` |
 | `--draft-prealloc` | `on`: the block drafter's context in preallocated buffers for every arm that drafts (audit S24); `off` by default |
-| `--device-pick` | `on`: every greedy pick of the `--spec` arms on the card (`Levers::device_pick`, `kernels/ink_pick.cu`), one u32 a row read back; `off` by default here, `on` by default in `llvq serve` (`DEVICE_PICK_SERVED`); the same tokens; x1.012 plain and x1.018 to x1.029 auto on an L40S (*measured*, [inkling-perf](mesures/inkling-perf-2026-12-13.txt)), x1.019 to x1.060 served ([inkling-rows](mesures/inkling-rows-2026-12-13.txt)) |
+| `--device-pick` | `on`: every greedy pick of the `--spec` arms on the card (`Levers::device_pick`, `kernels/ink_pick.cu`), one u32 a row read back; `off` by default here, `on` by default in `llvq serve` (`DEVICE_PICK_SERVED`); the same tokens; x1.012 plain and x1.018 to x1.029 auto on an L40S, read on the BF16 embedding (*measured*, [inkling-perf](mesures/inkling-perf-2026-12-13.txt), [erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt)), x1.019 to x1.060 served ([inkling-rows](mesures/inkling-rows-2026-12-13.txt)) |
 | `--rows-levers` | the rows pass's int8 dequantize-once and rotation-in-registers forms |
 | `--spec-dtype` | the drafter's dtype |
 
