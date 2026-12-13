@@ -42,7 +42,7 @@ of the same round (the token gate, `gate_identical`). These arms are measured in
 | `--spec-prompts`, `--spec-per-kind`, `--spec-max-new` | the prompt file (kinds reasoning, code, chat, edit), how many of each kind, the tokens a generation |
 | `--mtp`, `--mtp-config` | the block drafter's weights and config |
 | `--spec-k` | `k` drafts a pass for fixed-k arms, or `auto` for the auto rule |
-| `--spec-auto` | the CUDA rule's knobs, `kmax,stop_p,plain_run[,kmin,prior,count_draft]` (`decode::AutoK::parse`); `5,0.8,0,0,8,0` is the headline rule |
+| `--spec-auto` | the CUDA rule's knobs, `kmax,stop_p,plain_run[,kmin,prior,count_draft[,ledger]]` (`decode::AutoK::parse`); `5,0.8,0,0,8,0` is the headline rule; a seventh field above 0 idles the head that many passes once its realised rate falls under a plain step's (`Calibrated::ledger`) |
 | `--spec-draft` | the draft sources of the auto arms: `head`, `copy`, `copy+head`, `copy-follow`, `copy-follow+head`, `copy-gate`, `copy-gate+head` |
 | `--spec-moe` | the routed experts of the rows pass: `slot`, `union`, `wide`, `shared` (comma-separated, each a set of arms) |
 | `--draft-path` | the block drafter's path for every arm that drafts: `old`, `prep`, `fused` |

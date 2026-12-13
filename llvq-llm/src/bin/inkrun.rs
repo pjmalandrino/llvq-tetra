@@ -384,7 +384,7 @@ fn parse() -> Result<Args> {
     let need = |v: Option<String>, k: &str| v.ok_or_else(|| anyhow::anyhow!("--{k} is required"));
     // `--spec-k 3,5,auto`: counts, and `auto` for the adaptive arm, its rule `AutoK::TUNED` unless `--spec-auto`.
     let spec_k_raw = take("spec-k");
-    // `--spec-auto kmax,stop_p,plain_run[,kmin,prior,count_draft]`: absent fields are the tuned rule's (`AutoK::parse`).
+    // `--spec-auto kmax,stop_p,plain_run[,kmin,prior,count_draft[,ledger]]`: absent fields are the tuned rule's (`AutoK::parse`).
     let spec_auto_raw = take("spec-auto");
     let (spec_k, spec_auto) = {
         let mut ks = vec![];
@@ -398,7 +398,7 @@ fn parse() -> Result<Args> {
         }
         if let Some(v) = &spec_auto_raw {
             if auto.is_none() {
-                bail!("--spec-auto {v}: kmax,stop_p,plain_run[,kmin,prior,count_draft], with auto in --spec-k");
+                bail!("--spec-auto {v}: kmax,stop_p,plain_run[,kmin,prior,count_draft[,ledger]], with auto in --spec-k");
             }
             auto = Some(AutoK::parse(v).map_err(|e| anyhow::anyhow!("--spec-auto {e}"))?);
         }
@@ -1819,7 +1819,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
     }
     let report = json!({
         "bin": "inkrun", "mode": "spec", "device": args.device, "rounds_timed": rounds, "max_new": args.spec_max_new,
-        "ks": args.spec_k, "auto": args.spec_auto.and_then(|a| a.calibration().map(|c| json!({"kmax": a.kmax, "stop_p": c.stop_p, "plain_run": c.plain_run, "kmin": c.kmin, "prior": c.prior, "count_draft": c.count_draft}))), "trace_k": args.spec_trace, "moe": args.spec_moe, "rows_levers": args.rows_levers, "arms": arms.iter().map(|&a| arm_name(a)).collect::<Vec<_>>(), "dtype": format!("{dtype:?}"), "stop": stop,
+        "ks": args.spec_k, "auto": args.spec_auto.and_then(|a| a.calibration().map(|c| json!({"kmax": a.kmax, "stop_p": c.stop_p, "plain_run": c.plain_run, "kmin": c.kmin, "prior": c.prior, "count_draft": c.count_draft, "ledger": c.ledger}))), "trace_k": args.spec_trace, "moe": args.spec_moe, "rows_levers": args.rows_levers, "arms": arms.iter().map(|&a| arm_name(a)).collect::<Vec<_>>(), "dtype": format!("{dtype:?}"), "stop": stop,
         "prompts": ps.iter().map(|(k, i, ids)| json!({"kind": k, "id": i, "len": ids.len()})).collect::<Vec<_>>(),
         "gate_identical": mismatches.is_empty(), "mismatches": mismatches, "summary": summary,
         "draft_levers": args.draft_levers.iter().map(|l| l.name()).collect::<Vec<_>>(), "draft_path": args.draft_path.name(), "draft_prealloc": args.draft_prealloc, "draft_fused_unit_sha256": fused_unit,

@@ -18,6 +18,7 @@ Costs (seconds), all read from the same record:
 Usage:
   spec_sim.py check  <inkrun-spec-trace.json> [<inkrun-rows-base.json>]   replayed w<K> against measured, prompt by prompt
   spec_sim.py tune   <inkrun-spec-trace.json> [<inkrun-rows-base.json>]   grid on the fit prompts, read on the held-out
+  spec_sim.py ledger <inkrun-spec-trace.json> [<inkrun-rows-base.json>]   TUNED against TUNED with a ledger, every prompt
 """
 import json
 import statistics
@@ -152,19 +153,25 @@ class Auto:
     Drafts one at a time; q_j = min(1, c * p_j), c the calibration (kept over predicted, prior `prior` / `prior`);
     stops after a draft with q under `stop_p`, or at `kmax`. Keeps the i (at least `kmin` when it drafted) with the
     most expected tokens a second, 1 + sum of prod q, over rows(i + 1) [+ draft(i) if `count_draft`], against a plain
-    step; after `misses` passes in a row that kept nothing, `plain_run` plain steps (0: never).
+    step; after `misses` passes in a row that kept nothing, `plain_run` plain steps (0: never). With `ledger` (0: off),
+    the realised rate of each pass that drafted, over a plain step with taps, as an exponential mean (0.8, 0.2): once
+    it holds two passes and is under 1, `ledger` plain steps with taps, then the mean starts again
+    (`Calibrated::ledger` of llvq-llm/src/decode/auto.rs).
     """
     drafting = True
 
     # The defaults are the tuned rule, AutoK::TUNED of llvq-llm/src/inkling/draft.rs (test tuned_rule_is_the_one_default).
-    def __init__(self, kmax=5, stop_p=0.8, plain_run=0, misses=2, kmin=0, prior=8.0, count_draft=False, miss_kind="rate"):
+    def __init__(self, kmax=5, stop_p=0.8, plain_run=0, misses=2, kmin=0, prior=8.0, count_draft=False, miss_kind="rate",
+                 ledger=0):
         self.kmax, self.stop_p, self.plain_run, self.misses_max = kmax, stop_p, plain_run, misses
         self.kmin, self.prior, self.count_draft, self.miss_kind = kmin, prior, count_draft, miss_kind
+        self.ledger = ledger
 
     def start(self, costs):
         self.c = costs
         self.kept, self.pred = self.prior, self.prior
         self.left, self.misses, self.first = 0, 0, True
+        self.idle, self.lmean, self.ln = 0, 0.0, 0
 
     def choose(self, probs):
         self._looked = 0
@@ -173,6 +180,9 @@ class Auto:
             return 0, 0
         if self.left > 0:
             self.left -= 1
+            return 0, 0
+        if self.idle > 0:
+            self.idle -= 1
             return 0, 0
         cal = self.kept / self.pred
         run, expect = 1.0, 1.0
@@ -192,10 +202,19 @@ class Auto:
         self._looked = looked
         return (looked if best is None else best), looked
 
+    def _ledger(self, r):
+        if not self.ledger:
+            return
+        self.lmean = r if self.ln == 0 else 0.8 * self.lmean + 0.2 * r
+        self.ln += 1
+        if self.ln >= 2 and self.lmean < 1.0:
+            self.idle, self.ln = self.ledger, 0
+
     def seen(self, i, a, probs):
         if i == 0:
             if self._looked:
                 self._miss()
+                self._ledger(self.c["plain_t"] / (self.c["draft"][self._looked] + self.c["plain_t"]))
             return
         for j in range(min(a + 1, i)):
             self.pred += probs[j]
@@ -203,6 +222,7 @@ class Auto:
         # as the card: the pass's tokens over its drafting and its rows pass, against a plain step
         spent = self.c["draft"][self._looked] + self.c["rows"][i + 1]
         bad = (a == 0) if self.miss_kind == "zero" else ((a + 1) / spent < 1.0 / self.c["plain_t"])
+        self._ledger((a + 1) * self.c["plain_t"] / spent)
         if bad:
             self._miss()
         else:
@@ -285,6 +305,19 @@ def main():
             print(f"held-out {k}, prompt by prompt, chosen rule minus that prompt's best fixed K: {rs}")
         tw3 = table(lambda: Fixed(3), held)
         print("held-out fixed K=3: " + ", ".join(f"{k} x{v:.3f}" for k, v in tw3.items()))
+        return
+    if mode == "ledger":
+        # TUNED against TUNED with a ledger, every prompt of the record (fit and held-out), median by kind and worst
+        kinds = ("reasoning", "code", "chat")
+        rules = [("TUNED", lambda: Auto())] + [(f"ledger {n}", lambda n=n: Auto(ledger=n)) for n in (4, 8, 16, 32)]
+        base = {p["id"]: ratio(p, costs, Auto()) for p in prompts}
+        for name, fn in rules:
+            rs = {p["id"]: ratio(p, costs, fn()) for p in prompts}
+            med = {k: statistics.median([rs[p["id"]] for p in prompts if p["kind"] == k]) for k in kinds}
+            worst = min(rs[i] - base[i] for i in rs)
+            best = max(rs[i] - base[i] for i in rs)
+            print(f"  {name:10s}: " + ", ".join(f"{k} x{v:.3f}" for k, v in med.items())
+                  + f"; per prompt against TUNED from {worst:+.3f} to {best:+.3f}")
         return
     sys.exit(f"unknown mode {mode}")
 

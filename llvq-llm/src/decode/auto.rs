@@ -36,6 +36,11 @@ pub struct Calibrated {
     pub prior: f64,
     /// Whether a pass of `i` drafts is priced with its drafting (measured a draft) as well as its rows pass.
     pub count_draft: bool,
+    /// The head's ledger (0: off): the realised rate of every pass the head drafted, drafting included, over a plain
+    /// step's, kept as an exponential mean (0.8 old, 0.2 new); once it holds two passes and falls under 1, the head
+    /// drafts nothing for `ledger` passes, which take a plain step (its taps still kept) unless a copy is verified,
+    /// then the mean starts again. Unlike `plain_run`, copies are still proposed while the head is off.
+    pub ledger: usize,
 }
 
 /// How [`auto_loop`] chooses the drafts of a pass.
@@ -65,11 +70,11 @@ impl AutoK {
     /// `docs/mesures/inkling-nuit-cuda-2026-12-12.txt` section 4): kmax 5, stop_p 0.8, no plain run, kmin 0,
     /// prior 8, drafting not priced. The rule every CUDA headline job runs (`AUTO=5,0.8,0,0,8,0`), and the default of
     /// `Auto` in `spec_sim.py` (`tuned_rule_is_the_one_default`).
-    pub const TUNED: AutoK = AutoK::calibrated(5, Calibrated { stop_p: 0.8, plain_run: 0, kmin: 0, prior: 8.0, count_draft: false });
+    pub const TUNED: AutoK = AutoK::calibrated(5, Calibrated { stop_p: 0.8, plain_run: 0, kmin: 0, prior: 8.0, count_draft: false, ledger: 0 });
 
     /// The rule of the CUDA wide rows job of 2026-12-12 (`6b1c92f5`, `old auto` in its journal), before the tuning.
     /// `--spec-auto 6,0.25,8,0,2,0` reproduces it.
-    pub const WIDE_ROWS_JOB: AutoK = AutoK::calibrated(6, Calibrated { stop_p: 0.25, plain_run: 8, kmin: 0, prior: 2.0, count_draft: false });
+    pub const WIDE_ROWS_JOB: AutoK = AutoK::calibrated(6, Calibrated { stop_p: 0.25, plain_run: 8, kmin: 0, prior: 2.0, count_draft: false, ledger: 0 });
 
     /// The Mac's rule as its journals measured it: kmax 7, tau 0.3 (`inkspec --tau 0.3 --kmax 7`,
     /// `docs/mesures/inkling-recopie-mac-2026-12-12.txt` line 6, and S2c of `inkling-spec-mac-2026-12-11.txt`).
@@ -88,13 +93,13 @@ impl AutoK {
         }
     }
 
-    /// `kmax,stop_p,plain_run[,kmin,prior,count_draft]` (`inkrun --spec-auto`, the CUDA rule); the last three, when
-    /// absent, are [`Self::TUNED`]'s. `count_draft` is `0` or `1`; any other word is refused. The ranges are the
+    /// `kmax,stop_p,plain_run[,kmin,prior,count_draft[,ledger]]` (`inkrun --spec-auto`, the CUDA rule); the fields
+    /// absent are [`Self::TUNED`]'s. `count_draft` is `0` or `1`; any other word is refused. The ranges are the
     /// caller's to check.
     pub fn parse(v: &str) -> std::result::Result<AutoK, String> {
         let f: Vec<&str> = v.split(',').map(str::trim).collect();
-        if f.len() != 3 && f.len() != 6 {
-            return Err(format!("{v}: kmax,stop_p,plain_run[,kmin,prior,count_draft]"));
+        if ![3, 6, 7].contains(&f.len()) {
+            return Err(format!("{v}: kmax,stop_p,plain_run[,kmin,prior,count_draft[,ledger]]"));
         }
         fn num<T: std::str::FromStr>(v: &str, name: &str, w: &str) -> std::result::Result<T, String> {
             w.parse().map_err(|_| format!("{v}: {name} {w:?} is not a number"))
@@ -111,6 +116,9 @@ impl AutoK {
                 "1" => true,
                 w => return Err(format!("{v}: count_draft {w:?}, 0 or 1")),
             };
+        }
+        if f.len() == 7 {
+            c.ledger = num(v, "ledger", f[6])?;
         }
         Ok(AutoK::calibrated(kmax, c))
     }
@@ -636,6 +644,8 @@ fn calibrated_loop<T: Target, S: super::DraftSource<T>>(
     // The last copy's source and the text's length then: where that copy stands now is `from + len - then`.
     let mut source: Option<(usize, usize)> = None;
     let mut gate = GateState::default();
+    // The head's ledger ([`Calibrated::ledger`]): the mean realised rate and the passes in it; passes left idle.
+    let (mut ledger_mean, mut ledger_n, mut head_off) = (0.0f64, 0usize, 0usize);
     'gen: while out.tokens.len() < max_new && !stop.contains(&anchor) {
         out.tokens.push(anchor);
         if src.copy.is_some() {
@@ -706,6 +716,18 @@ fn calibrated_loop<T: Target, S: super::DraftSource<T>>(
                 }
             }
         }
+        if src.head && head_off > 0 {
+            // The ledger idles the head: a plain step that keeps its taps.
+            head_off -= 1;
+            let tp = t.now();
+            anchor = step(t, head, anchor, true)?;
+            let s = t.now() - tp;
+            costs.plain.add(s);
+            out.pass_log.push((1, 0, s, 0.0));
+            out.passes += 1;
+            out.chosen[0] += 1;
+            continue;
+        }
         if !src.head {
             // No copy verified and no head: a plain step.
             let tp = t.now();
@@ -760,6 +782,7 @@ fn calibrated_loop<T: Target, S: super::DraftSource<T>>(
             if misses >= 2 && auto.plain_run > 0 {
                 (plain_left, misses) = (auto.plain_run, 0);
             }
+            head_off = ledger(auto.ledger, &mut ledger_mean, &mut ledger_n, costs.plain.v / (draft_s + s));
             continue;
         }
         let tr = t.now();
@@ -782,6 +805,7 @@ fn calibrated_loop<T: Target, S: super::DraftSource<T>>(
         out.pass_log.push((best_k + 1, a, s, draft_s));
         // Did the pass, drafting included, beat a plain step?
         let rate = (a + 1) as f64 / (draft_s + s);
+        head_off = ledger(auto.ledger, &mut ledger_mean, &mut ledger_n, rate * costs.plain.v);
         if rate < 1.0 / costs.plain.v {
             misses += 1;
             if misses >= 2 && auto.plain_run > 0 {
@@ -804,6 +828,21 @@ fn calibrated_loop<T: Target, S: super::DraftSource<T>>(
     out.decode_s = t.now() - t1;
     out.gate_opens = gate.opens;
     Ok(out)
+}
+
+/// One head pass into the ledger ([`Calibrated::ledger`]): `r` its realised rate over a plain step's. The passes the
+/// head now stays idle: `idle` when the mean of two passes or more is under 1 (the mean then starts again), else 0.
+fn ledger(idle: usize, mean: &mut f64, n: &mut usize, r: f64) -> usize {
+    if idle == 0 {
+        return 0;
+    }
+    *mean = if *n == 0 { r } else { 0.8 * *mean + 0.2 * r };
+    *n += 1;
+    if *n >= 2 && *mean < 1.0 {
+        *n = 0;
+        return idle;
+    }
+    0
 }
 
 /// Probability buckets of [`AutoRule::Buckets`]: tenths.
@@ -1078,6 +1117,10 @@ mod tests {
         drafted: usize,
         /// Every rows pass: (rows, rows committed).
         commits: Vec<(usize, usize)>,
+        /// The head is right `head_right` times in four (3 by default), and says 0.95 when right, 0.4 when wrong;
+        /// with `overconfident`, 0.95 always.
+        head_right: usize,
+        overconfident: bool,
     }
 
     /// Seconds of a plain step and of a rows pass of T rows (the L40S's base ratios, rounded).
@@ -1087,7 +1130,20 @@ mod tests {
     impl Fake {
         fn new(next: Model, prompt: &[u32]) -> (Self, u32) {
             let first = next(prompt);
-            (Fake { next, hist: prompt.to_vec(), clock: 0.0, taps: 0, chain: vec![], drafted: 0, commits: vec![] }, first)
+            (
+                Fake {
+                    next,
+                    hist: prompt.to_vec(),
+                    clock: 0.0,
+                    taps: 0,
+                    chain: vec![],
+                    drafted: 0,
+                    commits: vec![],
+                    head_right: 3,
+                    overconfident: false,
+                },
+                first,
+            )
         }
     }
 
@@ -1122,14 +1178,14 @@ mod tests {
             Ok(())
         }
         fn head_next(&mut self) -> Result<(u32, f32)> {
-            // Right three times in four, and confident when right.
+            // Right `head_right` times in four, and confident when right (always, when overconfident).
             let right = (self.next)(&self.chain);
-            let wrong = (self.chain.len() + self.drafted) % 4 == 3;
+            let wrong = (self.chain.len() + self.drafted) % 4 >= self.head_right;
             let tok = if wrong { right + 1 } else { right };
             self.chain.push(tok);
             self.drafted += 1;
             self.clock += 0.05;
-            Ok((tok, if wrong { 0.4 } else { 0.95 }))
+            Ok((tok, if wrong && !self.overconfident { 0.4 } else { 0.95 }))
         }
         fn now(&self) -> f64 {
             self.clock
@@ -1671,7 +1727,9 @@ mod tests {
         assert_eq!(AutoK::parse("6,0.25,8,0,2,0").unwrap(), AutoK::WIDE_ROWS_JOB);
         assert_eq!(AutoK::parse("5,0.8,0").unwrap(), AutoK::TUNED);
         assert!(AutoK::parse("5,0.8,0,0,8,1").unwrap().calibration().unwrap().count_draft);
-        for bad in ["5,0.8,0,0,8,true", "5,0.8,0,0,8,2", "5,0.8,0,0,8,", "5,0.8", "5,0.8,0,0", "x,0.8,0"] {
+        assert_eq!(AutoK::parse("5,0.8,0,0,8,0,0").unwrap(), AutoK::TUNED);
+        assert_eq!(AutoK::parse("5,0.8,0,0,8,0,12").unwrap().calibration().unwrap().ledger, 12);
+        for bad in ["5,0.8,0,0,8,true", "5,0.8,0,0,8,2", "5,0.8,0,0,8,", "5,0.8", "5,0.8,0,0", "x,0.8,0", "5,0.8,0,0,8,0,x", "5,0.8,0,0,8,0,1,2"] {
             assert!(AutoK::parse(bad).is_err(), "{bad} accepted");
         }
         assert_eq!(AutoK::METAL, AutoK { kmax: 7, rule: AutoRule::Buckets { tau: 0.3 } });
@@ -2085,6 +2143,41 @@ mod tests {
                     assert_eq!(taken, g.tokens.len(), "every emitted token went to the sink");
                 }
             }
+        }
+    }
+
+    /// The head's ledger idles a head that loses: on a weak, overconfident head (right one time in four, 0.95 always)
+    /// over fresh text, TUNED with a ledger of 8 drafts fewer times and decodes faster than TUNED alone, the tokens
+    /// plain decoding's; on the default head (right three times in four) the ledger never idles it, and every
+    /// decision is TUNED's.
+    #[test]
+    fn the_ledger_idles_a_head_that_loses() {
+        let with_ledger = |n: usize| AutoK::calibrated(5, Calibrated { ledger: n, ..AutoK::TUNED.calibration().unwrap() });
+        // weak: right one time in four, overconfident; else right `right` times in four
+        let go_right = |auto: AutoK, weak: bool, right: usize, s: &str| {
+            let (prompt, m) = case("chatter");
+            let want = plain_ref(m.as_ref(), &prompt, 300);
+            let (mut fake, first) = Fake::new(m, &prompt);
+            fake.head_right = right;
+            if weak {
+                (fake.head_right, fake.overconfident) = (1, true);
+            }
+            let g = auto_loop(&mut fake, first, &prompt, 300, &[STOP], auto, DraftSource::parse(s).unwrap()).unwrap();
+            assert_eq!(g.tokens, want, "{s}");
+            assert_eq!(fake.taps, fake.hist.len() - prompt.len(), "{s}: an idle head still reads every position");
+            g
+        };
+        let go = |auto: AutoK, weak: bool, s: &str| go_right(auto, weak, 3, s);
+        for s in ["head", "copy-gate+head"] {
+            let (tuned, led) = (go(AutoK::TUNED, true, s), go(with_ledger(8), true, s));
+            let heads = |g: &GenOut| g.pass_log.iter().filter(|p| p.3 > 0.0).count();
+            assert!(heads(&led) * 2 < heads(&tuned), "{s}: {} head passes against {}", heads(&led), heads(&tuned));
+            assert!(led.decode_s < tuned.decode_s, "{s}: {:.1} s against {:.1}", led.decode_s, tuned.decode_s);
+            let (tuned, led) = (go(AutoK::TUNED, false, s), go(with_ledger(8), false, s));
+            assert_eq!((led.pass_log, led.chosen), (tuned.pass_log, tuned.chosen), "{s}: the ledger idled a head that pays");
+            let (tuned, led) = (go_right(AutoK::TUNED, false, 2, s), go_right(with_ledger(8), false, 2, s));
+            // a head near break-even (right two times in four) costs the ledger little: 293.6 s against 296.6 here
+            assert!(led.decode_s <= 1.02 * tuned.decode_s, "{s}: {:.1} s against {:.1}", led.decode_s, tuned.decode_s);
         }
     }
 }
