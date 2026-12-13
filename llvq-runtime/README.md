@@ -220,11 +220,21 @@ token a step and says why in the server's log. `llvq serve --speculative off` ge
 missing drafter. The answers are the plain loop's either way. Each pass verifies drafts of the block
 drafter and copies of the prompt behind the copy gate (`copy-gate+head`), with the auto rule `TUNED`
 (`5,0.8,0,0,8,0`) on the wide and shared rows kernels, the arm `inkrun` measured. The tokens are those of one
-step a token, and each pass's tokens stream as soon as it is verified. A temperature above zero decodes one
-token a step. On one L40S it decodes an edit at 176.9 tok/s against 67.0 without it, reasoning at 124.5 against
+step a token, and each pass's tokens stream as soon as it is verified. On one L40S it decodes an edit at 176.9 tok/s against 67.0 without it, reasoning at 124.5 against
 71.8, code at 86.5 against 72.0 and chat at 79.0 against 71.9, with the same answers, for a peak of 10.51 GiB
 against 9.85 (*measured*, [inkling-perf](../docs/mesures/inkling-perf-2026-12-13.txt)). After a prefix load its
 context starts at the loaded point, so its drafts are weaker until the turn ends; the tokens do not change.
+
+A temperature above zero goes through the same loop by speculative sampling, on CUDA, whenever the speculative loop
+is on. The drafter draws each draft from its own distribution at the request's temperature, the target keeps a draft
+with probability min(1, p/q), and the first refused draft is replaced by a draw from what is left of p. The answers
+then follow the plain loop's distribution exactly, at every temperature and `top_p` the server takes. With one
+`seed`, the two paths give the same distribution but not the same tokens. A copy of the prompt counts as a draft of
+probability one. The nucleus applies to p only. The arithmetic of the draws runs on the host, as the plain sampler's
+does. `llvq serve --speculative-sampling off` samples one token a step again, the speculative loop kept for greedy
+answers; `--speculative-sampling on` with `--speculative off` is refused. Each answer logs its tokens a pass. No card
+has measured it yet: the job and its prereg are
+[inkling-sampling](../proofs/preregistration-inkling-sampling-2026-12-13.md).
 
 Two more options choose how Inkling 2 computes on CUDA, under the fused stack. Each works with and without
 `--speculative on`, and each is refused by name on a load that cannot run it (a Metal or CPU build, the `candle`

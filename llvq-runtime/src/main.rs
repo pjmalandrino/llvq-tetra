@@ -5,6 +5,7 @@
 //! llvq serve --local inkling.json  also serve a model named by a local file (Inkling 2)
 //! llvq serve --prefix-cache off    no prefix cache on disk (on by default on Metal and the CPU)
 //! llvq serve --speculative off    greedy Inkling 2 answers one token a step (CUDA decodes several a pass by default)
+//! llvq serve --speculative-sampling off   sampled Inkling 2 answers one token a step, the speculative loop kept for greedy ones
 //! llvq serve --attn-q8 off        Inkling 2's attention weights in BF16 (CUDA serves int8 g64 by default, class B)
 //! llvq serve --p1 five            the phase 1 levers of Inkling 2's decode step (CUDA; none by default)
 //! llvq pull qwen3:4b               download, check size and sha256, register
@@ -79,6 +80,14 @@ enum Cmd {
         /// it cannot run.
         #[arg(long = "speculative", value_name = "on|off")]
         speculative: Option<String>,
+        /// Inkling 2, where the speculative loop is on: decode answers at a
+        /// temperature above zero several tokens a pass too, by speculative
+        /// sampling (drafts drawn from the drafter, accepted with probability
+        /// min(1, p/q)): the answers follow the distribution of one token a
+        /// step, not its tokens for a seed. Default on; off samples one token
+        /// a step. Asked on with --speculative off, refused.
+        #[arg(long = "speculative-sampling", value_name = "on|off")]
+        speculative_sampling: Option<String>,
         /// Inkling 2 on CUDA, fused stack: the attention weights in int8 g64
         /// (on) or BF16 (off). int8 is not bit for bit with BF16 (class B).
         /// Default: on where the int8 kernels are (CUDA, fused stack), BF16
@@ -548,12 +557,14 @@ fn run(client: &Client, model: &str, prompt: Vec<String>, o: RunOpts) -> anyhow:
     }
 }
 
+#[allow(clippy::too_many_arguments)] // one argument an option of `llvq serve`
 fn serve(
     local: &[std::path::PathBuf],
     prefix_cache: Option<&str>,
     prefix_cache_max: Option<&str>,
     attn_window: Option<&str>,
     speculative: Option<&str>,
+    speculative_sampling: Option<&str>,
     attn_q8: Option<&str>,
     p1: Option<&str>,
 ) -> anyhow::Result<()> {
@@ -568,6 +579,18 @@ fn serve(
         Backend::of_build().label()
     );
     llvq_runtime::inkling::set_speculative(spec);
+    let sampling =
+        speculative_sampling.map(llvq_runtime::inkling::parse_speculative_sampling).transpose().map_err(anyhow::Error::msg)?;
+    anyhow::ensure!(
+        !(sampling == Some(true) && spec == Some(false)),
+        "--speculative-sampling on: sampled answers go through the speculative loop, and --speculative off turns it off"
+    );
+    anyhow::ensure!(
+        sampling != Some(true) || Backend::of_build() == Backend::Cuda,
+        "--speculative-sampling on: the speculative loop runs on CUDA only, and this build is {}",
+        Backend::of_build().label()
+    );
+    llvq_runtime::inkling::set_speculative_sampling(sampling);
     let q8 = attn_q8.map(llvq_runtime::inkling::parse_attn_q8).transpose().map_err(anyhow::Error::msg)?;
     // Refused before anything binds: the int8 attention kernels and the phase 1 levers are CUDA's. The stack is
     // checked at load, by name, as `--speculative` is.
@@ -630,12 +653,13 @@ fn main() -> anyhow::Result<()> {
             Cli::command().print_help()?;
             Ok(())
         }
-        Some(Cmd::Serve { local, prefix_cache, prefix_cache_max, attn_window, speculative, attn_q8, p1 }) => serve(
+        Some(Cmd::Serve { local, prefix_cache, prefix_cache_max, attn_window, speculative, speculative_sampling, attn_q8, p1 }) => serve(
             &local,
             prefix_cache.as_deref(),
             prefix_cache_max.as_deref(),
             attn_window.as_deref(),
             speculative.as_deref(),
+            speculative_sampling.as_deref(),
             attn_q8.as_deref(),
             p1.as_deref(),
         ),

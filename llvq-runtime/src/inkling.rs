@@ -353,6 +353,27 @@ pub trait TurnLm {
     ) -> anyhow::Result<bool> {
         anyhow::bail!("this model decodes one token a feed")
     }
+    /// Whether an answer at a temperature above zero goes through
+    /// [`Self::decode_sampled`]. False unless the model says otherwise.
+    fn speculative_sampling(&self) -> bool {
+        false
+    }
+    /// Sampled decoding after the prompt the cache holds, several tokens a
+    /// pass: [`Self::decode_greedy`]'s contract, the tokens drawn under
+    /// `sampler` (its settings and its stream, `first` its draw after the
+    /// prompt) by speculative sampling, so they follow the distribution of one
+    /// feed and one draw a token, not its tokens.
+    fn decode_sampled(
+        &mut self,
+        _first: u32,
+        _text: &[u32],
+        _max_new: usize,
+        _stop: &[u32],
+        _sampler: &mut Sampler,
+        _sink: &mut dyn FnMut(&[u32]) -> bool,
+    ) -> anyhow::Result<bool> {
+        anyhow::bail!("this model samples one token a feed")
+    }
 }
 
 /// The block drafter of `--speculative on` beside a cache (the head or
@@ -395,6 +416,8 @@ struct InklingLm {
     model: llvq_llm::inkling::Inkling,
     cache: llvq_llm::inkling::InklingCache,
     drafter: DraftSlot,
+    /// Whether sampled answers decode speculatively when the drafter is there (`--speculative-sampling`).
+    sampling: bool,
 }
 
 impl TurnLm for InklingLm {
@@ -460,6 +483,44 @@ impl TurnLm for InklingLm {
         let g = self.model.decode_served_spec(&mut self.cache, d.as_mut(), first, text, max_new, stop, sink)?;
         Ok(g.stopped)
     }
+
+    fn speculative_sampling(&self) -> bool {
+        // `decode_sampled` is written for the CUDA model only, as `decode_greedy` is.
+        cfg!(all(target_os = "linux", feature = "cuda")) && self.sampling && self.drafter.is_some()
+    }
+
+    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    fn decode_sampled(
+        &mut self,
+        first: u32,
+        text: &[u32],
+        max_new: usize,
+        stop: &[u32],
+        sampler: &mut Sampler,
+        sink: &mut dyn FnMut(&[u32]) -> bool,
+    ) -> anyhow::Result<bool> {
+        let d = self.drafter.as_mut().ok_or_else(|| anyhow::anyhow!("decode_sampled without a drafter"))?;
+        let g = self.model.decode_served_spec_sampled(&mut self.cache, d.as_mut(), first, text, max_new, stop, sampler, sink)?;
+        eprintln!("llvq: {}", sampled_line(&g));
+        Ok(g.stopped)
+    }
+}
+
+#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+/// The server's log line of one answer decoded by speculative sampling: what a card job reads for the tokens a
+/// pass, the drafts verified and kept, and the copies among them.
+fn sampled_line(g: &llvq_llm::decode::GenOut) -> String {
+    let emitted = g.tokens.len();
+    format!(
+        "speculative sampling: {emitted} tokens in {} passes ({:.3} a pass), {} drafts verified, {} accepted, copies {} of {}, {:.3} s",
+        g.passes,
+        emitted as f64 / g.passes.max(1) as f64,
+        g.drafted,
+        g.accepted,
+        g.copy_accepted,
+        g.copy_drafted,
+        g.decode_s
+    )
 }
 
 #[allow(unused_variables, clippy::match_single_binding)]
@@ -615,6 +676,31 @@ fn speculative_refusal(backend: Backend, fused: bool, drafter: bool) -> Option<S
         return Some("the local file names no drafter: name its files in \"mtp\" and \"mtp_config\"".into());
     }
     None
+}
+
+/// `on` or `off` for `--speculative-sampling`; any other value refused by name.
+pub fn parse_speculative_sampling(v: &str) -> Result<bool, String> {
+    match v {
+        "on" => Ok(true),
+        "off" => Ok(false),
+        o => Err(format!("--speculative-sampling {o:?}: on or off")),
+    }
+}
+
+static SPECULATIVE_SAMPLING: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
+
+/// Set what `--speculative-sampling` asked for this process (`None`: not
+/// given), once, before any model loads.
+pub fn set_speculative_sampling(asked: Option<bool>) {
+    let _ = SPECULATIVE_SAMPLING.set(asked);
+}
+
+/// Whether answers at a temperature above zero go through the speculative
+/// loop when it is on: speculative sampling (`llvq_llm::decode::sample`),
+/// whose tokens follow the plain sampler's distribution, not its tokens. On
+/// unless `--speculative-sampling off`.
+pub fn speculative_sampling_on() -> bool {
+    SPECULATIVE_SAMPLING.get().copied().flatten() != Some(false)
 }
 
 /// Whether a load decodes greedy answers speculatively, and the line its log
@@ -938,6 +1024,16 @@ fn load_model(l: &LocalModel, dev: &Device, form: ServeForm) -> anyhow::Result<(
     Ok((model, lines))
 }
 
+/// What the load line of the speculative loop says of sampled answers.
+#[cfg(all(target_os = "linux", feature = "cuda"))]
+fn sampled_words() -> &'static str {
+    if speculative_sampling_on() {
+        " and for sampled answers (speculative sampling)"
+    } else {
+        ", sampled answers one token a step (--speculative-sampling off)"
+    }
+}
+
 /// The drafter of `--speculative on` the local file chooses, with the rows
 /// units compiled: nothing compiles inside the first answer. The head on its
 /// fused path; DFlash2 on its candle path.
@@ -963,7 +1059,8 @@ fn load_drafter(
             let d = DFlash2::load(&w, DFlash2Config::from_config(&c)?, dev, DType::BF16)?;
             model.warm_rows()?;
             lines.push(format!(
-                "speculative: on for greedy answers, drafter dflash2 {:.3} GB in BF16 on the candle path, auto rule TUNED (5,0.8,0,0,8,0), sources {}, rows kernels wide and shared",
+                "speculative: on for greedy answers{}, drafter dflash2 {:.3} GB in BF16 on the candle path, auto rule TUNED (5,0.8,0,0,8,0), sources {}, rows kernels wide and shared",
+                sampled_words(),
                 d.weight_bytes() as f64 / 1e9,
                 llvq_llm::inkling::Inkling::served_spec_sources().name()
             ));
@@ -978,7 +1075,8 @@ fn load_drafter(
     d.set_lever(DraftLever::Fused)?;
     model.warm_rows()?;
     lines.push(format!(
-        "speculative: on for greedy answers, drafter {:.3} GB in BF16 on the fused path, auto rule TUNED (5,0.8,0,0,8,0), sources {}, rows kernels wide and shared",
+        "speculative: on for greedy answers{}, drafter {:.3} GB in BF16 on the fused path, auto rule TUNED (5,0.8,0,0,8,0), sources {}, rows kernels wide and shared",
+        sampled_words(),
         d.weight_bytes() as f64 / 1e9,
         llvq_llm::inkling::Inkling::served_spec_sources().name()
     ));
@@ -1208,7 +1306,7 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store) -> anyhow::Resul
     for l in &lines {
         eprintln!("llvq: {name}: {l}");
     }
-    let lm = InklingLm { cache: model.new_cache(), model, drafter };
+    let lm = InklingLm { cache: model.new_cache(), model, drafter, sampling: speculative_sampling_on() };
     let config = path.file_name().map(|f| f.to_string_lossy().into_owned());
     Ok(InkEngine::with_prefix(lm, chat, local.context.unwrap_or(DEFAULT_CONTEXT), backend.label(), config, prefix))
 }
@@ -1700,7 +1798,36 @@ impl<M: TurnLm> Worker<M> {
             }
             None
         };
-        let end = if temp == 0.0 && self.lm.speculative() {
+        // Speculative sampling for a temperature above zero, unless its settings are refused by name: the plain loop
+        // then, with one line in the log.
+        let sampled_spec = temp > 0.0
+            && self.lm.speculative_sampling()
+            && match llvq_llm::decode::sample::refusal(&sampler) {
+                None => true,
+                Some(why) => {
+                    eprintln!("llvq: speculative sampling refuses this request, one token a step: {why}");
+                    false
+                }
+            };
+        let end = if sampled_spec {
+            // Several tokens a pass, each drawn so that the answer follows the plain loop's distribution.
+            let first = pick(&logits, &mut sampler)?;
+            let mut end = None;
+            let stopped = self.lm.decode_sampled(first, &r.ids, max_new, &[end_sampling], &mut sampler, &mut |ids: &[u32]| {
+                for &t in ids {
+                    end = take(t);
+                    if end.is_some() {
+                        return false;
+                    }
+                }
+                true
+            })?;
+            match end {
+                Some(e) => e,
+                None if stopped => take(end_sampling).unwrap_or(End::Refused),
+                None => anyhow::bail!("the speculative sampling ended with no stop token and under max_new"),
+            }
+        } else if temp == 0.0 && self.lm.speculative() {
             // Several tokens a pass, each verified: the tokens of the loop below, handed as each pass ends. The
             // model stops before `end_sampling` without handing it, so it goes to `take` after.
             let first = pick(&logits, &mut sampler)?;
@@ -2794,7 +2921,7 @@ mod tests {
         /// Rows passes, and the drafts they kept.
         passes: usize,
         accepted: usize,
-        /// Calls of `decode_greedy`.
+        /// Calls of `decode_greedy` and `decode_sampled`.
         calls: usize,
         /// Chains the drafter of [`HostInk`] started.
         chains: usize,
@@ -2812,6 +2939,19 @@ mod tests {
         rx: Option<tokio::sync::mpsc::Receiver<Event>>,
         drafter: DraftSlot,
         tables: Option<Rc<InkTables>>,
+        /// `--speculative-sampling`: whether a sampled answer goes through the engine when `spec` is on.
+        sampling: bool,
+    }
+
+    impl Scripted {
+        /// The logits of the scripted model after `h`: 10 on its next token, 0 elsewhere. Under the server's default
+        /// nucleus (0.9) at a temperature of 1 or less, the next token's weight is above 0.9 of the row, so a sampled
+        /// answer is the script's; above, every token can come out.
+        fn logits(next: &NextFn, h: &[u32]) -> Vec<f32> {
+            let mut v = vec![0f32; test_ink::VOCAB];
+            v[next(h) as usize] = 10.0;
+            v
+        }
     }
 
     impl TurnLm for Scripted {
@@ -2827,8 +2967,7 @@ mod tests {
                 self.n.steps += 1;
                 self.rx = None;
             }
-            let mut v = vec![0f32; test_ink::VOCAB];
-            v[(self.next)(&self.ctx) as usize] = 10.0;
+            let v = Scripted::logits(&self.next, &self.ctx);
             Ok(Tensor::from_vec(v, (1, test_ink::VOCAB), &Device::Cpu)?)
         }
 
@@ -2877,6 +3016,34 @@ mod tests {
             }
             let mut head = HostHead { next: t.next.clone(), chain: vec![] };
             Ok(engine_decode::decode_stream(&mut t, &mut head, first, text, max_new, policy, sink)?.stopped)
+        }
+
+        fn speculative_sampling(&self) -> bool {
+            self.spec && self.sampling
+        }
+
+        fn decode_sampled(
+            &mut self,
+            first: u32,
+            text: &[u32],
+            max_new: usize,
+            stop: &[u32],
+            sampler: &mut Sampler,
+            sink: &mut dyn FnMut(&[u32]) -> bool,
+        ) -> anyhow::Result<bool> {
+            self.n.calls += 1;
+            self.rx = None;
+            let tables = self.tables.clone();
+            let mut t = HostTarget { next: self.next.clone(), ctx: &mut self.ctx, stop: stop.to_vec(), clock: 0.0, n: &mut self.n, tables: tables.clone() };
+            let policy = Policy::Auto(AutoK::TUNED, Sources::parse("copy-gate+head").unwrap());
+            if let (Some(d), Some(tables)) = (self.drafter.as_mut(), tables) {
+                let mut src = HostInk { d: d.as_mut(), tables, chains: 0 };
+                let g = engine_decode::decode_sampled(&mut t, &mut src, first, text, max_new, policy, sampler, sink)?;
+                t.n.chains += src.chains;
+                return Ok(g.stopped);
+            }
+            let mut head = HostHead { next: t.next.clone(), chain: vec![] };
+            Ok(engine_decode::decode_sampled(&mut t, &mut head, first, text, max_new, policy, sampler, sink)?.stopped)
         }
     }
 
@@ -2945,6 +3112,31 @@ mod tests {
             self.n.passes += 1;
             self.n.accepted += a;
             Ok((picks, a, tp))
+        }
+        fn hands_logits(&self) -> bool {
+            true
+        }
+        fn step_logits(&mut self, id: u32, taps: bool) -> llvq_llm::candle::Result<(Vec<f32>, Option<Tensor>)> {
+            let tp = if taps { Some(self.taps(&[id])?) } else { None };
+            self.ctx.push(id);
+            self.clock += STEP_S;
+            self.n.steps += 1;
+            Ok((Scripted::logits(&self.next, self.ctx), tp))
+        }
+        fn rows_logits(&mut self, rows: &[u32], taps: bool, judge: engine_decode::Judge) -> llvq_llm::candle::Result<(usize, Option<Tensor>)> {
+            let (next, base) = (self.next.clone(), self.ctx.clone());
+            let (a, c) = judge(&mut |i: usize| {
+                let mut h = base.clone();
+                h.extend_from_slice(&rows[..=i]);
+                Ok(Scripted::logits(&next, &h))
+            })?;
+            engine_decode::check_gate(a, c, rows.len())?;
+            let tp = if taps { Some(self.taps(&rows[..c])?) } else { None };
+            self.ctx.extend_from_slice(&rows[..c]);
+            self.clock += ROWS_S[rows.len()];
+            self.n.passes += 1;
+            self.n.accepted += a;
+            Ok((a, tp))
         }
         fn mark(&self) -> usize {
             self.ctx.len()
@@ -3075,6 +3267,11 @@ mod tests {
             let d = &mut *self.d;
             self.tables.with_fns(|f| d.next_draft(f))
         }
+        fn next_sampled(&mut self, t: &mut HostTarget<'a>, s: &mut Sampler) -> llvq_llm::candle::Result<llvq_llm::decode::Draft> {
+            t.clock += 0.05;
+            let d = &mut *self.d;
+            self.tables.with_fns(|f| d.next_sampled(f, s))
+        }
         fn block(&mut self, _t: &mut HostTarget<'a>, _text: &[u32], anchor: u32, k: usize, _room: usize) -> llvq_llm::candle::Result<Vec<u32>> {
             self.chains += 1;
             let d = &mut *self.d;
@@ -3126,7 +3323,7 @@ mod tests {
         let words = format!("<|message_model|><|content_text|>{answer}<|end_message|><|content_model_end_sampling|>");
         let ids = chat.tokenizer().encode(words.as_str(), false).unwrap().get_ids().to_vec();
         let (drafter, tables) = if dflash2 { (fixture_drafter(), Some(Rc::new(InkTables::fixture()))) } else { (None, None) };
-        let lm = Scripted { next: scripted(ids), ctx: Vec::new(), spec, n: SpecCount::default(), rx: None, drafter, tables };
+        let lm = Scripted { next: scripted(ids), ctx: Vec::new(), spec, n: SpecCount::default(), rx: None, drafter, tables, sampling: true };
         Worker { lm, chat, context: 8192, backend: "script".into(), config: None, held: Vec::new(), prefix: None }
     }
 
@@ -3228,16 +3425,102 @@ mod tests {
         assert!(stopped >= 3, "{stopped} answers met a stop string");
     }
 
-    /// A temperature above zero, or a model that does not decode speculatively, stays on the plain path.
+    /// Sampled answers on the speculative path, with the head and with DFlash2 drafting: the scripted model's row
+    /// is a point mass under the server's nucleus at T = 0.7 and T = 1, so the plain sampled loop answers the script
+    /// whatever the seed, and the speculative one must give the same events, cache and held segments over two turns,
+    /// under token caps and stop strings, streamed pass by pass, the drafter holding the cache's positions after each
+    /// turn. Drafts the target refuses are drawn again from the residual, which is the target's token here.
     #[test]
-    fn a_sampled_answer_stays_plain() {
+    fn sampled_speculative_answers_are_the_plain_answers() {
+        let mut chains = 0;
+        for dflash2 in [false, true] {
+            for (temp, seed) in [(0.7f32, 1u64), (1.0, 2)] {
+                for name in ["edit", "chat"] {
+                    for cap in [None, Some(1), Some(5)] {
+                        for stop in [vec![], vec!["dog".to_string()]] {
+                            let options = crate::engine::Options {
+                                temperature: Some(temp),
+                                seed: Some(seed),
+                                num_predict: cap,
+                                stop: stop.clone(),
+                                ..Default::default()
+                            };
+                            let (want, plain, _, _) = conversation_with(name, false, dflash2, &options);
+                            let (got, n, deltas, held) = conversation_with(name, true, dflash2, &options);
+                            let what = format!("{name} T {temp} dflash2 {dflash2} cap {cap:?} stop {stop:?}");
+                            assert_eq!(got, want, "{what}");
+                            assert_eq!(plain.calls, 0);
+                            assert_eq!(n.calls, 2, "{what}: both turns decode speculatively");
+                            if dflash2 {
+                                for (turn, h) in got.iter().zip(&held) {
+                                    assert_eq!(*h, Some(turn.2.len()), "{what}: the drafter holds the cache's positions");
+                                }
+                            }
+                            if cap.is_none() && stop.is_empty() {
+                                assert!(deltas > 50, "{what}: the answer came in {deltas} deltas");
+                                if name == "edit" && !dflash2 {
+                                    assert!(n.accepted > 400, "{what}: {n:?}");
+                                }
+                            }
+                            chains += n.chains;
+                        }
+                    }
+                }
+            }
+        }
+        assert!(chains > 100, "DFlash2 drafted {chains} chains");
+    }
+
+    /// Off the speculative path for a sampled answer: `--speculative-sampling off` and a model with no speculative
+    /// loop answer by the plain loop. Every setting the server takes (temperature in 0..=100, `top_p` in 0..=1) is
+    /// one the method covers: what it refuses (a non-finite setting) the server refuses first with a 400, so the
+    /// guard in `run_inner` is never reached from a request.
+    #[test]
+    fn a_sampled_answer_stays_plain_when_asked_or_refused() {
         let (user, answer) = spec_case("chat");
-        let mut w = scripted_worker(&answer, true);
         let msgs = [(Role::User, user)];
-        let options = crate::engine::Options { temperature: Some(0.7), num_predict: Some(20), ..Default::default() };
+        for (spec, sampling) in [(true, false), (false, true)] {
+            let mut w = scripted_worker(&answer, spec);
+            w.lm.sampling = sampling;
+            let options = crate::engine::Options { temperature: Some(0.7), num_predict: Some(20), ..Default::default() };
+            let (ev, _, _) = ask_events(&mut w, &msgs, options);
+            assert!(ev.last().unwrap().starts_with("done length eval 20"), "{ev:?}");
+            assert_eq!((w.lm.n.calls, w.lm.n.passes), (0, 0), "spec {spec} sampling {sampling}: {ev:?}");
+        }
+        let mut w = scripted_worker(&answer, true);
+        let options = crate::engine::Options { temperature: Some(0.7), top_p: Some(f32::INFINITY), ..Default::default() };
         let (ev, _, _) = ask_events(&mut w, &msgs, options);
-        assert!(ev.last().unwrap().starts_with("done length eval 20"), "{ev:?}");
-        assert_eq!((w.lm.n.calls, w.lm.n.passes), (0, 0));
+        assert!(ev[0].starts_with("error 400"), "{ev:?}");
+    }
+
+    #[test]
+    fn speculative_sampling_takes_on_or_off() {
+        assert_eq!(parse_speculative_sampling("on"), Ok(true));
+        assert_eq!(parse_speculative_sampling("off"), Ok(false));
+        assert!(parse_speculative_sampling("auto").unwrap_err().contains("on or off"));
+    }
+
+    /// A client that leaves stops the speculative sampling at the pass it left in, and the answer is not kept.
+    #[test]
+    fn a_client_that_leaves_stops_the_speculative_sampling() {
+        let (user, answer) = spec_case("edit");
+        let mut w = scripted_worker_with(&answer, true, true);
+        let (tx, rx) = tokio::sync::mpsc::channel(100_000);
+        w.lm.rx = Some(rx);
+        let msgs = vec![Msg { role: Role::User, content: user }];
+        let options = crate::engine::Options { temperature: Some(1.0), seed: Some(4), ..Default::default() };
+        let job = Job {
+            request: crate::engine::Request { prompt: Prompt::Chat(msgs), think: false, options },
+            events: tx,
+            keep_alive: crate::engine::KeepAlive::Forever,
+            queued_at: Instant::now(),
+            patience: None,
+        };
+        w.run(&job, Duration::ZERO);
+        assert_eq!(w.lm.n.calls, 1);
+        assert!(w.lm.n.steps + w.lm.n.passes <= 2, "the engine decoded {:?} for nobody", w.lm.n);
+        assert_eq!(w.lm.ctx.len(), w.held.last().unwrap().len, "the answer was dropped");
+        assert_eq!(w.lm.drafter.as_ref().map(|d| d.held()), Some(w.lm.ctx.len()), "the drafter was rolled back with it");
     }
 
     /// A client that leaves stops the speculative decoding at the pass it left in, and the answer is not kept.
