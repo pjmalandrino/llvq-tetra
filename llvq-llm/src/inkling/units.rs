@@ -23,6 +23,12 @@ pub const ATTN_CU: &str = include_str!("../../kernels/ink_attn.cu");
 pub const ATTN_Q8_CU: &str = include_str!("../../kernels/ink_attn_q8.cu");
 #[cfg(any(test, llvq_cuda))]
 const ATTN_ROWS_CU: &str = include_str!("../../kernels/ink_attn_rows.cu");
+#[cfg(any(test, llvq_cuda))]
+pub const ATTN_ROWS_Q8_CU: &str = include_str!("../../kernels/ink_attn_rows_q8.cu");
+/// Lead D: the output projections of the wide rows with the gate pack folded, appended after the four attention
+/// files in a unit of its own (`AttnUnit::RowsFold`).
+#[cfg(any(test, llvq_cuda))]
+const ATTN_ROWS_FOLD_CU: &str = include_str!("../../kernels/ink_attn_rows_fold.cu");
 /// The fused drafter's unit (`draft_cuda::DraftKernels`), the file alone.
 #[cfg(any(test, llvq_cuda))]
 pub const DRAFT_CU: &str = include_str!("../../kernels/ink_draft.cu");
@@ -30,6 +36,10 @@ pub const DRAFT_CU: &str = include_str!("../../kernels/ink_draft.cu");
 /// The device pick's unit (`pick_cuda::PickKernel`, lever `Levers::device_pick`), the file alone.
 #[cfg(any(test, llvq_cuda))]
 pub const PICK_CU: &str = include_str!("../../kernels/ink_pick.cu");
+
+/// The fused commit's unit (`commit_cuda`, lever `Levers::pass.fused_commit`), the file alone.
+#[cfg(any(test, llvq_cuda))]
+pub const COMMIT_CU: &str = include_str!("../../kernels/ink_commit.cu");
 
 /// The glue unit, with the phase 1 kernels after it when `p1` (`Glue::new`, `Glue::p1_kernels`).
 #[cfg(any(test, llvq_cuda))]
@@ -46,6 +56,8 @@ pub enum AttnUnit {
     Attn,
     Q8,
     Rows,
+    /// The int8 rows unit and the BF16 rows unit, then the folded output projections (`ink_attn_rows_fold.cu`).
+    RowsFold,
 }
 
 /// The text of an attention unit.
@@ -56,12 +68,21 @@ pub fn attn(u: AttnUnit) -> String {
         AttnUnit::Attn => [tg.as_str(), ATTN_CU].join("\n"),
         AttnUnit::Q8 => [format!("{tg}#define Q8_MAX_DIN {Q8_MAX_DIN}u\n").as_str(), ATTN_CU, ATTN_Q8_CU].join("\n"),
         AttnUnit::Rows => [tg.as_str(), ATTN_CU, ATTN_ROWS_CU].join("\n"),
+        AttnUnit::RowsFold => [
+            format!("{tg}#define Q8_MAX_DIN {Q8_MAX_DIN}u\n").as_str(),
+            ATTN_CU,
+            ATTN_Q8_CU,
+            ATTN_ROWS_Q8_CU,
+            ATTN_ROWS_CU,
+            ATTN_ROWS_FOLD_CU,
+        ]
+        .join("\n"),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{attn, glue, AttnUnit, DRAFT_CU, PICK_CU};
+    use super::{attn, glue, AttnUnit, COMMIT_CU, DRAFT_CU, PICK_CU};
 
     /// No kernel text holds a carriage return: a checkout that wrote CRLF (Windows with `core.autocrlf=true`) would
     /// compile, and hash, other bytes than Linux and macOS. Checks the units embedded here, then every file of the two
@@ -76,6 +97,7 @@ mod tests {
             ("attn rows", attn(AttnUnit::Rows)),
             ("draft", DRAFT_CU.to_string()),
             ("pick", PICK_CU.to_string()),
+            ("commit", COMMIT_CU.to_string()),
         ];
         for (name, text) in units {
             assert!(!text.contains('\r'), "{name} unit holds a carriage return: {fix}");
@@ -111,6 +133,9 @@ mod tests {
             ("attn q8", attn(AttnUnit::Q8), "bd8772a9"),
             ("attn rows", attn(AttnUnit::Rows), "cc33d1d4"),
             ("draft", DRAFT_CU.to_string(), "b1702bfa"),
+            // Lead C of 2026-12-13: a unit of its own, off by default (`Levers::pass.fused_commit`).
+            ("commit", COMMIT_CU.to_string(), "088b4fa4"),
+            ("attn rows fold", attn(AttnUnit::RowsFold), "d90b85ba"),
         ];
         for (name, text, want) in units {
             let got = llvq_artifact::sha256::sha256_hex(text.as_bytes());

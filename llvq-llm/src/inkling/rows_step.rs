@@ -202,11 +202,29 @@ impl Inkling {
             candle_core::bail!("commit_rows: {n} of {} rows at {}", ids.len(), undo.len0());
         }
         let cache = undo.disarm();
-        let _census = crate::kernel_profile::scope(self.levers().kernel_profile);
+        let lv = self.levers();
+        let _census = crate::kernel_profile::scope(lv.kernel_profile);
         let g = self.glue.as_ref().expect("forward_rows checked it");
-        cache.commit_slots("commit_rows", |slots| {
-            pending.iter().try_for_each(|(slot_i, layer, p)| self.layers[*layer].commit_rows(&mut slots[*slot_i], g, p, n))
-        })?;
+        if lv.pass.fused_commit {
+            // Lead C: one table of every ring copy of the pass, one launch, then what each served commit left beside
+            // the rings (their positions, the slots' lengths). The table is built and checked before anything moves;
+            // any failure poisons the cache, as a served commit's does.
+            let candle_core::Device::Cuda(dev) = &self.dev else { candle_core::bail!("commit_rows: the fused commit wants a CUDA device") };
+            let stream = dev.cuda_stream();
+            cache.commit_slots("commit_rows", |slots| {
+                let visits = pending
+                    .iter()
+                    .map(|(slot_i, layer, p)| self.layers[*layer].commit_visit(&slots[*slot_i], p, &stream))
+                    .collect::<Result<Vec<_>>>()?;
+                let table = super::commit_table::plan(&visits, n).map_err(candle_core::Error::msg)?;
+                super::commit_cuda::launch(&stream, &table)?;
+                pending.iter().try_for_each(|(slot_i, layer, p)| self.layers[*layer].commit_settle(&mut slots[*slot_i], p, n))
+            })?;
+        } else {
+            cache.commit_slots("commit_rows", |slots| {
+                pending.iter().try_for_each(|(slot_i, layer, p)| self.layers[*layer].commit_rows(&mut slots[*slot_i], g, p, n))
+            })?;
+        }
         cache.len += n;
         cache.tokens.extend_from_slice(&ids[..n]);
         Ok(())

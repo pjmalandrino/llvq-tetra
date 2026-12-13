@@ -24,6 +24,9 @@ pub mod attn_q8;
 pub mod attn_scores;
 #[cfg(all(target_os = "macos", feature = "metal"))]
 pub mod attn_wgemm;
+#[cfg(llvq_cuda)]
+pub mod commit_cuda;
+pub mod commit_table;
 pub mod config;
 pub mod dflash2;
 pub mod draft;
@@ -44,7 +47,7 @@ pub mod tables;
 pub mod units;
 pub mod levers;
 pub mod options;
-pub use levers::{Levers, RowsLevers, ServedSpec, SpecRows, SpecRule, DEVICE_PICK_SERVED};
+pub use levers::{Levers, PassLevers, RowsLevers, ServedSpec, SpecRows, SpecRule, DEVICE_PICK_SERVED};
 #[cfg(test)]
 mod levers_recorded;
 #[cfg(all(target_os = "macos", feature = "metal"))]
@@ -107,6 +110,12 @@ const _: () = {
     assert!(cu_define(include_str!("../../kernels/ink_glue_rows.cu"), "ROWS_MAX") == ROWS_MAX);
     assert!(cu_define(include_str!("../../kernels/ink_attn_rows_q8.cu"), "Q8_ROWS_MAX") == ROWS_MAX);
     assert!(cu_define(include_str!("../../kernels/ink_head.cu"), "HEAD_ROWS_MAX") == ROWS_MAX);
+};
+
+// The fused commit's table (`commit_table`) is laid out and bounded as `ink_commit.cu` reads it.
+const _: () = {
+    assert!(cu_define(include_str!("../../kernels/ink_commit.cu"), "COMMIT_WORDS") == commit_table::COMMIT_WORDS);
+    assert!(cu_define(include_str!("../../kernels/ink_commit.cu"), "COMMIT_K1_MAX") == commit_table::COMMIT_K1_MAX);
 };
 
 use config::InklingConfig;
@@ -1229,6 +1238,12 @@ impl Inkling {
     /// served path. Each keeps every bit. Takes `&self` so a bench switches them between the arms of one target.
     pub fn set_rows_levers(&self, rows: RowsLevers) {
         self.update_levers(|l| l.rows = rows);
+    }
+
+    /// The levers of this model's rows passes beyond their kernels from the next forward call on ([`PassLevers`]);
+    /// the default is every one off. Each keeps every bit.
+    pub fn set_pass_levers(&self, pass: PassLevers) {
+        self.update_levers(|l| l.pass = pass);
     }
 
     /// How the server's speculative loop runs on this model from now on ([`ServedSpec`]).

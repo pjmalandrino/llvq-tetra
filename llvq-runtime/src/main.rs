@@ -50,6 +50,8 @@ struct Cli {
     cmd: Option<Cmd>,
 }
 
+// Parsed once a process: the size of `Serve`, its options as strings, costs nothing.
+#[allow(clippy::large_enum_variant)]
 #[derive(Subcommand)]
 enum Cmd {
     /// Start the server on LLVQ_HOST.
@@ -122,6 +124,16 @@ enum Cmd {
         /// Both keep the tokens. Default: the served rule, named in the log.
         #[arg(long = "spec-rule", value_name = "tuned|steady")]
         spec_rule: Option<String>,
+        /// Inkling 2 on CUDA, speculative: the commit of each verify pass in
+        /// one launch (on) or in one launch a convolution ring (off). The
+        /// same copies, the same tokens. Default off.
+        #[arg(long = "fused-commit", value_name = "on|off")]
+        fused_commit: Option<String>,
+        /// Inkling 2 on CUDA, speculative: the two pack launches of the wide
+        /// attention rows folded away (on) or run (off). The same values, the
+        /// same tokens. Default off.
+        #[arg(long = "fold-packs", value_name = "on|off")]
+        fold_packs: Option<String>,
     },
     /// Download a model of the library, check its size and sha256, register it.
     Pull {
@@ -654,11 +666,13 @@ fn main() -> anyhow::Result<()> {
             spec_rows,
             device_pick,
             spec_rule,
+            fused_commit,
+            fold_packs,
         }) => serve(
             &local,
             prefix_cache.as_deref(),
             prefix_cache_max.as_deref(),
-            llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule },
+            llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs },
         ),
         Some(Cmd::Pull { model, from }) => pull(&client, &model, from),
         Some(Cmd::Run { model, prompt, think, verbose, temperature, keepalive }) => {
@@ -732,6 +746,8 @@ mod ink_options_tests {
             spec_rows: get("spec-rows"),
             device_pick: get("device-pick"),
             spec_rule: get("spec-rule"),
+            fused_commit: get("fused-commit"),
+            fold_packs: get("fold-packs"),
         }
     }
 
@@ -742,12 +758,12 @@ mod ink_options_tests {
     fn the_three_doors_resolve_the_same_defaults() {
         use clap::Parser;
         use llvq_llm::inkling::options::{defaults, Door};
-        let Some(Cmd::Serve { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, .. }) =
+        let Some(Cmd::Serve { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs, .. }) =
             Cli::try_parse_from(["llvq", "serve"]).unwrap().cmd
         else {
             panic!("llvq serve parses as Serve")
         };
-        let asked = llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule };
+        let asked = llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs };
         for (b, fused) in [(Backend::Cuda, true), (Backend::Cuda, false), (Backend::Metal, true), (Backend::Metal, false), (Backend::Cpu, false)] {
             let serve = ink_settings(&asked, b).unwrap();
             assert_eq!(serve, llvq_runtime::inkling::InkOptions::default(), "clap gives no default of its own");
@@ -779,6 +795,8 @@ mod ink_options_tests {
             ("device-pick", "card"),
             ("spec-rule", "fast"),
             ("attn-window", "half"),
+            ("fused-commit", "yes"),
+            ("fold-packs", "yes"),
         ] {
             let e = refused(&[(k, v)], Backend::Cuda);
             assert!(e.contains(&format!("--{k}")) && e.contains(v), "{k} {v}: {e}");
@@ -791,6 +809,8 @@ mod ink_options_tests {
             ("spec-rows", "wide"),
             ("device-pick", "on"),
             ("spec-rule", "tuned"),
+            ("fused-commit", "on"),
+            ("fold-packs", "on"),
         ] {
             for b in [Backend::Metal, Backend::Cpu] {
                 let e = refused(&[(k, v)], b);
@@ -802,7 +822,7 @@ mod ink_options_tests {
         for (k, v) in [("speculative", "off"), ("speculative-sampling", "off"), ("attn-q8", "off"), ("p1", "none")] {
             assert!(ink_settings(&opts(&[(k, v)]), Backend::Metal).is_ok(), "{k} {v}");
         }
-        for (k, v) in [("speculative-sampling", "on"), ("spec-rows", "wide"), ("device-pick", "off"), ("spec-rule", "tuned")] {
+        for (k, v) in [("speculative-sampling", "on"), ("spec-rows", "wide"), ("device-pick", "off"), ("spec-rule", "tuned"), ("fused-commit", "off"), ("fold-packs", "off")] {
             let e = refused(&[("speculative", "off"), (k, v)], Backend::Cuda);
             assert!(e.starts_with(&format!("--{k}")) && e.contains("--speculative off"), "{k} {v}: {e}");
         }

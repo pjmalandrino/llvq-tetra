@@ -11,7 +11,7 @@
 //! [`SERVE_OPTIONS`] is the table of `llvq-runtime/README.md`: flag, values, default. A test there reads the README
 //! and compares it with this constant; a test here checks each row against the parsers and [`defaults`].
 
-use super::{ServedSpec, SpecRows, SpecRule};
+use super::{PassLevers, ServedSpec, SpecRows, SpecRule};
 
 /// The build a door runs on, as the server's `Backend` names it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -123,7 +123,7 @@ pub fn defaults(door: Door, build: Build, fused: bool) -> Defaults {
 
 /// One row of the options table of `llvq-runtime/README.md`: the flag, its values, its default as the README says
 /// it. The first value in backticks of the default is what [`defaults`] gives on CUDA under the fused stack.
-pub const SERVE_OPTIONS: [(&str, &str, &str); 8] = [
+pub const SERVE_OPTIONS: [(&str, &str, &str); 10] = [
     ("--speculative", "`on`, `off`", "`on` where the load can (CUDA, fused stack, a drafter named), else the plain loop, named in the log"),
     ("--speculative-sampling", "`on`, `off`", "`on`, where the speculative loop is on"),
     ("--spec-rows", "`wide`, `shared`", "`wide` (`SpecRows::SERVED`)"),
@@ -132,6 +132,8 @@ pub const SERVE_OPTIONS: [(&str, &str, &str); 8] = [
     ("--attn-q8", "`on`, `off`", "`on` on CUDA under the fused stack, `off` (BF16) on every other load"),
     ("--p1", "`none`, `five`", "`none`"),
     ("--attn-window", "`full`, `narrow`", "`full`; hidden, `narrow` on Metal under the fused stack only"),
+    ("--fused-commit", "`on`, `off`", "`off` (`PassLevers::OFF`)"),
+    ("--fold-packs", "`on`, `off`", "`off` (`PassLevers::OFF`)"),
 ];
 
 /// `full` or `narrow`; any other value refused by name.
@@ -204,6 +206,28 @@ pub fn parse_device_pick(v: &str) -> Result<bool, String> {
     }
 }
 
+/// What `--fused-commit` sets: the commit of every rows pass of the speculative loop on CUDA in one launch (`on`,
+/// `kernels/ink_commit.cu`) or in one launch a convolution ring (`off`, 192 a pass, the measured form). The same
+/// copies, so the same bits and the same tokens; they differ in time. `on` or `off`; any other value refused by name.
+pub fn parse_fused_commit(v: &str) -> Result<bool, String> {
+    match v {
+        "on" => Ok(true),
+        "off" => Ok(false),
+        o => Err(format!("--fused-commit {o:?}: on or off")),
+    }
+}
+
+/// What `--fold-packs` sets: the two pack launches of the wide attention rows of every rows pass on CUDA folded
+/// away (`on`: the input read in place, the gate product formed in the projection, `kernels/ink_attn_rows_fold.cu`)
+/// or run (`off`, the measured form). The same values, so the same tokens. `on` or `off`; any other value refused.
+pub fn parse_fold_packs(v: &str) -> Result<bool, String> {
+    match v {
+        "on" => Ok(true),
+        "off" => Ok(false),
+        o => Err(format!("--fold-packs {o:?}: on or off")),
+    }
+}
+
 /// What `--spec-rule` sets: the auto rule of the speculative loop ([`SpecRule`]), `tuned` (the published rule) or
 /// `steady` (the same, the first step after the prompt not priced). Both keep the tokens. Any other value refused by
 /// name.
@@ -223,6 +247,8 @@ pub struct Asked {
     pub spec_rows: Option<String>,
     pub device_pick: Option<String>,
     pub spec_rule: Option<String>,
+    pub fused_commit: Option<String>,
+    pub fold_packs: Option<String>,
 }
 
 /// The Inkling 2 options of one process, parsed and checked against the build: what was asked, `None` (or the
@@ -238,6 +264,8 @@ pub struct InkOptions {
     pub spec_rows: Option<SpecRows>,
     pub device_pick: Option<bool>,
     pub spec_rule: Option<SpecRule>,
+    pub fused_commit: Option<bool>,
+    pub fold_packs: Option<bool>,
 }
 
 fn parse<T>(v: &Option<String>, f: impl Fn(&str) -> Result<T, String>) -> Result<Option<T>, String> {
@@ -287,11 +315,17 @@ impl InkOptions {
         let spec_rule = parse(&a.spec_rule, parse_spec_rule)?;
         on_cuda(spec_rule.is_some(), "--spec-rule: the speculative loop runs on CUDA only")?;
         not_off(spec_rule.is_some(), "--spec-rule with --speculative off: the plain loop has no rule")?;
-        Ok(InkOptions { window, speculative: spec, sampling, attn_q8, p1, spec_rows, device_pick, spec_rule })
+        let fused_commit = parse(&a.fused_commit, parse_fused_commit)?;
+        on_cuda(fused_commit.is_some(), "--fused-commit: the rows step runs on CUDA only")?;
+        not_off(fused_commit.is_some(), "--fused-commit with --speculative off: the plain loop commits no rows pass")?;
+        let fold_packs = parse(&a.fold_packs, parse_fold_packs)?;
+        on_cuda(fold_packs.is_some(), "--fold-packs: the rows step runs on CUDA only")?;
+        not_off(fold_packs.is_some(), "--fold-packs with --speculative off: the plain loop runs no rows pass")?;
+        Ok(InkOptions { window, speculative: spec, sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs })
     }
 
     /// The options `inkrun` shares with the server, by the same parsers: `--attn-window`, `--attn-q8`,
-    /// `--device-pick`. The bench's other forms of `--p1` and `--spec-moe` are its own, and no build is refused
+    /// `--device-pick`, and the pass levers (`--fused-commit`, `--fold-packs`). The bench's other forms of `--p1` and `--spec-moe` are its own, and no build is refused
     /// here: `--attn-q8 on` under `--attn candle` is the Mac's measurement switch, and `inkrun` refuses its own
     /// combinations of modes. Any other field asked is refused: the bench does not read it.
     pub fn of_bench(a: &Asked) -> Result<InkOptions, String> {
@@ -309,6 +343,8 @@ impl InkOptions {
             window: parse(&a.attn_window, parse_attn_window)?.unwrap_or_default(),
             attn_q8: parse(&a.attn_q8, parse_attn_q8)?,
             device_pick: parse(&a.device_pick, parse_device_pick)?,
+            fused_commit: parse(&a.fused_commit, parse_fused_commit)?,
+            fold_packs: parse(&a.fold_packs, parse_fold_packs)?,
             ..InkOptions::default()
         })
     }
@@ -329,6 +365,12 @@ impl InkOptions {
         if self.sampling == Some(true) {
             v.push("--speculative-sampling on");
         }
+        if self.fused_commit.is_some() {
+            v.push("--fused-commit");
+        }
+        if self.fold_packs.is_some() {
+            v.push("--fold-packs");
+        }
         v
     }
 
@@ -339,6 +381,10 @@ impl InkOptions {
             rows: self.spec_rows.unwrap_or(d.rows),
             device_pick: self.device_pick.unwrap_or(d.device_pick),
             rule: self.spec_rule.unwrap_or(d.rule),
+            pass: PassLevers {
+                fused_commit: self.fused_commit.unwrap_or(d.pass.fused_commit),
+                fold_packs: self.fold_packs.unwrap_or(d.pass.fold_packs),
+            },
         }
     }
 
@@ -482,7 +528,7 @@ pub fn spec_line(s: &ServedSpec, sources: &str) -> String {
     let a = s.rule.auto();
     let c = a.calibration().expect("the served rules are calibrated");
     format!(
-        "auto rule {} ({},{},{},{},{},{},{},{}), sources {}, rows kernels {}, greedy picks {}",
+        "auto rule {} ({},{},{},{},{},{},{},{}), sources {}, rows kernels {}, greedy picks {}, commit {}",
         s.rule.name().to_uppercase(),
         a.kmax,
         c.stop_p,
@@ -494,8 +540,15 @@ pub fn spec_line(s: &ServedSpec, sources: &str) -> String {
         c.steady_plain as u8,
         sources,
         s.rows.name(),
-        if s.device_pick { "on the card (sampled answers on the host)" } else { "on the host" }
+        if s.device_pick { "on the card (sampled answers on the host)" } else { "on the host" },
+        commit_label(s.pass)
     )
+}
+
+/// The pass levers as the lines name them: the commit `fused` (one launch) or `per ring`, the packs `folded` or
+/// `kept`.
+pub fn commit_label(p: PassLevers) -> String {
+    format!("{}, packs {}", if p.fused_commit { "fused" } else { "per ring" }, if p.fold_packs { "folded" } else { "kept" })
 }
 
 /// The form one load runs, every option resolved.
@@ -517,7 +570,7 @@ impl Resolved {
     pub fn line(&self) -> String {
         let onoff = |b: bool| if b { "on" } else { "off" };
         format!(
-            "options: attention window {}, attention {}, phase 1 {}, speculative {} (sampled answers {}), rows kernels {}, greedy picks {}, auto rule {}",
+            "options: attention window {}, attention {}, phase 1 {}, speculative {} (sampled answers {}), rows kernels {}, greedy picks {}, auto rule {}, commit {}",
             self.window.label(),
             if self.attn_q8 { "int8 g64" } else { "BF16" },
             p1_label(self.p1),
@@ -525,7 +578,8 @@ impl Resolved {
             onoff(self.sampling),
             self.spec.rows.name(),
             if self.spec.device_pick { "on the card" } else { "on the host" },
-            self.spec.rule.name()
+            self.spec.rule.name(),
+            commit_label(self.spec.pass)
         )
     }
 
@@ -533,10 +587,11 @@ impl Resolved {
     /// `--spec` flags, not here).
     pub fn bench_line(&self) -> String {
         format!(
-            "options shared with llvq serve: attention window {}, attention {}, greedy picks of the spec arms {}",
+            "options shared with llvq serve: attention window {}, attention {}, greedy picks of the spec arms {}, commit {}",
             self.window.label(),
             if self.attn_q8 { "int8 g64" } else { "BF16" },
-            if self.spec.device_pick { "on the card" } else { "on the host" }
+            if self.spec.device_pick { "on the card" } else { "on the host" },
+            commit_label(self.spec.pass)
         )
     }
 }
@@ -564,6 +619,8 @@ mod tests {
                     "--attn-q8" => parse_attn_q8(v).is_ok(),
                     "--p1" => parse_p1(v).is_ok(),
                     "--attn-window" => parse_attn_window(v).is_ok(),
+                    "--fused-commit" => parse_fused_commit(v).is_ok(),
+                    "--fold-packs" => parse_fold_packs(v).is_ok(),
                     f => panic!("{f}: a row with no parser"),
                 }
             };
@@ -579,6 +636,8 @@ mod tests {
                 "--attn-q8" => onoff(d.attn_q8).to_string(),
                 "--p1" => p1_label(d.p1),
                 "--attn-window" => d.window.label().to_string(),
+                "--fused-commit" => onoff(d.spec.pass.fused_commit).to_string(),
+                "--fold-packs" => onoff(d.spec.pass.fold_packs).to_string(),
                 _ => unreachable!(),
             };
             let first = default.split('`').nth(1).expect("a default names its value in backticks");
@@ -603,7 +662,7 @@ mod tests {
             if s.speculative != r.speculative {
                 differ.push("--speculative");
             }
-            assert_eq!((s.window, s.sampling, s.p1, s.spec.rows, s.spec.rule), (r.window, r.sampling, r.p1, r.spec.rows, r.spec.rule));
+            assert_eq!((s.window, s.sampling, s.p1, s.spec.rows, s.spec.rule, s.spec.pass), (r.window, r.sampling, r.p1, r.spec.rows, r.spec.rule, r.spec.pass));
             for d in &differ {
                 assert!(BENCH_DEPARTS.contains(d), "{d} departs on {b:?} {fused} and is not named");
             }
@@ -644,12 +703,12 @@ mod tests {
     #[test]
     fn inkrun_reads_the_shared_options_through_the_one_function() {
         let src = include_str!("../bin/inkrun.rs");
-        let call = r#"let ink = InkOptions::of_bench(&Asked { attn_window: take("attn-window"), attn_q8: take("attn-q8"), device_pick: take("device-pick"), ..Asked::default() })"#;
+        let call = r#"let ink = InkOptions::of_bench(&Asked { attn_window: take("attn-window"), attn_q8: take("attn-q8"), device_pick: take("device-pick"), fused_commit: take("fused-commit"), fold_packs: take("fold-packs"), ..Asked::default() })"#;
         assert_eq!(src.matches(call).count(), 1, "inkrun builds its options by one call, verbatim");
-        for flag in ["\"attn-window\"", "\"attn-q8\"", "\"device-pick\""] {
+        for flag in ["\"attn-window\"", "\"attn-q8\"", "\"device-pick\"", "\"fused-commit\"", "\"fold-packs\""] {
             assert_eq!(src.matches(&format!("take({flag})")).count(), 1, "{flag} is taken once, in that call");
         }
-        for field in ["attn_window_narrow: ink.window_scores,", "attn_q8: ink.attn_q8,", "device_pick: ink.spec.device_pick,"] {
+        for field in ["attn_window_narrow: ink.window_scores,", "attn_q8: ink.attn_q8,", "device_pick: ink.spec.device_pick,", "pass: ink.spec.pass,"] {
             assert_eq!(src.matches(field).count(), 1, "{field}: the field reads the resolved value");
         }
         assert_eq!(src.matches(".resolve(Door::Bench,").count(), 1, "resolved at the bench's door");
@@ -660,7 +719,7 @@ mod tests {
         let r = InkOptions::default().resolve(Door::Serve, Build::Cuda, true).unwrap();
         assert_eq!(
             r.line(),
-            "options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned"
+            "options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, commit per ring, packs kept"
         );
         let m = InkOptions::default().resolve(Door::Serve, Build::Metal, true).unwrap();
         assert!(m.line().contains("attention BF16") && m.line().contains("speculative off"), "{}", m.line());

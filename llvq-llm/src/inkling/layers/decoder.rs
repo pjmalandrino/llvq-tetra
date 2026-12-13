@@ -966,6 +966,49 @@ impl LayerWeights {
         glue.ring_commit(&mut rings.attn, &p.attn_out, n)?;
         glue.ring_commit(&mut rings.mlp, &p.moe, n)
     }
+
+    /// What the fused commit's table needs of this visit ([`crate::inkling::commit_table::Visit`], lead C): its four
+    /// rings and the three sources they read, addresses on `stream`. Refused as [`Self::commit_rows`] refuses; the
+    /// slot is read, not moved.
+    pub fn commit_visit(
+        &self,
+        cache: &SlotCache,
+        p: &RowsPending,
+        stream: &std::sync::Arc<candle_core::cuda_backend::cudarc::driver::CudaStream>,
+    ) -> Result<crate::inkling::commit_table::Visit> {
+        use crate::inkling::commit_cuda::src_at;
+        use crate::inkling::commit_table::Visit;
+        let (key, value, products, p_stride, off_k, off_v) = self.attn.commit_visit(cache, &p.p, p.len0, p.t, stream)?;
+        let Some(rings) = cache.fused.as_ref() else { candle_core::bail!("layer {}: commit without the glue rings", self.index) };
+        let (t, h) = p.attn_out.dims2()?;
+        if p.moe.dims() != [t, h] || t != p.t {
+            candle_core::bail!("layer {}: commit of {} rows from outputs {:?} and {:?}", self.index, p.t, p.attn_out.dims(), p.moe.dims());
+        }
+        Ok(Visit {
+            t,
+            key,
+            value,
+            products,
+            p_stride,
+            off_k,
+            off_v,
+            post_attn: super::super::glue::Glue::ring_at(&rings.attn, stream),
+            post_mlp: super::super::glue::Glue::ring_at(&rings.mlp, stream),
+            attn_out: src_at(&p.attn_out, stream)?,
+            moe: src_at(&p.moe, stream)?,
+            h,
+        })
+    }
+
+    /// What [`Self::commit_rows`] leaves beside the rings' contents, once the fused commit has copied them: the
+    /// four rings' oldest row at 0 (a commit of at least one row) and the slot cut to the rows kept.
+    pub fn commit_settle(&self, cache: &mut SlotCache, p: &RowsPending, n: usize) -> Result<()> {
+        self.attn.commit_settle(cache, p.len0, n)?;
+        let Some(rings) = cache.fused.as_mut() else { candle_core::bail!("layer {}: commit without the glue rings", self.index) };
+        super::super::glue::Glue::ring_settle(&mut rings.attn, n);
+        super::super::glue::Glue::ring_settle(&mut rings.mlp, n);
+        Ok(())
+    }
 }
 
 /// Whether [`LayerWeights::forward_fused_rows`] runs its rows through the several-row kernels (`true`) or one

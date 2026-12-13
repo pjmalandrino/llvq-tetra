@@ -34,6 +34,24 @@ pub struct RowsLevers {
     pub once: bool,
 }
 
+/// The levers of a whole rows pass beyond its kernels (`proofs/preregistration-inkling-pass-2026-12-13.md`): each off
+/// by default, each meant to keep every bit of the pass.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct PassLevers {
+    /// The commit of a pass in one launch (`kernels/ink_commit.cu`, [`super::commit_cuda`]) in place of a launch a
+    /// ring (`ad_kv_commit`, `glue_ring_commit`): the same copies.
+    pub fused_commit: bool,
+    /// The two pack launches of the wide attention rows folded away (lead D): the input read in place when it starts
+    /// on 16 bytes, the gate product formed inside the output projection (`kernels/ink_attn_rows_fold.cu`). The same
+    /// values at every step, the pack kept where a buffer is off 16 bytes.
+    pub fold_packs: bool,
+}
+
+impl PassLevers {
+    /// Every pass lever off: the pass as measured before 2026-12-13.
+    pub const OFF: PassLevers = PassLevers { fused_commit: false, fold_packs: false };
+}
+
 /// One model's CUDA levers. [`Levers::SERVED`] is the served path.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Levers {
@@ -48,6 +66,8 @@ pub struct Levers {
     /// Pick greedy tokens on the card (`kernels/ink_pick.cu`, [`super::pick_cuda`]): one u32 a row read back
     /// instead of the row. The same tokens; off by default.
     pub device_pick: bool,
+    /// The levers of a whole rows pass ([`PassLevers`]); all off by default.
+    pub pass: PassLevers,
 }
 
 /// The int8 g64 or BF16 form, and the kernels, of the dense attention of a rows pass.
@@ -78,7 +98,14 @@ impl Levers {
     /// int8 attention, `ATTN_Q8_SERVED_ON_CUDA` in `llvq-runtime`; the speculative loop's form, [`ServedSpec::SERVED`],
     /// with the device pick), so this is not the served form of every load.
     pub const SERVED: Levers =
-        Levers { rows: RowsLevers { wide: false, shared: false, union: false, once: false }, attn_q8: false, p1: 0, kernel_profile: false, device_pick: false };
+        Levers {
+            rows: RowsLevers { wide: false, shared: false, union: false, once: false },
+            attn_q8: false,
+            p1: 0,
+            kernel_profile: false,
+            device_pick: false,
+            pass: PassLevers::OFF,
+        };
 
     /// Whether phase 1 lever `bit` is on.
     pub fn p1_on(&self, bit: u32) -> bool {
@@ -230,15 +257,17 @@ pub struct ServedSpec {
     pub device_pick: bool,
     /// The auto rule.
     pub rule: SpecRule,
+    /// The levers of every rows pass of the loop ([`PassLevers`]); all off by default.
+    pub pass: PassLevers,
 }
 
 impl ServedSpec {
     /// What the server runs when no option is given.
-    pub const SERVED: ServedSpec = ServedSpec { rows: SpecRows::SERVED, device_pick: DEVICE_PICK_SERVED, rule: SpecRule::SERVED };
+    pub const SERVED: ServedSpec = ServedSpec { rows: SpecRows::SERVED, device_pick: DEVICE_PICK_SERVED, rule: SpecRule::SERVED, pass: PassLevers::OFF };
 
     /// The levers of the loop: the model's `lv` with this form's rows kernels and pick.
     pub fn levers(&self, lv: Levers) -> Levers {
-        Levers { rows: self.rows.levers(), device_pick: self.device_pick, ..lv }
+        Levers { rows: self.rows.levers(), device_pick: self.device_pick, pass: self.pass, ..lv }
     }
 
     /// This form for a sampled decoding: the device pick ignored, by name, because a sampler reads whole rows of
@@ -249,7 +278,14 @@ impl ServedSpec {
 
     /// The configuration name `levers_recorded.rs` gives this form.
     pub fn recorded_name(&self) -> String {
-        format!("served spec {}{}", self.rows.name(), if self.device_pick { ", device pick" } else { "" })
+        let mut s = format!("served spec {}{}", self.rows.name(), if self.device_pick { ", device pick" } else { "" });
+        if self.pass.fused_commit {
+            s.push_str(", fused commit");
+        }
+        if self.pass.fold_packs {
+            s.push_str(", folded packs");
+        }
+        s
     }
 }
 
@@ -262,7 +298,7 @@ impl Default for ServedSpec {
 #[cfg(test)]
 mod tests {
     use super::super::levers_recorded::RECORDED;
-    use super::super::units::{attn, glue, AttnUnit, DRAFT_CU, PICK_CU};
+    use super::super::units::{attn, glue, AttnUnit, COMMIT_CU, DRAFT_CU, PICK_CU};
     use super::*;
 
     /// What a configuration selects, site by site, composed from the functions the CUDA path calls; `rows` when an
@@ -291,8 +327,19 @@ mod tests {
         }
         if rows {
             let (products, out, packed) = lv.attn_rows_form(q8).kernels();
-            let pack = if packed { "ad_pack_rows " } else { "" };
-            v.push(("rows attn", format!("{pack}{products} {out}")));
+            if packed && lv.pass.fold_packs {
+                // The packs folded: the input read in place, the gate in the projection (on 16-byte buffers, as the
+                // model's are; the pack stays the fallback of a buffer off 16 bytes and names no site here).
+                v.push(("rows attn", format!("{products} {out}g")));
+            } else {
+                let pack = if packed { "ad_pack_rows " } else { "" };
+                v.push(("rows attn", format!("{pack}{products} {out}")));
+            }
+            // A site of its own only when the lever is on: the configurations recorded before it reach the served
+            // commit, a launch a ring, and name no site for it.
+            if lv.pass.fused_commit {
+                v.push(("rows commit", "ink_ring_commit".to_string()));
+            }
             v.push(("rows glue router", if lv.rows.wide { "glue_router_rows_w" } else { "glue_router_rows" }.to_string()));
             v.push(("rows head", if lv.rows.wide { "tv_emb_q4_xf_rows" } else { "tv_emb_q4_xf" }.to_string()));
             v.push(("rows moe", lv.moe_rows_path().kernels().to_string()));
@@ -321,6 +368,12 @@ mod tests {
         if lv.device_pick {
             v.push(("pick", hash(PICK_CU.to_string())));
         }
+        if rows && lv.pass.fused_commit {
+            v.push(("commit", hash(COMMIT_CU.to_string())));
+        }
+        if rows && lv.pass.fold_packs && lv.rows.wide {
+            v.push(("attn rows fold", hash(attn(AttnUnit::RowsFold))));
+        }
         v
     }
 
@@ -341,6 +394,8 @@ mod tests {
             ("served spec wide", served_spec(&form(SpecRows::Wide, false)), true, true, true),
             ("served spec shared, device pick", served_spec(&form(SpecRows::Shared, true)), true, true, true),
             ("served spec wide, device pick", served_spec(&form(SpecRows::Wide, true)), true, true, true),
+            ("served spec wide, device pick, fused commit", served_spec(&pass(PassLevers { fused_commit: true, fold_packs: false })), true, true, true),
+            ("served spec wide, device pick, fused commit, folded packs", served_spec(&pass(PassLevers { fused_commit: true, fold_packs: true })), true, true, true),
         ];
         assert_eq!(configs.len(), RECORDED.len());
         for ((name, lv, rows, q8, draft), r) in configs.into_iter().zip(&RECORDED) {
@@ -356,6 +411,11 @@ mod tests {
     /// The served speculative form with the rows form `r` and the pick `device_pick`.
     fn form(rows: SpecRows, device_pick: bool) -> ServedSpec {
         ServedSpec { rows, device_pick, ..ServedSpec::SERVED }
+    }
+
+    /// The served speculative form (wide rows, the pick on the card) with the pass levers `p`.
+    fn pass(p: PassLevers) -> ServedSpec {
+        ServedSpec { pass: p, ..form(SpecRows::Wide, true) }
     }
 
     /// The levers a rows pass of the server's speculative loop runs under `spec`, the model loaded as the server
@@ -401,7 +461,7 @@ mod tests {
     fn a_sampled_decoding_reads_its_rows_on_the_host() {
         for rows in [SpecRows::Wide, SpecRows::Shared] {
             for device_pick in [false, true] {
-                let s = ServedSpec { rows, device_pick, rule: SpecRule::SERVED }.sampled();
+                let s = ServedSpec { rows, device_pick, rule: SpecRule::SERVED, pass: PassLevers::OFF }.sampled();
                 assert!(!s.device_pick && !s.levers(Levers::SERVED).device_pick);
                 assert_eq!(s.rows, rows);
             }

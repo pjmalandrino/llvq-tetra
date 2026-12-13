@@ -533,6 +533,24 @@ impl Glue {
         moe.apply_op1_no_bwd(&op)
     }
 
+    /// `ring` as the fused commit's table names it ([`crate::inkling::commit_table::RingAt`]), its buffer's address on
+    /// `stream`: read, not moved.
+    pub fn ring_at(
+        ring: &ConvRing,
+        stream: &std::sync::Arc<candle_core::cuda_backend::cudarc::driver::CudaStream>,
+    ) -> crate::inkling::commit_table::RingAt {
+        use candle_core::cuda_backend::cudarc::driver::DevicePtr;
+        crate::inkling::commit_table::RingAt { addr: ring.buf.device_ptr(stream).0, taps: ring.k, c: ring.c, pos: ring.pos }
+    }
+
+    /// What [`Self::ring_commit`] leaves beside the ring's contents once the fused commit has copied them: the oldest
+    /// row at 0 after a commit of at least one row, nothing after a commit of none.
+    pub fn ring_settle(ring: &mut ConvRing, n: usize) {
+        if n > 0 {
+            ring.pos = 0;
+        }
+    }
+
     /// Move `ring` past the first `n` of the rows `xs` `[T, H]` whose
     /// convolution read it: the state n one-row steps leave, its oldest row
     /// at 0. `n == 0` leaves it as it is.
