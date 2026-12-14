@@ -272,6 +272,7 @@ with `options:`. A test compares this table with that file.
 | `--rows-max` | `8`, `16` | `8` (`PassLevers::SERVED`) |
 | `--glue-sums` | `chain`, `tree` | `chain` (`GLUE_SUMS_SERVED`); `tree` on CUDA under the fused stack only, class B |
 | `--attn-quad` | `on`, `off` | `off` (`ATTN_QUAD_SERVED`); CUDA, int8 attention, packs kept |
+| `--experts-lead` | `on`, `off` | `off` (`EXPERTS_LEAD_SERVED`) |
 
 Three options choose how the speculative loop runs, on CUDA only, and are refused by name with `--speculative off`,
 on another build, or on a load that falls back to the plain loop (no drafter, the `candle` stack). Each keeps the tokens of one step a token; they change time only. Their defaults are
@@ -337,6 +338,12 @@ stack), never ignored.
   (`docs/plan-noyau-liaison-2026-12-13.md`). The tree order is class B: other logits than `chain`, not yet timed nor
   read for quality on a card. A speculative server under `tree` keeps the tokens of the plain server under `tree`.
   Refused beside `--p1 five`, whose `gate1` and `bf16w` kernels it replaces.
+- `llvq serve --experts-lead on|off`: each routed expert decoded once for the slots naming it: the one-row step's
+  experts on the wide kernels, a wide verify pass of two to eight rows on the lead kernels
+  (`llvq-llm/kernels/moe_lead.cu`). The same bits, proved on the host against today's kernels
+  (`llvq-cuda/tests/ink_rows_matches_served.rs`, command `L`); not yet timed on a card, so the default is `off`
+  (`EXPERTS_LEAD_SERVED`). Refused beside `--spec-rows shared`, which reads each expert once already. The prefix
+  cache's key does not name it: the state it writes is the same.
 
 The prefix cache's key names all three: a state saved under one attention form, one set of levers or one order of the
 glue's sums is never loaded under another.

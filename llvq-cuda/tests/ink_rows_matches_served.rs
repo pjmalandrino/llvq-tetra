@@ -26,6 +26,9 @@
 //!     activation loads), gate and up and each row's output; then the wide
 //!     kernels with each union expert read once (`moe_shared_wide`);
 //!   - `H` the int4 head: one launch for T rows against a launch a row;
+//!   - `L` the lever `--experts-lead`: the plain step on the wide kernels and the
+//!     lead kernels (each expert decoded once for the slots naming it) against
+//!     the one-row step's served kernels, a row at a time;
 //!   - `K` the commit of a pass in one launch (`ink_commit.cu`, lead C of
 //!     2026-12-13): the table `inkling::commit_table::plan` builds over mock
 //!     visits (this file compiles that module by path), against one served
@@ -310,6 +313,80 @@ fn moe_rows_match_one_row_steps() {
     check("M three rows", &moe(128 + 8, 64 + 16, 5, 3, 3, 61));
     check("M one row", &moe(48, 48, 4, 2, 1, 62));
     check("M eight rows share experts", &moe(48 + 8, 24, 3, 2, 8, 63));
+}
+
+/// Command `L`, the lever `--experts-lead` (`docs/plan-noyau-experts-2026-12-14.md`): `mode` 0 rows at random, 1 every
+/// row the same experts, 2 rows pairwise disjoint, 3 one expert in every row; `g` 1 the plain form (the wide kernels),
+/// 2 or 4 the lead kernels.
+#[allow(clippy::too_many_arguments)]
+fn lead(hidden: u32, inter: u32, nexp: u32, k: u32, t: u32, mode: u32, g: u32, seed: u64) -> Vec<u8> {
+    Cmd::new(b'L').u32s(&[hidden, inter, nexp, k, t, mode, g]).u64(seed).0
+}
+
+/// The lever `--experts-lead` keeps the one-row step's bits. Its plain form (the wide kernels and the combine on a
+/// row's slots) and its rows form (the first slot naming an expert decodes it for the others, G slots at a time)
+/// equal the served `moe_tetra_gu` and `moe_tetra_down` run a row at a time, byte for byte: widths with a tail (136,
+/// 80), rows sharing every expert, none, or one, an expert named by more slots than G, more than 32 slots.
+#[test]
+fn experts_lead_matches_the_one_row_step() {
+    let mut seed = 80u64;
+    for g in [1u32, 2, 4] {
+        for (t, mode) in [(1u32, 0u32), (2, 0), (2, 1), (3, 3), (4, 0), (4, 1), (4, 2), (8, 1), (8, 3)] {
+            seed += 1;
+            check(&format!("L g {g} rows {t} mode {mode}"), &lead(136, 80, 24, 3, t, mode, g, seed));
+        }
+        // 40 slots: the mask's second half
+        seed += 1;
+        check(&format!("L g {g} rows 8 mode 1, 40 slots"), &lead(48 + 8, 48, 6, 5, 8, 1, g, seed));
+        seed += 1;
+        check(&format!("L g {g} rows 8 mode 0, 40 slots"), &lead(48, 24, 9, 5, 8, 0, g, seed));
+    }
+}
+
+/// The same on the shapes of Inkling 2 Mini (hidden 2,304, expert width 1,152, top 8), 16 experts: the plain form on
+/// one row, the lead kernels as the host picks them at two and four rows.
+#[test]
+#[cfg_attr(debug_assertions, ignore)]
+fn experts_lead_matches_on_the_model_shapes() {
+    check("L model shapes, plain form", &lead(2304, 1152, 16, 8, 1, 0, 1, 91));
+    check("L model shapes, 2 rows, G 2", &lead(2304, 1152, 16, 8, 2, 0, 2, 92));
+    check("L model shapes, 4 rows, G 4, one shared expert", &lead(2304, 1152, 16, 8, 4, 3, 4, 93));
+}
+
+const LD: &str = "llvq-llm/kernels/moe_lead.cu";
+
+/// Each one-site mutant of the lead kernels turns a command of `L` red.
+#[test]
+#[cfg_attr(debug_assertions, ignore)]
+fn every_lead_mutant_is_killed() {
+    let l = || vec![lead(136, 80, 24, 3, 4, 1, 2, 101), lead(136, 80, 24, 3, 4, 0, 4, 102), lead(48 + 8, 48, 6, 5, 8, 1, 4, 103), lead(136, 80, 24, 3, 3, 3, 2, 104)];
+    let mutants: Vec<Mutant> = vec![
+        // the slots that do not lead compute, the leaders return
+        ("lead_test", vec![(LD, "if (lead_low(left) != kk) { return; }", "if (lead_low(left) == kk) { return; }")], l()),
+        // the mask's second half compares the first half's ids
+        ("lead_hi", vec![(LD, "sel[lane + 32u] == e", "sel[lane] == e")], l()),
+        // a group counts one slot fewer than it takes (leaving the first slot on the mask is benign, it recomputes
+        // that slot, so it is not listed)
+        ("lead_count", vec![(LD, "u32 cnt = 1u;", "u32 cnt = 0u;")], l()),
+        // every slot of a group dots the first slot's activation
+        ("lead_slot", vec![(LD, "x24_load(xall + (unsigned long long)slot[p] * din", "x24_load(xall + (unsigned long long)slot[0] * din")], l()),
+        // every slot of a group written at the first slot's row
+        ("lead_out", vec![(LD, "((unsigned long long)mi * nsel + slot[p]) * d_out + row", "((unsigned long long)mi * nsel + slot[0]) * d_out + row")], l()),
+        // the second weight row reads the first row's words
+        ("lead_row", vec![(LD, "const u32* w1 = w0 + row_stride_u32;", "const u32* w1 = w0;")], l()),
+        // the two scales folded before the product: another rounding
+        ("lead_assoc", vec![(LD, "acc0[p] += a0 * gs0 * iv0;", "acc0[p] += a0 * (gs0 * iv0);")], l()),
+        // the second row's tail at the first row's
+        ("lead_tail", vec![(LD, "tail_dot_h(tail, x + nblocks * LLVQ_DIM, row + 1u, tail_w)", "tail_dot_h(tail, x + nblocks * LLVQ_DIM, row, tail_w)")], l()),
+    ];
+    let mut survivors = vec![];
+    for (tag, edits, cmds) in &mutants {
+        let (_tree, bin) = build(tag, edits);
+        if !cmds.iter().any(|cmd| killed(&bin, cmd)) {
+            survivors.push(*tag);
+        }
+    }
+    assert!(survivors.is_empty(), "mutants that survived: {survivors:?}");
 }
 
 fn head(d: u32, vocab: u32, t: u32, seed: u64) -> Vec<u8> {

@@ -125,6 +125,8 @@ pub struct FusedRuntime {
     pub(super) moe_p1: std::sync::OnceLock<super::moe::MoeP1Kernels>,
     /// The unit of `moe_rows_step.cu`, compiled on first use ([`Self::moe_rows_kernels`]).
     pub(super) moe_rows: std::sync::OnceLock<super::moe::MoeRowsKernels>,
+    /// The unit of `moe_lead.cu` (lever `--experts-lead`), compiled on first use ([`Self::moe_lead_kernels`]).
+    pub(super) moe_lead: std::sync::OnceLock<super::moe::MoeLeadKernels>,
 }
 
 impl FusedRuntime {
@@ -687,6 +689,7 @@ impl FusedRuntime {
                 moe: std::sync::OnceLock::new(),
                 moe_p1: std::sync::OnceLock::new(),
                 moe_rows: std::sync::OnceLock::new(),
+                moe_lead: std::sync::OnceLock::new(),
             },
             projs,
             seg_projs,

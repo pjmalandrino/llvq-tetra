@@ -141,6 +141,12 @@ pub struct Levers {
     /// bits as today's int8 kernels (`llvq-cuda/tests/ink_attn_quad_matches_q8.rs`). Off by default; under it the
     /// packs of the wide rows stay whatever `pass.fold_packs` says.
     pub attn_quad: bool,
+    /// The routed experts with each expert decoded once for the slots naming it
+    /// (`docs/plan-noyau-experts-2026-12-14.md`): the one-row step's gate/up and down on the wide kernels
+    /// (`moe_slots_wide`, `moe_union_combine`), and, under `wide` without `shared` or `union`, a rows pass of two
+    /// to eight rows on the lead kernels (`kernels/moe_lead.cu`). The same bits as today's kernels
+    /// (`llvq-cuda/tests/ink_rows_matches_served.rs`, command `L`). Off by default.
+    pub experts_lead: bool,
 }
 
 /// The order of the glue's sums when `--glue-sums` is not given: the served chain order.
@@ -232,6 +238,7 @@ impl Levers {
             sampled_draw: CardMode::Host,
             glue_tree: false,
             attn_quad: false,
+            experts_lead: false,
         };
 
     /// Whether phase 1 lever `bit` is on.
@@ -239,17 +246,29 @@ impl Levers {
         self.p1 & bit != 0
     }
 
-    /// How a rows pass reads the routed experts: the union first, then shared under wide, then wide.
+    /// How a rows pass reads the routed experts: the union first, then shared under wide, then the lead kernels
+    /// under wide with `experts_lead`, then wide.
     pub fn moe_rows_path(&self) -> MoeRowsPath {
         let r = self.rows;
         if r.union {
             MoeRowsPath::Union
         } else if r.wide && r.shared {
             MoeRowsPath::Shared
+        } else if r.wide && self.experts_lead {
+            MoeRowsPath::Lead
         } else if r.wide {
             MoeRowsPath::Wide
         } else {
             MoeRowsPath::Slots
+        }
+    }
+
+    /// The one-row step's gate/up and down kernels (`experts_lead`: the wide kernels and the combine).
+    pub fn moe_one_row_kernels(&self) -> &'static str {
+        if self.experts_lead {
+            "moe_slots_wide moe_union_combine"
+        } else {
+            "moe_tetra_gu moe_tetra_down"
         }
     }
 
@@ -453,7 +472,7 @@ impl Default for ServedSpec {
 mod tests {
     use super::super::levers_recorded::RECORDED;
     use super::super::units::{
-        attn, glue, glue_rows16, glue_tree, head16, AttnUnit, COMMIT_CU, DRAFT_CU, HEADQ_CU, PICK_CU, SAMPDRAW_CU,
+        attn, glue, glue_rows16, glue_tree, head16, AttnUnit, COMMIT_CU, DRAFT_CU, HEADQ_CU, MOE_LEAD_CU, PICK_CU, SAMPDRAW_CU,
     };
     use super::*;
 
@@ -489,6 +508,12 @@ mod tests {
             v.push(("glue visit", "gt_pre gt_post_attn".to_string()));
         }
         v.push(("moe rotations", if lv.p1_on(p1::ROTREG) { "moe_rot_p1" } else { "moe_rot" }.to_string()));
+        // A site of its own only when the lever is on, in its sorted place: the configurations recorded before it name
+        // no site for the one-row experts, which ran `moe_tetra_gu` and `moe_tetra_down`.
+        if lv.experts_lead {
+            let at = v.iter().position(|(s, _)| *s == "moe rotations").expect("the one-row sites hold the rotations");
+            v.insert(at, ("moe experts", lv.moe_one_row_kernels().to_string()));
+        }
         if lv.device_pick {
             v.push(("pick", "pk_first_max".to_string()));
         }
@@ -590,6 +615,9 @@ mod tests {
         if q8_held && lv.attn_quad {
             v.push(("attn quad", hash(attn(AttnUnit::Quad))));
         }
+        if rows && lv.moe_rows_path() == MoeRowsPath::Lead {
+            v.push(("moe lead", hash(MOE_LEAD_CU.to_string())));
+        }
         v
     }
 
@@ -626,6 +654,8 @@ mod tests {
             ("served spec wide, device pick, glue tree", Levers { glue_tree: true, ..served_spec(&form(SpecRows::Wide, true)) }, true, true, true),
             ("q8 plain, attn quad", Levers { attn_quad: true, ..Levers::SERVED }, false, true, false),
             ("served spec wide, device pick, attn quad", Levers { attn_quad: true, ..served_spec(&form(SpecRows::Wide, true)) }, true, true, true),
+            ("q8 plain, experts lead", Levers { attn_q8: true, experts_lead: true, ..Levers::SERVED }, false, true, false),
+            ("served spec wide, device pick, experts lead", Levers { experts_lead: true, ..served_spec(&form(SpecRows::Wide, true)) }, true, true, true),
         ];
         assert_eq!(configs.len(), RECORDED.len());
         for ((name, lv, rows, q8, draft), r) in configs.into_iter().zip(&RECORDED) {
@@ -731,9 +761,27 @@ mod tests {
         assert_eq!(s.attn_rows_form(false), AttnRowsForm::Plain);
         assert!(!s.attn_quad);
         assert_eq!(s.attn_kernels(true), ("ad_products_q8", "ad_out_q8"));
+        assert!(!s.experts_lead);
+        assert_eq!(s.moe_one_row_kernels(), "moe_tetra_gu moe_tetra_down");
         assert_eq!(s.glue_gate_channels(16), 16);
         assert!(!s.glue_tree && s.refusal().is_none());
         assert_eq!((GLUE_SUMS_SERVED, GlueSums::default()), (GlueSums::Chain, GlueSums::Chain));
         assert!(!s.use_q8(true, true) && s.use_q8(false, true) && !s.use_q8(true, false));
+    }
+
+    /// `experts_lead` moves the one-row experts to the wide kernels and the wide rows to the lead kernels; the shared
+    /// and union forms, and a pass without `wide`, keep their kernels.
+    #[test]
+    fn the_lead_lever_selects_its_kernels() {
+        let on = |rows: RowsLevers| Levers { rows, experts_lead: true, ..Levers::SERVED };
+        assert_eq!(on(SpecRows::Wide.levers()).moe_rows_path(), MoeRowsPath::Lead);
+        assert_eq!(on(SpecRows::Shared.levers()).moe_rows_path(), MoeRowsPath::Shared);
+        assert_eq!(on(RowsLevers { union: true, ..SpecRows::Wide.levers() }).moe_rows_path(), MoeRowsPath::Union);
+        assert_eq!(on(RowsLevers::default()).moe_rows_path(), MoeRowsPath::Slots);
+        assert_eq!(on(RowsLevers::default()).moe_one_row_kernels(), "moe_slots_wide moe_union_combine");
+        assert_eq!(MoeRowsPath::Lead.kernels(), "moe_rot_rows moe_lead_wide moe_union_combine");
+        // the served speculative form keeps the model's lever: a load under `--experts-lead on` runs it in the loop
+        let lv = ServedSpec::SERVED.levers(on(RowsLevers::default()));
+        assert!(lv.experts_lead && lv.moe_rows_path() == MoeRowsPath::Lead);
     }
 }

@@ -623,7 +623,7 @@ fn long_prompt(backend: Backend, fused: bool) -> LongPrompt {
 // `InkOptions`, built once by `InkOptions::of` and carried to every load (`engine::DeviceLoader`), every default
 // stated once in `options::defaults`. What follows names them for this crate, with the build as `Backend`.
 pub use llvq_llm::inkling::options::{
-    parse_attn_q8, parse_attn_window, parse_device_pick, parse_fold_packs, parse_fused_commit, parse_p1, parse_rows_max, parse_spec_rows, parse_spec_rule, parse_speculative,
+    parse_attn_q8, parse_attn_window, parse_device_pick, parse_experts_lead, parse_fold_packs, parse_fused_commit, parse_p1, parse_rows_max, parse_spec_rows, parse_spec_rule, parse_speculative,
     parse_speculative_sampling, spec_line, spec_options_without_loop, Asked, AttnWindow, Door, InkOptions, Resolved,
     ATTN_Q8_SERVED_ON_CUDA, SPECULATIVE_SERVED_ON_CUDA,
 };
@@ -669,6 +669,9 @@ pub struct ServeForm {
     /// The int8 attention four weight rows a warp ([`InkOptions::attn_quad_for`]): kernels only, the same bits, so
     /// the prefix key does not name it.
     pub attn_quad: bool,
+    /// Each routed expert decoded once for the slots naming it ([`InkOptions::experts_lead_for`]). The same bits,
+    /// so the prefix key does not name it.
+    pub experts_lead: bool,
 }
 
 impl ServeForm {
@@ -676,7 +679,7 @@ impl ServeForm {
     /// refused by name when an option asks what the load cannot run.
     fn of(ink: &InkOptions, backend: Backend, fused: bool) -> anyhow::Result<Self> {
         let r = ink.resolve(Door::Serve, backend.build(), fused).map_err(anyhow::Error::msg)?;
-        Ok(ServeForm { window: r.window, attn_q8: r.attn_q8, p1: r.p1, glue_sums: r.glue_sums, attn_quad: r.attn_quad })
+        Ok(ServeForm { window: r.window, attn_q8: r.attn_q8, p1: r.p1, glue_sums: r.glue_sums, attn_quad: r.attn_quad, experts_lead: r.experts_lead })
     }
 
     /// The attention form as the prefix key names it.
@@ -792,6 +795,10 @@ fn load_model(l: &LocalModel, dev: &Device, form: ServeForm) -> anyhow::Result<(
         model.set_routing_on_device(true);
         model.set_moe_act(true);
         model.set_moe_four_launches(true);
+    }
+    if form.experts_lead {
+        model.set_experts_lead(true);
+        lines.push("experts: lead (--experts-lead on), each routed expert decoded once for the slots naming it, the same bits".into());
     }
     if form.p1 != 0 {
         model.set_phase1(form.p1)?;

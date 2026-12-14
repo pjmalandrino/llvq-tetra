@@ -187,6 +187,12 @@ enum Cmd {
         /// pass. The same values, the same tokens. Default off.
         #[arg(long = "attn-quad", value_name = "on|off")]
         attn_quad: Option<String>,
+        /// Inkling 2 on CUDA: each routed expert decoded once for the slots
+        /// naming it (on), in the one-row step and in the wide rows passes,
+        /// or today's kernels (off). The same values, the same tokens.
+        /// Default off.
+        #[arg(long = "experts-lead", value_name = "on|off")]
+        experts_lead: Option<String>,
     },
     /// Download a model of the library, check its size and sha256, register it.
     Pull {
@@ -759,6 +765,7 @@ fn main() -> anyhow::Result<()> {
             sampled_costs,
             glue_sums,
             attn_quad,
+            experts_lead,
         }) => {
             let asked = llvq_runtime::inkling::Asked {
                 attn_window,
@@ -779,6 +786,7 @@ fn main() -> anyhow::Result<()> {
                 sampled_costs,
                 glue_sums,
                 attn_quad,
+                experts_lead,
             };
             match check_args {
                 Some(build) => {
@@ -870,6 +878,7 @@ mod ink_options_tests {
             rows_max: get("rows-max"),
             glue_sums: get("glue-sums"),
             attn_quad: get("attn-quad"),
+            experts_lead: get("experts-lead"),
         }
     }
 
@@ -899,6 +908,7 @@ mod ink_options_tests {
             sampled_costs,
             glue_sums,
             attn_quad,
+            experts_lead,
             ..
         }) = Cli::try_parse_from(["llvq", "serve"]).unwrap().cmd
         else {
@@ -923,6 +933,7 @@ mod ink_options_tests {
             rows_max,
             glue_sums,
             attn_quad,
+            experts_lead,
         };
         for (b, fused) in [(Backend::Cuda, true), (Backend::Cuda, false), (Backend::Metal, true), (Backend::Metal, false), (Backend::Cpu, false)] {
             let serve = ink_settings(&asked, b).unwrap();
@@ -933,6 +944,11 @@ mod ink_options_tests {
             let d = defaults(Door::Serve, b.build(), fused);
             assert_eq!((r.window, r.attn_q8, r.p1, r.speculative, r.sampling, r.spec), (d.window, d.attn_q8, d.p1, d.speculative, d.sampling, d.spec), "{b:?} {fused}");
             assert_eq!(r.glue_sums, d.glue_sums, "{b:?} {fused}");
+            assert_eq!(
+                (r.window, r.attn_q8, r.p1, r.speculative, r.sampling, r.spec, r.experts_lead),
+                (d.window, d.attn_q8, d.p1, d.speculative, d.sampling, d.spec, d.experts_lead),
+                "{b:?} {fused}"
+            );
         }
     }
 
@@ -949,6 +965,7 @@ mod ink_options_tests {
                 rows_max,
                 glue_sums,
                 attn_quad,
+                experts_lead,
             }) = Cli::try_parse_from(argv)?.cmd
             else {
                 panic!("llvq serve parses as Serve")
@@ -956,7 +973,7 @@ mod ink_options_tests {
             let asked = llvq_runtime::inkling::Asked {
                 attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs,
                 sampled_phases, sampled_head_q, sampled_row_p, sampled_draw, sampled_costs, rows_max, glue_sums,
-                attn_quad,
+                attn_quad, experts_lead,
             };
             check_serve_args(&local, prefix_cache.as_deref(), prefix_cache_max.as_deref(), &asked, &check_args.expect("given"))
         };
@@ -1003,6 +1020,7 @@ mod ink_options_tests {
             ("rows-max", "12"),
             ("glue-sums", "wide"),
             ("attn-quad", "yes"),
+            ("experts-lead", "yes"),
         ] {
             let e = refused(&[(k, v)], Backend::Cuda);
             assert!(e.contains(&format!("--{k}")) && e.contains(v), "{k} {v}: {e}");
@@ -1020,6 +1038,7 @@ mod ink_options_tests {
             ("rows-max", "16"),
             ("glue-sums", "tree"),
             ("attn-quad", "on"),
+            ("experts-lead", "on"),
         ] {
             for b in [Backend::Metal, Backend::Cpu] {
                 let e = refused(&[(k, v)], b);

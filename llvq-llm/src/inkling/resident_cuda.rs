@@ -329,7 +329,10 @@ impl ResidentExperts {
         };
         let xh = x.to_device(&self.dev)?.to_dtype(DType::F16)?.contiguous()?;
         let xr = rotate(false, &xh)?;
-        let gu = self.rt.moe_gate_up(k, layer, &xr, sel)?;
+        // `--experts-lead` (`Levers::experts_lead`): gate/up and down through the wide kernels, down's weighted sum
+        // in one more launch; the same values.
+        let lead = lv.experts_lead;
+        let gu = if lead { self.rt.moe_plain_wide(layer, &xr, sel, false)? } else { self.rt.moe_gate_up(k, layer, &xr, sel)? };
         // line 771: softcap(gate) * sigmoid(gate) * softcap(up)
         let act = if self.fused_act.load(Ordering::Relaxed) {
             self.rt.moe_activation(k, &gu, cfg.mlp_gate_softcap, cfg.mlp_up_softcap)?
@@ -342,8 +345,8 @@ impl ResidentExperts {
                 .contiguous()?
         };
         let ar = rotate(true, &act)?;
-        let y = self.rt.moe_down_sum(k, layer, &ar, sel)?;
-        self.bump(4);
+        let y = if lead { self.rt.moe_plain_wide(layer, &ar, sel, true)? } else { self.rt.moe_down_sum(k, layer, &ar, sel)? };
+        self.bump(if lead { 5 } else { 4 });
         y.to_device(x.device())
     }
 

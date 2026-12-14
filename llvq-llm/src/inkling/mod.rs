@@ -1264,6 +1264,12 @@ impl Inkling {
         self.update_levers(|l| l.pass = pass);
     }
 
+    /// Each routed expert decoded once for the slots naming it from the next forward call on
+    /// ([`Levers::experts_lead`]); off by default. Keeps every bit.
+    pub fn set_experts_lead(&self, on: bool) {
+        self.update_levers(|l| l.experts_lead = on);
+    }
+
     /// How the server's speculative loop runs on this model from now on ([`ServedSpec`]).
     pub fn set_served_spec(&self, spec: ServedSpec) {
         *self.served_spec.lock().expect("no panic holds this lock") = spec;

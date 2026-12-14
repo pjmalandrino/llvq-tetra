@@ -46,6 +46,7 @@
 namespace rm {
 #include "gen_moe_tetra.cu"
 #include "../../llvq-llm/kernels/moe_rows_step.cu"
+#include "../../llvq-llm/kernels/moe_lead.cu"
 float xs[32768];
 float s[32768];
 }  // namespace rm
@@ -928,6 +929,132 @@ static void cmd_moe(Out& o) {
     (void)s_act;
 }
 
+// `L`: the lever `--experts-lead` (`docs/plan-noyau-experts-2026-12-14.md`).
+// hidden, inter, nexp, k (experts a row), T, mode, G, seed. The routing of
+// mode 0: each row k distinct experts at random; 1: every row the same
+// experts; 2: rows pairwise disjoint (nexp >= T * k); 3: expert 0 in every
+// row, the others at random. Activations at random, rotated rows of gate/up
+// [T*k, hidden] and of down [T*k, inter]: the rotations and the activation
+// are not what the lever changes. Served, row after row: the one-row step's
+// `moe_tetra_gu` and `moe_tetra_down`. Rows, one launch a matrix kind for
+// the T rows: G = 1 the plain form (`moe_slots_wide`), G = 2 or 4 the lead
+// kernels (`moe_lead_wide2`, `moe_lead_wide4`); then `moe_union_combine`.
+static void cmd_lead(Out& o) {
+    const u32 hidden = rd1<u32>(), inter = rd1<u32>(), nexp = rd1<u32>(), k = rd1<u32>(), T = rd1<u32>();
+    const u32 mode = rd1<u32>(), G = rd1<u32>();
+    const uint64_t seed = rd1<uint64_t>();
+    if (k > nexp || (mode == 2 && T * k > nexp) || (G != 1 && G != 2 && G != 4) || T * k > 64) {
+        std::fprintf(stderr, "host_ink_rows: L with %u experts of %u, %u rows, mode %u, G %u\n", k, nexp, T, mode, G);
+        std::exit(2);
+    }
+    std::vector<TMat> mats;
+    for (u32 e = 0; e < nexp; ++e) {
+        mats.push_back(tmat(inter, hidden, seed * 1000 + 3 * e));
+        mats.push_back(tmat(inter, hidden, seed * 1000 + 3 * e + 1));
+        mats.push_back(tmat(hidden, inter, seed * 1000 + 3 * e + 2));
+    }
+    std::vector<MoePtr> ptr;
+    for (u32 e = 0; e < nexp; ++e) {
+        MoePtr p{};
+        for (u32 m = 0; m < 3; ++m) {
+            const TMat& t = mats[3 * e + m];
+            p.words[m] = t.words.data();
+            p.rscale[m] = t.rscale.data();
+            p.gscale[m] = t.gscale.data();
+            p.tail[m] = t.tail.data();
+        }
+        ptr.push_back(p);
+    }
+    const rm::MoePtr* rptr = reinterpret_cast<const rm::MoePtr*>(ptr.data());
+    Rng r(seed ^ 0x1ead);
+    std::vector<u32> shuffled(nexp);
+    std::iota(shuffled.begin(), shuffled.end(), 0u);
+    for (size_t i = nexp; i > 1; --i) std::swap(shuffled[i - 1], shuffled[r.next() % i]);
+    std::vector<std::vector<u32>> sel(T);
+    for (u32 t = 0; t < T; ++t) {
+        std::vector<u32> ids;
+        if (mode == 1) {
+            ids.assign(shuffled.begin(), shuffled.begin() + k);
+        } else if (mode == 2) {
+            ids.assign(shuffled.begin() + t * k, shuffled.begin() + (t + 1) * k);
+        } else {
+            std::vector<u32> pool(nexp);
+            std::iota(pool.begin(), pool.end(), 0u);
+            for (size_t i = nexp; i > 1; --i) std::swap(pool[i - 1], pool[r.next() % i]);
+            if (mode == 3) {
+                ids.push_back(0u);
+                for (u32 e : pool) {
+                    if (ids.size() == k) break;
+                    if (e != 0u) ids.push_back(e);
+                }
+            } else {
+                ids.assign(pool.begin(), pool.begin() + k);
+            }
+        }
+        std::sort(ids.begin(), ids.end());
+        sel[t] = ids;
+        for (u32 i = 0; i < k; ++i) sel[t].push_back(__float_as_uint(r.f32(122, 125, false)));
+    }
+    const u32 nsel = T * k;
+    std::vector<u32> flat(2 * (size_t)nsel), tok;
+    for (u32 t = 0; t < T; ++t) {
+        for (u32 j = 0; j < k; ++j) {
+            flat[t * k + j] = sel[t][j];
+            flat[(size_t)nsel + t * k + j] = sel[t][k + j];
+        }
+        tok.insert(tok.end(), sel[t].begin(), sel[t].end());
+    }
+    const std::vector<float> xr = r.vec((size_t)nsel * hidden, 118, 129, true);
+    const std::vector<float> ar = r.vec((size_t)nsel * inter, 118, 129, true);
+    const F1rTables tb = tables();
+    const u32 rpb = 256 / 32;
+    const TMat& m0 = mats[0];
+    const TMat& m2 = mats[2];
+    // served: the one-row step's kernels, a row at a time
+    std::vector<float> s_gu(2 * (size_t)nsel * inter), s_y;
+    for (u32 t = 0; t < T; ++t) {
+        auto gu = poison_f(2 * (size_t)k * inter);
+        hostgrid::launch_seq(2 * k * inter / rpb, 256, [&] {
+            moe_tetra_gu(ptr.data(), sel[t].data(), m0.stride, tb.rows, tb.prefixes, tb.branches, tb.suffixes,
+                         g_inv.data(), xr.data() + (size_t)t * k * hidden, gu.data(), m0.nblocks, m0.tail_w, inter, k);
+        });
+        for (u32 mat = 0; mat < 2; ++mat)
+            std::copy(gu.begin() + (size_t)mat * k * inter, gu.begin() + (size_t)(mat + 1) * k * inter,
+                      s_gu.begin() + ((size_t)mat * nsel + (size_t)t * k) * inter);
+        auto y = poison_f(hidden);
+        hostgrid::launch_seq(hidden / rpb, 256, [&] {
+            moe_tetra_down(ptr.data(), sel[t].data(), m2.stride, tb.rows, tb.prefixes, tb.branches, tb.suffixes,
+                           g_inv.data(), ar.data() + (size_t)t * k * inter, y.data(), m2.nblocks, m2.tail_w, k);
+        });
+        s_y.insert(s_y.end(), y.begin(), y.end());
+    }
+    o.s(s_gu);
+    o.s(s_y);
+    // rows: one launch a matrix kind for the T rows, then each row's slots added
+    auto wide = [&](const TMat& m, const float* x, float* out, u32 d_out, u32 mat0, u32 nmat) {
+        hostgrid::launch_seq((nmat * nsel * d_out + 15) / 16, 256, [&] {
+            if (G == 1) {
+                rm::moe_slots_wide(rptr, flat.data(), m.stride, tb.rows, tb.prefixes, tb.branches, tb.suffixes,
+                                   g_inv.data(), x, out, m.nblocks, m.tail_w, d_out, nsel, mat0, nmat);
+            } else if (G == 2) {
+                rm::moe_lead_wide2(rptr, flat.data(), m.stride, tb.rows, tb.prefixes, tb.branches, tb.suffixes,
+                                   g_inv.data(), x, out, m.nblocks, m.tail_w, d_out, nsel, mat0, nmat);
+            } else {
+                rm::moe_lead_wide4(rptr, flat.data(), m.stride, tb.rows, tb.prefixes, tb.branches, tb.suffixes,
+                                   g_inv.data(), x, out, m.nblocks, m.tail_w, d_out, nsel, mat0, nmat);
+            }
+        });
+    };
+    auto gu = poison_f(2 * (size_t)nsel * inter);
+    wide(m0, xr.data(), gu.data(), inter, 0u, 2u);
+    o.ro(gu);
+    auto yd = poison_f((size_t)nsel * hidden);
+    wide(m2, ar.data(), yd.data(), hidden, 2u, 1u);
+    auto y = poison_f((size_t)T * hidden);
+    hostgrid::launch_seq((T * hidden + 255) / 256, 256, [&] { rm::moe_union_combine(yd.data(), tok.data(), y.data(), k, hidden, T); });
+    o.ro(y);
+}
+
 // `K`: the commit of a rows pass. The served side runs, in the list's order,
 // one `ad_kv_commit` or `glue_ring_commit` a ring, with the arguments the
 // served commit gives them; the rows side runs `ink_ring_commit` once over the
@@ -993,6 +1120,7 @@ int main() {
         case 'M': cmd_moe(o); break;
         case 'H': cmd_head(o); break;
         case 'K': cmd_commit(o); break;
+        case 'L': cmd_lead(o); break;
         default:
             std::fprintf(stderr, "host_ink_rows: unknown command %u\n", tag);
             return 2;
