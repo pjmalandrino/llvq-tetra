@@ -120,6 +120,19 @@ pub const ROWS_MAX: usize = 8;
 /// [`ROWS_MAX`] rows runs them, a pass of [`ROWS_MAX`] rows or fewer the 8-row units, whatever the lever says.
 pub const ROWS16: usize = 16;
 
+/// The rows unit a call of `t` rows runs: [`ROWS_MAX`] (the 8-row unit) for 1 to 8 rows, [`ROWS16`] (the 16-row unit)
+/// for 9 to 16. The pass's bound (`--rows-max`) is not an argument: a pass of 8 rows or fewer runs under
+/// `--rows-max 16` the units it runs under `--rows-max 8`. Every site that picks a rows unit (the attention rows, int8
+/// and folded; the log scales of the finish; the glue rows; the int4 head) reads this function and nothing else,
+/// which `fused::tests::every_rows_unit_site_reads_rows_unit` checks on the sources.
+pub const fn rows_unit(t: usize) -> usize {
+    if t <= ROWS_MAX {
+        ROWS_MAX
+    } else {
+        ROWS16
+    }
+}
+
 /// Experts a row routes to, the factor of [`MOE_ROWS_MAX_SLOTS`] (Inkling 2 Mini's `num_experts_per_tok`).
 pub const MOE_EXPERTS_A_ROW: usize = 8;
 

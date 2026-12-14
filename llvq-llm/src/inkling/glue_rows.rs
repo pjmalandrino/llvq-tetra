@@ -109,7 +109,7 @@ impl Glue {
     /// pass the measured bound allows runs the kernels it ran; the 16-row unit (`inkling::rows16`, compiled on the
     /// first call of more than 8 rows) for 9 to 16.
     pub fn rows_kernels_for(&self, t: usize) -> Result<&GlueRows> {
-        if t <= ROWS_MAX {
+        if crate::fused::rows_unit(t) == ROWS_MAX {
             return self.rows_kernels();
         }
         if t > ROWS16 {

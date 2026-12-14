@@ -2,24 +2,28 @@
 # Inkling 2 Mini on CUDA: verify passes of up to 16 rows (`--rows-max 16`), on one L4
 # (proofs/preregistration-inkling-rows16-2026-12-13.md, and its deviations in
 # proofs/preregistration-inkling-rows16-2026-12-13-ECARTS.md: the card is an L4, not the L40S the prereg names, and
-# the job is cut to fit 45 minutes). Built from ops/jobs/TEMPLATE-inkling-serve.sh.
-#   Headline: `llvq serve --local` runs, one after the other, every option named: plain (`--speculative off`), r8 (the
-#   served form, `--rows-max 8`), r16 (r8 with `--rows-max 16`). No `+cd` arm. Each asked the six held-out prompts
+# the job is cut to fit 45 minutes; E5 to E7: the second run, after the first read DROP). Built from
+# ops/jobs/TEMPLATE-inkling-serve.sh.
+#   Headline: `llvq serve --local` runs, one after the other, every option named: plain (`--speculative off`), r16 (r8
+#   with `--rows-max 16`), then r8 (the served form, `--rows-max 8`): r16 runs before r8 in this run, the other order
+#   from the first (E6). No `+cd` arm. Each asked the six held-out prompts
 #   (two a kind, 200 new tokens, round 0 then 2 timed rounds, a second turn after each round 0 answer: 24 answers) and
 #   two edits uncapped (edit-ts-lru 2,400 and edit-py-ledger 3,200 new tokens, round 0 then 2 timed rounds; the plain
 #   server round 0 only), at temperature 0 on /api/chat; each speculative server's 26 gated answers against the plain
 #   server's (card_identity_gate); each load line against its flags (card_served_guard); the card's memory polled
 #   every 250 ms. Two timed rounds give a range, not a median of three.
-#   Diagnostics: inkrun in the served form of r16: `--rows-ab` (wide rows 1, 2, 4, 8, 12, 16 at context 500, the
-#   commit check, `--kernel-times on`), `--spec` on the held-out prompts (auto only: the cross-check, and the pass
-#   log), `--spec` on the first edit, edit-py-ledger (auto copy-gate+head: rows per pass, V(rows) to 16); inkrun's
-#   plain answers against the plain server's (card_cross_check).
-# FLAVOR=l4x1 (0.80 $/h). Duration, *estimated* from the L40S plan of the prereg with each decode about twice as long
-# on the L4: inputs 4 min, oracle 1, plain server 8, r8 7, r16 7, rows-ab 4, spec held-out 3, spec edit 4: about
-# 38 minutes, 32 to 45; $0.51 at 0.80 $/h. Timeout 45 min (at most $0.60).
+#   Diagnostics: inkrun in the served form: `--rows-ab` at wide rows 1, 2, 4, 8 (context 500, the commit check,
+#   `--kernel-times on`) under `--rows-max 8` and under `--rows-max 16`, the 8-row pass's kernels read under both
+#   bounds (12 and 16 rows were read by the first run); `--spec` on the held-out prompts (auto only: the
+#   cross-check, and the pass log) and on the first edit, edit-py-ledger, 1,200 new tokens (auto copy-gate+head: rows
+#   per pass), both under r16; inkrun's plain answers against the plain server's (card_cross_check).
+# FLAVOR=l4x1 (0.80 $/h). Duration, *estimated* from the clock of the first run (36.5 minutes running): inputs and
+# oracle 3 min, plain server 7, r16 8, r8 8, rows-ab 1.5 each, spec held-out 2.7, spec edit about 4 (the first run's
+# 2,400 tokens ran out of its 6-minute cap): about 36 minutes, 32 to 42; $0.48 at 0.80 $/h, scheduling aside.
+# Timeout 45 min (at most $0.60).
 #
 #   DRY_RUN=1 bash ops/jobs/inkling-rows16.sh                 parses the job script, launches nothing
-#   IMAGE_SHA=<space sha> bash ops/jobs/inkling-rows16.sh     launches
+#   RETRY=2 IMAGE_SHA=<space sha> bash ops/jobs/inkling-rows16.sh   launches the second run (a new output directory)
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$REPO"
@@ -55,7 +59,7 @@ TIMEOUT=${TIMEOUT:-45m}
 CAP_SERVE=10              # minutes of one server's client
 CAP_ROWS=6                # minutes of one inkrun --rows-ab
 CAP_SPEC=5                # minutes of one inkrun --spec
-CAP_EDIT=6                # minutes of the inkrun --spec on the edit
+CAP_EDIT=8                # minutes of the inkrun --spec on the edit (1,200 tokens, three arms, two rounds)
 TOKENS_SHA=0f09e3e902b72965d8b2e146cda116b901273861a56ea13e2aeb5f886c216cdf
 W0_SHA=89ea14b9f41b5c2b4b9aa9bb88929b4a3c0dfde763fe4f30ece25f2d7e400dfb
 LAYERS=24
@@ -76,12 +80,13 @@ INK=(--device cuda --require-layers 24 --moe four --glue fused --attn fused+scor
   --embed-tables TABLES --moe-rows batch --attn-bias device --kv-window bounded=1024 --prefill-chunk 512 --attn-chunk 128)
 # The levers of r16 on every inkrun run.
 LV16=(--fused-commit off --fold-packs off --rows-max 16)
-ROWS=(--prompt-key ids --rows-ab 3 --rows-kinds w --rows 1,2,4,8,12,16 --contexts 500 --reps 3 --kernel-times on)
+LV8=(--fused-commit off --fold-packs off --rows-max 8)
+ROWS=(--prompt-key ids --rows-ab 3 --rows-kinds w --rows 1,2,4,8 --contexts 500 --reps 3 --kernel-times on)
 # `auto` in --spec-k sets the tuned rule (inkrun's parser), which --spec-draft and --draft-path need.
 SPEC=(--spec 1 --spec-k auto --spec-moe wide --spec-draft copy-gate+head --draft-path fused --device-pick on
   --spec-per-kind 1 --spec-max-new 200)
 EDITS=(--spec 1 --spec-k auto --spec-moe wide --spec-draft copy-gate+head --draft-path fused --device-pick on
-  --spec-per-kind 1 --spec-max-new 2400)
+  --spec-per-kind 1 --spec-max-new 1200)
 card_inkrun_served "${INK[@]}" "${ROWS[@]}"
 card_inkrun_served "${INK[@]}" "${SPEC[@]}"
 card_inkrun_served "${INK[@]}" "${EDITS[@]}"
@@ -107,8 +112,8 @@ if [ "$DRY" != 1 ]; then
   echo "bucket inputs present; image $IMAGE_SHA"
 fi
 
-PRE=$(printf 'SPEC_PROMPTS_GZ=%q\nSPEC_PROMPTS_SHA=%q\nEDIT_PROMPTS_GZ=%q\nEDIT_PROMPTS_SHA=%q\nCAP_ROWS=%q\nCAP_SPEC=%q\nCAP_EDIT=%q\nTOKENS_SHA=%q\nW0_SHA=%q\nINK=(%s)\nROWS=(%s)\nSPEC=(%s)\nEDITS=(%s)\nLV16=(%s)\nR8=(%s)\nR16=(%s)\nSERVE_PROMPTS_GZ=%q\nSERVE_PROMPTS_SHA=%q\nMTP_CONFIG_GZ=%q\nMTP_CONFIG_SHA=%q\nCAP_SERVE=%q\nSPEC_ROUNDS=%q\nMTP_SHA=%q\nMTP_BYTES=%q\nUNEMBED_TABLE_SHA=%q\nEMBED_TABLE_SHA=%q\nTOKENIZER_SHA=%q\nO=%q\nIN=%q\nLAYERS=%q\nTEXTONLY_SHA=%q\nCONFIG_SHA=%q\nMANIFEST_SHA=%q\nTEXTONLY_BYTES=%q\nREFS=%q\nPLAIN=(%s)\nSERVED=(%s)\nexport HF_HOME=/tmp/hf' \
-  "$SPEC_PROMPTS_GZ" "$SPEC_PROMPTS_SHA" "$EDIT_PROMPTS_GZ" "$EDIT_PROMPTS_SHA" "$CAP_ROWS" "$CAP_SPEC" "$CAP_EDIT" "$TOKENS_SHA" "$W0_SHA" "$(printf '%q ' "${INK[@]}")" "$(printf '%q ' "${ROWS[@]}")" "$(printf '%q ' "${SPEC[@]}")" "$(printf '%q ' "${EDITS[@]}")" "$(printf '%q ' "${LV16[@]}")" "$(printf '%q ' "${R8[@]}")" "$(printf '%q ' "${R16[@]}")" "$SERVE_PROMPTS_GZ" "$SERVE_PROMPTS_SHA" "$MTP_CONFIG_GZ" "$MTP_CONFIG_SHA" "$CAP_SERVE" "$SPEC_ROUNDS" "$MTP_SHA" "$MTP_BYTES" "$UNEMBED_TABLE_SHA" "$EMBED_TABLE_SHA" "$TOKENIZER_SHA" "$O" "$IN" "$LAYERS" "$TEXTONLY_SHA" "$CONFIG_SHA" "$MANIFEST_SHA" "$TEXTONLY_BYTES" "$REFS" "$(printf '%q ' "${PLAIN[@]}")" "$(printf '%q ' "${SERVED[@]}")")
+PRE=$(printf 'SPEC_PROMPTS_GZ=%q\nSPEC_PROMPTS_SHA=%q\nEDIT_PROMPTS_GZ=%q\nEDIT_PROMPTS_SHA=%q\nCAP_ROWS=%q\nCAP_SPEC=%q\nCAP_EDIT=%q\nTOKENS_SHA=%q\nW0_SHA=%q\nINK=(%s)\nROWS=(%s)\nSPEC=(%s)\nEDITS=(%s)\nLV16=(%s)\nLV8=(%s)\nR8=(%s)\nR16=(%s)\nSERVE_PROMPTS_GZ=%q\nSERVE_PROMPTS_SHA=%q\nMTP_CONFIG_GZ=%q\nMTP_CONFIG_SHA=%q\nCAP_SERVE=%q\nSPEC_ROUNDS=%q\nMTP_SHA=%q\nMTP_BYTES=%q\nUNEMBED_TABLE_SHA=%q\nEMBED_TABLE_SHA=%q\nTOKENIZER_SHA=%q\nO=%q\nIN=%q\nLAYERS=%q\nTEXTONLY_SHA=%q\nCONFIG_SHA=%q\nMANIFEST_SHA=%q\nTEXTONLY_BYTES=%q\nREFS=%q\nPLAIN=(%s)\nSERVED=(%s)\nexport HF_HOME=/tmp/hf' \
+  "$SPEC_PROMPTS_GZ" "$SPEC_PROMPTS_SHA" "$EDIT_PROMPTS_GZ" "$EDIT_PROMPTS_SHA" "$CAP_ROWS" "$CAP_SPEC" "$CAP_EDIT" "$TOKENS_SHA" "$W0_SHA" "$(printf '%q ' "${INK[@]}")" "$(printf '%q ' "${ROWS[@]}")" "$(printf '%q ' "${SPEC[@]}")" "$(printf '%q ' "${EDITS[@]}")" "$(printf '%q ' "${LV16[@]}")" "$(printf '%q ' "${LV8[@]}")" "$(printf '%q ' "${R8[@]}")" "$(printf '%q ' "${R16[@]}")" "$SERVE_PROMPTS_GZ" "$SERVE_PROMPTS_SHA" "$MTP_CONFIG_GZ" "$MTP_CONFIG_SHA" "$CAP_SERVE" "$SPEC_ROUNDS" "$MTP_SHA" "$MTP_BYTES" "$UNEMBED_TABLE_SHA" "$EMBED_TABLE_SHA" "$TOKENIZER_SHA" "$O" "$IN" "$LAYERS" "$TEXTONLY_SHA" "$CONFIG_SHA" "$MANIFEST_SHA" "$TEXTONLY_BYTES" "$REFS" "$(printf '%q ' "${PLAIN[@]}")" "$(printf '%q ' "${SERVED[@]}")")
 
 IFS= read -r -d '' BODY <<'JOB' || true
 mkdir -p "$O"
@@ -238,8 +243,10 @@ serve() {
 }
 ARMS="r8 r16"
 serve plain none greedy,edit0 "${PLAIN[@]}"
-serve r8 head greedy,edit "${R8[@]}"
+# r16 before r8 (E6): the first run had r8 second and r16 third, and read r16 under r8 on every kind by about the
+# same amount; the other order tells a cost of the 16-row bound from a cost of coming later on a power-capped card.
 serve r16 head greedy,edit "${R16[@]}"
+serve r8 head greedy,edit "${R8[@]}"
 # 26 gated answers a server: (1 + 2 rounds) x 6 held-out, 6 second turns, 2 edits of round 0.
 for a in $ARMS; do
   card_identity_gate "$O/serve-plain.json" "$O/serve-$a.json" 26 > "$O/identity-$a.txt" 2>&1 || { RC=1; echo "$a" >> "$O/identity-failed.txt"; }
@@ -260,6 +267,7 @@ ink() {
   [ "$r" = 0 ] || RC=$r
 }
 ink rows-r16 "$CAP_ROWS" --tokens "$L/w0.json" "${ROWS[@]}" "${LV16[@]}"
+ink rows-r8 "$CAP_ROWS" --tokens "$L/w0.json" "${ROWS[@]}" "${LV8[@]}"
 ink spec-r16 "$CAP_SPEC" --tokens "$L/tokens.json" --mtp "$L/mtp.safetensors" --mtp-config "$L/mtp-config.json" \
   --spec-tokenizer "$L/tokenizer.json" --spec-prompts "$L/spec-prompts.json" "${SPEC[@]}" "${LV16[@]}"
 ink edits-r16 "$CAP_EDIT" --tokens "$L/tokens.json" --mtp "$L/mtp.safetensors" --mtp-config "$L/mtp-config.json" \
@@ -324,13 +332,27 @@ for name, new, old in (("rows 16", "r16", "r8"),) + ((("rows 16 with the pass le
 if cd:
     print("   the pass levers, r8cd over r8: " + ", ".join(f"{k} {fmt(ratio('r8cd', 'r8', k))}" for k in kinds))
 print("== diagnostics, inkrun (measured; quoted only if the cross-check passes)")
-W = load("inkrun-rows-r16.json")
-for c in (W or {}).get("contexts", []):
-    cc = c.get("ft_commit_check", [])
-    rv = c.get("rows_vs_one_row_reference", [])
-    bit = {r["arm"]: all(x.get("bit_identical") for x in r["rows"]) for r in rv}
-    print(f"   rows-ab context {c['context']}: commit check {sum(1 for r in cc if r.get('bit_identical'))} of {len(cc)} bit identical; "
-          + ", ".join(f"{a['arm']} {1e3 * a['median_seconds']:.2f} ms ({'bit identical' if bit.get(a['arm']) else 'NOT bit identical'})" for a in c.get("arms", [])))
+for tag in ("r16", "r8"):
+    W = load(f"inkrun-rows-{tag}.json")
+    for c in (W or {}).get("contexts", []):
+        cc = c.get("ft_commit_check", [])
+        rv = c.get("rows_vs_one_row_reference", [])
+        bit = {r["arm"]: all(x.get("bit_identical") for x in r["rows"]) for r in rv}
+        print(f"   rows-ab {tag} context {c['context']}: commit check {sum(1 for r in cc if r.get('bit_identical'))} of {len(cc)} bit identical; "
+              + ", ".join(f"{a['arm']} {1e3 * a['median_seconds']:.2f} ms ({'bit identical' if bit.get(a['arm']) else 'NOT bit identical'})" for a in c.get("arms", [])))
+# The 8-row pass under the two bounds: its median and its kernels, r16 over r8 (the same units are expected).
+A, B = load("inkrun-rows-r16.json"), load("inkrun-rows-r8.json")
+if A and B:
+    for ca, cb in zip(A.get("contexts", []), B.get("contexts", [])):
+        ma = {a["arm"]: a["median_seconds"] for a in ca.get("arms", [])}
+        mb = {a["arm"]: a["median_seconds"] for a in cb.get("arms", [])}
+        print(f"   rows-ab context {ca['context']}, r16 over r8: " + ", ".join(f"{k} x{ma[k] / mb[k]:.3f}" for k in mb if k in ma and mb[k] > 0))
+        ka = {k["kernel"]: k for k in (ca.get("census") or {}).get("w8", {}).get("kernels", [])}
+        kb = {k["kernel"]: k for k in (cb.get("census") or {}).get("w8", {}).get("kernels", [])}
+        print(f"   w8 kernels: {len(ka)} under r16, {len(kb)} under r8, names {'the same' if set(ka) == set(kb) else 'DIFFERENT'}; launches "
+              + ("the same" if all(ka[k]['launches'] == kb[k]['launches'] for k in ka if k in kb) else "DIFFERENT"))
+        top = sorted(((ka[k]["seconds"] - kb[k]["seconds"], k) for k in ka if k in kb), reverse=True)[:5]
+        print("   w8 kernels, largest r16 minus r8 seconds: " + ", ".join(f"{k} {1e3 * d:+.2f} ms" for d, k in top))
 def passes(I, arm_ok):
     by = {}
     for x in (I or {}).get("runs", []):
@@ -341,7 +363,7 @@ def passes(I, arm_ok):
     return by
 I = load("inkrun-spec-r16.json")
 if I:
-    by = passes(I, lambda a: a.startswith("w") and a[1:].isdigit())
+    by = passes(I, lambda a: a.startswith("auto"))
     print(f"   spec held-out: gate {'PASSES' if I['gate_identical'] else 'FAILS'}; V(rows) " + ", ".join(f"{t} rows {1e3 * med(v):.2f} ms ({len(v)})" for t, v in sorted(by.items()) if t >= 2))
 E = load("inkrun-edits-r16.json")
 if E:

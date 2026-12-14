@@ -71,3 +71,70 @@ What would make it fail, beyond the prereg's list: the L4's expert reads past 8 
 the L40S's a row, and one server an arm with two rounds does not separate a gain of 1.5 % from server variation.
 
 Signed: Claude Opus 5.5, for the operator, 2026-12-13.
+
+## E5. The first run reads DROP
+
+The first L4 run (bucket directory `inkling-rows16-l4x1-2026-12-13`, 2,192 s running, about $0.49) read r16 over r8,
+two rounds, *measured*: `edit-ts-lru` x1.048 [1.047, 1.048], `edit-py-ledger` x1.052 [1.049, 1.056], reasoning
+x0.992 [0.992, 0.993], code x0.990 [0.988, 0.992], chat x0.993 [0.988, 0.998]. Identity 26 of 26 on both servers,
+peaks 9.55 and 9.61 GiB, every row of `--rows-ab` bit identical. Both edits pass x1.03, but code reads under x0.99,
+so by the letter of the keep rule the verdict is **DROP**. It stands for that run. `--rows-max` stays at 8 by
+default either way.
+
+The last diagnostic, `inkrun --spec` on the edit, ran out of its 6-minute cap (exit 124), and the job then hit its
+timeout after the servers and the summary were written. Its round 0 is in the raw log: 116 of 243 passes of the copy
+arm held 16 rows.
+
+## E6. What was looked for, and what was changed
+
+The three kinds read lower under r16 by 0.2 to 1.5 % on 21 of their 24 answers (rounds 0 to 2 and the second
+turns), and their passes never held more than 8 rows: `inkrun` under r16 copied none of their passes and verified 2 to 6 rows a pass. So the
+question was what a pass of 8 rows or fewer does differently when the bound is 16.
+
+Read in the code, at every site:
+
+- The units. The attention rows (BF16, int8, folded), the finish's log scales, the glue rows and the int4 head each
+  picked their unit from the pass's own row count, never from the bound: 1 to 8 rows ran the 8-row units under
+  either bound.
+- The buffers. None is sized by the bound. The expert slot limit (128) is a constant of the build, the same on both
+  servers.
+- The rule. The prior of 1 to 8 rows is the same values under both bounds. The copy width starts at 7 under both,
+  and only a copy that proposes 7 drafts and keeps them all widens it. With no such copy, the rule decides every
+  pass from the same inputs.
+
+No site was found where a pass of 8 rows or fewer runs other work under `--rows-max 16`. What was changed makes that
+a checked property instead of a property of five separate `if`s:
+
+- One function, `fused::rows_unit(t)`, picks the unit for every site. It takes the row count and no bound.
+- `fused::tests::rows_unit_is_the_eight_row_unit_to_eight_rows` checks it for 1 to 16 rows.
+- `fused::tests::every_rows_unit_site_reads_rows_unit` checks on the sources that each site calls it and none
+  compares the rows with a bound of its own. A one-site mutant (one site written back as `t <= ROWS_MAX`) turns it
+  red. The CUDA half cannot run on the Mac, so this is a check on the sources, not a run of the kernels.
+- `decode::auto::tests::a_sixteen_row_target_decides_eight_row_passes_as_an_eight_row_one` runs the rule on a
+  target of 16 rows and on one of 8, on every case and source. It requires the same passes, rows and commits up to
+  and including the first copy that keeps its full 7 drafts, and over the whole answer with the head alone or with
+  no such copy.
+- Three mutants are each seen by its test: the glue site written back as `t <= ROWS_MAX`,
+  `rows_unit` cut at `t < 8`, and a copy width that starts at 15 under the 16-row bound.
+
+The candidate left is the order of the servers. r8 ran second and r16 third, both after the plain server, on a card
+whose power cap is 72 W. The loss is uniform over prompts and rounds, round 0 included, which is what a slower card
+gives and not what a rare 16-row pass gives.
+
+## E7. The second run
+
+Same script, same arms, same rules, same prompts, same keep rule, same predictions as E4. What differs:
+
+- The servers run plain, r16, then r8. If r16 still reads under r8 by about 1 % on the three kinds, the cost is the
+  bound's and the order is cleared; if the sign turns, the first run's loss was the order.
+- `--rows-ab` runs at 1, 2, 4 and 8 rows only, once under `--rows-max 16` and once under `--rows-max 8`, with
+  `--kernel-times on`: the 8-row pass and its kernels under the two bounds, side by side. The 12- and 16-row passes
+  were read by the first run (127.37 and 163.77 ms against 89.78 ms at 8 rows, all bit identical) and are not
+  repeated.
+- `inkrun --spec` on the edit decodes 1,200 new tokens instead of 2,400, under a cap of 8 minutes instead of 6.
+- The output directory is new (`RETRY=2`).
+
+Estimated 36 minutes, 32 to 42, $0.48 at 0.80 $/h, scheduling aside; timeout 45 minutes, at most $0.60. Not
+launched.
+
+Signed: Claude Opus 5.5, for the operator, 2026-12-14.

@@ -164,7 +164,7 @@ impl candle_core::CustomOp1 for HeadF32Op<'_> {
         if self.wide && n > 1 && start % 4 == 0 {
             // `HEAD_ROWS_MAX` of `ink_head.cu`, checked at compile time against this value; 16 in the 16-row unit,
             // which only a call of more than 8 rows compiles, so a call of 8 rows or fewer is the launch it was.
-            let (f_rows, head_rows_max) = if self.sixteen && n > crate::fused::ROWS_MAX && n <= crate::fused::ROWS16 {
+            let (f_rows, head_rows_max) = if self.sixteen && crate::fused::rows_unit(n) == crate::fused::ROWS16 && n <= crate::fused::ROWS16 {
                 (t.f_rows16(self.rt)?, crate::fused::ROWS16)
             } else {
                 (&t.f_rows, crate::fused::ROWS_MAX)

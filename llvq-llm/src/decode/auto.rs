@@ -1547,6 +1547,45 @@ mod tests {
         assert!(wide * 10 < c16.commits.len().max(1), "{wide} wide passes of {} on chatter", c16.commits.len());
     }
 
+    /// A pass of eight rows or fewer is decided under `--rows-max 16` as under `--rows-max 8`: the passes, their rows
+    /// and their commits are the same on a target of 16 rows and on one of 8, on every case and source, up to and
+    /// including the first copy that proposes its full width of 7 drafts and keeps them all (the only event that
+    /// widens a copy, `CopyWidth::after`); with the head alone, or with no such copy, over the whole answer. The prior
+    /// of 1 to 8 rows is the same values (`ROWS_PRIOR_16[..9] == ROWS_PRIOR`).
+    #[test]
+    fn a_sixteen_row_target_decides_eight_row_passes_as_an_eight_row_one() {
+        assert_eq!(ROWS_PRIOR_16[..=ROWS_MAX], ROWS_PRIOR[..]);
+        let run_at = |name: &str, s: &str, max_new: usize, rows: usize| {
+            let (prompt, m) = case(name);
+            let (mut fake, first) = Fake::new(m, &prompt);
+            fake.max_rows = rows;
+            let prior = if rows == 16 { ROWS_PRIOR_16.to_vec() } else { ROWS_PRIOR.to_vec() };
+            let g = auto_loop_prior(&mut fake, first, &prompt, max_new, &[STOP], AutoK::TUNED, DraftSource::parse(s).unwrap(), prior).unwrap();
+            (g, fake)
+        };
+        let mut compared = 0;
+        for name in ["edit", "fresh", "rewrite", "chatter"] {
+            for max_new in [1, 9, 17, 301, 1000] {
+                for s in SOURCES {
+                    let (g8, f8) = run_at(name, s, max_new, 8);
+                    let (g16, f16) = run_at(name, s, max_new, 16);
+                    assert_eq!(g16.tokens, g8.tokens, "{name} {max_new} {s}");
+                    let full = f8.commits.iter().position(|&(r, c)| r == ROWS_MAX && c == ROWS_MAX);
+                    let upto = match full {
+                        Some(i) if DraftSource::parse(s).unwrap().copy.is_some() => i + 1,
+                        _ => f8.commits.len(),
+                    };
+                    assert!(f16.commits.len() >= upto, "{name} {max_new} {s}");
+                    assert_eq!(f16.commits[..upto], f8.commits[..upto], "{name} {max_new} {s}: the passes differ on 16 rows");
+                    assert!(f16.commits[..upto].iter().all(|&(r, _)| r <= ROWS_MAX), "{name} {max_new} {s}");
+                    compared += usize::from(full.is_some());
+                }
+            }
+        }
+        // Some runs reach a full copy, so the prefix up to it is read where the width would first move.
+        assert!(compared > 0, "no run reaches a full copy");
+    }
+
     #[test]
     fn copy_follow_copies_a_file_in_full_passes() {
         let (g, _, _) = run("edit", "copy-follow", 1000);
