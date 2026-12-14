@@ -1852,35 +1852,81 @@ mod tests {
         }
     }
 
-    /// Every sampled loop's seeded outputs, as a digest per case: the tokens, their `ln p` bits, the pass log (its fake
-    /// seconds included), the counts, whether a stop ended the generation, and the cache after it, over 40 seeds,
-    /// lengths 1, 5 and 12, with and without a stop token. Recorded on `e8c7e2a4`, before the greedy and sampled
-    /// loops became one skeleton (`docs/mesures/inkling-refactor2-2026-12-13.txt`): the same digests after mean the
-    /// same tokens for the same seed, the plain sampler's and the speculative loops' alike, and the same reads of the
-    /// stream. Covers the auto rule's branches the chi-square tests leave out (audit F3): `kmin`, the plain run,
-    /// `count_draft`, the ledger.
-    // The nine auto forms re-pinned on 2026-12-13: the sampled rule prices from a fixed table (the toy's own costs),
-    // no longer from the toy's clock; the plain and fixed-k forms did not move.
+    /// Every sampled loop's seeded outputs, as two digests per case over 40 seeds, lengths 1, 5 and 12, with and
+    /// without a stop token. The first holds everything but `ln p`: the tokens, the pass log (its fake seconds
+    /// included), the counts, whether a stop ended the generation, the cache after it and the stream's state. It is
+    /// the same on every host. The second holds the bits of `ln p`, which go through the platform's `expf` (the
+    /// weights of [`softmax_weights`] and `nucleus`): macOS's `expf` differs by one rounding from glibc's and the
+    /// Windows UCRT's on some arguments, so `ln p` is pinned per host family, both recordings kept. The same
+    /// first digest means the same tokens for the same seed, the plain sampler's and the speculative loops' alike,
+    /// and the same reads of the stream. Covers the auto rule's branches the chi-square tests leave out (audit F3):
+    /// `kmin`, the plain run, `count_draft`, the ledger.
+    // Recorded on `e8c7e2a4`, before the greedy and sampled loops became one skeleton
+    // (`docs/mesures/inkling-refactor2-2026-12-13.txt`); the nine auto forms re-pinned on 2026-12-13 for the fixed
+    // price table. Split in two on 2026-12-14: the one digest it was until then failed on Linux and Windows on four
+    // cases, the tokens equal. The other-host `ln p` digests were computed on the Mac with `expf` taken as
+    // `(x as f64).exp() as f32`, which gave the Linux and Windows CI jobs' former whole digests on all 16 cases.
     const SAMPLED_RECORD: [(&str, u64); 16] = [
-        ("plain", 0x423958082a1d1186),
-        ("fixed1 dense", 0xb9a8626f8e04da16),
-        ("fixed3 dense", 0xe03acffbbc950969),
-        ("fixed2 sparse", 0x77bb7bf92c1cbbff),
-        ("fixed2 equal", 0x68a28a2b7be7f4e3),
-        ("fixed2 greedy point", 0xbbb8ecfbbbeafa1b),
-        ("fixed3 copy", 0x4af2eafe53af16f3),
-        ("auto head", 0x4072f06dbc991db4),
-        ("auto copy-gate+head", 0xb6852e9ecd6e8aec),
-        ("auto copy-follow", 0xcaf2e7dd3cc0ed49),
-        ("auto copy+head", 0x114797715fd402ac),
-        ("auto steady", 0x6389ebc4a0489f46),
-        ("auto kmin2 count_draft", 0xff520e39c7906177),
-        ("auto plain_run", 0x9c6f5651d4079d3f),
-        ("auto ledger", 0x7f3d7937333f73e0),
-        ("auto greedy point", 0xf232d54928d04902),
+        ("plain", 0xb286cc776047375c),
+        ("fixed1 dense", 0x39b81125264580bd),
+        ("fixed3 dense", 0x76dff1c4219fc9c9),
+        ("fixed2 sparse", 0x0548f23472a50f1c),
+        ("fixed2 equal", 0x204eb9d13d5a3383),
+        ("fixed2 greedy point", 0xfc678ffc3d12af46),
+        ("fixed3 copy", 0x8afddb06926b01a5),
+        ("auto head", 0xb325f8b1f279f7a3),
+        ("auto copy-gate+head", 0x797641fedbd3813b),
+        ("auto copy-follow", 0x537034b106fc1e2c),
+        ("auto copy+head", 0x28ffdd926e16591d),
+        ("auto steady", 0x1326af1ef574ef4b),
+        ("auto kmin2 count_draft", 0x9fb71185ed1f921d),
+        ("auto plain_run", 0xa19c4fd12720163b),
+        ("auto ledger", 0x6c5064efc3a0be38),
+        ("auto greedy point", 0xc24a0a45aa44e8a7),
     ];
 
-    fn sampled_digest(case: &str) -> u64 {
+    /// The `ln p` digest of each case of [`SAMPLED_RECORD`], on this host family.
+    #[cfg(target_os = "macos")]
+    const SAMPLED_LOGP_RECORD: [u64; 16] = [
+        0x9204f9bce40b42ab, // plain
+        0x334f18dbd6d5bdea, // fixed1 dense
+        0x6649ea58c7545a43, // fixed3 dense
+        0x6c1892b7dc08a546, // fixed2 sparse
+        0x1081f98e5e77ac1f, // fixed2 equal
+        0x64d22636bae7f03c, // fixed2 greedy point
+        0xafac30a9a64176b1, // fixed3 copy
+        0x289aa087b97277f2, // auto head
+        0x289aa087b97277f2, // auto copy-gate+head
+        0xe0f36dfa4bf0ea2a, // auto copy-follow
+        0xab974895ab851db8, // auto copy+head
+        0x05faa86a6a8591da, // auto steady
+        0x4bbbc8ee106060a1, // auto kmin2 count_draft
+        0x4abbea40e0800425, // auto plain_run
+        0xf9ef27340f074b5b, // auto ledger
+        0xacab9552682ce342, // auto greedy point
+    ];
+    #[cfg(not(target_os = "macos"))]
+    const SAMPLED_LOGP_RECORD: [u64; 16] = [
+        0x9204f9bce40b42ab, // plain
+        0x334f18dbd6d5bdea, // fixed1 dense
+        0x6649ea58c7545a43, // fixed3 dense
+        0x6c1892b7dc08a546, // fixed2 sparse
+        0x6dcbdc1356e07fa4, // fixed2 equal
+        0x64d22636bae7f03c, // fixed2 greedy point
+        0xafac30a9a64176b1, // fixed3 copy
+        0x289aa087b97277f2, // auto head
+        0x289aa087b97277f2, // auto copy-gate+head
+        0xe0f36dfa4bf0ea2a, // auto copy-follow
+        0x40381b5d43832a84, // auto copy+head
+        0xa1511ec65e044b6b, // auto steady
+        0x4bbbc8ee106060a1, // auto kmin2 count_draft
+        0x4abbea40e0800425, // auto plain_run
+        0xf9ef27340f074b5b, // auto ledger
+        0x0bcc95a6fd63ab8f, // auto greedy point
+    ];
+
+    /// The two digests of one case: everything but `ln p`, then `ln p`.
+    fn sampled_digest(case: &str) -> (u64, u64) {
         let calib = AutoK::TUNED.calibration().unwrap();
         let auto = |c: Calibrated, kmax: usize| AutoK::calibrated(kmax, c);
         let copy_follow = Sources { copy: Some(CopyConfig { follow: true, ..CopyConfig::default() }), head: false, gate: None };
@@ -1899,11 +1945,12 @@ mod tests {
             "auto ledger" => Policy::Auto(auto(Calibrated { ledger: 3, stop_p: 0.3, ..calib }, 7), Sources::parse("copy-gate+head").unwrap()),
             c => panic!("{c}"),
         };
-        let mut h: u64 = 0xcbf29ce484222325;
-        let mut f = |x: u64| {
-            h ^= x;
-            h = h.wrapping_mul(0x100000001b3);
+        let fnv = |h: &mut u64, x: u64| {
+            *h ^= x;
+            *h = h.wrapping_mul(0x100000001b3);
         };
+        let (mut h, mut hl): (u64, u64) = (0xcbf29ce484222325, 0xcbf29ce484222325);
+        let mut f = |x: u64| fnv(&mut h, x);
         for stop in [vec![], vec![3u32]] {
             for len in [1usize, 5, 12] {
                 for seed in 0..40u64 {
@@ -1925,7 +1972,7 @@ mod tests {
                         f(u64::from(x));
                     }
                     for &l in &g.logp {
-                        f(u64::from(l.to_bits()));
+                        fnv(&mut hl, u64::from(l.to_bits()));
                     }
                     for p in &g.pass_log {
                         f(p.0 as u64);
@@ -1948,17 +1995,18 @@ mod tests {
                 }
             }
         }
-        h
+        (h, hl)
     }
 
     #[test]
     fn sampled_seeded_outputs_are_as_recorded() {
-        let got: Vec<(&str, u64)> = SAMPLED_RECORD.iter().map(|(c, _)| (*c, sampled_digest(c))).collect();
-        for (c, d) in &got {
-            eprintln!("        (\"{c}\", {d:#018x}),");
+        let got: Vec<(&str, (u64, u64))> = SAMPLED_RECORD.iter().map(|(c, _)| (*c, sampled_digest(c))).collect();
+        for (c, (d, l)) in &got {
+            eprintln!("        (\"{c}\", {d:#018x}), ln p {l:#018x}");
         }
-        for ((c, want), (_, d)) in SAMPLED_RECORD.iter().zip(&got) {
+        for (((c, want), want_logp), (_, (d, l))) in SAMPLED_RECORD.iter().zip(&SAMPLED_LOGP_RECORD).zip(&got) {
             assert_eq!(*d, *want, "{c}: the seeded sampled outputs moved");
+            assert_eq!(*l, *want_logp, "{c}: the seeded ln p moved on this host family");
         }
     }
 

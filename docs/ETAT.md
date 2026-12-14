@@ -70,9 +70,12 @@ All three sizes share one setting: layout `tetra48`, `LLVQ_EMBED=q4`, `LLVQ_ROT_
   [inkling-rows](mesures/inkling-rows-2026-12-13.txt)). An answer at a temperature above 0 goes through the same loop
   by speculative sampling, on by default, with the plain sampler's distribution and the device pick off;
   `--speculative-sampling off` samples one token a step. The sampled rule prices its drafts from a fixed table in
-  plain steps (06627ed8), and a seed reproduces a sampled answer (job 6b1f0229cc12545d65671610: the same request twice
-  7 of 7, across server starts 358 of 358, the plain server equal to the earlier job 388 of 388), which resolves
-  anomaly N11. With the head, the default drafter, at T 1.0 the server decodes reasoning at 100.34 tok/s against 75.88
+  plain steps (06627ed8), and a seed reproduces a sampled answer on one host (job 6b1f0229cc12545d65671610: the same
+  request twice 7 of 7, across server starts 358 of 358, the plain server equal to the earlier job 388 of 388), which
+  resolves anomaly N11. Across hosts it is not claimed: the sampler's weights go through the platform's `expf`, and
+  macOS's differs by one rounding from glibc's and the Windows UCRT's on some arguments. The toy gate
+  `sampled_seeded_outputs_are_as_recorded` reads the same tokens on all three systems and pins `ln p` per host family
+  (2026-12-14). With the head, the default drafter, at T 1.0 the server decodes reasoning at 100.34 tok/s against 75.88
   for the plain sampled server (x1.322), code at 91.79 against 76.17 (x1.209), chat at 82.34 against 75.94 (x1.084)
   and an edit capped at 600 tokens at 106.02 against 71.84 (x1.476). At T 0.7 with top_p 0.9 it reads 111.65 / 91.87 /
   82.07 / 138.82 against 76.72 / 76.92 / 76.97 / 72.50 (x1.455 / x1.194 / x1.068 / x1.915). Its peak is 9.89 GiB
