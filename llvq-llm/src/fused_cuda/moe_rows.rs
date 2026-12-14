@@ -11,7 +11,7 @@ use candle_core::cuda_backend::cudarc::driver::{CudaFunction, LaunchConfig, Push
 use candle_core::{CudaStorage, Layout, Shape, Tensor};
 use half::f16;
 
-use crate::fused::{load_planes_sources, FusedLayout, MoeRowsPath};
+use crate::fused::{load_planes_sources, FusedLayout, MoeRowsPath, LEAD_MAX_SLOTS};
 
 use super::{MoeKernels, MoeLayer, FusedRuntime, MOE_TETRA_CU_EMBED, THREADS};
 
@@ -23,9 +23,6 @@ const MOE_LEAD_CU_EMBED: &str = include_str!("../../kernels/moe_lead.cu");
 /// Slots a rows call can name: sixteen rows of eight experts (`crate::fused::moe_rows_fit` says which path takes
 /// how many rows).
 pub use crate::fused::MOE_ROWS_MAX_SLOTS;
-
-/// Slots the lead kernels take: their mask of the slots naming an expert is two ballots.
-const LEAD_MAX_SLOTS: usize = 64;
 
 /// Words of a union table: the size, then an entry a slot (`UNION_W` of the kernels).
 const UNION_W: usize = 2 + 8;
@@ -187,11 +184,10 @@ impl FusedRuntime {
             let yd = ar.apply_op2_no_bwd(&tab, &op(RowsStep::Shared { down: true, nsel }))?;
             return yd.apply_op2_no_bwd(&per_row, &op(RowsStep::Combine { rows: t, k }));
         }
-        if path == MoeRowsPath::Lead && t > 1 && nsel <= LEAD_MAX_SLOTS {
+        if let (MoeRowsPath::Lead, Some(g)) = (path, crate::fused::lead_group(t, k)) {
             // The wide grid, each expert decoded once for the slots naming it,
-            // G of them at a time: 2 at two rows, 4 above. A wider pass, or a
-            // pass of one row, takes the wide kernels.
-            let g = if t == 2 { 2 } else { 4 };
+            // `g` of them at a time; a call `lead_group` leaves out takes the
+            // wide kernels below.
             self.moe_lead_kernels()?;
             let gu = xr.apply_op2_no_bwd(&flat, &op(RowsStep::Lead { down: false, g }))?;
             let a = act(served, &gu)?;
@@ -406,7 +402,7 @@ impl candle_core::CustomOp2 for MoeRowsOp<'_> {
                 // 2w and 2w + 1 below that count and the warps past it return
                 // (`THREADS` = 256, 8 warps a block, so `n_out / 16` blocks
                 // rounded up cover every pair). The lead kernels read the
-                // first `nsel` ids, `nsel <= MOE_ROWS_MAX_SLOTS` = 64 (checked),
+                // first `nsel` ids, `nsel <= LEAD_MAX_SLOTS` = 64 (checked),
                 // the mask's two halves; each slot is written by the warp of
                 // the lowest slot naming its expert (host replay, command `L`).
                 unsafe { b.launch(cfg) }.map_err(launch_err(name))?;

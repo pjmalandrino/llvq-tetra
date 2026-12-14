@@ -145,6 +145,21 @@ pub const MOE_EXPERTS_A_ROW: usize = 8;
 /// any count up to it; the union paths hold [`ROWS_MAX`] rows (`moe_rows_fit`).
 pub const MOE_ROWS_MAX_SLOTS: usize = ROWS16 * MOE_EXPERTS_A_ROW;
 
+/// Slots the lead kernels take (`kernels/moe_lead.cu`, `--experts-lead`): their mask of the slots naming an expert is
+/// two ballots of 32.
+pub const LEAD_MAX_SLOTS: usize = 64;
+
+/// The group of the lead kernels a rows call of `t` rows of `k` experts runs on the lead path: 2 experts at a time at
+/// two rows (`moe_lead_wide2`), 4 above (`moe_lead_wide4`); `None` where the wide kernels run instead, a call of one
+/// row or of more slots than [`LEAD_MAX_SLOTS`]. The host side of the choice `fused_cuda::moe_rows` makes.
+pub const fn lead_group(t: usize, k: usize) -> Option<u32> {
+    if t > 1 && t * k <= LEAD_MAX_SLOTS {
+        Some(if t == 2 { 2 } else { 4 })
+    } else {
+        None
+    }
+}
+
 /// Whether a rows call of `t` rows of `k` experts fits the routed experts' kernels on `path`, else why. The union
 /// table of `moe_rows_step.cu` holds `UNION_MAX_ROWS` (8) slots an expert, so the two paths that build it (`union`,
 /// `shared`) take [`ROWS_MAX`] rows at most: a pass of more rows could name one expert from nine slots, and the

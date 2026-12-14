@@ -570,14 +570,7 @@ impl InkOptions {
         // The lever serves the plain loop too: no contradiction with `--speculative off`.
         let experts_lead = parse(&a.experts_lead, parse_experts_lead)?;
         on_cuda(experts_lead == Some(true), "--experts-lead on: the lead kernels run on CUDA only")?;
-        if experts_lead == Some(true) && spec_rows == Some(SpecRows::Shared) {
-            return Err("--experts-lead on with --spec-rows shared: the shared rows form decodes each expert once already, \
-                        and the lead kernels serve the wide form"
-                .into());
-        }
-        if experts_lead == Some(true) && rows_max == Some(RowsMax::R16) {
-            return Err("--experts-lead on with --rows-max 16: the lead kernels hold 8 rows, the two are not built together".into());
-        }
+        lead_with(experts_lead, spec_rows, rows_max)?;
         Ok(InkOptions {
             window,
             speculative: spec,
@@ -636,9 +629,7 @@ impl InkOptions {
             ..InkOptions::default()
         };
         quad_with(o.attn_quad, o.attn_q8, o.fold_packs, o.rows_max)?;
-        if o.experts_lead == Some(true) && o.rows_max == Some(RowsMax::R16) {
-            return Err("--experts-lead on with --rows-max 16: the lead kernels hold 8 rows, the two are not built together".into());
-        }
+        lead_with(o.experts_lead, None, o.rows_max)?;
         if o.attn_quad == Some(true) && o.attn_q8 != Some(true) {
             return Err("--attn-quad on: the bench reads BF16 unless --attn-q8 on is named, and the lever reads the int8 attention".into());
         }
@@ -915,8 +906,9 @@ fn speculative_refusal(build: Build, fused: bool, drafter: bool) -> Option<Strin
     None
 }
 
-/// `--attn-quad on` refused by name where it cannot act as measured: with `--attn-q8 off` (it reads the int8 form)
-/// and with `--fold-packs on` (it keeps the packs of the wide rows; the two are not built together).
+/// `--attn-quad on` refused by name where it cannot act as measured: with `--attn-q8 off` (it reads the int8 form),
+/// with `--fold-packs on` (it keeps the packs of the wide rows) and with `--rows-max 16` (its rows hold 8); the
+/// server and the bench refuse alike.
 fn quad_with(quad: Option<bool>, attn_q8: Option<bool>, fold_packs: Option<bool>, rows_max: Option<RowsMax>) -> Result<(), String> {
     if quad != Some(true) {
         return Ok(());
@@ -929,6 +921,23 @@ fn quad_with(quad: Option<bool>, attn_q8: Option<bool>, fold_packs: Option<bool>
     }
     if rows_max == Some(RowsMax::R16) {
         return Err("--attn-quad on with --rows-max 16: the four-rows-a-warp rows hold 8 rows, the two are not built together".into());
+    }
+    Ok(())
+}
+
+/// `--experts-lead on` refused by name where it cannot act: beside `--spec-rows shared`, which decodes each expert
+/// once already, and beside `--rows-max 16` (the lead kernels hold 8 rows); the server and the bench refuse alike.
+fn lead_with(lead: Option<bool>, spec_rows: Option<SpecRows>, rows_max: Option<RowsMax>) -> Result<(), String> {
+    if lead != Some(true) {
+        return Ok(());
+    }
+    if spec_rows == Some(SpecRows::Shared) {
+        return Err("--experts-lead on with --spec-rows shared: the shared rows form decodes each expert once already, \
+                    and the lead kernels serve the wide form"
+            .into());
+    }
+    if rows_max == Some(RowsMax::R16) {
+        return Err("--experts-lead on with --rows-max 16: the lead kernels hold 8 rows, the two are not built together".into());
     }
     Ok(())
 }

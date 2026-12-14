@@ -512,6 +512,20 @@ fn rows_unit_is_the_eight_row_unit_to_eight_rows() {
     }
 }
 
+/// The lead kernels' group by rows: one row runs the wide kernels, two rows the group of 2, three to eight rows of
+/// eight experts the group of 4, and a call past the mask's 64 slots the wide kernels again.
+#[test]
+fn the_lead_group_follows_the_rows_and_the_mask() {
+    assert_eq!(lead_group(1, 8), None);
+    assert_eq!(lead_group(2, 8), Some(2));
+    for t in 3..=8 {
+        assert_eq!(lead_group(t, 8), Some(4), "{t} rows");
+    }
+    assert_eq!(lead_group(9, 8), None);
+    assert_eq!(lead_group(16, 4), Some(4));
+    assert_eq!(lead_group(17, 4), None);
+}
+
 /// Every site that picks a rows unit reads [`rows_unit`], and none compares the rows with a bound of its own: the
 /// attention rows (BF16, int8, folded) and the finish's log scales (`inkling/attn_dense_rows.rs`), the glue rows
 /// (`inkling/glue_rows.rs`), the int4 head (`fused_cuda/head.rs`). The CUDA half does not run on this host; the
