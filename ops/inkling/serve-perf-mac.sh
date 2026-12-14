@@ -12,6 +12,7 @@ ROUNDS=${ROUNDS:-3}; SAMPLED=${SAMPLED:-1}; PORT=${PORT:-11437}
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 mkdir -p "$O"
 [ -z "$(ls -A "$O")" ] || { echo "refused: $O is not empty" >&2; exit 1; }
+# TURNS=1 first runs the two-turn identity client (serve_turns_client.py); EDIT_MAX and ONLY reach the perf client.
 if env | grep '^LLVQ_' | grep -qv '^LLVQ_THREADS='; then echo 'refused: LLVQ_* set in the environment' >&2; exit 1; fi
 { date '+%F %T'; uptime; memory_pressure | grep -i 'free percentage'; } > "$O/machine.txt"
 shasum -a 256 "$LLVQ" > "$O/llvq.sha256"
@@ -29,6 +30,10 @@ for _ in $(seq 1 90); do
   sleep 1
 done
 [ "$UP" = 1 ] || { echo 'STOP: no /api/version within 90 s' >&2; tail -20 "$O/server.err" >&2; exit 1; }
+if [ "${TURNS:-0}" = 1 ]; then
+  python3 -I "$REPO/ops/inkling/serve_turns_client.py" "$H" "$MODEL" "$O/prompts.json" "$O/turns.json" \
+    > "$O/turns.txt" 2>&1 || { echo "turns client failed" >&2; tail -5 "$O/turns.txt" >&2; }
+fi
 python3 -I "$REPO/ops/inkling/serve_perf_client.py" "$H" "$MODEL" "$O/prompts.json" "$ROUNDS" "$SAMPLED" "$O/answers.json" \
   > "$O/client.txt" 2>&1 || { echo "client failed" >&2; tail -5 "$O/client.txt" >&2; }
 SPID=$(pgrep -P "$SRV" -x llvq || true)

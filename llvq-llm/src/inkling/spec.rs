@@ -415,6 +415,59 @@ pub fn sampled(
     r
 }
 
+/// The rule and the sources of the copy-only loop ([`decode_copy_stream`]): the CUDA rule's knobs ([`AutoK::TUNED`],
+/// the one rule with a copy gate; its head knobs are never read, no head drafting) and copies behind
+/// [`crate::decode::copy::CopyGate::DEFAULT`], no head.
+pub fn copy_only_policy() -> Policy {
+    Policy::Auto(AutoK::TUNED, Sources::parse("copy-gate").expect("copy-gate is a source"))
+}
+
+/// Turn on the rows pass the copy-only loop verifies with, as `inkverify steady` timed it
+/// (`docs/mesures/inkling-mac-serve-2026-12-13.txt`): the several-row kernels, the wide attention rows and the MoE
+/// rows with two output rows a simdgroup. Each is read by the rows pass only, never by the one-row step or the
+/// prompt, so a load that turns them on decodes its plain steps and reads its prompts as before. Refused off the
+/// Metal fused glue.
+pub fn copy_only_levers() -> Result<()> {
+    #[cfg(all(ink_glue, target_os = "macos", feature = "metal"))]
+    {
+        super::layers::set_rows_kernels(true);
+        super::attn_dense::set_wide_rows(true);
+        crate::fused_metal::set_moe_rows_r2(true);
+        Ok(())
+    }
+    #[cfg(not(all(ink_glue, target_os = "macos", feature = "metal")))]
+    candle_core::bail!("the copy-only loop runs on the Metal several-row kernels only")
+}
+
+/// Greedy decoding after a prompt `cache` holds, drafts copied from the context only (`llvq serve --speculative on
+/// --spec-draft copy-gate`): the decode engine's auto loop over [`MetalTarget`] with the exact rows pass, rows left
+/// pending, policy [`copy_only_policy`], no drafter and no taps. `first` is the pick after the prompt, `text` the
+/// prompt's ids; each pass's tokens go to `sink` ([`decode::decode_stream`]'s contract). Every token is the one-row
+/// step's greedy pick. Needs the Metal several-row kernels (`layers::set_rows_kernels`), refused otherwise.
+#[allow(clippy::too_many_arguments)]
+pub fn decode_copy_stream(
+    model: &Inkling,
+    cache: &mut InklingCache,
+    first: u32,
+    text: &[u32],
+    max_new: usize,
+    stop: &[u32],
+    sink: &mut dyn FnMut(&[u32]) -> bool,
+) -> Result<GenOut> {
+    if !cfg!(all(ink_glue, target_os = "macos", feature = "metal")) {
+        candle_core::bail!("the copy-only loop runs on the Metal several-row kernels only");
+    }
+    #[cfg(ink_glue)]
+    if !super::layers::rows_kernels() {
+        candle_core::bail!("the copy-only loop needs the several-row kernels (layers::set_rows_kernels)");
+    }
+    model.set_taps(false);
+    let mut t = MetalTarget::new(model, cache, stop, Verify::Exact, false);
+    let r = decode::decode_stream(&mut t, &mut NoDraft, first, text, max_new, copy_only_policy(), sink);
+    super::set_defer_rows(false);
+    r
+}
+
 /// Plain greedy decoding: the prompt, then one token a call, up to `max_new` tokens or a token of `stop` (not kept).
 pub fn greedy_plain(model: &Inkling, cache: &mut InklingCache, prompt: &[u32], max_new: usize, stop: &[u32]) -> Result<GenOut> {
     decode::generate(&mut MetalTarget::new(model, cache, stop, Verify::Exact, false), &mut NoDraft, prompt, max_new, Policy::Plain)

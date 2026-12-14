@@ -50,6 +50,8 @@ struct Cli {
     cmd: Option<Cmd>,
 }
 
+// Parsed once a process: the size of `Serve`, its options as text, costs nothing worth a box.
+#[allow(clippy::large_enum_variant)]
 #[derive(Subcommand)]
 enum Cmd {
     /// Start the server on LLVQ_HOST.
@@ -122,6 +124,13 @@ enum Cmd {
         /// Both keep the tokens. Default: the served rule, named in the log.
         #[arg(long = "spec-rule", value_name = "tuned|steady")]
         spec_rule: Option<String>,
+        /// Inkling 2 on Metal, fused stack: with --speculative on, the
+        /// copy-only loop (copy-gate): drafts copied from the context behind
+        /// the copy gate, verified by the rows kernels, no head drafter. The
+        /// tokens of one step a token, greedy answers only. Off by default;
+        /// refused by name on another build.
+        #[arg(long = "spec-draft", value_name = "none|copy-gate")]
+        spec_draft: Option<String>,
     },
     /// Download a model of the library, check its size and sha256, register it.
     Pull {
@@ -654,11 +663,12 @@ fn main() -> anyhow::Result<()> {
             spec_rows,
             device_pick,
             spec_rule,
+            spec_draft,
         }) => serve(
             &local,
             prefix_cache.as_deref(),
             prefix_cache_max.as_deref(),
-            llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule },
+            llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, spec_draft },
         ),
         Some(Cmd::Pull { model, from }) => pull(&client, &model, from),
         Some(Cmd::Run { model, prompt, think, verbose, temperature, keepalive }) => {
@@ -732,6 +742,7 @@ mod ink_options_tests {
             spec_rows: get("spec-rows"),
             device_pick: get("device-pick"),
             spec_rule: get("spec-rule"),
+            spec_draft: get("spec-draft"),
         }
     }
 
@@ -742,12 +753,13 @@ mod ink_options_tests {
     fn the_three_doors_resolve_the_same_defaults() {
         use clap::Parser;
         use llvq_llm::inkling::options::{defaults, Door};
-        let Some(Cmd::Serve { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, .. }) =
+        let Some(Cmd::Serve { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, spec_draft, .. }) =
             Cli::try_parse_from(["llvq", "serve"]).unwrap().cmd
         else {
             panic!("llvq serve parses as Serve")
         };
-        let asked = llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule };
+        let asked =
+            llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, spec_draft };
         for (b, fused) in [(Backend::Cuda, true), (Backend::Cuda, false), (Backend::Metal, true), (Backend::Metal, false), (Backend::Cpu, false)] {
             let serve = ink_settings(&asked, b).unwrap();
             assert_eq!(serve, llvq_runtime::inkling::InkOptions::default(), "clap gives no default of its own");

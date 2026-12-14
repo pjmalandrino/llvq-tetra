@@ -15,7 +15,11 @@ import sys
 import time
 import urllib.request
 
-EDIT_MAX = 600
+import os
+
+# The edit's cap: 600, or EDIT_MAX from the environment (the uncapped run); ONLY keeps the prompts of one kind.
+EDIT_MAX = int(os.environ.get("EDIT_MAX", "600"))
+ONLY = os.environ.get("ONLY")
 
 
 def chat(host, model, text, n, temp, seed):
@@ -35,6 +39,7 @@ def chat(host, model, text, n, temp, seed):
 
 def run(host, model, prompts_path, rounds, sampled, out):
     prompts = json.load(open(prompts_path))["prompts"]
+    prompts = [p for p in prompts if ONLY is None or p["kind"] == ONLY]
     sets = [("greedy", 0.0)] + ([("t1.0", 1.0)] if sampled else [])
     res = []
     for name, temp in sets:
