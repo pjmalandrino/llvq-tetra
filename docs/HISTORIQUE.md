@@ -2059,3 +2059,24 @@ O13, the number the long-context speed phase took on main the next day.
   LLVQ_XXS it re-quantized attention matrices the file codes and decodes to BF16 at load, a combination never
   measured. A file that codes its attention now reads BF16 unless `--attn-q8 on` is named, and the quad attention
   follows it off; LLVQ_S keeps the int8 default it was measured with.
+
+
+## 2026-12-14. Release v0.1.6 published as Latest; its install test fails one check by the letter; $0.11
+
+- v0.1.6 is tagged on fe02ad24, the merge of PR 68. The workflow `llvq archives` built the five archives (run
+  49283478304), and `llvq -v` reads `llvq version 0.1.6 (fe02ad240ce4)`. The library pins `inkling2:mini` to Hub
+  revision a51a4a90, with the draft head.
+- On an L4, from the release and pulled files, the server loads the draft head and decodes LLVQ_S by the
+  speculative loop by default. Its 6 greedy answers, thinking and content, equal those of `--speculative off`.
+  Read in that install test, one round, not a benchmark: reasoning 66.14 against 44.76 tok/s, code 58.75 against
+  45.13, chat 47.01 against 37.84.
+- The job read 16 correctness checks of 17. `spec-on` wanted exactly one drafter line, and the job loads the file
+  under two names (`llvq run inklingmini-2-tetra`, then requests naming `inkling2:mini`). The log holds two lines,
+  both on the fused path, and no fallback line. The operator made the release Latest with that check failed by the
+  letter. The check now reads one line per load, and the deviation is written beside the stamped prereg
+  (`preregistration-inkling-install-card-v0.1.6-2026-12-14-ECARTS.md`).
+- On 8 vCPU of an EPYC 7R13 the CPU archive serves Inkling 2 Mini LLVQ_S, Qwen3 4B and 8B. Every step ran 5 to 6
+  times slower than on the v0.1.5 host, the reading of the weights included, with the CPU kernels unchanged; a
+  busier host is the likely cause, not separated.
+- Cost: L4 $0.10, CPU $0.01. Card spend of the campaign $16.99. Journal:
+  [llvq-release-0.1.6](mesures/llvq-release-0.1.6-2026-12-14.txt).
