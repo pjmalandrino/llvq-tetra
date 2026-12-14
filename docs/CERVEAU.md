@@ -47,7 +47,8 @@ added, and D9 is scoped to greedy answers. D16 and D17 were numbered D9 and D10 
 this file last.
 On 2026-12-13 a sixth L40S job ran the card gate of refactor 2: D18 is added, and the anomaly N11 joins the list.
 On 2026-12-13 a seventh L40S job read two more levers of the verify pass: D19 is added, and D20 is added as refuted.
-99 claims: 18 established, 2 proved, 67 supported, 6 conjecture, 6 refuted.
+On 2026-12-13 a first L4 job fixed the L4's starting point and its kernel census: D21 is added.
+100 claims: 18 established, 2 proved, 68 supported, 6 conjecture, 6 refuted.
 
 This document lists what we believe to be true about quantizing LLMs on the Leech lattice, each belief with its
 standing. It is not the served state ([`ETAT.md`](ETAT.md)), the history ([`HISTORIQUE.md`](HISTORIQUE.md)) or a plan
@@ -1081,6 +1082,20 @@ projection reads two activation buffers where the packed one read one.
   cross-check is missing.
 - Evidence: [inkling-pass](mesures/inkling-pass-2026-12-13.txt), arms s2 over s1.
 - Overturn: the reopening condition of `ETAT.md` §6.
+- Checked: 2026-12-13.
+
+**D21.** On the L4 the speculative gain is bounded by the cost of each row a pass verifies, not by the glue. The glue
+is 28.4 % of the drained one-row step (7.50 of 26.40 ms; 31.0 % of the 24.16 ms wall step), against 37.8 % (49.1 %
+of the wall) on the L40S. A row added to a pass from 4 to 8 rows costs 8.69 ms, 0.360 of the L4's own step (experts
+4.42 ms, attention 2.48 ms of drained census), against 0.193 of the L40S's own step. The served server's gain on
+reasoning is x1.496 on the L4 against x1.84 on the L40S.
+- Standing: supported (*measured*, one L4 job, three rounds for the servers and the rows pass; the cost a row and the
+  shares are *computed* from the medians). Scope: L4 (sm 8.9), code 6ce925f3 (per-ring commit), int8 attention, wide
+  rows, pick on the card, `TUNED` with `copy-gate+head`, contexts 500 and 2,000. The L40S's figures are its own job's
+  (6b1e7ed2, code 1284d582); no ratio is formed across the cards.
+- Evidence: [inkling-l4-base](mesures/inkling-l4-base-2026-12-13.txt), `l4-analysis.txt` of its raw directory.
+- Overturn: an L4 job where a row added from 4 to 8 costs under 0.25 of a step, or where the glue is over 40 % of the
+  drained step, on the same code.
 - Checked: 2026-12-13.
 
 ## M. Memory

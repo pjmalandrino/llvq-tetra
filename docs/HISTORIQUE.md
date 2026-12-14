@@ -1913,3 +1913,17 @@ O13, the number the long-context speed phase took on main the next day.
   V(rows) inside the loop and the cross-check are missing. Two earlier submissions stopped at their preflight
   (deviations E1, E2), $0.03 together. CERVEAU gains D19 and D20.
   Journal: [inkling-pass](mesures/inkling-pass-2026-12-13.txt).
+
+## 2026-12-13. The L4's starting point: the served form and its kernel census; $0.48
+
+- One L4 job (6b1f1d94, code 6ce925f3) fixed the reference later L4 jobs are read against. At temperature 0 the
+  served server decodes 62.23 / 57.13 / 46.54 / 79.04 tok/s on reasoning / code / chat / edit against 41.59 / 41.83 /
+  41.88 / 37.35 for the plain server (x1.496 / x1.366 / x1.111 / x2.119), 30 of 30 answers equal, peaks 9.71 and
+  9.01 GiB. The L4 becomes the reference card for a 16 GB consumer card.
+- Two facts move the kernel plan. On the L4 the glue is 28 % of the one-row step (7.50 of 26.40 ms of drained
+  census), not half as on the L40S. A row added to a pass costs about 8 ms there, 0.36 of the L4's step, mostly in
+  the experts: that bounds the speculative gain at x1.50 on reasoning, against x1.84 on the L40S.
+- Of the prereg's predictions, the plain step, the plain server, the peaks, identity and the T 1.0 ratios held; the
+  reasoning and edit ratios fell below their ranges, and the rows pass was cheaper at 1 row and dearer at 8 than the
+  L40S's shape predicted.
+  Journal: [inkling-l4-base](mesures/inkling-l4-base-2026-12-13.txt).

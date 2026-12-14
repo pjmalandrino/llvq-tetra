@@ -241,3 +241,10 @@ date,seq,card,metric,value,unit,label,config,job_id
 2026-12-13,6,l40s,serve_spec_tok_s_code,106.38,tok/s,measured,served greedy form + fused commit; x1.031 over s0 (103.00),6b1ef82bcc12545d65670109
 2026-12-13,6,l40s,serve_spec_tok_s_chat,99.87,tok/s,measured,served greedy form + fused commit; x1.042 over s0 (95.44),6b1ef82bcc12545d65670109
 2026-12-13,6,l40s,serve_spec_tok_s_edit,200.08,tok/s,measured,served greedy form + fused commit; TypeScript edit; x1.027 over s0 (194.81),6b1ef82bcc12545d65670109
+2026-12-13,7,l4,serve_spec_tok_s_reasoning,62.23,tok/s,measured,served greedy form of code 6ce925f3 (per-ring commit); x1.496 over plain 41.59; 30 of 30 answers equal to plain; L4 reference (inkling-l4-base-2026-12-13),6b1f1d9483f78225c4a36194
+2026-12-13,7,l4,serve_spec_tok_s_code,57.13,tok/s,measured,served greedy form; x1.366 over plain 41.83,6b1f1d9483f78225c4a36194
+2026-12-13,7,l4,serve_spec_tok_s_chat,46.54,tok/s,measured,served greedy form; x1.111 over plain 41.88,6b1f1d9483f78225c4a36194
+2026-12-13,7,l4,serve_spec_tok_s_edit,79.04,tok/s,measured,served greedy form; TypeScript edit; x2.119 over plain 37.35,6b1f1d9483f78225c4a36194
+2026-12-13,7,l4,serve_plain_tok_s_reasoning,41.59,tok/s,measured,plain server (int8 attention); code 41.83 / chat 41.88 / edit 37.35,6b1f1d9483f78225c4a36194
+2026-12-13,7,l4,vram_peak_serve_spec_gib,9.71,GiB,measured,served server; nvidia-smi 250 ms; plain server 9.01,6b1f1d9483f78225c4a36194
+2026-12-13,7,l4,plain_step_ms_p500,24.64,ms,measured,inkrun served form; 63 steps; host issue 8.53 ms; 889 launches; 25.70 ms at 2000,6b1f1d9483f78225c4a36194

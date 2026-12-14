@@ -1,0 +1,65 @@
+llvq: inkling2-mini:job registered from /scratch/inkling/inkling.json
+   /\
+  //\\
+ ///\\\    tetra
+////\\\\
+llvq 0.1.5 (unknown) serving on http://127.0.0.1:11435, backend cuda, store /scratch/inkling/home-s
+chat in the browser: http://127.0.0.1:11435/
+llvq: loading inkling2-mini:job (inkling2, /scratch/inkling/inkling.json) on cuda
+NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC head unit: 36794 bytes, sha256 2d5c4b1fb0e857c4acf308ea867c1d56a089bbcacd3b4eb727a4bdfcba669495
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+NVRTC bias unit: 1207 bytes, sha256 d1bde215ac61e3f39a20be770e805b71f8d81fa16ccaf437677bfdec74f5e845
+NVRTC draft unit: 13977 bytes, sha256 b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+NVRTC attn q8 unit: 17344 bytes, sha256 bd8772a9a3cfa93e0292daf23594555248ef42031c66404f965ba9fbe9ac81a2
+NVRTC glue rows unit: 29693 bytes, sha256 cabd96995b04eb043f0b708f6e1b8696318aeba7ca388e77c1ce65ae4b22fa14
+NVRTC attn rows unit: 24514 bytes, sha256 cc33d1d442a41508779f98bdfb21b861e974bc33bf8145a9696224ce485f53f4
+NVRTC attn rows q8 unit: 29232 bytes, sha256 fbe758b18c64f538dc0a3e152e3052197a0f2351f294118562aa890aeb6081c0
+NVRTC scores rows unit: 5901 bytes, sha256 28bc226f78f879ef773e2a26bf65ca11b02de7d0f693e0afdcb37ea0eb37ac9c
+NVRTC moe rows unit: 130819 bytes, sha256 9ed8812db3371f6d602fb452c4fb2c6313f207c6276b3bb2a8372a7ad0fbbb5c (11 parts)
+NVRTC pick unit: 2204 bytes, sha256 eb09c1d8b88d9a13dca5c14ed3616ed446b98dc0dc68af2fb255b56633ecc695
+llvq: inkling2-mini:job: template: no chat_template.jinja beside the tokenizer; inkchat renders sha256 53a9035f32559457
+llvq: inkling2-mini:job: options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned
+llvq: inkling2-mini:job: attention: int8 g64 (--attn-q8 on, class B), 176 matrices, 0.686 GB on the device, the BF16 rows dropped, decoded sha256 d4cb2bf2096e58ab
+llvq: inkling2-mini:job: tables: embed b7e9979f589a8a84, unembed cb26ce0c6145d35d
+llvq: inkling2-mini:job: experts: a prompt's rows in one launch a step
+llvq: inkling2-mini:job: prompt: pieces of 512 tokens, scores in chunks of 128 rows, sliding slots bounded with a slack of 1024, bias on the card
+llvq: inkling2-mini:job: stack fused, 24 layers resident, glue fused, attention fused+scores
+llvq: inkling2-mini:job: speculative: on for greedy answers and for sampled answers (speculative sampling), drafter 0.636 GB in BF16 on the fused path, auto rule TUNED (5,0.8,0,0,8,0,0,0), sources copy-gate+head, rows kernels wide, greedy picks on the card (sampled answers on the host)
+llvq: inkling2-mini:job: prefix cache: off
+llvq: the cache could not drop the answer, it starts empty again: rollback: slot 0: slot rollback: too deep for a bounded sliding slot: the mark at position 1743 needs keys from position 720, the slot keeps them from 2039 (window 1024, slack 1024, 4142 positions seen)
+llvq: the cache could not drop the answer, it starts empty again: rollback: slot 0: slot rollback: too deep for a bounded sliding slot: the mark at position 1743 needs keys from position 720, the slot keeps them from 2042 (window 1024, slack 1024, 4142 positions seen)
+llvq: the cache could not drop the answer, it starts empty again: rollback: slot 0: slot rollback: too deep for a bounded sliding slot: the mark at position 1743 needs keys from position 720, the slot keeps them from 2039 (window 1024, slack 1024, 4142 positions seen)
+llvq: the cache could not drop the answer, it starts empty again: rollback: slot 0: slot rollback: too deep for a bounded sliding slot: the mark at position 1743 needs keys from position 720, the slot keeps them from 2046 (window 1024, slack 1024, 4142 positions seen)
+llvq: speculative sampling: 200 tokens in 94 passes (2.128 a pass), 152 drafts verified, 105 accepted, copies 0 of 0, mean ln p -0.94040 over 199 tokens, 4.172 s
+llvq: speculative sampling: 200 tokens in 116 passes (1.724 a pass), 146 drafts verified, 83 accepted, copies 0 of 0, mean ln p -1.51186 over 199 tokens, 4.640 s
+llvq: speculative sampling: 200 tokens in 115 passes (1.739 a pass), 148 drafts verified, 84 accepted, copies 0 of 0, mean ln p -1.27472 over 199 tokens, 4.635 s
+llvq: speculative sampling: 200 tokens in 95 passes (2.105 a pass), 145 drafts verified, 105 accepted, copies 0 of 0, mean ln p -1.09645 over 199 tokens, 4.092 s
+llvq: speculative sampling: 200 tokens in 86 passes (2.326 a pass), 167 drafts verified, 114 accepted, copies 0 of 0, mean ln p -0.79237 over 199 tokens, 4.108 s
+llvq: speculative sampling: 200 tokens in 81 passes (2.469 a pass), 154 drafts verified, 118 accepted, copies 0 of 0, mean ln p -0.44124 over 199 tokens, 3.848 s
+llvq: speculative sampling: 600 tokens in 214 passes (2.804 a pass), 506 drafts verified, 386 accepted, copies 167 of 225, mean ln p -0.58835 over 599 tokens, 11.335 s
+llvq: speculative sampling: 200 tokens in 105 passes (1.905 a pass), 146 drafts verified, 94 accepted, copies 0 of 0, mean ln p -1.43714 over 199 tokens, 4.392 s
+llvq: speculative sampling: 200 tokens in 123 passes (1.626 a pass), 142 drafts verified, 77 accepted, copies 0 of 0, mean ln p -1.44140 over 199 tokens, 4.780 s
+llvq: speculative sampling: 200 tokens in 100 passes (2.000 a pass), 152 drafts verified, 100 accepted, copies 0 of 0, mean ln p -0.84248 over 199 tokens, 4.318 s
+llvq: speculative sampling: 200 tokens in 84 passes (2.381 a pass), 152 drafts verified, 115 accepted, copies 0 of 0, mean ln p -0.55071 over 199 tokens, 3.891 s
+llvq: speculative sampling: 200 tokens in 80 passes (2.500 a pass), 167 drafts verified, 120 accepted, copies 0 of 0, mean ln p -0.37140 over 199 tokens, 3.989 s
+llvq: speculative sampling: 200 tokens in 66 passes (3.030 a pass), 161 drafts verified, 133 accepted, copies 0 of 0, mean ln p -0.33415 over 199 tokens, 3.519 s
+llvq: speculative sampling: 600 tokens in 136 passes (4.412 a pass), 499 drafts verified, 464 accepted, copies 280 of 280, mean ln p -0.10883 over 599 tokens, 9.105 s
+llvq: speculative sampling: 200 tokens in 107 passes (1.869 a pass), 154 drafts verified, 94 accepted, copies 0 of 0, mean ln p -0.86228 over 199 tokens, 4.504 s
+llvq: speculative sampling: 200 tokens in 119 passes (1.681 a pass), 155 drafts verified, 80 accepted, copies 0 of 0, mean ln p -1.29058 over 199 tokens, 4.803 s
+llvq: speculative sampling: 200 tokens in 104 passes (1.923 a pass), 155 drafts verified, 96 accepted, copies 0 of 0, mean ln p -0.70648 over 199 tokens, 4.454 s
+llvq: speculative sampling: 200 tokens in 97 passes (2.062 a pass), 138 drafts verified, 102 accepted, copies 0 of 0, mean ln p -0.82655 over 199 tokens, 4.066 s
+llvq: speculative sampling: 200 tokens in 63 passes (3.175 a pass), 164 drafts verified, 138 accepted, copies 0 of 0, mean ln p -0.13315 over 199 tokens, 3.524 s
+llvq: speculative sampling: 200 tokens in 70 passes (2.857 a pass), 160 drafts verified, 129 accepted, copies 0 of 0, mean ln p -0.36701 over 199 tokens, 3.637 s
+llvq: speculative sampling: 600 tokens in 173 passes (3.468 a pass), 479 drafts verified, 426 accepted, copies 209 of 209, mean ln p -0.37361 over 599 tokens, 10.077 s
+llvq: speculative sampling: 200 tokens in 95 passes (2.105 a pass), 154 drafts verified, 104 accepted, copies 0 of 0, mean ln p -1.01649 over 199 tokens, 4.217 s
+llvq: speculative sampling: 200 tokens in 107 passes (1.869 a pass), 149 drafts verified, 93 accepted, copies 0 of 0, mean ln p -1.42484 over 199 tokens, 4.448 s
+llvq: speculative sampling: 200 tokens in 83 passes (2.410 a pass), 150 drafts verified, 117 accepted, copies 0 of 0, mean ln p -0.42109 over 199 tokens, 3.862 s
+llvq: speculative sampling: 200 tokens in 81 passes (2.469 a pass), 151 drafts verified, 120 accepted, copies 0 of 0, mean ln p -0.42343 over 199 tokens, 3.807 s
+llvq: speculative sampling: 200 tokens in 54 passes (3.704 a pass), 155 drafts verified, 145 accepted, copies 0 of 0, mean ln p -0.21184 over 199 tokens, 3.168 s
+llvq: speculative sampling: 200 tokens in 65 passes (3.077 a pass), 163 drafts verified, 135 accepted, copies 0 of 0, mean ln p -0.32703 over 199 tokens, 3.523 s
+llvq: speculative sampling: 600 tokens in 177 passes (3.390 a pass), 484 drafts verified, 423 accepted, copies 193 of 193, mean ln p -0.38635 over 599 tokens, 10.222 s

@@ -99,6 +99,13 @@ The lab rules: the rule, then the incident that taught it. Templates are in `doc
 - **An instrument proves it discriminates before it returns 0.** Paid on 2026-08-26: `grep` on a `.ots` returns 0 on
   an anchored file and on a pending one.
 - **Count `test result:` lines; never cut a test log with `head`.**
+- **A gate does not run in a target directory shared across worktrees, and it names a marker of the code it ran.**
+  Workspace crates get the same unit hash in every worktree, and cargo calls a unit fresh when this tree's sources are
+  older than the last build from any tree. A shared target can therefore hand a gate another branch's binary. The
+  marker is a test name or an option the branch added, read in the test output, the usage or `--check-args`. Paid on
+  2026-12-13: an `inkrun` built from one worktree finished without compiling and lacked that branch's options. Where a
+  private target is out of reach, touch the workspace crates' roots before each cargo command, and still name the
+  marker.
 
 ## 5. Keeping the outputs
 

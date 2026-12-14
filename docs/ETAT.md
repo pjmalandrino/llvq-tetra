@@ -74,7 +74,14 @@ All three sizes share one setting: layout `tetra48`, `LLVQ_EMBED=q4`, `LLVQ_ROT_
   x1.142 / x1.044 / x2.006). Its peak is 9.73 GiB against 9.07 (*measured*, 3 rounds, ratios formed round by round,
   [inkling-sampling](mesures/inkling-sampling-2026-12-13.txt)). The local file's `"drafter": "dflash2"` selects
   DFlash2 instead: 111.30 / 96.05 / 82.63 / 130.39 at T 1.0 (x1.466 / x1.256 / x1.084 / x1.815) and 120.60 / 94.32 /
-  86.85 / 147.45 at T 0.7 (x1.572 / x1.227 / x1.130 / x2.040), for 0.47 GiB more (10.20 GiB). `inkrun` and
+  86.85 / 147.45 at T 0.7 (x1.572 / x1.227 / x1.130 / x2.040), for 0.47 GiB more (10.20 GiB). The L4 (24 GB, sm 8.9)
+  is the reference card for a 16 GB consumer card from 2026-12-13: there the served server decodes at temperature 0
+  reasoning at 62.23 tok/s against 41.59 plain (x1.496), code 57.13 against 41.83 (x1.366), chat 46.54 against 41.88
+  (x1.111) and the edit 79.04 against 37.35 (x2.119), 30 of 30 answers equal, peak 9.71 GiB against 9.01 (*measured*,
+  3 rounds, ratios formed round by round, code 6ce925f3, before the fused commit was served,
+  [inkling-l4-base](mesures/inkling-l4-base-2026-12-13.txt)). On the L4 the glue is 28 % of the one-row step and a row
+  added to a pass costs 0.36 of a step, against 0.19 on the L40S: its speculative gain is bounded by the experts and
+  attention of each row. `inkrun` and
   `inkspec` reach the same loop through `llvq_llm::decode`, the one engine every backend shares; `inkrun` keeps the
   greedy pick on the host unless `--device-pick on`. Every CUDA `inkrun` speculative figure before 2026-12-13 was read
   on the checkpoint's BF16 embedding, not the served int4 table, so it is not the served model's
