@@ -95,6 +95,76 @@ which Metal refuses. The MLX prototype decodes 93.9 (*measured*, [metal-nuit](me
 and the PR go together, from a fork; the drafts are in `upstream/transformers-llvq-tetra/`
 ([`plan-transformers.md`](plan-transformers.md)).
 
+### 2.10 Inkling 2 Mini throughput on CUDA, after the speculative server
+
+The speculative server decodes the plain server's answers x1.210 to x2.644 faster on an L40S, on the wide rows
+kernels with the greedy pick on the card, over the int8 attention, on by default on CUDA on this branch (*measured*,
+[inkling-rows](mesures/inkling-rows-2026-12-13.txt); [`ETAT.md`](ETAT.md) §2, and §5 where keeping the int8 default
+is open). The leads below remain, each off by default until its gate passes. The costs are *estimated* from the
+jobs of 2026-12-13, about 29 minutes billed for $0.87 on an L40S, and from the leads' study (`docs/archive/runtime-optimisation-2026-12-12.md`).
+
+- **The fused commit.** A verify pass commits its kept rows in 192 small launches, about 0.6 ms a pass (*estimated*,
+  prereg of [inkling-rows](mesures/inkling-rows-2026-12-13.txt)); one kernel would do it. **Gate**: the commit check
+  bit identical at every row count, then a server A/B with no kind under x0.99 and two at x1.01 or more. **Cost**: a
+  day of code, one L40S job under $1.
+- **The pack kernels of the rows pass.** `attn-dense-pack-rows` and `attn-dense-pack-gate-rows` take 0.67 to 0.68 ms
+  of a 1- or 2-row pass in the kernel census of the same journal (*measured* under per-kernel events). **Gate** and
+  **cost**: as the fused commit, in the same job.
+- **A stopping rule on another signal than a threshold.** The auto rule stops drafting at a draft under 0.8
+  calibrated probability; pricing a plain step better did not pay served (D12), and DFlash2 lost to the same rule
+  (D9). **Gate**: a replay by `ops/inkling/spec_sim.py` on a trace with the drafter's probabilities that moves two
+  kinds by x1.02 or more, then a server A/B of two servers an arm. **Cost**: $0 for the replay, one L40S job under $1.
+- **16-row passes for edits.** A pass holds at most 8 rows today, so a copy of the prompt verifies at most 7 drafts
+  however long the copied run is. **Gate**: the rows kernels at 16 rows bit identical to the one-row reference, then the edit served x1.05 or
+  more with no other kind under x0.99. **Cost**: one to two days of code, one L40S job under $1.
+- **The server's excess a pass.** The code gap between the server and `inkrun` is mostly another text, because
+  `inkrun` read the BF16 embedding (CERVEAU D17); the rest is at most 1.36 ms a pass of the server's own, not
+  attributed. **Gate**: one `inkrun` run in the served form (`card_inkrun_served`) whose plain tokens equal the
+  plain server's, then the server's ratio against that run's names the excess a pass. **Cost**: about $0.30 on one
+  card (*estimated*, [N10 journal](mesures/inkling-n10-server-vs-inkrun-2026-12-13.txt)).
+- **The prefix cache on CUDA** (lead 5 of the study). Off on CUDA, where it has not run. **Gate**: cold, saved and
+  loaded reads give the same answer, as on the Mac, and the first token after a long static block falls; then the
+  default on CUDA is the operator's word. **Cost**: half a day of code, one L4 job of about $0.15 (*estimated*).
+- **The drafter's O(context) copies** (lead 9). Two copies of the drafter's cache a pass, 25.4 MB at 2,000 positions.
+  **Gate**: the drafter's own bits equal the old path's, the tokens equal, and the auto loop x1.01 or more at a long
+  prompt. **Cost**: one day of code, one L4 job of about $0.15 (*estimated*).
+- **Speculative sampling, what remains.** Sampled answers go through the loop since the job of
+  [inkling-sampling](mesures/inkling-sampling-2026-12-13.txt): x1.044 to x2.006 over one step a token with the head,
+  but x0.67 to x0.94 of the greedy server, from fewer tokens a pass and a pass 0.7 ms dearer plus 1.68 ms a head
+  draft (*computed*, same journal).
+  - Acceptance on the device. Done in part by job 6b1f0229 ([inkling-headq](mesures/inkling-headq-2026-12-13.txt)):
+    the head's q on the card x1.067 to x1.144 (proposed, the operator decides), the rows' p on the card x0.994 to
+    x1.034 (off). Next: no row of logits back to the host, the residual and the final draw on the card, behind a lever
+    off by default, with its L4 job prepared and not launched (`ops/jobs/inkling-sampled2.sh`). **Gate**: its prereg;
+    the timed phases bound what is left at 1.6 to 1.7 ms a pass over greedy, about x1.07 to x1.09 at most
+    (*estimated*, D25). **Cost**: one L4 job of about $0.60 (*estimated*).
+  - `top_k` and the repetition and presence penalties, applied to p and q alike. **Gate**: the engine's
+    distribution tests at each setting. **Cost**: a day of code, $0.
+  - A stopping rule fitted for sampling: TUNED was calibrated on greedy text, and the sampled head keeps 0.58 to 0.80
+    of its drafts on reasoning, code and chat. **Gate**: as the stopping-rule lead above, on sampled traces.
+  - More prompts and seeds, which the drafter decision of `ETAT.md` §5 needs: only code at T 0.7 separates DFlash2
+    from the head. **Cost**: one L40S job under $1 (*estimated*).
+
+### 2.11 Windows
+
+Stage 1 is done: the code builds for Windows on paper, and nothing has run there. The CUDA gate is a cfg,
+`llvq_cuda`, instead of `target_os = "linux"`; the system calls live in `llvq-platform`; the workspace, the CUDA half
+included, type-checks for `x86_64-pc-windows-msvc` with zero clippy warnings; CI gained a `windows-latest` job and a
+Windows type-check, neither run yet. The server refuses weights the card cannot hold before Windows spills them to
+system memory, and opts out of power throttling ([`windows.md`](windows.md),
+[journal](mesures/windows-stage1-2026-12-13.txt)).
+
+| stage | content | gate | needs a Windows PC |
+|---|---|---|---|
+| 0 | WSL2 with the Linux archive ([`windows.md`](windows.md) §2) | `install.sh` passes, the 4B gives the Linux tokens | yes |
+| 1 | `llvq_cuda` cfg, `llvq-platform`, CI, the Windows behaviours | type-checks for Windows, Linux and Mac unchanged; done 2026-12-13, the CI jobs' first run pending | no |
+| 2 | native CUDA build, DLLs beside the exe, `oracle`, bit identity against Linux | the checklist of [`windows.md`](windows.md) §5, steps 2 to 7 | yes, sm_89 |
+| 3 | speed against Linux on the same card, WDDM launch cost, spill, throttling | a prereg; steps 8 to 11 | yes |
+| 4 | the zip, `install.ps1`, scoop and winget, signing | step 12 on a clean VM | yes |
+
+**Cost**: $0 on the operator's own PC; under $20 of rented GPU time otherwise (*estimated*, study §6). Stage 3 may
+show that WDDM launches need CUDA Graphs, which hard rule 3 keeps out of the core: that is an operator decision.
+
 ## 3. Debt
 
 - `[workspace.lints.rust] unsafe_code = "forbid"` on the five core crates. `#![forbid]` in a `lib.rs` does not cover
@@ -143,3 +213,5 @@ and the PR go together, from a fork; the drafts are in `upstream/transformers-ll
 | the next venue for paper 2 | preprint only |
 | a harder reasoning test, about $3 to $5 at 4B | not done |
 | `ots upgrade` after each new stamp | stamps sit un-upgraded |
+| publishing the speculative server's form (wide rows, pick on the card) on `main` and the Hub | served on its branch only |
+| the drafter of sampled answers: the head, DFlash2, or one per request by temperature | the head |

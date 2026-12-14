@@ -353,17 +353,34 @@ fn top8_case(glue: &Glue, dev: &Device, name: &str, logits: &[f32], bias: &[f32]
 
 #[test]
 fn top8_matches_route_with_ties() -> Result<()> {
+    use llvq_llm::inkling::layers::phases::set_switches;
     let dev = metal();
     let glue = Glue::new(&dev)?;
+    // The served kernel, then lever top8_par (night of 2026-12-11) against the same reference.
+    for flip in [false, true] {
+        set_switches(&if flip {
+            vec!["flip_top8_par".to_string()]
+        } else {
+            vec![]
+        });
+        let r = top8_all(&glue, &dev);
+        set_switches(&[]);
+        r?;
+    }
+    Ok(())
+}
+
+fn top8_all(glue: &Glue, dev: &Device) -> Result<()> {
+    let (glue, dev) = (glue, dev.clone());
     let e = 128;
     let ulp = 2f32.powi(-24); // one float in [0.5, 1)
     let mut r = Rng(0x7041);
     // random, real shape
     let lg: Vec<f32> = (0..e).map(|_| r.normal()).collect();
     let bs: Vec<f32> = (0..e).map(|_| 0.05 * r.normal()).collect();
-    top8_case(&glue, &dev, "random", &lg, &bs, 8)?;
+    top8_case(glue, &dev, "random", &lg, &bs, 8)?;
     // all equal: the 8 lowest indices, margin 0
-    top8_case(&glue, &dev, "all-equal", &vec![0.0; e], &vec![0.0; e], 8)?;
+    top8_case(glue, &dev, "all-equal", &vec![0.0; e], &vec![0.0; e], 8)?;
     // sigmoid(0) = 0.5, so sel = 0.5 + m * ulp exactly: values one float apart.
     // A tie across the 8th and 9th places, at shuffled indices.
     let mut m = vec![0i32; e];
@@ -371,7 +388,7 @@ fn top8_matches_route_with_ties() -> Result<()> {
         *mi = (i as i32 * 37) % 23 - 11; // many repeated levels
     }
     let bias: Vec<f32> = m.iter().map(|&mi| mi as f32 * ulp).collect();
-    top8_case(&glue, &dev, "levels-one-ulp", &vec![0.0; e], &bias, 8)?;
+    top8_case(glue, &dev, "levels-one-ulp", &vec![0.0; e], &bias, 8)?;
     // exactly 7 above, then 3 tied at the boundary, the rest one ulp below
     let mut bias = vec![-ulp; e];
     for i in [100, 3, 57, 77, 12, 90, 64] {
@@ -380,7 +397,7 @@ fn top8_matches_route_with_ties() -> Result<()> {
     for i in [101, 5, 40] {
         bias[i] = 0.0;
     }
-    top8_case(&glue, &dev, "boundary-tie", &vec![0.0; e], &bias, 8)?;
+    top8_case(glue, &dev, "boundary-tie", &vec![0.0; e], &bias, 8)?;
     // the 8th and 9th one float apart, the 9th at a lower index
     let mut bias = vec![-4.0 * ulp; e];
     for i in [120, 110, 100, 90, 80, 70, 60] {
@@ -388,19 +405,19 @@ fn top8_matches_route_with_ties() -> Result<()> {
     }
     bias[50] = ulp;
     bias[2] = 0.0;
-    top8_case(&glue, &dev, "one-ulp-boundary", &vec![0.0; e], &bias, 8)?;
+    top8_case(glue, &dev, "one-ulp-boundary", &vec![0.0; e], &bias, 8)?;
     // negative selection values, and an exact zero (0.5 + -0.5)
     let mut bias: Vec<f32> = (0..e).map(|i| -1.0 - (i % 5) as f32 * 2f32.powi(-23)).collect();
     bias[9] = -0.5;
-    top8_case(&glue, &dev, "negative-and-zero", &vec![0.0; e], &bias, 8)?;
+    top8_case(glue, &dev, "negative-and-zero", &vec![0.0; e], &bias, 8)?;
     // distinct scores whose sums tie after the bias
     let lg: Vec<f32> = (0..e).map(|i| (i % 16) as f32 * 0.125 - 1.0).collect();
     let bs: Vec<f32> = (0..e).map(|i| -((i % 16) as f32) * 0.01).collect();
-    top8_case(&glue, &dev, "score-bias-mix", &lg, &bs, 8)?;
+    top8_case(glue, &dev, "score-bias-mix", &lg, &bs, 8)?;
     // tiny config: 2 of 8
     let lg: Vec<f32> = (0..8).map(|_| r.normal()).collect();
-    top8_case(&glue, &dev, "tiny", &lg, &[0.0; 8], 2)?;
-    top8_case(&glue, &dev, "tiny-tie", &[0.0; 8], &[0.0, ulp, 0.0, ulp, 0.0, 0.0, ulp, 0.0], 2)?;
+    top8_case(glue, &dev, "tiny", &lg, &[0.0; 8], 2)?;
+    top8_case(glue, &dev, "tiny-tie", &[0.0; 8], &[0.0, ulp, 0.0, ulp, 0.0, 0.0, ulp, 0.0], 2)?;
     Ok(())
 }
 
@@ -550,11 +567,29 @@ fn pre_gate_split_is_bit_exact() -> Result<()> {
         for (name, v) in pre_cases(d) {
             let g = v.to(&dev);
             let one = glue.pre_with(&g.pre_inputs(), false)?;
-            let split = glue.pre_with(&g.pre_inputs(), true)?;
-            assert_eq!(split.dims(), one.dims(), "h {} {name}: outputs", d.h);
-            assert!(host(&one).iter().any(|x| *x != 0.0), "h {} {name}: zeros would pass", d.h);
-            let (same, n, gap) = compare(&split, &one);
-            assert_eq!(same, n, "h {} {name}: the split gates differ by {gap:e}", d.h);
+            assert!(
+                host(&one).iter().any(|x| *x != 0.0),
+                "h {} {name}: zeros would pass",
+                d.h
+            );
+            // The served split launches, then lever glue_unroll (night of 2026-12-11).
+            for unroll in [false, true] {
+                llvq_llm::inkling::layers::phases::set_switches(&if unroll {
+                    vec!["flip_glue_unroll".to_string()]
+                } else {
+                    vec![]
+                });
+                let split = glue.pre_with(&g.pre_inputs(), true);
+                llvq_llm::inkling::layers::phases::set_switches(&[]);
+                let split = split?;
+                assert_eq!(split.dims(), one.dims(), "h {} {name}: outputs", d.h);
+                let (same, n, gap) = compare(&split, &one);
+                assert_eq!(
+                    same, n,
+                    "h {} {name}: the split gates (unroll {unroll}) differ by {gap:e}",
+                    d.h
+                );
+            }
             with_gates += g.pre_inputs().gates.is_some() as usize;
         }
         assert!(with_gates >= 2, "h {}: {with_gates} cases carry message gates", d.h);
@@ -581,23 +616,119 @@ fn router_split_is_bit_exact() -> Result<()> {
         ];
         for (name, v) in cases {
             let g = v.to(&dev);
-            let mut ring_a = ConvRing::new(&dev, d.k, d.h, g.conv_attn_state.as_ref())?;
-            let mut ring_b = ConvRing::new(&dev, d.k, d.h, g.conv_attn_state.as_ref())?;
-            let one = glue.post_attn_with(&g.post_attn_inputs(), &mut ring_a, false)?;
-            let split = glue.post_attn_with(&g.post_attn_inputs(), &mut ring_b, true)?;
-            assert_eq!(split.scores.dims(), &[d.experts], "{name}: scores");
-            assert!(host(&one.scores).iter().any(|x| *x != 0.0 && *x != 0.5), "{name}: flat scores would pass");
-            for (what, a, b) in [
-                ("scores", &split.scores, &one.scores),
-                ("residual", &split.residual, &one.residual),
-                ("normed input", &split.xn, &one.xn),
-                ("ring", &ring_b.state(&glue, &g.h)?, &ring_a.state(&glue, &g.h)?),
-            ] {
-                let (same, n, gap) = compare(a, b);
-                assert_eq!(same, n, "h {} {name}: {what} differ by {gap:e}", d.h);
+            for unroll in [false, true] {
+                let mut ring_a = ConvRing::new(&dev, d.k, d.h, g.conv_attn_state.as_ref())?;
+                let mut ring_b = ConvRing::new(&dev, d.k, d.h, g.conv_attn_state.as_ref())?;
+                let one = glue.post_attn_with(&g.post_attn_inputs(), &mut ring_a, false)?;
+                // The served split launches, then lever glue_unroll (night of 2026-12-11).
+                llvq_llm::inkling::layers::phases::set_switches(&if unroll {
+                    vec!["flip_glue_unroll".to_string()]
+                } else {
+                    vec![]
+                });
+                let split = glue.post_attn_with(&g.post_attn_inputs(), &mut ring_b, true);
+                llvq_llm::inkling::layers::phases::set_switches(&[]);
+                let split = split?;
+                assert_eq!(split.scores.dims(), &[d.experts], "{name}: scores");
+                assert!(
+                    host(&one.scores).iter().any(|x| *x != 0.0 && *x != 0.5),
+                    "{name}: flat scores would pass"
+                );
+                for (what, a, b) in [
+                    ("scores", &split.scores, &one.scores),
+                    ("residual", &split.residual, &one.residual),
+                    ("normed input", &split.xn, &one.xn),
+                    (
+                        "ring",
+                        &ring_b.state(&glue, &g.h)?,
+                        &ring_a.state(&glue, &g.h)?,
+                    ),
+                ] {
+                    let (same, n, gap) = compare(a, b);
+                    assert_eq!(
+                        same, n,
+                        "h {} {name}: {what} (unroll {unroll}) differ by {gap:e}",
+                        d.h
+                    );
+                }
             }
         }
     }
+    Ok(())
+}
+
+/// Lever `bar_merged` (prereg `inkling-mac-nuit-2026-12-11`): `pre`, `messages` and `post_attn` with the block
+/// residual's sums of every source taken in one pass and one reduction, against the served kernels. Every output
+/// bit for bit, on every kind of visit, gates split and not, 0 to 6 states, at the real and the tiny widths.
+#[test]
+fn bar_merged_is_bit_exact() -> Result<()> {
+    use llvq_llm::inkling::layers::phases::set_switches;
+    let flip = |on: bool| set_switches(&if on { vec!["flip_bar_merged".to_string()] } else { vec![] });
+    let dev = metal();
+    let glue = Glue::new(&dev)?;
+    let mut checked = 0usize;
+    for d in [REAL, TINY] {
+        for (name, v) in pre_cases(d) {
+            let g = v.to(&dev);
+            for split in [false, true] {
+                flip(false);
+                let a = glue.pre_with(&g.pre_inputs(), split)?;
+                flip(true);
+                let b = glue.pre_with(&g.pre_inputs(), split)?;
+                flip(false);
+                assert!(host(&a).iter().any(|x| *x != 0.0), "h {} {name}: zeros would pass", d.h);
+                let (same, n, gap) = compare(&b, &a);
+                assert_eq!(same, n, "h {} pre {name} split {split}: merged differs by {gap:e}", d.h);
+                checked += 1;
+            }
+        }
+        for (case, n_states) in [0usize, 1, 3, 6].into_iter().enumerate() {
+            let mut rng = Rng(0x4241_5200 ^ ((d.h as u64) << 8) ^ case as u64);
+            let queries = mv(&rng.t(&[4, d.h], 0.0, 1.0), &dev);
+            let states: Vec<Tensor> = (0..n_states).map(|i| mv(&rng.t(&[1, d.h], 0.0, 0.5 + i as f32), &dev)).collect();
+            let partial = mv(&rng.t(&[1, d.h], 0.1, 2.0), &dev);
+            flip(false);
+            let a = glue.messages(&queries, &states, &partial)?;
+            flip(true);
+            let b = glue.messages(&queries, &states, &partial)?;
+            flip(false);
+            let (same, n, gap) = compare(&b, &a);
+            assert_eq!(same, n, "h {} messages states {n_states}: merged differs by {gap:e}", d.h);
+            checked += 1;
+        }
+        let s = d.h as u64;
+        let cases = [
+            ("sliding", Visit::new(s ^ 41, d, true, true, false, 2, false, true)),
+            ("boundary", Visit::new(s ^ 42, d, true, true, false, 2, true, true)),
+            ("boundary no state", Visit::new(s ^ 43, d, true, true, false, 0, true, false)),
+            ("full msgs", Visit::new(s ^ 44, d, false, true, true, 3, false, true)),
+            ("full msgs boundary", Visit::new(s ^ 45, d, false, true, true, 3, true, true)),
+            ("sliding six states", Visit::new(s ^ 46, d, true, true, true, 6, false, true)),
+        ];
+        for (name, v) in cases {
+            let g = v.to(&dev);
+            for split in [false, true] {
+                let mut ring_a = ConvRing::new(&dev, d.k, d.h, g.conv_attn_state.as_ref())?;
+                let mut ring_b = ConvRing::new(&dev, d.k, d.h, g.conv_attn_state.as_ref())?;
+                flip(false);
+                let a = glue.post_attn_with(&g.post_attn_inputs(), &mut ring_a, split)?;
+                flip(true);
+                let b = glue.post_attn_with(&g.post_attn_inputs(), &mut ring_b, split)?;
+                flip(false);
+                for (what, x, y) in [
+                    ("scores", &b.scores, &a.scores),
+                    ("residual", &b.residual, &a.residual),
+                    ("normed input", &b.xn, &a.xn),
+                    ("ring", &ring_b.state(&glue, &g.h)?, &ring_a.state(&glue, &g.h)?),
+                ] {
+                    let (same, n, gap) = compare(x, y);
+                    assert_eq!(same, n, "h {} post_attn {name} split {split}: {what} differ by {gap:e}", d.h);
+                }
+                checked += 1;
+            }
+        }
+    }
+    assert_eq!(checked, 2 * (10 + 4 + 12), "cases run");
     Ok(())
 }
 
@@ -681,6 +812,72 @@ fn glue_timing() -> Result<()> {
                 1e3 * t[0],
                 1e3 * t[t.len() - 1],
                 1e6 * t[t.len() / 2] / visits as f64
+            );
+        }
+    }
+    Ok(())
+}
+
+/// Night of 2026-12-11: each glue launch group of a visit timed alone, 400 chained calls, 7 rounds, the real width,
+/// with and without messages. `pre` and `post_attn` are the served split forms (their gate and router launches
+/// included); the bytes each reads are printed beside, to say what is byte bound and what is a latency chain.
+#[test]
+#[ignore = "timing; run by name under the guard"]
+fn glue_launch_bench() -> Result<()> {
+    let dev = metal();
+    let glue = Glue::new(&dev)?;
+    let d = REAL;
+    let reps = 400usize;
+    let median = |mut v: Vec<f64>| {
+        v.sort_by(f64::total_cmp);
+        v[v.len() / 2]
+    };
+    for (name, v) in [
+        (
+            "full, messages",
+            Visit::new(22, d, false, true, true, 3, false, true),
+        ),
+        (
+            "sliding, no messages",
+            Visit::new(21, d, true, true, false, 2, false, true),
+        ),
+    ] {
+        let g = v.to(&dev);
+        let mut ra = ConvRing::new(&dev, d.k, d.h, g.conv_attn_state.as_ref())?;
+        let mut rm = ConvRing::new(&dev, d.k, d.h, g.conv_mlp_state.as_ref())?;
+        let p0 = glue.post_attn(&g.post_attn_inputs(), &mut ra)?;
+        let mut t: [Vec<f64>; 4] = Default::default();
+        for _ in 0..7 {
+            for (i, ti) in t.iter_mut().enumerate() {
+                dev.synchronize()?;
+                let t0 = std::time::Instant::now();
+                let mut last = None;
+                for _ in 0..reps {
+                    last = Some(match i {
+                        0 => glue.pre(&g.pre_inputs())?,
+                        1 => glue.post_attn(&g.post_attn_inputs(), &mut ra)?.xn,
+                        2 => glue.top8(&p0.scores, &g.router_b, d.top_k, 8.0)?.ids,
+                        _ => glue.post_mlp(&g.moe, &p0.residual, &g.conv_mlp_w, &mut rm)?,
+                    });
+                }
+                let _ = host(&last.expect("a call"));
+                dev.synchronize()?;
+                ti.push(1e6 * t0.elapsed().as_secs_f64() / reps as f64);
+            }
+        }
+        for (i, launch) in [
+            "pre (split gates)",
+            "post_attn (split gates, router)",
+            "top8",
+            "post_mlp",
+        ]
+        .iter()
+        .enumerate()
+        {
+            println!(
+                "glue {name} / {launch}: {:.2} us a call, rounds {:.2?}",
+                median(t[i].clone()),
+                t[i]
             );
         }
     }

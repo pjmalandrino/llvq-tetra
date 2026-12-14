@@ -1,0 +1,24 @@
+W1213 07:43:37.549000 46434 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+{"seed": 0, "context": 37, "max_rel_diff": 1.949306533788331e-05, "ref_path": [197044, 30981, 11, 16, 11, 220, 16], "my_path_before": [197044, 30981, 11, 16, 11, 220, 16], "my_path_after": [197044, 30981, 150022, 220, 16, 25, 6444], "path_equal": true}
+{"seed": 1, "context": 120, "max_rel_diff": 2.6047286155517213e-05, "ref_path": [149973, 120419, 68027, 198, 220, 200010, 32088], "my_path_before": [149973, 120419, 68027, 198, 220, 200010, 32088], "my_path_after": [149973, 120419, 68027, 198, 220, 200010, 32088], "path_equal": true}
+{"seed": 2, "context": 300, "max_rel_diff": 7.934789755381644e-05, "ref_path": [100723, 60416, 12, 173071, 153843, 149957, 16], "my_path_before": [100723, 60416, 12, 173071, 153843, 149957, 16], "my_path_after": [100723, 60416, 12, 173071, 153843, 149957, 16], "path_equal": true}
+{"seed": 3, "context": 64, "max_rel_diff": 1.49431461977656e-05, "ref_path": [187923, 169767, 13, 200010, 13, 151860, 197018], "my_path_before": [187923, 169767, 13, 200010, 13, 151860, 197018], "my_path_after": [187923, 169767, 13, 200010, 13, 179027, 8], "path_equal": true}
+C2 PASS
+       24.08 real        19.80 user         1.75 sys
+          8471085056  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              653860  page reclaims
+                  60  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                  39  messages sent
+                  41  messages received
+                   1  signals received
+                3039  voluntary context switches
+               17080  involuntary context switches
+           236551494  instructions retired
+           126655945  cycles elapsed
+            75645528  peak memory footprint

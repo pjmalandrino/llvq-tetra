@@ -1,0 +1,80 @@
+round 0 math gsm8k-test-0000 k0: 200 tokens, 28.6 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0000 k3: 200 tokens, 31.6 tok/s, 64 passes, accepted 138/192, draft 0.60 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0000 k5: 200 tokens, 30.0 tok/s, 49 passes, accepted 155/245, draft 0.61 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0000 k7: 200 tokens, 25.5 tok/s, 45 passes, accepted 160/315, draft 0.70 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0000 k1000: 200 tokens, 28.6 tok/s, 99 passes, accepted 100/173, draft 0.43 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0001 k0: 198 tokens, 28.4 tok/s, 198 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0001 k3: 198 tokens, 29.1 tok/s, 70 passes, accepted 129/210, draft 0.64 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0001 k5: 198 tokens, 24.5 tok/s, 60 passes, accepted 140/300, draft 0.71 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0001 k7: 198 tokens, 19.4 tok/s, 57 passes, accepted 144/399, draft 0.86 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0001 k1000: 198 tokens, 25.7 tok/s, 130 passes, accepted 68/148, draft 0.40 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0002 k0: 200 tokens, 28.6 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0002 k3: 200 tokens, 24.0 tok/s, 75 passes, accepted 127/225, draft 0.75 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0002 k5: 200 tokens, 19.8 tok/s, 64 passes, accepted 138/320, draft 0.88 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0002 k7: 200 tokens, 16.3 tok/s, 59 passes, accepted 143/413, draft 1.05 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0002 k1000: 200 tokens, 22.4 tok/s, 124 passes, accepted 78/173, draft 0.58 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-00 k0: 200 tokens, 27.8 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-00 k3: 200 tokens, 25.5 tok/s, 68 passes, accepted 132/204, draft 0.70 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-00 k5: 200 tokens, 20.4 tok/s, 60 passes, accepted 140/300, draft 0.84 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-00 k7: 200 tokens, 16.7 tok/s, 56 passes, accepted 144/392, draft 1.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-00 k1000: 200 tokens, 26.5 tok/s, 107 passes, accepted 92/139, draft 0.44 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-01 k0: 200 tokens, 27.5 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-01 k3: 200 tokens, 24.7 tok/s, 69 passes, accepted 133/207, draft 0.72 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-01 k5: 200 tokens, 21.4 tok/s, 56 passes, accepted 148/280, draft 0.80 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-01 k7: 200 tokens, 17.2 tok/s, 53 passes, accepted 151/371, draft 0.99 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-01 k1000: 200 tokens, 26.0 tok/s, 84 passes, accepted 115/171, draft 0.55 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-02 k0: 200 tokens, 26.8 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-02 k3: 200 tokens, 16.7 tok/s, 96 passes, accepted 106/288, draft 1.06 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-02 k5: 200 tokens, 11.7 tok/s, 89 passes, accepted 113/445, draft 1.46 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-02 k7: 200 tokens, 8.4 tok/s, 87 passes, accepted 115/609, draft 2.03 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-02 k1000: 200 tokens, 18.3 tok/s, 159 passes, accepted 40/98, draft 0.51 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-00 k0: 200 tokens, 20.3 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-00 k3: 200 tokens, 10.7 tok/s, 101 passes, accepted 98/303, draft 2.18 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-00 k5: 200 tokens, 6.9 tok/s, 97 passes, accepted 103/485, draft 3.61 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-00 k7: 200 tokens, 4.4 tok/s, 97 passes, accepted 103/679, draft 6.06 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-00 k1000: 200 tokens, 10.2 tok/s, 163 passes, accepted 37/73, draft 1.72 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-01 k0: 200 tokens, 12.0 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-01 k3: 200 tokens, 7.1 tok/s, 115 passes, accepted 84/345, draft 4.14 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-01 k5: 200 tokens, 6.2 tok/s, 109 passes, accepted 90/545, draft 3.70 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-01 k7: 200 tokens, 5.2 tok/s, 110 passes, accepted 89/770, draft 3.68 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-01 k1000: 200 tokens, 18.0 tok/s, 185 passes, accepted 14/35, draft 0.47 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-02 k0: 200 tokens, 20.2 tok/s, 199 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-02 k3: 200 tokens, 11.3 tok/s, 106 passes, accepted 95/318, draft 1.91 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-02 k5: 200 tokens, 8.8 tok/s, 101 passes, accepted 101/505, draft 2.11 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-02 k7: 200 tokens, 7.1 tok/s, 101 passes, accepted 101/707, draft 2.39 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-02 k1000: 200 tokens, 23.4 tok/s, 174 passes, accepted 25/49, draft 0.29 s, parts [0.00, 0.00, 0.00], same true
+math k0: x1.000 [1.000, 1.000] over plain, 28.5 tok/s
+math k3: x0.976 [0.976, 0.976] over plain, 27.8 tok/s
+math k5: x0.844 [0.844, 0.844] over plain, 24.1 tok/s
+math k7: x0.693 [0.693, 0.693] over plain, 19.8 tok/s
+math k1000: x0.887 [0.887, 0.887] over plain, 25.3 tok/s
+code k0: x1.000 [1.000, 1.000] over plain, 27.3 tok/s
+code k3: x0.786 [0.786, 0.786] over plain, 21.5 tok/s
+code k5: x0.606 [0.606, 0.606] over plain, 16.6 tok/s
+code k7: x0.464 [0.464, 0.464] over plain, 12.7 tok/s
+code k1000: x0.837 [0.837, 0.837] over plain, 22.9 tok/s
+chat k0: x1.000 [1.000, 1.000] over plain, 16.5 tok/s
+chat k3: x0.563 [0.563, 0.563] over plain, 9.3 tok/s
+chat k5: x0.435 [0.435, 0.435] over plain, 7.2 tok/s
+chat k7: x0.324 [0.324, 0.324] over plain, 5.3 tok/s
+chat k1000: x0.928 [0.928, 0.928] over plain, 15.3 tok/s
+drafter weights 0.636 GB
+inkspec: every drafted generation equals the plain one
+      670.32 real        92.55 user        92.47 sys
+         14642479104  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1745285  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   3  voluntary context switches
+             1056893  involuntary context switches
+        957273934372  instructions retired
+        420674321611  cycles elapsed
+         14597942528  peak memory footprint

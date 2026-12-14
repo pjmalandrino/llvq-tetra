@@ -35,7 +35,7 @@ served configs in `configs/`. `docs/archive/` is not edited. `docs/fiche-4b.md` 
 
 ## Architecture
 
-Nine crates, members of `Cargo.toml`.
+Ten crates, members of `Cargo.toml`.
 
 | crate | role | external dependencies | `unsafe` |
 |---|---|---|---|
@@ -45,8 +45,9 @@ Nine crates, members of `Cargo.toml`.
 | `llvq-artifact` | `.llvq` format: writer, reader, decoder, VRAM transcoding | none | forbid |
 | `llvq-bench` | rate-distortion, encoder throughput, decode cost; `f1/rank.rs`, the independent Rust reference the rank kernel's tests compare with (tests and benches only: no product crate depends on it) | none | forbid |
 | `llvq-metal` | macOS GPU micro-benchmarks, MSL shaders | `metal` | allowed |
-| `llvq-cuda` | NVIDIA kernels compiled by NVRTC, 4E, benchmarks | `cudarc`, `cfg(target_os = "linux")` | allowed |
-| `llvq-llm` | forward pass, served configs, corpora, perplexity, MMLU, GSM8K, CPU backend (`fused_cpu`, `tetra_cpu`) | `candle`, `tokenizers`, `hf-hub`, `parquet`, `rayon`, `flate2`, `half`; on macOS `candle-metal-kernels`, `objc2-metal` | allowed |
+| `llvq-cuda` | NVIDIA kernels compiled by NVRTC, 4E, benchmarks | `cudarc` on Linux and Windows; the code gates on the `llvq_cuda` cfg of `build.rs` | allowed |
+| `llvq-llm` | forward pass, served configs, corpora, perplexity, MMLU, GSM8K, CPU backend (`fused_cpu`, `tetra_cpu`), the decode engine (`decode`) | `candle`, `tokenizers`, `hf-hub`, `parquet`, `rayon`, `flate2`, `half`; on macOS `candle-metal-kernels`, `objc2-metal` | allowed |
+| `llvq-platform` | what the system decides: home, data and cache directories, private files, file identity, positioned reads, a detached server, console colour (`docs/windows.md`) | `windows-sys` on Windows only | deny, allowed in `sys/windows.rs` |
 | `llvq-runtime` | the `llvq` binary: model library, store, Ollama and OpenAI routes, OpenAPI | `axum`, `tokio`, `clap`, `utoipa`, `sha2`, `ureq`, `native-tls`; `candle-core` and `tokenizers` only through `llvq-llm` | forbid |
 
 Beside the crates: `llvq-tetra/` is the Python package that reads a packed model in `transformers` (on PyPI; its wheel
@@ -54,7 +55,9 @@ ships a copy of the served kernels that `bin/tetratables` makes). `ops/llvqtune`
 `ops/mlx_tetra/` is the MLX door on the Mac, under `configs/mlx/`. `ops/metal-package/` is a prototype, not served.
 
 `unsafe` is allowed only at hardware boundaries: mmap, kernel launch, reading a device buffer, and the CPU SIMD
-intrinsics (AVX2, NEON) of `llvq-llm/src/tetra_cpu.rs`. The five core crates also set `unsafe_code = "forbid"` under
+intrinsics (AVX2, NEON) of `llvq-llm/src/tetra_cpu.rs`, and the Win32 calls of `llvq-platform/src/sys/windows.rs`. No
+code outside `llvq-platform` names Linux, Windows or Unix in a cfg: `python3 ops/check_os_gates.py` lists the three
+exceptions with their reasons and fails on any other. The five core crates also set `unsafe_code = "forbid"` under
 `[lints.rust]` in their `Cargo.toml`, which covers their tests and binaries as well as the library. Without
 `--features fast-linalg` the factorization is about 40 times slower, and its factor is not `faer`'s to the bit: the
 same mathematics in another order of operations agrees to rounding, so codes encoded on the two paths may differ
@@ -64,6 +67,19 @@ factors to agree entry by entry within `1e-8 · max(max|U|, 1)`, on n = 7, 24, 6
 The encoder runs offline once per model; the decoder runs at every matvec, in shifts and masks. Never optimize one
 while thinking about the other. The derivations are locked by `classes_reproduce_theta_series` and
 `even_repair_matches_dp_reference`. `bin/fusedrun` is the kernel in the model, `bin/run` the dense demo.
+
+`llvq_llm::decode` is the one decode loop: a `Target` (Inkling on CUDA and Metal, Qwen's 4E chain verify, any `CausalLm`
+at one row), a `DraftSource` (the Inkling block drafter, the head or DFlash2, the context copy, the Qwen drafter) and a
+`Policy` (plain, fixed k, auto). On a greedy answer its token gate keeps every emitted token the target's own pick.
+Speculative decoding is a bench (`inkrun`, `inkspec`, `specrun`) and, for Inkling on CUDA, the default of `llvq serve`
+when the local file names `mtp` and `mtp_config`: greedy answers through `TUNED` with `copy-gate+head`, the wide rows
+kernels and the pick on the card, sampled answers through lossless speculative sampling, all over the int8 attention,
+also the default there (keeping it is an open decision, `docs/ETAT.md` §5). The server's options (`--speculative`,
+`--speculative-sampling`, `--spec-rows`, `--device-pick`, `--spec-rule`, `--attn-q8`, `--p1`) and the local file's
+`"drafter"` are in `llvq-runtime/README.md`. Its headline figures are the server's: an `inkrun` line that stands for the
+served model passes `--embed-tables <dir> --moe-rows batch --attn-bias device`, checked by `card_inkrun_served` in
+`ops/jobs/lib-card.sh`. `inkrun`'s `--device-pick on` and the seventh `--spec-auto` field (the head's ledger, dropped)
+are in `docs/inkrun.md`.
 
 ## Commands
 
@@ -108,6 +124,7 @@ cargo run --release -p llvq-llm --features metal --bin mmlu -- <checkpoint|seale
 LLVQ_CONFIG=configs/qwen3-4b-tetra-e4.json cargo run --release -p llvq-llm --features cuda --bin mmlu -- <sealed> cuda 40   # THROUGH the served kernel
 LLVQ_CONFIG=configs/qwen3-4b-tetra-e4.json cargo run --release -p llvq-llm --features cuda --bin gsm8k -- <sealed> cuda   # GSM8K through the kernel; gsm8kpair <a> <b> pairs two dumps
 cargo run --release -p llvq-llm --features cuda --bin fusedrun                                      # the kernel in the model
+cargo run --release -p llvq-llm --features metal --bin inkrun -- --config … --device metal --out r.json   # the Inkling bench; flags in docs/inkrun.md
 LLVQ_CONFIG=configs/qwen3-4b-tetra-e4-4e-v9-batch.json cargo run --release -p llvq-llm --features cuda --bin batchrun -- <sealed> door 1,8,32,128 gemm   # B sequences a step (rows, mma, gemm, gemm-occ); also check, ppl, gsm8k, kernels
 LLVQ_BATCH=64 cargo run --release -p llvq-runtime --features cuda --bin llvq -- serve                # continuous batching on CUDA, up to 64 requests a step
 cargo run --release -p llvq-runtime --features metal --bin llvq -- serve                             # the runtime; also pull, run, ls, ps, show, stop, rm, cp

@@ -1,0 +1,4 @@
+cross-check gsm8k-test-0004: inkrun plain 200 tokens, server 200: the same answer
+cross-check mtbench-123: inkrun plain 200 tokens, server 200: the same answer
+cross-check mtbench-084: inkrun plain 200 tokens, server 200: the same answer
+cross-check: 3 the same, 0 different

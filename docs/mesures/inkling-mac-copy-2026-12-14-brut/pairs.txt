@@ -1,0 +1,27 @@
+== copy over plain
+28 of 28 answers equal
+reasoning x0.967 [0.942, 1.088] rounds 0.942, 0.967, 1.088
+code      x0.945 [0.944, 1.083] rounds 0.944, 0.945, 1.083
+chat      x0.954 [0.920, 1.073] rounds 0.920, 0.954, 1.073
+edit      x1.236 [1.194, 1.525] rounds 1.194, 1.236, 1.525
+== copy2 over plain2
+21 of 21 answers equal
+reasoning x0.953 [0.951, 0.955] rounds 0.951, 0.955
+code      x0.949 [0.948, 0.950] rounds 0.948, 0.950
+chat      x0.936 [0.924, 0.948] rounds 0.924, 0.948
+edit      x1.177 [1.166, 1.189] rounds 1.166, 1.189
+== copy4 over plain5
+21 of 21 answers equal
+reasoning x0.996 [0.988, 1.004] rounds 1.004, 0.988
+code      x0.991 [0.990, 0.991] rounds 0.990, 0.991
+chat      x0.993 [0.990, 0.996] rounds 0.990, 0.996
+edit      x1.193 [1.182, 1.204] rounds 1.182, 1.204
+== copy5 over plain5
+21 of 21 answers equal
+reasoning x0.984 [0.979, 0.990] rounds 0.979, 0.990
+code      x0.984 [0.978, 0.989] rounds 0.978, 0.989
+chat      x0.984 [0.978, 0.989] rounds 0.978, 0.989
+edit      x1.226 [1.223, 1.229] rounds 1.223, 1.229
+== copy-u over plain-u
+2 of 2 answers equal
+edit      x1.402 [1.402, 1.402] rounds 1.402

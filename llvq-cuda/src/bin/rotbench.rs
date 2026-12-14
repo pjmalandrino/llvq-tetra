@@ -48,17 +48,17 @@
 //! `n + 8` apart and distinct; each row must equal the single-row kernel read
 //! at that row's offset, and row 0 the fixture.
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(llvq_cuda))]
 fn main() {
     eprintln!("rotbench targets NVIDIA GPUs; there is nothing to run here.");
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 fn main() -> Result<(), String> {
     linux::run()
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 mod linux {
     use cudarc::driver::{CudaFunction, CudaSlice};
     use llvq_core::SplitMix64;

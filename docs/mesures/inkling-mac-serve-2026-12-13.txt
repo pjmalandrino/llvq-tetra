@@ -1,0 +1,113 @@
+INKLING 2 MINI SERVED ON THE MAC, AND THE COST OF A ROWS PASS, 2026-12-13 TO 2026-12-14. $0.
+
+Branch debit/inkling-mac-2026-12-13 (worktree inkling-mac-1213), cut from 56452a7a. One M3 Max, 64 GB, Metal, shared
+all night with five other sessions, every model load under ~/.llvq-guard. Prereg:
+proofs/preregistration-inkling-mac-serve-2026-12-13.md (OpenTimestamps, sha256 22128929). Raw files:
+inkling-mac-serve-2026-12-13-brut/. Model: LLVQ_S, ~/.llvq/models/sha256-1e9314db.../inkling.json. LLVQ_THREADS=12 on
+every model run, the value of the Mac journals of 2026-12-11 and 2026-12-12.
+
+Timing rule of the night: a timed run starts only under a 1-minute load of 8 (steady.sh refuses above it), and the
+load is written beside each timing (*.machine). Two runs taken before that rule, at loads of 28 to 37, are kept as
+steady/loaded-base.* and steady/loaded-k1.* and read nowhere. Every binary timed or gated after 23:47 was built in a
+private target directory and checked for this branch's markers (binaries.sha256; strings "glue_top8_par a row",
+"issued eight at a time ahead of the chain (attn_row_u", "moe_tetra_gu_shared2_metal"): a shared target can hand a
+worktree another tree's binary as fresh. The gates run before 23:47 were run again on such binaries (gates/k2).
+
+1. THE SERVER ON THE MAC (serve-base/, 01:55, load 3.2; llvq 7bbc3a836222444f)
+  ops/inkling/serve-perf-mac.sh: `llvq serve --local`, a fresh LLVQ_HOME, under /usr/bin/time -l. The client
+  (ops/inkling/serve_perf_client.py) posts the 6 held-out prompts and the TypeScript edit prompt to /api/chat, think on,
+  not streamed, 200 new tokens (600 for the edit). Round 0 dropped, 3 timed rounds. tok/s = eval_count / eval_duration
+  (*measured*); per kind the median over rounds of the round's mean, [round range].
+
+  kind        greedy T 0                  sampled T 1.0              T 1.0 / greedy, round by round
+  reasoning   33.80 [30.04, 34.30]        33.78 [32.71, 34.83]       x1.030 [0.985, 1.089]
+  code        34.79 [29.58, 35.06]        33.05 [32.60, 35.17]       x1.003 [0.937, 1.117]
+  chat        35.20 [29.58, 35.57]        33.54 [32.97, 34.87]       x0.990 [0.927, 1.134]
+  edit        28.92 [27.54, 32.60]        31.51 [31.48, 32.04]       x1.108 [0.967, 1.143]
+
+  Peak memory footprint of the server process: 14.20 GB (maximum resident set 12.81 GB), *measured* (peak.txt).
+  Greedy identity: 21 of 21 timed answers equal to round 0. The greedy third round reads 29.6 to 30.0 on every kind
+  but the edit: the machine took a load at that minute (load 5.8 at 01:58), so the medians are the figure to read.
+  The server of 2026-11-26 read 26.9 to 27.1 before the one-row levers (inkling-mac-serve-2026-11-26.txt).
+
+  The eight Mac levers of 2026-12-11 (layers::phases::LEVERS):
+    gu_dev, gu_r2, down_r2, attn_r2, top8_par, glue_unroll, scores_unroll (class A, each bit kept): on by default in
+    every binary, the server included; no server option reaches them.
+    attn_q8 (class B, int8 attention): bench only. Built only under LLVQ_NIGHT_ATTN_Q8 and read only when
+    `inkrun --alternate` flips it; `llvq serve --attn-q8 on` is refused on Metal.
+
+  Cross-check (xcheck/, inkrun ee9f8145a56c5477 in the served form: the int4 head and embedding tables, fused glue,
+  fused+scores attention, bounded=1024, chunks 128 and 512, the levers at their defaults): on mtbench-084, 200 greedy
+  tokens; after its two control tokens, 198 of 198 tokens equal the server's round-0 answer re-encoded by the served
+  tokenizer, and the decoded text equals it character for character (840 characters).
+
+2. THE ROWS PASS (steady/, inkverify steady --ctx 500 --rows 2,4 --calls 24 --rounds 5 --level 2 --rows-kernels on
+  --wide-rows on --moe-r2 on --phases on, context long.json; ratio = arm / s1 in the same round, median [min, max] of
+  the 5 timed rounds, *measured*)
+
+  run       code                                  load   s1 ms   2 rows                 4 rows
+  base-r1   56452a7a + --phases                   6.3    30.13   1.729 [1.724, 1.761]   2.584 [2.556, 2.592]
+  k2-r1     6c551c0c + 34dc17c5                    7.3    30.03   1.583 [1.528, 1.611]   2.435 [2.360, 2.532]
+            same process, experts shared                          1.800 [1.723, 1.829]   2.773 [2.730, 2.891]
+  base-r2   56452a7a + --phases                   4.7    29.74   1.706 [1.688, 1.719]   2.494 [2.485, 2.521]
+  k3-r2     k2 + int4 head rows (reverted)        4.8    29.09   1.691 [1.651, 1.697]   2.432 [2.360, 2.456]
+  The 4-row pass costs 77.6 then 73.1 ms in r1, 74.4 then 70.8 ms in r2. k3-r3 and k4-r3 (01:53) read a one-row step
+  of 33 to 34 ms, 4 ms over every other run at a load under 8: the GPU was taken by something outside the guard, and
+  they are read for nothing but the head phase below.
+
+  Drained phase split, ms a call (one pass of 24 calls an arm, the device drained at every boundary, which inflates
+  every phase: it attributes, it does not time):
+  phase                     base s1   base s4   k2 s1   k2 s4   k2 shared s4
+  attention products          34.3      44.8     39.2    39.4     38.2
+  scores and softmax          12.9       (in products, one kernel)
+  cache append copies         10.0       0.7     12.4     0.7      0.7
+  convolutions                 9.6      10.1     11.3     9.6      9.6
+  MoE                         34.9      63.1     40.1    59.1     72.9
+  norms, gates, residual      37.8      25.0     44.6    23.8     23.3
+  routing                     12.1      31.5     14.7    24.1     23.1
+  head                         2.0       5.6      2.1     5.2      5.1
+  The MoE is the largest phase over the one-row step at 4 rows, as predicted, then the routing.
+
+  Changes, each kept only if bit for bit the one-row step's:
+  a. 6c551c0c, kept. glue_post_attn_rows ran every row in one threadgroup, one after the other: now one threadgroup a
+     row. glue_top8_rows was a serial top-8 a row: now the parallel form the one-row step serves (top8_par). attn_rows
+     reads its keys eight ahead, as the served one-row attn_row_u. The routing phase drops from 31.5 to 24.1 at 4 rows.
+  b. 34dc17c5, kept off. The expert-shared MoE (each expert read once for every slot that names it, at 4 rows 19 of
+     32 experts distinct, inkling-brouillon-mac-2026-12-11.txt U) rewritten in registers with two output rows a
+     simdgroup. Bit for bit, and slower: 2.773 against 2.435 in the same process. The MoE on the Mac is not bound by
+     the decode of the weights, so reading an expert once does not pay; the leader that carries every slot of its
+     expert runs longer than the slots in parallel.
+  c. 2cd29ac5, reverted by a7b235be. The int4 head in one launch for the rows, the table read once: bit for bit, and
+     its drained head phase rose (5.2 to 6.6 ms at 4 rows, k3-r2); a form that stages up to 3 rows in threadgroup
+     memory read 8.2 against 7.1 for the per-row launches (k4-r3, never committed).
+
+  Gates of the kept state (gates/k2, binaries inkverify 1b1845014db75416, inkspec 28453848d9a78ac3, inkrun
+  ee9f8145a56c5477): xident every pair equal at 0:500 and 0:8190, rows 2, 4, 8, also with the experts shared on; twins
+  attn_dense 7, attn_scores 5, glue 8, decode_kernels 2 passed; inkrun 257 steps, logits sha256 acc472f20aea922d
+  (wanted acc472f20aea922d); inkspec ident 21 same, 0 different. Mutants seen red: the shared MoE with its two scale
+  products swapped (22 pairs differ), the rows head with an fma split (2 pairs differ at 0:500).
+
+3. D5'S CONDITION IS NOT MET
+  The best 4-row pass of the night costs 2.43 one-row steps (k2-r1 and k3-r2), against the 2.1 that would overturn
+  D5. The speculative loop was therefore not wired into the Mac engine or server, and no speculative figure exists.
+  Reaching 2.1 at 500 positions needs a 4-row pass of about 62 ms against 71 to 73 now, about 10 ms off (*computed*).
+  What the phases point to: the MoE (+19 ms drained over the one-row step at 4 rows) through its per-slot rows
+  kernels, whose cost is neither the weight decode (b) nor the activation loads (the one-row x_perm lever, refuted on
+  2026-12-11); the routing (+9 ms), now four small launches a layer; the head (+3 ms), whose table is read once a row.
+  The one-row step getting faster pushes the ratio the other way: each one-row lever since 2026-12-11 raised it.
+
+PREDICTIONS AGAINST RESULTS (prereg)
+  greedy reasoning, code, chat 30 to 37           33.80, 34.79, 35.20      inside
+  greedy edit 27 to 34                            28.92                    inside
+  sampled at 0.93 to 1.00 of greedy               x0.990 to x1.108         above: sampling costs nothing measurable
+  peak 13.5 to 16.5 GB                            14.20                    inside
+  identity, and inkrun equal to the server        21 of 21, 198 of 198     holds
+  4 rows before any change 2.4 to 2.9             2.584, 2.494             inside
+  2 rows 1.5 to 1.9                               1.729, 1.706             inside
+  largest phase at 4 rows: the MoE                the MoE                  holds
+  P(2.1 reached tonight) = 0.35                   not reached (2.43)
+
+LIMITS
+  One machine, shared all night: the one-row step moved from 29.1 to 30.1 ms between runs at a load under 8, so the
+  ratios are taken within one process and one round, never across processes. The rows figures are at 500 positions
+  only. The sampled figures are three rounds of seven prompts.

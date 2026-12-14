@@ -1,0 +1,44 @@
+round 0 code code-py-ini k0: 64 tokens, 37.1 tok/s, 63 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-py-ini k3: 64 tokens, 42.7 tok/s, 18 passes, accepted 46/54, copy passes 0 accepted 0/0, draft 0.16 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-py-ini k1000: 64 tokens, 32.1 tok/s, 34 passes, accepted 30/32, copy passes 0 accepted 0/0, draft 0.42 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-py-ini k1001: 64 tokens, 36.9 tok/s, 43 passes, accepted 21/32, copy passes 22 accepted 21/32, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-py-ini k1002: 64 tokens, 36.2 tok/s, 35 passes, accepted 29/33, copy passes 22 accepted 19/22, draft 0.14 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-py-ini k1003: 64 tokens, 36.0 tok/s, 43 passes, accepted 21/36, copy passes 19 accepted 21/36, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-py-ini k1004: 64 tokens, 36.4 tok/s, 35 passes, accepted 29/33, copy passes 22 accepted 19/22, draft 0.14 s, parts [0.00, 0.00, 0.00], same true
+round 0 math math-train k0: 64 tokens, 36.6 tok/s, 63 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 math math-train k3: 64 tokens, 33.5 tok/s, 23 passes, accepted 42/69, copy passes 0 accepted 0/0, draft 0.21 s, parts [0.00, 0.00, 0.00], same true
+round 0 math math-train k1000: 64 tokens, 38.0 tok/s, 30 passes, accepted 35/40, copy passes 0 accepted 0/0, draft 0.22 s, parts [0.00, 0.00, 0.00], same true
+round 0 math math-train k1001: 64 tokens, 36.8 tok/s, 61 passes, accepted 2/3, copy passes 3 accepted 2/3, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 math math-train k1002: 64 tokens, 39.3 tok/s, 29 passes, accepted 34/42, copy passes 4 accepted 4/7, draft 0.17 s, parts [0.00, 0.00, 0.00], same true
+round 0 math math-train k1003: 64 tokens, 37.1 tok/s, 63 passes, accepted 0/1, copy passes 1 accepted 0/1, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 math math-train k1004: 64 tokens, 39.1 tok/s, 30 passes, accepted 35/43, copy passes 5 accepted 5/8, draft 0.17 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-backup k0: 64 tokens, 37.4 tok/s, 63 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-backup k3: 64 tokens, 28.9 tok/s, 27 passes, accepted 36/81, copy passes 0 accepted 0/0, draft 0.24 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-backup k1000: 64 tokens, 34.1 tok/s, 50 passes, accepted 13/15, copy passes 0 accepted 0/0, draft 0.21 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-backup k1001: 64 tokens, 36.3 tok/s, 63 passes, accepted 0/1, copy passes 1 accepted 0/1, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-backup k1002: 64 tokens, 34.2 tok/s, 51 passes, accepted 12/16, copy passes 6 accepted 4/6, draft 0.15 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-backup k1003: 64 tokens, 36.5 tok/s, 60 passes, accepted 3/6, copy passes 6 accepted 3/6, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-backup k1004: 64 tokens, 33.9 tok/s, 51 passes, accepted 12/16, copy passes 6 accepted 4/6, draft 0.17 s, parts [0.00, 0.00, 0.00], same true
+code k0: x1.000 [1.000, 1.000] over plain, 37.1 tok/s
+code k3: x1.151 [1.151, 1.151] over plain, 42.7 tok/s
+code k1000: x0.864 [0.864, 0.864] over plain, 32.1 tok/s
+code k1001: x0.995 [0.995, 0.995] over plain, 36.9 tok/s
+code k1002: x0.976 [0.976, 0.976] over plain, 36.2 tok/s
+code k1003: x0.970 [0.970, 0.970] over plain, 36.0 tok/s
+code k1004: x0.980 [0.980, 0.980] over plain, 36.4 tok/s
+math k0: x1.000 [1.000, 1.000] over plain, 36.6 tok/s
+math k3: x0.914 [0.914, 0.914] over plain, 33.5 tok/s
+math k1000: x1.037 [1.037, 1.037] over plain, 38.0 tok/s
+math k1001: x1.006 [1.006, 1.006] over plain, 36.8 tok/s
+math k1002: x1.073 [1.073, 1.073] over plain, 39.3 tok/s
+math k1003: x1.014 [1.014, 1.014] over plain, 37.1 tok/s
+math k1004: x1.068 [1.068, 1.068] over plain, 39.1 tok/s
+chat k0: x1.000 [1.000, 1.000] over plain, 37.4 tok/s
+chat k3: x0.772 [0.772, 0.772] over plain, 28.9 tok/s
+chat k1000: x0.910 [0.910, 0.910] over plain, 34.1 tok/s
+chat k1001: x0.970 [0.970, 0.970] over plain, 36.3 tok/s
+chat k1002: x0.915 [0.915, 0.915] over plain, 34.2 tok/s
+chat k1003: x0.974 [0.974, 0.974] over plain, 36.5 tok/s
+chat k1004: x0.905 [0.905, 0.905] over plain, 33.9 tok/s
+drafter weights 0.636 GB
+inkspec: every drafted generation equals the plain one

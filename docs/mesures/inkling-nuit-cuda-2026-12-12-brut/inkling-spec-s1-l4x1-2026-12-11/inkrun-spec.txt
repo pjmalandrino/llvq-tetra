@@ -1,0 +1,122 @@
+inkrun: cudarc event tracking off (one stream, ordered by issue), before any upload
+NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC head unit: 34116 bytes, sha256 26384fd83eca392bc9011a6a9d5e9fc4d6a7bbd7f57c5b3e0787a5ab25e93897
+inkrun: dense weights on cuda in 3.2 s
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+inkrun: 24 layers resident in 29.0 s: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+inkrun: spec: drafter 0.636 GB of weights in BF16; 3 prompts
+NVRTC glue rows unit: 28645 bytes, sha256 02b8472c6ab4bdf80f398bb256bc2e11c9df239167af703ac8613694f6aa742a
+NVRTC attn rows unit: 20017 bytes, sha256 0e1ba2d4de11f98a9408a4bd09224c84634cd4790905410a7604ff64d55937fd
+NVRTC scores rows unit: 5901 bytes, sha256 28bc226f78f879ef773e2a26bf65ca11b02de7d0f693e0afdcb37ea0eb37ac9c
+NVRTC moe rows unit: 119024 bytes, sha256 11f932bca3c312071c895a5680a1b767bee9de021963fc0666f56c8093e0ad5d (11 parts)
+inkrun: spec round 0 reasoning gsm8k-test-0000 plain: 101 tokens, 36.1 tok/s, 101 passes, accepted 0/0, draft 0.00 s, same true
+inkrun: spec round 0 reasoning gsm8k-test-0000 k3: 101 tokens, 26.4 tok/s, 32 passes, accepted 71/96, draft 0.25 s, same true
+inkrun: spec round 0 reasoning gsm8k-test-0000 k5: 101 tokens, 41.4 tok/s, 24 passes, accepted 77/120, draft 0.25 s, same true
+inkrun: spec round 0 reasoning gsm8k-test-0000 k7: 101 tokens, 34.9 tok/s, 22 passes, accepted 79/154, draft 0.29 s, same true
+inkrun: spec round 0 reasoning gsm8k-test-0000 u3: 101 tokens, 32.7 tok/s, 32 passes, accepted 71/96, draft 0.24 s, same true
+inkrun: spec round 0 reasoning gsm8k-test-0000 u5: 101 tokens, 31.6 tok/s, 24 passes, accepted 77/120, draft 0.25 s, same true
+inkrun: spec round 0 reasoning gsm8k-test-0000 u7: 101 tokens, 26.9 tok/s, 22 passes, accepted 79/154, draft 0.29 s, same true
+inkrun: spec round 0 code mtbench-121 plain: 200 tokens, 36.0 tok/s, 199 passes, accepted 0/0, draft 0.00 s, same true
+inkrun: spec round 0 code mtbench-121 k3: 200 tokens, 32.7 tok/s, 83 passes, accepted 116/249, draft 0.63 s, same true
+inkrun: spec round 0 code mtbench-121 k5: 200 tokens, 26.0 tok/s, 75 passes, accepted 126/375, draft 0.78 s, same true
+inkrun: spec round 0 code mtbench-121 k7: 200 tokens, 20.7 tok/s, 73 passes, accepted 128/511, draft 0.98 s, same true
+inkrun: spec round 0 code mtbench-121 u3: 200 tokens, 24.9 tok/s, 83 passes, accepted 116/249, draft 0.62 s, same true
+inkrun: spec round 0 code mtbench-121 u5: 200 tokens, 19.8 tok/s, 75 passes, accepted 126/375, draft 0.77 s, same true
+inkrun: spec round 0 code mtbench-121 u7: 200 tokens, 15.9 tok/s, 73 passes, accepted 128/511, draft 0.96 s, same true
+inkrun: spec round 0 chat mtbench-081 plain: 159 tokens, 35.7 tok/s, 159 passes, accepted 0/0, draft 0.00 s, same true
+inkrun: spec round 0 chat mtbench-081 k3: 159 tokens, 30.0 tok/s, 71 passes, accepted 90/213, draft 0.54 s, same true
+inkrun: spec round 0 chat mtbench-081 k5: 159 tokens, 23.9 tok/s, 65 passes, accepted 97/325, draft 0.68 s, same true
+inkrun: spec round 0 chat mtbench-081 k7: 159 tokens, 18.7 tok/s, 64 passes, accepted 98/448, draft 0.86 s, same true
+inkrun: spec round 0 chat mtbench-081 u3: 159 tokens, 23.0 tok/s, 71 passes, accepted 90/213, draft 0.53 s, same true
+inkrun: spec round 0 chat mtbench-081 u5: 159 tokens, 18.2 tok/s, 65 passes, accepted 97/325, draft 0.67 s, same true
+inkrun: spec round 0 chat mtbench-081 u7: 159 tokens, 14.4 tok/s, 64 passes, accepted 98/448, draft 0.85 s, same true
+inkrun: spec round 1 reasoning gsm8k-test-0000 plain: 101 tokens, 35.6 tok/s, 101 passes, accepted 0/0, draft 0.00 s, same true
+inkrun: spec round 1 reasoning gsm8k-test-0000 k3: 101 tokens, 42.1 tok/s, 32 passes, accepted 71/96, draft 0.24 s, same true
+inkrun: spec round 1 reasoning gsm8k-test-0000 k5: 101 tokens, 40.6 tok/s, 24 passes, accepted 77/120, draft 0.25 s, same true
+inkrun: spec round 1 reasoning gsm8k-test-0000 k7: 101 tokens, 34.2 tok/s, 22 passes, accepted 79/154, draft 0.30 s, same true
+inkrun: spec round 1 reasoning gsm8k-test-0000 u3: 101 tokens, 32.2 tok/s, 32 passes, accepted 71/96, draft 0.24 s, same true
+inkrun: spec round 1 reasoning gsm8k-test-0000 u5: 101 tokens, 31.1 tok/s, 24 passes, accepted 77/120, draft 0.25 s, same true
+inkrun: spec round 1 reasoning gsm8k-test-0000 u7: 101 tokens, 26.5 tok/s, 22 passes, accepted 79/154, draft 0.29 s, same true
+inkrun: spec round 1 code mtbench-121 plain: 200 tokens, 35.8 tok/s, 199 passes, accepted 0/0, draft 0.00 s, same true
+inkrun: spec round 1 code mtbench-121 k3: 200 tokens, 32.2 tok/s, 83 passes, accepted 116/249, draft 0.63 s, same true
+inkrun: spec round 1 code mtbench-121 k5: 200 tokens, 25.7 tok/s, 75 passes, accepted 126/375, draft 0.79 s, same true
+inkrun: spec round 1 code mtbench-121 k7: 200 tokens, 20.5 tok/s, 73 passes, accepted 128/511, draft 0.98 s, same true
+inkrun: spec round 1 code mtbench-121 u3: 200 tokens, 24.6 tok/s, 83 passes, accepted 116/249, draft 0.62 s, same true
+inkrun: spec round 1 code mtbench-121 u5: 200 tokens, 19.6 tok/s, 75 passes, accepted 126/375, draft 0.78 s, same true
+inkrun: spec round 1 code mtbench-121 u7: 200 tokens, 15.8 tok/s, 73 passes, accepted 128/511, draft 0.96 s, same true
+inkrun: spec round 1 chat mtbench-081 plain: 159 tokens, 35.7 tok/s, 159 passes, accepted 0/0, draft 0.00 s, same true
+inkrun: spec round 1 chat mtbench-081 k3: 159 tokens, 30.0 tok/s, 71 passes, accepted 90/213, draft 0.54 s, same true
+inkrun: spec round 1 chat mtbench-081 k5: 159 tokens, 23.7 tok/s, 65 passes, accepted 97/325, draft 0.68 s, same true
+inkrun: spec round 1 chat mtbench-081 k7: 159 tokens, 18.5 tok/s, 64 passes, accepted 98/448, draft 0.86 s, same true
+inkrun: spec round 1 chat mtbench-081 u3: 159 tokens, 22.8 tok/s, 71 passes, accepted 90/213, draft 0.53 s, same true
+inkrun: spec round 1 chat mtbench-081 u5: 159 tokens, 18.0 tok/s, 65 passes, accepted 97/325, draft 0.67 s, same true
+inkrun: spec round 1 chat mtbench-081 u7: 159 tokens, 14.4 tok/s, 64 passes, accepted 98/448, draft 0.85 s, same true
+inkrun: spec round 2 reasoning gsm8k-test-0000 plain: 101 tokens, 35.5 tok/s, 101 passes, accepted 0/0, draft 0.00 s, same true
+inkrun: spec round 2 reasoning gsm8k-test-0000 k3: 101 tokens, 42.2 tok/s, 32 passes, accepted 71/96, draft 0.24 s, same true
+inkrun: spec round 2 reasoning gsm8k-test-0000 k5: 101 tokens, 40.6 tok/s, 24 passes, accepted 77/120, draft 0.25 s, same true
+inkrun: spec round 2 reasoning gsm8k-test-0000 k7: 101 tokens, 34.2 tok/s, 22 passes, accepted 79/154, draft 0.30 s, same true
+inkrun: spec round 2 reasoning gsm8k-test-0000 u3: 101 tokens, 31.9 tok/s, 32 passes, accepted 71/96, draft 0.24 s, same true
+inkrun: spec round 2 reasoning gsm8k-test-0000 u5: 101 tokens, 30.8 tok/s, 24 passes, accepted 77/120, draft 0.25 s, same true
+inkrun: spec round 2 reasoning gsm8k-test-0000 u7: 101 tokens, 26.1 tok/s, 22 passes, accepted 79/154, draft 0.29 s, same true
+inkrun: spec round 2 code mtbench-121 plain: 200 tokens, 35.7 tok/s, 199 passes, accepted 0/0, draft 0.00 s, same true
+inkrun: spec round 2 code mtbench-121 k3: 200 tokens, 32.1 tok/s, 83 passes, accepted 116/249, draft 0.63 s, same true
+inkrun: spec round 2 code mtbench-121 k5: 200 tokens, 25.7 tok/s, 75 passes, accepted 126/375, draft 0.79 s, same true
+inkrun: spec round 2 code mtbench-121 k7: 200 tokens, 20.4 tok/s, 73 passes, accepted 128/511, draft 0.98 s, same true
+inkrun: spec round 2 code mtbench-121 u3: 200 tokens, 24.6 tok/s, 83 passes, accepted 116/249, draft 0.62 s, same true
+inkrun: spec round 2 code mtbench-121 u5: 200 tokens, 19.6 tok/s, 75 passes, accepted 126/375, draft 0.78 s, same true
+inkrun: spec round 2 code mtbench-121 u7: 200 tokens, 15.7 tok/s, 73 passes, accepted 128/511, draft 0.97 s, same true
+inkrun: spec round 2 chat mtbench-081 plain: 159 tokens, 35.5 tok/s, 159 passes, accepted 0/0, draft 0.00 s, same true
+inkrun: spec round 2 chat mtbench-081 k3: 159 tokens, 29.8 tok/s, 71 passes, accepted 90/213, draft 0.54 s, same true
+inkrun: spec round 2 chat mtbench-081 k5: 159 tokens, 23.5 tok/s, 65 passes, accepted 97/325, draft 0.68 s, same true
+inkrun: spec round 2 chat mtbench-081 k7: 159 tokens, 18.7 tok/s, 64 passes, accepted 98/448, draft 0.86 s, same true
+inkrun: spec round 2 chat mtbench-081 u3: 159 tokens, 22.9 tok/s, 71 passes, accepted 90/213, draft 0.53 s, same true
+inkrun: spec round 2 chat mtbench-081 u5: 159 tokens, 18.1 tok/s, 65 passes, accepted 97/325, draft 0.67 s, same true
+inkrun: spec round 2 chat mtbench-081 u7: 159 tokens, 14.3 tok/s, 64 passes, accepted 98/448, draft 0.85 s, same true
+inkrun: spec round 3 reasoning gsm8k-test-0000 plain: 101 tokens, 35.8 tok/s, 101 passes, accepted 0/0, draft 0.00 s, same true
+inkrun: spec round 3 reasoning gsm8k-test-0000 k3: 101 tokens, 42.6 tok/s, 32 passes, accepted 71/96, draft 0.24 s, same true
+inkrun: spec round 3 reasoning gsm8k-test-0000 k5: 101 tokens, 41.1 tok/s, 24 passes, accepted 77/120, draft 0.25 s, same true
+inkrun: spec round 3 reasoning gsm8k-test-0000 k7: 101 tokens, 34.5 tok/s, 22 passes, accepted 79/154, draft 0.29 s, same true
+inkrun: spec round 3 reasoning gsm8k-test-0000 u3: 101 tokens, 32.4 tok/s, 32 passes, accepted 71/96, draft 0.24 s, same true
+inkrun: spec round 3 reasoning gsm8k-test-0000 u5: 101 tokens, 31.2 tok/s, 24 passes, accepted 77/120, draft 0.25 s, same true
+inkrun: spec round 3 reasoning gsm8k-test-0000 u7: 101 tokens, 26.6 tok/s, 22 passes, accepted 79/154, draft 0.29 s, same true
+inkrun: spec round 3 code mtbench-121 plain: 200 tokens, 35.6 tok/s, 199 passes, accepted 0/0, draft 0.00 s, same true
+inkrun: spec round 3 code mtbench-121 k3: 200 tokens, 31.9 tok/s, 83 passes, accepted 116/249, draft 0.63 s, same true
+inkrun: spec round 3 code mtbench-121 k5: 200 tokens, 25.5 tok/s, 75 passes, accepted 126/375, draft 0.79 s, same true
+inkrun: spec round 3 code mtbench-121 k7: 200 tokens, 20.4 tok/s, 73 passes, accepted 128/511, draft 0.98 s, same true
+inkrun: spec round 3 code mtbench-121 u3: 200 tokens, 24.8 tok/s, 83 passes, accepted 116/249, draft 0.62 s, same true
+inkrun: spec round 3 code mtbench-121 u5: 200 tokens, 19.7 tok/s, 75 passes, accepted 126/375, draft 0.78 s, same true
+inkrun: spec round 3 code mtbench-121 u7: 200 tokens, 15.7 tok/s, 73 passes, accepted 128/511, draft 0.97 s, same true
+inkrun: spec round 3 chat mtbench-081 plain: 159 tokens, 35.5 tok/s, 159 passes, accepted 0/0, draft 0.00 s, same true
+inkrun: spec round 3 chat mtbench-081 k3: 159 tokens, 29.9 tok/s, 71 passes, accepted 90/213, draft 0.54 s, same true
+inkrun: spec round 3 chat mtbench-081 k5: 159 tokens, 23.4 tok/s, 65 passes, accepted 97/325, draft 0.68 s, same true
+inkrun: spec round 3 chat mtbench-081 k7: 159 tokens, 18.4 tok/s, 64 passes, accepted 98/448, draft 0.86 s, same true
+inkrun: spec round 3 chat mtbench-081 u3: 159 tokens, 22.7 tok/s, 71 passes, accepted 90/213, draft 0.53 s, same true
+inkrun: spec round 3 chat mtbench-081 u5: 159 tokens, 18.1 tok/s, 65 passes, accepted 97/325, draft 0.67 s, same true
+inkrun: spec round 3 chat mtbench-081 u7: 159 tokens, 14.4 tok/s, 64 passes, accepted 98/448, draft 0.85 s, same true
+inkrun: spec reasoning plain: 35.6 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.00 tokens a pass
+inkrun: spec reasoning k3: 42.2 tok/s, x1.188 [1.184, 1.190] over plain, accepted 213/288, 3.16 tokens a pass
+inkrun: spec reasoning k5: 40.6 tok/s, x1.143 [1.139, 1.147] over plain, accepted 231/360, 4.21 tokens a pass
+inkrun: spec reasoning k7: 34.2 tok/s, x0.963 [0.960, 0.964] over plain, accepted 237/462, 4.59 tokens a pass
+inkrun: spec reasoning u3: 32.2 tok/s, x0.903 [0.900, 0.903] over plain, accepted 213/288, 3.16 tokens a pass
+inkrun: spec reasoning u5: 31.1 tok/s, x0.870 [0.867, 0.872] over plain, accepted 231/360, 4.21 tokens a pass
+inkrun: spec reasoning u7: 26.5 tok/s, x0.743 [0.736, 0.744] over plain, accepted 237/462, 4.59 tokens a pass
+inkrun: spec code plain: 35.7 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+inkrun: spec code k3: 32.1 tok/s, x0.900 [0.898, 0.900] over plain, accepted 348/747, 2.41 tokens a pass
+inkrun: spec code k5: 25.7 tok/s, x0.719 [0.717, 0.720] over plain, accepted 378/1125, 2.67 tokens a pass
+inkrun: spec code k7: 20.4 tok/s, x0.573 [0.572, 0.573] over plain, accepted 384/1533, 2.74 tokens a pass
+inkrun: spec code u3: 24.6 tok/s, x0.691 [0.686, 0.697] over plain, accepted 348/747, 2.41 tokens a pass
+inkrun: spec code u5: 19.6 tok/s, x0.548 [0.548, 0.553] over plain, accepted 378/1125, 2.67 tokens a pass
+inkrun: spec code u7: 15.7 tok/s, x0.441 [0.440, 0.442] over plain, accepted 384/1533, 2.74 tokens a pass
+inkrun: spec chat plain: 35.5 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.00 tokens a pass
+inkrun: spec chat k3: 29.9 tok/s, x0.840 [0.838, 0.841] over plain, accepted 270/639, 2.24 tokens a pass
+inkrun: spec chat k5: 23.5 tok/s, x0.662 [0.659, 0.664] over plain, accepted 291/975, 2.45 tokens a pass
+inkrun: spec chat k7: 18.5 tok/s, x0.520 [0.518, 0.526] over plain, accepted 294/1344, 2.48 tokens a pass
+inkrun: spec chat u3: 22.8 tok/s, x0.640 [0.638, 0.646] over plain, accepted 270/639, 2.24 tokens a pass
+inkrun: spec chat u5: 18.1 tok/s, x0.509 [0.505, 0.510] over plain, accepted 291/975, 2.45 tokens a pass
+inkrun: spec chat u7: 14.4 tok/s, x0.404 [0.403, 0.404] over plain, accepted 294/1344, 2.48 tokens a pass
+inkrun: spec: largest memory used after a generation 10.855 GB; drafter weights 0.636 GB, its cache at most 3.0 MB
+inkrun: spec gate: every drafted generation equals the plain one

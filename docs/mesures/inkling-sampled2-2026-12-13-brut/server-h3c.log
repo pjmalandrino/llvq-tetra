@@ -1,0 +1,78 @@
+llvq: inkling2-mini:sampled2 registered from /scratch/inkling/inkling.json
+   /\
+  //\\
+ ///\\\    tetra
+////\\\\
+llvq 0.1.5 (unknown) serving on http://127.0.0.1:11435, backend cuda, store /scratch/inkling/home-h3c
+chat in the browser: http://127.0.0.1:11435/
+llvq: loading inkling2-mini:sampled2 (inkling2, /scratch/inkling/inkling.json) on cuda
+NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC head unit: 36794 bytes, sha256 2d5c4b1fb0e857c4acf308ea867c1d56a089bbcacd3b4eb727a4bdfcba669495
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+NVRTC bias unit: 1207 bytes, sha256 d1bde215ac61e3f39a20be770e805b71f8d81fa16ccaf437677bfdec74f5e845
+NVRTC draft unit: 13977 bytes, sha256 b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+NVRTC attn q8 unit: 17344 bytes, sha256 bd8772a9a3cfa93e0292daf23594555248ef42031c66404f965ba9fbe9ac81a2
+NVRTC glue rows unit: 29693 bytes, sha256 cabd96995b04eb043f0b708f6e1b8696318aeba7ca388e77c1ce65ae4b22fa14
+NVRTC attn rows unit: 24514 bytes, sha256 cc33d1d442a41508779f98bdfb21b861e974bc33bf8145a9696224ce485f53f4
+NVRTC attn rows q8 unit: 29232 bytes, sha256 fbe758b18c64f538dc0a3e152e3052197a0f2351f294118562aa890aeb6081c0
+NVRTC scores rows unit: 5901 bytes, sha256 28bc226f78f879ef773e2a26bf65ca11b02de7d0f693e0afdcb37ea0eb37ac9c
+NVRTC moe rows unit: 130819 bytes, sha256 9ed8812db3371f6d602fb452c4fb2c6313f207c6276b3bb2a8372a7ad0fbbb5c (11 parts)
+NVRTC pick unit: 2204 bytes, sha256 eb09c1d8b88d9a13dca5c14ed3616ed446b98dc0dc68af2fb255b56633ecc695
+llvq: inkling2-mini:sampled2: template: no chat_template.jinja beside the tokenizer; inkchat renders sha256 53a9035f32559457
+llvq: inkling2-mini:sampled2: options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, sampled phases on, sampled head q card, sampled rows p host, sampled draws check, sampled costs the target's
+llvq: inkling2-mini:sampled2: attention: int8 g64 (--attn-q8 on, class B), 176 matrices, 0.686 GB on the device, the BF16 rows dropped, decoded sha256 d4cb2bf2096e58ab
+llvq: inkling2-mini:sampled2: tables: embed b7e9979f589a8a84, unembed cb26ce0c6145d35d
+llvq: inkling2-mini:sampled2: experts: a prompt's rows in one launch a step
+llvq: inkling2-mini:sampled2: prompt: pieces of 512 tokens, scores in chunks of 128 rows, sliding slots bounded with a slack of 1024, bias on the card
+llvq: inkling2-mini:sampled2: stack fused, 24 layers resident, glue fused, attention fused+scores
+llvq: inkling2-mini:sampled2: speculative: on for greedy answers and for sampled answers (speculative sampling), drafter 0.636 GB in BF16 on the fused path, auto rule TUNED (5,0.8,0,0,8,0,0,0), sources copy-gate+head, rows kernels wide, greedy picks on the card (sampled answers on the host)
+llvq: inkling2-mini:sampled2: speculative sampling: phases timed, head q on the card, rows p on the host, draws on the check, costs the card's table
+llvq: inkling2-mini:sampled2: prefix cache: off
+NVRTC headq unit: 8513 bytes, sha256 91ee185889eb22d8c24a8e7e82a4044817d181dcd0d3343bd1dd5f99b08debfc
+NVRTC sampdraw unit: 9242 bytes, sha256 cdd8d390bb64c8334679b90ed912119cdf5364a862d8dbc49096b2028da1e449
+llvq: speculative sampling: 128 tokens in 59 passes (2.169 a pass), 87 drafts verified, 69 accepted, copies 0 of 0, mean ln p -0.86652 over 127 tokens, 2.743 s
+llvq: sampled phases: 59 passes, ms draft forward 67.88, draft q 356.47, rows read 995.17, accept 0.00, residual 173.36, rest 1150.02
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 0; passes drawn on the card 43, on the host by name 0
+llvq: speculative sampling: 128 tokens in 61 passes (2.098 a pass), 89 drafts verified, 66 accepted, copies 0 of 0, mean ln p -1.05363 over 127 tokens, 2.582 s
+llvq: sampled phases: 61 passes, ms draft forward 67.74, draft q 232.02, rows read 980.09, accept 0.00, residual 191.20, rest 1110.93
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 0; passes drawn on the card 49, on the host by name 0
+llvq: speculative sampling: 128 tokens in 65 passes (1.969 a pass), 94 drafts verified, 62 accepted, copies 0 of 0, mean ln p -0.97865 over 127 tokens, 2.751 s
+llvq: sampled phases: 65 passes, ms draft forward 71.96, draft q 237.69, rows read 1058.76, accept 0.00, residual 226.06, rest 1156.58
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 0; passes drawn on the card 55, on the host by name 0
+llvq: speculative sampling: 128 tokens in 70 passes (1.829 a pass), 83 drafts verified, 58 accepted, copies 0 of 0, mean ln p -1.54552 over 127 tokens, 2.781 s
+llvq: sampled phases: 70 passes, ms draft forward 76.15, draft q 246.93, rows read 958.61, accept 0.01, residual 203.01, rest 1296.45
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 0; passes drawn on the card 51, on the host by name 0
+llvq: speculative sampling: 128 tokens in 40 passes (3.200 a pass), 122 drafts verified, 88 accepted, copies 0 of 0, mean ln p -0.33873 over 127 tokens, 2.313 s
+llvq: sampled phases: 40 passes, ms draft forward 49.09, draft q 230.92, rows read 1018.50, accept 0.00, residual 163.23, rest 851.08
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 0; passes drawn on the card 39, on the host by name 0
+llvq: speculative sampling: 128 tokens in 38 passes (3.368 a pass), 115 drafts verified, 93 accepted, copies 0 of 0, mean ln p -0.31339 over 127 tokens, 2.179 s
+llvq: sampled phases: 38 passes, ms draft forward 45.57, draft q 216.55, rows read 956.19, accept 0.00, residual 140.13, rest 821.06
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 0; passes drawn on the card 37, on the host by name 0
+llvq: speculative sampling: 128 tokens in 35 passes (3.657 a pass), 113 drafts verified, 96 accepted, copies 0 of 0, mean ln p -0.20324 over 127 tokens, 2.235 s
+llvq: sampled phases: 35 passes, ms draft forward 48.78, draft q 226.96, rows read 977.99, accept 0.00, residual 121.90, rest 859.50
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 0; passes drawn on the card 33, on the host by name 0
+llvq: speculative sampling: 128 tokens in 64 passes (2.000 a pass), 99 drafts verified, 64 accepted, copies 0 of 0, mean ln p -0.28475 over 127 tokens, 2.643 s
+llvq: sampled phases: 64 passes, ms draft forward 69.38, draft q 245.29, rows read 1135.71, accept 28.07, residual 22.28, rest 1142.76
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 99; passes drawn on the card 0, on the host by name 58
+llvq: speculative sampling: 128 tokens in 67 passes (1.910 a pass), 94 drafts verified, 60 accepted, copies 0 of 0, mean ln p -0.58057 over 127 tokens, 2.670 s
+llvq: sampled phases: 67 passes, ms draft forward 69.57, draft q 244.30, rows read 1135.12, accept 28.22, residual 24.90, rest 1167.95
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 94; passes drawn on the card 0, on the host by name 58
+llvq: speculative sampling: 128 tokens in 55 passes (2.327 a pass), 120 drafts verified, 73 accepted, copies 0 of 0, mean ln p -0.26636 over 127 tokens, 2.611 s
+llvq: sampled phases: 55 passes, ms draft forward 65.52, draft q 248.93, rows read 1183.80, accept 31.91, residual 23.91, rest 1057.33
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 120; passes drawn on the card 0, on the host by name 53
+llvq: speculative sampling: 128 tokens in 47 passes (2.723 a pass), 116 drafts verified, 80 accepted, copies 0 of 0, mean ln p -0.20825 over 127 tokens, 2.355 s
+llvq: sampled phases: 47 passes, ms draft forward 53.71, draft q 230.09, rows read 1097.00, accept 33.28, residual 19.85, rest 921.18
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 116; passes drawn on the card 0, on the host by name 46
+llvq: speculative sampling: 128 tokens in 31 passes (4.129 a pass), 113 drafts verified, 96 accepted, copies 0 of 0, mean ln p -0.07326 over 127 tokens, 1.926 s
+llvq: sampled phases: 31 passes, ms draft forward 37.23, draft q 203.17, rows read 886.08, accept 32.54, residual 8.00, rest 759.06
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 113; passes drawn on the card 0, on the host by name 30
+llvq: speculative sampling: 128 tokens in 42 passes (3.048 a pass), 110 drafts verified, 85 accepted, copies 0 of 0, mean ln p -0.15059 over 127 tokens, 2.178 s
+llvq: sampled phases: 42 passes, ms draft forward 49.80, draft q 211.85, rows read 1004.41, accept 31.67, residual 13.87, rest 866.84
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 110; passes drawn on the card 0, on the host by name 41
+llvq: speculative sampling: 128 tokens in 35 passes (3.657 a pass), 120 drafts verified, 93 accepted, copies 0 of 0, mean ln p -0.15483 over 127 tokens, 2.250 s
+llvq: sampled phases: 35 passes, ms draft forward 47.72, draft q 231.81, rows read 1046.08, accept 32.20, residual 9.51, rest 882.94
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 120; passes drawn on the card 0, on the host by name 34

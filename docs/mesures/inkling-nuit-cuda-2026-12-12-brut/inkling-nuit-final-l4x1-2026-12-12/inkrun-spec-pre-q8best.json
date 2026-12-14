@@ -1,0 +1,339 @@
+{
+  "arms": [
+    "plain",
+    "k3"
+  ],
+  "attn_chunk": 128,
+  "bin": "inkrun",
+  "device": "cuda",
+  "dtype": "BF16",
+  "gate_identical": true,
+  "ks": [
+    3
+  ],
+  "kv_window": {
+    "bounded_slack": 1024
+  },
+  "max_new": 16,
+  "memory": {
+    "after_drafter": {
+      "free": 15479275520,
+      "kind": "cuda driver, total minus free",
+      "total": 23712694272,
+      "used": 8233418752
+    },
+    "after_resident": {
+      "free": 16183918592,
+      "kind": "cuda driver, total minus free",
+      "total": 23712694272,
+      "used": 7528775680
+    },
+    "before_drafter": {
+      "free": 16083255296,
+      "kind": "cuda driver, total minus free",
+      "total": 23712694272,
+      "used": 7629438976
+    },
+    "drafter_cache_bytes_max": 1449984,
+    "drafter_weight_bytes": 635859520,
+    "used_max_after_a_generation": 9749659648
+  },
+  "mismatches": [],
+  "mode": "spec",
+  "moe": "slot",
+  "prefill_chunk": 512,
+  "prompts": [
+    {
+      "id": "gsm8k-test-0000",
+      "kind": "reasoning",
+      "len": 103
+    },
+    {
+      "id": "mtbench-121",
+      "kind": "code",
+      "len": 42
+    },
+    {
+      "id": "mtbench-081",
+      "kind": "chat",
+      "len": 40
+    }
+  ],
+  "provenance": {
+    "attention_matrix_bytes": {
+      "bf16": 0,
+      "f32": 0
+    },
+    "attention_q8_bytes_per_token": [
+      1011787776,
+      360972288
+    ],
+    "attn": "fused+scores",
+    "attn_bias": "host",
+    "attn_q8": {
+      "bf16_inexact_in_f16": 137169,
+      "device_bytes": 686380032,
+      "digest": "d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71",
+      "kernels": "on",
+      "matrices": 176,
+      "memory_after": {
+        "free": 22022389760,
+        "kind": "cuda driver, total minus free",
+        "total": 23712694272,
+        "used": 1690304512
+      },
+      "seconds": 24.330940988,
+      "weights": 646004736
+    },
+    "attn_window": "full",
+    "bf16_head_on_device": false,
+    "events": "off",
+    "glue": "fused",
+    "head": "int4",
+    "head_table": "/scratch/inkling/unembed.q4g64.llvqraw",
+    "moe": "four",
+    "moe_act": "fused",
+    "moe_down": "default",
+    "moe_rows": "chunk",
+    "p1": "best",
+    "prefill_rows": 8,
+    "routing_on_device": true,
+    "visit": "base"
+  },
+  "rounds_timed": 0,
+  "runs": [
+    {
+      "accepted": 0,
+      "arm": "plain",
+      "decode_s": 1.262614187,
+      "draft_s": 0.0,
+      "drafted": 0,
+      "first_s": 1.877557023,
+      "hist": [],
+      "id": "gsm8k-test-0000",
+      "k": 0,
+      "kind": "reasoning",
+      "passes": 15,
+      "round": 0,
+      "same_as_plain": true,
+      "tok_per_s": 12.672121194849206,
+      "token_ids": [
+        200001,
+        200008,
+        42748,
+        6,
+        82,
+        220,
+        33118,
+        82,
+        157985,
+        220,
+        68080,
+        174837,
+        149944,
+        150580,
+        13,
+        198
+      ],
+      "tokens": 16
+    },
+    {
+      "accepted": 10,
+      "arm": "k3",
+      "decode_s": 3.843642387,
+      "draft_s": 0.046194518000000004,
+      "drafted": 15,
+      "first_s": 1.691114016,
+      "hist": [
+        1,
+        1,
+        0,
+        3
+      ],
+      "id": "gsm8k-test-0000",
+      "k": 3,
+      "kind": "reasoning",
+      "passes": 5,
+      "round": 0,
+      "same_as_plain": true,
+      "tok_per_s": 4.162718169129192,
+      "token_ids": [
+        200001,
+        200008,
+        42748,
+        6,
+        82,
+        220,
+        33118,
+        82,
+        157985,
+        220,
+        68080,
+        174837,
+        149944,
+        150580,
+        13,
+        198
+      ],
+      "tokens": 16
+    },
+    {
+      "accepted": 0,
+      "arm": "plain",
+      "decode_s": 0.361611511,
+      "draft_s": 0.0,
+      "drafted": 0,
+      "first_s": 0.808335299,
+      "hist": [],
+      "id": "mtbench-121",
+      "k": 0,
+      "kind": "code",
+      "passes": 15,
+      "round": 0,
+      "same_as_plain": true,
+      "tok_per_s": 44.2463790927275,
+      "token_ids": [
+        200001,
+        200008,
+        371,
+        150409,
+        159306,
+        149878,
+        152743,
+        150407,
+        149890,
+        167479,
+        149971,
+        150311,
+        151614,
+        150156,
+        149878,
+        153689
+      ],
+      "tokens": 16
+    },
+    {
+      "accepted": 11,
+      "arm": "k3",
+      "decode_s": 0.413178189,
+      "draft_s": 0.03663451,
+      "drafted": 15,
+      "first_s": 0.808289368,
+      "hist": [
+        0,
+        2,
+        0,
+        3
+      ],
+      "id": "mtbench-121",
+      "k": 3,
+      "kind": "code",
+      "passes": 5,
+      "round": 0,
+      "same_as_plain": true,
+      "tok_per_s": 38.724212521295506,
+      "token_ids": [
+        200001,
+        200008,
+        371,
+        150409,
+        159306,
+        149878,
+        152743,
+        150407,
+        149890,
+        167479,
+        149971,
+        150311,
+        151614,
+        150156,
+        149878,
+        153689
+      ],
+      "tokens": 16
+    },
+    {
+      "accepted": 0,
+      "arm": "plain",
+      "decode_s": 0.362739702,
+      "draft_s": 0.0,
+      "drafted": 0,
+      "first_s": 0.783022537,
+      "hist": [],
+      "id": "mtbench-081",
+      "k": 0,
+      "kind": "chat",
+      "passes": 15,
+      "round": 0,
+      "same_as_plain": true,
+      "tok_per_s": 44.108764251011046,
+      "token_ids": [
+        200001,
+        200008,
+        371,
+        150409,
+        159306,
+        149916,
+        177727,
+        153085,
+        153935,
+        150284,
+        150081,
+        149878,
+        152093,
+        163982,
+        149882,
+        220
+      ],
+      "tokens": 16
+    },
+    {
+      "accepted": 10,
+      "arm": "k3",
+      "decode_s": 0.415642312,
+      "draft_s": 0.037017112000000005,
+      "drafted": 15,
+      "first_s": 0.783791852,
+      "hist": [
+        1,
+        1,
+        0,
+        3
+      ],
+      "id": "mtbench-081",
+      "k": 3,
+      "kind": "chat",
+      "passes": 5,
+      "round": 0,
+      "same_as_plain": true,
+      "tok_per_s": 38.49463718698591,
+      "token_ids": [
+        200001,
+        200008,
+        371,
+        150409,
+        159306,
+        149916,
+        177727,
+        153085,
+        153935,
+        150284,
+        150081,
+        149878,
+        152093,
+        163982,
+        149882,
+        220
+      ],
+      "tokens": 16
+    }
+  ],
+  "stop": [
+    200010
+  ],
+  "summary": {
+    "chat": {},
+    "code": {},
+    "reasoning": {}
+  }
+}

@@ -1,0 +1,35 @@
+inkrun spec-pre exit 0 (01:38:46)
+inkrun spec-base exit 0 (01:45:32)
+base: inkrun: spec reasoning plain: 36.5 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+base: inkrun: spec reasoning s2: 49.0 tok/s, x1.341 [1.341, 1.341] over plain, accepted 244/308, 2.60 tokens a pass
+base: inkrun: spec reasoning s3: 52.0 tok/s, x1.424 [1.424, 1.424] over plain, accepted 272/378, 3.17 tokens a pass
+base: inkrun: spec reasoning s5: 52.1 tok/s, x1.428 [1.428, 1.428] over plain, accepted 298/500, 4.00 tokens a pass
+base: inkrun: spec reasoning auto: 58.6 tok/s, x1.605 [1.605, 1.605] over plain, accepted 288/338, 3.64 tokens a pass
+base: inkrun: spec code plain: 36.2 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+base: inkrun: spec code s2: 42.4 tok/s, x1.173 [1.173, 1.173] over plain, accepted 223/350, 2.29 tokens a pass
+base: inkrun: spec code s3: 41.3 tok/s, x1.142 [1.142, 1.142] over plain, accepted 244/465, 2.58 tokens a pass
+base: inkrun: spec code s5: 36.6 tok/s, x1.012 [1.012, 1.012] over plain, accepted 262/695, 2.88 tokens a pass
+base: inkrun: spec code auto: 45.7 tok/s, x1.265 [1.265, 1.265] over plain, accepted 231/299, 2.35 tokens a pass
+base: inkrun: spec chat plain: 35.5 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.00 tokens a pass
+base: inkrun: spec chat s2: 33.6 tok/s, x0.946 [0.946, 0.946] over plain, accepted 180/420, 1.85 tokens a pass
+base: inkrun: spec chat s3: 30.9 tok/s, x0.873 [0.873, 0.873] over plain, accepted 197/591, 1.97 tokens a pass
+base: inkrun: spec chat s5: 26.3 tok/s, x0.741 [0.741, 0.741] over plain, accepted 209/920, 2.11 tokens a pass
+base: inkrun: spec chat auto: 37.6 tok/s, x1.060 [1.060, 1.060] over plain, accepted 163/239, 1.73 tokens a pass
+base: inkrun: spec gate: every drafted generation equals the plain one
+inkrun spec-q8five exit 0 (01:52:36)
+q8+five: inkrun: spec reasoning plain: 42.6 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+q8+five: inkrun: spec reasoning s2: 51.5 tok/s, x1.208 [1.208, 1.208] over plain, accepted 245/308, 2.60 tokens a pass
+q8+five: inkrun: spec reasoning s3: 53.1 tok/s, x1.245 [1.245, 1.245] over plain, accepted 274/375, 3.20 tokens a pass
+q8+five: inkrun: spec reasoning s5: 49.6 tok/s, x1.164 [1.164, 1.164] over plain, accepted 298/505, 3.96 tokens a pass
+q8+five: inkrun: spec reasoning auto: 57.6 tok/s, x1.352 [1.352, 1.352] over plain, accepted 284/334, 3.45 tokens a pass
+q8+five: inkrun: spec code plain: 42.0 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+q8+five: inkrun: spec code s2: 41.0 tok/s, x0.977 [0.977, 0.977] over plain, accepted 207/382, 2.09 tokens a pass
+q8+five: inkrun: spec code s3: 37.3 tok/s, x0.887 [0.887, 0.887] over plain, accepted 223/528, 2.27 tokens a pass
+q8+five: inkrun: spec code s5: 31.0 tok/s, x0.738 [0.738, 0.738] over plain, accepted 236/810, 2.47 tokens a pass
+q8+five: inkrun: spec code auto: 45.2 tok/s, x1.075 [1.075, 1.075] over plain, accepted 203/276, 2.05 tokens a pass
+q8+five: inkrun: spec chat plain: 43.5 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+q8+five: inkrun: spec chat s2: 37.9 tok/s, x0.871 [0.871, 0.871] over plain, accepted 187/428, 1.87 tokens a pass
+q8+five: inkrun: spec chat s3: 34.0 tok/s, x0.781 [0.781, 0.781] over plain, accepted 203/597, 2.01 tokens a pass
+q8+five: inkrun: spec chat s5: 27.2 tok/s, x0.624 [0.624, 0.624] over plain, accepted 215/945, 2.12 tokens a pass
+q8+five: inkrun: spec chat auto: 44.0 tok/s, x1.010 [1.010, 1.010] over plain, accepted 176/248, 1.78 tokens a pass
+q8+five: inkrun: spec gate: every drafted generation equals the plain one

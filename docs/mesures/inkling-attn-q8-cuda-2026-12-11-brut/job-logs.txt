@@ -1,0 +1,219 @@
+NVIDIA L4, 8.9, 23034 MiB, 0 MiB, 620.73.04
+Filesystem      Size  Used Avail Use% Mounted on
+overlay         419G   54G  366G  13% /
+overlay         419G   54G  366G  13% /
+== control 1: oracle on this backend ==
+Qwen/Qwen3-0.6B on Cuda(CudaDevice(DeviceId(1))) — max |Δhidden| = 0.000e0   (relative to max|h| = 8.550e1) → 0.000e0
+MATCH — the observable forward reproduces candle's Qwen3
+== control 2: inputs to local disk, at their pins ==
+Fri Dec 11 22:27:15 UTC 2026
+Fri Dec 11 22:28:25 UTC 2026
+3d271ca52a039a63a68758520c0a8279f1f861016b32e0112221486239baf5ff  /scratch/inkling/config.json
+aaa23ae8b86c57c9198e102729cac6efcdb8fda2e42d4d8dd06bee50ce5576e8  /scratch/inkling/model.safetensors
+0f09e3e902b72965d8b2e146cda116b901273861a56ea13e2aeb5f886c216cdf  /scratch/inkling/tokens.json
+2d8d702ff0885dde9a46f3422d167ed13f65b1ea50892a9af2df0a4380cf5eb1  /scratch/inkling/codes.sha256
+Fri Dec 11 22:29:12 UTC 2026
+== inkrun pre-base-p4 (n 4, --tokens /scratch/inkling/tokens.json --prompt-len 4 --kv-window full) ==
+NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+inkrun: prefill of 4 tokens in 0.32 s
+inkrun: 4 tokens, median step 0.027 s, equal to the reference: Some(false) (first mismatch Some(0)), report /out/inkling-attn-q8-l4x1-2026-12-11/inkrun-pre-base-p4.json
+2:NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+3:NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+5:NVRTC head unit: 34116 bytes, sha256 26384fd83eca392bc9011a6a9d5e9fc4d6a7bbd7f57c5b3e0787a5ab25e93897
+8:NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+10:NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+inkrun pre-base-p4 exit 0
+== inkrun pre-q8-p4 (n 4, --tokens /scratch/inkling/tokens.json --prompt-len 4 --kv-window full --attn-q8 on) ==
+NVRTC attn q8 unit: 17344 bytes, sha256 bd8772a9a3cfa93e0292daf23594555248ef42031c66404f965ba9fbe9ac81a2
+inkrun: prefill of 4 tokens in 0.74 s
+inkrun: 4 tokens, median step 0.022 s, equal to the reference: Some(false) (first mismatch Some(0)), report /out/inkling-attn-q8-l4x1-2026-12-11/inkrun-pre-q8-p4.json
+2:NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+3:NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+5:NVRTC head unit: 34116 bytes, sha256 26384fd83eca392bc9011a6a9d5e9fc4d6a7bbd7f57c5b3e0787a5ab25e93897
+7:inkrun: attention int8 g64 kernels (on): 176 matrices, 646004736 weights, 137169 BF16 values inexact in binary16, 686380032 device bytes, sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71, 24.6 s
+9:NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+11:NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+12:NVRTC attn q8 unit: 17344 bytes, sha256 bd8772a9a3cfa93e0292daf23594555248ef42031c66404f965ba9fbe9ac81a2
+inkrun pre-q8-p4 exit 0
+preflight: q8 runs and decodes the Mac reading's values (sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71)
+== inkrun ab-p32-full (n 32, --tokens /scratch/inkling/tokens.json --kv-window full --q8-ab 5 --q8-kl /scratch/inkling/w0.json --q8-kl-from 32 --q8-kl-n 300 --logits-out /out/inkling-attn-q8-l4x1-2026-12-11/logits-ab-p32-full.f32) ==
+inkrun: q8-ab round 4 q8: step median 23.87 ms, issue median 4.93 ms, logits as its round 0: true
+inkrun: q8-kl 300 positions: KL mean 0.000897, max 0.056442, top-1 agreement 297/300, max |dlogit| 2.8158
+inkrun: q8-ab ratio q8 over base median 1.1544 range [1.1454944686806166,1.1609439996660746], tokens equal in round 0: false
+2:NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+3:NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+5:NVRTC head unit: 34116 bytes, sha256 26384fd83eca392bc9011a6a9d5e9fc4d6a7bbd7f57c5b3e0787a5ab25e93897
+7:inkrun: attention int8 g64 kernels (both): 176 matrices, 646004736 weights, 137169 BF16 values inexact in binary16, 686380032 device bytes, sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71, 24.6 s
+9:NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+11:NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+13:NVRTC attn q8 unit: 17344 bytes, sha256 bd8772a9a3cfa93e0292daf23594555248ef42031c66404f965ba9fbe9ac81a2
+inkrun ab-p32-full exit 0
+== inkrun ab-p1-p32-full (n 32, --tokens /scratch/inkling/tokens.json --kv-window full --q8-ab 5 --p1 all) ==
+inkrun: q8-ab round 4 base: step median 28.65 ms, issue median 4.98 ms, logits as its round 0: true
+inkrun: q8-ab round 4 q8: step median 25.44 ms, issue median 4.89 ms, logits as its round 0: true
+inkrun: q8-ab ratio q8 over base median 1.1253 range [1.1237353538666461,1.1272142162990493], tokens equal in round 0: false
+2:NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+3:NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+5:NVRTC head unit: 34116 bytes, sha256 26384fd83eca392bc9011a6a9d5e9fc4d6a7bbd7f57c5b3e0787a5ab25e93897
+7:inkrun: attention int8 g64 kernels (both): 176 matrices, 646004736 weights, 137169 BF16 values inexact in binary16, 686380032 device bytes, sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71, 24.6 s
+9:NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+11:NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+12:NVRTC phase 1 glue unit: 32896 bytes, sha256 e7013f961260f246f90ea42c9b1753ff33c5a3b591b09833571a58d34730e5f4
+13:NVRTC moe phase 1 unit: 115510 bytes, sha256 8eb7af4442b9289be0110ed3cd18c768272c8371ead8b7a5fab033b1dc8c6d06 (11 parts)
+15:NVRTC attn q8 unit: 17344 bytes, sha256 bd8772a9a3cfa93e0292daf23594555248ef42031c66404f965ba9fbe9ac81a2
+inkrun ab-p1-p32-full exit 0
+== inkrun base-p32-bounded (n 32, --tokens /scratch/inkling/tokens.json --kv-window bounded --logits-out /out/inkling-attn-q8-l4x1-2026-12-11/logits-base-p32-bounded.f32) ==
+NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+inkrun: prefill of 32 tokens in 0.76 s
+inkrun: 32 tokens, median step 0.028 s, equal to the reference: Some(false) (first mismatch Some(4)), report /out/inkling-attn-q8-l4x1-2026-12-11/inkrun-base-p32-bounded.json
+2:NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+3:NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+5:NVRTC head unit: 34116 bytes, sha256 26384fd83eca392bc9011a6a9d5e9fc4d6a7bbd7f57c5b3e0787a5ab25e93897
+8:NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+10:NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+inkrun base-p32-bounded exit 0
+== inkrun base-p2000-bounded (n 32, --tokens /scratch/inkling/w0.json --prompt-key ids --prompt-len 2000 --kv-window bounded --peak-probe on) ==
+NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+inkrun: prefill of 2000 tokens in 29.08 s
+inkrun: 32 tokens, median step 0.031 s, equal to the reference: None (first mismatch None), report /out/inkling-attn-q8-l4x1-2026-12-11/inkrun-base-p2000-bounded.json
+2:NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+3:NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+5:NVRTC head unit: 34116 bytes, sha256 26384fd83eca392bc9011a6a9d5e9fc4d6a7bbd7f57c5b3e0787a5ab25e93897
+8:NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+10:NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+inkrun base-p2000-bounded exit 0
+== inkrun q8-p32-bounded (n 32, --tokens /scratch/inkling/tokens.json --kv-window bounded --attn-q8 on --logits-out /out/inkling-attn-q8-l4x1-2026-12-11/logits-q8-p32-bounded.f32) ==
+NVRTC attn q8 unit: 17344 bytes, sha256 bd8772a9a3cfa93e0292daf23594555248ef42031c66404f965ba9fbe9ac81a2
+inkrun: prefill of 32 tokens in 1.00 s
+inkrun: 32 tokens, median step 0.024 s, equal to the reference: Some(false) (first mismatch Some(4)), report /out/inkling-attn-q8-l4x1-2026-12-11/inkrun-q8-p32-bounded.json
+2:NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+3:NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+5:NVRTC head unit: 34116 bytes, sha256 26384fd83eca392bc9011a6a9d5e9fc4d6a7bbd7f57c5b3e0787a5ab25e93897
+7:inkrun: attention int8 g64 kernels (on): 176 matrices, 646004736 weights, 137169 BF16 values inexact in binary16, 686380032 device bytes, sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71, 24.6 s
+9:NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+11:NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+12:NVRTC attn q8 unit: 17344 bytes, sha256 bd8772a9a3cfa93e0292daf23594555248ef42031c66404f965ba9fbe9ac81a2
+inkrun q8-p32-bounded exit 0
+== inkrun q8-p2000-bounded (n 32, --tokens /scratch/inkling/w0.json --prompt-key ids --prompt-len 2000 --kv-window bounded --peak-probe on --attn-q8 on) ==
+NVRTC attn q8 unit: 17344 bytes, sha256 bd8772a9a3cfa93e0292daf23594555248ef42031c66404f965ba9fbe9ac81a2
+inkrun: prefill of 2000 tokens in 29.27 s
+inkrun: 32 tokens, median step 0.027 s, equal to the reference: None (first mismatch None), report /out/inkling-attn-q8-l4x1-2026-12-11/inkrun-q8-p2000-bounded.json
+2:NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+3:NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+5:NVRTC head unit: 34116 bytes, sha256 26384fd83eca392bc9011a6a9d5e9fc4d6a7bbd7f57c5b3e0787a5ab25e93897
+7:inkrun: attention int8 g64 kernels (on): 176 matrices, 646004736 weights, 137169 BF16 values inexact in binary16, 686380032 device bytes, sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71, 24.6 s
+9:NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+11:NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+12:NVRTC attn q8 unit: 17344 bytes, sha256 bd8772a9a3cfa93e0292daf23594555248ef42031c66404f965ba9fbe9ac81a2
+inkrun q8-p2000-bounded exit 0
+== inkrun ktimes-base-p32 (n 32, --tokens /scratch/inkling/tokens.json --kv-window full --kernel-times on) ==
+NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+inkrun: prefill of 32 tokens in 0.76 s
+inkrun: 32 tokens, median step 0.036 s, equal to the reference: Some(false) (first mismatch Some(4)), report /out/inkling-attn-q8-l4x1-2026-12-11/inkrun-ktimes-base-p32.json
+2:NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+3:NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+5:NVRTC head unit: 34116 bytes, sha256 26384fd83eca392bc9011a6a9d5e9fc4d6a7bbd7f57c5b3e0787a5ab25e93897
+8:NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+10:NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+inkrun ktimes-base-p32 exit 0
+== inkrun ktimes-q8-p32 (n 32, --tokens /scratch/inkling/tokens.json --kv-window full --kernel-times on --attn-q8 on) ==
+NVRTC attn q8 unit: 17344 bytes, sha256 bd8772a9a3cfa93e0292daf23594555248ef42031c66404f965ba9fbe9ac81a2
+inkrun: prefill of 32 tokens in 1.00 s
+inkrun: 32 tokens, median step 0.031 s, equal to the reference: Some(false) (first mismatch Some(4)), report /out/inkling-attn-q8-l4x1-2026-12-11/inkrun-ktimes-q8-p32.json
+2:NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+3:NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+5:NVRTC head unit: 34116 bytes, sha256 26384fd83eca392bc9011a6a9d5e9fc4d6a7bbd7f57c5b3e0787a5ab25e93897
+7:inkrun: attention int8 g64 kernels (on): 176 matrices, 646004736 weights, 137169 BF16 values inexact in binary16, 686380032 device bytes, sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71, 24.6 s
+9:NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+11:NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+12:NVRTC attn q8 unit: 17344 bytes, sha256 bd8772a9a3cfa93e0292daf23594555248ef42031c66404f965ba9fbe9ac81a2
+inkrun ktimes-q8-p32 exit 0
+NVIDIA L4, 0 MiB, 23034 MiB
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-attn-q8-l4x1-2026-12-11/logits-ab-p32-full.f32.base
+aec0ee8143113e6c067e864bc96eab17d473a72641a23168ffe651bac7859fd0  /out/inkling-attn-q8-l4x1-2026-12-11/logits-ab-p32-full.f32.q8
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-attn-q8-l4x1-2026-12-11/logits-base-p32-bounded.f32
+aec0ee8143113e6c067e864bc96eab17d473a72641a23168ffe651bac7859fd0  /out/inkling-attn-q8-l4x1-2026-12-11/logits-q8-p32-bounded.f32
+ab-p32-full base: 36.41 tok/s median of 5 round medians, round range [36.22, 36.44]; step 27.47 ms, host issue 4.90 ms; own round 0 logits repeated True
+ab-p32-full q8  : 41.89 tok/s median of 5 round medians, round range [41.73, 42.25]; step 23.87 ms, host issue 4.95 ms; own round 0 logits repeated True
+ab-p32-full ratio q8 over base: median 1.1544, rounds [1.1544, 1.1455, 1.1551, 1.1609, 1.1507], range [1.1455, 1.1609]; tokens of round 0 equal False, first difference at step 18; p1 base
+ab-p32-full int8 bytes a token: ad_products_q8 1.0118 GB, ad_out_q8 0.3610 GB
+ab-p32-full KL of q8 from base, teacher-forced on w0, 300 positions after 32: mean 0.000897, median 0.000326, p95 0.002756, max 0.056442; top-1 agreement 297/300; max |dlogit| 2.8158
+ab-p1-p32-full base: 34.99 tok/s median of 5 round medians, round range [34.91, 35.04]; step 28.58 ms, host issue 4.92 ms; own round 0 logits repeated True
+ab-p1-p32-full q8  : 39.37 tok/s median of 5 round medians, round range [39.31, 39.45]; step 25.40 ms, host issue 4.87 ms; own round 0 logits repeated True
+ab-p1-p32-full ratio q8 over base: median 1.1253, rounds [1.1272, 1.1252, 1.1237, 1.1253, 1.126], range [1.1237, 1.1272]; tokens of round 0 equal False, first difference at step 18; p1 all
+ab-p1-p32-full int8 bytes a token: ad_products_q8 1.0118 GB, ad_out_q8 0.3610 GB
+RULE (ratio >= 1.08, lowest round above 1.00, KL mean <= 0.005): ratio 1.1544, lowest 1.1455, KL 0.0008971246505571177: SERVED CANDIDATE
+base-p32-bounded: prompt 32, median step 0.0278 s, 35.92 tok/s, GB at the end 8.835, after dense 1.925, peak 0.000; attn_q8 None
+base-p2000-bounded: prompt 2000, median step 0.0311 s, 32.11 tok/s, GB at the end 10.781, after dense 1.925, peak 11.788; attn_q8 None
+q8-p32-bounded: prompt 32, median step 0.0238 s, 42.09 tok/s, GB at the end 8.231, after dense 1.925, peak 0.000; attn_q8 on
+q8-p2000-bounded: prompt 2000, median step 0.0275 s, 36.37 tok/s, GB at the end 9.976, after dense 1.925, peak 11.117; attn_q8 on
+TOKENS p32-bounded: equal False, first difference at 18; memory at the end q8 minus base -0.604 GB
+TOKENS p2000-bounded: equal True, first difference at None; memory at the end q8 minus base -0.805 GB
+CENSUS base: 889.0 counted launches a step, 30.19 ms of drained kernels a step
+  attn-dense-products            48.0 a step    166.1 us each    7.97 ms a step
+  moe_tetra_gu                   48.0 a step     75.1 us each    3.61 ms a step
+  attn-dense-out                 48.0 a step     65.7 us each    3.15 ms a step
+  moe_tetra_down                 48.0 a step     54.5 us each    2.62 ms a step
+  moe_rot                        96.0 a step     21.1 us each    2.02 ms a step
+  glue-post-attn                 48.0 a step     27.0 us each    1.29 ms a step
+  glue-gate-down                 48.0 a step     24.0 us each    1.15 ms a step
+  tv_emb_q4_xf                    1.0 a step   1132.4 us each    1.13 ms a step
+  attn_row                       48.0 a step     21.9 us each    1.05 ms a step
+  glue-gate-apply                48.0 a step     20.8 us each    1.00 ms a step
+  attn-dense-finish              48.0 a step     16.2 us each    0.78 ms a step
+  glue-top8                      48.0 a step     15.7 us each    0.75 ms a step
+  glue-router                    48.0 a step     14.9 us each    0.72 ms a step
+  glue-pre                       24.0 a step     21.0 us each    0.50 ms a step
+BASE attn-dense-products: 7.971 ms a step of drained time
+BASE attn-dense-out: 3.155 ms a step of drained time
+CENSUS q8: 889.0 counted launches a step, 25.60 ms of drained kernels a step
+  attn-dense-products-q8         48.0 a step     99.8 us each    4.79 ms a step
+  moe_tetra_gu                   48.0 a step     73.8 us each    3.54 ms a step
+  moe_tetra_down                 48.0 a step     54.3 us each    2.60 ms a step
+  moe_rot                        96.0 a step     21.1 us each    2.02 ms a step
+  attn-dense-out-q8              48.0 a step     40.4 us each    1.94 ms a step
+  glue-post-attn                 48.0 a step     24.9 us each    1.19 ms a step
+  glue-gate-down                 48.0 a step     23.6 us each    1.13 ms a step
+  tv_emb_q4_xf                    1.0 a step   1133.7 us each    1.13 ms a step
+  attn_row                       48.0 a step     21.9 us each    1.05 ms a step
+  glue-gate-apply                48.0 a step     20.8 us each    1.00 ms a step
+  attn-dense-finish              48.0 a step     16.1 us each    0.78 ms a step
+  glue-top8                      48.0 a step     15.5 us each    0.74 ms a step
+  glue-router                    48.0 a step     15.1 us each    0.72 ms a step
+  glue-pre                       24.0 a step     20.9 us each    0.50 ms a step
+GBPS attn-dense-products-q8: 1.0118 GB a token in 4.792 ms of drained time: 211.2 GB/s
+GBPS attn-dense-out-q8: 0.3610 GB a token in 1.938 ms of drained time: 186.3 GB/s
+total 100232
+drwxr-xr-x.   2 root   root           0 Dec 11 22:39 .
+drwxrwxrwx. 428 nobody nogroup        0 Dec 11 22:26 ..
+-rw-r--r--.   1 root   root           0 Dec 11 22:29 codes-check.txt
+-rw-r--r--.   1 root   root         129 Dec 11 22:26 disk.txt
+-rw-r--r--.   1 root   root         387 Dec 11 22:29 files.sha256
+-rw-r--r--.   1 root   root          28 Dec 11 22:39 gpu-after.txt
+-rw-r--r--.   1 root   root          44 Dec 11 22:26 gpu-before.txt
+-rw-r--r--.   1 root   root       23536 Dec 11 22:33 inkrun-ab-p1-p32-full.json
+-rw-r--r--.   1 root   root        2897 Dec 11 22:33 inkrun-ab-p1-p32-full.txt
+-rw-r--r--.   1 root   root       40845 Dec 11 22:32 inkrun-ab-p32-full.json
+-rw-r--r--.   1 root   root        2772 Dec 11 22:32 inkrun-ab-p32-full.txt
+-rw-r--r--.   1 root   root       13458 Dec 11 22:35 inkrun-base-p2000-bounded.json
+-rw-r--r--.   1 root   root        1435 Dec 11 22:35 inkrun-base-p2000-bounded.txt
+-rw-r--r--.   1 root   root       13818 Dec 11 22:34 inkrun-base-p32-bounded.json
+-rw-r--r--.   1 root   root        1440 Dec 11 22:34 inkrun-base-p32-bounded.txt
+-rw-r--r--.   1 root   root       15684 Dec 11 22:38 inkrun-ktimes-base-p32.json
+-rw-r--r--.   1 root   root        1439 Dec 11 22:38 inkrun-ktimes-base-p32.txt
+-rw-r--r--.   1 root   root       16196 Dec 11 22:39 inkrun-ktimes-q8-p32.json
+-rw-r--r--.   1 root   root        1760 Dec 11 22:38 inkrun-ktimes-q8-p32.txt
+-rw-r--r--.   1 root   root       11637 Dec 11 22:29 inkrun-pre-base-p4.json
+-rw-r--r--.   1 root   root        1433 Dec 11 22:29 inkrun-pre-base-p4.txt
+-rw-r--r--.   1 root   root       12122 Dec 11 22:30 inkrun-pre-q8-p4.json
+-rw-r--r--.   1 root   root        1754 Dec 11 22:30 inkrun-pre-q8-p4.txt
+-rw-r--r--.   1 root   root       13845 Dec 11 22:38 inkrun-q8-p2000-bounded.json
+-rw-r--r--.   1 root   root        1756 Dec 11 22:38 inkrun-q8-p2000-bounded.txt
+-rw-r--r--.   1 root   root       14227 Dec 11 22:36 inkrun-q8-p32-bounded.json
+-rw-r--r--.   1 root   root        1761 Dec 11 22:36 inkrun-q8-p32-bounded.txt
+-rw-r--r--.   1 root   root    25607424 Dec 11 22:32 logits-ab-p32-full.f32.base
+-rw-r--r--.   1 root   root    25607424 Dec 11 22:32 logits-ab-p32-full.f32.q8
+-rw-r--r--.   1 root   root    25607424 Dec 11 22:34 logits-base-p32-bounded.f32
+-rw-r--r--.   1 root   root    25607424 Dec 11 22:36 logits-q8-p32-bounded.f32
+-rw-r--r--.   1 root   root         377 Dec 11 22:27 oracle.txt
+-rw-r--r--.   1 root   root        5807 Dec 11 22:38 summary.txt

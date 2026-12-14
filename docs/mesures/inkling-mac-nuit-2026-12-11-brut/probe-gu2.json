@@ -1,0 +1,501 @@
+{
+  "all_equal": true,
+  "alternation": {
+    "arms": [
+      [
+        "flip_gu_dev"
+      ]
+    ],
+    "block": 8,
+    "median_step_seconds": [],
+    "rounds": 0,
+    "step_arm": [
+      0,
+      0,
+      0
+    ]
+  },
+  "attn_chunk": 128,
+  "bin": "inkrun",
+  "checkpoint": "/Users/pjmalandrino/.llvq/models/sha256-1e9314dba89332cb1af444619dc5d31a2a1ed6a50a1112e0ca2b8fc55bb6bfd3/model.safetensors",
+  "config": "/Users/pjmalandrino/.llvq/models/sha256-1e9314dba89332cb1af444619dc5d31a2a1ed6a50a1112e0ca2b8fc55bb6bfd3/config.json",
+  "device": "metal",
+  "equal_prefix": 3,
+  "first_mismatch": null,
+  "issue_seconds": [
+    0.143166792,
+    0.073901667
+  ],
+  "kernel_launches_per_step": [
+    0,
+    0
+  ],
+  "kernel_times": [],
+  "kv_positions_allocated": {
+    "after_prefill": 124928,
+    "end": 124928,
+    "kind": "key and value buffer positions, summed over the slots of the run's cache"
+  },
+  "kv_window": {
+    "bounded_slack": 1024
+  },
+  "lattice_launches_per_step": [
+    192,
+    192
+  ],
+  "lattice_launches_prefill": 15729,
+  "layers_dir": "/Users/pjmalandrino/.llvq/models/sha256-1e9314dba89332cb1af444619dc5d31a2a1ed6a50a1112e0ca2b8fc55bb6bfd3/layers",
+  "logits_file": {
+    "bytes": 2400696,
+    "path": "docs/mesures/inkling-mac-nuit-2026-12-11-brut/probe-gu2.logits.f32",
+    "rows": 3,
+    "vocab": 200058
+  },
+  "margins": [
+    1.0303955078125,
+    2.121501922607422,
+    2.031026840209961
+  ],
+  "memory": {
+    "after_dense": {
+      "kind": "metal currentAllocatedSize",
+      "used": 1821409280
+    },
+    "after_prefill": {
+      "kind": "metal currentAllocatedSize",
+      "used": 9419554816
+    },
+    "after_resident": {
+      "kind": "metal currentAllocatedSize",
+      "used": 8027947008
+    },
+    "before_load": {
+      "kind": "metal currentAllocatedSize",
+      "used": 475136
+    },
+    "end": {
+      "kind": "metal currentAllocatedSize",
+      "used": 9422897152
+    }
+  },
+  "min_margin": 1.0303955078125,
+  "native_layers": [],
+  "new_tokens": 3,
+  "peak_probe": null,
+  "phases": null,
+  "prefill_chunk": 512,
+  "prefill_parts": null,
+  "prompt_key": "prompt",
+  "prompt_tokens": 32,
+  "provenance": {
+    "attention_matrix_bytes": {
+      "bf16": 1290829824,
+      "f32": 0
+    },
+    "attn": "fused+scores",
+    "attn_bias": "host",
+    "attn_window": "full",
+    "bf16_head_on_device": false,
+    "events": "on",
+    "glue": "fused",
+    "head": "int4",
+    "head_table": "/Users/pjmalandrino/.llvq/models/sha256-1e9314dba89332cb1af444619dc5d31a2a1ed6a50a1112e0ca2b8fc55bb6bfd3/tables/unembed.q4g64.llvqraw",
+    "moe": "four",
+    "moe_act": "fused",
+    "moe_down": "default",
+    "moe_rows": "chunk",
+    "prefill_rows": 8,
+    "routing_on_device": true
+  },
+  "reference": [
+    151172,
+    149881,
+    149876,
+    220,
+    68286,
+    22,
+    151848,
+    149917,
+    220,
+    37558,
+    196981,
+    150266,
+    149884,
+    150056,
+    151304,
+    149887,
+    150085,
+    151172,
+    149891,
+    220,
+    37402,
+    220,
+    38028,
+    220,
+    46099,
+    149881,
+    149876,
+    220,
+    68286,
+    23,
+    151848,
+    149917
+  ],
+  "resident_layers": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+  ],
+  "rollback_gate": null,
+  "seconds_dense_load": 0.43483,
+  "seconds_prefill": 1.246899417,
+  "seconds_resident_load": 16.836392375,
+  "state": null,
+  "step_seconds": [
+    0.144633292,
+    0.075461375
+  ],
+  "step_seconds_median": 0.144633292,
+  "tokens": [
+    151172,
+    149881,
+    149876
+  ],
+  "tokens_file": "/Users/pjmalandrino/llvq-inkling-mini/lot4-coord/tokens.json",
+  "tokens_per_second_median_step": 6.914037467943412,
+  "upload": [
+    {
+      "experts": 128,
+      "file_bytes": 259563062,
+      "layer": 0,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6220583299999999,
+      "seconds_transcode": 0.06649219600000007,
+      "seconds_upload": 0.01994475,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563062,
+      "layer": 1,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6126110030000002,
+      "seconds_transcode": 0.05833924800000003,
+      "seconds_upload": 0.017857584,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563062,
+      "layer": 2,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6106255789999998,
+      "seconds_transcode": 0.06240262799999996,
+      "seconds_upload": 0.016328458,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563062,
+      "layer": 3,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.610965244,
+      "seconds_transcode": 0.061105205000000024,
+      "seconds_upload": 0.017722875,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563062,
+      "layer": 4,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.607404712,
+      "seconds_transcode": 0.05802928800000002,
+      "seconds_upload": 0.016706292,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563062,
+      "layer": 5,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.607015495,
+      "seconds_transcode": 0.05770012100000001,
+      "seconds_upload": 0.01623475,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563062,
+      "layer": 6,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6055692909999999,
+      "seconds_transcode": 0.057064964000000024,
+      "seconds_upload": 0.01607675,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563062,
+      "layer": 7,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6191423359999998,
+      "seconds_transcode": 0.05738787400000006,
+      "seconds_upload": 0.01678175,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563062,
+      "layer": 8,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.615512709,
+      "seconds_transcode": 0.05696471299999998,
+      "seconds_upload": 0.016871292,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563062,
+      "layer": 9,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6044670850000003,
+      "seconds_transcode": 0.05672550799999997,
+      "seconds_upload": 0.015860542,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 10,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.620687417,
+      "seconds_transcode": 0.05758059199999998,
+      "seconds_upload": 0.017170125,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 11,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.9275109550000002,
+      "seconds_transcode": 0.08947758199999997,
+      "seconds_upload": 0.026492125,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 12,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.9352707079999999,
+      "seconds_transcode": 0.09158700699999993,
+      "seconds_upload": 0.017196459,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 13,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.601483961,
+      "seconds_transcode": 0.05633996800000001,
+      "seconds_upload": 0.0168005,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 14,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.586441093,
+      "seconds_transcode": 0.05501070300000002,
+      "seconds_upload": 0.015611083,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 15,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.5898143700000003,
+      "seconds_transcode": 0.055305868,
+      "seconds_upload": 0.015817792,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 16,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.5832158370000001,
+      "seconds_transcode": 0.05465401399999996,
+      "seconds_upload": 0.015415417,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 17,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.599925913,
+      "seconds_transcode": 0.05596082800000004,
+      "seconds_upload": 0.015249417,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 18,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.5829933729999999,
+      "seconds_transcode": 0.05477358199999997,
+      "seconds_upload": 0.015310416,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 19,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.5834584580000002,
+      "seconds_transcode": 0.054782827,
+      "seconds_upload": 0.016414417,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 20,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.5584608679999996,
+      "seconds_transcode": 0.054491673000000004,
+      "seconds_upload": 0.015673333,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 21,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.5751034509999997,
+      "seconds_transcode": 0.05628053699999998,
+      "seconds_upload": 0.016957083,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 22,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.5554209229999999,
+      "seconds_transcode": 0.05738183600000006,
+      "seconds_upload": 0.017247542,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 23,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.5491915410000001,
+      "seconds_transcode": 0.05706824999999997,
+      "seconds_upload": 0.01774025,
+      "side_bytes": 2363136,
+      "uploaded_bytes": 258272512,
+      "weights": 1019215872,
+      "word_bytes": 254805504
+    }
+  ]
+}

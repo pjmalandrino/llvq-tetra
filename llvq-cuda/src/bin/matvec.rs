@@ -34,17 +34,17 @@
 //! own rules. Each is checked against the shared f64 reference; two worst
 //! errors get published, not one delta.
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(llvq_cuda))]
 fn main() {
     eprintln!("matvec targets NVIDIA GPUs; there is nothing to run here.");
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 fn main() -> Result<(), String> {
     linux::run()
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 mod linux {
     use llvq_artifact::runtime::{transcode, ClassTable, Layout};
     use llvq_core::{SplitMix64, DIM};

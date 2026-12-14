@@ -1,0 +1,65 @@
+inkrun pre-base-p4 exit 0
+inkrun pre-q8-p4 exit 0
+preflight: q8 runs and decodes the Mac reading's values (sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71)
+inkrun ab-p32-full exit 0
+inkrun ab-p1-p32-full exit 0
+inkrun base-p32-bounded exit 0
+inkrun base-p2000-bounded exit 0
+inkrun q8-p32-bounded exit 0
+inkrun q8-p2000-bounded exit 0
+inkrun ktimes-base-p32 exit 0
+inkrun ktimes-q8-p32 exit 0
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-attn-q8-l4x1-2026-12-11/logits-ab-p32-full.f32.base
+aec0ee8143113e6c067e864bc96eab17d473a72641a23168ffe651bac7859fd0  /out/inkling-attn-q8-l4x1-2026-12-11/logits-ab-p32-full.f32.q8
+6518fb4bf493931fa0caeb95ee061a9e3ace13c5c62159d317b81497cbe75e2a  /out/inkling-attn-q8-l4x1-2026-12-11/logits-base-p32-bounded.f32
+aec0ee8143113e6c067e864bc96eab17d473a72641a23168ffe651bac7859fd0  /out/inkling-attn-q8-l4x1-2026-12-11/logits-q8-p32-bounded.f32
+ab-p32-full base: 36.41 tok/s median of 5 round medians, round range [36.22, 36.44]; step 27.47 ms, host issue 4.90 ms; own round 0 logits repeated True
+ab-p32-full q8  : 41.89 tok/s median of 5 round medians, round range [41.73, 42.25]; step 23.87 ms, host issue 4.95 ms; own round 0 logits repeated True
+ab-p32-full ratio q8 over base: median 1.1544, rounds [1.1544, 1.1455, 1.1551, 1.1609, 1.1507], range [1.1455, 1.1609]; tokens of round 0 equal False, first difference at step 18; p1 base
+ab-p32-full int8 bytes a token: ad_products_q8 1.0118 GB, ad_out_q8 0.3610 GB
+ab-p32-full KL of q8 from base, teacher-forced on w0, 300 positions after 32: mean 0.000897, median 0.000326, p95 0.002756, max 0.056442; top-1 agreement 297/300; max |dlogit| 2.8158
+ab-p1-p32-full base: 34.99 tok/s median of 5 round medians, round range [34.91, 35.04]; step 28.58 ms, host issue 4.92 ms; own round 0 logits repeated True
+ab-p1-p32-full q8  : 39.37 tok/s median of 5 round medians, round range [39.31, 39.45]; step 25.40 ms, host issue 4.87 ms; own round 0 logits repeated True
+ab-p1-p32-full ratio q8 over base: median 1.1253, rounds [1.1272, 1.1252, 1.1237, 1.1253, 1.126], range [1.1237, 1.1272]; tokens of round 0 equal False, first difference at step 18; p1 all
+ab-p1-p32-full int8 bytes a token: ad_products_q8 1.0118 GB, ad_out_q8 0.3610 GB
+RULE (ratio >= 1.08, lowest round above 1.00, KL mean <= 0.005): ratio 1.1544, lowest 1.1455, KL 0.0008971246505571177: SERVED CANDIDATE
+base-p32-bounded: prompt 32, median step 0.0278 s, 35.92 tok/s, GB at the end 8.835, after dense 1.925, peak 0.000; attn_q8 None
+base-p2000-bounded: prompt 2000, median step 0.0311 s, 32.11 tok/s, GB at the end 10.781, after dense 1.925, peak 11.788; attn_q8 None
+q8-p32-bounded: prompt 32, median step 0.0238 s, 42.09 tok/s, GB at the end 8.231, after dense 1.925, peak 0.000; attn_q8 on
+q8-p2000-bounded: prompt 2000, median step 0.0275 s, 36.37 tok/s, GB at the end 9.976, after dense 1.925, peak 11.117; attn_q8 on
+TOKENS p32-bounded: equal False, first difference at 18; memory at the end q8 minus base -0.604 GB
+TOKENS p2000-bounded: equal True, first difference at None; memory at the end q8 minus base -0.805 GB
+CENSUS base: 889.0 counted launches a step, 30.19 ms of drained kernels a step
+  attn-dense-products            48.0 a step    166.1 us each    7.97 ms a step
+  moe_tetra_gu                   48.0 a step     75.1 us each    3.61 ms a step
+  attn-dense-out                 48.0 a step     65.7 us each    3.15 ms a step
+  moe_tetra_down                 48.0 a step     54.5 us each    2.62 ms a step
+  moe_rot                        96.0 a step     21.1 us each    2.02 ms a step
+  glue-post-attn                 48.0 a step     27.0 us each    1.29 ms a step
+  glue-gate-down                 48.0 a step     24.0 us each    1.15 ms a step
+  tv_emb_q4_xf                    1.0 a step   1132.4 us each    1.13 ms a step
+  attn_row                       48.0 a step     21.9 us each    1.05 ms a step
+  glue-gate-apply                48.0 a step     20.8 us each    1.00 ms a step
+  attn-dense-finish              48.0 a step     16.2 us each    0.78 ms a step
+  glue-top8                      48.0 a step     15.7 us each    0.75 ms a step
+  glue-router                    48.0 a step     14.9 us each    0.72 ms a step
+  glue-pre                       24.0 a step     21.0 us each    0.50 ms a step
+BASE attn-dense-products: 7.971 ms a step of drained time
+BASE attn-dense-out: 3.155 ms a step of drained time
+CENSUS q8: 889.0 counted launches a step, 25.60 ms of drained kernels a step
+  attn-dense-products-q8         48.0 a step     99.8 us each    4.79 ms a step
+  moe_tetra_gu                   48.0 a step     73.8 us each    3.54 ms a step
+  moe_tetra_down                 48.0 a step     54.3 us each    2.60 ms a step
+  moe_rot                        96.0 a step     21.1 us each    2.02 ms a step
+  attn-dense-out-q8              48.0 a step     40.4 us each    1.94 ms a step
+  glue-post-attn                 48.0 a step     24.9 us each    1.19 ms a step
+  glue-gate-down                 48.0 a step     23.6 us each    1.13 ms a step
+  tv_emb_q4_xf                    1.0 a step   1133.7 us each    1.13 ms a step
+  attn_row                       48.0 a step     21.9 us each    1.05 ms a step
+  glue-gate-apply                48.0 a step     20.8 us each    1.00 ms a step
+  attn-dense-finish              48.0 a step     16.1 us each    0.78 ms a step
+  glue-top8                      48.0 a step     15.5 us each    0.74 ms a step
+  glue-router                    48.0 a step     15.1 us each    0.72 ms a step
+  glue-pre                       24.0 a step     20.9 us each    0.50 ms a step
+GBPS attn-dense-products-q8: 1.0118 GB a token in 4.792 ms of drained time: 211.2 GB/s
+GBPS attn-dense-out-q8: 0.3610 GB a token in 1.938 ms of drained time: 186.3 GB/s

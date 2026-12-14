@@ -1,0 +1,8 @@
+$ CLIPPY_FLAGS="-D warnings" ops/check-windows-types.sh clippy --locked -p llvq-runtime --features cuda --all-targets
+    Checking candle-core v0.9.2
+   Compiling llvq-runtime v0.1.5 (/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/windows-stage1/llvq-runtime)
+    Checking candle-nn v0.9.2
+    Checking candle-transformers v0.9.2
+    Checking llvq-llm v0.1.0 (/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/windows-stage1/llvq-llm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 14.71s
+exit 0

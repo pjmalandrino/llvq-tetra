@@ -1,0 +1,6 @@
+round 0 math gsm8k-test-0000 k0: 80 tokens, 28.6 tok/s, 79 passes, accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 math gsm8k-test-0000 k3: 80 tokens, 30.8 tok/s, 25 passes, accepted 57/75, draft 0.22 s, parts [2.31, 0.03, 0.04], same true
+math k0: x1.000 [1.000, 1.000] over plain, 28.6 tok/s
+math k3: x1.080 [1.080, 1.080] over plain, 30.8 tok/s
+drafter weights 0.636 GB
+inkspec: every drafted generation equals the plain one

@@ -1,0 +1,394 @@
+inkrun --check-args: the arguments parse, nothing loaded; mode generate, device cuda, --n 65, kernel times off, prompt ids (first 500 tokens); options shared with llvq serve: attention window full, attention int8 g64, greedy picks of the spec arms on the host
+inkrun --check-args: the arguments parse, nothing loaded; mode generate, device cuda, --n 65, kernel times on, prompt ids (first 500 tokens); options shared with llvq serve: attention window full, attention int8 g64, greedy picks of the spec arms on the host
+inkrun --check-args: the arguments parse, nothing loaded; mode generate, device cuda, --n 65, kernel times off, prompt ids (first 2000 tokens); options shared with llvq serve: attention window full, attention int8 g64, greedy picks of the spec arms on the host
+inkrun --check-args: the arguments parse, nothing loaded; mode generate, device cuda, --n 65, kernel times on, prompt ids (first 2000 tokens); options shared with llvq serve: attention window full, attention int8 g64, greedy picks of the spec arms on the host
+inkrun --check-args: the arguments parse, nothing loaded; mode rows-ab, device cuda, --n 32, kernel times on, prompt ids; options shared with llvq serve: attention window full, attention int8 g64, greedy picks of the spec arms on the host
+inkrun --check-args: the arguments parse, nothing loaded; mode spec, device cuda, --n 32, kernel times off, prompt prompt; options shared with llvq serve: attention window full, attention int8 g64, greedy picks of the spec arms on the card
+llvq serve --check-args cuda: the arguments parse, 1 local file(s), nothing loaded; options: attention window full, attention int8 g64, phase 1 none, speculative off (sampled answers off), rows kernels wide, greedy picks on the card, auto rule tuned
+llvq serve --check-args cuda: the arguments parse, 1 local file(s), nothing loaded; options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned
+NVIDIA L4, 8.9, 23034 MiB, 0 MiB, 620.73.04
+Sun Dec 13 22:35:26 UTC 2026
+== control 1: oracle on this backend ==
+Qwen/Qwen3-0.6B on Cuda(CudaDevice(DeviceId(1))) — max |Δhidden| = 0.000e0   (relative to max|h| = 8.550e1) → 0.000e0
+MATCH — the observable forward reproduces candle's Qwen3
+== control 2: inputs to local disk, at their pins ==
+Sun Dec 13 22:38:53 UTC 2026
+server plain: client exit 0 (22:52:10)
+served-form guard passes for /out/inkling-l4-base-l4x1-2026-12-13/server-plain.log
+server plain: peak 9.01 GiB (nvidia-smi, 250 ms)
+server s: client exit 0 (23:01:57)
+served-form guard passes for /out/inkling-l4-base-l4x1-2026-12-13/server-s.log
+server s: peak 9.71 GiB (nvidia-smi, 250 ms)
+s: identity: 30 of 30 answers equal (30 on the other side, 30 required)
+Sun Dec 13 23:01:58 UTC 2026
+inkrun step-500: exit 0 (23:03:09)
+inkrun census-500: exit 0 (23:04:20)
+inkrun step-2000: exit 0 (23:05:43)
+inkrun census-2000: exit 0 (23:07:06)
+inkrun rows: exit 0 (23:08:47)
+inkrun spec: exit 0 (23:11:24)
+cross-check: 3 the same, 0 different
+NVIDIA L4, 0 MiB, 23034 MiB
+== servers, temperature 0 (measured): eval_count / eval_duration summed over a kind's prompts, a round; median of rounds 1 to 3 [range]
+   reasoning plain   41.59 [41.34, 41.83]  s   62.23 [62.11, 62.24]  s over plain x1.496 [1.488, 1.502]  (L40S: x1.835)
+   code      plain   41.83 [41.61, 42.06]  s   57.13 [56.76, 57.17]  s over plain x1.366 [1.349, 1.374]  (L40S: x1.301)
+   chat      plain   41.88 [41.63, 42.10]  s   46.54 [46.50, 46.71]  s over plain x1.111 [1.109, 1.117]  (L40S: x1.210)
+   edit      plain   37.35 [37.23, 37.57]  s   79.04 [78.89, 80.11]  s over plain x2.119 [2.116, 2.133]  (L40S: x2.642)
+== servers, T 1.0 top_p 1.0 (texts differ per seed across jobs: not comparable with another job) (measured): eval_count / eval_duration summed over a kind's prompts, a round; median of rounds 1 to 3 [range]
+   reasoning plain   40.15 [40.04, 40.19]  s   55.85 [53.27, 59.77]  s over plain x1.391 [1.325, 1.493]
+   code      plain   40.31 [40.27, 40.42]  s   48.72 [46.94, 52.15]  s over plain x1.205 [1.165, 1.295]
+   chat      plain   40.29 [40.24, 40.31]  s   43.60 [42.97, 46.15]  s over plain x1.082 [1.067, 1.147]
+   edit      plain   37.34 [37.32, 37.38]  s   59.54 [58.69, 65.90]  s over plain x1.593 [1.572, 1.765]
+   memory used at the peak, server plain: 9.01 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server s: 9.71 GiB (nvidia-smi, 250 ms)
+== stage 0, the plain step (measured; floors computed at 300 GB/s, the L4 datasheet's figure, an assumption;
+   bytes: the int8 attention's from the report, the experts' estimated as the mean matrix bytes of an expert x top-k x
+   visits, gate/up 2/3 and down 1/3, the head the int4 table's file size)
+   context 500: wall a step 24.64 ms [23.90, 25.17] over 63 steps after the first; host issue 8.53 ms; 889 launches counted a step; prefill 4.24 s
+   context 500, drained census, per step (64 steps):
+     family                        launches       ms   MB read  floor ms
+     attention products                48.0    4.865    1011.8     3.373
+     experts gate/up                   48.0    3.587     514.3     1.714
+     experts down                      48.0    2.626     257.2     0.857
+     experts rotations                 96.0    2.031
+     attention out                     48.0    1.941     361.0     1.203
+     attention scores                  48.0    1.549
+     glue-post-attn                    48.0    1.213
+     head                               1.0    1.133     260.5     0.868
+     glue-gate-down                    48.0    1.131
+     glue-gate-apply                   48.0    1.004
+     attention finish                  48.0    0.779
+     glue-top8                         48.0    0.749
+     glue-router                       48.0    0.734
+     glue-pre                          24.0    0.510
+     glue-pre-a                        24.0    0.483
+     glue-post-mlp                     48.0    0.468
+     glue-gate-norm                    48.0    0.430
+     glue-msg                          24.0    0.397
+     experts act                       48.0    0.344
+     glue-sel                          48.0    0.340
+     sum of the kernels               889.0   26.317
+   context 2000: wall a step 25.70 ms [24.71, 25.99] over 63 steps after the first; host issue 8.58 ms; 889 launches counted a step; prefill 16.29 s
+   context 2000, drained census, per step (64 steps):
+     family                        launches       ms   MB read  floor ms
+     attention products                48.0    4.863    1011.8     3.373
+     experts gate/up                   48.0    3.585     514.3     1.714
+     experts down                      48.0    2.613     257.2     0.857
+     attention scores                  48.0    2.584
+     experts rotations                 96.0    2.026
+     attention out                     48.0    1.948     361.0     1.203
+     glue-post-attn                    48.0    1.235
+     glue-gate-down                    48.0    1.136
+     head                               1.0    1.134     260.5     0.868
+     glue-gate-apply                   48.0    1.006
+     attention finish                  48.0    0.786
+     glue-top8                         48.0    0.751
+     glue-router                       48.0    0.734
+     glue-pre                          24.0    0.513
+     glue-pre-a                        24.0    0.482
+     glue-post-mlp                     48.0    0.480
+     glue-gate-norm                    48.0    0.423
+     glue-msg                          24.0    0.398
+     experts act                       48.0    0.347
+     glue-sel                          48.0    0.338
+     sum of the kernels               889.0   27.383
+== rows-ab context 500 (measured): commit check 11 of 11 bit identical
+   dseq      24.16 ms a call, x1.000 of a dseq step
+   w1        28.17 ms a call, x1.161 of a dseq step
+   w2        34.28 ms a call, x1.419 of a dseq step
+   w4        49.28 ms a call, x2.039 of a dseq step
+   w8        84.04 ms a call, x3.463 of a dseq step
+   census dseq (per step of 8), 889 launches counted:
+     family                        launches       ms   MB read  floor ms
+     attention products                48.0    4.890    1011.8     3.373
+     experts gate/up                   48.0    3.598     514.3     1.714
+     experts down                      48.0    2.647     257.2     0.857
+     experts rotations                 96.0    2.043
+     attention out                     48.0    1.938     361.0     1.203
+     attention scores                  48.0    1.514
+     glue-post-attn                    48.0    1.239
+     head                               1.0    1.133     260.5     0.868
+     glue-gate-down                    48.0    1.128
+     glue-gate-apply                   48.0    1.000
+     attention finish                  48.0    0.785
+     glue-top8                         48.0    0.754
+     glue-router                       48.0    0.749
+     glue-pre                          24.0    0.510
+     glue-pre-a                        24.0    0.480
+     glue-post-mlp                     48.0    0.473
+     glue-gate-norm                    48.0    0.425
+     glue-msg                          24.0    0.400
+     experts act                       48.0    0.362
+     glue-sel                          48.0    0.337
+     sum of the kernels               889.0   26.403
+   census w1 (per call), 1225 launches counted:
+     family                        launches       ms   MB read  floor ms
+     attention products                48.0    4.486    1011.8     3.373
+     experts gate/up                   48.0    3.002
+     experts rotations                 96.0    2.084
+     experts down                      48.0    2.058
+     attention out                     48.0    1.843     361.0     1.203
+     commits                          192.0    1.726
+     attention scores                  48.0    1.547
+     glue-post-attn-rows               48.0    1.220
+     head                               1.0    1.133     260.5     0.868
+     glue-gate-down-rows               48.0    1.122
+     glue-pre-rows                     48.0    1.001
+     glue-gate-apply-rows              48.0    1.001
+     attention finish                  48.0    0.801
+     glue-top8-rows                    48.0    0.751
+     glue-router-rows-w                48.0    0.741
+     packs                             96.0    0.714
+     glue-post-mlp-rows                48.0    0.484
+     glue-gate-norm-rows               48.0    0.448
+     glue-msg-rows                     24.0    0.409
+     experts union                     48.0    0.370
+     experts act                       48.0    0.360
+     glue-sel-rows                     48.0    0.335
+     sum of the kernels              1225.0   27.635
+   census w2 (per call), 1225 launches counted:
+     family                        launches       ms   MB read  floor ms
+     experts gate/up                   48.0    5.449
+     attention products                48.0    4.541    1011.8     3.373
+     experts down                      48.0    3.641
+     experts rotations                 96.0    2.088
+     attention out                     48.0    1.909     361.0     1.203
+     commits                          192.0    1.747
+     attention scores                  48.0    1.614
+     glue-post-attn-rows               48.0    1.224
+     glue-gate-down-rows               48.0    1.191
+     head                               1.0    1.173     260.5     0.868
+     glue-gate-apply-rows              48.0    1.030
+     glue-pre-rows                     48.0    1.024
+     attention finish                  48.0    0.843
+     glue-router-rows-w                48.0    0.792
+     glue-top8-rows                    48.0    0.771
+     packs                             96.0    0.724
+     glue-post-mlp-rows                48.0    0.462
+     glue-gate-norm-rows               48.0    0.453
+     glue-msg-rows                     24.0    0.425
+     experts act                       48.0    0.361
+     experts union                     48.0    0.349
+     glue-sel-rows                     48.0    0.339
+     sum of the kernels              1225.0   32.150
+   census w4 (per call), 1225 launches counted:
+     family                        launches       ms   MB read  floor ms
+     experts gate/up                   48.0   10.552
+     experts down                      48.0    7.135
+     attention products                48.0    6.002    1011.8     3.373
+     attention scores                  48.0    2.684
+     attention out                     48.0    2.630     361.0     1.203
+     experts rotations                 96.0    2.249
+     commits                          192.0    1.796
+     head                               1.0    1.541     260.5     0.868
+     glue-post-attn-rows               48.0    1.369
+     glue-gate-apply-rows              48.0    1.340
+     glue-gate-down-rows               48.0    1.211
+     glue-pre-rows                     48.0    1.150
+     attention finish                  48.0    0.936
+     glue-top8-rows                    48.0    0.861
+     glue-router-rows-w                48.0    0.835
+     packs                             96.0    0.765
+     glue-post-mlp-rows                48.0    0.485
+     glue-gate-norm-rows               48.0    0.485
+     glue-msg-rows                     24.0    0.466
+     experts union                     48.0    0.383
+     experts act                       48.0    0.377
+     glue-sel-rows                     48.0    0.345
+     sum of the kernels              1225.0   45.599
+   census w8 (per call), 1225 launches counted:
+     family                        launches       ms   MB read  floor ms
+     experts gate/up                   48.0   20.984
+     experts down                      48.0   14.399
+     attention products                48.0   11.895    1011.8     3.373
+     attention out                     48.0    4.693     361.0     1.203
+     attention scores                  48.0    4.639
+     experts rotations                 96.0    3.605
+     head                               1.0    2.719     260.5     0.868
+     commits                          192.0    1.791
+     glue-gate-apply-rows              48.0    1.788
+     glue-gate-down-rows               48.0    1.495
+     glue-post-attn-rows               48.0    1.440
+     glue-pre-rows                     48.0    1.245
+     attention finish                  48.0    1.019
+     glue-top8-rows                    48.0    0.923
+     glue-router-rows-w                48.0    0.902
+     packs                             96.0    0.773
+     glue-post-mlp-rows                48.0    0.516
+     glue-msg-rows                     24.0    0.494
+     glue-gate-norm-rows               48.0    0.474
+     experts union                     48.0    0.415
+     experts act                       48.0    0.406
+     glue-sel-rows                     48.0    0.345
+     sum of the kernels              1225.0   76.961
+== rows-ab context 2000 (measured): commit check 11 of 11 bit identical
+   dseq      25.62 ms a call, x1.000 of a dseq step
+   w1        29.67 ms a call, x1.154 of a dseq step
+   w2        35.94 ms a call, x1.403 of a dseq step
+   w4        52.48 ms a call, x2.051 of a dseq step
+   w8        89.08 ms a call, x3.471 of a dseq step
+   census dseq (per step of 8), 889 launches counted:
+     family                        launches       ms   MB read  floor ms
+     attention products                48.0    4.879    1011.8     3.373
+     experts gate/up                   48.0    3.594     514.3     1.714
+     experts down                      48.0    2.616     257.2     0.857
+     attention scores                  48.0    2.573
+     experts rotations                 96.0    2.027
+     attention out                     48.0    1.944     361.0     1.203
+     glue-post-attn                    48.0    1.228
+     head                               1.0    1.133     260.5     0.868
+     glue-gate-down                    48.0    1.128
+     glue-gate-apply                   48.0    1.001
+     attention finish                  48.0    0.774
+     glue-top8                         48.0    0.748
+     glue-router                       48.0    0.731
+     glue-pre                          24.0    0.507
+     glue-post-mlp                     48.0    0.480
+     glue-pre-a                        24.0    0.476
+     glue-gate-norm                    48.0    0.421
+     glue-msg                          24.0    0.393
+     glue-sel                          48.0    0.338
+     experts act                       48.0    0.333
+     sum of the kernels               889.0   27.323
+   census w1 (per call), 1225 launches counted:
+     family                        launches       ms   MB read  floor ms
+     attention products                48.0    4.478    1011.8     3.373
+     experts gate/up                   48.0    3.007
+     attention scores                  48.0    2.596
+     experts down                      48.0    2.045
+     experts rotations                 96.0    2.040
+     attention out                     48.0    1.858     361.0     1.203
+     commits                          192.0    1.694
+     glue-post-attn-rows               48.0    1.250
+     head                               1.0    1.131     260.5     0.868
+     glue-gate-down-rows               48.0    1.129
+     glue-gate-apply-rows              48.0    1.005
+     glue-pre-rows                     48.0    0.989
+     attention finish                  48.0    0.820
+     packs                             96.0    0.766
+     glue-top8-rows                    48.0    0.755
+     glue-router-rows-w                48.0    0.733
+     glue-post-mlp-rows                48.0    0.464
+     glue-gate-norm-rows               48.0    0.426
+     glue-msg-rows                     24.0    0.397
+     experts union                     48.0    0.364
+     experts act                       48.0    0.336
+     glue-sel-rows                     48.0    0.332
+     sum of the kernels              1225.0   28.615
+   census w2 (per call), 1225 launches counted:
+     family                        launches       ms   MB read  floor ms
+     experts gate/up                   48.0    5.516
+     attention products                48.0    4.538    1011.8     3.373
+     experts down                      48.0    3.734
+     attention scores                  48.0    2.775
+     experts rotations                 96.0    2.122
+     attention out                     48.0    1.975     361.0     1.203
+     commits                          192.0    1.730
+     glue-post-attn-rows               48.0    1.295
+     head                               1.0    1.174     260.5     0.868
+     glue-gate-down-rows               48.0    1.157
+     glue-pre-rows                     48.0    1.056
+     glue-gate-apply-rows              48.0    1.041
+     attention finish                  48.0    0.885
+     glue-router-rows-w                48.0    0.796
+     glue-top8-rows                    48.0    0.795
+     packs                             96.0    0.759
+     glue-post-mlp-rows                48.0    0.475
+     glue-gate-norm-rows               48.0    0.438
+     glue-msg-rows                     24.0    0.422
+     experts union                     48.0    0.368
+     experts act                       48.0    0.365
+     glue-sel-rows                     48.0    0.357
+     sum of the kernels              1225.0   33.773
+   census w4 (per call), 1225 launches counted:
+     family                        launches       ms   MB read  floor ms
+     experts gate/up                   48.0   10.787
+     experts down                      48.0    7.346
+     attention products                48.0    6.196    1011.8     3.373
+     attention scores                  48.0    4.660
+     attention out                     48.0    2.677     361.0     1.203
+     experts rotations                 96.0    2.274
+     commits                          192.0    1.811
+     head                               1.0    1.555     260.5     0.868
+     glue-post-attn-rows               48.0    1.444
+     glue-gate-apply-rows              48.0    1.358
+     glue-gate-down-rows               48.0    1.230
+     glue-pre-rows                     48.0    1.173
+     attention finish                  48.0    0.959
+     glue-top8-rows                    48.0    0.881
+     glue-router-rows-w                48.0    0.843
+     packs                             96.0    0.764
+     glue-post-mlp-rows                48.0    0.486
+     glue-msg-rows                     24.0    0.462
+     glue-gate-norm-rows               48.0    0.462
+     experts union                     48.0    0.372
+     experts act                       48.0    0.363
+     glue-sel-rows                     48.0    0.352
+     sum of the kernels              1225.0   48.455
+   census w8 (per call), 1225 launches counted:
+     family                        launches       ms   MB read  floor ms
+     experts gate/up                   48.0   21.359
+     experts down                      48.0   14.612
+     attention products                48.0   12.098    1011.8     3.373
+     attention scores                  48.0    8.819
+     attention out                     48.0    4.684     361.0     1.203
+     experts rotations                 96.0    3.614
+     head                               1.0    2.766     260.5     0.868
+     commits                          192.0    1.838
+     glue-gate-apply-rows              48.0    1.799
+     glue-gate-down-rows               48.0    1.506
+     glue-post-attn-rows               48.0    1.491
+     glue-pre-rows                     48.0    1.260
+     attention finish                  48.0    1.024
+     glue-top8-rows                    48.0    0.945
+     glue-router-rows-w                48.0    0.896
+     packs                             96.0    0.803
+     glue-post-mlp-rows                48.0    0.513
+     glue-msg-rows                     24.0    0.493
+     glue-gate-norm-rows               48.0    0.468
+     experts union                     48.0    0.423
+     experts act                       48.0    0.404
+     glue-sel-rows                     48.0    0.357
+     sum of the kernels              1225.0   82.170
+== spec (measured, read only beside the cross-check): gate PASSES
+Sun Dec 13 23:11:25 UTC 2026
+total 731
+drwxr-xr-x.   2 root   root         0 Dec 13 23:11 .
+drwxrwxrwx. 449 nobody nogroup      0 Dec 13 22:35 ..
+-rw-r--r--.   1 root   root      2017 Dec 13 22:35 check-args.txt
+-rw-r--r--.   1 root   root      2616 Dec 13 22:52 client-plain.txt
+-rw-r--r--.   1 root   root      2616 Dec 13 23:02 client-s.txt
+-rw-r--r--.   1 root   root      3214 Dec 13 22:38 client.py
+-rw-r--r--.   1 root   root       116 Dec 13 23:02 clock.txt
+-rw-r--r--.   1 root   root         0 Dec 13 22:38 codes-check.txt
+-rw-r--r--.   1 root   root      1408 Dec 13 22:38 config.json
+-rw-r--r--.   1 root   root       275 Dec 13 23:11 cross-check.txt
+-rw-r--r--.   1 root   root        28 Dec 13 23:11 gpu-after.txt
+-rw-r--r--.   1 root   root        44 Dec 13 22:35 gpu-before.txt
+-rw-r--r--.   1 root   root        83 Dec 13 22:52 guard-plain.txt
+-rw-r--r--.   1 root   root        79 Dec 13 23:02 guard-s.txt
+-rw-r--r--.   1 root   root        10 Dec 13 22:38 head-table-bytes.txt
+-rw-r--r--.   1 root   root        69 Dec 13 23:02 identity.txt
+-rw-r--r--.   1 root   root       291 Dec 13 22:38 inkling.json
+-rw-r--r--.   1 root   root     19326 Dec 13 23:07 inkrun-census-2000.json
+-rw-r--r--.   1 root   root      1971 Dec 13 23:07 inkrun-census-2000.txt
+-rw-r--r--.   1 root   root     19243 Dec 13 23:04 inkrun-census-500.json
+-rw-r--r--.   1 root   root      1968 Dec 13 23:04 inkrun-census-500.txt
+-rw-r--r--.   1 root   root     75392 Dec 13 23:08 inkrun-rows.json
+-rw-r--r--.   1 root   root      7861 Dec 13 23:08 inkrun-rows.txt
+-rw-r--r--.   1 root   root    277010 Dec 13 23:11 inkrun-spec.json
+-rw-r--r--.   1 root   root      7645 Dec 13 23:08 inkrun-spec.txt
+-rw-r--r--.   1 root   root     17227 Dec 13 23:05 inkrun-step-2000.json
+-rw-r--r--.   1 root   root      1969 Dec 13 23:05 inkrun-step-2000.txt
+-rw-r--r--.   1 root   root     17173 Dec 13 23:03 inkrun-step-500.json
+-rw-r--r--.   1 root   root      1966 Dec 13 23:03 inkrun-step-500.txt
+-rw-r--r--.   1 root   root       377 Dec 13 22:35 oracle.txt
+-rw-r--r--.   1 root   root     19265 Dec 13 23:11 readings.txt
+-rw-r--r--.   1 root   root       161 Dec 13 23:11 references.json
+-rw-r--r--.   1 root   root     97605 Dec 13 22:52 serve-plain.json
+-rw-r--r--.   1 root   root     97334 Dec 13 23:02 serve-s.json
+-rw-r--r--.   1 root   root      5669 Dec 13 22:52 server-plain.log
+-rw-r--r--.   1 root   root      9104 Dec 13 23:02 server-s.log
+-rw-r--r--.   1 root   root     15852 Dec 13 22:52 smi-plain.txt
+-rw-r--r--.   1 root   root     11671 Dec 13 23:02 smi-s.txt
+-rw-r--r--.   1 root   root     19912 Dec 13 23:08 summary.txt

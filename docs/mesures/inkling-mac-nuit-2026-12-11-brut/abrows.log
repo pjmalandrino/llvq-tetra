@@ -1,0 +1,26 @@
+[heavy] 01:48:08 waiting for: inkspec: S1b, plain footprint, S2b (auto prereg) | wrapper=18150 pgid=18154 | since 2026-12-12 01:08:55
+[heavy] 01:48:38 waiting for: inkspec: S1b, plain footprint, S2b (auto prereg) | wrapper=18150 pgid=18154 | since 2026-12-12 01:08:55
+[heavy] 01:49:08 waiting for: inkspec: S1b, plain footprint, S2b (auto prereg) | wrapper=18150 pgid=18154 | since 2026-12-12 01:08:55
+[heavy] 01:49:38 waiting for: inkspec: S1b, plain footprint, S2b (auto prereg) | wrapper=18150 pgid=18154 | since 2026-12-12 01:08:55
+[heavy] 01:50:08 waiting for: inkspec: S1b, plain footprint, S2b (auto prereg) | wrapper=18150 pgid=18154 | since 2026-12-12 01:08:55
+[heavy] 01:50:38 waiting for: inkspec: S1b, plain footprint, S2b (auto prereg) | wrapper=18150 pgid=18154 | since 2026-12-12 01:08:55
+[heavy] 01:51:08 waiting for: inkspec: S1b, plain footprint, S2b (auto prereg) | wrapper=18150 pgid=18154 | since 2026-12-12 01:08:55
+[heavy] 01:51:38 waiting for: inkspec: S1b, plain footprint, S2b (auto prereg) | wrapper=18150 pgid=18154 | since 2026-12-12 01:08:55
+[heavy] 01:52:08 waiting for: inkspec: S1b, plain footprint, S2b (auto prereg) | wrapper=18150 pgid=18154 | since 2026-12-12 01:08:55
+[heavy] 01:52:38 waiting for: inkspec: S1b, plain footprint, S2b (auto prereg) | wrapper=18150 pgid=18154 | since 2026-12-12 01:08:55
+[heavy] 01:53:08 waiting for: inkspec: S1b, plain footprint, S2b (auto prereg) | wrapper=18150 pgid=18154 | since 2026-12-12 01:08:55
+[heavy] 01:53:38 waiting for: inkspec: S1b, plain footprint, S2b (auto prereg) | wrapper=18150 pgid=18154 | since 2026-12-12 01:08:55
+[heavy] 01:54:08 waiting for: inkspec: S1b, plain footprint, S2b (auto prereg) | wrapper=18150 pgid=18154 | since 2026-12-12 01:08:55
+[heavy] 01:54:39 waiting for: inkspec: S1b, plain footprint, S2b (auto prereg) | wrapper=18150 pgid=18154 | since 2026-12-12 01:08:55
+[heavy] 01:55:09 waiting for: inkspec: S1b, plain footprint, S2b (auto prereg) | wrapper=18150 pgid=18154 | since 2026-12-12 01:08:55
+[heavy] 01:55:39 waiting for: inkspec: S1b, plain footprint, S2b (auto prereg) | wrapper=18150 pgid=18154 | since 2026-12-12 01:08:55
+[heavy] 01:56:09 waiting for: inkspec: S1b, plain footprint, S2b (auto prereg) | wrapper=18150 pgid=18154 | since 2026-12-12 01:08:55
+[heavy] 01:56:39 waiting for: inkspec: S1b, plain footprint, S2b (auto prereg) | wrapper=18150 pgid=18154 | since 2026-12-12 01:08:55
+[heavy] 01:57:09 waiting for: inkspec: S1b, plain footprint, S2b (auto prereg) | wrapper=18150 pgid=18154 | since 2026-12-12 01:08:55
+[heavy] 01:57:39 waiting for: inkspec: S1b, plain footprint, S2b (auto prereg) | wrapper=18150 pgid=18154 | since 2026-12-12 01:08:55
+inkrun: dense weights on metal in 0.5 s
+inkrun: embedding rows from /Users/pjmalandrino/.llvq/models/sha256-1e9314dba89332cb1af444619dc5d31a2a1ed6a50a1112e0ca2b8fc55bb6bfd3/tables (sha256 b7e9979f589a8a84)
+inkrun: fused MoE down one simdgroup a slot
+inkrun: 24 layers resident in 15.1 s: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+inkrun: prefill of 32 tokens in 0.88 s
+inkrun: 257 tokens, median step 0.039 s, equal to the reference: Some(false) (first mismatch Some(4)), report docs/mesures/inkling-mac-nuit-2026-12-11-brut/abrows.json

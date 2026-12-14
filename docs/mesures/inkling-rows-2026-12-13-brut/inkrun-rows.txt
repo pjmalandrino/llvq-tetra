@@ -1,0 +1,71 @@
+NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC head unit: 36794 bytes, sha256 2d5c4b1fb0e857c4acf308ea867c1d56a089bbcacd3b4eb727a4bdfcba669495
+inkrun: dense weights on cuda in 3.4 s
+inkrun: attention int8 g64 kernels (on): 176 matrices, 646004736 weights, 137169 BF16 values inexact in binary16, 686380032 device bytes, sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71, 24.9 s
+inkrun: embedding rows from /scratch/inkling/tables (sha256 b7e9979f589a8a84)
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+inkrun: 24 layers resident in 28.8 s: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+NVRTC bias unit: 1207 bytes, sha256 d1bde215ac61e3f39a20be770e805b71f8d81fa16ccaf437677bfdec74f5e845
+NVRTC bias unit: 1207 bytes, sha256 d1bde215ac61e3f39a20be770e805b71f8d81fa16ccaf437677bfdec74f5e845
+NVRTC attn q8 unit: 17344 bytes, sha256 bd8772a9a3cfa93e0292daf23594555248ef42031c66404f965ba9fbe9ac81a2
+inkrun: rows-ab context 500: prefill 1.58 s, greedy continuation [302, 149876, 151930, 196980, 220, 35925, 220, 37789, 196980, 196981]
+NVRTC glue rows unit: 29693 bytes, sha256 cabd96995b04eb043f0b708f6e1b8696318aeba7ca388e77c1ce65ae4b22fa14
+NVRTC attn rows unit: 24514 bytes, sha256 cc33d1d442a41508779f98bdfb21b861e974bc33bf8145a9696224ce485f53f4
+NVRTC attn rows q8 unit: 29232 bytes, sha256 fbe758b18c64f538dc0a3e152e3052197a0f2351f294118562aa890aeb6081c0
+NVRTC scores rows unit: 5901 bytes, sha256 28bc226f78f879ef773e2a26bf65ca11b02de7d0f693e0afdcb37ea0eb37ac9c
+NVRTC moe rows unit: 130819 bytes, sha256 9ed8812db3371f6d602fb452c4fb2c6313f207c6276b3bb2a8372a7ad0fbbb5c (11 parts)
+inkrun: rows-ab context 500 round 1: dseq 12.86 ms, w1 19.87 ms, w2 23.06 ms, w4 27.08 ms, w8 37.00 ms, s1 20.21 ms, s2 24.58 ms, s4 28.75 ms, s8 39.35 ms
+inkrun: rows-ab context 500 round 2: dseq 12.86 ms, w1 20.48 ms, w2 23.18 ms, w4 26.83 ms, w8 36.97 ms, s1 20.22 ms, s2 25.36 ms, s4 28.92 ms, s8 39.38 ms
+inkrun: rows-ab context 500 round 3: dseq 12.83 ms, w1 18.32 ms, w2 22.24 ms, w4 27.04 ms, w8 36.28 ms, s1 20.00 ms, s2 23.86 ms, s4 28.08 ms, s8 38.85 ms
+inkrun: rows-ab context 500 fT commit check: [{"bit_identical":true,"kept":0,"next_argmax":149876,"once":false,"reference_argmax":149876,"rows":1,"shared":false,"wide":true},{"bit_identical":true,"kept":1,"next_argmax":151930,"once":false,"reference_argmax":151930,"rows":1,"shared":false,"wide":true},{"bit_identical":true,"kept":0,"next_argmax":149876,"once":false,"reference_argmax":149876,"rows":2,"shared":false,"wide":true},{"bit_identical":true,"kept":1,"next_argmax":151930,"once":false,"reference_argmax":151930,"rows":2,"shared":false,"wide":true},{"bit_identical":true,"kept":2,"next_argmax":196980,"once":false,"reference_argmax":196980,"rows":2,"shared":false,"wide":true},{"bit_identical":true,"kept":0,"next_argmax":149876,"once":false,"reference_argmax":149876,"rows":4,"shared":false,"wide":true},{"bit_identical":true,"kept":2,"next_argmax":196980,"once":false,"reference_argmax":196980,"rows":4,"shared":false,"wide":true},{"bit_identical":true,"kept":4,"next_argmax":35925,"once":false,"reference_argmax":35925,"rows":4,"shared":false,"wide":true},{"bit_identical":true,"kept":0,"next_argmax":149876,"once":false,"reference_argmax":149876,"rows":8,"shared":false,"wide":true},{"bit_identical":true,"kept":4,"next_argmax":35925,"once":false,"reference_argmax":35925,"rows":8,"shared":false,"wide":true},{"bit_identical":true,"kept":8,"next_argmax":196981,"once":false,"reference_argmax":196981,"rows":8,"shared":false,"wide":true},{"bit_identical":true,"kept":0,"next_argmax":149876,"once":false,"reference_argmax":149876,"rows":1,"shared":true,"wide":true},{"bit_identical":true,"kept":1,"next_argmax":151930,"once":false,"reference_argmax":151930,"rows":1,"shared":true,"wide":true},{"bit_identical":true,"kept":0,"next_argmax":149876,"once":false,"reference_argmax":149876,"rows":2,"shared":true,"wide":true},{"bit_identical":true,"kept":1,"next_argmax":151930,"once":false,"reference_argmax":151930,"rows":2,"shared":true,"wide":true},{"bit_identical":true,"kept":2,"next_argmax":196980,"once":false,"reference_argmax":196980,"rows":2,"shared":true,"wide":true},{"bit_identical":true,"kept":0,"next_argmax":149876,"once":false,"reference_argmax":149876,"rows":4,"shared":true,"wide":true},{"bit_identical":true,"kept":2,"next_argmax":196980,"once":false,"reference_argmax":196980,"rows":4,"shared":true,"wide":true},{"bit_identical":true,"kept":4,"next_argmax":35925,"once":false,"reference_argmax":35925,"rows":4,"shared":true,"wide":true},{"bit_identical":true,"kept":0,"next_argmax":149876,"once":false,"reference_argmax":149876,"rows":8,"shared":true,"wide":true},{"bit_identical":true,"kept":4,"next_argmax":35925,"once":false,"reference_argmax":35925,"rows":8,"shared":true,"wide":true},{"bit_identical":true,"kept":8,"next_argmax":196981,"once":false,"reference_argmax":196981,"rows":8,"shared":true,"wide":true}]
+inkrun: rows-ab context 500 dseq: 12.86 ms, 1.000 decode steps [1.0,1.0]
+inkrun: rows-ab context 500 w1: 19.87 ms, 1.546 decode steps [1.4274893146060184,1.5930010259665204]
+inkrun: rows-ab context 500 w2: 23.06 ms, 1.793 decode steps [1.7329875608876943,1.8029108202520658]
+inkrun: rows-ab context 500 w4: 27.04 ms, 2.106 decode steps [2.0867082498131246,2.107095020568224]
+inkrun: rows-ab context 500 w8: 36.97 ms, 2.876 decode steps [2.8267948555518,2.877759395934787]
+inkrun: rows-ab context 500 s1: 20.21 ms, 1.572 decode steps [1.5586587494937227,1.5731633915855188]
+inkrun: rows-ab context 500 s2: 24.58 ms, 1.912 decode steps [1.858915242583806,1.972256045151861]
+inkrun: rows-ab context 500 s4: 28.75 ms, 2.236 decode steps [2.18831180670778,2.249585685316856]
+inkrun: rows-ab context 500 s8: 39.35 ms, 3.061 decode steps [3.027270643299132,3.0629840769062637]
+inkrun: rows-ab context 500 w1 over s1: x0.983 [0.9158446741916341,1.012610027977455], -0.34 ms [-1.6834120000000021,0.25503600000000015]
+inkrun: rows-ab context 500 w2 over s2: x0.932 [0.9141362880767564,0.9381177924468834], -1.62 ms [-2.177130999999999,-1.5208680000000017]
+inkrun: rows-ab context 500 w4 over s4: x0.942 [0.9275966963308669,0.9628860997365167], -1.67 ms [-2.0939800000000024,-1.0423259999999996]
+inkrun: rows-ab context 500 w8 over s8: x0.939 [0.9337767212221064,0.9401751475046187], -2.41 ms [-2.572880999999999,-2.3543079999999996]
+inkrun: rows-ab context 500 "w1" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 500 "w2" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 500 "w4" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 500 "w8" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 500 "s1" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 500 "s2" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 500 "s4" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 500 "s8" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 2000: prefill 5.18 s, greedy continuation [196984, 82, 154525, 196988, 151349, 220, 44959, 44297, 196988, 149933]
+inkrun: rows-ab context 2000 round 1: dseq 13.34 ms, w1 18.81 ms, w2 22.76 ms, w4 26.99 ms, w8 38.07 ms, s1 20.43 ms, s2 24.92 ms, s4 29.32 ms, s8 41.15 ms
+inkrun: rows-ab context 2000 round 2: dseq 13.34 ms, w1 18.81 ms, w2 22.76 ms, w4 26.87 ms, w8 38.03 ms, s1 20.35 ms, s2 24.97 ms, s4 29.46 ms, s8 41.08 ms
+inkrun: rows-ab context 2000 round 3: dseq 13.34 ms, w1 18.82 ms, w2 22.58 ms, w4 27.20 ms, w8 38.27 ms, s1 20.41 ms, s2 25.14 ms, s4 30.02 ms, s8 41.32 ms
+inkrun: rows-ab context 2000 fT commit check: [{"bit_identical":true,"kept":0,"next_argmax":82,"once":false,"reference_argmax":82,"rows":1,"shared":false,"wide":true},{"bit_identical":true,"kept":1,"next_argmax":154525,"once":false,"reference_argmax":154525,"rows":1,"shared":false,"wide":true},{"bit_identical":true,"kept":0,"next_argmax":82,"once":false,"reference_argmax":82,"rows":2,"shared":false,"wide":true},{"bit_identical":true,"kept":1,"next_argmax":154525,"once":false,"reference_argmax":154525,"rows":2,"shared":false,"wide":true},{"bit_identical":true,"kept":2,"next_argmax":196988,"once":false,"reference_argmax":196988,"rows":2,"shared":false,"wide":true},{"bit_identical":true,"kept":0,"next_argmax":82,"once":false,"reference_argmax":82,"rows":4,"shared":false,"wide":true},{"bit_identical":true,"kept":2,"next_argmax":196988,"once":false,"reference_argmax":196988,"rows":4,"shared":false,"wide":true},{"bit_identical":true,"kept":4,"next_argmax":220,"once":false,"reference_argmax":220,"rows":4,"shared":false,"wide":true},{"bit_identical":true,"kept":0,"next_argmax":82,"once":false,"reference_argmax":82,"rows":8,"shared":false,"wide":true},{"bit_identical":true,"kept":4,"next_argmax":220,"once":false,"reference_argmax":220,"rows":8,"shared":false,"wide":true},{"bit_identical":true,"kept":8,"next_argmax":149933,"once":false,"reference_argmax":149933,"rows":8,"shared":false,"wide":true},{"bit_identical":true,"kept":0,"next_argmax":82,"once":false,"reference_argmax":82,"rows":1,"shared":true,"wide":true},{"bit_identical":true,"kept":1,"next_argmax":154525,"once":false,"reference_argmax":154525,"rows":1,"shared":true,"wide":true},{"bit_identical":true,"kept":0,"next_argmax":82,"once":false,"reference_argmax":82,"rows":2,"shared":true,"wide":true},{"bit_identical":true,"kept":1,"next_argmax":154525,"once":false,"reference_argmax":154525,"rows":2,"shared":true,"wide":true},{"bit_identical":true,"kept":2,"next_argmax":196988,"once":false,"reference_argmax":196988,"rows":2,"shared":true,"wide":true},{"bit_identical":true,"kept":0,"next_argmax":82,"once":false,"reference_argmax":82,"rows":4,"shared":true,"wide":true},{"bit_identical":true,"kept":2,"next_argmax":196988,"once":false,"reference_argmax":196988,"rows":4,"shared":true,"wide":true},{"bit_identical":true,"kept":4,"next_argmax":220,"once":false,"reference_argmax":220,"rows":4,"shared":true,"wide":true},{"bit_identical":true,"kept":0,"next_argmax":82,"once":false,"reference_argmax":82,"rows":8,"shared":true,"wide":true},{"bit_identical":true,"kept":4,"next_argmax":220,"once":false,"reference_argmax":220,"rows":8,"shared":true,"wide":true},{"bit_identical":true,"kept":8,"next_argmax":149933,"once":false,"reference_argmax":149933,"rows":8,"shared":true,"wide":true}]
+inkrun: rows-ab context 2000 dseq: 13.34 ms, 1.000 decode steps [1.0,1.0]
+inkrun: rows-ab context 2000 w1: 18.81 ms, 1.410 decode steps [1.4099680952759013,1.4110744796869064]
+inkrun: rows-ab context 2000 w2: 22.76 ms, 1.707 decode steps [1.6933800945454929,1.7066106763873374]
+inkrun: rows-ab context 2000 w4: 26.99 ms, 2.023 decode steps [2.014884370840777,2.0399847132093925]
+inkrun: rows-ab context 2000 w8: 38.07 ms, 2.854 decode steps [2.851674471100377,2.8699721833051615]
+inkrun: rows-ab context 2000 s1: 20.41 ms, 1.531 decode steps [1.5259819674130999,1.5317011447151416]
+inkrun: rows-ab context 2000 s2: 24.97 ms, 1.872 decode steps [1.8678818905211476,1.884981110660399]
+inkrun: rows-ab context 2000 s4: 29.46 ms, 2.209 decode steps [2.1984038716592984,2.251472654615377]
+inkrun: rows-ab context 2000 s8: 41.15 ms, 3.085 decode steps [3.079865025897354,3.098368502912465]
+inkrun: rows-ab context 2000 w1 over s1: x0.922 [0.9205242812155242,0.9241043902068475], -1.60 ms [-1.6237700000000002,-1.5446380000000008]
+inkrun: rows-ab context 2000 w2 over s2: x0.911 [0.8983538800302465,0.9136166750818574], -2.21 ms [-2.5551329999999974,-2.1522630000000014]
+inkrun: rows-ab context 2000 w4 over s4: x0.912 [0.9060668398648112,0.9202760030949373], -2.59 ms [-2.820338999999998,-2.337828]
+inkrun: rows-ab context 2000 w8 over s8: x0.926 [0.9250501010088148,0.9262849724322297], -3.05 ms [-3.0842160000000005,-3.043394999999997]
+inkrun: rows-ab context 2000 "w1" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 2000 "w2" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 2000 "w4" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 2000 "w8" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 2000 "s1" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 2000 "s2" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 2000 "s4" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 2000 "s8" vs one-row reference: bit identical true, same argmax true

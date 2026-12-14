@@ -55,30 +55,30 @@
 //! * `mark <tag> begin|end <unix s>` lines bound each phase, for the job's
 //!   card-memory sampler.
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 use std::time::Instant;
 
 fn main() -> anyhow::Result<()> {
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     {
         run()
     }
-    #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+    #[cfg(not(llvq_cuda))]
     {
         anyhow::bail!("prefillbench: the tree pass and 4E are cooperative CUDA launches; this build has no CUDA backend")
     }
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 const ROUNDS: usize = 3;
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn mark(tag: &str, what: &str) {
     let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0);
     println!("mark {tag} {what} {t:.3}");
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn card_memory(at: &str) -> anyhow::Result<()> {
     let (free, total) = candle_core::cuda_backend::cudarc::driver::result::mem_get_info().map_err(|e| anyhow::anyhow!("cuMemGetInfo: {e}"))?;
     println!("card memory: {:.3} GB used of {:.3} GB {at} (cuMemGetInfo)", (total - free) as f64 / 1e9, total as f64 / 1e9);
@@ -87,7 +87,7 @@ fn card_memory(at: &str) -> anyhow::Result<()> {
 
 /// Every layer's cache, empty, its Grow buffers made (the tree pass and 4E
 /// write in place): one zero position appended, then the length set to 0.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn empty_caches(model: &llvq_llm::model::Qwen3) -> anyhow::Result<Vec<llvq_llm::model::KvCache>> {
     let cfg = model.config();
     let z = candle_core::Tensor::zeros((1, cfg.num_key_value_heads, 1, cfg.head_dim), model.dtype(), model.device())?;
@@ -101,7 +101,7 @@ fn empty_caches(model: &llvq_llm::model::Qwen3) -> anyhow::Result<Vec<llvq_llm::
 }
 
 /// What one chain prefill leaves.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 struct Chain {
     first: u32,
     /// The last row's logits when asked, binary16.
@@ -114,7 +114,7 @@ struct Chain {
 /// The chain prefill of `ids` into `caches` (empty, buffers made), R rows a
 /// pass, the head on the last pass only, then the hand-over launch: the
 /// caches hold the prompt and 4E can decode `first` at `ids.len()`.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn chain_prefill(
     rt: &mut llvq_llm::persist4e_cuda::Runtime4e,
     arm: usize,
@@ -147,7 +147,7 @@ fn chain_prefill(
 }
 
 /// Per layer, an FNV-1a hash of the K then V bits of positions `0..l`.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn kv_hashes(caches: &[llvq_llm::model::KvCache], l: usize) -> anyhow::Result<Vec<u64>> {
     let mut out = Vec::with_capacity(caches.len());
     for c in caches {
@@ -169,7 +169,7 @@ fn kv_hashes(caches: &[llvq_llm::model::KvCache], l: usize) -> anyhow::Result<Ve
 
 /// The paired relative perplexity difference of `b` against `a`, per cent,
 /// and its 95 % interval over the windows (fusedrun's `paired_ppl_pct`).
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn paired_ppl_pct(a: &[f64], b: &[f64]) -> (f64, f64, f64) {
     let d: Vec<f64> = a.iter().zip(b).map(|(x, y)| y - x).collect();
     let n = d.len() as f64;
@@ -181,7 +181,7 @@ fn paired_ppl_pct(a: &[f64], b: &[f64]) -> (f64, f64, f64) {
 }
 
 /// The NLL of `target` under binary16 logits `row`, in f64.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn nll_of(row: &[u16], target: u32) -> f64 {
     let v: Vec<f64> = row.iter().map(|&b| half::f16::from_bits(b).to_f64()).collect();
     let m = v.iter().copied().fold(f64::NEG_INFINITY, f64::max);
@@ -189,7 +189,7 @@ fn nll_of(row: &[u16], target: u32) -> f64 {
     m + s.ln() - v[target as usize]
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn run() -> anyhow::Result<()> {
     use llvq_llm::stats::median_range;
     use llvq_llm::chatfmt::{open_assistant, turn, Marks};

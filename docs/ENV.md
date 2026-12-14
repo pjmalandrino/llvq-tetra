@@ -26,10 +26,11 @@ which has no config file, refuses the names of `BELOW_THE_DOOR` and of `REMOVED`
 | `LLVQ_PREFILL` | `llvq-cuda/src/tile.rs` | `rows:tile` of the prefill kernel, e.g. `8:64`; unset = served pair | mode, refused beside a config |
 | `LLVQ_METAL_KERNEL` | `fused_metal/` | `lut` (served, default), `c3`, `ar`, `u2`, `plain`; anything else refused | mode, refused beside a config |
 | `LLVQ_NVRTC_ARCH` | `llvq-cuda/src/gpu.rs` | `compute_NN`, default `compute_89` | served (names the card, never refused) |
-| `LLVQ_HOME` | `llvq-runtime` store | directory, default `~/.llvq` | served |
+| `LLVQ_HOME` | `llvq-runtime` store | directory, default `~/.llvq`; `%LOCALAPPDATA%\llvq` on Windows | served |
 | `LLVQ_HOST` | `llvq-runtime` client and server | `host:port`, default `127.0.0.1:11435` | served |
 | `LLVQ_KEEP_ALIVE` | `llvq-runtime` engine | duration, default `5m`; `0`; negative = never | served |
 | `LLVQ_PULL_JOBS` | `llvq-runtime` store | files of a set fetched at once, default `4`; `1` = one after another; `0` or a non-number refused | served |
+| `LLVQ_SYSMEM_CHECK` | `llvq-platform` vram, through `llvq-runtime`; Windows only, not read elsewhere | `refuse` (default: weights larger than the card's free memory are refused before load), `warn`, `off`; other values refused | served |
 | `LLVQ_CPU_WEIGHTS` | `fused_cpu::load_resolved` | how the CPU backend holds the Tetra codes: `packed` (default), the served words decoded at every matvec, 2 bits a weight; `nibbles`, the points decoded once at load into 4.33 bits a weight, the same outputs bit for bit; any other value refused | served |
 | `LLVQ_MAX_LOADED` | `llvq-runtime` engine | count, default `1` | served |
 | `LLVQ_SEND_TIMEOUT` | `llvq-runtime` engine | how long the engine waits on a client that stopped reading before it treats the client as gone; duration in `LLVQ_KEEP_ALIVE`'s forms, default `60s`, also when unset, empty or blank; `0` gives up at the first full channel; negative = never, refused by name when the part after `-` is not a duration | served |
@@ -80,6 +81,8 @@ which has no config file, refuses the names of `BELOW_THE_DOOR` and of `REMOVED`
 | `LLVQ_PREFILL_TOKENS` | `fusedrun` | prompt length for the prefill timing; allowed beside a config |
 | `LLVQ_SOFTMAX_WHOLE` | `fusedrun` (`LLVQ_CONTEXTS` only) | `1`: every masked softmax on the whole score tensor, the memory form before 2026-11-08, to check the in-place form's logits bit for bit in a second process; `0` or unset: in place; allowed beside a config, moves no output bit |
 | `LLVQ_GQA_AB`, `LLVQ_GQA_PPL` | `fusedrun` | grouped attention timing, and its paired perplexity |
+| `LLVQ_NIGHT_ATTN_Q8` | `inkrun`, Inkling on Metal | the int8 g64 copy of the attention weights built at load, read when its lever is flipped; `only`: the int8 form alone, the BF16 one dropped (memory reading) |
+| `LLVQ_SPEC_PHASES` | `inkspec` | the verify call, the ring commit and the drafter's append timed apart, the device drained at each boundary |
 | `LLVQ_KV_CAPTURE` | `fusedrun`, `kvcapture.rs` | `<ctx>,<tokens>,<corpus>,<window>`: one window fed token by token on the kernel form, the decode queries and the final KV cache written to `fusedrun`'s third argument for `ops/kv_mass_score.py` |
 | `LLVQ_KV_LADDER` | `fusedrun`, `kvladder.rs` | the cache of the second arm of `LLVQ_GQA_PPL=<ctx>,<windows>,<first>,ladder`, scored against the f16 cache under the kernel form on every decode row: `k8v8` (the `q8` code), `k8v4`, `k4v4c` or `k4v4c:<q>` (static key steps, clip quantile `q`, default 0.999, calibrated on 4,096 `dclm-edu` tokens), `k4v4h` (Hadamard then int4). Round trips: the cache keeps its dtype. Refused beside `LLVQ_KV`, beside any other mode, and beside a config |
 | `LLVQ_INT4_WIDE_CHECK` | `fusedrun` | int4 kernel against the host at widths above 14B |
@@ -121,6 +124,7 @@ fails instead of measuring something else.
 | `LLVQ_INKLING_ATTN`, `LLVQ_INKLING_SLIM`, `LLVQ_INKLING_CONFIG` | `llvq-llm/tests/inkling_coded_attention.rs`, its ignored test on the real records | the attention record directory (default `~/llvq-inkling-mini/lot1-b/attn`), the checkpoint without the six coded matrices (required), and the text model's config the records are checked against (default `~/llvq-inkling-mini/textonly/config.json`) |
 | `LLVQ_HOST_PROBE_CACHE` | `llvq-cuda/tests/common/mod.rs`, every host test of `llvq-cuda` that compiles kernel text with clang++ | absolute directory of compiled probes; `off` compiles each probe afresh into the temp directory; unset = `$XDG_CACHE_HOME/llvq/host-probes`, else `~/.cache/llvq/host-probes`. Keyed by the compiler (path, size, date, version, driver expansion), clang's environment variables, every argument and the preprocessed source, so a hit is the binary the compile would make; entries unused for 7 days go, then the least recently used beyond 6 GiB |
 | `LLVQ_P4T_DUMP` | `llvq-cuda/src/pers/tests.rs`, a lib test of the tree modules | directory: writes the tree module texts NVRTC compiles (`tree_rows.cu`, `tree_tiled.cu`, `tree_stream.cu`), for an offline nvcc SASS probe; moves no output |
+| `LLVQ_SAMPLER_ROWS` | `llvq-llm/src/decode/sample.rs`, the ignored test `host_cost_fast_against_80246247` | comma-separated files of f32 logit rows of the vocabulary's width; the host microbench of the sort-free sampler against the code of 80246247 reads them; unset, it reads three synthetic rows |
 | `LLVQ_TOKENIZER` | `llvq-runtime/examples/overhead.rs` | tokenizer file when no path is given |
 | `LLVQ_TEST_KEEP_DIRS` | `llvq-runtime/tests/common/mod.rs` | set to anything but `0` or empty, the store directories of the runtime's tests stay on disk after their test, passed or failed; unset, each goes when its test ends |
 | `LLVQ_UPDATE_OPENAPI` | `llvq-runtime/tests/openapi.rs` | rewrite the committed OpenAPI document |

@@ -1,0 +1,9 @@
+[heavy] 01:04:36 waiting for: inkspec: dev3 auto wiring | wrapper=16571 pgid=16573 | since 2026-12-12 01:03:41
+
+running 1 test
+test stream_bandwidth ... stream read+write (affine): (358.8, 201.1, 359.9) GB/s median [min, max]
+stream read (sum over rows): (388.5, 338.7, 393.2) GB/s median [min, max]
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.47s
+

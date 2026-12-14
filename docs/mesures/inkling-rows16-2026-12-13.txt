@@ -1,0 +1,79 @@
+INKLING 2 MINI: VERIFY PASSES OF UP TO 16 ROWS ON THE L4, THE FIRST JOB
+2026-12-14. ONE L4 JOB, $0.49. VERDICT DROP BY THE LETTER OF THE RULE. NOT FINAL: A FIX IS IN PROGRESS.
+
+RESULT
+  DROP by the letter of the rule (prereg E3): the two edits gain, r16 over r8 x1.048 on `edit-ts-lru` and x1.052 on
+  `edit-py-ledger`, above the x1.03 bar, but reasoning, code and chat read x0.992, x0.990 and x0.993, under the x0.99
+  floor on code and within 0.002 of it on the other two (*measured*, midpoint of two rounds, ratios formed round by
+  round). `--rows-max` stays 8 by default.
+  The three greedy kinds should have read x1.00: their passes hold 8 rows or fewer, so they should run the same units
+  as under the 8-row bound. They read about 1 % slower. The lever's branch is now making passes of 8 rows or fewer run
+  exactly as under the 8-row bound; this journal is of the first job only, and the lever's verdict waits for the job
+  of the fixed code.
+
+THE JOB
+  Job 6b1f59decc12545d6567e2be, l4x1. The raw files carry no job id: it was found with `list_jobs` (the only job
+  created after the attention quad job) and read with `inspect_job` on the Mac on 2026-12-14: status ERROR,
+  scheduling_secs 136, running_secs 2192. 36.5 minutes, $0.49 at 0.80 $/h (*computed*). Estimate: about 38 minutes,
+  32 to 45, $0.51 (prereg E2).
+  The status ERROR is the job's exit 124: its last inkrun run (`edits-r16`) reached its cap at 03:30:56 UTC after
+  printing its three arms, and the job wrote its summary and readings before it ended (summary.txt, readings.txt).
+  Code: branch `debit/inkling-rows16-2026-12-13` at the commit the image was built from (the raw files name no
+  commit). Prereg: proofs/preregistration-inkling-rows16-2026-12-13.md (stamped), with deviations E1 to E4 written
+  before the job: an L4 instead of an L40S, two timed rounds instead of three, 26 gated answers instead of 32, the
+  predictions restated for the L4.
+  Raw files: inkling-rows16-2026-12-13-brut/ (the job's output directory and job.log).
+
+CONTROLS
+  oracle on the card: MATCH, max |dhidden| 0 (oracle.txt). Every input at its pin (codes-check.txt is empty). Card:
+  NVIDIA L4, sm 8.9, 23,034 MiB, 0 MiB used before (gpu-before.txt).
+  Every server passed its served-form guard (guard-*.txt).
+  Identity: r8 26 of 26 and r16 26 of 26 answers equal to plain's (identity-r8.txt, identity-r16.txt).
+  Cross-check: inkrun's plain answers equal the server's, 3 the same, 0 different (cross-check.txt).
+
+THE SERVERS (eval_count / eval_duration summed over a kind's prompts, midpoint of rounds 1 and 2 [range]; *measured*)
+  kind             r8                     r16                    r16 over r8
+  reasoning        59.88 [59.72, 60.04]   59.42 [59.28, 59.57]   x0.992 [0.992, 0.993]
+  code             54.92 [54.91, 54.93]   54.37 [54.27, 54.46]   x0.990 [0.988, 0.992]
+  chat             45.31 [45.02, 45.60]   44.99 [44.92, 45.07]   x0.993 [0.988, 0.998]
+  edit-ts-lru      76.15 [75.85, 76.46]   79.78 [79.50, 80.07]   x1.048 [1.047, 1.048]
+  edit-py-ledger   76.35 [76.10, 76.61]   80.36 [80.33, 80.38]   x1.052 [1.049, 1.056]
+  Peaks (nvidia-smi, 250 ms): plain 8.92 GiB, r8 9.55, r16 9.61.
+
+INKRUN (*measured*; quoted because the cross-check passed)
+  --rows-ab at context 500, a call, median of 3 rounds: dseq 25.49 ms, w1 28.74, w2 35.43, w4 51.79, w8 89.78, w12
+  127.37, w16 163.77; every arm bit identical to its one-row steps, and the commit check 17 of 17 (readings.txt).
+  w12 over w8 x1.419, w16 over w8 x1.824 (*computed* from those medians).
+  The edit run (`edit-py-ledger`, 2,400 tokens, inkrun-edits-r16.txt): the copy arm (`auto-copy-gate+head`) decoded
+  at 76.6 tok/s in 243 passes, the same tokens as plain; 117 of its 243 passes held 9 to 16 rows (drafts chosen a pass,
+  8 to 15 drafts: 1 + 116), 48 % (*computed*).
+  The readings' line for V(rows) printed empty; it is not read here.
+
+AGAINST THE PREDICTIONS (prereg E4, the L4's)
+  edit-ts-lru x1.08 [1.02, 1.15]: read x1.048, inside, under the point. P(x1.03 or more) 0.7: it happened.
+  edit-py-ledger x1.07 [1.01, 1.14]: read x1.052, inside, under the point.
+  reasoning, code, chat x1.00 each [0.985, 1.015]: read x0.992 / x0.990 / x0.993, inside the range, all three under
+  x1.00 on both rounds.
+  Identity 26 of 26 on both servers: held. Peak of r16 within 0.15 GiB of r8's: held (+0.06 GiB).
+  w16 over w8 about x1.6 [1.4, 1.8]: read x1.824, just above. w12 over w8 about x1.3 [1.2, 1.4]: read x1.419, just
+  above. The rows past 8 cost more a row on the L4 than the model said.
+  More than a third of the copy arm's passes at 9 to 16 rows: 48 %, held.
+  P(KEEP) = 0.5: DROP, on the floor of the greedy kinds, not on the edits.
+
+KEEP RULE (prereg E3)
+  Each edit x1.03 or more: x1.048 and x1.052, passes. No kind under x0.99: code x0.990 [0.988, 0.992] reads at the
+  floor by its midpoint and under it on one round; the rule's script read DROP. r16 26 of 26 and its guard: passes.
+  Peak under 14.9 GiB: 9.61, passes.
+  DROP by the letter.
+
+THE ORDER OF THE SERVERS (added 2026-12-14, after the job)
+  The lever's agent found no cause in the code for the three kinds' loss. Its pattern, 0.2 to 1.5 % on 21 of 24
+  answers, round 0 and second turns included, fits the order of the servers: r16 ran after r8, and an arm run later
+  on an L4 (capped at 72 W) may read about 1 % low. A ratio under 1.5 % between two servers run one after the other on
+  the L4 is not separated from that effect (docs/METHODE.md §2). The second job swaps the order. The code it runs
+  picks every rows unit by the pass's row count in one function (`fused::rows_unit`, merged 2026-12-14).
+
+WHAT THIS DOES NOT SAY
+  It does not say the 16-row bound loses on greedy prompts: those passes should run the 8-row units, and the fix in
+  progress makes them do so; a second job reads the fixed code.
+  It says nothing of the L40S.

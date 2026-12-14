@@ -1,0 +1,74 @@
+INKLING 2 MINI: WHAT DOES THE HOST PAY TO SAMPLE ONE TOKEN, BEFORE AND AFTER THE SORT-FREE SAMPLER?
+2026-12-13. MAC, $0. HOST MICROBENCH ON RECORDED LOGIT ROWS, NO MODEL LOAD, NO GPU. NO TOK/S IS CLAIMED HERE.
+
+RESULT
+  The plain sampler costs 0.485 ms a token at T 1.0 / top_p 1.0, against 3.068 ms for the code of 80246247
+  (*measured*, medians of 7 rounds, ranges round by round below). The old sampler sorted all 200,058 weights of the
+  row. The new one sorts only the head of the row, the weights big enough to move an f32 running sum, and so draws the
+  same token for the same seed (proof under IDENTITY).
+  A speculative pass of 4 head drafts costs 3.781 ms of host work at T 1.0 / top_p 1.0, against 13.349 ms. What is
+  left is mostly the head's dense q (about 0.45 ms a draft), which was kept bit for bit so the drafted tokens of a
+  seed do not change.
+  Code: llvq-llm/src/nucleus.rs (new), llvq-llm/src/repl.rs (Sampler::pick, Sampler::row), and
+  llvq-llm/src/decode/sample.rs (Dist, verdict), committed with this journal. Bench:
+  decode::sample::tests::host_cost_fast_against_80246247, an ignored test. Its "80246247" arm is a verbatim copy of
+  the code at that commit (Sampler::weights then draw; OldDist, old_verdict and old_q_dense in the same test module).
+  Raw output: inkling-sampler-host-2026-12-13-brut/.
+
+THE NUMBERS (milliseconds; median of 7 rounds, range = smallest and largest round, each round the mean over 34 rows)
+  setting          what                                   80246247                  now
+  T 1.0 / 1.0      plain pick, a token                    3.068 (2.995 to 3.149)    0.485 (0.472 to 0.494)
+                   server plain step (p and ln p), token  3.056 (2.985 to 3.075)    0.493 (0.480 to 0.502)
+                   speculative pass, 4 head drafts        13.349 (12.224 to 14.068) 3.781 (3.581 to 3.997)
+  T 1.0 / 0.95     plain pick                             3.963 (3.905 to 4.036)    0.481 (0.475 to 0.547)
+                   server plain step                      3.970 (3.902 to 4.021)    0.471 (0.467 to 0.485)
+                   speculative pass                       16.304 (15.384 to 17.784) 3.535 (3.460 to 3.858)
+  T 0.7 / 0.9      plain pick                             2.476 (2.424 to 2.582)    0.218 (0.208 to 0.229)
+                   server plain step                      2.506 (2.450 to 2.559)    0.207 (0.204 to 0.253)
+                   speculative pass                       10.752 (9.251 to 11.462)  2.623 (2.529 to 2.697)
+  A copy of one row costs 0.010 ms. In the bench every plain pick of the new code equals the old one (asserted).
+  The head of a row is 216 to 40,577 tokens at T 1.0 (median 11,151) and 10 to 12,797 at T 0.7 (median 1,411).
+  Of 6,800 draws a setting, none landed on a weight shared by two tokens, so none fell back to the full sort.
+
+THE OBJECTS
+  Rows: 34 rows of 200,058 f32 logits of Inkling 2 Mini, recorded on 2026-11-22 by the model's CPU kernels
+  (~/llvq-inkling-mini/lot3-k/logits/before-inkling_wave1_kernels_cpu_p32.f32 and ..._p640.f32, 17 rows each;
+  sha256 in rows.sha256). These are real target rows.
+  Drafts: a draft's logits are another row of the set plus uniform noise in [-1, 1), drawn from a fixed seed. This is
+  a stand-in for the head, not the head. Its q costs what the head's q costs, a dense softmax over the vocabulary;
+  its acceptance rate is not the head's, so the pass time mixes accepted and refused passes in an unmeasured ratio.
+  The verified rows of a pass are rows of the set, copied (0.010 ms each).
+  Machine: Apple M3 Max, 64 GiB, release build, one thread, nice 10. Load average 3.7 to 6.8 during the run, from
+  another agent's job (machine.txt). The GPU was not used.
+  Accounting: wall time with Instant over the rows of a round, divided by the row count.
+
+IDENTITY: WHICH SEEDED OUTPUTS ARE UNCHANGED
+  The plain sampler (Sampler::pick, the server's plain sampled step, and every draw from p in the speculative path)
+  gives the same token and leaves the same stream state as 80246247, for every temperature and top_p.
+  The proof has three parts. Every running sum the old code formed (the f32 total, the nucleus shares, the kept mass,
+  the cumulative draw) depends only on the sorted values, not on the order of tied tokens. Rounding is monotone, so
+  once a weight leaves the f32 sum unchanged, every smaller weight does too, and the head can stop there. When the
+  draw lands on a value two tokens share, the code falls back to the old sort itself, which fixes the old tie order.
+  Tests: nucleus::tests::a_row_is_the_reference_vector (widths 4, 1,000 and 200,058; settings with top_p 0, 0.9, 1.0;
+  every path forced: first head, retry, full sort; ties, one dominant logit, -inf entries, two equal maxima),
+  nucleus::tests::a_draw_on_a_running_sum_takes_that_token, and tests/sampler_nucleus.rs (the old reference verbatim,
+  ties included), unchanged.
+
+WHAT CHANGED: THE SPECULATIVE PATH'S TOKENS FOR A SEED, NOT ITS DISTRIBUTION
+  Two definitions moved, both in code not yet released or measured on a card.
+  The mass M of p is the exact sum of the kept f32 weights, rounded once to f64. It was an f64 sum in sorted order. The
+  two differ by a few f64 ulps.
+  The residual max(0, p - q) is scanned in token order. It was scanned in sorted order. The same uniform then picks a
+  different token, from the same distribution.
+  The engine's distribution tests (chi-square and exact enumeration) pass unchanged. The new test
+  decode::sample::tests::fast_and_reference_verdicts_agree runs a reference form built on the old sort with the new M
+  and the same residual order. On widths 4, 1,000 and 200,058, six settings and dense, sparse and point drafts it
+  asserts the same accepted count, the same next token, the same ln p bits and the same stream state.
+
+WHAT REMAINS ON THE HOST
+  At T 1.0 a speculative pass still costs about 3.5 to 3.8 ms on this Mac: the head's q about 0.45 ms a draft, the
+  verified rows 0.2 to 0.5 ms each, and the residual of a refused pass. The plain step costs 0.2 to 0.5 ms.
+  Device-side row reductions were not built. They would remove most of that host time; the card job measures first
+  how much of it the card's own CPU pays.
+  The card's CPU is not this Mac's. The job ops/jobs/inkling-sampling.sh reads the plain server's sampled answers
+  against its greedy ones on the same prompts, which is the sampler's cost on that CPU.

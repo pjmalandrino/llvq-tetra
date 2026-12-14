@@ -1,0 +1,129 @@
+Inkling 2 Mini on CUDA: the block drafter's cost, decomposed, and two levers built behind `--draft-levers` (2026-12-12)
+==========================================================================================================================
+
+Branch debit/inkling-nuit-refacto-2026-12-12 (kernels 28a98ff3, levers 730eeb24, prereg 909bd419). No card job ran for this note: every figure below is read from the
+raw files of earlier jobs (docs/mesures/inkling-nuit-cuda-2026-12-12-brut/), computed from them, or read from the
+code. The measurement is prepared: proofs/preregistration-inkling-draft-levers-2026-12-12.md, job
+ops/jobs/inkling-draft-levers.sh. Cost of this note: $0.
+
+1. Where the drafting time goes
+-------------------------------
+
+Fixed-K drafting medians, L40S, base (inkling-headline-levers-l40sx1-2026-12-12, pass_log): 3.088, 3.729 and
+4.959 ms a pass at 2, 3 and 5 drafts (*measured*). The fit is 1.850 ms a pass plus 0.622 ms a draft; under
+q8+five, 1.829 plus 0.626 (*computed*). On the L4: 3.119 plus 1.489, and 3.093 plus 1.474 on the headline job
+(*computed*).
+
+Auto, L40S base, drafting a pass by the number of drafts it kept as best, 1 to 5: 2.60, 3.45, 4.33, 5.21,
+5.98 ms (*measured*). The drafter's share of auto's decode on the L40S: 15.6, 13.9, 12.8 % under base (reasoning,
+code, chat), 16.4, 15.0, 14.3 % under q8+five (*measured*).
+
+Bytes. The served head (`tv_emb_q4_xf`, int4 g64) reads 230.5 MB of codes and 28.8 MB of scales and biases a draft,
+259 MB (*computed*), in 0.405 ms on the L40S and 1.13 ms on the L4 (*measured*, drained kernel census of
+inkrun-rows-base.json). That is about 74 % of the L40S's peak (*computed*). The head runs once a draft: draft s
+reads draft s - 1 through `markov_w1`, so the drafts of a pass cannot share one read. The block's weights are 248 M
+parameters, 495 MB in BF16, read once a pass: 0.57 ms at 864 GB/s (*computed*).
+
+Host round trips. The pick runs on the card: one read back of two floats a draft, one wait (code). No logits row
+crosses to the host.
+
+Split. The two cards' fits share a fixed part of about 1.18 ms a pass that does not move with the card, and 0.67 ms
+of bandwidth on the L40S at an efficiency of 0.85 (*computed*). A draft beyond the head costs 0.22 ms on the L40S
+and 0.35 ms on the L4 (*computed*). The fixed part is launches: the old block issues about 239 candle launches and 25
+or more host-to-device copies (each `rms` is 9 launches and a copy of its dims; each rope uploads its frequencies and
+an `arange`), and a draft about 32 launches, 3 copies and the read back (code). At 1.18 ms over about 280 ops, about
+4.2 us an op (*computed*).
+
+The cost does not sit at a bandwidth floor: the head is near its floor, the block's launches are not.
+
+2. Levers rejected
+------------------
+
+- A vocabulary subset for the draft head (class B): token ids are not ordered by frequency, and on the calibration
+  tokens (131k tokens, 14.5k distinct, dclm-edu) about 10 % of the drafts the target accepted fall outside the
+  subset (*computed*). Not built.
+- Tree verification: closed by docs/mesures/inkling-tree-replay-2026-12-12.txt.
+- CUDA Graphs over the block: rule 3 and docs/ETAT.md A2. Left to the operator.
+
+3. Levers built
+---------------
+
+`inkrun --draft-levers old,prep,fused` (`inkling::draft::DraftLever`). Off by default: without the flag the drafter
+takes the old path, the candle ops as first written.
+
+prep, class A by construction. The same ops on the same values, fewer times: the rope tables once a block (old: six
+times, once a head group) and once a commit (old: three times); the inverse frequencies uploaded at load; the mask
+rows and the two biases of the recurrent head cast at load. Computed gain: about 0.29 ms a pass, x1.01 on reasoning.
+
+fused, class A by design, measured on the card. On top of prep, eight kernels of a unit of their own
+(llvq-llm/kernels/ink_draft.cu, compiled by NVRTC, sha256 b1702bfa) replace the chains between two cuBLAS products:
+`dr_add_rms` (residual add and RMS norm), `dr_qkv` (query and key norms and the rope, transposed to heads),
+`dr_softmax` (scale and casts around the softmax), `dr_rnn_in`, `dr_bias`, `dr_gate`, `dr_out` (the recurrent head)
+and `dr_pick` (softcap, maximum, first argmax, sum of exponentials, two floats read back). Every cuBLAS product, the
+sigmoid, the silu and the attention products stay candle's. The kernels follow candle 0.9.2's kernels: the reduction
+block `min(1024, n)` rounded to a power of two and its tree, the warp softmax, the BF16 roundings op by op, the
+affine forms as candle writes them. The block goes from about 239 launches and 25 copies to about 70 and 1, a draft
+from about 32 and 3 to about 9 (code). Computed gain at 4.2 us an op: about 1.4 ms a pass, x1.05 on reasoning under
+L40S q8+five (28.5 ms a pass), x1.05 on code and chat. The fused pick needs the int4 head (`--head-table`).
+
+Census. Under the kernel profile each section of the drafter (embedding, block, f_rnn, recurrent head, head, pick,
+commit) is drained and charged, with a twin that holds its time to queue. `inkrun --draft-levers` runs it in round 0
+on its lever check.
+
+4. Proof on the host
+--------------------
+
+- Host replay llvq-cuda/tests/ink_draft_matches_candle.rs: 19 cases, each kernel byte for byte against a
+  transcription of candle's kernels, and no output word left at the poison. Sizes: the drafter's (2304 wide, 24 heads
+  over 8, the vocabulary of 200,058 in a row of 200,064) and edge ones (blocks with idle threads, fewer keys than
+  lanes, tied maxima across threads and inside one thread). 21 mutants, each applied at exactly one site, all
+  killed (release, 23.8 s).
+- CPU test prep_drafts_what_old_drafts: same drafts and same probability bits, f32 and f16, seven commits past the
+  local window, by both entry points. Eight mutants of prep, one site each, all killed.
+- The served decode units, sha256 of their NVRTC text before (49041de4) and after: glue 83b2073f, phase 1 glue
+  e7013f96, attn 52fcac0a, attn q8 bd8772a9, attn rows cc33d1d4, all unchanged and equal to the card logs.
+
+What the host does not establish: the card's `tanhf`, `expf` and `sqrtf` against candle's build, what NVRTC
+contracts, a BF16 difference whose float rounding lands on a BF16 tie, and every time. The job's draft gate reads
+these on the card.
+
+5. Prepared measurement
+-----------------------
+
+ops/jobs/inkling-draft-levers.sh: base then q8+five, arms plain, auto, auto-prep, auto-fused, the six held-out
+prompts, 200 new tokens, round 0 the gates (token identity against plain, draft identity against old at every
+position, census), then 3 timed rounds rotated in one process. Keep: both gates and auto with the lever at least
+x1.03 over auto on reasoning under q8+five. Estimated 14 to 18 minutes, $0.42 to $0.54 on l40sx1; 35-minute cap,
+$1.05.
+
+Measured on the L40S (job 6b1d3b57cc12545d6565637d, 2026-12-12)
+
+`FLAVOR=l40sx1 ops/jobs/inkling-draft-levers.sh` on the image of commit cfbf509d (Space sha c068f63b), prereg
+`proofs/preregistration-inkling-draft-levers-2026-12-12.md`. 992 s on the card after 560 s in the queue: 16.5 minutes
+billed, $0.50 (computed, 1.80 $/h). Raw files: `inkling-draft-head-2026-12-12-brut/inkling-draft-levers-l40sx1-2026-12-12/`.
+All measured, from `summary.txt`: medians of 3 timed rounds rotated in one process, ranges formed round by round.
+
+Gates. Token gate: 0 mismatches in base and under q8+five. Draft gate: `prep` and `fused` draft the same tokens with
+the same probability bits as the old path at every position, 1,185 positions in base and 1,170 under q8+five.
+
+Speed, tok/s, and the ratio of the lever over auto on the old head path:
+
+  configuration  usage      plain  auto   auto-prep                    auto-fused
+  base           reasoning  72.3   125.9  126.7  x1.005 [0.995, 1.009]  133.5  x1.061 [1.058, 1.062]
+  base           code       72.5   96.8   98.1   x1.011 [1.010, 1.013]  102.5  x1.059 [1.057, 1.060]
+  base           chat       72.2   75.7   76.8   x1.016 [1.012, 1.016]  79.7   x1.053 [1.050, 1.055]
+  q8+five        reasoning  85.1   133.5  134.7  x1.009 [1.005, 1.014]  142.6  x1.068 [1.067, 1.071]
+  q8+five        code       85.5   103.1  104.6  x1.016 [1.014, 1.032]  109.7  x1.064 [1.059, 1.088]
+  q8+five        chat       85.0   83.7   85.1   x1.017 [1.004, 1.022]  88.9   x1.063 [1.049, 1.069]
+
+Verdict against the prereg. `fused` is kept: x1.068 on reasoning under q8+five, above x1.03, and not below x1.00 in
+base. `prep` alone does not reach x1.03; it is inside `fused`. The computed expectation was x1.05 for `fused` and
+x1.01 for `prep`.
+
+With `fused`, chat under q8+five is at 88.9 against 85.0 plain, x1.046 (computed from the table): drafting now pays
+on chat on this card. Over plain in base, q8+five with auto-fused is x1.97 on reasoning, x1.51 on code and x1.23 on
+chat (computed, two processes).
+
+Census under `fused`, q8+five, round 0 (8,190 drafts, 1,170 passes): the head's vocabulary read `tv_emb_q4_xf`
+3,289 ms, the block 1,576 ms, the pick 907 ms, the recurrent step 805 ms. The pick fell from 2,809 ms to 907 ms and
+the block from 1,978 ms to 1,576 ms. What is left is mostly the vocabulary read, 0.40 ms a draft.

@@ -1,0 +1,34 @@
+inkrun: cudarc event tracking off (one stream, ordered by issue), before any upload
+NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC head unit: 36794 bytes, sha256 2d5c4b1fb0e857c4acf308ea867c1d56a089bbcacd3b4eb727a4bdfcba669495
+inkrun: dense weights on cuda in 3.3 s
+inkrun: attention int8 g64 kernels (on): 176 matrices, 646004736 weights, 137169 BF16 values inexact in binary16, 686380032 device bytes, sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71, 24.3 s
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+inkrun: 24 layers resident in 29.2 s: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+NVRTC phase 1 glue unit: 32896 bytes, sha256 e7013f961260f246f90ea42c9b1753ff33c5a3b591b09833571a58d34730e5f4
+NVRTC bias unit: 1207 bytes, sha256 d1bde215ac61e3f39a20be770e805b71f8d81fa16ccaf437677bfdec74f5e845
+NVRTC attn q8 unit: 17344 bytes, sha256 bd8772a9a3cfa93e0292daf23594555248ef42031c66404f965ba9fbe9ac81a2
+NVRTC moe phase 1 unit: 122019 bytes, sha256 a070248b39a1613fa24b656ca8fe9fe170ca5db4fb9faa1de5ec946144db09a8 (11 parts)
+inkrun: rows-ab context 500: prefill 4.42 s, greedy continuation [302, 196980, 220, 47776, 220, 37457, 220, 37660, 196980]
+NVRTC glue rows unit: 28645 bytes, sha256 02b8472c6ab4bdf80f398bb256bc2e11c9df239167af703ac8613694f6aa742a
+NVRTC attn rows unit: 24514 bytes, sha256 cc33d1d442a41508779f98bdfb21b861e974bc33bf8145a9696224ce485f53f4
+NVRTC attn rows q8 unit: 25017 bytes, sha256 3c3b2a96cd051c55b27f3eee4f1e98610ed55cc60e546935b7098d4918213b21
+NVRTC scores rows unit: 5901 bytes, sha256 28bc226f78f879ef773e2a26bf65ca11b02de7d0f693e0afdcb37ea0eb37ac9c
+NVRTC moe rows unit: 125328 bytes, sha256 34903f461c60a91b0603f84f88f4e25392110dde1e05c73891f5e6bf8af774fc (11 parts)
+inkrun: rows-ab context 500 round 1: dseq 26.74 ms, d1 30.76 ms, f4 85.94 ms, f8 153.96 ms, w4 55.23 ms, w8 92.10 ms
+inkrun: rows-ab context 500 round 2: dseq 26.82 ms, d1 30.00 ms, f4 86.73 ms, f8 155.32 ms, w4 53.95 ms, w8 91.60 ms
+inkrun: rows-ab context 500 round 3: dseq 26.92 ms, d1 29.85 ms, f4 84.09 ms, f8 157.54 ms, w4 53.99 ms, w8 91.29 ms
+inkrun: rows-ab context 500 fT commit check: [{"bit_identical":true,"kept":0,"next_argmax":196980,"reference_argmax":196980,"rows":4,"wide":false},{"bit_identical":true,"kept":2,"next_argmax":47776,"reference_argmax":47776,"rows":4,"wide":false},{"bit_identical":true,"kept":4,"next_argmax":37457,"reference_argmax":37457,"rows":4,"wide":false},{"bit_identical":true,"kept":0,"next_argmax":196980,"reference_argmax":196980,"rows":8,"wide":false},{"bit_identical":true,"kept":4,"next_argmax":37457,"reference_argmax":37457,"rows":8,"wide":false},{"bit_identical":true,"kept":0,"next_argmax":196980,"reference_argmax":196980,"rows":4,"wide":true},{"bit_identical":true,"kept":2,"next_argmax":47776,"reference_argmax":47776,"rows":4,"wide":true},{"bit_identical":true,"kept":4,"next_argmax":37457,"reference_argmax":37457,"rows":4,"wide":true},{"bit_identical":true,"kept":0,"next_argmax":196980,"reference_argmax":196980,"rows":8,"wide":true},{"bit_identical":true,"kept":4,"next_argmax":37457,"reference_argmax":37457,"rows":8,"wide":true}]
+inkrun: rows-ab context 500 dseq: 26.82 ms, 1.000 decode steps [1.0,1.0]
+inkrun: rows-ab context 500 d1: 30.00 ms, 1.119 decode steps [1.1086189444096102,1.1502057808621744]
+inkrun: rows-ab context 500 f4: 85.94 ms, 3.214 decode steps [3.1234875028649993,3.234201933536512]
+inkrun: rows-ab context 500 f8: 155.32 ms, 5.791 decode steps [5.757693511610679,5.851820694523147]
+inkrun: rows-ab context 500 w4: 53.99 ms, 2.012 decode steps [2.005570964215188,2.0655038349474806]
+inkrun: rows-ab context 500 w8: 91.60 ms, 3.416 decode steps [3.3910908365882872,3.444395411900174]
+inkrun: rows-ab context 500 lean identical to prompt: {}
+inkrun: rows-ab context 500 "f4" vs one-row reference: bit identical true, same argmax true
+inkrun: rows-ab context 500 "f8" vs one-row reference: bit identical true, same argmax true

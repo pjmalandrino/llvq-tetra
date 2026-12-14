@@ -1,0 +1,158 @@
+arms plain a0 a1 a2 (rows16=off)
+inkrun --check-args: the arguments parse, nothing loaded; mode generate, device cuda, --n 64, kernel times off, prompt prompt; options shared with llvq serve: attention window full, attention int8 g64, greedy picks of the spec arms on the host, commit per ring, packs kept, rows max 8, glue sums chain, experts per slot
+inkrun --check-args: the arguments parse, nothing loaded; mode generate, device cuda, --n 64, kernel times off, prompt prompt; options shared with llvq serve: attention window full, attention int8 g64, greedy picks of the spec arms on the host, commit per ring, packs kept, rows max 8, glue sums chain, experts lead
+inkrun --check-args: the arguments parse, nothing loaded; mode rows-ab, device cuda, --n 32, kernel times on, prompt ids; options shared with llvq serve: attention window full, attention int8 g64, greedy picks of the spec arms on the host, commit per ring, packs kept, rows max 8, glue sums chain, experts per slot
+inkrun --check-args: the arguments parse, nothing loaded; mode rows-ab, device cuda, --n 32, kernel times on, prompt ids; options shared with llvq serve: attention window full, attention int8 g64, greedy picks of the spec arms on the host, commit per ring, packs kept, rows max 8, glue sums chain, experts lead
+inkrun --check-args: the arguments parse, nothing loaded; mode spec, device cuda, --n 32, kernel times off, prompt prompt; options shared with llvq serve: attention window full, attention int8 g64, greedy picks of the spec arms on the card, commit per ring, packs kept, rows max 8, glue sums chain, experts per slot
+llvq serve --check-args cuda: the arguments parse, 1 local file(s), nothing loaded; options: attention window full, attention int8 g64, phase 1 none, speculative off (sampled answers off), rows kernels wide, greedy picks on the card, auto rule tuned, commit fused, packs kept, rows max 8, sampled phases off, sampled head q host, sampled rows p host, sampled draws host, sampled costs the target's, glue sums chain, experts per slot
+llvq serve --check-args cuda: the arguments parse, 1 local file(s), nothing loaded; options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, commit per ring, packs kept, rows max 8, sampled phases off, sampled head q host, sampled rows p host, sampled draws host, sampled costs the target's, glue sums chain, experts per slot
+llvq serve --check-args cuda: the arguments parse, 1 local file(s), nothing loaded; options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, commit fused, packs kept, rows max 8, sampled phases off, sampled head q host, sampled rows p host, sampled draws host, sampled costs the target's, glue sums chain, experts per slot, attention kernels four rows a warp
+llvq serve --check-args cuda: the arguments parse, 1 local file(s), nothing loaded; options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, commit fused, packs kept, rows max 8, sampled phases off, sampled head q host, sampled rows p host, sampled draws host, sampled costs the target's, glue sums chain, experts lead, attention kernels four rows a warp
+NVIDIA L4, 8.9, 23034 MiB, 0 MiB, 620.73.04
+Mon Dec 14 04:38:19 UTC 2026
+== control 1: oracle on this backend ==
+Qwen/Qwen3-0.6B on Cuda(CudaDevice(DeviceId(1))) — max |Δhidden| = 0.000e0   (relative to max|h| = 8.550e1) → 0.000e0
+MATCH — the observable forward reproduces candle's Qwen3
+== control 2: inputs to local disk, at their pins ==
+Mon Dec 14 04:41:46 UTC 2026
+server plain: client exit 0 (04:52:42)
+served-form guard passes for /out/inkling-l4-arrival-l4x1-2026-12-14/server-plain.log
+server plain: peak 8.82 GiB (nvidia-smi, 250 ms)
+server a0: client exit 0 (04:57:55)
+served-form guard passes for /out/inkling-l4-arrival-l4x1-2026-12-14/server-a0.log
+options-line guard passes for /out/inkling-l4-arrival-l4x1-2026-12-14/server-a0.log
+server a0: peak 9.77 GiB (nvidia-smi, 250 ms)
+server a1: client exit 0 (05:03:03)
+served-form guard passes for /out/inkling-l4-arrival-l4x1-2026-12-14/server-a1.log
+options-line guard passes for /out/inkling-l4-arrival-l4x1-2026-12-14/server-a1.log
+server a1: peak 9.58 GiB (nvidia-smi, 250 ms)
+server a2: client exit 0 (05:10:44)
+served-form guard passes for /out/inkling-l4-arrival-l4x1-2026-12-14/server-a2.log
+options-line guard passes for /out/inkling-l4-arrival-l4x1-2026-12-14/server-a2.log
+server a2: peak 9.61 GiB (nvidia-smi, 250 ms)
+a0 against plain: identity: 24 of 24 answers equal (24 on the other side, 24 required)
+a1 against plain: identity: 24 of 24 answers equal (24 on the other side, 24 required)
+a1 against a0: same answers (greedy,greedy second turn,timed edit): 27 of 27 equal (27 on the other side, 27 required)
+a2 against plain: identity: 24 of 24 answers equal (24 on the other side, 24 required)
+a2 against a0: same answers (greedy,greedy second turn,timed edit): 27 of 27 equal (27 on the other side, 27 required)
+Mon Dec 14 05:10:46 UTC 2026
+inkrun logits-off: exit 0 (05:11:53)
+inkrun logits-on: exit 0 (05:13:01)
+inkrun rows-off: exit 0 (05:14:20)
+inkrun rows-on: exit 0 (05:15:40)
+inkrun spec: exit 0 (05:18:22)
+inkrun logits: experts lead off and on give sha256 5968801b7a756a78 over 64 steps
+cross-check: 3 the same, 0 different
+NVIDIA L4, 0 MiB, 23034 MiB
+== arms: arms plain a0 a1 a2 (rows16=off)
+   two timed rounds give a range, not a median: each figure is the midpoint of rounds 1 and 2 [range]
+== servers, temperature 0 (measured): eval_count / eval_duration summed over a kind's prompts, a round
+   reasoning plain   40.19 [40.08, 40.30]  a0   59.48 [58.74, 60.22]  a1   61.16 [60.49, 61.82]  a2   64.31 [64.13, 64.49]
+   code      plain   40.47 [40.36, 40.59]  a0   54.20 [53.87, 54.53]  a1   55.45 [55.36, 55.54]  a2   56.46 [56.43, 56.50]
+   chat      plain   40.47 [40.31, 40.63]  a0   44.73 [44.67, 44.79]  a1   45.42 [45.32, 45.53]  a2   45.85 [45.65, 46.05]
+   edit      plain   36.05 [35.64, 36.46]  a0   76.71 [76.58, 76.85]  a1   79.30 [78.77, 79.83]  a2   85.03 [84.73, 85.33]
+   ratios formed round by round, midpoint [range]:
+   reasoning a0/plain x1.480 [1.458, 1.502], a1/plain x1.522 [1.501, 1.542], a2/plain x1.600 [1.600, 1.600], a1/a0 x1.028 [1.027, 1.030], a2/a1 x1.052 [1.037, 1.066]
+   code      a0/plain x1.339 [1.327, 1.351], a1/plain x1.370 [1.364, 1.376], a2/plain x1.395 [1.392, 1.398], a1/a0 x1.023 [1.019, 1.028], a2/a1 x1.018 [1.016, 1.021]
+   chat      a0/plain x1.105 [1.102, 1.108], a1/plain x1.122 [1.120, 1.124], a2/plain x1.133 [1.133, 1.133], a1/a0 x1.015 [1.014, 1.016], a2/a1 x1.009 [1.007, 1.012]
+   edit      a0/plain x2.128 [2.107, 2.149], a1/plain x2.200 [2.189, 2.211], a2/plain x2.359 [2.340, 2.378], a1/a0 x1.034 [1.029, 1.039], a2/a1 x1.072 [1.069, 1.076]
+== servers, T 1.0 top_p 1.0, a reading (measured): eval_count / eval_duration summed over a kind's prompts, a round
+   reasoning plain   38.94 [38.53, 39.34]  a2   51.67 [51.55, 51.78]
+   code      plain   39.08 [38.55, 39.62]  a2   48.23 [45.26, 51.20]
+   chat      plain   39.07 [38.57, 39.57]  a2   43.71 [43.65, 43.77]
+   edit      plain   36.45 [36.34, 36.56]  a2   60.22 [58.79, 61.66]
+   ratios formed round by round, midpoint [range]:
+   reasoning a2/plain x1.327 [1.310, 1.344]
+   code      a2/plain x1.235 [1.142, 1.328]
+   chat      a2/plain x1.119 [1.103, 1.135]
+   edit      a2/plain x1.652 [1.608, 1.697]
+   against the base job (6b1f1d94, cross-job, read beside the 1.5 % two servers of one form differ across jobs):
+   reasoning base s 62.23: a0 59.48 (x0.956), a1 61.16 (x0.983), a2 64.31 (x1.033); plain 40.19 against 41.59
+   code      base s 57.13: a0 54.20 (x0.949), a1 55.45 (x0.971), a2 56.46 (x0.988); plain 40.47 against 41.83
+   chat      base s 46.54: a0 44.73 (x0.961), a1 45.42 (x0.976), a2 45.85 (x0.985); plain 40.47 against 41.88
+   edit      base s 79.04: a0 76.71 (x0.971), a1 79.30 (x1.003), a2 85.03 (x1.076); plain 36.05 against 37.35
+   memory used at the peak, server plain: 8.82 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server a0: 9.77 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server a1: 9.58 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server a2: 9.61 GiB (nvidia-smi, 250 ms)
+== gates
+   a0: against plain passes
+   a1: against plain passes, against a0 passes
+   a2: against plain passes, against a0 passes
+   inkrun logits, experts lead off and on: equal
+== rows passes, inkrun --rows-ab at context 500 (measured), round medians, off over on round by round
+   dseq: off [25.46, 25.42, 25.39] ms, on [23.91, 23.83, 23.95] ms, x1.065 x1.067 x1.060
+   w1: off [29.61, 28.56, 28.51] ms, on [29.13, 29.68, 28.89] ms, x1.017 x0.962 x0.987
+   w2: off [35.19, 36.19, 35.23] ms, on [35.41, 35.75, 35.15] ms, x0.994 x1.012 x1.002
+   w4: off [53.82, 52.57, 51.48] ms, on [49.25, 49.9, 49.82] ms, x1.093 x1.053 x1.033
+   w8: off [88.56, 90.19, 90.47] ms, on [82.14, 80.39, 80.54] ms, x1.078 x1.122 x1.123
+== the experts keep rule (experts prereg, read on a2 over a1, ECARTS): the plain step (inkrun dseq, off over on)
+   x1.03 or more in every round OR w4 x1.08 or more in every round; no kind of a2/a1 under x0.99 at its midpoint;
+   a1 and a2 through every identity gate and guard; the logits digests equal
+   experts lead: KEEP (gain True, kinds True, gates True, guards True, logits True)
+== census, inkrun --rows-ab --kernel-times on: the experts' launches, us a launch (measured, one drained pass)
+   dseq off: moe_tetra_down 55.4 x384, moe_tetra_gu 75.3 x384
+   dseq on: moe_slots_wide_down 43.5 x384, moe_slots_wide_gu 63.0 x384, moe_union_combine 7.2 x384
+   w1 off: moe_slots_wide_down 44.5 x48, moe_slots_wide_gu 64.5 x48, moe_union_combine 7.2 x48
+   w1 on: moe_slots_wide_down 44.6 x48, moe_slots_wide_gu 64.4 x48, moe_union_combine 7.4 x48
+   w2 off: moe_slots_wide_down 79.0 x48, moe_slots_wide_gu 117.1 x48, moe_union_combine 7.6 x48
+   w2 on: moe_lead_wide2_down 81.8 x48, moe_lead_wide2_gu 114.8 x48, moe_union_combine 7.7 x48
+   w4 off: moe_slots_wide_down 161.8 x48, moe_slots_wide_gu 235.9 x48, moe_union_combine 8.1 x48
+   w4 on: moe_lead_wide4_down 155.8 x48, moe_lead_wide4_gu 216.7 x48, moe_union_combine 8.1 x48
+   w8 off: moe_slots_wide_down 316.5 x48, moe_slots_wide_gu 463.1 x48, moe_union_combine 8.5 x48
+   w8 on: moe_lead_wide4_down 272.3 x48, moe_lead_wide4_gu 384.2 x48, moe_union_combine 8.4 x48
+== spec (measured, read only beside the cross-check): gate PASSES
+Mon Dec 14 05:18:24 UTC 2026
+total 739
+drwxr-xr-x.   2 root   root         0 Dec 14 05:18 .
+drwxrwxrwx. 454 nobody nogroup      0 Dec 14 04:38 ..
+-rw-r--r--.   1 root   root        33 Dec 14 04:38 arms.txt
+-rw-r--r--.   1 root   root      3375 Dec 14 04:38 check-args.txt
+-rw-r--r--.   1 root   root       972 Dec 14 04:57 client-a0.txt
+-rw-r--r--.   1 root   root       972 Dec 14 05:03 client-a1.txt
+-rw-r--r--.   1 root   root      1962 Dec 14 05:10 client-a2.txt
+-rw-r--r--.   1 root   root      1962 Dec 14 04:52 client-plain.txt
+-rw-r--r--.   1 root   root      3280 Dec 14 04:41 client.py
+-rw-r--r--.   1 root   root       116 Dec 14 05:10 clock.txt
+-rw-r--r--.   1 root   root         0 Dec 14 04:41 codes-check.txt
+-rw-r--r--.   1 root   root       275 Dec 14 05:18 cross-check.txt
+-rw-r--r--.   1 root   root        28 Dec 14 05:18 gpu-after.txt
+-rw-r--r--.   1 root   root        44 Dec 14 04:38 gpu-before.txt
+-rw-r--r--.   1 root   root       167 Dec 14 04:57 guard-a0.txt
+-rw-r--r--.   1 root   root       167 Dec 14 05:03 guard-a1.txt
+-rw-r--r--.   1 root   root       167 Dec 14 05:10 guard-a2.txt
+-rw-r--r--.   1 root   root        86 Dec 14 04:52 guard-plain.txt
+-rw-r--r--.   1 root   root        69 Dec 14 05:10 identity-a0.txt
+-rw-r--r--.   1 root   root       104 Dec 14 05:10 identity-a1-a0.txt
+-rw-r--r--.   1 root   root        69 Dec 14 05:10 identity-a1.txt
+-rw-r--r--.   1 root   root       104 Dec 14 05:10 identity-a2-a0.txt
+-rw-r--r--.   1 root   root        69 Dec 14 05:10 identity-a2.txt
+-rw-r--r--.   1 root   root       291 Dec 14 04:41 inkling.json
+-rw-r--r--.   1 root   root     17657 Dec 14 05:11 inkrun-logits-off.json
+-rw-r--r--.   1 root   root      2056 Dec 14 05:11 inkrun-logits-off.txt
+-rw-r--r--.   1 root   root     17628 Dec 14 05:13 inkrun-logits-on.json
+-rw-r--r--.   1 root   root      2169 Dec 14 05:13 inkrun-logits-on.txt
+-rw-r--r--.   1 root   root     38495 Dec 14 05:14 inkrun-rows-off.json
+-rw-r--r--.   1 root   root      5226 Dec 14 05:14 inkrun-rows-off.txt
+-rw-r--r--.   1 root   root     38803 Dec 14 05:15 inkrun-rows-on.json
+-rw-r--r--.   1 root   root      5535 Dec 14 05:15 inkrun-rows-on.txt
+-rw-r--r--.   1 root   root    276629 Dec 14 05:18 inkrun-spec.json
+-rw-r--r--.   1 root   root      7718 Dec 14 05:15 inkrun-spec.txt
+-rw-r--r--.   1 root   root        65 Dec 14 05:18 logits-off.sha256
+-rw-r--r--.   1 root   root        65 Dec 14 05:18 logits-on.sha256
+-rw-r--r--.   1 root   root       377 Dec 14 04:38 oracle.txt
+-rw-r--r--.   1 root   root      5115 Dec 14 05:18 readings.txt
+-rw-r--r--.   1 root   root       238 Dec 14 05:18 references.json
+-rw-r--r--.   1 root   root     48408 Dec 14 04:57 serve-a0.json
+-rw-r--r--.   1 root   root     48412 Dec 14 05:03 serve-a1.json
+-rw-r--r--.   1 root   root     74737 Dec 14 05:10 serve-a2.json
+-rw-r--r--.   1 root   root     75088 Dec 14 04:52 serve-plain.json
+-rw-r--r--.   1 root   root      4503 Dec 14 04:57 server-a0.log
+-rw-r--r--.   1 root   root      4752 Dec 14 05:03 server-a1.log
+-rw-r--r--.   1 root   root      8607 Dec 14 05:10 server-a2.log
+-rw-r--r--.   1 root   root      5043 Dec 14 04:52 server-plain.log
+-rw-r--r--.   1 root   root      6252 Dec 14 04:57 smi-a0.txt
+-rw-r--r--.   1 root   root      6103 Dec 14 05:03 smi-a1.txt
+-rw-r--r--.   1 root   root      9165 Dec 14 05:10 smi-a2.txt
+-rw-r--r--.   1 root   root     13016 Dec 14 04:52 smi-plain.txt
+-rw-r--r--.   1 root   root      6827 Dec 14 05:15 summary.txt

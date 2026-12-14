@@ -1,0 +1,27 @@
+SPECULATIVE AGAINST THE FAST PLAIN PATH, MAC, 2026-12-12: MERGE DROPPED AT 06:15
+Prereg: proofs/preregistration-inkling-spec-integ-mac-2026-12-12.md (sha256 d62bbae06c83dc75, c9283a9d).
+Branch debit/inkling-mac-integ-2026-12-12: recherche/inkling-brouillon-2026-12-11 (23b919dd) with
+debit/inkling-mac-nuit-2026-12-11 (6d327b3b) merged in (178dc893). Neither source branch was rewritten.
+
+WHAT HAPPENED
+  Five files conflicted (fused_metal/moe.rs, fused_metal/source.rs, inkling/attn_dense.rs, attn_scores.rs,
+  glue.rs), all resolved by hand with both sides kept. The Rust build and cargo clippy --all-targets were clean.
+  The gate hold (06:03:28 to 06:03:44, gates.machine) went red:
+    xident: the scores source did not compile at run time (MSL, "expected expression" before attn_row_u). The
+      resolution of attn_scores.rs dropped the two closing braces of attn_rows before the night's attn_row_u.
+    twins: attn_dense 7 passed, glue 8 passed, decode_kernels 2 passed, attn_scores 4 failed (same cause).
+    inkrun 257 steps: did not start (same cause); no logits.
+  The two braces were put back after 06:15 (commit after this journal's), and the binaries rebuild clean. Under
+  the order of the night (the merge green by 06:15 or dropped), no gate was rerun and no speed figure of the
+  prereg was measured. Every prediction of the prereg stays unchecked.
+
+WHAT STANDS INSTEAD (from docs/mesures/inkling-spec-mac-2026-12-11.txt on the speculative branch)
+  S2e, measured, against the plain path of that branch (no night levers):
+    math  k3 1.200   auto 1.166
+    code  k3 1.059   auto 1.085
+    chat  k3 0.810 [0.718, 0.835]   auto 1.030 [0.872, 1.047]
+  Every list equal to plain greedy. Added peak with the drafter: +0.90 GB (S1e).
+  Computed against the fast plain path (the one-row step x1.14 faster, the verify pass unchanged):
+    math  k3 about 1.05   auto about 1.02
+    code  k3 about 0.93   auto about 0.95
+    chat  k3 about 0.71   auto 0.90 to 1.0 (its idle steps are plain steps and gain the levers too)

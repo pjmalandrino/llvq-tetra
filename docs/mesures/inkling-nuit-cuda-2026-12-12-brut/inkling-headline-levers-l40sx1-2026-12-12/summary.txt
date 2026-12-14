@@ -1,0 +1,147 @@
+inkrun spec-pre exit 0 (09:04:53)
+inkrun spec-base exit 0 (09:08:41)
+base: inkrun: spec reasoning plain: 71.7 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+base: inkrun: spec reasoning s2: 101.7 tok/s, x1.419 [1.419, 1.419] over plain, accepted 245/308, 2.60 tokens a pass
+base: inkrun: spec reasoning s3: 113.5 tok/s, x1.583 [1.583, 1.583] over plain, accepted 274/375, 3.20 tokens a pass
+base: inkrun: spec reasoning s5: 119.9 tok/s, x1.673 [1.673, 1.673] over plain, accepted 300/495, 4.04 tokens a pass
+base: inkrun: spec reasoning auto: 125.5 tok/s, x1.752 [1.752, 1.752] over plain, accepted 290/350, 3.67 tokens a pass
+base: inkrun: spec code plain: 71.9 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+base: inkrun: spec code s2: 89.5 tok/s, x1.245 [1.245, 1.245] over plain, accepted 222/352, 2.27 tokens a pass
+base: inkrun: spec code s3: 94.2 tok/s, x1.310 [1.310, 1.310] over plain, accepted 249/453, 2.65 tokens a pass
+base: inkrun: spec code s5: 87.2 tok/s, x1.213 [1.213, 1.213] over plain, accepted 268/680, 2.94 tokens a pass
+base: inkrun: spec code auto: 96.8 tok/s, x1.346 [1.346, 1.346] over plain, accepted 242/330, 2.50 tokens a pass
+base: inkrun: spec chat plain: 71.7 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.00 tokens a pass
+base: inkrun: spec chat s2: 73.7 tok/s, x1.028 [1.028, 1.028] over plain, accepted 183/416, 1.88 tokens a pass
+base: inkrun: spec chat s3: 70.3 tok/s, x0.980 [0.980, 0.980] over plain, accepted 195/594, 1.97 tokens a pass
+base: inkrun: spec chat s5: 61.0 tok/s, x0.851 [0.851, 0.851] over plain, accepted 206/950, 2.05 tokens a pass
+base: inkrun: spec chat auto: 75.9 tok/s, x1.058 [1.058, 1.058] over plain, accepted 171/294, 1.79 tokens a pass
+base: inkrun: spec gate: every drafted generation equals the plain one
+inkrun spec-q8five exit 0 (09:12:42)
+q8+five: inkrun: spec reasoning plain: 84.2 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+q8+five: inkrun: spec reasoning s2: 110.0 tok/s, x1.307 [1.307, 1.307] over plain, accepted 246/306, 2.61 tokens a pass
+q8+five: inkrun: spec reasoning s3: 121.0 tok/s, x1.437 [1.437, 1.437] over plain, accepted 275/372, 3.23 tokens a pass
+q8+five: inkrun: spec reasoning s5: 121.8 tok/s, x1.446 [1.446, 1.446] over plain, accepted 300/495, 4.04 tokens a pass
+q8+five: inkrun: spec reasoning auto: 133.0 tok/s, x1.579 [1.579, 1.579] over plain, accepted 292/349, 3.77 tokens a pass
+q8+five: inkrun: spec code plain: 84.5 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+q8+five: inkrun: spec code s2: 93.9 tok/s, x1.112 [1.112, 1.112] over plain, accepted 221/358, 2.23 tokens a pass
+q8+five: inkrun: spec code s3: 95.7 tok/s, x1.133 [1.133, 1.133] over plain, accepted 244/468, 2.56 tokens a pass
+q8+five: inkrun: spec code s5: 86.0 tok/s, x1.018 [1.018, 1.018] over plain, accepted 264/700, 2.86 tokens a pass
+q8+five: inkrun: spec code auto: 102.8 tok/s, x1.217 [1.217, 1.217] over plain, accepted 239/309, 2.42 tokens a pass
+q8+five: inkrun: spec chat plain: 84.1 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.00 tokens a pass
+q8+five: inkrun: spec chat s2: 80.9 tok/s, x0.962 [0.962, 0.962] over plain, accepted 180/390, 1.92 tokens a pass
+q8+five: inkrun: spec chat s3: 76.0 tok/s, x0.904 [0.904, 0.904] over plain, accepted 191/555, 2.02 tokens a pass
+q8+five: inkrun: spec chat s5: 64.2 tok/s, x0.763 [0.763, 0.763] over plain, accepted 202/875, 2.14 tokens a pass
+q8+five: inkrun: spec chat auto: 83.1 tok/s, x0.989 [0.989, 0.989] over plain, accepted 163/263, 1.77 tokens a pass
+q8+five: inkrun: spec gate: every drafted generation equals the plain one
+inkrun spec-q8five-levers exit 0 (09:15:30)
+q8+five levers: inkrun: spec reasoning plain: 84.7 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+q8+five levers: inkrun: spec reasoning s3: 121.1 tok/s, x1.431 [1.431, 1.431] over plain, accepted 275/372, 3.23 tokens a pass
+q8+five levers: inkrun: spec reasoning auto: 133.7 tok/s, x1.579 [1.579, 1.579] over plain, accepted 293/350, 3.81 tokens a pass
+q8+five levers: inkrun: spec code plain: 85.0 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+q8+five levers: inkrun: spec code s3: 96.6 tok/s, x1.137 [1.137, 1.137] over plain, accepted 244/468, 2.56 tokens a pass
+q8+five levers: inkrun: spec code auto: 103.2 tok/s, x1.214 [1.214, 1.214] over plain, accepted 239/309, 2.42 tokens a pass
+q8+five levers: inkrun: spec chat plain: 84.5 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.00 tokens a pass
+q8+five levers: inkrun: spec chat s3: 76.3 tok/s, x0.904 [0.904, 0.904] over plain, accepted 191/555, 2.02 tokens a pass
+q8+five levers: inkrun: spec chat auto: 83.4 tok/s, x0.987 [0.987, 0.987] over plain, accepted 163/263, 1.77 tokens a pass
+q8+five levers: inkrun: spec gate: every drafted generation equals the plain one
+inkrun mem-q8five exit 0 (09:17:11)
+inkrun mem-base exit 0 (09:18:24)
+inkrun rows-base exit 0 (09:19:06)
+inkrun rows-q8five exit 0 (09:20:13)
+== spec base: gate PASSES (0 mismatches), 6 prompts
+  reasoning plain   71.7 tok/s; auto 125.5 tok/s x1.752 3.67/pass; s2 101.7 tok/s x1.419 2.60/pass; s3 113.5 tok/s x1.583 3.20/pass; s5 119.9 tok/s x1.673 4.04/pass
+    auto x1.752 against the best fixed K x1.673: gap +0.079 (PASSES the gate of best fixed - 0.03 and at least x1.0)
+  code      plain   71.9 tok/s; auto 96.8 tok/s x1.346 2.50/pass; s2 89.5 tok/s x1.245 2.27/pass; s3 94.2 tok/s x1.310 2.65/pass; s5 87.2 tok/s x1.213 2.94/pass
+    auto x1.346 against the best fixed K x1.310: gap +0.036 (PASSES the gate of best fixed - 0.03 and at least x1.0)
+  chat      plain   71.7 tok/s; auto 75.9 tok/s x1.058 1.79/pass; s2 73.7 tok/s x1.028 1.88/pass; s3 70.3 tok/s x0.980 1.97/pass; s5 61.0 tok/s x0.851 2.05/pass
+    auto x1.058 against the best fixed K x1.028: gap +0.031 (PASSES the gate of best fixed - 0.03 and at least x1.0)
+  auto reasoning gsm8k-test-0004  drafts chosen a pass [1, 9, 7, 6, 6, 22], kept [5, 12, 5, 4, 5, 19]
+  auto reasoning gsm8k-test-0005  drafts chosen a pass [1, 14, 8, 8, 14, 13], kept [8, 13, 10, 6, 10, 10]
+  auto code      mtbench-123      drafts chosen a pass [1, 28, 19, 11, 0, 14], kept [16, 27, 9, 8, 0, 12]
+  auto code      mtbench-125      drafts chosen a pass [1, 46, 16, 13, 11, 0], kept [25, 31, 15, 8, 7, 0]
+  auto chat      mtbench-084      drafts chosen a pass [9, 72, 14, 10, 0, 4], kept [39, 40, 17, 2, 0, 2]
+  auto chat      mtbench-085      drafts chosen a pass [5, 78, 18, 5, 0, 3], kept [47, 43, 8, 4, 0, 2]
+== spec q8+five: gate PASSES (0 mismatches), 6 prompts
+  reasoning plain   84.2 tok/s; auto 133.0 tok/s x1.579 3.77/pass; s2 110.0 tok/s x1.307 2.61/pass; s3 121.0 tok/s x1.437 3.23/pass; s5 121.8 tok/s x1.446 4.04/pass
+    auto x1.579 against the best fixed K x1.446: gap +0.133 (PASSES the gate of best fixed - 0.03 and at least x1.0)
+  code      plain   84.5 tok/s; auto 102.8 tok/s x1.217 2.42/pass; s2 93.9 tok/s x1.112 2.23/pass; s3 95.7 tok/s x1.133 2.56/pass; s5 86.0 tok/s x1.018 2.86/pass
+    auto x1.217 against the best fixed K x1.133: gap +0.084 (PASSES the gate of best fixed - 0.03 and at least x1.0)
+  chat      plain   84.1 tok/s; auto 83.1 tok/s x0.989 1.77/pass; s2 80.9 tok/s x0.962 1.92/pass; s3 76.0 tok/s x0.904 2.02/pass; s5 64.2 tok/s x0.763 2.14/pass
+    auto x0.989 against the best fixed K x0.962: gap +0.027 (FAILS the gate of best fixed - 0.03 and at least x1.0)
+  auto reasoning gsm8k-test-0004  drafts chosen a pass [1, 5, 6, 9, 1, 26], kept [4, 9, 4, 7, 2, 21]
+  auto reasoning gsm8k-test-0005  drafts chosen a pass [1, 14, 8, 11, 12, 12], kept [7, 14, 11, 6, 8, 11]
+  auto code      mtbench-123      drafts chosen a pass [1, 28, 12, 7, 1, 18], kept [17, 15, 12, 5, 3, 14]
+  auto code      mtbench-125      drafts chosen a pass [15, 48, 13, 21, 0, 1], kept [24, 30, 16, 12, 0, 1]
+  auto chat      mtbench-084      drafts chosen a pass [14, 55, 16, 9, 0, 4], kept [26, 39, 14, 3, 0, 2]
+  auto chat      mtbench-085      drafts chosen a pass [23, 64, 19, 4, 0, 3], kept [37, 39, 8, 4, 0, 2]
+== spec q8+5 lev: gate PASSES (0 mismatches), 6 prompts
+  reasoning plain   84.7 tok/s; auto 133.7 tok/s x1.579 3.81/pass; s3 121.1 tok/s x1.431 3.23/pass
+    auto x1.579 against the best fixed K x1.431: gap +0.148 (PASSES the gate of best fixed - 0.03 and at least x1.0)
+  code      plain   85.0 tok/s; auto 103.2 tok/s x1.214 2.42/pass; s3 96.6 tok/s x1.137 2.56/pass
+    auto x1.214 against the best fixed K x1.137: gap +0.077 (PASSES the gate of best fixed - 0.03 and at least x1.0)
+  chat      plain   84.5 tok/s; auto 83.4 tok/s x0.987 1.77/pass; s3 76.3 tok/s x0.904 2.02/pass
+    auto x0.987 against the best fixed K x0.904: gap +0.083 (FAILS the gate of best fixed - 0.03 and at least x1.0)
+  auto reasoning gsm8k-test-0004  drafts chosen a pass [1, 6, 5, 9, 1, 26], kept [4, 9, 4, 7, 2, 21]
+  auto reasoning gsm8k-test-0005  drafts chosen a pass [1, 13, 9, 11, 6, 17], kept [8, 13, 11, 4, 5, 15]
+  auto code      mtbench-123      drafts chosen a pass [1, 28, 12, 7, 1, 18], kept [17, 15, 12, 5, 3, 14]
+  auto code      mtbench-125      drafts chosen a pass [15, 48, 13, 21, 0, 1], kept [24, 30, 16, 12, 0, 1]
+  auto chat      mtbench-084      drafts chosen a pass [14, 54, 17, 9, 0, 4], kept [26, 39, 14, 3, 0, 2]
+  auto chat      mtbench-085      drafts chosen a pass [23, 66, 16, 5, 0, 3], kept [37, 39, 8, 4, 0, 2]
+== rows levers under q8+five: tok/s old -> new (ratio new over old)
+  reasoning plain 84.2 -> 84.7 (x1.006); s3 121.0 -> 121.1 (x1.001); auto 133.0 -> 133.7 (x1.005)
+  code      plain 84.5 -> 85.0 (x1.006); s3 95.7 -> 96.6 (x1.010); auto 102.8 -> 103.2 (x1.003)
+  chat      plain 84.1 -> 84.5 (x1.005); s3 76.0 -> 76.3 (x1.005); auto 83.1 -> 83.4 (x1.003)
+== memory q8five, 2,000-token prompt, drafter loaded, plain and auto generations of 64: gate PASSES; used after a generation 10.650 GB, peak 11.010 GB: inside 16 GB (measured, driver total minus free)
+== memory base, 2,000-token prompt, drafter loaded, plain and auto generations of 64: gate PASSES; used after a generation 11.220 GB, peak 11.581 GB: inside 16 GB (measured, driver total minus free)
+== rows-base, context 500: dseq 1.000 [1.000, 1.000], d1 1.261 [1.260, 1.262], w1 1.332 [1.316, 1.348], w4 1.790 [1.787, 1.794], w8 2.398 [2.378, 2.419], s1 1.433 [1.432, 1.435], s4 1.943 [1.943, 1.944], s8 2.546 [2.544, 2.547], o1 1.428 [1.426, 1.430], o4 1.942 [1.941, 1.943], o8 2.537 [2.535, 2.540]
+  commit check: 24 cases, 0 not bit-identical
+  dseq  vs one-row: bit-identical 8/8
+  d1    vs one-row: bit-identical 1/1
+  w1    vs one-row: bit-identical 1/1
+  w4    vs one-row: bit-identical 4/4
+  w8    vs one-row: bit-identical 8/8
+  s1    vs one-row: bit-identical 1/1
+  s4    vs one-row: bit-identical 4/4
+  s8    vs one-row: bit-identical 8/8
+  o1    vs one-row: bit-identical 1/1
+  o4    vs one-row: bit-identical 4/4
+  o8    vs one-row: bit-identical 8/8
+  census d1: attn-dense-products 2.98 ms, moe_rot 1.76 ms, moe_tetra_gu 1.58 ms, moe_tetra_down 1.47 ms, attn-dense-out 1.30 ms, attn_row 1.19 ms, glue-post-attn 1.01 ms, glue-gate-down 0.90 ms
+  census o4: moe_shared_wide_gu 4.61 ms, moe_shared_wide_down 3.59 ms, attn-dense-products-rows-w 3.07 ms, attn-dense-out-rows-w 1.35 ms, attn_rows 1.31 ms, glue-post-attn-rows 1.04 ms, moe_union_build 0.94 ms, moe_rot_rows 0.92 ms
+  census o8: moe_shared_wide_gu 7.20 ms, moe_shared_wide_down 5.56 ms, attn-dense-products-rows-w 3.34 ms, attn_rows 2.04 ms, moe_union_build 1.97 ms, attn-dense-out-rows-w 1.47 ms, glue-post-attn-rows 1.05 ms, glue-gate-apply-rows 0.97 ms
+  census s4: moe_shared_wide_gu 4.62 ms, moe_shared_wide_down 3.63 ms, attn-dense-products-rows-w 3.09 ms, attn-dense-out-rows-w 1.37 ms, attn_rows 1.33 ms, glue-post-attn-rows 1.07 ms, moe_union_build 0.96 ms, moe_rot_rows 0.94 ms
+  census s8: moe_shared_wide_gu 7.20 ms, moe_shared_wide_down 5.56 ms, attn-dense-products-rows-w 3.34 ms, attn_rows 2.04 ms, moe_union_build 1.97 ms, attn-dense-out-rows-w 1.48 ms, glue-post-attn-rows 1.05 ms, glue-gate-apply-rows 0.97 ms
+  census w4: moe_slots_wide_gu 4.05 ms, attn-dense-products-rows-w 3.08 ms, moe_slots_wide_down 2.56 ms, attn-dense-out-rows-w 1.35 ms, attn_rows 1.30 ms, glue-post-attn-rows 1.04 ms, moe_rot_rows 0.93 ms, glue-pre-rows 0.88 ms
+  census w8: moe_slots_wide_gu 7.14 ms, moe_slots_wide_down 4.93 ms, attn-dense-products-rows-w 3.35 ms, attn_rows 2.05 ms, attn-dense-out-rows-w 1.48 ms, glue-post-attn-rows 1.06 ms, glue-gate-apply-rows 0.99 ms, moe_rot_rows 0.95 ms
+== rows-q8five, context 500: dseq 1.000 [1.000, 1.000], d1 1.312 [1.311, 1.313], w1 1.403 [1.395, 1.411], w4 1.979 [1.967, 1.991], w8 2.834 [2.829, 2.839], s1 1.540 [1.533, 1.548], s4 2.210 [2.173, 2.248], s8 3.058 [3.047, 3.070], o1 1.530 [1.527, 1.534], o4 2.167 [2.165, 2.170], o8 3.034 [3.028, 3.039]
+  commit check: 24 cases, 0 not bit-identical
+  dseq  vs one-row: bit-identical 8/8
+  d1    vs one-row: bit-identical 1/1
+  w1    vs one-row: bit-identical 1/1
+  w4    vs one-row: bit-identical 4/4
+  w8    vs one-row: bit-identical 8/8
+  s1    vs one-row: bit-identical 1/1
+  s4    vs one-row: bit-identical 4/4
+  s8    vs one-row: bit-identical 8/8
+  o1    vs one-row: bit-identical 1/1
+  o4    vs one-row: bit-identical 4/4
+  o8    vs one-row: bit-identical 8/8
+  census d1: attn-dense-products-q8 2.20 ms, moe_rot_p1 1.62 ms, moe_tetra_gu 1.60 ms, moe_tetra_down 1.49 ms, attn_row 1.21 ms, glue-post-attn 1.05 ms, attn-dense-out-q8 1.02 ms, glue-gate-down 0.94 ms
+  census o4: moe_shared_wide_gu 4.60 ms, moe_shared_wide_down 3.58 ms, attn-dense-products-rows-q8d 2.24 ms, attn_rows 1.32 ms, attn-dense-out-rows-q8d 1.13 ms, glue-post-attn-rows 1.04 ms, moe_union_build 0.94 ms, moe_rot_rows 0.93 ms
+  census o8: moe_shared_wide_gu 7.18 ms, moe_shared_wide_down 5.55 ms, attn-dense-products-rows-q8d 3.87 ms, attn_rows 2.03 ms, moe_union_build 1.97 ms, attn-dense-out-rows-q8d 1.85 ms, glue-post-attn-rows 1.04 ms, glue-gate-apply-rows 0.98 ms
+  census s4: moe_shared_wide_gu 4.60 ms, moe_shared_wide_down 3.58 ms, attn-dense-products-rows-q8w 2.06 ms, attn_rows 1.31 ms, attn-dense-out-rows-q8w 1.14 ms, glue-post-attn-rows 1.03 ms, moe_rot_rows 0.93 ms, moe_union_build 0.93 ms
+  census s8: moe_shared_wide_gu 7.22 ms, moe_shared_wide_down 5.58 ms, attn-dense-products-rows-q8w 3.65 ms, attn_rows 2.05 ms, moe_union_build 1.99 ms, attn-dense-out-rows-q8w 1.91 ms, glue-post-attn-rows 1.10 ms, glue-gate-apply-rows 1.02 ms
+  census w4: moe_slots_wide_gu 4.06 ms, moe_slots_wide_down 2.56 ms, attn-dense-products-rows-q8w 2.06 ms, attn_rows 1.32 ms, attn-dense-out-rows-q8w 1.16 ms, glue-post-attn-rows 1.04 ms, moe_rot_rows 0.95 ms, attn-dense-kv-commit 0.89 ms
+  census w8: moe_slots_wide_gu 7.14 ms, moe_slots_wide_down 4.91 ms, attn-dense-products-rows-q8w 3.64 ms, attn_rows 2.06 ms, attn-dense-out-rows-q8w 1.88 ms, glue-post-attn-rows 1.04 ms, glue-gate-apply-rows 0.97 ms, moe_rot_rows 0.93 ms
+
+== FINAL TABLE (tok/s: the timed round; x: over plain of the same configuration and prompt kind, same process)
+configuration usage       plain    auto  x auto  best arm               GB peak@2000
+base       reasoning    71.7   125.5   1.752  auto 125.5 x1.752      11.58
+base       code         71.9    96.8   1.346  auto 96.8 x1.346       11.58
+base       chat         71.7    75.9   1.058  auto 75.9 x1.058       11.58
+q8+five    reasoning    84.2   133.0   1.579  auto 133.0 x1.579      11.01
+q8+five    code         84.5   102.8   1.217  auto 102.8 x1.217      11.01
+q8+five    chat         84.1    83.1   0.989  auto 83.1 x0.989       11.01
+q8+5 lev   reasoning    84.7   133.7   1.579  auto 133.7 x1.579      11.01
+q8+5 lev   code         85.0   103.2   1.214  auto 103.2 x1.214      11.01
+q8+5 lev   chat         84.5    83.4   0.987  auto 83.4 x0.987       11.01

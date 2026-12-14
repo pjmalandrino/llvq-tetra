@@ -31,6 +31,30 @@ pub trait OutputProjection {
     /// `h` `[T, H]` f32 to logits `[T, vocab]` f32 on the device of `h`.
     fn project(&self, h: &Tensor) -> Result<Tensor>;
 
+    /// [`Self::project`] whose last dimension may hold rows past the
+    /// vocabulary (a padded table's): the first `vocab` columns are
+    /// `project`'s values. For a reader that takes only those columns and
+    /// does not need the copy that drops the others.
+    fn project_padded(&self, h: &Tensor) -> Result<Tensor> {
+        self.project(h)
+    }
+
+    /// [`Self::project`] under the model's rows levers: `launch_rows` (1, 8 or 16, [`Levers::head_launch_rows`])
+    /// lets a head that has a several-rows kernel take up to that many rows a launch, each row's logits unchanged
+    /// (the CUDA int4 head). Others ignore it.
+    ///
+    /// [`Levers::head_launch_rows`]: super::Levers::head_launch_rows
+    fn project_rows(&self, h: &Tensor, launch_rows: usize) -> Result<Tensor> {
+        let _ = launch_rows;
+        self.project(h)
+    }
+
+    /// [`Self::project_padded`] under the model's rows levers, as [`Self::project_rows`].
+    fn project_padded_rows(&self, h: &Tensor, launch_rows: usize) -> Result<Tensor> {
+        let _ = launch_rows;
+        self.project_padded(h)
+    }
+
     /// Bytes this projection holds on the device.
     fn device_bytes(&self) -> u64;
 }
@@ -213,7 +237,7 @@ impl OutputProjection for Q4MetalHead {
 
 /// The int4 g64 head on CUDA: [`Q4MetalHead`]'s twin, through
 /// `fused_cuda::head_q4_f32` (`kernels/ink_head.cu`), f32 in and f32 out.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 pub struct Q4CudaHead {
     rt: std::sync::Arc<crate::fused_cuda::FusedRuntime>,
     table: crate::fused_cuda::Q4HeadF32,
@@ -221,7 +245,7 @@ pub struct Q4CudaHead {
     bytes: u64,
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 impl Q4CudaHead {
     /// Read `path` (`bin/inktable`'s `unembed.q4g64.llvqraw`) and upload the
     /// rows the kernel computes: the vocabulary padded to a multiple of 8.
@@ -256,7 +280,7 @@ impl Q4CudaHead {
     }
 }
 
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 impl OutputProjection for Q4CudaHead {
     fn name(&self) -> &str {
         &self.table.name
@@ -267,13 +291,25 @@ impl OutputProjection for Q4CudaHead {
     }
 
     fn project(&self, h: &Tensor) -> Result<Tensor> {
-        let y = self.rt.head_q4_f32(&self.table, h)?;
+        self.project_rows(h, 1)
+    }
+
+    fn project_padded(&self, h: &Tensor) -> Result<Tensor> {
+        self.project_padded_rows(h, 1)
+    }
+
+    fn project_rows(&self, h: &Tensor, launch_rows: usize) -> Result<Tensor> {
+        let y = self.rt.head_q4_f32_rows(&self.table, h, launch_rows)?;
         let rows = y.dim(y.rank() - 1)?;
         if rows == self.vocab {
             Ok(y)
         } else {
             y.narrow(y.rank() - 1, 0, self.vocab)?.contiguous()
         }
+    }
+
+    fn project_padded_rows(&self, h: &Tensor, launch_rows: usize) -> Result<Tensor> {
+        self.rt.head_q4_f32_rows(&self.table, h, launch_rows)
     }
 
     fn device_bytes(&self) -> u64 {

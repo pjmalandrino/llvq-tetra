@@ -1,0 +1,81 @@
+INKLING 2 MINI ON THE MAC, THE ATTENTION IN INT8 G64: THE QUALITY READING OF LEVER L1, 2026-12-11
+
+RESULT
+  By the prereg's rule, int8 g64 attention FAILS on this Mac, narrowly. Joined texts pooled (primary, 12,286
+  positions): perplexity ratio int8 against served +0.0121 % [-0.0997, +0.1240] (*computed* from the dumps,
+  *measured* NLL). The point is inside +-0.12 % and inside the signed [-0.03 %, +0.03 %]. The upper end of the
+  interval sits 0.004 points outside the band, so the rule (point AND interval inside) is not met.
+  The single windows pooled (secondary, 12,282 positions) read +0.0591 % [-0.0563, +0.1745]: point inside, interval
+  not inside. Worst single text: w5, +0.190 % [-0.158, +0.538].
+  The reference reading (part a) puts the cost far below int4: the attention in int8 alone reads KL 0.00256
+  [0.00190, 0.00329] against the native model, top-1 98.25 %, against KL 0.0170 and top-1 94.50 % for the four int4
+  g128 matrices of 2026-11-22. On the served file, int8 attention moves KL by -0.00045 [-0.00104, +0.00006] and top-1
+  by -0.031 points [-0.232, +0.183], paired by window with k00 (*measured*).
+  What fails is the resolution, not a measured cost: the interval is +-0.11 % wide here, against +-0.07 % for the
+  window arm of 2026-11-27, because every position moves (sd of one difference 0.055 and 0.070 on the joined texts).
+  The operator decides whether this reading clears L1 for the card work. Nothing is served; the switch is off.
+  Prereg: proofs/preregistration-inkling-attn-int8-mac-2026-12-11.md (commit a5316d83, anchor 0f41024f). Deviations:
+  -ECARTS.md beside it. Raw files: inkling-attn-int8-mac-2026-12-11-brut/. Cost: 0 $, this Mac only.
+
+THE OBJECT
+  176 matrices, 646,004,736 weights (*computed*): wq, wr, the sink, gate_attn, wk, wv, wo in the 24 layers, and the
+  key and value weight_proj of the 4 dynamic layers, the rows `ad_products` and `ad_out` read on CUDA. Each BF16
+  value narrowed to binary16 (137,169 values not held exactly, *measured*), then `quantize_affine` at 8 bits, groups of
+  64, f16 scale and bias, decoded in f32. Relative Frobenius error 0.0050 to 0.0065 on the seven big kinds, 0.0066 to
+  0.0082 on weight_proj (*measured*, `a/manifest.json`).
+  Two implementations of the rule: `ops/inkling/attn_q8.py` (part a) and `inkrun --attn-q8 on`
+  (`Inkling::round_attention_q8`, part b). Control C1 PASS: both give the SHA-256
+  d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71 over the decoded values in the same order.
+
+PART A, THE REFERENCE READING (harness of 2026-11-22, float32 on MPS, 8 windows of 2,048, fingerprint f1acc067bf1b610c)
+  arm              what                                    KL against native           top-1     ppl vs native
+  k00              served file                             0.08795 [0.07828, 0.09694]  88.66 %   x1.06799
+  k00_attnq8       served file, attention int8 g64         0.08750 [0.07764, 0.09680]  88.63 %   x1.06711
+  attnq8_only      attention int8 g64 alone                0.00256 [0.00190, 0.00329]  98.25 %   x0.99925
+  attn_int4_only   four int4 g128 matrices alone (11-22)   0.01702 [0.01532, 0.01854]  94.50 %   x1.00907
+  Paired with k00, window by window: dKL -0.00045 [-0.00104, +0.00006], dtop-1 -0.031 pp [-0.232, +0.183], dNLL
+  -0.00083 [-0.00178, +0.00017], ppl x0.99917 (bootstrap over the 8 windows, 10,000 resamples). attnq8_only's KL is
+  between 0.00139 and 0.00431 a window; attn_int4_only's between 0.0123 and 0.0199.
+  The teacher logits were written again before the arms (deviation 1); their control reproduced the 8 recorded NLLs
+  exactly. Times: teacher 4.5 min, arms 3.3 and 3.7 min (*measured*, guard log).
+
+PART B, THE BAND IN THE ENGINE (inkrun on Metal, --score-prompt on, the texts of 2026-11-27)
+  This lot's binary (target/attnq8/inkrun, sha256 d3e3b2e6..., built at a5316d83), `--attn candle`, fused glue, int4
+  head, pieces of 512, score chunks of 128, slack 1,024. Two arms that differ by `--attn-q8` alone, served then q8,
+  text by text, in one guarded job from 14:55 to 15:30 (34 min). All sixteen runs rc 0.
+  text     positions   ppl served   ppl q8     ratio      95 % interval          largest |dNLL|
+  w0       2,047       5.40918      5.41074    +0.0287 %  [-0.2262, +0.2843]     0.675 at 1,675
+  w1       2,047       8.67316      8.67475    +0.0183 %  [-0.2399, +0.2771]     0.826 at 437
+  w2       2,047       9.64696      9.64905    +0.0217 %  [-0.2189, +0.2629]     0.641 at 72
+  w3       2,047       8.32511      8.32937    +0.0512 %  [-0.2209, +0.3240]     0.521 at 206
+  w4       2,047       6.99228      6.99541    +0.0448 %  [-0.2620, +0.3525]     1.021 at 1,000
+  w5       2,047       5.91186      5.92309    +0.1898 %  [-0.1575, +0.5383]     1.320 at 1,208
+  jw012    6,143       7.11483      7.11423    -0.0085 %  [-0.1463, +0.1295]     0.687 at 4,686
+  jw345    6,143       6.09247      6.09446    +0.0327 %  [-0.1432, +0.2090]     1.331 at 2,540
+  secondary, single windows pooled   12,282 positions   +0.0591 % [-0.0563, +0.1745]   point inside, interval not
+  primary, joined texts pooled       12,286 positions   +0.0121 % [-0.0997, +0.1240]   point inside, interval not
+  Every position differs in every text. The single windows all lean the same way (six positive points); the joined
+  texts split (-0.009 % and +0.033 %).
+  Position-wise (joined texts): no residue mean modulo 128 or 512 stands out from its standard error by more than
+  about 5.6 (jw345, residue 492 modulo 512, +0.114 against 0.020, which holds that text's largest difference); the
+  boundary residues 0, 1, 127 and 511 read under 0.016 in absolute value. The int8 rows are not a chunk or piece fault.
+  A control read after the runs (deviation 2): the served arm gives the NLL bits of the 2026-11-27 `full` arm, position
+  for position, on w0, w5, jw012 and jw345.
+  Peak footprint 22.4 GB a single window, 48.1 GB a joined text (*measured*, time -l). The GPU read 91 to 97 % busy
+  before several runs while this job held the guard: another process shared the GPU, so the read times are not
+  usable (they range 26 to 50 s a window and 106 to 200 s a joined text, with no pattern by arm).
+
+AGAINST THE SIGNED PREDICTIONS
+  prediction                                                predicted                measured                  held
+  primary pooled point                                      inside [-0.03, +0.03] %  +0.0121 %                 yes
+  primary point and interval inside +-0.12 % (the rule)     PASS                     interval to +0.1240 %     no
+  KL of attnq8_only below the int4 g128 trial's 0.0170      below                    0.00256                   yes
+  KL of k00_attnq8 within 0.001 of k00's 0.0880             within                   0.08750 (-0.00045)        yes
+
+WHAT THE READING DOES NOT SAY
+  That int8 attention costs 0.12 % or more: the point is +0.012 %, part a's paired dNLL leans negative, and the
+  interval's width comes from the noise of moving every position. It also does not say the cost is zero: 12,286
+  positions resolve about +-0.11 % here.
+  Anything about CUDA, the kernels L1 would add, or their sum order: the Mac holds the decoded values in f32.
+  Anything about generation (GSM8K, part c, not run).
+  Why w5 alone reads +0.19 %: not traced; its interval holds zero.

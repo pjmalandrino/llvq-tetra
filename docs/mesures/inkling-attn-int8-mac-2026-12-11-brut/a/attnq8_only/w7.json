@@ -1,0 +1,14 @@
+{
+ "window": 7,
+ "kl_mean": 0.003916993271559477,
+ "kl_max": 0.5007306933403015,
+ "top1_agree": 0.9843673706054688,
+ "nll_teacher": 1.777175784111023,
+ "nll_arm": 1.7796149253845215,
+ "spec": "model.layers.*.self_attn.q_proj.linear.weight=dir:/Users/pjmalandrino/llvq-inkling-mini/attn-q8g64;model.layers.*.self_attn.relative_position_bias.linear.weight=dir:/Users/pjmalandrino/llvq-inkling-mini/attn-q8g64;model.layers.*.self_attn.sink_proj.weight=dir:/Users/pjmalandrino/llvq-inkling-mini/attn-q8g64;model.layers.*.self_attn.o_proj.gate_proj.weight=dir:/Users/pjmalandrino/llvq-inkling-mini/attn-q8g64;model.layers.*.self_attn.k_proj.linear.weight=dir:/Users/pjmalandrino/llvq-inkling-mini/attn-q8g64;model.layers.*.self_attn.v_proj.linear.weight=dir:/Users/pjmalandrino/llvq-inkling-mini/attn-q8g64;model.layers.*.self_attn.o_proj.linear.weight=dir:/Users/pjmalandrino/llvq-inkling-mini/attn-q8g64;model.layers.*.self_attn.k_proj.sconv.weight_proj.weight=dir:/Users/pjmalandrino/llvq-inkling-mini/attn-q8g64;model.layers.*.self_attn.v_proj.sconv.weight_proj.weight=dir:/Users/pjmalandrino/llvq-inkling-mini/attn-q8g64",
+ "spec_sha": "bad57565893f75f4",
+ "tokens_fingerprint_of_8": "f1acc067bf1b610c",
+ "device": "mps",
+ "n_substituted": 176,
+ "sec_job": 221.47840785980225
+}

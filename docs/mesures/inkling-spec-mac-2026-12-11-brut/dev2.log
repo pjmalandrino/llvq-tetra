@@ -1,0 +1,6 @@
+round 0 chat chat-00 k0: 60 tokens, 19.9 tok/s, 59 passes, accepted 0/0, draft 0.00 s, same true
+round 0 chat chat-00 k3: 60 tokens, 6.4 tok/s, 26 passes, accepted 33/78, draft 0.46 s, same true
+chat k0: x1.000 [1.000, 1.000] over plain, 19.9 tok/s
+chat k3: x0.324 [0.324, 0.324] over plain, 6.4 tok/s
+drafter weights 1.272 GB
+inkspec: every drafted generation equals the plain one

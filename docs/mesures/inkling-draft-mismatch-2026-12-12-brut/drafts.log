@@ -1,0 +1,37 @@
+Installed 39 packages in 607ms
+chat mtbench-081: 226/399 first drafts right (2026-12-11: 226/399) OK, 1 s
+chat mtbench-082: 271/360 first drafts right (2026-12-11: 271/360) OK, 2 s
+chat mtbench-083: 269/399 first drafts right (2026-12-11: 269/399) OK, 2 s
+chat mtbench-084: 225/399 first drafts right (2026-12-11: 225/399) OK, 3 s
+chat mtbench-085: 214/399 first drafts right (2026-12-11: 214/399) OK, 4 s
+chat mtbench-086: 232/399 first drafts right (2026-12-11: 232/399) OK, 4 s
+code mtbench-121: 331/399 first drafts right (2026-12-11: 331/399) OK, 5 s
+code mtbench-122: 319/399 first drafts right (2026-12-11: 319/399) OK, 5 s
+code mtbench-123: 298/399 first drafts right (2026-12-11: 298/399) OK, 6 s
+code mtbench-124: 314/399 first drafts right (2026-12-11: 314/399) OK, 6 s
+code mtbench-125: 308/399 first drafts right (2026-12-11: 308/399) OK, 7 s
+reasoning gsm8k-test-0000: 181/203 first drafts right (2026-12-11: 181/203) OK, 7 s
+reasoning gsm8k-test-0001: 163/197 first drafts right (2026-12-11: 163/197) OK, 8 s
+reasoning gsm8k-test-0002: 313/399 first drafts right (2026-12-11: 313/399) OK, 8 s
+reasoning gsm8k-test-0003: 180/206 first drafts right (2026-12-11: 180/206) OK, 9 s
+reasoning gsm8k-test-0004: 329/399 first drafts right (2026-12-11: 329/399) OK, 9 s
+reasoning gsm8k-test-0005: 340/399 first drafts right (2026-12-11: 340/399) OK, 10 s
+reasoning gsm8k-test-0006: 199/240 first drafts right (2026-12-11: 199/240) OK, 10 s
+       20.11 real         4.68 user         1.40 sys
+          6026625024  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              411457  page reclaims
+                 704  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                 234  messages sent
+                 352  messages received
+                   1  signals received
+                5545  voluntary context switches
+               10873  involuntary context switches
+          3755711099  instructions retired
+          1371419286  cycles elapsed
+           105579192  peak memory footprint

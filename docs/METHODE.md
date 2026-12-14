@@ -46,6 +46,12 @@ The lab rules: the rule, then the incident that taught it. Templates are in `doc
 - **A ratio is formed round by round, in one process**, the arms interleaved in the same order each round. Arms that
   cannot coexist get a quotient of medians with an envelope. A cross-job ratio is reported and not published
   ([D1](mesures/d1-fusion-servie-2026-08-24.txt)).
+- **On the L4, two servers run one after the other are not separated under 1.5 %.** Interleave or alternate the arms
+  of a job, or run the order both ways. On 2026-12-14 the first rows16 job read the three kinds whose passes ran the
+  same units 0.8 to 1 % slower under `--rows-max 16`. The lever's agent found no cause in the code. The pattern fits
+  the order of the servers: 0.2 to 1.5 % on 21 of 24 answers, round 0 and second turns included, the later arm slower
+  on a card capped at 72 W ([rows16](mesures/inkling-rows16-2026-12-13.txt)). Its rerun swaps the order to settle it.
+  Until then, an L4 arm run later in a job may read about 1 % low.
 - **Throughput comes in two formulations, together**: raw against our dense arm, and same head. Our dense arm copies
   778 MB of vocabulary per token ([phases](mesures/phases-2026-08-07.txt)), so the raw ratio flatters us: ×2.00 raw,
   ×1.11 same head (B2).
@@ -56,6 +62,11 @@ The lab rules: the rule, then the incident that taught it. Templates are in `doc
   ([G](mesures/g-horloges-planes12x-2026-08-23.txt)). `Planes14` reads 2.14× FP16 on the L40S and 0.79× on the A100
   ([F4](mesures/f4-a100-2026-08-18.txt)). AWQ's ×2.413 under vLLM and our ×1.11 under candle are cited side by side
   ([vLLM](mesures/awq-vllm-4b-2026-08-17.txt)). vLLM preallocates VRAM, so no memory number comes out of it.
+- **A headline figure of a served model comes from `llvq serve`.** A bench run that stands for the served model
+  passes the served form (`card_inkrun_served` in `ops/jobs/lib-card.sh`), and its job checks that the bench's plain
+  tokens equal the plain server's on at least one prompt. Paid on 2026-12-13: every CUDA `inkrun` job of Inkling's
+  speculative loop read the checkpoint's BF16 embedding, not the served int4 table
+  ([erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt)).
 - **Between formats at different bit rates, compare GB/s.**
 
 ## 3. The noise
@@ -94,6 +105,13 @@ The lab rules: the rule, then the incident that taught it. Templates are in `doc
 - **An instrument proves it discriminates before it returns 0.** Paid on 2026-08-26: `grep` on a `.ots` returns 0 on
   an anchored file and on a pending one.
 - **Count `test result:` lines; never cut a test log with `head`.**
+- **A gate does not run in a target directory shared across worktrees, and it names a marker of the code it ran.**
+  Workspace crates get the same unit hash in every worktree, and cargo calls a unit fresh when this tree's sources are
+  older than the last build from any tree. A shared target can therefore hand a gate another branch's binary. The
+  marker is a test name or an option the branch added, read in the test output, the usage or `--check-args`. Paid on
+  2026-12-13: an `inkrun` built from one worktree finished without compiling and lacked that branch's options. Where a
+  private target is out of reach, touch the workspace crates' roots before each cargo command, and still name the
+  marker.
 
 ## 5. Keeping the outputs
 

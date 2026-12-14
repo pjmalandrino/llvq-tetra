@@ -1,0 +1,1423 @@
+{
+  "attn_chunk": 128,
+  "bin": "inkrun",
+  "checkpoint": "/scratch/inkling/model.safetensors",
+  "config": "/scratch/inkling/config.json",
+  "contexts": [
+    {
+      "arms": [
+        {
+          "arm": "dseq",
+          "logits_same_every_call": true,
+          "median_seconds": 0.0239110855,
+          "ratio_over_dseq": {
+            "median": 1.0,
+            "per_round": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "range": [
+              1.0,
+              1.0
+            ]
+          },
+          "round_medians_seconds": [
+            0.0239110855,
+            0.023827528,
+            0.023954441
+          ],
+          "rows": 1
+        },
+        {
+          "arm": "w1",
+          "logits_same_every_call": true,
+          "median_seconds": 0.029125578,
+          "ratio_over_dseq": {
+            "median": 1.2180784515199028,
+            "per_round": [
+              1.2180784515199028,
+              1.2454892509201962,
+              1.2061154756230796
+            ],
+            "range": [
+              1.2061154756230796,
+              1.2454892509201962
+            ]
+          },
+          "round_medians_seconds": [
+            0.029125578,
+            0.02967693,
+            0.028891822
+          ],
+          "rows": 1
+        },
+        {
+          "arm": "w2",
+          "logits_same_every_call": true,
+          "median_seconds": 0.035406519,
+          "ratio_over_dseq": {
+            "median": 1.4807574921682247,
+            "per_round": [
+              1.4807574921682247,
+              1.5004585452590802,
+              1.4674937728665844
+            ],
+            "range": [
+              1.4674937728665844,
+              1.5004585452590802
+            ]
+          },
+          "round_medians_seconds": [
+            0.035406519,
+            0.035752218,
+            0.035152993
+          ],
+          "rows": 2
+        },
+        {
+          "arm": "w4",
+          "logits_same_every_call": true,
+          "median_seconds": 0.049817544,
+          "ratio_over_dseq": {
+            "median": 2.079678837005631,
+            "per_round": [
+              2.059586253413715,
+              2.0943455401668185,
+              2.079678837005631
+            ],
+            "range": [
+              2.059586253413715,
+              2.0943455401668185
+            ]
+          },
+          "round_medians_seconds": [
+            0.049246943,
+            0.049903077,
+            0.049817544
+          ],
+          "rows": 4
+        },
+        {
+          "arm": "w8",
+          "logits_same_every_call": true,
+          "median_seconds": 0.080537339,
+          "ratio_over_dseq": {
+            "median": 3.3736518954043406,
+            "per_round": [
+              3.435114854990586,
+              3.3736518954043406,
+              3.362104713693799
+            ],
+            "range": [
+              3.362104713693799,
+              3.435114854990586
+            ]
+          },
+          "round_medians_seconds": [
+            0.082137325,
+            0.080385785,
+            0.080537339
+          ],
+          "rows": 8
+        }
+      ],
+      "census": {
+        "dseq": {
+          "counted_launches": 7496,
+          "kernels": [
+            {
+              "kernel": "attn-dense-finish",
+              "launches": 384,
+              "seconds": 0.006271856999999998
+            },
+            {
+              "kernel": "attn-dense-out-q8",
+              "launches": 384,
+              "seconds": 0.015682066999999997
+            },
+            {
+              "kernel": "attn-dense-products-q8",
+              "launches": 384,
+              "seconds": 0.038944385
+            },
+            {
+              "kernel": "attn_row",
+              "launches": 384,
+              "seconds": 0.012127803999999999
+            },
+            {
+              "kernel": "glue-gate-apply",
+              "launches": 384,
+              "seconds": 0.008062636999999994
+            },
+            {
+              "kernel": "glue-gate-down",
+              "launches": 384,
+              "seconds": 0.009062452999999996
+            },
+            {
+              "kernel": "glue-gate-norm",
+              "launches": 384,
+              "seconds": 0.0033754309999999995
+            },
+            {
+              "kernel": "glue-msg",
+              "launches": 192,
+              "seconds": 0.0031864650000000003
+            },
+            {
+              "kernel": "glue-post-attn",
+              "launches": 384,
+              "seconds": 0.009740020000000004
+            },
+            {
+              "kernel": "glue-post-mlp",
+              "launches": 384,
+              "seconds": 0.0037474200000000026
+            },
+            {
+              "kernel": "glue-pre",
+              "launches": 192,
+              "seconds": 0.004103515999999998
+            },
+            {
+              "kernel": "glue-pre-a",
+              "launches": 192,
+              "seconds": 0.0038325970000000005
+            },
+            {
+              "kernel": "glue-router",
+              "launches": 384,
+              "seconds": 0.005864700999999999
+            },
+            {
+              "kernel": "glue-sel",
+              "launches": 384,
+              "seconds": 0.002708457000000001
+            },
+            {
+              "kernel": "glue-top8",
+              "launches": 384,
+              "seconds": 0.005976924999999999
+            },
+            {
+              "kernel": "moe_act",
+              "launches": 384,
+              "seconds": 0.0027546730000000018
+            },
+            {
+              "kernel": "moe_rot",
+              "launches": 768,
+              "seconds": 0.016212116999999998
+            },
+            {
+              "kernel": "moe_slots_wide_down",
+              "launches": 384,
+              "seconds": 0.01671112400000002
+            },
+            {
+              "kernel": "moe_slots_wide_gu",
+              "launches": 384,
+              "seconds": 0.024175205999999998
+            },
+            {
+              "kernel": "moe_union_combine",
+              "launches": 384,
+              "seconds": 0.0027480430000000017
+            },
+            {
+              "kernel": "tv_emb_q4_xf",
+              "launches": 8,
+              "seconds": 0.009073844000000001
+            }
+          ]
+        },
+        "w1": {
+          "counted_launches": 1225,
+          "kernels": [
+            {
+              "kernel": "attn-dense-finish-rows",
+              "launches": 48,
+              "seconds": 0.000823193
+            },
+            {
+              "kernel": "attn-dense-kv-commit",
+              "launches": 96,
+              "seconds": 0.0008615530000000003
+            },
+            {
+              "kernel": "attn-dense-out-rows-q8w",
+              "launches": 48,
+              "seconds": 0.0018612410000000002
+            },
+            {
+              "kernel": "attn-dense-pack-gate-rows",
+              "launches": 48,
+              "seconds": 0.0003566919999999999
+            },
+            {
+              "kernel": "attn-dense-pack-rows",
+              "launches": 48,
+              "seconds": 0.00036936999999999994
+            },
+            {
+              "kernel": "attn-dense-products-rows-q8w",
+              "launches": 48,
+              "seconds": 0.0044866540000000005
+            },
+            {
+              "kernel": "attn_rows",
+              "launches": 48,
+              "seconds": 0.0015900139999999996
+            },
+            {
+              "kernel": "glue-gate-apply-rows",
+              "launches": 48,
+              "seconds": 0.0010200810000000002
+            },
+            {
+              "kernel": "glue-gate-down-rows",
+              "launches": 48,
+              "seconds": 0.00113256
+            },
+            {
+              "kernel": "glue-gate-norm-rows",
+              "launches": 48,
+              "seconds": 0.00043058200000000015
+            },
+            {
+              "kernel": "glue-msg-rows",
+              "launches": 24,
+              "seconds": 0.00041361200000000005
+            },
+            {
+              "kernel": "glue-post-attn-rows",
+              "launches": 48,
+              "seconds": 0.001266583
+            },
+            {
+              "kernel": "glue-post-mlp-rows",
+              "launches": 48,
+              "seconds": 0.00047172399999999997
+            },
+            {
+              "kernel": "glue-pre-rows",
+              "launches": 48,
+              "seconds": 0.001029384
+            },
+            {
+              "kernel": "glue-ring-commit",
+              "launches": 96,
+              "seconds": 0.0008709999999999999
+            },
+            {
+              "kernel": "glue-router-rows-w",
+              "launches": 48,
+              "seconds": 0.000752778
+            },
+            {
+              "kernel": "glue-sel-rows",
+              "launches": 48,
+              "seconds": 0.000332117
+            },
+            {
+              "kernel": "glue-top8-rows",
+              "launches": 48,
+              "seconds": 0.0007766470000000001
+            },
+            {
+              "kernel": "moe_act",
+              "launches": 48,
+              "seconds": 0.000351129
+            },
+            {
+              "kernel": "moe_rot",
+              "launches": 48,
+              "seconds": 0.0009828850000000002
+            },
+            {
+              "kernel": "moe_rot_rows",
+              "launches": 48,
+              "seconds": 0.001107357
+            },
+            {
+              "kernel": "moe_slots_wide_down",
+              "launches": 48,
+              "seconds": 0.002141049
+            },
+            {
+              "kernel": "moe_slots_wide_gu",
+              "launches": 48,
+              "seconds": 0.003093034
+            },
+            {
+              "kernel": "moe_union_combine",
+              "launches": 48,
+              "seconds": 0.00035685799999999983
+            },
+            {
+              "kernel": "tv_emb_q4_xf",
+              "launches": 1,
+              "seconds": 0.001134536
+            }
+          ]
+        },
+        "w2": {
+          "counted_launches": 1225,
+          "kernels": [
+            {
+              "kernel": "attn-dense-finish-rows",
+              "launches": 48,
+              "seconds": 0.000877562
+            },
+            {
+              "kernel": "attn-dense-kv-commit",
+              "launches": 96,
+              "seconds": 0.00085802
+            },
+            {
+              "kernel": "attn-dense-out-rows-q8w",
+              "launches": 48,
+              "seconds": 0.0019205930000000004
+            },
+            {
+              "kernel": "attn-dense-pack-gate-rows",
+              "launches": 48,
+              "seconds": 0.00035286899999999985
+            },
+            {
+              "kernel": "attn-dense-pack-rows",
+              "launches": 48,
+              "seconds": 0.0003735070000000001
+            },
+            {
+              "kernel": "attn-dense-products-rows-q8w",
+              "launches": 48,
+              "seconds": 0.004553544999999999
+            },
+            {
+              "kernel": "attn_rows",
+              "launches": 48,
+              "seconds": 0.00166368
+            },
+            {
+              "kernel": "glue-gate-apply-rows",
+              "launches": 48,
+              "seconds": 0.0010533059999999995
+            },
+            {
+              "kernel": "glue-gate-down-rows",
+              "launches": 48,
+              "seconds": 0.0011572610000000001
+            },
+            {
+              "kernel": "glue-gate-norm-rows",
+              "launches": 48,
+              "seconds": 0.000436059
+            },
+            {
+              "kernel": "glue-msg-rows",
+              "launches": 24,
+              "seconds": 0.0004427409999999999
+            },
+            {
+              "kernel": "glue-post-attn-rows",
+              "launches": 48,
+              "seconds": 0.001277498
+            },
+            {
+              "kernel": "glue-post-mlp-rows",
+              "launches": 48,
+              "seconds": 0.0004655880000000002
+            },
+            {
+              "kernel": "glue-pre-rows",
+              "launches": 48,
+              "seconds": 0.0010733449999999996
+            },
+            {
+              "kernel": "glue-ring-commit",
+              "launches": 96,
+              "seconds": 0.0008703880000000005
+            },
+            {
+              "kernel": "glue-router-rows-w",
+              "launches": 48,
+              "seconds": 0.0007864409999999997
+            },
+            {
+              "kernel": "glue-sel-rows",
+              "launches": 48,
+              "seconds": 0.0003303700000000001
+            },
+            {
+              "kernel": "glue-top8-rows",
+              "launches": 48,
+              "seconds": 0.0007995659999999999
+            },
+            {
+              "kernel": "moe_act",
+              "launches": 48,
+              "seconds": 0.00036225699999999994
+            },
+            {
+              "kernel": "moe_lead_wide2_down",
+              "launches": 48,
+              "seconds": 0.003925822
+            },
+            {
+              "kernel": "moe_lead_wide2_gu",
+              "launches": 48,
+              "seconds": 0.005511782999999999
+            },
+            {
+              "kernel": "moe_rot",
+              "launches": 48,
+              "seconds": 0.0010073200000000001
+            },
+            {
+              "kernel": "moe_rot_rows",
+              "launches": 48,
+              "seconds": 0.0011313059999999999
+            },
+            {
+              "kernel": "moe_union_combine",
+              "launches": 48,
+              "seconds": 0.00036839399999999997
+            },
+            {
+              "kernel": "tv_emb_q4_xf_rows",
+              "launches": 1,
+              "seconds": 0.001206017
+            }
+          ]
+        },
+        "w4": {
+          "counted_launches": 1225,
+          "kernels": [
+            {
+              "kernel": "attn-dense-finish-rows",
+              "launches": 48,
+              "seconds": 0.0009595870000000001
+            },
+            {
+              "kernel": "attn-dense-kv-commit",
+              "launches": 96,
+              "seconds": 0.0008986059999999999
+            },
+            {
+              "kernel": "attn-dense-out-rows-q8w",
+              "launches": 48,
+              "seconds": 0.002735233
+            },
+            {
+              "kernel": "attn-dense-pack-gate-rows",
+              "launches": 48,
+              "seconds": 0.00038561700000000005
+            },
+            {
+              "kernel": "attn-dense-pack-rows",
+              "launches": 48,
+              "seconds": 0.00040262300000000007
+            },
+            {
+              "kernel": "attn-dense-products-rows-q8w",
+              "launches": 48,
+              "seconds": 0.006204408000000001
+            },
+            {
+              "kernel": "attn_rows",
+              "launches": 48,
+              "seconds": 0.002759367
+            },
+            {
+              "kernel": "glue-gate-apply-rows",
+              "launches": 48,
+              "seconds": 0.001354079
+            },
+            {
+              "kernel": "glue-gate-down-rows",
+              "launches": 48,
+              "seconds": 0.001223715
+            },
+            {
+              "kernel": "glue-gate-norm-rows",
+              "launches": 48,
+              "seconds": 0.00045815599999999993
+            },
+            {
+              "kernel": "glue-msg-rows",
+              "launches": 24,
+              "seconds": 0.0004784520000000001
+            },
+            {
+              "kernel": "glue-post-attn-rows",
+              "launches": 48,
+              "seconds": 0.0014192389999999997
+            },
+            {
+              "kernel": "glue-post-mlp-rows",
+              "launches": 48,
+              "seconds": 0.000500612
+            },
+            {
+              "kernel": "glue-pre-rows",
+              "launches": 48,
+              "seconds": 0.0011828529999999998
+            },
+            {
+              "kernel": "glue-ring-commit",
+              "launches": 96,
+              "seconds": 0.0008881809999999995
+            },
+            {
+              "kernel": "glue-router-rows-w",
+              "launches": 48,
+              "seconds": 0.0008437299999999999
+            },
+            {
+              "kernel": "glue-sel-rows",
+              "launches": 48,
+              "seconds": 0.000347982
+            },
+            {
+              "kernel": "glue-top8-rows",
+              "launches": 48,
+              "seconds": 0.0008841139999999996
+            },
+            {
+              "kernel": "moe_act",
+              "launches": 48,
+              "seconds": 0.00037668600000000005
+            },
+            {
+              "kernel": "moe_lead_wide4_down",
+              "launches": 48,
+              "seconds": 0.007478828000000002
+            },
+            {
+              "kernel": "moe_lead_wide4_gu",
+              "launches": 48,
+              "seconds": 0.010399536999999997
+            },
+            {
+              "kernel": "moe_rot",
+              "launches": 48,
+              "seconds": 0.0010846060000000003
+            },
+            {
+              "kernel": "moe_rot_rows",
+              "launches": 48,
+              "seconds": 0.0012231699999999998
+            },
+            {
+              "kernel": "moe_union_combine",
+              "launches": 48,
+              "seconds": 0.00038936699999999995
+            },
+            {
+              "kernel": "tv_emb_q4_xf_rows",
+              "launches": 1,
+              "seconds": 0.001625647
+            }
+          ]
+        },
+        "w8": {
+          "counted_launches": 1225,
+          "kernels": [
+            {
+              "kernel": "attn-dense-finish-rows",
+              "launches": 48,
+              "seconds": 0.001030819
+            },
+            {
+              "kernel": "attn-dense-kv-commit",
+              "launches": 96,
+              "seconds": 0.0009041910000000002
+            },
+            {
+              "kernel": "attn-dense-out-rows-q8w",
+              "launches": 48,
+              "seconds": 0.004668649999999999
+            },
+            {
+              "kernel": "attn-dense-pack-gate-rows",
+              "launches": 48,
+              "seconds": 0.00039827600000000003
+            },
+            {
+              "kernel": "attn-dense-pack-rows",
+              "launches": 48,
+              "seconds": 0.00041592100000000003
+            },
+            {
+              "kernel": "attn-dense-products-rows-q8w",
+              "launches": 48,
+              "seconds": 0.011922847999999998
+            },
+            {
+              "kernel": "attn_rows",
+              "launches": 48,
+              "seconds": 0.004662713000000001
+            },
+            {
+              "kernel": "glue-gate-apply-rows",
+              "launches": 48,
+              "seconds": 0.001799938999999999
+            },
+            {
+              "kernel": "glue-gate-down-rows",
+              "launches": 48,
+              "seconds": 0.0015149459999999999
+            },
+            {
+              "kernel": "glue-gate-norm-rows",
+              "launches": 48,
+              "seconds": 0.0004812959999999999
+            },
+            {
+              "kernel": "glue-msg-rows",
+              "launches": 24,
+              "seconds": 0.000502293
+            },
+            {
+              "kernel": "glue-post-attn-rows",
+              "launches": 48,
+              "seconds": 0.0014545360000000002
+            },
+            {
+              "kernel": "glue-post-mlp-rows",
+              "launches": 48,
+              "seconds": 0.0005042399999999999
+            },
+            {
+              "kernel": "glue-pre-rows",
+              "launches": 48,
+              "seconds": 0.001255242
+            },
+            {
+              "kernel": "glue-ring-commit",
+              "launches": 96,
+              "seconds": 0.0009063179999999995
+            },
+            {
+              "kernel": "glue-router-rows-w",
+              "launches": 48,
+              "seconds": 0.0009137190000000001
+            },
+            {
+              "kernel": "glue-sel-rows",
+              "launches": 48,
+              "seconds": 0.0003617559999999999
+            },
+            {
+              "kernel": "glue-top8-rows",
+              "launches": 48,
+              "seconds": 0.0009176890000000002
+            },
+            {
+              "kernel": "moe_act",
+              "launches": 48,
+              "seconds": 0.000413842
+            },
+            {
+              "kernel": "moe_lead_wide4_down",
+              "launches": 48,
+              "seconds": 0.013070889000000002
+            },
+            {
+              "kernel": "moe_lead_wide4_gu",
+              "launches": 48,
+              "seconds": 0.018441593000000003
+            },
+            {
+              "kernel": "moe_rot",
+              "launches": 48,
+              "seconds": 0.0016706680000000002
+            },
+            {
+              "kernel": "moe_rot_rows",
+              "launches": 48,
+              "seconds": 0.0019548070000000002
+            },
+            {
+              "kernel": "moe_union_combine",
+              "launches": 48,
+              "seconds": 0.000402867
+            },
+            {
+              "kernel": "tv_emb_q4_xf_rows",
+              "launches": 1,
+              "seconds": 0.002714262
+            }
+          ]
+        }
+      },
+      "context": 500,
+      "ft_commit_check": [
+        {
+          "bit_identical": true,
+          "kept": 0,
+          "next_argmax": 149876,
+          "once": false,
+          "reference_argmax": 149876,
+          "rows": 1,
+          "shared": false,
+          "wide": true
+        },
+        {
+          "bit_identical": true,
+          "kept": 1,
+          "next_argmax": 151930,
+          "once": false,
+          "reference_argmax": 151930,
+          "rows": 1,
+          "shared": false,
+          "wide": true
+        },
+        {
+          "bit_identical": true,
+          "kept": 0,
+          "next_argmax": 149876,
+          "once": false,
+          "reference_argmax": 149876,
+          "rows": 2,
+          "shared": false,
+          "wide": true
+        },
+        {
+          "bit_identical": true,
+          "kept": 1,
+          "next_argmax": 151930,
+          "once": false,
+          "reference_argmax": 151930,
+          "rows": 2,
+          "shared": false,
+          "wide": true
+        },
+        {
+          "bit_identical": true,
+          "kept": 2,
+          "next_argmax": 196980,
+          "once": false,
+          "reference_argmax": 196980,
+          "rows": 2,
+          "shared": false,
+          "wide": true
+        },
+        {
+          "bit_identical": true,
+          "kept": 0,
+          "next_argmax": 149876,
+          "once": false,
+          "reference_argmax": 149876,
+          "rows": 4,
+          "shared": false,
+          "wide": true
+        },
+        {
+          "bit_identical": true,
+          "kept": 2,
+          "next_argmax": 196980,
+          "once": false,
+          "reference_argmax": 196980,
+          "rows": 4,
+          "shared": false,
+          "wide": true
+        },
+        {
+          "bit_identical": true,
+          "kept": 4,
+          "next_argmax": 47776,
+          "once": false,
+          "reference_argmax": 47776,
+          "rows": 4,
+          "shared": false,
+          "wide": true
+        },
+        {
+          "bit_identical": true,
+          "kept": 0,
+          "next_argmax": 149876,
+          "once": false,
+          "reference_argmax": 149876,
+          "rows": 8,
+          "shared": false,
+          "wide": true
+        },
+        {
+          "bit_identical": true,
+          "kept": 4,
+          "next_argmax": 47776,
+          "once": false,
+          "reference_argmax": 47776,
+          "rows": 8,
+          "shared": false,
+          "wide": true
+        },
+        {
+          "bit_identical": true,
+          "kept": 8,
+          "next_argmax": 37789,
+          "once": false,
+          "reference_argmax": 37789,
+          "rows": 8,
+          "shared": false,
+          "wide": true
+        }
+      ],
+      "greedy": [
+        302,
+        149876,
+        151930,
+        196980,
+        220,
+        47776,
+        220,
+        37457,
+        220,
+        37789
+      ],
+      "memory_end": {
+        "free": 14841741312,
+        "kind": "cuda driver, total minus free",
+        "total": 23712694272,
+        "used": 8870952960
+      },
+      "phases": {
+        "dseq": {
+          "parts": {
+            "attention_products": 0.06792693200000005,
+            "attention_scores_softmax": 0.01469447599999999,
+            "cache_append_copies": 0.005568593000000001,
+            "convolutions": 0.006431234000000003,
+            "embed": 0.000717367,
+            "head": 0.009233879,
+            "moe": 0.05871228399999997,
+            "norms_gates_residual": 0.06381096799999997,
+            "other": 0.001946094,
+            "readback": 0.000972312,
+            "routing": 0.008600111000000006
+          },
+          "total": 0.238635451
+        },
+        "w1": {
+          "parts": {
+            "attention_products": 0.0,
+            "attention_scores_softmax": 0.0,
+            "cache_append_copies": 0.0,
+            "convolutions": 0.0,
+            "embed": 0.0,
+            "head": 0.0,
+            "moe": 0.0,
+            "norms_gates_residual": 0.0,
+            "other": 0.0,
+            "readback": 0.028369421,
+            "routing": 0.0
+          },
+          "total": 0.028386351
+        },
+        "w2": {
+          "parts": {
+            "attention_products": 0.0,
+            "attention_scores_softmax": 0.0,
+            "cache_append_copies": 0.0,
+            "convolutions": 0.0,
+            "embed": 0.0,
+            "head": 0.0,
+            "moe": 0.0,
+            "norms_gates_residual": 0.0,
+            "other": 0.0,
+            "readback": 0.034626032,
+            "routing": 0.0
+          },
+          "total": 0.034644833
+        },
+        "w4": {
+          "parts": {
+            "attention_products": 0.0,
+            "attention_scores_softmax": 0.0,
+            "cache_append_copies": 0.0,
+            "convolutions": 0.0,
+            "embed": 0.0,
+            "head": 0.0,
+            "moe": 0.0,
+            "norms_gates_residual": 0.0,
+            "other": 0.0,
+            "readback": 0.045934438,
+            "routing": 0.0
+          },
+          "total": 0.045950808
+        },
+        "w8": {
+          "parts": {
+            "attention_products": 0.0,
+            "attention_scores_softmax": 0.0,
+            "cache_append_copies": 0.0,
+            "convolutions": 0.0,
+            "embed": 0.0,
+            "head": 0.0,
+            "moe": 0.0,
+            "norms_gates_residual": 0.0,
+            "other": 0.0,
+            "readback": 0.076495149,
+            "routing": 0.0
+          },
+          "total": 0.076511969
+        }
+      },
+      "rounds_log": [
+        {
+          "arm": "w1",
+          "median": 0.029125578,
+          "round": 1,
+          "seconds": [
+            0.030655452,
+            0.029125578,
+            0.028801211
+          ]
+        },
+        {
+          "arm": "w2",
+          "median": 0.035406519,
+          "round": 1,
+          "seconds": [
+            0.034625452,
+            0.035406519,
+            0.035483182
+          ]
+        },
+        {
+          "arm": "w4",
+          "median": 0.049246943,
+          "round": 1,
+          "seconds": [
+            0.047028872,
+            0.049246943,
+            0.049919287
+          ]
+        },
+        {
+          "arm": "w8",
+          "median": 0.082137325,
+          "round": 1,
+          "seconds": [
+            0.082245499,
+            0.082137325,
+            0.079046415
+          ]
+        },
+        {
+          "arm": "dseq",
+          "median": 0.0239110855,
+          "round": 1,
+          "seconds": [
+            0.0238153075,
+            0.0242479175,
+            0.0239110855
+          ]
+        },
+        {
+          "arm": "w2",
+          "median": 0.035752218,
+          "round": 2,
+          "seconds": [
+            0.036196578,
+            0.035752218,
+            0.035418489
+          ]
+        },
+        {
+          "arm": "w4",
+          "median": 0.049903077,
+          "round": 2,
+          "seconds": [
+            0.048867365,
+            0.050859178,
+            0.049903077
+          ]
+        },
+        {
+          "arm": "w8",
+          "median": 0.080385785,
+          "round": 2,
+          "seconds": [
+            0.080385785,
+            0.0823685,
+            0.080377477
+          ]
+        },
+        {
+          "arm": "dseq",
+          "median": 0.023827528,
+          "round": 2,
+          "seconds": [
+            0.023827528,
+            0.023812558499999997,
+            0.023848797999999997
+          ]
+        },
+        {
+          "arm": "w1",
+          "median": 0.02967693,
+          "round": 2,
+          "seconds": [
+            0.029695302,
+            0.02967693,
+            0.028673427
+          ]
+        },
+        {
+          "arm": "w4",
+          "median": 0.049817544,
+          "round": 3,
+          "seconds": [
+            0.0455683,
+            0.049817544,
+            0.049876207
+          ]
+        },
+        {
+          "arm": "w8",
+          "median": 0.080537339,
+          "round": 3,
+          "seconds": [
+            0.080865156,
+            0.079840263,
+            0.080537339
+          ]
+        },
+        {
+          "arm": "dseq",
+          "median": 0.023954441,
+          "round": 3,
+          "seconds": [
+            0.023868808499999998,
+            0.023954441,
+            0.0241356605
+          ]
+        },
+        {
+          "arm": "w1",
+          "median": 0.028891822,
+          "round": 3,
+          "seconds": [
+            0.029599898,
+            0.028891822,
+            0.028691579
+          ]
+        },
+        {
+          "arm": "w2",
+          "median": 0.035152993,
+          "round": 3,
+          "seconds": [
+            0.034409607,
+            0.035152993,
+            0.035773299
+          ]
+        }
+      ],
+      "rows_vs_one_row_reference": [
+        {
+          "arm": "dseq",
+          "rows": [
+            {
+              "argmax": 149876,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 149876,
+              "reference_margin": 0.028577804565429688,
+              "row": 0,
+              "same_argmax": true
+            },
+            {
+              "argmax": 151930,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 151930,
+              "reference_margin": 0.5733451843261719,
+              "row": 1,
+              "same_argmax": true
+            },
+            {
+              "argmax": 196980,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 196980,
+              "reference_margin": 1.5132312774658203,
+              "row": 2,
+              "same_argmax": true
+            },
+            {
+              "argmax": 220,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 220,
+              "reference_margin": 1.8263969421386719,
+              "row": 3,
+              "same_argmax": true
+            },
+            {
+              "argmax": 47776,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 47776,
+              "reference_margin": 0.013835906982421875,
+              "row": 4,
+              "same_argmax": true
+            },
+            {
+              "argmax": 220,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 220,
+              "reference_margin": 2.246124267578125,
+              "row": 5,
+              "same_argmax": true
+            },
+            {
+              "argmax": 37457,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 37457,
+              "reference_margin": 0.18664169311523438,
+              "row": 6,
+              "same_argmax": true
+            },
+            {
+              "argmax": 220,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 220,
+              "reference_margin": 1.8766136169433594,
+              "row": 7,
+              "same_argmax": true
+            }
+          ]
+        },
+        {
+          "arm": "w1",
+          "rows": [
+            {
+              "argmax": 149876,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 149876,
+              "reference_margin": 0.028577804565429688,
+              "row": 0,
+              "same_argmax": true
+            }
+          ]
+        },
+        {
+          "arm": "w2",
+          "rows": [
+            {
+              "argmax": 149876,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 149876,
+              "reference_margin": 0.028577804565429688,
+              "row": 0,
+              "same_argmax": true
+            },
+            {
+              "argmax": 151930,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 151930,
+              "reference_margin": 0.5733451843261719,
+              "row": 1,
+              "same_argmax": true
+            }
+          ]
+        },
+        {
+          "arm": "w4",
+          "rows": [
+            {
+              "argmax": 149876,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 149876,
+              "reference_margin": 0.028577804565429688,
+              "row": 0,
+              "same_argmax": true
+            },
+            {
+              "argmax": 151930,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 151930,
+              "reference_margin": 0.5733451843261719,
+              "row": 1,
+              "same_argmax": true
+            },
+            {
+              "argmax": 196980,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 196980,
+              "reference_margin": 1.5132312774658203,
+              "row": 2,
+              "same_argmax": true
+            },
+            {
+              "argmax": 220,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 220,
+              "reference_margin": 1.8263969421386719,
+              "row": 3,
+              "same_argmax": true
+            }
+          ]
+        },
+        {
+          "arm": "w8",
+          "rows": [
+            {
+              "argmax": 149876,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 149876,
+              "reference_margin": 0.028577804565429688,
+              "row": 0,
+              "same_argmax": true
+            },
+            {
+              "argmax": 151930,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 151930,
+              "reference_margin": 0.5733451843261719,
+              "row": 1,
+              "same_argmax": true
+            },
+            {
+              "argmax": 196980,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 196980,
+              "reference_margin": 1.5132312774658203,
+              "row": 2,
+              "same_argmax": true
+            },
+            {
+              "argmax": 220,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 220,
+              "reference_margin": 1.8263969421386719,
+              "row": 3,
+              "same_argmax": true
+            },
+            {
+              "argmax": 47776,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 47776,
+              "reference_margin": 0.013835906982421875,
+              "row": 4,
+              "same_argmax": true
+            },
+            {
+              "argmax": 220,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 220,
+              "reference_margin": 2.246124267578125,
+              "row": 5,
+              "same_argmax": true
+            },
+            {
+              "argmax": 37457,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 37457,
+              "reference_margin": 0.18664169311523438,
+              "row": 6,
+              "same_argmax": true
+            },
+            {
+              "argmax": 220,
+              "bit_identical": true,
+              "max_abs_diff": 0.0,
+              "reference_argmax": 220,
+              "reference_margin": 1.8766136169433594,
+              "row": 7,
+              "same_argmax": true
+            }
+          ]
+        }
+      ],
+      "seconds_prefill": 4.368746209,
+      "wide_over_shared": []
+    }
+  ],
+  "device": "cuda",
+  "ft_refusal": null,
+  "kv_window": {
+    "bounded_slack": 1024
+  },
+  "layers_dir": "/scratch/inkling/layers",
+  "mode": "rows-ab",
+  "prefill_chunk": 512,
+  "prompt_key": "ids",
+  "provenance": {
+    "attention_matrix_bytes": {
+      "bf16": 0,
+      "f32": 0
+    },
+    "attention_q8_bytes_per_token": [
+      1011787776,
+      360972288
+    ],
+    "attn": "fused+scores",
+    "attn_bias": "device",
+    "attn_q8": {
+      "bf16_inexact_in_f16": 137169,
+      "device_bytes": 686380032,
+      "digest": "d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71",
+      "kernels": "on",
+      "matrices": 176,
+      "memory_after": {
+        "free": 21988835328,
+        "kind": "cuda driver, total minus free",
+        "total": 23712694272,
+        "used": 1723858944
+      },
+      "seconds": 24.660688117,
+      "weights": 646004736
+    },
+    "attn_quad": false,
+    "attn_window": "full",
+    "bf16_head_on_device": false,
+    "events": "on",
+    "experts_lead": true,
+    "glue": "fused",
+    "glue_sums": "chain",
+    "head": "int4",
+    "head_table": "/scratch/inkling/tables/unembed.q4g64.llvqraw",
+    "moe": "four",
+    "moe_act": "fused",
+    "moe_down": "default",
+    "moe_rows": "batch",
+    "p1": "base",
+    "prefill_rows": 8,
+    "routing_on_device": true,
+    "visit": "base"
+  },
+  "reps": 3,
+  "rounds": 3,
+  "rows": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "several_rows": "experts batched, score bias on the device (served); fT arms: the one-row kernels over T rows (inkling::rows_step)",
+  "tokens_file": "/scratch/inkling/w0.json"
+}

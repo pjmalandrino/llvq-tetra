@@ -1,0 +1,121 @@
+INKLING 2 MINI: TWO LEVERS OF THE SPECULATIVE SERVER'S VERIFY PASS, THE COMMIT AND THE PACKS, ON AN L40S
+2026-12-13. ONE L40S JOB THAT MEASURED, TWO SUBMISSIONS STOPPED AT THEIR PREFLIGHT; $0.57 IN ALL.
+
+RESULT
+  The fused commit is kept and the folded packs are dropped, by the prereg's rule, each read as one server over the
+  server before it (*measured*, ratios formed round by round, median [range of the 3 timed rounds]):
+  - C, the commit of a pass in one launch (s1 over s0): reasoning x1.043 [1.037, 1.049], code x1.031 [1.030, 1.050],
+    chat x1.042 [1.041, 1.046], edit x1.027 [1.026, 1.028]. KEEP.
+  - D, the two pack launches of the wide attention rows folded away (s2 over s1): reasoning x0.983 [0.981, 0.985],
+    code x0.997 [0.995, 0.999], chat x0.989 [0.987, 1.000], edit x0.971 [0.969, 0.974]. DROP.
+  With the fused commit the server decodes reasoning at 150.04 tok/s, code 106.38, chat 99.87 and an edit 200.08,
+  against 143.91 / 103.00 / 95.44 / 194.81 for the server as served today (s0). Every answer of every speculative
+  server equals the plain server's, 30 of 30.
+  The job ended with exit 1 after the servers had measured: the `inkrun --spec` diagnostic was called with
+  `--spec-draft` and no `--spec-auto`, which inkrun refuses. So V(rows) inside the loop and the bench-equals-server
+  cross-check are missing, and by the prereg no `inkrun` timing of this job is quoted.
+
+THE JOB
+  Job 6b1ef82bcc12545d65670109, l40sx1, code df137d3b (as submitted; the raw files do not name the image).
+  running_secs 1086, scheduling 4 s (inspect.txt): 18.10 minutes, $0.54 at 1.80 $/h (*computed*). Status ERROR, exit 1
+  (inspect.txt), for the reason above. Estimate: 28 minutes, 24 to 40, $0.84 (prereg); it ran shorter because the
+  three `--spec` runs stopped at once.
+  Two earlier submissions stopped at their own preflight and measured nothing (deviations E1 and E2,
+  proofs/preregistration-inkling-pass-2026-12-13-ECARTS.md): 6b1eecd5cc12545d6566ee2d, 31 s running, and
+  6b1ef42ecc12545d6566faed, 20 s running (hf jobs inspect, read on 2026-12-13): $0.02 and $0.01 (*computed*). The
+  three together: $0.57.
+  Prereg: proofs/preregistration-inkling-pass-2026-12-13.md (stamped, commit b3f6168f). Deviations E1 and E2, both
+  before any measurement. The third fault, the `--spec` line, is not a deviation of the protocol: the prereg names the
+  run, and the script's line could not run it. It is recorded here and in the job script's history; since tonight a
+  job's DRY_RUN passes every `inkrun` line through `inkrun --check-args on` (4617d342).
+  Clock (clock.txt): servers to 20:09:54 UTC, inkrun to 20:13:29.
+  Raw files: inkling-pass-2026-12-13-brut/ (hf buckets sync of inkling-pass-l40sx1-2026-12-13, and inspect.txt).
+  pass-analysis.py and its output pass-analysis.txt carry the figures readings.txt does not print (the plain server
+  and each arm over it); they read the raw files with the Python standard library only. readings.txt is the job's own
+  reading; its figures are copied here as it prints them.
+
+CONTROLS
+  oracle on the card (oracle.txt). Every input at its pin (codes-check.txt is empty, which is `sha256sum --quiet`
+  passing).
+  Served-form guard passes on all four servers (guard-*.txt). The load lines name each arm's levers
+  (server-s*.log): s0 "commit per ring, packs kept", s1 "commit fused, packs kept", s2 "commit fused, packs folded",
+  all with auto rule TUNED (5,0.8,0,0,8,0,0,0), sources copy-gate+head, rows kernels wide, greedy picks on the card.
+  Identity: s0, s1 and s2 each give 30 of 30 answers equal to the plain server's (identity-s*.txt).
+  `--rows-ab` commit check: 11 of 11 bit identical on each of s0, s1 and s2 at context 500 (readings.txt): on the
+  card, the fused commit and the folds leave every row as the one-row steps leave it.
+  The census names show that each lever ran (inkrun-rows-s*.json; names only, no time quoted): s0 launches
+  `attn-dense-kv-commit` and `glue-ring-commit` 96 times each a pass and both pack kernels; s1 launches
+  `ink-ring-commit` once a pass and neither per-ring commit; s2 launches no pack kernel and `attn-dense-out-rows-q8wg`
+  in place of `attn-dense-out-rows-q8w`. These are the prereg's predicted names.
+  Cross-check: missing (cross-check.txt: no inkrun-spec-s0.json).
+
+THE SERVERS (*measured*: tok/s = eval_count over eval_duration summed over a kind's two prompts, median of 3 timed
+rounds [range of the rounds]; int8 attention everywhere; readings.txt and pass-analysis.txt)
+  kind       plain                s0 (today)                s1 fused commit           s2 + folded packs
+  reasoning  77.55 [77.46, 77.64]  143.91 [143.07, 144.77]  150.04 [150.03, 150.13]  147.55 [147.23, 147.76]
+  code       77.97 [77.95, 78.12]  103.00 [102.29, 103.20]  106.38 [106.05, 107.36]  106.31 [105.72, 106.80]
+  chat       77.94 [77.93, 78.09]   95.44 [95.38, 96.09]     99.87 [99.27, 100.11]    98.76 [98.14, 99.91]
+  edit       -                     194.81 [194.63, 195.58]  200.08 [199.97, 200.94]  194.84 [193.97, 195.17]
+  The job script asked the plain server the six held-out prompts only, no edit (`serve plain none greedy`). Two prompts a kind, 200 new
+  tokens; the edit prompt edit-ts-lru uncapped. Thinking on, temperature 0.
+
+RATIOS, FORMED ROUND BY ROUND (*measured*)
+  C   s1 over s0     reasoning x1.043 [1.037, 1.049]  code x1.031 [1.030, 1.050]  chat x1.042 [1.041, 1.046]  edit x1.027 [1.026, 1.028]
+  D   s2 over s1     reasoning x0.983 [0.981, 0.985]  code x0.997 [0.995, 0.999]  chat x0.989 [0.987, 1.000]  edit x0.971 [0.969, 0.974]
+  both, s2 over s0   reasoning x1.027 [1.017, 1.031]  code x1.030 [1.026, 1.044]  chat x1.029 [1.028, 1.047]  edit x0.998 [0.997, 1.000]
+  over plain         s0 reasoning x1.858 [1.845, 1.865]  code x1.321 [1.309, 1.324]  chat x1.225 [1.224, 1.230]
+                     s1 reasoning x1.935 [1.934, 1.937]  code x1.365 [1.360, 1.374]  chat x1.281 [1.274, 1.282]
+                     s2 reasoning x1.903 [1.896, 1.908]  code x1.364 [1.356, 1.367]  chat x1.265 [1.259, 1.282]
+
+MEMORY (nvidia-smi every 250 ms, the peak of each server, *measured*)
+  plain 8.50 GiB, s0 9.95, s1 9.92, s2 9.95. Every speculative peak is within 0.03 GiB of s0's, under the rule's
+  14.9 GiB. The plain peak is 0.75 GiB under the plain server of inkling-rows (9.25); this job's plain server answered
+  no edit, so its longest context was shorter.
+
+THE RULE, AS IT APPLIES (no kind under x0.99, two kinds at x1.01 or more, both servers 30 of 30 and through the
+guard, the later server's peak under 14.9 GiB)
+  C: lowest kind edit x1.027, four kinds at x1.01 or more, 30 of 30 on s0 and s1, guard passes, s1 9.92 GiB. KEEP.
+  D: reasoning x0.983, chat x0.989 and edit x0.971 are under x0.99; no kind at x1.01. DROP.
+  A DROP leaves `--fold-packs` off, as it is; nothing is reverted. A KEEP makes `--fused-commit on` the served form
+  in a separate commit, reversible alone.
+
+PREDICTIONS AGAINST RESULTS (the prereg, signed before the job)
+  prediction                                          read                                    verdict
+  C reasoning x1.020 (x1.005 to x1.035)               x1.043                                  fails, above the range
+  C code x1.020 (x1.005 to x1.035)                    x1.031                                  holds
+  C chat x1.020 (x1.005 to x1.035)                    x1.042                                  fails, above the range
+  C edit x1.025 (x1.005 to x1.035)                    x1.027                                  holds
+  C P(KEEP) = 0.55                                    KEEP
+  D reasoning x1.012 (x0.995 to x1.030)               x0.983                                  fails, below the range
+  D code x1.012 (x0.995 to x1.030)                    x0.997                                  holds
+  D chat x1.012 (x0.995 to x1.030)                    x0.989                                  fails, below the range
+  D edit x1.015 (x0.995 to x1.030)                    x0.971                                  fails, below the range
+  D P(KEEP) = 0.40                                    DROP
+  s0 within 1.5 % of 144.20 / 102.61 / 95.42 / 193.93 143.91 / 103.00 / 95.44 / 194.81           holds on all four
+                                                      (-0.20 / +0.38 / +0.02 / +0.45 %, computed)
+  both, s2 over s0: x1.03 / x1.03 / x1.03 / x1.04     x1.027 / x1.030 / x1.029 / x0.998          holds on three kinds,
+                                                                                                  fails on edit
+  identity 30 of 30 on every speculative server       30 of 30 on three servers                  holds
+  peaks within 0.05 GiB of s0's, under 14.9 GiB       -0.03 to 0.00 GiB, at most 9.95             holds
+  the census names                                    as predicted (CONTROLS)                     holds
+  The fused commit gained about twice what was predicted on reasoning and chat. The prereg's estimate counted the
+  card's few microseconds a launch; the server's gain says the host's time to issue 191 launches a pass counted too.
+  The folded packs lost on three kinds, the prereg's named way to fail (the folded projection reads two activation
+  buffers where the packed one read one). The census times that would show it are not quoted here, for want of the
+  cross-check.
+
+WHAT IS MISSING, AND WHY
+  V(rows) inside the loop for s0, s1 and s2, and the cross-check of inkrun's plain answers against the plain server's:
+  the three `inkrun --spec` runs exited 1 at their argument parse (inkrun-spec-s*.txt: "--spec-draft: the sources of
+  the auto arms of --spec, so --spec and --spec-auto"). The script named `--spec-k 1,3,5,7` without `auto`. No card
+  time was spent on them.
+
+THE CLAIMS THIS JOURNAL TOUCHES (docs/CERVEAU.md, same commit)
+  D19 is added: the commit of a verify pass in one launch makes the server x1.027 to x1.043 faster, with the same
+  answers. D20 is added, refuted: folding the pack launches of the wide attention rows into the output projection
+  makes the server faster.
+
+WHAT THIS DOES NOT SAY
+  One L40S, one server an arm, three timed rounds, two prompts a kind and one edit prompt, 200 new tokens, greedy
+  answers only. The levers were not read on sampled answers, on the L4, or on BF16 attention. Nothing from inkrun's
+  clock is quoted.

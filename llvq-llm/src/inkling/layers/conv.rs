@@ -19,6 +19,21 @@ pub enum ConvState {
     Block(Tensor),
     /// `K - 1` rows `[1, C]`; `rows[head]` is the oldest.
     Ring { rows: Vec<Tensor>, head: usize },
+    /// After a call of `t` rows with [`set_keep_rows`] on: the whole context
+    /// `[K - 1 + t, C]` of that call; the state is its last `K - 1` rows, and
+    /// [`ConvState::cut`] gives the state after any earlier row of the call.
+    Rows { ctx: Tensor, t: usize },
+}
+
+/// Whether a call of several rows keeps its whole convolution context in the
+/// state ([`ConvState::Rows`]), so that the cache can later be cut back to any
+/// row of that call (a draft verify pass). Off by default; nothing computed
+/// changes. For a process.
+static KEEP_ROWS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Turn [`KEEP_ROWS`] on or off.
+pub fn set_keep_rows(on: bool) {
+    KEEP_ROWS.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
 impl ConvState {
@@ -32,6 +47,7 @@ impl ConvState {
         match self {
             ConvState::Empty => Ok(None),
             ConvState::Block(s) => Ok(Some(s.clone())),
+            ConvState::Rows { ctx, t } => Ok(Some(ctx.narrow(0, *t, k - 1)?)),
             ConvState::Ring { rows, head } => {
                 let ordered: Vec<Tensor> = (0..k - 1).map(|j| rows[(head + j) % (k - 1)].clone()).collect();
                 Ok(Some(Tensor::cat(&ordered, 0)?))
@@ -47,7 +63,26 @@ impl ConvState {
                 Ok(vec![z; k - 1])
             }
             ConvState::Block(s) => (0..k - 1).map(|i| s.narrow(0, i, 1)).collect(),
+            ConvState::Rows { ctx, t } => (0..k - 1).map(|i| ctx.narrow(0, t + i, 1)).collect(),
             ConvState::Ring { rows, head } => Ok((0..k - 1).map(|j| rows[(head + j) % (k - 1)].clone()).collect()),
+        }
+    }
+
+    /// The state with the last `drop` rows of the last call taken back: the
+    /// history after row `t - drop` of a [`ConvState::Rows`] call, in a buffer
+    /// of its own. `drop = 0` keeps any state. Refused for a deeper cut.
+    pub fn cut(&self, drop: usize) -> Result<ConvState> {
+        if drop == 0 {
+            return Ok(self.clone());
+        }
+        match self {
+            ConvState::Rows { ctx, t } if drop <= *t => {
+                let k1 = ctx.dim(0)? - t;
+                let c = t - drop;
+                let rows = Tensor::arange(c as u32, (c + k1) as u32, ctx.device())?;
+                Ok(ConvState::Block(ctx.index_select(&rows, 0)?))
+            }
+            _ => candle_core::bail!("conv state: a cut of {drop} rows needs the rows of the last call"),
         }
     }
 
@@ -70,6 +105,7 @@ pub(super) fn conv_context(x: &Tensor, k: usize, state: &mut ConvState) -> Resul
     let t = x.dim(0)?;
     let ctx = match &*state {
         ConvState::Block(s) => Tensor::cat(&[s, x], 0)?,
+        ConvState::Rows { ctx, t } => Tensor::cat(&[&ctx.narrow(0, *t, k - 1)?, x], 0)?,
         ConvState::Empty => x.pad_with_zeros(0, k - 1, 0)?,
         ring @ ConvState::Ring { .. } => {
             let mut parts = ring.rows(x, k)?;
@@ -80,6 +116,10 @@ pub(super) fn conv_context(x: &Tensor, k: usize, state: &mut ConvState) -> Resul
     // The last rows in a buffer of their own. A narrow of `ctx` is a view, and candle's `contiguous` and `copy`
     // both keep the whole buffer behind a view that is already contiguous: the state of a prompt of T rows would
     // hold `[T + k - 1, C]` for as long as the cache lives, four times a slot.
+    if t > 1 && KEEP_ROWS.load(std::sync::atomic::Ordering::Relaxed) {
+        *state = ConvState::Rows { ctx: ctx.clone(), t };
+        return Ok(ctx);
+    }
     *state = ConvState::Block(if t > 1 {
         let rows = Tensor::arange(t as u32, (t + k - 1) as u32, ctx.device())?;
         ctx.index_select(&rows, 0)?

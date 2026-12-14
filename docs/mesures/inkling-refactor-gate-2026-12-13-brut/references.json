@@ -1,0 +1,17 @@
+{
+ "copy_gate": {
+  "base":   {"edit": {"plain": [66.71, 66.98], "auto": [147.43, 149.51], "auto-copy-gate+head": [169.26, 170.86]},
+             "reasoning": {"plain": [71.52, 72.18], "auto": [133.93, 134.67], "auto-copy-gate+head": [133.43, 134.62]},
+             "code": {"plain": [71.76, 72.41], "auto": [102.50, 103.19], "auto-copy-gate+head": [102.42, 103.02]},
+             "chat": {"plain": [71.80, 72.12], "auto": [80.13, 80.26], "auto-copy-gate+head": [79.88, 80.12]}},
+  "q8five": {"edit": {"plain": [78.11, 78.47], "auto": [151.75, 154.39], "auto-copy-gate+head": [167.59, 170.50]},
+             "reasoning": {"plain": [83.76, 84.17], "auto": [141.17, 141.95], "auto-copy-gate+head": [141.40, 142.12]},
+             "code": {"plain": [84.12, 84.50], "auto": [108.92, 111.82], "auto-copy-gate+head": [111.07, 111.91]},
+             "chat": {"plain": [83.49, 83.94], "auto": [88.15, 88.92], "auto-copy-gate+head": [88.06, 88.77]}}},
+ "headline_s14": {
+  "base":   {"reasoning": {"plain": [72.42, 72.57], "auto": [134.95, 135.41]}, "code": {"plain": [72.73, 72.82], "auto": [103.36, 103.67]},
+             "chat": {"plain": [72.54, 72.59], "auto": [80.49, 80.83]}},
+  "q8five": {"reasoning": {"plain": [84.85, 84.98], "auto": [143.05, 143.25]}, "code": {"plain": [85.08, 85.34], "auto": [110.26, 110.97]},
+             "chat": {"plain": [84.72, 84.94], "auto": [88.81, 89.76]}}},
+ "memory": {"held-base": 11085742080, "held-q8five": 10448207872, "edit-base": 11656167424, "edit-q8five": 11085742080}
+}

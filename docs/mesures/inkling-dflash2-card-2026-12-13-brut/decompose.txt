@@ -1,0 +1,122 @@
+== 1. per kind and arm: a pass decomposed (timed rounds, all passes)
+kind      arm                      tok/s  tok/pass  ms/pass  verify  drafter  host   rows/pass  drafter ms/chain  chains
+reasoning plain                     78.12   1.005    12.86   12.86    0.00  0.000    1.00      0.00       0
+reasoning s7                       103.52   4.301    41.50   34.18    7.31  0.002    8.00      7.31     279
+reasoning auto                     129.39   3.448    26.68   23.71    2.96  0.002    3.99      3.01     342
+reasoning df-s7                    127.54   5.263    41.20   34.25    6.95  0.002    8.00      6.95     228
+reasoning df-auto                  122.04   3.774    30.93   24.06    6.86  0.001    4.05      6.99     312
+reasoning df-auto-copy-gate+head   121.97   3.785    31.00   24.13    6.87  0.004    4.08      7.00     311
+
+code      plain                     78.47   1.005    12.80   12.80    0.00  0.000    1.00      0.00       0
+code      s7                        62.68   2.581    41.22   33.94    7.28  0.002    8.00      7.28     465
+code      auto                      92.35   2.083    22.55   20.34    2.21  0.001    2.67      2.23     570
+code      df-s7                     87.68   3.604    41.17   34.17    7.00  0.001    8.00      7.00     333
+code      df-auto                   91.01   2.548    28.00   21.21    6.80  0.001    2.99      6.88     465
+code      df-auto-copy-gate+head    90.88   2.548    28.02   21.21    6.81  0.003    2.99      6.90     465
+
+chat      plain                     78.47   1.005    12.80   12.80    0.00  0.000    1.00      0.00       0
+chat      s7                        54.65   2.247    41.13   33.84    7.28  0.002    8.00      7.28     534
+chat      auto                      85.94   1.890    21.93   19.85    2.08  0.001    2.45      2.10     629
+chat      df-s7                     75.77   3.101    40.92   34.00    6.92  0.001    8.00      6.92     387
+chat      df-auto                   84.82   2.339    27.59   20.80    6.79  0.001    2.77      6.87     507
+chat      df-auto-copy-gate+head    85.29   2.344    27.49   20.73    6.76  0.003    2.77      6.84     506
+
+== 2. verify cost of a pass by rows (head arms; rows 1 = the plain arm), ms
+rows 1: 12.82 (n 3582)  2: 18.74 (n 1769)  3: 21.00 (n 538)  4: 23.49 (n 356)  5: 25.81 (n 174)  6: 28.80 (n 248)  7: 31.37 (n 0)  8: 33.95 (n 1278)
+first step of an auto generation 19.00 ms; DFlash2 drafter a chain: mean 6.916 ms, median 6.829, min 6.44, max 11.76, n 3514
+auto     drafter ms a chain by chosen K: K1: 1.79 (n 884)  K2: 2.43 (n 261)  K3: 3.17 (n 188)  K4: 3.65 (n 83)  K5: 4.06 (n 125)
+df-auto  drafter ms a chain by chosen K: K1: 6.90 (n 582)  K2: 6.92 (n 281)  K3: 6.86 (n 205)  K4: 7.00 (n 23)  K5: 6.93 (n 193)
+
+== 3. chosen K and the chains accepted whole (a == K), drafted passes of the timed rounds
+reasoning auto     K=1..7 [82, 53, 58, 65, 84, 0, 0]  whole [55, 21, 42, 42, 66, 0, 0]  share whole 0.661  mean K 3.05
+reasoning df-auto  K=1..7 [74, 64, 39, 23, 112, 0, 0]  whole [56, 23, 27, 17, 106, 0, 0]  share whole 0.734  mean K 3.11
+reasoning s7       K=1..7 [0, 0, 0, 0, 0, 0, 279]  whole [0, 0, 0, 0, 0, 0, 60]  share whole 0.215  mean K 7.00
+reasoning df-s7    K=1..7 [0, 0, 0, 0, 0, 0, 228]  whole [0, 0, 0, 0, 0, 0, 90]  share whole 0.395  mean K 7.00
+          df-s7 tokens a pass 5.276; cut at 5 drafts 4.395; df-auto measured 3.774
+code      auto     K=1..7 [356, 100, 73, 18, 23, 0, 0]  whole [150, 55, 41, 13, 16, 0, 0]  share whole 0.482  mean K 1.69
+code      df-auto  K=1..7 [225, 102, 90, 0, 48, 0, 0]  whole [132, 60, 63, 0, 36, 0, 0]  share whole 0.626  mean K 2.02
+code      s7       K=1..7 [0, 0, 0, 0, 0, 0, 465]  whole [0, 0, 0, 0, 0, 0, 21]  share whole 0.045  mean K 7.00
+code      df-s7    K=1..7 [0, 0, 0, 0, 0, 0, 333]  whole [0, 0, 0, 0, 0, 0, 39]  share whole 0.117  mean K 7.00
+          df-s7 tokens a pass 3.586; cut at 5 drafts 3.288; df-auto measured 2.548
+chat      auto     K=1..7 [446, 108, 57, 0, 18, 0, 0]  whole [216, 49, 25, 0, 12, 0, 0]  share whole 0.480  mean K 1.47
+chat      df-auto  K=1..7 [283, 115, 76, 0, 33, 0, 0]  whole [181, 60, 51, 0, 27, 0, 0]  share whole 0.629  mean K 1.79
+chat      s7       K=1..7 [0, 0, 0, 0, 0, 0, 534]  whole [0, 0, 0, 0, 0, 0, 6]  share whole 0.011  mean K 7.00
+chat      df-s7    K=1..7 [0, 0, 0, 0, 0, 0, 387]  whole [0, 0, 0, 0, 0, 0, 21]  share whole 0.054  mean K 7.00
+          df-s7 tokens a pass 3.116; cut at 5 drafts 2.953; df-auto measured 2.339
+
+== 4. validation of the cost model (V from the head's arms, D pooled over DFlash2)
+reasoning df-s7                    measured  127.54  model  128.78  error +0.97 %
+reasoning df-auto                  measured  122.04  model  123.24  error +0.98 %
+reasoning df-auto-copy-gate+head   measured  121.97  model  123.23  error +1.03 %
+reasoning auto                     measured  129.39  model  129.71  error +0.25 %
+reasoning s7                       measured  103.52  model  104.23  error +0.69 %
+code      df-s7                    measured   87.68  model   88.18  error +0.56 %
+code      df-auto                  measured   91.01  model   91.01  error +0.00 %
+code      df-auto-copy-gate+head   measured   90.88  model   91.01  error +0.15 %
+code      auto                     measured   92.35  model   92.25  error -0.11 %
+code      s7                       measured   62.68  model   62.59  error -0.15 %
+chat      df-s7                    measured   75.77  model   75.87  error +0.14 %
+chat      df-auto                  measured   84.82  model   85.26  error +0.51 %
+chat      df-auto-copy-gate+head   measured   85.29  model   85.30  error +0.01 %
+chat      auto                     measured   85.94  model   86.44  error +0.58 %
+chat      s7                       measured   54.65  model   54.50  error -0.28 %
+
+== 5. counterfactuals (computed), ratio over the head's auto as measured in the same process
+reasoning: head auto 129.39 tok/s; df-s7 127.54
+  (i)   7 drafts, measured verify, drafter 3.0 ms: 140.99  x1.090
+  (i)   7 drafts, measured verify, drafter 2.0 ms: 144.87  x1.120
+  (ii)  oracle, a = 0 verified as 2 rows, drafter 6.92 ms: 154.01  x1.190
+  (ii)  oracle, a = 0 verified as 2 rows, drafter 3.00 ms: 173.94  x1.344
+  (ii)  oracle, a = 0 verified as 2 rows, drafter 2.00 ms: 179.89  x1.390
+        oracle, a = 0 as a plain step, drafter 6.92 ms: 157.24  x1.215
+        oracle, a = 0 as a plain step, drafter 3.00 ms: 178.07  x1.376
+        oracle, a = 0 as a plain step, drafter 2.00 ms: 184.31  x1.424
+  fixed K (df-s7 passes cut at K), drafter 6.92 ms: K1 73.3 K2 93.8 K3 108.6 K4 118.6 K5 123.1 K6 127.5 K7 129.1  best K7 x0.998
+  fixed K (df-s7 passes cut at K), drafter 3.80 ms: K1 83.5 K2 105.6 K3 121.0 K4 131.1 K5 134.8 K6 138.8 K7 139.8  best K7 x1.080
+  fixed K (df-s7 passes cut at K), drafter 3.00 ms: K1 86.5 K2 109.1 K3 124.7 K4 134.7 K5 138.2 K6 142.0 K7 142.8  best K7 x1.104
+  fixed K (df-s7 passes cut at K), drafter 2.00 ms: K1 90.7 K2 113.8 K3 129.6 K4 139.6 K5 142.7 K6 146.3 K7 146.8  best K7 x1.134
+code: head auto 92.35 tok/s; df-s7 87.68
+  (i)   7 drafts, measured verify, drafter 3.0 ms:  97.08  x1.051
+  (i)   7 drafts, measured verify, drafter 2.0 ms:  99.77  x1.080
+  (ii)  oracle, a = 0 verified as 2 rows, drafter 6.92 ms: 119.48  x1.294
+  (ii)  oracle, a = 0 verified as 2 rows, drafter 3.00 ms: 137.31  x1.487
+  (ii)  oracle, a = 0 verified as 2 rows, drafter 2.00 ms: 142.75  x1.546
+        oracle, a = 0 as a plain step, drafter 6.92 ms: 125.24  x1.356
+        oracle, a = 0 as a plain step, drafter 3.00 ms: 144.97  x1.570
+        oracle, a = 0 as a plain step, drafter 2.00 ms: 151.05  x1.636
+  fixed K (df-s7 passes cut at K), drafter 6.92 ms: K1 68.8 K2 83.3 K3 90.1 K4 92.8 K5 92.1 K6 90.6 K7 87.7  best K4 x1.005
+  fixed K (df-s7 passes cut at K), drafter 3.80 ms: K1 78.3 K2 93.7 K3 100.4 K4 102.5 K5 100.9 K6 98.6 K7 95.0  best K4 x1.110
+  fixed K (df-s7 passes cut at K), drafter 3.00 ms: K1 81.2 K2 96.8 K3 103.4 K4 105.4 K5 103.4 K6 100.9 K7 97.0  best K4 x1.141
+  fixed K (df-s7 passes cut at K), drafter 2.00 ms: K1 85.1 K2 101.1 K3 107.4 K4 109.2 K5 106.8 K6 103.9 K7 99.7  best K4 x1.182
+chat: head auto 85.94 tok/s; df-s7 75.77
+  (i)   7 drafts, measured verify, drafter 3.0 ms:  83.71  x0.974
+  (i)   7 drafts, measured verify, drafter 2.0 ms:  86.04  x1.001
+  (ii)  oracle, a = 0 verified as 2 rows, drafter 6.92 ms: 107.18  x1.247
+  (ii)  oracle, a = 0 verified as 2 rows, drafter 3.00 ms: 123.96  x1.443
+  (ii)  oracle, a = 0 verified as 2 rows, drafter 2.00 ms: 129.13  x1.503
+        oracle, a = 0 as a plain step, drafter 6.92 ms: 112.36  x1.307
+        oracle, a = 0 as a plain step, drafter 3.00 ms: 130.94  x1.524
+        oracle, a = 0 as a plain step, drafter 2.00 ms: 136.71  x1.591
+  fixed K (df-s7 passes cut at K), drafter 6.92 ms: K1 69.2 K2 82.7 K3 86.2 K4 85.7 K5 82.7 K6 80.0 K7 76.3  best K3 x1.003
+  fixed K (df-s7 passes cut at K), drafter 3.80 ms: K1 78.7 K2 93.1 K3 96.0 K4 94.8 K5 90.6 K6 87.1 K7 82.5  best K3 x1.117
+  fixed K (df-s7 passes cut at K), drafter 3.00 ms: K1 81.6 K2 96.3 K3 98.9 K4 97.4 K5 92.9 K6 89.1 K7 84.3  best K3 x1.151
+  fixed K (df-s7 passes cut at K), drafter 2.00 ms: K1 85.6 K2 100.4 K3 102.8 K4 100.9 K5 95.9 K6 91.7 K7 86.7  best K3 x1.196
+
+== 6. one K for every kind (cut df-s7 passes), ratio over the head's auto: reasoning / code / chat
+drafter 6.92 ms: K1 0.567/0.745/0.805 | K2 0.725/0.902/0.963 | K3 0.839/0.975/1.003 | K4 0.917/1.005/0.998 | K5 0.951/0.997/0.962 | K6 0.985/0.981/0.931 | K7 0.998/0.950/0.887
+drafter 3.80 ms: K1 0.645/0.848/0.916 | K2 0.816/1.015/1.084 | K3 0.935/1.087/1.117 | K4 1.013/1.110/1.103 | K5 1.042/1.092/1.054 | K6 1.073/1.068/1.013 | K7 1.080/1.028/0.961
+drafter 3.00 ms: K1 0.669/0.879/0.950 | K2 0.843/1.049/1.120 | K3 0.964/1.120/1.151 | K4 1.041/1.141/1.133 | K5 1.068/1.120/1.081 | K6 1.098/1.093/1.037 | K7 1.104/1.051/0.981
+drafter 2.00 ms: K1 0.701/0.922/0.996 | K2 0.880/1.094/1.169 | K3 1.001/1.163/1.196 | K4 1.079/1.182/1.174 | K5 1.103/1.156/1.116 | K6 1.130/1.125/1.068 | K7 1.134/1.080/1.009
+
+== 7. the same oracle given to the head (s7 passes; drafts needed min(a + 1, 7) at s7's drafter ms / 7)
+reasoning per draft 1.045 ms, 4.290 tokens a pass, 147.68 tok/s  x1.141
+code      per draft 1.040 ms, 2.568 tokens a pass, 108.46 tok/s  x1.174
+chat      per draft 1.040 ms, 2.247 tokens a pass,  99.50 tok/s  x1.158
+
+== 8. check of the cut: on the replay's drafts, tokens a pass of an exact walk at K against K=7 passes cut at K
+dflash2 reasoning cut minus exact, % at K=1..7: -3.0 -3.6 -4.3 -2.2 -3.9 -2.1 +0.0
+dflash2 code      cut minus exact, % at K=1..7: -3.0 -3.8 -3.9 -3.5 -2.8 -2.5 +0.0
+dflash2 chat      cut minus exact, % at K=1..7: -1.8 -2.1 -3.1 -2.5 -1.8 -1.2 +0.0
+head    reasoning cut minus exact, % at K=1..7: -3.0 -3.0 -1.7 -1.5 -0.9 -0.4 +0.0
+head    code      cut minus exact, % at K=1..7: -3.8 -5.5 -5.1 -5.6 -3.7 -1.6 +0.0
+head    chat      cut minus exact, % at K=1..7: -0.5 -1.5 -1.8 -1.1 -0.4 -0.5 +0.0

@@ -1,0 +1,36 @@
+chat mtbench-081: first drafts head 226, dflash2 291 of 399; head 6 s, dflash2 44 s, total 49 s
+chat mtbench-082: first drafts head 271, dflash2 324 of 360; head 5 s, dflash2 36 s, total 90 s
+chat mtbench-083: first drafts head 269, dflash2 319 of 399; head 5 s, dflash2 39 s, total 134 s
+chat mtbench-084: first drafts head 225, dflash2 283 of 399; head 5 s, dflash2 39 s, total 178 s
+chat mtbench-085: first drafts head 214, dflash2 287 of 399; head 5 s, dflash2 39 s, total 222 s
+chat mtbench-086: first drafts head 232, dflash2 271 of 399; head 5 s, dflash2 39 s, total 266 s
+code mtbench-121: first drafts head 331, dflash2 365 of 399; head 5 s, dflash2 39 s, total 310 s
+code mtbench-122: first drafts head 319, dflash2 371 of 399; head 5 s, dflash2 35 s, total 350 s
+code mtbench-123: first drafts head 298, dflash2 340 of 399; head 5 s, dflash2 37 s, total 391 s
+code mtbench-124: first drafts head 314, dflash2 337 of 399; head 4 s, dflash2 35 s, total 430 s
+code mtbench-125: first drafts head 308, dflash2 336 of 399; head 4 s, dflash2 35 s, total 470 s
+reasoning gsm8k-test-0000: first drafts head 181, dflash2 192 of 203; head 3 s, dflash2 21 s, total 494 s
+reasoning gsm8k-test-0001: first drafts head 163, dflash2 180 of 197; head 3 s, dflash2 19 s, total 515 s
+reasoning gsm8k-test-0002: first drafts head 313, dflash2 339 of 399; head 4 s, dflash2 35 s, total 554 s
+reasoning gsm8k-test-0003: first drafts head 180, dflash2 192 of 206; head 2 s, dflash2 18 s, total 575 s
+reasoning gsm8k-test-0004: first drafts head 329, dflash2 354 of 399; head 4 s, dflash2 36 s, total 615 s
+reasoning gsm8k-test-0005: first drafts head 340, dflash2 363 of 399; head 5 s, dflash2 50 s, total 670 s
+reasoning gsm8k-test-0006: first drafts head 199, dflash2 219 of 240; head 4 s, dflash2 30 s, total 704 s
+      708.06 real      1333.71 user        64.79 sys
+          8487895040  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              889285  page reclaims
+                  46  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                  39  messages sent
+                  41  messages received
+                   1  signals received
+                  18  voluntary context switches
+             1176101  involuntary context switches
+           240612723  instructions retired
+           121584373  cycles elapsed
+            74138200  peak memory footprint

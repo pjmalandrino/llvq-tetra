@@ -1,0 +1,5 @@
+k00_attnq8      KL 0.08750 [0.07764, 0.09680]  top1 88.63%  ppl x1.06711 against native
+                paired with k00: dKL -0.00045 [-0.00104, +0.00006]  dtop1 -0.031 pp [-0.232, +0.183]  dNLL -0.000830 [-0.001782, +0.000174]  ppl x0.999170
+attnq8_only     KL 0.00256 [0.00190, 0.00329]  top1 98.25%  ppl x0.99925 against native
+attn_int4_only  KL 0.01702 [0.01532, 0.01854]  top1 94.50%  ppl x1.00907 against native
+k00             KL 0.08795 [0.07828, 0.09694]  top1 88.66%  ppl x1.06799 against native

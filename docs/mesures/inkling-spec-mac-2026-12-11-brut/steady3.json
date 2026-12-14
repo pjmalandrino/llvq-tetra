@@ -1,0 +1,91 @@
+{
+  "arms": {
+    "h2": {
+      "ms_median": 73.55108333333332,
+      "ratio_max": 1.7248204273856997,
+      "ratio_median": 1.6521531813579526,
+      "ratio_min": 1.5271293406846305,
+      "ratio_rounds": [
+        1.7248204273856997,
+        1.5271293406846305,
+        1.6521531813579526
+      ]
+    },
+    "h4": {
+      "ms_median": 110.25113020833332,
+      "ratio_max": 2.5854602394348682,
+      "ratio_median": 2.486302767389713,
+      "ratio_min": 2.462103695946742,
+      "ratio_rounds": [
+        2.5854602394348682,
+        2.462103695946742,
+        2.486302767389713
+      ]
+    },
+    "h8": {
+      "ms_median": 190.19492016666663,
+      "ratio_max": 4.626699784902683,
+      "ratio_median": 4.348472741156189,
+      "ratio_min": 4.315789492300731,
+      "ratio_rounds": [
+        4.315789492300731,
+        4.348472741156189,
+        4.626699784902683
+      ]
+    },
+    "s1": {
+      "ms_median": 43.738326416666666,
+      "ratio_max": 1.0,
+      "ratio_median": 1.0,
+      "ratio_min": 1.0,
+      "ratio_rounds": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "s2": {
+      "ms_median": 78.50002604166667,
+      "ratio_max": 1.884671796760629,
+      "ratio_median": 1.7643017517757982,
+      "ratio_min": 1.7562965693149035,
+      "ratio_rounds": [
+        1.884671796760629,
+        1.7643017517757982,
+        1.7562965693149035
+      ]
+    },
+    "s4": {
+      "ms_median": 132.568956625,
+      "ratio_max": 3.4014140313593506,
+      "ratio_median": 2.965991420111896,
+      "ratio_min": 2.9637464752333145,
+      "ratio_rounds": [
+        3.4014140313593506,
+        2.9637464752333145,
+        2.965991420111896
+      ]
+    },
+    "s8": {
+      "ms_median": 238.16762325,
+      "ratio_max": 5.622568201137839,
+      "ratio_median": 5.492471585821871,
+      "ratio_min": 5.445284325265021,
+      "ratio_rounds": [
+        5.492471585821871,
+        5.445284325265021,
+        5.622568201137839
+      ]
+    }
+  },
+  "calls": 24,
+  "ctx": 500,
+  "level": 2,
+  "load": [
+    "tables: embed b7e9979f589a8a84, unembed cb26ce0c6145d35d",
+    "prompt: pieces of 512 tokens, scores in chunks of 128 rows, sliding slots bounded with a slack of 1024, bias on the host",
+    "stack fused, 24 layers resident, glue fused, attention fused+scores"
+  ],
+  "mode": "steady",
+  "rounds_timed": 3
+}

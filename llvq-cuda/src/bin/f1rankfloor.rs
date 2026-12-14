@@ -84,17 +84,17 @@
 //! model. What it is: four writings of the same decoder, compiled, verified on
 //! the card against one reference, and timed side by side.
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(llvq_cuda))]
 fn main() {
     eprintln!("f1rankfloor targets NVIDIA GPUs; there is nothing to run here.");
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 fn main() -> Result<(), String> {
     linux::run()
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 mod linux {
     use cudarc::driver::PushKernelArg;
     use llvq_bench::f1::rank::{branch_words, decode_word, prefix_bytes, suffix_bytes, RankTable};

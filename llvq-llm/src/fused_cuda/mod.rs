@@ -103,7 +103,8 @@ pub use ext::ExtRotation;
 pub use head::Q4HeadF32;
 pub use launch::set_int4_wide_check;
 pub use load::{load_resolved, load_with, FusedSealed};
-pub use moe::{MoeExpertRefs, MoeKernels, MoeLayer, MOE_MAX_SELECTED};
+pub use moe::{MoeExpertRefs, MoeKernels, MoeLayer, MoeRowsKernels, MOE_MAX_SELECTED, MOE_ROWS_MAX_SLOTS};
+
 pub use ops::QuantEmbed;
 pub use runtime::FusedRuntime;
 

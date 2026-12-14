@@ -1,0 +1,25 @@
+1. servers, tok/s, median of rounds 1 to 3 [range]
+   reasoning plain 77.55 [77.46, 77.64]  s0 143.91 [143.07, 144.77]  s1 150.04 [150.03, 150.13]  s2 147.55 [147.23, 147.76]
+   code      plain 77.97 [77.95, 78.12]  s0 103.00 [102.29, 103.20]  s1 106.38 [106.05, 107.36]  s2 106.31 [105.72, 106.80]
+   chat      plain 77.94 [77.93, 78.09]  s0 95.44 [95.38, 96.09]  s1 99.87 [99.27, 100.11]  s2 98.76 [98.14, 99.91]
+   edit      plain -  s0 194.81 [194.63, 195.58]  s1 200.08 [199.97, 200.94]  s2 194.84 [193.97, 195.17]
+2. each arm over plain, round by round, median [range]
+   s0 over plain: reasoning x1.858 [1.845, 1.865], code x1.321 [1.309, 1.324], chat x1.225 [1.224, 1.230], edit -
+   s1 over plain: reasoning x1.935 [1.934, 1.937], code x1.365 [1.360, 1.374], chat x1.281 [1.274, 1.282], edit -
+   s2 over plain: reasoning x1.903 [1.896, 1.908], code x1.364 [1.356, 1.367], chat x1.265 [1.259, 1.282], edit -
+3. rows-ab at context 500, median ms of a call, and the commit and pack launches of each census
+   s0: dseq 12.99  w1 18.96  w2 22.70  w4 26.72  w8 36.76
+     w1 1225 launches, kernels 18.87 ms: attn-dense-kv-commit 96 / 0.866 ms; attn-dense-out-rows-q8w 48 / 0.872 ms; attn-dense-pack-gate-rows 48 / 0.341 ms; attn-dense-pack-rows 48 / 0.373 ms; glue-ring-commit 96 / 0.857 ms
+     w2 1225 launches, kernels 20.23 ms: attn-dense-kv-commit 96 / 0.858 ms; attn-dense-out-rows-q8w 48 / 0.890 ms; attn-dense-pack-gate-rows 48 / 0.350 ms; attn-dense-pack-rows 48 / 0.367 ms; glue-ring-commit 96 / 0.876 ms
+     w4 1225 launches, kernels 23.84 ms: attn-dense-kv-commit 96 / 0.876 ms; attn-dense-out-rows-q8w 48 / 1.162 ms; attn-dense-pack-gate-rows 48 / 0.346 ms; attn-dense-pack-rows 48 / 0.372 ms; glue-ring-commit 96 / 0.844 ms
+     w8 1225 launches, kernels 32.95 ms: attn-dense-kv-commit 96 / 0.843 ms; attn-dense-out-rows-q8w 48 / 1.915 ms; attn-dense-pack-gate-rows 48 / 0.365 ms; attn-dense-pack-rows 48 / 0.388 ms; glue-ring-commit 96 / 0.854 ms
+   s1: dseq 12.96  w1 17.87  w2 21.64  w4 25.67  w8 35.60
+     w1 1034 launches, kernels 16.92 ms: attn-dense-out-rows-q8w 48 / 0.862 ms; attn-dense-pack-gate-rows 48 / 0.330 ms; attn-dense-pack-rows 48 / 0.353 ms; ink-ring-commit 1 / 0.014 ms
+     w2 1034 launches, kernels 18.41 ms: attn-dense-out-rows-q8w 48 / 0.880 ms; attn-dense-pack-gate-rows 48 / 0.331 ms; attn-dense-pack-rows 48 / 0.358 ms; ink-ring-commit 1 / 0.016 ms
+     w4 1034 launches, kernels 22.02 ms: attn-dense-out-rows-q8w 48 / 1.149 ms; attn-dense-pack-gate-rows 48 / 0.329 ms; attn-dense-pack-rows 48 / 0.355 ms; ink-ring-commit 1 / 0.015 ms
+     w8 1034 launches, kernels 31.32 ms: attn-dense-out-rows-q8w 48 / 1.912 ms; attn-dense-pack-gate-rows 48 / 0.352 ms; attn-dense-pack-rows 48 / 0.395 ms; ink-ring-commit 1 / 0.016 ms
+   s2: dseq 12.97  w1 17.80  w2 22.16  w4 26.85  w8 37.03
+     w1 938 launches, kernels 17.03 ms: attn-dense-out-rows-q8wg 48 / 0.924 ms; ink-ring-commit 1 / 0.015 ms
+     w2 938 launches, kernels 18.25 ms: attn-dense-out-rows-q8wg 48 / 1.183 ms; ink-ring-commit 1 / 0.015 ms
+     w4 938 launches, kernels 22.26 ms: attn-dense-out-rows-q8wg 48 / 1.902 ms; ink-ring-commit 1 / 0.015 ms
+     w8 938 launches, kernels 31.77 ms: attn-dense-out-rows-q8wg 48 / 3.377 ms; ink-ring-commit 1 / 0.016 ms

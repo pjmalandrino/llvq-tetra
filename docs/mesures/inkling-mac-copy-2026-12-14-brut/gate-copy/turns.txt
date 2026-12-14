@@ -1,0 +1,14 @@
+mtbench-084 turn 1: 200 tokens
+mtbench-084 turn 2: 200 tokens
+mtbench-085 turn 1: 200 tokens
+mtbench-085 turn 2: 142 tokens
+mtbench-123 turn 1: 200 tokens
+mtbench-123 turn 2: 112 tokens
+mtbench-125 turn 1: 200 tokens
+mtbench-125 turn 2: 200 tokens
+gsm8k-test-0004 turn 1: 200 tokens
+gsm8k-test-0004 turn 2: 188 tokens
+gsm8k-test-0005 turn 1: 200 tokens
+gsm8k-test-0005 turn 2: 200 tokens
+edit-ts-lru turn 1: 900 tokens
+edit-ts-lru turn 2: 900 tokens

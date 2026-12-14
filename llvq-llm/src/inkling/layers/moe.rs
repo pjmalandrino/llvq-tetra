@@ -5,6 +5,7 @@
 use candle_core::{Device, Result, Tensor};
 
 use crate::inkling::config::InklingConfig;
+use crate::inkling::Levers;
 use crate::inkling::loader::NativeExperts;
 
 use super::{linear, softcap};
@@ -34,6 +35,13 @@ pub trait MoeSource {
     /// `x` `[T, H]` and its routing to the MoE output `[T, H]` on the device of `x`.
     fn moe(&self, x: &Tensor, routing: &Routing, cfg: &InklingConfig) -> Result<Tensor>;
 
+    /// [`Self::moe`] under the calling model's levers `lv` (phase 1 `rotreg` chooses the rotations of the CUDA
+    /// one-row path). The default ignores them.
+    fn moe_with(&self, x: &Tensor, routing: &Routing, cfg: &InklingConfig, lv: &Levers) -> Result<Tensor> {
+        let _ = lv;
+        self.moe(x, routing, cfg)
+    }
+
     /// GPU kernel launches of the lattice path since the last call (zero
     /// for a dense source), and reset.
     fn take_launches(&self) -> usize {
@@ -46,10 +54,44 @@ pub trait MoeSource {
     /// result as [`Self::moe`] on that routing, bit for bit. `None` when this
     /// source has no such path: the caller then reads the routing back and
     /// calls [`Self::moe`].
+    /// `lv` is the calling model's levers (phase 1 `rotreg` chooses the rotations on CUDA).
     fn moe_routed_on_device(
         &self,
         _x: &Tensor,
         _sel: &Tensor,
+        _experts: usize,
+        _cfg: &InklingConfig,
+        _lv: &Levers,
+    ) -> Result<Option<Tensor>> {
+        Ok(None)
+    }
+
+    /// The routed experts of `t` rows `x` `[t, H]` on a routing already on
+    /// the device (`Glue::sel_rows`: `[ids t*k | weights t*k]`, then each
+    /// row's `[ids k | weights k]`), `[t, H]`: each row the bits of
+    /// [`Self::moe_routed_on_device`] on that row's routing (stage fT of the
+    /// draft route). `None` when this source has no such path.
+    /// `lv` is the calling model's levers: they choose the rows kernels.
+    fn moe_rows_on_device(
+        &self,
+        _x: &Tensor,
+        _sel: &Tensor,
+        _t: usize,
+        _experts: usize,
+        _cfg: &InklingConfig,
+        _lv: &Levers,
+    ) -> Result<Option<Tensor>> {
+        Ok(None)
+    }
+
+    /// [`Self::moe_routed_on_device`] for `n` rows of one call in one pass of launches: `x` `[n, hidden]`,
+    /// `sel` the rows' `kper` ids each, then their weights' bits (`[2 * n * kper]` u32). Row `j` bit for bit
+    /// what the one-row call gives row `j` alone; `[n, hidden]`. `None` when this source has no such path.
+    fn moe_routed_rows_on_device(
+        &self,
+        _x: &Tensor,
+        _sel: &Tensor,
+        _kper: usize,
         _experts: usize,
         _cfg: &InklingConfig,
     ) -> Result<Option<Tensor>> {

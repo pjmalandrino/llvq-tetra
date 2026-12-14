@@ -1,0 +1,15 @@
+
+running 10 tests
+test attn_dense_kernel_bench ... ignored, timing; run by name under the guard
+test attn_dense_timing ... ignored, timing; run by name
+test attn_r2_is_bit_exact ... ok
+test end_to_end_against_forward ... ok
+test exact_products_give_the_cpu_reference_bit_for_bit ... ok
+test non_bf16_weights_are_refused ... ok
+test stage_in_and_out_against_layers ... ok
+test stage_out_exact ... ok
+test stream_bandwidth ... ignored, timing; run by name under the guard
+test tau_is_log_scale ... ok
+
+test result: ok. 7 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 8.31s
+

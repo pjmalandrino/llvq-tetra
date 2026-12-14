@@ -475,3 +475,80 @@ fn a_huge_count_in_a_short_file_is_an_error_not_an_abort() {
 
     let _ = std::fs::remove_file(&path);
 }
+
+/// The routed experts of a rows pass hold sixteen rows of eight experts on the wide and slot paths, and eight rows
+/// on the two paths that build the union table, whose entry holds eight slots an expert: a ninth row is refused by
+/// name there, never dropped in silence.
+#[test]
+fn moe_rows_hold_sixteen_rows_on_the_wide_path_and_eight_on_the_union() {
+    use super::{moe_rows_fit, MoeRowsPath, MOE_EXPERTS_A_ROW, ROWS16, ROWS_MAX};
+    let k = MOE_EXPERTS_A_ROW;
+    for path in [MoeRowsPath::Slots, MoeRowsPath::Wide, MoeRowsPath::Union, MoeRowsPath::Shared] {
+        for t in 1..=ROWS_MAX {
+            assert!(moe_rows_fit(path, t, k).is_ok(), "{path:?} {t}");
+        }
+        assert!(moe_rows_fit(path, ROWS16 + 1, k).is_err(), "{path:?} {}", ROWS16 + 1);
+        assert!(moe_rows_fit(path, 0, k).is_err());
+    }
+    for t in ROWS_MAX + 1..=ROWS16 {
+        for path in [MoeRowsPath::Slots, MoeRowsPath::Wide] {
+            assert!(moe_rows_fit(path, t, k).is_ok(), "{path:?} {t}");
+        }
+        for path in [MoeRowsPath::Union, MoeRowsPath::Shared] {
+            assert!(moe_rows_fit(path, t, k).unwrap_err().contains("union table"), "{path:?} {t}");
+        }
+    }
+}
+
+/// A call of 1 to 8 rows runs the 8-row unit and a call of 9 to 16 the 16-row unit, whatever the pass's bound
+/// (`rows_unit` takes none): under `--rows-max 16` a pass of eight rows or fewer runs what it runs under 8.
+#[test]
+fn rows_unit_is_the_eight_row_unit_to_eight_rows() {
+    for t in 1..=ROWS_MAX {
+        assert_eq!(rows_unit(t), ROWS_MAX, "{t} rows");
+    }
+    for t in ROWS_MAX + 1..=ROWS16 {
+        assert_eq!(rows_unit(t), ROWS16, "{t} rows");
+    }
+}
+
+/// The lead kernels' group by rows: one row runs the wide kernels, two rows the group of 2, three to eight rows of
+/// eight experts the group of 4, and a call past the mask's 64 slots the wide kernels again.
+#[test]
+fn the_lead_group_follows_the_rows_and_the_mask() {
+    assert_eq!(lead_group(1, 8), None);
+    assert_eq!(lead_group(2, 8), Some(2));
+    for t in 3..=8 {
+        assert_eq!(lead_group(t, 8), Some(4), "{t} rows");
+    }
+    assert_eq!(lead_group(9, 8), None);
+    assert_eq!(lead_group(16, 4), Some(4));
+    assert_eq!(lead_group(17, 4), None);
+}
+
+/// Every site that picks a rows unit reads [`rows_unit`], and none compares the rows with a bound of its own: the
+/// attention rows (BF16, int8, folded) and the finish's log scales (`inkling/attn_dense_rows.rs`), the glue rows
+/// (`inkling/glue_rows.rs`), the int4 head (`fused_cuda/head.rs`). The CUDA half does not run on this host; the
+/// selection does, through this function, and the sources are held to it. Mutant: one site written back as
+/// `t <= ROWS_MAX` (or with the bound) turns this red.
+#[test]
+fn every_rows_unit_site_reads_rows_unit() {
+    let sites: [(&str, &str, usize, &[&str]); 3] = [
+        (
+            "inkling/attn_dense_rows.rs",
+            include_str!("../inkling/attn_dense_rows.rs"),
+            4,
+            &["t <= ROWS_MAX", "t > ROWS_MAX", "rows_max.rows()", "pass.rows_max"],
+        ),
+        // glue_rows.rs: the call's unit, and the tree glue's refusal of the 16-row unit (merged 2026-12-14).
+        ("inkling/glue_rows.rs", include_str!("../inkling/glue_rows.rs"), 2, &["t <= ROWS_MAX", "t > ROWS_MAX", "rows_max.rows()", "pass.rows_max"]),
+        ("fused_cuda/head.rs", include_str!("../fused_cuda/head.rs"), 1, &["n > crate::fused::ROWS_MAX", "n <= crate::fused::ROWS_MAX", "rows_max.rows()"]),
+    ];
+    for (name, src, want, banned) in sites {
+        let code: String = src.lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n");
+        assert_eq!(code.matches("rows_unit(").count(), want, "{name}: rows_unit( calls");
+        for b in banned {
+            assert!(!code.contains(b), "{name}: a unit picked by `{b}`, not by rows_unit");
+        }
+    }
+}

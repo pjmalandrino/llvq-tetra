@@ -29,17 +29,17 @@
 //! figure published on the legacy stream would credit the graph with what the
 //! stream change is worth. Hence legacy, fresh, fresh + graph, in one job.
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(llvq_cuda))]
 fn main() {
     eprintln!("graphbench targets NVIDIA GPUs; there is nothing to run here.");
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 fn main() -> Result<(), String> {
     linux::run()
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 mod linux {
     use llvq_cuda::gpu::{Cuda, KernelSource};
     use std::time::Instant;

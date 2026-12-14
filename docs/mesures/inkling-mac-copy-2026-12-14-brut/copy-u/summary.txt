@@ -1,0 +1,2 @@
+greedy  edit        44.22 tok/s [44.22, 44.22]  rounds 44.22
+greedy identity: 1 of 1 timed answers equal to round 0

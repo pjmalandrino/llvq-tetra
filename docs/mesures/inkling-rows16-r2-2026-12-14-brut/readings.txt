@@ -1,0 +1,22 @@
+== headline (measured, L4): eval_count / eval_duration summed over a kind's prompts, a round; midpoint of rounds 1 and 2 [range]
+   two rounds give a range, not a median of three
+   reasoning      r8   59.93 [59.92, 59.95]  r16   60.69 [60.12, 61.25]
+   code           r8   55.17 [54.87, 55.48]  r16   55.23 [55.01, 55.46]
+   chat           r8   45.27 [45.16, 45.38]  r16   45.53 [45.39, 45.68]
+   edit-ts-lru    r8   77.27 [77.22, 77.32]  r16   81.28 [81.05, 81.51]
+   edit-py-ledger r8   78.04 [78.03, 78.05]  r16   82.82 [82.49, 83.16]
+   memory used at the peak, server plain: 8.92 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server r8: 9.58 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server r16: 9.64 GiB (nvidia-smi, 250 ms)
+== keep rule: both edits x1.03 or more, no kind under x0.99, the 16-row server 26 of 26 and through the guard,
+   its peak under 14.9 GiB
+   rows 16 (r16 over r8): reasoning x1.013 [1.003, 1.022], code x1.001 [0.992, 1.011], chat x1.006 [1.005, 1.007], edit-ts-lru x1.052 [1.048, 1.056], edit-py-ledger x1.061 [1.057, 1.065]: KEEP
+== diagnostics, inkrun (measured; quoted only if the cross-check passes)
+   rows-ab r16 context 500: commit check 11 of 11 bit identical; dseq 25.22 ms (bit identical), w1 29.08 ms (bit identical), w2 35.16 ms (bit identical), w4 51.35 ms (bit identical), w8 89.35 ms (bit identical)
+   rows-ab r8 context 500: commit check 11 of 11 bit identical; dseq 25.07 ms (bit identical), w1 28.95 ms (bit identical), w2 35.01 ms (bit identical), w4 51.24 ms (bit identical), w8 88.14 ms (bit identical)
+   rows-ab context 500, r16 over r8: dseq x1.006, w1 x1.005, w2 x1.004, w4 x1.002, w8 x1.014
+   w8 kernels: 25 under r16, 25 under r8, names the same; launches the same
+   w8 kernels, largest r16 minus r8 seconds: moe_slots_wide_gu +0.09 ms, attn_rows +0.06 ms, attn-dense-products-rows-q8w +0.06 ms, glue-ring-commit +0.04 ms, glue-top8-rows +0.03 ms
+   spec held-out: gate PASSES; V(rows) 2 rows 32.21 ms (242), 3 rows 39.88 ms (68), 4 rows 48.64 ms (58), 5 rows 57.32 ms (21), 6 rows 66.23 ms (67)
+   spec edits: gate PASSES; 153 passes of the copy arm, 52 of 9 to 16 rows
+   rows per pass (passes, median verify ms): 1: 1, 55.94, 2: 19, 35.08, 3: 13, 43.83, 4: 18, 52.51, 5: 9, 61.99, 6: 39, 71.90, 7: 1, 81.78, 8: 1, 92.78, 12: 1, 133.52, 13: 9, 142.75, 14: 1, 154.13, 15: 12, 163.28, 16: 29, 171.42

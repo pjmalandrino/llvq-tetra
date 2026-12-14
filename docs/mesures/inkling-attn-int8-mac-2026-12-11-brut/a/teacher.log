@@ -1,0 +1,10 @@
+[heavy] 14:39:20 waiting for: inkling-150: attn int8 arm attnq8_only (MPS) | wrapper=41515 pgid=41517 | since 2026-12-11 14:36:27
+[heavy] 14:39:50 waiting for: inkling-150: attn int8 arm attnq8_only (MPS) | wrapper=41515 pgid=41517 | since 2026-12-11 14:36:27
+[heavy] 14:40:20 waiting for: inkling-150: attn int8 arm attnq8_only (MPS) | wrapper=41515 pgid=41517 | since 2026-12-11 14:36:27
+[heavy] 14:40:50 waiting for: inkling-150: attn int8 arm attnq8_only (MPS) | wrapper=41515 pgid=41517 | since 2026-12-11 14:36:27
+[heavy] 14:41:20 waiting for: inkling-150: attn int8 arm attnq8_only (MPS) | wrapper=41515 pgid=41517 | since 2026-12-11 14:36:27
+[heavy] 14:41:50 waiting for: inkling-150: attn int8 arm attnq8_only (MPS) | wrapper=41515 pgid=41517 | since 2026-12-11 14:36:27
+[heavy] 14:42:20 waiting for: inkling-150: attn int8 arm attnq8_only (MPS) | wrapper=41515 pgid=41517 | since 2026-12-11 14:36:27
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+{"recomputed": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], "nll": {"0": 1.615234375, "1": 2.0985589027404785, "2": 2.215076208114624, "3": 2.0471668243408203, "4": 1.8723208904266357, "5": 1.7025995254516602, "6": 1.2642767429351807, "7": 1.777175784111023, "8": 1.884460210800171, "9": 2.007553815841675}, "recorded_nll_0_7": [1.615234375, 2.0985589027404785, 2.215076208114624, 2.0471668243408203, 1.8723208904266357, 1.7025995254516602, 1.2642767429351807, 1.777175784111023], "windows_0_7_differ_from_record": [], "tokens_fingerprint_of_8": "f1acc067bf1b610c", "explore_windows": [8, 9], "device": "mps"}
+CONTROL C1 PASS: the 8 recorded teacher NLLs are reproduced exactly

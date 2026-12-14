@@ -84,3 +84,98 @@ pub use transcode::{golay70_gpu_class_table, golay70_gpu_codewords, Transcoder};
 
 #[cfg(test)]
 mod tests;
+
+/// How a rows pass of the routed experts reads its experts (`fused_cuda::FusedRuntime::moe_rows_forward`): chosen
+/// by the model's rows levers (`inkling::Levers::moe_rows_path`) and handed to the kernel runtime as an argument.
+/// Every path gives the same bits, on the host replay (`llvq-cuda/tests/ink_rows_matches_served.rs`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MoeRowsPath {
+    /// Once a slot: the served `moe_tetra_gu`, then `moe_tetra_down_rows`. The default.
+    Slots,
+    /// Each expert of the rows' union read once (`moe_union_*`).
+    Union,
+    /// Every slot in one launch a matrix kind, two output rows a warp (`moe_slots_wide`).
+    Wide,
+    /// Each union expert read and decoded once for every slot naming it (`moe_shared_wide`).
+    Shared,
+    /// The wide grid with each expert decoded once for the slots naming it, the first slot leading, found by a
+    /// ballot in the kernel (`moe_lead_wide2`, `moe_lead_wide4`, lever `--experts-lead`); a pass of one row stays
+    /// on `moe_slots_wide`.
+    Lead,
+}
+
+impl MoeRowsPath {
+    /// The kernels of the path, in launch order, the down rotation apart (`moe_rot` or `moe_rot_p1`).
+    pub fn kernels(self) -> &'static str {
+        match self {
+            MoeRowsPath::Slots => "moe_rot_rows moe_tetra_gu moe_tetra_down_rows",
+            MoeRowsPath::Union => "moe_rot_rows moe_union_build moe_union_gu moe_union_down moe_union_combine",
+            MoeRowsPath::Wide => "moe_rot_rows moe_slots_wide moe_union_combine",
+            MoeRowsPath::Shared => "moe_rot_rows moe_union_build moe_shared_wide moe_union_combine",
+            MoeRowsPath::Lead => "moe_rot_rows moe_lead_wide moe_union_combine",
+        }
+    }
+}
+
+/// The most rows one rows pass takes: [`crate::inkling::ROWS_MAX`], defined here so the kernel runtime reads it
+/// without the model module (audit S9). The kernels' own copies are checked against it where the model compiles.
+pub const ROWS_MAX: usize = 8;
+
+/// The most rows a pass of the 16-row units takes (`--rows-max 16`, `inkling::rows16`): a pass of more than
+/// [`ROWS_MAX`] rows runs them, a pass of [`ROWS_MAX`] rows or fewer the 8-row units, whatever the lever says.
+pub const ROWS16: usize = 16;
+
+/// The rows unit a call of `t` rows runs: [`ROWS_MAX`] (the 8-row unit) for 1 to 8 rows, [`ROWS16`] (the 16-row unit)
+/// for 9 to 16. The pass's bound (`--rows-max`) is not an argument: a pass of 8 rows or fewer runs under
+/// `--rows-max 16` the units it runs under `--rows-max 8`. Every site that picks a rows unit (the attention rows, int8
+/// and folded; the log scales of the finish; the glue rows; the int4 head) reads this function and nothing else,
+/// which `fused::tests::every_rows_unit_site_reads_rows_unit` checks on the sources.
+pub const fn rows_unit(t: usize) -> usize {
+    if t <= ROWS_MAX {
+        ROWS_MAX
+    } else {
+        ROWS16
+    }
+}
+
+/// Experts a row routes to, the factor of [`MOE_ROWS_MAX_SLOTS`] (Inkling 2 Mini's `num_experts_per_tok`).
+pub const MOE_EXPERTS_A_ROW: usize = 8;
+
+/// Slots a rows call of the routed experts may name: [`ROWS16`] rows of eight experts. The wide and slot paths hold
+/// any count up to it; the union paths hold [`ROWS_MAX`] rows (`moe_rows_fit`).
+pub const MOE_ROWS_MAX_SLOTS: usize = ROWS16 * MOE_EXPERTS_A_ROW;
+
+/// Slots the lead kernels take (`kernels/moe_lead.cu`, `--experts-lead`): their mask of the slots naming an expert is
+/// two ballots of 32.
+pub const LEAD_MAX_SLOTS: usize = 64;
+
+/// The group of the lead kernels a rows call of `t` rows of `k` experts runs on the lead path: 2 experts at a time at
+/// two rows (`moe_lead_wide2`), 4 above (`moe_lead_wide4`); `None` where the wide kernels run instead, a call of one
+/// row or of more slots than [`LEAD_MAX_SLOTS`]. The host side of the choice `fused_cuda::moe_rows` makes.
+pub const fn lead_group(t: usize, k: usize) -> Option<u32> {
+    if t > 1 && t * k <= LEAD_MAX_SLOTS {
+        Some(if t == 2 { 2 } else { 4 })
+    } else {
+        None
+    }
+}
+
+/// Whether a rows call of `t` rows of `k` experts fits the routed experts' kernels on `path`, else why. The union
+/// table of `moe_rows_step.cu` holds `UNION_MAX_ROWS` (8) slots an expert, so the two paths that build it (`union`,
+/// `shared`) take [`ROWS_MAX`] rows at most: a pass of more rows could name one expert from nine slots, and the
+/// table would drop the ninth. The wide and slot paths read each slot on its own and take up to
+/// [`MOE_ROWS_MAX_SLOTS`] slots.
+pub fn moe_rows_fit(path: MoeRowsPath, t: usize, k: usize) -> Result<(), String> {
+    if t == 0 || k == 0 {
+        return Err(format!("moe rows: {t} rows of {k} experts"));
+    }
+    if t * k > MOE_ROWS_MAX_SLOTS {
+        return Err(format!("moe rows: {t} rows of {k} experts, {} slots, the kernels hold {MOE_ROWS_MAX_SLOTS}", t * k));
+    }
+    if matches!(path, MoeRowsPath::Union | MoeRowsPath::Shared) && t > ROWS_MAX {
+        return Err(format!(
+            "moe rows: {t} rows on the {path:?} path, whose union table holds {ROWS_MAX} slots an expert; a pass of more rows runs the wide kernels (--spec-rows wide)"
+        ));
+    }
+    Ok(())
+}

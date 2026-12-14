@@ -121,6 +121,38 @@ pub struct LocalModel {
     pub parameter_size: Option<String>,
     #[serde(default)]
     pub bits_per_param: Option<String>,
+    /// The block drafter's weights (`mtp.safetensors`), read only by the
+    /// speculative loop (on CUDA by default, `llvq serve --speculative`). Not part of the prefix cache's key: the
+    /// drafter changes no bit of the cache.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mtp: Option<PathBuf>,
+    /// The drafter's `config.json` (the checkpoint's own, with its
+    /// `mtp_config`), beside [`Self::mtp`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mtp_config: Option<PathBuf>,
+    /// The DFlash2 drafter's weights (`model.safetensors` of
+    /// `incoai/Inkling-2-Mini-DFlash2`), read only by the speculative loop
+    /// when [`Self::drafter`] names it. Out of the prefix cache's key, as
+    /// [`Self::mtp`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dflash2: Option<PathBuf>,
+    /// DFlash2's `config.json`, beside [`Self::dflash2`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dflash2_config: Option<PathBuf>,
+    /// The drafter of the speculative loop: `head` (default, the files of
+    /// [`Self::mtp`]) or `dflash2` (the files of [`Self::dflash2`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drafter: Option<String>,
+}
+
+/// The drafter a local file names for the speculative loop, with its two
+/// files: its weights and its `config.json`.
+#[derive(Debug, Clone, PartialEq)]
+pub enum DrafterFiles {
+    /// The block drafter of the checkpoint (`mtp`, `mtp_config`).
+    Head(PathBuf, PathBuf),
+    /// DFlash2 (`dflash2`, `dflash2_config`).
+    DFlash2(PathBuf, PathBuf),
 }
 
 impl LocalModel {
@@ -155,7 +187,37 @@ impl LocalModel {
         if let Some(a) = m.attention.as_mut() {
             abs(a);
         }
+        for p in [m.mtp.as_mut(), m.mtp_config.as_mut(), m.dflash2.as_mut(), m.dflash2_config.as_mut()].into_iter().flatten() {
+            abs(p);
+        }
+        anyhow::ensure!(
+            m.mtp.is_some() == m.mtp_config.is_some(),
+            "{}: the drafter needs both \"mtp\" and \"mtp_config\"",
+            path.display()
+        );
+        anyhow::ensure!(
+            m.dflash2.is_some() == m.dflash2_config.is_some(),
+            "{}: DFlash2 needs both \"dflash2\" and \"dflash2_config\"",
+            path.display()
+        );
+        match m.drafter.as_deref() {
+            None | Some("head") => {}
+            Some("dflash2") => anyhow::ensure!(
+                m.dflash2.is_some(),
+                "{}: drafter \"dflash2\": name its files in \"dflash2\" and \"dflash2_config\"",
+                path.display()
+            ),
+            Some(o) => anyhow::bail!("{}: drafter {o:?}: head or dflash2", path.display()),
+        }
         Ok(m)
+    }
+
+    /// The drafter [`Self::drafter`] chooses, when its files are named.
+    pub fn drafter_files(&self) -> Option<DrafterFiles> {
+        match self.drafter.as_deref() {
+            Some("dflash2") => Some(DrafterFiles::DFlash2(self.dflash2.clone()?, self.dflash2_config.clone()?)),
+            _ => Some(DrafterFiles::Head(self.mtp.clone()?, self.mtp_config.clone()?)),
+        }
     }
 
     /// Whether the stack is the fused one, or why the file is refused.
@@ -195,6 +257,19 @@ impl LocalModel {
         }
         v
     }
+
+    /// The drafter's two files, when named: checked at registration, kept
+    /// out of [`Self::paths`] and so out of the prefix cache's key.
+    fn drafter_paths(&self) -> Vec<(&'static str, &Path)> {
+        let mut v = vec![];
+        if let (Some(w), Some(c)) = (&self.mtp, &self.mtp_config) {
+            v.extend([("mtp", w.as_path()), ("mtp_config", c.as_path())]);
+        }
+        if let (Some(w), Some(c)) = (&self.dflash2, &self.dflash2_config) {
+            v.extend([("dflash2", w.as_path()), ("dflash2_config", c.as_path())]);
+        }
+        v
+    }
 }
 
 /// Register the local file `path` in `store` under its name: a manifest of
@@ -204,7 +279,7 @@ impl LocalModel {
 pub fn register(store: &Store, path: &Path) -> anyhow::Result<(ModelName, Manifest)> {
     let path = std::fs::canonicalize(path).map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
     let m = LocalModel::read(&path)?;
-    for (what, p) in m.paths() {
+    for (what, p) in m.paths().into_iter().chain(m.drafter_paths()) {
         anyhow::ensure!(p.exists(), "{}: {what} {} does not exist", path.display(), p.display());
     }
     let name = ModelName::parse(&m.name).map_err(anyhow::Error::msg)?;
@@ -254,18 +329,114 @@ pub trait TurnLm {
     fn load_state(&mut self, _r: &mut dyn std::io::Read) -> anyhow::Result<()> {
         anyhow::bail!("this model does not read a cache")
     }
+    /// Whether a greedy answer goes through [`Self::decode_greedy`] instead
+    /// of one [`Self::feed`] a token. False unless the model says otherwise.
+    fn speculative(&self) -> bool {
+        false
+    }
+    /// Greedy decoding after the prompt the cache holds, several tokens a
+    /// pass, the tokens one feed a token would pick: `first` the pick after
+    /// the prompt, `text` the prompt's ids, at most `max_new` tokens, ended
+    /// before a token of `stop` (not handed). Each pass's tokens go to `sink`
+    /// before the next pass; a `false` from it ends the decoding there, and
+    /// the cache may then hold tokens past the ones taken, so the caller
+    /// rolls back. Returns whether a token of `stop` ended it. The cache
+    /// afterwards holds what one feed a token would have fed: every token
+    /// handed, but the last one when `max_new` ended it.
+    fn decode_greedy(
+        &mut self,
+        _first: u32,
+        _text: &[u32],
+        _max_new: usize,
+        _stop: &[u32],
+        _sink: &mut dyn FnMut(&[u32]) -> bool,
+    ) -> anyhow::Result<bool> {
+        anyhow::bail!("this model decodes one token a feed")
+    }
+    /// Whether an answer at a temperature above zero goes through
+    /// [`Self::decode_sampled`]. False unless the model says otherwise.
+    fn speculative_sampling(&self) -> bool {
+        false
+    }
+    /// Sampled decoding after the prompt the cache holds, several tokens a
+    /// pass: [`Self::decode_greedy`]'s contract, the tokens drawn under
+    /// `sampler` (its settings and its stream, `first` its draw after the
+    /// prompt) by speculative sampling, so they follow the distribution of one
+    /// feed and one draw a token, not its tokens.
+    fn decode_sampled(
+        &mut self,
+        _first: u32,
+        _text: &[u32],
+        _max_new: usize,
+        _stop: &[u32],
+        _sampler: &mut Sampler,
+        _sink: &mut dyn FnMut(&[u32]) -> bool,
+    ) -> anyhow::Result<bool> {
+        anyhow::bail!("this model samples one token a feed")
+    }
+}
+
+/// The block drafter of `--speculative on` beside a cache (the head or
+/// DFlash2, whichever the local file names), its context the cache's
+/// positions since it was last cut. `None`: one feed a token. The three
+/// functions below are all the server does with it outside a decoding, the
+/// same for every drafter kind.
+type DraftSlot = Option<Box<dyn llvq_llm::inkling::drafters::InkDrafter>>;
+
+/// The drafter forgets its context: its drafts get weaker, the tokens do not
+/// change (every draft is verified). A drafter that cannot is dropped.
+fn cut_drafter(slot: &mut DraftSlot) {
+    if let Some(d) = slot.as_mut() {
+        if let Err(e) = d.reset() {
+            eprintln!("llvq: the drafter could not forget its context, the answers decode one token a step: {e:#}");
+            *slot = None;
+        }
+    }
+}
+
+/// The drafter's half of a cache mark.
+fn drafter_mark(slot: &DraftSlot) -> Option<llvq_llm::inkling::draft::DrafterMark> {
+    slot.as_ref().map(|d| d.mark())
+}
+
+/// The drafter back to its half of a cache mark, or cut when it cannot go
+/// there (a mark taken before a cut, or positions DFlash2's ring overwrote).
+fn drafter_rollback(slot: &mut DraftSlot, m: &Option<llvq_llm::inkling::draft::DrafterMark>) {
+    let back = match (slot.as_mut(), m) {
+        (Some(d), Some(dm)) => d.rollback(dm).is_ok(),
+        (Some(_), None) => false,
+        (None, _) => true,
+    };
+    if !back {
+        cut_drafter(slot);
+    }
 }
 
 struct InklingLm {
     model: llvq_llm::inkling::Inkling,
     cache: llvq_llm::inkling::InklingCache,
+    drafter: DraftSlot,
+    /// Whether sampled answers decode speculatively when the drafter is there (`--speculative-sampling`).
+    sampling: bool,
+    /// Speculative sampling's levers (`--sampled-phases`, `--sampled-head-q`, `--sampled-row-p`, `--sampled-draw`): the
+    /// phases are timed and logged here, the card levers are the model's.
+    #[cfg_attr(not(llvq_cuda), allow(dead_code))]
+    sampled: llvq_llm::inkling::options::SampledCard,
+    /// The copy-only loop (`--speculative on --spec-draft copy-gate`, Metal): greedy answers through
+    /// `spec::decode_copy_stream`, with no drafter.
+    copy_only: bool,
 }
 
 impl TurnLm for InklingLm {
-    type Mark = llvq_llm::inkling::InklingMark;
+    type Mark = (llvq_llm::inkling::InklingMark, Option<llvq_llm::inkling::draft::DrafterMark>);
 
     fn feed(&mut self, ids: &[u32]) -> anyhow::Result<Tensor> {
-        // In pieces when the model is set to read a prompt so (`set_prefill_piece`), in one call otherwise.
+        // In pieces when the model is set to read a prompt so (`set_prefill_piece`), in one call otherwise; the
+        // same pieces and the same bits with the drafter's taps kept.
+        #[cfg(llvq_cuda)]
+        if let Some(d) = self.drafter.as_mut() {
+            return Ok(self.model.feed_tapped(&mut self.cache, d.as_mut(), ids)?);
+        }
         Ok(self.model.forward_pieces(ids, &mut self.cache, false)?)
     }
 
@@ -274,15 +445,19 @@ impl TurnLm for InklingLm {
     }
 
     fn mark(&self) -> Self::Mark {
-        self.cache.mark()
+        (self.cache.mark(), drafter_mark(&self.drafter))
     }
 
     fn rollback(&mut self, m: &Self::Mark) -> anyhow::Result<()> {
-        Ok(self.cache.rollback(m)?)
+        self.cache.rollback(&m.0)?;
+        // A mark taken before the drafter's context was cut (a prefix load): it starts again from here.
+        drafter_rollback(&mut self.drafter, &m.1);
+        Ok(())
     }
 
     fn reset(&mut self) {
         self.cache = self.model.new_cache();
+        cut_drafter(&mut self.drafter);
     }
 
     fn save_state(&self, w: &mut dyn std::io::Write) -> anyhow::Result<()> {
@@ -290,11 +465,138 @@ impl TurnLm for InklingLm {
     }
 
     fn load_state(&mut self, r: &mut dyn std::io::Read) -> anyhow::Result<()> {
-        // The old cache goes first, so the device never holds both.
+        // The old cache goes first, so the device never holds both. The saved state holds no drafter context: the
+        // drafter reads from here on, at positions counted from here (weaker drafts, the same tokens).
+        cut_drafter(&mut self.drafter);
         self.cache = self.model.new_cache();
         self.cache = self.model.read_cache(r)?;
         Ok(())
     }
+
+    fn speculative(&self) -> bool {
+        self.drafter.is_some() || self.copy_only
+    }
+
+    /// The copy-only loop: drafts copied from the context, verified by the Metal rows kernels.
+    #[cfg(not(llvq_cuda))]
+    fn decode_greedy(
+        &mut self,
+        first: u32,
+        text: &[u32],
+        max_new: usize,
+        stop: &[u32],
+        sink: &mut dyn FnMut(&[u32]) -> bool,
+    ) -> anyhow::Result<bool> {
+        if !self.copy_only {
+            anyhow::bail!("decode_greedy: this load runs no speculative loop");
+        }
+        let g = llvq_llm::inkling::spec::decode_copy_stream(&self.model, &mut self.cache, first, text, max_new, stop, sink)?;
+        eprintln!("llvq: {}", copy_line(&g));
+        Ok(g.stopped)
+    }
+
+    #[cfg(llvq_cuda)]
+    fn decode_greedy(
+        &mut self,
+        first: u32,
+        text: &[u32],
+        max_new: usize,
+        stop: &[u32],
+        sink: &mut dyn FnMut(&[u32]) -> bool,
+    ) -> anyhow::Result<bool> {
+        let d = self.drafter.as_mut().ok_or_else(|| anyhow::anyhow!("decode_greedy without a drafter"))?;
+        let g = self.model.decode_served_spec(&mut self.cache, d.as_mut(), first, text, max_new, stop, sink)?;
+        Ok(g.stopped)
+    }
+
+    fn speculative_sampling(&self) -> bool {
+        // `decode_sampled` is written for the CUDA model only, as `decode_greedy` is.
+        cfg!(llvq_cuda) && self.sampling && self.drafter.is_some()
+    }
+
+    #[cfg(llvq_cuda)]
+    fn decode_sampled(
+        &mut self,
+        first: u32,
+        text: &[u32],
+        max_new: usize,
+        stop: &[u32],
+        sampler: &mut Sampler,
+        sink: &mut dyn FnMut(&[u32]) -> bool,
+    ) -> anyhow::Result<bool> {
+        let d = self.drafter.as_mut().ok_or_else(|| anyhow::anyhow!("decode_sampled without a drafter"))?;
+        llvq_llm::decode::phases::enable(self.sampled.phases);
+        let g = self.model.decode_served_spec_sampled(&mut self.cache, d.as_mut(), first, text, max_new, stop, sampler, sink);
+        llvq_llm::decode::phases::enable(false);
+        let g = g?;
+        eprintln!("llvq: {}", sampled_line(&g));
+        if self.sampled.phases {
+            eprintln!("llvq: {}", llvq_llm::decode::phases::line(&g.phases, g.decode_s));
+        }
+        if self.sampled != llvq_llm::inkling::options::SampledCard::default() {
+            eprintln!("llvq: {}", sampled_rows_line(&g.row_counts));
+        }
+        Ok(g.stopped)
+    }
+}
+
+/// The server's log line of one greedy answer of the copy-only loop: what a measurement reads for its copies.
+#[cfg_attr(llvq_cuda, allow(dead_code))]
+fn copy_line(g: &llvq_llm::decode::GenOut) -> String {
+    // The mean seconds of the one-row steps and of the rows passes, read from the pass log; the rest of `decode_s` is
+    // the loop's host work between passes.
+    let mean = |rows1: bool| {
+        let v: Vec<f64> = g.pass_log.iter().filter(|p| (p.0 == 1) == rows1).map(|p| p.2).collect();
+        (v.len(), if v.is_empty() { 0.0 } else { 1e3 * v.iter().sum::<f64>() / v.len() as f64 })
+    };
+    let ((ns, ms), (nr, mr)) = (mean(true), mean(false));
+    let in_passes: f64 = g.pass_log.iter().map(|p| p.2).sum();
+    format!(
+        "copy-only: {} tokens in {} passes, {} copied passes, copies {} of {}, gate opens {}, {:.3} s; {ns} steps of {ms:.2} ms, {nr} rows passes of {mr:.2} ms, {:.3} s between passes",
+        g.tokens.len(),
+        g.passes,
+        g.copy_passes,
+        g.copy_accepted,
+        g.copy_drafted,
+        g.gate_opens,
+        g.decode_s,
+        g.decode_s - in_passes
+    )
+}
+
+/// The server's log line of one sampled answer of the plain loop: its picks, and the mean `ln p` of those after the
+/// first, the stop token left out ([`sampled_line`]'s figure for the other path).
+fn plain_sampled_line(picks: usize, lp_sum: f64, lp_n: usize, s: f64) -> String {
+    format!("plain sampling: {picks} picks, mean ln p {:.5} over {lp_n} tokens, {s:.3} s", lp_sum / lp_n.max(1) as f64)
+}
+
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
+/// The server's log line of how one sampled answer's acceptance tests were decided, under speculative sampling's
+/// levers: on the card's bounds, read because the bounds straddled the uniform, on the host.
+fn sampled_rows_line(c: &llvq_llm::decode::card::RowCounts) -> String {
+    format!(
+        "sampled rows: tests decided on the card {} accepted {} rejected, straddled {}, on the host {}; passes drawn on the card {}, on the host by name {}",
+        c.card_accept, c.card_reject, c.straddled, c.host, c.drawn, c.draw_host
+    )
+}
+
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
+/// The server's log line of one answer decoded by speculative sampling: what a card job reads for the tokens a
+/// pass, the drafts verified and kept, and the copies among them.
+fn sampled_line(g: &llvq_llm::decode::GenOut) -> String {
+    let emitted = g.tokens.len();
+    format!(
+        "speculative sampling: {emitted} tokens in {} passes ({:.3} a pass), {} drafts verified, {} accepted, copies {} of {}, mean ln p {:.5} over {} tokens, {:.3} s",
+        g.passes,
+        emitted as f64 / g.passes.max(1) as f64,
+        g.drafted,
+        g.accepted,
+        g.copy_accepted,
+        g.copy_drafted,
+        g.logp.iter().map(|&x| f64::from(x)).sum::<f64>() / g.logp.len().max(1) as f64,
+        g.logp.len(),
+        g.decode_s
+    )
 }
 
 #[allow(unused_variables, clippy::match_single_binding)]
@@ -305,7 +607,7 @@ fn make_resident(model: &mut llvq_llm::inkling::Inkling, layers: &Path, dev: &De
             let rt = llvq_llm::inkling::resident_runtime(dev, llvq_llm::inkling::DEFAULT_PREFILL_ROWS)?;
             model.make_resident(layers, rt)?;
         }
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         Device::Cuda(_) => {
             let rt = llvq_llm::inkling::resident_cuda::served_runtime(dev, &model.cfg)?;
             llvq_llm::inkling::resident_cuda::make_resident(model, layers, rt)?;
@@ -362,63 +664,80 @@ fn long_prompt(backend: Backend, fused: bool) -> LongPrompt {
     }
 }
 
-/// What `llvq serve --attn-window` sets: whether the sliding layers of Inkling
-/// 2 score every key their slot holds (`full`, the default and what is
-/// served) or only the keys their window sees (`narrow`,
-/// `layers::set_window_scores`). The arm is class B: its logits differ, its
-/// greedy tokens and its perplexity band held on Metal under the fused stack
-/// (`docs/mesures/inkling-mac-fenetre-2026-11-27.txt`), and it has been read
-/// nowhere else.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum AttnWindow {
-    #[default]
-    Full,
-    Narrow,
-}
+// The Inkling 2 options of `llvq serve` live in `llvq_llm::inkling::options`, with `inkrun`'s: one value,
+// `InkOptions`, built once by `InkOptions::of` and carried to every load (`engine::DeviceLoader`), every default
+// stated once in `options::defaults`. What follows names them for this crate, with the build as `Backend`.
+pub use llvq_llm::inkling::options::{
+    parse_attn_q8, parse_attn_window, parse_device_pick, parse_experts_lead, parse_fold_packs, parse_fused_commit, parse_p1, parse_rows_max, parse_spec_rows, parse_spec_rule, parse_speculative,
+    parse_speculative_sampling, spec_line, spec_options_without_loop, Asked, AttnWindow, Door, InkOptions, Resolved,
+    ATTN_Q8_SERVED_ON_CUDA, SPECULATIVE_SERVED_ON_CUDA,
+};
 
-impl AttnWindow {
-    pub fn label(self) -> &'static str {
+impl Backend {
+    /// This backend as `llvq_llm::inkling::options` names the build.
+    pub fn build(self) -> llvq_llm::inkling::options::Build {
+        use llvq_llm::inkling::options::Build;
         match self {
-            AttnWindow::Full => "full",
-            AttnWindow::Narrow => "narrow",
+            Backend::Cuda => Build::Cuda,
+            Backend::Metal => Build::Metal,
+            Backend::Cpu => Build::Cpu,
         }
     }
 }
 
-/// `full` or `narrow`; any other value refused by name.
-pub fn parse_attn_window(v: &str) -> Result<AttnWindow, String> {
-    match v {
-        "full" => Ok(AttnWindow::Full),
-        "narrow" => Ok(AttnWindow::Narrow),
-        o => Err(format!("--attn-window {o:?}: full or narrow")),
+/// [`InkOptions::speculative_for`] of a process asked `asked`.
+pub fn speculative_for(asked: Option<bool>, backend: Backend, fused: bool, drafter: bool) -> Result<(bool, Option<String>), String> {
+    InkOptions { speculative: asked, ..InkOptions::default() }.speculative_for(backend.build(), fused, drafter)
+}
+
+/// [`InkOptions::attn_q8_for`] at the server's door, of a process asked `asked`.
+pub fn attn_q8_for(asked: Option<bool>, backend: Backend, fused: bool) -> Result<bool, String> {
+    InkOptions { attn_q8: asked, ..InkOptions::default() }.attn_q8_for(Door::Serve, backend.build(), fused)
+}
+
+/// [`InkOptions::p1_for`] of a process asked `mask`.
+pub fn p1_for(mask: u32, backend: Backend, fused: bool) -> Result<u32, String> {
+    InkOptions { p1: mask, ..InkOptions::default() }.p1_for(backend.build(), fused)
+}
+
+/// The settings of a load that change the state it computes, beyond its
+/// files and its stack: what the prefix cache's key names besides them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ServeForm {
+    pub window: AttnWindow,
+    /// The int8 g64 attention ([`InkOptions::attn_q8_for`]).
+    pub attn_q8: bool,
+    /// The phase 1 mask ([`InkOptions::p1_for`]).
+    pub p1: u32,
+    /// The int8 attention four weight rows a warp ([`InkOptions::attn_quad_for`]): kernels only, the same bits, so
+    /// the prefix key does not name it.
+    pub attn_quad: bool,
+    /// Each routed expert decoded once for the slots naming it ([`InkOptions::experts_lead_for`]). The same bits,
+    /// so the prefix key does not name it.
+    pub experts_lead: bool,
+}
+
+impl ServeForm {
+    /// The form a load on `backend` and its stack serves under `ink`;
+    /// refused by name when an option asks what the load cannot run.
+    fn of(ink: &InkOptions, backend: Backend, fused: bool) -> anyhow::Result<Self> {
+        let r = ink.resolve(Door::Serve, backend.build(), fused).map_err(anyhow::Error::msg)?;
+        Ok(ServeForm { window: r.window, attn_q8: r.attn_q8, p1: r.p1, attn_quad: r.attn_quad, experts_lead: r.experts_lead })
+    }
+
+    /// The attention form as the prefix key names it.
+    pub fn attn_weights(&self) -> &'static str {
+        if self.attn_q8 {
+            "int8g64"
+        } else {
+            crate::prefix::BF16_ATTN
+        }
     }
 }
 
-static ATTN_WINDOW: std::sync::OnceLock<AttnWindow> = std::sync::OnceLock::new();
-
-/// Set the arm of this process, once, before any model loads.
-pub fn set_attn_window(a: AttnWindow) {
-    let _ = ATTN_WINDOW.set(a);
-}
-
-/// The arm of this process: the one [`set_attn_window`] set, or `full`.
-pub fn attn_window() -> AttnWindow {
-    ATTN_WINDOW.get().copied().unwrap_or_default()
-}
-
-/// Whether a load on `backend` and its stack turns the window scores on:
-/// `narrow` on Metal under the fused stack, the only place the arm was read;
-/// refused by name on every other load. `full` never turns them on.
+/// [`InkOptions::window_scores_for`] of the arm `a`.
 fn window_scores_for(a: AttnWindow, backend: Backend, fused: bool) -> anyhow::Result<bool> {
-    match (a, backend, fused) {
-        (AttnWindow::Full, _, _) => Ok(false),
-        (AttnWindow::Narrow, Backend::Metal, true) => Ok(true),
-        (AttnWindow::Narrow, _, _) => anyhow::bail!(
-            "--attn-window narrow: the window scores have been read on Metal under the fused stack only, and this load is {}, stack {}",
-            backend.label(),
-            stack_name(backend, fused)
-        ),
-    }
+    InkOptions { window: a, ..InkOptions::default() }.window_scores_for(backend.build(), fused).map_err(anyhow::Error::msg)
 }
 
 /// A model of another family than Inkling 2 (a Qwen3 of the store) under the
@@ -435,11 +754,7 @@ pub fn window_off_inkling(a: AttnWindow, name: &ModelName, family: &str) -> anyh
 /// The stack a model loaded on `backend` runs, as the prefix cache's key and
 /// the load's lines name it.
 fn stack_name(backend: Backend, fused: bool) -> &'static str {
-    match (backend, fused) {
-        (Backend::Cpu, _) => "cpu",
-        (_, true) => "fused",
-        (_, false) => "candle",
-    }
+    llvq_llm::inkling::options::stack_name(backend.build(), fused)
 }
 
 /// The model on the CPU: `experts_cpu::load_served`, the load `inkcpu`
@@ -475,7 +790,7 @@ fn load_model_cpu(l: &LocalModel) -> anyhow::Result<(llvq_llm::inkling::Inkling,
     Ok((model, lines))
 }
 
-fn load_model(l: &LocalModel, dev: &Device) -> anyhow::Result<(llvq_llm::inkling::Inkling, Vec<String>)> {
+fn load_model(l: &LocalModel, dev: &Device, form: ServeForm) -> anyhow::Result<(llvq_llm::inkling::Inkling, Vec<String>)> {
     use llvq_llm::inkling::{tables, Inkling, LoadOptions};
     if dev.is_cpu() {
         return load_model_cpu(l);
@@ -497,6 +812,22 @@ fn load_model(l: &LocalModel, dev: &Device) -> anyhow::Result<(llvq_llm::inkling
         _ => Inkling::load_with(&l.config, &l.checkpoint, dev, &LoadOptions { int4_head: None, attention })?,
     };
     lines.extend(model.coded_attention());
+    if form.attn_q8 {
+        // Where `inkrun --attn-q8 on` builds it: after the dense load, before the experts go resident.
+        let (digest, q) = model.set_attention_q8(llvq_llm::inkling::attn_q8::Q8Mode::On)?;
+        lines.push(format!(
+            "attention: int8 g64 (--attn-q8 on, class B), {} matrices, {:.3} GB on the device, the BF16 rows dropped, decoded sha256 {}",
+            q.matrices,
+            q.bytes as f64 / 1e9,
+            &digest[..16]
+        ));
+    } else if !dev.is_cpu() {
+        lines.push("attention: BF16".into());
+    }
+    if form.attn_quad {
+        model.set_attention_quad(true);
+        lines.push("attention kernels: four weight rows a warp (--attn-quad on), the bits of today's int8 kernels".into());
+    }
     // Refused by name before any upload: a layer given twice or nowhere.
     lines.extend(model.set_expert_files(l.layers.as_deref(), l.native.as_deref(), l.int4.as_deref())?);
     if let Some(layers) = &l.layers {
@@ -507,6 +838,14 @@ fn load_model(l: &LocalModel, dev: &Device) -> anyhow::Result<(llvq_llm::inkling
         model.set_routing_on_device(true);
         model.set_moe_act(true);
         model.set_moe_four_launches(true);
+    }
+    if form.experts_lead {
+        model.set_experts_lead(true);
+        lines.push("experts: lead (--experts-lead on), each routed expert decoded once for the slots naming it, the same bits".into());
+    }
+    if form.p1 != 0 {
+        model.set_phase1(form.p1)?;
+        lines.push(format!("phase 1: levers {} (--p1), each meant to keep every bit", llvq_llm::inkling::p1::name(form.p1)));
     }
     if let Some(d) = &l.tables {
         if fused {
@@ -536,7 +875,7 @@ fn load_model(l: &LocalModel, dev: &Device) -> anyhow::Result<(llvq_llm::inkling
         model.set_prefill_piece(PROMPT_PIECE);
         model.set_attn_chunk(SCORE_ROWS);
         model.set_kv_window(Some(KV_SLACK));
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         if long == LongPrompt::BiasOnCard {
             llvq_llm::inkling::attn_bias::set_on_device(Some(dev))?;
         }
@@ -558,6 +897,81 @@ fn load_model(l: &LocalModel, dev: &Device) -> anyhow::Result<(llvq_llm::inkling
     model.take_launches();
     dev.synchronize()?;
     Ok((model, lines))
+}
+
+/// What the load line of the speculative loop says of sampled answers.
+#[cfg(llvq_cuda)]
+fn sampled_words(ink: &InkOptions) -> &'static str {
+    if ink.sampling_on() {
+        " and for sampled answers (speculative sampling)"
+    } else {
+        ", sampled answers one token a step (--speculative-sampling off)"
+    }
+}
+
+/// The drafter of `--speculative on` the local file chooses, with the rows
+/// units compiled: nothing compiles inside the first answer. The head on its
+/// fused path; DFlash2 on its candle path.
+#[cfg(llvq_cuda)]
+fn load_drafter(
+    l: &LocalModel,
+    model: &llvq_llm::inkling::Inkling,
+    dev: &Device,
+    ink: &InkOptions,
+    lines: &mut Vec<String>,
+) -> anyhow::Result<Box<dyn llvq_llm::inkling::drafters::InkDrafter>> {
+    use llvq_llm::inkling::dflash2::{DFlash2, DFlash2Config};
+    use llvq_llm::inkling::draft::{DraftConfig, DraftLever, Drafter};
+    use llvq_llm::inkling::drafters::InkDrafter as _;
+    let Some(files) = l.drafter_files() else {
+        anyhow::bail!("--speculative on: name the drafter's files in \"mtp\" and \"mtp_config\" of the local file");
+    };
+    let spec = ink.spec(Door::Serve);
+    if let Some(why) = model.rows_refusal() {
+        anyhow::bail!("--speculative on: the rows step refuses this model: {why}");
+    }
+    let (w, c) = match files {
+        DrafterFiles::Head(w, c) => (w, c),
+        DrafterFiles::DFlash2(w, c) => {
+            let d = DFlash2::load(&w, DFlash2Config::from_config(&c)?, dev, DType::BF16)?;
+            d.check_target(model.cfg.hidden_size, model.cfg.unpadded_vocab_size)?;
+            model.set_served_spec(spec);
+            model.warm_rows()?;
+            lines.push(format!(
+                "speculative: on for greedy answers{}, drafter dflash2 {:.3} GB in BF16 on the candle path, {}",
+                sampled_words(ink),
+                d.weight_bytes() as f64 / 1e9,
+                spec_line(&spec, llvq_llm::inkling::Inkling::served_spec_sources().name())
+            ));
+            return Ok(Box::new(d));
+        }
+    };
+    anyhow::ensure!(
+        model.head_raw().is_some(),
+        "--speculative on: the fused drafter picks through the int4 head, and this local file names no \"tables\""
+    );
+    let mut d = Drafter::load(&w, DraftConfig::from_config(&c)?, dev, DType::BF16)?;
+    d.set_lever(DraftLever::Fused)?;
+    model.set_served_spec(spec);
+    model.warm_rows()?;
+    lines.push(format!(
+        "speculative: on for greedy answers{}, drafter {:.3} GB in BF16 on the fused path, {}",
+        sampled_words(ink),
+        d.weight_bytes() as f64 / 1e9,
+        spec_line(&spec, llvq_llm::inkling::Inkling::served_spec_sources().name())
+    ));
+    Ok(Box::new(d))
+}
+
+#[cfg(not(llvq_cuda))]
+fn load_drafter(
+    _l: &LocalModel,
+    _model: &llvq_llm::inkling::Inkling,
+    _dev: &Device,
+    _ink: &InkOptions,
+    _lines: &mut Vec<String>,
+) -> anyhow::Result<Box<dyn llvq_llm::inkling::drafters::InkDrafter>> {
+    anyhow::bail!("--speculative on: the rows step runs on CUDA only")
 }
 
 /// What identifies the files a local model loads, for the prefix cache's key:
@@ -614,7 +1028,7 @@ fn prefix_cache(
     backend: Backend,
     fused: bool,
     long: LongPrompt,
-    window: AttnWindow,
+    form: ServeForm,
 ) -> anyhow::Result<Option<crate::prefix::PrefixCache>> {
     let o = crate::prefix::options();
     let on = o.enabled.unwrap_or(prefix_on_by_default(backend));
@@ -639,14 +1053,15 @@ fn prefix_cache(
         backend,
         fused,
         long,
-        window,
+        form,
     );
     Ok(Some(crate::prefix::PrefixCache::new(store.root().join("prefix"), o.max_bytes, key)))
 }
 
 /// The key of a prefix file: the model's files, the build, and every setting
 /// that changes a bit of the state. A file is loaded only under the backend
-/// and the stack that wrote it, and under the arm of `--attn-window` that wrote it.
+/// and the stack that wrote it, and under the arm of `--attn-window`, the
+/// attention form of `--attn-q8` and the levers of `--p1` that wrote it.
 fn prefix_key(
     model_sha256: String,
     files_sha256: String,
@@ -654,7 +1069,7 @@ fn prefix_key(
     backend: Backend,
     fused: bool,
     long: LongPrompt,
-    window: AttnWindow,
+    form: ServeForm,
 ) -> crate::prefix::Key {
     crate::prefix::Key {
         format: crate::prefix::FORMAT,
@@ -668,12 +1083,47 @@ fn prefix_key(
         score_rows: SCORE_ROWS,
         kv_slack: KV_SLACK,
         bias: if long == LongPrompt::BiasOnCard { "card" } else { "host" }.into(),
-        attn_window: window.label().into(),
+        attn_window: form.window.label().into(),
+        attn_weights: form.attn_weights().into(),
+        phase1: llvq_llm::inkling::p1::name(form.p1),
+        // The server runs the chain order only (`options::TREE_NOT_SERVED`); the field reads keys written before.
+        glue_sums: crate::prefix::CHAIN_GLUE.into(),
     }
 }
 
+/// Measurement only (`src/bin/inkverify.rs`): the model a local file names,
+/// loaded as [`load_local`] loads it (the served door, the device, the stack
+/// and its long-prompt settings), with its template and the load's lines.
+/// The server never calls it. Its options are those of a server given none
+/// ([`measurement_options`]); the first line is their resolved form.
+pub fn load_for_measurement(path: &Path) -> anyhow::Result<(llvq_llm::inkling::Inkling, Device, InkChat, Vec<String>)> {
+    llvq_llm::served::check_door("the measured model", |v| std::env::var(v).ok()).map_err(anyhow::Error::msg)?;
+    let local = LocalModel::read(path)?;
+    let dev = match Backend::of_build() {
+        Backend::Cuda => Device::new_cuda(0)?,
+        Backend::Metal => llvq_llm::inkling::new_metal_device()?,
+        Backend::Cpu => Device::Cpu,
+    };
+    let tok = llvq_llm::tokenizers::Tokenizer::from_file(&local.tokenizer)
+        .map_err(|e| anyhow::anyhow!("{}: {e}", local.tokenizer.display()))?;
+    let chat = InkChat::new(tok)?;
+    let backend = Backend::of_build();
+    let fused = !dev.is_cpu() && local.fused().map_err(anyhow::Error::msg)?;
+    let ink = measurement_options(backend)?;
+    let resolved = ink.resolve(Door::Serve, backend.build(), fused).map_err(anyhow::Error::msg)?;
+    let (model, mut lines) = load_model(&local, &dev, ServeForm::of(&ink, backend, fused)?)?;
+    lines.insert(0, resolved.line());
+    Ok((model, dev, chat, lines))
+}
+
+/// The options of the measurement door (`inkspec`, `inkverify`): those of
+/// `llvq serve` given none, by the server's own function.
+pub fn measurement_options(backend: Backend) -> anyhow::Result<InkOptions> {
+    InkOptions::of(&Asked::default(), backend.build()).map_err(anyhow::Error::msg)
+}
+
 /// Load the model a local file names, on this build's device.
-pub fn load_local(name: &ModelName, path: &Path, store: &Store) -> anyhow::Result<InkEngine> {
+pub fn load_local(name: &ModelName, path: &Path, store: &Store, ink: &InkOptions) -> anyhow::Result<InkEngine> {
     // The served door the Qwen3 engine keeps with its config: the expert
     // kernels read `LLVQ_KERNEL_DIR`, `LLVQ_TILE_BLOCKS` and `LLVQ_PREFILL` on
     // CUDA and `LLVQ_METAL_KERNEL` on Metal, which would change the served
@@ -711,12 +1161,59 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store) -> anyhow::Resul
         ),
     }];
     let fused = !dev.is_cpu() && local.fused().map_err(anyhow::Error::msg)?;
-    let window = attn_window();
     // Refused before a weight is read; turned on only once the model is loaded.
-    let narrow = window_scores_for(window, backend, fused)?;
-    let prefix = prefix_cache(store, path, &local, backend, fused, long_prompt(backend, fused), window)?;
-    let (model, mut lines) = load_model(&local, &dev)?;
+    let form = ServeForm::of(ink, backend, fused)?;
+    // The resolved form, from the one value: what this load runs where its drafter loads.
+    first.push(ink.resolve(Door::Serve, backend.build(), fused).map_err(anyhow::Error::msg)?.line());
+    let narrow = window_scores_for(form.window, backend, fused)?;
+    let prefix = prefix_cache(store, path, &local, backend, fused, long_prompt(backend, fused), form)?;
+    let asked = ink.speculative;
+    let (spec, fallback) = ink.speculative_for(backend.build(), fused, local.drafter_files().is_some()).map_err(anyhow::Error::msg)?;
+    let (model, mut lines) = load_model(&local, &dev, form)?;
     first.append(&mut lines);
+    crate::vram::after_load(&dev, &name.to_string(), &mut first)?;
+    let mut plain_why = fallback.clone().unwrap_or_else(|| "the speculative loop is off on this load".into());
+    first.extend(fallback);
+    let copy_only = spec && ink.spec_draft.is_some();
+    if copy_only {
+        llvq_llm::inkling::spec::copy_only_levers()?;
+        first.push(
+            "speculative: on for greedy answers, copy-only (copy-gate): drafts copied from the context, no drafter, \
+             verified by the rows kernels (wide attention rows, MoE r2); sampled answers one token a step"
+                .into(),
+        );
+    }
+    let drafter = match (spec, asked) {
+        _ if copy_only => None,
+        (true, Some(true)) => Some(load_drafter(&local, &model, &dev, ink, &mut first)?),
+        // The default: a drafter the load refuses leaves the plain loop, named in the log.
+        (true, _) => match load_drafter(&local, &model, &dev, ink, &mut first) {
+            Ok(d) => Some(d),
+            Err(e) => {
+                plain_why = format!("speculative: off, the plain loop, although it is the default on CUDA: {e:#}");
+                first.push(plain_why.clone());
+                None
+            }
+        },
+        (false, _) => None,
+    };
+    if drafter.is_none() && !copy_only {
+        spec_options_without_loop(&ink.spec_asked(), &plain_why).map_err(anyhow::Error::msg)?;
+    }
+    let sampled = ink.sampled();
+    if drafter.is_some() && sampled != llvq_llm::inkling::options::SampledCard::default() {
+        model.set_sampled_card(sampled.head_q, sampled.row_p, sampled.draw)?;
+        // The process's sampled prices: the table named, else the target's (`CostTable::inkling` on CUDA).
+        llvq_llm::decode::auto::set_sampled_costs(sampled.cost_table());
+        first.push(format!(
+            "speculative sampling: phases {}, head q on the {}, rows p on the {}, draws on the {}, costs {}",
+            if sampled.phases { "timed" } else { "untimed" },
+            sampled.head_q.name(),
+            sampled.row_p.name(),
+            sampled.draw.name(),
+            if sampled.costs.is_some() { "as named" } else { "the card's table" }
+        ));
+    }
     if narrow {
         llvq_llm::inkling::layers::set_window_scores(true);
         first.push("attention: the sliding layers score the keys of their window only (--attn-window narrow, class B)".into());
@@ -734,7 +1231,7 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store) -> anyhow::Resul
     for l in &lines {
         eprintln!("llvq: {name}: {l}");
     }
-    let lm = InklingLm { cache: model.new_cache(), model };
+    let lm = InklingLm { cache: model.new_cache(), model, drafter, sampling: ink.sampling_on(), sampled, copy_only };
     let config = path.file_name().map(|f| f.to_string_lossy().into_owned());
     Ok(InkEngine::with_prefix(lm, chat, local.context.unwrap_or(DEFAULT_CONTEXT), backend.label(), config, prefix))
 }
@@ -942,11 +1439,21 @@ fn effort(e: Option<&str>, think: bool) -> Json {
 
 /// The first maximum at temperature zero, the sampler's draw above it.
 fn pick(logits: &Tensor, sampler: &mut Sampler) -> anyhow::Result<u32> {
+    Ok(pick_logp(logits, sampler)?.0)
+}
+
+/// [`pick`], and above temperature zero the drawn token's `ln p` under the distribution it was drawn from: the
+/// sampler's own weights ([`Sampler::weights`] then [`Sampler::draw`], what [`Sampler::pick`] does), so the token
+/// and the stream are [`pick`]'s.
+fn pick_logp(logits: &Tensor, sampler: &mut Sampler) -> anyhow::Result<(u32, Option<f64>)> {
     let row = host_row(logits)?;
     #[cfg(test)]
     tests::PICKED.with(|p| p.borrow_mut().push(row.to_vec1::<f32>().expect("a host row").iter().map(|x| x.to_bits()).collect()));
     if sampler.temp > 0.0 {
-        return sampler.pick(&row);
+        sampler.check()?;
+        let p = llvq_llm::decode::sample::Dist::of(sampler, &row.to_vec1::<f32>()?)?;
+        let x = p.draw(sampler);
+        return Ok((x, Some(p.p(x).ln())));
     }
     let v = row.to_vec1::<f32>()?;
     let (mut best, mut at) = (f32::NEG_INFINITY, 0usize);
@@ -957,7 +1464,7 @@ fn pick(logits: &Tensor, sampler: &mut Sampler) -> anyhow::Result<u32> {
         }
     }
     anyhow::ensure!(best.is_finite(), "logits without a finite maximum");
-    Ok(at as u32)
+    Ok((at as u32, None))
 }
 
 /// How a turn ended.
@@ -1198,32 +1705,103 @@ impl<M: TurnLm> Worker<M> {
         let mut parser = TurnParser::new(&self.chat);
         let mut out = Out { stops: &o.stop, text: String::new(), sent: 0, clean: 0 };
         let mut said: Vec<u32> = Vec::new();
-        let end = loop {
-            let next = pick(&logits, &mut sampler)?;
+        // One picked token through the parser and out to the client: how the turn ends there, or `None` to go on.
+        // Both decoding paths hand every token to it, in order.
+        let mut take = |next: u32| -> Option<End> {
             let deltas = match parser.push_ids(&[next]) {
                 Ok(d) => d,
                 Err(e) => {
                     eprintln!("llvq: the model's turn broke the template's format, the answer ends there: {e:#}");
-                    break End::Refused;
+                    return Some(End::Refused);
                 }
             };
             if next == end_sampling {
-                break End::Turn;
+                return Some(End::Turn);
             }
             said.push(next);
             match out.deltas(deltas, send) {
-                None => break End::Gone,
-                Some(true) => break End::Stop,
+                None => return Some(End::Gone),
+                Some(true) => return Some(End::Stop),
                 // Nothing to send is not nobody to send to: a call's body
                 // streams nothing until its `<|end_message|>`, so no send can
                 // fail while it is written, and the channel is asked.
-                Some(false) if job.events.is_closed() => break End::Gone,
+                Some(false) if job.events.is_closed() => return Some(End::Gone),
                 Some(false) => {}
             }
             if said.len() >= max_new {
-                break End::Length;
+                return Some(End::Length);
             }
-            logits = self.lm.feed(&[next])?;
+            None
+        };
+        // Speculative sampling for a temperature above zero, unless its settings are refused by name: the plain loop
+        // then, with one line in the log.
+        let sampled_spec = temp > 0.0
+            && self.lm.speculative_sampling()
+            && match llvq_llm::decode::sample::refusal(&sampler) {
+                None => true,
+                Some(why) => {
+                    eprintln!("llvq: speculative sampling refuses this request, one token a step: {why}");
+                    false
+                }
+            };
+        let end = if sampled_spec {
+            // Several tokens a pass, each drawn so that the answer follows the plain loop's distribution.
+            let first = pick(&logits, &mut sampler)?;
+            let mut end = None;
+            let stopped = self.lm.decode_sampled(first, &r.ids, max_new, &[end_sampling], &mut sampler, &mut |ids: &[u32]| {
+                for &t in ids {
+                    end = take(t);
+                    if end.is_some() {
+                        return false;
+                    }
+                }
+                true
+            })?;
+            match end {
+                Some(e) => e,
+                None if stopped => take(end_sampling).unwrap_or(End::Refused),
+                None => anyhow::bail!("the speculative sampling ended with no stop token and under max_new"),
+            }
+        } else if temp == 0.0 && self.lm.speculative() {
+            // Several tokens a pass, each verified: the tokens of the loop below, handed as each pass ends. The
+            // model stops before `end_sampling` without handing it, so it goes to `take` after.
+            let first = pick(&logits, &mut sampler)?;
+            let mut end = None;
+            let stopped = self.lm.decode_greedy(first, &r.ids, max_new, &[end_sampling], &mut |ids: &[u32]| {
+                for &t in ids {
+                    end = take(t);
+                    if end.is_some() {
+                        return false;
+                    }
+                }
+                true
+            })?;
+            match end {
+                Some(e) => e,
+                None if stopped => take(end_sampling).unwrap_or(End::Refused),
+                None => anyhow::bail!("the speculative decoding ended with no stop token and under max_new"),
+            }
+        } else {
+            // Above temperature zero, `ln p` of every token after the first but the stop token, as the sampled
+            // decoding of the engine counts it (`GenOut::logp`): the server's log line a card job reads.
+            let (mut lp_sum, mut lp_n, mut picks) = (0.0f64, 0usize, 0usize);
+            let t_loop = Instant::now();
+            let end = loop {
+                let (next, lp) = pick_logp(&logits, &mut sampler)?;
+                picks += 1;
+                if let Some(l) = lp.filter(|_| picks > 1 && next != end_sampling) {
+                    lp_sum += l;
+                    lp_n += 1;
+                }
+                if let Some(e) = take(next) {
+                    break e;
+                }
+                logits = self.lm.feed(&[next])?;
+            };
+            if temp > 0.0 {
+                eprintln!("llvq: {}", plain_sampled_line(picks, lp_sum, lp_n, t_loop.elapsed().as_secs_f64()));
+            }
+            end
         };
         if end == End::Gone {
             self.drop_answer()?;
@@ -1719,7 +2297,7 @@ mod tests {
 
     #[test]
     fn a_prefix_key_names_the_backend_and_the_stack_that_wrote_it() {
-        let key = |b: Backend, fused: bool| prefix_key("m".into(), "f".into(), "x".into(), b, fused, long_prompt(b, fused), AttnWindow::Full);
+        let key = |b: Backend, fused: bool| prefix_key("m".into(), "f".into(), "x".into(), b, fused, long_prompt(b, fused), ServeForm::default());
         let cpu = key(Backend::Cpu, false);
         assert_eq!((cpu.backend.as_str(), cpu.stack.as_str(), cpu.bias.as_str()), ("cpu", "cpu", "host"));
         assert_eq!(cpu.prompt_piece, llvq_llm::inkling::experts_cpu::PROMPT_PIECE);
@@ -1742,7 +2320,7 @@ mod tests {
 
     #[test]
     fn a_prefix_key_names_the_attention_window_that_wrote_it() {
-        let key = |w: AttnWindow| prefix_key("m".into(), "f".into(), "x".into(), Backend::Metal, true, LongPrompt::BiasOnHost, w);
+        let key = |w: AttnWindow| prefix_key("m".into(), "f".into(), "x".into(), Backend::Metal, true, LongPrompt::BiasOnHost, ServeForm { window: w, ..ServeForm::default() });
         let (full, narrow) = (key(AttnWindow::Full), key(AttnWindow::Narrow));
         assert_eq!((full.attn_window.as_str(), narrow.attn_window.as_str()), ("full", "narrow"));
         // A file of one arm is never found, nor verified, under the other.
@@ -1753,7 +2331,213 @@ mod tests {
         // The default arm's key writes no field: the bytes of the key before the switch.
         assert!(!serde_json::to_string(&full).unwrap().contains("attn_window"));
         assert_eq!(AttnWindow::default(), AttnWindow::Full);
-        assert_eq!(attn_window(), AttnWindow::Full, "no test sets the arm: unset reads full");
+        assert_eq!(InkOptions::default().window, AttnWindow::Full, "nothing given reads full");
+    }
+
+    #[test]
+    fn a_prefix_key_names_the_attention_form_that_wrote_it() {
+        let key = |attn_q8: bool, p1: u32| {
+            let form = ServeForm { attn_q8, p1, ..ServeForm::default() };
+            prefix_key("m".into(), "f".into(), "x".into(), Backend::Cuda, true, LongPrompt::BiasOnCard, form)
+        };
+        let (bf16, int8) = (key(false, 0), key(true, 0));
+        assert_eq!((bf16.attn_weights.as_str(), int8.attn_weights.as_str()), ("bf16", "int8g64"));
+        // A state computed under one attention form is never found, nor verified, under the other.
+        assert_ne!(bf16, int8);
+        assert_ne!(bf16.id(), int8.id());
+        let d = bf16.differing(&int8);
+        assert!(d.len() == 1 && d[0].starts_with("attn_weights "), "{d:?}");
+        // The phase 1 levers too, though each is meant to keep every bit.
+        let five = key(false, llvq_llm::inkling::p1::FIVE);
+        assert_eq!(five.phase1, "five");
+        let d = bf16.differing(&five);
+        assert!(d.len() == 1 && d[0].starts_with("phase1 "), "{d:?}");
+        assert_ne!(key(true, llvq_llm::inkling::p1::FIVE).id(), int8.id());
+        // BF16 and no lever write no field: the bytes of the key before the options.
+        let j = serde_json::to_string(&bf16).unwrap();
+        assert!(!j.contains("attn_weights") && !j.contains("phase1") && !j.contains("glue_sums"), "{j}");
+        // The server writes the chain order, the field a key of the tree order carried before it was refused.
+        assert_eq!(bf16.glue_sums, crate::prefix::CHAIN_GLUE);
+    }
+
+    #[test]
+    fn the_attention_form_and_phase1_parse_or_are_refused_by_name() {
+        assert_eq!(parse_attn_q8("on"), Ok(true));
+        assert_eq!(parse_attn_q8("off"), Ok(false));
+        for bad in ["", "On", "int8", "bf16", "both"] {
+            let e = parse_attn_q8(bad).unwrap_err();
+            assert!(e.contains("--attn-q8"), "{bad}: {e}");
+        }
+        assert_eq!(parse_p1("none"), Ok(0));
+        assert_eq!(parse_p1("five"), Ok(llvq_llm::inkling::p1::FIVE));
+        // The server serves the measured set only: single levers and the bench's aliases are refused.
+        for bad in ["", "base", "gate1", "gate1+top8", "all", "Five"] {
+            let e = parse_p1(bad).unwrap_err();
+            assert!(e.contains("--p1"), "{bad}: {e}");
+        }
+        assert_eq!(InkOptions::default().attn_q8, None, "nothing given reads not asked");
+        assert_eq!(InkOptions::default().p1, 0);
+    }
+
+    /// The three options of the speculative loop parse by name or are refused by name; unset, the load runs the
+    /// served form; the load's line names every choice, the rule with all eight of its knobs.
+    #[test]
+    fn the_speculative_options_parse_and_name_the_form() {
+        use llvq_llm::inkling::{ServedSpec, SpecRows, SpecRule};
+        assert_eq!(parse_spec_rows("wide"), Ok(SpecRows::Wide));
+        assert_eq!(parse_spec_rows("shared"), Ok(SpecRows::Shared));
+        assert_eq!(parse_device_pick("on"), Ok(true));
+        assert_eq!(parse_device_pick("off"), Ok(false));
+        assert_eq!(parse_spec_rule("tuned"), Ok(SpecRule::Tuned));
+        assert_eq!(parse_spec_rule("steady"), Ok(SpecRule::Steady));
+        for bad in ["", "slot", "union", "both", "Wide", "on"] {
+            assert!(parse_spec_rows(bad).unwrap_err().contains("--spec-rows"), "{bad}");
+        }
+        for bad in ["", "On", "device", "host"] {
+            assert!(parse_device_pick(bad).unwrap_err().contains("--device-pick"), "{bad}");
+        }
+        for bad in ["", "TUNED", "auto", "5,0.8,0,0,8,0"] {
+            assert!(parse_spec_rule(bad).unwrap_err().contains("--spec-rule"), "{bad}");
+        }
+        assert_eq!(InkOptions::default().spec(Door::Serve), ServedSpec::SERVED, "nothing given reads the served form");
+        let old = ServedSpec { rows: SpecRows::Shared, device_pick: false, rule: SpecRule::Tuned, pass: llvq_llm::inkling::PassLevers::OFF };
+        assert_eq!(
+            spec_line(&old, "copy-gate+head"),
+            "auto rule TUNED (5,0.8,0,0,8,0,0,0), sources copy-gate+head, rows kernels shared, greedy picks on the host, commit per ring, packs kept, rows max 8"
+        );
+        let new = ServedSpec { rows: SpecRows::Wide, device_pick: true, rule: SpecRule::Steady, pass: llvq_llm::inkling::PassLevers::OFF };
+        assert_eq!(
+            spec_line(&new, "copy-gate+head"),
+            "auto rule STEADY (5,0.8,0,0,8,0,0,1), sources copy-gate+head, rows kernels wide, greedy picks on the card (sampled answers on the host), commit per ring, packs kept, rows max 8"
+        );
+        use llvq_llm::inkling::{PassLevers, RowsMax};
+        let pass = ServedSpec { pass: PassLevers { fused_commit: true, ..PassLevers::OFF }, ..ServedSpec::SERVED };
+        assert!(spec_line(&pass, "copy-gate+head").ends_with(", commit fused, packs kept, rows max 8"));
+        let pass = ServedSpec { pass: PassLevers { fold_packs: true, ..PassLevers::OFF }, ..ServedSpec::SERVED };
+        assert!(spec_line(&pass, "copy-gate+head").ends_with(", commit per ring, packs folded, rows max 8"));
+        let pass = ServedSpec { pass: PassLevers { rows_max: RowsMax::R16, ..PassLevers::OFF }, ..ServedSpec::SERVED };
+        assert!(spec_line(&pass, "copy-gate+head").ends_with(", commit per ring, packs kept, rows max 16"));
+        assert_eq!(parse_rows_max("16"), Ok(RowsMax::R16));
+        for bad in ["", "15", "32", "sixteen"] {
+            assert!(parse_rows_max(bad).unwrap_err().contains("--rows-max"), "{bad}");
+        }
+        assert_eq!(parse_fold_packs("on"), Ok(true));
+        for bad in ["", "On", "fold", "1"] {
+            assert!(parse_fold_packs(bad).unwrap_err().contains("--fold-packs"), "{bad}");
+        }
+        assert_eq!(parse_fused_commit("on"), Ok(true));
+        for bad in ["", "On", "fused", "1"] {
+            assert!(parse_fused_commit(bad).unwrap_err().contains("--fused-commit"), "{bad}");
+        }
+    }
+
+    /// An option of the speculative loop on a load that decodes one token a step is refused by name, with the
+    /// load's reason, and nothing asked passes (audit 2026-12-13 B1). Its mutant: the function that always passes.
+    #[test]
+    fn a_spec_option_on_a_plain_load_is_refused_by_name() {
+        assert_eq!(spec_options_without_loop(&[], "no drafter"), Ok(()));
+        let e = spec_options_without_loop(&["--spec-rows", "--device-pick"], "the local file names no drafter").unwrap_err();
+        assert!(e.contains("--spec-rows, --device-pick") && e.contains("the local file names no drafter"), "{e}");
+        assert!(spec_options_without_loop(&["--speculative-sampling on"], "candle").is_err());
+    }
+
+    #[test]
+    fn int8_attention_is_read_where_its_kernels_are_and_refused_elsewhere() {
+        // Asked on: CUDA under the fused stack only, refused by name everywhere else, never read as BF16 in silence.
+        assert_eq!(attn_q8_for(Some(true), Backend::Cuda, true), Ok(true));
+        for (b, fused, names) in [
+            (Backend::Cuda, false, "cuda, stack candle"),
+            (Backend::Metal, true, "metal, stack fused"),
+            (Backend::Metal, false, "metal, stack candle"),
+            (Backend::Cpu, false, "cpu, stack cpu"),
+        ] {
+            let e = attn_q8_for(Some(true), b, fused).unwrap_err();
+            assert!(e.contains("--attn-q8 on") && e.contains(names), "{b:?} {fused}: {e}");
+        }
+        // Asked off: BF16 everywhere. Not asked: the served default where the kernels are, BF16 elsewhere.
+        for (b, fused) in [(Backend::Cuda, true), (Backend::Cuda, false), (Backend::Metal, true), (Backend::Cpu, false)] {
+            assert_eq!(attn_q8_for(Some(false), b, fused), Ok(false), "{b:?} {fused}");
+            let kernels = b == Backend::Cuda && fused;
+            assert_eq!(attn_q8_for(None, b, fused), Ok(kernels && ATTN_Q8_SERVED_ON_CUDA), "{b:?} {fused}");
+        }
+        // The phase 1 levers: CUDA under the fused stack only; `none` loads everywhere.
+        let five = llvq_llm::inkling::p1::FIVE;
+        assert_eq!(p1_for(five, Backend::Cuda, true), Ok(five));
+        for (b, fused) in [(Backend::Cuda, false), (Backend::Metal, true), (Backend::Cpu, false)] {
+            let e = p1_for(five, b, fused).unwrap_err();
+            assert!(e.contains("--p1 five") && e.contains(b.label()), "{b:?} {fused}: {e}");
+            assert_eq!(p1_for(0, b, fused), Ok(0));
+        }
+    }
+
+    /// The served form on CUDA under the fused stack is the int8 attention (the operator's go of 2026-12-13);
+    /// `--attn-q8 off` reads BF16 back, and a load without the int8 kernels keeps BF16.
+    #[test]
+    fn cuda_serves_the_int8_attention_by_default() {
+        assert_eq!(attn_q8_for(None, Backend::Cuda, true), Ok(true));
+        assert_eq!(attn_q8_for(Some(false), Backend::Cuda, true), Ok(false));
+        assert_eq!(attn_q8_for(None, Backend::Cuda, false), Ok(false));
+        assert_eq!(attn_q8_for(None, Backend::Metal, true), Ok(false));
+        assert_eq!(attn_q8_for(None, Backend::Cpu, false), Ok(false));
+    }
+
+    /// Greedy answers on CUDA under the fused stack decode speculatively by default when the local file names the
+    /// drafter (the operator's go of 2026-12-13); without it the plain loop, said once in the log, by name;
+    /// `--speculative off` the plain loop, silently, as asked.
+    #[test]
+    fn cuda_decodes_speculatively_by_default_when_the_drafter_is_named() {
+        assert_eq!(speculative_for(None, Backend::Cuda, true, true), Ok((true, None)));
+        let (on, line) = speculative_for(None, Backend::Cuda, true, false).unwrap();
+        assert!(!on);
+        let line = line.expect("the plain loop on CUDA by default is named in the log");
+        assert!(line.contains("speculative: off") && line.contains("\"mtp\""), "{line}");
+        let (on, line) = speculative_for(None, Backend::Cuda, false, true).unwrap();
+        assert!(!on && line.is_some_and(|l| l.contains("candle")));
+        assert_eq!(speculative_for(Some(false), Backend::Cuda, true, true), Ok((false, None)));
+    }
+
+    #[test]
+    fn the_speculative_loop_resolves_by_load_and_refuses_on_without_a_drafter() {
+        // Forced off: the plain loop, with or without a drafter, and no line.
+        for drafter in [true, false] {
+            assert_eq!(speculative_for(Some(false), Backend::Cuda, true, drafter), Ok((false, None)));
+        }
+        // Forced on: served where it can be, refused by name otherwise.
+        assert_eq!(speculative_for(Some(true), Backend::Cuda, true, true), Ok((true, None)));
+        for (b, fused, drafter, names) in [
+            (Backend::Cuda, true, false, "\"mtp\""),
+            (Backend::Cuda, false, true, "candle"),
+            (Backend::Metal, true, true, "metal"),
+            (Backend::Cpu, false, true, "cpu"),
+        ] {
+            let e = speculative_for(Some(true), b, fused, drafter).unwrap_err();
+            assert!(e.contains("--speculative on") && e.contains(names), "{b:?} {fused} {drafter}: {e}");
+        }
+        // Not asked, a drafter on CUDA fused: the served default.
+        assert_eq!(speculative_for(None, Backend::Cuda, true, true), Ok((SPECULATIVE_SERVED_ON_CUDA, None)));
+        // Not asked, no drafter on CUDA: the plain loop, and the log says why when the default is on.
+        let (on, line) = speculative_for(None, Backend::Cuda, true, false).unwrap();
+        assert!(!on);
+        assert_eq!(line.is_some(), SPECULATIVE_SERVED_ON_CUDA, "{line:?}");
+        if let Some(l) = line {
+            assert!(l.contains("speculative: off") && l.contains("\"mtp\""), "{l}");
+        }
+        // Not asked off CUDA: the plain loop, as before the option, no line.
+        assert_eq!(speculative_for(None, Backend::Metal, true, true), Ok((false, None)));
+        assert_eq!(speculative_for(None, Backend::Cpu, false, true), Ok((false, None)));
+        assert_eq!(InkOptions::default().speculative, None, "nothing given reads not asked");
+    }
+
+    /// The options table of `llvq-runtime/README.md` is `options::SERVE_OPTIONS`, row for row: a default or a value
+    /// changed on one side only fails here (the rows against the parsers and `options::defaults` are tested in
+    /// `llvq_llm::inkling::options`).
+    #[test]
+    fn the_readme_options_table_matches_the_code() {
+        let readme = include_str!("../README.md");
+        let rows: Vec<String> = readme.lines().filter(|l| l.starts_with("| `--")).map(str::to_string).collect();
+        let want: Vec<String> =
+            llvq_llm::inkling::options::SERVE_OPTIONS.iter().map(|(f, v, d)| format!("| `{f}` | {v} | {d} |")).collect();
+        assert_eq!(rows, want);
     }
 
     #[test]
@@ -1910,6 +2694,56 @@ mod tests {
             .unwrap();
         let store = Store::at(dir.join("home"));
         assert!(format!("{:#}", register(&store, &p).unwrap_err()).contains("config"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The drafter a local file chooses: the head by default (its `mtp` files), DFlash2 when `drafter` names it (its
+    /// `dflash2` files, which it then requires); any other drafter, or one file of a pair alone, refused by name. The
+    /// files of both are checked at registration, and stay out of the prefix cache's key. A file without these keys
+    /// writes none of them.
+    #[test]
+    fn a_local_file_chooses_its_drafter() {
+        let dir = std::env::temp_dir().join(format!("llvq-local-drafter-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("tables")).unwrap();
+        for f in ["config.json", "model.safetensors", "tokenizer.json", "mtp.safetensors", "mtp.json", "df.safetensors"] {
+            std::fs::write(dir.join(f), f).unwrap();
+        }
+        let p = dir.join("inkling.json");
+        let base = r#""name": "inkling2:mini", "family": "inkling2", "config": "config.json", "checkpoint": "model.safetensors",
+                      "tokenizer": "tokenizer.json", "tables": "tables""#;
+        let head = r#", "mtp": "mtp.safetensors", "mtp_config": "mtp.json""#;
+        let df = r#", "dflash2": "df.safetensors", "dflash2_config": "df.json""#;
+        let read = |extra: &str| {
+            std::fs::write(&p, format!("{{{base}{extra}}}")).unwrap();
+            LocalModel::read(&p)
+        };
+        let m = read(head).unwrap();
+        assert_eq!(m.drafter_files(), Some(DrafterFiles::Head(dir.join("mtp.safetensors"), dir.join("mtp.json"))));
+        let text = serde_json::to_string(&m).unwrap();
+        assert!(!text.contains("dflash2") && !text.contains(r#""drafter""#), "{text}");
+        let m = read(&format!("{head}{df}")).unwrap();
+        assert!(matches!(m.drafter_files(), Some(DrafterFiles::Head(..))), "the head unless DFlash2 is named");
+        let m = read(&format!(r#"{head}{df}, "drafter": "dflash2""#)).unwrap();
+        assert_eq!(m.drafter_files(), Some(DrafterFiles::DFlash2(dir.join("df.safetensors"), dir.join("df.json"))));
+        assert_eq!(m.paths(), read(head).unwrap().paths(), "the drafters stay out of the prefix cache's key");
+        // registering checks DFlash2's files by name: df.json is not on disk
+        read(&format!(r#"{head}{df}, "drafter": "dflash2""#)).unwrap();
+        let store = Store::at(dir.join("home"));
+        assert!(format!("{:#}", register(&store, &p).unwrap_err()).contains("dflash2_config"));
+        std::fs::write(dir.join("df.json"), "{}").unwrap();
+        assert!(register(&store, &p).is_ok());
+        for (extra, word) in [
+            (r#", "drafter": "dflash2""#.to_string(), "\"dflash2\""),
+            (format!(r#"{head}, "drafter": "dflash2""#), "\"dflash2\""),
+            (r#", "dflash2": "df.safetensors""#.to_string(), "dflash2_config"),
+            (format!(r#"{df}, "drafter": "dflash3""#), "dflash3"),
+        ] {
+            let e = format!("{:#}", read(&extra).unwrap_err());
+            assert!(e.contains(word), "{extra}: {e}");
+        }
+        // DFlash2 alone, named: the speculative loop has its drafter
+        assert!(read(&format!(r#"{df}, "drafter": "dflash2""#)).unwrap().drafter_files().is_some());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -2077,5 +2911,774 @@ mod tests {
             stopped += usize::from(want.0.last() == Some(&Some(true)));
         }
         assert!(stopped > 200, "only {stopped} answers met a stop string");
+    }
+
+    // -----------------------------------------------------------------------
+    // The speculative path (`llvq serve --speculative on`) against the plain one.
+    // -----------------------------------------------------------------------
+
+    use llvq_llm::decode::{self as engine_decode, AutoK, Committed, DraftSource, Exactness, Policy, Sources, Target};
+    use std::rc::Rc;
+
+    /// A model's pick after a history.
+    type NextFn = Rc<dyn Fn(&[u32]) -> u32>;
+
+    /// The model that writes `answer` after any prompt: the pick after a history is the token of `answer` after the
+    /// longest stretch of its start the history ends with, its first token when none. One-hot logits.
+    fn scripted(answer: Vec<u32>) -> NextFn {
+        Rc::new(move |h: &[u32]| {
+            let i = (1..answer.len()).rev().find(|&i| h.ends_with(&answer[..i])).unwrap_or(0);
+            answer[i]
+        })
+    }
+
+    /// Seconds of a plain step and of a rows pass of T rows (the L40S's base ratios, rounded): a clock that moves
+    /// by fixed costs, so every decision of the auto rule is reproducible.
+    const STEP_S: f64 = 1.0;
+    const ROWS_S: [f64; 9] = [0.0, 1.33, 1.55, 1.75, 1.79, 1.95, 2.1, 2.25, 2.4];
+
+    /// What the speculative path did over a worker's life.
+    #[derive(Default, Debug)]
+    struct SpecCount {
+        /// One-row steps, by `feed` of one id or by the engine.
+        steps: usize,
+        /// Rows passes, and the drafts they kept.
+        passes: usize,
+        accepted: usize,
+        /// Calls of `decode_greedy` and `decode_sampled`.
+        calls: usize,
+        /// Chains the drafter of [`HostInk`] started.
+        chains: usize,
+    }
+
+    /// [`scripted`] as a [`TurnLm`]: the cache is the history. With `spec`, greedy answers go through the decode
+    /// engine on [`HostTarget`] with the served sources, as the CUDA model's do: with [`HostHead`], or with the
+    /// drafter in `drafter` behind [`HostInk`], marked, rolled back and cut by the functions [`InklingLm`] calls.
+    struct Scripted {
+        next: NextFn,
+        ctx: Vec<u32>,
+        spec: bool,
+        n: SpecCount,
+        /// Dropped at the first decoding call: the client leaves.
+        rx: Option<tokio::sync::mpsc::Receiver<Event>>,
+        drafter: DraftSlot,
+        tables: Option<Rc<InkTables>>,
+        /// `--speculative-sampling`: whether a sampled answer goes through the engine when `spec` is on.
+        sampling: bool,
+    }
+
+    impl Scripted {
+        /// The logits of the scripted model after `h`: 10 on its next token, 0 elsewhere. Under the server's default
+        /// nucleus (0.9) at a temperature of 1 or less, the next token's weight is above 0.9 of the row, so a sampled
+        /// answer is the script's; above, every token can come out.
+        fn logits(next: &NextFn, h: &[u32]) -> Vec<f32> {
+            let mut v = vec![0f32; test_ink::VOCAB];
+            v[next(h) as usize] = 10.0;
+            v
+        }
+    }
+
+    impl TurnLm for Scripted {
+        type Mark = (usize, Option<llvq_llm::inkling::draft::DrafterMark>);
+
+        fn feed(&mut self, ids: &[u32]) -> anyhow::Result<Tensor> {
+            // As `feed_tapped` does on CUDA: the drafter reads the taps of every position the cache takes.
+            if let (Some(d), Some(t)) = (self.drafter.as_mut(), self.tables.as_ref()) {
+                d.append(&t.taps(ids)?)?;
+            }
+            self.ctx.extend_from_slice(ids);
+            if ids.len() == 1 {
+                self.n.steps += 1;
+                self.rx = None;
+            }
+            let v = Scripted::logits(&self.next, &self.ctx);
+            Ok(Tensor::from_vec(v, (1, test_ink::VOCAB), &Device::Cpu)?)
+        }
+
+        fn held(&self) -> usize {
+            self.ctx.len()
+        }
+
+        fn mark(&self) -> Self::Mark {
+            (self.ctx.len(), drafter_mark(&self.drafter))
+        }
+
+        fn rollback(&mut self, m: &Self::Mark) -> anyhow::Result<()> {
+            anyhow::ensure!(m.0 <= self.ctx.len(), "a mark past the cache");
+            self.ctx.truncate(m.0);
+            drafter_rollback(&mut self.drafter, &m.1);
+            Ok(())
+        }
+
+        fn reset(&mut self) {
+            self.ctx.clear();
+            cut_drafter(&mut self.drafter);
+        }
+
+        fn speculative(&self) -> bool {
+            self.spec
+        }
+
+        fn decode_greedy(
+            &mut self,
+            first: u32,
+            text: &[u32],
+            max_new: usize,
+            stop: &[u32],
+            sink: &mut dyn FnMut(&[u32]) -> bool,
+        ) -> anyhow::Result<bool> {
+            self.n.calls += 1;
+            self.rx = None;
+            let tables = self.tables.clone();
+            let mut t = HostTarget { next: self.next.clone(), ctx: &mut self.ctx, stop: stop.to_vec(), clock: 0.0, n: &mut self.n, tables: tables.clone() };
+            let policy = Policy::Auto(AutoK::TUNED, Sources::parse("copy-gate+head").unwrap());
+            if let (Some(d), Some(tables)) = (self.drafter.as_mut(), tables) {
+                let mut src = HostInk { d: d.as_mut(), tables, chains: 0 };
+                let g = engine_decode::decode_stream(&mut t, &mut src, first, text, max_new, policy, sink)?;
+                t.n.chains += src.chains;
+                return Ok(g.stopped);
+            }
+            let mut head = HostHead { next: t.next.clone(), chain: vec![] };
+            Ok(engine_decode::decode_stream(&mut t, &mut head, first, text, max_new, policy, sink)?.stopped)
+        }
+
+        fn speculative_sampling(&self) -> bool {
+            self.spec && self.sampling
+        }
+
+        fn decode_sampled(
+            &mut self,
+            first: u32,
+            text: &[u32],
+            max_new: usize,
+            stop: &[u32],
+            sampler: &mut Sampler,
+            sink: &mut dyn FnMut(&[u32]) -> bool,
+        ) -> anyhow::Result<bool> {
+            self.n.calls += 1;
+            self.rx = None;
+            let tables = self.tables.clone();
+            let mut t = HostTarget { next: self.next.clone(), ctx: &mut self.ctx, stop: stop.to_vec(), clock: 0.0, n: &mut self.n, tables: tables.clone() };
+            let policy = Policy::Auto(AutoK::TUNED, Sources::parse("copy-gate+head").unwrap());
+            if let (Some(d), Some(tables)) = (self.drafter.as_mut(), tables) {
+                let mut src = HostInk { d: d.as_mut(), tables, chains: 0 };
+                let g = engine_decode::decode_sampled(&mut t, &mut src, first, text, max_new, policy, sampler, sink)?;
+                t.n.chains += src.chains;
+                return Ok(g.stopped);
+            }
+            let mut head = HostHead { next: t.next.clone(), chain: vec![] };
+            Ok(engine_decode::decode_sampled(&mut t, &mut head, first, text, max_new, policy, sampler, sink)?.stopped)
+        }
+    }
+
+    /// The scripted model as a decode target: a rows pass reads each row's pick off the history it would see.
+    struct HostTarget<'a> {
+        next: NextFn,
+        ctx: &'a mut Vec<u32>,
+        stop: Vec<u32>,
+        clock: f64,
+        n: &'a mut SpecCount,
+        /// The taps the target hands its drafter; `None`: an empty tensor.
+        tables: Option<Rc<InkTables>>,
+    }
+
+    impl HostTarget<'_> {
+        fn taps(&self, ids: &[u32]) -> llvq_llm::candle::Result<Tensor> {
+            match &self.tables {
+                Some(t) => t.taps(ids),
+                None => Tensor::zeros((ids.len(), 4, 1), llvq_llm::candle::DType::F32, &Device::Cpu),
+            }
+        }
+    }
+
+    impl Target for HostTarget<'_> {
+        type Taps = Tensor;
+        type Mark = usize;
+
+        fn feed(&mut self, prompt: &[u32], taps: bool) -> llvq_llm::candle::Result<(u32, Vec<Tensor>)> {
+            let tp = if taps { vec![self.taps(prompt)?] } else { vec![] };
+            self.ctx.extend_from_slice(prompt);
+            Ok(((self.next)(self.ctx), tp))
+        }
+        fn step(&mut self, id: u32, taps: bool) -> llvq_llm::candle::Result<(u32, Option<Tensor>)> {
+            let tp = if taps { Some(self.taps(&[id])?) } else { None };
+            self.ctx.push(id);
+            self.clock += STEP_S;
+            self.n.steps += 1;
+            Ok(((self.next)(self.ctx), tp))
+        }
+        fn max_rows(&self) -> usize {
+            8
+        }
+        fn exactness(&self) -> Exactness {
+            Exactness::BitIdentical
+        }
+        fn rows(
+            &mut self,
+            rows: &[u32],
+            taps: bool,
+            gate: &dyn Fn(&[u32]) -> (usize, usize),
+        ) -> llvq_llm::candle::Result<(Vec<u32>, usize, Option<Tensor>)> {
+            let mut h = self.ctx.clone();
+            let picks: Vec<u32> = rows
+                .iter()
+                .map(|&r| {
+                    h.push(r);
+                    (self.next)(&h)
+                })
+                .collect();
+            let (a, c) = gate(&picks);
+            engine_decode::check_gate(a, c, rows.len())?;
+            // The taps of the rows the pass keeps, as the CUDA rows step hands them.
+            let tp = if taps { Some(self.taps(&rows[..c])?) } else { None };
+            self.ctx.extend_from_slice(&rows[..c]);
+            self.clock += ROWS_S[rows.len()];
+            self.n.passes += 1;
+            self.n.accepted += a;
+            Ok((picks, a, tp))
+        }
+        fn hands_logits(&self) -> bool {
+            true
+        }
+        fn step_logits(&mut self, id: u32, taps: bool) -> llvq_llm::candle::Result<(Vec<f32>, Option<Tensor>)> {
+            let tp = if taps { Some(self.taps(&[id])?) } else { None };
+            self.ctx.push(id);
+            self.clock += STEP_S;
+            self.n.steps += 1;
+            Ok((Scripted::logits(&self.next, self.ctx), tp))
+        }
+        fn rows_logits(&mut self, rows: &[u32], taps: bool, judge: engine_decode::Judge) -> llvq_llm::candle::Result<(usize, Option<Tensor>)> {
+            let (next, base) = (self.next.clone(), self.ctx.clone());
+            let (a, c) = judge(&mut |i: usize| {
+                let mut h = base.clone();
+                h.extend_from_slice(&rows[..=i]);
+                Ok(Scripted::logits(&next, &h))
+            })?;
+            engine_decode::check_gate(a, c, rows.len())?;
+            let tp = if taps { Some(self.taps(&rows[..c])?) } else { None };
+            self.ctx.extend_from_slice(&rows[..c]);
+            self.clock += ROWS_S[rows.len()];
+            self.n.passes += 1;
+            self.n.accepted += a;
+            Ok((a, tp))
+        }
+        fn mark(&self) -> usize {
+            self.ctx.len()
+        }
+        fn rollback(&mut self, m: &usize) -> llvq_llm::candle::Result<()> {
+            self.ctx.truncate(*m);
+            Ok(())
+        }
+        fn reset(&mut self) -> llvq_llm::candle::Result<()> {
+            Ok(())
+        }
+        fn stop_tokens(&self) -> &[u32] {
+            &self.stop
+        }
+        fn now(&self) -> f64 {
+            self.clock
+        }
+    }
+
+    /// A block drafter on the host: right three times in four, confident when right.
+    struct HostHead {
+        next: NextFn,
+        chain: Vec<u32>,
+    }
+
+    impl<'a> DraftSource<HostTarget<'a>> for HostHead {
+        fn needs_taps(&self) -> bool {
+            true
+        }
+        fn reset(&mut self) -> llvq_llm::candle::Result<()> {
+            Ok(())
+        }
+        fn observe(&mut self, _t: &mut HostTarget<'a>, _taps: Option<Tensor>, _at: Committed) -> llvq_llm::candle::Result<()> {
+            Ok(())
+        }
+        fn begin(&mut self, t: &mut HostTarget<'a>, anchor: u32) -> llvq_llm::candle::Result<()> {
+            self.chain = t.ctx.clone();
+            self.chain.push(anchor);
+            t.clock += 0.02;
+            Ok(())
+        }
+        fn next(&mut self, t: &mut HostTarget<'a>) -> llvq_llm::candle::Result<(u32, f32)> {
+            let right = (self.next)(&self.chain);
+            let wrong = self.chain.len() % 4 == 3;
+            let tok = if wrong { (right + 1) % 256 } else { right };
+            self.chain.push(tok);
+            t.clock += 0.05;
+            Ok((tok, if wrong { 0.4 } else { 0.95 }))
+        }
+        fn block(&mut self, _t: &mut HostTarget<'a>, _text: &[u32], _anchor: u32, _k: usize, _room: usize) -> llvq_llm::candle::Result<Vec<u32>> {
+            Ok(vec![])
+        }
+    }
+
+    /// The target's side of a drafter of Inkling on the host: the tables of the DFlash2 fixture
+    /// (`llvq-llm/tests/fixtures/dflash2-tiny`, hidden 64), and taps of a token drawn once per token id.
+    struct InkTables {
+        embed: Tensor,
+        head: Tensor,
+        taps: Tensor,
+    }
+
+    impl InkTables {
+        fn fixture() -> Self {
+            let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../llvq-llm/tests/fixtures/dflash2-tiny");
+            let t = llvq_llm::candle::safetensors::load(dir.join("inputs.safetensors"), &Device::Cpu).expect("the fixture");
+            let mut x = 11u64;
+            let v: Vec<f32> = (0..test_ink::VOCAB * 4 * 64)
+                .map(|i| {
+                    x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                    let u = ((x >> 11) as f64 / (1u64 << 53) as f64) as f32 * 2.0 - 1.0;
+                    u * [3.0, 6.0, 10.0, 1.0][(i / 64) % 4]
+                })
+                .collect();
+            let taps = Tensor::from_vec(v, (test_ink::VOCAB, 4, 64), &Device::Cpu).unwrap();
+            InkTables { embed: t["embed"].clone(), head: t["head"].clone(), taps }
+        }
+
+        fn taps(&self, ids: &[u32]) -> llvq_llm::candle::Result<Tensor> {
+            let i = Tensor::new(ids, &Device::Cpu)?;
+            self.taps.index_select(&i, 0)
+        }
+
+        /// The [`InkFns`](llvq_llm::inkling::drafters::InkFns) of these tables, handed to `f`.
+        fn with_fns<R>(&self, f: impl FnOnce(&llvq_llm::inkling::drafters::InkFns) -> R) -> R {
+            let rows = self.embed.dim(0).unwrap();
+            let embed = |t: u32| self.embed.narrow(0, t as usize % rows, 1);
+            let uncapped = |h: &Tensor| h.matmul(&self.head.t()?);
+            let capped = |h: &Tensor| (h.matmul(&self.head.t()?)? / 30.0)?.tanh()? * 30.0;
+            let fns = llvq_llm::inkling::drafters::InkFns {
+                embed: &embed,
+                head: llvq_llm::inkling::draft::DraftHead { capped: &capped, raw: None },
+                uncapped: &uncapped,
+            };
+            f(&fns)
+        }
+    }
+
+    /// A drafter of Inkling (`dyn InkDrafter`, here DFlash2) as a draft source of the host target: what
+    /// `spec_cuda::CudaHead` is to the CUDA model, its taps committed by `observe`.
+    struct HostInk<'d> {
+        d: &'d mut dyn llvq_llm::inkling::drafters::InkDrafter,
+        tables: Rc<InkTables>,
+        chains: usize,
+    }
+
+    impl<'a> DraftSource<HostTarget<'a>> for HostInk<'_> {
+        fn needs_taps(&self) -> bool {
+            true
+        }
+        fn reset(&mut self) -> llvq_llm::candle::Result<()> {
+            self.d.reset()
+        }
+        fn observe(&mut self, _t: &mut HostTarget<'a>, taps: Option<Tensor>, _at: Committed) -> llvq_llm::candle::Result<()> {
+            match taps {
+                Some(x) => self.d.append(&x),
+                None => Ok(()),
+            }
+        }
+        fn begin(&mut self, t: &mut HostTarget<'a>, anchor: u32) -> llvq_llm::candle::Result<()> {
+            self.chains += 1;
+            t.clock += 0.02;
+            let d = &mut *self.d;
+            self.tables.with_fns(|f| d.start_chain(f, anchor))
+        }
+        fn next(&mut self, t: &mut HostTarget<'a>) -> llvq_llm::candle::Result<(u32, f32)> {
+            t.clock += 0.05;
+            let d = &mut *self.d;
+            self.tables.with_fns(|f| d.next_draft(f))
+        }
+        fn next_sampled(&mut self, t: &mut HostTarget<'a>, s: &mut Sampler) -> llvq_llm::candle::Result<llvq_llm::decode::Draft> {
+            t.clock += 0.05;
+            let d = &mut *self.d;
+            self.tables.with_fns(|f| d.next_sampled(f, s))
+        }
+        fn block(&mut self, _t: &mut HostTarget<'a>, _text: &[u32], anchor: u32, k: usize, _room: usize) -> llvq_llm::candle::Result<Vec<u32>> {
+            self.chains += 1;
+            let d = &mut *self.d;
+            self.tables.with_fns(|f| d.block(f, anchor, k))
+        }
+    }
+
+    /// The DFlash2 fixture as the drafter of a [`Scripted`] model, its ring long enough that no rollback of these
+    /// conversations is refused.
+    fn fixture_drafter() -> DraftSlot {
+        use llvq_llm::inkling::dflash2::{DFlash2, DFlash2Config};
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../llvq-llm/tests/fixtures/dflash2-tiny");
+        let cfg = DFlash2Config::from_config(&dir.join("config.json")).unwrap();
+        let mut d = DFlash2::load(&dir.join("model.safetensors"), cfg, &Device::Cpu, llvq_llm::candle::DType::F32).unwrap();
+        d.set_ring_slack(8192).unwrap();
+        Some(Box::new(d))
+    }
+
+    /// A text of `n` bytes of short words that does not repeat for long.
+    fn prose(n: usize, seed: u64) -> String {
+        const W: [&str; 12] = ["fn", "let", "map", "the", "cat", "sat", "on", "a", "mat", "when", "it", "rains"];
+        let mut x = seed;
+        let mut s = String::new();
+        while s.len() < n {
+            x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            s.push_str(W[(x >> 33) as usize % W.len()]);
+            s.push(if (x >> 20).is_multiple_of(7) { '\n' } else { ' ' });
+        }
+        s
+    }
+
+    /// The case `name`: the user's message and the model's answer. `edit` writes the message back with every `cat`
+    /// renamed `dog`; `chat` writes prose of its own.
+    fn spec_case(name: &str) -> (String, String) {
+        let file = prose(600, 3);
+        match name {
+            "edit" => (format!("Rename cat to dog:\n{file}"), file.replace("cat", "dog")),
+            _ => ("Say something.".into(), prose(300, 9)),
+        }
+    }
+
+    fn scripted_worker(answer: &str, spec: bool) -> Worker<Scripted> {
+        scripted_worker_with(answer, spec, false)
+    }
+
+    /// [`scripted_worker`], with the DFlash2 fixture as its drafter when `dflash2`.
+    fn scripted_worker_with(answer: &str, spec: bool, dflash2: bool) -> Worker<Scripted> {
+        let chat = InkChat::new(test_ink::byte_tokenizer()).unwrap();
+        let words = format!("<|message_model|><|content_text|>{answer}<|end_message|><|content_model_end_sampling|>");
+        let ids = chat.tokenizer().encode(words.as_str(), false).unwrap().get_ids().to_vec();
+        let (drafter, tables) = if dflash2 { (fixture_drafter(), Some(Rc::new(InkTables::fixture()))) } else { (None, None) };
+        let lm = Scripted { next: scripted(ids), ctx: Vec::new(), spec, n: SpecCount::default(), rx: None, drafter, tables, sampling: true };
+        Worker { lm, chat, context: 8192, backend: "script".into(), config: None, held: Vec::new(), prefix: None }
+    }
+
+    /// One request: every event as text, then the deltas (their count is how the answer streamed).
+    fn ask_events(w: &mut Worker<Scripted>, msgs: &[(Role, String)], options: crate::engine::Options) -> (Vec<String>, String, usize) {
+        let (tx, mut rx) = tokio::sync::mpsc::channel(100_000);
+        let msgs = msgs.iter().map(|(role, c)| Msg { role: *role, content: c.clone() }).collect();
+        let job = Job {
+            request: crate::engine::Request { prompt: Prompt::Chat(msgs), think: false, options },
+            events: tx,
+            keep_alive: crate::engine::KeepAlive::Forever,
+            queued_at: Instant::now(),
+            patience: None,
+        };
+        w.run(&job, Duration::ZERO);
+        let (mut ev, mut text, mut deltas) = (vec![], String::new(), 0);
+        while let Ok(e) = rx.try_recv() {
+            match e {
+                Event::Accepted { prompt_tokens, cached } => ev.push(format!("accepted {prompt_tokens} {cached}")),
+                Event::Delta { content, thinking } => {
+                    text.push_str(&content);
+                    text.push_str(&thinking);
+                    deltas += 1;
+                }
+                Event::Error { status, message } => ev.push(format!("error {status} {message}")),
+                Event::Done(s) => ev.push(format!(
+                    "done {} eval {} prompt {} cached {}",
+                    s.done_reason, s.eval_count, s.prompt_eval_count, s.prompt_eval_cached_count
+                )),
+            }
+        }
+        (ev, text, deltas)
+    }
+
+    /// Two turns of one conversation under `options`: per turn the events, the text, the cache after it and the
+    /// lengths of the held segments; the worker's counts.
+    #[allow(clippy::type_complexity)]
+    fn conversation(name: &str, spec: bool, options: &crate::engine::Options) -> (Vec<(Vec<String>, String, Vec<u32>, Vec<usize>)>, SpecCount, usize) {
+        let (turns, n, deltas, _) = conversation_with(name, spec, false, options);
+        (turns, n, deltas)
+    }
+
+    /// [`conversation`], with the DFlash2 fixture as the drafter when `dflash2`; also the drafter's held positions
+    /// after each turn.
+    #[allow(clippy::type_complexity)]
+    fn conversation_with(
+        name: &str,
+        spec: bool,
+        dflash2: bool,
+        options: &crate::engine::Options,
+    ) -> (Vec<(Vec<String>, String, Vec<u32>, Vec<usize>)>, SpecCount, usize, Vec<Option<usize>>) {
+        let (user, answer) = spec_case(name);
+        let mut w = scripted_worker_with(&answer, spec, dflash2);
+        let mut drafter_held = vec![];
+        let mut msgs = vec![(Role::System, "You are terse.".to_string()), (Role::User, user)];
+        let mut turns = vec![];
+        let mut deltas = 0;
+        for _ in 0..2 {
+            let (ev, text, d) = ask_events(&mut w, &msgs, options.clone());
+            deltas += d;
+            turns.push((ev, text.clone(), w.lm.ctx.clone(), w.held.iter().map(|h| h.len).collect()));
+            drafter_held.push(w.lm.drafter.as_ref().map(|d| d.held()));
+            msgs.push((Role::Assistant, text));
+            msgs.push((Role::User, "Again.".into()));
+        }
+        (turns, std::mem::take(&mut w.lm.n), deltas, drafter_held)
+    }
+
+    /// Greedy answers on the speculative path are the plain path's: the same events (text, done reason, eval count,
+    /// cached count), the same cache after each turn and the same held segments, over two turns, under a token cap
+    /// (1, 5, 37 and none) and a stop string; on an edit the passes keep drafts, and the answer streams in many
+    /// deltas.
+    #[test]
+    fn speculative_answers_are_the_plain_answers() {
+        let caps: [Option<i64>; 4] = [None, Some(1), Some(5), Some(37)];
+        let mut stopped = 0;
+        for name in ["edit", "chat"] {
+            for cap in caps {
+                for stop in [vec![], vec!["dog".to_string()], vec!["rains".to_string()]] {
+                    let options = crate::engine::Options { num_predict: cap, stop: stop.clone(), ..Default::default() };
+                    let (want, plain, _) = conversation(name, false, &options);
+                    let (got, n, deltas) = conversation(name, true, &options);
+                    assert_eq!(got, want, "{name} cap {cap:?} stop {stop:?}");
+                    if cap.is_none() && stop.iter().any(|t| spec_case(name).1.contains(t.as_str())) {
+                        assert!(want[0].0.last().unwrap().starts_with("done stop"), "{:?}", want[0].0);
+                        assert!(want[0].1.len() < spec_case(name).1.len(), "{name} {stop:?}: the stop string never came");
+                        stopped += 1;
+                    }
+                    assert_eq!((plain.calls, plain.passes), (0, 0));
+                    assert_eq!(n.calls, 2, "{name} cap {cap:?} stop {stop:?}: both turns decode speculatively");
+                    if name == "edit" && cap.is_none() && stop.is_empty() {
+                        assert!(n.accepted > 400, "{name}: {n:?}");
+                        assert!(n.steps + n.passes < plain.steps / 3, "{name}: {n:?} against {} steps", plain.steps);
+                        assert!(deltas > 100, "{name}: the answer came in {deltas} deltas");
+                    }
+                }
+            }
+        }
+        assert!(stopped >= 3, "{stopped} answers met a stop string");
+    }
+
+    /// Sampled answers on the speculative path, with the head and with DFlash2 drafting: the scripted model's row
+    /// is a point mass under the server's nucleus at T = 0.7 and T = 1, so the plain sampled loop answers the script
+    /// whatever the seed, and the speculative one must give the same events, cache and held segments over two turns,
+    /// under token caps and stop strings, streamed pass by pass, the drafter holding the cache's positions after each
+    /// turn. Drafts the target refuses are drawn again from the residual, which is the target's token here.
+    #[test]
+    fn sampled_speculative_answers_are_the_plain_answers() {
+        let mut chains = 0;
+        for dflash2 in [false, true] {
+            for (temp, seed) in [(0.7f32, 1u64), (1.0, 2)] {
+                for name in ["edit", "chat"] {
+                    for cap in [None, Some(1), Some(5)] {
+                        for stop in [vec![], vec!["dog".to_string()]] {
+                            let options = crate::engine::Options {
+                                temperature: Some(temp),
+                                seed: Some(seed),
+                                num_predict: cap,
+                                stop: stop.clone(),
+                                ..Default::default()
+                            };
+                            let (want, plain, _, _) = conversation_with(name, false, dflash2, &options);
+                            let (got, n, deltas, held) = conversation_with(name, true, dflash2, &options);
+                            let what = format!("{name} T {temp} dflash2 {dflash2} cap {cap:?} stop {stop:?}");
+                            assert_eq!(got, want, "{what}");
+                            assert_eq!(plain.calls, 0);
+                            assert_eq!(n.calls, 2, "{what}: both turns decode speculatively");
+                            if dflash2 {
+                                for (turn, h) in got.iter().zip(&held) {
+                                    assert_eq!(*h, Some(turn.2.len()), "{what}: the drafter holds the cache's positions");
+                                }
+                            }
+                            if cap.is_none() && stop.is_empty() {
+                                assert!(deltas > 50, "{what}: the answer came in {deltas} deltas");
+                                if name == "edit" && !dflash2 {
+                                    assert!(n.accepted > 400, "{what}: {n:?}");
+                                }
+                            }
+                            chains += n.chains;
+                        }
+                    }
+                }
+            }
+        }
+        assert!(chains > 100, "DFlash2 drafted {chains} chains");
+    }
+
+    /// Off the speculative path for a sampled answer: `--speculative-sampling off` and a model with no speculative
+    /// loop answer by the plain loop. Every setting the server takes (temperature in 0..=100, `top_p` in 0..=1) is
+    /// one the method covers: what it refuses (a non-finite setting) the server refuses first with a 400, so the
+    /// guard in `run_inner` is never reached from a request.
+    #[test]
+    fn a_sampled_answer_stays_plain_when_asked_or_refused() {
+        let (user, answer) = spec_case("chat");
+        let msgs = [(Role::User, user)];
+        for (spec, sampling) in [(true, false), (false, true)] {
+            let mut w = scripted_worker(&answer, spec);
+            w.lm.sampling = sampling;
+            let options = crate::engine::Options { temperature: Some(0.7), num_predict: Some(20), ..Default::default() };
+            let (ev, _, _) = ask_events(&mut w, &msgs, options);
+            assert!(ev.last().unwrap().starts_with("done length eval 20"), "{ev:?}");
+            assert_eq!((w.lm.n.calls, w.lm.n.passes), (0, 0), "spec {spec} sampling {sampling}: {ev:?}");
+        }
+        let mut w = scripted_worker(&answer, true);
+        let options = crate::engine::Options { temperature: Some(0.7), top_p: Some(f32::INFINITY), ..Default::default() };
+        let (ev, _, _) = ask_events(&mut w, &msgs, options);
+        assert!(ev[0].starts_with("error 400"), "{ev:?}");
+    }
+
+    /// The plain loop's pick with its `ln p` draws what [`Sampler::pick`] draws, from the same stream, and its
+    /// `ln p` is the token's share of the nucleus.
+    #[test]
+    fn a_pick_with_its_logp_is_the_samplers_pick() {
+        let v: Vec<f32> = (0..300).map(|i| ((i * 37 % 101) as f32 / 101.0 - 0.5) * 8.0).collect();
+        let t = Tensor::from_vec(v.clone(), (1, 300), &Device::Cpu).unwrap();
+        for (temp, top_p) in [(1.0f32, 1.0f32), (0.7, 0.9), (1.3, 0.5)] {
+            for seed in 0..20u64 {
+                let mut a = Sampler { temp, top_p, state: seed };
+                let mut b = Sampler { temp, top_p, state: seed };
+                for _ in 0..5 {
+                    let (x, lp) = pick_logp(&t, &mut a).unwrap();
+                    assert_eq!(x, b.pick(&Tensor::new(v.as_slice(), &Device::Cpu).unwrap()).unwrap());
+                    let w = b.weights(&v).unwrap();
+                    let mass: f64 = w.iter().map(|e| f64::from(e.1)).sum();
+                    let want = (f64::from(w.iter().find(|e| e.0 == x).unwrap().1) / mass).ln();
+                    assert!((lp.unwrap() - want).abs() < 1e-12);
+                }
+            }
+        }
+        let mut g = Sampler { temp: 0.0, top_p: 0.9, state: 0 };
+        assert_eq!(pick_logp(&t, &mut g).unwrap().1, None);
+    }
+
+    #[test]
+    fn speculative_sampling_takes_on_or_off() {
+        assert_eq!(parse_speculative_sampling("on"), Ok(true));
+        assert_eq!(parse_speculative_sampling("off"), Ok(false));
+        assert!(parse_speculative_sampling("auto").unwrap_err().contains("on or off"));
+    }
+
+    /// A client that leaves stops the speculative sampling at the pass it left in, and the answer is not kept.
+    #[test]
+    fn a_client_that_leaves_stops_the_speculative_sampling() {
+        let (user, answer) = spec_case("edit");
+        let mut w = scripted_worker_with(&answer, true, true);
+        let (tx, rx) = tokio::sync::mpsc::channel(100_000);
+        w.lm.rx = Some(rx);
+        let msgs = vec![Msg { role: Role::User, content: user }];
+        let options = crate::engine::Options { temperature: Some(1.0), seed: Some(4), ..Default::default() };
+        let job = Job {
+            request: crate::engine::Request { prompt: Prompt::Chat(msgs), think: false, options },
+            events: tx,
+            keep_alive: crate::engine::KeepAlive::Forever,
+            queued_at: Instant::now(),
+            patience: None,
+        };
+        w.run(&job, Duration::ZERO);
+        assert_eq!(w.lm.n.calls, 1);
+        assert!(w.lm.n.steps + w.lm.n.passes <= 2, "the engine decoded {:?} for nobody", w.lm.n);
+        assert_eq!(w.lm.ctx.len(), w.held.last().unwrap().len, "the answer was dropped");
+        assert_eq!(w.lm.drafter.as_ref().map(|d| d.held()), Some(w.lm.ctx.len()), "the drafter was rolled back with it");
+    }
+
+    /// A client that leaves stops the speculative decoding at the pass it left in, and the answer is not kept.
+    #[test]
+    fn a_client_that_leaves_stops_the_speculative_decoding() {
+        let (user, answer) = spec_case("edit");
+        let mut w = scripted_worker(&answer, true);
+        let (tx, rx) = tokio::sync::mpsc::channel(100_000);
+        w.lm.rx = Some(rx);
+        let msgs = vec![Msg { role: Role::User, content: user }];
+        let job = Job {
+            request: crate::engine::Request { prompt: Prompt::Chat(msgs), think: false, options: Default::default() },
+            events: tx,
+            keep_alive: crate::engine::KeepAlive::Forever,
+            queued_at: Instant::now(),
+            patience: None,
+        };
+        w.run(&job, Duration::ZERO);
+        assert_eq!(w.lm.n.calls, 1);
+        assert!(w.lm.n.steps + w.lm.n.passes <= 2, "the engine decoded {:?} for nobody", w.lm.n);
+        assert_eq!(w.lm.ctx.len(), w.held.last().unwrap().len, "the answer was dropped");
+    }
+
+    // -----------------------------------------------------------------------
+    // The server with DFlash2 as its drafter: the same loop, the drafter behind `dyn InkDrafter`.
+    // -----------------------------------------------------------------------
+
+    /// With DFlash2 drafting (the fixture's random weights: its drafts are mostly refused, and every one is
+    /// verified), greedy answers are the plain path's over two turns, under a token cap and a stop string, through the
+    /// served sources (the copy gate, then the drafter) and the auto rule; the answer streams pass by pass; after each
+    /// turn the drafter holds exactly the positions the cache holds, so every rollback of the server's loop (the
+    /// tail of an answer cut at a stop, the second turn's prompt) reached it. Its mutants: `drafter_rollback` that does
+    /// not roll the drafter back, and `cut_drafter` that does not cut it.
+    #[test]
+    fn dflash2_answers_are_the_plain_answers() {
+        let mut chains = 0;
+        for name in ["edit", "chat"] {
+            for cap in [None, Some(5)] {
+                for stop in [vec![], vec!["dog".to_string()]] {
+                    let options = crate::engine::Options { num_predict: cap, stop: stop.clone(), ..Default::default() };
+                    let (want, _, _) = conversation(name, false, &options);
+                    let (got, n, deltas, held) = conversation_with(name, true, true, &options);
+                    assert_eq!(got, want, "{name} cap {cap:?} stop {stop:?}");
+                    assert_eq!(n.calls, 2, "{name} cap {cap:?} stop {stop:?}: both turns decode speculatively");
+                    for (turn, h) in got.iter().zip(&held) {
+                        assert_eq!(*h, Some(turn.2.len()), "{name} cap {cap:?} stop {stop:?}: the drafter holds the cache's positions");
+                    }
+                    if cap.is_none() && stop.is_empty() {
+                        assert!(deltas > 50, "{name}: the answer came in {deltas} deltas");
+                    }
+                    chains += n.chains;
+                }
+            }
+        }
+        assert!(chains > 100, "DFlash2 drafted {chains} chains");
+    }
+
+    /// A client that leaves stops the decoding with DFlash2 at the pass it left in; the answer is not kept, and the
+    /// drafter is rolled back with the cache.
+    #[test]
+    fn a_client_that_leaves_stops_the_dflash2_decoding() {
+        let (user, answer) = spec_case("edit");
+        let mut w = scripted_worker_with(&answer, true, true);
+        let (tx, rx) = tokio::sync::mpsc::channel(100_000);
+        w.lm.rx = Some(rx);
+        let msgs = vec![Msg { role: Role::User, content: user }];
+        let job = Job {
+            request: crate::engine::Request { prompt: Prompt::Chat(msgs), think: false, options: Default::default() },
+            events: tx,
+            keep_alive: crate::engine::KeepAlive::Forever,
+            queued_at: Instant::now(),
+            patience: None,
+        };
+        w.run(&job, Duration::ZERO);
+        assert_eq!(w.lm.n.calls, 1);
+        assert!(w.lm.n.steps + w.lm.n.passes <= 2, "the engine decoded {:?} for nobody", w.lm.n);
+        assert_eq!(w.lm.ctx.len(), w.held.last().unwrap().len, "the answer was dropped");
+        assert_eq!(w.lm.drafter.as_ref().map(|d| d.held()), Some(w.lm.ctx.len()), "the drafter was rolled back with it");
+    }
+
+    /// The drafter's bookkeeping, as the server does it for any drafter kind, on DFlash2: a mark and a rollback bring
+    /// its context back; a reset cuts it; a mark taken before a cut (a prefix load) cuts it again instead of failing,
+    /// and its drafts are those of a fresh drafter fed the same positions.
+    #[test]
+    fn the_server_marks_rolls_back_and_cuts_dflash2() {
+        let tables = InkTables::fixture();
+        let mut slot = fixture_drafter();
+        let mut fresh = fixture_drafter();
+        let feed = |slot: &mut DraftSlot, ids: &[u32]| slot.as_mut().unwrap().append(&tables.taps(ids).unwrap()).unwrap();
+        let chain = |slot: &mut DraftSlot| {
+            let d = slot.as_mut().unwrap();
+            tables.with_fns(|f| d.block(f, 7, 7)).unwrap()
+        };
+        feed(&mut slot, &[1, 2, 3, 4, 5]);
+        let m = drafter_mark(&slot);
+        feed(&mut slot, &[9, 9, 9]);
+        drafter_rollback(&mut slot, &m);
+        assert_eq!(slot.as_ref().unwrap().held(), 5);
+        feed(&mut slot, &[6, 7]);
+        feed(&mut fresh, &[1, 2, 3, 4, 5, 6, 7]);
+        assert_eq!(chain(&mut slot), chain(&mut fresh), "after a rollback, the drafts of a drafter that never saw 9 9 9");
+        cut_drafter(&mut slot);
+        assert_eq!(slot.as_ref().unwrap().held(), 0, "a cut forgets the context");
+        feed(&mut slot, &[1, 2]);
+        drafter_rollback(&mut slot, &m);
+        assert_eq!(slot.as_ref().unwrap().held(), 0, "a mark from before the cut cuts again");
+        assert!(slot.is_some(), "the drafter stays");
+        let mut none: DraftSlot = None;
+        drafter_rollback(&mut none, &m);
+        cut_drafter(&mut none);
+        assert!(drafter_mark(&none).is_none());
     }
 }

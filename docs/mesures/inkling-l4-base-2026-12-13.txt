@@ -1,0 +1,158 @@
+INKLING 2 MINI: THE L4'S STARTING POINT, TODAY'S SERVED FORM AND ITS KERNEL CENSUS
+2026-12-13. ONE L4 JOB, $0.48.
+
+RESULT
+  The L4 is the reference card of the throughput work for a 16 GB consumer card from tonight. On one L4 the served
+  server decodes at temperature 0 (*measured*, median of 3 timed rounds [range], s over plain formed round by round):
+    reasoning  62.23 tok/s [62.11, 62.24]  against plain 41.59 [41.34, 41.83]   x1.496 [1.488, 1.502]
+    code       57.13 [56.76, 57.17]        against plain 41.83 [41.61, 42.06]   x1.366 [1.349, 1.374]
+    chat       46.54 [46.50, 46.71]        against plain 41.88 [41.63, 42.10]   x1.111 [1.109, 1.117]
+    edit       79.04 [78.89, 80.11]        against plain 37.35 [37.23, 37.57]   x2.119 [2.116, 2.133]
+  All 30 greedy answers of the served server equal the plain server's. Its memory peak is 9.71 GiB against 9.01 for
+  the plain server (nvidia-smi, 250 ms).
+  Two facts change the plan, each read on each card's own figures (the tables below):
+  - On the L4 the glue is 28 % of the one-row step, not half. The eleven glue kernels take 7.50 ms of a drained kernel
+    sum of 26.40 ms (28.4 %), or 31.0 % of the 24.16 ms wall step. On the L40S the same kernels are 37.8 % of the
+    sum and 49.1 % of the wall step. The L4's step is the experts and the attention: they read bytes.
+  - On the L4 a rows pass costs about 8 ms a row, in experts and attention. From 4 to 8 rows each added row costs
+    8.69 ms, 0.360 of the L4's own step (experts 4.42 ms, attention 2.48 ms of drained census). On the L40S a row
+    added from 4 to 8 costs 0.193 of its own step. A pass of 8 rows is 3.46 L4 steps against 2.88 L40S steps. That is
+    why the speculative gain on reasoning is x1.50 on the L4 against x1.84 on the L40S: the drafts a pass verifies
+    are paid at almost twice the share of a step.
+  The job measured the served form of its image, built from 6ce925f3: the commit of a pass in ring launches. The fused
+  commit, served since 68cc140c, is not in these figures.
+
+THE JOB
+  Job 6b1f1d9483f78225c4a36194, l4x1, image built from commit 6ce925f3 in a clean checkout (the operator's report; the
+  server's version line reads "0.1.5 (unknown)"). Status COMPLETED, running_secs 2164, scheduling_secs 25
+  (inspect.txt): 36.1 minutes, $0.48 at 0.80 $/h (*computed*). Estimate: 37 minutes, 30 to 45, $0.50 (prereg).
+  Prereg: proofs/preregistration-inkling-l4-base-2026-12-13.md (stamped, commit 6ce925f3). No deviation. There is no
+  keep rule: the job fixes the reference later L4 jobs are read against.
+  Clock (clock.txt, UTC): inputs and oracle to 22:38:53, servers to 23:01:58, inkrun to 23:11:25.
+  Raw files: inkling-l4-base-2026-12-13-brut/ (the job's output directory, job.log and inspect.txt). readings.txt and
+  summary.txt are the job's own reading. l4-analysis.py and its output l4-analysis.txt group the census by family,
+  set the L40S's own rows census (inkling-rows-2026-12-13-brut/inkrun-rows.json, job 6b1e7ed283f78225c4a2791c, code
+  1284d582) through the same grouping, and form the cost a row added; Python standard library only.
+
+CONTROLS
+  oracle on the card: MATCH (oracle.txt). Every input at its pin (codes-check.txt is empty, `sha256sum --quiet`
+  passing). Card: NVIDIA L4, sm 8.9, 23,034 MiB, 0 MiB used before (gpu-before.txt).
+  Every command line went through the binaries' own parsers on the card before the inputs (job.log lines 1 to 8,
+  `inkrun --check-args on`, `llvq serve --check-args cuda`).
+  Served-form guard passes on both servers (guard-plain.txt, guard-s.txt). The served server's load line reads
+  "speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned" (server-s.log
+  line 26).
+  Identity: 30 of 30 answers equal (identity.txt). Cross-check, inkrun's plain answers against the plain server's: 3
+  the same, 0 different (cross-check.txt), so the inkrun figures below are quoted. Rows commit check 11 of 11 bit
+  identical at both contexts. The bench's speculative gate passes (summary.txt).
+
+SERVERS AT T 1.0, top_p 1.0 (*measured*, median [range]; a seed's text differs across jobs, so compared with nothing
+outside this job)
+    reasoning  55.85 [53.27, 59.77]  against plain 40.15 [40.04, 40.19]   x1.391 [1.325, 1.493]
+    code       48.72 [46.94, 52.15]  against plain 40.31 [40.27, 40.42]   x1.205 [1.165, 1.295]
+    chat       43.60 [42.97, 46.15]  against plain 40.29 [40.24, 40.31]   x1.082 [1.067, 1.147]
+    edit       59.54 [58.69, 65.90]  against plain 37.34 [37.32, 37.38]   x1.593 [1.572, 1.765] (capped at 600 tokens)
+
+STAGE 0: THE PLAIN STEP (*measured*, inkrun, WikiText-2 window w0)
+  Context 500: wall 24.64 ms a step [23.90, 25.17] over 63 steps after the first; host issue 8.53 ms; 889 launches a
+  step; prefill 4.24 s. Context 2,000: wall 25.70 ms [24.71, 25.99]; host issue 8.58 ms; 889 launches; prefill
+  16.29 s (summary.txt).
+
+THE BUDGET TABLE, L4, context 500
+  Drained census of 8 one-row steps (the rows-ab `dseq` arm, per step; l4-analysis.txt), wall 24.16 ms a step. The
+  census drains the stream around each kernel: its sum, 26.40 ms, is not a step's time. Floors at 300 GB/s, the L4
+  datasheet's figure, an assumption (*computed*). Bytes: the int8 attention's from the report (*measured*), the
+  routed experts' *estimated* as the mean matrix bytes of an expert x top-k 8 x 24 visits (gate/up 2/3, down 1/3),
+  the head the int4 table's file size.
+    family                 ms today   share   MB read   floor ms   gap ms
+    glue (11 kernels)         7.495   28.4 %
+    attention products        4.890   18.5 %    1011.8      3.373    1.517
+    experts gate/up           3.598   13.6 %     514.3      1.714    1.883
+    experts down              2.647   10.0 %     257.2      0.857    1.790
+    experts rotations         2.043    7.7 %
+    attention out             1.938    7.3 %     361.0      1.203    0.734
+    attention scores          1.514    5.7 %
+    head                      1.133    4.3 %     260.5      0.868    0.265
+    attention finish          0.785    3.0 %
+    experts act               0.362    1.4 %
+    sum of the kernels       26.403
+  The families with a known floor sum to 8.02 ms of floor, 33.2 % of the wall step. The largest gaps are the experts
+  (3.67 ms over their floor, *estimated* bytes) and the attention products (1.52 ms). At 2,000 the table is the same
+  within 0.05 ms a family except the scores, 2.573 ms (l4-analysis.txt).
+  The glue kernels one by one, from the job's own census of 64 plain steps at 500 (summary.txt): post-attn 1.213,
+  gate-down 1.131, gate-apply 1.004, top8 0.749, router 0.734, pre 0.510, pre-a 0.483, post-mlp 0.468, gate-norm
+  0.430, msg 0.397, sel 0.340 ms; 7.459 ms in all.
+
+THE BUDGET TABLE, L40S, context 500 (a separate card, its own job; nothing here is divided by the L4's)
+  Job 6b1e7ed283f78225c4a2791c, code 1284d582, the same kernels and the same grouping; wall 12.86 ms a step. Floors at
+  864 GB/s, the L40S datasheet's figure, an assumption.
+    family                 ms today   share   MB read   floor ms   gap ms
+    glue (11 kernels)         6.307   37.8 %
+    attention products        2.138   12.8 %    1011.8      1.171    0.967
+    experts rotations         1.739   10.4 %
+    experts gate/up           1.469    8.8 %     514.3      0.595    0.874
+    experts down              1.454    8.7 %     257.2      0.298    1.156
+    attention scores          1.185    7.1 %
+    attention out             0.969    5.8 %     361.0      0.418    0.551
+    attention finish          0.673    4.0 %
+    head                      0.406    2.4 %     260.5      0.302    0.104
+    experts act               0.329    2.0 %
+    sum of the kernels       16.669
+  Known floors: 2.78 ms, 21.6 % of the wall step. Glue: 49.1 % of the wall step.
+
+THE ROWS PASS, L4, context 500 (*measured*, wall a call, median of 3 rounds; in the L4's own one-row steps)
+    rows   ms a call   steps (job's ratio)   a row added    steps a row   experts a row   attention a row
+    1         28.17          1.161
+    2         34.28          1.419              6.11          0.253           4.03             0.19
+    4         49.28          2.039              7.50          0.310           4.30             1.63
+    8         84.04          3.463              8.69          0.360           4.42             2.48
+  The steps column is the job's ratio formed round by round (summary.txt); the rest is *computed* from the medians in
+  l4-analysis.txt, experts and attention from the drained census of each call (gate/up and down; products, scores and
+  out). At 2,000: 29.67 / 35.94 / 52.48 / 89.08 ms, 0.357 of a step a row from 4 to 8.
+
+THE ROWS PASS, L40S, context 500 (its own job; in the L40S's own one-row steps)
+    rows   ms a call   steps                 a row added    steps a row   experts a row   attention a row
+    1         19.87          1.546
+    2         23.06          1.793              3.18          0.248           1.21             0.08
+    4         27.04          2.103              1.99          0.155           1.72             0.29
+    8         36.97          2.876              2.48          0.193           1.42             0.74
+  (l4-analysis.txt; the steps are ratios of medians.) A row added costs the L40S 0.155 to 0.193 of its step from 2 to
+  8 rows; it costs the L4 0.310 to 0.360 of its own. The L4 pays less for the first row (1.16 against 1.55 steps): its
+  one-row step is long, so the pass's fixed launches weigh less in it.
+
+PREDICTIONS (prereg, signed before the job)
+  Plain step at 500, 24.5 ms (22.5 to 26.5): 24.64. HELD.
+  Step at 2,000 over 500, +1.0 ms (0.3 to 2.0): +1.06. HELD.
+  Host issue 6 ms (4 to 9): 8.53. HELD, at the top of the range.
+  Plain server 40 tok/s on reasoning, code, chat (37 to 43): 41.59 / 41.83 / 41.88. HELD. Edit 37 (34 to 41): 37.35.
+  HELD.
+  s over plain at temperature 0: reasoning x1.84 (1.55 to 2.15): x1.496, NOT HELD, below. Code x1.30 (1.12 to 1.50):
+  x1.366, HELD. Chat x1.21 (1.03 to 1.40): x1.111, HELD. Edit x2.64 (2.15 to 3.10): x2.119, NOT HELD, below.
+  The prereg did not know which of two effects would win: cheaper attention and head per row on a card bound by
+  bytes, or a dearer drafter head. Neither: the experts of the added rows dominate, at about 4.4 ms a row.
+  s over plain at T 1.0: reasoning x1.45 (1.20 to 1.70): x1.391; code x1.12 (0.98 to 1.30): x1.205; chat x1.06 (0.92
+  to 1.20): x1.082; edit x1.90 (1.50 to 2.30): x1.593. All four HELD.
+  Identity 30 of 30: HELD. Cross-check the same on every prompt: 3 of 3, HELD.
+  Peaks plain 9.0 to 9.6 GiB: 9.01, HELD. s 9.6 to 10.2: 9.71, HELD.
+  Census at 500, from the job's 64-step census: attention products and out 5.5 ms: 6.81, NOT HELD (above); their
+  floor 4.6 ms: 4.58, as computed. Experts gate/up and down 5.5 ms: 6.21, NOT HELD (above; no range was signed).
+  Head 1.1 ms: 1.13, HELD. Glue 9 ms: 7.46, NOT HELD (below). Drained sum about 30 ms: 26.32, NOT HELD (below).
+  The step at about a third of its known floors: 8.02 ms of floor in 24.64 ms, 0.33, HELD.
+  Rows pass in one-row steps (each 0.2 either way): w1 1.4: 1.161, NOT HELD (below). w2 1.6: 1.419, NOT HELD (0.02
+  below the range). w4 1.85: 2.039, HELD. w8 2.6: 3.463, NOT HELD (above).
+  Read: the prereg carried the L40S's shape to the L4. The L4's one-row step is heavier in bytes and lighter in glue,
+  so the first rows are cheaper and every later row dearer than predicted.
+
+THE ORDER OF THE SERVERS (added 2026-12-14, after the job)
+  On the L4 (capped at 72 W), an arm run later in a job may read about 1 % low: the first rows16 job read that pattern
+  with no cause found in the code, and its rerun swaps the order to settle it (docs/METHODE.md §2). In this job the
+  arms ran one after the other. The served arm ran after the plain one; its ratios over plain (x1.111 and up) are far
+  above 1.5 % and stand.
+
+WHAT IT CHANGES
+  - The kernel plan's stage 1 on the L4 is the experts and the attention, not the glue: the glue is 7.5 ms of a
+    24 ms step, and the experts and attention products carry 5.2 ms above their floors.
+  - The speculative gain on the L4 is bounded by the cost of a row. Every ms a row saves in the experts of a pass of
+    several rows moves the served ratio on reasoning more than the same ms in the plain step.
+  - Every later L4 job of the throughput work is read against these figures: plain 41.59 / 41.83 / 41.88 / 37.35,
+    served 62.23 / 57.13 / 46.54 / 79.04 tok/s, step 24.64 ms at 500.

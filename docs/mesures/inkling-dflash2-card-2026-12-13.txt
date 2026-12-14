@@ -1,0 +1,228 @@
+INKLING 2 MINI: DOES DFLASH2 IN THE ENGINE DECODE FASTER THAN THE HEAD, SERVED ON AN L40S?
+2026-12-13. ONE L40S JOB, $0.98.
+
+RESULT
+  Verdict: DROP, by the rule of the ECARTS file (D5). Served through `llvq serve --speculative on`, DFlash2 over the
+  head reads x0.949 on reasoning and x1.017 on code in BF16 attention, x0.947 and x0.986 in int8 attention, against a
+  bar of x1.10 on both (*measured*). Every signed prediction of the served ratios failed. The answers are right: 30 of
+  30 equal the plain server's on all four speculative servers.
+  The acceptance lead of the replay holds on the card: at a fixed 7 drafts DFlash2 emits 5.26 / 3.60 / 3.10 tokens a
+  pass against the head's 4.30 / 2.58 / 2.25, and decodes x1.233 / x1.399 / x1.386 faster than the head at 7 drafts
+  (reasoning / code / chat, `inkrun`, *measured*). It loses served for two causes the per-pass records separate
+  (section WHY): DFlash2 drafts its whole block in about 6.9 ms whatever the number of drafts used, where the head
+  under the auto rule drafts 2.1 to 3.0 ms a chain; and the auto rule, built for a drafter whose cost grows with each
+  draft, caps DFlash2 at 5 drafts and stops it early, so it keeps 3.77 tokens a pass on reasoning instead of 5.26.
+  The drafter stays selectable (`"drafter": "dflash2"` in the local file) and off by default; the head stays the
+  served drafter.
+
+THE JOB
+  Job 6b1e5ef983f78225c4a24b01, l40sx1, code c1c775a5 (image e1f130b5, as submitted; the raw files do not name the
+  image). running_secs 1969 (inspect.txt): 32.8 minutes, $0.98 at 1.80 $/h (*computed*). The campaign's card spend is
+  about $9.79 of its $13 ceiling counted since the evening of 2026-12-11 (the main session's ledger; this branch's
+  jobs.csv does not hold the jobs run from other branches). Estimate: 34 minutes (ECARTS D7).
+  Prereg: proofs/preregistration-inkling-dflash2-card-2026-12-13.md (stamp commit 0494a684, sha256 22688fbd), with
+  its deviations proofs/preregistration-inkling-dflash2-card-2026-12-13-ECARTS.md (D1 to D8, written before the job).
+  No further deviation.
+  Clock (clock.txt): inputs 09:02:24 to 09:05:11 UTC, six servers to 09:26:50, inkrun to 09:34:54.
+  Raw files: inkling-dflash2-card-2026-12-13-brut/. inkrun-held.json (1,877,898 bytes, sha256
+  9ccf108e26a3909f983eaa8be316a4d98089a925949027c6cdbe8979b7cbe00a) is committed as inkrun-held.json.gz (gzip -9n,
+  222,014 bytes, sha256 5f6ab17048c3402b0a70a40ff2e6811954791b2e8727a1a4db81b5aaf7a603d1). decompose.py and its output
+  decompose.txt carry every *computed* figure of sections WHY and COUNTERFACTUALS; they read the .gz and the replay's
+  drafts.json, with the Python standard library only.
+
+CONTROLS
+  oracle MATCH on the card (oracle.txt). Every input at its pin (files.sha256; codes-check.txt is empty, which is
+  `sha256sum --quiet` passing). The four speculative server logs name their drafter: the head's "drafter 0.636 GB in
+  BF16 on the fused path", DFlash2's "drafter dflash2 0.991 GB in BF16 on the candle path", both under TUNED
+  (5,0.8,0,0,8,0) with copy-gate+head.
+  Identity (D2): head-bf16, dflash2-bf16, head-q8 and dflash2-q8 each give 30 of 30 answers equal to the plain server
+  of their attention form (text, reasoning, eval_count, done_reason).
+  Cross-check (D4): on 6 of 6 held-out prompts, inkrun's plain answer is the plain int8 server's (200 tokens, same
+  text). inkrun's identity gate passes, 0 mismatches over 7 arms.
+
+THE SERVERS (*measured*: tok/s = eval_count over eval_duration summed over a kind's prompts, median of 3 timed rounds,
+[range of the rounds]; ratio formed round by round)
+  form  kind       plain                  head                     DFlash2                  DFlash2 / head
+  BF16  reasoning  71.40 [71.31, 71.47]   128.00 [127.50, 128.25]  121.68 [121.33, 121.99]  x0.949 [0.948, 0.957]
+  BF16  code       71.71 [71.43, 71.76]    86.54 [86.17, 86.77]     87.97 [87.74, 88.23]   x1.017 [1.017, 1.018]
+  BF16  chat       71.68 [71.50, 71.72]    79.52 [79.45, 79.63]     81.59 [81.27, 81.62]   x1.025 [1.023, 1.026]
+  BF16  edit       66.74 [66.60, 66.82]   178.25 [177.65, 178.85]  179.10 [178.70, 179.56]  x1.003 [1.001, 1.011]
+  int8  reasoning  77.73 [77.67, 77.81]   129.13 [128.89, 129.67]  122.00 [121.50, 122.77]  x0.947 [0.941, 0.947]
+  int8  code       77.99 [77.91, 78.08]    92.17 [92.12, 92.29]     90.83 [90.37, 90.86]   x0.986 [0.979, 0.986]
+  int8  chat       78.06 [77.97, 78.19]    86.01 [85.96, 86.16]     84.37 [84.31, 84.51]   x0.981 [0.981, 0.981]
+  int8  edit       72.50 [72.36, 72.53]   170.87 [170.42, 171.19]  164.18 [163.36, 164.48]  x0.961 [0.954, 0.965]
+  Two prompts a kind (D6), 200 new tokens; the edit prompt edit-ts-lru, 2,400. DFlash2 does relatively better in BF16
+  attention, where a target pass is slower (plain 71.7 against 78.0 tok/s), so its fixed drafting time weighs less.
+
+MEMORY (nvidia-smi every 250 ms, peak of each server, *measured*)
+  BF16: plain 9.82 GiB, head 10.42, DFlash2 10.79 (+384 MiB, 0.375 GiB, over the head).
+  int8: plain 9.25 GiB, head 9.95, DFlash2 10.20 (+256 MiB, 0.25 GiB, over the head).
+  Weights (inkrun-held memory): DFlash2 991,204,352 bytes against the head's 635,859,520, +355,344,832 bytes.
+  Every peak is under the rule's 14.9 GiB.
+
+THE RULE (ECARTS D5), AS IT APPLIES
+  Reasoning and code at least x1.10 in both forms: fails (x0.949, x1.017; x0.947, x0.986).
+  Chat and edit at least x0.97 in both forms: chat passes in BF16 (x1.025) and int8 (x0.981); edit passes in BF16
+  (x1.003) and fails in int8 (x0.961).
+  Identity 30 of 30 on four servers: passes. Cross-check: passes, 6 of 6. DFlash2 peak under 14.9 GiB: passes.
+  DROP. The prereg's clause on the copy gate does not apply: the auto arms without it lose too (diagnostics,
+  df-auto over auto x0.945 / x0.984 / x0.980). Its clause on a fused drafter needs a drafter time above 10 ms a chain
+  and a KEEP missed by less than 0.10; the time is 6.9 ms and reasoning misses by 0.15, so it does not apply either.
+
+PREDICTIONS AGAINST RESULTS (ECARTS D8 for the servers, the prereg for inkrun)
+  prediction                                          read                                   verdict
+  servers, reasoning x1.25 (x1.05 to x1.40)           x0.949 BF16, x0.947 int8               fails, below the range
+  servers, code x1.28 (x1.05 to x1.45)                x1.017 BF16, x0.986 int8               fails, below the range
+  servers, chat x1.25 (x1.00 to x1.45)                x1.025 BF16, x0.981 int8               fails; BF16 in range, int8 below
+  servers, edit x1.05 (x0.95 to x1.20)                x1.003 BF16, x0.961 int8               fails on the point, in range
+  int8 within 0.03 of BF16                            gaps 0.002 / 0.031 / 0.044 / 0.042     fails on code, chat, edit
+  identity 30 of 30 on four servers                   30 of 30                               holds
+  DFlash2 peak = head's + 0.40 GB (0.37 GiB)          +0.375 GiB BF16, +0.25 GiB int8        holds
+  P(KEEP) = 0.50                                      DROP
+  inkrun df-auto over auto x1.25 / x1.28 / x1.25      x0.945 / x0.984 / x0.980               fails
+  inkrun df-s7 over s7 x1.25 / x1.30 / x1.30          x1.233 / x1.399 / x1.386               reasoning holds, code and chat above
+  df-s7 tokens a pass within 10 % of 4.78/4.33/3.04   5.26 / 3.60 / 3.10                     +10.1 %, -16.7 %, +2.0 %: two fail
+  DFlash2 drafting 8 ms (5 to 14)                     6.92 to 7.00 ms a chain                holds
+  head drafting 5 to 7 ms on its fused path           auto 2.10 to 3.01 ms, s7 7.28 to 7.31  fails both ways
+  The predictions carried the replay's acceptance into speed through a formula that took the drafter's cost as the
+  only difference between the two drafters, at the same number of drafts. The measured head under the auto rule
+  drafts far less than 7 a chain, and the rule treats DFlash2 as if it did too.
+  The tokens a pass are read on other text than the replay's: the card decodes 200 tokens on CUDA, the replay walked
+  400 tokens of a Metal generation, and the two first differ at token 15 to 109 on five of the six prompts.
+
+DIAGNOSTICS, inkrun in the server's form (*measured*, int8 attention, six held-out prompts, 3 timed rounds)
+  kind       arm                       tok/s    tokens a pass  drafter ms a chain  chains  over the head twin
+  reasoning  plain                      78.12   1.01
+  reasoning  s7                        103.52   4.30           7.31                279
+  reasoning  auto                      129.39   3.45           3.01                342
+  reasoning  auto-copy-gate+head       129.76   3.45           3.01                342
+  reasoning  df-s7                     127.54   5.26           6.95                228     x1.233 [1.224, 1.240]
+  reasoning  df-auto                   122.04   3.77           6.99                312     x0.945 [0.941, 0.946]
+  reasoning  df-auto-copy-gate+head    121.97   3.79           7.00                311     x0.945 [0.936, 0.946]
+  code       plain                      78.47   1.01
+  code       s7                         62.68   2.58           7.28                465
+  code       auto                       92.35   2.08           2.23                570
+  code       auto-copy-gate+head        92.01   2.07           2.21                573
+  code       df-s7                      87.68   3.60           7.00                333     x1.399 [1.396, 1.399]
+  code       df-auto                    91.01   2.55           6.88                465     x0.984 [0.983, 0.987]
+  code       df-auto-copy-gate+head     90.88   2.55           6.90                465     x0.988 [0.982, 0.990]
+  chat       plain                      78.47   1.01
+  chat       s7                         54.65   2.25           7.28                534
+  chat       auto                       85.94   1.89           2.10                629
+  chat       auto-copy-gate+head        86.47   1.89           2.09                629
+  chat       df-s7                      75.77   3.10           6.92                387     x1.386 [1.383, 1.391]
+  chat       df-auto                    84.82   2.34           6.87                507     x0.980 [0.978, 0.993]
+  chat       df-auto-copy-gate+head     85.29   2.34           6.84                506     x0.988 [0.983, 0.992]
+  inkrun's head under auto reads within 0.3 % of the int8 head server (129.39 / 92.35 / 85.94 against
+  129.13 / 92.17 / 86.01), so its ratios transfer to the int8 server. The copy gate never opened on these prompts.
+
+WHY: A PASS DECOMPOSED (*computed* from pass_log, the per-pass records: rows, accepted, verify seconds, drafting
+seconds; timed rounds; decompose.txt sections 1 to 3)
+  The time of a pass is the verify pass plus the drafter; host time between passes is under 0.01 ms a pass.
+  kind       arm      tok/s    tokens a pass  ms a pass  verify ms  drafter ms  rows a pass
+  reasoning  auto     129.39   3.448          26.68      23.71      2.96        3.99
+  reasoning  s7       103.52   4.301          41.50      34.18      7.31        8.00
+  reasoning  df-auto  122.04   3.774          30.93      24.06      6.86        4.05
+  reasoning  df-s7    127.54   5.263          41.20      34.25      6.95        8.00
+  code       auto      92.35   2.083          22.55      20.34      2.21        2.67
+  code       s7        62.68   2.581          41.22      33.94      7.28        8.00
+  code       df-auto   91.01   2.548          28.00      21.21      6.80        2.99
+  code       df-s7     87.68   3.604          41.17      34.17      7.00        8.00
+  chat       auto      85.94   1.890          21.93      19.85      2.08        2.45
+  chat       s7        54.65   2.247          41.13      33.84      7.28        8.00
+  chat       df-auto   84.82   2.339          27.59      20.80      6.79        2.77
+  chat       df-s7     75.77   3.101          40.92      34.00      6.92        8.00
+  Under the auto rule DFlash2 gains +9.4 / +22.3 / +23.8 % tokens a pass over the head and pays +15.9 / +24.2 /
+  +25.8 % time a pass, almost all of it drafter time (+3.9 / +4.6 / +4.7 ms a pass). At 7 drafts both drafters cost
+  the same (about 7 ms against 7.3) and DFlash2's acceptance wins x1.23 to x1.40, but 7 drafts are too many rows for
+  the target: the head's own s7 is x0.80 of its auto on reasoning.
+
+  (a) The drafter's time. The head drafts one token at a time and the auto rule stops it early, so its chain costs
+  what it drafts: 1.79 ms when one draft is verified, 2.43, 3.17, 3.65, 4.06 ms at 2 to 5 (auto, all kinds). DFlash2
+  computes its block in one pass: 6.90, 6.92, 6.86, 7.00, 6.93 ms at 1 to 5 verified drafts (df-auto), 6.916 ms on
+  average over its 3,514 chains (median 6.83, from 6.44 to 11.76). Its cost does not shrink when the rule uses fewer
+  drafts.
+
+  (b) The rule cuts DFlash2 short. TUNED caps a chain at 5 drafts (its first field, kmax 5). Cutting df-s7's own
+  passes at 5 drafts leaves 4.40 / 3.29 / 2.95 tokens a pass against 5.28 / 3.59 / 3.12 at 7; the rule's earlier
+  stops take it on to the 3.77 / 2.55 / 2.34 measured under df-auto. The rule stops DFlash2 while its drafts are still
+  right: 73.4 / 62.6 / 62.9 % of df-auto's chains are accepted whole at the K it chose, against 66.1 / 48.2 / 48.0 %
+  for the head under auto. The K it chooses, drafted passes of the 3 timed rounds:
+    kind       arm      K=1   K=2   K=3   K=4   K=5   mean K   accepted whole
+    reasoning  auto      82    53    58    65    84   3.05     66.1 %
+    reasoning  df-auto   74    64    39    23   112   3.11     73.4 %
+    code       auto     356   100    73    18    23   1.69     48.2 %
+    code       df-auto  225   102    90     0    48   2.02     62.6 %
+    chat       auto     446   108    57     0    18   1.47     48.0 %
+    chat       df-auto  283   115    76     0    33   1.79     62.9 %
+  At 7 drafts, 39.5 / 11.7 / 5.4 % of DFlash2's chains are right all the way, against 21.5 / 4.5 / 1.1 % of the
+  head's. The rule picks the K that maximises expected tokens over the verify cost of K + 1 rows and stops drafting at
+  a draft under 0.8 calibrated probability. For the head, stopping saves drafter time; for DFlash2 it saves only verify
+  rows, since the block is already paid.
+  The selector's path probabilities cannot be shown: pass_log holds 4 fields a pass (rows, accepted, verify s,
+  drafting s), the trace arm (`--spec-trace`) is refused for DFlash2 by inkrun, and the replay's drafts.json holds
+  draft tokens only. Whether DFlash2's probabilities are flatter than the head's is not established by this job.
+
+  (c) The verify pass by rows (mean ms, the head's arms, the plain arm for 1 row; no pass of 7 rows ran):
+    rows  1      2      3      4      5      6      7        8
+    ms    12.82  18.74  21.00  23.49  25.81  28.80  (31.37)  33.95
+  From 2 to 8 rows a row costs about 2.5 ms; a 2-row pass costs 5.9 ms more than a plain step. The first step of a
+  generation under auto costs 19.00 ms.
+
+COUNTERFACTUALS (*computed*, every one; ratio over the head's auto measured in the same inkrun process)
+  Cost model: a pass costs V(rows) + D. V is the table above, fitted on the head's arms only; D is DFlash2's 6.916 ms
+  a chain. Validation: the model rebuilds the measured tok/s of df-s7 at +0.97 / +0.56 / +0.14 % and of df-auto at
+  +0.98 / +0.00 / +0.51 % (reasoning / code / chat; head auto +0.25 / -0.11 / +0.58 %, head s7 +0.69 / -0.15 /
+  -0.28 %), from each arm's own rows and with V never fitted on a DFlash2 pass.
+  (i) Fixed 7 drafts with a faster drafter: tok/s = tokens / (measured verify seconds of df-s7 + chains x D'). The
+  drafter at 3.0 ms or 2.0 ms a chain is an assumption: no fused DFlash2 exists. The replay estimated 3.8 ms.
+  (ii) A stopping rule. A probability rule (submit, per chain, the drafts whose cumulative path probability stays
+  above a threshold, then sweep the threshold) cannot be replayed: no per-draft probability was recorded. Two bounds
+  replace it. The oracle submits exactly the drafts that will be accepted (rows a + 1, a = 0 verified as 2 rows), from
+  df-s7's recorded acceptance; acceptance does not depend on how many rows are submitted, so this needs no
+  approximation. It bounds every stopping rule from above. A fixed K per kind cuts df-s7's passes at K: tokens
+  min(a, K) + 1, time V(K + 1) + D. On the replay's drafts, where both can be walked exactly, this cut underestimates
+  DFlash2's tokens a pass by 1.2 to 4.3 % at K under 7 (decompose.txt section 8), so its figures are low by that much.
+  (iii) Both together.
+  tok/s and ratio over the head's auto; D' is the drafter's ms a chain, 6.92 being today's measured DFlash2
+  kind       head auto   (i) K7, D' 3.0   (i) K7, D' 2.0   (ii) oracle, 6.92   (ii) best K, 6.92
+  reasoning  129.39      140.99 x1.090    144.87 x1.120    154.01 x1.190       K7 129.1 x0.998
+  code        92.35       97.08 x1.051     99.77 x1.080    119.48 x1.294       K4  92.8 x1.005
+  chat        85.94       83.71 x0.974     86.04 x1.001    107.18 x1.247       K3  86.2 x1.003
+  kind       (iii) best K, D' 3.0   (iii) best K, D' 2.0   (iii) oracle, D' 3.0   (iii) oracle, D' 2.0
+  reasoning  K7 142.8 x1.104        K7 146.8 x1.134        173.94 x1.344          179.89 x1.390
+  code       K4 105.4 x1.141        K4 109.2 x1.182        137.31 x1.487          142.75 x1.546
+  chat       K3  98.9 x1.151        K3 102.8 x1.196        123.96 x1.443          129.13 x1.503
+  With a = 0 taken as a plain step instead of a 2-row pass, the oracle at 6.92 ms reads x1.215 / x1.356 / x1.307.
+  One K for every kind, drafter at 3.0 ms: K6 reads x1.098 / x1.093 / x1.037, K4 x1.041 / x1.141 / x1.133; at 2.0 ms
+  K6 reads x1.130 / x1.125 / x1.068. At the replay's 3.8 ms the best K per kind reads x1.080 / x1.110 / x1.117.
+  The same oracle given to the head (s7's passes, a + 1 drafts at 1.04 ms each) reads 147.68 / 108.46 / 99.50 tok/s,
+  x1.141 / x1.174 / x1.158 over its auto. Oracle against oracle, DFlash2 over the head is x1.043 / x1.102 / x1.077.
+  The edit prompt was not run in inkrun (D3), so no counterfactual covers it; served, it sits at x1.003 and x0.961.
+
+  Against the rule's x1.10 on reasoning and code:
+  - (i) alone does not clear it: x1.090 and x1.051 at 3.0 ms; at 2.0 ms reasoning clears (x1.120) and code does not
+    (x1.080). Chat stays at x0.974 to x1.001.
+  - (ii) at today's drafter, a fixed K per kind gains nothing (x0.998 to x1.005). The oracle clears (x1.190, x1.294)
+    but is a bound no rule reaches, and the head gains x1.14 to x1.17 from the same oracle.
+  - (iii) at 3.0 ms with the best K per kind clears by 0.004 on reasoning and 0.041 on code, chat at x1.151; one K for
+    every kind misses by 0.002 and 0.007. At 2.0 ms the best K per kind and the single K6 both clear. At 3.8 ms
+    reasoning misses (x1.080).
+  The most promising counterfactual is (iii) with a K chosen per chain: a drafter fused to 3.0 ms or less, and a
+  stopping rule that treats DFlash2's drafting as paid, lets it verify up to 7 drafts and stops on DFlash2's own
+  confidence. Projected on the int8 server through the transfer above, the best K per kind at 3.0 ms gives about
+  142.6 / 105.2 / 99.0 tok/s against the head's 129.13 / 92.17 / 86.01 (*computed*). The reasoning margin is within the
+  error of the 3.0 ms assumption.
+
+THE CLAIMS THIS JOURNAL TOUCHES (docs/CERVEAU.md, same commit)
+  D9 is added: DFlash2 leads the head in tokens a pass at fixed 7 drafts on the card, and loses or ties served.
+  D7 is reread: the head servers of this job read 128.00 / 86.54 / 79.52 / 178.25 tok/s in BF16 (reasoning / code /
+  chat / edit), against D7's 124.52 / 86.53 / 79.01 / 176.88. Reasoning sits 2.8 % above D7's round range, with other
+  code (c1c775a5 against 2d2a1b7a); a cross-job figure, reported and not published. D7 stands.
+
+WHAT THIS DOES NOT SAY
+  It says nothing of a fused DFlash2: the 3.0 and 2.0 ms drafters are assumptions, and the counterfactuals are
+  arithmetic on this job's records, never a measurement. It does not say DFlash2's probabilities are badly calibrated:
+  they were not recorded. Two prompts a kind, 200 new tokens, greedy only, one L40S; sampled answers stay on the plain
+  loop. The edit prompt is read on the servers only. The oracle counterfactual is an upper bound, not a rule. Nothing
+  here moves the served default, which stays the head.

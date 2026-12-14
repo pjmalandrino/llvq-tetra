@@ -538,7 +538,7 @@ fn the_planes12x_half_kernel_decides_what_rust_decides() {
 ///
 /// This is the one piece of the device wiring a machine without a card can
 /// hold to account, and it earns the test: `fused_cuda` sits behind
-/// `cfg(all(target_os = "linux", feature = "cuda"))` and compiles on **no**
+/// `cfg(llvq_cuda)` and compiles on **no**
 /// target here — `--target x86_64-unknown-linux-gnu` does not reach it either,
 /// because `candle-kernels` needs a real `nvcc`. So the list was moved into
 /// `fused` precisely so this could exist. What it catches: a renamed entry

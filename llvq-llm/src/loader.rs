@@ -30,8 +30,10 @@
 //!
 //! By the **shape of the string, never by what happens to exist on disk**:
 //! a value starting with `/`, `./`, `../` or `~/` — or equal to `.` or `..` —
-//! is a directory; everything else is a repo id. A repo id cannot begin with
-//! any of those, so no legal id is captured.
+//! is a directory, and so are the Windows forms, on every OS: `.\`, `..\`,
+//! `~\`, a drive (`C:\`, `C:/`, `C:dir`), a leading `\` (UNC, `\\?\`,
+//! rooted). Everything else is a repo id. A repo id cannot begin with any of
+//! those, nor hold a `:` or a `\`, so no legal id is captured.
 //!
 //! Testing for existence instead would read more naturally and has two silent
 //! failure modes, each of which spends a whole run on the wrong bytes:
@@ -145,30 +147,30 @@ impl Source {
     }
 }
 
-/// The path shapes. Unix-shaped on purpose: every machine this runs on — the
-/// dev Mac, the HF Jobs containers, the CUDA image — is one, and accepting
-/// `C:\…` here would mean accepting `Qwen\Qwen3-4B` too.
+/// The path shapes, the Windows ones included and judged on the text, so the
+/// same string means the same thing on every OS. Without them the first
+/// Windows CI run sent `C:\Users\…\Temp\…` to the Hub as a repo id (404).
+/// A bare `Qwen\Qwen3-4B` stays a repo id: only a prefix makes a path.
 fn is_path(s: &str) -> bool {
+    use llvq_platform::paths::{classify, WinPath};
     s == "."
         || s == ".."
-        || s.starts_with('/')
-        || s.starts_with("./")
-        || s.starts_with("../")
-        || s.starts_with("~/")
+        || ["./", "../", "~/", ".\\", "..\\", "~\\"].iter().any(|p| s.starts_with(p))
+        || classify(s) != WinPath::Relative
 }
 
 /// Expand a leading `~/`. Worth the four lines: `LLVQ_MODEL` is set
 /// programmatically by `ops/run.py` and inside `bash -c` payloads, where no
 /// shell expands it, and a literal `~` directory is not what anyone meant.
 fn expand_home(s: &str) -> Result<PathBuf, String> {
-    let Some(rest) = s.strip_prefix("~/") else {
+    let Some(rest) = s.strip_prefix("~/").or_else(|| s.strip_prefix("~\\")) else {
         return Ok(PathBuf::from(s));
     };
-    let home = std::env::var("HOME").map_err(|_| {
+    let home = llvq_platform::dirs::home_dir().ok_or_else(|| {
         format!("LLVQ_MODEL={s}: HOME is not set, so \"~/\" cannot be expanded. \
                  Give an absolute path")
     })?;
-    Ok(Path::new(&home).join(rest))
+    Ok(home.join(rest))
 }
 
 /// The distinct shard files an index lists, sorted and deduplicated.
@@ -470,9 +472,36 @@ mod tests {
         );
     }
 
+    /// The Windows forms are paths on every OS, judged on the text: a drive,
+    /// UNC, verbatim, rooted, `.\\` and `..\\`. The second one is the temp
+    /// directory the first Windows CI run sent to the Hub, 8.3 short name and
+    /// all. Repo ids stay repo ids.
+    #[test]
+    fn windows_path_shapes_resolve_local() {
+        for p in [
+            r"C:\model",
+            "C:/Users/RUNNER~1/AppData/Local/Temp/llvq_loader_single_800",
+            r"C:\Users\RUNNER~1\AppData\Local\Temp\llvq_loader_single_800",
+            "D:ckpt",
+            r"\\server\share\model",
+            r"\\?\C:\model",
+            r"\\?\UNC\server\share\model",
+            r"\model",
+            r".\ckpt",
+            r"..\ckpt",
+        ] {
+            assert_eq!(Source::parse(p).unwrap(), Source::Local(PathBuf::from(p)), "{p} should have been a path");
+        }
+        for id in ["Qwen/Qwen3-4B", "Qwen3-4B", r"Qwen\Qwen3-4B", "Qwen/Qwen3-4B@a1b2c3d"] {
+            assert!(matches!(Source::parse(id).unwrap(), Source::Hub { .. }), "{id} should have been a repo id");
+        }
+        let home = llvq_platform::dirs::home_dir().expect("a home directory on this platform");
+        assert_eq!(Source::parse(r"~\qwen3-4b").unwrap(), Source::Local(home.join("qwen3-4b")));
+    }
+
     #[test]
     fn a_tilde_is_expanded() {
-        let home = std::env::var("HOME").expect("HOME on this platform");
+        let home = llvq_platform::dirs::home_dir().expect("a home directory on this platform");
         assert_eq!(
             Source::parse("~/qwen3-4b").unwrap(),
             Source::Local(Path::new(&home).join("qwen3-4b"))
@@ -628,7 +657,7 @@ mod tests {
 
     /// The newest snapshot directory of a cached model, if any.
     fn cached_snapshot(folder: &str) -> Option<PathBuf> {
-        let home = std::env::var("HOME").ok()?;
+        let home = llvq_platform::dirs::home_dir()?;
         let snaps = Path::new(&home)
             .join(".cache/huggingface/hub")
             .join(format!("models--{folder}"))

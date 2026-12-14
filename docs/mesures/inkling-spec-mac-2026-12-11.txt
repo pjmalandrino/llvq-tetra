@@ -1,0 +1,147 @@
+INKLING 2 MINI ON THE MAC: LOSSLESS DRAFTED DECODING IN THE ENGINE, NIGHT OF 2026-12-11 TO 12. $0.
+
+RESULT
+  Drafted greedy decoding with the checkpoint's block drafter now runs in the engine, behind flags that are off by
+  default, and emits the plain greedy tokens on every run of the night: 36 of 36 lists in each identity step (S1x,
+  S1b, S1c, S1d, S1e), and every run of every speed table.
+  Speed is a small gain at best against plain decoding with the same switches. The adaptive draft length (`auto`)
+  holds the operator's gate on S2c:
+    math x1.050 [1.017, 1.064], at or above the best fixed K (K = 3, x1.025)
+    code x1.031 [0.975, 1.110]
+    chat x1.004 [0.959, 1.006]
+  (*measured*, median of 5 alternated rounds [min, max], 2 prompts a kind, 200 tokens, commit 9cdc8fd9). S2e, the
+  rerun with two MoE rows a simdgroup and the lighter drafter: see "S2E" below.
+  The added memory is under 1 GB since the drafter is converted in one host copy: drafted peak footprint 14.34 GB
+  against 13.56 GB plain, +0.78 GB (S1d, *measured*); S1e (the token table back on the device): see "S2E".
+  What limits the gain is the cost of a several-row pass on this GPU. A 4-row pass costs 2.26 one-row steps back to
+  back, not the 1.76 written earlier in the night (see UNITS). Each added row pays mostly the decode of its own 8
+  experts.
+  Against the faster one-row path of the night branch (debit/inkling-mac-nuit-2026-12-11, x1.14 on the one-row step,
+  bit for bit), the ratios here would fall under 1 on code and chat and near 1 on math (*computed*, see "AGAINST THE
+  FAST PLAIN PATH"). This branch cannot run that path; it is not measured.
+  Every figure is from an M3 Max, 64 GB, Metal, shared all night with another session under the guard.
+
+PREREGS AND DEVIATIONS (all OpenTimestamps-anchored, in proofs/)
+  preregistration-inkling-spec-mac-2026-12-11.md           S1, S2 (deviations 1 to 6 in its -ECARTS.md)
+  preregistration-inkling-spec-auto-mac-2026-12-12.md      S1b, S2b, plain footprint (deviation 1)
+  preregistration-inkling-spec-wide-mac-2026-12-12.md      S1c, S2c, plain footprint
+  preregistration-inkling-spec-r2-mac-2026-12-12.md        S1d, S2d, then S1e, S2e (deviation 1)
+  Raw files: inkling-spec-mac-2026-12-11-brut/. Dev runs (dev1 to dev7, steady1 to steady5, memk*) are not results.
+
+THE OBJECT
+  Verifier: the served LLVQ_S file, ~/.llvq/models/sha256-1e9314db.../inkling.json, through
+  llvq_runtime::inkling::load_for_measurement. Drafter: mtp.safetensors of thinkingmachines/Inkling-2-Mini at
+  revision ed40e7da, in f16 on the device. Binary inkspec (crate llvq-runtime, measurement only).
+  The verify pass is `Inkling::forward_rows_exact` through the several-row kernels (`--rows-kernels on`): each of
+  the one-row fused kernels given a row dimension, every row bit for bit the one-row step (`inkverify xident`,
+  0:500 and 0:8190, 2, 4 and 8 rows, the step after, cuts to 1 and t - 1 rows). The convolution rings are read
+  without being written; `InklingCache::commit_rows(a + 1)` pushes the kept rows after the pick (no mark, no
+  rebuild, no host read a pass).
+  Switches of the night, each off by default, each gated to the bit with its mutants seen red:
+    --wide-rows   attention products, gates and router read each weight row once for all rows   (m6 to m9)
+    --moe-r2      MoE gate/up and down with two output rows a simdgroup (the night branch's form)  (m10, m11)
+    --moe-shared  experts shared across slots                                    (m5; slower, left off)
+  Flags of a run: --level 2 --verify exact --rows-kernels on [--wide-rows on] [--moe-r2 on] --dtype f16.
+
+UNITS: WHAT A ONE-ROW STEP COSTS
+  `inkverify verify` timed each call alone, drained, after a rollback: its d1 is 81 to 92 ms. The decode loop's
+  one-row step, back to back, is 38 to 42 ms. Every "decode steps" figure of the several-row lot was in the first
+  unit. `inkverify steady` (this night) times the loop's own calls back to back, picks read on the host, rings
+  committed for one row: a 4-row pass cost 2.73 to 3.03 one-row steps before the night's kernel work, not 1.76.
+  The host is not the limit: encoding a 4-row pass takes 13 ms of its 96, the commit 0.4 ms.
+
+THE SEVERAL-ROW PASS, BACK TO BACK (steady, ctx 500, 24 calls, 3 rounds, one-row steps, median)
+  switches                      2 rows   4 rows   8 rows   run
+  rows kernels                   1.58     2.73     4.96    steady2
+  + wide rows                    1.61     2.54     4.41    steady4 (A/B in one process)
+  + wide rows + moe r2           1.46     2.26     3.86    steady5 (A/B in one process)
+  experts shared (instead)       1.78     3.29     6.74    steady1 (against 1.70, 3.03, 5.73)
+  In the drained phase split of a 4-row pass (xverify1) the extra time over one row sits in the MoE (+30 ms),
+  the attention products (+19 ms) and the routing (+9 ms); the first two are what the switches attack.
+
+THE SPEED TABLES (ratio over plain in the same round, median of 5 [min, max])
+  S2 (s2x, first exact path, mark and rebuild a pass)
+    math   k3 0.820   k5 0.712   k7 0.619
+    code   k3 0.699   k5 0.569   k7 0.461
+    chat   k3 0.472   k5 0.381   k7 0.308
+  S2b (cae018e8: rings committed after the pick, first auto)
+    math   k3 0.923   k5 0.850   k7 0.744   auto 0.975 [0.969, 1.134]
+    code   k3 0.817   k5 0.679   k7 0.548   auto 0.900 [0.882, 0.949]
+    chat   k3 0.597   k5 0.481   k7 0.368   auto 0.906 [0.854, 0.937]
+    auto gate: failed on code and chat.
+  S2c (9cdc8fd9: wide rows, auto by expected gain, tau 0.3)
+    math   k3 1.025 [0.990, 1.040]   k5 0.925   k7 0.825   auto 1.050 [1.017, 1.064]
+    code   k3 0.990 [0.934, 1.043]   k5 0.835   k7 0.690   auto 1.031 [0.975, 1.110]
+    chat   k3 0.716 [0.661, 0.722]   k5 0.579   k7 0.452   auto 1.004 [0.959, 1.006]
+    auto gate: holds on all three (medians).
+  S2d (cf3c447d: + moe r2, drafter token table on the host)
+    math   k3 1.073 [1.052, 1.089]   k5 0.967   k7 0.854   auto 0.929 [0.888, 0.967]
+    code   k3 0.944 [0.941, 0.954]   k5 0.789   k7 0.642   auto 0.912 [0.871, 0.936]
+    chat   not run (deviation 1 of the r2 prereg)
+    The drafter's seconds tripled with its token table on the host; dev7 confirmed it (2.99 s against 0.86 s).
+  S2e (e5bc99e4: wide rows, moe r2, drafter token table on the device; deviation 1 of the r2 prereg)
+    math   k3 1.200 [1.186, 1.212]   k5 1.119   k7 0.991   auto 1.166 [1.089, 1.174]
+    code   k3 1.059 [1.055, 1.061]   k5 0.912   k7 0.757   auto 1.085 [1.075, 1.091]
+    chat   CHAT_E
+    auto gate: code holds; math fails its own clause (auto 1.166 under the best fixed K, k3 1.200), though both
+    are above plain; chat: CHAT_GATE.
+    In S2e math, auto never verified more than 3 drafts and took its drafts at 0.84, against 0.71 for k3: the
+    expected-gain rule is too cautious once a pass is this cheap (2.32 one-row steps for 4 rows in the loop).
+
+  Per pass in S2c (median of the runs, plain steps of the same round as the unit):
+    kind  arm   pass cost   tokens a pass   drafts taken   drafter share of the time
+    math  k3      2.73          3.13            0.71              0.095
+    math  auto    1.90          2.34            0.84              0.135
+    code  k3      2.53          2.77            0.59              0.099
+    code  auto    1.51          1.77            0.81              0.115
+    chat  k3      2.60          2.08            0.36              0.095
+    chat  auto    1.22          1.29            0.76              0.071
+
+THE ADAPTIVE DRAFT LENGTH (K = auto, spec::greedy_auto)
+  Each pass:
+  - The drafter drafts while the measured chance that every draft so far is taken stays at least tau = 0.3.
+  - The acceptance comes from a running count by tenths of drafter probability.
+  - The verify pass takes the draft count with the best expected tokens a second. The seconds of a call come from
+    running means by row count, with a prior of 1 + 0.5 (rows - 1) one-row steps.
+  - A count of 0 is a plain one-row step.
+  - After two passes that verify no draft, the drafter stays idle for 8 plain steps. Their taps go to it in one
+    batch when it resumes.
+  The loop decides speed only. Every token is the verifier's greedy pick.
+
+MEMORY (peak memory footprint, /usr/bin/time -l, same 9 prompts, 200 tokens)
+  run                        drafted     plain      added
+  S1x / plainmem             15.67 GB    13.48 GB   +2.19
+  S1b / plainmem-b           14.60       13.45      +1.15   drafter read one tensor at a time from the mapped file
+  S1c / plainmem-c           14.62       13.50      +1.11
+  S1d / plainmem-d           14.34       13.56      +0.78   one host copy a tensor, token table on the host
+  S1e / plainmem-d           14.46       13.56      +0.90   token table back on the device
+  Probes on one chat prompt of 60 tokens (dev): K = 1 adds 0.84 GB, K = 7 adds 0.98 GB on cf3c447d. The rest
+  over the 0.64 GB of weights is the drafter's working set and the 8-row buffers.
+
+AGAINST THE FAST PLAIN PATH (*computed*, not measured)
+  The night branch's one-row levers make the plain step x1.14 faster to the bit. They do not touch the several-row
+  kernels here, except the MoE r2 form, which is already counted. If plain gets x1.14 faster and a drafted pass
+  does not, a ratio r here becomes about r / 1.14 for the drafted part. auto's own plain steps speed up too, so its
+  loss is smaller than that. For S2c that gives:
+  - k3 on math: about 0.90 to 0.94;
+  - auto on math, code and chat: about 0.92 to 0.98.
+  So on the fast plain path the drafter would not pay on this Mac unless the several-row pass takes the same levers.
+  Measuring it needs the two branches merged.
+
+SAMPLING (what it would need; not done)
+  - Greedy only tonight.
+  - Lossless sampling needs rejection sampling over the drafter's distribution:
+    - each draft drawn from the drafter's full probabilities q;
+    - accepted with probability min(1, p / q), with p the verifier's probabilities on the same row, which every
+      verify pass already returns;
+    - on a rejection, one token drawn from the normalised max(0, p - q).
+  - The drafter would have to return q over the whole vocabulary (201,024 entries a draft) or run the acceptance on
+    the device.
+  - Its recurrent head must condition on the sampled draft rather than the first maximum.
+  - The gate can no longer be token identity. It becomes a distribution test (fixed-seed coupling, or a chi-square
+    test over many draws).
+
+LIMITS
+  - The machine was shared. Ratios are taken within one process and one round, never across processes.
+  - S2 to S2e each have 2 prompts a kind and 200 tokens. The ranges are those of 5 rounds over the same prompts.
+  - Dev runs guided the code between preregs, and they are listed as dev.

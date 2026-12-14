@@ -75,7 +75,10 @@ pub use rot::MetalRotation;
 pub use int4::MetalInt4Proj;
 pub use embed::MetalEmbedTable;
 pub use load::{load_resolved, load_resolved_tuned};
-pub use moe::{MetalMoeSlab, MoeHostExpert, MoeHostProj, MoeShape, MoeSlabExpert, MOE_DOWN_SG_DEFAULT, MOE_MAX_SELECTED};
+pub use moe::{
+    moe_rows_shared, set_moe_rows_r2, set_moe_rows_shared, MetalMoeSlab, MoeHostExpert, MoeHostProj, MoeShape, MoeSlabExpert, MOE_DOWN_SG_DEFAULT,
+    MOE_MAX_SELECTED,
+};
 pub use moe_rows::MoeRowsMats;
 pub use types::{MetalRuntime, MetalTables, MetalTetraProj};
 

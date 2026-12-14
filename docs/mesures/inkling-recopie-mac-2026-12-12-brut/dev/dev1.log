@@ -1,0 +1,28 @@
+round 0 code code-00 k0: 64 tokens, 33.6 tok/s, 63 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-00 k1000: 64 tokens, 28.8 tok/s, 39 passes, accepted 24/32, copy passes 0 accepted 0/0, draft 0.38 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-00 k1001: 64 tokens, 37.0 tok/s, 49 passes, accepted 14/16, copy passes 15 accepted 14/16, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-00 k1002: 64 tokens, 33.5 tok/s, 42 passes, accepted 21/25, copy passes 17 accepted 15/17, draft 0.13 s, parts [0.00, 0.00, 0.00], same true
+code k0: x1.000 [1.000, 1.000] over plain, 33.6 tok/s
+code k1000: x0.858 [0.858, 0.858] over plain, 28.8 tok/s
+code k1001: x1.099 [1.099, 1.099] over plain, 37.0 tok/s
+code k1002: x0.995 [0.995, 0.995] over plain, 33.5 tok/s
+drafter weights 0.636 GB
+inkspec: every drafted generation equals the plain one
+       38.08 real        19.11 user         3.55 sys
+         14516404224  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              873097  page reclaims
+               39485  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                  17  voluntary context switches
+               52514  involuntary context switches
+        337573749508  instructions retired
+         81177226597  cycles elapsed
+         14290463496  peak memory footprint

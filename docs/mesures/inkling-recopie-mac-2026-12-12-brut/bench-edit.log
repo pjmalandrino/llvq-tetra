@@ -1,0 +1,72 @@
+round 0 edit edit-py-rename k0: 2223 tokens, 32.4 tok/s, 2223 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 edit edit-py-rename k1001: 2223 tokens, 44.2 tok/s, 548 passes, accepted 1675/1999, copy passes 438 accepted 1675/1999, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 edit edit-py-rename k1003: 2223 tokens, 45.2 tok/s, 479 passes, accepted 1744/1862, copy passes 373 accepted 1744/1862, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 edit edit-py-rename k1004: 2223 tokens, 24.2 tok/s, 493 passes, accepted 1730/1802, copy passes 415 accepted 1681/1739, draft 1.06 s, parts [0.00, 0.00, 0.00], same true
+round 0 edit edit-rs-rename k0: 2400 tokens, 29.1 tok/s, 2399 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 edit edit-rs-rename k1001: 2400 tokens, 20.7 tok/s, 2330 passes, accepted 69/131, copy passes 48 accepted 69/131, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 edit edit-rs-rename k1003: 2400 tokens, 31.6 tok/s, 1424 passes, accepted 975/1189, copy passes 201 accepted 975/1189, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 edit edit-rs-rename k1004: 2400 tokens, 34.6 tok/s, 715 passes, accepted 1684/1767, copy passes 88 accepted 61/92, draft 8.08 s, parts [0.00, 0.00, 0.00], same true
+round 1 edit edit-py-rename k0: 2223 tokens, 28.4 tok/s, 2223 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 edit edit-py-rename k1001: 2223 tokens, 35.4 tok/s, 575 passes, accepted 1648/1933, copy passes 464 accepted 1648/1933, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 edit edit-py-rename k1003: 2223 tokens, 35.7 tok/s, 495 passes, accepted 1728/1849, copy passes 359 accepted 1728/1849, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 edit edit-py-rename k1004: 2223 tokens, 37.7 tok/s, 512 passes, accepted 1712/1768, copy passes 441 accepted 1651/1688, draft 0.96 s, parts [0.00, 0.00, 0.00], same true
+round 1 edit edit-rs-rename k0: 2400 tokens, 26.2 tok/s, 2399 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 edit edit-rs-rename k1001: 2400 tokens, 28.6 tok/s, 1355 passes, accepted 1044/1522, copy passes 535 accepted 1044/1522, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 edit edit-rs-rename k1003: 2400 tokens, 36.3 tok/s, 1007 passes, accepted 1392/1578, copy passes 306 accepted 1392/1578, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 edit edit-rs-rename k1004: 2400 tokens, 33.7 tok/s, 709 passes, accepted 1690/1771, copy passes 91 accepted 65/97, draft 8.31 s, parts [0.00, 0.00, 0.00], same true
+round 2 edit edit-py-rename k0: 2223 tokens, 27.1 tok/s, 2223 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 edit edit-py-rename k1001: 2223 tokens, 32.5 tok/s, 967 passes, accepted 1256/1530, copy passes 377 accepted 1256/1530, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 edit edit-py-rename k1003: 2223 tokens, 38.8 tok/s, 496 passes, accepted 1727/1867, copy passes 358 accepted 1727/1867, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 edit edit-py-rename k1004: 2223 tokens, 38.8 tok/s, 464 passes, accepted 1760/1828, copy passes 393 accepted 1702/1751, draft 0.95 s, parts [0.00, 0.00, 0.00], same true
+round 2 edit edit-rs-rename k0: 2400 tokens, 25.0 tok/s, 2399 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 edit edit-rs-rename k1001: 2400 tokens, 26.1 tok/s, 1645 passes, accepted 754/1139, copy passes 326 accepted 754/1139, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 edit edit-rs-rename k1003: 2400 tokens, 28.8 tok/s, 1483 passes, accepted 916/1163, copy passes 202 accepted 916/1163, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 edit edit-rs-rename k1004: 2400 tokens, 31.2 tok/s, 778 passes, accepted 1621/1713, copy passes 102 accepted 71/110, draft 8.16 s, parts [0.00, 0.00, 0.00], same true
+round 3 edit edit-py-rename k0: 2223 tokens, 27.7 tok/s, 2223 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 edit edit-py-rename k1001: 2223 tokens, 36.4 tok/s, 534 passes, accepted 1689/2006, copy passes 425 accepted 1689/2006, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 edit edit-py-rename k1003: 2223 tokens, 39.3 tok/s, 494 passes, accepted 1729/1831, copy passes 388 accepted 1729/1831, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 edit edit-py-rename k1004: 2223 tokens, 38.6 tok/s, 486 passes, accepted 1738/1797, copy passes 415 accepted 1681/1721, draft 0.95 s, parts [0.00, 0.00, 0.00], same true
+round 3 edit edit-rs-rename k0: 2400 tokens, 27.6 tok/s, 2399 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 edit edit-rs-rename k1001: 2400 tokens, 28.0 tok/s, 1331 passes, accepted 1068/1587, copy passes 484 accepted 1068/1587, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 edit edit-rs-rename k1003: 2400 tokens, 33.2 tok/s, 882 passes, accepted 1517/1749, copy passes 321 accepted 1517/1749, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 edit edit-rs-rename k1004: 2400 tokens, 31.6 tok/s, 735 passes, accepted 1664/1744, copy passes 89 accepted 61/94, draft 8.88 s, parts [0.00, 0.00, 0.00], same true
+round 4 edit edit-py-rename k0: 2223 tokens, 27.7 tok/s, 2223 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 edit edit-py-rename k1001: 2223 tokens, 32.9 tok/s, 610 passes, accepted 1613/1929, copy passes 504 accepted 1613/1929, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 edit edit-py-rename k1003: 2223 tokens, 39.0 tok/s, 494 passes, accepted 1729/1850, copy passes 388 accepted 1729/1850, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 edit edit-py-rename k1004: 2223 tokens, 36.1 tok/s, 465 passes, accepted 1759/1808, copy passes 394 accepted 1700/1734, draft 0.97 s, parts [0.00, 0.00, 0.00], same true
+round 4 edit edit-rs-rename k0: 2400 tokens, 24.4 tok/s, 2399 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 edit edit-rs-rename k1001: 2400 tokens, 27.4 tok/s, 1622 passes, accepted 777/1198, copy passes 297 accepted 777/1198, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 edit edit-rs-rename k1003: 2400 tokens, 29.9 tok/s, 989 passes, accepted 1410/1619, copy passes 415 accepted 1410/1619, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 edit edit-rs-rename k1004: 2400 tokens, 29.8 tok/s, 717 passes, accepted 1682/1761, copy passes 85 accepted 59/86, draft 8.85 s, parts [0.00, 0.00, 0.00], same true
+round 5 edit edit-py-rename k0: 2223 tokens, 26.7 tok/s, 2223 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 edit edit-py-rename k1001: 2223 tokens, 30.0 tok/s, 569 passes, accepted 1654/1940, copy passes 453 accepted 1654/1940, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 edit edit-py-rename k1003: 2223 tokens, 31.1 tok/s, 485 passes, accepted 1738/1836, copy passes 370 accepted 1738/1836, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 edit edit-py-rename k1004: 2223 tokens, 33.6 tok/s, 466 passes, accepted 1758/1814, copy passes 397 accepted 1701/1736, draft 1.09 s, parts [0.00, 0.00, 0.00], same true
+round 5 edit edit-rs-rename k0: 2400 tokens, 25.8 tok/s, 2399 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 edit edit-rs-rename k1001: 2400 tokens, 25.9 tok/s, 1123 passes, accepted 1276/1945, copy passes 416 accepted 1276/1945, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 edit edit-rs-rename k1003: 2400 tokens, 30.2 tok/s, 1337 passes, accepted 1062/1274, copy passes 217 accepted 1062/1274, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 edit edit-rs-rename k1004: 2400 tokens, 29.4 tok/s, 711 passes, accepted 1688/1781, copy passes 88 accepted 61/92, draft 9.27 s, parts [0.00, 0.00, 0.00], same true
+edit k0: x1.000 [1.000, 1.000] over plain, 26.2 tok/s
+edit k1001: x1.141 [1.056, 1.156] over plain, 29.8 tok/s
+edit k1003: x1.298 [1.168, 1.322] over plain, 33.7 tok/s
+edit k1004: x1.256 [1.194, 1.327] over plain, 34.5 tok/s
+drafter weights 0.636 GB
+inkspec: every drafted generation equals the plain one
+     5020.82 real       391.27 user       650.68 sys
+         14485045248  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             6948203  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                  28  voluntary context switches
+             9831110  involuntary context switches
+       7696790681618  instructions retired
+       2989811862909  cycles elapsed
+         15790860992  peak memory footprint

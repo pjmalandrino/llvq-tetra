@@ -30,10 +30,15 @@ use std::path::PathBuf;
 mod common;
 use common::tiny;
 
+/// A path of its own for `name`: a directory a process, a number a call. Cargo's test tmpdir is shared by every
+/// process that runs this binary, other worktrees' included when they share a target directory, so a bare name
+/// there is a race between two runs (seen on 2026-12-13 under four test threads).
 fn tmp(name: &str) -> String {
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
+    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("int4-wiring-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("tmpdir");
-    dir.join(name).to_str().expect("utf-8 path").to_string()
+    dir.join(format!("{n}-{name}")).to_str().expect("utf-8 path").to_string()
 }
 
 // ---------------------------------------------------------------------------

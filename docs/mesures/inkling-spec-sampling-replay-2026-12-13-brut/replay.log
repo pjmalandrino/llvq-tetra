@@ -1,0 +1,99 @@
+    anchors 16/400
+    anchors 144/400
+    anchors 272/400
+    anchors 400/400
+chat mtbench-081: C0 399/399, beta1 at T=1 head 0.586 head_pm 0.494 df 0.729 df_pm 0.587 df_rows 0.733; 56 s, total 56 s
+    anchors 16/361
+    anchors 144/361
+    anchors 272/361
+chat mtbench-082: C0 360/360, beta1 at T=1 head 0.772 head_pm 0.711 df 0.894 df_pm 0.815 df_rows 0.897; 40 s, total 96 s
+    anchors 16/400
+    anchors 144/400
+    anchors 272/400
+    anchors 400/400
+chat mtbench-083: C0 399/399, beta1 at T=1 head 0.671 head_pm 0.610 df 0.779 df_pm 0.695 df_rows 0.783; 37 s, total 134 s
+    anchors 16/400
+    anchors 144/400
+    anchors 272/400
+    anchors 400/400
+chat mtbench-084: C0 399/399, beta1 at T=1 head 0.599 head_pm 0.477 df 0.742 df_pm 0.565 df_rows 0.755; 30 s, total 164 s
+    anchors 16/400
+    anchors 144/400
+    anchors 272/400
+    anchors 400/400
+chat mtbench-085: C0 399/399, beta1 at T=1 head 0.571 head_pm 0.470 df 0.745 df_pm 0.578 df_rows 0.752; 28 s, total 192 s
+    anchors 16/400
+    anchors 144/400
+    anchors 272/400
+    anchors 400/400
+chat mtbench-086: C0 399/399, beta1 at T=1 head 0.566 head_pm 0.489 df 0.716 df_pm 0.582 df_rows 0.719; 30 s, total 222 s
+    anchors 16/400
+    anchors 144/400
+    anchors 272/400
+    anchors 400/400
+code mtbench-121: C0 399/399, beta1 at T=1 head 0.838 head_pm 0.807 df 0.917 df_pm 0.872 df_rows 0.920; 29 s, total 250 s
+    anchors 16/400
+    anchors 144/400
+    anchors 272/400
+    anchors 400/400
+code mtbench-122: C0 399/399, beta1 at T=1 head 0.810 head_pm 0.782 df 0.928 df_pm 0.883 df_rows 0.926; 31 s, total 281 s
+    anchors 16/400
+    anchors 144/400
+    anchors 272/400
+    anchors 400/400
+code mtbench-123: C0 399/399, beta1 at T=1 head 0.749 head_pm 0.717 df 0.854 df_pm 0.801 df_rows 0.854; 30 s, total 311 s
+    anchors 16/400
+    anchors 144/400
+    anchors 272/400
+    anchors 400/400
+code mtbench-124: C0 399/399, beta1 at T=1 head 0.808 head_pm 0.723 df 0.878 df_pm 0.760 df_rows 0.881; 27 s, total 337 s
+    anchors 16/400
+    anchors 144/400
+    anchors 272/400
+    anchors 400/400
+code mtbench-125: C0 399/399, beta1 at T=1 head 0.784 head_pm 0.678 df 0.843 df_pm 0.719 df_rows 0.849; 28 s, total 365 s
+    anchors 16/204
+    anchors 144/204
+reasoning gsm8k-test-0000: C0 203/203, beta1 at T=1 head 0.898 head_pm 0.887 df 0.942 df_pm 0.924 df_rows 0.942; 14 s, total 379 s
+    anchors 16/198
+    anchors 144/198
+reasoning gsm8k-test-0001: C0 197/197, beta1 at T=1 head 0.837 head_pm 0.804 df 0.923 df_pm 0.867 df_rows 0.922; 14 s, total 394 s
+    anchors 16/400
+    anchors 144/400
+    anchors 272/400
+    anchors 400/400
+reasoning gsm8k-test-0002: C0 399/399, beta1 at T=1 head 0.775 head_pm 0.728 df 0.873 df_pm 0.779 df_rows 0.874; 30 s, total 424 s
+    anchors 16/207
+    anchors 144/207
+reasoning gsm8k-test-0003: C0 206/206, beta1 at T=1 head 0.863 head_pm 0.849 df 0.925 df_pm 0.900 df_rows 0.925; 16 s, total 440 s
+    anchors 16/400
+    anchors 144/400
+    anchors 272/400
+    anchors 400/400
+reasoning gsm8k-test-0004: C0 399/399, beta1 at T=1 head 0.836 head_pm 0.804 df 0.912 df_pm 0.851 df_rows 0.914; 48 s, total 487 s
+    anchors 16/400
+    anchors 144/400
+    anchors 272/400
+    anchors 400/400
+reasoning gsm8k-test-0005: C0 399/399, beta1 at T=1 head 0.851 head_pm 0.792 df 0.900 df_pm 0.828 df_rows 0.902; 50 s, total 538 s
+    anchors 16/241
+    anchors 144/241
+reasoning gsm8k-test-0006: C0 240/240, beta1 at T=1 head 0.834 head_pm 0.804 df 0.924 df_pm 0.866 df_rows 0.925; 29 s, total 567 s
+      581.03 real       978.03 user       157.81 sys
+          9508143104  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1368305  page reclaims
+              134393  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                  39  messages sent
+                  40  messages received
+                   1  signals received
+                 273  voluntary context switches
+             2082201  involuntary context switches
+           256920779  instructions retired
+           170468095  cycles elapsed
+            66798168  peak memory footprint

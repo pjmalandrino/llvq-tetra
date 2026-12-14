@@ -3,7 +3,7 @@
 //! ## What this file is for, stated exactly
 //!
 //! Before the device port, `Proj`'s three device arms sat behind
-//! `#[cfg(all(target_os = "linux", feature = "cuda"))]`. They compiled nowhere
+//! `#[cfg(llvq_cuda)]`. They compiled nowhere
 //! on the development machine and ran nowhere at all outside a billed job.
 //! `ops/check-cuda.sh` closed the TYPE half of that hole on 2026-09-10, in a
 //! local container, for nothing. Its own header scopes itself honestly: "It is

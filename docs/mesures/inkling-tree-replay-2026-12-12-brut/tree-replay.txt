@@ -1,0 +1,99 @@
+trace: 18 prompts, tune 12, held-out 6 (['gsm8k-test-0004', 'gsm8k-test-0005', 'mtbench-084', 'mtbench-085', 'mtbench-123', 'mtbench-125'])
+trace job plain step with taps over plain: 1.027
+costs L40S base: plain 13.97 ms, plain+taps 14.35 ms (1.027); rows-ab s steps {1: 1.433, 4: 1.943, 8: 2.546}; logged T [2, 3, 4, 5, 6]; rows in plain steps 1:1.23 2:1.43 3:1.59 4:1.74 5:1.86 6:2.05 7:2.20 8:2.35; draft a step 0.62 ms, draft(5) 4.96 ms
+costs L40S q8five: plain 11.89 ms, plain+taps 12.55 ms (1.055); rows-ab s steps {1: 1.54, 4: 2.21, 8: 3.058}; logged T [2, 3, 4, 5, 6]; rows in plain steps 1:1.26 2:1.53 3:1.73 4:1.92 5:2.13 6:2.37 7:2.59 8:2.80; draft a step 0.63 ms, draft(5) 4.97 ms
+costs L4 base: plain 28.37 ms, plain+taps 29.40 ms (1.036); rows-ab s steps {1: 1.285, 4: 2.04, 8: 2.986}; logged T [2, 3, 4, 5, 6]; rows in plain steps 1:1.22 2:1.47 3:1.73 4:1.98 5:2.22 6:2.47 7:2.70 8:2.94; draft a step 1.49 ms, draft(5) 10.59 ms
+costs L4 q8five: plain 24.04 ms, plain+taps 24.85 ms (1.034); rows-ab s steps {1: 1.32, 4: 2.302, 8: 3.692}; logged T [2, 3, 4, 5, 6]; rows in plain steps 1:1.25 2:1.53 3:1.88 4:2.25 5:2.57 6:2.95 7:3.26 8:3.61; draft a step 1.47 ms, draft(5) 10.56 ms
+
+== 1. baseline: auto 5,0.8,0,0,8,0 replayed on the held-out six, against the same job's measured auto
+  L40S base    replayed reasoning x1.828 (3.70/pass)  code x1.367 (2.40/pass)  chat x1.109 (1.75/pass)
+               measured reasoning x1.752 (3.67/pass)  code x1.346 (2.50/pass)  chat x1.058 (1.79/pass)
+               tokens a pass replayed/measured - 1: reasoning +0.9 %, code -4.2 %, chat -2.1 %; ratio: reasoning +4.4 %, code +1.5 %, chat +4.8 %
+  L40S q8five  replayed reasoning x1.611 (3.64/pass)  code x1.241 (2.34/pass)  chat x1.027 (1.73/pass)
+               measured reasoning x1.579 (3.77/pass)  code x1.217 (2.42/pass)  chat x0.989 (1.77/pass)
+               tokens a pass replayed/measured - 1: reasoning -3.6 %, code -3.5 %, chat -2.5 %; ratio: reasoning +2.0 %, code +2.0 %, chat +3.9 %
+  L4 base      replayed reasoning x1.610 (3.64/pass)  code x1.277 (2.37/pass)  chat x1.070 (1.73/pass)
+               measured reasoning x1.602 (3.67/pass)  code x1.239 (2.31/pass)  chat x1.063 (1.73/pass)
+               tokens a pass replayed/measured - 1: reasoning -0.9 %, code +2.4 %, chat +0.0 %; ratio: reasoning +0.5 %, code +3.1 %, chat +0.7 %
+  L4 q8five    replayed reasoning x1.368 (3.42/pass)  code x1.157 (2.29/pass)  chat x0.998 (1.67/pass)
+               measured reasoning x1.360 (3.51/pass)  code x1.074 (2.06/pass)  chat x1.004 (1.75/pass)
+               tokens a pass replayed/measured - 1: reasoning -2.6 %, code +10.9 %, chat -4.8 %; ratio: reasoning +0.6 %, code +7.8 %, chat -0.7 %
+
+== 2. upper bound r = 1 (every miss at a branched depth rescued), shapes picked on the tune 12, costs L40S q8five
+  tune chain c=0: reasoning x1.388 (2.93/pass)  code x1.188 (2.26/pass)  chat x1.093 (1.97/pass)
+  tune d1    c=0: reasoning x1.408 (3.12/pass)  code x1.263 (2.64/pass)  chat x1.172 (2.39/pass)
+  tune d12   c=0: reasoning x1.418 (3.16/pass)  code x1.297 (2.79/pass)  chat x1.175 (2.42/pass)
+  tune d123  c=0: reasoning x1.418 (3.16/pass)  code x1.297 (2.79/pass)  chat x1.175 (2.42/pass)
+  tune prob  c=0: reasoning x1.445 (3.26/pass)  code x1.325 (2.86/pass)  chat x1.196 (2.49/pass)
+  tune d1    c=1: reasoning x1.423 (3.23/pass)  code x1.285 (2.82/pass)  chat x1.195 (2.56/pass)
+  tune d1    c=2: reasoning x1.444 (3.34/pass)  code x1.232 (2.75/pass)  chat x1.157 (2.54/pass)
+  tune d12   c=1: reasoning x1.423 (3.23/pass)  code x1.285 (2.82/pass)  chat x1.195 (2.56/pass)
+  tune prob  c=1: reasoning x1.432 (3.31/pass)  code x1.304 (2.91/pass)  chat x1.219 (2.66/pass)
+  ceiling (every miss within the chain rescued by one token, rows priced as the chain alone):
+  tune ceiling      : reasoning x1.625 (3.53/pass)  code x1.463 (2.94/pass)  chat x1.383 (2.70/pass)
+
+== 3. held-out six, r = 1 bound, every setting (ratio over plain, tokens a pass)
+  L40S base    chain        : reasoning x1.828 (3.70/pass)  code x1.367 (2.40/pass)  chat x1.109 (1.75/pass)
+  L40S base    d1    c=0    : reasoning x1.799 (3.70/pass)  code x1.457 (2.78/pass)  chat x1.216 (2.20/pass)   over chain: reasoning -1.6 %, code +6.6 %, chat +9.6 %
+  L40S base    d12   c=0    : reasoning x1.809 (3.77/pass)  code x1.484 (2.90/pass)  chat x1.243 (2.27/pass)   over chain: reasoning -1.1 %, code +8.6 %, chat +12.0 %
+  L40S base    d123  c=0    : reasoning x1.809 (3.77/pass)  code x1.484 (2.90/pass)  chat x1.250 (2.30/pass)   over chain: reasoning -1.1 %, code +8.6 %, chat +12.7 %
+  L40S base    prob  c=0    : reasoning x1.794 (3.77/pass)  code x1.543 (3.05/pass)  chat x1.255 (2.30/pass)   over chain: reasoning -1.9 %, code +12.9 %, chat +13.1 %
+  L40S base    d1    c=1    : reasoning x1.805 (3.77/pass)  code x1.477 (2.90/pass)  chat x1.271 (2.46/pass)   over chain: reasoning -1.3 %, code +8.1 %, chat +14.6 %
+  L40S base    d1    c=2    : reasoning x1.815 (3.85/pass)  code x1.462 (2.96/pass)  chat x1.272 (2.56/pass)   over chain: reasoning -0.7 %, code +7.0 %, chat +14.7 %
+  L40S base    d12   c=1    : reasoning x1.805 (3.77/pass)  code x1.470 (2.92/pass)  chat x1.288 (2.56/pass)   over chain: reasoning -1.3 %, code +7.6 %, chat +16.1 %
+  L40S base    prob  c=1    : reasoning x1.858 (4.00/pass)  code x1.534 (3.15/pass)  chat x1.325 (2.63/pass)   over chain: reasoning +1.6 %, code +12.2 %, chat +19.4 %
+  L40S base    ceiling      : reasoning x1.942 (3.96/pass)  code x1.696 (3.20/pass)  chat x1.411 (2.39/pass)   over chain: reasoning +6.2 %, code +24.1 %, chat +27.2 %
+  L40S q8five  chain        : reasoning x1.611 (3.64/pass)  code x1.241 (2.34/pass)  chat x1.027 (1.73/pass)
+  L40S q8five  d1    c=0    : reasoning x1.600 (3.70/pass)  code x1.299 (2.72/pass)  chat x1.114 (2.20/pass)   over chain: reasoning -0.7 %, code +4.6 %, chat +8.5 %
+  L40S q8five  d12   c=0    : reasoning x1.615 (3.77/pass)  code x1.309 (2.78/pass)  chat x1.130 (2.26/pass)   over chain: reasoning +0.2 %, code +5.4 %, chat +10.0 %
+  L40S q8five  d123  c=0    : reasoning x1.615 (3.77/pass)  code x1.309 (2.78/pass)  chat x1.130 (2.26/pass)   over chain: reasoning +0.2 %, code +5.4 %, chat +10.0 %
+  L40S q8five  prob  c=0    : reasoning x1.598 (3.77/pass)  code x1.370 (3.01/pass)  chat x1.153 (2.32/pass)   over chain: reasoning -0.8 %, code +10.3 %, chat +12.2 %
+  L40S q8five  d1    c=1    : reasoning x1.603 (3.77/pass)  code x1.310 (2.84/pass)  chat x1.141 (2.43/pass)   over chain: reasoning -0.6 %, code +5.5 %, chat +11.0 %
+  L40S q8five  d1    c=2    : reasoning x1.621 (3.85/pass)  code x1.304 (2.90/pass)  chat x1.101 (2.39/pass)   over chain: reasoning +0.6 %, code +5.1 %, chat +7.1 %
+  L40S q8five  d12   c=1    : reasoning x1.603 (3.77/pass)  code x1.310 (2.84/pass)  chat x1.141 (2.43/pass)   over chain: reasoning -0.6 %, code +5.5 %, chat +11.0 %
+  L40S q8five  prob  c=1    : reasoning x1.623 (3.88/pass)  code x1.348 (2.99/pass)  chat x1.162 (2.53/pass)   over chain: reasoning +0.7 %, code +8.6 %, chat +13.1 %
+  L40S q8five  ceiling      : reasoning x1.726 (3.96/pass)  code x1.531 (3.20/pass)  chat x1.293 (2.39/pass)   over chain: reasoning +7.1 %, code +23.3 %, chat +25.8 %
+  L4 base      chain        : reasoning x1.610 (3.64/pass)  code x1.277 (2.37/pass)  chat x1.070 (1.73/pass)
+  L4 base      d1    c=0    : reasoning x1.603 (3.70/pass)  code x1.338 (2.76/pass)  chat x1.143 (2.19/pass)   over chain: reasoning -0.5 %, code +4.8 %, chat +6.8 %
+  L4 base      d12   c=0    : reasoning x1.607 (3.74/pass)  code x1.323 (2.74/pass)  chat x1.148 (2.25/pass)   over chain: reasoning -0.2 %, code +3.6 %, chat +7.3 %
+  L4 base      d123  c=0    : reasoning x1.607 (3.74/pass)  code x1.323 (2.74/pass)  chat x1.148 (2.25/pass)   over chain: reasoning -0.2 %, code +3.6 %, chat +7.3 %
+  L4 base      prob  c=0    : reasoning x1.589 (3.74/pass)  code x1.356 (2.92/pass)  chat x1.156 (2.26/pass)   over chain: reasoning -1.3 %, code +6.2 %, chat +8.0 %
+  L4 base      d1    c=1    : reasoning x1.617 (3.77/pass)  code x1.327 (2.78/pass)  chat x1.147 (2.37/pass)   over chain: reasoning +0.4 %, code +3.9 %, chat +7.2 %
+  L4 base      d1    c=2    : reasoning x1.623 (3.81/pass)  code x1.301 (2.67/pass)  chat x1.116 (2.13/pass)   over chain: reasoning +0.8 %, code +1.9 %, chat +4.3 %
+  L4 base      d12   c=1    : reasoning x1.617 (3.77/pass)  code x1.327 (2.78/pass)  chat x1.147 (2.37/pass)   over chain: reasoning +0.4 %, code +3.9 %, chat +7.2 %
+  L4 base      prob  c=1    : reasoning x1.623 (3.85/pass)  code x1.329 (2.82/pass)  chat x1.155 (2.42/pass)   over chain: reasoning +0.8 %, code +4.1 %, chat +7.9 %
+  L4 base      ceiling      : reasoning x1.730 (3.96/pass)  code x1.557 (3.20/pass)  chat x1.353 (2.39/pass)   over chain: reasoning +7.4 %, code +22.0 %, chat +26.4 %
+  L4 q8five    chain        : reasoning x1.368 (3.42/pass)  code x1.157 (2.29/pass)  chat x0.998 (1.67/pass)
+  L4 q8five    d1    c=0    : reasoning x1.380 (3.51/pass)  code x1.186 (2.61/pass)  chat x1.043 (2.16/pass)   over chain: reasoning +0.9 %, code +2.5 %, chat +4.6 %
+  L4 q8five    d12   c=0    : reasoning x1.380 (3.51/pass)  code x1.186 (2.61/pass)  chat x1.043 (2.16/pass)   over chain: reasoning +0.9 %, code +2.5 %, chat +4.6 %
+  L4 q8five    d123  c=0    : reasoning x1.380 (3.51/pass)  code x1.186 (2.61/pass)  chat x1.043 (2.16/pass)   over chain: reasoning +0.9 %, code +2.5 %, chat +4.6 %
+  L4 q8five    prob  c=0    : reasoning x1.378 (3.54/pass)  code x1.188 (2.72/pass)  chat x1.052 (2.20/pass)   over chain: reasoning +0.7 %, code +2.7 %, chat +5.4 %
+  L4 q8five    d1    c=1    : reasoning x1.381 (3.51/pass)  code x1.166 (2.41/pass)  chat x1.003 (1.78/pass)   over chain: reasoning +0.9 %, code +0.8 %, chat +0.5 %
+  L4 q8five    d1    c=2    : reasoning x1.368 (3.42/pass)  code x1.157 (2.29/pass)  chat x0.998 (1.67/pass)   over chain: reasoning +0.0 %, code +0.0 %, chat +0.0 %
+  L4 q8five    d12   c=1    : reasoning x1.381 (3.51/pass)  code x1.166 (2.41/pass)  chat x1.003 (1.78/pass)   over chain: reasoning +0.9 %, code +0.8 %, chat +0.5 %
+  L4 q8five    prob  c=1    : reasoning x1.381 (3.51/pass)  code x1.166 (2.41/pass)  chat x1.003 (1.78/pass)   over chain: reasoning +0.9 %, code +0.8 %, chat +0.5 %
+  L4 q8five    ceiling      : reasoning x1.492 (3.85/pass)  code x1.363 (3.08/pass)  chat x1.249 (2.37/pass)   over chain: reasoning +9.1 %, code +17.8 %, chat +25.2 %
+
+== 4. rescue rate r needed, L40S q8five, held-out six, rule assumes r_hat = r, 16 seeds
+  d1    c=0: r=0.25: reas +0.0 %, chat x1.027; r=0.35: reas +0.0 %, chat x1.030; r=0.45: reas -0.7 %, chat x1.015; r=0.6: reas -1.5 %, chat x1.028; r=0.8: reas -1.3 %, chat x1.069; r=1.0: reas -0.7 %, chat x1.114
+  d12   c=0: r=0.25: reas +0.0 %, chat x1.027; r=0.35: reas +0.0 %, chat x1.030; r=0.45: reas -0.7 %, chat x1.015; r=0.6: reas -1.5 %, chat x1.028; r=0.8: reas -1.4 %, chat x1.082; r=1.0: reas +0.2 %, chat x1.130
+  prob  c=0: r=0.25: reas +0.0 %, chat x1.027; r=0.35: reas +0.0 %, chat x1.030; r=0.45: reas -0.9 %, chat x1.017; r=0.6: reas -1.1 %, chat x1.044; r=0.8: reas -0.4 %, chat x1.097; r=1.0: reas -0.8 %, chat x1.153
+  d1    c=1: r=0.25: reas +0.0 %, chat x1.027; r=0.35: reas +0.0 %, chat x1.027; r=0.45: reas +0.0 %, chat x1.027; r=0.6: reas -0.7 %, chat x1.023; r=0.8: reas +0.1 %, chat x1.078; r=1.0: reas -0.6 %, chat x1.141
+
+== 5. back-off (plain_run after `misses` bad passes), L40S q8five; grid on the tune 12, read on held-out
+  tune baseline: reasoning x1.388 (2.93/pass)  code x1.188 (2.26/pass)  chat x1.093 (1.97/pass)
+  tune plain_run=1 misses=4 rate: chat x1.104, worst loss reas/code 0.4 %
+  tune plain_run=1 misses=4 zero: chat x1.104, worst loss reas/code 0.4 %
+  tune plain_run=2 misses=3 rate: chat x1.099, worst loss reas/code 0.6 %
+  tune plain_run=2 misses=3 zero: chat x1.098, worst loss reas/code 0.6 %
+  tune plain_run=2 misses=4 rate: chat x1.095, worst loss reas/code 0.3 %
+  tune plain_run=2 misses=4 zero: chat x1.095, worst loss reas/code 0.3 %
+  tune, best chat at any loss: (1, 4, 'rate') chat x1.104, loss 0.4 %
+  held-out baseline: reasoning x1.611 (3.64/pass)  code x1.241 (2.34/pass)  chat x1.027 (1.73/pass)
+  held-out (1, 4, 'rate'): reasoning x1.611 (3.64/pass)  code x1.239 (2.33/pass)  chat x1.023 (1.68/pass); over baseline reasoning +0.0 %, code -0.1 %, chat -0.4 %
+  held-out ceiling over the whole grid (tuned on the test): best chat (4, 2, 'rate') x1.042 (loss 2.4 %); best within 1 % loss (1, 3, 'rate') x1.040
+
+== 6. for scale, the drafter's price: chain auto with drafting at a fraction of its cost, L40S q8five, held-out
+  drafting x1.0: reasoning x1.611 (3.64/pass)  code x1.241 (2.34/pass)  chat x1.027 (1.73/pass)
+  drafting x0.5: reasoning x1.736 (3.64/pass)  code x1.334 (2.34/pass)  chat x1.104 (1.73/pass)
+  drafting x0.0: reasoning x1.882 (3.64/pass)  code x1.441 (2.34/pass)  chat x1.194 (1.73/pass)

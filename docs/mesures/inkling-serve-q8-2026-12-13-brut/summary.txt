@@ -1,0 +1,60 @@
+server plain-bf16: loaded in 37.6 s
+server plain-bf16: client exit 0 (07:24:17)
+server plain-bf16: its log names attention bf16, speculative off, phase 1 none
+server plain-int8: loaded in 60.2 s
+server plain-int8: client exit 0 (07:28:52)
+server plain-int8: its log names attention int8, speculative off, phase 1 none
+server spec-bf16: loaded in 39.5 s
+server spec-bf16: client exit 0 (07:31:48)
+server spec-bf16: its log names attention bf16, speculative on, phase 1 none
+server spec-int8: loaded in 63.5 s
+server spec-int8: client exit 0 (07:35:01)
+server spec-int8: its log names attention int8, speculative on, phase 1 none
+server spec-int8-five: loaded in 64.6 s
+server spec-int8-five: client exit 0 (07:38:18)
+server spec-int8-five: its log names attention int8, speculative on, phase 1 five
+server default: loaded in 62.9 s
+server default: client exit 0 (07:40:30)
+server default: its log names attention int8, speculative on, phase 1 none
+inkrun q8ab exit 0 (07:41:43)
+q8ab: the int8 values are the Mac reading's (sha256 d4cb2bf2096e58ab)
+== identity WITHIN each attention form (measured): answers equal in text, reasoning, eval_count, done_reason
+   spec-bf16 against plain-bf16: 30 of 30 equal; different: []
+   spec-int8 against plain-int8: 30 of 30 equal; different: []
+   spec-int8-five against plain-int8: 30 of 30 equal; different: []
+   default against spec-int8: 16 of 16 equal; different: []
+== BETWEEN the forms (a reading, not a gate: int8 is not bit for bit with BF16)
+   plain-int8 against plain-bf16: 26 of 30 answers differ (6 of the 7 round 0 first answers); first differing character of reasoning then text, median 279.5, smallest 63
+   spec-int8 against spec-bf16: 26 of 30 answers differ (6 of the 7 round 0 first answers); first differing character of reasoning then text, median 279.5, smallest 63
+== tok/s per kind (measured): eval_count / eval_duration summed over a kind's prompts, a round; median [range]
+   plain-bf16      chat   72.26 [72.26, 72.30]  code   72.20 [72.19, 72.27]  edit   67.28 [67.28, 67.30]  reasoning   72.05 [72.04, 72.06]
+   plain-int8      chat   79.08 [78.88, 79.14]  code   79.09 [79.07, 79.21]  edit   73.49 [73.46, 73.55]  reasoning   78.74 [78.66, 78.85]
+   spec-bf16       chat   78.46 [78.13, 78.98]  code   85.77 [85.66, 85.97]  edit  175.41 [175.30, 175.72]  reasoning  123.68 [123.50, 123.92]
+   spec-int8       chat   86.48 [86.43, 86.53]  code   92.56 [92.48, 92.68]  edit  172.89 [172.83, 173.06]  reasoning  130.03 [129.93, 130.09]
+   spec-int8-five  chat   86.27 [86.13, 86.89]  code   92.35 [92.28, 92.87]  edit  172.74 [171.86, 172.98]  reasoning  129.40 [129.17, 129.58]
+   default         chat   85.69 [85.69, 85.69]  code   91.16 [91.16, 91.16]  edit  169.75 [169.75, 169.75]  reasoning  125.81 [125.81, 125.81]
+== ratios formed round by round (measured), median [range]
+   plain-int8 over plain-bf16: chat x1.094 [1.092, 1.095], code x1.095 [1.094, 1.097], edit x1.092 [1.092, 1.093], reasoning x1.093 [1.092, 1.094]
+   spec-bf16 over plain-bf16: chat x1.086 [1.081, 1.093], code x1.188 [1.185, 1.191], edit x2.607 [2.605, 2.612], reasoning x1.717 [1.714, 1.720]
+   spec-int8 over spec-bf16: chat x1.103 [1.095, 1.106], code x1.080 [1.077, 1.081], edit x0.986 [0.984, 0.987], reasoning x1.051 [1.050, 1.052]
+   spec-int8 over plain-bf16: chat x1.197 [1.195, 1.197], code x1.282 [1.280, 1.284], edit x2.569 [2.569, 2.572], reasoning x1.805 [1.803, 1.805]
+   spec-int8-five over spec-int8: chat x0.998 [0.997, 1.004], code x0.997 [0.996, 1.004], edit x0.999 [0.994, 1.000], reasoning x0.995 [0.993, 0.997]
+== memory at the peak (measured, nvidia-smi every 250 ms over the server's life)
+   plain-bf16      9.82 GiB; streamed answer in 198 chunks of 200 tokens
+   plain-int8      9.07 GiB; streamed answer in 198 chunks of 200 tokens
+   spec-bf16       10.48 GiB; streamed answer in 198 chunks of 200 tokens
+   spec-int8       9.95 GiB; streamed answer in 198 chunks of 200 tokens
+   spec-int8-five  9.92 GiB; streamed answer in 198 chunks of 200 tokens
+   default         9.67 GiB; streamed answer in 198 chunks of 200 tokens
+   default, its one timed round over spec-int8's median: chat x0.991, code x0.985, edit x0.982, reasoning x0.968
+== quality control of the day (measured, inkrun --q8-ab, teacher-forced on w0)
+   KL mean 0.000780, median 0.000323, p95 0.002687, max 0.035176; top-1 297/300; max |dlogit| 2.6142; one-row step q8 over base x1.0870 [1.0631, 1.0909]; tokens of round 0 equal False, first difference at step 18
+== the rules of the prereg
+   control 3 (identity within each form): HOLDS
+   control 4 (five within int8): HOLDS
+   control 5 (the default is spec-int8, its answers equal): HOLDS
+   control 6 (KL mean 0.005 or less, top-1 290 of 300 or more): HOLDS
+   plain-int8 over plain-bf16 x1.05 or more on reasoning, code and chat: True; spec-int8 over spec-bf16 x1.00 or more on every kind: False; each int8 peak 0.4 GiB or more under its BF16 peak: True
+   the int8 default: NOT confirmed as written: the operator decides on reverting 4f09464d
+   the speculative default: HOLDS
+   five over spec-int8 (a reading; five stays off by default): chat x0.998, code x0.997, edit x0.999, reasoning x0.995

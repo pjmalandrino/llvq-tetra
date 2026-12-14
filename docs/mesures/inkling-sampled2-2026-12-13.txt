@@ -1,0 +1,84 @@
+INKLING 2 MINI: THE HEAD'S Q AND THE DRAWS OF SPECULATIVE SAMPLING ON THE CARD, ON THE L4
+2026-12-14. ONE L4 JOB, $0.59. EVERY GATE PASSES. BOTH LEVERS OFF BY THE RULE.
+
+RESULT
+  Both levers stay off by the keep rule (x1.03 or more on reasoning at T 1.0, x0.99 or more on every kind):
+  - the head's q on the card (`--sampled-head-q card`, h1 over h0): reasoning x1.027 [1.022, 1.030] at T 1.0, under
+    x1.03; the other kinds x1.022 to x1.028. On the L40S it read x1.107 (D23).
+  - the draws on the card (`--sampled-draw card`, h3 over h1): reasoning x1.008 [0.976, 1.037]; chat x0.969, code
+    x0.983, edit x0.966, under x0.99.
+  Both read *measured*, median of 3 timed rounds, ratios formed round by round (summary.txt). Every gate passes: the
+  distribution of the first and fifth sampled tokens, a seed giving one answer, the check arm, and the ln p of the
+  answers.
+  Each server ran after the one it is compared with. On the L4 an arm run later in a job may read about 1 % low
+  (docs/METHODE.md §2). h1 over h0 at x1.027 is within that of the x1.03 bar.
+
+THE JOB
+  Job 6b1f6890cc12545d65680596, l4x1, run on the integrated image of commit 67c796c9 (branch
+  debit/inkling-consolidation-2026-12-13), which contains the levers' code (86841d1e, merged in 0ed6508f).
+  inspect_job, as read by the coordinator: scheduling_secs 2231, running_secs 2657 (44.3 minutes); $0.59 at
+  0.80 $/h (*computed*). Estimate: about 45 minutes, 38 to 55, $0.60. Clock: 04:32:26 to 05:16:01 UTC (clock.txt).
+  Script: ops/jobs/inkling-sampled2.sh. Prereg: proofs/preregistration-inkling-sampled2-2026-12-13.md (stamped).
+  Raw files: inkling-sampled2-2026-12-13-brut/ (the job's output directory and job.log), without first-logits.f32
+  (4,801,392 B, over the repository's 1 MB bar; sha256 afed5164fe57eb7d845892b0ca3f4428371850bd8e132cc0529e18f9a2c2136a,
+  in the bucket's output directory).
+  Servers: plain; h0, the served head with `--sampled-phases on`; h1, h0 and `--sampled-head-q card`; h3, h1 and
+  `--sampled-draw card`; h3c, h1 and `--sampled-draw check`, a short set.
+
+CONTROLS
+  oracle on the card: MATCH. Card: NVIDIA L4, sm 8.9, 23,034 MiB, 0 MiB used before. Every server passed its
+  served-form guard and names its levers; h3 compiled the sampdraw unit (summary.txt).
+
+GATES (summary.txt)
+  1. Greedy identity against plain: h0, h1, h3 30 of 30 each.
+  2. A seed gives one answer: the same request twice on one server, 7 of 7 on each server; h3 and h3c across two
+     server starts 14 of 14; h3 and h1 at T 0.7 (the host path by name) 28 of 28. Reported: h0 and h1 give the same
+     text on 56 of 56 sampled requests.
+  3. The first text token, 1,000 answers against the dump's row: plain chi2 3.75, h3 chi2 0.02, on 1 df against 11.2.
+     Power on the dump (*computed*): 0.46 at a total variation of 0.01, 1.00 at 0.03.
+  4. The fifth token after the greedy prefix: plain chi2 1.70, h3 1.65, on 2 df against 14.1. Power: 0.01 at 0.01,
+     0.61 at 0.03.
+  5. The check arm: 0 refused requests, 307 passes drawn on the card.
+  6. h3 draws on the card: 1,329 passes at T 1.0, none on the host; 1,317 on the host by name at T 0.7, none on the
+     card.
+  7. Mean ln p of the timed sampled answers minus plain, within 3 SE: every arm passes (h3 T 1.0 +0.0144, 3 SE 0.2871).
+
+THE SERVERS (*measured*: eval_count / eval_duration summed over a kind's prompts, a round; median of rounds 1 to 3)
+  T 1.0       plain   h0      h1      h3      h1/h0 [range]          h3/h1 [range]
+  reasoning   41.32   52.82   54.24   52.95   x1.027 [1.022, 1.030]  x1.008 [0.976, 1.037]
+  code        41.47   49.30   50.45   48.82   x1.025 [1.023, 1.025]  x0.983 [0.884, 0.989]
+  chat        41.46   46.49   47.51   44.81   x1.022 [1.019, 1.026]  x0.969 [0.931, 0.973]
+  edit        38.48   49.14   50.28   48.03   x1.028 [1.023, 1.028]  x0.966 [0.925, 1.049]
+  T 0.7       plain   h0      h1      h3      h1/h0                  h3/h1 (host path by name, reported)
+  reasoning   41.07   58.03   59.94   59.88   x1.033 [1.029, 1.034]  x1.000 [0.999, 1.001]
+  code        41.28   48.73   49.98   49.90   x1.024 [1.023, 1.026]  x1.001 [0.998, 1.004]
+  chat        41.35   45.78   46.72   46.68   x1.020 [1.020, 1.022]  x1.000 [0.999, 1.001]
+  edit        38.27   53.35   54.92   54.66   x1.030 [1.023, 1.031]  x0.999 [0.995, 1.004]
+  h0 over plain at T 1.0: x1.273 / x1.180 / x1.125 / x1.282 on reasoning / code / chat / edit.
+  Peaks (nvidia-smi, 250 ms): plain 8.76 GiB, h0 9.55, h1 9.52, h3 9.42, h3c 9.39.
+
+PHASES (*measured*, host timers, ms a pass, T 1.0 reasoning)
+  h0: draft forward 6.18, draft q 2.46, rows read 21.93, accept 0.98, residual 0.12.
+  h1: draft forward 1.17, draft q 4.99, rows read 22.43, accept 0.94, residual 0.51.
+  h3: draft forward 1.19, draft q 5.13, rows read 22.57, accept 0.00, residual 2.95.
+  On the card the residual draw costs 2.95 ms a pass against the host's 0.12 plus 0.98 of tests: the draw kernel is
+  dearer than the host work it removes. Tokens a pass at T 1.0: h0 and h1 2.326, h3 2.287.
+
+AGAINST THE PREDICTIONS (prereg)
+  h3/h1 T 1.0 reasoning x1.03 [1.00, 1.07]: read x1.008, inside, under the point.
+  h3/h1 code / chat / edit x1.02 / x1.02 / x1.04 [0.99, 1.07]: read x0.983 / x0.969 / x0.966, all three under the range.
+  h3/h1 T 0.7 x1.00 [0.98, 1.02]: read x0.999 to x1.001, held.
+  h1/h0 T 1.0 reasoning x1.05 [1.02, 1.09]: read x1.027, inside, under the point.
+  h1/h0 code / chat / edit x1.04 / x1.03 / x1.04 [1.00, 1.08]: read x1.025 / x1.022 / x1.028, inside.
+  h0/plain T 1.0 reasoning x1.25 [1.10, 1.40]: read x1.273, held.
+  h3 accept + residual 0.3 ms [0.1, 0.8]: read 2.95, NOT HELD: the draw on the card is the cost the prereg feared.
+  h3 rows read against h1's -0.3 ms [-1.5, +0.5]: read +0.14, held.
+  h3 passes drawn on the card 0.99 [0.95, 1.00]: 1,329 of 1,329, held.
+  h1 and h0 the same answers on sampled requests 98 % [90, 100]: 56 of 56, held.
+  Peak h3 over h1 +0.00 GiB [-0.05, +0.10]: -0.10, under the range.
+  Gates: all pass, held.
+
+WHAT THIS DOES NOT SAY
+  It does not separate h1 over h0 at x1.027 from the x1.03 bar: the order of the servers alone may cost about 1 %.
+  The head's q stays an open decision (ETAT §5) with its L40S reading x1.107 beside this one.
+  Nothing of the draws lever on the L40S.

@@ -35,7 +35,7 @@ pub const P4E_MAX_CAP: usize = 8192 + 512;
 
 /// The engine, built once per process from the served config.
 pub struct Decoder {
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     rt: Option<Box<crate::persist4e_cuda::Runtime4e>>,
     lines: Vec<String>,
     /// A position cap on the eager path, for the tests of a caller that must
@@ -50,7 +50,7 @@ impl Decoder {
     /// The eager path: what every binary did before the field existed.
     pub fn eager() -> Self {
         Decoder {
-            #[cfg(all(target_os = "linux", feature = "cuda"))]
+            #[cfg(llvq_cuda)]
             rt: None,
             lines: Vec::new(),
             cap: None,
@@ -74,7 +74,7 @@ impl Decoder {
         let rows = self.chain.ok_or_else(|| anyhow::anyhow!("chain prefill: this engine's config names the eager prefill"))?;
         anyhow::ensure!(!ids.is_empty(), "chain prefill: nothing to feed");
         make_grow_buffers(model, caches)?;
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         if let Some(rt) = self.rt.as_mut() {
             return Ok(rt.chain_prefill(0, caches, pos0, ids, rows)?.first);
         }
@@ -120,11 +120,11 @@ impl Decoder {
     }
 
     pub fn is_persistent(&self) -> bool {
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         {
             self.rt.is_some()
         }
-        #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+        #[cfg(not(llvq_cuda))]
         {
             false
         }
@@ -164,7 +164,7 @@ impl Decoder {
         more: usize,
         stops: &[u32],
     ) -> anyhow::Result<(Vec<u32>, bool)> {
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         if let Some(rt) = self.rt.as_mut() {
             let eos = stops.first().copied().unwrap_or(u32::MAX);
             return chunked_greedy(first, offset, more, stops, LAUNCH_TOKENS, |pos, tok, k| {
@@ -183,13 +183,13 @@ impl Decoder {
     /// to [`Self::lines`].
     /// The 4E runtime, for a measurement binary that drives its launches
     /// directly (specrun's phase stamps). None on the eager path.
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     pub fn runtime_mut(&mut self) -> Option<&mut crate::persist4e_cuda::Runtime4e> {
         self.rt.as_deref_mut()
     }
 
     pub fn install_verify(&mut self) -> anyhow::Result<()> {
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         if let Some(rt) = self.rt.as_mut() {
             let before = rt.lines.len();
             rt.install_verify()?;
@@ -218,7 +218,7 @@ impl Decoder {
         stops: &[u32],
         k: usize,
     ) -> anyhow::Result<(Vec<u32>, bool, crate::speculative::SpecStats)> {
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         if let (Some(rt), Some(drt)) = (self.rt.as_mut(), draft.rt.as_mut()) {
             anyhow::ensure!(
                 k < llvq_cuda::pers::P4V_KMAX as usize,
@@ -277,7 +277,7 @@ impl Decoder {
         k: usize,
         policy: crate::speculative::LookupPolicy,
     ) -> anyhow::Result<(Vec<u32>, bool, crate::speculative::SpecStats)> {
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         if let Some(rt) = self.rt.as_mut() {
             anyhow::ensure!(
                 k < llvq_cuda::pers::P4V_KMAX as usize,
@@ -394,7 +394,7 @@ impl Served {
                     self.path.display(),
                     model.kernel_from()
                 );
-                #[cfg(all(target_os = "linux", feature = "cuda"))]
+                #[cfg(llvq_cuda)]
                 {
                     let mut rt = match self.decode_cache {
                         crate::served::DecodeCache::F16 => crate::persist4e_cuda::install_rows(
@@ -427,7 +427,7 @@ impl Served {
                     let lines = std::mem::take(&mut rt.lines);
                     Ok(Decoder { rt: Some(Box::new(rt)), lines, cap: None, chain })
                 }
-                #[cfg(not(all(target_os = "linux", feature = "cuda")))]
+                #[cfg(not(llvq_cuda))]
                 {
                     let _ = device;
                     anyhow::bail!(
@@ -444,7 +444,7 @@ impl Served {
 /// from `LLVQ_MODULE_CACHE` (`llvq_cuda::modcache::dir_from`), then
 /// [`crate::served::CHAIN_ARM`] as the runtime's only tree arm, refused when
 /// its module did not build.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn install_chain(rt: &mut crate::persist4e_cuda::Runtime4e) -> anyhow::Result<()> {
     use crate::persist4e_cuda::{TreeForm, TreePlan};
     let dir = llvq_cuda::modcache::dir_from(|v| std::env::var(v).ok()).map_err(anyhow::Error::msg)?;

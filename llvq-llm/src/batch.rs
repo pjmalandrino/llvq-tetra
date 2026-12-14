@@ -288,7 +288,7 @@ impl Pool {
 /// Refuse a pool of `bytes` that the card's free memory does not hold. Only
 /// on CUDA: Metal and the CPU share the host's memory and report no budget.
 fn check_free(model: &crate::model::Qwen3, bytes: u64) -> Result<()> {
-    #[cfg(all(target_os = "linux", feature = "cuda"))]
+    #[cfg(llvq_cuda)]
     if let Device::Cuda(d) = model.device() {
         d.cuda_stream().context().bind_to_thread().map_err(|e| candle_core::Error::msg(format!("bind: {e}")))?;
         let (free, total) = candle_core::cuda_backend::cudarc::driver::result::mem_get_info()

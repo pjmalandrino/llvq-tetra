@@ -1,0 +1,20 @@
+inkrun: cudarc event tracking off (one stream, ordered by issue), before any upload
+NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC head unit: 36794 bytes, sha256 2d5c4b1fb0e857c4acf308ea867c1d56a089bbcacd3b4eb727a4bdfcba669495
+inkrun: dense weights on cuda in 3.3 s
+inkrun: attention int8 g64 kernels (both): 176 matrices, 646004736 weights, 137169 BF16 values inexact in binary16, 686380032 device bytes, sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71, 24.1 s
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+inkrun: 24 layers resident in 28.6 s: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+inkrun: q8-ab round 0 base: step median 14.06 ms, issue median 4.70 ms, logits as its round 0: true
+NVRTC attn q8 unit: 17344 bytes, sha256 bd8772a9a3cfa93e0292daf23594555248ef42031c66404f965ba9fbe9ac81a2
+inkrun: q8-ab round 0 q8: step median 12.93 ms, issue median 4.69 ms, logits as its round 0: true
+inkrun: q8-ab round 1 q8: step median 12.93 ms, issue median 4.84 ms, logits as its round 0: true
+inkrun: q8-ab round 1 base: step median 13.75 ms, issue median 4.71 ms, logits as its round 0: true
+inkrun: q8-ab round 2 base: step median 13.75 ms, issue median 4.73 ms, logits as its round 0: true
+inkrun: q8-ab round 2 q8: step median 12.61 ms, issue median 4.82 ms, logits as its round 0: true
+inkrun: q8-kl 300 positions: KL mean 0.000780, max 0.035176, top-1 agreement 297/300, max |dlogit| 2.6142
+inkrun: q8-ab ratio q8 over base median 1.0870 range [1.0630758764256956,1.0908915583355925], tokens equal in round 0: false

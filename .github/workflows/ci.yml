@@ -10,7 +10,7 @@
 # ============================================================================
 # WHAT A GREEN CHECK HERE DOES **NOT** MEAN
 # ============================================================================
-# It runs the tests of 7 of the 9 crates, and of llvq-cuda only what needs no
+# It runs the tests of 8 of the 10 crates, and of llvq-cuda only what needs no
 # GPU. A GitHub-hosted runner has no GPU and no CUDA toolkit, so without the
 # stand-ins described below the two GPU crates do not even compile here. That
 # is a structural limit, not a policy choice, and it was measured on 2026-08-08
@@ -312,6 +312,19 @@ jobs:
         run: python3 ops/check_image_lists.py
       - name: no new tracked file over 1 MB
         run: python3 ops/check_big_files.py
+      # A card job's inkrun line that stands for the served model passes the
+      # served form (docs/mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt).
+      - name: the served-form guard of ops/jobs/lib-card.sh
+        run: python3 ops/jobs/test_lib_card.py
+      # A job script's dry run asks ops/run.py bench --check: a flavor the
+      # submission refuses fails the dry run, not the launch.
+      - name: ops/run.py bench --check makes the submission's refusals
+        run: python3 ops/test_run_bench_check.py
+      # A backend gate is the `llvq_cuda` cfg, a system call is a function of
+      # llvq-platform: any other cfg naming Linux, Windows or Unix fails here
+      # unless ops/check_os_gates.py lists it with a reason.
+      - name: no operating-system gate outside llvq-platform without a reason
+        run: python3 ops/check_os_gates.py
       - name: the MLX door's refusals
         run: python3 ops/mlx_tetra/test_served.py
       # The script that decides which jobs run, and the wiring of this file to
@@ -658,6 +671,90 @@ jobs:
       - name: llvq-runtime --features metal
         run: ops/check-macos-types.sh clippy --locked -p llvq-runtime --features metal --all-targets -- -D warnings
 
+  # The Windows half type-checked from Linux, as `macos-types` does for the
+  # Mac: ops/check-windows-types.sh hands the C build scripts a stand-in
+  # compiler and archiver (the runner has no MSVC headers) and candle-kernels
+  # a stand-in nvcc, so `cargo clippy --target x86_64-pc-windows-msvc` proves
+  # rustc's types and clippy's lints for llvq-platform's Win32 calls, llvq-cuda
+  # with cudarc, and the `cuda` feature of llvq-llm and llvq-runtime. It links
+  # nothing and runs nothing; no Windows machine with a card has run this code
+  # (docs/windows.md, the checklist).
+  windows-types:
+    name: Windows half type-checked (x86_64-pc-windows-msvc, links nothing)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust 1.95.0 and the Windows standard library
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal --component clippy
+          rustup default 1.95.0
+          rustup target add x86_64-pc-windows-msvc
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: windows-types-1.95.0-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}
+          restore-keys: windows-types-1.95.0-
+      - name: the CPU workspace (server, store, CPU path)
+        env:
+          CLIPPY_FLAGS: -D warnings
+        run: ops/check-windows-types.sh clippy --locked --workspace --exclude llvq-cuda --exclude llvq-metal --all-targets
+      - name: llvq-cuda
+        env:
+          CLIPPY_FLAGS: -D warnings
+        run: ops/check-windows-types.sh clippy --locked -p llvq-cuda --all-targets
+      - name: llvq-llm --features cuda
+        env:
+          CLIPPY_FLAGS: -D warnings
+        run: ops/check-windows-types.sh clippy --locked -p llvq-llm --features cuda --all-targets
+      - name: llvq-runtime --features cuda
+        env:
+          CLIPPY_FLAGS: -D warnings
+        run: ops/check-windows-types.sh clippy --locked -p llvq-runtime --features cuda --all-targets
+
+  # The CPU build on a real Windows runner: MSVC links it and the tests run.
+  # It covers the `llvq` binary (server and store), llvq-platform's Win32
+  # calls (its Windows-only tests: the constants against windows-sys, the
+  # power-throttling opt-out on this process), and llvq-llm's library tests,
+  # the CPU path among them. Debug profile, the fast loop: the tests gated
+  # `cfg_attr(debug_assertions, ignore)` are left to the Linux `test` job. No
+  # GPU and no CUDA toolkit here, so neither `cuda` feature nor llvq-cuda's
+  # tests, which link the CUDA libraries. Added 2026-12-13 and not yet run:
+  # its first run is the first execution of this code on Windows.
+  windows:
+    name: Windows CPU build and fast tests (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust 1.95.0
+        shell: bash
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup default 1.95.0
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: windows-1.95.0-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}
+          restore-keys: windows-1.95.0-
+      - name: build the llvq binary
+        run: cargo build --locked -p llvq-runtime --bin llvq
+      - name: llvq --version runs
+        shell: bash
+        run: ./target/debug/llvq.exe --version
+      - name: tests (platform, runtime, llvq-llm library)
+        run: cargo test --locked --no-fail-fast -p llvq-platform -p llvq-runtime -p llvq-llm --lib
+      - name: no operating-system gate outside llvq-platform without a reason
+        run: python ops/check_os_gates.py
+
   # The one check a branch protection rule should require. It runs after
   # every other job, whatever happened to them (`always()`), and
   # `ops/ci_changes.py verdict` reads their results: it fails when one failed
@@ -669,7 +766,7 @@ jobs:
   ci-ok:
     name: ci-ok (every job passed or was skipped by its filter)
     if: always()
-    needs: [changes, lint, python, test, core-debug, faer, llvq-tetra, cuda-types, cuda-host-tests, macos-types]
+    needs: [changes, lint, python, test, core-debug, faer, llvq-tetra, cuda-types, cuda-host-tests, macos-types, windows-types, windows]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -1,0 +1,7 @@
+{
+ "positions": 7756,
+ "max_abs_diff": 5.7220458984375e-06,
+ "pass": true,
+ "mask_row_norm": 63.70415115356445,
+ "mask_row_rms": 1.3271697759628296
+}

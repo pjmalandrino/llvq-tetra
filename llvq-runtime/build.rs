@@ -1,4 +1,5 @@
-//! The commit the binary is built from, for `/api/version` and `llvq -v`.
+//! The commit the binary is built from, for `/api/version` and `llvq -v`,
+//! and the `llvq_cuda` cfg (see `main`).
 //! `unknown` outside a git checkout, never a build failure.
 //!
 //! Cargo reruns this script only when a file it names changes, and it treats a
@@ -29,6 +30,13 @@ fn git(dir: &Path, args: &[&str]) -> Option<String> {
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
+    // `llvq_cuda`: the `cuda` feature on Linux or Windows, the cfg of the same
+    // name `llvq-llm/build.rs` sets, so this crate's gates name the backend.
+    println!("cargo::rustc-check-cfg=cfg(llvq_cuda)");
+    let os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    if matches!(os.as_str(), "linux" | "windows") && std::env::var_os("CARGO_FEATURE_CUDA").is_some() {
+        println!("cargo::rustc-cfg=llvq_cuda");
+    }
     // `GIT_DIR` moves the repository git reads, so a change of it reruns the script.
     println!("cargo:rerun-if-env-changed=GIT_DIR");
     let dir = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"));

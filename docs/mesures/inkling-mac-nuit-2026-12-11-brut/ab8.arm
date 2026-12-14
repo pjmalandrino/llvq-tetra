@@ -1,0 +1,1 @@
+ --tokens /Users/pjmalandrino/llvq-inkling-mini/lot2-d/wikitext_w0_2048.json --prompt-key ids --n 257 --alternate none,flip_gu_r2+flip_down_r2+flip_top8_par+flip_attn_r2+flip_glue_unroll,flip_gu_r2+flip_down_r2+flip_top8_par+flip_attn_r2+flip_glue_unroll+flip_scores_unroll --alt-block 4

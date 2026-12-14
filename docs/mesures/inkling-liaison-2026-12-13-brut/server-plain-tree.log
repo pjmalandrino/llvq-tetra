@@ -1,0 +1,31 @@
+llvq: inkling2-mini:job registered from /scratch/inkling/inkling.json
+   /\
+  //\\
+ ///\\\    tetra
+////\\\\
+llvq 0.1.5 (unknown) serving on http://127.0.0.1:11435, backend cuda, store /scratch/inkling/home-plain-tree
+chat in the browser: http://127.0.0.1:11435/
+llvq: loading inkling2-mini:job (inkling2, /scratch/inkling/inkling.json) on cuda
+NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC head unit: 36794 bytes, sha256 2d5c4b1fb0e857c4acf308ea867c1d56a089bbcacd3b4eb727a4bdfcba669495
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+NVRTC glue tree unit: 42278 bytes, sha256 d329591b08e42f2fd016c18e747b83c501d3a5814b9358737e119a6e67308fbe
+NVRTC bias unit: 1207 bytes, sha256 d1bde215ac61e3f39a20be770e805b71f8d81fa16ccaf437677bfdec74f5e845
+llvq: inkling2-mini:job: template: no chat_template.jinja beside the tokenizer; inkchat renders sha256 53a9035f32559457
+llvq: inkling2-mini:job: options: attention window full, attention int8 g64, phase 1 none, speculative off (sampled answers off), rows kernels wide, greedy picks on the card, auto rule tuned, commit per ring, packs kept, glue sums tree
+llvq: inkling2-mini:job: attention: int8 g64 (--attn-q8 on, class B), 176 matrices, 0.686 GB on the device, the BF16 rows dropped, decoded sha256 d4cb2bf2096e58ab
+llvq: inkling2-mini:job: glue: the sums in the tree order (--glue-sums tree, class B)
+llvq: inkling2-mini:job: tables: embed b7e9979f589a8a84, unembed cb26ce0c6145d35d
+llvq: inkling2-mini:job: experts: a prompt's rows in one launch a step
+llvq: inkling2-mini:job: prompt: pieces of 512 tokens, scores in chunks of 128 rows, sliding slots bounded with a slack of 1024, bias on the card
+llvq: inkling2-mini:job: stack fused, 24 layers resident, glue fused, attention fused+scores
+llvq: inkling2-mini:job: prefix cache: off
+NVRTC attn q8 unit: 17344 bytes, sha256 bd8772a9a3cfa93e0292daf23594555248ef42031c66404f965ba9fbe9ac81a2
+llvq: the cache could not drop the answer, it starts empty again: rollback: slot 0: slot rollback: too deep for a bounded sliding slot: the mark at position 1743 needs keys from position 720, the slot keeps them from 2048 (window 1024, slack 1024, 4142 positions seen)
+llvq: the cache could not drop the answer, it starts empty again: rollback: slot 0: slot rollback: too deep for a bounded sliding slot: the mark at position 1743 needs keys from position 720, the slot keeps them from 2048 (window 1024, slack 1024, 4142 positions seen)
+llvq: the cache could not drop the answer, it starts empty again: rollback: slot 0: slot rollback: too deep for a bounded sliding slot: the mark at position 1743 needs keys from position 720, the slot keeps them from 2048 (window 1024, slack 1024, 4142 positions seen)
+llvq: the cache could not drop the answer, it starts empty again: rollback: slot 0: slot rollback: too deep for a bounded sliding slot: the mark at position 1743 needs keys from position 720, the slot keeps them from 2048 (window 1024, slack 1024, 4142 positions seen)

@@ -4,6 +4,11 @@
 //! llvq serve                       start the server on LLVQ_HOST (127.0.0.1:11435)
 //! llvq serve --local inkling.json  also serve a model named by a local file (Inkling 2)
 //! llvq serve --prefix-cache off    no prefix cache on disk (on by default on Metal and the CPU)
+//! llvq serve --speculative off    greedy Inkling 2 answers one token a step (CUDA decodes several a pass by default)
+//! llvq serve --speculative-sampling off   sampled Inkling 2 answers one token a step, the speculative loop kept for greedy ones
+//! llvq serve --attn-q8 off        Inkling 2's attention weights in BF16 (CUDA serves int8 g64 by default, class B)
+//! llvq serve --spec-rows wide      the rows kernels of Inkling 2's speculative passes (CUDA)
+//! llvq serve --device-pick on      the greedy picks of Inkling 2's speculative loop on the card (CUDA)
 //! llvq pull qwen3:4b               download, check size and sha256, register
 //! llvq pull qwen3:4b --from FILE   register a local copy, same checks, no network
 //! llvq run qwen3:4b                interactive chat; /bye leaves, /clear forgets
@@ -45,6 +50,9 @@ struct Cli {
     cmd: Option<Cmd>,
 }
 
+// The command line is parsed once a process: the size of its largest variant (`serve`, every option a string) costs
+// nothing worth a box.
+#[allow(clippy::large_enum_variant)]
 #[derive(Subcommand)]
 enum Cmd {
     /// Start the server on LLVQ_HOST.
@@ -67,6 +75,132 @@ enum Cmd {
         /// B, Metal under the fused stack only). Hidden: not served.
         #[arg(long = "attn-window", value_name = "full|narrow", hide = true)]
         attn_window: Option<String>,
+        /// Inkling 2 on CUDA: decode greedy answers (temperature 0) several
+        /// tokens a pass, drafted by the block drafter and by copies of the
+        /// prompt, each verified, the tokens those of one step a token. Needs
+        /// the drafter's files in the local file: "mtp" and "mtp_config" for
+        /// the block drafter, or "drafter": "dflash2" with "dflash2" and
+        /// "dflash2_config". Default: on where the
+        /// load can (CUDA, fused stack, the drafter named), else the plain
+        /// loop with the reason in the log. Asked on, refused by name where
+        /// it cannot run.
+        #[arg(long = "speculative", value_name = "on|off")]
+        speculative: Option<String>,
+        /// Inkling 2, where the speculative loop is on: decode answers at a
+        /// temperature above zero several tokens a pass too, by speculative
+        /// sampling (drafts drawn from the drafter, accepted with probability
+        /// min(1, p/q)): the answers follow the distribution of one token a
+        /// step, not its tokens for a seed. Default on; off samples one token
+        /// a step. Asked on with --speculative off, or on a build other than
+        /// CUDA, refused; off is accepted on every build.
+        #[arg(long = "speculative-sampling", value_name = "on|off")]
+        speculative_sampling: Option<String>,
+        /// Inkling 2 on CUDA, fused stack: the attention weights in int8 g64
+        /// (on) or BF16 (off). int8 is not bit for bit with BF16 (class B).
+        /// Default: on where the int8 kernels are (CUDA, fused stack), BF16
+        /// elsewhere. Asked on, refused by name on a load without them.
+        #[arg(long = "attn-q8", value_name = "on|off")]
+        attn_q8: Option<String>,
+        /// Inkling 2 on CUDA, fused stack: the phase 1 levers of the decode
+        /// step, none or five (gate1, msghoist, top8, bf16w, rotreg), each
+        /// meant to keep every bit. Default none.
+        #[arg(long = "p1", value_name = "none|five")]
+        p1: Option<String>,
+        /// Inkling 2 on CUDA, speculative: the rows kernels that verify the
+        /// drafts, wide or shared (each expert of the rows read once). Both
+        /// keep the tokens of one step a token. Default: the served form,
+        /// named in the load's log.
+        #[arg(long = "spec-rows", value_name = "wide|shared")]
+        spec_rows: Option<String>,
+        /// Inkling 2 on CUDA, speculative: each greedy pick taken on the
+        /// card, one index a row read back instead of the row of logits (on),
+        /// or on the host (off). The same tokens. Answers at a temperature
+        /// above zero read their rows on the host whatever this says.
+        /// Default: the served form, named in the load's log.
+        #[arg(long = "device-pick", value_name = "on|off")]
+        device_pick: Option<String>,
+        /// Inkling 2 on CUDA, speculative: the auto rule that chooses the
+        /// drafts a pass verifies, tuned (the published rule) or steady (the
+        /// same, a plain step priced after the step that follows the prompt).
+        /// Both keep the tokens. Default: the served rule, named in the log.
+        #[arg(long = "spec-rule", value_name = "tuned|steady")]
+        spec_rule: Option<String>,
+        /// Inkling 2 on CUDA, speculative: the commit of each verify pass in
+        /// one launch (on) or in one launch a convolution ring (off). The
+        /// same copies, the same tokens. Default on (served).
+        #[arg(long = "fused-commit", value_name = "on|off")]
+        fused_commit: Option<String>,
+        /// Inkling 2 on CUDA, speculative: the two pack launches of the wide
+        /// attention rows folded away (on) or run (off). The same values, the
+        /// same tokens. Default off.
+        #[arg(long = "fold-packs", value_name = "on|off")]
+        fold_packs: Option<String>,
+        /// Check the command line and load nothing: the options parsed and resolved by the server's own functions
+        /// for a load on this build (cuda, metal or cpu) under the fused stack with a drafter named, the resolved
+        /// line printed, exit 0; a refusal exits non-zero. For a card job's dry run on another machine. Hidden.
+        #[arg(long = "check-args", value_name = "cuda|metal|cpu", hide = true)]
+        check_args: Option<String>,
+        /// Inkling 2 on CUDA, speculative sampling: log the host time of
+        /// each phase of the sampled passes, a line an answer (on). The
+        /// tokens do not change. Default off.
+        #[arg(long = "sampled-phases", value_name = "on|off")]
+        sampled_phases: Option<String>,
+        /// Inkling 2 on CUDA, speculative sampling: draw the head's q on the
+        /// card (card), or on the host (host); check runs the card's draw
+        /// and replays it on the host. The same distribution, another draft
+        /// for a seed. Default host.
+        #[arg(long = "sampled-head-q", value_name = "host|card|check")]
+        sampled_head_q: Option<String>,
+        /// Inkling 2 on CUDA, speculative sampling: decide the acceptance
+        /// tests from the card's sums of the rows where they decide them, at
+        /// top_p 1 or more (card); check decides on both and refuses a
+        /// difference. The same tokens for a seed. Default host.
+        #[arg(long = "sampled-row-p", value_name = "host|card|check")]
+        sampled_row_p: Option<String>,
+        /// Inkling 2 on CUDA, speculative sampling: decide each pass and
+        /// draw its token on the card at top_p 1 or more, no row of logits
+        /// read back (card); check also replays every draw on the host and
+        /// refuses a difference. The same distribution, another answer for a
+        /// seed. Default host.
+        #[arg(long = "sampled-draw", value_name = "host|card|check")]
+        sampled_draw: Option<String>,
+        /// Inkling 2 on CUDA, speculative sampling: the auto rule's fixed
+        /// prices of a rows pass of 2 to 8 rows and of one draft, in plain
+        /// steps (v2,...,v8,draft), or card for the table measured on the
+        /// L40S. Never measured: a seed gives the same answer on every run.
+        /// Default card.
+        #[arg(long = "sampled-costs", value_name = "card|v2,...,v8,draft")]
+        sampled_costs: Option<String>,
+        /// Inkling 2 on CUDA, speculative: the most rows one verify pass
+        /// holds, 8 or 16 (a pass of 9 to 16 rows runs the 16-row kernels,
+        /// greedy answers only). Each row is the one-row step's, the same
+        /// tokens. Default 8.
+        #[arg(long = "rows-max", value_name = "8|16")]
+        rows_max: Option<String>,
+        /// Inkling 2: the glue's float sums in the served chain order
+        /// (chain). The tree order is inkrun's measurement mode (class B,
+        /// dropped on the L4), refused here. Default chain.
+        #[arg(long = "glue-sums", value_name = "chain|tree")]
+        glue_sums: Option<String>,
+        /// Inkling 2 on CUDA, int8 attention: its kernels four weight rows
+        /// a warp (on) or today's (off), the one-row step and the rows of a
+        /// pass. The same values, the same tokens. Default on, off beside
+        /// --rows-max 16 or --fold-packs on.
+        #[arg(long = "attn-quad", value_name = "on|off")]
+        attn_quad: Option<String>,
+        /// Inkling 2 on CUDA: each routed expert decoded once for the slots
+        /// naming it (on), in the one-row step and in the wide rows passes,
+        /// or today's kernels (off). The same values, the same tokens.
+        /// Default on, off beside --rows-max 16 or --spec-rows shared.
+        #[arg(long = "experts-lead", value_name = "on|off")]
+        experts_lead: Option<String>,
+        /// Inkling 2 on Metal, fused stack: with --speculative on, the
+        /// copy-only loop (copy-gate): drafts copied from the context behind
+        /// the copy gate, verified by the rows kernels, no head drafter. The
+        /// tokens of one step a token, greedy answers only. Off by default;
+        /// refused by name on another build.
+        #[arg(long = "spec-draft", value_name = "none|copy-gate")]
+        spec_draft: Option<String>,
     },
     /// Download a model of the library, check its size and sha256, register it.
     Pull {
@@ -345,7 +479,9 @@ fn ensure_server(client: &Client) -> anyhow::Result<()> {
     let log = logs.join("server.log");
     let out = std::fs::OpenOptions::new().create(true).append(true).open(&log)?;
     eprintln!("starting llvq serve in the background (log: {})", log.display());
-    std::process::Command::new(std::env::current_exe()?)
+    // On Windows the child gets no console and its own process group, so it
+    // outlives the terminal `run` was typed in; unchanged on Unix.
+    llvq_platform::process::detach(&mut std::process::Command::new(std::env::current_exe()?))
         .arg("serve")
         .stdin(std::process::Stdio::null())
         .stdout(out.try_clone()?)
@@ -476,7 +612,7 @@ fn run(client: &Client, model: &str, prompt: Vec<String>, o: RunOpts) -> anyhow:
         return Ok(());
     }
     let err = std::io::stderr();
-    eprint!("{}", llvq_runtime::banner::banner(llvq_runtime::banner::wants_color(err.is_terminal())));
+    eprint!("{}", llvq_runtime::banner::banner(llvq_runtime::banner::wants_color(err.is_terminal() && llvq_platform::console::ansi_ok(llvq_platform::console::Stream::Stderr))));
     eprint!("loading {model}… ");
     let t0 = std::time::Instant::now();
     let mut load = json!({ "model": model, "stream": false });
@@ -525,10 +661,49 @@ fn run(client: &Client, model: &str, prompt: Vec<String>, o: RunOpts) -> anyhow:
     }
 }
 
-fn serve(local: &[std::path::PathBuf], prefix_cache: Option<&str>, prefix_cache_max: Option<&str>, attn_window: Option<&str>) -> anyhow::Result<()> {
+/// The Inkling 2 options of `llvq serve`, parsed and checked against the build by the one function every door
+/// shares (`llvq_llm::inkling::options::InkOptions::of`, its refusals tested there and below).
+fn ink_settings(ink: &llvq_runtime::inkling::Asked, backend: Backend) -> anyhow::Result<llvq_runtime::inkling::InkOptions> {
+    llvq_runtime::inkling::InkOptions::of(ink, backend.build()).map_err(anyhow::Error::msg)
+}
+
+/// `llvq serve --check-args BUILD`: the command line through the parsers and the resolution `serve` runs, for a load
+/// on BUILD under the fused stack with a drafter named, and nothing loaded, bound or read from disk. The resolved
+/// line, or the first refusal.
+fn check_serve_args(
+    local: &[std::path::PathBuf],
+    prefix_cache: Option<&str>,
+    prefix_cache_max: Option<&str>,
+    ink: &llvq_runtime::inkling::Asked,
+    build: &str,
+) -> anyhow::Result<String> {
     use llvq_runtime::prefix;
-    let window = attn_window.map(llvq_runtime::inkling::parse_attn_window).transpose().map_err(anyhow::Error::msg)?;
-    llvq_runtime::inkling::set_attn_window(window.unwrap_or_default());
+    let backend = match build {
+        "cuda" => Backend::Cuda,
+        "metal" => Backend::Metal,
+        "cpu" => Backend::Cpu,
+        o => anyhow::bail!("--check-args {o:?}: cuda, metal or cpu"),
+    };
+    let opts = ink_settings(ink, backend)?;
+    let r = opts.resolve(llvq_llm::inkling::options::Door::Serve, backend.build(), true).map_err(anyhow::Error::msg)?;
+    prefix_cache.map(prefix::parse_switch).transpose().map_err(anyhow::Error::msg)?;
+    prefix_cache_max.map(prefix::parse_size).transpose().map_err(anyhow::Error::msg)?;
+    Ok(format!(
+        "llvq serve --check-args {}: the arguments parse, {} local file(s), nothing loaded; {}",
+        backend.label(),
+        local.len(),
+        r.line()
+    ))
+}
+
+fn serve(local: &[std::path::PathBuf], prefix_cache: Option<&str>, prefix_cache_max: Option<&str>, ink: llvq_runtime::inkling::Asked) -> anyhow::Result<()> {
+    use llvq_runtime::prefix;
+    // Windows only: out of power throttling, which slows a process with no foreground window, as the server
+    // `run` starts in the background is. Nothing on Unix.
+    if let llvq_platform::process::Throttle::Failed(e) = llvq_platform::process::keep_full_speed() {
+        eprintln!("llvq: the server may be slowed by Windows' power throttling: {e}");
+    }
+    let ink = ink_settings(&ink, Backend::of_build())?;
     let enabled = prefix_cache.map(prefix::parse_switch).transpose().map_err(anyhow::Error::msg)?;
     let max_bytes = match prefix_cache_max {
         Some(v) => prefix::parse_size(v).map_err(anyhow::Error::msg)?,
@@ -541,7 +716,7 @@ fn serve(local: &[std::path::PathBuf], prefix_cache: Option<&str>, prefix_cache_
         let (name, _) = llvq_runtime::inkling::register(&store, p)?;
         eprintln!("llvq: {name} registered from {}", p.display());
     }
-    let models = llvq_runtime::engine::Models::from_env(store.clone(), Arc::new(llvq_runtime::engine::DeviceLoader))?;
+    let models = llvq_runtime::engine::Models::from_env(store.clone(), Arc::new(llvq_runtime::engine::DeviceLoader { ink }))?;
     let state = llvq_runtime::api::AppState::new(Arc::new(models), llvq_runtime::store::hub_endpoint());
     let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build()?;
     rt.block_on(async move {
@@ -549,7 +724,7 @@ fn serve(local: &[std::path::PathBuf], prefix_cache: Option<&str>, prefix_cache_
             .await
             .map_err(|e| anyhow::anyhow!("binding {host}: {e}"))?;
         let err = std::io::stderr();
-        eprint!("{}", llvq_runtime::banner::banner(llvq_runtime::banner::wants_color(err.is_terminal())));
+        eprint!("{}", llvq_runtime::banner::banner(llvq_runtime::banner::wants_color(err.is_terminal() && llvq_platform::console::ansi_ok(llvq_platform::console::Stream::Stderr))));
         eprintln!(
             "llvq {} ({}) serving on http://{host}, backend {}, store {}",
             env!("CARGO_PKG_VERSION"),
@@ -575,8 +750,61 @@ fn main() -> anyhow::Result<()> {
             Cli::command().print_help()?;
             Ok(())
         }
-        Some(Cmd::Serve { local, prefix_cache, prefix_cache_max, attn_window }) => {
-            serve(&local, prefix_cache.as_deref(), prefix_cache_max.as_deref(), attn_window.as_deref())
+        Some(Cmd::Serve {
+            local,
+            prefix_cache,
+            prefix_cache_max,
+            attn_window,
+            speculative,
+            speculative_sampling,
+            attn_q8,
+            p1,
+            spec_rows,
+            device_pick,
+            spec_rule,
+            fused_commit,
+            fold_packs,
+            rows_max,
+            check_args,
+            sampled_phases,
+            sampled_head_q,
+            sampled_row_p,
+            sampled_draw,
+            sampled_costs,
+            glue_sums,
+            attn_quad,
+            experts_lead,
+            spec_draft,
+        }) => {
+            let asked = llvq_runtime::inkling::Asked {
+                attn_window,
+                speculative,
+                speculative_sampling,
+                attn_q8,
+                p1,
+                spec_rows,
+                device_pick,
+                spec_rule,
+                fused_commit,
+                fold_packs,
+                rows_max,
+                sampled_phases,
+                sampled_head_q,
+                sampled_row_p,
+                sampled_draw,
+                sampled_costs,
+                glue_sums,
+                attn_quad,
+                experts_lead,
+                spec_draft,
+            };
+            match check_args {
+                Some(build) => {
+                    println!("{}", check_serve_args(&local, prefix_cache.as_deref(), prefix_cache_max.as_deref(), &asked, &build)?);
+                    Ok(())
+                }
+                None => serve(&local, prefix_cache.as_deref(), prefix_cache_max.as_deref(), asked),
+            }
         }
         Some(Cmd::Pull { model, from }) => pull(&client, &model, from),
         Some(Cmd::Run { model, prompt, think, verbose, temperature, keepalive }) => {
@@ -632,5 +860,231 @@ mod tests {
         assert!(format!("{e:#}").contains("before the end of the answer"), "{e:#}");
         let c = Client::new(&one_answer("{\"message\": {\"content\": \"whole\"}, \"done\": false}\n{\"done\": true}\n"));
         assert_eq!(turn(&c, "tiny:test", &[], &o).unwrap(), "whole");
+    }
+}
+
+#[cfg(test)]
+mod ink_options_tests {
+    use super::*;
+
+    fn opts(pairs: &[(&str, &str)]) -> llvq_runtime::inkling::Asked {
+        let get = |k: &str| pairs.iter().find(|p| p.0 == k).map(|p| p.1.to_string());
+        llvq_runtime::inkling::Asked {
+            attn_window: get("attn-window"),
+            speculative: get("speculative"),
+            speculative_sampling: get("speculative-sampling"),
+            attn_q8: get("attn-q8"),
+            p1: get("p1"),
+            spec_rows: get("spec-rows"),
+            device_pick: get("device-pick"),
+            spec_rule: get("spec-rule"),
+            fused_commit: get("fused-commit"),
+            fold_packs: get("fold-packs"),
+            sampled_phases: get("sampled-phases"),
+            sampled_head_q: get("sampled-head-q"),
+            sampled_row_p: get("sampled-row-p"),
+            sampled_draw: get("sampled-draw"),
+            sampled_costs: get("sampled-costs"),
+            rows_max: get("rows-max"),
+            glue_sums: get("glue-sums"),
+            attn_quad: get("attn-quad"),
+            experts_lead: get("experts-lead"),
+            spec_draft: get("spec-draft"),
+        }
+    }
+
+    /// `llvq serve` given no option and the measurement door (`inkspec`, `inkverify`) resolve the defaults of
+    /// `llvq_llm::inkling::options::defaults`, on every load; `inkrun` departs from them in the named options only
+    /// (`options::BENCH_DEPARTS`, tested there with the bench's own call). A default given in clap here fails.
+    #[test]
+    fn the_three_doors_resolve_the_same_defaults() {
+        use clap::Parser;
+        use llvq_llm::inkling::options::{defaults, Door};
+        let Some(Cmd::Serve {
+            attn_window,
+            speculative,
+            speculative_sampling,
+            attn_q8,
+            p1,
+            spec_rows,
+            device_pick,
+            spec_rule,
+            fused_commit,
+            fold_packs,
+            rows_max,
+            sampled_phases,
+            sampled_head_q,
+            sampled_row_p,
+            sampled_draw,
+            sampled_costs,
+            glue_sums,
+            attn_quad,
+            experts_lead,
+            spec_draft,
+            ..
+        }) = Cli::try_parse_from(["llvq", "serve"]).unwrap().cmd
+        else {
+            panic!("llvq serve parses as Serve")
+        };
+        let asked = llvq_runtime::inkling::Asked {
+            attn_window,
+            speculative,
+            speculative_sampling,
+            attn_q8,
+            p1,
+            spec_rows,
+            device_pick,
+            spec_rule,
+            fused_commit,
+            fold_packs,
+            sampled_phases,
+            sampled_head_q,
+            sampled_row_p,
+            sampled_draw,
+            sampled_costs,
+            rows_max,
+            glue_sums,
+            attn_quad,
+            experts_lead,
+            spec_draft,
+        };
+        for (b, fused) in [(Backend::Cuda, true), (Backend::Cuda, false), (Backend::Metal, true), (Backend::Metal, false), (Backend::Cpu, false)] {
+            let serve = ink_settings(&asked, b).unwrap();
+            assert_eq!(serve, llvq_runtime::inkling::InkOptions::default(), "clap gives no default of its own");
+            let measured = llvq_runtime::inkling::measurement_options(b).unwrap();
+            let (r, m) = (serve.resolve(Door::Serve, b.build(), fused).unwrap(), measured.resolve(Door::Serve, b.build(), fused).unwrap());
+            assert_eq!(r, m, "{b:?} {fused}");
+            let d = defaults(Door::Serve, b.build(), fused);
+            assert_eq!((r.window, r.attn_q8, r.p1, r.speculative, r.sampling, r.spec), (d.window, d.attn_q8, d.p1, d.speculative, d.sampling, d.spec), "{b:?} {fused}");
+            assert_eq!(r.glue_sums, d.glue_sums, "{b:?} {fused}");
+            assert_eq!(
+                (r.window, r.attn_q8, r.p1, r.speculative, r.sampling, r.spec, r.experts_lead),
+                (d.window, d.attn_q8, d.p1, d.speculative, d.sampling, d.spec, d.experts_lead),
+                "{b:?} {fused}"
+            );
+        }
+    }
+
+    /// `llvq serve --check-args`: the served line of a card job resolves on a Mac's build to the form it names, a
+    /// refusal of the server is a refusal here, and an unknown build is refused. Its mutant: the resolution skipped.
+    #[test]
+    fn check_args_resolves_and_refuses_without_loading() {
+        use clap::Parser;
+        let run = |argv: &[&str]| -> anyhow::Result<String> {
+            let Some(Cmd::Serve {
+                local, prefix_cache, prefix_cache_max, attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick,
+                spec_rule, fused_commit, fold_packs, check_args, sampled_phases, sampled_head_q, sampled_row_p, sampled_draw,
+                sampled_costs,
+                rows_max,
+                glue_sums,
+                attn_quad,
+                experts_lead,
+                spec_draft,
+            }) = Cli::try_parse_from(argv)?.cmd
+            else {
+                panic!("llvq serve parses as Serve")
+            };
+            let asked = llvq_runtime::inkling::Asked {
+                attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs,
+                sampled_phases, sampled_head_q, sampled_row_p, sampled_draw, sampled_costs, rows_max, glue_sums,
+                attn_quad, experts_lead, spec_draft,
+            };
+            check_serve_args(&local, prefix_cache.as_deref(), prefix_cache_max.as_deref(), &asked, &check_args.expect("given"))
+        };
+        let served = [
+            "llvq", "serve", "--check-args", "cuda", "--local", "/nowhere/inkling.json", "--speculative", "on", "--speculative-sampling", "on",
+            "--spec-rows", "wide", "--device-pick", "on", "--spec-rule", "tuned", "--attn-q8", "on", "--attn-window", "full",
+        ];
+        let line = run(&served).unwrap();
+        assert!(line.contains("1 local file(s)") && line.contains("attention int8 g64") && line.contains("speculative on (sampled answers on)"), "{line}");
+        assert!(line.contains("rows kernels wide, greedy picks on the card, auto rule tuned"), "{line}");
+        let plain = run(&["llvq", "serve", "--check-args", "cuda", "--speculative", "off", "--speculative-sampling", "off", "--attn-q8", "on"]).unwrap();
+        assert!(plain.contains("speculative off"), "{plain}");
+        let e = run(&["llvq", "serve", "--check-args", "cuda", "--speculative", "off", "--spec-rows", "wide"]).unwrap_err().to_string();
+        assert!(e.contains("--spec-rows") && e.contains("--speculative off"), "{e}");
+        let e = run(&["llvq", "serve", "--check-args", "metal", "--speculative", "on"]).unwrap_err().to_string();
+        assert!(e.contains("this build is metal"), "{e}");
+        let e = run(&["llvq", "serve", "--check-args", "rocm"]).unwrap_err().to_string();
+        assert!(e.contains("--check-args \"rocm\""), "{e}");
+        assert!(run(&["llvq", "serve", "--check-args", "cuda", "--attn-q8", "int8"]).is_err());
+    }
+
+    fn refused(pairs: &[(&str, &str)], backend: Backend) -> String {
+        ink_settings(&opts(pairs), backend).expect_err("refused").to_string()
+    }
+
+    /// Every refusal of the Inkling 2 options of `llvq serve`, by name, and what passes (audit 2026-12-13 B2): a bad
+    /// value, an option of the CUDA loop on another build, an option of the speculative loop with `--speculative
+    /// off`. Its mutants: the build check and the `--speculative off` check, each made to pass.
+    #[test]
+    fn the_serve_options_are_refused_by_name() {
+        let none = ink_settings(&opts(&[]), Backend::Metal).unwrap();
+        assert_eq!((none.speculative, none.sampling, none.attn_q8, none.p1), (None, None, None, 0));
+        for (k, v) in [
+            ("speculative", "yes"),
+            ("speculative-sampling", "1"),
+            ("attn-q8", "int8"),
+            ("p1", "two"),
+            ("spec-rows", "slot"),
+            ("device-pick", "card"),
+            ("spec-rule", "fast"),
+            ("attn-window", "half"),
+            ("fused-commit", "yes"),
+            ("fold-packs", "yes"),
+            ("rows-max", "12"),
+            ("glue-sums", "wide"),
+            ("attn-quad", "yes"),
+            ("experts-lead", "yes"),
+        ] {
+            let e = refused(&[(k, v)], Backend::Cuda);
+            assert!(e.contains(&format!("--{k}")) && e.contains(v), "{k} {v}: {e}");
+        }
+        for (k, v) in [
+            ("speculative", "on"),
+            ("speculative-sampling", "on"),
+            ("attn-q8", "on"),
+            ("p1", "five"),
+            ("spec-rows", "wide"),
+            ("device-pick", "on"),
+            ("spec-rule", "tuned"),
+            ("fused-commit", "on"),
+            ("fold-packs", "on"),
+            ("rows-max", "16"),
+            ("attn-quad", "on"),
+            ("experts-lead", "on"),
+        ] {
+            for b in [Backend::Metal, Backend::Cpu] {
+                let e = refused(&[(k, v)], b);
+                assert!(e.starts_with(&format!("--{k}")) && e.contains("this build is"), "{k} {v} on {}: {e}", b.label());
+            }
+            assert!(ink_settings(&opts(&[(k, v)]), Backend::Cuda).is_ok(), "{k} {v} on CUDA");
+        }
+        // The tree order of the glue is the bench's measurement mode, refused on every build.
+        for b in [Backend::Cuda, Backend::Metal, Backend::Cpu] {
+            assert_eq!(refused(&[("glue-sums", "tree")], b), llvq_llm::inkling::options::TREE_NOT_SERVED);
+        }
+        // Off is accepted on every build: it asks for what every build does.
+        for (k, v) in [("speculative", "off"), ("speculative-sampling", "off"), ("attn-q8", "off"), ("p1", "none"), ("glue-sums", "chain")] {
+            assert!(ink_settings(&opts(&[(k, v)]), Backend::Metal).is_ok(), "{k} {v}");
+        }
+        for (k, v) in [
+            ("speculative-sampling", "on"),
+            ("spec-rows", "wide"),
+            ("device-pick", "off"),
+            ("spec-rule", "tuned"),
+            ("fused-commit", "off"),
+            ("fold-packs", "off"),
+            ("rows-max", "16"),
+        ] {
+            let e = refused(&[("speculative", "off"), (k, v)], Backend::Cuda);
+            assert!(e.starts_with(&format!("--{k}")) && e.contains("--speculative off"), "{k} {v}: {e}");
+        }
+        let all = ink_settings(
+            &opts(&[("speculative", "on"), ("spec-rows", "shared"), ("device-pick", "off"), ("spec-rule", "steady"), ("p1", "five")]),
+            Backend::Cuda,
+        )
+        .unwrap();
+        assert_eq!(all.spec_rows, Some(llvq_llm::inkling::SpecRows::Shared));
+        assert_eq!((all.speculative, all.device_pick, all.p1), (Some(true), Some(false), llvq_llm::inkling::p1::FIVE));
     }
 }

@@ -1,0 +1,165 @@
+NVIDIA L40S, 8.9, 46068 MiB, 0 MiB, 620.73.04
+Filesystem      Size  Used Avail Use% Mounted on
+overlay         347G   30G  318G   9% /
+overlay         347G   30G  318G   9% /
+== control 1: oracle on this backend ==
+Qwen/Qwen3-0.6B on Cuda(CudaDevice(DeviceId(1))) — max |Δhidden| = 0.000e0   (relative to max|h| = 8.550e1) → 0.000e0
+MATCH — the observable forward reproduces candle's Qwen3
+== control 2: inputs to local disk, at their pins ==
+Sun Dec 13 09:02:24 UTC 2026
+3d271ca52a039a63a68758520c0a8279f1f861016b32e0112221486239baf5ff  /scratch/inkling/config.json
+aaa23ae8b86c57c9198e102729cac6efcdb8fda2e42d4d8dd06bee50ce5576e8  /scratch/inkling/model.safetensors
+0f09e3e902b72965d8b2e146cda116b901273861a56ea13e2aeb5f886c216cdf  /scratch/inkling/tokens.json
+2d8d702ff0885dde9a46f3422d167ed13f65b1ea50892a9af2df0a4380cf5eb1  /scratch/inkling/codes.sha256
+7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6  /scratch/inkling/tokenizer.json
+cb26ce0c6145d35db52886b378185910b4adaf3de8024cb28e1e6f0062abcbb7  /scratch/inkling/tables/unembed.q4g64.llvqraw
+b7e9979f589a8a845215eeb8fecf5ed5a22e7685072b7bbdbddd45fee0bc027e  /scratch/inkling/tables/embed.q4g64.llvqraw
+7c3b651317f01f73bcf4e1dceba66ef8b7e1a1eac6bc171e882e690a4b10a1d2  /scratch/inkling/mtp.safetensors
+e94fc0c85303d2936f6546c3303b5160edf2772207994bc780e7c43fcdc617b6  /scratch/inkling/spec-prompts.json
+2c158b97ce210ed2d5fd25f31b35494c89a59fda5b9bd70fb75d2b0ead7f5559  /scratch/inkling/serve-prompts.json
+160c9bd50895e87d3d4f6b663ccbc9290e45e8ef010c3c93632be4b924449880  /scratch/inkling/mtp-config.json
+d094e435eb939e01fca6297f637c5af35e3da4b552f8e1ab0a181cd278a1cefa  /scratch/inkling/dflash2/config.json
+217980ab00d116693fa5946df7bbfd967caf5fac1f529afd541fbd470ddb54ee  /scratch/inkling/dflash2/model.safetensors
+Sun Dec 13 09:05:11 UTC 2026
+server plain-bf16: loaded in 38.1 s
+round 3 gsm8k-test-0004: 200 tokens in 2.808 s, length
+round 3 gsm8k-test-0005: 200 tokens in 2.802 s, length
+round 3 edit-ts-lru: 2400 tokens in 35.960 s, length
+server plain-bf16: client exit 0 (09:09:52)
+server head-bf16: loaded in 39.7 s
+round 3 gsm8k-test-0004: 200 tokens in 1.495 s, length
+round 3 gsm8k-test-0005: 200 tokens in 1.642 s, length
+round 3 edit-ts-lru: 2400 tokens in 13.510 s, length
+server head-bf16: client exit 0 (09:12:47)
+server dflash2-bf16: loaded in 37.9 s
+round 3 gsm8k-test-0004: 200 tokens in 1.621 s, length
+round 3 gsm8k-test-0005: 200 tokens in 1.658 s, length
+round 3 edit-ts-lru: 2400 tokens in 13.366 s, length
+server dflash2-bf16: client exit 0 (09:15:40)
+server plain-q8: loaded in 60.2 s
+round 3 gsm8k-test-0004: 200 tokens in 2.576 s, length
+round 3 gsm8k-test-0005: 200 tokens in 2.570 s, length
+round 3 edit-ts-lru: 2232 tokens in 30.787 s, stop
+server plain-q8: client exit 0 (09:20:17)
+server head-q8: loaded in 63.6 s
+round 3 gsm8k-test-0004: 200 tokens in 1.446 s, length
+round 3 gsm8k-test-0005: 200 tokens in 1.651 s, length
+round 3 edit-ts-lru: 2232 tokens in 13.038 s, stop
+server head-q8: client exit 0 (09:23:31)
+server dflash2-q8: loaded in 63.2 s
+round 3 gsm8k-test-0004: 200 tokens in 1.546 s, length
+round 3 gsm8k-test-0005: 200 tokens in 1.746 s, length
+round 3 edit-ts-lru: 2232 tokens in 13.663 s, stop
+server dflash2-q8: client exit 0 (09:26:49)
+server head-bf16: its log names the head
+server head-q8: its log names the head
+server dflash2-bf16: its log names DFlash2
+server dflash2-q8: its log names DFlash2
+Sun Dec 13 09:26:50 UTC 2026
+== inkrun held (--spec-prompts /scratch/inkling/spec-prompts.json --spec-per-kind 2 --spec-max-new 200) ==
+inkrun: spec chat df-auto-copy-gate+head over auto-copy-gate+head: x0.988 [0.983, 0.992]
+inkrun: spec: largest memory used after a generation 11.723 GB; drafter weights 1.627 GB, its cache at most 52.4 MB
+inkrun: spec gate: every drafted generation equals the plain one
+inkrun held exit 0 (09:34:54)
+NVIDIA L40S, 0 MiB, 46068 MiB
+Sun Dec 13 09:34:54 UTC 2026
+== headline, the servers (measured): tok/s = eval_count / eval_duration summed over a kind's prompts, a round
+   identity head-bf16 against plain-bf16: 30 of 30 answers equal (text, reasoning, eval_count, done_reason)
+   identity dflash2-bf16 against plain-bf16: 30 of 30 answers equal (text, reasoning, eval_count, done_reason)
+   bf16 chat      plain   71.68 [71.50, 71.72]  head   79.52 [79.45, 79.63]  dflash2   81.59 [81.27, 81.62]  dflash2/head x1.025 [1.023, 1.026]
+   bf16 code      plain   71.71 [71.43, 71.76]  head   86.54 [86.17, 86.77]  dflash2   87.97 [87.74, 88.23]  dflash2/head x1.017 [1.017, 1.018]
+   bf16 edit      plain   66.74 [66.60, 66.82]  head  178.25 [177.65, 178.85]  dflash2  179.10 [178.70, 179.56]  dflash2/head x1.003 [1.001, 1.011]
+   bf16 reasoning plain   71.40 [71.31, 71.47]  head  128.00 [127.50, 128.25]  dflash2  121.68 [121.33, 121.99]  dflash2/head x0.949 [0.948, 0.957]
+   identity head-q8 against plain-q8: 30 of 30 answers equal (text, reasoning, eval_count, done_reason)
+   identity dflash2-q8 against plain-q8: 30 of 30 answers equal (text, reasoning, eval_count, done_reason)
+   q8 chat      plain   78.06 [77.97, 78.19]  head   86.01 [85.96, 86.16]  dflash2   84.37 [84.31, 84.51]  dflash2/head x0.981 [0.981, 0.981]
+   q8 code      plain   77.99 [77.91, 78.08]  head   92.17 [92.12, 92.29]  dflash2   90.83 [90.37, 90.86]  dflash2/head x0.986 [0.979, 0.986]
+   q8 edit      plain   72.50 [72.36, 72.53]  head  170.87 [170.42, 171.19]  dflash2  164.18 [163.36, 164.48]  dflash2/head x0.961 [0.954, 0.965]
+   q8 reasoning plain   77.73 [77.67, 77.81]  head  129.13 [128.89, 129.67]  dflash2  122.00 [121.50, 122.77]  dflash2/head x0.947 [0.941, 0.947]
+   memory used at the peak, server plain-bf16: 9.82 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server head-bf16: 10.42 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server dflash2-bf16: 10.79 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server plain-q8: 9.25 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server head-q8: 9.95 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server dflash2-q8: 10.20 GiB (nvidia-smi, 250 ms)
+== diagnostics, inkrun in the server's form (measured)
+   gate PASSES (0 mismatches), arms ['plain', 's7', 'auto', 'auto-copy-gate+head', 'df-s7', 'df-auto', 'df-auto-copy-gate+head']
+   chat      auto                       85.94 tok/s  1.89 tokens a pass  drafter 2.10 ms a chain over 629 chains
+   chat      auto-copy-gate+head        86.47 tok/s  1.89 tokens a pass  drafter 2.09 ms a chain over 629 chains
+   chat      df-auto                    84.82 tok/s  2.34 tokens a pass  drafter 6.87 ms a chain over 507 chains  over the head x0.980 [0.978, 0.993]
+   chat      df-auto-copy-gate+head     85.29 tok/s  2.34 tokens a pass  drafter 6.84 ms a chain over 506 chains  over the head x0.988 [0.983, 0.992]
+   chat      df-s7                      75.77 tok/s  3.10 tokens a pass  drafter 6.92 ms a chain over 387 chains  over the head x1.386 [1.383, 1.391]
+   chat      plain                      78.47 tok/s  1.01 tokens a pass
+   chat      s7                         54.65 tok/s  2.25 tokens a pass  drafter 7.28 ms a chain over 534 chains
+   code      auto                       92.35 tok/s  2.08 tokens a pass  drafter 2.23 ms a chain over 570 chains
+   code      auto-copy-gate+head        92.01 tok/s  2.07 tokens a pass  drafter 2.21 ms a chain over 573 chains
+   code      df-auto                    91.01 tok/s  2.55 tokens a pass  drafter 6.88 ms a chain over 465 chains  over the head x0.984 [0.983, 0.987]
+   code      df-auto-copy-gate+head     90.88 tok/s  2.55 tokens a pass  drafter 6.90 ms a chain over 465 chains  over the head x0.988 [0.982, 0.990]
+   code      df-s7                      87.68 tok/s  3.60 tokens a pass  drafter 7.00 ms a chain over 333 chains  over the head x1.399 [1.396, 1.399]
+   code      plain                      78.47 tok/s  1.01 tokens a pass
+   code      s7                         62.68 tok/s  2.58 tokens a pass  drafter 7.28 ms a chain over 465 chains
+   reasoning auto                      129.39 tok/s  3.45 tokens a pass  drafter 3.01 ms a chain over 342 chains
+   reasoning auto-copy-gate+head       129.76 tok/s  3.45 tokens a pass  drafter 3.01 ms a chain over 342 chains
+   reasoning df-auto                   122.04 tok/s  3.77 tokens a pass  drafter 6.99 ms a chain over 312 chains  over the head x0.945 [0.941, 0.946]
+   reasoning df-auto-copy-gate+head    121.97 tok/s  3.79 tokens a pass  drafter 7.00 ms a chain over 311 chains  over the head x0.945 [0.936, 0.946]
+   reasoning df-s7                     127.54 tok/s  5.26 tokens a pass  drafter 6.95 ms a chain over 228 chains  over the head x1.233 [1.224, 1.240]
+   reasoning plain                      78.12 tok/s  1.01 tokens a pass
+   reasoning s7                        103.52 tok/s  4.30 tokens a pass  drafter 7.31 ms a chain over 279 chains
+   cross-check gsm8k-test-0004: inkrun plain 200 tokens, server plain-q8 200: the same answer
+   cross-check gsm8k-test-0005: inkrun plain 200 tokens, server plain-q8 200: the same answer
+   cross-check mtbench-123: inkrun plain 200 tokens, server plain-q8 200: the same answer
+   cross-check mtbench-125: inkrun plain 200 tokens, server plain-q8 200: the same answer
+   cross-check mtbench-084: inkrun plain 200 tokens, server plain-q8 200: the same answer
+   cross-check mtbench-085: inkrun plain 200 tokens, server plain-q8 200: the same answer
+== cross-check: 6 prompt(s) where inkrun's plain answer is the plain server's
+== rule (ECARTS): dflash2 over head, servers, both attention forms; DFlash2 peak 10.79 GiB: DROP (short: [('bf16', 'reasoning'), ('bf16', 'code'), ('q8', 'reasoning'), ('q8', 'code'), ('q8', 'edit')])
+total 2281
+drwxr-xr-x.   2 root   root          0 Dec 13 09:34 .
+drwxrwxrwx. 443 nobody nogroup       0 Dec 13 09:02 ..
+-rw-r--r--.   1 root   root       1468 Dec 13 09:15 client-dflash2-bf16.txt
+-rw-r--r--.   1 root   root       1460 Dec 13 09:26 client-dflash2-q8.txt
+-rw-r--r--.   1 root   root       1468 Dec 13 09:12 client-head-bf16.txt
+-rw-r--r--.   1 root   root       1460 Dec 13 09:23 client-head-q8.txt
+-rw-r--r--.   1 root   root       1468 Dec 13 09:09 client-plain-bf16.txt
+-rw-r--r--.   1 root   root       1460 Dec 13 09:20 client-plain-q8.txt
+-rw-r--r--.   1 root   root       2659 Dec 13 09:05 client.py
+-rw-r--r--.   1 root   root        116 Dec 13 09:26 clock.txt
+-rw-r--r--.   1 root   root          0 Dec 13 09:04 codes-check.txt
+-rw-r--r--.   1 root   root        129 Dec 13 09:02 disk.txt
+-rw-r--r--.   1 root   root       1320 Dec 13 09:05 files.sha256
+-rw-r--r--.   1 root   root         30 Dec 13 09:34 gpu-after.txt
+-rw-r--r--.   1 root   root         46 Dec 13 09:02 gpu-before.txt
+-rw-r--r--.   1 root   root        381 Dec 13 09:12 inkling-dflash2-bf16.json
+-rw-r--r--.   1 root   root        381 Dec 13 09:23 inkling-dflash2-q8.json
+-rw-r--r--.   1 root   root        358 Dec 13 09:09 inkling-head-bf16.json
+-rw-r--r--.   1 root   root        358 Dec 13 09:20 inkling-head-q8.json
+-rw-r--r--.   1 root   root        358 Dec 13 09:05 inkling-plain-bf16.json
+-rw-r--r--.   1 root   root        358 Dec 13 09:15 inkling-plain-q8.json
+-rw-r--r--.   1 root   root    1877898 Dec 13 09:34 inkrun-held.json
+-rw-r--r--.   1 root   root      34000 Dec 13 09:26 inkrun-held.txt
+-rw-r--r--.   1 root   root        322 Dec 13 09:13 load-dflash2-bf16.json
+-rw-r--r--.   1 root   root        322 Dec 13 09:24 load-dflash2-q8.json
+-rw-r--r--.   1 root   root        322 Dec 13 09:10 load-head-bf16.json
+-rw-r--r--.   1 root   root        322 Dec 13 09:21 load-head-q8.json
+-rw-r--r--.   1 root   root        322 Dec 13 09:05 load-plain-bf16.json
+-rw-r--r--.   1 root   root        322 Dec 13 09:16 load-plain-q8.json
+-rw-r--r--.   1 root   root        377 Dec 13 09:02 oracle.txt
+-rw-r--r--.   1 root   root      57871 Dec 13 09:15 serve-dflash2-bf16.json
+-rw-r--r--.   1 root   root      56128 Dec 13 09:26 serve-dflash2-q8.json
+-rw-r--r--.   1 root   root      57874 Dec 13 09:12 serve-head-bf16.json
+-rw-r--r--.   1 root   root      56133 Dec 13 09:23 serve-head-q8.json
+-rw-r--r--.   1 root   root      57867 Dec 13 09:09 serve-plain-bf16.json
+-rw-r--r--.   1 root   root      56126 Dec 13 09:20 serve-plain-q8.json
+-rw-r--r--.   1 root   root       3778 Dec 13 09:15 server-dflash2-bf16.log
+-rw-r--r--.   1 root   root       3037 Dec 13 09:26 server-dflash2-q8.log
+-rw-r--r--.   1 root   root       3869 Dec 13 09:12 server-head-bf16.log
+-rw-r--r--.   1 root   root       3128 Dec 13 09:23 server-head-q8.log
+-rw-r--r--.   1 root   root       3132 Dec 13 09:09 server-plain-bf16.log
+-rw-r--r--.   1 root   root       2281 Dec 13 09:20 server-plain-q8.log
+-rw-r--r--.   1 root   root       3952 Dec 13 09:15 smi-dflash2-bf16.txt
+-rw-r--r--.   1 root   root       4383 Dec 13 09:26 smi-dflash2-q8.txt
+-rw-r--r--.   1 root   root       3936 Dec 13 09:12 smi-head-bf16.txt
+-rw-r--r--.   1 root   root       4041 Dec 13 09:23 smi-head-q8.txt
+-rw-r--r--.   1 root   root       5745 Dec 13 09:09 smi-plain-bf16.txt
+-rw-r--r--.   1 root   root       5494 Dec 13 09:20 smi-plain-q8.txt
+-rw-r--r--.   1 root   root       6421 Dec 13 09:26 summary.txt

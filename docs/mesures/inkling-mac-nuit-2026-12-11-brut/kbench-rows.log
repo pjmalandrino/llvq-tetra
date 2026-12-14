@@ -1,0 +1,19 @@
+
+running 1 test
+test decode_variants_kernel_bench ... rotation in, n 2304 (no switch: the served kernel twice): served 11.41 us, variant 11.37 us, 1.003x; rounds served [26.99, 11.48, 11.46, 11.41, 11.37, 11.33, 11.25], variant [14.14, 11.42, 11.37, 11.33, 11.30, 11.35, 11.45]
+down and sum, 2304 rows: served 99.24 us, variant 65.48 us, 1.516x; rounds served [89.50, 95.25, 94.96, 99.24, 107.87, 126.32, 157.04], variant [60.17, 60.76, 62.35, 65.48, 73.83, 90.97, 113.21]
+gate and up, 2 x 8 x 1152 rows (served: gu_dev; variant: the tiled kernel): served 189.69 us, variant 198.70 us, 0.955x; rounds served [250.84, 225.44, 192.97, 182.13, 186.51, 187.98, 189.69], variant [265.65, 215.44, 194.45, 191.27, 195.43, 198.70, 198.83]
+whole call, down_sg false: 363.07 us, rounds [374.07, 352.79, 356.53, 363.09, 364.76, 363.07, 360.48]
+whole call, down_sg true: 306.28 us, rounds [303.00, 301.27, 306.28, 310.19, 309.86, 308.59, 304.36]
+whole call, levers []: 309.22 us, rounds [309.49, 309.17, 309.22, 315.21, 308.67, 303.14, 311.02]
+whole call, levers ["flip_down_r2"]: 311.61 us, rounds [307.48, 314.65, 306.50, 318.02, 311.61, 310.85, 316.06]
+whole call, levers ["flip_down_r4"]: 337.66 us, rounds [329.32, 337.97, 332.31, 342.48, 336.99, 337.66, 337.79]
+whole call, levers ["flip_gu_r2"]: 289.72 us, rounds [285.05, 290.19, 286.95, 293.44, 289.16, 292.43, 289.72]
+whole call, levers ["flip_gu_r4"]: 306.13 us, rounds [304.35, 306.13, 305.95, 311.09, 305.93, 308.56, 308.45]
+whole call, levers ["flip_gu_r2", "flip_down_r2"]: 287.31 us, rounds [287.31, 284.53, 288.52, 289.43, 288.73, 285.45, 286.38]
+whole call, levers ["flip_gu_r4", "flip_down_r4"]: 327.38 us, rounds [327.80, 323.87, 329.14, 327.38, 323.76, 328.56, 323.25]
+{"reps":400,"rounds":7,"rows":[{"launch":"rotation in, n 2304 (no switch: the served kernel twice)","median_served":11.4109375,"median_variant":11.371875,"served_us":[26.992917499999997,11.481147499999999,11.4636475,11.4109375,11.3658325,11.3347925,11.24625],"variant_us":[14.144792500000001,11.42302,11.371875,11.329792499999998,11.296979999999998,11.353229999999998,11.4453125]},{"launch":"down and sum, 2304 rows","median_served":99.23646,"median_variant":65.477395,"served_us":[89.4971875,95.25271000000001,94.95979,99.23646,107.8741675,126.32229,157.03968749999999],"variant_us":[60.1740625,60.7571875,62.348645000000005,65.477395,73.82625,90.96864749999999,113.20614749999999]},{"launch":"gate and up, 2 x 8 x 1152 rows (served: gu_dev; variant: the tiled kernel)","median_served":189.68822749999998,"median_variant":198.70385249999998,"served_us":[250.8421875,225.44020749999999,192.9696875,182.1348975,186.50823,187.9825,189.68822749999998],"variant_us":[265.65198,215.44052250000001,194.4534375,191.266875,195.4259375,198.70385249999998,198.82864750000002]},{"arms":[false,true],"launch":"whole call","us":[[374.0690625,352.7896875,356.530625,363.09125,364.7565625,363.07104,360.4798975],[302.998335,301.274375,306.277085,310.1908325,309.855625,308.585415,304.3615625]]}]}
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 10.04s
+

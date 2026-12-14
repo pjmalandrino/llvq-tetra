@@ -1,0 +1,95 @@
+THE COPY SOURCE BEHIND A GATE, 2026-12-12
+Branch debit/inkling-nuit-refacto-2026-12-12. Prereg: proofs/preregistration-inkling-copy-gate-2026-12-12.md
+(OpenTimestamps). Job prepared, not run: ops/jobs/inkling-copy-gate.sh. Nothing in this note is measured on a card
+by this work: the diagnosis reads the raw files of the copy job (job 6b1d46ab83f78225c4a14057, L40S, base, old head
+path, `inkling-copy-cuda-2026-12-12-brut/`), the replay computes from them, the tests ran on the Mac.
+
+RESULT
+  `inkrun --spec-draft copy-gate+head` is copy-follow+head behind a gate (`inkling::copy::CopyGate::DEFAULT`): a copy
+  is verified only once the text has followed its source for 64 tokens in a row; it closes after 3 copied passes in a
+  row that kept no draft. Closed, the pass is the head's, decision for decision. Replayed on the copy job's record, it
+  never opens on the six held-out prompts and opens once on each edit: x1.140 over auto on the TypeScript edit with
+  the fused drafter (computed), x1.000 on reasoning, code and chat by construction.
+
+WHERE THE LOSS OUTSIDE EDITS CAME FROM (from the raw files, timed rounds unless said)
+  Not the matcher. A run's decode seconds minus the sum of its logged passes is 1 to 3 us a pass on the held-out
+  prompts (0.01 to 0.02 % of decode) and 9 to 12 us on the edits, in every arm (*measured*).
+  The copied passes and the head passes around them, about half each. The tokens are the same in every arm, so a
+  copy+head pass can be priced against the auto arm's seconds on the same tokens (each auto pass's seconds spread over
+  the tokens it emitted). Round 1, all prompts of a usage (*computed* from *measured* pass logs):
+    usage      copied passes: own s / auto on their tokens   head passes: own s / auto on their tokens
+    reasoning  1.105 / 1.041 (+0.064)                        2.217 / 2.141 (+0.076)
+    code       0.784 / 0.625 (+0.159)                        3.629 / 3.487 (+0.142)
+    chat       0.763 / 0.721 (+0.042)                        4.474 / 4.426 (+0.048)
+  Copied passes that keep nothing: 23 of 114 on reasoning, 42 of 90 on code, 56 of 95 on chat (3 rounds). Each costs
+  a pass of 4 to 8 rows for one token. The head's passes are cut short around them: 3.04 tokens a pass on reasoning
+  against 3.71 in auto, 2.31 against 2.53 on code. Even the copies that are kept do not pay on reasoning: they copy
+  the restated problem, where the head already keeps 5 drafts of 5 (6 tokens in 34.7 ms on gsm8k-test-0004).
+
+THE GATE'S EVIDENCE (computed from the prompts and the plain tokens)
+  The longest run of text that followed a matcher's source, per prompt: reasoning 36 and 38, code 16 and 22, chat 11
+  and 7; edits 1,061 (Python) and 1,024 (TypeScript), the gate opening at emitted positions 466 and 283. Under q8+five
+  (the 400-token gate round of the copy job): TypeScript 210, opening at 253; Python 56 in 400 tokens.
+
+REPLAY (ops/inkling/copy_gate_replay.py, computed)
+  The matcher, the copy rate, copy_count and the gate are replayed exactly on the plain tokens; a head position is
+  priced by the auto arm's pass that covers it, from there to its end. With the gate always open it gives x1.206,
+  x0.996, x0.963, x0.984 against the measured x1.183, x0.958, x0.932, x0.979 (edit, reasoning, code, chat): it is
+  optimistic by 0.5 to 4 %, because it does not see the head's passes cut short. Gates from 8 to 96 tokens, 2 to 6
+  misses: every gate under 40 tokens opens on reasoning and loses there (x0.95 to x0.98); from 40 up none opens on the
+  held-out prompts. open64/close3 gives on edits x1.219 over auto with the old head, x1.166 with the fused one (the
+  head's seconds divided by 1.068, the fused factor measured on these two edits between the copy job and the
+  headline job); TypeScript alone x1.189 and x1.140, Python x1.252 and x1.195.
+  Refused variant: asking a copy to beat the head's recent rate rather than a plain step. Once the head wins, the
+  copy rate is never measured again, and an edit loses every copy (open24/close2 with it: x1.00 on edits).
+
+HOST EVIDENCE (measured on the Mac)
+  Unit tests: run_before against a reference over every source of a text; the gate's opening and closing; the loop
+  with copy-gate and copy-gate+head added to every source test (4 models, 8 caps, token identity with plain decode,
+  the cache, the taps, the counters); on a model whose text never follows a source for 64 tokens (copies proposed at
+  over 100 positions), copy-gate+head equals the head alone pass for pass, timings, taps and commits included; on a
+  rewrite after an 80-token preamble the gate opens, most passes copy and decode takes under 0.9 of the head's.
+  Two mutants, one site each, counted before and after: the gate opening at any run (`run + 64 >= open_at`) turns 3
+  tests red; the loop ignoring a closed gate turns 2 red. Restored, 18 of 18 green.
+  `cargo test -p llvq-llm` (debug, no feature): 89 `test result:` lines, 726 passed, 0 failed, 39 ignored. clippy -p llvq-llm --all-targets, without feature and with
+  metal,fast-linalg: zero warnings. ops/check-linux-cuda.sh clippy -p llvq-llm --features cuda --all-targets and
+  CUDARC_CUDA_VERSION=12040 clippy -p llvq-cuda for x86_64-unknown-linux-gnu: zero warnings. The Linux half is
+  type-checked; nothing of it ran. No kernel source changed: the served units keep their texts.
+
+NOT VERIFIED WITHOUT A CARD
+  Every speed. The q8+five edit beyond 400 tokens (its tokens differ from base). Whether a gate of 64 opens on a
+  usage not in this bench where it should not, for example a long quotation of the prompt.
+
+The card run (job 6b1d89eecc12545d6565dbb4, L40S, 2026-12-12)
+
+Prereg `proofs/preregistration-inkling-copy-gate-2026-12-12.md` (stamped, commit d2e3dd31), script
+`ops/jobs/inkling-copy-gate.sh`, FLAVOR=l40sx1, image built from commit c8700324 (Space sha
+9df22c5611d4067f9140c1d2ac26b8c1b3381dfd). 1,695 s on the card, 28.3 minutes billed, $0.85 (computed, 1.80 $/h;
+announced $0.81). Raw files: `inkling-copy-gate-2026-12-12-brut/`. All measured, medians of 3 timed rounds, ratio
+ranges formed round by round. Edit is the TypeScript whole-file prompt alone, 2,400 new tokens.
+
+- Token gate: 0 mismatches in the four runs; the gated arm emits the plain text.
+- Speed, tok/s:
+
+  configuration usage       plain    auto   gated  gated/auto [range]         copied opens
+  base          edit         66.8   148.6   170.7  x1.143 [1.139, 1.158]     735/1279     3
+  base          reasoning    71.9   134.1   134.1  x1.000 [0.996, 1.001]       0/327      0
+  base          code         72.1   102.9   102.5  x0.998 [0.996, 1.000]       0/480      0
+  base          chat         71.9    80.1    80.0  x0.998 [0.997, 0.999]       0/652      0
+  q8+five       edit         78.4   152.7   170.3  x1.104 [1.097, 1.122]     723/1212    10
+  q8+five       reasoning    84.0   141.9   142.0  x1.002 [0.996, 1.006]       0/317      0
+  q8+five       code         84.3   109.0   111.7  x1.026 [0.993, 1.027]       0/476      0
+  q8+five       chat         83.6    88.6    88.2  x0.996 [0.990, 1.007]       0/631      0
+
+- Verdict against the prereg: KEPT. Edit is at or over x1.080 in both configurations, and no round of reasoning,
+  code or chat is under x0.990. One round of chat under q8+five reads x0.990, on the bound.
+- The gate never opens on reasoning, code or chat (0 copied passes), so the spread there is the noise of two arms
+  of the same decisions: x0.990 to x1.027.
+- The replay predicted x1.13 on the TypeScript edit: measured x1.143 in base and x1.104 under q8+five.
+- Limits. One edit prompt. The 64-token threshold was chosen on these held-out prompts, so this run shows the gate
+  costs nothing where it stays closed, not that 64 holds on other texts. Edit over plain: x2.555 in base.
+
+Raw files, 2026-12-12 (later): the two edit records over 1 MB are kept gzipped (`gzip -9 -n`), as the copy job's
+records are, so that ops/check_big_files.py passes. sha256 of the uncompressed JSON, unchanged:
+inkrun-edit-base.json a2c24434eaec1cf0983a71e1ee51959fedf65800af49c0bcee9f2b83720c0769,
+inkrun-edit-q8five.json ade952395289994392bf39a72678f2725511c37ede2dac1f1d81d5cbf1d90368.

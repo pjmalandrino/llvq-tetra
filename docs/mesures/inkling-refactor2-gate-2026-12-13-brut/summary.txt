@@ -1,0 +1,25 @@
+server plain: client exit 0
+served-form guard passes for /out/inkling-refactor2-gate-l40sx1-2026-12-13/server-plain.log
+server plain: peak 9.07 GiB (nvidia-smi, 250 ms)
+server served-greedy: client exit 0
+served-form guard passes for /out/inkling-refactor2-gate-l40sx1-2026-12-13/server-served-greedy.log
+server served-greedy: peak 9.98 GiB (nvidia-smi, 250 ms)
+server served-sampled: client exit 0
+served-form guard passes for /out/inkling-refactor2-gate-l40sx1-2026-12-13/server-served-sampled.log
+server served-sampled: peak 9.70 GiB (nvidia-smi, 250 ms)
+identity: 30 of 30 answers equal (30 on the other side, 30 required)
+== distribution gate 1: the first 5 tokens' text, two-sample chi-square at 1e-3, 300 against 300
+   chi2 1.9 on 2 df against 14.1: PASSES
+== distribution gate 2: mean ln p of the timed sampled answers, served minus plain within 3 standard errors (Welch)
+   plain -0.7901, served -0.7147, difference +0.0754, 3 SE 0.3397: PASSES
+== distribution gates: PASS
+== speed (measured): eval_count / eval_duration summed over a kind's prompts, a round; median of rounds 1 to 3
+   greedy  reasoning  145.73 [145.18, 146.04] against 144.20: x1.011 within 2 %
+   greedy  code       103.77 [103.03, 103.78] against 102.61: x1.011 within 2 %
+   greedy  chat        96.44 [96.22, 96.57] against 95.42: x1.011 within 2 %
+   greedy  edit       194.12 [193.35, 196.00] against 193.93: x1.001 within 2 %
+   sampled reasoning   96.69 [94.45, 107.28] against 107.79: x0.897 OUTSIDE 2 %
+   sampled code        91.33 [90.24, 92.66] against 84.93: x1.075 OUTSIDE 2 %
+   sampled chat        82.72 [82.65, 83.49] against 81.46: x1.015 within 2 %
+   sampled edit       144.27 [121.07, 148.04] against 134.07: x1.076 OUTSIDE 2 %
+   kinds outside 2 %: 3 of 8

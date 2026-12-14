@@ -1,0 +1,15 @@
+
+running 10 tests
+test bar_merged_is_bit_exact ... ok
+test glue_launch_bench ... ignored, timing; run by name under the guard
+test glue_timing ... ignored, timing; run by name
+test messages_against_layers ... ok
+test post_attn_against_layers ... ok
+test post_mlp_is_bit_exact ... ok
+test pre_against_layers ... ok
+test pre_gate_split_is_bit_exact ... ok
+test router_split_is_bit_exact ... ok
+test top8_matches_route_with_ties ... ok
+
+test result: ok. 8 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 1.03s
+

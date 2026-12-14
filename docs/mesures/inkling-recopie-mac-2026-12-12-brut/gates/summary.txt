@@ -1,0 +1,10 @@
+ 9:29  up 23 days,  2:51, 1 user, load averages: 6.18 5.14 3.52
+xident rc=0 xident: every pair equal
+inkling_attn_dense rc=0 test result: ok. 7 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 2.77s
+inkling_attn_scores rc=0 test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 11.31s
+inkling_glue rc=0 test result: ok. 8 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.39s
+inkling_decode_kernels rc=0 test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.81s
+inkrun rc=0 sha acc472f20aea922d want acc472f20aea922d
+Sat Dec 12 09:32:47 CET 2026
+
+[exited with code 0]

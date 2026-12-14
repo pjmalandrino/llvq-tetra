@@ -1,0 +1,146 @@
+INKLING 2 MINI: THE CARD GATE OF REFACTOR 2 (ONE DECODE LOOP, ONE OPTIONS VALUE), ON AN L40S
+2026-12-13. ONE L40S JOB, $0.41.
+
+RESULT
+  The greedy path through the new decode loop holds on the card: the served greedy server's 30 answers equal the
+  plain server's, and its four kinds read within 2 % of the published figures (x1.001 to x1.011, *measured*). The
+  sampled path holds for the plain server's seeded answers and for the two distribution gates. Its speed does not
+  hold as the prereg wrote it: 3 of the 8 speed lines are outside the 2 % band, all three on the speculative sampled
+  server (reasoning x0.897, code x1.075, edit x1.076). The prereg reads such a line as a reported reading, not a
+  failure of the job, so the job passes; as a speed check of the sampled path, its criterion is not met.
+  The speed criterion of the sampled set was mis-specified. It assumed that one seed gives one text, so that the
+  speeds of two jobs compare the same answers. That holds for the plain server: 358 of 358 of its answers equal the
+  sampling job's (6b1e8e17), key for key. It does not hold for the speculative sampled server: its 300 five-token
+  distribution answers equal that job's, but its 28 timed sampled answers all differ from it. The sampled speed lines
+  therefore compare other texts, and their "outside 2 %" is not a regression verdict. The likely cause, not
+  established here: the sampled rule prices its drafts from wall-clock costs measured as the loop runs, so the number
+  of drafts, and with it the use of the random stream, depends on timing.
+
+THE JOB
+  Job 6b1ede4283f78225c4a2e260, l40sx1, code 24c2c8df as submitted (the raw files do not name the image; each server's
+  log prints the resolved options line that only refactor 2 has, and the job's own guard refused an llvq without it).
+  running_secs 818, scheduling_secs 1288, not billed (inspect.txt): 13.63 minutes, $0.41 at 1.80 $/h (*computed*).
+  Estimate in the prereg: about 18 minutes, 15 to 25, $0.54.
+  Prereg: proofs/preregistration-inkling-refactor2-2026-12-13.md, stamped (.ots beside it). No deviation file.
+  Script: ops/jobs/inkling-refactor2-gate.sh. Raw files: inkling-refactor2-gate-2026-12-13-brut/; the largest,
+  serve-plain.json, is 155,984 bytes, so none is gzipped. summary.txt and readings.txt are the job's own reading.
+  cross-job.py reads the raw files of this job and of the sampling job with the Python standard library and writes
+  cross-job.txt, which carries every *computed* cross-job figure below; it also recomputes the eight speed lines of
+  readings.txt and agrees to the last digit.
+  Clock: files of the three servers 18:26 to 18:39 UTC; clock.txt 18:39:52 UTC.
+
+CONTROLS
+  oracle MATCH on the card, max |dhidden| 0 (oracle.txt). L40S, compute 8.9, driver 620.73.04 (gpu-before.txt).
+  Every input at its pin: the job's `test` lines ran under `set -e` and the job completed; codes-check.txt is empty,
+  which is `sha256sum --quiet` passing.
+  Served-form guard (card_served_guard), derived from each server's stated flags: passes on plain, served-greedy and
+  served-sampled (guard-*.txt). The two served logs read "auto rule TUNED (5,0.8,0,0,8,0,0,0), sources
+  copy-gate+head, rows kernels wide, greedy picks on the card (sampled answers on the host)" and the int8 g64
+  attention; the plain log reads "speculative off (sampled answers off)".
+  Every client exited 0. Every timed sampled answer ran to its cap, 200 tokens and 600 for the edit
+  (client-served-sampled.txt), so the tok/s compare answers of equal length.
+  Each server logged one sampling line for each sampled request, in order (the readings script asserts it): 328 on
+  served-sampled, 358 on plain.
+
+IDENTITY (*measured*)
+  The 30 greedy answers of served-greedy equal plain's, text, reasoning, eval_count and done_reason: 30 of 30
+  (identity.txt). This covers the greedy loop through the new skeleton, the wide rows and the pick on the card, on
+  the CUDA target, which the refactor had only type-checked.
+
+THE DISTRIBUTION GATES (*measured*; both pass, both weak)
+  Gate 1, the text of 5 tokens, 300 seeds a server, two-sample chi-square at 1e-3: 1.9 on 2 df against 14.1, passes.
+  The sampling job's journal puts this test's power low: it misses a doubled share of a 5 % text in 92 % of jobs.
+  Here it is also not a new draw: both servers' 300 answers equal the sampling job's, seed for seed (cross-job.txt
+  sections 1 and 2), so the 1.9 is that job's 1.9 on the same 600 texts. What it shows here is that the refactor
+  left those seeded outputs unchanged on the card.
+  Gate 2, the mean ln p of the 28 timed sampled answers, served minus plain within 3 standard errors (Welch): plain
+  -0.7901, served -0.7147, difference +0.0754 against 3 SE 0.3397, passes. The sampling job read +0.0910 against
+  0.3172. The band is wide: only a shift of about 0.3 nats a token would fail it.
+
+SPEED (*measured*; eval_count / eval_duration summed over a kind's prompts a round, median of rounds 1 to 3 [range])
+                          this job                  reference (prereg)     ratio    reading
+    T 0, served-greedy
+      reasoning           145.73 [145.18, 146.04]   144.20                 x1.011   within 2 %
+      code                103.77 [103.03, 103.78]   102.61                 x1.011   within 2 %
+      chat                 96.44 [96.22, 96.57]      95.42                 x1.011   within 2 %
+      edit                194.12 [193.35, 196.00]   193.93                 x1.001   within 2 %
+    T 1.0, served-sampled
+      reasoning            96.69 [94.45, 107.28]    107.79                 x0.897   OUTSIDE 2 %
+      code                 91.33 [90.24, 92.66]      84.93                 x1.075   OUTSIDE 2 %
+      chat                 82.72 [82.65, 83.49]      81.46                 x1.015   within 2 %
+      edit                144.27 [121.07, 148.04]   134.07                 x1.076   OUTSIDE 2 %
+  References: T 0 from arm s2 of inkling-rows-2026-12-13.txt (job 6b1e7ed2); T 1.0 from the head server of
+  inkling-sampling-2026-12-13.txt (job 6b1e8e17). The ratios are cross-job, reported and not published (METHODE §2).
+  The sampled lines that read outside sit in both directions, two above and one below. Their round ranges overlap the
+  sampling job's on all four kinds (cross-job.txt section 6: reasoning [104.29, 107.82], code [81.71, 91.47], chat
+  [77.29, 83.14], edit [99.32, 140.33]). Reasoning has one round at 107.28 and two near 95; the edit spans 121 to 148.
+  Peaks (nvidia-smi every 250 ms): plain 9.07 GiB, served-greedy 9.98, served-sampled 9.70 (summary.txt). The
+  sampling job read 9.07 and 9.73 for the plain and head servers, the rows job 9.86 for s2.
+
+THE SERVED GREEDY FIGURES, THREE JOBS (*measured* each; spread *computed*)
+  The served greedy form (wide rows, pick on the card, TUNED, int8 attention, head) has now run in three L40S jobs:
+  the rows job's s2 (6b1e7ed2), the sampling job's head server (6b1e8e17, code 2961f724; its
+  greedy tok/s are not in its journal and are read from serve-head.json by cross-job.py, which has no edit set), and
+  this job (24c2c8df). Median of rounds 1 to 3 each:
+      reasoning   144.20 / 145.36 / 145.73   spread 1.53 tok/s, max over min x1.011
+      code        102.61 / 102.98 / 103.77   spread 1.16 tok/s, x1.011
+      chat         95.42 /  96.49 /  96.44   spread 1.07 tok/s, x1.011
+      edit        193.93 /   none / 194.12   spread 0.19 tok/s, x1.001 (two jobs)
+  The three jobs agree within 1.2 % on every kind; the published figures are the lowest of the three on each.
+
+THE SEEDED ANSWERS ACROSS JOBS (*computed*, cross-job.txt)
+  Each answer is keyed by (what, round, id, temperature, seed) and called equal when content, thinking, eval_count and
+  done_reason are equal. The sampled set uses seed 100 r + prompt index at T 1.0 in both jobs.
+  Plain server, this job against the sampling job: 358 shared keys, 358 equal (300 distribution, 24 greedy, 6
+  greedy second turns, 28 timed sampled).
+  Speculative sampled server against the sampling job's head server: 328 shared keys; the 300 distribution answers
+  are equal, the 28 timed sampled answers are all different. Each pair has the same eval_count (both ran to the cap)
+  and shares a prefix of its reasoning text of 53 to 531 characters, median 117.5: the two texts start alike and part
+  after some tokens.
+  The server logs agree. On the 300 five-token answers, which draft 3 to 6 drafts each, the passes and the drafts
+  verified are equal across the two jobs on 300 of 300. On the 28 timed answers the drafts verified are equal on 1 and
+  the passes on 2; summed, 5,810 drafts verified here against 5,815, 4,483 accepted against 4,313.
+  Within this job the speculative sampled server's answers differ from the plain server's for the same seed (42 of
+  300 distribution answers, 28 of 28 timed), as expected: the two consume the random stream differently. The gates
+  compare distributions, never these per-seed texts.
+
+WHY THE SPECULATIVE SAMPLED TEXT MOVES BETWEEN JOBS (a likely cause, not established)
+  Likely: the auto rule prices each pass from costs measured as the loop runs, with the clock
+  (llvq-llm/src/decode/auto.rs, `Costs`: "What a pass costs, in seconds, measured as the loop runs"). Under
+  speculative sampling the number of drafts decides how many random draws a pass makes and where the residual draw
+  falls, so two runs whose timings differ slightly near a tie in the rule can draft differently and
+  diverge from that pass on. The records fit this: short answers, decided early, reproduce draft for draft; long
+  answers part after some tokens, with almost the same totals of drafts. Another agent is establishing it with a host
+  test and making the sampled rule deterministic; this journal does not.
+  Not ruled out here: that the refactor changed the seeded speculative outputs on the CUDA path. The host pins of
+  c78e38be (SAMPLED_RECORD) hold on the Mac with mock costs, which fixes the timing and so cannot see a change that
+  only shows under measured costs; nothing on the card pinned the speculative sampled texts before this job. The
+  two candidate causes are told apart by two runs of one image on one card with the same seeds: if the texts differ
+  between them, timing is enough; or by a run with the sampled rule made deterministic, before and after the
+  refactor.
+
+VERDICTS, BY THE PREREG'S RULE
+  Identity: passes, 30 of 30.
+  Served-form guard: passes on the three servers. The job is read as run.
+  Distribution gates: both pass. The branch is not held by them.
+  Speed, T 0: 4 of 4 kinds within 2 %. The greedy speed holds.
+  Speed, T 1.0: 3 of 4 kinds outside 2 % (reasoning x0.897, code x1.075, edit x1.076). By the letter of the reading,
+  the sampled speed is not within its band. The prereg states that such a kind "is reported with its rounds and does
+  not fail the job", and that a kind outside on both sets is a finding to explain before the merge; no kind is
+  outside on both sets. The criterion itself was mis-specified: it assumed that the same seed gives the same text on
+  the speculative sampled server, which the cross-job comparison above refutes, so these three lines compare other
+  texts and are not a regression verdict.
+
+WHAT THIS VALIDATES OF REFACTOR 2 ON CUDA
+  Validated: the greedy path through the new loop (decode::engine::drive) on the CUDA target, with the wide rows and
+  the pick on the card: same tokens as the plain server, 30 of 30, and the same speed within 1.1 %. The options
+  value: each server printed the resolved line its flags state. The plain sampled path: its seeded answers equal the
+  previous job's, 358 of 358. The speculative sampled path: the two distribution gates pass, and its 300 five-token
+  seeded answers equal the previous job's.
+  Not validated: the speed of the speculative sampled path, and the per-seed reproducibility of its long answers,
+  which this job shows does not hold across jobs. That the refactor kept those outputs on the card is neither shown
+  nor refuted.
+
+CLAIMS (docs/CERVEAU.md)
+  D18 added: the refactor's one loop keeps the served greedy answers and speed on the L40S, scoped as above. The
+  anomaly N11 added: the speculative sampled server is not reproducible per seed across jobs; the plain server is.

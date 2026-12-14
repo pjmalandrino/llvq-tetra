@@ -3,7 +3,7 @@
 //! `llvq-cuda/kernels/llvq_e1c.cuh` is arm `e1c14` / `e1c12` of
 //! `proofs/preregistration-p4-2026-08-14.md` §2.5. It cannot be compiled here:
 //! the development machine is a Mac, `cargo check -p llvq-cuda` finishes in
-//! 0.4 s because the whole crate is behind `cfg(target_os = "linux")`, and
+//! 0.4 s because the whole crate is behind `cfg(llvq_cuda)`, and
 //! neither `nvcc` nor NVRTC exists. Everything written for a card is therefore
 //! written blind — the established workflow of this crate, which `llvq-cuda`'s
 //! own module header explains.

@@ -98,16 +98,21 @@ pub trait Loader: Send + Sync + 'static {
 /// The loader of this build: the fused backend under the library's served
 /// config, on CUDA, Metal, or the CPU anywhere else. On the CPU the codes stay
 /// encoded too (`llvq_llm::fused_cpu`); nothing reconstructs dense weights.
-pub struct DeviceLoader;
+/// It carries the Inkling 2 options of the process, built once by
+/// `llvq serve` (`llvq_llm::inkling::options::InkOptions::of`).
+#[derive(Default)]
+pub struct DeviceLoader {
+    pub ink: crate::inkling::InkOptions,
+}
 
 impl Loader for DeviceLoader {
     /// Inkling 2 from its local file ([`crate::inkling::LocalModel`]), a
     /// Qwen3 from the store's blob otherwise.
     fn build(&self, name: &ModelName, m: &Manifest, store: &Store) -> anyhow::Result<Built> {
         match m.family.as_str() {
-            crate::inkling::FAMILY => crate::inkling::load_local(name, std::path::Path::new(&m.file), store).map(Built::Inkling),
+            crate::inkling::FAMILY => crate::inkling::load_local(name, std::path::Path::new(&m.file), store, &self.ink).map(Built::Inkling),
             _ => {
-                crate::inkling::window_off_inkling(crate::inkling::attn_window(), name, &m.family)?;
+                crate::inkling::window_off_inkling(self.ink.window, name, &m.family)?;
                 self.load(name, m, store).map(|l| Built::Qwen3(Box::new(l)))
             }
         }
@@ -157,9 +162,12 @@ impl Loader for DeviceLoader {
         // The config whole, its Metal kernels included: `Served::apply`
         // below refuses a model whose runtime does not launch the kernels
         // its config names.
+        // Windows only: weights that cannot fit are refused before the driver spills them to system memory.
+        crate::vram::before_load(&device, &name.to_string(), &path)?;
         let mut f = llvq_llm::served::load_served(&cfg, path_s, &device, dtype, Some("the llvq library"))?;
         let decoder = cfg.serve(&mut f.model, &device)?;
         let mut lines = decoder.lines().to_vec();
+        crate::vram::after_load(&device, &name.to_string(), &mut lines)?;
         // The install's provenance (4E's module and sha256, the chain arm, the
         // module cache's hits and misses) in the server's log.
         for l in &lines {
@@ -190,7 +198,7 @@ impl Loader for DeviceLoader {
 }
 
 /// The CUDA kernels of the batched decode, on the runtime the model lives on.
-#[cfg(all(target_os = "linux", feature = "cuda"))]
+#[cfg(llvq_cuda)]
 fn batch_engine(
     model: &Qwen3,
     serve: llvq_llm::served::BatchServe,
@@ -204,7 +212,7 @@ fn batch_engine(
     Ok(BatchEngine { dev: Box::new(dev), projs: llvq_llm::batch::BatchProjs::Gemm, serve })
 }
 
-#[cfg(not(all(target_os = "linux", feature = "cuda")))]
+#[cfg(not(llvq_cuda))]
 fn batch_engine(_: &Qwen3, _: llvq_llm::served::BatchServe, _: &mut Vec<String>) -> anyhow::Result<BatchEngine> {
     anyhow::bail!("LLVQ_BATCH: this build has no CUDA kernels for the batched decode")
 }

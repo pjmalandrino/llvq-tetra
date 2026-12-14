@@ -27,13 +27,13 @@
 //!
 //! Usage: attnbench [L,L,...]   (default 2048,4096,8192)
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(llvq_cuda))]
 fn main() {
     eprintln!("attnbench needs a CUDA card: Linux only");
     std::process::exit(2);
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 fn main() {
     if let Err(e) = run() {
         eprintln!("attnbench: {e}");
@@ -41,7 +41,7 @@ fn main() {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(llvq_cuda)]
 fn run() -> Result<(), String> {
     use llvq_cuda::attn::{AttnDec, AttnModule};
     use llvq_cuda::attn_ref::{self, Kv, HD, SPLIT};

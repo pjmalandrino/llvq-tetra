@@ -1,0 +1,61 @@
+{
+  "attn_chunk": 128,
+  "bin": "inkrun",
+  "device": "metal",
+  "kv_window": {
+    "bounded_slack": 1024
+  },
+  "mean_nll": 2.082096578858945,
+  "memory": {
+    "end": {
+      "kind": "metal currentAllocatedSize",
+      "used": 10135650304
+    },
+    "load": {
+      "after_dense": {
+        "kind": "metal currentAllocatedSize",
+        "used": 2508226560
+      },
+      "after_resident": {
+        "kind": "metal currentAllocatedSize",
+        "used": 8714764288
+      },
+      "before_load": {
+        "kind": "metal currentAllocatedSize",
+        "used": 475136
+      }
+    }
+  },
+  "mode": "score-steps",
+  "nll_file": "docs/mesures/inkling-mac-nuit-2026-12-11-brut/kl-flip_attn_q8.nll.json",
+  "ppl": 8.021268519293733,
+  "prefill_chunk": 512,
+  "prompt_key": "ids",
+  "provenance": {
+    "attention_matrix_bytes": {
+      "bf16": 1290829824,
+      "f32": 0
+    },
+    "attn": "fused+scores",
+    "attn_bias": "host",
+    "attn_window": "full",
+    "bf16_head_on_device": false,
+    "events": "on",
+    "glue": "fused",
+    "head": "int4",
+    "head_table": "/Users/pjmalandrino/.llvq/models/sha256-1e9314dba89332cb1af444619dc5d31a2a1ed6a50a1112e0ca2b8fc55bb6bfd3/tables/unembed.q4g64.llvqraw",
+    "moe": "four",
+    "moe_act": "fused",
+    "moe_down": "default",
+    "moe_rows": "chunk",
+    "prefill_rows": 8,
+    "routing_on_device": true
+  },
+  "score_from": 64,
+  "scored": 336,
+  "seconds": 14.423675625,
+  "seconds_prefill": 1.370088167,
+  "steps": 335,
+  "text_tokens": 400,
+  "tokens_file": "docs/mesures/inkling-mac-nuit-2026-12-11-brut/kl-text-400.json"
+}

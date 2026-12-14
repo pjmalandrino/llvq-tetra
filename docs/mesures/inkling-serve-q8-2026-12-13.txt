@@ -1,0 +1,113 @@
+INKLING 2 MINI ON CUDA, THE SERVED FORMS OF 2026-12-13: THE INT8 ATTENTION AND THE SPECULATIVE LOOP AS DEFAULTS
+
+Prereg: proofs/preregistration-inkling-serve-q8-2026-12-13.md (sha256 ab6adb15, stamped before the job). No ECARTS
+file: no deviation.
+Job 6b1e45d4cc12545d6566512b, L40S (l40sx1), script ops/jobs/inkling-serve-q8.sh at commit 0ebbf345, measured code
+9d94402d + 4f09464d + 291582b5. Image: the runner Space at sha 9c025a60, last modified 06:53:34 UTC, before the job
+was created at 07:14:28 (read with HfApi().space_info after the job). Running 1,504 s by `hf jobs inspect`
+(inspect.txt), 25.1 minutes, about $0.75 at 1.80 $/h (*computed*). Inputs staged 07:17:00 to 07:19:39, servers done
+07:40:31, inkrun done 07:41:44 (clock.txt). Raw files in inkling-serve-q8-2026-12-13-brut/.
+Every figure below is *measured* unless labelled: tok/s is a kind's eval_count over its eval_duration summed over its
+prompts, a round; median of 3 timed rounds, [range of the rounds]; ratios formed round by round.
+
+CONTROLS (summary.txt, job.log)
+  1. oracle Qwen/Qwen3-0.6B 64 cuda: MATCH, max |dhidden| 0.
+  2. Every input at its pin: the job checks each sha256 under `set -e` and went on; files.sha256 lists them.
+  3. Identity within each attention form (content, reasoning, eval_count, done_reason, second turn and stream
+     included): spec-bf16 against plain-bf16 30 of 30; spec-int8 against plain-int8 30 of 30. HOLDS.
+  4. spec-int8-five against plain-int8: 30 of 30. HOLDS.
+  5. The default server (no form flag): its log names `attention: int8 g64` and `speculative: on` and no phase 1
+     line, and its 16 answers equal spec-int8's of the same round and prompt, 16 of 16. HOLDS. Its log equals
+     spec-int8's line for line but for the store path.
+  6. inkrun --q8-ab: KL mean 0.000780, top-1 297 of 300, the int8 values decode to sha256 d4cb2bf2096e58ab, the
+     Mac reading's. HOLDS.
+  7. Each server's log names the form its flags asked for, and only that one: six of six.
+  Every stream came in 198 chunks of 200 tokens.
+
+THE SIX SERVERS (tok/s the server reports)
+  server          reasoning                 code                   chat                   edit
+  plain-bf16       72.05 [72.04, 72.06]     72.20 [72.19, 72.27]   72.26 [72.26, 72.30]    67.28 [67.28, 67.30]
+  plain-int8       78.74 [78.66, 78.85]     79.09 [79.07, 79.21]   79.08 [78.88, 79.14]    73.49 [73.46, 73.55]
+  spec-bf16       123.68 [123.50, 123.92]   85.77 [85.66, 85.97]   78.46 [78.13, 78.98]   175.41 [175.30, 175.72]
+  spec-int8       130.03 [129.93, 130.09]   92.56 [92.48, 92.68]   86.48 [86.43, 86.53]   172.89 [172.83, 173.06]
+  spec-int8-five  129.40 [129.17, 129.58]   92.35 [92.28, 92.87]   86.27 [86.13, 86.89]   172.74 [171.86, 172.98]
+  default         125.81 (one round)        91.16 (one round)      85.69 (one round)      169.75 (one round)
+  Load to the first answer: 37.6 and 39.5 s for the two BF16 servers, 60.2 to 64.6 s for the four int8 ones (the
+  int8 conversion runs at load; inkrun reports it at 24.1 s).
+
+THE FIVE RATIOS, ROUND BY ROUND
+  ratio                        reasoning               code                    chat                    edit
+  plain-int8 over plain-bf16   x1.093 [1.092, 1.094]   x1.095 [1.094, 1.097]   x1.094 [1.092, 1.095]   x1.092 [1.092, 1.093]
+  spec-bf16 over plain-bf16    x1.717 [1.714, 1.720]   x1.188 [1.185, 1.191]   x1.086 [1.081, 1.093]   x2.607 [2.605, 2.612]
+  spec-int8 over spec-bf16     x1.051 [1.050, 1.052]   x1.080 [1.077, 1.081]   x1.103 [1.095, 1.106]   x0.986 [0.984, 0.987]
+  spec-int8 over plain-bf16    x1.805 [1.803, 1.805]   x1.282 [1.280, 1.284]   x1.197 [1.195, 1.197]   x2.569 [2.569, 2.572]
+  spec-int8-five over spec-int8 x0.995 [0.993, 0.997]  x0.997 [0.996, 1.004]   x0.998 [0.997, 1.004]   x0.999 [0.994, 1.000]
+  The prereg forbids reading a ratio across forms as identity: int8 and BF16 write other texts (below), so the token
+  counts and the drafts' acceptance differ too.
+  The default server's one timed round over spec-int8's median: reasoning x0.968, code x0.985, chat x0.991, edit
+  x0.982. One round, a reading; its log names spec-int8's form and its answers are spec-int8's. These raw files do
+  not say why that round is slower.
+
+MEMORY AT THE PEAK (nvidia-smi memory.used every 250 ms over each server's life)
+  plain-bf16 9.82 GiB, plain-int8 9.07, spec-bf16 10.48, spec-int8 9.95, spec-int8-five 9.92, default 9.67.
+  int8 under BF16: 0.75 GiB in the plain loop, 0.53 GiB in the speculative loop (*computed* from those peaks).
+  The default server's peak is 0.28 GiB under spec-int8's with the same form logged; it served 16 answers against
+  30. These raw files do not explain the gap.
+
+BETWEEN THE FORMS (a reading, not a gate: int8 is not bit for bit with BF16)
+  plain-int8 against plain-bf16: 26 of 30 answers differ, 6 of the 7 round-0 first answers; the first differing
+  character of reasoning then text sits at a median of 279.5, the smallest at 63.
+  spec-int8 against spec-bf16: the same counts, 26 of 30, 6 of 7, median 279.5, smallest 63.
+  On the edit prompt the int8 servers stop at 2,232 tokens (done_reason stop) where the BF16 servers run to the cap of
+  2,400 (client-*.txt, every round of every server).
+
+QUALITY CONTROL (inkrun --q8-ab 3 --q8-kl w0.json, teacher-forced at the 32-token prompt, both forms in one process)
+  KL of int8 from BF16: mean 0.000780, median 0.000323, p95 0.002687, max 0.035176; top-1 297 of 300; max |dlogit|
+  2.6142. One-row step, int8 over BF16: x1.0870 [1.0631, 1.0909]. The greedy tokens of round 0 differ from step 18.
+  Scope: this run passes no `--embed-tables`, so both of its arms read the checkpoint's BF16 embedding, as every
+  CUDA inkrun before it (inkling-n10-server-vs-inkrun-2026-12-13.txt). It compares the two attention forms on that
+  variant; the six servers above read the sealed int4 embedding.
+
+AGAINST THE SIGNED PREDICTIONS (all *estimated* in the prereg)
+  plain-int8 over plain-bf16, reasoning, code, chat x1.13 [1.08, 1.18]: x1.093, x1.095, x1.094. Inside, under the
+    point.
+  plain-int8 over plain-bf16, edit x1.10 [1.05, 1.15]: x1.092. Inside.
+  spec-bf16 over plain-bf16, inkling-perf's ratios within 0.05: edit x2.607 (x2.64), reasoning x1.717 (x1.74), code
+    x1.188 (x1.20), chat x1.086 (x1.10). Held on all four, each below inkling-perf's own round range.
+  spec-int8 over spec-bf16: reasoning x1.051 in [1.02, 1.09], held; code x1.080 in [1.02, 1.09], held; chat x1.103
+    in [1.04, 1.12], held; edit x0.986 against [1.00, 1.08]: FAILED, under the interval.
+  spec-int8 over plain-bf16: edit x2.569 in [2.4, 3.0], reasoning x1.805 in [1.6, 2.0], code x1.282 in [1.1, 1.4],
+    chat x1.197 in [1.1, 1.25]. Held on all four.
+  spec-int8-five over spec-int8, x1.02 [1.00, 1.04] on each kind: x0.995, x0.997, x0.998, x0.999. FAILED on all four.
+  Peaks: plain-bf16 9.82 against 9.85, spec-bf16 10.48 against 10.51, spec-int8 9.95 in [9.7, 10.1], held;
+    plain-int8 9.07 against [9.1, 9.5]: FAILED, lower than predicted.
+  Identity 30, 30, 30 of 30 and 16 of 16: held.
+  Between the forms, 5 to 7 of the 7 round-0 first answers differ, the first difference within the first few hundred
+    characters: 6 of 7, median 279.5. Held.
+  KL mean 0.0009 [0.0006, 0.0015]: 0.000780, held. Top-1 295 to 299 of 300: 297, held. One-row step x1.13
+    [1.08, 1.18]: x1.0870, held, under the point.
+  Duration 25 minutes [20, 35]: 25.1 minutes running. Held.
+
+THE PREREG'S VERDICTS, BY ITS RULE
+  The int8 default: NOT CONFIRMED AS WRITTEN. Controls 3, 5 and 6 hold; plain-int8 over plain-bf16 is x1.05 or more
+    on reasoning, code and chat (x1.093 to x1.095); each int8 peak is at least 0.4 GiB under its BF16 peak (0.75 and
+    0.53). The rule "spec-int8 over spec-bf16 x1.00 or more on every kind" FAILS on the edit: x0.986 [0.984, 0.987],
+    172.89 tok/s against 175.41. By the prereg, reverting commit 4f09464d is the operator's decision. The two edit
+    figures time different texts, 2,232 tokens under int8 against 2,400 under BF16; the rule is read as written.
+    What the int8 default gains on this card: the speculative loop x1.051 on reasoning, x1.080 on code, x1.103 on
+    chat; the plain loop x1.092 to x1.095 on every kind; 0.53 to 0.75 GiB less at the peak. What it loses: 1.4 % on
+    the edit under the speculative loop, answers that are not bit for bit with BF16 (26 of 30 differ), and about 23
+    s more at load.
+  The speculative default: HOLDS. Control 3 holds for int8 (30 of 30) and control 5 holds (16 of 16).
+  `--p1 five`: a reading. On top of the speculative int8 server it reads x0.995 to x0.999, its round ranges
+    straddling 1.00 on code and chat. It gives nothing in the server: it stays off, and it is not a lead.
+
+WHAT A USER GETS
+  `llvq serve` with no form flag on an L40S, a greedy answer: reasoning 130.03 tok/s, code 92.56, chat 86.48, edit
+  172.89 (the spec-int8 server, the form the default server logged), the int8 attention's answers, peak 9.95 GiB.
+  A temperature above 0 takes the plain loop: 72.05 to 72.26 tok/s on the held-out kinds under BF16, 78.74 to 79.09
+  under int8 (plain-bf16 and plain-int8 above). Not compared: any of these with inkrun's figures, or across cards.
+
+CLAIMS TOUCHED (docs/CERVEAU.md)
+  D7 restated with this second run of the BF16 speculative server; D9 added (the served defaults); D6, D8 and K12
+  carry the embedding erratum of the same day (ERRATUM-inkling-inkrun-embedding-2026-12-13.txt).

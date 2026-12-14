@@ -1,0 +1,37 @@
+LLVQ
+Copyright (c) the LLVQ authors. Licensed under MIT OR Apache-2.0 (LICENSE-MIT, LICENSE-APACHE).
+
+This product includes code adapted from the works below. Their notices follow.
+
+------------------------------------------------------------------------------------------------------------------------
+DFlash (z-lab/dflash), commit 1a3834c3, dflash/model.py
+
+Adapted in llvq-llm/src/inkling/dflash2.rs and ops/inkling/dflash2_replay.py: the order of the drafter's layers, the
+grouped dynamic causal convolution (_grouped_dynamic_convolve) and the selector's walk (CandidateSelector.select).
+
+MIT License
+
+Copyright (c) 2026 Z Lab
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+------------------------------------------------------------------------------------------------------------------------
+Inkling-2-Mini-DFlash2 (incoai/Inkling-2-Mini-DFlash2), revision 4f9088ea, sglang_inkling_dflash2.py and config.json
+SGLang (sgl-project/sglang), python/sglang/srt/models/dflash.py and python/sglang/srt/models/inkling2.py
+
+Licensed under the Apache License, Version 2.0 (LICENSE-APACHE). Followed, not copied, in llvq-llm/src/inkling/dflash2.rs
+and ops/inkling/dflash2_replay.py for three settings of the Inkling drafter: the selector's softcap after its bilinear
+correction (selector_softcap_mode after_correction), the valid vocabulary of 200,058 rows, and noise embeddings that are
+the target's normed embeddings. The drafter's weights are read from a copy the user downloads; this repository does not
+redistribute them.

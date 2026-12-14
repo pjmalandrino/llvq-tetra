@@ -1,0 +1,28 @@
+inkrun: cudarc event tracking off (one stream, ordered by issue), before any upload
+NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC head unit: 34116 bytes, sha256 26384fd83eca392bc9011a6a9d5e9fc4d6a7bbd7f57c5b3e0787a5ab25e93897
+inkrun: dense weights on cuda in 3.2 s
+inkrun: attention int8 g64 kernels (on): 176 matrices, 646004736 weights, 137169 BF16 values inexact in binary16, 686380032 device bytes, sha256 d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71, 24.3 s
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+inkrun: 24 layers resident in 29.4 s: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+NVRTC phase 1 glue unit: 32896 bytes, sha256 e7013f961260f246f90ea42c9b1753ff33c5a3b591b09833571a58d34730e5f4
+inkrun: spec: drafter 0.636 GB of weights in BF16; 3 prompts
+NVRTC attn q8 unit: 17344 bytes, sha256 bd8772a9a3cfa93e0292daf23594555248ef42031c66404f965ba9fbe9ac81a2
+NVRTC moe phase 1 unit: 122019 bytes, sha256 a070248b39a1613fa24b656ca8fe9fe170ca5db4fb9faa1de5ec946144db09a8 (11 parts)
+NVRTC glue rows unit: 28645 bytes, sha256 02b8472c6ab4bdf80f398bb256bc2e11c9df239167af703ac8613694f6aa742a
+NVRTC attn rows unit: 20017 bytes, sha256 0e1ba2d4de11f98a9408a4bd09224c84634cd4790905410a7604ff64d55937fd
+NVRTC attn rows q8 unit: 21470 bytes, sha256 9527719feb8e0648f4de2afd89ce38e0c98d22cc7b05613d643b1127d992aa31
+NVRTC scores rows unit: 5901 bytes, sha256 28bc226f78f879ef773e2a26bf65ca11b02de7d0f693e0afdcb37ea0eb37ac9c
+NVRTC moe rows unit: 119024 bytes, sha256 11f932bca3c312071c895a5680a1b767bee9de021963fc0666f56c8093e0ad5d (11 parts)
+inkrun: spec round 0 reasoning gsm8k-test-0000 plain: 16 tokens, 12.7 tok/s, 15 passes, accepted 0/0, draft 0.00 s, same true
+inkrun: spec round 0 reasoning gsm8k-test-0000 k3: 16 tokens, 4.2 tok/s, 5 passes, accepted 10/15, draft 0.05 s, same true
+inkrun: spec round 0 code mtbench-121 plain: 16 tokens, 44.2 tok/s, 15 passes, accepted 0/0, draft 0.00 s, same true
+inkrun: spec round 0 code mtbench-121 k3: 16 tokens, 38.7 tok/s, 5 passes, accepted 11/15, draft 0.04 s, same true
+inkrun: spec round 0 chat mtbench-081 plain: 16 tokens, 44.1 tok/s, 15 passes, accepted 0/0, draft 0.00 s, same true
+inkrun: spec round 0 chat mtbench-081 k3: 16 tokens, 38.5 tok/s, 5 passes, accepted 10/15, draft 0.04 s, same true
+inkrun: spec: largest memory used after a generation 9.750 GB; drafter weights 0.636 GB, its cache at most 1.4 MB
+inkrun: spec gate: every drafted generation equals the plain one

@@ -1,0 +1,148 @@
+{
+  "arms": {
+    "s1": {
+      "ms_median": 29.262031250000003,
+      "ratio_max": 1.0,
+      "ratio_median": 1.0,
+      "ratio_min": 1.0,
+      "ratio_rounds": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "s2": {
+      "ms_median": 46.30018575,
+      "ratio_max": 1.5849023495627086,
+      "ratio_median": 1.579814392584247,
+      "ratio_min": 1.5623083874731563,
+      "ratio_rounds": [
+        1.5849023495627086,
+        1.5841042657350362,
+        1.5623083874731563,
+        1.579814392584247,
+        1.567801680259308
+      ]
+    },
+    "s4": {
+      "ms_median": 68.78514933333334,
+      "ratio_max": 2.395304922923454,
+      "ratio_median": 2.3577604031659414,
+      "ratio_min": 2.2979977752364213,
+      "ratio_rounds": [
+        2.3577604031659414,
+        2.3533998128323885,
+        2.2979977752364213,
+        2.371638326827818,
+        2.395304922923454
+      ]
+    },
+    "s6": {
+      "ms_median": 91.98968920833335,
+      "ratio_max": 3.2816521936311807,
+      "ratio_median": 3.1473147832578854,
+      "ratio_min": 3.068392926546967,
+      "ratio_rounds": [
+        3.1424519072567896,
+        3.1473147832578854,
+        3.068392926546967,
+        3.2816521936311807,
+        3.2713719918407858
+      ]
+    },
+    "s8": {
+      "ms_median": 115.41567533333334,
+      "ratio_max": 4.172029890824681,
+      "ratio_median": 3.9452360345232536,
+      "ratio_min": 3.87037469501692,
+      "ratio_rounds": [
+        3.9408852322027723,
+        3.9452360345232536,
+        3.87037469501692,
+        4.046357534561104,
+        4.172029890824681
+      ]
+    }
+  },
+  "calls": 24,
+  "ctx": 500,
+  "level": 2,
+  "load": [
+    "options: attention window full, attention BF16, phase 1 none, speculative off (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned",
+    "attention: BF16",
+    "tables: embed b7e9979f589a8a84, unembed cb26ce0c6145d35d",
+    "prompt: pieces of 512 tokens, scores in chunks of 128 rows, sliding slots bounded with a slack of 1024, bias on the host",
+    "stack fused, 24 layers resident, glue fused, attention fused+scores"
+  ],
+  "mode": "steady",
+  "phases": {
+    "s1": {
+      "attention_products": 35.077944250000044,
+      "attention_scores_softmax": 13.15474395833332,
+      "cache_append_copies": 10.149137124999994,
+      "convolutions": 9.867345333333326,
+      "embed": 0.30683345833333336,
+      "head": 2.040033,
+      "moe": 35.593235833333324,
+      "norms_gates_residual": 38.550598458333276,
+      "other": 0.0008107083333333333,
+      "readback": 0.3965764166666667,
+      "routing": 12.318668541666687
+    },
+    "s2": {
+      "attention_products": 42.77166104166665,
+      "attention_scores_softmax": 0.0,
+      "cache_append_copies": 0.6965139166666668,
+      "convolutions": 9.932563333333343,
+      "embed": 0.33696691666666667,
+      "head": 4.425909833333333,
+      "moe": 53.575659374999994,
+      "norms_gates_residual": 26.020245916666667,
+      "other": 0.0,
+      "readback": 0.6166440833333335,
+      "routing": 28.092337333333308
+    },
+    "s4": {
+      "attention_products": 40.14894558333332,
+      "attention_scores_softmax": 0.0,
+      "cache_append_copies": 0.6817153749999999,
+      "convolutions": 9.619713291666676,
+      "embed": 0.9812359999999999,
+      "head": 5.392548625,
+      "moe": 60.99551354166663,
+      "norms_gates_residual": 23.956113083333324,
+      "other": 0.0,
+      "readback": 1.02734025,
+      "routing": 24.36619716666668
+    },
+    "s6": {
+      "attention_products": 38.3677847083333,
+      "attention_scores_softmax": 0.0,
+      "cache_append_copies": 0.7005,
+      "convolutions": 9.258096208333331,
+      "embed": 1.1262517083333334,
+      "head": 6.148014,
+      "moe": 60.807684791666624,
+      "norms_gates_residual": 22.71075866666669,
+      "other": 0.0,
+      "readback": 1.374151041666667,
+      "routing": 22.81633179166666
+    },
+    "s8": {
+      "attention_products": 40.26364874999997,
+      "attention_scores_softmax": 0.0,
+      "cache_append_copies": 0.8101231249999999,
+      "convolutions": 9.507953125000002,
+      "embed": 1.3651737916666666,
+      "head": 7.198887000000002,
+      "moe": 69.70932474999994,
+      "norms_gates_residual": 23.04526175000002,
+      "other": 0.0,
+      "readback": 1.7388264166666663,
+      "routing": 23.61275095833334
+    }
+  },
+  "rounds_timed": 5
+}

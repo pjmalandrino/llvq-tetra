@@ -1,0 +1,164 @@
+NVIDIA L40S, 8.9, 46068 MiB, 0 MiB, 620.73.04
+== control 1: oracle on this backend ==
+Qwen/Qwen3-0.6B on Cuda(CudaDevice(DeviceId(1))) — max |Δhidden| = 0.000e0   (relative to max|h| = 8.550e1) → 0.000e0
+MATCH — the observable forward reproduces candle's Qwen3
+== control 2: inputs to local disk, at their pins ==
+Sun Dec 13 20:48:30 UTC 2026
+Sun Dec 13 20:50:53 UTC 2026
+== the exact distribution of the first sampled token: the prefill logits, inkrun in the server form ==
+logits dump: inkrun exit 0, 800232 bytes
+distribution set: 300 answers
+first-token set: 2000 answers
+server plain: client exit 0 (20:59:21)
+served-form guard passes for /out/inkling-headq-l40sx1-2026-12-13/server-plain.log
+server plain: peak 9.07 GiB (nvidia-smi, 250 ms)
+T 0.7 round 3 edit-ts-lru: 600 tokens in 4.561 s, length 
+distribution set: 300 answers
+server h0: client exit 0 (21:05:24)
+served-form guard passes for /out/inkling-headq-l40sx1-2026-12-13/server-h0.log
+server h0: peak 9.89 GiB (nvidia-smi, 250 ms)
+T 0.7 round 3 edit-ts-lru: 600 tokens in 4.121 s, length 
+distribution set: 300 answers
+server h1: client exit 0 (21:11:09)
+served-form guard passes for /out/inkling-headq-l40sx1-2026-12-13/server-h1.log
+server h1: peak 9.89 GiB (nvidia-smi, 250 ms)
+distribution set: 300 answers
+first-token set: 2000 answers
+server h2: client exit 0 (21:16:55)
+served-form guard passes for /out/inkling-headq-l40sx1-2026-12-13/server-h2.log
+server h2: peak 9.79 GiB (nvidia-smi, 250 ms)
+T 0.7 round 0 edit-ts-lru: 600 tokens in 5.067 s, length 
+distribution set: 300 answers
+server hc: client exit 0 (21:19:09)
+served-form guard passes for /out/inkling-headq-l40sx1-2026-12-13/server-hc.log
+server hc: peak 9.61 GiB (nvidia-smi, 250 ms)
+server h0: its levers are named
+server h1: its levers are named
+server h2: its levers are named
+server hc: its levers are named
+NVIDIA L40S, 0 MiB, 46068 MiB
+Sun Dec 13 21:19:10 UTC 2026
+== gate 1: greedy identity against plain (30 answers each)
+   h0: 30 of 30 equal
+   h1: 30 of 30 equal
+   h2: 30 of 30 equal
+== gate 2: the 5-token texts, two-sample chi-square at 1e-3, 300 against 300
+   h0: chi2 1.9 on 2 df against 14.1: PASSES
+   h1: chi2 1.9 on 2 df against 14.1: PASSES
+   h2: chi2 1.9 on 2 df against 14.1: PASSES
+   hc: chi2 1.9 on 2 df against 14.1: PASSES (reported)
+== gate 3: mean ln p of the timed sampled answers, minus plain, within 3 SE (Welch)
+   h0 T 1.0: difference +0.0811, 3 SE 0.3211: PASSES
+   h0 T 0.7: difference -0.0082, 3 SE 0.1550: PASSES
+   h1 T 1.0: difference +0.0811, 3 SE 0.3211: PASSES
+   h1 T 0.7: difference -0.0082, 3 SE 0.1550: PASSES
+   h2 T 1.0: difference +0.0811, 3 SE 0.3211: PASSES
+   h2 T 0.7: difference -0.0082, 3 SE 0.1550: PASSES
+== gate 4: the first sampled token against the dump's exact distribution, 2,000 answers, chi-square at 1e-3
+   plain: chi2 1289654789195.8 on 1 df against 11.2, 2000 answers, 0 with a text no token gives, prompt tokens [61] against the dump's 61: FAILS
+   h2: chi2 1289654789195.8 on 1 df against 11.2, 2000 answers, 0 with a text no token gives, prompt tokens [61] against the dump's 61: FAILS
+   power on the dump (computed, 200 trials): 1.00 against a total variation of 0.03 on the top cell
+   power on the dump (computed, 200 trials): 1.00 against a total variation of 0.05 on the top cell
+== gate 5: the check arm
+   0 refused requests, 0 check lines in the log, 2321 tests decided on the card: PASSES
+== gate 6: a seed gives one answer (the fixed cost table of the sampled rule)
+   plain: the same request twice on one server, 7 of 7 equal: PASSES
+   h0: the same request twice on one server, 7 of 7 equal: PASSES
+   h1: the same request twice on one server, 7 of 7 equal: PASSES
+   h2: the same request twice on one server, 7 of 7 equal: PASSES
+   h1 and h2, two server starts: 358 of 358 shared sampled answers equal: PASSES
+   h1 and hc, two server starts: 314 of 314 shared sampled answers equal: PASSES
+   h2 and hc, two server starts: 314 of 314 shared sampled answers equal: PASSES
+   plain against the sampling job's plain server: 388 of 388 shared answers equal (388 in the reference): PASSES
+== gates: FAIL
+== tok/s (measured): eval_count / eval_duration summed over a kind's prompts a round, median of rounds 1 to 3 [range]
+   T 1.0 chat      plain   75.94 h0   82.34 h1   87.90 h2   87.02  h0/plain x1.084 [1.056, 1.107]  h1/h0 x1.067 [1.066, 1.077]  h2/h1 x0.994 [0.990, 0.994]  h2/h0 x1.060 [1.057, 1.071]
+   T 1.0 code      plain   76.17 h0   91.79 h1  100.09 h2  100.65  h0/plain x1.209 [1.172, 1.210]  h1/h0 x1.090 [1.077, 1.092]  h2/h1 x1.003 [1.000, 1.011]  h2/h0 x1.092 [1.080, 1.103]
+   T 1.0 edit      plain   71.84 h0  106.02 h1  114.15 h2  118.02  h0/plain x1.476 [1.426, 1.695]  h1/h0 x1.083 [1.077, 1.084]  h2/h1 x1.034 [1.023, 1.058]  h2/h0 x1.113 [1.109, 1.146]
+   T 1.0 reasoning plain   75.88 h0  100.34 h1  111.10 h2  113.53  h0/plain x1.322 [1.251, 1.360]  h1/h0 x1.107 [1.087, 1.119]  h2/h1 x1.022 [1.005, 1.025]  h2/h0 x1.131 [1.092, 1.148]
+   T 0.7 chat      plain   76.97 h0   82.07 h1   86.95 h2   86.87  h0/plain x1.068 [1.057, 1.092]  h1/h0 x1.069 [1.057, 1.072]  h2/h1 x0.999 [0.996, 1.002]  h2/h0 x1.068 [1.053, 1.074]
+   T 0.7 code      plain   76.92 h0   91.87 h1  100.47 h2  100.66  h0/plain x1.194 [1.134, 1.205]  h1/h0 x1.085 [1.079, 1.099]  h2/h1 x1.004 [1.002, 1.007]  h2/h0 x1.087 [1.086, 1.104]
+   T 0.7 edit      plain   72.50 h0  138.82 h1  150.45 h2  148.64  h0/plain x1.915 [1.819, 2.052]  h1/h0 x1.084 [1.074, 1.107]  h2/h1 x0.988 [0.978, 1.007]  h2/h0 x1.082 [1.071, 1.082]
+   T 0.7 reasoning plain   76.72 h0  111.65 h1  128.44 h2  126.77  h0/plain x1.455 [1.282, 1.465]  h1/h0 x1.144 [1.127, 1.150]  h2/h1 x0.993 [0.986, 1.006]  h2/h0 x1.128 [1.120, 1.158]
+== phases, ms a pass (measured, host timers), sampled timed answers, rounds 0 to 3
+   h0 T 1.0 chat      882 passes: draft forward 2.19, draft q 1.46, rows read 2.69, accept 0.52, residual 0.19, rest 14.87
+   h0 T 1.0 code      751 passes: draft forward 2.39, draft q 1.78, rows read 3.60, accept 0.67, residual 0.14, rest 15.13
+   h0 T 1.0 edit      711 passes: draft forward 2.34, draft q 1.76, rows read 7.62, accept 1.11, residual 0.10, rest 15.90
+   h0 T 1.0 reasoning 579 passes: draft forward 2.85, draft q 2.38, rows read 5.19, accept 1.01, residual 0.11, rest 15.68
+   h0 T 0.7 chat      883 passes: draft forward 2.14, draft q 1.38, rows read 2.86, accept 0.41, residual 0.07, rest 15.01
+   h0 T 0.7 code      738 passes: draft forward 2.42, draft q 1.81, rows read 3.87, accept 0.52, residual 0.05, rest 15.37
+   h0 T 0.7 edit      493 passes: draft forward 2.22, draft q 1.92, rows read 11.94, accept 1.30, residual 0.02, rest 16.57
+   h0 T 0.7 reasoning 489 passes: draft forward 3.25, draft q 2.95, rows read 7.16, accept 0.86, residual 0.04, rest 15.80
+   h1 T 1.0 chat      882 passes: draft forward 1.07, draft q 1.28, rows read 2.63, accept 0.50, residual 0.42, rest 14.84
+   h1 T 1.0 code      751 passes: draft forward 1.09, draft q 1.17, rows read 3.46, accept 0.64, residual 0.40, rest 15.12
+   h1 T 1.0 edit      711 passes: draft forward 1.03, draft q 1.19, rows read 7.24, accept 1.03, residual 0.26, rest 16.04
+   h1 T 1.0 reasoning 579 passes: draft forward 1.15, draft q 1.50, rows read 4.98, accept 0.95, residual 0.37, rest 15.51
+   h1 T 0.7 chat      883 passes: draft forward 1.07, draft q 0.97, rows read 2.84, accept 0.39, residual 0.29, rest 14.94
+   h1 T 0.7 code      738 passes: draft forward 1.10, draft q 1.18, rows read 3.79, accept 0.49, residual 0.28, rest 15.27
+   h1 T 0.7 edit      493 passes: draft forward 0.81, draft q 1.26, rows read 11.69, accept 1.15, residual 0.14, rest 16.31
+   h1 T 0.7 reasoning 489 passes: draft forward 1.18, draft q 1.83, rows read 6.77, accept 0.78, residual 0.27, rest 15.52
+   h2 T 1.0 chat      882 passes: draft forward 1.07, draft q 1.14, rows read 3.07, accept 0.28, residual 0.44, rest 14.73
+   h2 T 1.0 code      751 passes: draft forward 1.10, draft q 1.16, rows read 3.93, accept 0.33, residual 0.41, rest 14.90
+   h2 T 1.0 edit      711 passes: draft forward 1.01, draft q 1.20, rows read 7.21, accept 0.23, residual 0.27, rest 15.66
+   h2 T 1.0 reasoning 579 passes: draft forward 1.15, draft q 1.50, rows read 5.10, accept 0.33, residual 0.38, rest 15.45
+   h2 T 0.7 chat      883 passes: draft forward 1.07, draft q 0.97, rows read 2.81, accept 0.40, residual 0.31, rest 14.95
+   h2 T 0.7 code      738 passes: draft forward 1.09, draft q 1.19, rows read 3.79, accept 0.50, residual 0.30, rest 15.19
+   h2 T 0.7 edit      493 passes: draft forward 0.85, draft q 1.23, rows read 11.62, accept 1.16, residual 0.15, rest 16.47
+   h2 T 0.7 reasoning 489 passes: draft forward 1.19, draft q 1.82, rows read 6.72, accept 0.79, residual 0.29, rest 15.60
+== tokens a pass and the rows' tests (measured, server log)
+   h0 T 1.0: 2.454 tokens a pass; tests on the card 0 accepted 0 rejected, straddled 0, on the host 5780 (card share 0.000)
+   h0 T 0.7: 2.755 tokens a pass; tests on the card 0 accepted 0 rejected, straddled 0, on the host 6152 (card share 0.000)
+   h1 T 1.0: 2.454 tokens a pass; tests on the card 0 accepted 0 rejected, straddled 0, on the host 5780 (card share 0.000)
+   h1 T 0.7: 2.755 tokens a pass; tests on the card 0 accepted 0 rejected, straddled 0, on the host 6152 (card share 0.000)
+   h2 T 1.0: 2.454 tokens a pass; tests on the card 4269 accepted 1113 rejected, straddled 0, on the host 0 (card share 1.000)
+   h2 T 0.7: 2.755 tokens a pass; tests on the card 0 accepted 0 rejected, straddled 0, on the host 6152 (card share 0.000)
+   hc T 1.0: 2.704 tokens a pass; tests on the card 1135 accepted 237 rejected, straddled 0, on the host 0 (card share 1.000)
+   hc T 0.7: 2.892 tokens a pass; tests on the card 0 accepted 0 rejected, straddled 0, on the host 1548 (card share 0.000)
+   peak memory, plain: 9.07 GiB
+   peak memory, h0: 9.89 GiB
+   peak memory, h1: 9.89 GiB
+   peak memory, h2: 9.79 GiB
+   peak memory, hc: 9.61 GiB
+== rule, head q on the card (h1/h0): OFF: reasoning x1.107 at T 1.0, a gate failed
+== rule, rows p on the card (h2/h1): OFF: reasoning x1.022 at T 1.0, a gate failed
+total 4799
+drwxr-xr-x.   2 root   root         0 Dec 13 21:19 .
+drwxrwxrwx. 448 nobody nogroup      0 Dec 13 20:48 ..
+-rw-r--r--.   1 root   root      4502 Dec 13 21:05 client-h0.txt
+-rw-r--r--.   1 root   root      4502 Dec 13 21:11 client-h1.txt
+-rw-r--r--.   1 root   root      4532 Dec 13 21:16 client-h2.txt
+-rw-r--r--.   1 root   root       858 Dec 13 21:19 client-hc.txt
+-rw-r--r--.   1 root   root      4532 Dec 13 20:59 client-plain.txt
+-rw-r--r--.   1 root   root      5602 Dec 13 20:52 client.py
+-rw-r--r--.   1 root   root        87 Dec 13 21:19 clock.txt
+-rw-r--r--.   1 root   root         0 Dec 13 20:50 codes-check.txt
+-rw-r--r--.   1 root   root    800232 Dec 13 20:52 first-logits.f32
+-rw-r--r--.   1 root   root       436 Dec 13 20:50 first-tokens.json
+-rw-r--r--.   1 root   root        30 Dec 13 21:19 gpu-after.txt
+-rw-r--r--.   1 root   root        46 Dec 13 20:48 gpu-before.txt
+-rw-r--r--.   1 root   root        80 Dec 13 21:05 guard-h0.txt
+-rw-r--r--.   1 root   root        80 Dec 13 21:11 guard-h1.txt
+-rw-r--r--.   1 root   root        80 Dec 13 21:16 guard-h2.txt
+-rw-r--r--.   1 root   root        80 Dec 13 21:19 guard-hc.txt
+-rw-r--r--.   1 root   root        83 Dec 13 20:59 guard-plain.txt
+-rw-r--r--.   1 root   root       293 Dec 13 20:50 inkling.json
+-rw-r--r--.   1 root   root     11775 Dec 13 20:52 inkrun-dump.json
+-rw-r--r--.   1 root   root      1958 Dec 13 20:52 inkrun-dump.txt
+-rw-r--r--.   1 root   root       377 Dec 13 20:48 oracle.txt
+-rw-r--r--.   1 root   root     28753 Dec 13 20:50 plain-reference.json
+-rw-r--r--.   1 root   root    234821 Dec 13 21:05 serve-h0.json
+-rw-r--r--.   1 root   root    234840 Dec 13 21:11 serve-h1.json
+-rw-r--r--.   1 root   root    963811 Dec 13 21:16 serve-h2.json
+-rw-r--r--.   1 root   root    131810 Dec 13 21:19 serve-hc.json
+-rw-r--r--.   1 root   root    963882 Dec 13 20:59 serve-plain.json
+-rw-r--r--.   1 root   root    141528 Dec 13 21:05 server-h0.log
+-rw-r--r--.   1 root   root    141615 Dec 13 21:11 server-h1.log
+-rw-r--r--.   1 root   root    885634 Dec 13 21:16 server-h2.log
+-rw-r--r--.   1 root   root    121531 Dec 13 21:19 server-hc.log
+-rw-r--r--.   1 root   root    173448 Dec 13 20:59 server-plain.log
+-rw-r--r--.   1 root   root      7758 Dec 13 21:05 smi-h0.txt
+-rw-r--r--.   1 root   root      7207 Dec 13 21:11 smi-h1.txt
+-rw-r--r--.   1 root   root      7153 Dec 13 21:16 smi-h2.txt
+-rw-r--r--.   1 root   root      2634 Dec 13 21:19 smi-hc.txt
+-rw-r--r--.   1 root   root      8769 Dec 13 20:59 smi-plain.txt
+-rw-r--r--.   1 root   root      9214 Dec 13 21:19 summary.txt

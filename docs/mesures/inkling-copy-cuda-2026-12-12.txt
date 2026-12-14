@@ -1,0 +1,127 @@
+DRAFTS COPIED FROM THE CONTEXT, PORTED TO THE CUDA SPECULATIVE LOOP, 2026-12-12
+Branch debit/inkling-copy-cuda-2026-12-12, from cfbf509d of debit/inkling-nuit-refacto-2026-12-12. Prereg:
+proofs/preregistration-inkling-copy-cuda-2026-12-12.md (sha256 debceec7, OpenTimestamps). Job prepared, not run:
+ops/jobs/inkling-copy.sh. Nothing in this note is measured on a card. Host figures are *measured* on the Mac
+(tests, hashes); speeds and durations are *computed* or *estimated* and say so.
+
+RESULT
+  The CUDA auto loop takes a draft source: `inkrun --spec-draft head,copy,copy+head,copy-follow,copy-follow+head`.
+  `head` is the auto arm as it ran; each other source adds an arm whose passes first verify tokens copied from the
+  prompt and the emitted text, up to 7 a pass. The tokens stay the target's greedy picks: a copied pass goes
+  through the same rows pass and token gate. No kernel was added; the served NVRTC units hash as before.
+
+WHAT WAS BUILT
+  llvq-llm/src/inkling/copy.rs: the Mac's matcher, byte for byte (blob eef78f55, commits 57a8c87c and 274d6dd5 of
+  debit/inkling-recopie-2026-12-12), compiled on every build, no feature gate, so the Metal and CUDA loops can share
+  it. Longest suffix of 4, 3 then 2 tokens, most recent earlier occurrence; `propose_from` keeps a copy's source.
+  llvq-llm/src/inkling/spec_auto.rs, on every build: the decisions of `greedy_auto` behind a trait (`AutoTarget`:
+  a one-row step, a rows pass with its gate and commit, the drafter's chain, a clock), `DraftSource`, `GenOut`
+  (moved here, with copied passes, copies and copies kept), the cost model (`Costs`, `ROWS_PRIOR`, moved unchanged).
+  llvq-llm/src/inkling/spec_cuda.rs: `greedy_auto` takes a `DraftSource` and runs `auto_loop` on a `CudaTarget`
+  (the served step, `forward_rows` and `commit_rows`, the drafter). Without the head, the plain steps are the
+  untapped step of `greedy_plain`, the rows passes keep no tap, and the drafter reads nothing.
+  llvq-llm/src/bin/inkrun.rs: `--spec-draft` (refused without --spec and --spec-auto), one arm a source other than
+  head (`auto-copy`, `auto-copy-follow+head`, ...), each arm's ratio to auto round by round, copied passes in the
+  report, prompts of kind `edit`.
+
+HOW A COPIED PASS IS CHOSEN
+  After the first step (always plain, it prices the rest) and outside a plain run, the matcher is asked for up to
+  min(7, max_new minus the tokens emitted) tokens. The number verified is the auto rule's cost model with a zero
+  drafting cost: with q the copy acceptance rate, i copies are expected to give 1 + q + .. + q^i tokens for the cost
+  of a rows pass of i + 1 rows (measured in the run, or the prior table scaled by the passes timed), against a plain
+  step's 1 token at its cost. The i of most tokens a second wins, the smaller on a tie; i = 0 is no copied pass.
+  stop_p, kmin and count_draft are the head's and are not read. q is (kept, seen) pseudo-trials: the copies kept and
+  the first refused, from a prior of 3 in 4, and at every proposed match both counts move 5 % back toward the prior.
+  One in two, the Mac's prior, verifies nothing on CUDA: 2 rows cost 1.5 steps in the prior table for 1.5 tokens
+  expected, a tie the plain step wins, so the rate would never be learnt (computed, unit test). The pull back to
+  the prior lets copies restart after a stretch of refusals, for example the file after the model's preamble: from a
+  rate of 0.2 on 30 trials, about 60 proposed matches bring it back above 0.6 and one copy is tried (computed).
+  With no copied pass: the head's pass as before (`+head`), or a plain step. A copied pass does not count toward the
+  head's misses and plain run. Every committed position goes to the drafter when the head is a source, so the head
+  stays in step after copies.
+
+HOST EVIDENCE (measured on the Mac, 2026-12-12)
+  Unit tests: the matcher's 8 (two against a brute-force reference), and 6 loop tests on a host model with a
+  fixed-cost clock:
+    every_source_emits_the_plain_tokens: 5 sources x 2 models (a file rewritten with a rename then a stop; a hash of
+      the last three tokens) x caps 1, 2, 7, 8, 30, 301, 302, 1,000: tokens equal plain decode, the cache holds the
+      emitted tokens, the drafter read every committed position with the head and none without, counters add up.
+    a_rows_pass_commits_the_anchor_and_the_drafts_kept: every rows pass committed a + 1 rows.
+    copy_follow_copies_a_file_in_full_passes: on the file most passes copy and over 10 keep all 7 copies.
+    copy_count_reads_the_cost_model, sources_parse_and_name.
+    the_head_source_decides_as_before_copies: a transcription of greedy_auto at cfbf509d against auto_loop with
+      head, 3 rules x 2 models x 4 caps: same tokens, pass log, chosen counts, histogram, timings, commits and taps.
+  Mutant, one site, counted before and after (1 then 1): every copied draft accepted, `copy_gate` returning
+  rows.len() - 1. Red: every_source_emits_the_plain_tokens (token identity, edit model) and
+  copy_follow_copies_a_file_in_full_passes. The clean file restored, compared byte for byte.
+  cargo test -p llvq-llm (debug, no feature): 89 test result lines, 722 passed, 0 failed, 39 ignored.
+  cargo clippy --all-targets -p llvq-llm, with no feature and with metal,fast-linalg: zero warnings.
+  ops/check-linux-cuda.sh clippy -p llvq-llm --features cuda --all-targets and -p llvq-cuda --all-targets: zero
+  warnings. The Linux half is type-checked; nothing of it ran.
+  Served NVRTC units, sha256 of the text as KernelSource::new joins it, cfbf509d then this branch: glue 83b2073f,
+  phase 1 glue e7013f96, attn 52fcac0a, attn q8 bd8772a9, attn rows cc33d1d4, draft b1702bfa, unchanged.
+
+PROMPTS
+  ops/inkling/spec-prompts-copy-edit-2026-12-12.json, built by ops/inkling/build_copy_prompts.py from four files
+  written for it (ops/inkling/copy-edit-2026-12-12/): ledger.py 168 lines 2,024 tokens, lru.ts 173 lines 1,660,
+  ratelimit.rs 178 lines 2,066, ini.go 198 lines 2,046 (measured, Inkling tokenizer sha256 7f332727). Each prompt asks
+  for the whole file with one rename. The template is the held-out file's (its 14 leading ids, then the user text,
+  then 200010), checked: every held-out prompt re-encodes to its own ids. The Python file runs and the Rust file's
+  tests pass; the TypeScript and Go files were not compiled. The job uses the first two (Python, TypeScript).
+
+THE JOB, PREPARED
+  FLAVOR=l40sx1 IMAGE_SHA=<the Space sha of the rebuild at the job script's commit> ops/jobs/inkling-copy.sh
+  DRY_RUN=1 passes. Arms plain, auto, auto-copy-follow, auto-copy-follow+head, rule 5,0.8,0,0,8,0, shared kernels,
+  3 timed rounds after the gate round. pre-q8five: the gate under q8+five at 400 tokens on the two edits. edit-base:
+  2,400 tokens. held-base: the six held-out prompts at 200. mem-base: 2,000-token prompt, peak probe.
+  Duration, estimated: about 28 minutes on l40sx1, $0.84; timeout 45 minutes, $1.35 at most. Trimmed to fit 30
+  minutes: two edit prompts of four, edits in base only, q8+five gated and not timed.
+
+EXPECTATION ON THE L40S (computed from the section 12 costs of inkling-nuit-cuda-2026-12-12.txt, estimated where said)
+  On the file, at the Mac's copy-follow acceptance of 0.90, the rule verifies 7 copies: 5.70 tokens for s8 = 2.546
+  steps, x2.24 over plain on the file. With 250 tokens of preamble at plain speed, copy-follow is x1.93 to x1.97
+  over plain on the two edits; with the preamble at auto's reasoning speed, copy-follow+head x2.12. The host read of
+  8 rows of logits a pass is not in s8: taking 10 % off the copied passes gives x1.83 and x1.96 (estimated).
+  Auto on an edit is the unknown: if the head keeps as much as on reasoning (3.67 tokens a pass, x1.752), the copy
+  arms are 1.05 to 1.15 times auto, under the keep criterion's 1.25. Reasoning, code, chat: copy-follow+head 0.94 to
+  1.03 times auto, copy-follow 0.97 to 1.06 times plain (estimated). Peak at 2,000 tokens: 11.5 to 11.7 GB, as auto.
+
+NOT VERIFIED WITHOUT A CARD
+  The CUDA target code (CudaTarget, the rows pass without taps of the copy-only arm, the 8-row passes chosen pass
+  by pass) has been type-checked only. Every speed above. The copy rate's prior and pull back were set by
+  computation, not swept. Whether the model rewrites these files faithfully, and how long its preamble is on CUDA.
+
+Measured on the L40S (job 6b1d46ab83f78225c4a14057, 2026-12-12)
+
+`FLAVOR=l40sx1 ops/jobs/inkling-copy.sh` on the image of commit 096f7f09 (Space sha 3ebfa22a), prereg
+`proofs/preregistration-inkling-copy-cuda-2026-12-12.md`. 2,064 s on the card: 34.4 minutes billed, $1.03 (computed,
+1.80 $/h), above the 28 minutes estimated. Raw files: `inkling-copy-cuda-2026-12-12-brut/inkling-copy-l40sx1-2026-12-12/`.
+All measured, from `summary.txt`: base configuration (no int8 attention, old head path), medians of 3 timed rounds
+rotated in one process, ranges formed round by round.
+
+Token gate: 0 mismatches in the four runs (q8+five gate at 400 tokens on 2 edits, base edits at 2,400 tokens, the 6
+held-out prompts, the memory run).
+
+  usage      plain  auto (head)           copy-follow                           copy-follow+head
+  edit       67.1   145.2 x2.164          165.0 x2.462, x1.137 [1.135, 1.141]   171.9 x2.565, x1.183 [1.183, 1.190]
+  reasoning  72.1   125.7 x1.745          89.0  x1.233, x0.705 over auto        120.3 x1.669, x0.958 [0.935, 0.960]
+  code       72.3   97.1  x1.342          75.5  x1.043, x0.778 over auto        90.6  x1.253, x0.932 [0.931, 0.941]
+  chat       72.2   75.9  x1.052          73.4  x1.019, x0.968 over auto        74.4  x1.030, x0.979 [0.978, 0.983]
+
+The first ratio is over plain, the second over auto with the head alone. Tokens a pass on edits: auto 5.10,
+copy-follow 4.60, copy-follow+head 5.77; 83 to 87 % of the copied tokens are kept.
+
+Verdict against the prereg: not kept. On edits the copy source adds x1.183 over the head alone, under the x1.25
+asked. On reasoning, code and chat copy-follow+head is at x0.958, x0.932 and x0.979 of auto, under the x0.98 asked:
+the copy source proposes matches there that are mostly rejected (363 kept of 622 on reasoning, 117 of 355 on code,
+80 of 305 on chat) and each costs a pass. The flag stays off by default.
+
+Two facts the job brings beside the verdict. The head alone already reaches x2.164 on a whole-file edit, 145.2
+tok/s: the draft head guesses a rewrite well, which is why the copy source adds less here than on the Mac, where the
+head does not pay. And 171.9 tok/s is the first figure above 150 on this card, on one usage, in base, without the
+fused drafter and without the int8 attention.
+
+Memory, 2,000-token prompt, drafter loaded: peak 11.723 GB, inside 16 GB.
+
+Predictions (prereg): edit ratio to auto expected x1.05 to x1.15, measured x1.137 and x1.183; probability given to
+the x1.25 criterion 0.25, not met; held-out expected x0.94 to x1.03, measured x0.93 to x0.98.

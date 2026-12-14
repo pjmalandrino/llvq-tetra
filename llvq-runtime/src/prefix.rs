@@ -151,6 +151,24 @@ pub struct Key {
     /// the switch.
     #[serde(default = "full_window", skip_serializing_if = "is_full_window")]
     pub attn_window: String,
+    /// The form of the attention weights the dense kernels read (`llvq serve
+    /// --attn-q8`): `bf16`, or `int8g64`, whose logits differ from BF16's. A
+    /// file written before the field reads as `bf16`, and a key of `bf16`
+    /// writes no field, so its bytes and its [`Key::id`] are the ones it had
+    /// before the option.
+    #[serde(default = "bf16_attn", skip_serializing_if = "is_bf16_attn")]
+    pub attn_weights: String,
+    /// The phase 1 levers of the CUDA decode step (`llvq serve --p1`): `base`,
+    /// or `five`. Each lever is meant to keep every bit; the key names them
+    /// anyway, so a file is never read under launches that did not write it.
+    /// `base` writes no field, as above.
+    #[serde(default = "base_phase1", skip_serializing_if = "is_base_phase1")]
+    pub phase1: String,
+    /// The order of the glue's sums (`llvq serve --glue-sums`): `chain`, the
+    /// served order, or `tree`, whose logits differ (class B). `chain` writes
+    /// no field, as above.
+    #[serde(default = "chain_glue", skip_serializing_if = "is_chain_glue")]
+    pub glue_sums: String,
 }
 
 /// The arm a key without `attn_window` was written under.
@@ -162,6 +180,39 @@ fn full_window() -> String {
 
 fn is_full_window(w: &str) -> bool {
     w == FULL_WINDOW
+}
+
+/// The attention form a key without `attn_weights` was written under.
+pub const BF16_ATTN: &str = "bf16";
+
+fn bf16_attn() -> String {
+    BF16_ATTN.into()
+}
+
+fn is_bf16_attn(w: &str) -> bool {
+    w == BF16_ATTN
+}
+
+/// The phase 1 levers a key without `phase1` was written under.
+pub const BASE_PHASE1: &str = "base";
+
+fn base_phase1() -> String {
+    BASE_PHASE1.into()
+}
+
+fn is_base_phase1(w: &str) -> bool {
+    w == BASE_PHASE1
+}
+
+/// The order of the glue's sums a key without `glue_sums` was written under.
+pub const CHAIN_GLUE: &str = "chain";
+
+fn chain_glue() -> String {
+    CHAIN_GLUE.into()
+}
+
+fn is_chain_glue(w: &str) -> bool {
+    w == CHAIN_GLUE
 }
 
 impl Key {
@@ -541,27 +592,7 @@ impl<W: Write> Write for Capped<'_, W> {
     }
 }
 
-#[cfg(unix)]
-fn create_private(p: &Path) -> std::io::Result<std::fs::File> {
-    use std::os::unix::fs::OpenOptionsExt;
-    std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(p)
-}
-
-#[cfg(not(unix))]
-fn create_private(p: &Path) -> std::io::Result<std::fs::File> {
-    std::fs::OpenOptions::new().write(true).create_new(true).open(p)
-}
-
-#[cfg(unix)]
-fn make_dir(p: &Path) -> std::io::Result<()> {
-    use std::os::unix::fs::DirBuilderExt;
-    std::fs::DirBuilder::new().recursive(true).mode(0o700).create(p)
-}
-
-#[cfg(not(unix))]
-fn make_dir(p: &Path) -> std::io::Result<()> {
-    std::fs::create_dir_all(p)
-}
+use llvq_platform::fs::{create_private, make_private_dir as make_dir};
 
 #[cfg(test)]
 mod tests {
@@ -581,6 +612,9 @@ mod tests {
             kv_slack: 1024,
             bias: "host".into(),
             attn_window: FULL_WINDOW.into(),
+            attn_weights: BF16_ATTN.into(),
+            phase1: BASE_PHASE1.into(),
+            glue_sums: CHAIN_GLUE.into(),
         }
     }
 
@@ -634,10 +668,8 @@ mod tests {
         let s = state(10_000);
         let (path, n) = save(&c, &p, 2048, &s);
         assert_eq!(std::fs::metadata(&path).unwrap().len(), n);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+        if let Some(mode) = llvq_platform::fs::mode_bits(&std::fs::metadata(&path).unwrap()) {
+            assert_eq!(mode & 0o777, 0o600);
         }
         let found = c.find(&p, 0, &|_| true);
         assert_eq!(found, vec![Found { path: path.clone(), b: 2048 }]);
@@ -756,9 +788,13 @@ mod tests {
             ("kv_slack", Key { kv_slack: 256, ..k.clone() }),
             ("bias", Key { bias: "card".into(), ..k.clone() }),
             ("attn_window", Key { attn_window: "narrow".into(), ..k.clone() }),
+            ("attn_weights", Key { attn_weights: "int8g64".into(), ..k.clone() }),
+            ("phase1", Key { phase1: "five".into(), ..k.clone() }),
+            ("glue_sums", Key { glue_sums: "tree".into(), ..k.clone() }),
         ];
-        // The key of `full` writes no `attn_window`: count the fields on a key that writes them all.
-        let every = Key { attn_window: "narrow".into(), ..k.clone() };
+        // The defaults write no field: count the fields on a key that writes them all.
+        let every =
+            Key { attn_window: "narrow".into(), attn_weights: "int8g64".into(), phase1: "five".into(), glue_sums: "tree".into(), ..k.clone() };
         assert_eq!(variants.len(), serde_json::to_value(&every).unwrap().as_object().unwrap().len(), "a field of the key is not tested");
         for (field, other) in variants {
             let b = PrefixCache::new(d.clone(), DEFAULT_MAX_BYTES, other);

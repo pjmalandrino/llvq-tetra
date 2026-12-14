@@ -1,0 +1,80 @@
+== L4, context 500: one-row step (rows-ab dseq, drained census of 8 steps, per step); wall 24.16 ms a step
+   family                      ms  share  MB read floor ms  gap ms floor/ms
+   glue                     7.495  28.4%
+   attention products       4.890  18.5%   1011.8    3.373   1.517     0.69
+   experts gate/up          3.598  13.6%    514.3    1.714   1.883     0.48
+   experts down             2.647  10.0%    257.2    0.857   1.790     0.32
+   experts rotations        2.043   7.7%
+   attention out            1.938   7.3%    361.0    1.203   0.734     0.62
+   attention scores         1.514   5.7%
+   head                     1.133   4.3%    260.5    0.868   0.265     0.77
+   attention finish         0.785   3.0%
+   experts act              0.362   1.4%
+   sum of the kernels      26.403   glue 7.495 ms = 28.4% of the sum, 31.0% of the wall step
+   floors known: 8.016 ms = 33.2% of the wall step
+== L4, context 500: wide rows pass, wall a call (median), in the card's own one-row steps, and the cost a row added
+   w1   28.17 ms  1.166 steps   census: experts gate/up+down  5.060, attention products+scores+out  7.875
+   w2   34.28 ms  1.419 steps   census: experts gate/up+down  9.089, attention products+scores+out  8.065   a row from w1:  6.11 ms = 0.253 steps (experts  4.03, attention  0.19)
+   w4   49.28 ms  2.039 steps   census: experts gate/up+down 17.687, attention products+scores+out 11.316   a row from w2:  7.50 ms = 0.310 steps (experts  4.30, attention  1.63)
+   w8   84.04 ms  3.478 steps   census: experts gate/up+down 35.383, attention products+scores+out 21.227   a row from w4:  8.69 ms = 0.360 steps (experts  4.42, attention  2.48)
+
+== L4, context 2000: one-row step (rows-ab dseq, drained census of 8 steps, per step); wall 25.62 ms a step
+   family                      ms  share  MB read floor ms  gap ms floor/ms
+   glue                     7.450  27.3%
+   attention products       4.879  17.9%   1011.8    3.373   1.507     0.69
+   experts gate/up          3.594  13.2%    514.3    1.714   1.879     0.48
+   experts down             2.616   9.6%    257.2    0.857   1.759     0.33
+   attention scores         2.573   9.4%
+   experts rotations        2.027   7.4%
+   attention out            1.944   7.1%    361.0    1.203   0.741     0.62
+   head                     1.133   4.1%    260.5    0.868   0.264     0.77
+   attention finish         0.774   2.8%
+   experts act              0.333   1.2%
+   sum of the kernels      27.323   glue 7.450 ms = 27.3% of the sum, 29.1% of the wall step
+   floors known: 8.016 ms = 31.3% of the wall step
+== L4, context 2000: wide rows pass, wall a call (median), in the card's own one-row steps, and the cost a row added
+   w1   29.67 ms  1.158 steps   census: experts gate/up+down  5.052, attention products+scores+out  8.932
+   w2   35.94 ms  1.403 steps   census: experts gate/up+down  9.250, attention products+scores+out  9.288   a row from w1:  6.27 ms = 0.245 steps (experts  4.20, attention  0.36)
+   w4   52.48 ms  2.048 steps   census: experts gate/up+down 18.133, attention products+scores+out 13.533   a row from w2:  8.27 ms = 0.323 steps (experts  4.44, attention  2.12)
+   w8   89.08 ms  3.477 steps   census: experts gate/up+down 35.971, attention products+scores+out 25.601   a row from w4:  9.15 ms = 0.357 steps (experts  4.46, attention  3.02)
+
+== L40S, context 500: one-row step (rows-ab dseq, drained census of 8 steps, per step); wall 12.86 ms a step
+   family                      ms  share  MB read floor ms  gap ms floor/ms
+   glue                     6.307  37.8%
+   attention products       2.138  12.8%   1011.8    1.171   0.967     0.55
+   experts rotations        1.739  10.4%
+   experts gate/up          1.469   8.8%    514.3    0.595   0.874     0.41
+   experts down             1.454   8.7%    257.2    0.298   1.156     0.20
+   attention scores         1.185   7.1%
+   attention out            0.969   5.8%    361.0    0.418   0.551     0.43
+   attention finish         0.673   4.0%
+   head                     0.406   2.4%    260.5    0.302   0.104     0.74
+   experts act              0.329   2.0%
+   sum of the kernels      16.669   glue 6.307 ms = 37.8% of the sum, 49.1% of the wall step
+   floors known: 2.783 ms = 21.6% of the wall step
+== L40S, context 500: wide rows pass, wall a call (median), in the card's own one-row steps, and the cost a row added
+   w1   19.87 ms  1.546 steps   census: experts gate/up+down  2.280, attention products+scores+out  3.867
+   w2   23.06 ms  1.793 steps   census: experts gate/up+down  3.489, attention products+scores+out  3.950   a row from w1:  3.18 ms = 0.248 steps (experts  1.21, attention  0.08)
+   w4   27.04 ms  2.103 steps   census: experts gate/up+down  6.928, attention products+scores+out  4.529   a row from w2:  1.99 ms = 0.155 steps (experts  1.72, attention  0.29)
+   w8   36.97 ms  2.876 steps   census: experts gate/up+down 12.590, attention products+scores+out  7.504   a row from w4:  2.48 ms = 0.193 steps (experts  1.42, attention  0.74)
+
+== L40S, context 2000: one-row step (rows-ab dseq, drained census of 8 steps, per step); wall 13.34 ms a step
+   family                      ms  share  MB read floor ms  gap ms floor/ms
+   glue                     6.385  36.8%
+   attention products       2.144  12.3%   1011.8    1.171   0.973     0.55
+   experts rotations        1.760  10.1%
+   attention scores         1.722   9.9%
+   experts gate/up          1.484   8.5%    514.3    0.595   0.889     0.40
+   experts down             1.465   8.4%    257.2    0.298   1.167     0.20
+   attention out            0.982   5.7%    361.0    0.418   0.565     0.43
+   attention finish         0.683   3.9%
+   head                     0.407   2.3%    260.5    0.302   0.106     0.74
+   experts act              0.336   1.9%
+   sum of the kernels      17.368   glue 6.385 ms = 36.8% of the sum, 47.9% of the wall step
+   floors known: 2.783 ms = 20.9% of the wall step
+== L40S, context 2000: wide rows pass, wall a call (median), in the card's own one-row steps, and the cost a row added
+   w1   18.81 ms  1.410 steps   census: experts gate/up+down  2.281, attention products+scores+out  4.393
+   w2   22.76 ms  1.707 steps   census: experts gate/up+down  3.565, attention products+scores+out  4.520   a row from w1:  3.95 ms = 0.296 steps (experts  1.28, attention  0.13)
+   w4   26.99 ms  2.023 steps   census: experts gate/up+down  7.107, attention products+scores+out  5.204   a row from w2:  2.11 ms = 0.158 steps (experts  1.77, attention  0.34)
+   w8   38.07 ms  2.854 steps   census: experts gate/up+down 12.698, attention products+scores+out  9.270   a row from w4:  2.77 ms = 0.208 steps (experts  1.40, attention  1.02)
+

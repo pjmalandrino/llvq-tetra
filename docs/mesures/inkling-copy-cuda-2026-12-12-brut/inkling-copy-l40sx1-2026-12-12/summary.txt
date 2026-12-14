@@ -1,0 +1,62 @@
+inkrun pre-q8five exit 0 (13:12:06)
+inkrun edit-base exit 0 (13:32:48)
+edit base: inkrun: spec edit plain: 67.1 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.00 tokens a pass
+edit base: inkrun: spec edit auto: 145.2 tok/s, x2.164 [2.162, 2.168] over plain, accepted 11575/12173, 5.10 tokens a pass
+edit base: inkrun: spec edit auto-copy-follow: 165.0 tok/s, x2.462 [2.460, 2.466] over plain, accepted 11264/13593, 4.60 tokens a pass
+edit base: inkrun: spec edit auto-copy-follow: 2173 of 3133 passes copied, copies kept 11264/13593
+edit base: inkrun: spec edit auto-copy-follow+head: 171.9 tok/s, x2.565 [2.561, 2.573] over plain, accepted 11901/13931, 5.77 tokens a pass
+edit base: inkrun: spec edit auto-copy-follow+head: 1975 of 2496 passes copied, copies kept 11123/12829
+edit base: inkrun: spec edit auto-copy-follow over auto: x1.137 [1.135, 1.141]
+edit base: inkrun: spec edit auto-copy-follow+head over auto: x1.183 [1.183, 1.190]
+edit base: inkrun: spec gate: every drafted generation equals the plain one
+inkrun held-base exit 0 (13:38:35)
+held base: inkrun: spec reasoning plain: 72.1 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+held base: inkrun: spec reasoning auto: 125.7 tok/s, x1.745 [1.742, 1.752] over plain, accepted 870/1048, 3.67 tokens a pass
+held base: inkrun: spec reasoning auto-copy-follow: 89.0 tok/s, x1.233 [1.231, 1.234] over plain, accepted 408/876, 1.53 tokens a pass
+held base: inkrun: spec reasoning auto-copy-follow: 207 of 786 passes copied, copies kept 408/876
+held base: inkrun: spec reasoning auto-copy-follow+head: 120.3 tok/s, x1.669 [1.638, 1.675] over plain, accepted 842/1265, 3.38 tokens a pass
+held base: inkrun: spec reasoning auto-copy-follow+head: 114 of 355 passes copied, copies kept 363/622
+held base: inkrun: spec reasoning auto-copy-follow over auto: x0.705 [0.704, 0.708]
+held base: inkrun: spec reasoning auto-copy-follow+head over auto: x0.958 [0.935, 0.960]
+held base: inkrun: spec code plain: 72.3 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+held base: inkrun: spec code auto: 97.1 tok/s, x1.342 [1.341, 1.345] over plain, accepted 726/988, 2.50 tokens a pass
+held base: inkrun: spec code auto-copy-follow: 75.5 tok/s, x1.043 [1.038, 1.048] over plain, accepted 191/615, 1.19 tokens a pass
+held base: inkrun: spec code auto-copy-follow: 187 of 1006 passes copied, copies kept 191/615
+held base: inkrun: spec code auto-copy-follow+head: 90.6 tok/s, x1.253 [1.249, 1.263] over plain, accepted 681/1142, 2.29 tokens a pass
+held base: inkrun: spec code auto-copy-follow+head: 90 of 525 passes copied, copies kept 117/355
+held base: inkrun: spec code auto-copy-follow over auto: x0.778 [0.772, 0.781]
+held base: inkrun: spec code auto-copy-follow+head over auto: x0.932 [0.931, 0.941]
+held base: inkrun: spec chat plain: 72.2 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.00 tokens a pass
+held base: inkrun: spec chat auto: 75.9 tok/s, x1.052 [1.049, 1.053] over plain, accepted 514/901, 1.79 tokens a pass
+held base: inkrun: spec chat auto-copy-follow: 73.4 tok/s, x1.019 [1.014, 1.022] over plain, accepted 126/451, 1.12 tokens a pass
+held base: inkrun: spec chat auto-copy-follow: 153 of 1041 passes copied, copies kept 126/451
+held base: inkrun: spec chat auto-copy-follow+head: 74.4 tok/s, x1.030 [1.030, 1.031] over plain, accepted 499/1053, 1.75 tokens a pass
+held base: inkrun: spec chat auto-copy-follow+head: 95 of 668 passes copied, copies kept 80/305
+held base: inkrun: spec chat auto-copy-follow over auto: x0.968 [0.963, 0.975]
+held base: inkrun: spec chat auto-copy-follow+head over auto: x0.979 [0.978, 0.983]
+held base: inkrun: spec gate: every drafted generation equals the plain one
+inkrun mem-base exit 0 (13:40:26)
+== pre-q8five: gate PASSES (0 mismatches), 2 prompts, max_new 400, arms ['plain', 'auto', 'auto-copy-follow', 'auto-copy-follow+head']
+== edit-base: gate PASSES (0 mismatches), 2 prompts, max_new 2400, arms ['plain', 'auto', 'auto-copy-follow', 'auto-copy-follow+head']
+== held-base: gate PASSES (0 mismatches), 6 prompts, max_new 200, arms ['plain', 'auto', 'auto-copy-follow', 'auto-copy-follow+head']
+== mem-base: gate PASSES (0 mismatches), 1 prompts, max_new 64, arms ['plain', 'auto', 'auto-copy-follow', 'auto-copy-follow+head']
+  edit      plain   67.1 tok/s
+    auto                    145.2 tok/s  x2.164 [2.162, 2.168] over plain, 5.10 tokens a pass
+    auto-copy-follow        165.0 tok/s  x2.462 [2.460, 2.466] over plain, 4.60 tokens a pass; x1.137 [1.135, 1.141] over auto; copied passes 2173/3133, copies kept 11264/13593
+    auto-copy-follow+head   171.9 tok/s  x2.565 [2.561, 2.573] over plain, 5.77 tokens a pass; x1.183 [1.183, 1.190] over auto; copied passes 1975/2496, copies kept 11123/12829
+  reasoning plain   72.1 tok/s
+    auto                    125.7 tok/s  x1.745 [1.742, 1.752] over plain, 3.67 tokens a pass
+    auto-copy-follow         89.0 tok/s  x1.233 [1.231, 1.234] over plain, 1.53 tokens a pass; x0.705 [0.704, 0.708] over auto; copied passes 207/786, copies kept 408/876
+    auto-copy-follow+head   120.3 tok/s  x1.669 [1.638, 1.675] over plain, 3.38 tokens a pass; x0.958 [0.935, 0.960] over auto; copied passes 114/355, copies kept 363/622
+  code      plain   72.3 tok/s
+    auto                     97.1 tok/s  x1.342 [1.341, 1.345] over plain, 2.50 tokens a pass
+    auto-copy-follow         75.5 tok/s  x1.043 [1.038, 1.048] over plain, 1.19 tokens a pass; x0.778 [0.772, 0.781] over auto; copied passes 187/1006, copies kept 191/615
+    auto-copy-follow+head    90.6 tok/s  x1.253 [1.249, 1.263] over plain, 2.29 tokens a pass; x0.932 [0.931, 0.941] over auto; copied passes 90/525, copies kept 117/355
+  chat      plain   72.2 tok/s
+    auto                     75.9 tok/s  x1.052 [1.049, 1.053] over plain, 1.79 tokens a pass
+    auto-copy-follow         73.4 tok/s  x1.019 [1.014, 1.022] over plain, 1.12 tokens a pass; x0.968 [0.963, 0.975] over auto; copied passes 153/1041, copies kept 126/451
+    auto-copy-follow+head    74.4 tok/s  x1.030 [1.030, 1.031] over plain, 1.75 tokens a pass; x0.979 [0.978, 0.983] over auto; copied passes 95/668, copies kept 80/305
+== keep criterion (prereg): edit, copy-follow or copy-follow+head >= 1.25 x auto in the median and every round > 1.10;
+   reasoning, code, chat: copy-follow+head >= 0.98 x auto in the median
+   edit: NOT met; reasoning: NOT met; code: NOT met; chat: NOT met
+== memory base, 2,000-token prompt, drafter loaded, four arms of 64 tokens: used after a generation 11.321 GB, peak 11.723 GB: inside 16 GB (measured, driver total minus free)

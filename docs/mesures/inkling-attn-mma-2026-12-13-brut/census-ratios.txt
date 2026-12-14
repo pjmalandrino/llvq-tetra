@@ -1,0 +1,16 @@
+arm   kernel    off us/launch  on us/launch  on/off   launches off/on
+w1    products          93.25         97.51  x1.046  48/48
+w1    out               38.45         39.63  x1.031  48/48
+w2    products          94.64        104.26  x1.102  48/48
+w2    out               39.96         40.92  x1.024  48/48
+w4    products         125.62        131.15  x1.044  48/48
+w4    out               53.87         45.02  x0.836  48/48
+w8    products         248.30        240.41  x0.968  48/48
+w8    out               96.98         59.01  x0.608  48/48
+dseq  products         100.63         96.37  x0.958  384/384
+dseq  out               40.40         42.95  x1.063  384/384
+w1    all kernels: off 27.49 ms, on 27.77 ms, x1.010; launches 1225/1225
+w2    all kernels: off 32.38 ms, on 32.57 ms, x1.006; launches 1225/1225
+w4    all kernels: off 45.85 ms, on 45.15 ms, x0.985; launches 1225/1225
+w8    all kernels: off 77.04 ms, on 74.40 ms, x0.966; launches 1225/1225
+dseq  all kernels: off 209.92 ms, on 211.63 ms, x1.008; launches 7112/7112

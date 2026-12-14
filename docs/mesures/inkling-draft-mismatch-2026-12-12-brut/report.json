@@ -1,0 +1,540 @@
+{
+ "per_generation": [
+  {
+   "id": "mtbench-081",
+   "kind": "chat",
+   "heldout": false,
+   "rejected": 173,
+   "rejected_eq_native": 12,
+   "rejected_native_ne_served": 42,
+   "anchors": 399,
+   "native_eq_served": 333
+  },
+  {
+   "id": "mtbench-082",
+   "kind": "chat",
+   "heldout": false,
+   "rejected": 89,
+   "rejected_eq_native": 4,
+   "rejected_native_ne_served": 14,
+   "anchors": 360,
+   "native_eq_served": 335
+  },
+  {
+   "id": "mtbench-083",
+   "kind": "chat",
+   "heldout": false,
+   "rejected": 130,
+   "rejected_eq_native": 7,
+   "rejected_native_ne_served": 40,
+   "anchors": 399,
+   "native_eq_served": 342
+  },
+  {
+   "id": "mtbench-084",
+   "kind": "chat",
+   "heldout": true,
+   "rejected": 174,
+   "rejected_eq_native": 6,
+   "rejected_native_ne_served": 39,
+   "anchors": 399,
+   "native_eq_served": 351
+  },
+  {
+   "id": "mtbench-085",
+   "kind": "chat",
+   "heldout": true,
+   "rejected": 185,
+   "rejected_eq_native": 18,
+   "rejected_native_ne_served": 63,
+   "anchors": 399,
+   "native_eq_served": 312
+  },
+  {
+   "id": "mtbench-086",
+   "kind": "chat",
+   "heldout": false,
+   "rejected": 167,
+   "rejected_eq_native": 12,
+   "rejected_native_ne_served": 50,
+   "anchors": 399,
+   "native_eq_served": 327
+  },
+  {
+   "id": "mtbench-121",
+   "kind": "code",
+   "heldout": false,
+   "rejected": 68,
+   "rejected_eq_native": 8,
+   "rejected_native_ne_served": 17,
+   "anchors": 399,
+   "native_eq_served": 375
+  },
+  {
+   "id": "mtbench-122",
+   "kind": "code",
+   "heldout": false,
+   "rejected": 80,
+   "rejected_eq_native": 6,
+   "rejected_native_ne_served": 16,
+   "anchors": 399,
+   "native_eq_served": 371
+  },
+  {
+   "id": "mtbench-123",
+   "kind": "code",
+   "heldout": true,
+   "rejected": 101,
+   "rejected_eq_native": 7,
+   "rejected_native_ne_served": 23,
+   "anchors": 399,
+   "native_eq_served": 362
+  },
+  {
+   "id": "mtbench-124",
+   "kind": "code",
+   "heldout": false,
+   "rejected": 85,
+   "rejected_eq_native": 11,
+   "rejected_native_ne_served": 17,
+   "anchors": 399,
+   "native_eq_served": 364
+  },
+  {
+   "id": "mtbench-125",
+   "kind": "code",
+   "heldout": true,
+   "rejected": 91,
+   "rejected_eq_native": 10,
+   "rejected_native_ne_served": 21,
+   "anchors": 399,
+   "native_eq_served": 353
+  },
+  {
+   "id": "gsm8k-test-0000",
+   "kind": "reasoning",
+   "heldout": false,
+   "rejected": 22,
+   "rejected_eq_native": 4,
+   "rejected_native_ne_served": 4,
+   "anchors": 203,
+   "native_eq_served": 195
+  },
+  {
+   "id": "gsm8k-test-0001",
+   "kind": "reasoning",
+   "heldout": false,
+   "rejected": 34,
+   "rejected_eq_native": 1,
+   "rejected_native_ne_served": 3,
+   "anchors": 197,
+   "native_eq_served": 189
+  },
+  {
+   "id": "gsm8k-test-0002",
+   "kind": "reasoning",
+   "heldout": false,
+   "rejected": 86,
+   "rejected_eq_native": 10,
+   "rejected_native_ne_served": 25,
+   "anchors": 399,
+   "native_eq_served": 360
+  },
+  {
+   "id": "gsm8k-test-0003",
+   "kind": "reasoning",
+   "heldout": false,
+   "rejected": 26,
+   "rejected_eq_native": 0,
+   "rejected_native_ne_served": 0,
+   "anchors": 206,
+   "native_eq_served": 201
+  },
+  {
+   "id": "gsm8k-test-0004",
+   "kind": "reasoning",
+   "heldout": true,
+   "rejected": 70,
+   "rejected_eq_native": 9,
+   "rejected_native_ne_served": 16,
+   "anchors": 399,
+   "native_eq_served": 375
+  },
+  {
+   "id": "gsm8k-test-0005",
+   "kind": "reasoning",
+   "heldout": true,
+   "rejected": 59,
+   "rejected_eq_native": 10,
+   "rejected_native_ne_served": 17,
+   "anchors": 399,
+   "native_eq_served": 366
+  },
+  {
+   "id": "gsm8k-test-0006",
+   "kind": "reasoning",
+   "heldout": false,
+   "rejected": 41,
+   "rejected_eq_native": 7,
+   "rejected_native_ne_served": 14,
+   "anchors": 240,
+   "native_eq_served": 220
+  }
+ ],
+ "overall": {
+  "generations": 18,
+  "anchors": 6393,
+  "rejected": 1681,
+  "rejected_eq_native": 142,
+  "rejected_native_ne_served": 421,
+  "f": [
+   0.08447352766210589,
+   0.06855612405139105,
+   0.10306203856451307
+  ],
+  "band": "stop",
+  "f_given_native_ne_served": [
+   0.33729216152019004,
+   0.2796276318532416,
+   0.42187725794797687
+  ],
+  "first_draft_acceptance_mac": [
+   0.7370561551697169,
+   0.6835031657501256,
+   0.7879478503020237
+  ],
+  "native_eq_served": [
+   0.8964492413577351,
+   0.8721770421530352,
+   0.9190356093815577
+  ],
+  "bound_mac": 0.0222117941498514
+ },
+ "kinds": {
+  "chat": {
+   "generations": 6,
+   "anchors": 2355,
+   "rejected": 918,
+   "rejected_eq_native": 59,
+   "rejected_native_ne_served": 248,
+   "f": [
+    0.06427015250544663,
+    0.04568527918781726,
+    0.0818278427205101
+   ],
+   "band": "stop",
+   "f_given_native_ne_served": [
+    0.23790322580645162,
+    0.1891891891891892,
+    0.2773722627737226
+   ],
+   "first_draft_acceptance_mac": [
+    0.6101910828025477,
+    0.5588972431077694,
+    0.6732542819499341
+   ],
+   "native_eq_served": [
+    0.8492569002123143,
+    0.8132832080200502,
+    0.8853754940711462
+   ],
+   "bound_mac": 0.02505307855626327,
+   "d1_plan": 0.637,
+   "bound_plan": 0.023330065359477126,
+   "heldout": {
+    "generations": 2,
+    "anchors": 798,
+    "rejected": 359,
+    "rejected_eq_native": 24,
+    "rejected_native_ne_served": 102,
+    "f": [
+     0.06685236768802229,
+     0.034482758620689655,
+     0.0972972972972973
+    ],
+    "band": "stop",
+    "f_given_native_ne_served": [
+     0.23529411764705882,
+     0.15384615384615385,
+     0.2857142857142857
+    ],
+    "first_draft_acceptance_mac": [
+     0.550125313283208,
+     0.5363408521303258,
+     0.5639097744360902
+    ],
+    "native_eq_served": [
+     0.8308270676691729,
+     0.7819548872180451,
+     0.8796992481203008
+    ],
+    "bound_mac": 0.030075187969924814
+   },
+   "other": {
+    "generations": 4,
+    "anchors": 1557,
+    "rejected": 559,
+    "rejected_eq_native": 35,
+    "rejected_native_ne_served": 146,
+    "f": [
+     0.0626118067978533,
+     0.0502283105022831,
+     0.07058823529411765
+    ],
+    "band": "stop",
+    "f_given_native_ne_served": [
+     0.23972602739726026,
+     0.19411764705882353,
+     0.2857142857142857
+    ],
+    "first_draft_acceptance_mac": [
+     0.6409762363519589,
+     0.5739348370927319,
+     0.7114624505928854
+    ],
+    "native_eq_served": [
+     0.8587026332691072,
+     0.8270676691729323,
+     0.9046653144016227
+    ],
+    "bound_mac": 0.0224791265253693
+   }
+  },
+  "code": {
+   "generations": 5,
+   "anchors": 1995,
+   "rejected": 425,
+   "rejected_eq_native": 42,
+   "rejected_native_ne_served": 94,
+   "f": [
+    0.0988235294117647,
+    0.07906976744186046,
+    0.12090680100755667
+   ],
+   "band": "stop",
+   "f_given_native_ne_served": [
+    0.44680851063829785,
+    0.35789473684210527,
+    0.5568181818181818
+   ],
+   "first_draft_acceptance_mac": [
+    0.7869674185463659,
+    0.764874686716792,
+    0.8095238095238095
+   ],
+   "native_eq_served": [
+    0.9147869674185464,
+    0.8982456140350877,
+    0.9303258145363409
+   ],
+   "bound_mac": 0.02105263157894737,
+   "d1_plan": 0.765,
+   "bound_plan": 0.023223529411764702,
+   "heldout": {
+    "generations": 2,
+    "anchors": 798,
+    "rejected": 192,
+    "rejected_eq_native": 17,
+    "rejected_native_ne_served": 44,
+    "f": [
+     0.08854166666666667,
+     0.06930693069306931,
+     0.10989010989010989
+    ],
+    "band": "stop",
+    "f_given_native_ne_served": [
+     0.38636363636363635,
+     0.30434782608695654,
+     0.47619047619047616
+    ],
+    "first_draft_acceptance_mac": [
+     0.7593984962406015,
+     0.7468671679197995,
+     0.7719298245614035
+    ],
+    "native_eq_served": [
+     0.8959899749373433,
+     0.8847117794486216,
+     0.9072681704260651
+    ],
+    "bound_mac": 0.021303258145363407
+   },
+   "other": {
+    "generations": 3,
+    "anchors": 1197,
+    "rejected": 233,
+    "rejected_eq_native": 25,
+    "rejected_native_ne_served": 50,
+    "f": [
+     0.1072961373390558,
+     0.075,
+     0.12941176470588237
+    ],
+    "band": "stop",
+    "f_given_native_ne_served": [
+     0.5,
+     0.375,
+     0.6470588235294118
+    ],
+    "first_draft_acceptance_mac": [
+     0.8053467000835421,
+     0.7869674185463659,
+     0.8295739348370927
+    ],
+    "native_eq_served": [
+     0.9273182957393483,
+     0.9122807017543859,
+     0.9398496240601504
+    ],
+    "bound_mac": 0.02088554720133668
+   }
+  },
+  "reasoning": {
+   "generations": 7,
+   "anchors": 2043,
+   "rejected": 338,
+   "rejected_eq_native": 41,
+   "rejected_native_ne_served": 79,
+   "f": [
+    0.12130177514792899,
+    0.08270521344684023,
+    0.15485630584055782
+   ],
+   "band": "stop",
+   "f_given_native_ne_served": [
+    0.5189873417721519,
+    0.4374884259259259,
+    0.6451612903225806
+   ],
+   "first_draft_acceptance_mac": [
+    0.8345570239843367,
+    0.8101436047951993,
+    0.8606817139123302
+   ],
+   "native_eq_served": [
+    0.9329417523250122,
+    0.9172113115416325,
+    0.9528415961305925
+   ],
+   "bound_mac": 0.020068526676456193,
+   "d1_plan": 0.857,
+   "bound_plan": 0.017346153846153848,
+   "heldout": {
+    "generations": 2,
+    "anchors": 798,
+    "rejected": 129,
+    "rejected_eq_native": 19,
+    "rejected_native_ne_served": 33,
+    "f": [
+     0.14728682170542637,
+     0.12857142857142856,
+     0.1694915254237288
+    ],
+    "band": "stop",
+    "f_given_native_ne_served": [
+     0.5757575757575758,
+     0.5625,
+     0.5882352941176471
+    ],
+    "first_draft_acceptance_mac": [
+     0.8383458646616542,
+     0.8245614035087719,
+     0.8521303258145363
+    ],
+    "native_eq_served": [
+     0.9285714285714286,
+     0.9172932330827067,
+     0.9398496240601504
+    ],
+    "bound_mac": 0.023809523809523805
+   },
+   "other": {
+    "generations": 5,
+    "anchors": 1245,
+    "rejected": 209,
+    "rejected_eq_native": 22,
+    "rejected_native_ne_served": 46,
+    "f": [
+     0.10526315789473684,
+     0.04823563218390805,
+     0.1509433962264151
+    ],
+    "band": "stop",
+    "f_given_native_ne_served": [
+     0.4782608695652174,
+     0.39285714285714285,
+     0.8181818181818182
+    ],
+    "first_draft_acceptance_mac": [
+     0.8321285140562249,
+     0.8021911138161899,
+     0.8739336492890996
+    ],
+    "native_eq_served": [
+     0.9357429718875502,
+     0.913572732805843,
+     0.9665024630541872
+    ],
+    "bound_mac": 0.017670682730923693
+   }
+  }
+ },
+ "heldout": {
+  "generations": 6,
+  "anchors": 2394,
+  "rejected": 680,
+  "rejected_eq_native": 60,
+  "rejected_native_ne_served": 179,
+  "f": [
+   0.08823529411764706,
+   0.05921873455953337,
+   0.12359550561797752
+  ],
+  "band": "stop",
+  "f_given_native_ne_served": [
+   0.33519553072625696,
+   0.248,
+   0.4954128440366973
+  ],
+  "first_draft_acceptance_mac": [
+   0.7159565580618212,
+   0.6198830409356725,
+   0.8074352548036758
+  ],
+  "native_eq_served": [
+   0.8851294903926483,
+   0.8408521303258145,
+   0.9177109440267335
+  ],
+  "bound_mac": 0.02506265664160401
+ },
+ "other": {
+  "generations": 12,
+  "anchors": 3999,
+  "rejected": 1001,
+  "rejected_eq_native": 82,
+  "rejected_native_ne_served": 242,
+  "f": [
+   0.08191808191808192,
+   0.06573639653740877,
+   0.10308597208478722
+  ],
+  "band": "stop",
+  "f_given_native_ne_served": [
+   0.33884297520661155,
+   0.2682882644043832,
+   0.45283296337402884
+  ],
+  "first_draft_acceptance_mac": [
+   0.7496874218554639,
+   0.6882786534019477,
+   0.805893968982971
+  ],
+  "native_eq_served": [
+   0.9032258064516129,
+   0.8754098587939719,
+   0.9302798505352858
+  ],
+  "bound_mac": 0.02050512628157039
+ }
+}

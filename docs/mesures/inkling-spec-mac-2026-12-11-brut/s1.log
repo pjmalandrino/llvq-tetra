@@ -1,0 +1,88 @@
+[heavy] 23:03:28 waiting for: inkling-mac-nuit: inkrun dup2 | wrapper=49617 pgid=49622 | since 2026-12-11 23:02:59
+[heavy] 23:03:58 waiting for: inkling-mac-nuit: inkrun dup2 | wrapper=49617 pgid=49622 | since 2026-12-11 23:02:59
+round 0 math gsm8k-test-0000 k0: 200 tokens, 21.3 tok/s, 199 passes, accepted 0/0, draft 0.00 s, same true
+round 0 math gsm8k-test-0000 k3: 200 tokens, 15.0 tok/s, 64 passes, accepted 138/192, draft 0.87 s, same true
+round 0 math gsm8k-test-0000 k5: 200 tokens, 17.1 tok/s, 49 passes, accepted 155/245, draft 0.71 s, same true
+round 0 math gsm8k-test-0000 k7: 200 tokens, 16.4 tok/s, 46 passes, accepted 159/322, draft 0.80 s, same true
+round 0 math gsm8k-test-0001 k0: 198 tokens, 23.3 tok/s, 198 passes, accepted 0/0, draft 0.00 s, same true
+MISMATCH {"drafted":150825,"drafted_len":191,"first_diff":114,"id":"gsm8k-test-0001","k":3,"kind":"math","plain":149890,"plain_len":198,"round":0}
+round 0 math gsm8k-test-0001 k3: 191 tokens, 13.8 tok/s, 70 passes, accepted 121/210, draft 0.77 s, same false
+MISMATCH {"drafted":150825,"drafted_len":191,"first_diff":114,"id":"gsm8k-test-0001","k":5,"kind":"math","plain":149890,"plain_len":198,"round":0}
+round 0 math gsm8k-test-0001 k5: 191 tokens, 13.4 tok/s, 62 passes, accepted 131/310, draft 0.86 s, same false
+MISMATCH {"drafted":150825,"drafted_len":191,"first_diff":114,"id":"gsm8k-test-0001","k":7,"kind":"math","plain":149890,"plain_len":198,"round":0}
+round 0 math gsm8k-test-0001 k7: 191 tokens, 12.6 tok/s, 59 passes, accepted 133/413, draft 0.99 s, same false
+round 0 math gsm8k-test-0002 k0: 200 tokens, 24.1 tok/s, 199 passes, accepted 0/0, draft 0.00 s, same true
+MISMATCH {"drafted":170289,"drafted_len":200,"first_diff":179,"id":"gsm8k-test-0002","k":3,"kind":"math","plain":188923,"plain_len":200,"round":0}
+round 0 math gsm8k-test-0002 k3: 200 tokens, 13.7 tok/s, 75 passes, accepted 124/225, draft 0.81 s, same false
+MISMATCH {"drafted":150149,"drafted_len":200,"first_diff":65,"id":"gsm8k-test-0002","k":5,"kind":"math","plain":152368,"plain_len":200,"round":0}
+round 0 math gsm8k-test-0002 k5: 200 tokens, 14.4 tok/s, 61 passes, accepted 139/305, draft 0.85 s, same false
+MISMATCH {"drafted":150149,"drafted_len":200,"first_diff":65,"id":"gsm8k-test-0002","k":7,"kind":"math","plain":152368,"plain_len":200,"round":0}
+round 0 math gsm8k-test-0002 k7: 200 tokens, 13.9 tok/s, 56 passes, accepted 144/392, draft 0.95 s, same false
+round 0 code code-00 k0: 200 tokens, 22.3 tok/s, 199 passes, accepted 0/0, draft 0.00 s, same true
+round 0 code code-00 k3: 200 tokens, 14.8 tok/s, 68 passes, accepted 132/204, draft 0.75 s, same true
+round 0 code code-00 k5: 200 tokens, 14.1 tok/s, 60 passes, accepted 140/300, draft 0.84 s, same true
+MISMATCH {"drafted":153946,"drafted_len":200,"first_diff":120,"id":"code-00","k":7,"kind":"code","plain":150689,"plain_len":200,"round":0}
+round 0 code code-00 k7: 200 tokens, 11.7 tok/s, 64 passes, accepted 136/448, draft 1.10 s, same false
+round 0 code code-01 k0: 200 tokens, 23.0 tok/s, 199 passes, accepted 0/0, draft 0.00 s, same true
+MISMATCH {"drafted":68014,"drafted_len":200,"first_diff":116,"id":"code-01","k":3,"kind":"code","plain":198,"plain_len":200,"round":0}
+round 0 code code-01 k3: 200 tokens, 12.5 tok/s, 72 passes, accepted 129/216, draft 0.85 s, same false
+round 0 code code-01 k5: 200 tokens, 14.6 tok/s, 56 passes, accepted 148/280, draft 0.82 s, same true
+MISMATCH {"drafted":68014,"drafted_len":200,"first_diff":116,"id":"code-01","k":7,"kind":"code","plain":198,"plain_len":200,"round":0}
+round 0 code code-01 k7: 200 tokens, 12.4 tok/s, 56 passes, accepted 147/392, draft 1.03 s, same false
+round 0 code code-02 k0: 200 tokens, 19.2 tok/s, 199 passes, accepted 0/0, draft 0.00 s, same true
+MISMATCH {"drafted":179311,"drafted_len":200,"first_diff":53,"id":"code-02","k":3,"kind":"code","plain":163427,"plain_len":200,"round":0}
+round 0 code code-02 k3: 200 tokens, 8.8 tok/s, 89 passes, accepted 111/267, draft 1.13 s, same false
+MISMATCH {"drafted":171908,"drafted_len":200,"first_diff":142,"id":"code-02","k":5,"kind":"code","plain":181581,"plain_len":200,"round":0}
+round 0 code code-02 k5: 200 tokens, 8.3 tok/s, 83 passes, accepted 116/415, draft 1.31 s, same false
+MISMATCH {"drafted":179311,"drafted_len":200,"first_diff":53,"id":"code-02","k":7,"kind":"code","plain":163427,"plain_len":200,"round":0}
+round 0 code code-02 k7: 200 tokens, 5.4 tok/s, 87 passes, accepted 112/609, draft 2.28 s, same false
+round 0 chat chat-00 k0: 200 tokens, 19.1 tok/s, 199 passes, accepted 0/0, draft 0.00 s, same true
+MISMATCH {"drafted":154689,"drafted_len":200,"first_diff":42,"id":"chat-00","k":3,"kind":"chat","plain":183370,"plain_len":200,"round":0}
+round 0 chat chat-00 k3: 200 tokens, 6.8 tok/s, 102 passes, accepted 98/306, draft 1.49 s, same false
+MISMATCH {"drafted":154689,"drafted_len":200,"first_diff":42,"id":"chat-00","k":5,"kind":"chat","plain":183370,"plain_len":200,"round":0}
+round 0 chat chat-00 k5: 200 tokens, 4.1 tok/s, 98 passes, accepted 101/490, draft 3.15 s, same false
+MISMATCH {"drafted":154689,"drafted_len":200,"first_diff":42,"id":"chat-00","k":7,"kind":"chat","plain":183370,"plain_len":200,"round":0}
+round 0 chat chat-00 k7: 200 tokens, 5.6 tok/s, 95 passes, accepted 105/665, draft 2.15 s, same false
+round 0 chat chat-01 k0: 200 tokens, 17.2 tok/s, 199 passes, accepted 0/0, draft 0.00 s, same true
+MISMATCH {"drafted":151878,"drafted_len":200,"first_diff":156,"id":"chat-01","k":3,"kind":"chat","plain":151098,"plain_len":200,"round":0}
+round 0 chat chat-01 k3: 200 tokens, 6.6 tok/s, 114 passes, accepted 86/342, draft 1.48 s, same false
+MISMATCH {"drafted":151878,"drafted_len":200,"first_diff":156,"id":"chat-01","k":5,"kind":"chat","plain":151098,"plain_len":200,"round":0}
+round 0 chat chat-01 k5: 200 tokens, 6.0 tok/s, 108 passes, accepted 92/540, draft 1.85 s, same false
+MISMATCH {"drafted":152297,"drafted_len":200,"first_diff":113,"id":"chat-01","k":7,"kind":"chat","plain":150161,"plain_len":200,"round":0}
+round 0 chat chat-01 k7: 200 tokens, 4.7 tok/s, 119 passes, accepted 80/833, draft 2.54 s, same false
+round 0 chat chat-02 k0: 200 tokens, 17.0 tok/s, 199 passes, accepted 0/0, draft 0.00 s, same true
+round 0 chat chat-02 k3: 200 tokens, 6.9 tok/s, 105 passes, accepted 96/315, draft 1.44 s, same true
+round 0 chat chat-02 k5: 200 tokens, 5.7 tok/s, 100 passes, accepted 102/500, draft 2.02 s, same true
+round 0 chat chat-02 k7: 200 tokens, 5.4 tok/s, 100 passes, accepted 102/700, draft 2.31 s, same true
+math k0: x1.000 [1.000, 1.000] over plain, 22.8 tok/s
+math k3: x0.621 [0.621, 0.621] over plain, 14.2 tok/s
+math k5: x0.649 [0.649, 0.649] over plain, 14.8 tok/s
+math k7: x0.621 [0.621, 0.621] over plain, 14.2 tok/s
+code k0: x1.000 [1.000, 1.000] over plain, 21.4 tok/s
+code k3: x0.539 [0.539, 0.539] over plain, 11.5 tok/s
+code k5: x0.542 [0.542, 0.542] over plain, 11.6 tok/s
+code k7: x0.401 [0.401, 0.401] over plain, 8.6 tok/s
+chat k0: x1.000 [1.000, 1.000] over plain, 17.7 tok/s
+chat k3: x0.382 [0.382, 0.382] over plain, 6.8 tok/s
+chat k5: x0.290 [0.290, 0.290] over plain, 5.1 tok/s
+chat k7: x0.294 [0.294, 0.294] over plain, 5.2 tok/s
+drafter weights 1.272 GB
+Error: inkspec: 18 drafted generations differ from the plain one
+      767.01 real       184.99 user       201.44 sys
+         15667396608  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1793178  page reclaims
+                 672  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                  18  voluntary context switches
+             4022175  involuntary context switches
+       1944598875900  instructions retired
+        905800608766  cycles elapsed
+         16070668360  peak memory footprint

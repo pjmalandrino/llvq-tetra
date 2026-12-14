@@ -34,7 +34,6 @@
 //! states the tolerance this allows and measures it.
 
 use std::io::Read;
-use std::os::unix::fs::FileExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -620,6 +619,49 @@ impl ResidentExperts {
         self.fused_launches(slab, x, sel, cfg).map(Some)
     }
 
+    /// [`Self::forward_one_row_routed_on_device`] for the `n` rows of `x` `[n, hidden]` in one pass of
+    /// launches, `sel` every row's `kper` ids, then every row's weights. Each row bit for bit the one-row
+    /// call's; `None` where that call would be `None`, or the down is not one simdgroup a slot.
+    pub fn forward_rows_routed_on_device(
+        &self,
+        x: &Tensor,
+        sel: &Tensor,
+        kper: usize,
+        experts: usize,
+        cfg: &InklingConfig,
+    ) -> Result<Option<Tensor>> {
+        let Some(slab) = self.slab.as_ref() else { return Ok(None) };
+        let Some(shape) = slab.shape() else { return Ok(None) };
+        let n = x.dim(0)?;
+        if !self.fused
+            || !self.rt.moe_fused_eligible()
+            || !self.rt.moe_down_sg()
+            || x.dims() != [n, shape.hidden]
+            || shape.inter != cfg.intermediate_size
+            || kper == 0
+            || kper > MOE_MAX_SELECTED
+            || sel.dtype() != DType::U32
+            || sel.elem_count() != 2 * n * kper
+            || experts != self.experts.len()
+            || !sel.device().same_device(&self.dev)
+        {
+            return Ok(None);
+        }
+        let xd = x.to_device(&self.dev)?.to_dtype(DType::F32)?.contiguous()?;
+        self.bump(4);
+        let xh = xd.to_dtype(DType::F16)?;
+        let xrep = xh.unsqueeze(1)?.broadcast_as((n, kper, shape.hidden))?.contiguous()?.reshape((n * kper, shape.hidden))?;
+        let xr = self.rt.moe_rotate_rows(slab, false, &xrep, sel, kper)?;
+        let gu = self.rt.moe_gate_up_rows(slab, &xr, sel, kper)?;
+        let act = match self.act_kernel() {
+            Some(k) => k.forward(&gu.contiguous()?, cfg.mlp_gate_softcap, cfg.mlp_up_softcap)?,
+            None => return Ok(None),
+        };
+        let ar = self.rt.moe_rotate_rows(slab, true, &act, sel, kper)?;
+        let y = self.rt.moe_down_sum_rows(slab, &ar, sel, kper)?;
+        Ok(Some(y.to_device(x.device())?))
+    }
+
     /// The four launches of the fused one-row MoE and the activation between
     /// them, for the routing `sel` (`[2k]` u32 on the device).
     fn fused_launches(&self, slab: &MetalMoeSlab, x: &Tensor, sel: &Tensor, cfg: &InklingConfig) -> Result<Tensor> {
@@ -858,8 +900,20 @@ impl MoeSource for ResidentExperts {
         sel: &Tensor,
         experts: usize,
         cfg: &InklingConfig,
+        _lv: &crate::inkling::Levers,
     ) -> Result<Option<Tensor>> {
         self.forward_one_row_routed_on_device(x, sel, experts, cfg)
+    }
+
+    fn moe_routed_rows_on_device(
+        &self,
+        x: &Tensor,
+        sel: &Tensor,
+        kper: usize,
+        experts: usize,
+        cfg: &InklingConfig,
+    ) -> Result<Option<Tensor>> {
+        self.forward_rows_routed_on_device(x, sel, kper, experts, cfg)
     }
 
     fn set_fused_act(&mut self, on: bool) {
@@ -920,7 +974,7 @@ impl HatExperts {
     fn read(&self, f: &std::fs::File, e: usize, len: usize) -> Result<Vec<f32>> {
         let w = if self.half { 2 } else { 4 };
         let mut buf = vec![0u8; len * w];
-        f.read_exact_at(&mut buf, (e * len * w) as u64)?;
+        llvq_platform::fs::read_exact_at(f, &mut buf, (e * len * w) as u64)?;
         Ok(if self.half {
             buf.chunks_exact(2).map(|c| half::f16::from_le_bytes([c[0], c[1]]).to_f32()).collect()
         } else {

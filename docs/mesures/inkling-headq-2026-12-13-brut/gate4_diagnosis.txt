@@ -1,0 +1,38 @@
+tokenizer sha256 7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6: the job s
+dump: 200058 logits, prompt of 61 ids ending [4123, 13, 200010] ('<|end_message|>')
+dump's top tokens at T 1.0 (computed):
+   200001 '<|message_model|>'          special True   logit   26.8676  p 1.000000e+00
+   150409 'Ġuser'                      special False  logit    5.2558  p 4.112632e-10
+     2986 'user'                       special False  logit    4.6615  p 2.270062e-10
+   200008 '<|content_thinking|>'       special True   logit    4.5255  p 1.981312e-10
+   150261 'Ġneed'                      special False  logit    3.6980  p 8.661430e-11
+     9850 'éĭ½'                        special False  logit    3.1987  p 5.257262e-11
+   mass off the top token: 1.5508e-09 (computed, f64 softmax of the f32 logits)
+
+== 1. the gate as the job ran it (job mapping: a special token keyed by its literal text)
+   plain: observed keys {'': 2000}
+      cell '<|message_model|>': observed 0, expected 2.000000e+03
+      cell '(rest)': observed 2000, expected 3.101607e-06
+      chi2 1289654050582.8 on 1 df (the job printed 1289654789195.8: equal to 6 digits, the rest is the f64 cancellation 1 - (1 - 1.55e-9), a few ulps of 1)
+   h2: observed keys {'': 2000}
+      cell '<|message_model|>': observed 0, expected 2.000000e+03
+      cell '(rest)': observed 2000, expected 3.101607e-06
+      chi2 1289654050582.8 on 1 df (the job printed 1289654789195.8: equal to 6 digits, the rest is the f64 cancellation 1 - (1 - 1.55e-9), a few ulps of 1)
+   the top token's key under the job's mapping: '<|message_model|>'; the server's text for it: '' (special tokens are not written)
+   so all 2000 answers fall in the pooled rest cell of expected count 3.102e-06: (2000 - e)^2 / e = 1.2897e+12
+
+== 2. the same answers against the same dump, server mapping (a special token renders as nothing)
+   P(empty text) = 0.999999998691; P(non-empty) = 1.3088e-09 (computed)
+   plain: 2000 answers, 2000 empty, 0 non-empty; P(at least that many non-empty) = 1.000000; P(all 2000 empty) = 0.999997: consistent
+   h2: 2000 answers, 2000 empty, 0 non-empty; P(at least that many non-empty) = 1.000000; P(all 2000 empty) = 0.999997: consistent
+   the job's own chi-square with the server mapping: the expected cell list holds the one key '' and the rest
+   plain: chi2 0.000003 on 1 df against 11.2: PASSES
+   h2: chi2 0.000003 on 1 df against 11.2: PASSES
+
+== 3. what the repaired test can see at this position (computed, 2,000 answers, 400 trials each, seed 11)
+   a total variation of 0.03 moved from the top token to the second ('Ġuser', not special): power 1.00
+   the same 0.03 moved to another special token (rendered empty): power 0.00, by construction: the test cannot see it
+   size under the reference: 0.00
+   reading: the position is degenerate (one token at 1 - 1.55e-9). Any sampler that picks the top token passes;
+   the gate checks the role marker and nothing of the sampler's arithmetic. It carries no information on the
+   plain sampler nor on h2, in either direction.

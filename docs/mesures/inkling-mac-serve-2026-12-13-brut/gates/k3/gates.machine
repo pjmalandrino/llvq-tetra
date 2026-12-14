@@ -1,0 +1,6 @@
+Mon Dec 14 00:52:39 CET 2026
+ 0:52  up 24 days, 18:14, 1 user, load averages: 15.11 14.54 13.41
+System-wide memory free percentage: 94%
+34dc17c50a6a2a6052badfb5424c8d6852bf3ea2
+ M llvq-llm/src/fused_metal/source.rs
+ M llvq-llm/src/fused_metal/wave1.rs

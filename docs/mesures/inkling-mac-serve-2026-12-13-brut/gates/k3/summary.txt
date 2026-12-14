@@ -1,0 +1,8 @@
+xident rc=0 xident: every pair equal
+inkling_attn_dense rc=0 test result: ok. 7 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 4.24s
+inkling_attn_scores rc=0 test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 33.98s
+inkling_glue rc=0 test result: ok. 8 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.53s
+inkling_decode_kernels rc=0 test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.20s
+inkrun rc=0 sha acc472f20aea922d want acc472f20aea922d
+inkspec ident rc=0 same-true 21 same-false 0
+Mon Dec 14 00:58:40 CET 2026

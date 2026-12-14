@@ -1,0 +1,146 @@
+Tree verification for Inkling 2 Mini's speculative decoding, replayed on the CPU, 2026-12-12. $0, no card.
+
+Result: do not build the tree. Even if every first-choice miss at a branched depth were rescued by the second
+choice (r = 1, an upper bound), the best tree gains +0.7 % on reasoning over today's auto on the L40S under q8+five,
+against the +10 % the gate asks (computed). Chat reaches x1.153 to x1.162 over plain at r = 1 (computed), but only
+at r = 1, and the replay reads chat 3.9 % above the card. A ceiling that rescues every miss and prices the tree's
+extra rows at zero still gives only +7.1 % on reasoning (computed). The trace holds no top-k data, so every tree
+figure here is a bound under an assumed rescue rate, not a prediction.
+
+Every number below is computed by replay unless labelled measured or estimated. Script:
+ops/inkling/tree_replay.py (imports ops/inkling/spec_sim.py). Raw output:
+inkling-tree-replay-2026-12-12-brut/tree-replay.txt. Mac, nice 10, 2 s of CPU.
+
+1. What the record holds
+
+The trace job (inkling-nuit-cuda-2026-12-12-brut/inkling-spec-trace-l4x1-2026-12-12/inkrun-spec-trace.json.gz, L4,
+base, 18 prompts, 3,250 positions) holds, at every position, the drafter's chain of 7 drafts as (token, p). The token
+is the argmax of the drafter's logits and p is max softmax, the drafter's probability of its own first choice
+(`DraftRun::next`, llvq-llm/src/inkling/draft.rs). Whether the target picked the first choice follows from the plain
+tokens recorded beside it. No rank of the true token and no second or later choice is recorded anywhere.
+
+The headline jobs (inkling-headline-levers-l40sx1-2026-12-12, -l4x1-) record per prompt the tokens, the pass log
+(rows, drafts kept, seconds, drafting seconds) and no trace (`trace` is null). They give the costs and the measured
+auto, nothing about alternatives.
+
+The headline's six held-out prompts (gsm8k 4, 5; MT-Bench 123, 125, 084, 085) are among the 18 traced. So the replay
+tunes on the 12 others and reads on those six.
+
+2. Costs, from the headline jobs' own logged passes
+
+| setting | plain ms | rows 2 / 4 / 6 / 8 in plain steps | drafting, 1 / 5 drafts, ms |
+|---|---|---|---|
+| L40S base | 13.97 | 1.43 / 1.74 / 2.05 / 2.35 | 2.5 / 4.96 |
+| L40S q8+five | 11.89 | 1.53 / 1.92 / 2.37 / 2.80 | 2.5 / 4.97 |
+| L4 base | 28.37 | 1.47 / 1.98 / 2.47 / 2.94 | 4.6 / 10.59 |
+| L4 q8+five | 24.04 | 1.53 / 2.25 / 2.95 / 3.61 | 4.7 / 10.56 |
+
+Rows 2 to 6 are medians of logged passes (measured). Rows 7 and 8 come from the rows-ab s arms at 1, 4 and 8 rows,
+linear in between and shifted by the mean gap to the logged passes (computed). The drafter takes 14 to 16 % of auto's
+decode time on the L40S (measured, draft_s over decode_s).
+
+3. The baseline reproduces the card
+
+Auto (5,0.8,0,0,8,0) replayed on the six against the same job's measured auto, tokens a pass:
+
+| setting | reasoning | code | chat |
+|---|---|---|---|
+| L4 base, same tokens as the trace | 3.64 vs 3.67 (-0.9 %) | 2.37 vs 2.31 (+2.4 %) | 1.73 vs 1.73 (0.0 %) |
+| L40S base | 3.70 vs 3.67 (+0.9 %) | 2.40 vs 2.50 (-4.2 %) | 1.75 vs 1.79 (-2.1 %) |
+| L40S q8+five | 3.64 vs 3.77 (-3.6 %) | 2.34 vs 2.42 (-3.5 %) | 1.73 vs 1.77 (-2.5 %) |
+
+On the L4 in base the decodes are the trace's token for token, and the median error is 0.9 %, inside the 1.2 % of
+spec_sim. Elsewhere the error is 2 to 4 %, because the decodes differ from the L4 trace: the L40S base decode leaves
+it at tokens 15, 51, 71 and 148 on four of six prompts (measured), and q8+five is class B. Every q8+five figure
+therefore replays base chains with q8+five costs. The ratio over plain is read 2.0 to 3.9 % above the card on the
+L40S under q8+five (chat x1.027 replayed, x0.989 measured). This deviation is reported, not corrected, and the tree is
+read against the replayed chain, which shares it.
+
+4. Tree shapes, upper bound r = 1, held-out six, ratio over plain (tokens a pass)
+
+Shapes: the auto chain plus a second choice at depth 1 (d1), at depths 1 and 2 (d12), or at the depths the rule picks
+from the calibrated probabilities (prob), with c drafts continued under each sibling. Rows stay at 8 at most and the
+rule prices every tree at its row count. A sibling without continuation needs no drafter call; a continuation costs
+c drafter steps, about 0.63 ms each on the L40S. The continuation is read from the trace's fresh chain at that
+position, an optimistic proxy. On the 12 tuning prompts under L40S q8+five, the prob family ranks first: prob reads
+reasoning x1.445 and prob c=1 chat x1.219, against the chain's x1.388 and x1.093.
+
+| setting | shape | reasoning | code | chat |
+|---|---|---|---|---|
+| L40S q8+five | chain (auto today) | 1.611 (3.64) | 1.241 (2.34) | 1.027 (1.73) |
+| | d1 | 1.600 (3.70) | 1.299 (2.72) | 1.114 (2.20) |
+| | d12 | 1.615 (3.77) | 1.309 (2.78) | 1.130 (2.26) |
+| | prob | 1.598 (3.77) | 1.370 (3.01) | 1.153 (2.32) |
+| | prob, c=1 | **1.623 (3.88)** | 1.348 (2.99) | **1.162 (2.53)** |
+| | ceiling | 1.726 (3.96) | 1.531 (3.20) | 1.293 (2.39) |
+| L40S base | chain | 1.828 (3.70) | 1.367 (2.40) | 1.109 (1.75) |
+| | prob | 1.794 (3.77) | 1.543 (3.05) | 1.255 (2.30) |
+| | prob, c=1 | 1.858 (4.00) | 1.534 (3.15) | 1.325 (2.63) |
+| L4 base | chain | 1.610 (3.64) | 1.277 (2.37) | 1.070 (1.73) |
+| | prob | 1.589 (3.74) | 1.356 (2.92) | 1.156 (2.26) |
+| | prob, c=1 | 1.623 (3.85) | 1.329 (2.82) | 1.155 (2.42) |
+| L4 q8+five | chain | 1.368 (3.42) | 1.157 (2.29) | 0.998 (1.67) |
+| | prob | 1.378 (3.54) | 1.188 (2.72) | 1.052 (2.20) |
+| | prob, c=1 | 1.381 (3.51) | 1.166 (2.41) | 1.003 (1.78) |
+
+The ceiling rescues every miss within the chain by one token and prices the rows as the chain alone: it is no
+buildable shape. Every shape of every setting is in the raw output. Reasoning gains nothing because auto already
+drafts long chains there and its first choice rarely misses early, while a sibling row costs as much as a chain row. The tree
+helps where the first choice misses early, on chat and code.
+
+5. Against the gate (L40S, q8+five)
+
+Reasoning, at least +10 % over auto: fails at every r. The best shape gives +0.7 % at r = 1 and the ceiling +7.1 %.
+
+Chat, at least x1.10 over plain: passes only near r = 1. With the rule assuming the true r, prob reads x1.097 at r =
+0.8 and x1.153 at r = 1.0; at r = 0.45 it reads x1.017, below the chain's x1.027 (16 seeds). Scaled by the replay's
+3.9 % optimism on chat, prob c=1 at r = 1 is about x1.12 and d1 about x1.07 (estimated).
+
+No rescue rate of Inkling's drafter is known. The only one in this repository was measured on another model and head
+(sealed Tetra 4B, EAGLE-3, eagle-tree-2026-11-09-brut/per-position.json.gz): the second choice holds the target's
+token in 25 % of first-choice misses at depth 1 on chat, 33 % on code and 45 % on GSM8K (measured there). At r near
+0.45 the tree does not pay on chat in this replay.
+
+6. Back-off does not lift chat (question 4)
+
+The grid of plain_run in 0 to 64 and misses in 1 to 4, rate or zero, picked on the 12 tuning prompts under L40S
+q8+five, keeps plain_run 1 after 4 misses: +1.0 % on chat in tuning, -0.4 % on the held-out six, reasoning and code
+within 0.1 % (computed). Tuned on the six themselves, the best setting within 1 % of loss reads chat x1.040 against
+x1.027, +1.3 %. That would put the measured x0.989 at about x1.00, a figure fitted on its own test prompts and not
+separated from noise (estimated). No back-off setting reaches x1.00 by a margin.
+
+7. For scale: the drafter's price
+
+The same replay with the drafter's seconds halved gives reasoning x1.736 and chat x1.104 under L40S q8+five, against
+x1.611 and x1.027; with free drafting, x1.882 and x1.194 (computed). Halving the drafter is worth +7.8 % on reasoning,
+ten times the best tree at r = 1, and it lifts chat as much as the tree's bound. On the L40S, drafting one token
+costs 2.5 ms, a fifth of a plain step, most of it fixed (computed from the s2, s3, s5 drafting medians).
+
+8. What a tree build would involve
+
+New kernel variants, not only a mask. The rows kernels place row t at position pos0 + t and let it see every earlier
+row (`ink_scores_rows.cu`; the attention rows kernels, BF16 and q8). A tree needs a position per row (depth) for RoPE
+and the window, and an ancestor mask per row, in both attention forms. The commit takes a prefix of n rows
+(`commit_rows`, llvq-llm/src/inkling/rows_step.rs); a tree needs a gather of the accepted path's K/V and taps. The
+drafter needs its top 2 at each depth, and a cloned run state for each continued sibling. The MoE and glue rows are
+unchanged. Bit identity of a masked row with the one-row step is not shown: the attention reduction would skip keys
+inside its chunks, and the host replays and mutants would have to prove it again.
+
+9. Recording ranks, if the question is reopened
+
+Change `DraftRun::next` to return the top 8 (token, p) of each draft's logits beside the first choice, and
+`greedy_trace` to store them in `trace` (llvq-llm/src/inkling/spec_cuda.rs, field `GenOut::trace`, serialized in
+llvq-llm/src/bin/inkrun.rs line 1558). Top-k at each chain depth suffices for siblings without continuation, because
+the chain's prefix up to its first miss is the true prefix. For continuations, also draft c = 3 steps from the
+second choice at depth 1 (a cloned run). Size: 3,250 positions x 7 depths x 8 pairs, about 2 MB of JSON, under 1 MB
+gzipped (estimated). The job is ops/jobs/inkling-spec-trace.sh unchanged, about 14 minutes and 0.19 $ on an L4 (the
+last run, measured); add a q8+five trace arm to drop the base-chain approximation. Section 5's bound makes the rerun
+unnecessary for this verdict.
+
+10. What is uncertain
+
+- The rescue rate r. Every tree figure is a bound or a function of r.
+- Six held-out prompts, two a usage, one timed round each on the card.
+- A tree row is priced as a chain row of the same count. Sibling rows may route to more experts than chain rows.
+- q8+five figures replay base chains, and the L40S decodes differ from the L4 trace (section 3).
+- The continuation proxy uses a chain drafted from the target's state, which favours the tree.

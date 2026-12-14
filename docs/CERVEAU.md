@@ -32,7 +32,29 @@ that serve nothing added A9 (Inkling's sliding layers scoring the window only, w
 grouped attention on the CPU backend).
 On 2026-12-05 a size ladder of Inkling 2 Mini, read at $0 against unsloth's eight GGUF files, added X4; no
 configuration above the served file is served.
-81 claims: 18 established, 2 proved, 51 supported, 6 conjecture, 4 refuted.
+On 2026-12-11 stage A of the visit study, a card job a card, added K11: fewer launches do not make Inkling 2 Mini's
+CUDA step faster.
+On 2026-12-13 one L40S job served the speculative loop through `llvq serve` and settled two levers of the auto loop:
+D7, D8 and K12 are added, D6 is restated, and the anomaly N10 joins the list. Later that day a reading of that
+job's raw files found that every CUDA `inkrun` job had decoded the checkpoint's BF16 embedding, not the served int4
+table: D17 explains N10, which leaves the list, and D6, D8 and K12 carry the erratum. A second L40S job then served
+the int8 attention and the speculative loop as defaults: D16 is added and D7 is restated.
+On 2026-12-13 a third L40S job served the public DFlash2 drafter beside the head: D9 is added and D7 is reread.
+On 2026-12-13 a fourth L40S job read three levers of the server's verify pass, one server over the one before: D10 and
+D11 are added, D12 is added as refuted, and K12 gains its served counterpart.
+On 2026-12-13 a fifth L40S job served speculative sampling for answers above temperature 0: D13, D14 and D15 are
+added, and D9 is scoped to greedy answers. D16 and D17 were numbered D9 and D10 on their own branch, which reached
+this file last.
+On 2026-12-13 a sixth L40S job ran the card gate of refactor 2: D18 is added, and the anomaly N11 joins the list.
+On 2026-12-13 a seventh L40S job read two more levers of the verify pass: D19 is added, and D20 is added as refuted.
+On 2026-12-13 an eighth L40S job read the head's q and the rows' p of speculative sampling on the card, and the
+fixed sampled cost table: D22 to D25 are added, D24 as refuted. D22 explains the anomaly N11, which leaves the list.
+Those four were numbered D19 to D22 on their own branch, which reached this file after the pass levers.
+On 2026-12-13 a second L4 job read the glue's sums in the tree order: D26 is added.
+On 2026-12-14 a third L4 job read the int8 attention four weight rows a warp: D27 is added.
+On 2026-12-14 the night's arrival job on the L4 read the experts lead: D28 is added.
+On 2026-12-13 a first L4 job fixed the L4's starting point and its kernel census: D21 is added.
+107 claims: 18 established, 2 proved, 74 supported, 6 conjecture, 7 refuted.
 
 This document lists what we believe to be true about quantizing LLMs on the Leech lattice, each belief with its
 standing. It is not the served state ([`ETAT.md`](ETAT.md)), the history ([`HISTORIQUE.md`](HISTORIQUE.md)) or a plan
@@ -616,6 +638,26 @@ the card (*measured*).
 - Checked: 2026-11-12, against the journals. The earlier wording, a third of the rows' time lost in situ at about
   260 GB/s, described 4E v2 and is in `HISTORIQUE.md`.
 
+**K11.** Launch count does not hold Inkling 2 Mini's decode step on CUDA. Folding 889 counted launches a step into
+529, with every logit bit kept, decodes at 0.9304 [0.9284, 0.9324] of the plain step on an L40S and 0.9508
+[0.9495, 0.9541] on an L4. The host issues the plain step in 4.68 ms of 13.80, so the step is device-bound. The folds
+behind a ticket cost more device time than the kernels they replace; the gate fold alone adds about 1 ms a step.
+- Standing: supported. Scope: Inkling 2 Mini, the fused stack through `inkrun` (lattice experts, int4 head, events
+  off), 32-token prompt, one job a card, five alternated rounds; drained times compared across two days.
+- Evidence: [inkling-visite-a](mesures/inkling-visite-a-2026-12-11.txt), against the census of
+  [inkling-cuda-kernels](mesures/inkling-cuda-kernels-2026-11-24.txt).
+- Overturn: a bit-identical fold set of the same step above ×1.05 on the L40S, round ranges disjoint.
+- Checked: 2026-12-11.
+
+**K12.** Picking Inkling 2 Mini's greedy token on the card, one u32 a row read back in place of the f32 row, makes the
+plain step x1.012 to x1.013 faster and the auto loop x1.018 to x1.029, with the same tokens.
+- Standing: supported (*measured*, one job, three rounds). Scope: L40S, `inkrun --device-pick on`, six held-out
+  prompts, read on the checkpoint's BF16 embedding, not the served int4 table
+  ([erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt)). D11 carries the server's reading.
+- Evidence: [inkling-perf](mesures/inkling-perf-2026-12-13.txt) lead 4.
+- Overturn: a second card run with any cell under x0.995.
+- Checked: 2026-12-13.
+
 ## C. The code and its rate-distortion
 
 **C1.** On a Gaussian source at 2.000 b/dim, Tetra's shipped gain rule retains 88.73 % of Shannon (MSE 0.0854); a free
@@ -830,6 +872,352 @@ default stays at 2.73 b/param.
 - Evidence: [spec-mem-m3](mesures/spec-mem-m3-2026-11-11.txt), [spec-memoire](mesures/spec-memoire-2026-11-11.txt).
 - Overturn: a quantized drafter that keeps the speed.
 - Checked: 2026-11-12 (copied from `ETAT.md` §5).
+
+**D5.** On the Mac, Inkling 2 Mini's own block drafter would be accepted often enough, but the engine's verify step
+is too dear: 3.62 tokens a pass on reasoning at K = 7 (2.19 on chat, 3.14 on code), while a 3-row step costs 5.01
+decode steps at 500 tokens of context and 9.29 at 4,000, so every block length projects slower than plain decode
+(x0.57 at best). The cost is the several-row path (attention matrices widened to f32 each call, the MoE rows path, the
+cache copies), not the rows: 2 rows cost 4.81 steps and 8 rows 6.05.
+- Standing: supported (acceptance *measured* by offline replay on the served model's taps; projection *computed*).
+  Scope: LLVQ_S, one M3 Max with the GPU partly busy, 18 greedy generations, chain drafts, no CUDA.
+- Evidence: [inkling-brouillon-mac](mesures/inkling-brouillon-mac-2026-12-11.txt) V, A, P.
+- Overturn: a several-row step under 2.1 decode steps for 4 rows, which would put reasoning at K = 3 above x1.2.
+- Checked: 2026-12-14. The exact rows kernels have replaced the prompt path since: a 4-row pass costs 2.43 one-row
+  steps at 500 positions (2.49 to 2.58 before the night's routing fix), so the condition still fails; reading each
+  expert once for the rows it serves is slower, 2.77 ([inkling-mac-serve](mesures/inkling-mac-serve-2026-12-13.txt)).
+  The copy source, which needs no drafting, is outside this claim: 8 rows cost 3.95 steps and the copy-only loop
+  reads x1.20 on the edit, but not x0.98 elsewhere ([inkling-mac-copy](mesures/inkling-mac-copy-2026-12-14.txt)).
+
+**D6.** On the L40S, `inkrun`'s block drafter under the CUDA auto rule decodes reasoning at 135.1 tok/s against 72.5
+plain (x1.865), with the same tokens as its own plain decoding. It is a bench figure of a variant: the job passed no
+`--embed-tables`, so `inkrun` read the checkpoint's BF16 embedding, not the served int4 table, and its texts are not
+the served model's (D17). D7, D16, D10 and D11 carry the server's figures. Every backend reaches the loop through one engine,
+`llvq_llm::decode`, whose token gate keeps each emitted token the target's own greedy pick.
+- Standing: supported (*measured*, one job, three rounds). Scope: L40S, base configuration, drafter loaded, peak
+  11.790 GB, BF16 embedding ([erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt)).
+- Evidence: [inkling-nuit-cuda](mesures/inkling-nuit-cuda-2026-12-12.txt) section 14.
+- Overturn: a card run of the engine's code outside the round ranges of section 14.
+- Checked: 2026-12-13.
+
+**D7.** Served with the BF16 attention, the speculative loop gives the plain server's answers faster on the L40S: an
+edit at x2.637 and x2.607 over the plain server in two jobs, reasoning at x1.735 and x1.717, code at x1.202 and
+x1.188, chat at x1.099 and x1.086, for 0.66 GiB more at the peak.
+- Standing: supported (*measured*, two jobs, three rounds each, ratios formed round by round). Scope: L40S, greedy
+  answers only, the 24-layer file set of `inkrun`'s headline jobs, `TUNED` with `copy-gate+head`, the sealed int4
+  embedding, prompts sent as text and rendered by the server's template; `--attn-q8 off`, no longer the default
+  (D16).
+- Evidence: [inkling-perf](mesures/inkling-perf-2026-12-13.txt) lead 3 (176.9 tok/s on the edit, 30 of 30 answers
+  equal, peak 10.51 GiB against 9.85); [inkling-serve-q8](mesures/inkling-serve-q8-2026-12-13.txt), the `spec-bf16`
+  server (175.41 tok/s, 30 of 30, peak 10.48 GiB against 9.82). The second job's four ratios sit under the first's
+  round ranges, on code that added the server's form options in between. The head servers of
+  [inkling-dflash2-card](mesures/inkling-dflash2-card-2026-12-13.txt) read 128.00 / 86.54 / 79.52 / 178.25 tok/s in
+  BF16 (reasoning / code / chat / edit), at other code: reasoning 2.8 % above the first job's range, a cross-job figure
+  that is reported and not published.
+- Overturn: one answer that differs from the plain server's, or a third job outside both jobs' round ranges.
+- Checked: 2026-12-13.
+
+**D8.** Idling the block drafter once its realised rate falls under a plain step (the head's ledger) does not take back
+the auto rule's loss on a long weak-draft prompt: w0 at 2,000 positions reads x0.959 against x0.957, +0.002.
+- Standing: supported (*measured*, one job). Scope: L40S, `inkrun`, ledger of 4 passes, base configuration, the
+  checkpoint's BF16 embedding ([erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt)).
+- Evidence: [inkling-perf](mesures/inkling-perf-2026-12-13.txt) lead 6.
+- Overturn: the reopening condition of `ETAT.md` §6.
+- Checked: 2026-12-13.
+
+**D9.** On greedy answers the public DFlash2 drafter out-drafts Inkling 2 Mini's head and still loses served. At a
+fixed 7 drafts on the L40S it emits 5.26 / 3.60 / 3.10 tokens a pass against the head's 4.30 / 2.58 / 2.25 (reasoning / code / chat), so
+it decodes x1.233 / x1.399 / x1.386 faster than the head at 7 drafts. Served under the auto rule TUNED it reads x0.949
+on reasoning and x1.017 on code in BF16 attention, x0.947 and x0.986 in int8. Two causes, from the per-pass records:
+DFlash2 computes its block in about 6.9 ms a chain whatever the number of drafts verified, where the head under TUNED
+drafts 2.1 to 3.0 ms a chain; and TUNED caps a chain at 5 drafts and stops it early, so DFlash2 keeps 3.77 tokens a
+pass on reasoning instead of 5.26. It stays selectable (`"drafter": "dflash2"` in the local file) and off by default.
+On sampled answers the head's pass grows dearer and DFlash2 reads at or above the head (D15): greedy, DFlash2 is dropped; sampled, it is KEEP
+against the plain server and the default drafter stays the operator's choice.
+- Standing: supported (*measured*, one job, three rounds, ratios formed round by round; the causes *computed* from
+  that job's records, with a cost model that rebuilds the measured tok/s within 1.03 %). Scope: L40S, greedy answers,
+  DFlash2 in BF16 on the candle path, `TUNED` with `copy-gate+head`, two held-out prompts a kind and one edit prompt.
+  DFlash2's draft probabilities were not recorded.
+- Evidence: [inkling-dflash2-card](mesures/inkling-dflash2-card-2026-12-13.txt), the servers table and section WHY
+  (30 of 30 answers equal on four speculative servers; peak 10.79 GiB against the head's 10.42).
+- Overturn: a DFlash2 drafter measured at 3.0 ms a chain or less on the L40S, under a stopping rule that verifies up
+  to 7 drafts, reading x1.10 or more over the head on reasoning and code served. The journal computes x1.104 and
+  x1.141 for that drafter at the best fixed K per kind.
+- Checked: 2026-12-13.
+
+**D10.** The server's verify pass is faster on the wide rows kernels than on the shared ones, which read each expert
+once for every row naming it: x1.087 / x1.085 / x1.090 / x1.055 on reasoning / code / chat / edit, with the same
+answers. The shared kernels were served from fd82b622 (2026-12-12) to this job without an A/B inside the loop. Inside
+the loop the wide form saves 1.93 to 2.08 ms a pass at 2 to 8 rows, and a kernel census puts the whole gap at 1 and 2
+rows in the expert kernels (2.28 against 4.01 ms at 1 row, 3.49 against 5.60 at 2).
+- Standing: supported (*measured*, one job, three rounds, ratios formed round by round; one server an arm). Scope:
+  L40S, int8 attention, `TUNED` with `copy-gate+head`, greedy picks on the host on both arms, two held-out prompts a
+  kind and one edit prompt. Served on branch `debit/inkling-rows-2026-12-13` (`SpecRows::SERVED = Wide`, 0d0220d0).
+- Evidence: [inkling-rows](mesures/inkling-rows-2026-12-13.txt), arms s1 over s0, V(rows) and the census (30 of 30
+  answers equal on both servers; peaks 9.95 and 9.86 GiB).
+- Overturn: a card run with the shared form at or above the wide one on any kind, or a census where the shared
+  experts at 1 or 2 rows read under the wide ones.
+- Checked: 2026-12-13.
+
+**D11.** Picking the greedy tokens on the card makes the speculative server x1.037 / x1.019 / x1.021 / x1.060 faster
+on reasoning / code / chat / edit on the wide rows, with the same answers. One u32 a row is read back in place of a row
+of logits. The edit gains the most; no per-pass record of the edit was taken, so why is not shown.
+- Standing: supported (*measured*, one job, three rounds, ratios formed round by round; one server an arm). Scope:
+  L40S, int8 attention, wide rows, `TUNED` with `copy-gate+head`, greedy answers; a sampled answer reads its rows on
+  the host. Served on branch `debit/inkling-rows-2026-12-13` (`DEVICE_PICK_SERVED = true`, 220b4851). K12 is the
+  bench reading.
+- Evidence: [inkling-rows](mesures/inkling-rows-2026-12-13.txt), arms s2 over s1 (30 of 30 answers equal on both
+  servers; peak 9.86 GiB).
+- Overturn: a card run with any kind under x0.995, or one answer that differs from the plain server's.
+- Checked: 2026-12-13.
+
+**D12.** Pricing a plain step in steady state (`STEADY`: the first step after the prompt, 18.3 to 19.5 ms against
+about 13.3 for a later plain step, taken but not priced) does not make the server faster: s3 over s2 reads x0.986 /
+x1.012 / x0.992 / x1.001 on reasoning / code / chat / edit. In `inkrun` STEADY takes 0 to 23 more plain steps a
+generation, mostly on chat, and they sit where the head's first draft is refused (6 kept of 42 matched positions), so
+the records predict a small gain on code and chat; the chat loss and the size of the reasoning loss are not explained.
+- Standing: refuted (*measured*, one job, three rounds; the per-pass reading *computed* from `inkrun`'s records).
+  Scope: L40S, int8 attention, wide rows, pick on the card, `copy-gate+head`; TUNED's plain steps on these prompts
+  were not recorded. The effect, -1.4 to +1.2 %, is the size of the difference between two servers of one form in
+  two jobs (-0.98 to +1.56 %).
+- Evidence: [inkling-rows](mesures/inkling-rows-2026-12-13.txt), arms s3 over s2 and section WHY P LOST; the default
+  switch 48b24a85 is reverted by 632586fa, and `--spec-rule steady` stays an option.
+- Overturn: the reopening condition of `ETAT.md` §6.
+- Checked: 2026-12-13.
+
+**D13.** Served through `llvq serve`, speculative sampling gives Inkling 2 Mini's sampled answers faster than one step
+a token, with the plain sampler's distribution. With the head, the served drafter, it reads x1.418 / x1.115 / x1.068 /
+x1.866 over the plain sampled server on reasoning / code / chat / edit at T 1.0, and x1.435 / x1.142 / x1.044 / x2.006
+at T 0.7 with top_p 0.9: reasoning at 107.79 tok/s against 76.03. Losslessness is proved on the host, by the engine's
+chi-square and exact-enumeration tests on toy targets; on the card three weak gates pass: 30 of 30 greedy answers
+equal, a two-sample chi-square on 300 five-token texts (1.9 and 0.1 on 2 df against 14.1) that misses a doubled share
+of a 5 % text in 92 % of jobs, and a mean ln p within 3 standard errors.
+- Standing: supported (*measured*, one job, three rounds of other text each, ratios formed round by round). Scope:
+  L40S, int8 attention, wide rows, `TUNED` in its sampled form with `copy-gate+head`, the device pick off by
+  construction, two prompts a kind at 200 tokens and one edit prompt capped at 600, no top_k and no penalties. The
+  head's code KEEP is thin: one round at x1.067, under the rule's x1.10.
+- Evidence: [inkling-sampling](mesures/inkling-sampling-2026-12-13.txt), the servers table, the ratios and the quality
+  gates; peak 9.73 GiB against 9.07 plain.
+- Overturn: a distribution test on the card that fails, at more seeds or prompts; or a card run with code under x1.10
+  or chat under x0.95 at the median.
+- Checked: 2026-12-13.
+
+**D14.** The sampler that sorts only the head of a row draws the same token for a seed as the full sort, and costs
+the card's CPU +0.361 ms a token at T 1.0 and +0.239 at T 0.7 over a greedy step, against 0.493 and 0.207 ms for its
+plain step on the Mac's microbench. The full sort cost 3.06 ms there.
+- Standing: supported (identity proved by the tests named in the host journal; cost *measured* once on the card).
+  Scope: the plain server, int8 attention, the six held-out prompts at 200 tokens; the card figure is sampled minus
+  greedy, so it leaves out the greedy pick's argmax and includes any KV length difference between the two sets.
+- Evidence: [inkling-sampling](mesures/inkling-sampling-2026-12-13.txt) section THE SAMPLER'S COST;
+  [inkling-sampler-host](mesures/inkling-sampler-host-2026-12-13.txt) (identity tests, Mac figures).
+- Overturn: a seed whose token differs from the full sort's, or a card reading of the sampler above 1 ms a token.
+- Checked: 2026-12-13.
+
+**D15.** On sampled answers DFlash2 reads at or above the head, unlike greedy (D9), but is separated from it on one
+cell only: code at T 0.7, 94.32 tok/s [93.34, 98.19] against 88.22 [82.89, 91.44]. Round by round it is above the head
+in all three rounds on reasoning, code and chat at T 0.7 and on code and chat at T 1.0 (x1.05 to x1.13 at the median),
+which three rounds of different text do not separate from chance; reasoning at T 1.0 and the edit cross x1.0. The
+records give a mechanism: its tokens a pass over the head's barely move between greedy and sampled (x1.083 / x1.243 /
+x1.186 against x1.074 / x1.328 / x1.229), while sampling adds 1.68 ms a draft to the head's pass and 0.54 ms to
+DFlash2's, consistent with the head's full-vocabulary q on the host against DFlash2's 16 candidates. DFlash2 costs
+0.47 GiB more at the peak (10.20 against 9.73).
+- Standing: supported (tok/s *measured*, one job; slopes *computed* from 3 greedy and 6 sampled points; no phase of a
+  pass timed). Scope: as D13; the greedy side of the slopes is `inkrun` on one prompt a kind.
+- Evidence: [inkling-sampling](mesures/inkling-sampling-2026-12-13.txt), sections DFLASH2 AGAINST THE HEAD and WHY THE
+  SAMPLED SERVERS SIT BELOW THE GREEDY ONES.
+- Overturn: a card run with more prompts or rounds where DFlash2's range overlaps the head's on code at T 0.7, or a
+  timed pass where the head's host q does not account for its dearer draft.
+- Checked: 2026-12-13.
+
+**D16.** `llvq serve` with no form flag, the int8 attention and the speculative loop by default, decodes Inkling 2
+Mini's greedy answers on the L40S at 130.03 tok/s on reasoning, 92.56 on code, 86.48 on chat and 172.89 on an edit,
+with the plain int8 server's answers, for a peak of 9.95 GiB. Against the BF16 speculative server the int8 form is
+x1.051, x1.080 and x1.103 on reasoning, code and chat and x0.986 [0.984, 0.987] on the edit.
+- Standing: supported (*measured*, one job, three rounds, ratios formed round by round). Scope: L40S, temperature 0,
+  the sealed int4 embedding, the same file set and prompts as D7; the server with no flag logged that form and gave
+  the same 16 answers in its one timed round. int8 is not bit for bit with BF16: 26 of 30 answers differ, KL 0.000780.
+  The form of that job: the shared rows kernels and the greedy pick on the host, before D10 and D11. No later job
+  measured BF16 against int8 attention under the wide rows form.
+- Evidence: [inkling-serve-q8](mesures/inkling-serve-q8-2026-12-13.txt), the `spec-int8` and `default` servers.
+- Overturn: one answer that differs from the plain int8 server's, or a second job outside these round ranges.
+- Checked: 2026-12-13.
+
+**D17.** Every CUDA job that timed `inkrun --spec` decoded a variant of Inkling 2 Mini: without `--embed-tables`,
+`inkrun` reads the checkpoint's BF16 embedding where the server reads the sealed int4 table. The same prompt ids give
+other greedy texts on four of six held-out prompts. This explains the anomaly N10, which left the list on 2026-12-13:
+the server's code ratio x1.202 under `inkrun`'s x1.383 is about two thirds another text (one prompt, mtbench-123,
+whose `inkrun` answer drafts an HTML file) and about a third the server's excess a pass, at most 1.36 ms, not yet
+attributed.
+- Standing: supported (*computed* from the raw files of one job and the tokenizer). Scope: L40S, job
+  6b1df4ff83f78225c4a1f0ab, six held-out prompts; the thirteen affected jobs are listed in the erratum.
+- Evidence: [inkling-n10-server-vs-inkrun](mesures/inkling-n10-server-vs-inkrun-2026-12-13.txt), [erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt).
+- Overturn: an `inkrun` run with `--embed-tables` whose plain tokens differ from the plain server's, or whose code
+  ratio stays at x1.38 on the server's texts.
+- Checked: 2026-12-13.
+
+**D18.** The one decode loop of refactor 2 (`decode::engine::drive`, 24c2c8df) keeps the served greedy answers and
+speed on the L40S: 30 of 30 answers equal to the plain server's, and reasoning / code / chat / edit at 145.73 /
+103.77 / 96.44 / 194.12 tok/s, x1.001 to x1.011 of the published figures. Three jobs of the served greedy form now
+agree within 1.2 % on every kind. On sampled answers the plain server's seeded answers equal the previous job's, 358
+of 358, and the speculative server passes both distribution gates; its speed reading is no verdict, because its long
+answers are not the same text from one job to the next (N11, since explained by D22).
+- Standing: supported (*measured*, one job, three rounds; spread and cross-job equality *computed* from the raw files).
+  Scope: L40S, int8 attention, wide rows, pick on the card, `TUNED` with `copy-gate+head`, the head; greedy at T 0
+  and sampled at T 1.0, top_p 1.0. Not covered: the speed and the per-seed texts of the speculative sampled path, and
+  whether the refactor kept those texts on the card.
+- Evidence: [inkling-refactor2-gate](mesures/inkling-refactor2-gate-2026-12-13.txt), sections IDENTITY, SPEED, THE
+  SERVED GREEDY FIGURES and THE SEEDED ANSWERS ACROSS JOBS.
+- Overturn: one greedy answer that differs from the plain server's on this code, or a greedy kind outside 2 % of the
+  three jobs' range.
+- Checked: 2026-12-13.
+
+**D19.** The commit of a verify pass in one launch (`--fused-commit on`: the 192 ring copies of a pass from one table,
+`kernels/ink_commit.cu`) makes the speculative server x1.043 / x1.031 / x1.042 / x1.027 faster on reasoning / code /
+chat / edit than one launch a ring, with the same answers: reasoning at 150.04 tok/s against 143.91. The gain is about
+twice the prereg's estimate from the card's time a launch, so the host's time to issue the launches counted too.
+- Standing: supported (*measured*, one job, three rounds, ratios formed round by round; one server an arm). Scope:
+  L40S, int8 attention, wide rows, pick on the card, `TUNED` with `copy-gate+head`, greedy answers; two held-out
+  prompts a kind and one edit prompt. The bit identity of the commit is proved on the host
+  (`llvq-cuda/tests/ink_rows_matches_served.rs`) and read on the card by `--rows-ab`'s commit check, 11 of 11.
+- Evidence: [inkling-pass](mesures/inkling-pass-2026-12-13.txt), arms s1 over s0 (30 of 30 answers equal on both
+  servers; peak 9.92 GiB).
+- Overturn: a card run with any kind under x0.995, or one answer that differs from the plain server's.
+- Checked: 2026-12-13.
+
+**D20.** Folding the two pack launches of the wide attention rows into the output projection (`--fold-packs on`, 96
+launches a pass fewer) makes the speculative server faster. Refuted: over the fused commit it reads x0.983 / x0.997 /
+x0.989 / x0.971 on reasoning / code / chat / edit, with the same answers. The prereg named the way to fail: the folded
+projection reads two activation buffers where the packed one read one.
+- Standing: refuted (*measured*, one job, three rounds). Scope: L40S, int8 attention, wide rows, pick on the card,
+  `TUNED`, the fused commit on both arms. The census that would show where the time went is not quoted: the job's
+  cross-check is missing.
+- Evidence: [inkling-pass](mesures/inkling-pass-2026-12-13.txt), arms s2 over s1.
+- Overturn: the reopening condition of `ETAT.md` §6.
+- Checked: 2026-12-13.
+
+**D21.** On the L4 the speculative gain is bounded by the cost of each row a pass verifies, not by the glue. The glue
+is 28.4 % of the drained one-row step (7.50 of 26.40 ms; 31.0 % of the 24.16 ms wall step), against 37.8 % (49.1 %
+of the wall) on the L40S. A row added to a pass from 4 to 8 rows costs 8.69 ms, 0.360 of the L4's own step (experts
+4.42 ms, attention 2.48 ms of drained census), against 0.193 of the L40S's own step. The served server's gain on
+reasoning is x1.496 on the L4 against x1.84 on the L40S.
+- Standing: supported (*measured*, one L4 job, three rounds for the servers and the rows pass; the cost a row and the
+  shares are *computed* from the medians). Scope: L4 (sm 8.9), code 6ce925f3 (per-ring commit), int8 attention, wide
+  rows, pick on the card, `TUNED` with `copy-gate+head`, contexts 500 and 2,000. The L40S's figures are its own job's
+  (6b1e7ed2, code 1284d582); no ratio is formed across the cards.
+- Evidence: [inkling-l4-base](mesures/inkling-l4-base-2026-12-13.txt), `l4-analysis.txt` of its raw directory.
+- Overturn: an L4 job where a row added from 4 to 8 costs under 0.25 of a step, or where the glue is over 40 % of the
+  drained step, on the same code.
+- Checked: 2026-12-13.
+
+**D22.** Under the fixed sampled cost table (`CostTable`, 06627ed8) a seed gives one sampled answer on the card, plain
+and speculative: the same request twice on one server 7 of 7 on each of four servers, 358 of 358 shared answers
+between two starts of the head's-q servers, 314 of 314 against the check arm, and the plain server equal to the
+sampling job's 388 of 388. This explains the anomaly N11: the wall-clock prices of the auto rule set the draft counts,
+so the stream a seed consumed followed timing. The table does not draft worse than the clock's prices: head drafts a
+pass move by -0.13 to +0.09 against the sampling job; tok/s moved x0.791 to x1.081 because the same seed now decodes
+another text.
+- Standing: supported (*measured*, one job; the cross-job reading *computed*, reported and not ruled). Scope: L40S,
+  int8 attention, wide rows, `TUNED` sampled with `copy-gate+head`, the head, T 1.0 and T 0.7 / top_p 0.9.
+- Evidence: [inkling-headq](mesures/inkling-headq-2026-12-13.txt), gate 6 and section THE FIXED COST TABLE AGAINST THE WALL-CLOCK PRICES.
+- Overturn: two answers to one seeded request that differ on one build, or a card run where the table's drafts a
+  pass part from the clock's by more than one draft.
+- Checked: 2026-12-13.
+
+**D23.** The head's q drawn on the card (`--sampled-head-q card`, `hq_draw`) speeds Inkling 2 Mini's speculative
+sampling by x1.107 / x1.090 / x1.067 / x1.083 on reasoning / code / chat / edit at T 1.0 and x1.144 / x1.085 / x1.069
+/ x1.084 at T 0.7, and gives the host's drafts: the same answers on all 395 shared requests and the same pass counts
+on 365 answers, 13,073 head drafts. The card draws by the host's inverse CDF in token order on the same 53-bit
+uniform, on integer weights, so a draft differs only when the uniform falls inside their rounding gap. It removes the
+drafter's row read (draft forward 2.85 -> 1.15 ms a pass on reasoning) and the host's softmax (draft q 2.38 -> 1.50).
+- Standing: supported (*measured*, one job, three rounds, ratios formed round by round on paired texts). Scope: L40S,
+  the head (DFlash2's q stays on the host), as D22. It passes its keep rule only with gate 4 read validly (deviation E2
+  of its prereg); literally the rule read OFF. Not served: the operator decides.
+- Evidence: [inkling-headq](mesures/inkling-headq-2026-12-13.txt), sections RESULT, RATIOS, THE PHASES; the check arm replayed every head draft without a difference.
+- Overturn: a card run under x1.03 on reasoning or x0.99 on a kind, or a seeded answer that differs from the host's
+  q more often than its rounding gap allows.
+- On the L4 (2026-12-14, job 6b1f6890): x1.027 on reasoning at T 1.0, under x1.03, the same text as the host's q on
+  56 of 56 sampled requests ([inkling-sampled2](mesures/inkling-sampled2-2026-12-13.txt)).
+- Checked: 2026-12-14.
+
+**D24.** Deciding the acceptance tests from the card's statistics of the drafted rows (`--sampled-row-p card`,
+`hq_rowstats`) does not make speculative sampling faster: x1.022 / x1.003 / x0.994 / x1.034 over the head's q on
+reasoning / code / chat / edit at T 1.0, though it decides every test on the card at T 1.0 (4,269 accepted, 1,113
+rejected, none straddled) and gives the same tokens as the host, 358 of 358.
+- Standing: refuted, as a speed lever at the prereg's x1.03 (*measured*, one job). Scope: L40S, top_p 1 (at top_p < 1
+  every row is read on the host by design), as D22.
+- Evidence: [inkling-headq](mesures/inkling-headq-2026-12-13.txt), sections RATIOS and THE PHASES. Why: D25.
+- Overturn: a card where reading a row costs more than the device's rows pass leaves to wait for.
+- Checked: 2026-12-13.
+
+**D25.** The "rows read" phase of a sampled pass, 2.69 to 7.62 ms a pass at T 1.0 and up to 11.94 on the edit at T
+0.7, is mostly the wait for the target's rows pass on the device, not the transfer of rows: reading 0.81 to 2.38 fewer
+rows a pass leaves it unchanged (-0.02 to +0.47 ms), and it grows 3.08 ms a row read where a 0.8 MB row takes 0.03 to
+0.16 ms over PCIe. At the same drafts a pass, the sampled pass with both card levers sits 1.56 to 1.71 ms above the
+greedy pass on reasoning, code and chat, which bounds what removing the remaining host work can give at about x1.07 to
+x1.09.
+- Standing: supported (phases *measured* with host timers; the split and the bound *computed*; the greedy line
+  *estimated* from another job's `inkrun`, cross-job). Scope: L40S, as D22.
+- Evidence: [inkling-headq](mesures/inkling-headq-2026-12-13.txt), section THE PHASES; `decode/phases.rs` states that device time lands in the next read back.
+- Overturn: a device-timed pass (events) where the rows' transfer holds more than 1 ms a pass, or a card run of a
+  pass with no row read back that gains more than x1.10 over the head's q on reasoning.
+- Checked: 2026-12-13.
+
+**D26.** The glue's sums in the tree order (`--glue-sums tree`) are not a lever on the L4: the plain step reads
+x1.0173 over the served chain order (rounds x1.0173 / x1.0249 / x1.0169; 23.936 against 24.532 ms), and the glue's
+drained time falls 0.36 ms a step. Router near-ties are common on Inkling 2 Mini: the tree order sends 920 of 14,352
+expert visits to another set of 8 experts, on 203 of 300 positions, at chain margins from 3.87e-07. So any reordering
+of the glue's float sums moves about 6 % of expert choices, and 30 of 34 greedy answers change, while the output
+distribution barely moves (KL mean 0.000308, top-1 296 of 300).
+- Standing: supported (*measured*, one L4 job, three rounds of `--glue-ab`, 300 teacher-forced positions; the share
+  of flips and the glue's time a step *computed*). Scope: L4 (sm 8.9), served plain form with int8 attention, code of
+  branch `noyau/inkling-liaison-2026-12-13`; WikiText window w0. Not covered: the L40S.
+- Evidence: [inkling-liaison](mesures/inkling-liaison-2026-12-13.txt), sections THE PLAIN STEP, THE TWO ORDERS
+  AGAINST EACH OTHER and THE KERNEL CENSUS.
+- Overturn: a tree-order step at x1.10 or more on the L4 on the same code, or a reordering of the glue's sums that
+  flips under 1 % of expert visits on the same 300 positions.
+- Checked: 2026-12-13.
+
+**D27.** The int8 attention read four weight rows a warp (`--attn-quad on`, `kernels/ink_attn_quad.cu`) keeps the
+served answers bit for bit and makes the L4's plain step x1.022 faster [1.016, 1.026], under its prereg's x1.03; the
+speculative server reads x1.000 to x1.029 by kind. Its rows kernels are not where it gains: drained, the quad rows
+products read x1.046 / x1.102 / x1.044 / x0.968 of today's at 1 / 2 / 4 / 8 rows, against the x0.85 / x0.83 / x0.66 /
+x0.40 predicted, and the out projection gains only at 4 and 8 rows (x0.836, x0.608). Served by default on CUDA
+since 2026-12-14, under its bar: it is bit-identical, and the arrival job's served whole a2 ran it.
+- Standing: supported (*measured*, one L4 job, three rounds a server, ratios formed round by round; the kernel ratios
+  *computed* from the job's census, which its own reading printed empty). Scope: L4 (sm 8.9), int8 attention, wide
+  rows, commit per ring, context 500 for the census. Not covered: the L40S; why the wall-clock gain is not in the
+  drained kernel time.
+- Evidence: [inkling-attn-mma](mesures/inkling-attn-mma-2026-12-13.txt), sections IDENTITY, THE SERVERS and THE
+  KERNEL CENSUS; `census-ratios.txt` of its raw directory.
+- Overturn: one answer or logit that differs between the two forms, or an L4 job on the same code where the plain step
+  reads x1.03 or more.
+- Checked: 2026-12-14.
+
+**D28.** Each routed expert decoded once for the slots naming it (`--experts-lead on`, `kernels/moe_lead.cu`) keeps
+the served answers bit for bit and makes the L4's one-row step x1.065 / x1.067 / x1.060 faster (25.4 against 23.9 ms),
+the 8-row pass x1.08 to x1.12, and the speculative server x1.052 / x1.018 / x1.009 / x1.072 on reasoning / code / chat
+/ edit. Most of the step's gain is not the lead: until 2026-12-14 the one-row step ran its experts on the
+`moe_tetra` kernels (gate/up 75.3 us, down 55.4 us a launch), slower than the wide rows' `moe_slots_wide` (63.0,
+43.5); the lever puts the plain step on the wide kernels. Served by default on CUDA since 2026-12-14.
+- Standing: supported (*measured*, one L4 job, two rounds a server, three rounds of `--rows-ab`, ratios formed round
+  by round; a2 ran after a1, so the server ratios are, if anything, understated). Scope: L4 (sm 8.9), int8 attention,
+  wide rows, fused commit, quad attention on in both arms, context 500 for the census. Not covered: the L40S.
+- Evidence: [inkling-l4-arrival](mesures/inkling-l4-arrival-2026-12-14.txt), sections IDENTITY, THE SERVERS and THE
+  EXPERTS LEVER.
+- Overturn: one answer or logit that differs between the two forms, or an L4 job on the same code where the one-row
+  step reads under x1.03.
+- Checked: 2026-12-14.
+
+**D29.** Verify passes of up to 16 rows (`--rows-max 16`) make the L4's speculative server x1.052 and x1.061 faster
+on the two edits, whose copies fill a third of their passes with 9 to 16 rows, and leave reasoning, code and chat
+within 1.3 % of the 8-row bound (x1.013 / x1.001 / x1.006), every answer equal. The first job's x0.990 on code was
+the order of the servers: run second, r16 read x0.990 to x0.993 on the three kinds; run first, x1.001 to x1.013.
+- Standing: supported (*measured*, two L4 jobs in opposite orders, two rounds a server, ratios formed round by round).
+  Scope: L4 (sm 8.9), int8 attention, wide rows, commit per ring, no experts lead, no quad attention. Not covered:
+  the L40S; the served whole of 2026-12-14, whose lead and quad kernels hold 8 rows.
+- Evidence: [inkling-rows16-r2](mesures/inkling-rows16-r2-2026-12-14.txt), sections RESULT and THE SERVERS;
+  [inkling-rows16](mesures/inkling-rows16-2026-12-13.txt) for the first order.
+- Overturn: one answer that differs under 16 rows, or an L4 job where an edit reads under x1.03 in either order.
+- Checked: 2026-12-14.
 
 ## M. Memory
 

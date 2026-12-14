@@ -1076,6 +1076,37 @@ def cmd_oracle(args) -> int:
 BENCH_FLAVORS = ("l40sx1",)
 
 
+def bench_refusal(args) -> str | None:
+    """Why `bench` refuses these arguments, or None: the checks made before
+    anything is billed, shared by a submission and by `bench --check`.
+
+    A card below the kernels' compute capability, a flavor off the whitelist
+    without `--any-flavor`. The timeout is read where its cost is printed.
+    """
+    ok, why = cap_ok(args.flavor)
+    if args.kernels_cap is not None:
+        # The per-family guard `MIN_COMPUTE_CAP` asks for, stated by the
+        # operator per job rather than inferred: the compute capability this
+        # job's kernels target. An `llvq-cuda` binary under
+        # `LLVQ_NVRTC_ARCH=compute_80`, the sm80 image, and an image that is
+        # not ours (vLLM) each have one, and none is this repo's 89.
+        card = FLAVORS.get(args.flavor, {}).get("cap")
+        ok = card is None or card >= args.kernels_cap
+        why = (f"sm_{card} against kernels declared for sm_{args.kernels_cap} "
+               f"(--kernels-cap, not the standard image's sm_{MIN_COMPUTE_CAP})")
+        print(f"compute cap: {why}")
+    if not ok:
+        return f"refused, {args.flavor}: {why}"
+    if args.flavor not in BENCH_FLAVORS and not args.any_flavor:
+        return (
+            f"refused: {args.flavor} is not in {BENCH_FLAVORS}.\n"
+            "  A ratio measured elsewhere is not comparable to the Metal figure;\n"
+            "  see docs/archive/portage-noyau-cuda.md §4.11. Force with --any-flavor,\n"
+            "  and then say so in every published figure."
+        )
+    return None
+
+
 def cmd_bench(args) -> int:
     """Run an arbitrary binary from the image on a rented card.
 
@@ -1094,31 +1125,22 @@ def cmd_bench(args) -> int:
       leaves the rest of the line running and the job finishes COMPLETED with
       no result — which reads as a pass.
     """
-    from huggingface_hub import run_job, Volume
+    refused = bench_refusal(args)
+    if refused:
+        print(refused)
+        return 2
+    if args.check:
+        # A job script's DRY_RUN comes here with the arguments it would submit
+        # (`card_bench` in ops/jobs/lib-card.sh): every refusal above, the
+        # timeout read, nothing imported from the Hub and nothing submitted.
+        mins = _timeout_minutes(args.timeout)
+        usd_h = FLAVORS.get(args.flavor, {}).get("usd_h")
+        worst = f", at worst {usd_h * mins / 60:.2f} $" if usd_h else ""
+        print(f"bench --check: {args.name} on {args.flavor}, timeout {args.timeout}{worst}, "
+              f"bucket {args.bucket or 'none'}, {len(args.cmd)} shell argument(s); nothing submitted")
+        return 0
 
-    ok, why = cap_ok(args.flavor)
-    if args.kernels_cap is not None:
-        # The per-family guard `MIN_COMPUTE_CAP` asks for, stated by the
-        # operator per job rather than inferred: the compute capability this
-        # job's kernels target. An `llvq-cuda` binary under
-        # `LLVQ_NVRTC_ARCH=compute_80`, the sm80 image, and an image that is
-        # not ours (vLLM) each have one, and none is this repo's 89.
-        card = FLAVORS.get(args.flavor, {}).get("cap")
-        ok = card is None or card >= args.kernels_cap
-        why = (f"sm_{card} against kernels declared for sm_{args.kernels_cap} "
-               f"(--kernels-cap, not the standard image's sm_{MIN_COMPUTE_CAP})")
-        print(f"compute cap: {why}")
-    if not ok:
-        print(f"refused, {args.flavor}: {why}")
-        return 2
-    if args.flavor not in BENCH_FLAVORS and not args.any_flavor:
-        print(
-            f"refused: {args.flavor} is not in {BENCH_FLAVORS}.\n"
-            "  A ratio measured elsewhere is not comparable to the Metal figure;\n"
-            "  see docs/archive/portage-noyau-cuda.md §4.11. Force with --any-flavor,\n"
-            "  and then say so in every published figure."
-        )
-        return 2
+    from huggingface_hub import run_job, Volume
 
     # A read-only model volume rather than a download inside the job: the
     # sealed 4B is 1.77 GB and a job is billed by the minute. `hf download`
@@ -1700,6 +1722,9 @@ def main() -> int:
     b.add_argument("--out-mount", default="/out")
     b.add_argument("--name", default="llvq-bench")
     b.add_argument("--namespace", default=None)
+    b.add_argument("--check", action="store_true",
+                   help="validate flavor, compute capability, timeout and arguments as a "
+                        "submission would, print what would be submitted, submit nothing")
     b.set_defaults(fn=cmd_bench)
 
     dq = sub.add_parser("dequant",

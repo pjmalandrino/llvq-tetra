@@ -1,0 +1,18 @@
+{
+ "rows": 6393,
+ "what": "sum min(p, p) - 1 on every target row of the 18 generations, f32 as the replay, and f64 from the same f32 logits",
+ "res": {
+  "0.6": {
+   "f32_max_abs_dev": 5.841255187988281e-06,
+   "f64_max_abs_dev": 2.1471713296250527e-13
+  },
+  "0.8": {
+   "f32_max_abs_dev": 1.6927719116210938e-05,
+   "f64_max_abs_dev": 1.071587263368201e-12
+  },
+  "1.0": {
+   "f32_max_abs_dev": 3.600120544433594e-05,
+   "f64_max_abs_dev": 1.325828336007362e-12
+  }
+ }
+}

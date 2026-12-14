@@ -1,0 +1,134 @@
+INKLING 2 MINI: THE GLUE'S SUMS IN THE TREE ORDER ON THE L4
+2026-12-13. ONE L4 JOB, $0.51. VERDICT DROP.
+
+RESULT
+  The tree order of the glue's float sums (`--glue-sums tree`, `kernels/ink_glue_tree.cu`) makes the plain step of
+  Inkling 2 Mini on one L4 x1.0173 faster than the served chain order (*measured*, `inkrun --glue-ab`, median of the
+  round-by-round ratios; rounds x1.0173 / x1.0249 / x1.0169; step 23.936 ms against 24.532 ms, median of rounds). The
+  keep rule asked x1.10. DROP: `--glue-sums chain` stays the default, and the lever stays selectable.
+  The tree order moves expert choices far more than the prereg said: 920 of 14,352 visits route to another set of 8
+  experts, on 203 of 300 positions, where the prereg predicted 0 to 15 visits. The chain order's margins at those
+  visits start at 3.87e-07 (*measured*). Router near-ties are therefore common on this model: any reordering of the
+  glue's sums, by any kernel, moves about 6 % of expert choices (920 / 14,352 = 6.4 %, *computed*).
+  The output distribution moves little: KL mean 0.000308, top-1 agreement 296 of 300, max |dlogit| 2.2546. But 30 of
+  the 34 answers of the plain servers differ between the two orders, and 30 of 34 of the speculative servers.
+
+THE JOB
+  Job 6b1f38ef83f78225c4a3a639, l4x1. Status COMPLETED, scheduling_secs 967, running_secs 2308 (`inspect_job`, read
+  on the Mac on 2026-12-14; the inspect output is not kept, as it carries the job's environment): 38.5 minutes,
+  $0.51 at 0.80 $/h (*computed*). Estimate: about 36 minutes, $0.48 (prereg).
+  Code: branch `noyau/inkling-liaison-2026-12-13`, head 750e21df at launch (the coordinator's report; the raw files
+  name no commit). The lever is off by default in that code; the job names `--glue-sums` on every server.
+  Prereg: proofs/preregistration-inkling-liaison-2026-12-13.md (stamped). Deviation E1 (ECARTS beside it): a first
+  launch was refused on the Mac before submission, because `ops/run.py bench` takes `l4x1` only with `--any-flavor`;
+  nothing was created or billed. Arms, rules and predictions are unchanged.
+  Clock (clock.txt, UTC): start 00:51:18, servers done 01:22:24, inkrun done 01:26:14.
+  Raw files: inkling-liaison-2026-12-13-brut/ (the job's output directory and job.log). readings.txt and summary.txt
+  are the job's own reading; every figure below is copied from them or from the inkrun files they quote.
+
+CONTROLS
+  oracle on the card: MATCH, max |dhidden| 0 (oracle.txt). Every input at its pin (codes-check.txt is empty). Card:
+  NVIDIA L4, sm 8.9, 23,034 MiB, 0 MiB used before (gpu-before.txt).
+  Every server passed its served-form guard: its options line names its order, and only a tree server logs the tree
+  line (summary.txt, guard-*.txt).
+  Identity within an order: spec-chain against plain-chain 30 of 30 answers equal, spec-tree against plain-tree 30 of
+  30 (identity-chain.txt, identity-tree.txt). So a speculative server under the tree order keeps the tokens of the
+  plain server under the tree order, as the host proof said.
+  `inkrun --glue-ab`: each order's logits repeat its own round 0 in every round; the greedy tokens of round 0 are equal
+  between the orders on its 128 steps (inkrun-glue-ab.txt).
+
+THE PLAIN STEP (inkrun --glue-ab 3, served form, 128 steps; *measured*)
+  round   chain step   tree step   chain issue   tree issue
+  0       24.34 ms     23.92 ms    8.19 ms       8.71 ms
+  1       24.53        23.94       8.39          8.28
+  2       24.54        24.13       8.38          8.52
+  Tree over chain in tok/s, round by round: x1.0173, x1.0249, x1.0169; median x1.0173 [1.0169, 1.0249].
+  Medians of rounds: chain 24.532 ms (40.76 tok/s), tree 23.936 ms (41.78 tok/s) (readings.txt).
+
+THE SERVERS (eval_count / eval_duration summed over a kind's prompts, median of rounds 1 to 3 [range]; *measured*)
+  kind        plain-chain            plain-tree             spec-chain             spec-tree
+  reasoning   40.83 [40.17, 41.19]   40.63 [40.61, 41.04]   60.10 [59.59, 60.59]   61.07 [60.43, 61.64]
+  code        41.12 [40.61, 41.59]   41.15 [40.37, 41.21]   55.20 [54.13, 55.22]   48.96 [48.87, 49.63]
+  chat        41.18 [40.78, 41.60]   41.07 [40.51, 41.36]   45.59 [45.33, 46.01]   47.69 [47.13, 48.07]
+  edit        36.88 [36.48, 37.57]   37.75 [37.19, 38.41]   78.20 [76.87, 78.22]   75.06 [74.98, 75.86]
+  Tree over chain, round by round, median [range]:
+    plain:        reasoning x0.995 [0.986, 1.022], code x0.989 [0.982, 1.015], chat x0.994 [0.984, 1.007],
+                  edit x1.009 [1.005, 1.053]
+    speculative:  reasoning x1.016 [1.014, 1.017], code x0.899 [0.887, 0.903], chat x1.045 [1.034, 1.052],
+                  edit x0.970 [0.960, 0.975]
+  The two orders decode other texts (next section), so the speculative ratios compare other texts and other draft
+  acceptances; they are no reading of the kernels. The plain ratios sit within the 1.5 % two servers of one form
+  differ across jobs.
+  Peaks (nvidia-smi, 250 ms): plain-chain 8.95 GiB, plain-tree 8.92, spec-chain 9.61, spec-tree 9.67; inkrun glue-ab
+  9.13, each census run 8.04.
+
+THE TWO ORDERS AGAINST EACH OTHER
+  Plain-tree against plain-chain: 30 of 34 answers differ (greedy and edit answers, every round). Spec-tree against
+  spec-chain: 30 of 34, the same answers at the same characters. The earliest first difference is character 16 of 862
+  (mtbench-085, second turn); the edit differs from character 413 of 7,103 (readings.txt).
+  Teacher-forced on 300 positions of WikiText window w0, each order on its own cache (*measured*): KL of tree from
+  chain mean 0.000308, median 0.000092, p95 0.001245, max 0.008541; top-1 agreement 296 of 300; max |dlogit| 2.2546.
+  Expert flips: 920 of 14,352 visits route to another set of 8 experts, on 203 positions. The twenty smallest chain
+  margins at the flips run from 3.87e-07 to 3.11e-05.
+
+THE KERNEL CENSUS (drained us a launch, plain step, 32 steps, --kernel-times on; *measured*)
+  kernel            chain     tree      launches
+  glue-gate-apply   20.62     16.99     1,488
+  glue-gate-down    23.42     17.16     1,488
+  glue-gate-norm     8.72      8.70     1,488
+  glue-msg          16.29     17.87       744
+  glue-post-attn    25.30     29.69     1,488
+  glue-post-mlp      9.59      9.59     1,488
+  glue-pre          20.99     21.72       744
+  glue-pre-a        19.76     18.03       744
+  glue-router       15.01     12.77     1,488
+  glue-sel           6.91      7.08     1,488
+  glue-top8         15.80     15.45     1,488
+  Launches are equal under both orders. Summed over the launches of a step, the glue takes 7.16 ms in the chain order
+  and 6.80 ms in the tree order, 0.36 ms less (*computed* from this table). The wall step fell 0.60 ms.
+  Two tree kernels are slower than their chain kernels: post-attn (+4.39 us) and msg (+1.58 us). The prereg reads
+  that as a reason to send those families back to the chain order in any later change.
+  The two census runs report their 32 tokens unequal to the stored reference from token 4, in both orders alike
+  (inkrun-ktimes-*.txt); that reference is not read here.
+
+AGAINST THE PREDICTIONS (prereg, signed before the job)
+  Plain step x1.07 [1.04, 1.10]: read x1.0173, under the range. P(x1.10 or more) = 0.25: it did not happen.
+  Census: post-attn 25.3 -> 11 to 14 us, read 29.69; gate-down 23.6 -> 11 to 14, read 17.16; gate-apply 20.9 -> 11
+  to 13, read 16.99; router 15.3 -> 9 to 11, read 12.77; pre 21.3 -> 11 to 14, read 21.72; pre-a 20.1 -> 11 to 14,
+  read 18.03; msg 16.5 -> 9 to 11, read 17.87. Every family missed its range; the four that gained gained about half
+  of what was predicted. top8, sel, post-mlp and gate-norm within 3 %: held (the largest move is sel, +2.5 %).
+  Plain servers x1.03 to x1.09 a kind: read x0.989 to x1.009, missed.
+  Speculative servers x1.01 to x1.05 a kind: code read x0.899 and edit x0.970, missed (other texts, above).
+  Identity 30 of 30 within each order (P 0.97): held.
+  Between the orders, 0 to 8 of 34 answers differ: read 30 of 34, missed.
+  Quality: KL mean 0.0002 to 0.002, held (0.000308); top-1 295 to 300, held (296); expert flips 0 to 15, missed by a
+  factor of about 60 (920).
+  Memory within 0.05 GiB of the chain twin: plain held (-0.03 GiB); speculative missed by 0.01 (+0.06 GiB).
+
+KEEP RULE (written before the job)
+  Plain step x1.10 or more: x1.0173, fails. No speculative kind under x1.00: code x0.899 and edit x0.970, fails.
+  Identity 30 of 30 in each order and every guard: passes. KL mean at most 0.005 and top-1 at least 290: passes.
+  DROP. `--glue-sums chain` stays the default; nothing is reverted.
+
+WHAT THIS CHANGES
+  The glue's sum order is not a lever on the L4: the dependent chains it shortens are about 0.36 ms of drained time a
+  step, 1.5 % of the step. This agrees with the L4 base (D21): the L4's step is the experts and the attention.
+  The expert flips are a finding of their own. The prereg built its 0 to 15 from the Mac's recorded margins, where 29
+  of 28,800 visits sat under 1e-5; the card's teacher-forced pass flips 6.4 % of its visits. Any change of the glue's
+  float order, in a kernel, a fold or a new card's reduction, must therefore be read as class B with other expert
+  choices, not as a rounding change.
+
+THE CLAIMS THIS JOURNAL TOUCHES (docs/CERVEAU.md, same commit)
+  D26 is added: the tree order of the glue's sums is not a lever on the L4 (x1.0173), and router near-ties make any
+  reordering of the glue's sums move about 6 % of expert choices.
+
+THE ORDER OF THE SERVERS (added 2026-12-14, after the job)
+  On the L4 (capped at 72 W), an arm run later in a job may read about 1 % low: the first rows16 job read that pattern
+  with no cause found in the code, and its rerun swaps the order to settle it (docs/METHODE.md §2). In this job the
+  arms ran one after the other. The tree order's plain step ratio, x1.0173, is not separated from it; the verdict,
+  which rests on the rule's x1.10 and on the router's choices, does not move.
+
+WHAT THIS DOES NOT SAY
+  It says nothing of the L40S, where the glue is a larger share of the step (D21); the lever was not run there.
+  It does not say the tree kernels are as fast as they can be: they were written once and measured once.
+  It does not say which answer of the two orders is better: neither order is the reference.

@@ -1,0 +1,97 @@
+INKLING 2 MINI ON CUDA, PHASE 1 OF THE DECODE STEP ON THE L4: SAME LOGITS, FIVE SMALL GAINS, THREE LOSSES. 2026-12-11
+
+RESULT
+  Every logits file of every arm is identical to the served path's, byte for byte. No arm passes its prereg's rule
+  on the L4, and `all` is not served (*measured*, `inkrun --p1-ab 5`, 32-token prompt, full cache, median of five
+  round medians, round range, ratio = base's step over the arm's, round by round):
+    arm        tok/s                  step ms   ratio over base, per round     predicted ms   held
+    base       36.23 [36.09, 36.31]   27.60     1                              -              -
+    gate1      36.45 [36.43, 36.57]   27.43     1.0081 [1.0031, 1.0101]        0.12           yes (0.17)
+    msghoist   36.52 [36.37, 36.60]   27.38     1.0090 [1.0016, 1.0116]        0.12           yes (0.22)
+    top8       36.60 [36.57, 36.72]   27.32     1.0114 [1.0098, 1.0144]        0.06           yes (0.28)
+    bf16w      36.61 [36.48, 36.63]   27.32     1.0108 [1.0088, 1.0117]        0.15           yes (0.28)
+    bar        36.00 [35.92, 36.05]   27.77     0.9947 [0.9893, 0.9964]        0.35           no, it loses 0.17
+    prefetch   35.99 [35.93, 36.11]   27.78     0.9944 [0.9918, 0.9979]        1.00           no, it loses 0.18
+    rotreg     36.58 [36.44, 36.65]   27.34     1.0096 [1.0091, 1.0110]        0.35           near (0.26)
+    downslot   34.29 [34.12, 34.36]   29.16     0.9463 [0.9441, 0.9494]        0.30           no, it loses 1.56
+    all        35.17 [34.92, 35.34]   28.43     0.9700 [0.9669, 0.9767]        2.2            no, it loses 0.83
+  By the rule (kept at a median of 1.02 or more with every round above 1.00; all served at 1.05) every lever is
+  DROPPED and all is NOT SERVED. Five levers gain alone with every round above 1.00 (gate1, msghoist, top8, bf16w,
+  rotreg), each under 1.02. Their gains sum to 1.21 ms of 27.60 (*computed*). The eight single gains sum to a loss
+  of 0.70 ms against 0.83 measured for all: the levers add up within about 0.15 ms. Five together are therefore
+  expected near 1.046, a figure the per-arm rule cannot see; it gets its own prereg
+  (`proofs/preregistration-inkling-phase1-five-2026-12-11.md`, the set `--p1 five`).
+  My predictions held in sign for the five small latency levers, and underestimated three of them. They failed in
+  sign for the three levers that move bytes or change the shape of a launch: prefetch, downslot and bar.
+
+THE OBJECT
+  The fused stack of `inkling-visite-a-2026-12-11.txt` (`--moe four --glue fused --attn fused+scores --head int4
+  --events off`, tile 64), inputs `inkling2-mini-inputs-2026-11-22` at the same pins. Image built at the prereg's
+  commit (`proofs/preregistration-inkling-phase1-2026-12-11.md`, sha256 3da67fdd, anchored before the run). Oracle
+  first: MATCH. Counted launches a step: 889 for every arm, 867 with msghoist and all (24 `glue_msg` become 2, as
+  predicted). Host issue time 4.66 to 4.92 ms against a step of 27.3 to 29.2: the device holds every arm.
+
+THE RUN
+  job                        flavor   running   cost (*computed*, billed seconds)   what
+  6b1c6bc4cc12545d6562f71f   l4x1     589 s     $0.13                                every arm
+  Estimated 10 to 15 minutes and $0.13 to $0.20. Card spend on Inkling 2 Mini after it: $9.83 of $25 (*computed*,
+  the cost column of `jobs.csv`). Outputs in the bucket `Pier-Jean/jobs-artifacts`,
+  `inkling-phase1-l4x1-2026-12-11/`; the 25,607,424-byte logits files stay there, their sha256 in
+  `-brut/summary.txt`, the reports and `hf jobs inspect` in `-brut/`.
+
+THE GATE (*measured*)
+  32-token prompt, full cache, ab: every arm in every round wrote the logits of round 0 of base; one sha256 for all
+  ten round-0 files (6518fb4b). Bounded cache, 32 tokens: all equals none (6518fb4b). Bounded cache, 2,000 tokens of
+  WikiText-2 window 0: all equals none (ad2e8647). Preflight at 4 tokens: all equals none (c79e38c0). So NVRTC's
+  contractions and the ordering between SMs kept the bits the host replay proved.
+  Memory at the end: 8.902 GB for all against 8.835 for none at 32 tokens, 11.184 against 11.050 at 2,000: the BF16
+  copies of bf16w sit beside the f32 weights, +0.07 GB, as the prereg's object said.
+
+WHY PREFETCH AND DOWNSLOT LOSE (the census of all, `--kernel-times on`, drained; compared with the base census of
+`inkling-cuda-kernels-2026-11-24.txt` on the same card type, so the reading is per kernel, not the sum)
+  kernel                  base, us each   all, us each   ms a step moved
+  attn-dense-products     166.3           158.7          -0.36
+  moe_tetra_gu            73.8            69.5           -0.21
+  moe_rot / moe_rot_p1    21.0            30.4           +0.90 (96 launches)
+  moe_tetra_down / _slot  53.5            86.3           +1.57
+  Prefetch. The products and gate-up kernels read a little faster after the prefetch, 0.57 ms a step together. The
+  rotations that carry the prefetch blocks take 9.4 us longer each, 0.90 ms a step. In one stream the next kernel
+  starts only when every block of the launch has ended, prefetch blocks included, so the DRAM read moves earlier
+  but does not overlap anything: the launch that issues it pays for it. rotreg alone gains 0.26 ms, so the loss in
+  `moe_rot_p1` is the prefetch blocks. Net about +0.3 ms on the census, +0.18 on the plain step. L2 prefetch from
+  extra blocks of the same launch is closed on sm_89 in this form; it needs a second stream or a launch that would
+  otherwise sit idle.
+  Downslot. 86.3 us against 53.5, +1.57 ms a step on the census, +1.56 on the plain step: the whole loss of the arm.
+  Its blocks stage the activations of all eight experts, about 33 KB of shared memory a block of 256 threads
+  (*computed* for an expert width of about 1,030, from 16.2 MB a visit at about 2.15 b/weight), so an sm_89 SM holds
+  3 blocks instead of the 6 the thread limit allows: 174 resident slots on 58 SMs for 288 blocks, two waves where
+  the served kernel (6 KB a block) runs one. 86.3 / 53.5 = 1.61, close to the 1.66 waves. Each warp then walks its
+  8 rows one after the other with 2 load rounds each, about 13 of 32 lanes busy in the second: little memory in
+  flight a warp.
+  Bar. The census of all cannot separate it from prefetch in `glue-pre` and `glue-post-attn`. Not explained here;
+  a guess, not checked: the three per-state arrays of `bar_one_b` add registers or local memory to the visit's
+  largest glue kernels.
+
+WHAT A DOWNSLOT DONE RIGHT WOULD BE (*computed* bytes, *estimated* gains, not built)
+  The L4's usable bandwidth is about 261 GB/s (300 vendor x 0.87, the ratio measured on the L40S). A visit's routed
+  experts read 16.2 MB (*computed*, `audit-cuda` section 2): gate and up 10.8, down 5.4, the three matrices of equal
+  size.
+    kernel                 MB a launch   us each   GB/s   share of 261   byte floor, us
+    attn-dense-products    39.9          158.7     251    96 %           153
+    moe_tetra_gu           10.8          69.5      155    59 %           41
+    moe_tetra_down         5.4           53.5      101    39 %           21
+    moe_tetra_down_slot    5.4           86.3      63     24 %           21
+  The products are bound by bytes. Gate-up and down are bound by latency: they read at 39 to 59 % of what the card
+  can give, with a drained launch floor near 7 us. The served down kernel runs one warp a row and visits the eight
+  experts in series, each with two `__syncthreads` around a shared tile and two dependent load rounds, then a warp
+  sum. A down kernel done right keeps that mapping and that order of sums, so the bits stay, and puts memory in
+  flight: each lane holds eight accumulators and issues the word loads of all eight experts before any dot product,
+  reads the activations (33 KB, hot in L2) through L1 instead of staging them behind block barriers, and keeps the
+  6 KB-or-less shared footprint that allows one wave. Its floor is about 21 us of bytes plus 7 of launch; at 30 to 35
+  us it would save 0.9 to 1.1 ms a step on the L4. Gate-up has the same shape (one warp a row, about 4 load rounds a
+  lane): two rows a warp with independent accumulators would move it toward its 41 us floor, up to about 1 ms more.
+  Together 1 to 2 ms of 27.6, 1.04 to 1.08 (*estimated*), the largest bit-identical lead left in the expert path.
+  It is a new lever, owed its own host replay, mutants and prereg.
+
+WHAT DID NOT RUN
+  The L40S. The prereg named it on the operator's word; none was given for phase 1 as a whole.

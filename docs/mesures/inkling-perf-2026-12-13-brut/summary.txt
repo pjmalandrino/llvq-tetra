@@ -1,0 +1,42 @@
+server plain: loaded in 38.1 s
+server plain: client exit 0 (01:49:22)
+server spec: loaded in 40.0 s
+server spec: client exit 0 (01:52:18)
+server spec: its log names the speculative path
+inkrun held-tuned exit 0 (01:55:46)
+/out/inkling-perf-l40sx1-2026-12-13/inkrun-held-tuned.json: gate PASSES (0 mismatches), arms ['plain', 'auto'], auto {'count_draft': False, 'kmax': 5, 'kmin': 0, 'ledger': 0, 'plain_run': 0, 'prior': 8.0, 'stop_p': 0.800000011920929}, device_pick False: as planned
+inkrun held-pick exit 0 (01:59:11)
+/out/inkling-perf-l40sx1-2026-12-13/inkrun-held-pick.json: gate PASSES (0 mismatches), arms ['plain', 'auto'], auto {'count_draft': False, 'kmax': 5, 'kmin': 0, 'ledger': 0, 'plain_run': 0, 'prior': 8.0, 'stop_p': 0.800000011920929}, device_pick True: as planned
+inkrun held-ledger exit 0 (02:02:37)
+/out/inkling-perf-l40sx1-2026-12-13/inkrun-held-ledger.json: gate PASSES (0 mismatches), arms ['plain', 'auto'], auto {'count_draft': False, 'kmax': 5, 'kmin': 0, 'ledger': 4, 'plain_run': 0, 'prior': 8.0, 'stop_p': 0.800000011920929}, device_pick False: as planned
+inkrun w0-tuned exit 0 (02:06:00)
+/out/inkling-perf-l40sx1-2026-12-13/inkrun-w0-tuned.json: gate PASSES (0 mismatches), arms ['plain', 'auto'], auto {'count_draft': False, 'kmax': 5, 'kmin': 0, 'ledger': 0, 'plain_run': 0, 'prior': 8.0, 'stop_p': 0.800000011920929}, device_pick False: as planned
+inkrun w0-ledger exit 0 (02:09:23)
+/out/inkling-perf-l40sx1-2026-12-13/inkrun-w0-ledger.json: gate PASSES (0 mismatches), arms ['plain', 'auto'], auto {'count_draft': False, 'kmax': 5, 'kmin': 0, 'ledger': 4, 'plain_run': 0, 'prior': 8.0, 'stop_p': 0.800000011920929}, device_pick False: as planned
+== lead 3, the server (measured): tok/s = eval_count / eval_duration summed over a kind's prompts, a round
+   identity: 30 of 30 answers equal (text, reasoning, eval_count, done_reason); different: []
+   chat      plain   71.89 [71.83, 71.97]  speculative   79.01 [78.99, 79.01]  x1.099 [1.098, 1.100]
+   code      plain   71.97 [71.97, 72.01]  speculative   86.53 [86.52, 86.57]  x1.202 [1.201, 1.203]
+   edit      plain   67.03 [66.98, 67.07]  speculative  176.88 [175.92, 176.94]  x2.637 [2.624, 2.642]
+   reasoning plain   71.76 [71.65, 71.77]  speculative  124.52 [124.00, 124.54]  x1.735 [1.731, 1.735]
+   plain: the streamed answer came in 198 chunks of 200 tokens
+   spec: the streamed answer came in 198 chunks of 200 tokens
+   memory used at the peak, server plain: 9.85 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server spec: 10.51 GiB (nvidia-smi, 250 ms)
+   lead 3 rule: KEEP (default stays off; the operator decides the default)
+== leads 6 and 4 (measured): auto over plain, median of 3 timed rounds [range]; plain and auto tok/s
+   held-tuned   chat      plain   72.09  auto   77.55  x1.075 [1.073, 1.077]
+   held-tuned   code      plain   72.44  auto  100.06  x1.383 [1.380, 1.385]
+   held-tuned   reasoning plain   72.09  auto  130.50  x1.809 [1.804, 1.813]
+   held-pick    chat      plain   73.03  auto   78.91  x1.080 [1.079, 1.081]
+   held-pick    code      plain   73.30  auto  102.29  x1.396 [1.390, 1.396]
+   held-pick    reasoning plain   72.99  auto  134.25  x1.839 [1.839, 1.840]
+   held-ledger  chat      plain   72.03  auto   77.41  x1.075 [1.073, 1.077]
+   held-ledger  code      plain   72.24  auto   99.57  x1.378 [1.366, 1.380]
+   held-ledger  reasoning plain   71.97  auto  130.60  x1.811 [1.811, 1.817]
+   w0-tuned     reasoning plain   68.06  auto   65.16  x0.957 [0.956, 0.960]
+   w0-ledger    reasoning plain   67.87  auto   65.06  x0.959 [0.958, 0.960]
+   lead 6: w0 ratio +0.002 with the ledger; held-out reasoning +0.002, code -0.005, chat -0.001
+   lead 6 rule: DROP (TUNED stays)
+   lead 4: tokens of the two runs identical; on over off: reasoning plain x1.012, reasoning auto x1.029, code plain x1.012, code auto x1.022, chat plain x1.013, chat auto x1.018
+   lead 4 rule: KEEP (lever stays off by default; the operator decides)

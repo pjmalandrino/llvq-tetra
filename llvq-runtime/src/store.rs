@@ -87,8 +87,9 @@ impl std::error::Error for BlobBusy {}
 pub struct BlobId {
     len: u64,
     modified: Option<std::time::SystemTime>,
-    /// Device, inode, and status-change time in seconds and nanoseconds,
-    /// where the platform has them.
+    /// Which file the path names now ([`llvq_platform::fs::file_identity`]):
+    /// device, inode and status-change time on Unix; volume, file index and
+    /// change time on Windows.
     node: (u64, u64, i64, i64),
 }
 
@@ -111,16 +112,15 @@ pub const READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60)
 /// checked as it is alone; only the order in which they arrive changes.
 pub const PULL_JOBS: usize = 4;
 
-/// `<user home>/.llvq`, or `LLVQ_HOME`.
+/// `LLVQ_HOME`, else the system's data directory for llvq:
+/// `<user home>/.llvq` on Unix, `%LOCALAPPDATA%\llvq` on Windows
+/// ([`llvq_platform::dirs::data_dir`]).
 pub fn default_home() -> anyhow::Result<PathBuf> {
     if let Ok(h) = std::env::var("LLVQ_HOME") {
         anyhow::ensure!(!h.trim().is_empty(), "LLVQ_HOME is set to the empty string");
         return Ok(PathBuf::from(h));
     }
-    let home = std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .ok_or_else(|| anyhow::anyhow!("no HOME: set LLVQ_HOME"))?;
-    Ok(PathBuf::from(home).join(".llvq"))
+    llvq_platform::dirs::data_dir().map_err(anyhow::Error::msg)
 }
 
 /// Feed a whole file to `h`; the bytes read.
@@ -192,7 +192,14 @@ impl Store {
             })?,
             Err(_) => PULL_JOBS,
         };
-        Ok(Self::at(default_home()?).jobs(jobs))
+        let root = default_home()?;
+        // Windows only: a relative root, a network share, a root whose paths pass MAX_PATH. Nothing on Unix.
+        for note in llvq_platform::paths::store_root_notes(&root.to_string_lossy(), llvq_platform::Os::CURRENT)
+            .map_err(anyhow::Error::msg)?
+        {
+            eprintln!("llvq: {note}");
+        }
+        Ok(Self::at(root).jobs(jobs))
     }
 
     pub fn root(&self) -> &Path {
@@ -205,14 +212,9 @@ impl Store {
 
     /// The file the blob of `sha256` is now, `None` when there is none.
     pub fn blob_id(&self, sha256: &str) -> Option<BlobId> {
-        let m = std::fs::metadata(self.blob_path(sha256)).ok()?;
-        #[cfg(unix)]
-        let node = {
-            use std::os::unix::fs::MetadataExt;
-            (m.dev(), m.ino(), m.ctime(), m.ctime_nsec())
-        };
-        #[cfg(not(unix))]
-        let node = (0, 0, 0, 0);
+        let path = self.blob_path(sha256);
+        let m = std::fs::metadata(&path).ok()?;
+        let node = llvq_platform::fs::file_identity(&path, &m);
         Some(BlobId { len: m.len(), modified: m.modified().ok(), node })
     }
 

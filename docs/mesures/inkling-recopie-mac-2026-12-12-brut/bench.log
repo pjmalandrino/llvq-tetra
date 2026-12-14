@@ -1,0 +1,228 @@
+round 0 edit edit-py-rename k0: 512 tokens, 32.9 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 edit edit-py-rename k1000: 512 tokens, 33.9 tok/s, 183 passes, accepted 331/366, copy passes 0 accepted 0/0, draft 2.51 s, parts [0.00, 0.00, 0.00], same true
+round 0 edit edit-py-rename k1001: 512 tokens, 36.4 tok/s, 255 passes, accepted 256/329, copy passes 154 accepted 256/329, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 edit edit-py-rename k1002: 512 tokens, 34.7 tok/s, 228 passes, accepted 284/344, copy passes 160 accepted 234/276, draft 0.68 s, parts [0.00, 0.00, 0.00], same true
+round 0 edit edit-rs-rename k0: 512 tokens, 32.4 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 edit edit-rs-rename k1000: 512 tokens, 29.7 tok/s, 277 passes, accepted 234/277, copy passes 0 accepted 0/0, draft 2.79 s, parts [0.00, 0.00, 0.00], same true
+round 0 edit edit-rs-rename k1001: 512 tokens, 32.3 tok/s, 450 passes, accepted 61/122, copy passes 45 accepted 61/122, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 edit edit-rs-rename k1002: 512 tokens, 31.2 tok/s, 309 passes, accepted 202/254, copy passes 89 accepted 62/94, draft 1.52 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-py-ini k0: 512 tokens, 34.1 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-py-ini k1000: 512 tokens, 32.1 tok/s, 308 passes, accepted 203/243, copy passes 0 accepted 0/0, draft 1.98 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-py-ini k1001: 512 tokens, 34.3 tok/s, 476 passes, accepted 35/72, copy passes 31 accepted 35/72, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-py-ini k1002: 512 tokens, 29.9 tok/s, 312 passes, accepted 199/254, copy passes 31 accepted 26/39, draft 1.79 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-rs-lru k0: 512 tokens, 31.1 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-rs-lru k1000: 512 tokens, 27.4 tok/s, 387 passes, accepted 124/145, copy passes 0 accepted 0/0, draft 1.84 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-rs-lru k1001: 512 tokens, 25.3 tok/s, 510 passes, accepted 1/3, copy passes 2 accepted 1/3, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 code code-rs-lru k1002: 512 tokens, 30.8 tok/s, 382 passes, accepted 129/163, copy passes 20 accepted 9/20, draft 1.47 s, parts [0.00, 0.00, 0.00], same true
+round 0 math math-train k0: 512 tokens, 21.0 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 math math-train k1000: 512 tokens, 17.7 tok/s, 280 passes, accepted 231/297, copy passes 0 accepted 0/0, draft 3.02 s, parts [0.00, 0.00, 0.00], same true
+round 0 math math-train k1001: 512 tokens, 14.0 tok/s, 510 passes, accepted 1/3, copy passes 2 accepted 1/3, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 math math-train k1002: 512 tokens, 15.0 tok/s, 428 passes, accepted 83/96, copy passes 2 accepted 3/4, draft 3.54 s, parts [0.00, 0.00, 0.00], same true
+round 0 math math-garden k0: 512 tokens, 26.9 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 math math-garden k1000: 512 tokens, 19.7 tok/s, 353 passes, accepted 158/185, copy passes 0 accepted 0/0, draft 2.53 s, parts [0.00, 0.00, 0.00], same true
+round 0 math math-garden k1001: 512 tokens, 21.9 tok/s, 509 passes, accepted 2/7, copy passes 6 accepted 2/7, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 math math-garden k1002: 512 tokens, 24.7 tok/s, 301 passes, accepted 213/269, copy passes 3 accepted 3/5, draft 2.18 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-backup k0: 512 tokens, 30.4 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-backup k1000: 512 tokens, 28.8 tok/s, 441 passes, accepted 70/91, copy passes 0 accepted 0/0, draft 1.37 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-backup k1001: 512 tokens, 28.3 tok/s, 510 passes, accepted 1/3, copy passes 2 accepted 1/3, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-backup k1002: 512 tokens, 27.4 tok/s, 491 passes, accepted 20/34, copy passes 6 accepted 4/6, draft 1.19 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-velo-fr k0: 512 tokens, 31.7 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-velo-fr k1000: 512 tokens, 29.8 tok/s, 468 passes, accepted 43/64, copy passes 0 accepted 0/0, draft 1.14 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-velo-fr k1001: 512 tokens, 32.3 tok/s, 511 passes, accepted 0/1, copy passes 1 accepted 0/1, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 0 chat chat-velo-fr k1002: 512 tokens, 29.1 tok/s, 479 passes, accepted 32/50, copy passes 2 accepted 0/2, draft 1.12 s, parts [0.00, 0.00, 0.00], same true
+round 1 edit edit-py-rename k0: 512 tokens, 27.0 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 edit edit-py-rename k1000: 512 tokens, 28.1 tok/s, 187 passes, accepted 327/358, copy passes 0 accepted 0/0, draft 2.95 s, parts [0.00, 0.00, 0.00], same true
+round 1 edit edit-py-rename k1001: 512 tokens, 28.0 tok/s, 418 passes, accepted 93/164, copy passes 44 accepted 93/164, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 edit edit-py-rename k1002: 512 tokens, 31.3 tok/s, 219 passes, accepted 293/346, copy passes 151 accepted 243/278, draft 0.75 s, parts [0.00, 0.00, 0.00], same true
+round 1 edit edit-rs-rename k0: 512 tokens, 28.0 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 edit edit-rs-rename k1000: 512 tokens, 25.8 tok/s, 310 passes, accepted 201/230, copy passes 0 accepted 0/0, draft 3.08 s, parts [0.00, 0.00, 0.00], same true
+round 1 edit edit-rs-rename k1001: 512 tokens, 28.1 tok/s, 465 passes, accepted 46/91, copy passes 24 accepted 46/91, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 edit edit-rs-rename k1002: 512 tokens, 25.8 tok/s, 305 passes, accepted 206/262, copy passes 90 accepted 61/96, draft 1.91 s, parts [0.00, 0.00, 0.00], same true
+round 1 code code-py-ini k0: 512 tokens, 31.1 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 code code-py-ini k1000: 512 tokens, 28.8 tok/s, 315 passes, accepted 196/239, copy passes 0 accepted 0/0, draft 2.22 s, parts [0.00, 0.00, 0.00], same true
+round 1 code code-py-ini k1001: 512 tokens, 29.1 tok/s, 491 passes, accepted 20/37, copy passes 24 accepted 20/37, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 code code-py-ini k1002: 512 tokens, 29.3 tok/s, 306 passes, accepted 205/262, copy passes 35 accepted 31/45, draft 1.79 s, parts [0.00, 0.00, 0.00], same true
+round 1 code code-rs-lru k0: 512 tokens, 28.9 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 code code-rs-lru k1000: 512 tokens, 27.3 tok/s, 402 passes, accepted 109/133, copy passes 0 accepted 0/0, draft 1.88 s, parts [0.00, 0.00, 0.00], same true
+round 1 code code-rs-lru k1001: 512 tokens, 29.3 tok/s, 511 passes, accepted 0/1, copy passes 1 accepted 0/1, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 code code-rs-lru k1002: 512 tokens, 26.7 tok/s, 384 passes, accepted 127/161, copy passes 20 accepted 9/20, draft 1.80 s, parts [0.00, 0.00, 0.00], same true
+round 1 math math-train k0: 512 tokens, 26.7 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 math math-train k1000: 512 tokens, 27.1 tok/s, 311 passes, accepted 200/254, copy passes 0 accepted 0/0, draft 2.01 s, parts [0.00, 0.00, 0.00], same true
+round 1 math math-train k1001: 512 tokens, 27.2 tok/s, 506 passes, accepted 5/12, copy passes 7 accepted 5/12, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 math math-train k1002: 512 tokens, 25.0 tok/s, 308 passes, accepted 203/259, copy passes 9 accepted 6/11, draft 2.86 s, parts [0.00, 0.00, 0.00], same true
+round 1 math math-garden k0: 512 tokens, 28.8 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 math math-garden k1000: 512 tokens, 27.5 tok/s, 301 passes, accepted 213/248, copy passes 0 accepted 0/0, draft 2.04 s, parts [0.00, 0.00, 0.00], same true
+round 1 math math-garden k1001: 512 tokens, 28.2 tok/s, 506 passes, accepted 5/8, copy passes 4 accepted 5/8, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 math math-garden k1002: 512 tokens, 27.2 tok/s, 311 passes, accepted 203/244, copy passes 10 accepted 5/13, draft 1.95 s, parts [0.00, 0.00, 0.00], same true
+round 1 chat chat-backup k0: 512 tokens, 27.8 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 chat chat-backup k1000: 512 tokens, 25.8 tok/s, 478 passes, accepted 33/52, copy passes 0 accepted 0/0, draft 1.47 s, parts [0.00, 0.00, 0.00], same true
+round 1 chat chat-backup k1001: 512 tokens, 28.0 tok/s, 510 passes, accepted 1/3, copy passes 2 accepted 1/3, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 chat chat-backup k1002: 512 tokens, 25.9 tok/s, 452 passes, accepted 59/79, copy passes 6 accepted 4/6, draft 1.56 s, parts [0.00, 0.00, 0.00], same true
+round 1 chat chat-velo-fr k0: 512 tokens, 28.2 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 chat chat-velo-fr k1000: 512 tokens, 26.5 tok/s, 479 passes, accepted 32/45, copy passes 0 accepted 0/0, draft 1.29 s, parts [0.00, 0.00, 0.00], same true
+round 1 chat chat-velo-fr k1001: 512 tokens, 28.4 tok/s, 510 passes, accepted 1/3, copy passes 2 accepted 1/3, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 1 chat chat-velo-fr k1002: 512 tokens, 26.4 tok/s, 478 passes, accepted 33/50, copy passes 2 accepted 0/3, draft 1.27 s, parts [0.00, 0.00, 0.00], same true
+round 2 edit edit-py-rename k0: 512 tokens, 23.8 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 edit edit-py-rename k1000: 512 tokens, 20.4 tok/s, 210 passes, accepted 304/336, copy passes 0 accepted 0/0, draft 6.99 s, parts [0.00, 0.00, 0.00], same true
+round 2 edit edit-py-rename k1001: 512 tokens, 27.8 tok/s, 234 passes, accepted 278/354, copy passes 115 accepted 278/354, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 edit edit-py-rename k1002: 512 tokens, 25.7 tok/s, 227 passes, accepted 285/325, copy passes 158 accepted 242/270, draft 1.21 s, parts [0.00, 0.00, 0.00], same true
+round 2 edit edit-rs-rename k0: 512 tokens, 22.8 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 edit edit-rs-rename k1000: 512 tokens, 19.4 tok/s, 258 passes, accepted 253/296, copy passes 0 accepted 0/0, draft 6.83 s, parts [0.00, 0.00, 0.00], same true
+round 2 edit edit-rs-rename k1001: 512 tokens, 22.8 tok/s, 443 passes, accepted 68/120, copy passes 74 accepted 68/120, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 edit edit-rs-rename k1002: 512 tokens, 20.9 tok/s, 308 passes, accepted 203/260, copy passes 101 accepted 73/110, draft 3.37 s, parts [0.00, 0.00, 0.00], same true
+round 2 code code-py-ini k0: 512 tokens, 25.3 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 code code-py-ini k1000: 512 tokens, 22.3 tok/s, 311 passes, accepted 200/242, copy passes 0 accepted 0/0, draft 4.66 s, parts [0.00, 0.00, 0.00], same true
+round 2 code code-py-ini k1001: 512 tokens, 23.0 tok/s, 437 passes, accepted 74/163, copy passes 52 accepted 74/163, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 code code-py-ini k1002: 512 tokens, 22.9 tok/s, 333 passes, accepted 178/238, copy passes 61 accepted 42/71, draft 2.93 s, parts [0.00, 0.00, 0.00], same true
+round 2 code code-rs-lru k0: 512 tokens, 21.1 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 code code-rs-lru k1000: 512 tokens, 23.5 tok/s, 375 passes, accepted 136/160, copy passes 0 accepted 0/0, draft 3.04 s, parts [0.00, 0.00, 0.00], same true
+round 2 code code-rs-lru k1001: 512 tokens, 23.1 tok/s, 501 passes, accepted 10/17, copy passes 14 accepted 10/17, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 code code-rs-lru k1002: 512 tokens, 21.5 tok/s, 361 passes, accepted 150/206, copy passes 39 accepted 20/39, draft 3.11 s, parts [0.00, 0.00, 0.00], same true
+round 2 math math-train k0: 512 tokens, 22.0 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 math math-train k1000: 512 tokens, 20.5 tok/s, 296 passes, accepted 215/282, copy passes 0 accepted 0/0, draft 3.95 s, parts [0.00, 0.00, 0.00], same true
+round 2 math math-train k1001: 512 tokens, 21.4 tok/s, 510 passes, accepted 1/2, copy passes 2 accepted 1/2, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 math math-train k1002: 512 tokens, 20.2 tok/s, 292 passes, accepted 219/290, copy passes 17 accepted 16/31, draft 4.52 s, parts [0.00, 0.00, 0.00], same true
+round 2 math math-garden k0: 512 tokens, 21.6 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 math math-garden k1000: 512 tokens, 20.6 tok/s, 293 passes, accepted 221/274, copy passes 0 accepted 0/0, draft 3.79 s, parts [0.00, 0.00, 0.00], same true
+round 2 math math-garden k1001: 512 tokens, 21.7 tok/s, 509 passes, accepted 2/3, copy passes 2 accepted 2/3, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 math math-garden k1002: 512 tokens, 20.9 tok/s, 278 passes, accepted 236/303, copy passes 14 accepted 12/22, draft 4.11 s, parts [0.00, 0.00, 0.00], same true
+round 2 chat chat-backup k0: 512 tokens, 20.8 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 chat chat-backup k1000: 512 tokens, 18.5 tok/s, 431 passes, accepted 80/112, copy passes 0 accepted 0/0, draft 3.61 s, parts [0.00, 0.00, 0.00], same true
+round 2 chat chat-backup k1001: 512 tokens, 20.7 tok/s, 511 passes, accepted 0/1, copy passes 1 accepted 0/1, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 chat chat-backup k1002: 512 tokens, 18.9 tok/s, 411 passes, accepted 100/142, copy passes 9 accepted 4/11, draft 3.96 s, parts [0.00, 0.00, 0.00], same true
+round 2 chat chat-velo-fr k0: 512 tokens, 23.6 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 chat chat-velo-fr k1000: 512 tokens, 19.2 tok/s, 459 passes, accepted 52/75, copy passes 0 accepted 0/0, draft 3.30 s, parts [0.00, 0.00, 0.00], same true
+round 2 chat chat-velo-fr k1001: 512 tokens, 21.7 tok/s, 510 passes, accepted 1/3, copy passes 2 accepted 1/3, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 2 chat chat-velo-fr k1002: 512 tokens, 20.2 tok/s, 467 passes, accepted 44/67, copy passes 2 accepted 0/3, draft 2.48 s, parts [0.00, 0.00, 0.00], same true
+round 3 edit edit-py-rename k0: 512 tokens, 23.6 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 edit edit-py-rename k1000: 512 tokens, 22.2 tok/s, 186 passes, accepted 328/364, copy passes 0 accepted 0/0, draft 3.80 s, parts [0.00, 0.00, 0.00], same true
+round 3 edit edit-py-rename k1001: 512 tokens, 23.8 tok/s, 439 passes, accepted 72/112, copy passes 37 accepted 72/112, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 edit edit-py-rename k1002: 512 tokens, 22.3 tok/s, 216 passes, accepted 295/345, copy passes 104 accepted 87/115, draft 2.20 s, parts [0.00, 0.00, 0.00], same true
+round 3 edit edit-rs-rename k0: 512 tokens, 24.1 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 edit edit-rs-rename k1000: 512 tokens, 21.9 tok/s, 292 passes, accepted 219/252, copy passes 0 accepted 0/0, draft 3.69 s, parts [0.00, 0.00, 0.00], same true
+round 3 edit edit-rs-rename k1001: 512 tokens, 23.5 tok/s, 434 passes, accepted 77/141, copy passes 37 accepted 77/141, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 edit edit-rs-rename k1002: 512 tokens, 19.5 tok/s, 304 passes, accepted 207/264, copy passes 99 accepted 70/111, draft 3.83 s, parts [0.00, 0.00, 0.00], same true
+round 3 code code-py-ini k0: 512 tokens, 27.3 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 code code-py-ini k1000: 512 tokens, 24.2 tok/s, 339 passes, accepted 173/208, copy passes 0 accepted 0/0, draft 2.61 s, parts [0.00, 0.00, 0.00], same true
+round 3 code code-py-ini k1001: 512 tokens, 26.7 tok/s, 474 passes, accepted 37/65, copy passes 21 accepted 37/65, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 code code-py-ini k1002: 512 tokens, 25.3 tok/s, 324 passes, accepted 187/234, copy passes 31 accepted 26/40, draft 2.09 s, parts [0.00, 0.00, 0.00], same true
+round 3 code code-rs-lru k0: 512 tokens, 26.3 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 code code-rs-lru k1000: 512 tokens, 25.0 tok/s, 390 passes, accepted 121/137, copy passes 0 accepted 0/0, draft 2.19 s, parts [0.00, 0.00, 0.00], same true
+round 3 code code-rs-lru k1001: 512 tokens, 27.4 tok/s, 509 passes, accepted 2/3, copy passes 2 accepted 2/3, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 code code-rs-lru k1002: 512 tokens, 25.5 tok/s, 388 passes, accepted 123/160, copy passes 19 accepted 9/19, draft 1.84 s, parts [0.00, 0.00, 0.00], same true
+round 3 math math-train k0: 512 tokens, 27.3 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 math math-train k1000: 512 tokens, 25.4 tok/s, 341 passes, accepted 170/219, copy passes 0 accepted 0/0, draft 2.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 math math-train k1001: 512 tokens, 25.8 tok/s, 508 passes, accepted 3/7, copy passes 7 accepted 3/7, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 math math-train k1002: 512 tokens, 25.0 tok/s, 334 passes, accepted 177/234, copy passes 8 accepted 6/11, draft 2.08 s, parts [0.00, 0.00, 0.00], same true
+round 3 math math-garden k0: 512 tokens, 25.5 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 math math-garden k1000: 512 tokens, 24.3 tok/s, 299 passes, accepted 215/263, copy passes 0 accepted 0/0, draft 3.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 math math-garden k1001: 512 tokens, 25.4 tok/s, 503 passes, accepted 8/20, copy passes 13 accepted 8/20, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 math math-garden k1002: 512 tokens, 24.3 tok/s, 283 passes, accepted 229/296, copy passes 8 accepted 4/15, draft 2.58 s, parts [0.00, 0.00, 0.00], same true
+round 3 chat chat-backup k0: 512 tokens, 25.8 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 chat chat-backup k1000: 512 tokens, 24.5 tok/s, 465 passes, accepted 46/67, copy passes 0 accepted 0/0, draft 1.55 s, parts [0.00, 0.00, 0.00], same true
+round 3 chat chat-backup k1001: 512 tokens, 26.4 tok/s, 510 passes, accepted 1/3, copy passes 2 accepted 1/3, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 chat chat-backup k1002: 512 tokens, 24.0 tok/s, 476 passes, accepted 35/54, copy passes 6 accepted 4/6, draft 1.55 s, parts [0.00, 0.00, 0.00], same true
+round 3 chat chat-velo-fr k0: 512 tokens, 26.1 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 chat chat-velo-fr k1000: 512 tokens, 23.1 tok/s, 475 passes, accepted 36/56, copy passes 0 accepted 0/0, draft 1.60 s, parts [0.00, 0.00, 0.00], same true
+round 3 chat chat-velo-fr k1001: 512 tokens, 25.7 tok/s, 507 passes, accepted 4/6, copy passes 3 accepted 4/6, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 3 chat chat-velo-fr k1002: 512 tokens, 23.9 tok/s, 475 passes, accepted 36/50, copy passes 1 accepted 0/2, draft 1.48 s, parts [0.00, 0.00, 0.00], same true
+round 4 edit edit-py-rename k0: 512 tokens, 20.2 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 edit edit-py-rename k1000: 512 tokens, 21.1 tok/s, 205 passes, accepted 306/343, copy passes 0 accepted 0/0, draft 4.01 s, parts [0.00, 0.00, 0.00], same true
+round 4 edit edit-py-rename k1001: 512 tokens, 26.1 tok/s, 241 passes, accepted 270/348, copy passes 82 accepted 270/348, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 edit edit-py-rename k1002: 512 tokens, 23.6 tok/s, 227 passes, accepted 290/343, copy passes 104 accepted 83/108, draft 2.03 s, parts [0.00, 0.00, 0.00], same true
+round 4 edit edit-rs-rename k0: 512 tokens, 24.8 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 edit edit-rs-rename k1000: 512 tokens, 22.4 tok/s, 288 passes, accepted 223/253, copy passes 0 accepted 0/0, draft 3.71 s, parts [0.00, 0.00, 0.00], same true
+round 4 edit edit-rs-rename k1001: 512 tokens, 23.4 tok/s, 443 passes, accepted 68/139, copy passes 42 accepted 68/139, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 edit edit-rs-rename k1002: 512 tokens, 23.6 tok/s, 327 passes, accepted 184/228, copy passes 85 accepted 59/86, draft 1.91 s, parts [0.00, 0.00, 0.00], same true
+round 4 code code-py-ini k0: 512 tokens, 28.4 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 code code-py-ini k1000: 512 tokens, 27.9 tok/s, 321 passes, accepted 190/221, copy passes 0 accepted 0/0, draft 2.26 s, parts [0.00, 0.00, 0.00], same true
+round 4 code code-py-ini k1001: 512 tokens, 27.0 tok/s, 493 passes, accepted 18/38, copy passes 13 accepted 18/38, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 code code-py-ini k1002: 512 tokens, 25.9 tok/s, 348 passes, accepted 163/200, copy passes 33 accepted 28/43, draft 1.94 s, parts [0.00, 0.00, 0.00], same true
+round 4 code code-rs-lru k0: 512 tokens, 29.2 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 code code-rs-lru k1000: 512 tokens, 25.4 tok/s, 406 passes, accepted 105/125, copy passes 0 accepted 0/0, draft 1.90 s, parts [0.00, 0.00, 0.00], same true
+round 4 code code-rs-lru k1001: 512 tokens, 27.6 tok/s, 511 passes, accepted 0/1, copy passes 1 accepted 0/1, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 code code-rs-lru k1002: 512 tokens, 27.9 tok/s, 381 passes, accepted 130/162, copy passes 20 accepted 9/20, draft 1.67 s, parts [0.00, 0.00, 0.00], same true
+round 4 math math-train k0: 512 tokens, 27.5 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 math math-train k1000: 512 tokens, 23.3 tok/s, 372 passes, accepted 139/177, copy passes 0 accepted 0/0, draft 2.07 s, parts [0.00, 0.00, 0.00], same true
+round 4 math math-train k1001: 512 tokens, 26.3 tok/s, 511 passes, accepted 0/1, copy passes 1 accepted 0/1, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 math math-train k1002: 512 tokens, 25.2 tok/s, 292 passes, accepted 219/282, copy passes 4 accepted 3/6, draft 2.21 s, parts [0.00, 0.00, 0.00], same true
+round 4 math math-garden k0: 512 tokens, 21.0 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 math math-garden k1000: 512 tokens, 23.6 tok/s, 307 passes, accepted 205/253, copy passes 0 accepted 0/0, draft 2.24 s, parts [0.00, 0.00, 0.00], same true
+round 4 math math-garden k1001: 512 tokens, 22.8 tok/s, 506 passes, accepted 5/12, copy passes 6 accepted 5/12, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 math math-garden k1002: 512 tokens, 20.8 tok/s, 322 passes, accepted 189/230, copy passes 3 accepted 3/6, draft 2.45 s, parts [0.00, 0.00, 0.00], same true
+round 4 chat chat-backup k0: 512 tokens, 23.3 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 chat chat-backup k1000: 512 tokens, 21.8 tok/s, 487 passes, accepted 24/35, copy passes 0 accepted 0/0, draft 1.71 s, parts [0.00, 0.00, 0.00], same true
+round 4 chat chat-backup k1001: 512 tokens, 22.1 tok/s, 502 passes, accepted 9/15, copy passes 10 accepted 9/15, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 chat chat-backup k1002: 512 tokens, 21.0 tok/s, 462 passes, accepted 49/73, copy passes 13 accepted 7/13, draft 1.78 s, parts [0.00, 0.00, 0.00], same true
+round 4 chat chat-velo-fr k0: 512 tokens, 25.3 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 chat chat-velo-fr k1000: 512 tokens, 23.2 tok/s, 471 passes, accepted 40/51, copy passes 0 accepted 0/0, draft 1.67 s, parts [0.00, 0.00, 0.00], same true
+round 4 chat chat-velo-fr k1001: 512 tokens, 25.8 tok/s, 510 passes, accepted 1/3, copy passes 2 accepted 1/3, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 4 chat chat-velo-fr k1002: 512 tokens, 23.4 tok/s, 478 passes, accepted 33/51, copy passes 2 accepted 0/3, draft 1.46 s, parts [0.00, 0.00, 0.00], same true
+round 5 edit edit-py-rename k0: 512 tokens, 23.8 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 edit edit-py-rename k1000: 512 tokens, 23.3 tok/s, 180 passes, accepted 334/366, copy passes 0 accepted 0/0, draft 3.66 s, parts [0.00, 0.00, 0.00], same true
+round 5 edit edit-py-rename k1001: 512 tokens, 25.6 tok/s, 279 passes, accepted 233/289, copy passes 121 accepted 233/289, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 edit edit-py-rename k1002: 512 tokens, 22.9 tok/s, 229 passes, accepted 282/340, copy passes 95 accepted 89/117, draft 2.06 s, parts [0.00, 0.00, 0.00], same true
+round 5 edit edit-rs-rename k0: 512 tokens, 25.7 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 edit edit-rs-rename k1000: 512 tokens, 23.7 tok/s, 308 passes, accepted 203/233, copy passes 0 accepted 0/0, draft 3.34 s, parts [0.00, 0.00, 0.00], same true
+round 5 edit edit-rs-rename k1001: 512 tokens, 24.6 tok/s, 475 passes, accepted 36/79, copy passes 15 accepted 36/79, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 edit edit-rs-rename k1002: 512 tokens, 23.7 tok/s, 326 passes, accepted 185/232, copy passes 85 accepted 59/86, draft 2.02 s, parts [0.00, 0.00, 0.00], same true
+round 5 code code-py-ini k0: 512 tokens, 27.9 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 code code-py-ini k1000: 512 tokens, 25.1 tok/s, 299 passes, accepted 214/263, copy passes 0 accepted 0/0, draft 2.62 s, parts [0.00, 0.00, 0.00], same true
+round 5 code code-py-ini k1001: 512 tokens, 27.9 tok/s, 478 passes, accepted 33/56, copy passes 24 accepted 33/56, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 code code-py-ini k1002: 512 tokens, 25.3 tok/s, 344 passes, accepted 170/231, copy passes 36 accepted 30/50, draft 1.89 s, parts [0.00, 0.00, 0.00], same true
+round 5 code code-rs-lru k0: 512 tokens, 27.1 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 code code-rs-lru k1000: 512 tokens, 24.4 tok/s, 381 passes, accepted 130/157, copy passes 0 accepted 0/0, draft 2.11 s, parts [0.00, 0.00, 0.00], same true
+round 5 code code-rs-lru k1001: 512 tokens, 26.4 tok/s, 509 passes, accepted 2/3, copy passes 2 accepted 2/3, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 code code-rs-lru k1002: 512 tokens, 25.2 tok/s, 404 passes, accepted 107/150, copy passes 20 accepted 9/20, draft 1.75 s, parts [0.00, 0.00, 0.00], same true
+round 5 math math-train k0: 512 tokens, 25.6 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 math math-train k1000: 512 tokens, 26.5 tok/s, 304 passes, accepted 207/272, copy passes 0 accepted 0/0, draft 2.04 s, parts [0.00, 0.00, 0.00], same true
+round 5 math math-train k1001: 512 tokens, 28.2 tok/s, 511 passes, accepted 0/1, copy passes 1 accepted 0/1, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 math math-train k1002: 512 tokens, 25.7 tok/s, 312 passes, accepted 199/257, copy passes 9 accepted 7/11, draft 2.02 s, parts [0.00, 0.00, 0.00], same true
+round 5 math math-garden k0: 512 tokens, 23.8 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 math math-garden k1000: 512 tokens, 22.1 tok/s, 319 passes, accepted 197/255, copy passes 0 accepted 0/0, draft 2.30 s, parts [0.00, 0.00, 0.00], same true
+round 5 math math-garden k1001: 512 tokens, 26.4 tok/s, 511 passes, accepted 0/1, copy passes 1 accepted 0/1, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 math math-garden k1002: 512 tokens, 22.2 tok/s, 285 passes, accepted 228/312, copy passes 6 accepted 4/11, draft 2.37 s, parts [0.00, 0.00, 0.00], same true
+round 5 chat chat-backup k0: 512 tokens, 21.2 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 chat chat-backup k1000: 512 tokens, 17.8 tok/s, 474 passes, accepted 37/60, copy passes 0 accepted 0/0, draft 2.12 s, parts [0.00, 0.00, 0.00], same true
+round 5 chat chat-backup k1001: 512 tokens, 19.6 tok/s, 511 passes, accepted 0/3, copy passes 3 accepted 0/3, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 chat chat-backup k1002: 512 tokens, 20.9 tok/s, 475 passes, accepted 36/58, copy passes 16 accepted 8/18, draft 1.56 s, parts [0.00, 0.00, 0.00], same true
+round 5 chat chat-velo-fr k0: 512 tokens, 23.2 tok/s, 511 passes, accepted 0/0, copy passes 0 accepted 0/0, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 chat chat-velo-fr k1000: 512 tokens, 20.2 tok/s, 456 passes, accepted 55/81, copy passes 0 accepted 0/0, draft 1.85 s, parts [0.00, 0.00, 0.00], same true
+round 5 chat chat-velo-fr k1001: 512 tokens, 25.6 tok/s, 510 passes, accepted 1/3, copy passes 2 accepted 1/3, draft 0.00 s, parts [0.00, 0.00, 0.00], same true
+round 5 chat chat-velo-fr k1002: 512 tokens, 20.7 tok/s, 479 passes, accepted 32/56, copy passes 4 accepted 0/5, draft 1.62 s, parts [0.00, 0.00, 0.00], same true
+edit k0: x1.000 [1.000, 1.000] over plain, 23.8 tok/s
+edit k1000: x0.954 [0.856, 0.980] over plain, 22.0 tok/s
+edit k1001: x1.022 [0.994, 1.108] over plain, 25.0 tok/s
+edit k1002: x0.990 [0.876, 1.060] over plain, 23.3 tok/s
+code k0: x1.000 [1.000, 1.000] over plain, 27.5 tok/s
+code k1000: x0.923 [0.902, 0.994] over plain, 24.8 tok/s
+code k1001: x0.987 [0.947, 1.011] over plain, 27.1 tok/s
+code k1002: x0.934 [0.919, 0.965] over plain, 25.4 tok/s
+math k0: x1.000 [1.000, 1.000] over plain, 24.6 tok/s
+math k1000: x0.978 [0.943, 0.987] over plain, 24.1 tok/s
+math k1001: x1.000 [0.973, 1.107] over plain, 25.6 tok/s
+math k1002: x0.944 [0.936, 0.968] over plain, 23.9 tok/s
+chat k0: x1.000 [1.000, 1.000] over plain, 24.3 tok/s
+chat k1000: x0.918 [0.852, 0.934] over plain, 22.5 tok/s
+chat k1001: x1.001 [0.957, 1.009] over plain, 23.8 tok/s
+chat k1002: x0.922 [0.881, 0.940] over plain, 22.1 tok/s
+drafter weights 0.636 GB
+inkspec: every drafted generation equals the plain one
+     5642.09 real       664.25 user       901.71 sys
+         14476902400  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             6305030  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                  10  voluntary context switches
+            13682998  involuntary context switches
+       9136578530425  instructions retired
+       3885639327078  cycles elapsed
+         15880825632  peak memory footprint

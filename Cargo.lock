@@ -1995,6 +1995,7 @@ dependencies = [
  "llvq-artifact",
  "llvq-bench",
  "llvq-core",
+ "llvq-platform",
  "llvq-search",
 ]
 
@@ -2014,6 +2015,7 @@ dependencies = [
  "llvq-bench",
  "llvq-core",
  "llvq-cuda",
+ "llvq-platform",
  "llvq-quant",
  "llvq-search",
  "objc2-metal",
@@ -2036,6 +2038,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "llvq-platform"
+version = "0.1.0"
+dependencies = [
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "llvq-quant"
 version = "0.1.0"
 dependencies = [
@@ -2055,6 +2064,7 @@ dependencies = [
  "clap",
  "futures-util",
  "llvq-llm",
+ "llvq-platform",
  "native-tls",
  "serde",
  "serde_json",

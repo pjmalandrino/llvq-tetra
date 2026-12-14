@@ -163,7 +163,7 @@ fn make_resident(model: &mut Inkling, layers: &Path, dev: &Device) -> Result<()>
             let rt = llvq_llm::inkling::resident_runtime(dev, llvq_llm::inkling::DEFAULT_PREFILL_ROWS)?;
             model.make_resident(layers, rt)?;
         }
-        #[cfg(all(target_os = "linux", feature = "cuda"))]
+        #[cfg(llvq_cuda)]
         Device::Cuda(_) => {
             let rt = llvq_llm::inkling::resident_cuda::served_runtime(dev, &model.cfg)?;
             llvq_llm::inkling::resident_cuda::make_resident(model, layers, rt)?;

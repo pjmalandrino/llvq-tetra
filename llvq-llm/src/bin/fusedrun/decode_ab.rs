@@ -8,12 +8,12 @@ use super::common::{first_divergence, rate_stats, GqaArm, ROUNDS_TIMED};
 
 /// The second chunking `LLVQ_CONTEXTS` reads a kernel-prefill prompt in, to
 /// check its logits do not depend on the chunking.
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 const PREFILL_PROBE_ROWS: usize = 512;
 
 /// "bit for bit" when two logit vectors agree in every bit, else their
 /// largest absolute difference.
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 fn logit_agreement(a: &[f32], b: &[f32]) -> String {
     if a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x.to_bits() == y.to_bits()) {
         return "bit for bit".to_string();
@@ -23,7 +23,7 @@ fn logit_agreement(a: &[f32], b: &[f32]) -> String {
 }
 
 /// What one arm's prefill leaves for its decode rounds.
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 struct Prefilled {
     caches: Vec<llvq_llm::model::KvCache>,
     first: u32,
@@ -41,7 +41,7 @@ struct Prefilled {
 /// are the published arm's bit for bit (the prompt's last position, then the
 /// first decode step), and whether its text is. Within one arm, a text that
 /// changes between rounds stops the run: that is a speed of two things.
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 pub(super) fn run_gqa_ab(
     model: &mut llvq_llm::model::Qwen3,
     seed: &[u32],
@@ -150,7 +150,7 @@ pub(super) fn run_gqa_ab(
 /// the ids. The published tok/s divides the whole generation, prompt
 /// included, by the new tokens; at a 5-token prompt the two readings agree,
 /// at 8,192 they do not, which is why this one splits the clock.
-#[cfg_attr(not(all(target_os = "linux", feature = "cuda")), allow(dead_code))]
+#[cfg_attr(not(llvq_cuda), allow(dead_code))]
 pub(super) fn run_context_sweep(
     model: &llvq_llm::model::Qwen3,
     dec: &mut llvq_llm::served_decode::Decoder,

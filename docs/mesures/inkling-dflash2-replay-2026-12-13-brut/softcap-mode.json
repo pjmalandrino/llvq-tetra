@@ -1,0 +1,11 @@
+{
+ "chat/dflash2": 3.0386100386100385,
+ "chat/dflash2_before": 2.8863080684596576,
+ "chat/paths_identical": 0.3676408301567133,
+ "code/dflash2": 4.329004329004329,
+ "code/dflash2_before": 4.056795131845842,
+ "code/paths_identical": 0.5995,
+ "reasoning/dflash2": 4.778554778554779,
+ "reasoning/dflash2_before": 4.575892857142857,
+ "reasoning/paths_identical": 0.6024390243902439
+}

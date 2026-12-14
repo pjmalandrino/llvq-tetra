@@ -1,0 +1,977 @@
+llvq: inkling2-mini:headq registered from /scratch/inkling/inkling.json
+   /\
+  //\\
+ ///\\\    tetra
+////\\\\
+llvq 0.1.5 (unknown) serving on http://127.0.0.1:11435, backend cuda, store /scratch/inkling/home-hc
+chat in the browser: http://127.0.0.1:11435/
+llvq: loading inkling2-mini:headq (inkling2, /scratch/inkling/inkling.json) on cuda
+NVRTC attn unit: 10167 bytes, sha256 52fcac0a7e0eb05e6c36ed4ca9a77c2585411ea588e19084b5e6574e22869fd6
+NVRTC scores unit: 4112 bytes, sha256 6ee1bc26947d52c6ee637a9697433a2ad5c9d06c97335d62297f4670e2fb384f
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC head unit: 36794 bytes, sha256 2d5c4b1fb0e857c4acf308ea867c1d56a089bbcacd3b4eb727a4bdfcba669495
+NVRTC source: 89305 bytes, sha256 b7b40685cb269c0111e2ed04d1a24927e39bbd607e366831dbf26c8b5ae379b7 (9 parts), tile 64 (served: measured optimum for sm_89), prefill 4x128 (served pair), 49152 B staged of 49152, target compute_89
+NVRTC moe unit: 106144 bytes, sha256 7deac2bb424a401cf1372279b87bfa8efbc34a9ad90058af9c3450ed98e4acb4 (10 parts)
+NVRTC glue unit: 15885 bytes, sha256 83b2073f77b4dba2cedfbaade35ad7eb525ae437985fde26544b92c0b56f0700
+NVRTC bias unit: 1207 bytes, sha256 d1bde215ac61e3f39a20be770e805b71f8d81fa16ccaf437677bfdec74f5e845
+NVRTC draft unit: 13977 bytes, sha256 b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+NVRTC attn q8 unit: 17344 bytes, sha256 bd8772a9a3cfa93e0292daf23594555248ef42031c66404f965ba9fbe9ac81a2
+NVRTC glue rows unit: 29693 bytes, sha256 cabd96995b04eb043f0b708f6e1b8696318aeba7ca388e77c1ce65ae4b22fa14
+NVRTC attn rows unit: 24514 bytes, sha256 cc33d1d442a41508779f98bdfb21b861e974bc33bf8145a9696224ce485f53f4
+NVRTC attn rows q8 unit: 29232 bytes, sha256 fbe758b18c64f538dc0a3e152e3052197a0f2351f294118562aa890aeb6081c0
+NVRTC scores rows unit: 5901 bytes, sha256 28bc226f78f879ef773e2a26bf65ca11b02de7d0f693e0afdcb37ea0eb37ac9c
+NVRTC moe rows unit: 130819 bytes, sha256 9ed8812db3371f6d602fb452c4fb2c6313f207c6276b3bb2a8372a7ad0fbbb5c (11 parts)
+NVRTC pick unit: 2204 bytes, sha256 eb09c1d8b88d9a13dca5c14ed3616ed446b98dc0dc68af2fb255b56633ecc695
+llvq: inkling2-mini:headq: template: no chat_template.jinja beside the tokenizer; inkchat renders sha256 53a9035f32559457
+llvq: inkling2-mini:headq: options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, sampled phases on, sampled head q check, sampled rows p check, sampled costs the target's
+llvq: inkling2-mini:headq: attention: int8 g64 (--attn-q8 on, class B), 176 matrices, 0.686 GB on the device, the BF16 rows dropped, decoded sha256 d4cb2bf2096e58ab
+llvq: inkling2-mini:headq: tables: embed b7e9979f589a8a84, unembed cb26ce0c6145d35d
+llvq: inkling2-mini:headq: experts: a prompt's rows in one launch a step
+llvq: inkling2-mini:headq: prompt: pieces of 512 tokens, scores in chunks of 128 rows, sliding slots bounded with a slack of 1024, bias on the card
+llvq: inkling2-mini:headq: stack fused, 24 layers resident, glue fused, attention fused+scores
+llvq: inkling2-mini:headq: speculative: on for greedy answers and for sampled answers (speculative sampling), drafter 0.636 GB in BF16 on the fused path, auto rule TUNED (5,0.8,0,0,8,0,0,0), sources copy-gate+head, rows kernels wide, greedy picks on the card (sampled answers on the host)
+llvq: inkling2-mini:headq: speculative sampling: phases timed, head q on the check, rows p on the check, costs the card's table
+llvq: inkling2-mini:headq: prefix cache: off
+NVRTC headq unit: 8513 bytes, sha256 91ee185889eb22d8c24a8e7e82a4044817d181dcd0d3343bd1dd5f99b08debfc
+llvq: speculative sampling: 200 tokens in 109 passes (1.835 a pass), 134 drafts verified, 90 accepted, copies 0 of 0, mean ln p -1.11420 over 199 tokens, 2.635 s
+llvq: sampled phases: 109 passes, ms draft forward 118.62, draft q 315.22, rows read 458.75, accept 0.01, residual 27.00, rest 1715.36
+llvq: sampled rows: tests decided on the card 90 accepted 36 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 200 tokens in 105 passes (1.905 a pass), 148 drafts verified, 94 accepted, copies 0 of 0, mean ln p -0.98159 over 199 tokens, 2.528 s
+llvq: sampled phases: 105 passes, ms draft forward 112.51, draft q 192.60, rows read 538.81, accept 0.01, residual 24.48, rest 1659.74
+llvq: sampled rows: tests decided on the card 94 accepted 43 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 200 tokens in 109 passes (1.835 a pass), 146 drafts verified, 90 accepted, copies 0 of 0, mean ln p -1.04071 over 199 tokens, 2.564 s
+llvq: sampled phases: 109 passes, ms draft forward 115.03, draft q 189.85, rows read 527.85, accept 0.01, residual 21.31, rest 1709.66
+llvq: sampled rows: tests decided on the card 90 accepted 45 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 200 tokens in 95 passes (2.105 a pass), 154 drafts verified, 104 accepted, copies 0 of 0, mean ln p -1.20456 over 199 tokens, 2.403 s
+llvq: sampled phases: 95 passes, ms draft forward 101.99, draft q 208.76, rows read 534.35, accept 0.01, residual 21.85, rest 1536.39
+llvq: sampled rows: tests decided on the card 104 accepted 38 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 200 tokens in 50 passes (4.000 a pass), 177 drafts verified, 150 accepted, copies 0 of 0, mean ln p -0.15701 over 199 tokens, 1.771 s
+llvq: sampled phases: 50 passes, ms draft forward 61.47, draft q 246.65, rows read 532.47, accept 0.01, residual 8.81, rest 922.05
+llvq: sampled rows: tests decided on the card 150 accepted 16 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 200 tokens in 71 passes (2.817 a pass), 186 drafts verified, 131 accepted, copies 0 of 0, mean ln p -0.43609 over 199 tokens, 2.168 s
+llvq: sampled phases: 71 passes, ms draft forward 82.60, draft q 247.00, rows read 593.78, accept 0.01, residual 11.67, rest 1233.30
+llvq: sampled rows: tests decided on the card 131 accepted 33 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 600 tokens in 124 passes (4.839 a pass), 509 drafts verified, 476 accepted, copies 337 of 337, mean ln p -0.12532 over 599 tokens, 5.506 s
+llvq: sampled phases: 124 passes, ms draft forward 99.89, draft q 231.61, rows read 2834.79, accept 0.03, residual 14.02, rest 2325.18
+llvq: sampled rows: tests decided on the card 476 accepted 26 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 200 tokens in 98 passes (2.041 a pass), 174 drafts verified, 101 accepted, copies 0 of 0, mean ln p -0.59470 over 199 tokens, 2.446 s
+llvq: sampled phases: 98 passes, ms draft forward 109.40, draft q 211.36, rows read 520.58, accept 50.57, residual 5.15, rest 1548.49
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 174
+llvq: speculative sampling: 200 tokens in 116 passes (1.724 a pass), 138 drafts verified, 84 accepted, copies 0 of 0, mean ln p -0.54534 over 199 tokens, 2.501 s
+llvq: sampled phases: 116 passes, ms draft forward 121.53, draft q 167.03, rows read 396.60, accept 43.29, residual 6.35, rest 1766.34
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 138
+llvq: speculative sampling: 200 tokens in 107 passes (1.869 a pass), 168 drafts verified, 93 accepted, copies 0 of 0, mean ln p -0.26825 over 199 tokens, 2.503 s
+llvq: sampled phases: 107 passes, ms draft forward 115.92, draft q 205.33, rows read 475.44, accept 47.69, residual 5.51, rest 1652.73
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 168
+llvq: speculative sampling: 200 tokens in 84 passes (2.381 a pass), 165 drafts verified, 115 accepted, copies 0 of 0, mean ln p -0.35375 over 199 tokens, 2.187 s
+llvq: sampled phases: 84 passes, ms draft forward 95.29, draft q 215.44, rows read 486.94, accept 48.28, residual 4.63, rest 1336.57
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 165
+llvq: speculative sampling: 200 tokens in 57 passes (3.509 a pass), 181 drafts verified, 145 accepted, copies 0 of 0, mean ln p -0.12818 over 199 tokens, 1.836 s
+llvq: sampled phases: 57 passes, ms draft forward 71.23, draft q 244.84, rows read 498.41, accept 52.93, residual 1.95, rest 966.92
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 181
+llvq: speculative sampling: 200 tokens in 55 passes (3.636 a pass), 187 drafts verified, 147 accepted, copies 0 of 0, mean ln p -0.13858 over 199 tokens, 1.831 s
+llvq: sampled phases: 55 passes, ms draft forward 67.51, draft q 249.84, rows read 522.86, accept 53.84, residual 2.25, rest 934.59
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 187
+llvq: speculative sampling: 600 tokens in 103 passes (5.825 a pass), 535 drafts verified, 497 accepted, copies 317 of 317, mean ln p -0.01992 over 599 tokens, 5.066 s
+llvq: sampled phases: 103 passes, ms draft forward 81.99, draft q 298.40, rows read 2721.91, accept 151.16, residual 1.40, rest 1810.73
+llvq: sampled rows: tests decided on the card 0 accepted 0 rejected, straddled 0, on the host 535
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 4 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.058 s
+llvq: sampled phases: 2 passes, ms draft forward 1.36, draft q 6.95, rows read 11.25, accept 0.00, residual 0.30, rest 37.91
+llvq: sampled rows: tests decided on the card 4 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 7.03, rows read 14.01, accept 0.00, residual 0.36, rest 37.56
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.056 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.87, rows read 10.45, accept 0.00, residual 0.35, rest 36.82
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.52, draft q 6.98, rows read 10.70, accept 0.00, residual 0.41, rest 40.76
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.38, draft q 6.89, rows read 13.72, accept 0.00, residual 0.37, rest 37.14
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 3 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.51, draft q 6.70, rows read 14.07, accept 0.00, residual 0.36, rest 37.63
+llvq: sampled rows: tests decided on the card 3 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.38, draft q 6.88, rows read 13.65, accept 0.00, residual 0.38, rest 37.03
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.38, draft q 7.04, rows read 10.63, accept 0.00, residual 0.36, rest 40.73
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.44, draft q 7.12, rows read 11.99, accept 0.00, residual 0.38, rest 39.40
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.44, draft q 6.82, rows read 13.85, accept 0.00, residual 0.38, rest 36.89
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.35, draft q 6.98, rows read 13.89, accept 0.00, residual 0.36, rest 37.08
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.86, rows read 13.60, accept 0.00, residual 0.34, rest 36.84
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.85, rows read 13.56, accept 0.00, residual 0.35, rest 37.01
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 4 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.47, draft q 7.17, rows read 10.82, accept 0.00, residual 0.29, rest 38.75
+llvq: sampled rows: tests decided on the card 4 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.86, rows read 13.17, accept 0.00, residual 0.37, rest 37.83
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.90, rows read 13.77, accept 0.00, residual 0.35, rest 36.62
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.89, rows read 13.79, accept 0.00, residual 0.35, rest 36.59
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.057 s
+llvq: sampled phases: 2 passes, ms draft forward 1.46, draft q 7.12, rows read 8.23, accept 0.00, residual 0.37, rest 39.71
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.85, rows read 13.94, accept 0.00, residual 0.35, rest 36.85
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.87, rows read 13.66, accept 0.00, residual 0.35, rest 36.95
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.36, draft q 6.93, rows read 13.83, accept 0.00, residual 0.36, rest 36.83
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.88, rows read 13.86, accept 0.00, residual 0.35, rest 36.61
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.90, rows read 10.44, accept 0.00, residual 0.35, rest 36.07
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 5 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.062 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 6.85, rows read 15.45, accept 0.00, residual 0.28, rest 37.63
+llvq: sampled rows: tests decided on the card 5 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.57, draft q 6.92, rows read 11.30, accept 0.00, residual 0.37, rest 39.72
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.39, draft q 6.92, rows read 13.15, accept 0.00, residual 0.39, rest 37.84
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.89, rows read 13.51, accept 0.00, residual 0.35, rest 37.00
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.36, draft q 6.83, rows read 10.30, accept 0.00, residual 0.35, rest 36.28
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.81, rows read 10.41, accept 0.00, residual 0.35, rest 36.01
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 3 passes (1.667 a pass), 5 drafts verified, 1 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.076 s
+llvq: sampled phases: 3 passes, ms draft forward 2.39, draft q 7.15, rows read 15.43, accept 0.00, residual 0.44, rest 51.07
+llvq: sampled rows: tests decided on the card 1 accepted 2 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.29, draft q 6.80, rows read 14.00, accept 0.00, residual 0.35, rest 36.86
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.90, rows read 13.24, accept 0.00, residual 0.35, rest 37.27
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.43, draft q 6.85, rows read 13.74, accept 0.00, residual 0.35, rest 36.97
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.87, rows read 12.74, accept 0.00, residual 0.37, rest 38.23
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.90, rows read 10.27, accept 0.00, residual 0.35, rest 36.47
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 6.89, rows read 13.64, accept 0.00, residual 0.35, rest 37.01
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.35, draft q 6.92, rows read 13.70, accept 0.00, residual 0.38, rest 36.85
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.92, rows read 13.81, accept 0.00, residual 0.36, rest 36.72
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 4 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.056 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 6.90, rows read 11.24, accept 0.00, residual 0.28, rest 36.68
+llvq: sampled rows: tests decided on the card 4 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 5 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.061 s
+llvq: sampled phases: 2 passes, ms draft forward 1.28, draft q 6.85, rows read 15.19, accept 0.00, residual 0.27, rest 37.52
+llvq: sampled rows: tests decided on the card 5 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.90, rows read 13.66, accept 0.00, residual 0.36, rest 36.80
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.88, rows read 13.59, accept 0.00, residual 0.35, rest 37.00
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.35, draft q 6.84, rows read 13.81, accept 0.00, residual 0.38, rest 36.66
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 6.87, rows read 13.61, accept 0.00, residual 0.35, rest 36.83
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.36, draft q 6.96, rows read 13.74, accept 0.00, residual 0.38, rest 36.98
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.39, draft q 6.87, rows read 13.17, accept 0.00, residual 0.36, rest 37.60
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.89, rows read 13.81, accept 0.00, residual 0.35, rest 36.54
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.38, draft q 6.90, rows read 13.55, accept 0.00, residual 0.35, rest 36.81
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.86, rows read 10.35, accept 0.00, residual 0.35, rest 36.28
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.85, rows read 13.76, accept 0.00, residual 0.35, rest 36.67
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.057 s
+llvq: sampled phases: 2 passes, ms draft forward 2.26, draft q 6.77, rows read 10.28, accept 0.00, residual 0.36, rest 36.97
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.84, rows read 13.72, accept 0.00, residual 0.35, rest 36.63
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.39, draft q 6.82, rows read 13.61, accept 0.00, residual 0.35, rest 36.62
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.35, draft q 6.89, rows read 13.71, accept 0.00, residual 0.35, rest 36.76
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.054 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 5.27, rows read 11.06, accept 0.00, residual 0.36, rest 36.37
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.96, rows read 14.04, accept 0.00, residual 0.35, rest 36.88
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.89, rows read 10.46, accept 0.00, residual 0.36, rest 36.26
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.056 s
+llvq: sampled phases: 2 passes, ms draft forward 1.53, draft q 6.79, rows read 10.23, accept 0.00, residual 0.37, rest 37.57
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.90, rows read 13.95, accept 0.00, residual 0.35, rest 36.55
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.86, rows read 10.41, accept 0.00, residual 0.36, rest 36.39
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.78, rows read 10.45, accept 0.00, residual 0.35, rest 36.19
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.82, rows read 13.71, accept 0.00, residual 0.35, rest 36.92
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 5 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.061 s
+llvq: sampled phases: 2 passes, ms draft forward 1.39, draft q 7.01, rows read 15.08, accept 0.00, residual 0.28, rest 37.67
+llvq: sampled rows: tests decided on the card 5 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.38, draft q 6.83, rows read 10.39, accept 0.00, residual 0.35, rest 36.38
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.86, rows read 13.80, accept 0.00, residual 0.36, rest 36.74
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.38, draft q 6.79, rows read 13.64, accept 0.00, residual 0.35, rest 36.69
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.38, draft q 6.83, rows read 10.41, accept 0.00, residual 0.35, rest 36.27
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.064 s
+llvq: sampled phases: 2 passes, ms draft forward 2.19, draft q 7.01, rows read 13.43, accept 0.00, residual 0.48, rest 40.71
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.40, draft q 6.84, rows read 13.71, accept 0.00, residual 0.35, rest 36.99
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 3 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.89, rows read 14.20, accept 0.00, residual 0.36, rest 37.37
+llvq: sampled rows: tests decided on the card 3 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 4 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.057 s
+llvq: sampled phases: 2 passes, ms draft forward 1.35, draft q 6.90, rows read 11.15, accept 0.00, residual 0.28, rest 37.08
+llvq: sampled rows: tests decided on the card 4 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.88, rows read 13.71, accept 0.00, residual 0.36, rest 36.83
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 5 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.061 s
+llvq: sampled phases: 2 passes, ms draft forward 1.36, draft q 6.87, rows read 15.28, accept 0.00, residual 0.29, rest 37.45
+llvq: sampled rows: tests decided on the card 5 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.35, draft q 6.88, rows read 13.71, accept 0.00, residual 0.37, rest 36.91
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.84, rows read 13.80, accept 0.00, residual 0.35, rest 36.53
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.50, draft q 6.71, rows read 13.53, accept 0.00, residual 0.36, rest 36.88
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.37, draft q 6.81, rows read 11.76, accept 0.00, residual 0.36, rest 39.74
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 2.02, draft q 6.77, rows read 13.32, accept 0.00, residual 0.43, rest 37.75
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.057 s
+llvq: sampled phases: 2 passes, ms draft forward 1.38, draft q 6.93, rows read 10.35, accept 0.00, residual 0.41, rest 37.60
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.87, rows read 13.62, accept 0.00, residual 0.35, rest 37.73
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 4 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.058 s
+llvq: sampled phases: 2 passes, ms draft forward 1.44, draft q 6.88, rows read 10.56, accept 0.00, residual 0.29, rest 38.69
+llvq: sampled rows: tests decided on the card 4 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 4 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.057 s
+llvq: sampled phases: 2 passes, ms draft forward 1.36, draft q 6.88, rows read 11.27, accept 0.00, residual 0.28, rest 37.27
+llvq: sampled rows: tests decided on the card 4 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.83, rows read 13.94, accept 0.00, residual 0.35, rest 36.70
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 7.13, rows read 11.33, accept 0.00, residual 0.35, rest 39.25
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.37, draft q 6.86, rows read 13.60, accept 0.00, residual 0.36, rest 36.99
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.86, rows read 13.85, accept 0.00, residual 0.37, rest 37.25
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.061 s
+llvq: sampled phases: 2 passes, ms draft forward 1.45, draft q 6.97, rows read 13.37, accept 0.00, residual 0.35, rest 39.06
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.92, rows read 13.96, accept 0.00, residual 0.37, rest 36.87
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.96, rows read 13.88, accept 0.00, residual 0.35, rest 36.74
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 6.88, rows read 14.33, accept 0.00, residual 0.35, rest 36.27
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.50, draft q 6.81, rows read 14.01, accept 0.00, residual 0.36, rest 36.77
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.87, rows read 10.38, accept 0.00, residual 0.35, rest 36.45
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.29, draft q 6.87, rows read 13.81, accept 0.00, residual 0.35, rest 36.62
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.28, draft q 6.84, rows read 13.93, accept 0.00, residual 0.35, rest 36.52
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 6.89, rows read 13.87, accept 0.00, residual 0.38, rest 36.68
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.99, rows read 13.90, accept 0.00, residual 0.36, rest 36.59
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.29, draft q 6.87, rows read 10.62, accept 0.00, residual 0.35, rest 36.08
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.056 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 6.87, rows read 10.66, accept 0.00, residual 0.35, rest 36.43
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.29, draft q 6.84, rows read 13.96, accept 0.00, residual 0.35, rest 36.46
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 6.87, rows read 10.71, accept 0.00, residual 0.35, rest 35.77
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.064 s
+llvq: sampled phases: 2 passes, ms draft forward 2.23, draft q 7.13, rows read 13.78, accept 0.00, residual 0.41, rest 40.29
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.93, rows read 13.94, accept 0.00, residual 0.36, rest 36.46
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.86, rows read 10.40, accept 0.00, residual 0.35, rest 36.24
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.36, draft q 6.82, rows read 13.86, accept 0.00, residual 0.35, rest 36.50
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.84, rows read 13.78, accept 0.00, residual 0.35, rest 36.73
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.29, draft q 6.85, rows read 14.07, accept 0.00, residual 0.35, rest 36.40
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 3 drafts verified, 3 accepted, copies 0 of 0, mean ln p -1.32776 over 4 tokens, 0.052 s
+llvq: sampled phases: 2 passes, ms draft forward 1.23, draft q 5.20, rows read 8.73, accept 0.00, residual 0.28, rest 36.66
+llvq: sampled rows: tests decided on the card 3 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.057 s
+llvq: sampled phases: 2 passes, ms draft forward 1.55, draft q 7.09, rows read 8.91, accept 0.00, residual 0.37, rest 39.41
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.38, draft q 6.92, rows read 13.35, accept 0.00, residual 0.37, rest 38.33
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.062 s
+llvq: sampled phases: 2 passes, ms draft forward 1.46, draft q 7.04, rows read 11.76, accept 0.00, residual 0.39, rest 41.44
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.062 s
+llvq: sampled phases: 2 passes, ms draft forward 1.84, draft q 6.89, rows read 13.28, accept 0.00, residual 0.40, rest 39.13
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.95, rows read 13.91, accept 0.00, residual 0.38, rest 36.89
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.37, draft q 6.87, rows read 13.97, accept 0.00, residual 0.35, rest 36.88
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.37, draft q 6.86, rows read 13.65, accept 0.00, residual 0.35, rest 36.99
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 5 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.062 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.87, rows read 15.24, accept 0.00, residual 0.28, rest 38.01
+llvq: sampled rows: tests decided on the card 5 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 6.89, rows read 14.44, accept 0.00, residual 0.36, rest 36.76
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.37, draft q 7.07, rows read 10.93, accept 0.00, residual 0.37, rest 40.44
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.37, draft q 6.88, rows read 14.14, accept 0.00, residual 0.36, rest 36.53
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.42, draft q 6.88, rows read 13.88, accept 0.00, residual 0.35, rest 36.59
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.82, rows read 10.39, accept 0.00, residual 0.35, rest 36.26
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.87, rows read 13.88, accept 0.00, residual 0.35, rest 36.68
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.89, rows read 13.95, accept 0.00, residual 0.36, rest 36.54
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.84, rows read 10.62, accept 0.00, residual 0.36, rest 36.05
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.96, rows read 13.78, accept 0.00, residual 0.35, rest 37.07
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 5 accepted, copies 0 of 0, mean ln p -1.46952 over 4 tokens, 0.062 s
+llvq: sampled phases: 2 passes, ms draft forward 1.35, draft q 6.90, rows read 15.40, accept 0.00, residual 0.29, rest 37.67
+llvq: sampled rows: tests decided on the card 5 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.85, rows read 13.74, accept 0.00, residual 0.35, rest 36.61
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 6.97, rows read 13.33, accept 0.00, residual 0.35, rest 38.03
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.81, rows read 13.99, accept 0.00, residual 0.37, rest 37.02
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 7.03, rows read 12.75, accept 0.00, residual 0.38, rest 38.58
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 3 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.85, rows read 14.28, accept 0.00, residual 0.37, rest 37.07
+llvq: sampled rows: tests decided on the card 3 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 3 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.88, rows read 14.52, accept 0.00, residual 0.36, rest 36.88
+llvq: sampled rows: tests decided on the card 3 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 6.79, rows read 13.94, accept 0.00, residual 0.36, rest 36.60
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 6.88, rows read 13.87, accept 0.00, residual 0.35, rest 37.14
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.44, draft q 6.80, rows read 12.47, accept 0.00, residual 0.35, rest 39.03
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.40, draft q 6.91, rows read 13.73, accept 0.00, residual 0.36, rest 37.35
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.87, rows read 13.75, accept 0.00, residual 0.35, rest 37.04
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 5 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.061 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.91, rows read 15.24, accept 0.00, residual 0.29, rest 37.63
+llvq: sampled rows: tests decided on the card 5 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 3 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.81, rows read 14.40, accept 0.00, residual 0.36, rest 37.00
+llvq: sampled rows: tests decided on the card 3 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.35, draft q 6.82, rows read 13.98, accept 0.00, residual 0.37, rest 36.73
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.98, rows read 13.81, accept 0.00, residual 0.37, rest 37.19
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.36, draft q 6.88, rows read 13.68, accept 0.00, residual 0.37, rest 37.13
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.88, rows read 13.72, accept 0.00, residual 0.36, rest 36.96
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.90, rows read 13.64, accept 0.00, residual 0.36, rest 36.87
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.36, draft q 6.87, rows read 13.85, accept 0.00, residual 0.36, rest 37.11
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.86, rows read 14.00, accept 0.00, residual 0.36, rest 36.67
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 4 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.058 s
+llvq: sampled phases: 2 passes, ms draft forward 1.45, draft q 6.89, rows read 11.15, accept 0.00, residual 0.31, rest 37.76
+llvq: sampled rows: tests decided on the card 4 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.35, draft q 6.98, rows read 13.06, accept 0.00, residual 0.39, rest 38.38
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.45, draft q 6.90, rows read 14.01, accept 0.00, residual 0.38, rest 36.88
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.061 s
+llvq: sampled phases: 2 passes, ms draft forward 1.46, draft q 7.22, rows read 10.29, accept 0.00, residual 0.45, rest 41.28
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.061 s
+llvq: sampled phases: 2 passes, ms draft forward 1.94, draft q 6.94, rows read 13.88, accept 0.00, residual 0.38, rest 38.32
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.056 s
+llvq: sampled phases: 2 passes, ms draft forward 1.35, draft q 6.88, rows read 10.28, accept 0.00, residual 0.36, rest 37.30
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.44, draft q 7.10, rows read 13.97, accept 0.00, residual 0.36, rest 37.53
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.36, draft q 7.06, rows read 13.46, accept 0.00, residual 0.36, rest 37.40
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.45, draft q 6.79, rows read 13.82, accept 0.00, residual 0.37, rest 36.81
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 5 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.063 s
+llvq: sampled phases: 2 passes, ms draft forward 1.36, draft q 6.91, rows read 14.62, accept 0.00, residual 0.35, rest 39.26
+llvq: sampled rows: tests decided on the card 5 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.057 s
+llvq: sampled phases: 2 passes, ms draft forward 1.41, draft q 6.91, rows read 10.14, accept 0.00, residual 0.39, rest 38.64
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.88, rows read 13.83, accept 0.00, residual 0.37, rest 36.87
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 4 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.057 s
+llvq: sampled phases: 2 passes, ms draft forward 1.40, draft q 6.87, rows read 10.46, accept 0.00, residual 0.30, rest 37.93
+llvq: sampled rows: tests decided on the card 4 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 4 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.057 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.86, rows read 11.35, accept 0.00, residual 0.29, rest 36.99
+llvq: sampled rows: tests decided on the card 4 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.056 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.96, rows read 10.66, accept 0.00, residual 0.35, rest 36.60
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 4 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.057 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 6.81, rows read 10.34, accept 0.00, residual 0.28, rest 38.07
+llvq: sampled rows: tests decided on the card 4 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.39, draft q 6.87, rows read 14.00, accept 0.00, residual 0.36, rest 36.42
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.29, draft q 6.88, rows read 14.33, accept 0.00, residual 0.38, rest 36.64
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.36, draft q 6.89, rows read 13.61, accept 0.00, residual 0.38, rest 37.82
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.89, rows read 13.80, accept 0.00, residual 0.35, rest 36.76
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.29, draft q 6.84, rows read 13.38, accept 0.00, residual 0.35, rest 37.70
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.35, draft q 6.82, rows read 10.43, accept 0.00, residual 0.37, rest 36.39
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 4 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.056 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.85, rows read 11.47, accept 0.00, residual 0.27, rest 36.55
+llvq: sampled rows: tests decided on the card 4 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.72, draft q 6.81, rows read 12.58, accept 0.00, residual 0.38, rest 38.57
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.37, draft q 6.92, rows read 14.05, accept 0.00, residual 0.37, rest 36.62
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 4 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.057 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.87, rows read 11.37, accept 0.00, residual 0.28, rest 36.66
+llvq: sampled rows: tests decided on the card 4 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.85, rows read 13.99, accept 0.00, residual 0.35, rest 36.28
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.057 s
+llvq: sampled phases: 2 passes, ms draft forward 1.51, draft q 6.99, rows read 7.16, accept 0.00, residual 0.40, rest 40.58
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.057 s
+llvq: sampled phases: 2 passes, ms draft forward 1.61, draft q 6.98, rows read 8.02, accept 0.00, residual 0.40, rest 39.89
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.37, draft q 6.89, rows read 13.93, accept 0.00, residual 0.38, rest 36.88
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 5 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.061 s
+llvq: sampled phases: 2 passes, ms draft forward 1.36, draft q 6.86, rows read 15.23, accept 0.00, residual 0.28, rest 37.73
+llvq: sampled rows: tests decided on the card 5 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.91, rows read 13.94, accept 0.00, residual 0.35, rest 36.50
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 5 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.061 s
+llvq: sampled phases: 2 passes, ms draft forward 1.36, draft q 6.81, rows read 15.33, accept 0.00, residual 0.28, rest 37.69
+llvq: sampled rows: tests decided on the card 5 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.91, rows read 13.77, accept 0.00, residual 0.35, rest 36.69
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.41, draft q 6.87, rows read 13.87, accept 0.00, residual 0.36, rest 36.57
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.056 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.90, rows read 10.49, accept 0.00, residual 0.36, rest 36.58
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.39, draft q 6.86, rows read 13.91, accept 0.00, residual 0.37, rest 36.59
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 5 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.063 s
+llvq: sampled phases: 2 passes, ms draft forward 1.41, draft q 6.96, rows read 14.82, accept 0.00, residual 0.28, rest 39.17
+llvq: sampled rows: tests decided on the card 5 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.96, rows read 13.99, accept 0.00, residual 0.36, rest 36.60
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.82, rows read 13.76, accept 0.00, residual 0.39, rest 37.15
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 7.02, rows read 14.11, accept 0.00, residual 0.37, rest 37.01
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.92, rows read 13.89, accept 0.00, residual 0.36, rest 36.30
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.29, draft q 6.90, rows read 14.01, accept 0.00, residual 0.35, rest 36.36
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 6.88, rows read 13.88, accept 0.00, residual 0.35, rest 36.37
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 4 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.44, draft q 7.29, rows read 10.82, accept 0.00, residual 0.32, rest 39.46
+llvq: sampled rows: tests decided on the card 4 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 3 passes (1.667 a pass), 5 drafts verified, 1 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.077 s
+llvq: sampled phases: 3 passes, ms draft forward 2.42, draft q 7.39, rows read 15.61, accept 0.00, residual 0.48, rest 51.12
+llvq: sampled rows: tests decided on the card 1 accepted 2 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.061 s
+llvq: sampled phases: 2 passes, ms draft forward 1.39, draft q 7.03, rows read 12.89, accept 0.00, residual 0.35, rest 38.99
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 3 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.061 s
+llvq: sampled phases: 2 passes, ms draft forward 1.37, draft q 6.90, rows read 14.40, accept 0.00, residual 0.38, rest 38.11
+llvq: sampled rows: tests decided on the card 3 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.89, rows read 10.47, accept 0.00, residual 0.35, rest 36.27
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.88, rows read 13.94, accept 0.00, residual 0.35, rest 36.60
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.29, draft q 6.84, rows read 13.73, accept 0.00, residual 0.35, rest 36.75
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 7.01, rows read 10.65, accept 0.00, residual 0.35, rest 36.14
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.83, rows read 10.49, accept 0.00, residual 0.35, rest 36.06
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 7.12, rows read 11.75, accept 0.00, residual 0.35, rest 39.12
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.90, rows read 13.77, accept 0.00, residual 0.35, rest 36.68
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.89, rows read 13.82, accept 0.00, residual 0.35, rest 36.40
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.35, draft q 6.87, rows read 10.53, accept 0.00, residual 0.35, rest 36.15
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.90, rows read 14.08, accept 0.00, residual 0.36, rest 36.58
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 4 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.057 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.92, rows read 11.27, accept 0.00, residual 0.28, rest 36.85
+llvq: sampled rows: tests decided on the card 4 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.86, rows read 14.13, accept 0.00, residual 0.35, rest 36.13
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.86, rows read 10.72, accept 0.00, residual 0.35, rest 35.87
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.89, rows read 13.85, accept 0.00, residual 0.35, rest 36.92
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.84, rows read 13.96, accept 0.00, residual 0.35, rest 36.54
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.88, rows read 14.14, accept 0.00, residual 0.36, rest 36.06
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.87, rows read 13.90, accept 0.00, residual 0.34, rest 36.53
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.89, rows read 13.90, accept 0.00, residual 0.35, rest 37.07
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.36, draft q 6.90, rows read 13.91, accept 0.00, residual 0.39, rest 36.88
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.36, draft q 6.84, rows read 14.06, accept 0.00, residual 0.36, rest 36.35
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.35, draft q 6.84, rows read 14.02, accept 0.00, residual 0.37, rest 36.44
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.88, rows read 13.98, accept 0.00, residual 0.35, rest 36.67
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.062 s
+llvq: sampled phases: 2 passes, ms draft forward 1.43, draft q 7.11, rows read 13.61, accept 0.00, residual 0.36, rest 39.54
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 4 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.057 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.93, rows read 10.98, accept 0.00, residual 0.28, rest 37.32
+llvq: sampled rows: tests decided on the card 4 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.62, draft q 6.81, rows read 13.89, accept 0.00, residual 0.35, rest 36.51
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.99, rows read 14.17, accept 0.00, residual 0.35, rest 36.58
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.90, rows read 14.11, accept 0.00, residual 0.37, rest 36.36
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.85, rows read 14.04, accept 0.00, residual 0.36, rest 36.18
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.91, rows read 13.92, accept 0.00, residual 0.35, rest 36.49
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.45, draft q 6.83, rows read 13.70, accept 0.00, residual 0.36, rest 37.04
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.36, draft q 6.88, rows read 13.91, accept 0.00, residual 0.35, rest 36.46
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 3 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.87, rows read 14.47, accept 0.00, residual 0.35, rest 36.66
+llvq: sampled rows: tests decided on the card 3 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.29, draft q 6.84, rows read 10.36, accept 0.00, residual 0.35, rest 36.33
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.83, rows read 13.99, accept 0.00, residual 0.35, rest 36.29
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.41, draft q 6.94, rows read 13.90, accept 0.00, residual 0.34, rest 36.43
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.87, rows read 13.63, accept 0.00, residual 0.38, rest 36.93
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.86, rows read 13.90, accept 0.00, residual 0.36, rest 36.53
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 4 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.057 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.88, rows read 11.38, accept 0.00, residual 0.29, rest 36.85
+llvq: sampled rows: tests decided on the card 4 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.90, rows read 10.89, accept 0.00, residual 0.39, rest 40.92
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 3 accepted, copies 0 of 0, mean ln p -0.68831 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.37, draft q 6.89, rows read 14.38, accept 0.00, residual 0.37, rest 37.15
+llvq: sampled rows: tests decided on the card 3 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.88, rows read 13.93, accept 0.00, residual 0.35, rest 36.54
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.87, rows read 13.91, accept 0.00, residual 0.36, rest 36.38
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.88, rows read 13.91, accept 0.00, residual 0.36, rest 36.43
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.84, rows read 13.98, accept 0.00, residual 0.36, rest 36.37
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.40, draft q 6.83, rows read 13.87, accept 0.00, residual 0.35, rest 36.43
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.84, rows read 10.54, accept 0.00, residual 0.35, rest 36.15
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.83, rows read 13.77, accept 0.00, residual 0.35, rest 37.42
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 3 passes (1.667 a pass), 5 drafts verified, 1 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.077 s
+llvq: sampled phases: 3 passes, ms draft forward 2.36, draft q 7.22, rows read 15.84, accept 0.00, residual 0.45, rest 50.85
+llvq: sampled rows: tests decided on the card 1 accepted 2 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 4 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.057 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 7.04, rows read 11.44, accept 0.00, residual 0.27, rest 37.39
+llvq: sampled rows: tests decided on the card 4 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.064 s
+llvq: sampled phases: 2 passes, ms draft forward 1.67, draft q 7.26, rows read 11.54, accept 0.00, residual 0.42, rest 42.78
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.056 s
+llvq: sampled phases: 2 passes, ms draft forward 1.37, draft q 6.98, rows read 10.47, accept 0.00, residual 0.38, rest 36.54
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.35, draft q 6.80, rows read 14.36, accept 0.00, residual 0.35, rest 36.57
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.35, draft q 6.89, rows read 13.89, accept 0.00, residual 0.34, rest 36.85
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.062 s
+llvq: sampled phases: 2 passes, ms draft forward 1.36, draft q 6.95, rows read 10.24, accept 0.00, residual 0.39, rest 43.13
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.94, rows read 9.44, accept 0.00, residual 0.35, rest 41.74
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.91, rows read 13.88, accept 0.00, residual 0.35, rest 36.54
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 6.84, rows read 14.04, accept 0.00, residual 0.36, rest 36.47
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.49, draft q 6.87, rows read 11.38, accept 0.00, residual 0.36, rest 40.37
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.38, draft q 6.86, rows read 10.14, accept 0.00, residual 0.36, rest 36.69
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.84, rows read 13.55, accept 0.00, residual 0.36, rest 37.02
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.85, rows read 13.79, accept 0.00, residual 0.37, rest 36.76
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.85, rows read 13.40, accept 0.00, residual 0.35, rest 37.36
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.38, draft q 6.83, rows read 13.39, accept 0.00, residual 0.35, rest 37.11
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.84, rows read 13.47, accept 0.00, residual 0.35, rest 37.17
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.88, rows read 13.96, accept 0.00, residual 0.36, rest 36.59
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.89, rows read 13.75, accept 0.00, residual 0.35, rest 36.77
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.29, draft q 6.86, rows read 13.98, accept 0.00, residual 0.35, rest 36.21
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 6.85, rows read 13.67, accept 0.00, residual 0.37, rest 36.61
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.68, draft q 6.71, rows read 10.09, accept 0.00, residual 0.37, rest 36.40
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.78, rows read 10.66, accept 0.00, residual 0.36, rest 36.04
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.86, rows read 13.99, accept 0.00, residual 0.35, rest 36.28
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.062 s
+llvq: sampled phases: 2 passes, ms draft forward 2.14, draft q 7.08, rows read 13.32, accept 0.00, residual 0.35, rest 39.31
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.33, draft q 6.83, rows read 13.83, accept 0.00, residual 0.35, rest 36.65
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 6.83, rows read 10.10, accept 0.00, residual 0.35, rest 36.52
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.48, draft q 6.68, rows read 13.68, accept 0.00, residual 0.35, rest 36.75
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.40, draft q 6.85, rows read 13.84, accept 0.00, residual 0.36, rest 36.57
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.83, rows read 13.82, accept 0.00, residual 0.35, rest 36.61
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.29, draft q 6.88, rows read 10.57, accept 0.00, residual 0.36, rest 35.86
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.056 s
+llvq: sampled phases: 2 passes, ms draft forward 1.35, draft q 6.86, rows read 7.16, accept 0.00, residual 0.39, rest 39.80
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.35, draft q 6.85, rows read 13.71, accept 0.00, residual 0.36, rest 36.72
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.062 s
+llvq: sampled phases: 2 passes, ms draft forward 2.03, draft q 6.98, rows read 13.46, accept 0.00, residual 0.52, rest 39.36
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.061 s
+llvq: sampled phases: 2 passes, ms draft forward 1.43, draft q 7.08, rows read 12.74, accept 0.00, residual 0.44, rest 38.93
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.86, rows read 13.84, accept 0.00, residual 0.37, rest 36.85
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 6.86, rows read 13.95, accept 0.00, residual 0.34, rest 36.25
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.83, rows read 10.35, accept 0.00, residual 0.35, rest 36.23
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 6.86, rows read 10.40, accept 0.00, residual 0.36, rest 36.32
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.82, rows read 13.81, accept 0.00, residual 0.35, rest 36.56
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.36, draft q 6.81, rows read 14.08, accept 0.00, residual 0.36, rest 37.55
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.061 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.90, rows read 14.09, accept 0.00, residual 0.37, rest 38.33
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.36, draft q 6.90, rows read 13.95, accept 0.00, residual 0.37, rest 37.04
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 4 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.52, draft q 7.56, rows read 4.86, accept 0.00, residual 0.28, rest 46.16
+llvq: sampled rows: tests decided on the card 4 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.82, rows read 12.53, accept 0.00, residual 0.35, rest 38.12
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.37, draft q 6.84, rows read 9.96, accept 0.00, residual 0.36, rest 36.67
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.057 s
+llvq: sampled phases: 2 passes, ms draft forward 1.35, draft q 6.90, rows read 10.33, accept 0.00, residual 0.36, rest 37.80
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.061 s
+llvq: sampled phases: 2 passes, ms draft forward 1.71, draft q 6.88, rows read 13.31, accept 0.00, residual 0.51, rest 38.10
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.91, draft q 6.67, rows read 13.61, accept 0.00, residual 0.38, rest 37.31
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.38, draft q 6.84, rows read 10.36, accept 0.00, residual 0.35, rest 36.23
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.43, draft q 6.70, rows read 13.70, accept 0.00, residual 0.36, rest 36.87
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.055 s
+llvq: sampled phases: 2 passes, ms draft forward 1.32, draft q 6.83, rows read 10.45, accept 0.00, residual 0.36, rest 36.09
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.30, draft q 6.79, rows read 13.88, accept 0.00, residual 0.35, rest 36.52
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 4 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.057 s
+llvq: sampled phases: 2 passes, ms draft forward 1.31, draft q 6.92, rows read 10.47, accept 0.00, residual 0.28, rest 38.07
+llvq: sampled rows: tests decided on the card 4 accepted 0 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.91, rows read 13.20, accept 0.00, residual 0.37, rest 37.54
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.38, draft q 6.86, rows read 13.68, accept 0.00, residual 0.36, rest 36.73
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.060 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 7.07, rows read 13.72, accept 0.00, residual 0.35, rest 37.19
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 4 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.056 s
+llvq: sampled phases: 2 passes, ms draft forward 1.45, draft q 6.85, rows read 8.54, accept 0.00, residual 0.37, rest 38.40
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 4 passes (1.250 a pass), 6 drafts verified, 1 accepted, copies 0 of 0, mean ln p -1.97179 over 4 tokens, 0.096 s
+llvq: sampled phases: 4 passes, ms draft forward 3.39, draft q 8.32, rows read 17.01, accept 0.00, residual 0.48, rest 66.50
+llvq: sampled rows: tests decided on the card 1 accepted 2 rejected, straddled 0, on the host 0
+llvq: speculative sampling: 5 tokens in 2 passes (2.500 a pass), 5 drafts verified, 2 accepted, copies 0 of 0, mean ln p -0.01992 over 4 tokens, 0.059 s
+llvq: sampled phases: 2 passes, ms draft forward 1.34, draft q 6.85, rows read 13.70, accept 0.00, residual 0.36, rest 36.76
+llvq: sampled rows: tests decided on the card 2 accepted 1 rejected, straddled 0, on the host 0

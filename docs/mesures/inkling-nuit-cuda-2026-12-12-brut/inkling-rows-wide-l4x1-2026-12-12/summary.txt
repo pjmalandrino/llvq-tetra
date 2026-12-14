@@ -1,0 +1,91 @@
+inkrun rows-base exit 0 (00:22:43)
+inkrun spec-pre exit 0 (00:23:32)
+inkrun spec-base exit 0 (00:26:10)
+base: inkrun: spec reasoning plain: 34.9 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.00 tokens a pass
+base: inkrun: spec reasoning w3: 52.9 tok/s, x1.518 [1.518, 1.518] over plain, accepted 71/96, 3.16 tokens a pass
+base: inkrun: spec reasoning w5: 54.2 tok/s, x1.555 [1.555, 1.555] over plain, accepted 77/120, 4.21 tokens a pass
+base: inkrun: spec reasoning auto: 51.7 tok/s, x1.482 [1.482, 1.482] over plain, accepted 68/88, 3.06 tokens a pass
+base: inkrun: spec code plain: 35.0 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+base: inkrun: spec code w3: 40.2 tok/s, x1.150 [1.150, 1.150] over plain, accepted 116/249, 2.41 tokens a pass
+base: inkrun: spec code w5: 34.3 tok/s, x0.981 [0.981, 0.981] over plain, accepted 126/375, 2.67 tokens a pass
+base: inkrun: spec code auto: 37.0 tok/s, x1.059 [1.059, 1.059] over plain, accepted 79/148, 1.67 tokens a pass
+base: inkrun: spec chat plain: 34.7 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.00 tokens a pass
+base: inkrun: spec chat w3: 37.2 tok/s, x1.074 [1.074, 1.074] over plain, accepted 90/213, 2.24 tokens a pass
+base: inkrun: spec chat w5: 31.3 tok/s, x0.901 [0.901, 0.901] over plain, accepted 97/325, 2.45 tokens a pass
+base: inkrun: spec chat auto: 38.3 tok/s, x1.104 [1.104, 1.104] over plain, accepted 70/112, 1.77 tokens a pass
+base: inkrun: spec gate: every drafted generation equals the plain one
+inkrun spec-q8best exit 0 (00:29:26)
+q8+best: inkrun: spec reasoning plain: 37.1 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.00 tokens a pass
+q8+best: inkrun: spec reasoning w3: 52.9 tok/s, x1.428 [1.428, 1.428] over plain, accepted 71/96, 3.16 tokens a pass
+q8+best: inkrun: spec reasoning w5: 52.0 tok/s, x1.402 [1.402, 1.402] over plain, accepted 77/120, 4.21 tokens a pass
+q8+best: inkrun: spec reasoning auto: 49.7 tok/s, x1.342 [1.342, 1.342] over plain, accepted 69/86, 2.89 tokens a pass
+q8+best: inkrun: spec code plain: 37.1 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+q8+best: inkrun: spec code w3: 40.2 tok/s, x1.083 [1.083, 1.083] over plain, accepted 116/249, 2.41 tokens a pass
+q8+best: inkrun: spec code w5: 32.8 tok/s, x0.882 [0.882, 0.882] over plain, accepted 125/375, 2.67 tokens a pass
+q8+best: inkrun: spec code auto: 39.3 tok/s, x1.059 [1.059, 1.059] over plain, accepted 77/122, 1.63 tokens a pass
+q8+best: inkrun: spec chat plain: 37.0 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+q8+best: inkrun: spec chat w3: 37.0 tok/s, x0.998 [0.998, 0.998] over plain, accepted 109/270, 2.22 tokens a pass
+q8+best: inkrun: spec chat w5: 29.5 tok/s, x0.797 [0.797, 0.797] over plain, accepted 116/415, 2.41 tokens a pass
+q8+best: inkrun: spec chat auto: 39.0 tok/s, x1.052 [1.052, 1.052] over plain, accepted 73/110, 1.59 tokens a pass
+q8+best: inkrun: spec gate: every drafted generation equals the plain one
+inkrun rows-q8best exit 0 (00:30:42)
+== rows-base, context 500: memory at the end 9.641 GB
+  dseq     28.31 ms    1.000 decode steps  range [1.000, 1.000]  same logits every call True
+  d1       31.73 ms    1.120 decode steps  range [1.117, 1.150]  same logits every call True
+  f1       34.37 ms    1.214 decode steps  range [1.210, 1.226]  same logits every call True
+  f2       43.93 ms    1.551 decode steps  range [1.550, 1.553]  same logits every call True
+  f4       68.40 ms    2.417 decode steps  range [2.405, 2.420]  same logits every call True
+  f8      121.49 ms    4.287 decode steps  range [4.257, 4.297]  same logits every call True
+  w1       33.80 ms    1.194 decode steps  range [1.182, 1.210]  same logits every call True
+  w2       39.76 ms    1.404 decode steps  range [1.393, 1.406]  same logits every call True
+  w4       53.01 ms    1.872 decode steps  range [1.870, 1.877]  same logits every call True
+  w8       81.87 ms    2.890 decode steps  range [2.889, 2.902]  same logits every call True
+  commit check: 22 cases, 0 not bit-identical 
+  dseq  vs one-row: bit-identical 8/8, argmax equal 8/8, max |diff| 0
+  d1    vs one-row: bit-identical 1/1, argmax equal 1/1, max |diff| 0
+  f1    vs one-row: bit-identical 1/1, argmax equal 1/1, max |diff| 0
+  f2    vs one-row: bit-identical 2/2, argmax equal 2/2, max |diff| 0
+  f4    vs one-row: bit-identical 4/4, argmax equal 4/4, max |diff| 0
+  f8    vs one-row: bit-identical 8/8, argmax equal 8/8, max |diff| 0
+  w1    vs one-row: bit-identical 1/1, argmax equal 1/1, max |diff| 0
+  w2    vs one-row: bit-identical 2/2, argmax equal 2/2, max |diff| 0
+  w4    vs one-row: bit-identical 4/4, argmax equal 4/4, max |diff| 0
+  w8    vs one-row: bit-identical 8/8, argmax equal 8/8, max |diff| 0
+  census d1: 889 counted launches; attn-dense-products 48x 8.04 ms, moe_tetra_gu 48x 3.74 ms, attn-dense-out 48x 3.16 ms, moe_tetra_down 48x 2.73 ms, moe_rot 96x 2.09 ms, attn_row 48x 1.60 ms, glue-post-attn 48x 1.36 ms, glue-gate-down 48x 1.15 ms, tv_emb_q4_xf 1x 1.13 ms, glue-gate-apply 48x 1.02 ms
+  census f4: 1084 counted launches; moe_tetra_gu 48x 13.76 ms, attn-dense-products-rows 48x 11.47 ms, moe_tetra_down_rows 48x 9.29 ms, attn-dense-out-rows 48x 8.09 ms, tv_emb_q4_xf 4x 4.56 ms, attn_rows 48x 2.82 ms, glue-router-rows 48x 2.46 ms, glue-post-attn-rows 48x 1.50 ms, glue-gate-apply-rows 48x 1.34 ms, glue-gate-down-rows 48x 1.22 ms
+  census f8: 1088 counted launches; moe_tetra_gu 48x 27.19 ms, attn-dense-products-rows 48x 22.91 ms, moe_tetra_down_rows 48x 17.95 ms, attn-dense-out-rows 48x 16.29 ms, tv_emb_q4_xf 8x 9.11 ms, attn_rows 48x 4.76 ms, glue-router-rows 48x 2.53 ms, moe_rot_rows 48x 1.94 ms, glue-gate-apply-rows 48x 1.80 ms, moe_rot 48x 1.65 ms
+  census w4: 1225 counted launches; moe_slots_wide_gu 48x 11.10 ms, attn-dense-products-rows-w 48x 8.29 ms, moe_slots_wide_down 48x 7.58 ms, attn-dense-out-rows-w 48x 3.35 ms, attn_rows 48x 2.87 ms, glue-router-rows 48x 2.49 ms, tv_emb_q4_xf_rows 1x 1.60 ms, glue-post-attn-rows 48x 1.54 ms, glue-gate-apply-rows 48x 1.38 ms, moe_rot_rows 48x 1.24 ms
+  census w8: 1225 counted launches; moe_slots_wide_gu 48x 22.45 ms, moe_slots_wide_down 48x 15.41 ms, attn-dense-products-rows-w 48x 9.00 ms, attn_rows 48x 5.01 ms, attn-dense-out-rows-w 48x 3.62 ms, tv_emb_q4_xf_rows 1x 2.96 ms, glue-router-rows 48x 2.63 ms, moe_rot_rows 48x 2.02 ms, glue-gate-apply-rows 48x 1.87 ms, moe_rot 48x 1.72 ms
+== rows-q8best, context 500: memory at the end 9.307 GB
+  dseq     26.82 ms    1.000 decode steps  range [1.000, 1.000]  same logits every call True
+  d1       30.00 ms    1.119 decode steps  range [1.109, 1.150]  same logits every call True
+  f4       85.94 ms    3.214 decode steps  range [3.123, 3.234]  same logits every call True
+  f8      155.32 ms    5.791 decode steps  range [5.758, 5.852]  same logits every call True
+  w4       53.99 ms    2.012 decode steps  range [2.006, 2.066]  same logits every call True
+  w8       91.60 ms    3.416 decode steps  range [3.391, 3.444]  same logits every call True
+  commit check: 10 cases, 0 not bit-identical 
+  dseq  vs one-row: bit-identical 8/8, argmax equal 8/8, max |diff| 0
+  d1    vs one-row: bit-identical 1/1, argmax equal 1/1, max |diff| 0
+  f4    vs one-row: bit-identical 4/4, argmax equal 4/4, max |diff| 0
+  f8    vs one-row: bit-identical 8/8, argmax equal 8/8, max |diff| 0
+  w4    vs one-row: bit-identical 4/4, argmax equal 4/4, max |diff| 0
+  w8    vs one-row: bit-identical 8/8, argmax equal 8/8, max |diff| 0
+  census d1: 867 counted launches; attn-dense-products-q8 48x 5.22 ms, moe_tetra_down2 48x 4.44 ms, moe_tetra_gu2 48x 4.28 ms, attn-dense-out-q8 48x 1.97 ms, moe_rot_p1 96x 1.85 ms, attn_row 48x 1.57 ms, glue-post-attn 48x 1.25 ms, tv_emb_q4_xf 1x 1.13 ms, glue-gate-down 48x 1.07 ms, attn-dense-finish 48x 0.81 ms
+  census f4: 1084 counted launches; attn-dense-products-rows-q8 48x 21.78 ms, attn-dense-out-rows-q8 48x 15.24 ms, moe_tetra_gu 48x 13.80 ms, moe_tetra_down_rows 48x 9.24 ms, tv_emb_q4_xf 4x 4.55 ms, attn_rows 48x 2.71 ms, glue-router-rows 48x 2.45 ms, glue-post-attn-rows 48x 1.41 ms, glue-gate-apply-rows 48x 1.35 ms, glue-gate-down-rows 48x 1.24 ms
+  census f8: 1088 counted launches; attn-dense-products-rows-q8 48x 42.05 ms, attn-dense-out-rows-q8 48x 29.47 ms, moe_tetra_gu 48x 26.46 ms, moe_tetra_down_rows 48x 17.18 ms, tv_emb_q4_xf 8x 9.11 ms, attn_rows 48x 4.47 ms, glue-router-rows 48x 2.43 ms, moe_rot_rows 48x 1.88 ms, glue-gate-apply-rows 48x 1.73 ms, moe_rot 48x 1.60 ms
+  census w4: 1225 counted launches; moe_slots_wide_gu 48x 11.65 ms, moe_slots_wide_down 48x 8.01 ms, attn-dense-products-rows-q8w 48x 6.75 ms, attn-dense-out-rows-q8w 48x 2.90 ms, attn_rows 48x 2.87 ms, glue-router-rows 48x 2.59 ms, tv_emb_q4_xf_rows 1x 1.71 ms, glue-post-attn-rows 48x 1.51 ms, glue-gate-apply-rows 48x 1.46 ms, glue-gate-down-rows 48x 1.28 ms
+  census w8: 1225 counted launches; moe_slots_wide_gu 48x 23.57 ms, moe_slots_wide_down 48x 16.11 ms, attn-dense-products-rows-q8w 48x 13.41 ms, attn-dense-out-rows-q8w 48x 5.16 ms, attn_rows 48x 5.08 ms, tv_emb_q4_xf_rows 1x 3.12 ms, glue-router-rows 48x 2.73 ms, moe_rot_rows 48x 2.09 ms, glue-gate-apply-rows 48x 1.94 ms, moe_rot 48x 1.78 ms
+== spec-base: gate PASSES (0 mismatches); largest used after a generation 10.555 GB
+  reasoning plain   34.9 tok/s; auto 51.7 tok/s x1.482 3.06/pass; w3 52.9 tok/s x1.518 3.16/pass; w5 54.2 tok/s x1.555 4.21/pass
+  code      plain   35.0 tok/s; auto 37.0 tok/s x1.059 1.67/pass; w3 40.2 tok/s x1.150 2.41/pass; w5 34.3 tok/s x0.981 2.67/pass
+  chat      plain   34.7 tok/s; auto 38.3 tok/s x1.104 1.77/pass; w3 37.2 tok/s x1.074 2.24/pass; w5 31.3 tok/s x0.901 2.45/pass
+  auto reasoning drafts chosen a pass [9, 1, 4, 5, 7, 6, 1], kept [3, 3, 5, 2, 6, 5, 0]
+  auto code      drafts chosen a pass [64, 11, 15, 19, 8, 0, 3], kept [19, 15, 8, 11, 1, 1, 1]
+  auto chat      drafts chosen a pass [43, 11, 18, 11, 3, 4, 0], kept [14, 13, 9, 7, 2, 2, 0]
+== spec-q8best: gate PASSES (0 mismatches); largest used after a generation 10.253 GB
+  reasoning plain   37.1 tok/s; auto 49.7 tok/s x1.342 2.89/pass; w3 52.9 tok/s x1.428 3.16/pass; w5 52.0 tok/s x1.402 4.21/pass
+  code      plain   37.1 tok/s; auto 39.3 tok/s x1.059 1.63/pass; w3 40.2 tok/s x1.083 2.41/pass; w5 32.8 tok/s x0.882 2.67/pass
+  chat      plain   37.0 tok/s; auto 39.0 tok/s x1.052 1.59/pass; w3 37.0 tok/s x0.998 2.22/pass; w5 29.5 tok/s x0.797 2.41/pass
+  auto reasoning drafts chosen a pass [10, 1, 5, 10, 1, 7, 1], kept [3, 3, 4, 7, 3, 5, 0]
+  auto code      drafts chosen a pass [68, 19, 11, 22, 1, 1, 1], kept [17, 15, 10, 11, 1, 1, 0]
+  auto chat      drafts chosen a pass [63, 30, 22, 9, 1, 1, 0], kept [17, 26, 13, 7, 0, 0, 0]

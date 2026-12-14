@@ -1647,3 +1647,392 @@ O13, the number the long-context speed phase took on main the next day.
 - What this does not give. LLVQ_XXS has no GSM8K score and its failed follow-up is one sample. The Apple Silicon
   archive of v0.1.5 served no model. A copy of a larger size pulled with v0.1.4 is still served from the store.
 - Card spend on Inkling 2 Mini: $9.22 of $25 (*computed*).
+
+## 2026-12-11. Inkling 2 Mini on CUDA: one visit in fewer kernels keeps every bit and decodes slower; stage A closed; $0.46
+
+- A desk study counted the launches of a decode step of the fused stack (889 counted, plus 175 to 235 the counter
+  does not see) and proposed nine folds of the glue into its neighbour kernels, with the same operations in the same
+  order ([inkling-visite-etude](mesures/inkling-visite-etude-2026-12-11.txt)). They were built behind
+  `inkrun --visit fold`, held byte for byte on the Mac by a host replay with 17 mutants killed, and preregistered
+  (`proofs/preregistration-inkling-visite-a-2026-12-11.md`, stamped).
+- One job a card ran them against the served path ([inkling-visite-a](mesures/inkling-visite-a-2026-12-11.txt)).
+  Every logits file is identical, at 32 and 2,000 tokens, full and bounded cache, rollback included. The step falls
+  from 889 counted launches to 529. It decodes at 0.9304 [0.9284, 0.9324] of the plain step on the L40S, 67.31
+  against 72.46 tok/s, and at 0.9508 on the L4 (*measured*, five alternated rounds). The rule asked for 1.05: stage
+  A is closed (`ETAT.md` §6), and CERVEAU gains K11.
+- The step is device-bound, now measured: the host issues the plain step in 4.68 ms of 13.80 on the L40S. The folds
+  that run behind a ticket cost more device time than the kernels they replace, the gate fold about 1 ms a step;
+  the two epilogues and the merged message kernel gain. The prediction of 75 to 84 tok/s on the L40S was the fifth
+  on this path to be too high, and the first with the wrong sign.
+- The first attempts stopped at the job script's image guard, which read `inkrun`'s exit code under `pipefail`
+  (deviation 1 beside the prereg). Five jobs, $0.46 (*computed*); card spend on Inkling 2 Mini $9.68 of $25.
+- The code stays on branch `debit/inkling-visite-2026-12-11`, behind its switch, off by default; nothing served
+  changes.
+
+## 2026-12-11. Inkling 2 Mini's own block drafter, measured on the Mac: accepted often enough, verified too dearly; $0
+
+- The checkpoint's `mtp.safetensors` (317.9 M BF16 parameters, a 3-layer block drafter of 8 positions fed by four
+  hidden states of the target) was downloaded on the operator's go and replayed offline on the served LLVQ_S model's
+  own taps. Tokens a pass at K = 7: chat 2.19, code 3.14, reasoning 3.62 (*measured*).
+- The engine's 3-row step costs 5.01 decode steps at 500 tokens of context and 9.29 at 4,000 (*measured*), because
+  its several-row path widens the attention matrices to f32 at every call; every block length projects under x1
+  (*computed*). Gate: not worth building on this evidence, the verify step failed
+  ([inkling-brouillon-mac](mesures/inkling-brouillon-mac-2026-12-11.txt), claim D5).
+
+## 2026-12-12. The Mac and CUDA night branches become one branch; one auto rule type, three audit fixes; $0
+
+- Branch `debit/inkling-recopie-2026-12-12` (the Mac's block drafter, copy drafts and night levers) merges into
+  `debit/inkling-nuit-refacto-2026-12-12`. Each duplicate is kept once in `inkling/spec_auto.rs`: `GenOut`,
+  `DraftSource`, the host argmax, and `AutoK`, now a draft count plus a rule. CUDA keeps its calibrated rule
+  (`AutoK::TUNED`, 5,0.8,0,0,8,0), the Mac its bucket rule (`AutoK::METAL`, kmax 7, tau 0.3): they price a draft
+  differently and neither was measured on the other backend. Both loops run behind `AutoTarget`; replay tests hold
+  each to its loop before the merge. Mac gates on the real model: every xident pair equal, logits sha256
+  acc472f2, every inkspec generation the plain one.
+- The served NVRTC units' texts move to `inkling/units.rs`, on every build, and a test pins their six hashes.
+- Audit S1: a rows commit that fails part way poisons the cache, which every forward then refuses. Audit S5: a pass
+  commits neither a stop token nor the rows after it, so a second turn on the cache gives plain decoding's tokens.
+  Not yet in the Mac's fixed-k loop. Audit B1: four raw records over 1 MB are kept gzipped.
+- Phase 1 kept five switches: `bar`, `prefetch`, `downslot`, `down2`, `gu2` and the `all` and `best` lots were taken
+  out of the switches the same day, their kernel text left in the units so the hashes do not move; `inkrun`'s
+  prompt-path arms `p` and `l` were removed too.
+- One decode engine, `llvq_llm::decode`: a `Target` trait (feed, step, a rows pass with taps and a token gate, max
+  rows, exactness, mark and rollback, stop tokens, a prior cost of a rows pass), a `DraftSource` trait (the Inkling
+  head on CUDA and Metal, the context copy for any target, the Qwen drafter model) and a `Policy` (plain, fixed k,
+  auto). Inkling on CUDA and Metal, Qwen's 4E chain verify (`speculative_greedy`, `lookup_greedy`) and any eager
+  `CausalLm` (one row, so plain decoding) run through it. `lookup_draft` is now a call of the copy matcher. The auto
+  rules read their rows prior from the target, CUDA's L4 estimate and the Mac's slope 0.5, with the same decisions
+  on their replay tests. The Mac's fixed-k loop commits only the rows the gate keeps (audit S5) and restores its
+  taps and deferred rows on every exit (S7). The Mac switches of `layers::phases` are resolved once into booleans
+  when they are set; the seven CUDA switches stay process-wide. `docs/inkrun.md` sorts `inkrun`'s flags into served
+  options and one-measurement flags. New card scripts source `ops/jobs/lib-card.sh` for their preflight; the 32
+  earlier ones are named by stamped preregs and are left as they ran.
+
+## 2026-12-13. Inkling 2 Mini on CUDA: the server decodes speculatively behind an option, with the plain answers; $0.85
+
+- `llvq serve --speculative on` runs the auto loop (`TUNED`, `copy-gate+head`, wide and shared rows kernels) for
+  greedy Inkling 2 answers on CUDA, with the drafter named by `mtp` and `mtp_config` in the local file. It is off by
+  default. On one L40S it decodes an edit at 176.9 tok/s (x2.637 over the plain server), reasoning at 124.5
+  (x1.735), code at 86.5 (x1.202) and chat at 79.0 (x1.099). All 30 answers equal the plain server's, and the peak
+  is 10.51 GiB against 9.85 (*measured*, job 6b1df4ff83f78225c4a1f0ab, prereg d4da0c76,
+  [inkling-perf](mesures/inkling-perf-2026-12-13.txt)). Kept by its rule; the default is the operator's decision.
+- The head's ledger (seventh field of `--spec-auto`) is dropped: w0 at 2,000 positions moves +0.002 against a +0.03
+  bar, so `TUNED` stays the only rule (`ETAT.md` §6).
+- The greedy pick on the card (`inkrun --device-pick on`) is kept off by default: x1.012 on plain decoding and
+  x1.018 to x1.029 on the auto loop, with the same tokens.
+- Replaced in `ETAT.md` §2, `CLAUDE.md` and claim D6: Inkling's speculative decoding was a bench that `llvq serve`
+  did not run, read in `ETAT.md` as reasoning at 135.1 tok/s against 72.5 plain on the L40S
+  ([inkling-nuit-cuda](mesures/inkling-nuit-cuda-2026-12-12.txt) section 14).
+
+## 2026-12-13. Inkling 2 Mini on CUDA: the int8 attention and the speculative loop served by default; the bench's embedding erratum; $0.75
+
+- The operator served both forms by default on CUDA ("Go int8", "Spec défaut oui"; commits `4f09464d` and
+  `291582b5`). One L40S job checked them (job 6b1e45d4cc12545d6566512b, prereg ab6adb15,
+  [inkling-serve-q8](mesures/inkling-serve-q8-2026-12-13.txt)). The server with no form flag runs the int8
+  attention and the speculative loop and gives the `spec-int8` server's answers, 16 of 16. That server decodes
+  reasoning at 130.03 tok/s, code at 92.56, chat at 86.48 and an edit at 172.89, peak 9.95 GiB, with the plain int8
+  server's answers, 30 of 30. The speculative default holds by its rule. The int8 default is not confirmed as
+  written: under the speculative loop it reads x0.986 of BF16 on the edit, where the rule asks x1.00 on every kind,
+  so reverting `4f09464d` is the operator's decision. `--p1 five` reads x0.995 to x0.999 in the server and stays off.
+- Every CUDA `inkrun` job that timed the speculative loop, twelve from 2026-12-11 to 2026-12-13, passed no
+  `--embed-tables`, so it decoded the checkpoint's BF16 embedding and not the served int4 table. The list, and what
+  stands, are in [ERRATUM-inkling-inkrun-embedding](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt); the
+  journals are not edited. The anomaly N10 is explained by it (CERVEAU D17, numbered D10 on its branch) and leaves the list.
+  `card_inkrun_served` in `ops/jobs/lib-card.sh` now refuses such a line, with a self-test in CI
+  (`ops/jobs/test_lib_card.py`), and `METHODE.md` §2 takes headline figures from `llvq serve`.
+- Replaced in `ETAT.md` §2: the speculative loop as an option of `llvq serve`, off by default, at 176.9 tok/s on the
+  edit and 124.5 on reasoning with the BF16 attention ([inkling-perf](mesures/inkling-perf-2026-12-13.txt) lead 3).
+  Replaced in `ETAT.md` §5: the open question of the default, and the code ratio x1.202 against `inkrun`'s x1.383.
+  Replaced in claim D6: `inkrun`'s reasoning at 135.1 tok/s (x1.865) on the L40S as the bench of the served model;
+  it now names the BF16-embedding variant. Replaced in `CLAUDE.md`, `docs/inkrun.md`, `docs/ROADMAP.md` §2.10 and
+  `llvq-runtime/README.md`: the speculative loop off by default, and the BF16 server's figures as the served ones.
+- The rows of `docs/data/inkling-stats.csv` whose `job_id` is one of the erratum's twelve jobs were read on that
+  variant (the speculative and memory rows as figures, the plain rows as step timings). The file has no flag field:
+  the rows stay as they are, and the erratum is their flag. Seventeen rows of the served-forms job are added.
+
+## 2026-12-13. Inkling 2 Mini on CUDA: the public DFlash2 drafter in the engine, dropped served; $0.98
+
+- A replay at $0 on the Mac read DFlash2's acceptance on the sealed file's taps: 4.78 / 4.33 / 3.04 tokens a pass at 7
+  drafts against the head's 3.62 / 3.14 / 2.19, a GO on acceptance
+  ([inkling-dflash2-replay](mesures/inkling-dflash2-replay-2026-12-13.txt)). DFlash2 was then ported to the engine
+  as a second drafter, on candle tensors, and `llvq serve` uses it when the local file names `"drafter": "dflash2"`.
+- One L40S job served it beside the head: 30 of 30 answers equal on four speculative servers, but DFlash2 over the head
+  reads x0.949 on reasoning and x1.017 on code in BF16, x0.947 and x0.986 in int8, under a bar of x1.10 (*measured*,
+  job 6b1e5ef983f78225c4a24b01, [inkling-dflash2-card](mesures/inkling-dflash2-card-2026-12-13.txt)). Dropped by its
+  rule; every signed prediction of the served ratios failed. At a fixed 7 drafts it leads the head x1.233 to x1.399.
+  Its 6.9 ms block against the head's 2.1 to 3.0 ms chains, and the auto rule's cap at 5 drafts, explain the loss
+  (claim D9, `ETAT.md` §6). The drafter stays selectable and off by default.
+
+## 2026-12-13. Inkling 2 Mini on CUDA: the server verifies on the wide rows and picks on the card; STEADY dropped; $0.87
+
+- One L40S job read three levers of the speculative server's verify pass, one server over the one before, with 30 of
+  30 answers equal to the plain server's on all four speculative servers (*measured*, job 6b1e7ed283f78225c4a2791c,
+  prereg c9244a3d, [inkling-rows](mesures/inkling-rows-2026-12-13.txt)). The wide rows kernels read x1.055 to x1.090
+  over the shared ones, served since fd82b622 without an A/B inside the loop: kept (D10). The greedy pick on the card
+  reads x1.019 to x1.060: kept (D11). The auto rule STEADY reads x0.986 / x1.012 / x0.992 / x1.001 of TUNED: dropped,
+  its default switch reverted by 632586fa (D12, `ETAT.md` §6).
+- The served form on branch `debit/inkling-rows-2026-12-13` decodes reasoning at 144.20 tok/s, code 102.61, chat
+  95.42 and an edit 193.93, x1.836 / x1.300 / x1.210 / x2.644 over the plain server, int8 attention, peak 9.86 GiB.
+- Replaced in `ETAT.md` §2: the speculative server was an option off by default, with the int8 attention and the
+  greedy pick on the card off by default too, and read an edit at 176.9 tok/s, reasoning 124.5, code 86.5 and chat
+  79.0 in BF16 attention on the shared kernels ([inkling-perf](mesures/inkling-perf-2026-12-13.txt)). The two
+  defaults of the operator's go of the same day (int8 attention 4f09464d, speculative loop 291582b5) had not reached
+  `ETAT.md`; they are written there now. The same figures are replaced in `llvq-runtime/README.md`.
+- Replaced in `ETAT.md` §5 and `ROADMAP.md` §5: the speculative loop on by default and the greedy pick on the card on
+  by default were open decisions. The first was taken by the operator's go, the second by this measurement under the
+  operator's standing instruction to integrate a kept lever; what stays open is their publication.
+- Replaced in CERVEAU K12: the greedy pick on the card was not wired into `llvq serve`.
+
+## 2026-12-13. The day's code consolidated after the served gain; $0
+
+- A fresh audit of the day's Rust and scripts found 57 findings, 3 of them blockers
+  ([audit-code-2026-12-13](archive/audit-code-2026-12-13.md)); the small ones were fixed with a test and, where a
+  guarantee was added, a mutant ([inkling-consolidation](mesures/inkling-consolidation-2026-12-13.txt)). No served
+  default, kernel or unit hash moved, and the Mac's bit-identity gates hold.
+- Speculative sampling and the sort-free sampler reached `llvq serve` the same day, at $0 on the Mac: the sampler draws
+  a token in 0.49 ms against 3.07 at T = 1.0
+  ([inkling-sampler-host](mesures/inkling-sampler-host-2026-12-13.txt)), and a replay on recorded rows read the
+  tokens a pass the method gives ([inkling-spec-sampling-replay](mesures/inkling-spec-sampling-replay-2026-12-13.txt)).
+- `inkrun --spec-moe` defaults to `SpecRows::SERVED` (wide) since the wide rows were served; it defaulted to `slot`
+  before, so an older command line without the flag now runs other arms. The reports record `moe`.
+- Replaced in `ETAT.md` §2 and `ROADMAP.md`: a sampled answer decoded one token a step, and speculative sampling was
+  a lead of several days. Replaced in claim D7: its scope said the speculative option was off by default.
+
+## 2026-12-13. Inkling 2 Mini on CUDA: sampled answers go through the speculative loop, with the plain sampler's distribution; $0.70
+
+- One L40S job served speculative sampling with the head and with DFlash2 against one step a token, at T 1.0 and at
+  T 0.7 with top_p 0.9 (*measured*, job 6b1e8e1783f78225c4a28c6d, prereg 307f92bb and its deviations D1 to D5,
+  [inkling-sampling](mesures/inkling-sampling-2026-12-13.txt)). The quality gates pass: 30 of 30 greedy answers
+  equal, the five-token chi-square and the four mean ln p tests. Both drafters are KEEP by the rule. With the head,
+  the served drafter, reasoning reads x1.418 and x1.435 over the plain sampled server, code x1.115 and x1.142, chat
+  x1.068 and x1.044, an edit of 600 tokens x1.866 and x2.006 (D13).
+- The plain sampler without a full sort costs the card's CPU +0.361 ms a token at T 1.0 over a greedy step (D14).
+- DFlash2 reads at or above the head on sampled answers, separated on code at T 0.7 only (D15); on greedy answers it
+  still loses (D9). Which drafter serves sampled answers by default is open (`ETAT.md` §5).
+- Replaced in `ETAT.md` §2 and `llvq-runtime/README.md`: "a temperature above 0 decodes one token a step"; and in
+  the runtime README, "no card has measured it yet".
+- Replaced in `ROADMAP.md` §2.10: the lead "speculative sampling at a temperature above 0" becomes what remains of it
+  (acceptance on the device, top_k and penalties, a stopping rule fitted for sampling, more prompts and seeds).
+
+## 2026-12-13. The day's branches joined on the consolidation branch; $0
+
+- `debit/inkling-sampling-2026-12-13` and `debit/inkling-perf-2026-12-13` were merged into
+  `debit/inkling-consolidation-2026-12-13`. The DFlash2 line had left the perf branch at 0ebbf345, before its last
+  three commits: the N10 reading, the journal of job 6b1e45d4 and the erratum with its served-form guard.
+- Claims D9 and D10 of the perf branch are now D16 (the int8 attention and the speculative loop as defaults) and D17
+  (the BF16 embedding of the bench explains N10); the other branches had used D9 to D15 first.
+- In `docs/data/inkling-stats.csv` the rows of jobs 6b1e7ed2 and 6b1e8e17 moved from `seq` 2 and 3 to 3 and 4, after
+  the 17 rows of job 6b1e45d4, which ran before them; no value changed.
+- The erratum file said "inkling-refactor-gate.sh never ran (no row in jobs.csv)" and "it named refactor-gate, which
+  never ran". Job 6b1de78fcc12545d65661290 ran on an L40S and read the BF16 embedding like the others; the file now
+  lists thirteen jobs ([erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt)).
+- Replaced in `ETAT.md` §2: the perf branch's "answers at a temperature above 0 take the plain loop" (about 72 tok/s
+  under BF16, 79 under int8), "the greedy pick on the card stays off by default and is not in the server", and the
+  int8 speculative server at 130.03 / 92.56 / 86.48 / 172.89 tok/s as the served figures. The served form is now the
+  wide rows with the pick on the card (144.20 / 102.61 / 95.42 / 193.93, arm s2 of inkling-rows) and sampled answers
+  through speculative sampling (inkling-sampling).
+- Replaced in `ETAT.md` §5: "the greedy pick on the card on by default" as an open decision (served since the rows
+  job); "reverting the int8 attention default" reworded as the decision to keep it or revert 4f09464d, unchanged in
+  substance; and the open code ratio x1.202 against `inkrun`'s x1.383 (CERVEAU N10), explained by D17.
+- Replaced in `ETAT.md` §6: the STEADY row said "the server's loss is not explained"; it is closed as not separated
+  from TUNED, inside the job-to-job spread. A row for `--p1 five` in the server is added.
+- Replaced in `ROADMAP.md` §2.10: the lead "the code ratio of the server against the bench" (N10) by "the server's
+  excess a pass". Replaced in `llvq-runtime/README.md` and `docs/inkrun.md`: the perf branch's "a temperature above
+  zero decodes one token a step", the int8 server on the shared rows as the headline, and "`--device-pick` not wired
+  into `llvq serve`". Replaced in `CLAUDE.md`: the decode paragraph, which named only greedy answers and the int8
+  attention as the server's defaults.
+
+## 2026-12-13. Windows, stage 1: the code builds for Windows on paper, nothing has run there; $0
+
+- The CUDA backend gate is the cfg `llvq_cuda`, set by three build scripts on Linux and Windows: 351 code lines and 14
+  comments that said `target_os = "linux"` for "CUDA". On Linux the cfg holds where the old gate held.
+  `ops/check_os_gates.py` lists the 3 system gates left outside `llvq-platform`, each with its reason.
+- `llvq-platform`, a tenth crate, holds the system calls: directories, private files, file identity, positioned reads,
+  the detached background server, console colour, power throttling, store paths, the VRAM spill guard
+  (`LLVQ_SYSMEM_CHECK`). The Unix bodies are the code they replace. On Windows the store moves to
+  `%LOCALAPPDATA%\llvq` and the module cache to `%LOCALAPPDATA%\llvq\modules`.
+- `ops/check-windows-types.sh` type-checks the workspace for `x86_64-pc-windows-msvc`, the CUDA half included, with
+  zero clippy warnings. CI gained `windows` (`windows-latest`) and `windows-types`, not yet run.
+  [`windows.md`](windows.md) gives the WSL2 route, the native route, `ops/windows/install.ps1` and the checklist for
+  the day a Windows PC is available. Journal: [windows-stage1](mesures/windows-stage1-2026-12-13.txt).
+
+## 2026-12-13. The Windows branch joined on the consolidation branch; $0
+
+- `windows/stage1-2026-12-13` was merged into `debit/inkling-consolidation-2026-12-13`. The decode engine's code written
+  after the Windows branch was cut gated eight more lines on `target_os = "linux"` for the CUDA backend (speculative
+  sampling and the drafter choice); they say `llvq_cuda` now, and `ops/check_os_gates.py` still lists three system
+  gates. That code added no system call, so `llvq-platform` is unchanged.
+- The Mac and Linux gates, the four Windows type-checks and the Mac bit-identity gates on the real Inkling 2 Mini model
+  hold on the merge. Nothing has run on Windows; `windows.md` stays UNVERIFIED.
+
+## 2026-12-13. Windows, the first CI run: the CPU build runs, 11 tests failed on four causes; $0
+
+- The `windows` job built `llvq.exe` under MSVC, ran `llvq --version` and passed the Win32 tests of `llvq-platform`.
+  Of the library tests, 11 failed: 7 on CRLF line endings from the runner's `core.autocrlf=true` (kernel hashes, a
+  fixture, the banner), 2 because a Windows directory became a Hub repo id (a product defect), 1 on a Unix rule that
+  asked the host whether `/h` is absolute, and 1 on a 5 ns instant a Windows clock cannot hold.
+- Fixed on `windows/ci-fix-2026-12-13`: a `.gitattributes` that checks out LF on every OS, with a test that refuses a
+  carriage return in any kernel text by file name; Windows path shapes read as directories on every OS; the Unix rule
+  judged on the text; the test instant at 500 ns. No hash moved on the Mac, and no test was gated off Windows. The
+  rerun on Windows is pending. Journal: [windows-ci-first-run](mesures/windows-ci-first-run-2026-12-13.txt).
+
+## 2026-12-13. Refactor 2: one decode loop, one options value, the card checks in one library; $0
+
+- One skeleton, `decode::engine::drive`, runs every decode policy, greedy and sampled. The sampled rule decides before
+  the draw from a `PreDraw` only, so a rule cannot read a draw's fate. Greedy tokens are bit for bit and the seeded
+  sampled outputs are kept, both pinned before the change. Ten mutants are red. Audit finding C1.
+- The Inkling 2 options of `llvq serve`, `inkspec` and `inkrun` are one value, `InkOptions`, built by one function.
+  Each default is stated once, and inkrun's three departures are named. No `OnceLock` is left. Tests check that the
+  three binaries resolve the same defaults and that the README table matches the code. No option was renamed and no
+  served default changed. Audit findings C2 and B13.
+- `ops/jobs/lib-card.sh` holds the job checks: the server, the memory poller, the served-form guard derived from
+  the stated flags, the identity gate and the cross-check. Its test catches 18 mutants. A template passes its dry
+  run. Audit findings D10 and D11.
+- The card gate `inkling-refactor2-gate.sh` is written and stamped, and was not launched. It costs about $0.54, at
+  most $0.90. The CUDA paths have only been type-checked.
+  Journal: [inkling-refactor2](mesures/inkling-refactor2-2026-12-13.txt).
+
+## 2026-12-13. Refactor 2 on the card: the greedy loop holds, the speculative sampled text is not reproducible per seed; $0.41
+
+- One L40S job (6b1ede42, code 24c2c8df) ran the card gate of refactor 2. Its 30 greedy answers equal the plain
+  server's, the served-form guard and both distribution gates pass, and the greedy kinds read x1.001 to x1.011 of the
+  published figures. Three jobs of the served greedy form now agree within 1.2 % on every kind.
+- Three of the four sampled kinds read outside the prereg's 2 % band (x0.897, x1.075, x1.076). That is no regression
+  verdict. Against the sampling job, the plain server gave the same answers for the same seeds, 358 of 358, but the
+  speculative sampled server gave other texts on all 28 timed answers, so the two jobs timed other texts. The likely
+  cause is the auto rule's pricing from measured wall-clock costs; it is not established, and a change of the seeded
+  speculative outputs by the refactor on CUDA is not ruled out. CERVEAU gains D18 and the anomaly N11.
+  Journal: [inkling-refactor2-gate](mesures/inkling-refactor2-gate-2026-12-13.txt).
+
+## 2026-12-13. The pass levers on the card: the fused commit is kept, the folded packs are dropped; $0.57
+
+- One L40S job (6b1ef82b, code df137d3b) read two levers of the speculative server's verify pass, one server over the
+  one before. The commit of a pass in one launch reads x1.043 / x1.031 / x1.042 / x1.027 on reasoning / code / chat /
+  edit: KEEP. Folding the pack launches into the output projection reads x0.983 / x0.997 / x0.989 / x0.971 over it:
+  DROP. Every speculative server gives 30 of 30 answers equal to the plain server's.
+- The job ended with exit 1 after measuring: its `inkrun --spec` line named `--spec-draft` without `--spec-auto`, so
+  V(rows) inside the loop and the cross-check are missing. Two earlier submissions stopped at their preflight
+  (deviations E1, E2), $0.03 together. CERVEAU gains D19 and D20.
+  Journal: [inkling-pass](mesures/inkling-pass-2026-12-13.txt).
+
+## 2026-12-13. The L4's starting point: the served form and its kernel census; $0.48
+
+- One L4 job (6b1f1d94, code 6ce925f3) fixed the reference later L4 jobs are read against. At temperature 0 the
+  served server decodes 62.23 / 57.13 / 46.54 / 79.04 tok/s on reasoning / code / chat / edit against 41.59 / 41.83 /
+  41.88 / 37.35 for the plain server (x1.496 / x1.366 / x1.111 / x2.119), 30 of 30 answers equal, peaks 9.71 and
+  9.01 GiB. The L4 becomes the reference card for a 16 GB consumer card.
+- Two facts move the kernel plan. On the L4 the glue is 28 % of the one-row step (7.50 of 26.40 ms of drained
+  census), not half as on the L40S. A row added to a pass costs about 8 ms there, 0.36 of the L4's step, mostly in
+  the experts: that bounds the speculative gain at x1.50 on reasoning, against x1.84 on the L40S.
+- Of the prereg's predictions, the plain step, the plain server, the peaks, identity and the T 1.0 ratios held; the
+  reasoning and edit ratios fell below their ranges, and the rows pass was cheaper at 1 row and dearer at 8 than the
+  L40S's shape predicted.
+  Journal: [inkling-l4-base](mesures/inkling-l4-base-2026-12-13.txt).
+
+## 2026-12-13. Inkling 2 Mini on CUDA: the head's q on the card passes read validly, the rows' p does not, a seed gives one answer; $0.93
+
+- One L40S job (6b1f0229cc12545d65671610, 31.1 minutes) served four sampled servers one after the other: plain, the
+  head with the fixed cost table on the host path (h0), the head's q on the card (h1), and the rows' p on the card
+  too (h2), with a check arm. Every pass phase was timed with host clocks.
+- The prereg's gate 4 failed for the plain server and for h2 alike, with chi2 1.29e12 on 1 df. The cause is the gate:
+  the first sampled token is the role marker at probability 1 - 1.55e-9. The gate keyed it by its literal text, while
+  the server writes no special token. Read with the server's mapping it passes and says nothing (deviation E2). The
+  literal verdict is levers OFF. Read validly, the head's q passes its rule: x1.107 / x1.090 / x1.067 / x1.083 at T
+  1.0, with the host's drafts answer for answer. The rows' p reads x1.022 on reasoning and stays off. The operator
+  decides on the head's q.
+- The fixed table makes a seed give one answer: 7 of 7 repeats, 358 of 358 across server starts, and the plain server
+  388 of 388 against the previous job. This closes N11 of the refactor 2 gate. The sampled figures of `ETAT.md` §2
+  were the sampling job's under wall-clock prices: head at T 1.0 107.79 / 84.93 / 81.46 / 134.07 tok/s (x1.418 /
+  x1.115 / x1.068 / x1.866), at T 0.7 109.72 / 88.22 / 80.09 / 145.53, peak 9.73 GiB. They are replaced by h0's,
+  100.34 / 91.79 / 82.34 / 106.02 at T 1.0. Each seed now decodes another text, and the drafts a pass did not move.
+- The "rows read" phase, 2.7 to 7.6 ms a pass, is mostly the wait for the rows pass on the device: reading up to
+  2.38 fewer rows a pass does not shorten it. What sampling still adds over a greedy pass is 1.6 to 1.7 ms a pass.
+  Journal: [inkling-headq](mesures/inkling-headq-2026-12-13.txt).
+
+## 2026-12-13. The glue's sums in the tree order on the L4: dropped, and router near-ties are common; $0.51
+
+- One L4 job (6b1f38ef, branch `noyau/inkling-liaison-2026-12-13`) read the glue's float sums as fixed trees against
+  the served chain order. The plain step reads x1.0173 against the keep rule's x1.10: DROP. The glue's drained time
+  fell 0.36 ms a step, and two tree kernels (post-attn, msg) were slower than their chain kernels.
+- The tree order sends 920 of 14,352 expert visits to another set of experts, where the prereg predicted 0 to 15;
+  the chain margins there start at 3.87e-07. So 30 of 34 answers change between the orders, while KL mean is
+  0.000308 and top-1 296 of 300. Any change of the glue's sum order is class B with other expert choices.
+- A first launch was refused on the Mac for the missing `--any-flavor` (deviation E1), at no cost. CERVEAU gains D26.
+  Journal: [inkling-liaison](mesures/inkling-liaison-2026-12-13.txt).
+
+## 2026-12-14. The int8 attention four weight rows a warp on the L4: bit-identical, +2 %, dropped by the letter; $0.51
+
+- One L4 job (6b1f4b21, branch `noyau/inkling-attn-mma-2026-12-13`) read `--attn-quad on` against today's int8
+  kernels. Every identity gate passed 30 of 30 and the logits were equal. The plain step reads x1.022 against the
+  rule's x1.03: DROP by the letter, with no other arm failed. No kind loses; reasoning and the edit gain about 3 %.
+  Serving it anyway is an open decision of `ETAT.md` §5, off if silent.
+- The job printed its kernel census empty: its reading looked under a key the JSON does not have. Read from the raw
+  files, the quad rows products are not faster than today's at 1 to 4 rows, against the x0.85 to x0.40 predicted.
+  CERVEAU gains D27. Journal: [inkling-attn-mma](mesures/inkling-attn-mma-2026-12-13.txt).
+
+## 2026-12-14. Verify passes of up to 16 rows on the L4, first job: the edits gain 5 %, the rest at the floor; $0.49
+
+- One L4 job (6b1f59de, branch `debit/inkling-rows16-2026-12-13`) read `--rows-max 16` against 8. The edits read
+  x1.048 and x1.052, above the x1.03 bar; reasoning, code and chat read x0.992, x0.990 and x0.993, at the x0.99 floor.
+  DROP by the letter; `--rows-max` stays 8. Identity 26 of 26 on both servers.
+- The three greedy kinds should have read x1.00: their passes hold 8 rows or fewer. The lever's branch is making
+  those passes run exactly as under the 8-row bound, and the verdict waits for the job of the fixed code.
+  Journal: [inkling-rows16](mesures/inkling-rows16-2026-12-13.txt).
+- Merged beside it, not measured: `--experts-lead`, each routed expert decoded once for the slots naming it, off by
+  default, refused with `--rows-max 16`; its L4 job is prepared. The night's arrival job
+  (`ops/jobs/inkling-l4-arrival.sh`) reads the base job's served form against the same form with every bit-identical
+  lever on.
+
+## 2026-12-14. Inkling 2 Mini served on the Mac, and the rows pass still too dear for the speculative loop; $0
+
+- `llvq serve` on the M3 Max decodes 33.8 / 34.8 / 35.2 tok/s on reasoning / code / chat and 28.9 on the edit,
+  greedy, in 14.20 GB at the peak, against 26.9 to 27.1 on 2026-11-26 before the one-row levers. Sampled answers
+  cost nothing measurable. `inkrun` in the served form gives the server's answer token for token.
+- A 4-row exact verify pass costs 2.43 one-row steps, from 2.49 to 2.58: the rows routing now runs a threadgroup a
+  row and the served top-8 form (6c551c0c). The expert-shared MoE, rewritten in registers (34dc17c5, off), is slower
+  at 2.77, and a one-launch int4 head for the rows was reverted. D5 stands; the speculative loop is not wired on
+  Metal. Journal: [inkling-mac-serve](mesures/inkling-mac-serve-2026-12-13.txt).
+- The copy-only speculative loop on Metal (07abc27a): copies from the context behind the copy gate, verified by
+  the rows kernels, no drafter, behind `llvq serve --speculative on --spec-draft copy-gate`, off by default. An
+  8-row pass costs 3.95 one-row steps. The edit decodes x1.204 faster capped at 600 tokens and x1.402 at 2,400,
+  every answer equal over two turns; reasoning, code and chat read x0.978 pooled, under the prereg's x0.98, so it
+  is not served. Journal: [inkling-mac-copy](mesures/inkling-mac-copy-2026-12-14.txt).
+
+## 2026-12-14. The night's arrival on the L4: x1.08 on reasoning, x1.11 on the edit, and the experts lead kept; $0.54
+
+- One L4 job (6b1f72b3, image 67c796c9) read last night's served form against the same form with the night's
+  bit-identical levers, in one job. Reasoning / code / chat / edit gain x1.081 / x1.042 / x1.025 / x1.108; the server
+  decodes 64.31 / 56.46 / 45.85 / 85.03 tok/s, x1.600 to x2.359 over plain. Every answer is equal across the four
+  servers.
+- The experts lead passes its keep rule: the one-row step x1.065, the speculative server x1.009 to x1.072, the logits
+  equal. The one-row step had been running its experts on slower kernels than the rows passes. CERVEAU gains D28.
+  Journal: [inkling-l4-arrival](mesures/inkling-l4-arrival-2026-12-14.txt).
+
+## 2026-12-14. Speculative sampling's card levers on the L4: both off; $0.59
+
+- One L4 job (6b1f6890, image 67c796c9) read the head's q on the card and the draws on the card. Every gate passes.
+  The head's q reads x1.027 on reasoning at T 1.0, under the x1.03 bar by less than the order of the servers may
+  cost; on the L40S it read x1.107. The draws on the card read x0.966 to x0.983 on three kinds: the draw kernel costs
+  2.95 ms a pass, more than the host work it removes. Both stay off.
+  Journal: [inkling-sampled2](mesures/inkling-sampled2-2026-12-13.txt).
+
+## 2026-12-14. Verify passes of up to 16 rows on the L4, second job: kept, not served; $0.49
+
+- One L4 job (6b1f81c4, branch `debit/inkling-rows16-2026-12-13` after 9d03ddbc) ran the servers in the reverse
+  order, r16 before r8. The edits read x1.052 and x1.061; reasoning, code and chat x1.013, x1.001 and x1.006.
+  KEEP by the rule; the first job's floor was the order of the servers. CERVEAU gains D29.
+  Journal: [inkling-rows16-r2](mesures/inkling-rows16-r2-2026-12-14.txt).
+- Not served: the job ran the commit per ring without the experts lead and the quad attention, whose kernels hold 8
+  rows, and both are served since 2026-12-14. `--rows-max` stays 8; 16-row lead and quad kernels are owed.
+
+## 2026-12-14. The night's levers in the runtime: the quad attention served, the tree glue refused by the server, CI green again; $0
+
+- `--attn-quad on` is served by default on CUDA (ETAT §5, decided): its own job missed its x1.03 bar at x1.022, and
+  it is served because it is bit-identical and the arrival job's served whole ran it. With the fused commit and the
+  experts lead, the L4's default server is the arrival job's a2: 64.31 / 56.46 / 45.85 / 85.03 tok/s.
+- `llvq serve` refuses `--glue-sums tree` by name: the order was dropped on the L4 (D26) and is class B; it stays
+  `inkrun`'s measurement mode.
+- The CI had been red since 56452a7a on one test, `sampled_seeded_outputs_are_as_recorded`: macOS's `expf` differs
+  by one rounding from glibc's and the Windows UCRT's on some arguments, which moved `ln p` and not the tokens. The
+  test pins the tokens for every host and `ln p` per host family; a seed reproduces a sampled answer on one host.
+- The README gains the served default's figures on the L4, the L40S and the Mac, each from its journal.
+

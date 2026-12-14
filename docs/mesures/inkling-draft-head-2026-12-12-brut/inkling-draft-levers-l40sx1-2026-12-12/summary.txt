@@ -1,0 +1,91 @@
+inkrun spec-pre exit 0 (12:30:38)
+inkrun spec-base exit 0 (12:36:58)
+base: inkrun: spec lever check reasoning gsm8k-test-0004 old: 0 of 199 positions differ from old, drafting 1.597 s (drained)
+base: inkrun: spec lever check reasoning gsm8k-test-0004 prep: 0 of 199 positions differ from old, drafting 1.551 s (drained)
+base: inkrun: spec lever check reasoning gsm8k-test-0004 fused: 0 of 199 positions differ from old, drafting 1.168 s (drained)
+base: inkrun: spec lever check reasoning gsm8k-test-0005 old: 0 of 199 positions differ from old, drafting 1.598 s (drained)
+base: inkrun: spec lever check reasoning gsm8k-test-0005 prep: 0 of 199 positions differ from old, drafting 1.551 s (drained)
+base: inkrun: spec lever check reasoning gsm8k-test-0005 fused: 0 of 199 positions differ from old, drafting 1.171 s (drained)
+base: inkrun: spec lever check code mtbench-123 old: 0 of 199 positions differ from old, drafting 1.597 s (drained)
+base: inkrun: spec lever check code mtbench-123 prep: 0 of 199 positions differ from old, drafting 1.555 s (drained)
+base: inkrun: spec lever check code mtbench-123 fused: 0 of 199 positions differ from old, drafting 1.168 s (drained)
+base: inkrun: spec lever check code mtbench-125 old: 0 of 199 positions differ from old, drafting 1.601 s (drained)
+base: inkrun: spec lever check code mtbench-125 prep: 0 of 199 positions differ from old, drafting 1.557 s (drained)
+base: inkrun: spec lever check code mtbench-125 fused: 0 of 199 positions differ from old, drafting 1.172 s (drained)
+base: inkrun: spec lever check chat mtbench-084 old: 0 of 199 positions differ from old, drafting 1.598 s (drained)
+base: inkrun: spec lever check chat mtbench-084 prep: 0 of 199 positions differ from old, drafting 1.555 s (drained)
+base: inkrun: spec lever check chat mtbench-084 fused: 0 of 199 positions differ from old, drafting 1.162 s (drained)
+base: inkrun: spec lever check chat mtbench-085 old: 0 of 190 positions differ from old, drafting 1.529 s (drained)
+base: inkrun: spec lever check chat mtbench-085 prep: 0 of 190 positions differ from old, drafting 1.482 s (drained)
+base: inkrun: spec lever check chat mtbench-085 fused: 0 of 190 positions differ from old, drafting 1.113 s (drained)
+base: inkrun: spec reasoning plain: 72.3 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+base: inkrun: spec reasoning auto: 125.9 tok/s, x1.743 [1.742, 1.745] over plain, accepted 870/1048, 3.67 tokens a pass
+base: inkrun: spec reasoning auto-prep: 126.7 tok/s, x1.753 [1.734, 1.758] over plain, accepted 868/1046, 3.65 tokens a pass
+base: inkrun: spec reasoning auto-fused: 133.5 tok/s, x1.848 [1.847, 1.850] over plain, accepted 870/1047, 3.67 tokens a pass
+base: inkrun: spec reasoning auto-prep over auto: x1.005 [0.995, 1.009]
+base: inkrun: spec reasoning auto-fused over auto: x1.061 [1.058, 1.062]
+base: inkrun: spec code plain: 72.5 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+base: inkrun: spec code auto: 96.8 tok/s, x1.336 [1.336, 1.338] over plain, accepted 726/986, 2.50 tokens a pass
+base: inkrun: spec code auto-prep: 98.1 tok/s, x1.353 [1.350, 1.354] over plain, accepted 726/985, 2.50 tokens a pass
+base: inkrun: spec code auto-fused: 102.5 tok/s, x1.415 [1.414, 1.416] over plain, accepted 726/987, 2.50 tokens a pass
+base: inkrun: spec code auto-prep over auto: x1.011 [1.010, 1.013]
+base: inkrun: spec code auto-fused over auto: x1.059 [1.057, 1.060]
+base: inkrun: spec chat plain: 72.2 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.00 tokens a pass
+base: inkrun: spec chat auto: 75.7 tok/s, x1.047 [1.045, 1.051] over plain, accepted 514/898, 1.79 tokens a pass
+base: inkrun: spec chat auto-prep: 76.8 tok/s, x1.064 [1.061, 1.064] over plain, accepted 513/886, 1.79 tokens a pass
+base: inkrun: spec chat auto-fused: 79.7 tok/s, x1.104 [1.100, 1.105] over plain, accepted 513/896, 1.79 tokens a pass
+base: inkrun: spec chat auto-prep over auto: x1.016 [1.012, 1.016]
+base: inkrun: spec chat auto-fused over auto: x1.053 [1.050, 1.055]
+base: inkrun: spec gate: every drafted generation equals the plain one, and every lever drafted what old drafts at 1185 positions
+inkrun spec-q8five exit 0 (12:43:16)
+q8+five: inkrun: spec lever check reasoning gsm8k-test-0004 old: 0 of 199 positions differ from old, drafting 1.593 s (drained)
+q8+five: inkrun: spec lever check reasoning gsm8k-test-0004 prep: 0 of 199 positions differ from old, drafting 1.548 s (drained)
+q8+five: inkrun: spec lever check reasoning gsm8k-test-0004 fused: 0 of 199 positions differ from old, drafting 1.163 s (drained)
+q8+five: inkrun: spec lever check reasoning gsm8k-test-0005 old: 0 of 199 positions differ from old, drafting 1.587 s (drained)
+q8+five: inkrun: spec lever check reasoning gsm8k-test-0005 prep: 0 of 199 positions differ from old, drafting 1.543 s (drained)
+q8+five: inkrun: spec lever check reasoning gsm8k-test-0005 fused: 0 of 199 positions differ from old, drafting 1.163 s (drained)
+q8+five: inkrun: spec lever check code mtbench-123 old: 0 of 199 positions differ from old, drafting 1.602 s (drained)
+q8+five: inkrun: spec lever check code mtbench-123 prep: 0 of 199 positions differ from old, drafting 1.558 s (drained)
+q8+five: inkrun: spec lever check code mtbench-123 fused: 0 of 199 positions differ from old, drafting 1.169 s (drained)
+q8+five: inkrun: spec lever check code mtbench-125 old: 0 of 199 positions differ from old, drafting 1.604 s (drained)
+q8+five: inkrun: spec lever check code mtbench-125 prep: 0 of 199 positions differ from old, drafting 1.559 s (drained)
+q8+five: inkrun: spec lever check code mtbench-125 fused: 0 of 199 positions differ from old, drafting 1.169 s (drained)
+q8+five: inkrun: spec lever check chat mtbench-084 old: 0 of 184 positions differ from old, drafting 1.483 s (drained)
+q8+five: inkrun: spec lever check chat mtbench-084 prep: 0 of 184 positions differ from old, drafting 1.440 s (drained)
+q8+five: inkrun: spec lever check chat mtbench-084 fused: 0 of 184 positions differ from old, drafting 1.083 s (drained)
+q8+five: inkrun: spec lever check chat mtbench-085 old: 0 of 190 positions differ from old, drafting 1.532 s (drained)
+q8+five: inkrun: spec lever check chat mtbench-085 prep: 0 of 190 positions differ from old, drafting 1.488 s (drained)
+q8+five: inkrun: spec lever check chat mtbench-085 fused: 0 of 190 positions differ from old, drafting 1.115 s (drained)
+q8+five: inkrun: spec reasoning plain: 85.1 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+q8+five: inkrun: spec reasoning auto: 133.5 tok/s, x1.568 [1.564, 1.571] over plain, accepted 877/1048, 3.79 tokens a pass
+q8+five: inkrun: spec reasoning auto-prep: 134.7 tok/s, x1.582 [1.578, 1.585] over plain, accepted 877/1045, 3.79 tokens a pass
+q8+five: inkrun: spec reasoning auto-fused: 142.6 tok/s, x1.675 [1.672, 1.677] over plain, accepted 879/1052, 3.81 tokens a pass
+q8+five: inkrun: spec reasoning auto-prep over auto: x1.009 [1.005, 1.014]
+q8+five: inkrun: spec reasoning auto-fused over auto: x1.068 [1.067, 1.071]
+q8+five: inkrun: spec code plain: 85.5 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.01 tokens a pass
+q8+five: inkrun: spec code auto: 103.1 tok/s, x1.206 [1.204, 1.207] over plain, accepted 719/935, 2.44 tokens a pass
+q8+five: inkrun: spec code auto-prep: 104.6 tok/s, x1.223 [1.223, 1.244] over plain, accepted 722/933, 2.45 tokens a pass
+q8+five: inkrun: spec code auto-fused: 109.7 tok/s, x1.283 [1.278, 1.310] over plain, accepted 723/935, 2.45 tokens a pass
+q8+five: inkrun: spec code auto-prep over auto: x1.016 [1.014, 1.032]
+q8+five: inkrun: spec code auto-fused over auto: x1.064 [1.059, 1.088]
+q8+five: inkrun: spec chat plain: 85.0 tok/s, x1.000 [1.000, 1.000] over plain, accepted 0/0, 1.00 tokens a pass
+q8+five: inkrun: spec chat auto: 83.7 tok/s, x0.984 [0.982, 0.994] over plain, accepted 491/791, 1.78 tokens a pass
+q8+five: inkrun: spec chat auto-prep: 85.1 tok/s, x1.001 [0.998, 1.003] over plain, accepted 493/787, 1.78 tokens a pass
+q8+five: inkrun: spec chat auto-fused: 88.9 tok/s, x1.044 [1.043, 1.052] over plain, accepted 491/791, 1.78 tokens a pass
+q8+five: inkrun: spec chat auto-prep over auto: x1.017 [1.004, 1.022]
+q8+five: inkrun: spec chat auto-fused over auto: x1.063 [1.049, 1.069]
+q8+five: inkrun: spec gate: every drafted generation equals the plain one, and every lever drafted what old drafts at 1170 positions
+== base: token gate PASSES (0 mismatches); draft gate PASSES over 1185 positions; fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+  reasoning plain 72.3; auto 125.9; auto-prep 126.7 x1.005 [0.995, 1.009] over auto ; auto-fused 133.5 x1.061 [1.058, 1.062] over auto KEPT
+  code      plain 72.5; auto 96.8; auto-prep 98.1 x1.011 [1.010, 1.013] over auto ; auto-fused 102.5 x1.059 [1.057, 1.060] over auto 
+  chat      plain 72.2; auto 75.7; auto-prep 76.8 x1.016 [1.012, 1.016] over auto ; auto-fused 79.7 x1.053 [1.050, 1.055] over auto 
+  census fused: draft.head 8295 calls 3377.2 ms, draft.head.queue 8295 calls 3365.1 ms, tv_emb_q4_xf 8295 calls 3331.1 ms, draft.block 1185 calls 1594.0 ms, draft.block.queue 1185 calls 1588.7 ms, draft.pick 8295 calls 923.7 ms, draft.pick.queue 8295 calls 906.4 ms, draft.rnn 8295 calls 810.5 ms, dr_pick 8295 calls 784.9 ms, draft.rnn.queue 8295 calls 782.7 ms
+  census old: draft.head 8295 calls 3560.9 ms, draft.head.queue 8295 calls 3515.2 ms, tv_emb_q4_xf 8295 calls 3346.3 ms, draft.pick 8295 calls 2848.9 ms, draft.pick.queue 8295 calls 2810.7 ms, draft.block 1185 calls 2008.9 ms, draft.block.queue 1185 calls 1775.6 ms, draft.rnn 8295 calls 854.2 ms, draft.rnn.queue 8295 calls 804.3 ms, draft.append 1185 calls 725.5 ms
+  census prep: draft.head 8295 calls 3559.4 ms, draft.head.queue 8295 calls 3513.7 ms, tv_emb_q4_xf 8295 calls 3346.1 ms, draft.pick 8295 calls 2846.2 ms, draft.pick.queue 8295 calls 2808.4 ms, draft.block 1185 calls 1839.4 ms, draft.block.queue 1185 calls 1517.4 ms, draft.rnn 8295 calls 762.0 ms, draft.rnn.queue 8295 calls 715.9 ms, draft.append 1185 calls 590.8 ms
+== q8+five: token gate PASSES (0 mismatches); draft gate PASSES over 1170 positions; fused unit b1702bfa29905d46fee5ed712f53ce7d1e9454123be7342f44086e3ad0740995
+  reasoning plain 85.1; auto 133.5; auto-prep 134.7 x1.009 [1.005, 1.014] over auto ; auto-fused 142.6 x1.068 [1.067, 1.071] over auto KEPT
+  code      plain 85.5; auto 103.1; auto-prep 104.6 x1.016 [1.014, 1.032] over auto ; auto-fused 109.7 x1.064 [1.059, 1.088] over auto 
+  chat      plain 85.0; auto 83.7; auto-prep 85.1 x1.017 [1.004, 1.022] over auto ; auto-fused 88.9 x1.063 [1.049, 1.069] over auto 
+  census fused: draft.head 8190 calls 3333.5 ms, draft.head.queue 8190 calls 3321.6 ms, tv_emb_q4_xf 8190 calls 3289.0 ms, draft.block 1170 calls 1575.8 ms, draft.block.queue 1170 calls 1570.4 ms, draft.pick 8190 calls 907.3 ms, draft.pick.queue 8190 calls 891.1 ms, draft.rnn 8190 calls 805.2 ms, draft.rnn.queue 8190 calls 774.4 ms, dr_pick 8190 calls 772.7 ms
+  census old: draft.head 8190 calls 3516.8 ms, draft.head.queue 8190 calls 3472.5 ms, tv_emb_q4_xf 8190 calls 3304.7 ms, draft.pick 8190 calls 2809.0 ms, draft.pick.queue 8190 calls 2771.9 ms, draft.block 1170 calls 1977.5 ms, draft.block.queue 1170 calls 1753.0 ms, draft.rnn 8190 calls 854.7 ms, draft.rnn.queue 8190 calls 800.6 ms, draft.append 1170 calls 709.7 ms
+  census prep: draft.head 8190 calls 3513.6 ms, draft.head.queue 8190 calls 3469.4 ms, tv_emb_q4_xf 8190 calls 3304.3 ms, draft.pick 8190 calls 2806.8 ms, draft.pick.queue 8190 calls 2770.5 ms, draft.block 1170 calls 1809.5 ms, draft.block.queue 1170 calls 1503.9 ms, draft.rnn 8190 calls 764.6 ms, draft.rnn.queue 8190 calls 714.6 ms, draft.append 1170 calls 583.6 ms

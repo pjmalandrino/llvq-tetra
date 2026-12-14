@@ -1,0 +1,220 @@
+INKLING 2 MINI ON CUDA: ONE LAYER VISIT IN FEWER KERNELS, AT THE BIT. A DESK STUDY, 2026-12-11
+
+STATUS (added 2026-12-11, after the card run): stage A was built and run, and is closed; see
+`inkling-visite-a-2026-12-11.txt`. The text below is the study as written before it.
+
+RESULT
+  A decode step of the fused stack issues the 889 counted launches of the census, 15 for a visit without messages
+  and 22 for a visit with them, plus 175 to 235 candle launches the counter does not see (*computed* from the code
+  at b22309da, section 1). The step reads as device-bound on the L40S, not host-bound (section 2). So the gain from
+  fewer launches is the device-side cost of each kernel boundary, about 1.5 to 3.5 us, and not the 7 us drained
+  floor.
+  Three stages keep every logit bit. Their ranges are *estimated* from the census and are to be read at the low end,
+  because the last four speed predictions on this path were too high.
+    stage                                    launches a step     L40S tok/s      L4 tok/s
+    today (*measured*, 2026-11-24)           889 + 175..235      72.2            36.2..36.8
+    A, folds into neighbours                 529 + 30..45        75..84          38.0..40.3
+    A', the same sums with shorter latency   529 + 30..45        77..93          38.6..42.9
+    B, one persistent launch a token         1 + 30..45          69..108         36..46
+  Stage A is the one to build. Stage B has no known sign: the step is held by single-block reduction chains and by
+  weight rows that already stream near the card's rate, and a persistent kernel removes neither.
+
+THE OBJECT
+  The fused stack of `inkling-cuda-kernels-2026-11-24.txt`: experts of the 24 layers in lattice codes, four launches,
+  fused activation, fused glue, dense attention products and score kernel, routing on the device, int4 g64 head.
+  The served runtime (`llvq-runtime/src/inkling.rs`, lines 489-538) loads the same stack and bounds its sliding slots
+  (`set_kv_window(Some(KV_SLACK))`). 48 visits a token: layers 0-5, layers 6-17 three times, layers 18-23. Passes
+  2 and 3 of the loop, 24 visits, carry messages. Hidden 2,304, 128 experts, top 8, expert width 1,152, 24 query
+  heads, 8 key-value heads of 128.
+
+1. THE LAUNCH INVENTORY (*computed* from the code; the counter is `inkling::count_launch`, which only glue,
+   attention, experts and head call)
+  Visit without messages (24 a step), in order:
+    glue-pre                       1   one block (sliding) or three
+    attn-dense-products            1   ad_products, one warp a weight row
+    attn-dense-finish              1   ad_finish, one block a head
+    attn_row                       1   one block of 1,024 a query head, 24 blocks
+    attn-dense-out                 1   ad_out, one warp a row of wo
+    glue-post-attn                 1   one block
+    glue-router                    1   one warp an expert, 128 warps
+    glue-top8                      1   one block
+    glue-sel                       1   eight threads
+    moe_rot (input)                1   one block a routed expert
+    moe_tetra_gu                   1
+    moe_act                        1
+    moe_rot (down)                 1
+    moe_tetra_down                 1
+    glue-post-mlp                  1
+    counted                       15
+  Visit with messages (24 a step): glue-msg, glue-pre-a and the three gate kernels (gate-down, gate-apply,
+  gate-norm) replace glue-pre; the three gate kernels run again after glue-post-attn. Counted: 22.
+  A step: 24 x 15 + 24 x 22 + 1 (tv_emb_q4_xf, the head) = 889, the census figure. By kernel: 48 each of the
+  attention four, gu, down, act, post-attn, gate-down, gate-apply, gate-norm, top8, router, post-mlp, sel; 96
+  moe_rot; 24 each of pre, pre-a, msg. Glue: 8 x 48 + 3 x 24 = 456, the census figure.
+  Not counted, a visit: the f16 cast of the expert input (`resident_cuda.rs:323`, one kernel), the key and value
+  writes into the cache (`cache.rs:375-376`, two `slice_set` copies, plus a transpose copy if candle does not read
+  `[kv, d, 1]` as contiguous): 3 or 4 kernels, 144 to 192 a step. Not counted, a step: the final block residual,
+  the RMS norm and the softcap in candle ops (about 25 to 40 kernels), the embedding row decoded on the host and
+  copied, and the logits read back. Total: about 1,065 to 1,125 launches a step.
+
+2. WHAT HOLDS THE STEP ON THE L40S
+  The step is device-bound. Three readings agree, none of them a direct proof:
+  - Turning cudarc's event tracking off removed host work (two events an allocation, one a use) and moved the step
+    by 0.1 ms against a predicted 2 to 5 ms (*measured*, kernels journal).
+  - The drained glue kernels follow the SM clock: L4 over L40S reads 1.26 for post-attn, 1.24 for gate-down, 1.25
+    for gate-apply (*measured*), against a boost clock ratio of 1.24 (2.52 over 2.04 GHz, the vendors' sheets).
+    Host time would read about 1.
+  - Device time per kernel, taken as its drained time minus a fixed round trip o, rebuilds the plain step:
+    17.69 ms - 889 x 4.8 us = 13.42 ms, plus 175 to 235 uncounted kernels at 2 to 3 us, gives 13.8 to 14.1 ms
+    against 13.86 measured (*computed*; o = 4.8 us is fitted, and the floor kernels' 6.8 us drained bound it
+    above 5.3).
+  The host issue time is not measured. If it sits near the step, folds gain more than estimated here.
+  Where the device time goes, with o = 4.8 us (*computed*, ms a step on the L40S):
+    weight rows: ad_products 2.77, ad_out 1.07, gu 1.27, down 1.25, head 0.40          6.76
+    rotations 1.29, attention scores 0.67, ad_finish 0.44, act 0.10                    2.50
+    glue, of which single-block or single-warp chains 3.7                              4.17
+  The attention rows read 53.75 MB of BF16 a visit in 80 us of device time, about 670 GB/s (*computed*), against a
+  bare read of 751 GB/s on this card (CERVEAU K10). They have little left to give. The glue chains are latency:
+  post-attn runs about 14 dependent block sums of 1,024 threads, gate-down and router run one warp over 4,608 and
+  2,304 terms.
+
+3. STAGE A: FOLDS THAT KEEP EVERY BIT
+  A fold keeps the bits when each output is produced by the same operations on the same values in the same order:
+  the same per-thread accumulation, the same lane mapping, the same shuffle and block trees (GLUE_TG = 1,024), the
+  same `__fadd_rn` and `__fmul_rn`. A copy moved into a producer keeps them trivially. A body moved behind a
+  ticket (the last block to finish runs it: `__threadfence`, an atomic, loads through `__ldcg`, the counter reset
+  by that block, the pattern of `llvq-cuda/kernels/attn_dec.cu:411`) keeps them when it runs at the block size it
+  has today.
+    fold                                                       per step   saving, L40S, ms
+    A1  glue-sel into glue-top8: thread 0 writes the u32 ids and   -48        0.07..0.17
+        the weight bits beside the f32 output
+    A2  the f16 cast into moe_rot (input): `__float2half_rn` on   -48 (c)    0.07..0.17
+        load, candle's cast rounds to nearest too
+    A3  the key and value writes into ad_finish, which holds k    -96..144 (c)  0.14..0.50
+        and v per head; the host grows or relocates the buffers
+        before the launch and passes their address and slot
+    A4  glue-post-mlp as the epilogue of moe_tetra_down: lane 0   -48        0.12..0.27
+        of row c holds y[c], and conv_ring only reads channel c
+    A5  moe_act as the epilogue of moe_tetra_gu: one warp runs    -48        0.07..0.17
+        the gate row then the up row of a channel, each dot in
+        today's lane order
+    A6  glue-msg and glue-pre-a in one launch (seven blocks, the  -24        0.04..0.08
+        role by block index); the message blocks compute
+        1 / rms(message) with the same tree, so pre-a no longer
+        waits for them
+    A7  gate-down, gate-apply and gate-norm in one launch:        -96        0.09..0.29
+        blocks of 1,024 threads, gate-down's warps recomputed in
+        each block (rank r warps, same lanes), apply's warp to
+        channel map kept, gate-norm by ticket per gate
+    A8  glue-top8 behind a ticket at the end of glue-router       -48        0.02..0.12
+        (32 threads rank 128 experts exactly; thread 0's sums
+        are serial in any block size)
+    A9  glue-post-attn behind a ticket at the end of ad_out,      -48        0.02..0.12
+        ad_out launched with blocks of 1,024 threads, one warp
+        a row as today
+    total                                                     -360 counted, 0.64..1.89
+                                                              -144..192 (c)
+  (c) candle launches the counter does not see. Savings are *estimated*: removed boundaries x 1.5 to 3.5 us, a body
+  moved into an epilogue counted at its own device time, 1 us of ticket cost a fold. The step after A: 11.97 to
+  13.22 ms, 75 to 84 tok/s on the L40S. On the L4 the same folds cost 1.24 times longer each: 0.8 to 2.3 ms, 24.8 to
+  26.3 ms, 38.0 to 40.3 tok/s.
+  Left after A, a visit: 10 launches without messages (pre, products, finish, attn_row, out, router, rot in, gu,
+  rot down, down), 12 with them. 529 counted a step, plus the step's tail.
+  Not folded, on purpose: the router into post-attn (one block would read 1.18 MB of router weights alone, slower
+  than the launch it saves), the rotations into gu or down (every block would redo eight rotations), the step's
+  tail (candle's block residual is a cuBLAS matmul whose order no hand kernel matches).
+
+  STAGE A': THE SAME SUMS WITH LESS LATENCY
+  Two changes inside the glue kernels keep every tree and every per-thread order. In `bar_one`, the n inverse RMS
+  of the sources run as n accumulators in one pass and one batched tree, then the n dots the same way: about 4 block
+  syncs instead of 2n + 2. In the single-warp chains (gate-down, router, gate-apply), the loads of a lane run ahead
+  of its adds in registers, the adds staying in index order. The widening the kernels journal set aside changes the
+  order of the sums; these do not. Saving *estimated* at 0.3 to 1.2 ms of the 3.7 ms of chains: 77 to 93 tok/s with
+  A on the L40S, 38.6 to 42.9 on the L4.
+
+4. STAGE B: ONE PERSISTENT LAUNCH A TOKEN
+  Feasible at the bit, with what 4E already holds (`llvq-cuda/kernels/pers_4e.cu`, `llvq-llm/src/persist4e_cuda/`).
+  - Phases a visit, separated by grid waits: products | finish and KV write | attn_row (24 CTAs) | out, then
+    post-attn by ticket | router, then top8 and sel by ticket | rot in, gu and act (each CTA rotates its experts'
+    input in shared memory, as `pers_4e_o_tetra` does) | rot down (8 CTAs) | down and post-mlp, then the next pre by
+    ticket. 8 waits without messages, 11 with them: about 460 a token, against 218 for 4E at 4B. At the bare 0.771 us
+    of a wait (*measured*, step1-micro) that is 0.35 ms; with the idle grid behind each one-CTA phase, 0.5 to 1.1 ms
+    (*estimated*).
+  - The routing is data-dependent only in addresses: top8 writes eight ids, every CTA reads them after the wait and
+    indexes the expert table already on the card (`MoePtr`). The work is eight experts in every case, so a static
+    row split stays balanced. No host sync.
+  - Bit identity binds the CTA size: the glue trees are those of 1,024 threads. A 512-thread CTA (4E's) plays two
+    virtual threads a thread with two accumulators, and the trees come out the same. A 1,024-thread CTA caps
+    registers at 64 a thread, below what the Tetra row decoder may want. Shared memory peaks near 64 KB (the down
+    phase's eight activations, 36.9 KB, and the score phase's 16 KB), inside the 99 KB of sm_89.
+  - The host prepares per token what 4E's `prepare` does: cache capacity, ring positions, the block states each
+    visit reads. The step's tail stays in candle, for the matmul order above.
+  Estimate on top of A and A' (*estimated*): 530 boundaries removed save 0.8 to 1.9 ms, the waits cost 0.35 to 1.1,
+  and rows streamed by one CTA an SM may lose 0 to 20 % of their 6.8 ms. Net -1.6 to +1.5 ms on the L40S: 69 to
+  108 tok/s. On the L4 rows are two thirds of the step: 36 to 46 tok/s. The 4E gain of 1.72 times is no prior here,
+  because the Inkling step is device-bound and the chains stay in a persistent kernel.
+
+5. GATES ON THIS MAC ($0)
+  - Type check of the Linux half: `ops/check-linux-cuda.sh check -p llvq-llm --features cuda --all-targets` passes
+    at b22309da (run today, 27 s warm), and the `clippy` form of the same command after each edit.
+  - CPU replay of the folded kernels: `llvq-cuda/tests/host_grid.h` runs a CUDA source on the host, one fiber a
+    thread, 32-lane warps, real barriers, shuffles and tickets, CTAs in an order a seed permutes. A new test feeds
+    `ink_glue.cu`, `ink_attn.cu` and `moe_tetra.cu`, old and folded, the same random inputs at the model's shapes
+    (h 2,304, 128 experts, eight selected, one and three query rows, zero to six block states) and compares every
+    output bit, compiled with `-ffp-contract=off` on both sides. It proves the order and the indexing, and the
+    tickets under permuted CTA order. It does not prove what NVRTC contracts, nor memory ordering. Mutation: swap
+    two adds in a fold, drop a `__threadfence`-guarded read; the test must fail, and the sites are counted.
+  - Regression: `tests/inkling_glue.rs`, `inkling_attn_dense.rs`, `inkling_moe_act.rs`, `inkling_decode_kernels.rs`
+    on Metal (the shared host code in `glue.rs` changes), `cargo test`, `cargo clippy --all-targets` at zero.
+  The gate on the card:
+  - `inkrun --device cuda --glue fused --attn fused+scores --head int4 --logits-out <f>` in both arms, the old path
+    and the folded one, behind a new switch read at load and refused for an unknown value. The gate: the
+    `--logits-out` files are equal byte for byte (sha256), at 32 steps after a 32-token prompt and at 32 steps after
+    2,000 tokens, once with `--kv-window full` and once bounded as the runtime serves. Oracle first (rule 10), as in
+    `ops/jobs/inkling-cuda-ktimes.sh`.
+  - Speed: a runtime toggle on one loaded model, so the arms alternate round by round in one process (METHODE §2);
+    5 rounds of 31 steps, medians with round ranges; then one `--kernel-times on` run for the new census (529
+    counted launches expected), and a host issue time in the report (step start to the last launch, no drain),
+    which settles section 2.
+
+6. THE CARD JOBS (through `ops/run.py`, one row each in `docs/data/jobs.csv`, image at the stage's commit; inkrun is
+   already in both lists of the Dockerfile and in UPLOAD_ALLOW, so no new binary)
+    job                      card    arms                                              minutes    cost
+    A gate and speed         L40S    oracle; base and A at 32 and 2,000 tokens,       12..16     0.36..0.48
+                                     full and bounded, logits; 5 rounds; ktimes
+    A gate and speed         L4      the same                                          15..20     0.20..0.27
+    A' (after A is in)       both    the same                                          27..36     0.56..0.75
+    B, three to five rounds  both    the same, per version                             80..180    1.7..3.8
+  *estimated* from the 2026-11-24 jobs ($0.10 L40S and $0.05 L4 for two inkrun arms), at 1.80 and 0.80 $/h billed
+  by the minute. Stage A with one rerun: at most $1.5. Card spend on Inkling rows of `jobs.csv` so far: about $9.2
+  (*computed*, a sum of the cost column over rows naming inkling on L4 and L40S flavors). Each job needs a stamped
+  prereg first, with the predictions of the RESULT table.
+
+7. RISKS
+  - NVRTC compiles with `--fmad=true`. A sum written `acc + a * b` is contracted to an FMA in today's kernels; once
+    inlined into a larger kernel the compiler could contract differently. The Mac cannot see it. The folded sums
+    can be written with explicit `__fmaf_rn` where today's PTX has an FMA, read from the card's PTX in the first job.
+  - Tickets depend on memory ordering, which the host replay does not model. A stale read shows as rare,
+    nondeterministic logits. The gate runs each arm twice and at 2,000 tokens.
+  - A3 must follow the bounded slots: relocation moves the base, and `cache.len` and the snapshot format must not
+    change. A rollback of the runtime (`mark`, `rollback`) is the case to add to the gate.
+  - A5 and A9 change block geometry (gu warps take two rows, ad_out blocks grow to 1,024 threads). Bits hold by
+    construction; time can move either way, and the census shows it.
+  - Section 2 rests on indirect readings. A host-bound step would make A worth more and B worth less.
+  - Stage B is weeks of kernel work for a gain of unknown sign, at about 460 waits a token.
+
+8. FOR THE OPERATOR
+  - Go for Stage A (code, Mac gates, one job per card, about $0.6, at most $1.5)?
+  - Stage B: decide after the census of A, or close it now?
+  - The envelope: is the $25 of the Inkling CUDA work (2026-11-23) still the ceiling, with about $9.2 spent?
+  - The adoption rule: what gain on the L40S is worth a merge when the logits are identical (for example +5 % on
+    the median, round ranges disjoint), and what kills it?
+  - Must the gate cover the served runtime's bounded slots and rollback in the same job (2 to 3 more minutes)?
+
+SOURCES
+  Code at b22309da: `llvq-llm/src/inkling/{mod.rs,glue.rs,layers/decoder.rs,layers/attn.rs,layers/cache.rs,
+  resident_cuda.rs}`, `llvq-llm/src/fused_cuda/moe.rs`, `llvq-llm/kernels/{ink_glue.cu,ink_attn.cu,ink_scores.cu,
+  moe_tetra.cu}`, `llvq-cuda/kernels/pers_4e.cu`, `llvq-cuda/tests/host_grid.h`.
+  Measurements: `inkling-cuda-kernels-2026-11-24.txt` and `-brut/ktimes-*-rwide/summary.txt`,
+  `inkling-cuda-stack-ppl-2026-11-23.txt`, `inkling-cuda-glue-attn-2026-11-23.txt`, `large-4e-budget-2026-11-11.txt`
+  (the 0.771 us wait), CERVEAU K1, K4, K5, K10.
