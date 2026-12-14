@@ -347,7 +347,7 @@ fi
 
 uv run ops/run.py bench \
   --image hf.co/spaces/$SPACE \
-  --flavor "$FLAVOR" --timeout "$TIMEOUT" \
+  --flavor "$FLAVOR" --any-flavor --timeout "$TIMEOUT" \
   --bucket "$BUCKET" --out-mount /out \
   --name "inkling-attn-mma-$FLAVOR${RETRY:+-r$RETRY}" \
   "$PRE" "$(card_job_lib)" "$BODY"
