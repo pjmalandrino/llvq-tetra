@@ -1967,3 +1967,16 @@ O13, the number the long-context speed phase took on main the next day.
 - The job printed its kernel census empty: its reading looked under a key the JSON does not have. Read from the raw
   files, the quad rows products are not faster than today's at 1 to 4 rows, against the x0.85 to x0.40 predicted.
   CERVEAU gains D27. Journal: [inkling-attn-mma](mesures/inkling-attn-mma-2026-12-13.txt).
+
+## 2026-12-14. Verify passes of up to 16 rows on the L4, first job: the edits gain 5 %, the rest at the floor; $0.49
+
+- One L4 job (6b1f59de, branch `debit/inkling-rows16-2026-12-13`) read `--rows-max 16` against 8. The edits read
+  x1.048 and x1.052, above the x1.03 bar; reasoning, code and chat read x0.992, x0.990 and x0.993, at the x0.99 floor.
+  DROP by the letter; `--rows-max` stays 8. Identity 26 of 26 on both servers.
+- The three greedy kinds should have read x1.00: their passes hold 8 rows or fewer. The lever's branch is making
+  those passes run exactly as under the 8-row bound, and the verdict waits for the job of the fixed code.
+  Journal: [inkling-rows16](mesures/inkling-rows16-2026-12-13.txt).
+- Merged beside it, not measured: `--experts-lead`, each routed expert decoded once for the slots naming it, off by
+  default, refused with `--rows-max 16`; its L4 job is prepared. The night's arrival job
+  (`ops/jobs/inkling-l4-arrival.sh`) reads the base job's served form against the same form with every bit-identical
+  lever on.
