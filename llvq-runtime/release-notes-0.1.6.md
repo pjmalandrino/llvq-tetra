@@ -88,7 +88,11 @@ Each switch also works alone. `--speculative off` alone keeps the plain loop wit
 
 ## What was checked
 
-To be filled from the install tests of this release (`docs/mesures/llvq-release-0.1.6-2026-12-14.txt`).
+The released archives were installed as a stranger would, on 2026-12-14, in images that carry none of our tools.
+
+- **NVIDIA L4** (job 6b1fe051, archive `linux-x86_64-cuda`, `inkling2:mini` pulled from the Hub): the server loads the draft head and runs the speculative loop with no fallback line; 6 of 6 greedy answers, thinking and content, equal those of a server started with `--speculative off`; load, chat, streaming, tool calls, a prompt of 8,791 tokens and the version string pass. 16 correctness checks of 17 pass. The one that fails is a fault of the check, not of the server: it asked for exactly one "speculative: on" line in the log, and the log holds two because the test loads the model under two names; both lines say on. The prereg is left as stamped and the deviation is written beside it.
+- Read during that test, one round, **not a benchmark**: reasoning 66.14 tok/s against 44.76 with `--speculative off`, code 58.75 against 45.13, chat 47.01 against 37.84.
+- **CPU** (job 6b1fe051…5bea, archive `linux-x86_64-cpu`): installs, reports 0.1.6, pulls `inkling2:mini` (8.78 GB) and answers on the plain loop; Qwen3 4B and 8B pull and answer.
 
 ## Limits
 
@@ -111,4 +115,4 @@ To be filled from the install tests of this release (`docs/mesures/llvq-release-
 | macOS, Apple Silicon | `llvq-0.1.6-macos-arm64-metal.tar.gz` |
 | macOS, Intel | `llvq-0.1.6-macos-x86_64-cpu.tar.gz` |
 
-The binaries were built by the workflow `llvq archives` from commit `<filled at release>`.
+The binaries were built by the workflow `llvq archives` from commit `fe02ad240ce40abe263ef17593d570adac97b628`.
