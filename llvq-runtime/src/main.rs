@@ -190,7 +190,7 @@ enum Cmd {
         /// Inkling 2 on CUDA: each routed expert decoded once for the slots
         /// naming it (on), in the one-row step and in the wide rows passes,
         /// or today's kernels (off). The same values, the same tokens.
-        /// Default off.
+        /// Default on, off beside --rows-max 16 or --spec-rows shared.
         #[arg(long = "experts-lead", value_name = "on|off")]
         experts_lead: Option<String>,
         /// Inkling 2 on Metal, fused stack: with --speculative on, the
