@@ -276,3 +276,6 @@ date,seq,card,metric,value,unit,label,config,job_id
 2026-12-14,2,l4,serve_spec_tok_s_edit,85.03,tok/s,measured,a2; TypeScript edit; x2.359 over plain 36.05; x1.108 over last night's form,6b1f72b383f78225c4a431f7
 2026-12-14,2,l4,plain_step_experts_lead_ratio,1.065,x,measured,inkrun --rows-ab dseq off over on at context 500; rounds 1.065 1.067 1.060; 25.4 against 23.9 ms,6b1f72b383f78225c4a431f7
 2026-12-14,2,l4,vram_peak_serve_spec_gib,9.61,GiB,measured,a2; nvidia-smi 250 ms; plain 8.82,6b1f72b383f78225c4a431f7
+2026-12-14,3,l4,serve_rows16_ratio_edit_ts,1.052,x,measured,r16 over r8 round by round (journal inkling-rows16-r2-2026-12-14); commit per ring; no lead nor quad; r16 run first; KEEP; not served,6b1f81c4cc12545d65683ba3
+2026-12-14,3,l4,serve_rows16_ratio_edit_py,1.061,x,measured,r16 over r8 round by round; Python ledger edit; KEEP; not served,6b1f81c4cc12545d65683ba3
+2026-12-14,3,l4,serve_rows16_ratio_reasoning,1.013,x,measured,r16 over r8 round by round; code x1.001 and chat x1.006; the first job's x0.99 was the order of the servers,6b1f81c4cc12545d65683ba3

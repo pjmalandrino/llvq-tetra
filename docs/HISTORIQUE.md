@@ -2014,3 +2014,12 @@ O13, the number the long-context speed phase took on main the next day.
   cost; on the L40S it read x1.107. The draws on the card read x0.966 to x0.983 on three kinds: the draw kernel costs
   2.95 ms a pass, more than the host work it removes. Both stay off.
   Journal: [inkling-sampled2](mesures/inkling-sampled2-2026-12-13.txt).
+
+## 2026-12-14. Verify passes of up to 16 rows on the L4, second job: kept, not served; $0.49
+
+- One L4 job (6b1f81c4, branch `debit/inkling-rows16-2026-12-13` after 9d03ddbc) ran the servers in the reverse
+  order, r16 before r8. The edits read x1.052 and x1.061; reasoning, code and chat x1.013, x1.001 and x1.006.
+  KEEP by the rule; the first job's floor was the order of the servers. CERVEAU gains D29.
+  Journal: [inkling-rows16-r2](mesures/inkling-rows16-r2-2026-12-14.txt).
+- Not served: the job ran the commit per ring without the experts lead and the quad attention, whose kernels hold 8
+  rows, and both are served since 2026-12-14. `--rows-max` stays 8; 16-row lead and quad kernels are owed.

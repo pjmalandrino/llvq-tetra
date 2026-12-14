@@ -61,8 +61,8 @@ All three sizes share one setting: layout `tetra48`, `LLVQ_EMBED=q4`, `LLVQ_ROT_
   equal, D28, [inkling-l4-arrival](mesures/inkling-l4-arrival-2026-12-14.txt); `--experts-lead off` gives the old
   kernels back), and reads the int8 attention four weight rows a warp (`ATTN_QUAD_SERVED`, served on 2026-12-14,
   the same bits, D27, §5; `--attn-quad off` gives today's kernels back). Not named, both levers stay off beside
-  `--rows-max 16`, and the quad beside `--fold-packs on`. The loop reads the int8 g64 attention that CUDA reads by default (4f09464d, the operator's "Go int8" of 2026-12-13; whether
-  it stays the default is open, §5). The int8 attention is not bit for bit with BF16: 26 of 30 answers differ, KL
+  `--rows-max 16`, and the quad beside `--fold-packs on`. The loop reads the int8 g64 attention that CUDA reads by
+  default (4f09464d, the operator's "Go int8" of 2026-12-13; whether it stays the default is open, §5). The int8 attention is not bit for bit with BF16: 26 of 30 answers differ, KL
   0.000780, and it is served under the tolerance of §4 ([inkling-serve-q8](mesures/inkling-serve-q8-2026-12-13.txt));
   `--attn-q8 off` gives BF16 back. On one L40S the server decodes reasoning at 144.20 tok/s against 78.60 for the
   plain server (x1.836), code at 102.61 against 78.89 (x1.300), chat at 95.42 against 78.87 (x1.210) and an edit at
@@ -368,6 +368,14 @@ records of `o`. The groups are super-additive: all exceeds the MLP plus attentio
   bit-identical (three identity gates 30 of 30, the inkrun logits equal), no kind loses, and the served whole a2 of
   the arrival job was measured with it (64.31 / 56.46 / 45.85 / 85.03 tok/s on the L4, *measured*,
   [inkling-l4-arrival](mesures/inkling-l4-arrival-2026-12-14.txt)). `--attn-quad off` gives today's kernels back.
+- **Passes of 16 rows** (`--rows-max 16`, kept, not served). The second L4 job kept it on 2026-12-14: r16 over r8
+  x1.052 and x1.061 on the two edits, x1.013 / x1.001 / x1.006 on reasoning / code / chat, every answer equal, peak
+  9.64 GiB; the first job's x0.990 on code was the order of the servers (*measured*, 2 rounds, ratios formed round by
+  round, D29, [inkling-rows16-r2](mesures/inkling-rows16-r2-2026-12-14.txt)). Both jobs ran the commit per ring, no
+  experts lead and no quad attention. The 16-row passes run neither the lead experts kernels nor the quad attention
+  kernels, both served since 2026-12-14: `--rows-max 16` beside either lever named is refused, and not named both
+  stay off. Owed: 16-row lead and quad kernels, then a card job that reads 16 rows against the served whole. Default
+  if silent: 8.
 - **The copy-only loop on the Mac** (`llvq serve --speculative on --spec-draft copy-gate`, Metal, off by default).
   Not kept by its prereg's rule: the edit reads x1.204 capped at 600 and x1.402 at 2,400, every answer the plain
   one's, but reasoning, code and chat read x0.978 pooled, under the bar of x0.98 (*measured*, M3 Max,

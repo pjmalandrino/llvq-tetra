@@ -1,0 +1,15 @@
+id	6b1f81c4cc12545d65683ba3
+created_at	2026-12-14T05:42:28.099000+00:00
+started_at	2026-12-14T05:42:54.491000+00:00
+finished_at	2026-12-14T06:19:55.435000+00:00
+space_id	Pier-Jean/llvq-runner-cuda
+secrets	[]
+flavor	l4x1
+labels	{'name': 'inkling-rows16-l4x1-r2'}
+volumes	[{'type': 'bucket', 'source': 'Pier-Jean/jobs-artifacts', 'mount_path': '/out', 'read_only': False}]
+status	{'stage': 'COMPLETED'}
+durations	{'scheduling_secs': 26, 'running_secs': 2220, 'total_secs': 2247}
+owner	{'id': '6637f9ea0539ea40c8ac803a', 'name': 'Pier-Jean', 'type': 'user'}
+initiator	{'type': 'user', 'id': '6637f9ea0539ea40c8ac803a', 'name': 'Pier-Jean'}
+endpoint	https://huggingface.co
+url	https://huggingface.co/jobs/Pier-Jean/6b1f81c4cc12545d65683ba3

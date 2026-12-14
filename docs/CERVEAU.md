@@ -1207,6 +1207,18 @@ the 8-row pass x1.08 to x1.12, and the speculative server x1.052 / x1.018 / x1.0
   step reads under x1.03.
 - Checked: 2026-12-14.
 
+**D29.** Verify passes of up to 16 rows (`--rows-max 16`) make the L4's speculative server x1.052 and x1.061 faster
+on the two edits, whose copies fill a third of their passes with 9 to 16 rows, and leave reasoning, code and chat
+within 1.3 % of the 8-row bound (x1.013 / x1.001 / x1.006), every answer equal. The first job's x0.990 on code was
+the order of the servers: run second, r16 read x0.990 to x0.993 on the three kinds; run first, x1.001 to x1.013.
+- Standing: supported (*measured*, two L4 jobs in opposite orders, two rounds a server, ratios formed round by round).
+  Scope: L4 (sm 8.9), int8 attention, wide rows, commit per ring, no experts lead, no quad attention. Not covered:
+  the L40S; the served whole of 2026-12-14, whose lead and quad kernels hold 8 rows.
+- Evidence: [inkling-rows16-r2](mesures/inkling-rows16-r2-2026-12-14.txt), sections RESULT and THE SERVERS;
+  [inkling-rows16](mesures/inkling-rows16-2026-12-13.txt) for the first order.
+- Overturn: one answer that differs under 16 rows, or an L4 job where an edit reads under x1.03 in either order.
+- Checked: 2026-12-14.
+
 ## M. Memory
 
 **M1.** Short context, the served files occupy 1.98 / 3.36 / 5.64 GB of card after load at 4B / 8B / 14B, of which the
