@@ -68,9 +68,11 @@ curl -fsSL https://github.com/pjmalandrino/llvq-tetra/releases/latest/download/i
 llvq run inkling2:mini
 ```
 
-Tested on 2026-12-06 with release v0.1.5 as a stranger would get it: on an NVIDIA L4, in a machine with no CUDA
-toolkit and no compiler, the install command, an anonymous pull and `llvq run` answered, and the server passed its
-13 checks, tool calls included.
+Tested on 2026-12-14 with release v0.1.6 as a stranger would get it: on an NVIDIA L4, in a machine with no CUDA
+toolkit and no compiler, the install command, an anonymous pull of 8.78 GB and `llvq run` answered. The server ran
+the speculative loop with the draft head, and its 6 greedy answers equal those of `--speculative off`. Load, chat,
+streaming, tool calls and a prompt of 8,791 tokens passed. One check failed by its own fault: it wanted one
+"speculative: on" line, and the test loads the model under two names, so the log holds two, both on.
 
 From release v0.1.6, on an NVIDIA card, `llvq serve` decodes LLVQ_S by a speculative loop
 ([below](#speculative-decoding-from-release-v016)); LLVQ_XS and LLVQ_XXS keep the plain loop. A copy of LLVQ_S
