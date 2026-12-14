@@ -11,7 +11,7 @@
 //! [`SERVE_OPTIONS`] is the table of `llvq-runtime/README.md`: flag, values, default. A test there reads the README
 //! and compares it with this constant; a test here checks each row against the parsers and [`defaults`].
 
-use super::{PassLevers, RowsMax, ServedSpec, SpecRows, SpecRule};
+use super::{GlueSums, PassLevers, RowsMax, ServedSpec, SpecRows, SpecRule, GLUE_SUMS_SERVED};
 use crate::decode::card::CardMode;
 
 /// The build a door runs on, as the server's `Backend` names it.
@@ -94,6 +94,7 @@ pub struct Defaults {
     pub p1: u32,
     pub spec: ServedSpec,
     pub sampled: SampledCard,
+    pub glue_sums: GlueSums,
 }
 
 /// Speculative sampling's levers of `llvq serve` (`--sampled-phases`, `--sampled-head-q`, `--sampled-row-p`,
@@ -143,6 +144,7 @@ pub fn defaults(door: Door, build: Build, fused: bool) -> Defaults {
         p1: 0,
         spec: ServedSpec::SERVED,
         sampled: SampledCard::default(),
+        glue_sums: GLUE_SUMS_SERVED,
     };
     match door {
         Door::Serve => served,
@@ -157,7 +159,7 @@ pub fn defaults(door: Door, build: Build, fused: bool) -> Defaults {
 
 /// One row of the options table of `llvq-runtime/README.md`: the flag, its values, its default as the README says
 /// it. The first value in backticks of the default is what [`defaults`] gives on CUDA under the fused stack.
-pub const SERVE_OPTIONS: [(&str, &str, &str); 16] = [
+pub const SERVE_OPTIONS: [(&str, &str, &str); 17] = [
     ("--speculative", "`on`, `off`", "`on` where the load can (CUDA, fused stack, a drafter named), else the plain loop, named in the log"),
     ("--speculative-sampling", "`on`, `off`", "`on`, where the speculative loop is on"),
     ("--spec-rows", "`wide`, `shared`", "`wide` (`SpecRows::SERVED`)"),
@@ -174,6 +176,7 @@ pub const SERVE_OPTIONS: [(&str, &str, &str); 16] = [
     ("--sampled-draw", "`host`, `card`, `check`", "`host`; `card` decides each pass and draws its token on the card at top_p 1, no row read back (the same distribution, another answer a seed)"),
     ("--sampled-costs", "`card`, `v2,...,v8,draft`", "`card`: the target's table (L40S, 2026-12-13); the sampled auto rule's prices in plain steps, never measured, so a seed gives the same tokens"),
     ("--rows-max", "`8`, `16`", "`8` (`PassLevers::SERVED`)"),
+    ("--glue-sums", "`chain`, `tree`", "`chain` (`GLUE_SUMS_SERVED`); `tree` on CUDA under the fused stack only, class B"),
 ];
 
 /// `full` or `narrow`; any other value refused by name.
@@ -322,6 +325,14 @@ pub fn parse_rows_max(v: &str) -> Result<RowsMax, String> {
     RowsMax::parse(v).ok_or_else(|| format!("--rows-max {v:?}: 8 or 16"))
 }
 
+/// What `--glue-sums` sets: the order of the float sums of the fused glue on CUDA (`Levers::glue_tree`), `chain` (the
+/// served kernels of `kernels/ink_glue.cu`) or `tree` (`kernels/ink_glue_tree.cu`, fixed trees over blocks of 256
+/// threads, `docs/plan-noyau-liaison-2026-12-13.md`). CLASS B: the tree order gives other logits, so other tokens
+/// in places; a rows pass under either order gives that order's plain step bit for bit. Any other value refused.
+pub fn parse_glue_sums(v: &str) -> Result<GlueSums, String> {
+    GlueSums::parse(v).ok_or_else(|| format!("--glue-sums {v:?}: chain or tree"))
+}
+
 /// What `--spec-rule` sets: the auto rule of the speculative loop ([`SpecRule`]), `tuned` (the published rule) or
 /// `steady` (the same, the first step after the prompt not priced). Both keep the tokens. Any other value refused by
 /// name.
@@ -349,6 +360,7 @@ pub struct Asked {
     pub sampled_draw: Option<String>,
     pub sampled_costs: Option<String>,
     pub rows_max: Option<String>,
+    pub glue_sums: Option<String>,
 }
 
 /// The Inkling 2 options of one process, parsed and checked against the build: what was asked, `None` (or the
@@ -373,6 +385,7 @@ pub struct InkOptions {
     /// `--sampled-costs` asked: `Some(None)` for `card`.
     pub sampled_costs: Option<Option<[u32; 8]>>,
     pub rows_max: Option<RowsMax>,
+    pub glue_sums: Option<GlueSums>,
 }
 
 fn parse<T>(v: &Option<String>, f: impl Fn(&str) -> Result<T, String>) -> Result<Option<T>, String> {
@@ -450,6 +463,11 @@ impl InkOptions {
         on_cuda(rows_max.is_some(), "--rows-max: the rows step and its 16-row units run on CUDA only")?;
         not_off(rows_max.is_some(), "--rows-max with --speculative off: the plain loop runs no rows pass")?;
         rows16_with(rows_max, spec_rows)?;
+        let glue_sums = parse(&a.glue_sums, parse_glue_sums)?;
+        on_cuda(glue_sums == Some(GlueSums::Tree), "--glue-sums tree: the tree glue's kernels are CUDA's")?;
+        if glue_sums == Some(GlueSums::Tree) && p1 != 0 {
+            return Err(format!("--glue-sums tree with --p1 {}: the tree glue replaces the kernels two of them switch", p1_label(p1)));
+        }
         Ok(InkOptions {
             window,
             speculative: spec,
@@ -467,11 +485,12 @@ impl InkOptions {
             sampled_row_p,
             sampled_draw,
             sampled_costs,
+            glue_sums,
         })
     }
 
     /// The options `inkrun` shares with the server, by the same parsers: `--attn-window`, `--attn-q8`,
-    /// `--device-pick`, and the pass levers (`--fused-commit`, `--fold-packs`). The bench's other forms of `--p1` and `--spec-moe` are its own, and no build is refused
+    /// `--device-pick`, the pass levers (`--fused-commit`, `--fold-packs`) and `--glue-sums`. The bench's other forms of `--p1` and `--spec-moe` are its own, and no build is refused
     /// here: `--attn-q8 on` under `--attn candle` is the Mac's measurement switch, and `inkrun` refuses its own
     /// combinations of modes. Any other field asked is refused: the bench does not read it.
     pub fn of_bench(a: &Asked) -> Result<InkOptions, String> {
@@ -497,6 +516,7 @@ impl InkOptions {
             fused_commit: parse(&a.fused_commit, parse_fused_commit)?,
             fold_packs: parse(&a.fold_packs, parse_fold_packs)?,
             rows_max: parse(&a.rows_max, parse_rows_max)?,
+            glue_sums: parse(&a.glue_sums, parse_glue_sums)?,
             ..InkOptions::default()
         })
     }
@@ -609,6 +629,21 @@ impl InkOptions {
         ))
     }
 
+    /// The order of the glue's sums a load on `build` and its stack runs: `tree` on CUDA under the fused stack only,
+    /// refused by name elsewhere; not asked, the default of [`defaults`].
+    pub fn glue_sums_for(&self, build: Build, fused: bool) -> Result<GlueSums, String> {
+        match self.glue_sums {
+            Some(GlueSums::Tree) if build == Build::Cuda && fused => Ok(GlueSums::Tree),
+            Some(GlueSums::Tree) => Err(format!(
+                "--glue-sums tree: the tree glue's kernels are CUDA's, under the fused stack, and this load is {}, stack {}",
+                build.label(),
+                stack_name(build, fused)
+            )),
+            Some(g) => Ok(g),
+            None => Ok(defaults(Door::Serve, build, fused).glue_sums),
+        }
+    }
+
     /// Whether a load decodes greedy answers speculatively, and the line its log prints when the default could not
     /// be served. Asked `on`, a load that cannot is refused by name; asked `off`, the plain loop; not asked, the
     /// default where the load can, and otherwise the plain loop with the reason named (on CUDA, where the default
@@ -656,6 +691,7 @@ impl InkOptions {
                 sampling: self.sampling_on(),
                 spec: self.spec(door),
                 sampled: self.sampled(),
+                glue_sums: self.glue_sums_for(build, fused)?,
             },
             Door::Bench => Resolved {
                 window: self.window,
@@ -666,6 +702,7 @@ impl InkOptions {
                 sampling: self.sampling.unwrap_or(d.sampling),
                 spec: self.spec(door),
                 sampled: d.sampled,
+                glue_sums: self.glue_sums.unwrap_or(d.glue_sums),
             },
         })
     }
@@ -764,6 +801,8 @@ pub struct Resolved {
     pub spec: ServedSpec,
     /// Speculative sampling's levers.
     pub sampled: SampledCard,
+    /// The order of the glue's sums.
+    pub glue_sums: GlueSums,
 }
 
 impl Resolved {
@@ -771,7 +810,7 @@ impl Resolved {
     pub fn line(&self) -> String {
         let onoff = |b: bool| if b { "on" } else { "off" };
         format!(
-            "options: attention window {}, attention {}, phase 1 {}, speculative {} (sampled answers {}), rows kernels {}, greedy picks {}, auto rule {}, commit {}, sampled phases {}, sampled head q {}, sampled rows p {}, sampled draws {}, sampled costs {}",
+            "options: attention window {}, attention {}, phase 1 {}, speculative {} (sampled answers {}), rows kernels {}, greedy picks {}, auto rule {}, commit {}, sampled phases {}, sampled head q {}, sampled rows p {}, sampled draws {}, sampled costs {}, glue sums {}",
             self.window.label(),
             if self.attn_q8 { "int8 g64" } else { "BF16" },
             p1_label(self.p1),
@@ -788,7 +827,8 @@ impl Resolved {
             match self.sampled.costs {
                 None => "the target's".to_string(),
                 Some(c) => c.iter().map(|x| format!("{:.3}", f64::from(*x) / 1000.0)).collect::<Vec<_>>().join(","),
-            }
+            },
+            self.glue_sums.name()
         )
     }
 
@@ -796,11 +836,12 @@ impl Resolved {
     /// `--spec` flags, not here).
     pub fn bench_line(&self) -> String {
         format!(
-            "options shared with llvq serve: attention window {}, attention {}, greedy picks of the spec arms {}, commit {}",
+            "options shared with llvq serve: attention window {}, attention {}, greedy picks of the spec arms {}, commit {}, glue sums {}",
             self.window.label(),
             if self.attn_q8 { "int8 g64" } else { "BF16" },
             if self.spec.device_pick { "on the card" } else { "on the host" },
-            commit_label(self.spec.pass)
+            commit_label(self.spec.pass),
+            self.glue_sums.name()
         )
     }
 }
@@ -836,6 +877,7 @@ mod tests {
                     "--sampled-draw" => parse_sampled_draw(v).is_ok(),
                     "--sampled-costs" => v == "v2,...,v8,draft" || parse_sampled_costs(v).is_ok(),
                     "--rows-max" => parse_rows_max(v).is_ok(),
+                    "--glue-sums" => parse_glue_sums(v).is_ok(),
                     f => panic!("{f}: a row with no parser"),
                 }
             };
@@ -859,6 +901,7 @@ mod tests {
                 "--sampled-draw" => d.sampled.draw.name().to_string(),
                 "--sampled-costs" => if d.sampled.costs.is_none() { "card" } else { "a table" }.to_string(),
                 "--rows-max" => d.spec.pass.rows_max.name().to_string(),
+                "--glue-sums" => d.glue_sums.name().to_string(),
                 _ => unreachable!(),
             };
             let first = default.split('`').nth(1).expect("a default names its value in backticks");
@@ -890,6 +933,7 @@ mod tests {
                 (s.window, s.sampling, s.p1, s.spec.rows, s.spec.rule, s.spec.pass.fold_packs, s.sampled),
                 (r.window, r.sampling, r.p1, r.spec.rows, r.spec.rule, r.spec.pass.fold_packs, r.sampled)
             );
+            assert_eq!((s.glue_sums, r.glue_sums), (GlueSums::Chain, GlueSums::Chain));
             for d in &differ {
                 assert!(BENCH_DEPARTS.contains(d), "{d} departs on {b:?} {fused} and is not named");
             }
@@ -930,12 +974,12 @@ mod tests {
     #[test]
     fn inkrun_reads_the_shared_options_through_the_one_function() {
         let src = include_str!("../bin/inkrun.rs");
-        let call = r#"let ink = InkOptions::of_bench(&Asked { attn_window: take("attn-window"), attn_q8: take("attn-q8"), device_pick: take("device-pick"), fused_commit: take("fused-commit"), fold_packs: take("fold-packs"), rows_max: take("rows-max"), ..Asked::default() })"#;
+        let call = r#"let ink = InkOptions::of_bench(&Asked { attn_window: take("attn-window"), attn_q8: take("attn-q8"), device_pick: take("device-pick"), fused_commit: take("fused-commit"), fold_packs: take("fold-packs"), rows_max: take("rows-max"), glue_sums: take("glue-sums"), ..Asked::default() })"#;
         assert_eq!(src.matches(call).count(), 1, "inkrun builds its options by one call, verbatim");
-        for flag in ["\"attn-window\"", "\"attn-q8\"", "\"device-pick\"", "\"fused-commit\"", "\"fold-packs\"", "\"rows-max\""] {
+        for flag in ["\"attn-window\"", "\"attn-q8\"", "\"device-pick\"", "\"fused-commit\"", "\"fold-packs\"", "\"rows-max\"", "\"glue-sums\""] {
             assert_eq!(src.matches(&format!("take({flag})")).count(), 1, "{flag} is taken once, in that call");
         }
-        for field in ["attn_window_narrow: ink.window_scores,", "attn_q8: ink.attn_q8,", "device_pick: ink.spec.device_pick,", "pass: ink.spec.pass,"] {
+        for field in ["attn_window_narrow: ink.window_scores,", "attn_q8: ink.attn_q8,", "device_pick: ink.spec.device_pick,", "pass: ink.spec.pass,", "glue_sums: ink.glue_sums,"] {
             assert_eq!(src.matches(field).count(), 1, "{field}: the field reads the resolved value");
         }
         assert_eq!(src.matches(".resolve(Door::Bench,").count(), 1, "resolved at the bench's door");
@@ -970,13 +1014,35 @@ mod tests {
         assert!(line.contains("auto rule tuned, commit fused, packs kept, rows max 16, sampled phases off"), "{line}");
     }
 
+
+    /// `--glue-sums tree` runs on CUDA under the fused stack only, and not beside `--p1`; `chain` is taken anywhere.
+    #[test]
+    fn the_tree_glue_is_refused_off_cuda_and_beside_phase1() {
+        let asked = |g: &str, p1: Option<&str>| Asked { glue_sums: Some(g.into()), p1: p1.map(Into::into), ..Asked::default() };
+        assert_eq!(InkOptions::of(&asked("tree", None), Build::Cuda).unwrap().glue_sums, Some(GlueSums::Tree));
+        for b in [Build::Metal, Build::Cpu] {
+            assert!(InkOptions::of(&asked("tree", None), b).unwrap_err().contains("--glue-sums tree"));
+            assert_eq!(InkOptions::of(&asked("chain", None), b).unwrap().glue_sums, Some(GlueSums::Chain));
+        }
+        assert!(InkOptions::of(&asked("tree", Some("five")), Build::Cuda).unwrap_err().contains("--p1 five"));
+        assert!(InkOptions::of(&asked("wide", None), Build::Cuda).unwrap_err().contains("chain or tree"));
+        let tree = InkOptions { glue_sums: Some(GlueSums::Tree), ..InkOptions::default() };
+        assert!(tree.glue_sums_for(Build::Cuda, false).unwrap_err().contains("stack"));
+        assert_eq!(tree.glue_sums_for(Build::Cuda, true), Ok(GlueSums::Tree));
+        assert_eq!(InkOptions::default().glue_sums_for(Build::Metal, true), Ok(GlueSums::Chain));
+        let bench = InkOptions::of_bench(&Asked { glue_sums: Some("tree".into()), ..Asked::default() }).unwrap();
+        assert_eq!(bench.resolve(Door::Bench, Build::Cuda, true).unwrap().glue_sums, GlueSums::Tree);
+    }
+
     #[test]
     fn the_resolved_line_names_every_choice() {
         let r = InkOptions::default().resolve(Door::Serve, Build::Cuda, true).unwrap();
         assert_eq!(
             r.line(),
-            "options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, commit fused, packs kept, rows max 8, sampled phases off, sampled head q host, sampled rows p host, sampled draws host, sampled costs the target's"
+            "options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, commit fused, packs kept, rows max 8, sampled phases off, sampled head q host, sampled rows p host, sampled draws host, sampled costs the target's, glue sums chain"
         );
+        let tree = InkOptions { glue_sums: Some(GlueSums::Tree), ..InkOptions::default() };
+        assert!(tree.resolve(Door::Serve, Build::Cuda, true).unwrap().line().ends_with(", glue sums tree"));
         let m = InkOptions::default().resolve(Door::Serve, Build::Metal, true).unwrap();
         assert!(m.line().contains("attention BF16") && m.line().contains("speculative off"), "{}", m.line());
     }
@@ -998,14 +1064,14 @@ mod tests {
         let o = InkOptions::of(&a, Build::Cuda).unwrap();
         assert_eq!(o.sampled(), SampledCard { phases: true, head_q: CardMode::Card, row_p: CardMode::Check, draw: CardMode::Card, costs: None });
         let r = o.resolve(Door::Serve, Build::Cuda, true).unwrap();
-        assert!(r.line().ends_with("sampled phases on, sampled head q card, sampled rows p check, sampled draws card, sampled costs the target's"), "{}", r.line());
+        assert!(r.line().ends_with("sampled phases on, sampled head q card, sampled rows p check, sampled draws card, sampled costs the target's, glue sums chain"), "{}", r.line());
         let c = Asked { sampled_costs: Some("1.3,1.5,1.6,1.8,2,2.2,2.4,0.14".into()), ..Asked::default() };
         assert_eq!(o.spec_asked(), vec!["--sampled-phases", "--sampled-head-q", "--sampled-row-p", "--sampled-draw"]);
         let o = InkOptions::of(&c, Build::Cuda).unwrap();
         assert_eq!(o.sampled().costs, Some([1300, 1500, 1600, 1800, 2000, 2200, 2400, 140]));
         let t = o.sampled().cost_table().unwrap();
         assert_eq!((t.rows.len(), t.rows[1], t.rows[8], t.draft), (9, 1.0, 2.4, 0.14));
-        assert!(o.resolve(Door::Serve, Build::Cuda, true).unwrap().line().ends_with("sampled costs 1.300,1.500,1.600,1.800,2.000,2.200,2.400,0.140"));
+        assert!(o.resolve(Door::Serve, Build::Cuda, true).unwrap().line().ends_with("sampled costs 1.300,1.500,1.600,1.800,2.000,2.200,2.400,0.140, glue sums chain"));
         for bad in ["1.3,1.5", "1.3,1.2,1.6,1.8,2,2.2,2.4,0.1", "1.3,1.5,1.6,1.8,2,2.2,nan,0.1", "1.3,1.5,1.6,1.8,2,2.2,2.4,-1", "a"] {
             let a = Asked { sampled_costs: Some(bad.into()), ..Asked::default() };
             assert!(InkOptions::of(&a, Build::Cuda).unwrap_err().contains("--sampled-costs"), "{bad}");

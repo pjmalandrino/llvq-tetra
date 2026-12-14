@@ -174,6 +174,18 @@
 //! q8 from base (f64, on the logits as the step returns them), the largest
 //! |logit difference| and the top-1 agreement.
 //!
+//! `--glue-sums chain|tree` (shared with `llvq serve`, CUDA, fused glue): the
+//! glue's float sums in the served chain order or as the fixed trees of
+//! `kernels/ink_glue_tree.cu` (`Levers::glue_tree`, class B), for every mode.
+//! `--glue-ab R` alternates the two orders round by round as `--q8-ab` does
+//! the attention forms, the chain arm (`chain`) then the tree arm (`tree`),
+//! each from the same load, and reports the same fields. `--glue-kl FILE`
+//! adds the teacher-forced pass of `--q8-kl` on the two orders
+//! (`--glue-kl-from`, default 32; `--glue-kl-n`, default 300), each step run
+//! with its visits recorded so the report counts, per visit, the routings
+//! whose set of experts differs between the orders (`expert_flips`), with the
+//! chain order's margin at each flip.
+//!
 //! Composition (night integration of 2026-12-12). `--attn-q8 on` and `--p1 LIST`
 //! compose with each other and with `--spec R` and `--rows-ab R`. The rows step
 //! reads the int8 attention through `kernels/ink_attn_rows_q8.cu`, whose rows
@@ -304,6 +316,12 @@ struct Args {
     q8_kl: Option<PathBuf>,
     q8_kl_from: usize,
     q8_kl_n: usize,
+    /// The order of the glue's sums (`--glue-sums`, `Levers::glue_tree`).
+    glue_sums: llvq_llm::inkling::GlueSums,
+    glue_ab: Option<usize>,
+    glue_kl: Option<PathBuf>,
+    glue_kl_from: usize,
+    glue_kl_n: usize,
     moe_four: bool,
     routing_steps_out: Option<PathBuf>,
     events_off: bool,
@@ -386,7 +404,7 @@ fn usage() -> ! {
          [--resident verified|none] [--require-layers N] [--logits-out <file>] [--prompt-key <key>] \
          [--prompt-len N] [--phases K] [--attn-chunk N] [--prefill-chunk N] [--kv-window full|bounded[=S]] [--peak-probe on] \
          [--rollback-gate on] [--prefill-rows 1|2|4|8] [--head bf16|int4 --head-table <file>] \
-         [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--attn-q8 off|on] [--q8-ab R [--q8-kl FILE [--q8-kl-from N] [--q8-kl-n N]]] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
+         [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--attn-q8 off|on] [--q8-ab R [--q8-kl FILE [--q8-kl-from N] [--q8-kl-n N]]] [--glue-sums chain|tree] [--glue-ab R [--glue-kl FILE [--glue-kl-from N] [--glue-kl-n N]]] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]] \
          [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--rows-kinds f,u,w,s,o] [--reps 3]] \
          [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0[,0[,1]]]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on] [--draft-levers old,prep,fused] [--draft-path old|prep|fused] [--draft-prealloc on] [--device-pick on] [--fused-commit on] [--fold-packs on] [--rows-max 8|16] [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head,copy-gate,copy-gate+head] [--drafter head|dflash2|head,dflash2 --dflash2 <dir>] [--spec-tokenizer <tokenizer.json>]] [--check-args on]"
@@ -425,7 +443,7 @@ fn parse() -> Result<Args> {
     // The three flags inkrun shares with `llvq serve`, parsed by the server's parsers and resolved at the bench's door
     // (`inkling::options`): every default stated there, none here.
     use llvq_llm::inkling::options::{Asked, Door, InkOptions};
-    let ink = InkOptions::of_bench(&Asked { attn_window: take("attn-window"), attn_q8: take("attn-q8"), device_pick: take("device-pick"), fused_commit: take("fused-commit"), fold_packs: take("fold-packs"), rows_max: take("rows-max"), ..Asked::default() })
+    let ink = InkOptions::of_bench(&Asked { attn_window: take("attn-window"), attn_q8: take("attn-q8"), device_pick: take("device-pick"), fused_commit: take("fused-commit"), fold_packs: take("fold-packs"), rows_max: take("rows-max"), glue_sums: take("glue-sums"), ..Asked::default() })
         .map_err(anyhow::Error::msg)?;
     let ink = ink.resolve(Door::Bench, build, true).map_err(anyhow::Error::msg)?;
     let (spec_k, spec_auto) = {
@@ -532,6 +550,11 @@ fn parse() -> Result<Args> {
         q8_kl: take("q8-kl").map(PathBuf::from),
         q8_kl_from: take("q8-kl-from").map(|v| v.parse()).transpose().context("--q8-kl-from")?.unwrap_or(32),
         q8_kl_n: take("q8-kl-n").map(|v| v.parse()).transpose().context("--q8-kl-n")?.unwrap_or(300),
+        glue_sums: ink.glue_sums,
+        glue_ab: take("glue-ab").map(|v| v.parse()).transpose().context("--glue-ab")?,
+        glue_kl: take("glue-kl").map(PathBuf::from),
+        glue_kl_from: take("glue-kl-from").map(|v| v.parse()).transpose().context("--glue-kl-from")?.unwrap_or(32),
+        glue_kl_n: take("glue-kl-n").map(|v| v.parse()).transpose().context("--glue-kl-n")?.unwrap_or(300),
         prefill_phases: match take("prefill-phases").as_deref() {
             None | Some("off") => false,
             Some("on") => true,
@@ -660,6 +683,23 @@ fn parse() -> Result<Args> {
             || args.kernel_times || args.rollback_gate || args.score_from.is_some() || args.score_prompt
         {
             bail!("--q8-ab is a mode of its own: no --attn-q8, --p1-ab, --rows-ab, --spec, state, routing dump, phases, kernel times, rollback or score");
+        }
+    }
+    if args.glue_kl.is_some() && args.glue_ab.is_none() {
+        bail!("--glue-kl goes with --glue-ab");
+    }
+    if args.glue_kl_from == 0 || args.glue_kl_n < 2 {
+        bail!("--glue-kl-from {} and --glue-kl-n {}: a prompt of one token at least, and two rows", args.glue_kl_from, args.glue_kl_n);
+    }
+    if let Some(r) = args.glue_ab {
+        if r == 0 || args.n < 2 {
+            bail!("--glue-ab {r}: at least one round, and --n of at least 2");
+        }
+        if args.glue_sums.tree() || args.q8_ab.is_some() || args.p1_ab.is_some() || args.rows_ab.is_some() || args.spec.is_some()
+            || args.save_at.is_some() || args.routing_out.is_some() || args.routing_steps_out.is_some() || args.phases > 0
+            || args.prefill_phases || args.kernel_times || args.rollback_gate || args.score_from.is_some() || args.score_prompt
+        {
+            bail!("--glue-ab is a mode of its own: no --glue-sums tree, --q8-ab, --p1-ab, --rows-ab, --spec, state, routing dump, phases, kernel times, rollback or score");
         }
     }
     if args.rows_ab.is_none() && (!args.contexts.is_empty() || !args.rows.is_empty() || args.reps != 0) {
@@ -1086,6 +1126,151 @@ fn q8_kl(model: &Inkling, ids: &[u32], from: usize, n: usize, file: &std::path::
     Ok(json!({"file": file, "from": from, "positions": n, "kl_mean": mean, "kl_median": sorted[n / 2],
               "kl_p95": sorted[(n * 95) / 100], "kl_max": sorted[n - 1], "top1_agree": agree,
               "max_abs_dlogit": dm, "kl_per_position": kl, "max_abs_dlogit_per_position": dmax,
+              "seconds": t.elapsed().as_secs_f64()}))
+}
+
+/// `--glue-ab`: the chain and tree orders of the glue's sums alternated round
+/// by round in one process (the module's doc), on the same load.
+fn glue_ab(model: &Inkling, args: &Args, dev: &Device, prompt: &[u32], rounds: usize, provenance: Value) -> Result<()> {
+    let med = |v: &[f64]| -> f64 {
+        let mut v = v.to_vec();
+        v.sort_by(f64::total_cmp);
+        v[v.len() / 2]
+    };
+    let names = ["chain", "tree"];
+    let mut first: [Option<ArmRun>; 2] = [None, None];
+    let mut repeat = [true, true];
+    let mut rows: Vec<Value> = vec![];
+    let (mut med_step, mut med_issue) = ([vec![], vec![]], [vec![], vec![]]);
+    let mut ratios = vec![];
+    for r in 0..rounds {
+        let order = if r % 2 == 0 { [0usize, 1] } else { [1, 0] };
+        let mut round_med = [0.0f64; 2];
+        for arm in order {
+            model.set_glue_tree(arm == 1)?;
+            let run = visit_arm(model, prompt, args.n, dev)?;
+            let same = first[arm].as_ref().is_none_or(|f| f.logits == run.logits);
+            repeat[arm] &= same;
+            let (ms, mi) = (med(&run.steps), med(&run.issue));
+            round_med[arm] = ms;
+            med_step[arm].push(ms);
+            med_issue[arm].push(mi);
+            eprintln!("inkrun: glue-ab round {r} {}: step median {:.2} ms, issue median {:.2} ms, logits as its round 0: {same}", names[arm], 1e3 * ms, 1e3 * mi);
+            rows.push(json!({"round": r, "arm": names[arm], "step_seconds": run.steps, "issue_seconds": run.issue,
+                             "kernel_launches_per_step": run.launches, "step_median": ms, "issue_median": mi,
+                             "logits_equal_own_round0": same}));
+            if first[arm].is_none() {
+                first[arm] = Some(run);
+            }
+        }
+        // tok/s of tree over tok/s of chain
+        ratios.push(round_med[0] / round_med[1]);
+    }
+    model.set_glue_tree(false)?;
+    let (c0, t0) = (first[0].as_ref().expect("one round"), first[1].as_ref().expect("one round"));
+    let first_diff = c0.tokens.iter().zip(&t0.tokens).position(|(a, b)| a != b);
+    let kl = match &args.glue_kl {
+        None => Value::Null,
+        Some(f) => {
+            let v: Value = serde_json::from_slice(&std::fs::read(f).with_context(|| format!("read {}", f.display()))?)?;
+            let ids = ids(&v, "ids")?.ok_or_else(|| anyhow::anyhow!("{}: no array ids", f.display()))?;
+            glue_kl(model, &ids, args.glue_kl_from, args.glue_kl_n, f)?
+        }
+    };
+    let range = |v: &[f64]| json!([v.iter().copied().fold(f64::INFINITY, f64::min), v.iter().copied().fold(f64::NEG_INFINITY, f64::max)]);
+    let arm = |i: usize| {
+        let tps: Vec<f64> = med_step[i].iter().map(|s| 1.0 / s).collect();
+        json!({"round_step_medians": med_step[i], "round_issue_medians": med_issue[i],
+               "step_median_of_rounds": med(&med_step[i]), "issue_median_of_rounds": med(&med_issue[i]),
+               "tokens_per_second_median": med(&tps), "tokens_per_second_round_range": range(&tps),
+               "logits_repeat_own_round0": repeat[i], "tokens_round0": first[i].as_ref().map(|a| a.tokens.clone())})
+    };
+    let report = json!({
+        "bin": "inkrun", "mode": "glue-ab", "device": args.device,
+        "config": args.config, "checkpoint": args.checkpoint, "layers_dir": args.layers, "tokens_file": args.tokens,
+        "prompt_tokens": prompt.len(), "steps_per_arm": args.n - 1, "rounds": rounds,
+        "kv_window": match model.kv_window() { None => json!("full"), Some(s) => json!({"bounded_slack": s}) },
+        "p1": llvq_llm::inkling::p1::name(args.p1), "attn_q8": args.attn_q8,
+        "chain": arm(0), "tree": arm(1),
+        "ratio_tree_over_chain_tokens_per_second": {"per_round": ratios, "median": med(&ratios), "range": range(&ratios)},
+        "tokens_equal_round0": first_diff.is_none(), "first_token_difference": first_diff,
+        "kl": kl, "rows": rows, "provenance": provenance,
+    });
+    std::fs::write(&args.out, serde_json::to_string_pretty(&report)?).with_context(|| format!("write {}", args.out.display()))?;
+    eprintln!("inkrun: glue-ab ratio tree over chain median {:.4} range {}, tokens equal in round 0: {}", med(&ratios), range(&ratios), first_diff.is_none());
+    Ok(())
+}
+
+/// One visit's layer, pass, sorted experts and top-k margin, as `--glue-kl` compares them.
+type VisitExperts = (usize, usize, Vec<u32>, f32);
+
+/// The teacher-forced pass of `--glue-kl`: the chain order (`p`) and the tree order (`q`) on caches of their own, a
+/// prefill of `from` tokens then one-row steps fed the true tokens with their visits recorded; per position the KL
+/// of tree from chain, the largest |logit difference|, the top-1 agreement, and per visit whether the two orders
+/// chose different sets of experts (a flip), with the chain order's margin there.
+fn glue_kl(model: &Inkling, ids: &[u32], from: usize, n: usize, file: &std::path::Path) -> Result<Value> {
+    if ids.len() < from + n - 1 {
+        bail!("--glue-kl {}: {} tokens, {from} + {} wanted", file.display(), ids.len(), n - 1);
+    }
+    let row = |t: &Tensor| -> Result<Vec<f32>> { Ok(t.flatten_all()?.to_dtype(candle_core::DType::F32)?.to_vec1::<f32>()?) };
+    let mut caches = [model.new_cache(), model.new_cache()];
+    for c in caches.iter_mut() {
+        c.reserve(from + n)?;
+    }
+    let (mut kl, mut dmax, mut agree) = (vec![], vec![], 0usize);
+    let (mut visits, mut flips, mut flip_positions) = (0usize, vec![], 0usize);
+    let t = Instant::now();
+    for i in 0..n {
+        let mut r: [Vec<f32>; 2] = [vec![], vec![]];
+        let mut sets: [Vec<VisitExperts>; 2] = [vec![], vec![]];
+        for arm in 0..2 {
+            model.set_glue_tree(arm == 1)?;
+            let logits = if i == 0 {
+                CausalLm::prefill(model, &ids[..from], &mut caches[arm])?
+            } else {
+                let out = model.forward(&[ids[from + i - 1]], &mut caches[arm], true, false)?;
+                for v in &out.visits {
+                    let mut e = v.routing.indices[0].clone();
+                    e.sort_unstable();
+                    sets[arm].push((v.layer, v.pass, e, v.routing.margin[0]));
+                }
+                out.logits
+            };
+            r[arm] = row(&logits)?;
+        }
+        if sets[0].len() != sets[1].len() {
+            bail!("--glue-kl position {i}: {} visits recorded under chain, {} under tree", sets[0].len(), sets[1].len());
+        }
+        let before = flips.len();
+        for (a, b) in sets[0].iter().zip(&sets[1]) {
+            visits += 1;
+            if a.2 != b.2 {
+                flips.push(json!({"position": i, "layer": a.0, "pass": a.1, "chain_margin": a.3, "tree_margin": b.3}));
+            }
+        }
+        flip_positions += usize::from(flips.len() > before);
+        let (lp, lq) = (log_softmax(&r[0]), log_softmax(&r[1]));
+        kl.push(lp.iter().zip(&lq).map(|(a, b)| a.exp() * (a - b)).sum::<f64>());
+        dmax.push(r[0].iter().zip(&r[1]).map(|(a, b)| (a - b).abs()).fold(0f32, f32::max) as f64);
+        let am = |v: &[f32]| v.iter().enumerate().fold((0usize, f32::NEG_INFINITY), |m, (j, &x)| if x > m.1 { (j, x) } else { m }).0;
+        if am(&r[0]) == am(&r[1]) {
+            agree += 1;
+        }
+    }
+    model.set_glue_tree(false)?;
+    let mean = kl.iter().sum::<f64>() / n as f64;
+    let mut sorted = kl.clone();
+    sorted.sort_by(f64::total_cmp);
+    let dm = dmax.iter().copied().fold(0f64, f64::max);
+    eprintln!(
+        "inkrun: glue-kl {n} positions: KL mean {mean:.6}, max {:.6}, top-1 agreement {agree}/{n}, max |dlogit| {dm:.4}, expert flips {} of {visits} visits ({flip_positions} positions)",
+        sorted[n - 1],
+        flips.len()
+    );
+    Ok(json!({"file": file, "from": from, "positions": n, "kl_mean": mean, "kl_median": sorted[n / 2],
+              "kl_p95": sorted[(n * 95) / 100], "kl_max": sorted[n - 1], "top1_agree": agree,
+              "max_abs_dlogit": dm, "kl_per_position": kl, "max_abs_dlogit_per_position": dmax,
+              "visits_compared": visits, "expert_flips": flips.len(), "positions_with_a_flip": flip_positions, "flips": flips,
               "seconds": t.elapsed().as_secs_f64()}))
 }
 
@@ -2241,6 +2426,7 @@ fn main() -> Result<()> {
     model.set_moe_four_launches(args.moe_four);
     model.set_moe_batch_rows(args.moe_rows_batch);
     model.set_phase1(args.p1)?;
+    model.set_glue_tree(args.glue_sums.tree())?;
     llvq_llm::inkling::layers::set_window_scores(args.attn_window_narrow);
     #[cfg(any(llvq_cuda, all(target_os = "macos", feature = "metal")))]
     llvq_llm::inkling::attn_bias::set_on_device(args.attn_bias_device.then_some(&dev))?;
@@ -2252,7 +2438,7 @@ fn main() -> Result<()> {
         "moe_down": match args.moe_down_sg { None => "default", Some(true) => "sg", Some(false) => "serial" }, "moe_rows": if args.moe_rows_batch { "batch" } else { "chunk" }, "attn_bias": if args.attn_bias_device { "device" } else { "host" }, "attn_window": if args.attn_window_narrow { "narrow" } else { "full" }, "attn_q8": attn_q8, "glue": model.glue().name(),
         "head": if args.head_table.is_some() { "int4" } else { "bf16" }, "head_table": args.head_table,
         "bf16_head_on_device": model.has_bf16_head(), "attn": model.attn().name(),
-        "routing_on_device": model.routing_on_device(), "visit": "base", "p1": llvq_llm::inkling::p1::name(args.p1), "moe": if args.moe_four { "four" } else { "one" }, "events": if args.events_off { "off" } else { "on" }, "moe_act": if args.moe_act { "fused" } else { "candle" },
+        "routing_on_device": model.routing_on_device(), "visit": "base", "p1": llvq_llm::inkling::p1::name(args.p1), "glue_sums": args.glue_sums.name(), "moe": if args.moe_four { "four" } else { "one" }, "events": if args.events_off { "off" } else { "on" }, "moe_act": if args.moe_act { "fused" } else { "candle" },
         "attention_matrix_bytes": {"f32": model.attention_matrix_bytes().0, "bf16": model.attention_matrix_bytes().1},
         "attention_q8_bytes_per_token": model.attention_q8_bytes_per_token()});
     if let Some(rounds) = args.p1_ab {
@@ -2260,6 +2446,9 @@ fn main() -> Result<()> {
     }
     if let Some(rounds) = args.q8_ab {
         return q8_ab(&mut model, &args, &dev, &prompt, rounds, provenance);
+    }
+    if let Some(rounds) = args.glue_ab {
+        return glue_ab(&model, &args, &dev, &prompt, rounds, provenance);
     }
     // The pass levers of every rows pass, every arm alike (`Levers::pass`): one-row steps never read them.
     model.set_pass_levers(args.pass);

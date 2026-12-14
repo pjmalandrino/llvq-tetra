@@ -164,6 +164,11 @@ pub struct Key {
     /// `base` writes no field, as above.
     #[serde(default = "base_phase1", skip_serializing_if = "is_base_phase1")]
     pub phase1: String,
+    /// The order of the glue's sums (`llvq serve --glue-sums`): `chain`, the
+    /// served order, or `tree`, whose logits differ (class B). `chain` writes
+    /// no field, as above.
+    #[serde(default = "chain_glue", skip_serializing_if = "is_chain_glue")]
+    pub glue_sums: String,
 }
 
 /// The arm a key without `attn_window` was written under.
@@ -197,6 +202,17 @@ fn base_phase1() -> String {
 
 fn is_base_phase1(w: &str) -> bool {
     w == BASE_PHASE1
+}
+
+/// The order of the glue's sums a key without `glue_sums` was written under.
+pub const CHAIN_GLUE: &str = "chain";
+
+fn chain_glue() -> String {
+    CHAIN_GLUE.into()
+}
+
+fn is_chain_glue(w: &str) -> bool {
+    w == CHAIN_GLUE
 }
 
 impl Key {
@@ -598,6 +614,7 @@ mod tests {
             attn_window: FULL_WINDOW.into(),
             attn_weights: BF16_ATTN.into(),
             phase1: BASE_PHASE1.into(),
+            glue_sums: CHAIN_GLUE.into(),
         }
     }
 
@@ -773,9 +790,11 @@ mod tests {
             ("attn_window", Key { attn_window: "narrow".into(), ..k.clone() }),
             ("attn_weights", Key { attn_weights: "int8g64".into(), ..k.clone() }),
             ("phase1", Key { phase1: "five".into(), ..k.clone() }),
+            ("glue_sums", Key { glue_sums: "tree".into(), ..k.clone() }),
         ];
         // The defaults write no field: count the fields on a key that writes them all.
-        let every = Key { attn_window: "narrow".into(), attn_weights: "int8g64".into(), phase1: "five".into(), ..k.clone() };
+        let every =
+            Key { attn_window: "narrow".into(), attn_weights: "int8g64".into(), phase1: "five".into(), glue_sums: "tree".into(), ..k.clone() };
         assert_eq!(variants.len(), serde_json::to_value(&every).unwrap().as_object().unwrap().len(), "a field of the key is not tested");
         for (field, other) in variants {
             let b = PrefixCache::new(d.clone(), DEFAULT_MAX_BYTES, other);

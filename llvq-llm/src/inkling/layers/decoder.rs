@@ -566,7 +566,7 @@ impl LayerWeights {
         lv: &Levers,
     ) -> Result<Vec<Tensor>> {
         use super::glue::{FusedRings, GateW, P1Extra, PostAttnInputs, PreInputs};
-        let p1x = P1Extra { mask: lv.p1, ..P1Extra::default() };
+        let p1x = P1Extra { mask: lv.p1, tree: lv.glue_tree, ..P1Extra::default() };
         fn gw(g: &MessageGate) -> GateW<'_> {
             GateW { down: &g.down, forget: &g.forget, gain: &g.gain }
         }
@@ -770,7 +770,7 @@ impl LayerWeights {
             eps,
         };
         // Phase 1 (`inkling::p1`): what its levers read; nothing when they are off.
-        let p1x = super::glue::P1Extra { mask: lv.p1, ..p1.map(|l| l.extra()).unwrap_or_default() };
+        let p1x = super::glue::P1Extra { mask: lv.p1, tree: lv.glue_tree, ..p1.map(|l| l.extra()).unwrap_or_default() };
         let x = if switch("skip_pre") {
             if pre.gates.is_some() { Tensor::cat(&[&h, &h, &h], 0)? } else { h.clone() }
         } else {
@@ -924,7 +924,7 @@ impl LayerWeights {
             sliding: self.sliding,
             eps,
         };
-        let x = glue.pre_rows(&pre)?;
+        let x = glue.pre_rows(&pre, lv.glue_tree)?;
         let len0 = cache.len();
         let (attn_out, p) = self.attn.forward_dense_rows(cfg, &x, cache, lv)?;
         let attn_out = attn_out.contiguous()?;
@@ -944,7 +944,7 @@ impl LayerWeights {
             eps,
         };
         let rings = cache.fused.as_ref().expect("filled above");
-        let pa = glue.post_attn_rows(&post, &rings.attn, lv.rows.wide)?;
+        let pa = glue.post_attn_rows(&post, &rings.attn, lv.rows.wide, lv.glue_tree)?;
         let k = cfg.num_experts_per_tok;
         let top = glue.top8_rows(&pa.scores, &self.router_bias, k, cfg.route_scale)?;
         let sel = glue.sel_rows(&top, k)?;

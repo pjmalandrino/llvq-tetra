@@ -1,0 +1,13 @@
+{
+ "name": "inkling2-mini:job",
+ "family": "inkling2",
+ "config": "config.json",
+ "checkpoint": "model.safetensors",
+ "layers": "layers",
+ "tokenizer": "tokenizer.json",
+ "tables": "tables",
+ "context": 32768,
+ "mtp": "mtp.safetensors",
+ "mtp_config": "mtp-config.json",
+ "drafter": "head"
+}

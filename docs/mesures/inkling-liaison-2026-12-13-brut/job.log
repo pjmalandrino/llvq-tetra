@@ -1,0 +1,169 @@
+NVIDIA L4, 8.9, 23034 MiB, 0 MiB, 620.73.04
+== control 1: oracle on this backend ==
+Qwen/Qwen3-0.6B on Cuda(CudaDevice(DeviceId(1))) — max |Δhidden| = 0.000e0   (relative to max|h| = 8.550e1) → 0.000e0
+MATCH — the observable forward reproduces candle's Qwen3
+== control 2: inputs to local disk, at their pins ==
+Mon Dec 14 00:51:18 UTC 2026
+server plain-chain: client exit 0 (01:00:35)
+served-form guard passes for /out/inkling-liaison-l4x1-2026-12-13/server-plain-chain.log
+server plain-chain: peak 8.95 GiB (nvidia-smi, 250 ms)
+server plain-tree: client exit 0 (01:09:39)
+served-form guard passes for /out/inkling-liaison-l4x1-2026-12-13/server-plain-tree.log
+server plain-tree: peak 8.92 GiB (nvidia-smi, 250 ms)
+server spec-chain: client exit 0 (01:15:59)
+served-form guard passes for /out/inkling-liaison-l4x1-2026-12-13/server-spec-chain.log
+server spec-chain: peak 9.61 GiB (nvidia-smi, 250 ms)
+server spec-tree: client exit 0 (01:22:22)
+served-form guard passes for /out/inkling-liaison-l4x1-2026-12-13/server-spec-tree.log
+server spec-tree: peak 9.67 GiB (nvidia-smi, 250 ms)
+chain: identity: 30 of 30 answers equal (30 on the other side, 30 required)
+tree: identity: 30 of 30 answers equal (30 on the other side, 30 required)
+Mon Dec 14 01:22:24 UTC 2026
+inkrun glue-ab: exit 0 (01:24:05), peak 9.13 GiB
+inkrun: glue-kl 300 positions: KL mean 0.000308, max 0.008541, top-1 agreement 296/300, max |dlogit| 2.2546, expert flips 920 of 14352 visits (203 positions)
+inkrun: glue-ab ratio tree over chain median 1.0173 range [1.0168961619070007,1.0248698231682278], tokens equal in round 0: true
+inkrun ktimes-chain: exit 0 (01:25:08), peak 8.04 GiB
+inkrun ktimes-tree: exit 0 (01:26:13), peak 8.04 GiB
+NVIDIA L4, 0 MiB, 23034 MiB
+== servers (measured): eval_count / eval_duration summed over a kind's prompts, a round; median of rounds 1 to 3 [range]
+   reasoning plain-chain   40.83 [40.17, 41.19]  plain-tree   40.63 [40.61, 41.04]  spec-chain   60.10 [59.59, 60.59]  spec-tree   61.07 [60.43, 61.64]
+   code      plain-chain   41.12 [40.61, 41.59]  plain-tree   41.15 [40.37, 41.21]  spec-chain   55.20 [54.13, 55.22]  spec-tree   48.96 [48.87, 49.63]
+   chat      plain-chain   41.18 [40.78, 41.60]  plain-tree   41.07 [40.51, 41.36]  spec-chain   45.59 [45.33, 46.01]  spec-tree   47.69 [47.13, 48.07]
+   edit      plain-chain   36.88 [36.48, 37.57]  plain-tree   37.75 [37.19, 38.41]  spec-chain   78.20 [76.87, 78.22]  spec-tree   75.06 [74.98, 75.86]
+   tree over chain, plain:       reasoning x0.995 [0.986, 1.022], code x0.989 [0.982, 1.015], chat x0.994 [0.984, 1.007], edit x1.009 [1.005, 1.053]
+   tree over chain, speculative: reasoning x1.016 [1.014, 1.017], code x0.899 [0.887, 0.903], chat x1.045 [1.034, 1.052], edit x0.970 [0.960, 0.975]
+   server plain-chain: guard passes, peak 8.95 GiB (nvidia-smi, 250 ms)
+   server plain-tree: guard passes, peak 8.92 GiB (nvidia-smi, 250 ms)
+   server spec-chain: guard passes, peak 9.61 GiB (nvidia-smi, 250 ms)
+   server spec-tree: guard passes, peak 9.67 GiB (nvidia-smi, 250 ms)
+== identity within an order: see identity-chain.txt and identity-tree.txt
+== the two orders against each other (greedy and edit answers, every round)
+   plain-tree against plain-chain: 30 of 34 answers differ
+     edit-ts-lru round 0 timed edit: first different character 413 of 7103
+     gsm8k-test-0004 round 0 greedy second turn: first different character 274 of 856
+     gsm8k-test-0005 round 0 greedy: first different character 393 of 668
+     gsm8k-test-0005 round 0 greedy second turn: first different character 610 of 638
+     mtbench-084 round 0 greedy: first different character 466 of 847
+     mtbench-084 round 0 greedy second turn: first different character 745 of 844
+     mtbench-085 round 0 greedy: first different character 229 of 751
+     mtbench-085 round 0 greedy second turn: first different character 16 of 862
+     mtbench-123 round 0 greedy: first different character 200 of 628
+     mtbench-123 round 0 greedy second turn: first different character 450 of 816
+     mtbench-125 round 0 greedy: first different character 379 of 888
+     mtbench-125 round 0 greedy second turn: first different character 248 of 879
+     edit-ts-lru round 1 timed edit: first different character 413 of 7103
+     gsm8k-test-0005 round 1 greedy: first different character 393 of 668
+     mtbench-084 round 1 greedy: first different character 466 of 847
+     mtbench-085 round 1 greedy: first different character 229 of 751
+     mtbench-123 round 1 greedy: first different character 200 of 628
+     mtbench-125 round 1 greedy: first different character 379 of 888
+     edit-ts-lru round 2 timed edit: first different character 413 of 7103
+     gsm8k-test-0005 round 2 greedy: first different character 393 of 668
+     mtbench-084 round 2 greedy: first different character 466 of 847
+     mtbench-085 round 2 greedy: first different character 229 of 751
+     mtbench-123 round 2 greedy: first different character 200 of 628
+     mtbench-125 round 2 greedy: first different character 379 of 888
+     edit-ts-lru round 3 timed edit: first different character 413 of 7103
+     gsm8k-test-0005 round 3 greedy: first different character 393 of 668
+     mtbench-084 round 3 greedy: first different character 466 of 847
+     mtbench-085 round 3 greedy: first different character 229 of 751
+     mtbench-123 round 3 greedy: first different character 200 of 628
+     mtbench-125 round 3 greedy: first different character 379 of 888
+   spec-tree against spec-chain: 30 of 34 answers differ
+     edit-ts-lru round 0 timed edit: first different character 413 of 7103
+     gsm8k-test-0004 round 0 greedy second turn: first different character 274 of 856
+     gsm8k-test-0005 round 0 greedy: first different character 393 of 668
+     gsm8k-test-0005 round 0 greedy second turn: first different character 610 of 638
+     mtbench-084 round 0 greedy: first different character 466 of 847
+     mtbench-084 round 0 greedy second turn: first different character 745 of 844
+     mtbench-085 round 0 greedy: first different character 229 of 751
+     mtbench-085 round 0 greedy second turn: first different character 16 of 862
+     mtbench-123 round 0 greedy: first different character 200 of 628
+     mtbench-123 round 0 greedy second turn: first different character 450 of 816
+     mtbench-125 round 0 greedy: first different character 379 of 888
+     mtbench-125 round 0 greedy second turn: first different character 248 of 879
+     edit-ts-lru round 1 timed edit: first different character 413 of 7103
+     gsm8k-test-0005 round 1 greedy: first different character 393 of 668
+     mtbench-084 round 1 greedy: first different character 466 of 847
+     mtbench-085 round 1 greedy: first different character 229 of 751
+     mtbench-123 round 1 greedy: first different character 200 of 628
+     mtbench-125 round 1 greedy: first different character 379 of 888
+     edit-ts-lru round 2 timed edit: first different character 413 of 7103
+     gsm8k-test-0005 round 2 greedy: first different character 393 of 668
+     mtbench-084 round 2 greedy: first different character 466 of 847
+     mtbench-085 round 2 greedy: first different character 229 of 751
+     mtbench-123 round 2 greedy: first different character 200 of 628
+     mtbench-125 round 2 greedy: first different character 379 of 888
+     edit-ts-lru round 3 timed edit: first different character 413 of 7103
+     gsm8k-test-0005 round 3 greedy: first different character 393 of 668
+     mtbench-084 round 3 greedy: first different character 466 of 847
+     mtbench-085 round 3 greedy: first different character 229 of 751
+     mtbench-123 round 3 greedy: first different character 200 of 628
+     mtbench-125 round 3 greedy: first different character 379 of 888
+== inkrun --glue-ab (measured, served form): the plain step
+   tree over chain tok/s: median x1.0173, per round x1.0173, x1.0249, x1.0169
+   chain: step median of rounds 24.532 ms, tok/s 40.76, logits repeat own round 0: True
+   tree: step median of rounds 23.936 ms, tok/s 41.78, logits repeat own round 0: True
+   greedy tokens of round 0 equal: True (first difference None)
+   KL of tree from chain on w0, 300 positions: mean 0.000308, median 0.000092, p95 0.001245, max 0.008541
+   top-1 agreement 296/300, max |dlogit| 2.2546
+   expert flips 920 of 14352 visits, 203 positions; chain margins at the flips: 3.87e-07, 5.96e-07, 2.35e-06, 2.77e-06, 4.56e-06, 5.84e-06, 6.11e-06, 6.94e-06, 7.33e-06, 1.06e-05, 1.44e-05, 1.64e-05, 1.76e-05, 1.88e-05, 1.90e-05, 1.94e-05, 1.95e-05, 1.96e-05, 2.22e-05, 3.11e-05
+== kernel census, plain step, drained us a launch (measured, --kernel-times on, 32 steps)
+   glue-gate-apply        chain  20.62 us x 1488   tree  16.99 us x 1488
+   glue-gate-down         chain  23.42 us x 1488   tree  17.16 us x 1488
+   glue-gate-norm         chain   8.72 us x 1488   tree   8.70 us x 1488
+   glue-msg               chain  16.29 us x 744   tree  17.87 us x 744
+   glue-post-attn         chain  25.30 us x 1488   tree  29.69 us x 1488
+   glue-post-mlp          chain   9.59 us x 1488   tree   9.59 us x 1488
+   glue-pre               chain  20.99 us x 744   tree  21.72 us x 744
+   glue-pre-a             chain  19.76 us x 744   tree  18.03 us x 744
+   glue-router            chain  15.01 us x 1488   tree  12.77 us x 1488
+   glue-sel               chain   6.91 us x 1488   tree   7.08 us x 1488
+   glue-top8              chain  15.80 us x 1488   tree  15.45 us x 1488
+== keep rule (written before the job): plain step x1.10 or more (glue-ab median), no speculative kind under x1.00,
+   identity 30 of 30 in each order and every guard passing, KL mean at most 0.005, top-1 at least 290 of 300
+   DROP (serving it by default stays the operator's decision)
+Mon Dec 14 01:26:14 UTC 2026
+total 598
+drwxr-xr-x.   2 root   root         0 Dec 14 01:26 .
+drwxrwxrwx. 450 nobody nogroup      0 Dec 14 00:47 ..
+-rw-r--r--.   1 root   root      1296 Dec 14 01:00 client-plain-chain.txt
+-rw-r--r--.   1 root   root      1296 Dec 14 01:09 client-plain-tree.txt
+-rw-r--r--.   1 root   root      1296 Dec 14 01:16 client-spec-chain.txt
+-rw-r--r--.   1 root   root      1296 Dec 14 01:22 client-spec-tree.txt
+-rw-r--r--.   1 root   root      3703 Dec 14 00:51 client.py
+-rw-r--r--.   1 root   root        87 Dec 14 01:22 clock.txt
+-rw-r--r--.   1 root   root         0 Dec 14 00:51 codes-check.txt
+-rw-r--r--.   1 root   root        28 Dec 14 01:26 gpu-after.txt
+-rw-r--r--.   1 root   root        44 Dec 14 00:47 gpu-before.txt
+-rw-r--r--.   1 root   root        89 Dec 14 01:00 guard-plain-chain.txt
+-rw-r--r--.   1 root   root        88 Dec 14 01:09 guard-plain-tree.txt
+-rw-r--r--.   1 root   root        88 Dec 14 01:16 guard-spec-chain.txt
+-rw-r--r--.   1 root   root        87 Dec 14 01:22 guard-spec-tree.txt
+-rw-r--r--.   1 root   root        69 Dec 14 01:22 identity-chain.txt
+-rw-r--r--.   1 root   root        69 Dec 14 01:22 identity-tree.txt
+-rw-r--r--.   1 root   root       291 Dec 14 00:51 inkling.json
+-rw-r--r--.   1 root   root    225627 Dec 14 01:24 inkrun-glue-ab.json
+-rw-r--r--.   1 root   root      2824 Dec 14 01:24 inkrun-glue-ab.txt
+-rw-r--r--.   1 root   root     16856 Dec 14 01:25 inkrun-ktimes-chain.json
+-rw-r--r--.   1 root   root      2025 Dec 14 01:25 inkrun-ktimes-chain.txt
+-rw-r--r--.   1 root   root     16848 Dec 14 01:26 inkrun-ktimes-tree.json
+-rw-r--r--.   1 root   root      2130 Dec 14 01:25 inkrun-ktimes-tree.txt
+-rw-r--r--.   1 root   root       377 Dec 14 00:48 oracle.txt
+-rw-r--r--.   1 root   root      7990 Dec 14 01:26 readings.txt
+-rw-r--r--.   1 root   root     62324 Dec 14 01:00 serve-plain-chain.json
+-rw-r--r--.   1 root   root     62366 Dec 14 01:09 serve-plain-tree.json
+-rw-r--r--.   1 root   root     62334 Dec 14 01:16 serve-spec-chain.json
+-rw-r--r--.   1 root   root     62378 Dec 14 01:22 serve-spec-tree.json
+-rw-r--r--.   1 root   root      3561 Dec 14 01:00 server-plain-chain.log
+-rw-r--r--.   1 root   root      3752 Dec 14 01:09 server-plain-tree.log
+-rw-r--r--.   1 root   root      4628 Dec 14 01:16 server-spec-chain.log
+-rw-r--r--.   1 root   root      4819 Dec 14 01:22 server-spec-tree.log
+-rw-r--r--.   1 root   root      1999 Dec 14 01:24 smi-inkrun-glue-ab.txt
+-rw-r--r--.   1 root   root      1260 Dec 14 01:25 smi-inkrun-ktimes-chain.txt
+-rw-r--r--.   1 root   root      1279 Dec 14 01:25 smi-inkrun-ktimes-tree.txt
+-rw-r--r--.   1 root   root     11037 Dec 14 01:00 smi-plain-chain.txt
+-rw-r--r--.   1 root   root     10810 Dec 14 01:09 smi-plain-tree.txt
+-rw-r--r--.   1 root   root      7557 Dec 14 01:16 smi-spec-chain.txt
+-rw-r--r--.   1 root   root      7603 Dec 14 01:22 smi-spec-tree.txt
+-rw-r--r--.   1 root   root      9328 Dec 14 01:25 summary.txt

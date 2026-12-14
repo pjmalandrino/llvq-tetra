@@ -664,6 +664,8 @@ pub struct ServeForm {
     pub attn_q8: bool,
     /// The phase 1 mask ([`InkOptions::p1_for`]).
     pub p1: u32,
+    /// The order of the glue's sums ([`InkOptions::glue_sums_for`]): the tree order is class B.
+    pub glue_sums: llvq_llm::inkling::GlueSums,
 }
 
 impl ServeForm {
@@ -671,7 +673,7 @@ impl ServeForm {
     /// refused by name when an option asks what the load cannot run.
     fn of(ink: &InkOptions, backend: Backend, fused: bool) -> anyhow::Result<Self> {
         let r = ink.resolve(Door::Serve, backend.build(), fused).map_err(anyhow::Error::msg)?;
-        Ok(ServeForm { window: r.window, attn_q8: r.attn_q8, p1: r.p1 })
+        Ok(ServeForm { window: r.window, attn_q8: r.attn_q8, p1: r.p1, glue_sums: r.glue_sums })
     }
 
     /// The attention form as the prefix key names it.
@@ -787,6 +789,10 @@ fn load_model(l: &LocalModel, dev: &Device, form: ServeForm) -> anyhow::Result<(
     if form.p1 != 0 {
         model.set_phase1(form.p1)?;
         lines.push(format!("phase 1: levers {} (--p1), each meant to keep every bit", llvq_llm::inkling::p1::name(form.p1)));
+    }
+    if form.glue_sums.tree() {
+        model.set_glue_tree(true)?;
+        lines.push("glue: the sums in the tree order (--glue-sums tree, class B)".into());
     }
     if let Some(d) = &l.tables {
         if fused {
@@ -1027,6 +1033,7 @@ fn prefix_key(
         attn_window: form.window.label().into(),
         attn_weights: form.attn_weights().into(),
         phase1: llvq_llm::inkling::p1::name(form.p1),
+        glue_sums: form.glue_sums.name().into(),
     }
 }
 
@@ -2284,7 +2291,19 @@ mod tests {
         assert_ne!(key(true, llvq_llm::inkling::p1::FIVE).id(), int8.id());
         // BF16 and no lever write no field: the bytes of the key before the options.
         let j = serde_json::to_string(&bf16).unwrap();
-        assert!(!j.contains("attn_weights") && !j.contains("phase1"), "{j}");
+        assert!(!j.contains("attn_weights") && !j.contains("phase1") && !j.contains("glue_sums"), "{j}");
+        // The order of the glue's sums: class B, so another key.
+        let tree = prefix_key(
+            "m".into(),
+            "f".into(),
+            "x".into(),
+            Backend::Cuda,
+            true,
+            LongPrompt::BiasOnCard,
+            ServeForm { glue_sums: llvq_llm::inkling::GlueSums::Tree, ..ServeForm::default() },
+        );
+        let d = bf16.differing(&tree);
+        assert!(d.len() == 1 && d[0].starts_with("glue_sums "), "{d:?}");
     }
 
     #[test]

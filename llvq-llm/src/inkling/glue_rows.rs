@@ -9,10 +9,15 @@
 //! The rows of a call are `[T, H]` tensors; the messages of a loop visit
 //! `[T, 4, H]`. The served path's phase 1 levers are not carried: these
 //! launches are the same whatever the mask, which the caller does not refuse.
+//!
+//! Under `Levers::glue_tree` (`tree`) the router, the gates, `pre`, `post_attn`
+//! and the messages run the rows kernels of `ink_glue_tree.cu`, whose rows
+//! are the tree glue's one-row launches bit for bit
+//! (`llvq-cuda/tests/ink_liaison_matches_twin.rs`).
 
 use candle_core::{DType, Device, Result, Shape, Tensor};
 
-use super::{Arg, ConvRing, GateW, Glue, Grid, Launch, Pipe, Words, BAR_EPS, GATE_CHANNELS, MAX_STATES, TG};
+use super::{tree_gate_rank, Arg, ConvRing, GateW, Glue, Grid, Launch, Pipe, Words, BAR_EPS, GATE_CHANNELS, MAX_STATES, TG};
 
 /// Rows a call holds, `ROWS_MAX` of `ink_glue_rows.cu` (checked at compile time against this value).
 pub use crate::inkling::ROWS_MAX;
@@ -87,6 +92,15 @@ fn from(t: &Tensor, off: usize) -> Result<(Tensor, usize)> {
 
 /// The rows of a call: 1 to [`ROWS16`]; a call of more than [`ROWS_MAX`] runs the 16-row unit
 /// ([`Glue::rows_kernels_for`]), which the pass levers allow only under `--rows-max 16`.
+/// The tree glue sums (`--glue-sums tree`, dropped on 2026-12-14) have rows kernels of 8 rows only: a pass of more
+/// rows under them is refused by name, never run on another unit.
+fn tree_rows_fit(what: &str, t: usize) -> Result<()> {
+    if t > ROWS_MAX {
+        candle_core::bail!("{what}: {t} rows under the tree glue sums, which hold at most {ROWS_MAX}");
+    }
+    Ok(())
+}
+
 fn check_rows(what: &str, x: &Tensor, h: usize) -> Result<usize> {
     let (t, w) = x.dims2()?;
     if t == 0 || t > ROWS16 || w != h {
@@ -154,8 +168,8 @@ impl Glue {
     }
 
     /// The message inputs of a loop visit for T rows, `[T, nq, H]`:
-    /// [`Self::messages`] row by row. `states` and `partial` are `[T, H]`.
-    pub fn messages_rows(&self, queries: &Tensor, states: &[Tensor], partial: &Tensor) -> Result<Tensor> {
+    /// [`Self::messages`] row by row. `states` and `partial` are `[T, H]`. `tree`: `Levers::glue_tree`.
+    pub fn messages_rows(&self, queries: &Tensor, states: &[Tensor], partial: &Tensor, tree: bool) -> Result<Tensor> {
         let (nq, h) = queries.dims2()?;
         let t = check_rows("messages rows", partial, h)?;
         if states.len() > MAX_STATES || nq == 0 {
@@ -179,22 +193,27 @@ impl Glue {
         v.push(Arg::Tensor(queries, nq * h));
         v.push(Arg::Out);
         v.push(Arg::Bytes(args));
-        let k = self.rows_kernels_for(t)?;
+        let (pipe, grid) = if tree {
+            tree_rows_fit("msg rows", t)?;
+            (&self.tree_kernels()?.msg_rows, Grid::Tree(nq * t))
+        } else {
+            (&self.rows_kernels_for(t)?.msg, Grid::Groups(nq * t))
+        };
         let op = Launch {
-            name: "glue-msg-rows",
-            pipe: &k.msg,
+            name: if tree { "glue-msg-rows-tree" } else { "glue-msg-rows" },
+            pipe,
             args: v,
             out_elems: t * nq * h,
             out_shape: Shape::from((t, nq, h)),
             out_dtype: DType::F32,
-            grid: Grid::Groups(nq * t),
+            grid,
         };
         partial.apply_op1_no_bwd(&op)
     }
 
     /// The normed attention inputs of T rows, `[T, nout, H]`: [`Self::pre_with`]
-    /// with split gates, row by row.
-    pub fn pre_rows(&self, a: &PreRows) -> Result<Tensor> {
+    /// with split gates, row by row. `tree`: `Levers::glue_tree`.
+    pub fn pre_rows(&self, a: &PreRows, tree: bool) -> Result<Tensor> {
         let h = a.h.dim(1)?;
         let t = check_rows("pre rows", a.h, h)?;
         let n_states = a.states.len();
@@ -269,21 +288,26 @@ impl Glue {
         }
         v.push(Arg::Out);
         v.push(Arg::Bytes(args));
-        let k = self.rows_kernels_for(t)?;
+        let (pipe, grid) = if tree {
+            tree_rows_fit("pre rows", t)?;
+            (&self.tree_kernels()?.pre_rows, Grid::Tree(nout * t))
+        } else {
+            (&self.rows_kernels_for(t)?.pre, Grid::Groups(nout * t))
+        };
         let op = Launch {
-            name: "glue-pre-rows",
-            pipe: &k.pre,
+            name: if tree { "glue-pre-rows-tree" } else { "glue-pre-rows" },
+            pipe,
             args: v,
             out_elems: t * out_stride,
             out_shape: Shape::from(t * out_stride),
             out_dtype: DType::F32,
-            grid: Grid::Groups(nout * t),
+            grid,
         };
         let xa = a.h.apply_op1_no_bwd(&op)?;
         match (&a.gates, &msg_views) {
             (Some((_, g)), Some(mv)) => {
                 let norms: Vec<&Tensor> = a.norms.iter().collect();
-                let y = self.gates_rows(&xa, out_stride, t, nout, h, rank, [&mv[0], &mv[1], &mv[2]], g, &norms, a.eps)?;
+                let y = self.gates_rows(&xa, out_stride, t, nout, h, rank, [&mv[0], &mv[1], &mv[2]], g, &norms, a.eps, tree)?;
                 y.reshape((t, nout, h))
             }
             _ => xa.reshape((t, nout, h)),
@@ -307,12 +331,18 @@ impl Glue {
         gates: &[GateW],
         norms: &[&Tensor],
         eps: f64,
+        tree: bool,
     ) -> Result<Tensor> {
         if n == 0 || n > 3 || gates.len() != n || norms.is_empty() || norms.len() > 3 {
             candle_core::bail!("gates rows: {n} gates, {} weights, {} norms", gates.len(), norms.len());
         }
         let per = GATE_CHANNELS;
         let k = self.rows_kernels_for(t)?;
+        // The tree gates at a rank they take, as the one-row path chooses them.
+        let tree = tree && tree_gate_rank(rank);
+        if tree {
+            tree_rows_fit("gates rows", t)?;
+        }
         let at = |i: usize| i.min(n - 1);
         let args = || {
             Words::default().u(h).u(rank).u(n).u(norms.len()).f(eps as f32).f((1.0 / h as f64) as f32).u(per)
@@ -327,14 +357,19 @@ impl Glue {
         }
         v.push(Arg::Out);
         v.push(Arg::Bytes(args().u(xa_stride).u(4 * h)));
+        let (pipe, grid) = if tree {
+            (&self.tree_kernels()?.gate_down_rows, Grid::Tree(t * n * rank))
+        } else {
+            (&k.gate_down, Grid::Simd(t * n * rank))
+        };
         let down = Launch {
-            name: "glue-gate-down-rows",
-            pipe: &k.gate_down,
+            name: if tree { "glue-gate-down-rows-tree" } else { "glue-gate-down-rows" },
+            pipe,
             args: v,
             out_elems: t * n * rank,
             out_shape: Shape::from(t * n * rank),
             out_dtype: DType::F32,
-            grid: Grid::Simd(t * n * rank),
+            grid,
         };
         let g = xa.apply_op1_no_bwd(&down)?;
         let mut v: Vec<Arg> = vec![Arg::Primary, Arg::Tensor(&g, t * n * rank)];
@@ -350,14 +385,19 @@ impl Glue {
         }
         v.push(Arg::Out);
         v.push(Arg::Bytes(args().u(xa_stride).u(4 * h)));
+        let (pipe, grid) = if tree {
+            (&self.tree_kernels()?.gate_apply_rows, Grid::Tree(t * n * h.div_ceil(32)))
+        } else {
+            (&k.gate_apply, Grid::Simd(t * n * h.div_ceil(per)))
+        };
         let apply = Launch {
-            name: "glue-gate-apply-rows",
-            pipe: &k.gate_apply,
+            name: if tree { "glue-gate-apply-rows-tree" } else { "glue-gate-apply-rows" },
+            pipe,
             args: v,
             out_elems: t * n * h,
             out_shape: Shape::from(t * n * h),
             out_dtype: DType::F32,
-            grid: Grid::Simd(t * n * h.div_ceil(per)),
+            grid,
         };
         let x = xa.apply_op1_no_bwd(&apply)?;
         let mut v: Vec<Arg> = vec![Arg::Primary];
@@ -381,8 +421,9 @@ impl Glue {
     /// The post-attention half of T rows up to the router's scores:
     /// [`Self::post_attn_with`] split, row by row. The ring is read, not
     /// moved: [`Self::ring_commit`] moves it past the rows kept.
-    /// `wide`: the model's rows levers (`Levers::rows`), the router a warp a row and expert.
-    pub fn post_attn_rows(&self, a: &PostRows, ring: &ConvRing, wide: bool) -> Result<PostRowsOut> {
+    /// `wide`: the model's rows levers (`Levers::rows`), the router a warp a row and expert. `tree`:
+    /// `Levers::glue_tree`, the tree glue's rows kernels whatever `wide` says.
+    pub fn post_attn_rows(&self, a: &PostRows, ring: &ConvRing, wide: bool, tree: bool) -> Result<PostRowsOut> {
         let h = a.h.dim(1)?;
         let t = check_rows("post rows", a.h, h)?;
         if a.attn_out.dims() != [t, h] {
@@ -452,21 +493,27 @@ impl Glue {
         v.push(Arg::Out);
         v.push(Arg::Bytes(args));
         let kr = self.rows_kernels_for(t)?;
+        let (pipe, grid) = if tree {
+            tree_rows_fit("post attn rows", t)?;
+            (&self.tree_kernels()?.post_attn_rows, Grid::Tree(t))
+        } else {
+            (&kr.post_attn, Grid::Groups(t))
+        };
         let op = Launch {
-            name: "glue-post-attn-rows",
-            pipe: &kr.post_attn,
+            name: if tree { "glue-post-attn-rows-tree" } else { "glue-post-attn-rows" },
+            pipe,
             args: v,
             out_elems: t * stride,
             out_shape: Shape::from(t * stride),
             out_dtype: DType::F32,
-            grid: Grid::Groups(t),
+            grid,
         };
         let raw = a.attn_out.apply_op1_no_bwd(&op)?;
         // The normed MLP inputs: through the MLP gate, or the second half of each row.
         let (xn_src, xn_stride, xn) = match (&a.gate, &msg3) {
             (Some((_, g)), Some(m3)) => {
                 let (xa, _) = from(&raw, h)?;
-                let y = self.gates_rows(&xa, stride, t, 1, h, rank, [m3, m3, m3], &[*g], &[a.norm], a.eps)?;
+                let y = self.gates_rows(&xa, stride, t, 1, h, rank, [m3, m3, m3], &[*g], &[a.norm], a.eps, tree)?;
                 let y = y.reshape((t, h))?;
                 (y.clone(), h, y)
             }
@@ -476,15 +523,23 @@ impl Glue {
                 (xs, stride, xn)
             }
         };
-        // The wide router (a warp a row and expert) under the wide rows kernels, the same scores.
+        // The wide router (a warp a row and expert) under the wide rows kernels, the same scores; the tree router (a
+        // block a row and expert) under the tree glue.
+        let (name, pipe, grid) = if tree {
+            ("glue-router-rows-tree", &self.tree_kernels()?.router_rows, Grid::Tree(experts * t))
+        } else if wide {
+            ("glue-router-rows-w", &kr.router_w, Grid::Simd(experts * t))
+        } else {
+            ("glue-router-rows", &kr.router, Grid::Simd(experts))
+        };
         let op = Launch {
-            name: if wide { "glue-router-rows-w" } else { "glue-router-rows" },
-            pipe: if wide { &kr.router_w } else { &kr.router },
+            name,
+            pipe,
             args: vec![Arg::Primary, Arg::Tensor(a.router_w, experts * h), Arg::Out, Arg::Bytes(Words::default().u(h).u(experts).u(t).u(xn_stride))],
             out_elems: t * experts,
             out_shape: Shape::from((t, experts)),
             out_dtype: DType::F32,
-            grid: Grid::Simd(if wide { experts * t } else { experts }),
+            grid,
         };
         let scores = xn_src.apply_op1_no_bwd(&op)?;
         Ok(PostRowsOut { raw, stride, xn, scores })

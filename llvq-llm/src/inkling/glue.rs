@@ -91,6 +91,9 @@ const BAR_EPS: f64 = 1e-6;
 const GATE_CHANNELS: usize = 16;
 /// Threads a threadgroup of `post_mlp` and of the ring read.
 const ELT_GROUP: usize = 256;
+/// Threads a block of the tree glue (`LT` of `ink_glue_tree.cu`).
+#[cfg(llvq_cuda)]
+const TREE_TG: usize = 256;
 
 
 // Stage fT of the draft route: the glue of T rows in the launches of one
@@ -1700,6 +1703,9 @@ pub struct Glue {
     /// The 16-row unit (`--rows-max 16`), compiled on the first call of more than 8 rows.
     #[cfg(llvq_cuda)]
     rows16: std::sync::OnceLock<rows::GlueRows>,
+    /// The tree glue unit, compiled on first use ([`Glue::tree_kernels`]).
+    #[cfg(llvq_cuda)]
+    tree: std::sync::OnceLock<TreeGlue>,
     #[cfg(llvq_cuda)]
     dev: Device,
 }
@@ -1718,6 +1724,56 @@ pub struct P1Glue {
     _module: llvq_cuda::gpu::Cuda,
 }
 
+/// The functions of `ink_glue_tree.cu` (lever `Levers::glue_tree`, `--glue-sums tree`), compiled for one device:
+/// each takes its served kernel's parameters and runs on blocks of `TREE_TG` threads. Class B.
+#[cfg(llvq_cuda)]
+pub struct TreeGlue {
+    pre: Pipe,
+    msg: Pipe,
+    post_attn: Pipe,
+    gate_down: Pipe,
+    gate_apply: Pipe,
+    router: Pipe,
+    pub(crate) pre_rows: Pipe,
+    pub(crate) msg_rows: Pipe,
+    pub(crate) post_attn_rows: Pipe,
+    pub(crate) gate_down_rows: Pipe,
+    pub(crate) gate_apply_rows: Pipe,
+    pub(crate) router_rows: Pipe,
+    _module: llvq_cuda::gpu::Cuda,
+}
+
+/// A one-row kernel of the tree glue, by its served name.
+#[derive(Clone, Copy)]
+enum TreeK {
+    Pre,
+    Msg,
+    PostAttn,
+    GateDown,
+    GateApply,
+    Router,
+}
+
+#[cfg(llvq_cuda)]
+impl TreeK {
+    fn pipe(self, t: &TreeGlue) -> &Pipe {
+        match self {
+            TreeK::Pre => &t.pre,
+            TreeK::Msg => &t.msg,
+            TreeK::PostAttn => &t.post_attn,
+            TreeK::GateDown => &t.gate_down,
+            TreeK::GateApply => &t.gate_apply,
+            TreeK::Router => &t.router,
+        }
+    }
+}
+
+/// Whether the tree gate kernels take a gate of `rank`: eight lanes a channel read 32 ranks a round. Another rank
+/// keeps the served gate kernels (the model's is 64).
+pub fn tree_gate_rank(rank: usize) -> bool {
+    rank > 0 && rank.is_multiple_of(32)
+}
+
 /// What the phase 1 levers of a visit read beyond the served inputs; the
 /// default (mask 0, all `None`) is the served visit.
 #[derive(Default, Clone, Copy)]
@@ -1731,6 +1787,8 @@ pub struct P1Extra<'a> {
     pub mlp_gate_bf: Option<[&'a Tensor; 3]>,
     /// The BF16 copy of the router (`bf16w`).
     pub router_bf: Option<&'a Tensor>,
+    /// The model's `Levers::glue_tree`: the tree glue's kernels for the router, the gates, `pre` and `post_attn`.
+    pub tree: bool,
 }
 
 /// The BF16 copies of one layer's router and message gates (lever `bf16w`):
@@ -1772,6 +1830,7 @@ impl P1Layer {
             },
             mlp_gate_bf: g(3),
             router_bf: Some(&self.router),
+            tree: false,
         }
     }
 }
@@ -1856,6 +1915,7 @@ impl Glue {
             p1: std::sync::OnceLock::new(),
             rows: std::sync::OnceLock::new(),
             rows16: std::sync::OnceLock::new(),
+            tree: std::sync::OnceLock::new(),
             dev: device.clone(),
         })
     }
@@ -1943,6 +2003,35 @@ impl Glue {
         Ok(self.p1.get_or_init(|| k))
     }
 
+    /// Compile `ink_glue_tree.cu` after `ink_glue.cu`, once (`units::glue_tree`).
+    #[cfg(llvq_cuda)]
+    pub fn tree_kernels(&self) -> Result<&TreeGlue> {
+        if let Some(k) = self.tree.get() {
+            return Ok(k);
+        }
+        let Device::Cuda(dev) = &self.dev else { candle_core::bail!("the tree glue wants a CUDA device") };
+        let src = llvq_cuda::gpu::KernelSource::new(&[super::units::glue_tree().as_str()]);
+        println!("NVRTC glue tree unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
+        let module = llvq_cuda::gpu::Cuda::on_stream(dev.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
+        let f = |n: &str| module.func(n).map_err(candle_core::Error::msg);
+        let k = TreeGlue {
+            pre: f("gt_pre")?,
+            msg: f("gt_msg")?,
+            post_attn: f("gt_post_attn")?,
+            gate_down: f("gt_gate_down")?,
+            gate_apply: f("gt_gate_apply")?,
+            router: f("gt_router")?,
+            pre_rows: f("gt_pre_rows")?,
+            msg_rows: f("gt_msg_rows")?,
+            post_attn_rows: f("gt_post_attn_rows")?,
+            gate_down_rows: f("gt_gate_down_rows")?,
+            gate_apply_rows: f("gt_gate_apply_rows")?,
+            router_rows: f("gt_router_rows")?,
+            _module: module,
+        };
+        Ok(self.tree.get_or_init(|| k))
+    }
+
     /// `served`, or its `BAR_MERGED` twin (`merged[i]`) when lever `bar_merged` is on. CUDA has no twin.
     fn bar_pipe<'a>(&'a self, served: &'a Pipe, i: usize) -> &'a Pipe {
         #[cfg(all(target_os = "macos", feature = "metal"))]
@@ -1958,6 +2047,11 @@ impl Glue {
     /// `states` and its hidden state `partial`, each `[1, H]`. One launch, a
     /// threadgroup a query, the sums of `pre`'s block residual.
     pub fn messages(&self, queries: &Tensor, states: &[Tensor], partial: &Tensor) -> Result<Tensor> {
+        self.messages_x(queries, states, partial, false)
+    }
+
+    /// [`Self::messages`] with the tree glue's `gt_msg` when `tree` (`Levers::glue_tree`, CUDA).
+    pub fn messages_x(&self, queries: &Tensor, states: &[Tensor], partial: &Tensor, tree: bool) -> Result<Tensor> {
         let h = partial.elem_count();
         check_h(h)?;
         let n_states = states.len();
@@ -1988,14 +2082,15 @@ impl Glue {
         v.push(Arg::Out);
         let pipe = &self.msg;
         v.push(Arg::Bytes(args));
+        let (pipe, grid) = self.tree_or(tree, TreeK::Msg, self.bar_pipe(pipe, 2), nq)?;
         let op = Launch {
-            name: "glue-msg",
-            pipe: self.bar_pipe(pipe, 2),
+            name: if tree { "glue-msg-tree" } else { "glue-msg" },
+            pipe,
             args: v,
             out_elems: nq * h,
             out_shape: Shape::from((nq, h)),
             out_dtype: DType::F32,
-            grid: Grid::Groups(nq),
+            grid,
         };
         partial.apply_op1_no_bwd(&op)
     }
@@ -2089,33 +2184,33 @@ impl Glue {
             }
         }
         v.push(Arg::Out);
-        let (pipe, grid) = (&self.pre, nout);
         v.push(Arg::Bytes(args));
+        let (pipe, grid) = self.tree_or(x.tree, TreeK::Pre, self.bar_pipe(&self.pre, 0), nout)?;
         if let (Some((m, g)), true) = (&a.gates, split_gates) {
             // Stage A: the rows before their gate, then the two factors a gate starts with.
             let n = nout * h + 2 * nout;
             let op = Launch {
-                name: "glue-pre-a",
-                pipe: self.bar_pipe(pipe, 0),
+                name: if x.tree { "glue-pre-a-tree" } else { "glue-pre-a" },
+                pipe,
                 args: v,
                 out_elems: n,
                 out_shape: Shape::from(n),
                 out_dtype: DType::F32,
-                grid: Grid::Groups(grid),
+                grid,
             };
             let xa = a.h.apply_op1_no_bwd(&op)?;
             let norms: Vec<&Tensor> = a.norms.iter().collect();
             let bf = x.pre_gates_bf.as_ref().map(|b| &b[..nout]);
-            return self.gates_split(&xa, nout, h, rank, m, g, &norms, a.eps, bf, x.mask);
+            return self.gates_split(&xa, nout, h, rank, m, g, &norms, a.eps, bf, x.mask, x.tree);
         }
         let op = Launch {
-            name: "glue-pre",
-            pipe: self.bar_pipe(pipe, 0),
+            name: if x.tree { "glue-pre-tree" } else { "glue-pre" },
+            pipe,
             args: v,
             out_elems: nout * h,
             out_shape: Shape::from((nout, h)),
             out_dtype: DType::F32,
-            grid: Grid::Groups(grid),
+            grid,
         };
         a.h.apply_op1_no_bwd(&op)
     }
@@ -2141,6 +2236,7 @@ impl Glue {
         eps: f64,
         bf: Option<&[[&Tensor; 3]]>,
         mask: u32,
+        tree: bool,
     ) -> Result<Tensor> {
         if n == 0 || n > 3 || msgs.len() != n || gates.len() != n || norms.is_empty() || norms.len() > 3 {
             candle_core::bail!("gates: {n} rows, {} messages, {} gates, {} norms", msgs.len(), gates.len(), norms.len());
@@ -2188,14 +2284,18 @@ impl Glue {
         };
         #[cfg(not(llvq_cuda))]
         let (pipe_down, pipe_apply) = (&self.gate_down, &self.gate_apply);
+        // The tree gates at a rank they take (`tree_gate_rank`), else the served ones.
+        let tree = tree && tree_gate_rank(rank);
+        let (pipe_down, grid_down) = self.tree_or(tree, TreeK::GateDown, self.unrolled(pipe_down, 0), n * rank)?;
+        let grid_down = if tree { grid_down } else { Grid::Simd(n * rank) };
         let down = Launch {
-            name: "glue-gate-down",
-            pipe: self.unrolled(pipe_down, 0),
+            name: if tree { "glue-gate-down-tree" } else { "glue-gate-down" },
+            pipe: pipe_down,
             args: v,
             out_elems: n * rank,
             out_shape: Shape::from(n * rank),
             out_dtype: DType::F32,
-            grid: Grid::Simd(n * rank),
+            grid: grid_down,
         };
         let g = xa.apply_op1_no_bwd(&down)?;
         let mut v: Vec<Arg> = vec![Arg::Primary, Arg::Tensor(&g, n * rank)];
@@ -2218,14 +2318,16 @@ impl Glue {
         }
         v.push(Arg::Out);
         v.push(Arg::Bytes(args()));
+        let (pipe_apply, grid_apply) = self.tree_or(tree, TreeK::GateApply, self.unrolled(pipe_apply, 1), n * h.div_ceil(32))?;
+        let grid_apply = if tree { grid_apply } else { Grid::Simd(n * h.div_ceil(per)) };
         let apply = Launch {
-            name: "glue-gate-apply",
-            pipe: self.unrolled(pipe_apply, 1),
+            name: if tree { "glue-gate-apply-tree" } else { "glue-gate-apply" },
+            pipe: pipe_apply,
             args: v,
             out_elems: n * h,
             out_shape: Shape::from(n * h),
             out_dtype: DType::F32,
-            grid: Grid::Simd(n * h.div_ceil(per)),
+            grid: grid_apply,
         };
         let x = xa.apply_op1_no_bwd(&apply)?;
         let mut v: Vec<Arg> = vec![Arg::Primary];
@@ -2331,8 +2433,8 @@ impl Glue {
         let (router_bf, mlp_bf) = if bf16w { (x.router_bf, x.mlp_gate_bf) } else { (None, None) };
         #[cfg(not(llvq_cuda))]
         let _ = x;
-        let (pipe, grid) = (&self.post_attn, 1);
         v.push(Arg::Bytes(args));
+        let (pipe, grid) = self.tree_or(x.tree, TreeK::PostAttn, self.bar_pipe(&self.post_attn, 1), 1)?;
         let gate_split = a.gate.is_some() && split;
         let n = match (split, gate_split) {
             (false, _) => 2 * h + experts,
@@ -2341,13 +2443,13 @@ impl Glue {
             (true, true) => 2 * h + 2,
         };
         let op = Launch {
-            name: "glue-post-attn",
-            pipe: self.bar_pipe(pipe, 1),
+            name: if x.tree { "glue-post-attn-tree" } else { "glue-post-attn" },
+            pipe,
             args: v,
             out_elems: n,
             out_shape: Shape::from(n),
             out_dtype: DType::F32,
-            grid: Grid::Groups(grid),
+            grid,
         };
         let out = a.attn_out.apply_op1_no_bwd(&op)?;
         ring.pos = (ring.pos + 1) % (k - 1);
@@ -2358,7 +2460,8 @@ impl Glue {
                 let bf = mlp_bf.map(|b| [b]);
                 #[cfg(not(llvq_cuda))]
                 let bf: Option<[[&Tensor; 3]; 1]> = None;
-                self.gates_split(&xa, 1, h, rank, &[*m], &[*g], &[a.norm], a.eps, bf.as_ref().map(|b| &b[..]), x.mask)?.reshape(h)?
+                self.gates_split(&xa, 1, h, rank, &[*m], &[*g], &[a.norm], a.eps, bf.as_ref().map(|b| &b[..]), x.mask, x.tree)?
+                    .reshape(h)?
             }
             _ => out.narrow(0, h, h)?,
         };
@@ -2370,9 +2473,11 @@ impl Glue {
             };
             #[cfg(not(llvq_cuda))]
             let (pipe, w) = (&self.router, Arg::Tensor(a.router_w, experts * h));
+            let (pipe, grid) = self.tree_or(x.tree, TreeK::Router, self.unrolled(pipe, 2), experts)?;
+            let w = if x.tree { Arg::Tensor(a.router_w, experts * h) } else { w };
             let op = Launch {
-                name: "glue-router",
-                pipe: self.unrolled(pipe, 2),
+                name: if x.tree { "glue-router-tree" } else { "glue-router" },
+                pipe,
                 args: vec![
                     Arg::Primary,
                     w,
@@ -2382,7 +2487,7 @@ impl Glue {
                 out_elems: experts,
                 out_shape: Shape::from(experts),
                 out_dtype: DType::F32,
-                grid: Grid::Simd(experts),
+                grid: if x.tree { grid } else { Grid::Simd(experts) },
             };
             xn.apply_op1_no_bwd(&op)?
         } else {
@@ -2399,6 +2504,21 @@ impl Glue {
             return &self.unroll[i];
         }
         served
+    }
+
+    /// The tree kernel `pick` chose and `n` blocks of `TREE_TG` threads when `tree` (CUDA), else `served` and `n`
+    /// threadgroups of `TG`. `tree` on another build is refused by name: the lever has CUDA kernels only.
+    fn tree_or<'a>(&'a self, tree: bool, k: TreeK, served: &'a Pipe, n: usize) -> Result<(&'a Pipe, Grid)> {
+        #[cfg(llvq_cuda)]
+        if tree {
+            return Ok((k.pipe(self.tree_kernels()?), Grid::Tree(n)));
+        }
+        #[cfg(not(llvq_cuda))]
+        if tree {
+            let _ = k;
+            candle_core::bail!("--glue-sums tree: the tree glue has CUDA kernels only");
+        }
+        Ok((served, Grid::Groups(n)))
     }
 
     /// `glue_top8`, or `glue_top8_par` under lever `top8_par` (Metal). CUDA picks its own (`p1::TOP8`).
@@ -2550,6 +2670,9 @@ enum Grid {
     Threads(usize),
     /// Threadgroups of one simdgroup (32 threads).
     Simd(usize),
+    /// Blocks of `TREE_TG` threads: the tree glue (`ink_glue_tree.cu`).
+    #[cfg(llvq_cuda)]
+    Tree(usize),
 }
 
 /// One kernel launch as a candle op.
@@ -2676,6 +2799,7 @@ impl CustomOp1 for Launch<'_> {
             Grid::Groups(n) => (n, TG),
             Grid::Threads(n) => (n.div_ceil(ELT_GROUP), ELT_GROUP),
             Grid::Simd(n) => (n, 32),
+            Grid::Tree(n) => (n, TREE_TG),
         };
         let cfg = LaunchConfig { grid_dim: (grid as u32, 1, 1), block_dim: (block as u32, 1, 1), shared_mem_bytes: 0 };
         let mut b = stream.launch_builder(self.pipe);

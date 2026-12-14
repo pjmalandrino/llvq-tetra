@@ -75,12 +75,24 @@ pub fn head16() -> String {
 #[cfg(any(test, llvq_cuda))]
 pub const SAMPDRAW_CU: &str = include_str!("../../kernels/ink_sampdraw.cu");
 
+/// The tree-order glue (`Levers::glue_tree`, `--glue-sums tree`), appended after `ink_glue.cu` in a unit of its own.
+#[cfg(any(test, llvq_cuda))]
+const GLUE_TREE_CU: &str = include_str!("../../kernels/ink_glue_tree.cu");
+
 /// The glue unit, with the phase 1 kernels after it when `p1` (`Glue::new`, `Glue::p1_kernels`).
 #[cfg(any(test, llvq_cuda))]
 pub fn glue(p1: bool) -> String {
     let define = format!("#define GLUE_TG {GLUE_TG}u\n");
     let parts: &[&str] = if p1 { &[&define, GLUE_CU, P1_CU] } else { &[&define, GLUE_CU] };
     parts.join("\n")
+}
+
+/// The tree-order glue unit (`Glue::tree_kernels`): `ink_glue.cu`, whose helpers it calls, then
+/// `ink_glue_tree.cu`, its one-row and rows kernels together. Class B against the served glue.
+#[cfg(any(test, llvq_cuda))]
+pub fn glue_tree() -> String {
+    let define = format!("#define GLUE_TG {GLUE_TG}u\n");
+    [define.as_str(), GLUE_CU, GLUE_TREE_CU].join("\n")
 }
 
 /// The attention units: `AttnDense::new`, `AttnDense::q8`, the rows unit.
@@ -139,7 +151,7 @@ pub fn attn(u: AttnUnit) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{attn, glue, glue_rows16, head16, AttnUnit, COMMIT_CU, DRAFT_CU, HEADQ_CU, PICK_CU, SAMPDRAW_CU};
+    use super::{attn, glue, glue_rows16, glue_tree, head16, AttnUnit, COMMIT_CU, DRAFT_CU, HEADQ_CU, PICK_CU, SAMPDRAW_CU};
 
     /// No kernel text holds a carriage return: a checkout that wrote CRLF (Windows with `core.autocrlf=true`) would
     /// compile, and hash, other bytes than Linux and macOS. Checks the units embedded here, then every file of the two
@@ -150,6 +162,7 @@ mod tests {
         let fix = "check the files out again: .gitattributes pins eol=lf";
         let units = [
             ("glue", glue(true)),
+            ("glue tree", glue_tree()),
             ("attn q8", attn(AttnUnit::Q8)),
             ("attn rows", attn(AttnUnit::Rows)),
             ("draft", DRAFT_CU.to_string()),
@@ -204,6 +217,8 @@ mod tests {
             ("glue rows 16 part", glue_rows16(), "cc8640ea"),
             ("head 16 part", head16(), "5f608708"),
             ("sampdraw", SAMPDRAW_CU.to_string(), "cdd8d390"),
+            // Stage 1 of the plain step (2026-12-13): the tree-order glue, class B, off by default (`Levers::glue_tree`).
+            ("glue tree", glue_tree(), "d329591b"),
         ];
         for (name, text, want) in units {
             let got = llvq_artifact::sha256::sha256_hex(text.as_bytes());

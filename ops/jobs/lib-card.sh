@@ -72,7 +72,7 @@ card_inkrun_served() {
       --attn-bias) bias=$a ;;
     esac
     case $a in
-      --spec | --spec-trace | --draft-levers | --q8-ab | --p1-ab | --rows-ab) timing=$a ;;
+      --spec | --spec-trace | --draft-levers | --q8-ab | --p1-ab | --rows-ab | --glue-ab) timing=$a ;;
     esac
     prev=$a
   done
@@ -193,10 +193,11 @@ card_server_stop() {
 card_served_want() {
   local drafter=$1
   shift
-  local a prev= spec= samp= rows= pick= rule= q8= win= commit= packs= rmax=
+  local a prev= spec= samp= rows= pick= rule= q8= win= commit= packs= rmax= glue=
   for a in "$@"; do
     case $prev in
       --rows-max) rmax=$a ;;
+      --glue-sums) glue=$a ;;
       --fused-commit) commit=$a ;;
       --fold-packs) packs=$a ;;
       --speculative) spec=$a ;;
@@ -217,6 +218,14 @@ card_served_want() {
     on) echo 'attention: int8 g64' ;;
     off) echo 'attention: BF16' ;;
     *) echo "refused: --attn-q8 $q8" >&2; return 1 ;;
+  esac
+  # The order of the glue's sums (2026-12-13, class B): optional, every script before it leaves it out; named, the
+  # options line and the load line say which.
+  case $glue in
+    '') ;;
+    chain) echo 'glue sums chain' ; echo '!glue: the sums in the tree order' ;;
+    tree) echo 'glue sums tree' ; echo 'glue: the sums in the tree order (--glue-sums tree, class B)' ;;
+    *) echo "refused: --glue-sums $glue" >&2; return 1 ;;
   esac
   case $win in
     full) echo '!--attn-window narrow' ;;

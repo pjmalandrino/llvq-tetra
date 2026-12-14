@@ -177,6 +177,11 @@ enum Cmd {
         /// tokens. Default 8.
         #[arg(long = "rows-max", value_name = "8|16")]
         rows_max: Option<String>,
+        /// Inkling 2 on CUDA: the glue's float sums in the served chain
+        /// order (chain) or as fixed trees over blocks of 256 threads (tree).
+        /// Class B: other logits. Default chain.
+        #[arg(long = "glue-sums", value_name = "chain|tree")]
+        glue_sums: Option<String>,
     },
     /// Download a model of the library, check its size and sha256, register it.
     Pull {
@@ -747,6 +752,7 @@ fn main() -> anyhow::Result<()> {
             sampled_row_p,
             sampled_draw,
             sampled_costs,
+            glue_sums,
         }) => {
             let asked = llvq_runtime::inkling::Asked {
                 attn_window,
@@ -765,6 +771,7 @@ fn main() -> anyhow::Result<()> {
                 sampled_row_p,
                 sampled_draw,
                 sampled_costs,
+                glue_sums,
             };
             match check_args {
                 Some(build) => {
@@ -854,6 +861,7 @@ mod ink_options_tests {
             sampled_draw: get("sampled-draw"),
             sampled_costs: get("sampled-costs"),
             rows_max: get("rows-max"),
+            glue_sums: get("glue-sums"),
         }
     }
 
@@ -881,6 +889,7 @@ mod ink_options_tests {
             sampled_row_p,
             sampled_draw,
             sampled_costs,
+            glue_sums,
             ..
         }) = Cli::try_parse_from(["llvq", "serve"]).unwrap().cmd
         else {
@@ -903,6 +912,7 @@ mod ink_options_tests {
             sampled_draw,
             sampled_costs,
             rows_max,
+            glue_sums,
         };
         for (b, fused) in [(Backend::Cuda, true), (Backend::Cuda, false), (Backend::Metal, true), (Backend::Metal, false), (Backend::Cpu, false)] {
             let serve = ink_settings(&asked, b).unwrap();
@@ -912,6 +922,7 @@ mod ink_options_tests {
             assert_eq!(r, m, "{b:?} {fused}");
             let d = defaults(Door::Serve, b.build(), fused);
             assert_eq!((r.window, r.attn_q8, r.p1, r.speculative, r.sampling, r.spec), (d.window, d.attn_q8, d.p1, d.speculative, d.sampling, d.spec), "{b:?} {fused}");
+            assert_eq!(r.glue_sums, d.glue_sums, "{b:?} {fused}");
         }
     }
 
@@ -926,13 +937,14 @@ mod ink_options_tests {
                 spec_rule, fused_commit, fold_packs, check_args, sampled_phases, sampled_head_q, sampled_row_p, sampled_draw,
                 sampled_costs,
                 rows_max,
+                glue_sums,
             }) = Cli::try_parse_from(argv)?.cmd
             else {
                 panic!("llvq serve parses as Serve")
             };
             let asked = llvq_runtime::inkling::Asked {
                 attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs,
-                sampled_phases, sampled_head_q, sampled_row_p, sampled_draw, sampled_costs, rows_max,
+                sampled_phases, sampled_head_q, sampled_row_p, sampled_draw, sampled_costs, rows_max, glue_sums,
             };
             check_serve_args(&local, prefix_cache.as_deref(), prefix_cache_max.as_deref(), &asked, &check_args.expect("given"))
         };
@@ -977,6 +989,7 @@ mod ink_options_tests {
             ("fused-commit", "yes"),
             ("fold-packs", "yes"),
             ("rows-max", "12"),
+            ("glue-sums", "wide"),
         ] {
             let e = refused(&[(k, v)], Backend::Cuda);
             assert!(e.contains(&format!("--{k}")) && e.contains(v), "{k} {v}: {e}");
@@ -992,6 +1005,7 @@ mod ink_options_tests {
             ("fused-commit", "on"),
             ("fold-packs", "on"),
             ("rows-max", "16"),
+            ("glue-sums", "tree"),
         ] {
             for b in [Backend::Metal, Backend::Cpu] {
                 let e = refused(&[(k, v)], b);
@@ -1000,7 +1014,7 @@ mod ink_options_tests {
             assert!(ink_settings(&opts(&[(k, v)]), Backend::Cuda).is_ok(), "{k} {v} on CUDA");
         }
         // Off is accepted on every build: it asks for what every build does.
-        for (k, v) in [("speculative", "off"), ("speculative-sampling", "off"), ("attn-q8", "off"), ("p1", "none")] {
+        for (k, v) in [("speculative", "off"), ("speculative-sampling", "off"), ("attn-q8", "off"), ("p1", "none"), ("glue-sums", "chain")] {
             assert!(ink_settings(&opts(&[(k, v)]), Backend::Metal).is_ok(), "{k} {v}");
         }
         for (k, v) in [

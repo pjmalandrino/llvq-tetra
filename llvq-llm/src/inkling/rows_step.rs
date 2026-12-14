@@ -133,7 +133,7 @@ impl Inkling {
                 }
                 let queries = &self.message_queries[layer - lc.core_start];
                 let states = pbs.iter().map(|s| s.contiguous()).collect::<Result<Vec<_>>>()?;
-                Some(g.messages_rows(&queries.contiguous()?, &states, &ph.contiguous()?)?)
+                Some(g.messages_rows(&queries.contiguous()?, &states, &ph.contiguous()?, lv.glue_tree)?)
             } else {
                 None
             };

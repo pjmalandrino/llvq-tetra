@@ -1946,3 +1946,14 @@ O13, the number the long-context speed phase took on main the next day.
 - The "rows read" phase, 2.7 to 7.6 ms a pass, is mostly the wait for the rows pass on the device: reading up to
   2.38 fewer rows a pass does not shorten it. What sampling still adds over a greedy pass is 1.6 to 1.7 ms a pass.
   Journal: [inkling-headq](mesures/inkling-headq-2026-12-13.txt).
+
+## 2026-12-13. The glue's sums in the tree order on the L4: dropped, and router near-ties are common; $0.51
+
+- One L4 job (6b1f38ef, branch `noyau/inkling-liaison-2026-12-13`) read the glue's float sums as fixed trees against
+  the served chain order. The plain step reads x1.0173 against the keep rule's x1.10: DROP. The glue's drained time
+  fell 0.36 ms a step, and two tree kernels (post-attn, msg) were slower than their chain kernels.
+- The tree order sends 920 of 14,352 expert visits to another set of experts, where the prereg predicted 0 to 15;
+  the chain margins there start at 3.87e-07. So 30 of 34 answers change between the orders, while KL mean is
+  0.000308 and top-1 296 of 300. Any change of the glue's sum order is class B with other expert choices.
+- A first launch was refused on the Mac for the missing `--any-flavor` (deviation E1), at no cost. CERVEAU gains D26.
+  Journal: [inkling-liaison](mesures/inkling-liaison-2026-12-13.txt).

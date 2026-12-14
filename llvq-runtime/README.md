@@ -270,6 +270,7 @@ with `options:`. A test compares this table with that file.
 | `--sampled-draw` | `host`, `card`, `check` | `host`; `card` decides each pass and draws its token on the card at top_p 1, no row read back (the same distribution, another answer a seed) |
 | `--sampled-costs` | `card`, `v2,...,v8,draft` | `card`: the target's table (L40S, 2026-12-13); the sampled auto rule's prices in plain steps, never measured, so a seed gives the same tokens |
 | `--rows-max` | `8`, `16` | `8` (`PassLevers::SERVED`) |
+| `--glue-sums` | `chain`, `tree` | `chain` (`GLUE_SUMS_SERVED`); `tree` on CUDA under the fused stack only, class B |
 
 Three options choose how the speculative loop runs, on CUDA only, and are refused by name with `--speculative off`,
 on another build, or on a load that falls back to the plain loop (no drafter, the `candle` stack). Each keeps the tokens of one step a token; they change time only. Their defaults are
@@ -315,7 +316,7 @@ fourth's default is the served pricing.
   table may choose more or fewer drafts than that card's own costs would; the distribution is the same either way.
   Greedy answers keep their measured prices.
 
-Two more options choose how Inkling 2 computes on CUDA, under the fused stack. Each works with and without
+Three more options choose how Inkling 2 computes on CUDA, under the fused stack. Each works with and without
 `--speculative on`, and each is refused by name on a load that cannot run it (a Metal or CPU build, the `candle`
 stack), never ignored.
 
@@ -330,9 +331,14 @@ stack), never ignored.
 - `llvq serve --p1 none|five`: the five phase 1 levers of the decode step (`gate1`, `msghoist`, `top8`, `bf16w`,
   `rotreg`), the set `inkrun --p1 five` measured. Each is meant to keep every bit, and `five` wrote the logits of
   `none` byte for byte on the card. Default: `none`.
+- `llvq serve --glue-sums chain|tree`: the order of the float sums of the fused glue. `chain` (the default) runs the
+  served kernels; `tree` runs `kernels/ink_glue_tree.cu`, fixed trees over blocks of 256 threads
+  (`docs/plan-noyau-liaison-2026-12-13.md`). The tree order is class B: other logits than `chain`, not yet timed nor
+  read for quality on a card. A speculative server under `tree` keeps the tokens of the plain server under `tree`.
+  Refused beside `--p1 five`, whose `gate1` and `bf16w` kernels it replaces.
 
-The prefix cache's key names both: a state saved under one attention form or one set of levers is never loaded under
-another.
+The prefix cache's key names all three: a state saved under one attention form, one set of levers or one order of the
+glue's sums is never loaded under another.
 
 opencode, with the configuration shape its version 1.18.20 reads (`opencode.json`):
 

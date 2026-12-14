@@ -50,8 +50,9 @@ On 2026-12-13 a seventh L40S job read two more levers of the verify pass: D19 is
 On 2026-12-13 an eighth L40S job read the head's q and the rows' p of speculative sampling on the card, and the
 fixed sampled cost table: D22 to D25 are added, D24 as refuted. D22 explains the anomaly N11, which leaves the list.
 Those four were numbered D19 to D22 on their own branch, which reached this file after the pass levers.
+On 2026-12-13 a second L4 job read the glue's sums in the tree order: D26 is added.
 On 2026-12-13 a first L4 job fixed the L4's starting point and its kernel census: D21 is added.
-104 claims: 18 established, 2 proved, 71 supported, 6 conjecture, 7 refuted.
+105 claims: 18 established, 2 proved, 72 supported, 6 conjecture, 7 refuted.
 
 This document lists what we believe to be true about quantizing LLMs on the Leech lattice, each belief with its
 standing. It is not the served state ([`ETAT.md`](ETAT.md)), the history ([`HISTORIQUE.md`](HISTORIQUE.md)) or a plan
@@ -1150,6 +1151,21 @@ x1.09.
 - Evidence: [inkling-headq](mesures/inkling-headq-2026-12-13.txt), section THE PHASES; `decode/phases.rs` states that device time lands in the next read back.
 - Overturn: a device-timed pass (events) where the rows' transfer holds more than 1 ms a pass, or a card run of a
   pass with no row read back that gains more than x1.10 over the head's q on reasoning.
+- Checked: 2026-12-13.
+
+**D26.** The glue's sums in the tree order (`--glue-sums tree`) are not a lever on the L4: the plain step reads
+x1.0173 over the served chain order (rounds x1.0173 / x1.0249 / x1.0169; 23.936 against 24.532 ms), and the glue's
+drained time falls 0.36 ms a step. Router near-ties are common on Inkling 2 Mini: the tree order sends 920 of 14,352
+expert visits to another set of 8 experts, on 203 of 300 positions, at chain margins from 3.87e-07. So any reordering
+of the glue's float sums moves about 6 % of expert choices, and 30 of 34 greedy answers change, while the output
+distribution barely moves (KL mean 0.000308, top-1 296 of 300).
+- Standing: supported (*measured*, one L4 job, three rounds of `--glue-ab`, 300 teacher-forced positions; the share
+  of flips and the glue's time a step *computed*). Scope: L4 (sm 8.9), served plain form with int8 attention, code of
+  branch `noyau/inkling-liaison-2026-12-13`; WikiText window w0. Not covered: the L40S.
+- Evidence: [inkling-liaison](mesures/inkling-liaison-2026-12-13.txt), sections THE PLAIN STEP, THE TWO ORDERS
+  AGAINST EACH OTHER and THE KERNEL CENSUS.
+- Overturn: a tree-order step at x1.10 or more on the L4 on the same code, or a reordering of the glue's sums that
+  flips under 1 % of expert visits on the same 300 positions.
 - Checked: 2026-12-13.
 
 ## M. Memory
