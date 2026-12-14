@@ -1912,3 +1912,8 @@ O13, the number the long-context speed phase took on main the next day.
   row and the served top-8 form (6c551c0c). The expert-shared MoE, rewritten in registers (34dc17c5, off), is slower
   at 2.77, and a one-launch int4 head for the rows was reverted. D5 stands; the speculative loop is not wired on
   Metal. Journal: [inkling-mac-serve](mesures/inkling-mac-serve-2026-12-13.txt).
+- The copy-only speculative loop on Metal (07abc27a): copies from the context behind the copy gate, verified by
+  the rows kernels, no drafter, behind `llvq serve --speculative on --spec-draft copy-gate`, off by default. An
+  8-row pass costs 3.95 one-row steps. The edit decodes x1.204 faster capped at 600 tokens and x1.402 at 2,400,
+  every answer equal over two turns; reasoning, code and chat read x0.978 pooled, under the prereg's x0.98, so it
+  is not served. Journal: [inkling-mac-copy](mesures/inkling-mac-copy-2026-12-14.txt).

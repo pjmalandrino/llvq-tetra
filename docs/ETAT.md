@@ -79,8 +79,12 @@ All three sizes share one setting: layout `tetra48`, `LLVQ_EMBED=q4`, `LLVQ_ROT_
 - **Inkling 2 Mini on the Mac**: `llvq serve` decodes 33.8 tok/s on reasoning, 34.8 on code and 35.2 on chat, and
   28.9 on the TypeScript edit, greedy, in a peak footprint of 14.20 GB; sampled at T 1.0 it reads within its round
   ranges (*measured*, M3 Max, [inkling-mac-serve](mesures/inkling-mac-serve-2026-12-13.txt)). Seven of the eight
-  one-row levers of 2026-12-11 are on in the server; the int8 attention is bench only. The speculative loop is not
-  wired on Metal: a 4-row verify pass costs 2.43 one-row steps, over the 2.1 that would make it pay (D5).
+  one-row levers of 2026-12-11 are on in the server; the int8 attention is bench only. The head's speculative loop
+  is not wired on Metal: a 4-row verify pass costs 2.43 one-row steps, over the 2.1 that would make it pay (D5).
+  The copy-only loop is wired, off by default (`--speculative on --spec-draft copy-gate`): the edit at x1.204
+  [1.166, 1.525] capped at 600 and x1.402 at 2,400, every answer the plain one's, but reasoning, code and chat at
+  x0.978 pooled and x0.945 to x0.967 on the prereg's pair, under its x0.98, so it is not served
+  ([inkling-mac-copy](mesures/inkling-mac-copy-2026-12-14.txt)). Serving it is the operator's decision.
 
 | size | sealed file | b/param | MMLU | GSM8K | ppl | tok/s served | GB weights on card | GB card used after load |
 |---|---|---|---|---|---|---|---|---|

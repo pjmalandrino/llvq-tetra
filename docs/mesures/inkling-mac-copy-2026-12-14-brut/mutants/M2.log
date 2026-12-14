@@ -1,0 +1,5 @@
+test inkling::options::tests::the_copy_only_policy_reads_no_head ... ok
+test inkling::options::tests::the_copy_only_loop_is_metal_s_and_asked_by_name ... FAILED
+thread 'inkling::options::tests::the_copy_only_loop_is_metal_s_and_asked_by_name' (37487964) panicked at llvq-llm/src/inkling/options.rs:753:65:
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 372 filtered out; finished in 0.00s
+error: test failed, to rerun pass `-p llvq-llm --lib`

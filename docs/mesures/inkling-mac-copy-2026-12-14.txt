@@ -1,0 +1,103 @@
+THE COPY-ONLY SPECULATIVE LOOP SERVED ON THE MAC, 2026-12-14
+Prereg: proofs/preregistration-inkling-mac-copy-2026-12-14.md (sha256 2b6a0645, OpenTimestamps, stamped at 02:47
+before any build), its deviations E1 to E5 in -ECARTS.md. Branch debit/inkling-mac-2026-12-13; code 07abc27a
+(the loop and the option), cbbde217 (its log line). Raw files: inkling-mac-copy-2026-12-14-brut/. M3 Max 64 GB,
+Metal, served LLVQ_S file, LLVQ_THREADS=12, every load under ~/.llvq-guard/heavy.sh. Cost: 0 $.
+Every figure *measured* unless labelled.
+
+RESULT
+  `llvq serve --speculative on --spec-draft copy-gate` decodes the TypeScript edit at x1.204 [1.166, 1.525] of the
+  plain server capped at 600 tokens (9 rounds of 4 process pairs), and x1.402 uncapped (2,400 tokens, one round,
+  44.2 against 31.6 tok/s). Every answer equals the plain server's, over two turns as well. On reasoning, code and
+  chat, where the copy gate stays closed, it reads x0.978 to x0.979 pooled, and x0.945 to x0.967 on the prereg's
+  own pair: under the keep rule's x0.98. The rule is not met, so the option is not served; it stays in the code,
+  off by default, for the operator's decision.
+
+STEP 1: THE ROWS PASS (steady/k2-rows8 of inkling-mac-serve-2026-12-13-brut, 02:40, load 4.06)
+  inkverify steady, 500 positions, one-row step 29.23 ms; in one-row steps, median [min, max] of 5 rounds:
+  2 rows 1.580 [1.562, 1.585], 4 rows 2.358 [2.298, 2.395], 6 rows 3.147 [3.068, 3.282], 8 rows 3.945 [3.870, 4.172].
+  Arithmetic (*computed*, prereg): with the CUDA trace's copied stretches of the edit, x1.24 to x1.30 at 600 tokens
+  and x1.49 to x1.65 at 2,400. Read: x1.204 and x1.402, under both. The loop verifies 5.4 copies a pass where the
+  trace's passes held 7 (the CUDA rule prices each copy with a prior of 1 in 2), and the edit's prompt context
+  (1,743 to 4,100 positions) makes both the step (30.5 to 33.4 ms) and the 8-row pass (121 to 134 ms) dearer than
+  at 500.
+
+THE OBJECT (07abc27a)
+  spec::decode_copy_stream: the decode engine's auto loop over MetalTarget, Verify::Exact, the stacked rows kernels
+  with the wide attention rows and MoE r2 (spec::copy_only_levers, set at load), policy auto with the CUDA rule's
+  knobs (AutoK::TUNED, the one rule with a copy gate) and the source copy-gate; no drafter loaded, no taps. The
+  three levers are read by the rows pass only, never by the one-row step or the prompt. Greedy answers only.
+  options.rs: --spec-draft none|copy-gate. Accepted on Metal with --speculative on under the fused stack; refused by
+  name on CUDA and CPU, without --speculative on, with --speculative off, on the candle stack, with
+  --speculative-sampling on; by the bench. --speculative on alone stays refused on Metal (the head).
+
+GATES
+  Identity (gate-copy, gate-turns-compare.txt, pairs.txt): the copy-only server against the plain server of the
+  same binary: 14 of 14 turns equal on the six held-out prompts and the edit, two turns each with think off (the
+  edit's turns are the file, 900 tokens each, 575 and 614 copied tokens kept); every greedy answer of every timed
+  pair equal (28, 21, 21, 21 and 2 of 2), think on.
+  Host tests: inkling::options::tests::the_copy_only_loop_is_metal_s_and_asked_by_name and
+  the_copy_only_policy_reads_no_head; six one-site mutants (mutants/), each counted at one site, each red: the
+  build check, the --speculative on check, the Metal acceptance, the fused check, sampled answers kept out, the
+  head refused as a source.
+  Mac identity with the option off: see GATES WITH THE OPTION OFF below.
+
+SERVER, CAPPED AT 600 (serve-perf-mac.sh, greedy, round 0 then timed rounds; tok/s = eval_count / eval_duration)
+  process      reasoning  code   chat   edit    rounds  load (1 min, start; samples in abab.load)
+  plain        35.56      36.64  36.21  30.86   3       5.8, up to 7.6
+  copy         34.38      34.62  34.79  38.16   3       6.9, 5.6 to 10.7 for 2 minutes
+  plain2       36.52      36.94  37.00  33.00   2       5.5
+  copy2        34.80      35.05  34.63  38.84   2       8.0
+  plain5       36.54      37.00  36.93  33.26   2       7.0, up to 9.4
+  copy4        36.39      36.65  36.67  39.68   2       7.4, 5.8 to 7.4
+  copy5        35.96      36.39  36.34  40.77   2       5.3, 2.5 to 5.3
+  Read nowhere: plain3 and copy3 (E2: copy3 at load 13 to 29), plain4 (E4: 10 to 26).
+  Ratio copy-only over plain of the same round, median [min, max]:
+  pair           reasoning               code                    chat                    edit
+  plain/copy     0.967 [0.942, 1.088]    0.945 [0.944, 1.083]    0.954 [0.920, 1.073]    1.236 [1.194, 1.525]
+  plain2/copy2   0.953 [0.951, 0.955]    0.949 [0.948, 0.950]    0.936 [0.924, 0.948]    1.177 [1.166, 1.189]
+  plain5/copy4   0.996 [0.988, 1.004]    0.991 [0.990, 0.991]    0.993 [0.990, 0.996]    1.193 [1.182, 1.204]
+  plain5/copy5   0.984 [0.979, 0.990]    0.984 [0.978, 0.989]    0.984 [0.978, 0.989]    1.226 [1.223, 1.229]
+  pooled (9)     0.979 [0.942, 1.088]    0.978 [0.944, 1.083]    0.978 [0.920, 1.073]    1.204 [1.166, 1.525]
+  (Exact per-pair figures in pairs.txt; the pooled row is the median of the 9 round ratios.)
+  Where the gate stays closed the loop is plain steps: the copy-only log line of copy4 and copy5 puts its host work
+  between passes at 1 to 4 ms an answer and its steps at 26.8 to 28.2 ms, the plain server's own figure. The 3 to 6 %
+  of the first two pairs is between processes, not in the loop: the later pairs read x0.984 to x0.996. That reading
+  does not change the rule, which the prereg fixed on its pair.
+  The edit, copy-only: 600 tokens in 324 to 391 passes, 47 to 62 of them copied, 230 to 276 copied tokens kept of
+  234 to 278 verified; the gate opens once or twice.
+
+SERVER, THE EDIT UNCAPPED (plain-u, copy-u, 2,400 tokens, round 0 and one timed round, E5: load up to 8.5)
+  plain 31.55 tok/s, copy-only 44.22: x1.402. Copy-only: 704 to 710 passes, 321 to 328 copied, 1,690 to 1,696
+  copies kept of 1,771 to 1,773, steps 32.6 to 33.4 ms, rows passes 128 to 134 ms. Answers equal (2 of 2).
+
+PEAK FOOTPRINT (/usr/bin/time -l of each server process)
+  plain 13.60 to 14.70 GB (4 valid processes), copy-only 13.64 to 14.85 GB (6): the same range; the copy-only loop
+  adds nothing the spread of a process resolves. Prediction 0.0 to 0.3 GB: inside.
+
+AGAINST THE PREREG
+  edit at 600: predicted x1.15 to x1.32, read x1.236 on the prereg's pair, x1.204 pooled: inside.
+  edit at 2,400: predicted x1.35 to x1.70, read x1.402: inside.
+  reasoning, code, chat: predicted x0.98 to x1.01, read x0.945 to x0.967 on the prereg's pair (under), x0.978 to
+  x0.979 pooled (under by 0.002), x0.984 to x0.996 on the two later pairs (inside).
+  identity: every answer equal, as predicted.
+  Keep rule: edit x1.15 or more, met; reasoning, code and chat not under x0.98, not met; identity, met. Not kept.
+
+GATES WITH THE OPTION OFF
+  gates-c3/ (fresh build of cbbde217, 04:43): inkverify xident at 0:500 and 0:8190, 2, 4 and 8 rows, every pair
+  equal; twins attn_dense 7 passed, attn_scores 5, glue 8, decode_kernels 2; inkrun 257 steps with the levers
+  alternated, logits sha256 acc472f20aea922d as wanted; inkspec ident 21 lists equal, 0 different. The plain
+  server's greedy answers are equal round to round in every plain process (21 of 21, 14 of 14, 14 of 14).
+
+TESTS (cbbde217, private target directory)
+  cargo test (debug) -p llvq-llm -p llvq-runtime --features metal --no-fail-fast: 108 test result lines, 1,082
+  passed, 0 failed, 83 ignored (cargo-test-debug.log.gz). cargo clippy --all-targets on both crates, with and
+  without metal: 0 warnings (a large_enum_variant on `Cmd` allowed, the variant `Serve` grew one option). The
+  Linux CUDA half (ops/check-linux-on-mac.sh, and the same for llvq-runtime --features cuda) and the Windows CPU
+  build of llvq-runtime (ops/check-windows-types.sh): 0 warnings. check_os_gates, check_big_files and
+  test_ci_changes (37 of 37) pass.
+
+NOT VERIFIED
+  The copy count per pass comes from the CUDA rule's pricing, never tuned on Metal (5.4 copies a pass where 7 were
+  on offer). The between-process spread of 3 to 6 % was not traced to a cause; the machine ran other agents' tests
+  throughout (load up to 29). Two turns were run with think off only. Sampled answers do not go through the loop.

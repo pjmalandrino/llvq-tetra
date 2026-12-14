@@ -877,6 +877,8 @@ cache copies), not the rows: 2 rows cost 4.81 steps and 8 rows 6.05.
 - Checked: 2026-12-14. The exact rows kernels have replaced the prompt path since: a 4-row pass costs 2.43 one-row
   steps at 500 positions (2.49 to 2.58 before the night's routing fix), so the condition still fails; reading each
   expert once for the rows it serves is slower, 2.77 ([inkling-mac-serve](mesures/inkling-mac-serve-2026-12-13.txt)).
+  The copy source, which needs no drafting, is outside this claim: 8 rows cost 3.95 steps and the copy-only loop
+  reads x1.20 on the edit, but not x0.98 elsewhere ([inkling-mac-copy](mesures/inkling-mac-copy-2026-12-14.txt)).
 
 **D6.** On the L40S, `inkrun`'s block drafter under the CUDA auto rule decodes reasoning at 135.1 tok/s against 72.5
 plain (x1.865), with the same tokens as its own plain decoding. It is a bench figure of a variant: the job passed no

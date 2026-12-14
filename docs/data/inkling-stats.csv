@@ -243,3 +243,6 @@ date,seq,card,metric,value,unit,label,config,job_id
 2026-12-14,1,mac,served_decode_tok_s_edit,28.92,tok/s,measured,llvq serve --local; Metal; greedy; TypeScript edit 600 tokens; median of 3 rounds [27.54 32.60],
 2026-12-14,1,mac,served_mem_peak_gb,14.20,GB,measured,llvq serve --local; Metal; /usr/bin/time -l peak memory footprint,
 2026-12-14,1,mac,rows4_cost_steps,2.43,steps,measured,inkverify steady 4-row exact pass over one-row step; 500 positions; median of 5 rounds [2.36 2.53]; D5 needs under 2.1,
+2026-12-14,1,mac,rows8_cost_steps,3.95,steps,measured,inkverify steady 8-row exact pass over one-row step; 500 positions; median of 5 rounds [3.87 4.17] (journal inkling-mac-copy-2026-12-14),
+2026-12-14,1,mac,served_copy_only_edit_ratio,1.204,x,measured,llvq serve --speculative on --spec-draft copy-gate over plain; edit capped at 600; median of 9 rounds of 4 process pairs [1.166 1.525]; option off by default,
+2026-12-14,1,mac,served_copy_only_edit2400_ratio,1.402,x,measured,same; edit uncapped 2400 tokens; one round; 44.22 against 31.55 tok/s,
