@@ -127,7 +127,7 @@ to `%LOCALAPPDATA%\Programs\llvq`, and adds that directory to the user's `PATH`.
 run on a local zip:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File ops\windows\install.ps1 -Url C:\path\llvq-0.1.5-windows-x86_64-cuda.zip -Sha256 <hex>
+powershell -ExecutionPolicy Bypass -File ops\windows\install.ps1 -Url C:\path\llvq-0.1.6-windows-x86_64-cuda.zip -Sha256 <hex>
 ```
 
 ## 4. Windows behaviours llvq handles

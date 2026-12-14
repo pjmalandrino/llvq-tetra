@@ -11,7 +11,7 @@ One command installs `llvq` with the CUDA libraries it needs, from the
 
 ```bash
 curl -fsSL https://github.com/pjmalandrino/llvq-tetra/releases/latest/download/install.sh | sh
-llvq run inkling2:mini       # LLVQ_S, 8.15 GB, the default; also inkling2:mini-xs and inkling2:mini-xxs
+llvq run inkling2:mini       # LLVQ_S, 8.78 GB with its draft head, the default; also inkling2:mini-xs and inkling2:mini-xxs
 ```
 
 `install.sh` reads the system and refuses, with the reason, what the archive cannot run on:

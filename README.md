@@ -44,7 +44,7 @@ reference forward pass on WikiText-2 test (16,376 positions), not through the ru
 
 | command | size | download | bits per parameter | top-1 agreement |
 |---|---|---|---|---|
-| `llvq run inkling2:mini` | LLVQ_S, the default | 8.15 GB | 2.50 | 88.66 % |
+| `llvq run inkling2:mini` | LLVQ_S, the default | 8.78 GB, 0.64 GB of it the draft head | 2.50 | 88.66 % |
 | `llvq run inkling2:mini-xs` | LLVQ_XS | 7.75 GB | 2.38 | 88.17 % |
 | `llvq run inkling2:mini-xxs` | LLVQ_XXS, the smallest | 7.14 GB | 2.19 | 86.93 % |
 
@@ -56,13 +56,19 @@ the runtime.
 
 ### What `llvq serve` serves by default
 
-On CUDA, built from source at this commit, `llvq serve` decodes a greedy answer (temperature 0) through a
-speculative loop: drafts from the model's own head and from copies of the context, verified in one pass of up to 8
-rows, every answer equal to the plain loop's. An answer at a temperature above 0 goes through speculative sampling,
-with the plain sampler's distribution. Release v0.1.5 does not carry the loop; the table after this one is what it
-serves. Decode speed in tok/s on reasoning / code / chat / an edit, batch 1, two held-out prompts a kind, 200 new
-tokens, the TypeScript edit uncapped at temperature 0 on CUDA and capped at 600 tokens on the Mac and at 1.0,
-*measured*:
+On CUDA, from release v0.1.6, `llvq serve` decodes a greedy answer (temperature 0) of a pulled `inkling2:mini`
+(LLVQ_S) through a speculative loop: drafts from the model's own head and from copies of the context, verified in one
+pass of up to 8 rows, every answer equal to the plain loop's. An answer at a temperature above 0 goes through
+speculative sampling, with the plain sampler's distribution. The draft head is `mtp.safetensors`, the file of
+[thinkingmachines/Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) (apache-2.0), 0.64 GB, in
+the index LLVQ_S pins since v0.1.6. LLVQ_XS and LLVQ_XXS do not list it and keep the plain loop. A copy of LLVQ_S
+pulled with an earlier release has no head either: `llvq rm inkling2:mini && llvq pull inkling2:mini` fetches the new
+index, 8.78 GB again. Every CUDA load, the plain loop included, reads the attention in int8 (not bit for bit with
+BF16, see the notes below the table); `--speculative off --attn-q8 off --experts-lead off --attn-quad off` gives back
+the path of v0.1.5, whose figures are the table after this one.
+
+Decode speed in tok/s on reasoning / code / chat / an edit, batch 1, two held-out prompts a kind, 200 new tokens, the
+TypeScript edit uncapped at temperature 0 on CUDA and capped at 600 tokens on the Mac and at 1.0, *measured*:
 
 | | greedy, T 0 | plain loop, same job | sampled, T 1.0 | plain sampler, same job | peak memory |
 |---|---|---|---|---|---|
@@ -83,8 +89,12 @@ tokens, the TypeScript edit uncapped at temperature 0 on CUDA and capped at 600 
 - Mac: `llvq serve --local` on a 64 GB M3 Max, median of 3 rounds, the process's peak footprint; the speculative loop
   is not served on Metal ([inkling-mac-serve](docs/mesures/inkling-mac-serve-2026-12-13.txt)).
 - A seed reproduces a sampled answer on one host. The three machines are not to be divided by one another.
+- The int8 attention that CUDA reads by default is not bit for bit with BF16: on an L40S 26 of 30 answers differ, KL
+  0.000780, top-1 297 of 300; it is served under the ±0.12 % paired-perplexity tolerance of
+  [`docs/ETAT.md`](docs/ETAT.md) §4 ([inkling-serve-q8](docs/mesures/inkling-serve-q8-2026-12-13.txt)). On LLVQ_XS
+  and LLVQ_XXS it re-quantizes attention matrices the file already codes, which has not been measured.
 
-### The plain loop, release v0.1.5
+### The plain loop of release v0.1.5, BF16 attention
 
 | | NVIDIA L40S | NVIDIA L4 | Apple M3 Max, Metal |
 |---|---|---|---|
@@ -96,7 +106,7 @@ tokens, the TypeScript edit uncapped at temperature 0 on CUDA and capped at 600 
 | time to read a 9,000-token prompt | 23.9 s | 77.1 s | 140 s |
 | first token of a new session, 8,704-token static block already read once | not measured | not measured | 3.9 s |
 
-- Size: 8.15 GB to download, 2.47 bits per parameter for the whole text model, tables included, *computed* from
+- Size: 8.15 GB to download in v0.1.5 (8.78 GB with the draft head since v0.1.6), 2.47 bits per parameter for the whole text model, tables included, *computed* from
   the files. The native model is 19.5 GB.
 - Quality: KL 0.0880 nats against the native model on WikiText-2. GSM8K, first 200 problems: 191 through the dense
   reference path and 186 through the fused kernels, not separated (p = 0.18). The native model was not run through
@@ -193,7 +203,7 @@ the CUDA libraries it loads.
 
 ```bash
 curl -fsSL https://github.com/pjmalandrino/llvq-tetra/releases/latest/download/install.sh | sh
-llvq run inkling2:mini                # 8.15 GB, checked against its pinned sha256
+llvq run inkling2:mini                # 8.78 GB, checked against its pinned sha256
 llvq run inkling2:mini-xxs            # 7.14 GB, the smallest size
 llvq run qwen3:4b "Name three primary colours."
 llvq serve                            # OpenAI and Ollama routes on 127.0.0.1:11435, tool calls included
@@ -213,7 +223,7 @@ A different hash is a different file.
 
 | model | repository | file | SHA-256 |
 |---|---|---|---|
-| Inkling 2 Mini | [Pier-Jean/Inkling-2-Mini-LLVQ-Tetra](https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra) | `llvq-files.json`, the index of 29 files | `1e9314db…` |
+| Inkling 2 Mini | [Pier-Jean/Inkling-2-Mini-LLVQ-Tetra-S](https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra-S) | `llvq-files.json`, the index of 31 files | `96d6faad…` |
 | Qwen3-4B | [Pier-Jean/Qwen3-4B-LLVQ-Tetra-sealed](https://huggingface.co/Pier-Jean/Qwen3-4B-LLVQ-Tetra-sealed) | `qwen3-4b-sealed.bin` | `886391a8…` |
 | Qwen3-8B | [Pier-Jean/Qwen3-8B-LLVQ-Tetra-sealed](https://huggingface.co/Pier-Jean/Qwen3-8B-LLVQ-Tetra-sealed) | `qwen3-8b-sealed-B.bin` | `7bdb9a55…` |
 | Qwen3-14B | [Pier-Jean/Qwen3-14B-LLVQ-Tetra-sealed](https://huggingface.co/Pier-Jean/Qwen3-14B-LLVQ-Tetra-sealed) | `qwen3-14b-sealed.bin` | `61db37fe…` |
