@@ -47,8 +47,11 @@ added, and D9 is scoped to greedy answers. D16 and D17 were numbered D9 and D10 
 this file last.
 On 2026-12-13 a sixth L40S job ran the card gate of refactor 2: D18 is added, and the anomaly N11 joins the list.
 On 2026-12-13 a seventh L40S job read two more levers of the verify pass: D19 is added, and D20 is added as refuted.
+On 2026-12-13 an eighth L40S job read the head's q and the rows' p of speculative sampling on the card, and the
+fixed sampled cost table: D22 to D25 are added, D24 as refuted. D22 explains the anomaly N11, which leaves the list.
+Those four were numbered D19 to D22 on their own branch, which reached this file after the pass levers.
 On 2026-12-13 a first L4 job fixed the L4's starting point and its kernel census: D21 is added.
-100 claims: 18 established, 2 proved, 68 supported, 6 conjecture, 6 refuted.
+104 claims: 18 established, 2 proved, 71 supported, 6 conjecture, 7 refuted.
 
 This document lists what we believe to be true about quantizing LLMs on the Leech lattice, each belief with its
 standing. It is not the served state ([`ETAT.md`](ETAT.md)), the history ([`HISTORIQUE.md`](HISTORIQUE.md)) or a plan
@@ -1049,7 +1052,7 @@ speed on the L40S: 30 of 30 answers equal to the plain server's, and reasoning /
 103.77 / 96.44 / 194.12 tok/s, x1.001 to x1.011 of the published figures. Three jobs of the served greedy form now
 agree within 1.2 % on every kind. On sampled answers the plain server's seeded answers equal the previous job's, 358
 of 358, and the speculative server passes both distribution gates; its speed reading is no verdict, because its long
-answers are not the same text from one job to the next (N11).
+answers are not the same text from one job to the next (N11, since explained by D22).
 - Standing: supported (*measured*, one job, three rounds; spread and cross-job equality *computed* from the raw files).
   Scope: L40S, int8 attention, wide rows, pick on the card, `TUNED` with `copy-gate+head`, the head; greedy at T 0
   and sampled at T 1.0, top_p 1.0. Not covered: the speed and the per-seed texts of the speculative sampled path, and
@@ -1096,6 +1099,57 @@ reasoning is x1.496 on the L4 against x1.84 on the L40S.
 - Evidence: [inkling-l4-base](mesures/inkling-l4-base-2026-12-13.txt), `l4-analysis.txt` of its raw directory.
 - Overturn: an L4 job where a row added from 4 to 8 costs under 0.25 of a step, or where the glue is over 40 % of the
   drained step, on the same code.
+- Checked: 2026-12-13.
+
+**D22.** Under the fixed sampled cost table (`CostTable`, 06627ed8) a seed gives one sampled answer on the card, plain
+and speculative: the same request twice on one server 7 of 7 on each of four servers, 358 of 358 shared answers
+between two starts of the head's-q servers, 314 of 314 against the check arm, and the plain server equal to the
+sampling job's 388 of 388. This explains the anomaly N11: the wall-clock prices of the auto rule set the draft counts,
+so the stream a seed consumed followed timing. The table does not draft worse than the clock's prices: head drafts a
+pass move by -0.13 to +0.09 against the sampling job; tok/s moved x0.791 to x1.081 because the same seed now decodes
+another text.
+- Standing: supported (*measured*, one job; the cross-job reading *computed*, reported and not ruled). Scope: L40S,
+  int8 attention, wide rows, `TUNED` sampled with `copy-gate+head`, the head, T 1.0 and T 0.7 / top_p 0.9.
+- Evidence: [inkling-headq](mesures/inkling-headq-2026-12-13.txt), gate 6 and section THE FIXED COST TABLE AGAINST THE WALL-CLOCK PRICES.
+- Overturn: two answers to one seeded request that differ on one build, or a card run where the table's drafts a
+  pass part from the clock's by more than one draft.
+- Checked: 2026-12-13.
+
+**D23.** The head's q drawn on the card (`--sampled-head-q card`, `hq_draw`) speeds Inkling 2 Mini's speculative
+sampling by x1.107 / x1.090 / x1.067 / x1.083 on reasoning / code / chat / edit at T 1.0 and x1.144 / x1.085 / x1.069
+/ x1.084 at T 0.7, and gives the host's drafts: the same answers on all 395 shared requests and the same pass counts
+on 365 answers, 13,073 head drafts. The card draws by the host's inverse CDF in token order on the same 53-bit
+uniform, on integer weights, so a draft differs only when the uniform falls inside their rounding gap. It removes the
+drafter's row read (draft forward 2.85 -> 1.15 ms a pass on reasoning) and the host's softmax (draft q 2.38 -> 1.50).
+- Standing: supported (*measured*, one job, three rounds, ratios formed round by round on paired texts). Scope: L40S,
+  the head (DFlash2's q stays on the host), as D22. It passes its keep rule only with gate 4 read validly (deviation E2
+  of its prereg); literally the rule read OFF. Not served: the operator decides.
+- Evidence: [inkling-headq](mesures/inkling-headq-2026-12-13.txt), sections RESULT, RATIOS, THE PHASES; the check arm replayed every head draft without a difference.
+- Overturn: a card run under x1.03 on reasoning or x0.99 on a kind, or a seeded answer that differs from the host's
+  q more often than its rounding gap allows.
+- Checked: 2026-12-13.
+
+**D24.** Deciding the acceptance tests from the card's statistics of the drafted rows (`--sampled-row-p card`,
+`hq_rowstats`) does not make speculative sampling faster: x1.022 / x1.003 / x0.994 / x1.034 over the head's q on
+reasoning / code / chat / edit at T 1.0, though it decides every test on the card at T 1.0 (4,269 accepted, 1,113
+rejected, none straddled) and gives the same tokens as the host, 358 of 358.
+- Standing: refuted, as a speed lever at the prereg's x1.03 (*measured*, one job). Scope: L40S, top_p 1 (at top_p < 1
+  every row is read on the host by design), as D22.
+- Evidence: [inkling-headq](mesures/inkling-headq-2026-12-13.txt), sections RATIOS and THE PHASES. Why: D25.
+- Overturn: a card where reading a row costs more than the device's rows pass leaves to wait for.
+- Checked: 2026-12-13.
+
+**D25.** The "rows read" phase of a sampled pass, 2.69 to 7.62 ms a pass at T 1.0 and up to 11.94 on the edit at T
+0.7, is mostly the wait for the target's rows pass on the device, not the transfer of rows: reading 0.81 to 2.38 fewer
+rows a pass leaves it unchanged (-0.02 to +0.47 ms), and it grows 3.08 ms a row read where a 0.8 MB row takes 0.03 to
+0.16 ms over PCIe. At the same drafts a pass, the sampled pass with both card levers sits 1.56 to 1.71 ms above the
+greedy pass on reasoning, code and chat, which bounds what removing the remaining host work can give at about x1.07 to
+x1.09.
+- Standing: supported (phases *measured* with host timers; the split and the bound *computed*; the greedy line
+  *estimated* from another job's `inkrun`, cross-job). Scope: L40S, as D22.
+- Evidence: [inkling-headq](mesures/inkling-headq-2026-12-13.txt), section THE PHASES; `decode/phases.rs` states that device time lands in the next read back.
+- Overturn: a device-timed pass (events) where the rows' transfer holds more than 1 ms a pass, or a card run of a
+  pass with no row read back that gains more than x1.10 over the head's q on reasoning.
 - Checked: 2026-12-13.
 
 ## M. Memory
@@ -1320,7 +1374,6 @@ A measured fact that no claim explains. They are the starting points of the expl
 | N7 | On the sealed 4B the blocks after the MMLU answer write carry little of the MMLU loss and at least their share of the GSM8K loss: restoring layers 25 to 35 gains +0.43 [+0.11, +0.77] on MMLU and +4.32 [+2.46, +6.18] on GSM8K. | Q25, Q27, Q28. | Whether anything but the error a problem meets places the GSM8K loss. The two windows repair mostly the same problems (Q28) and both gains contain their even rate: the reading that generation uses every block about evenly, and that MMLU cannot see the last eleven (Q25, Q26), is not rejected. A finer GSM8K window whose interval excludes its even rate would reopen it. |
 | N8 | FP16's attention outputs, written in place of the sealed ones at blocks 0 to 11 of the sealed 4B with its MLP running on, take MMLU from 66.32 to 53.68 % on 570 questions, −12.63 [−16.41, −8.85]. FP16's MLP outputs with the sealed attention running on take it to 69.30 %, and both together give FP16's stream bit for bit. | Q29; [patch-map-4b](mesures/patch-map-4b-2026-11-15.txt), arm attn_0-11. | Why the sealed MLP of the first blocks does worse on FP16's attention than on its own: whether the row scales trained end to end tie the two branches, or the arm breaks something else. |
 | N9 | One M3 Max reads the same 9,000-token prompt through Inkling 2 Mini in 109 to 305 s over one day, same code and same logits. No thermal limit was recorded at the start of the slow reads. | A3; [inkling-mac-decode](mesures/inkling-mac-decode-2026-11-26.txt), [inkling-mac-prefix](mesures/inkling-mac-prefix-2026-11-26.txt). | What slows the read: another client of the GPU, memory, or the reader itself. Until it is known no difference under 30 % on that read is resolved. |
-| N11 | The speculative sampled server is not reproducible per seed across jobs, and the plain server is. Against the sampling job, same prompts and seeds: plain 358 of 358 answers equal; speculative 300 of 300 five-token answers equal and 0 of 28 timed answers (200 and 600 tokens), each pair sharing 53 to 531 characters of reasoning before they part. | D18; [inkling-refactor2-gate](mesures/inkling-refactor2-gate-2026-12-13.txt), section THE SEEDED ANSWERS ACROSS JOBS. | The cause. Likely: the auto rule prices drafts from costs measured with the clock, so the draft count, and the random draws it makes, follow timing. Not ruled out: refactor 2 changed the seeded speculative outputs on CUDA (its host pins run on mock costs). Two runs of one image on one card with the same seeds would separate the two; a deterministic sampled rule, pinned before and after, would remove it. |
 
 ## Open questions
 

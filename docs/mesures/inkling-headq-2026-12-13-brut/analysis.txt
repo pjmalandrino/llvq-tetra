@@ -1,0 +1,125 @@
+== 1. tok/s, eval_count over eval_duration summed over a kind's prompts a round, median of rounds 1 to 3 [range]
+   T 1.0 reasoning plain   75.88 [75.75, 76.03]  h0  100.34 [94.74, 103.41]  h1  111.10 [102.98, 115.75]  h2  113.53 [103.49, 118.69]
+                   h0/plain x1.322 [1.251, 1.360]  h1/h0 x1.107 [1.087, 1.119]  h2/h1 x1.022 [1.005, 1.025]  h2/h0 x1.131 [1.092, 1.148]
+   T 1.0 code      plain   76.17 [75.93, 76.21]  h0   91.79 [89.30, 92.19]  h1  100.09 [96.17, 100.67]  h2  100.65 [96.42, 101.22]
+                   h0/plain x1.209 [1.172, 1.210]  h1/h0 x1.090 [1.077, 1.092]  h2/h1 x1.003 [1.000, 1.011]  h2/h0 x1.092 [1.080, 1.103]
+   T 1.0 chat      plain   75.94 [75.93, 75.97]  h0   82.34 [80.25, 84.08]  h1   87.90 [85.57, 90.59]  h2   87.02 [85.06, 90.06]
+                   h0/plain x1.084 [1.056, 1.107]  h1/h0 x1.067 [1.066, 1.077]  h2/h1 x0.994 [0.990, 0.994]  h2/h0 x1.060 [1.057, 1.071]
+   T 1.0 edit      plain   71.84 [71.73, 71.91]  h0  106.02 [102.57, 121.55]  h1  114.15 [111.23, 131.63]  h2  118.02 [113.79, 139.24]
+                   h0/plain x1.476 [1.426, 1.695]  h1/h0 x1.083 [1.077, 1.084]  h2/h1 x1.034 [1.023, 1.058]  h2/h0 x1.113 [1.109, 1.146]
+   T 0.7 reasoning plain   76.72 [76.71, 76.72]  h0  111.65 [98.37, 112.34]  h1  128.44 [110.91, 128.55]  h2  126.77 [110.14, 129.24]
+                   h0/plain x1.455 [1.282, 1.465]  h1/h0 x1.144 [1.127, 1.150]  h2/h1 x0.993 [0.986, 1.006]  h2/h0 x1.128 [1.120, 1.158]
+   T 0.7 code      plain   76.92 [76.84, 77.12]  h0   91.87 [87.43, 92.59]  h1  100.47 [94.33, 100.99]  h2  100.66 [94.99, 101.42]
+                   h0/plain x1.194 [1.134, 1.205]  h1/h0 x1.085 [1.079, 1.099]  h2/h1 x1.004 [1.002, 1.007]  h2/h0 x1.087 [1.086, 1.104]
+   T 0.7 chat      plain   76.97 [76.85, 77.01]  h0   82.07 [81.37, 84.04]  h1   86.95 [86.72, 90.10]  h2   86.87 [86.39, 90.29]
+                   h0/plain x1.068 [1.057, 1.092]  h1/h0 x1.069 [1.057, 1.072]  h2/h1 x0.999 [0.996, 1.002]  h2/h0 x1.068 [1.053, 1.074]
+   T 0.7 edit      plain   72.50 [72.32, 72.52]  h0  138.82 [131.55, 148.79]  h1  150.45 [145.58, 159.80]  h2  148.64 [142.31, 160.97]
+                   h0/plain x1.915 [1.819, 2.052]  h1/h0 x1.084 [1.074, 1.107]  h2/h1 x0.988 [0.978, 1.007]  h2/h0 x1.082 [1.071, 1.082]
+== 2. keep rule at T 1.0 (x1.03 on reasoning, x0.99 on every kind), read on the medians of section 1
+   head q on the card (h1/h0): reasoning x1.107, code x1.090, chat x1.067, edit x1.083: passes the speed bar
+   rows p on the card (h2/h1): reasoning x1.022, code x1.003, chat x0.994, edit x1.034: does not pass the speed bar
+== 3. the passes, every sampled timed answer, rounds 0 to 3 (server log; tokens a pass counts the first token
+   out, as the sampling job's analysis does; rows a pass = accepted + 1, the rows a pass reads when it drafts)
+   T 1.0 reasoning head(samp)   552 passes, 2.884 tokens a pass, 2.389 drafts verified a pass (2.389 head, copies 0 kept of 0), 0.797 kept, 2.904 rows a pass, 27.68 ms a pass
+   T 1.0 reasoning h0           579 passes, 2.750 tokens a pass, 2.380 drafts verified a pass (2.380 head, copies 0 kept of 0), 0.743 kept, 2.769 rows a pass, 27.22 ms a pass
+   T 1.0 reasoning h1           579 passes, 2.750 tokens a pass, 2.380 drafts verified a pass (2.380 head, copies 0 kept of 0), 0.743 kept, 2.769 rows a pass, 24.46 ms a pass
+   T 1.0 reasoning h2           579 passes, 2.750 tokens a pass, 2.380 drafts verified a pass (2.380 head, copies 0 kept of 0), 0.743 kept, 2.769 rows a pass, 23.92 ms a pass
+   T 1.0 code      head(samp)   794 passes, 2.005 tokens a pass, 1.606 drafts verified a pass (1.606 head, copies 0 kept of 0), 0.631 kept, 2.013 rows a pass, 23.51 ms a pass
+   T 1.0 code      h0           751 passes, 2.120 tokens a pass, 1.692 drafts verified a pass (1.692 head, copies 0 kept of 0), 0.664 kept, 2.124 rows a pass, 23.72 ms a pass
+   T 1.0 code      h1           751 passes, 2.120 tokens a pass, 1.692 drafts verified a pass (1.692 head, copies 0 kept of 0), 0.664 kept, 2.124 rows a pass, 21.89 ms a pass
+   T 1.0 code      h2           751 passes, 2.120 tokens a pass, 1.692 drafts verified a pass (1.692 head, copies 0 kept of 0), 0.664 kept, 2.124 rows a pass, 21.84 ms a pass
+   T 1.0 chat      head(samp)   870 passes, 1.830 tokens a pass, 1.401 drafts verified a pass (1.401 head, copies 0 kept of 0), 0.594 kept, 1.832 rows a pass, 22.69 ms a pass
+   T 1.0 chat      h0           882 passes, 1.805 tokens a pass, 1.272 drafts verified a pass (1.272 head, copies 0 kept of 0), 0.635 kept, 1.807 rows a pass, 21.91 ms a pass
+   T 1.0 chat      h1           882 passes, 1.805 tokens a pass, 1.272 drafts verified a pass (1.272 head, copies 0 kept of 0), 0.635 kept, 1.807 rows a pass, 20.75 ms a pass
+   T 1.0 chat      h2           882 passes, 1.805 tokens a pass, 1.272 drafts verified a pass (1.272 head, copies 0 kept of 0), 0.635 kept, 1.807 rows a pass, 20.73 ms a pass
+   T 1.0 edit      head(samp)   666 passes, 3.598 tokens a pass, 3.006 drafts verified a pass (1.676 head, copies 873 kept of 886), 0.866 kept, 3.604 rows a pass, 29.55 ms a pass
+   T 1.0 edit      h0           711 passes, 3.370 tokens a pass, 2.826 drafts verified a pass (1.729 head, copies 733 kept of 780), 0.841 kept, 3.376 rows a pass, 28.83 ms a pass
+   T 1.0 edit      h1           711 passes, 3.370 tokens a pass, 2.826 drafts verified a pass (1.729 head, copies 733 kept of 780), 0.841 kept, 3.376 rows a pass, 26.79 ms a pass
+   T 1.0 edit      h2           711 passes, 3.370 tokens a pass, 2.826 drafts verified a pass (1.729 head, copies 733 kept of 780), 0.841 kept, 3.376 rows a pass, 25.59 ms a pass
+   T 0.7 reasoning head(samp)   484 passes, 3.289 tokens a pass, 3.031 drafts verified a pass (3.031 head, copies 0 kept of 0), 0.764 kept, 3.316 rows a pass, 29.70 ms a pass
+   T 0.7 reasoning h0           489 passes, 3.256 tokens a pass, 3.063 drafts verified a pass (3.063 head, copies 0 kept of 0), 0.744 kept, 3.278 rows a pass, 30.07 ms a pass
+   T 0.7 reasoning h1           489 passes, 3.256 tokens a pass, 3.063 drafts verified a pass (3.063 head, copies 0 kept of 0), 0.744 kept, 3.278 rows a pass, 26.36 ms a pass
+   T 0.7 reasoning h2           489 passes, 3.256 tokens a pass, 3.063 drafts verified a pass (3.063 head, copies 0 kept of 0), 0.744 kept, 3.278 rows a pass, 26.43 ms a pass
+   T 0.7 code      head(samp)   765 passes, 2.081 tokens a pass, 1.758 drafts verified a pass (1.758 head, copies 0 kept of 0), 0.619 kept, 2.089 rows a pass, 23.73 ms a pass
+   T 0.7 code      h0           738 passes, 2.157 tokens a pass, 1.828 drafts verified a pass (1.828 head, copies 0 kept of 0), 0.638 kept, 2.165 rows a pass, 24.05 ms a pass
+   T 0.7 code      h1           738 passes, 2.157 tokens a pass, 1.828 drafts verified a pass (1.828 head, copies 0 kept of 0), 0.638 kept, 2.165 rows a pass, 22.13 ms a pass
+   T 0.7 code      h2           738 passes, 2.157 tokens a pass, 1.828 drafts verified a pass (1.828 head, copies 0 kept of 0), 0.638 kept, 2.165 rows a pass, 22.07 ms a pass
+   T 0.7 chat      head(samp)   898 passes, 1.773 tokens a pass, 1.351 drafts verified a pass (1.351 head, copies 0 kept of 0), 0.580 kept, 1.784 rows a pass, 21.87 ms a pass
+   T 0.7 chat      h0           883 passes, 1.803 tokens a pass, 1.350 drafts verified a pass (1.350 head, copies 0 kept of 0), 0.598 kept, 1.807 rows a pass, 21.87 ms a pass
+   T 0.7 chat      h1           883 passes, 1.803 tokens a pass, 1.350 drafts verified a pass (1.350 head, copies 0 kept of 0), 0.598 kept, 1.807 rows a pass, 20.51 ms a pass
+   T 0.7 chat      h2           883 passes, 1.803 tokens a pass, 1.350 drafts verified a pass (1.350 head, copies 0 kept of 0), 0.598 kept, 1.807 rows a pass, 20.51 ms a pass
+   T 0.7 edit      head(samp)   492 passes, 4.870 tokens a pass, 4.256 drafts verified a pass (1.837 head, copies 1148 kept of 1190), 0.911 kept, 4.876 rows a pass, 33.13 ms a pass
+   T 0.7 edit      h0           493 passes, 4.860 tokens a pass, 4.286 drafts verified a pass (1.992 head, copies 1107 kept of 1131), 0.903 kept, 4.868 rows a pass, 33.98 ms a pass
+   T 0.7 edit      h1           493 passes, 4.860 tokens a pass, 4.286 drafts verified a pass (1.992 head, copies 1107 kept of 1131), 0.903 kept, 4.868 rows a pass, 31.35 ms a pass
+   T 0.7 edit      h2           493 passes, 4.860 tokens a pass, 4.286 drafts verified a pass (1.992 head, copies 1107 kept of 1131), 0.903 kept, 4.868 rows a pass, 31.48 ms a pass
+== 4. the phases, ms a pass, rounds 0 to 3 (host timers, server log), and the rows read per row
+   h0 T 1.0 reasoning  579 passes: draft forward 2.85, draft q 2.38, rows read 5.19, accept 1.01, residual 0.11, rest 15.68; rows read per row (accepted + passes) 1.875 ms; share of the pass 0.191
+   h0 T 1.0 code       751 passes: draft forward 2.39, draft q 1.78, rows read 3.60, accept 0.67, residual 0.14, rest 15.13; rows read per row (accepted + passes) 1.693 ms; share of the pass 0.152
+   h0 T 1.0 chat       882 passes: draft forward 2.19, draft q 1.46, rows read 2.69, accept 0.52, residual 0.19, rest 14.87; rows read per row (accepted + passes) 1.487 ms; share of the pass 0.123
+   h0 T 1.0 edit       711 passes: draft forward 2.34, draft q 1.76, rows read 7.62, accept 1.11, residual 0.10, rest 15.90; rows read per row (accepted + passes) 2.256 ms; share of the pass 0.264
+   h0 T 0.7 reasoning  489 passes: draft forward 3.25, draft q 2.95, rows read 7.16, accept 0.86, residual 0.04, rest 15.80; rows read per row (accepted + passes) 2.183 ms; share of the pass 0.238
+   h0 T 0.7 code       738 passes: draft forward 2.42, draft q 1.81, rows read 3.87, accept 0.52, residual 0.05, rest 15.37; rows read per row (accepted + passes) 1.786 ms; share of the pass 0.161
+   h0 T 0.7 chat       883 passes: draft forward 2.14, draft q 1.38, rows read 2.86, accept 0.41, residual 0.07, rest 15.01; rows read per row (accepted + passes) 1.581 ms; share of the pass 0.131
+   h0 T 0.7 edit       493 passes: draft forward 2.22, draft q 1.92, rows read 11.94, accept 1.30, residual 0.02, rest 16.57; rows read per row (accepted + passes) 2.452 ms; share of the pass 0.351
+   h1 T 1.0 reasoning  579 passes: draft forward 1.15, draft q 1.50, rows read 4.98, accept 0.95, residual 0.37, rest 15.51; rows read per row (accepted + passes) 1.798 ms; share of the pass 0.204
+   h1 T 1.0 code       751 passes: draft forward 1.09, draft q 1.17, rows read 3.46, accept 0.64, residual 0.40, rest 15.12; rows read per row (accepted + passes) 1.630 ms; share of the pass 0.158
+   h1 T 1.0 chat       882 passes: draft forward 1.07, draft q 1.28, rows read 2.63, accept 0.50, residual 0.42, rest 14.84; rows read per row (accepted + passes) 1.457 ms; share of the pass 0.127
+   h1 T 1.0 edit       711 passes: draft forward 1.03, draft q 1.19, rows read 7.24, accept 1.03, residual 0.26, rest 16.04; rows read per row (accepted + passes) 2.143 ms; share of the pass 0.270
+   h1 T 0.7 reasoning  489 passes: draft forward 1.18, draft q 1.83, rows read 6.77, accept 0.78, residual 0.27, rest 15.52; rows read per row (accepted + passes) 2.067 ms; share of the pass 0.257
+   h1 T 0.7 code       738 passes: draft forward 1.10, draft q 1.18, rows read 3.79, accept 0.49, residual 0.28, rest 15.27; rows read per row (accepted + passes) 1.752 ms; share of the pass 0.171
+   h1 T 0.7 chat       883 passes: draft forward 1.07, draft q 0.97, rows read 2.84, accept 0.39, residual 0.29, rest 14.94; rows read per row (accepted + passes) 1.573 ms; share of the pass 0.139
+   h1 T 0.7 edit       493 passes: draft forward 0.81, draft q 1.26, rows read 11.69, accept 1.15, residual 0.14, rest 16.31; rows read per row (accepted + passes) 2.400 ms; share of the pass 0.373
+   h2 T 1.0 reasoning  579 passes: draft forward 1.15, draft q 1.50, rows read 5.10, accept 0.33, residual 0.38, rest 15.45; rows read per row (accepted + passes) 1.840 ms; share of the pass 0.213
+   h2 T 1.0 code       751 passes: draft forward 1.10, draft q 1.16, rows read 3.93, accept 0.33, residual 0.41, rest 14.90; rows read per row (accepted + passes) 1.850 ms; share of the pass 0.180
+   h2 T 1.0 chat       882 passes: draft forward 1.07, draft q 1.14, rows read 3.07, accept 0.28, residual 0.44, rest 14.73; rows read per row (accepted + passes) 1.698 ms; share of the pass 0.148
+   h2 T 1.0 edit       711 passes: draft forward 1.01, draft q 1.20, rows read 7.21, accept 0.23, residual 0.27, rest 15.66; rows read per row (accepted + passes) 2.137 ms; share of the pass 0.282
+   h2 T 0.7 reasoning  489 passes: draft forward 1.19, draft q 1.82, rows read 6.72, accept 0.79, residual 0.29, rest 15.60; rows read per row (accepted + passes) 2.050 ms; share of the pass 0.254
+   h2 T 0.7 code       738 passes: draft forward 1.09, draft q 1.19, rows read 3.79, accept 0.50, residual 0.30, rest 15.19; rows read per row (accepted + passes) 1.752 ms; share of the pass 0.172
+   h2 T 0.7 chat       883 passes: draft forward 1.07, draft q 0.97, rows read 2.81, accept 0.40, residual 0.31, rest 14.95; rows read per row (accepted + passes) 1.553 ms; share of the pass 0.137
+   h2 T 0.7 edit       493 passes: draft forward 0.85, draft q 1.23, rows read 11.62, accept 1.16, residual 0.15, rest 16.47; rows read per row (accepted + passes) 2.387 ms; share of the pass 0.369
+== 5. h0 (fixed cost table) against the sampling job's head server (wall-clock prices), the same prompts and
+   seeds (plain identical in both jobs, gate 6), T 1.0; a cross-job reading, reported and not ruled
+   T 1.0 reasoning tok/s head  107.79 [104.29, 107.82] -> h0  100.34 [94.74, 103.41] (x0.931; plain 76.03 -> 75.88); passes 552 -> 579, tokens a pass 2.884 -> 2.750, drafts a pass 2.389 -> 2.380 (head 2.389 -> 2.380), copies 0/0 -> 0/0, kept 0.797 -> 0.743, ms a pass 27.68 -> 27.22
+   T 1.0 code      tok/s head   84.93 [81.71, 91.47] -> h0   91.79 [89.30, 92.19] (x1.081; plain 76.50 -> 76.17); passes 794 -> 751, tokens a pass 2.005 -> 2.120, drafts a pass 1.606 -> 1.692 (head 1.606 -> 1.692), copies 0/0 -> 0/0, kept 0.631 -> 0.664, ms a pass 23.51 -> 23.72
+   T 1.0 chat      tok/s head   81.46 [77.29, 83.14] -> h0   82.34 [80.25, 84.08] (x1.011; plain 76.26 -> 75.94); passes 870 -> 882, tokens a pass 1.830 -> 1.805, drafts a pass 1.401 -> 1.272 (head 1.401 -> 1.272), copies 0/0 -> 0/0, kept 0.594 -> 0.635, ms a pass 22.69 -> 21.91
+   T 1.0 edit      tok/s head  134.07 [99.32, 140.33] -> h0  106.02 [102.57, 121.55] (x0.791; plain 71.96 -> 71.84); passes 666 -> 711, tokens a pass 3.598 -> 3.370, drafts a pass 3.006 -> 2.826 (head 1.676 -> 1.729), copies 873/886 -> 733/780, kept 0.866 -> 0.841, ms a pass 29.55 -> 28.83
+   T 0.7 reasoning tok/s head  109.72 [104.75, 116.01] -> h0  111.65 [98.37, 112.34] (x1.018; plain 76.74 -> 76.72); passes 484 -> 489, tokens a pass 3.289 -> 3.256, drafts a pass 3.031 -> 3.063 (head 3.031 -> 3.063), copies 0/0 -> 0/0, kept 0.764 -> 0.744, ms a pass 29.70 -> 30.07
+   T 0.7 code      tok/s head   88.22 [82.89, 91.44] -> h0   91.87 [87.43, 92.59] (x1.041; plain 77.23 -> 76.92); passes 765 -> 738, tokens a pass 2.081 -> 2.157, drafts a pass 1.758 -> 1.828 (head 1.758 -> 1.828), copies 0/0 -> 0/0, kept 0.619 -> 0.638, ms a pass 23.73 -> 24.05
+   T 0.7 chat      tok/s head   80.09 [76.71, 82.70] -> h0   82.07 [81.37, 84.04] (x1.025; plain 76.85 -> 76.97); passes 898 -> 883, tokens a pass 1.773 -> 1.803, drafts a pass 1.351 -> 1.350 (head 1.351 -> 1.350), copies 0/0 -> 0/0, kept 0.580 -> 0.598, ms a pass 21.87 -> 21.87
+   T 0.7 edit      tok/s head  145.53 [138.16, 170.15] -> h0  138.82 [131.55, 148.79] (x0.954; plain 72.46 -> 72.50); passes 492 -> 493, tokens a pass 4.870 -> 4.860, drafts a pass 4.256 -> 4.286 (head 1.837 -> 1.992), copies 1148/1190 -> 1107/1131, kept 0.911 -> 0.903, ms a pass 33.13 -> 33.98
+== 6. the edit at T 1.0 round by round (the kind whose median moved most): tok/s and the passes of each round
+   head(samp) round 0:  122.66 tok/s, 165 passes, 3.630 tokens a pass, 3.091 drafts a pass, copies 256 kept of 269, 29.65 ms a pass
+   head(samp) round 1:  140.33 tok/s, 134 passes, 4.470 tokens a pass, 3.769 drafts a pass, copies 275 kept of 275, 31.91 ms a pass
+   head(samp) round 2:  134.07 tok/s, 144 passes, 4.160 tokens a pass, 3.521 drafts a pass, copies 298 kept of 298, 31.08 ms a pass
+   head(samp) round 3:   99.32 tok/s, 223 passes, 2.686 tokens a pass, 2.152 drafts a pass, copies 44 kept of 44, 27.09 ms a pass
+   h0         round 0:  148.01 tok/s, 124 passes, 4.831 tokens a pass, 4.105 drafts a pass, copies 337 kept of 337, 32.69 ms a pass
+   h0         round 1:  121.55 tok/s, 157 passes, 3.815 tokens a pass, 3.605 drafts a pass, copies 183 kept of 230, 31.44 ms a pass
+   h0         round 2:  102.57 tok/s, 217 passes, 2.760 tokens a pass, 2.184 drafts a pass, copies 77 kept of 77, 26.96 ms a pass
+   h0         round 3:  106.02 tok/s, 213 passes, 2.812 tokens a pass, 2.160 drafts a pass, copies 136 kept of 136, 26.57 ms a pass
+== 7. the drafts of h0 and h1, answer for answer: same text, same passes
+   395 shared answers, 395 with the same text and eval_count; of the sampled ones with a log line, 365 with the same tokens, passes, drafts, accepted and copies
+== 8. what the 'rows read' timer holds: a row's transfer, or the wait for the rows pass on the device
+   (the phase timers are host clocks: device work queued before a read back lands in that read, decode/phases.rs)
+   a. h2 against h1 at T 1.0: the same passes and drafts (section 3); h1 reads accepted + 1 rows a drafting pass,
+      h2 reads the statistics of every drafted row in one launch and one row (the rejection's or the final draw's)
+      reasoning rows read h1 4.98 ms, h2 5.10 ms (+0.12) for about 1.77 fewer rows read a pass; accept 0.95 -> 0.33; the pass 24.45 -> 23.91 ms (-0.54)
+      code      rows read h1 3.46 ms, h2 3.93 ms (+0.47) for about 1.12 fewer rows read a pass; accept 0.64 -> 0.33; the pass 21.88 -> 21.83 ms (-0.05)
+      chat      rows read h1 2.63 ms, h2 3.07 ms (+0.44) for about 0.81 fewer rows read a pass; accept 0.50 -> 0.28; the pass 20.74 -> 20.73 ms (-0.01)
+      edit      rows read h1 7.24 ms, h2 7.21 ms (-0.02) for about 2.38 fewer rows read a pass; accept 1.03 -> 0.23; the pass 26.78 -> 25.58 ms (-1.20)
+   b. h0 at T 1.0: rows read a pass against rows read a pass (accepted + 1), across the four kinds
+      reasoning 2.769 rows, 5.19 ms
+      code      2.124 rows, 3.60 ms
+      chat      1.807 rows, 2.69 ms
+      edit      3.376 rows, 7.62 ms
+      least squares: -2.98 ms + 3.08 ms a row (a 0.8 MB row over PCIe 4 is about 0.03 to 0.16 ms)
+   c. the sampled pass over the greedy pass at the same drafts, the sampling journal's greedy line 15.22 ms + 2.99 ms a
+      draft (inkrun, 3 points, cross-job, *estimated*); edit left out as the line was fitted without it
+      h0 reasoning 2.380 drafts a pass: sampled 27.22 ms, greedy line 22.34, excess +4.88 ms (x1.218); host phases draft q + accept + residual 3.49 ms
+      h0 code      1.692 drafts a pass: sampled 23.72 ms, greedy line 20.28, excess +3.44 ms (x1.170); host phases draft q + accept + residual 2.59 ms
+      h0 chat      1.272 drafts a pass: sampled 21.91 ms, greedy line 19.02, excess +2.89 ms (x1.152); host phases draft q + accept + residual 2.16 ms
+      h1 reasoning 2.380 drafts a pass: sampled 24.46 ms, greedy line 22.34, excess +2.12 ms (x1.095); host phases draft q + accept + residual 2.82 ms
+      h1 code      1.692 drafts a pass: sampled 21.89 ms, greedy line 20.28, excess +1.61 ms (x1.079); host phases draft q + accept + residual 2.21 ms
+      h1 chat      1.272 drafts a pass: sampled 20.75 ms, greedy line 19.02, excess +1.73 ms (x1.091); host phases draft q + accept + residual 2.20 ms
+      h2 reasoning 2.380 drafts a pass: sampled 23.92 ms, greedy line 22.34, excess +1.59 ms (x1.071); host phases draft q + accept + residual 2.21 ms
+      h2 code      1.692 drafts a pass: sampled 21.84 ms, greedy line 20.28, excess +1.56 ms (x1.077); host phases draft q + accept + residual 1.90 ms
+      h2 chat      1.272 drafts a pass: sampled 20.73 ms, greedy line 19.02, excess +1.71 ms (x1.090); host phases draft q + accept + residual 1.86 ms

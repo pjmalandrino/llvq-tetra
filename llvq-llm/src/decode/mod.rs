@@ -50,6 +50,23 @@ pub trait RowSource {
     fn stats(&mut self, _xs: &[u32], _temp: f32) -> Result<Vec<card::RowStats>> {
         candle_core::bail!("this target computes no statistics of its rows")
     }
+    /// Where the judge's tests and draw run (lever `--sampled-draw`): on the host by default, reading rows
+    /// ([`card::CardMode::Host`]); `Card` and `Check` on the card's integer `p` ([`card::PStat`], [`card::CardDraw`]).
+    fn draws(&self) -> card::CardMode {
+        card::CardMode::Host
+    }
+    /// `p`'s statistics of rows `0..xs.len()` on the card, `xs[i]` the token drafted after row `i`
+    /// ([`card::DRAW_NONE`]: none), at `temp`, one launch; with `export`, every row's integer weights too (the check
+    /// arm's replay). Called only when [`Self::draws`] is not `Host`.
+    fn pstats(&mut self, _xs: &[u32], _temp: f32, _export: bool) -> Result<card::PStats> {
+        candle_core::bail!("this target draws nothing on the card")
+    }
+    /// One draw on the card from row `i`: `max(0, p_i - q)` normalised, or `p_i` under [`card::DrawQ::None`], `sp` the
+    /// row's total from [`Self::pstats`], `u53` the stream value's top 53 bits. Called only when [`Self::draws`] is not
+    /// `Host`.
+    fn card_draw(&mut self, _i: usize, _q: card::DrawQ, _sp: u64, _temp: f32, _u53: u64) -> Result<card::CardDraw> {
+        candle_core::bail!("this target draws nothing on the card")
+    }
 }
 
 impl<F: FnMut(usize) -> Result<Vec<f32>>> RowSource for F {

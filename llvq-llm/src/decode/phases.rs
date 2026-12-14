@@ -67,7 +67,7 @@ impl Phases {
 }
 
 thread_local! {
-    static ROWS: Cell<super::card::RowCounts> = const { Cell::new(super::card::RowCounts { card_accept: 0, card_reject: 0, straddled: 0, host: 0 }) };
+    static ROWS: Cell<super::card::RowCounts> = const { Cell::new(super::card::RowCounts { card_accept: 0, card_reject: 0, straddled: 0, host: 0, drawn: 0, draw_host: 0 }) };
     static ON: Cell<bool> = const { Cell::new(false) };
     static ACC: Cell<Phases> = const { Cell::new(Phases { draft_forward: 0.0, draft_q: 0.0, rows_read: 0.0, accept: 0.0, residual: 0.0 }) };
 }

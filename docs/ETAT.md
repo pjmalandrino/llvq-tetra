@@ -65,20 +65,23 @@ All three sizes share one setting: layout `tetra48`, `LLVQ_EMBED=q4`, `LLVQ_ROT_
   against 9.25 (*measured*, 3 rounds, ratios formed round by round, arm s2 of
   [inkling-rows](mesures/inkling-rows-2026-12-13.txt)). An answer at a temperature above 0 goes through the same loop
   by speculative sampling, on by default, with the plain sampler's distribution and the device pick off;
-  `--speculative-sampling off` samples one token a step. A seed reproduces a sampled answer (job
-  6b1f0229cc12545d65671610: the same request twice 7 of 7, across server starts 358 of 358, the plain server equal to
-  the earlier job 388 of 388), which resolves anomaly N11. With the head, the default drafter, at T 1.0 the server
-  decodes reasoning at 107.79 tok/s against 76.03 for the plain sampled server (x1.418), code at 84.93 against 76.50
-  (x1.115), chat at 81.46 against 76.26 (x1.068) and an edit capped at 600 tokens at 134.07 against 71.96 (x1.866).
-  At T 0.7 with top_p 0.9 it reads 109.72 / 88.22 / 80.09 / 145.53 against 76.74 / 77.23 / 76.85 / 72.46 (x1.435 /
-  x1.142 / x1.044 / x2.006). Its peak is 9.73 GiB against 9.07 (*measured*, 3 rounds, ratios formed round by round,
-  [inkling-sampling](mesures/inkling-sampling-2026-12-13.txt)). The local file's `"drafter": "dflash2"` selects
-  DFlash2 instead: 111.30 / 96.05 / 82.63 / 130.39 at T 1.0 (x1.466 / x1.256 / x1.084 / x1.815) and 120.60 / 94.32 /
-  86.85 / 147.45 at T 0.7 (x1.572 / x1.227 / x1.130 / x2.040), for 0.47 GiB more (10.20 GiB). The L4 (24 GB, sm 8.9)
-  is the reference card for a 16 GB consumer card from 2026-12-13: there the served server decodes at temperature 0
-  reasoning at 62.23 tok/s against 41.59 plain (x1.496), code 57.13 against 41.83 (x1.366), chat 46.54 against 41.88
-  (x1.111) and the edit 79.04 against 37.35 (x2.119), 30 of 30 answers equal, peak 9.71 GiB against 9.01 (*measured*,
-  3 rounds, ratios formed round by round, code 6ce925f3, before the fused commit was served,
+  `--speculative-sampling off` samples one token a step. The sampled rule prices its drafts from a fixed table in
+  plain steps (06627ed8), and a seed reproduces a sampled answer (job 6b1f0229cc12545d65671610: the same request twice
+  7 of 7, across server starts 358 of 358, the plain server equal to the earlier job 388 of 388), which resolves
+  anomaly N11. With the head, the default drafter, at T 1.0 the server decodes reasoning at 100.34 tok/s against 75.88
+  for the plain sampled server (x1.322), code at 91.79 against 76.17 (x1.209), chat at 82.34 against 75.94 (x1.084)
+  and an edit capped at 600 tokens at 106.02 against 71.84 (x1.476). At T 0.7 with top_p 0.9 it reads 111.65 / 91.87 /
+  82.07 / 138.82 against 76.72 / 76.92 / 76.97 / 72.50 (x1.455 / x1.194 / x1.068 / x1.915). Its peak is 9.89 GiB
+  against 9.07 (*measured*, 3 rounds, ratios formed round by round, arm h0 of
+  [inkling-headq](mesures/inkling-headq-2026-12-13.txt)). The same seeds decode other texts than under the wall-clock
+  prices of the sampling job, so these figures and that job's differ by the text, not by the table (D22). The local
+  file's `"drafter": "dflash2"` selects DFlash2 instead, read before the fixed table: 111.30 / 96.05 / 82.63 / 130.39
+  at T 1.0 (x1.466 / x1.256 / x1.084 / x1.815) and 120.60 / 94.32 / 86.85 / 147.45 at T 0.7 (x1.572 / x1.227 / x1.130
+  / x2.040), for 0.47 GiB more (10.20 GiB, [inkling-sampling](mesures/inkling-sampling-2026-12-13.txt)). The L4 (24
+  GB, sm 8.9) is the reference card for a 16 GB consumer card from 2026-12-13: there the served server decodes at
+  temperature 0 reasoning at 62.23 tok/s against 41.59 plain (x1.496), code 57.13 against 41.83 (x1.366), chat 46.54
+  against 41.88 (x1.111) and the edit 79.04 against 37.35 (x2.119), 30 of 30 answers equal, peak 9.71 GiB against 9.01
+  (*measured*, 3 rounds, ratios formed round by round, code 6ce925f3, before the fused commit was served,
   [inkling-l4-base](mesures/inkling-l4-base-2026-12-13.txt)). On the L4 the glue is 28 % of the one-row step and a row
   added to a pass costs 0.36 of a step, against 0.19 on the L40S: its speculative gain is bounded by the experts and
   attention of each row. `inkrun` and
@@ -328,6 +331,12 @@ records of `o`. The groups are super-additive: all exceeds the MLP plus attentio
   different texts, 2,232 tokens under int8 against 2,400 under BF16. The operator said "Go int8" before that job and
   has not answered since, so the default stays int8 on this branch. No later job measured BF16 against int8 under
   the wide rows form.
+- **The head's q on the card for sampled answers** (`--sampled-head-q card`, off by default). Its prereg's rule
+  reads OFF literally, because gate 4 failed; that gate compared two mappings of the role marker and carried no
+  information (deviation E2). Read with a valid gate it passes: x1.107 / x1.090 / x1.067 / x1.083 over the host's q at
+  T 1.0, the same answers seed for seed (*measured*, [inkling-headq](mesures/inkling-headq-2026-12-13.txt), D23).
+  Open: serve it by default. Default if silent: off. The rows' p on the card (`--sampled-row-p card`) read x1.022 on
+  reasoning, under its x1.03, and stays off (D24).
 - **The drafter of sampled answers.** The head serves them by default, as the local file names it. DFlash2 passed
   the same rule and reads above the head at T 0.7 on reasoning (120.60 against 109.72 tok/s), code (94.32 against
   88.22) and chat (86.85 against 80.09), and at T 1.0 on code (96.05 against 84.93), for 0.47 GiB more at the peak

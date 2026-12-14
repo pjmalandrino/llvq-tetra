@@ -318,12 +318,24 @@ fn rejected(i: usize, d: &Draft, p: &Dist, s: &mut Sampler, mut logp: Vec<f64>) 
 /// the same tokens and the same stream; the `ln p` of a draft so accepted is estimated from the bounds. A test the
 /// bounds straddle, a rejection's residual and the final draw read their row. Under [`CardMode::Check`] every row is
 /// read and decided on the host, and a test the bounds decided otherwise is refused by name.
+///
+/// Under the draws lever ([`RowSource::draws`] not `Host`) a pass at `top_p >= 1` whose drafts are all card-`q` or
+/// point drafts is decided by [`verdict_card`] on the card's integer `p`, no row read; any other pass runs the path
+/// above, counted by name (`draw_host`).
 pub fn verdict_src(
     drafts: &[Draft],
     src: &mut dyn RowSource,
     s: &mut Sampler,
     dist: fn(&Sampler, &[f32]) -> Result<Dist>,
 ) -> Result<Verdict> {
+    let dm = src.draws();
+    if dm != CardMode::Host {
+        if s.top_p >= 1.0 && drafts.iter().all(|d| matches!(d.q, DraftQ::Point | DraftQ::Fixed { .. })) {
+            phases::count_rows(|c| c.drawn += 1);
+            return verdict_card(drafts, src, s, dm == CardMode::Check);
+        }
+        phases::count_rows(|c| c.draw_host += 1);
+    }
     let mode = src.row_p();
     let card = mode != CardMode::Host && !drafts.is_empty() && s.top_p >= 1.0;
     if !card {
@@ -385,6 +397,89 @@ pub fn verdict_src(
     let next = phases::timed(Phase::Residual, || p.draw(s));
     logp.push(p.p(next).ln());
     Ok(Verdict { accepted: drafts.len(), next, logp })
+}
+
+/// The verdict of a pass under the draws lever ([`card`], "the draws on the card"): `p` the card's integer weights of
+/// each row, the statistics of every row in one launch, each test on the host from two integers, the residual or the
+/// final draw on the card. No row is read. The stream is read as the host path reads it: one value a test, one a draw
+/// (two when a residual has no mass). Under `check` every row's weights come back too and every statistic and draw is
+/// replayed on the host from the card's own integers ([`card::pstat_of`], [`card::draw_twin`]); any difference is
+/// refused by name.
+fn verdict_card(drafts: &[Draft], src: &mut dyn RowSource, s: &mut Sampler, check: bool) -> Result<Verdict> {
+    let mut xs: Vec<u32> = drafts.iter().map(|d| d.token).collect();
+    xs.push(card::DRAW_NONE);
+    let (st, all) = phases::timed(Phase::RowsRead, || src.pstats(&xs, s.temp, check))?;
+    if st.len() != xs.len() {
+        candle_core::bail!("sample: {} rows of statistics for {} rows", st.len(), xs.len());
+    }
+    if let Some(i) = st.iter().position(|p| p.flag != 0 || p.sp == 0) {
+        // A row the card flags: the host's own refusal names the logit.
+        Dist::of(s, &read(src, i)?)?;
+        candle_core::bail!("sample: the card flagged row {i} ({:?}), the host read it as good", st[i]);
+    }
+    if let Some(all) = &all {
+        for (i, w) in all.iter().enumerate().take(xs.len()) {
+            let want = card::pstat_of(w, xs[i]);
+            if want != st[i] {
+                candle_core::bail!("sampled draw check: row {i}'s statistics {:?}, the host's replay of its weights {want:?}", st[i]);
+            }
+        }
+    }
+    let mut logp = Vec::with_capacity(drafts.len() + 1);
+    for (i, d) in drafts.iter().enumerate() {
+        let q = d.q.prob(d.token, d.token);
+        if q <= 0.0 {
+            candle_core::bail!("sample: draft {i} ({}) has no probability under its own distribution", d.token);
+        }
+        let p = st[i].px as f64 / st[i].sp as f64;
+        let u = s.uniform();
+        if phases::timed(Phase::Accept, || accept(u, p, q)) {
+            logp.push(p.ln());
+            continue;
+        }
+        let dq = match &d.q {
+            DraftQ::Point => card::DrawQ::Point(d.token),
+            DraftQ::Fixed { total, row, .. } => card::DrawQ::Fixed { total: *total, row },
+            _ => candle_core::bail!("sample: draft {i} is drawn on the host, and its residual on the card"),
+        };
+        let (next, lp) = phases::timed(Phase::Residual, || draw_on_card(src, i, dq, st[i].sp, s, all.as_ref().map(|a| a[i].as_slice())))?;
+        logp.push(lp);
+        return Ok(Verdict { accepted: i, next, logp });
+    }
+    let n = drafts.len();
+    let (next, lp) = phases::timed(Phase::Residual, || draw_on_card(src, n, card::DrawQ::None, st[n].sp, s, all.as_ref().map(|a| a[n].as_slice())))?;
+    logp.push(lp);
+    Ok(Verdict { accepted: n, next, logp })
+}
+
+/// One draw on the card from row `i` (`q` subtracted from its `p`), one value of the stream; at no residual mass,
+/// `p`'s own draw with the next value. Returns the token and its `ln p` under the card's `p`. `replay`, under
+/// `check`: the row's integer weights, against which the draw is replayed on the host.
+fn draw_on_card(src: &mut dyn RowSource, i: usize, q: card::DrawQ, sp: u64, s: &mut Sampler, replay: Option<&[u64]>) -> Result<(u32, f64)> {
+    let temp = s.temp;
+    let mut go = |q: card::DrawQ, u53: u64| -> Result<card::CardDraw> {
+        let d = src.card_draw(i, q, sp, temp, u53)?;
+        if let Some(w) = replay {
+            let qt = match q {
+                card::DrawQ::None => card::DrawQTwin::None,
+                card::DrawQ::Point(x) => card::DrawQTwin::Point(x),
+                card::DrawQ::Fixed { total, row } => card::DrawQTwin::Fixed { w: row.get()?, total },
+            };
+            let want = card::draw_twin(w, sp, qt, u53);
+            if want != d {
+                candle_core::bail!("sampled draw check: row {i}: the card drew {d:?}, the host's replay of its weights {want:?}");
+            }
+        }
+        Ok(d)
+    };
+    let mut d = go(q, s.next_u64() >> 11)?;
+    if d.flag == 4 {
+        d = go(card::DrawQ::None, s.next_u64() >> 11)?;
+    }
+    if d.flag != 0 || d.pw == 0 {
+        candle_core::bail!("sample: the card's draw on row {i}: {d:?} (1 a NaN, 2 the row's total moved, 3 the draft's total moved)");
+    }
+    Ok((d.token, (d.pw as f64 / sp as f64).ln()))
 }
 
 /// The host's verdict: each row read when its draft is reached.
@@ -740,7 +835,7 @@ mod tests {
         }
         fn rows_logits(&mut self, rows: &[u32], _taps: bool, judge: crate::decode::Judge) -> Result<(usize, Option<()>)> {
             let base = self.ctx.clone();
-            let (a, c) = if TOY_ROW_P.with(|m| m.get()).0 == CardMode::Host {
+            let (a, c) = if TOY_ROW_P.with(|m| m.get()).0 == CardMode::Host && TOY_DRAW.with(|m| m.get()).0 == CardMode::Host {
                 judge(&mut |i: usize| {
                     let mut h = base.clone();
                     h.extend_from_slice(&rows[..=i]);
@@ -809,6 +904,63 @@ mod tests {
             let ulps = TOY_ROW_P.with(|m| m.get()).1;
             (0..xs.len()).map(|i| Ok(card::row_stats_twin(&self.row(i)?, xs[i], temp, &|j, a| card_exp(a, ulps, j as u64)))).collect()
         }
+        fn draws(&self) -> CardMode {
+            TOY_DRAW.with(|m| m.get()).0
+        }
+        fn pstats(&mut self, xs: &[u32], temp: f32, export: bool) -> Result<card::PStats> {
+            let ulps = TOY_DRAW.with(|m| m.get()).1;
+            twin_pstats(&mut |i| self.row(i), xs, temp, ulps, export)
+        }
+        fn card_draw(&mut self, i: usize, q: card::DrawQ, sp: u64, temp: f32, u53: u64) -> Result<card::CardDraw> {
+            let ulps = TOY_DRAW.with(|m| m.get()).1;
+            twin_draw(&self.row(i)?, q, sp, temp, u53, ulps)
+        }
+    }
+
+    thread_local! {
+        /// The draws lever of the toy target's rows in this test's thread ([`ToyRows`]): the mode, and the card's
+        /// weights of `p` off the host's `exp` by up to this many ulp.
+        static TOY_DRAW: std::cell::Cell<(CardMode, u32)> = const { std::cell::Cell::new((CardMode::Host, 0)) };
+    }
+
+    /// Run `f` with the toy target's passes judged under the draws lever `mode`, the card's `exp` `ulps` off the host's.
+    fn with_draw<R>(mode: CardMode, ulps: u32, f: impl FnOnce() -> R) -> R {
+        TOY_DRAW.with(|m| m.set((mode, ulps)));
+        let r = f();
+        TOY_DRAW.with(|m| m.set((CardMode::Host, 0)));
+        r
+    }
+
+    /// The card's statistics of `p` of `rows` (`row(i)` each), by the host twin of `sd_pstats`, the card's `exp`
+    /// `ulps` off the host's.
+    fn twin_pstats(row: &mut dyn FnMut(usize) -> Result<Vec<f32>>, xs: &[u32], temp: f32, ulps: u32, export: bool) -> Result<card::PStats> {
+        let (mut st, mut all) = (vec![], vec![]);
+        for (i, &x) in xs.iter().enumerate() {
+            match card::p_weights_twin(&row(i)?, temp, &|j, a| card_exp(a, ulps, j as u64)) {
+                Some(w) => {
+                    st.push(card::pstat_of(&w, x));
+                    all.push(w);
+                }
+                None => {
+                    st.push(card::PStat { flag: 1, ..card::PStat::default() });
+                    all.push(vec![]);
+                }
+            }
+        }
+        Ok((st, export.then_some(all)))
+    }
+
+    /// One draw of `sd_draw` on row `l`, by its host twin, the card's `exp` `ulps` off the host's.
+    fn twin_draw(l: &[f32], q: card::DrawQ, sp: u64, temp: f32, u53: u64, ulps: u32) -> Result<card::CardDraw> {
+        let Some(w) = card::p_weights_twin(l, temp, &|j, a| card_exp(a, ulps, j as u64)) else {
+            return Ok(card::CardDraw { token: card::DRAW_NONE, flag: 1, ..card::CardDraw::default() });
+        };
+        let qt = match q {
+            card::DrawQ::None => card::DrawQTwin::None,
+            card::DrawQ::Point(x) => card::DrawQTwin::Point(x),
+            card::DrawQ::Fixed { total, row } => card::DrawQTwin::Fixed { w: row.get()?, total },
+        };
+        Ok(card::draw_twin(&w, sp, qt, u53))
     }
 
     /// Run `f` with the toy target's rows judged under `mode`, the card's weights `ulps` off the host's.
@@ -2193,4 +2345,266 @@ mod tests {
         }
         assert_eq!(differ_tokens, 0, "{differ_tokens} of {runs}");
     }
+
+    // -----------------------------------------------------------------------------------------------------------
+    // The draws on the card (`--sampled-draw`, `decode::card`), through their host twins.
+    // -----------------------------------------------------------------------------------------------------------
+
+    /// The rows of one pass for the draws lever, its card computed by the twins.
+    struct DrawRows<'a> {
+        rows: &'a [Vec<f32>],
+        mode: CardMode,
+        ulps: u32,
+    }
+
+    impl crate::decode::RowSource for DrawRows<'_> {
+        fn row(&mut self, i: usize) -> Result<Vec<f32>> {
+            Ok(self.rows[i].clone())
+        }
+        fn draws(&self) -> CardMode {
+            self.mode
+        }
+        fn pstats(&mut self, xs: &[u32], temp: f32, export: bool) -> Result<card::PStats> {
+            let rows = self.rows;
+            twin_pstats(&mut |i| Ok(rows[i].clone()), xs, temp, self.ulps, export)
+        }
+        fn card_draw(&mut self, i: usize, q: card::DrawQ, sp: u64, temp: f32, u53: u64) -> Result<card::CardDraw> {
+            twin_draw(&self.rows[i], q, sp, temp, u53, self.ulps)
+        }
+    }
+
+    /// The draws on the card keep the plain sampler's distribution, exactly enumerated (chi-square at 1e-6 over 40,000
+    /// generations): card-q drafts at fixed k 1 and 3, point drafts of a greedy chain, the auto rule with the served
+    /// sources (copies are point drafts), at T 1 and 1.3, the card's `exp` the host's and 4 ulp off it.
+    #[test]
+    fn card_draws_give_the_plain_distribution() {
+        let served = Sources::parse("copy-gate+head").unwrap();
+        with_draw(CardMode::Card, 0, || {
+            for k in [1usize, 3] {
+                let c = run(|| ToyDraft { q: Q::Fixed, chain: vec![] }, Policy::Fixed(k), 1.0, 1.0, 5, N, 140 + k as u64);
+                assert!(c.accepted > N / 4 && c.accepted < c.drafted, "k {k}: {} of {}", c.accepted, c.drafted);
+                assert_plain(&format!("card draws card q k{k}"), &c, 1.0, 1.0);
+            }
+            let c = run(|| GreedyDraft { chain: vec![] }, Policy::Fixed(2), 1.0, 1.0, 5, N, 150);
+            assert!(c.accepted < c.drafted, "the point drafts were never rejected");
+            assert_plain("card draws greedy point k2", &c, 1.0, 1.0);
+            let c = run(|| ToyDraft { q: Q::Fixed, chain: vec![] }, Policy::Auto(AutoK::TUNED, served), 1.0, 1.0, 7, N, 151);
+            assert_plain("card draws auto copy-gate+head", &c, 1.0, 1.0);
+        });
+        with_draw(CardMode::Card, 4, || {
+            let c = run(|| ToyDraft { q: Q::Fixed, chain: vec![] }, Policy::Fixed(3), 1.3, 1.0, 5, N, 152);
+            assert_plain("card draws card q k3 T 1.3, 4 ulp", &c, 1.3, 1.0);
+            let c = run(|| ToyDraft { q: Q::Fixed, chain: vec![] }, Policy::Auto(AutoK::TUNED, served), 1.3, 1.0, 7, N, 153);
+            assert_plain("card draws auto copy-gate+head T 1.3, 4 ulp", &c, 1.3, 1.0);
+        });
+    }
+
+    /// One draft against one fixed row: the token out of the card's verdict has the row's distribution (chi-square at
+    /// 1e-6 over 200,000 passes), for a card-q draft and for a point draft, the residual reached often; and a pass of
+    /// no draft is `p`'s own draw.
+    #[test]
+    fn the_verdict_of_one_card_draw_is_p() {
+        let rows = vec![vec![0.9f32, -0.4, 1.7, 0.2], vec![-0.3f32, 0.5, 0.1, f32::NEG_INFINITY]];
+        let s0 = Sampler { temp: 1.0, top_p: 1.0, state: 0 };
+        let p = Dist::of(&s0, &rows[0]).unwrap();
+        let w = card::fixed_weights_twin(&[1.5, 0.8, -1.0, 0.0], 1.0).unwrap();
+        for what in ["card q", "point", "no draft"] {
+            let mut s = Sampler { temp: 1.0, top_p: 1.0, state: 79 };
+            let n = 200_000;
+            let mut cells = [0u64; V];
+            let mut rejected = 0;
+            for _ in 0..n {
+                let drafts = match what {
+                    "card q" => vec![card::fixed_draft(w.clone(), s.next_u64()).unwrap()],
+                    "point" => vec![Draft::point(1, 1.0)],
+                    _ => vec![],
+                };
+                phases::take_rows();
+                let v = verdict_src(&drafts, &mut DrawRows { rows: &rows, mode: CardMode::Card, ulps: 0 }, &mut s, Dist::of).unwrap();
+                assert_eq!(phases::take_rows().drawn, 1);
+                let y = if !drafts.is_empty() && v.accepted == 1 { drafts[0].token } else { v.next };
+                cells[y as usize] += 1;
+                rejected += usize::from(!drafts.is_empty() && v.accepted == 0);
+            }
+            let x: f64 = cells.iter().enumerate().map(|(y, &o)| (o as f64 - p.p(y as u32) * n as f64).powi(2) / (p.p(y as u32) * n as f64)).sum();
+            eprintln!("verdict card draw, {what}: chi2 {x:.1} against {:.1}, rejected {rejected}", chi2_crit(3.0));
+            assert!(x < chi2_crit(3.0), "{what}: chi2 {x:.1}");
+            assert!(what == "no draft" || rejected > n / 20, "{what}: the residual was reached {rejected} times");
+        }
+    }
+
+    /// The residual's integer weights are `max(0, p - q)` to 2^-50, and the draw is the first token whose running sum
+    /// of them in token order exceeds the target: each token is reached exactly from the first stream value whose
+    /// target passes the sum before it. The flags: a total that moved (2, 3), no residual mass (4).
+    #[test]
+    fn the_card_residual_is_max_p_minus_q_in_token_order() {
+        let mut z = 17u64;
+        for case in 0..300 {
+            z = mix(z);
+            let n = 2 + (z % 700) as usize;
+            let lp: Vec<f32> = (0..n).map(|i| ((mix(z ^ i as u64) >> 40) as f32 / (1u64 << 24) as f32) * 12.0 - 6.0).collect();
+            let lq: Vec<f32> = (0..n).map(|i| ((mix(z ^ 0xABC ^ i as u64) >> 40) as f32 / (1u64 << 24) as f32) * 12.0 - 6.0).collect();
+            let temp = [1.0f32, 0.7, 1.3][case % 3];
+            let p = card::p_weights_twin(&lp, temp, &|_, a| a.exp()).unwrap();
+            let sp: u64 = p.iter().sum();
+            let qw = card::fixed_weights_twin(&lq, temp).unwrap();
+            let sq: u64 = qw.iter().sum();
+            let qs = [card::DrawQTwin::None, card::DrawQTwin::Point((z % n as u64) as u32), card::DrawQTwin::Fixed { w: &qw, total: sq }];
+            for q in qs {
+                let qy = |y: usize| match q {
+                    card::DrawQTwin::None => 0.0,
+                    card::DrawQTwin::Point(x) => f64::from(u8::from(y == x as usize)),
+                    card::DrawQTwin::Fixed { w, total } => w[y] as f64 / total as f64,
+                };
+                let r: Vec<u64> = (0..n).map(|y| card::resid_weight(p[y], sp, qy(y))).collect();
+                let rt: u64 = r.iter().sum();
+                let exact: Vec<f64> = (0..n).map(|y| (p[y] as f64 / sp as f64 - qy(y)).max(0.0)).collect();
+                let et: f64 = exact.iter().sum();
+                for y in 0..n {
+                    assert!((r[y] as f64 / rt as f64 - exact[y] / et).abs() < 1e-12 + 2f64.powi(-50) / et, "case {case} token {y}");
+                }
+                let mut before = 0u64;
+                for y in 0..n {
+                    if r[y] == 0 {
+                        continue;
+                    }
+                    // The first stream value whose target reaches `before`, and the last one under the next sum.
+                    let first = ((u128::from(before) << 53).div_ceil(u128::from(rt))) as u64;
+                    let last = (((u128::from(before + r[y]) << 53).div_ceil(u128::from(rt))) as u64).saturating_sub(1);
+                    for u in [first, last] {
+                        let d = card::draw_twin(&p, sp, q, u);
+                        assert_eq!((d.token, d.flag, d.rtotal, d.pw), (y as u32, 0, rt, p[y]), "case {case} token {y} u {u}");
+                    }
+                    before += r[y];
+                }
+                assert_eq!(card::draw_twin(&p, sp + 1, q, 0).flag, 2);
+            }
+            assert_eq!(card::draw_twin(&p, sp, card::DrawQTwin::Fixed { w: &qw, total: sq + 1 }, 0).flag, 3);
+            // q equal to p: every residual weight is zero.
+            assert_eq!(card::draw_twin(&p, sp, card::DrawQTwin::Fixed { w: &p, total: sp }, 0).flag, 4);
+        }
+    }
+
+    /// A seed gives one answer under the draws lever, and `check` (every statistic and draw replayed on the host from
+    /// the card's integers) agrees with `card` seed for seed and never refuses. A pass the lever cannot draw (a dense
+    /// host `q`, `top_p < 1`) runs the host path by name: its answers are the host path's, token for token.
+    #[test]
+    fn card_draws_give_one_answer_a_seed_and_check_agrees() {
+        let served = Sources::parse("copy-gate+head").unwrap();
+        let (mut drawn, mut host, mut same_as_host, mut runs) = (0usize, 0usize, 0usize, 0usize);
+        for (temp, top_p) in [(1.0f32, 1.0f32), (0.7, 0.9)] {
+            for policy in [Policy::Fixed(1), Policy::Fixed(3), Policy::Auto(AutoK::TUNED, Sources::HEAD), Policy::Auto(AutoK::TUNED, served)] {
+                for q in [Q::Fixed, Q::Dense] {
+                    for seed in 0..30u64 {
+                        let go = |mode: CardMode, ulps: u32| {
+                            with_draw(mode, ulps, || {
+                                let mut t = Toy { ctx: vec![], clock: 0.0, stop: vec![3] };
+                                let mut s = Sampler { temp, top_p, state: mix(seed ^ 0xD8A3) };
+                                let g = generate_sampled(&mut t, &mut ToyDraft { q, chain: vec![] }, &PROMPT, 12, policy, &mut s).unwrap();
+                                (g, t.ctx, s.state)
+                            })
+                        };
+                        let ctx = format!("T {temp} top_p {top_p} {policy:?} {q:?} seed {seed}");
+                        let key = |r: &(GenOut, Vec<u32>, u64)| (r.0.tokens.clone(), r.0.passes, r.0.drafted, r.0.accepted, r.0.stopped, r.1.clone(), r.2);
+                        let (a, b, c, h) = (go(CardMode::Card, 4), go(CardMode::Card, 4), go(CardMode::Check, 4), go(CardMode::Host, 0));
+                        assert_eq!(key(&a), key(&b), "{ctx}: two runs of one seed");
+                        assert_eq!(key(&a), key(&c), "{ctx}: check against card");
+                        assert_eq!(a.0.logp, c.0.logp, "{ctx}: ln p");
+                        let card_path = top_p >= 1.0 && matches!(q, Q::Fixed);
+                        if card_path {
+                            assert_eq!(a.0.row_counts.draw_host, 0, "{ctx}");
+                            drawn += a.0.row_counts.drawn;
+                            runs += 1;
+                            same_as_host += usize::from(a.0.tokens == h.0.tokens);
+                        } else {
+                            assert_eq!(a.0.row_counts.drawn, 0, "{ctx}");
+                            assert_eq!(key(&a), key(&h), "{ctx}: the host path, by name");
+                            host += a.0.row_counts.draw_host;
+                        }
+                    }
+                }
+            }
+        }
+        eprintln!("card draws: {drawn} passes drawn on the card, {host} sent to the host by name; {same_as_host} of {runs} card answers equal to the host path's");
+        assert!(drawn > 200 && host > 500, "{drawn} drawn, {host} on the host");
+        assert!(same_as_host < runs, "the card's p gave the host's tokens on every seed: is the lever on?");
+    }
+
+    /// `check` has teeth: a card whose draw is off by one token, or whose statistics are off by one unit of a
+    /// weight, is refused by name, where `card` would have emitted it. A row the card flags is refused with the host's
+    /// message.
+    #[test]
+    fn check_refuses_a_card_draw_off_its_replay() {
+        struct Off<'a> {
+            rows: &'a [Vec<f32>],
+            draw: bool,
+        }
+        impl crate::decode::RowSource for Off<'_> {
+            fn row(&mut self, i: usize) -> Result<Vec<f32>> {
+                Ok(self.rows[i].clone())
+            }
+            fn draws(&self) -> CardMode {
+                CardMode::Check
+            }
+            fn pstats(&mut self, xs: &[u32], temp: f32, export: bool) -> Result<card::PStats> {
+                let rows = self.rows;
+                let (mut st, all) = twin_pstats(&mut |i| Ok(rows[i].clone()), xs, temp, 0, export)?;
+                if !self.draw {
+                    st[0].px += 1;
+                }
+                Ok((st, all))
+            }
+            fn card_draw(&mut self, i: usize, q: card::DrawQ, sp: u64, temp: f32, u53: u64) -> Result<card::CardDraw> {
+                let mut d = twin_draw(&self.rows[i], q, sp, temp, u53, 0)?;
+                if self.draw {
+                    d.token = (d.token + 1) % self.rows[i].len() as u32;
+                }
+                Ok(d)
+            }
+        }
+        let rows = vec![vec![0.4f32, 1.1, -0.2, 0.0, 0.8]; 2];
+        for draw in [true, false] {
+            let mut s = Sampler { temp: 1.0, top_p: 1.0, state: 5 };
+            let e = verdict_src(&[Draft::point(2, 1.0)], &mut Off { rows: &rows, draw }, &mut s, Dist::of).unwrap_err();
+            assert!(e.to_string().contains("sampled draw check"), "{e}");
+        }
+        let mut bad = vec![0.5f32; 6];
+        bad[4] = f32::NAN;
+        for mode in [CardMode::Card, CardMode::Check] {
+            let rows = [bad.clone(), bad.clone()];
+            let mut s = Sampler { temp: 1.0, top_p: 1.0, state: 1 };
+            let e = verdict_src(&[Draft::point(3, 1.0)], &mut DrawRows { rows: &rows, mode, ulps: 0 }, &mut s, Dist::of).unwrap_err();
+            assert!(e.to_string().contains("logit 4 is NaN"), "{mode:?}: {e}");
+        }
+    }
+
+    /// The draws lever's answers, pinned: a change of the order of the stream, of the residual's arithmetic or of the
+    /// scan's order moves this digest (the twins are the card's arithmetic, so the card's answers move with them).
+    #[test]
+    fn card_draw_seeded_outputs_are_as_recorded() {
+        let served = Sources::parse("copy-gate+head").unwrap();
+        let mut h: u64 = 0xcbf29ce484222325;
+        let mut f = |x: u64| {
+            h ^= x;
+            h = h.wrapping_mul(0x100000001b3);
+        };
+        with_draw(CardMode::Card, 0, || {
+            for policy in [Policy::Fixed(3), Policy::Auto(AutoK::TUNED, served)] {
+                for seed in 0..40u64 {
+                    let mut t = Toy { ctx: vec![], clock: 0.0, stop: vec![3] };
+                    let mut s = Sampler { temp: 1.0, top_p: 1.0, state: mix(seed ^ 0x5eed) };
+                    let g = generate_sampled(&mut t, &mut ToyDraft { q: Q::Fixed, chain: vec![] }, &PROMPT, 12, policy, &mut s).unwrap();
+                    g.tokens.iter().for_each(|&x| f(u64::from(x)));
+                    g.logp.iter().for_each(|&l| f(u64::from(l.to_bits())));
+                    [g.passes, g.drafted, g.accepted].iter().for_each(|&x| f(x as u64));
+                    f(s.state);
+                }
+            }
+        });
+        eprintln!("card draws digest {h:#018x}");
+        assert_eq!(h, CARD_DRAW_RECORD, "the draws lever's seeded answers moved");
+    }
+
+    /// [`card_draw_seeded_outputs_are_as_recorded`]'s digest, recorded on 2026-12-14 when the lever was added.
+    const CARD_DRAW_RECORD: u64 = 0x3b98_6523_a9b3_c0e5;
 }

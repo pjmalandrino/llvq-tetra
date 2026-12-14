@@ -132,11 +132,12 @@ jobs of 2026-12-13, about 29 minutes billed for $0.87 on an L40S, and from the l
   [inkling-sampling](mesures/inkling-sampling-2026-12-13.txt): x1.044 to x2.006 over one step a token with the head,
   but x0.67 to x0.94 of the greedy server, from fewer tokens a pass and a pass 0.7 ms dearer plus 1.68 ms a head
   draft (*computed*, same journal).
-  - Acceptance on the device. The host draws p for every verified row and the head's q for every draft; on the Mac
-    microbench a pass of 4 head drafts costs about 3.5 to 3.8 ms of host work. **Gate**: first time the phases of a
-    sampled pass on the card (no new kernel), then a device form with the engine's distribution tests unchanged and a
-    server A/B with no kind under x0.99 and two at x1.05 or more. **Cost**: $0 and one L40S job under $1 for the
-    timing; days of code for the kernels (*estimated*).
+  - Acceptance on the device. Done in part by job 6b1f0229 ([inkling-headq](mesures/inkling-headq-2026-12-13.txt)):
+    the head's q on the card x1.067 to x1.144 (proposed, the operator decides), the rows' p on the card x0.994 to
+    x1.034 (off). Next: no row of logits back to the host, the residual and the final draw on the card, behind a lever
+    off by default, with its L4 job prepared and not launched (`ops/jobs/inkling-sampled2.sh`). **Gate**: its prereg;
+    the timed phases bound what is left at 1.6 to 1.7 ms a pass over greedy, about x1.07 to x1.09 at most
+    (*estimated*, D25). **Cost**: one L4 job of about $0.60 (*estimated*).
   - `top_k` and the repetition and presence penalties, applied to p and q alike. **Gate**: the engine's
     distribution tests at each setting. **Cost**: a day of code, $0.
   - A stopping rule fitted for sampling: TUNED was calibrated on greedy text, and the sampled head keeps 0.58 to 0.80

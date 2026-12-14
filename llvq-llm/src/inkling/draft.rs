@@ -964,17 +964,23 @@ impl DraftRun {
                 );
             }
         }
+        // The projection stays on the card with the draft: a draw on the card (`--sampled-draw`) recomputes the
+        // draft's weights there instead of reading them.
+        let proj: std::rc::Rc<dyn std::any::Any> = std::rc::Rc::new(super::headq_cuda::HeadqProj { l: l.clone(), vocab, cap, temp });
         let row = match all {
-            Some(all) => FixedRow::host(all),
+            Some(all) => FixedRow::on_card(move || Ok(all.clone()), proj),
             None => {
                 let l = l.clone();
-                FixedRow::new(move || {
-                    let (again, all) = card_draw(&l, vocab, cap, temp, u53, true)?;
-                    if again != w {
-                        candle_core::bail!("sampled head q: the card's second draw {again:?} is not its first {w:?}");
-                    }
-                    all.ok_or_else(|| candle_core::Error::msg("sampled head q: no weights read back"))
-                })
+                FixedRow::on_card(
+                    move || {
+                        let (again, all) = card_draw(&l, vocab, cap, temp, u53, true)?;
+                        if again != w {
+                            candle_core::bail!("sampled head q: the card's second draw {again:?} is not its first {w:?}");
+                        }
+                        all.ok_or_else(|| candle_core::Error::msg("sampled head q: no weights read back"))
+                    },
+                    proj,
+                )
             }
         };
         self.prev = token;

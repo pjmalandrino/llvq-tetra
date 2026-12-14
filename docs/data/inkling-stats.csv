@@ -248,3 +248,16 @@ date,seq,card,metric,value,unit,label,config,job_id
 2026-12-13,7,l4,serve_plain_tok_s_reasoning,41.59,tok/s,measured,plain server (int8 attention); code 41.83 / chat 41.88 / edit 37.35,6b1f1d9483f78225c4a36194
 2026-12-13,7,l4,vram_peak_serve_spec_gib,9.71,GiB,measured,served server; nvidia-smi 250 ms; plain server 9.01,6b1f1d9483f78225c4a36194
 2026-12-13,7,l4,plain_step_ms_p500,24.64,ms,measured,inkrun served form; 63 steps; host issue 8.53 ms; 889 launches; 25.70 ms at 2000,6b1f1d9483f78225c4a36194
+2026-12-13,8,l40s,serve_sampled_h0_tok_s_reasoning_t1,100.34,tok/s,measured,llvq serve head; fixed sampled cost table; host q and p; T 1.0,6b1f0229cc12545d65671610
+2026-12-13,8,l40s,serve_sampled_h0_tok_s_code_t1,91.79,tok/s,measured,llvq serve head; fixed sampled cost table; host q and p; T 1.0,6b1f0229cc12545d65671610
+2026-12-13,8,l40s,serve_sampled_h0_tok_s_chat_t1,82.34,tok/s,measured,llvq serve head; fixed sampled cost table; host q and p; T 1.0,6b1f0229cc12545d65671610
+2026-12-13,8,l40s,serve_sampled_h0_tok_s_edit_t1,106.02,tok/s,measured,llvq serve head; fixed sampled cost table; host q and p; T 1.0; edit capped at 600,6b1f0229cc12545d65671610
+2026-12-13,8,l40s,serve_sampled_headq_tok_s_reasoning_t1,111.10,tok/s,measured,llvq serve head; --sampled-head-q card; T 1.0,6b1f0229cc12545d65671610
+2026-12-13,8,l40s,serve_sampled_headq_tok_s_code_t1,100.09,tok/s,measured,llvq serve head; --sampled-head-q card; T 1.0,6b1f0229cc12545d65671610
+2026-12-13,8,l40s,serve_sampled_headq_tok_s_chat_t1,87.90,tok/s,measured,llvq serve head; --sampled-head-q card; T 1.0,6b1f0229cc12545d65671610
+2026-12-13,8,l40s,serve_sampled_headq_tok_s_edit_t1,114.15,tok/s,measured,llvq serve head; --sampled-head-q card; T 1.0; edit capped at 600,6b1f0229cc12545d65671610
+2026-12-13,8,l40s,serve_sampled_headq_ratio_reasoning_t1,1.107,x,measured,h1 over h0 round by round; median of 3 rounds,6b1f0229cc12545d65671610
+2026-12-13,8,l40s,serve_sampled_rowp_ratio_reasoning_t1,1.022,x,measured,h2 over h1 round by round; median of 3 rounds,6b1f0229cc12545d65671610
+2026-12-13,8,l40s,serve_sampled_h0_tok_s_reasoning_t07,111.65,tok/s,measured,llvq serve head; fixed sampled cost table; T 0.7 top_p 0.9,6b1f0229cc12545d65671610
+2026-12-13,8,l40s,serve_sampled_headq_tok_s_reasoning_t07,128.44,tok/s,measured,llvq serve head; --sampled-head-q card; T 0.7 top_p 0.9,6b1f0229cc12545d65671610
+2026-12-13,8,l40s,serve_peak_sampled_h0_gib,9.89,GiB,measured,head server fixed table; greedy and sampled sets; nvidia-smi every 250 ms,6b1f0229cc12545d65671610
