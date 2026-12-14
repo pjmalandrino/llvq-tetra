@@ -1996,3 +1996,13 @@ O13, the number the long-context speed phase took on main the next day.
   8-row pass costs 3.95 one-row steps. The edit decodes x1.204 faster capped at 600 tokens and x1.402 at 2,400,
   every answer equal over two turns; reasoning, code and chat read x0.978 pooled, under the prereg's x0.98, so it
   is not served. Journal: [inkling-mac-copy](mesures/inkling-mac-copy-2026-12-14.txt).
+
+## 2026-12-14. The night's arrival on the L4: x1.08 on reasoning, x1.11 on the edit, and the experts lead kept; $0.54
+
+- One L4 job (6b1f72b3, image 67c796c9) read last night's served form against the same form with the night's
+  bit-identical levers, in one job. Reasoning / code / chat / edit gain x1.081 / x1.042 / x1.025 / x1.108; the server
+  decodes 64.31 / 56.46 / 45.85 / 85.03 tok/s, x1.600 to x2.359 over plain. Every answer is equal across the four
+  servers.
+- The experts lead passes its keep rule: the one-row step x1.065, the speculative server x1.009 to x1.072, the logits
+  equal. The one-row step had been running its experts on slower kernels than the rows passes. CERVEAU gains D28.
+  Journal: [inkling-l4-arrival](mesures/inkling-l4-arrival-2026-12-14.txt).

@@ -78,16 +78,20 @@ All three sizes share one setting: layout `tetra48`, `LLVQ_EMBED=q4`, `LLVQ_ROT_
   file's `"drafter": "dflash2"` selects DFlash2 instead, read before the fixed table: 111.30 / 96.05 / 82.63 / 130.39
   at T 1.0 (x1.466 / x1.256 / x1.084 / x1.815) and 120.60 / 94.32 / 86.85 / 147.45 at T 0.7 (x1.572 / x1.227 / x1.130
   / x2.040), for 0.47 GiB more (10.20 GiB, [inkling-sampling](mesures/inkling-sampling-2026-12-13.txt)). The L4 (24
-  GB, sm 8.9) is the reference card for a 16 GB consumer card from 2026-12-13: there the served server decodes at
-  temperature 0 reasoning at 62.23 tok/s against 41.59 plain (x1.496), code 57.13 against 41.83 (x1.366), chat 46.54
-  against 41.88 (x1.111) and the edit 79.04 against 37.35 (x2.119), 30 of 30 answers equal, peak 9.71 GiB against 9.01
-  (*measured*, 3 rounds, ratios formed round by round, code 6ce925f3, before the fused commit was served,
-  [inkling-l4-base](mesures/inkling-l4-base-2026-12-13.txt)). On the L4 the glue is 28 % of the one-row step and a row
-  added to a pass costs 0.36 of a step, against 0.19 on the L40S: its speculative gain is bounded by the experts and
-  attention of each row. `inkrun` and
-  `inkspec` reach the same loop through `llvq_llm::decode`, the one engine every backend shares; `inkrun` keeps the
-  greedy pick on the host unless `--device-pick on`. Every CUDA `inkrun` speculative figure before 2026-12-13 was read
-  on the checkpoint's BF16 embedding, not the served int4 table, so it is not the served model's
+  GB, sm 8.9) is the reference card for a 16 GB consumer card from 2026-12-13. On 2026-12-14 one L4 job read the
+  night's arrival: with the fused commit, the experts lead and `--attn-quad on` (served, served, and not served by
+  default), the server decodes at temperature 0 reasoning at 64.31 tok/s against 40.19 plain (x1.600), code 56.46
+  against 40.47 (x1.395), chat 45.85 against 40.47 (x1.133) and the edit 85.03 against 36.05 (x2.359), every answer
+  equal, peak 9.61 GiB against 8.82. Last night's served form reads 59.48 / 54.20 / 44.73 / 76.71 in the same job:
+  the night is worth x1.081 / x1.042 / x1.025 / x1.108 (*measured*, 2 rounds, midpoints and ratios formed round by
+  round, [inkling-l4-arrival](mesures/inkling-l4-arrival-2026-12-14.txt)). Compare within one job: the base job's
+  figures on another L4 instance (62.23 / 57.13 / 46.54 / 79.04,
+  [inkling-l4-base](mesures/inkling-l4-base-2026-12-13.txt)) read 3 to 5 % above this job's same form.
+  On the L4 the glue is 28 % of the one-row step and a row added to a pass costs 0.36 of a step, against 0.19 on the
+  L40S: its speculative gain is bounded by the experts and attention of each row. `inkrun` and `inkspec` reach the
+  same loop through `llvq_llm::decode`, the one engine every backend shares; `inkrun` keeps the greedy pick on the
+  host unless `--device-pick on`. Every CUDA `inkrun` speculative figure before 2026-12-13 was read on the
+  checkpoint's BF16 embedding, not the served int4 table, so it is not the served model's
   ([erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt)).
 - **Inkling 2 Mini on the Mac**: `llvq serve` decodes 33.8 tok/s on reasoning, 34.8 on code and 35.2 on chat, and
   28.9 on the TypeScript edit, greedy, in a peak footprint of 14.20 GB; sampled at T 1.0 it reads within its round
@@ -352,7 +356,9 @@ records of `o`. The groups are super-additive: all exceeds the MLP plus attentio
   x1.023 / x1.019 / x1.037 on the plain server and x1.029 / x1.018 / x1.000 / x1.029 on the speculative one, on
   reasoning / code / chat / edit (*measured*, [inkling-attn-mma](mesures/inkling-attn-mma-2026-12-13.txt), D27). Open:
   serve a bit-identical lever that misses its bar. Default if silent: off. It is refused beside `--rows-max 16` and
-  `--fold-packs on`.
+  `--fold-packs on`. A second reading, with the fused commit in the same step: the night's arrival job read a1 over
+  a0 x1.028 / x1.023 / x1.015 / x1.034, every answer equal (*measured*, L4, 2 rounds,
+  [inkling-l4-arrival](mesures/inkling-l4-arrival-2026-12-14.txt)).
 - **The copy-only loop on the Mac** (`llvq serve --speculative on --spec-draft copy-gate`, Metal, off by default).
   Not kept by its prereg's rule: the edit reads x1.204 capped at 600 and x1.402 at 2,400, every answer the plain
   one's, but reasoning, code and chat read x0.978 pooled, under the bar of x0.98 (*measured*, M3 Max,

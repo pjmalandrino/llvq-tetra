@@ -52,8 +52,9 @@ fixed sampled cost table: D22 to D25 are added, D24 as refuted. D22 explains the
 Those four were numbered D19 to D22 on their own branch, which reached this file after the pass levers.
 On 2026-12-13 a second L4 job read the glue's sums in the tree order: D26 is added.
 On 2026-12-14 a third L4 job read the int8 attention four weight rows a warp: D27 is added.
+On 2026-12-14 the night's arrival job on the L4 read the experts lead: D28 is added.
 On 2026-12-13 a first L4 job fixed the L4's starting point and its kernel census: D21 is added.
-106 claims: 18 established, 2 proved, 73 supported, 6 conjecture, 7 refuted.
+107 claims: 18 established, 2 proved, 74 supported, 6 conjecture, 7 refuted.
 
 This document lists what we believe to be true about quantizing LLMs on the Leech lattice, each belief with its
 standing. It is not the served state ([`ETAT.md`](ETAT.md)), the history ([`HISTORIQUE.md`](HISTORIQUE.md)) or a plan
@@ -1186,6 +1187,21 @@ x0.40 predicted, and the out projection gains only at 4 and 8 rows (x0.836, x0.6
   KERNEL CENSUS; `census-ratios.txt` of its raw directory.
 - Overturn: one answer or logit that differs between the two forms, or an L4 job on the same code where the plain step
   reads x1.03 or more.
+- Checked: 2026-12-14.
+
+**D28.** Each routed expert decoded once for the slots naming it (`--experts-lead on`, `kernels/moe_lead.cu`) keeps
+the served answers bit for bit and makes the L4's one-row step x1.065 / x1.067 / x1.060 faster (25.4 against 23.9 ms),
+the 8-row pass x1.08 to x1.12, and the speculative server x1.052 / x1.018 / x1.009 / x1.072 on reasoning / code / chat
+/ edit. Most of the step's gain is not the lead: until 2026-12-14 the one-row step ran its experts on the
+`moe_tetra` kernels (gate/up 75.3 us, down 55.4 us a launch), slower than the wide rows' `moe_slots_wide` (63.0,
+43.5); the lever puts the plain step on the wide kernels.
+- Standing: supported (*measured*, one L4 job, two rounds a server, three rounds of `--rows-ab`, ratios formed round
+  by round; a2 ran after a1, so the server ratios are, if anything, understated). Scope: L4 (sm 8.9), int8 attention,
+  wide rows, fused commit, quad attention on in both arms, context 500 for the census. Not covered: the L40S.
+- Evidence: [inkling-l4-arrival](mesures/inkling-l4-arrival-2026-12-14.txt), sections IDENTITY, THE SERVERS and THE
+  EXPERTS LEVER.
+- Overturn: one answer or logit that differs between the two forms, or an L4 job on the same code where the one-row
+  step reads under x1.03.
 - Checked: 2026-12-14.
 
 ## M. Memory

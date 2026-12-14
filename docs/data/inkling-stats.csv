@@ -270,3 +270,9 @@ date,seq,card,metric,value,unit,label,config,job_id
 2026-12-14,1,mac,rows8_cost_steps,3.95,steps,measured,inkverify steady 8-row exact pass over one-row step; 500 positions; median of 5 rounds [3.87 4.17] (journal inkling-mac-copy-2026-12-14),
 2026-12-14,1,mac,served_copy_only_edit_ratio,1.204,x,measured,llvq serve --speculative on --spec-draft copy-gate over plain; edit capped at 600; median of 9 rounds of 4 process pairs [1.166 1.525]; option off by default,
 2026-12-14,1,mac,served_copy_only_edit2400_ratio,1.402,x,measured,same; edit uncapped 2400 tokens; one round; 44.22 against 31.55 tok/s,
+2026-12-14,2,l4,serve_spec_tok_s_reasoning,64.31,tok/s,measured,a2 of inkling-l4-arrival: served greedy form + fused commit + attn quad + experts lead (code 67c796c9); midpoint of 2 rounds [64.13 64.49]; x1.600 over plain 40.19; x1.081 over last night's form in the same job,6b1f72b383f78225c4a431f7
+2026-12-14,2,l4,serve_spec_tok_s_code,56.46,tok/s,measured,a2; x1.395 over plain 40.47; x1.042 over last night's form,6b1f72b383f78225c4a431f7
+2026-12-14,2,l4,serve_spec_tok_s_chat,45.85,tok/s,measured,a2; x1.133 over plain 40.47; x1.025 over last night's form,6b1f72b383f78225c4a431f7
+2026-12-14,2,l4,serve_spec_tok_s_edit,85.03,tok/s,measured,a2; TypeScript edit; x2.359 over plain 36.05; x1.108 over last night's form,6b1f72b383f78225c4a431f7
+2026-12-14,2,l4,plain_step_experts_lead_ratio,1.065,x,measured,inkrun --rows-ab dseq off over on at context 500; rounds 1.065 1.067 1.060; 25.4 against 23.9 ms,6b1f72b383f78225c4a431f7
+2026-12-14,2,l4,vram_peak_serve_spec_gib,9.61,GiB,measured,a2; nvidia-smi 250 ms; plain 8.82,6b1f72b383f78225c4a431f7

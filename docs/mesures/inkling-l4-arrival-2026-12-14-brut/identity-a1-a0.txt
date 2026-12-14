@@ -1,0 +1,1 @@
+same answers (greedy,greedy second turn,timed edit): 27 of 27 equal (27 on the other side, 27 required)

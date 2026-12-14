@@ -1,0 +1,91 @@
+INKLING 2 MINI ON THE L4: WHERE THE NIGHT OF 2026-12-13 ARRIVED, AND THE EXPERTS LEVER
+2026-12-14. ONE L4 JOB, $0.54. EVERY GATE PASSES. EXPERTS LEAD: KEEP.
+
+RESULT
+  Within one job on one L4, last night's served form (a0) against the same form with the night's bit-identical levers
+  (a2 = a0 + fused commit + int8 attention four rows a warp + experts lead), greedy, temperature 0, a2 over a0 formed
+  round by round, midpoint of two rounds [range] (*computed* from the job's client files):
+    reasoning x1.081 [1.065, 1.098], code x1.042 [1.035, 1.049], chat x1.025 [1.022, 1.028],
+    edit x1.108 [1.106, 1.110].
+  a2 decodes 64.31 / 56.46 / 45.85 / 85.03 tok/s on reasoning / code / chat / edit, x1.600 / x1.395 / x1.133 / x2.359
+  over the plain server of the same job (*measured*). Every answer of a0, a1 and a2 equals the plain server's, and
+  a1's and a2's equal a0's, 27 of 27.
+  The experts lever (`--experts-lead on`, a2 over a1) passes its keep rule: the one-row plain step reads x1.065 /
+  x1.067 / x1.060 in its three rounds, over the x1.03 bar; no kind under x0.99; every gate passes; the 64-step logits
+  digests are equal. a2 ran last. On the L4 an arm run later in a job may read about 1 % low (docs/METHODE.md §2), so
+  a2's gains are, if anything, understated.
+  Compare within this job only: a0 reads 4 to 5 % under the base job's s arm, and plain 3.4 % under the base job's
+  plain server, on another L4 instance.
+
+THE JOB
+  Job 6b1f72b383f78225c4a431f7, l4x1, image of commit 67c796c9 from a clean checkout. inspect_job, read by the
+  coordinator: scheduling_secs
+  7, running_secs 2409 (40.2 minutes); $0.54 at 0.80 $/h (*computed*). Estimate: about 43 minutes, 36 to 55, $0.57
+  (ECARTS E5). Clock: 04:38:19 to 05:18:24 UTC (clock.txt).
+  Script: ops/jobs/inkling-l4-arrival.sh at 8e0a580a (the reshape). Prereg:
+  proofs/preregistration-inkling-l4-arrival-2026-12-14.md (stamped), reshaped before the launch by its -ECARTS.md
+  (E1 to E5); the experts keep rule is that of proofs/preregistration-inkling-experts-2026-12-14.md (stamped), read on
+  a2 over a1 (E4). ROWS16=off: no a3 server.
+  Raw files: inkling-l4-arrival-2026-12-14-brut/ (the job's output directory and job.log).
+
+CONTROLS
+  oracle on the card: MATCH. Every input at its pin (codes-check.txt is empty). Card: NVIDIA L4, sm 8.9, 23,034 MiB,
+  0 MiB used before (gpu-before.txt).
+  Every server passed its served-form guard; a0, a1, a2 passed their options-line guards (guard-*.txt).
+  Cross-check: inkrun's plain answers equal the plain server's, 3 the same, 0 different (cross-check.txt).
+
+IDENTITY (summary.txt)
+  a0, a1, a2 against plain: 24 of 24 greedy answers each.
+  a1 against a0, a2 against a0: 27 of 27 each (the 24 greedy answers and the edit's 3).
+  inkrun, 64 logits steps in the served form, --experts-lead off and on: sha256 5968801b7a756a78... on both
+  (logits-off.sha256, logits-on.sha256); their options lines end "experts per slot" and "experts lead".
+
+THE SERVERS, TEMPERATURE 0 (*measured*: eval_count / eval_duration summed over a kind's prompts, a round; midpoint
+of rounds 1 and 2 [range]; two rounds give a range, not a median)
+  kind        plain                  a0                     a1                     a2
+  reasoning   40.19 [40.08, 40.30]   59.48 [58.74, 60.22]   61.16 [60.49, 61.82]   64.31 [64.13, 64.49]
+  code        40.47 [40.36, 40.59]   54.20 [53.87, 54.53]   55.45 [55.36, 55.54]   56.46 [56.43, 56.50]
+  chat        40.47 [40.31, 40.63]   44.73 [44.67, 44.79]   45.42 [45.32, 45.53]   45.85 [45.65, 46.05]
+  edit        36.05 [35.64, 36.46]   76.71 [76.58, 76.85]   79.30 [78.77, 79.83]   85.03 [84.73, 85.33]
+  Ratios formed round by round, midpoint [range] (readings.txt, and a2/a0 computed from the client files):
+  kind        a1/a0                  a2/a1                  a2/a0                  a2/plain
+  reasoning   x1.028 [1.027, 1.030]  x1.052 [1.037, 1.066]  x1.081 [1.065, 1.098]  x1.600 [1.600, 1.600]
+  code        x1.023 [1.019, 1.028]  x1.018 [1.016, 1.021]  x1.042 [1.035, 1.049]  x1.395 [1.392, 1.398]
+  chat        x1.015 [1.014, 1.016]  x1.009 [1.007, 1.012]  x1.025 [1.022, 1.028]  x1.133 [1.133, 1.133]
+  edit        x1.034 [1.029, 1.039]  x1.072 [1.069, 1.076]  x1.108 [1.106, 1.110]  x2.359 [2.340, 2.378]
+  a1 over a0 is the fused commit and the quad attention together: a second reading of the quad lever, beside its own
+  job's x1.000 to x1.029 on the speculative server (inkling-attn-mma-2026-12-13).
+  Peaks (nvidia-smi, 250 ms): plain 8.82 GiB, a0 9.77, a1 9.58, a2 9.61.
+
+SAMPLED, T 1.0, top_p 1.0 (*measured*, a reading; no gate, no rule)
+  a2: 51.67 [51.55, 51.78] / 48.23 [45.26, 51.20] / 43.71 [43.65, 43.77] / 60.22 [58.79, 61.66] on reasoning / code /
+  chat / edit (capped at 600); plain: 38.94 / 39.08 / 39.07 / 36.45. a2 over plain x1.327 / x1.235 / x1.119 / x1.652.
+
+THE EXPERTS LEVER, INKRUN --rows-ab AT CONTEXT 500 (*measured*, a call, round medians; off over on, round by round)
+  dseq (the one-row step): off 25.46 / 25.42 / 25.39 ms, on 23.91 / 23.83 / 23.95 ms: x1.065, x1.067, x1.060.
+  w1 x1.017, x0.962, x0.987; w2 x0.994, x1.012, x1.002; w4 x1.093, x1.053, x1.033; w8 x1.078, x1.122, x1.123.
+  Census, one drained pass, us a launch: the one-row step reads moe_tetra_gu 75.3 and moe_tetra_down 55.4 with the
+  lever off, and moe_slots_wide_gu 63.0, moe_slots_wide_down 43.5 and moe_union_combine 7.2 with it on. The plain
+  step ran on slower expert kernels than the wide rows' until tonight. At 8 rows the lead kernels read 384.2 and
+  272.3 against 463.1 and 316.5.
+
+AGAINST THE PREDICTIONS
+  The arrival prereg (E4 restates them for a1 over a0): reasoning x1.037, code x1.025, chat x1.021, edit x1.028, each
+  in x1.00 to x1.06. Read x1.028 / x1.023 / x1.015 / x1.034: all inside, two above and two under the point.
+  The experts prereg: plain step x1.03 (x1.01 to x1.05), dseq x1.04 (x1.01 to x1.05): read x1.065, above the range.
+  w4 x1.06 (x1.02 to x1.09): read x1.033 to x1.093, the midpoint x1.063 inside. w8 x1.09 (x1.04 to x1.13): read
+  x1.078 to x1.123, inside. Speculative a2 over a1 x1.04 / x1.04 / x1.03 / x1.04 (x1.00 to x1.08): read x1.052 /
+  x1.018 / x1.009 / x1.072, all inside.
+  Identity, held. Peaks within 0.15 GiB of the base job's 9.71 GiB: a0 9.77, a1 9.58, a2 9.61, held.
+  Plain within 1.5 % of the base job's: 40.19 against 41.59 (x0.966), NOT HELD, another L4 instance.
+
+KEEP RULE (experts prereg, read on a2 over a1 by ECARTS E4)
+  Plain step x1.03 or more in every round: dseq x1.060 at the lowest, passes. No kind of a2/a1 under x0.99: x1.009
+  at the lowest (chat), passes. Gates and guards: all pass. Logits digests: equal.
+  KEEP. `--experts-lead on` may be served by default on CUDA, in its own commit, reversible by `--experts-lead off`.
+
+WHAT THIS DOES NOT SAY
+  Nothing of the L40S, which has not run the experts lever.
+  The cross-job figures (a0 x0.949 to x0.971 of the base job's s arm) are another instance's, not a regression of
+  the code: a0 is the base job's s arm, every option named.
+  It does not settle the quad lever: a1 over a0 mixes it with the fused commit.
