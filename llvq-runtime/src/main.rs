@@ -978,6 +978,7 @@ mod ink_options_tests {
                 glue_sums,
                 attn_quad,
                 experts_lead,
+                spec_draft,
             }) = Cli::try_parse_from(argv)?.cmd
             else {
                 panic!("llvq serve parses as Serve")
@@ -985,7 +986,7 @@ mod ink_options_tests {
             let asked = llvq_runtime::inkling::Asked {
                 attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs,
                 sampled_phases, sampled_head_q, sampled_row_p, sampled_draw, sampled_costs, rows_max, glue_sums,
-                attn_quad, experts_lead,
+                attn_quad, experts_lead, spec_draft,
             };
             check_serve_args(&local, prefix_cache.as_deref(), prefix_cache_max.as_deref(), &asked, &check_args.expect("given"))
         };
