@@ -55,7 +55,11 @@ All three sizes share one setting: layout `tetra48`, `LLVQ_EMBED=q4`, `LLVQ_ROT_
   rule `TUNED` with `copy-gate+head`, the wide rows kernels (0d0220d0), the greedy pick on the card (220b4851) and
   the commit of a pass in one launch (`PassLevers::SERVED`, kept on the L40S at x1.027 to x1.043 over the server
   before it, 150.04 / 106.38 / 99.87 / 200.08 tok/s on reasoning / code / chat / edit, *measured*,
-  [inkling-pass](mesures/inkling-pass-2026-12-13.txt); `--fused-commit off` gives the per-ring commit back), over the
+  [inkling-pass](mesures/inkling-pass-2026-12-13.txt); `--fused-commit off` gives the per-ring commit back). Every
+  CUDA load under the fused stack, plain loop included, decodes each routed expert once for the slots naming it
+  (`EXPERTS_LEAD_SERVED`, kept on the L4 on 2026-12-14: the one-row step x1.060 to x1.067, every answer and logit
+  equal, D28, [inkling-l4-arrival](mesures/inkling-l4-arrival-2026-12-14.txt); `--experts-lead off` gives the old
+  kernels back). The loop reads the
   int8 g64 attention that CUDA reads by default (4f09464d, the operator's "Go int8" of 2026-12-13; whether
   it stays the default is open, §5). The int8 attention is not bit for bit with BF16: 26 of 30 answers differ, KL
   0.000780, and it is served under the tolerance of §4 ([inkling-serve-q8](mesures/inkling-serve-q8-2026-12-13.txt));

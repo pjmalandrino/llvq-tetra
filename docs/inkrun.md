@@ -20,9 +20,10 @@ checks each such line with `card_inkrun_served` (`ops/jobs/lib-card.sh`).
 
 Eight of these flags are the server's own: `--attn-q8`, `--device-pick`, `--attn-window`, `--fused-commit`, `--fold-packs`, `--rows-max`, `--attn-quad` and `--experts-lead` parse through
 `llvq_llm::inkling::options` (`InkOptions::of_bench`), with the parsers of `llvq serve`. Their defaults here are
-`options::defaults` at the bench's door: BF16 attention, the picks on the host, the commit a launch a ring, and no
-speculative loop outside `--spec`. These are the only departures from the server's defaults
-(`options::BENCH_DEPARTS`, tested); the server commits a pass in one launch since 2026-12-13 (D19). `inkrun`
+`options::defaults` at the bench's door: BF16 attention, the picks on the host, the commit a launch a ring, the
+experts per slot, and no speculative loop outside `--spec`. These are the only departures from the server's defaults
+(`options::BENCH_DEPARTS`, tested); the server commits a pass in one launch since 2026-12-13 (D19), and decodes each routed
+expert once for the slots naming it since 2026-12-14 (D28). `inkrun`
 prints the resolved three on its first line.
 
 | flag | values (default first) | what it chooses |

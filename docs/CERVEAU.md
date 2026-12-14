@@ -1194,7 +1194,7 @@ the served answers bit for bit and makes the L4's one-row step x1.065 / x1.067 /
 the 8-row pass x1.08 to x1.12, and the speculative server x1.052 / x1.018 / x1.009 / x1.072 on reasoning / code / chat
 / edit. Most of the step's gain is not the lead: until 2026-12-14 the one-row step ran its experts on the
 `moe_tetra` kernels (gate/up 75.3 us, down 55.4 us a launch), slower than the wide rows' `moe_slots_wide` (63.0,
-43.5); the lever puts the plain step on the wide kernels.
+43.5); the lever puts the plain step on the wide kernels. Served by default on CUDA since 2026-12-14.
 - Standing: supported (*measured*, one L4 job, two rounds a server, three rounds of `--rows-ab`, ratios formed round
   by round; a2 ran after a1, so the server ratios are, if anything, understated). Scope: L4 (sm 8.9), int8 attention,
   wide rows, fused commit, quad attention on in both arms, context 500 for the census. Not covered: the L40S.
