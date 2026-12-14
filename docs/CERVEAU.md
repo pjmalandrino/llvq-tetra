@@ -874,7 +874,9 @@ cache copies), not the rows: 2 rows cost 4.81 steps and 8 rows 6.05.
   Scope: LLVQ_S, one M3 Max with the GPU partly busy, 18 greedy generations, chain drafts, no CUDA.
 - Evidence: [inkling-brouillon-mac](mesures/inkling-brouillon-mac-2026-12-11.txt) V, A, P.
 - Overturn: a several-row step under 2.1 decode steps for 4 rows, which would put reasoning at K = 3 above x1.2.
-- Checked: 2026-12-11.
+- Checked: 2026-12-14. The exact rows kernels have replaced the prompt path since: a 4-row pass costs 2.43 one-row
+  steps at 500 positions (2.49 to 2.58 before the night's routing fix), so the condition still fails; reading each
+  expert once for the rows it serves is slower, 2.77 ([inkling-mac-serve](mesures/inkling-mac-serve-2026-12-13.txt)).
 
 **D6.** On the L40S, `inkrun`'s block drafter under the CUDA auto rule decodes reasoning at 135.1 tok/s against 72.5
 plain (x1.865), with the same tokens as its own plain decoding. It is a bench figure of a variant: the job passed no

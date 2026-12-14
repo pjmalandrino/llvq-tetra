@@ -237,3 +237,9 @@ date,seq,card,metric,value,unit,label,config,job_id
 2026-12-13,5,l40s,serve_spec_tok_s_code,103.77,tok/s,measured,served greedy form after refactor 2; three jobs 102.61 / 102.98 / 103.77; spread 1.16 tok/s x1.011 (computed),6b1ede4283f78225c4a2e260
 2026-12-13,5,l40s,serve_spec_tok_s_chat,96.44,tok/s,measured,served greedy form after refactor 2; three jobs 95.42 / 96.49 / 96.44; spread 1.07 tok/s x1.011 (computed),6b1ede4283f78225c4a2e260
 2026-12-13,5,l40s,serve_spec_tok_s_edit,194.12,tok/s,measured,served greedy form after refactor 2; TypeScript edit; two jobs 193.93 / 194.12 (the sampling job had no greedy edit); spread 0.19 tok/s x1.001 (computed),6b1ede4283f78225c4a2e260
+2026-12-14,1,mac,served_decode_tok_s_reasoning,33.80,tok/s,measured,llvq serve --local; Metal; greedy; 6 held-out + edit; median of 3 rounds [30.04 34.30] (journal inkling-mac-serve-2026-12-13),
+2026-12-14,1,mac,served_decode_tok_s_code,34.79,tok/s,measured,llvq serve --local; Metal; greedy; median of 3 rounds [29.58 35.06],
+2026-12-14,1,mac,served_decode_tok_s_chat,35.20,tok/s,measured,llvq serve --local; Metal; greedy; median of 3 rounds [29.58 35.57],
+2026-12-14,1,mac,served_decode_tok_s_edit,28.92,tok/s,measured,llvq serve --local; Metal; greedy; TypeScript edit 600 tokens; median of 3 rounds [27.54 32.60],
+2026-12-14,1,mac,served_mem_peak_gb,14.20,GB,measured,llvq serve --local; Metal; /usr/bin/time -l peak memory footprint,
+2026-12-14,1,mac,rows4_cost_steps,2.43,steps,measured,inkverify steady 4-row exact pass over one-row step; 500 positions; median of 5 rounds [2.36 2.53]; D5 needs under 2.1,

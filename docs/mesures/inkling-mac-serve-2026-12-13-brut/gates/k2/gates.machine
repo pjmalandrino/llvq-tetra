@@ -1,0 +1,6 @@
+Sun Dec 13 23:58:26 CET 2026
+23:58  up 24 days, 17:20, 1 user, load averages: 9.64 10.32 16.67
+System-wide memory free percentage: 94%
+6c551c0cb566400227235af02636eb1c761bcf77
+ M llvq-llm/src/fused_metal/moe.rs
+ M llvq-llm/src/fused_metal/source.rs

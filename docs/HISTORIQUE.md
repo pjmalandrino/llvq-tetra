@@ -1902,3 +1902,13 @@ O13, the number the long-context speed phase took on main the next day.
   cause is the auto rule's pricing from measured wall-clock costs; it is not established, and a change of the seeded
   speculative outputs by the refactor on CUDA is not ruled out. CERVEAU gains D18 and the anomaly N11.
   Journal: [inkling-refactor2-gate](mesures/inkling-refactor2-gate-2026-12-13.txt).
+
+## 2026-12-14. Inkling 2 Mini served on the Mac, and the rows pass still too dear for the speculative loop; $0
+
+- `llvq serve` on the M3 Max decodes 33.8 / 34.8 / 35.2 tok/s on reasoning / code / chat and 28.9 on the edit,
+  greedy, in 14.20 GB at the peak, against 26.9 to 27.1 on 2026-11-26 before the one-row levers. Sampled answers
+  cost nothing measurable. `inkrun` in the served form gives the server's answer token for token.
+- A 4-row exact verify pass costs 2.43 one-row steps, from 2.49 to 2.58: the rows routing now runs a threadgroup a
+  row and the served top-8 form (6c551c0c). The expert-shared MoE, rewritten in registers (34dc17c5, off), is slower
+  at 2.77, and a one-launch int4 head for the rows was reverted. D5 stands; the speculative loop is not wired on
+  Metal. Journal: [inkling-mac-serve](mesures/inkling-mac-serve-2026-12-13.txt).
