@@ -66,6 +66,13 @@ KEEP RULE (prereg E3)
   Peak under 14.9 GiB: 9.61, passes.
   DROP by the letter.
 
+THE ORDER OF THE SERVERS (added 2026-12-14, after the job)
+  The lever's agent found no cause in the code for the three kinds' loss. Its pattern, 0.2 to 1.5 % on 21 of 24
+  answers, round 0 and second turns included, fits the order of the servers: r16 ran after r8, and an arm run later
+  on an L4 (capped at 72 W) may read about 1 % low. A ratio under 1.5 % between two servers run one after the other on
+  the L4 is not separated from that effect (docs/METHODE.md §2). The second job swaps the order. The code it runs
+  picks every rows unit by the pass's row count in one function (`fused::rows_unit`, merged 2026-12-14).
+
 WHAT THIS DOES NOT SAY
   It does not say the 16-row bound loses on greedy prompts: those passes should run the 8-row units, and the fix in
   progress makes them do so; a second job reads the fixed code.

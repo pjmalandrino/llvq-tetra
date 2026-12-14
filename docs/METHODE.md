@@ -46,6 +46,12 @@ The lab rules: the rule, then the incident that taught it. Templates are in `doc
 - **A ratio is formed round by round, in one process**, the arms interleaved in the same order each round. Arms that
   cannot coexist get a quotient of medians with an envelope. A cross-job ratio is reported and not published
   ([D1](mesures/d1-fusion-servie-2026-08-24.txt)).
+- **On the L4, two servers run one after the other are not separated under 1.5 %.** Interleave or alternate the arms
+  of a job, or run the order both ways. On 2026-12-14 the first rows16 job read the three kinds whose passes ran the
+  same units 0.8 to 1 % slower under `--rows-max 16`. The lever's agent found no cause in the code. The pattern fits
+  the order of the servers: 0.2 to 1.5 % on 21 of 24 answers, round 0 and second turns included, the later arm slower
+  on a card capped at 72 W ([rows16](mesures/inkling-rows16-2026-12-13.txt)). Its rerun swaps the order to settle it.
+  Until then, an L4 arm run later in a job may read about 1 % low.
 - **Throughput comes in two formulations, together**: raw against our dense arm, and same head. Our dense arm copies
   778 MB of vocabulary per token ([phases](mesures/phases-2026-08-07.txt)), so the raw ratio flatters us: ×2.00 raw,
   ×1.11 same head (B2).

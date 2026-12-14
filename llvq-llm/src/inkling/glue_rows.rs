@@ -95,7 +95,7 @@ fn from(t: &Tensor, off: usize) -> Result<(Tensor, usize)> {
 /// The tree glue sums (`--glue-sums tree`, dropped on 2026-12-14) have rows kernels of 8 rows only: a pass of more
 /// rows under them is refused by name, never run on another unit.
 fn tree_rows_fit(what: &str, t: usize) -> Result<()> {
-    if t > ROWS_MAX {
+    if crate::fused::rows_unit(t) != ROWS_MAX {
         candle_core::bail!("{what}: {t} rows under the tree glue sums, which hold at most {ROWS_MAX}");
     }
     Ok(())
@@ -123,7 +123,7 @@ impl Glue {
     /// pass the measured bound allows runs the kernels it ran; the 16-row unit (`inkling::rows16`, compiled on the
     /// first call of more than 8 rows) for 9 to 16.
     pub fn rows_kernels_for(&self, t: usize) -> Result<&GlueRows> {
-        if t <= ROWS_MAX {
+        if crate::fused::rows_unit(t) == ROWS_MAX {
             return self.rows_kernels();
         }
         if t > ROWS16 {

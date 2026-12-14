@@ -122,6 +122,12 @@ THE CLAIMS THIS JOURNAL TOUCHES (docs/CERVEAU.md, same commit)
   D26 is added: the tree order of the glue's sums is not a lever on the L4 (x1.0173), and router near-ties make any
   reordering of the glue's sums move about 6 % of expert choices.
 
+THE ORDER OF THE SERVERS (added 2026-12-14, after the job)
+  On the L4 (capped at 72 W), an arm run later in a job may read about 1 % low: the first rows16 job read that pattern
+  with no cause found in the code, and its rerun swaps the order to settle it (docs/METHODE.md §2). In this job the
+  arms ran one after the other. The tree order's plain step ratio, x1.0173, is not separated from it; the verdict,
+  which rests on the rule's x1.10 and on the router's choices, does not move.
+
 WHAT THIS DOES NOT SAY
   It says nothing of the L40S, where the glue is a larger share of the step (D21); the lever was not run there.
   It does not say the tree kernels are as fast as they can be: they were written once and measured once.

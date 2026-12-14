@@ -143,6 +143,12 @@ PREDICTIONS (prereg, signed before the job)
   Read: the prereg carried the L40S's shape to the L4. The L4's one-row step is heavier in bytes and lighter in glue,
   so the first rows are cheaper and every later row dearer than predicted.
 
+THE ORDER OF THE SERVERS (added 2026-12-14, after the job)
+  On the L4 (capped at 72 W), an arm run later in a job may read about 1 % low: the first rows16 job read that pattern
+  with no cause found in the code, and its rerun swaps the order to settle it (docs/METHODE.md §2). In this job the
+  arms ran one after the other. The served arm ran after the plain one; its ratios over plain (x1.111 and up) are far
+  above 1.5 % and stand.
+
 WHAT IT CHANGES
   - The kernel plan's stage 1 on the L4 is the experts and the attention, not the glue: the glue is 7.5 ms of a
     24 ms step, and the experts and attention products carry 5.2 ms above their floors.

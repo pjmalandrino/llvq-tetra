@@ -15,6 +15,7 @@ use super::{tau_of, Arg, AttnDense, AttnDenseWeights, KvRing, KvRings, Launch, P
 /// compile time against this value).
 use crate::inkling::levers::{AttnRowsForm, Levers};
 use crate::inkling::units::{attn, AttnUnit};
+use crate::fused::rows_unit;
 use crate::inkling::{ROWS16, ROWS_MAX};
 
 use crate::inkling::units::ATTN_ROWS_Q8_CU as SRC_ROWS_Q8_CUDA;
@@ -117,7 +118,7 @@ impl AttnDense {
     /// [`ROWS_MAX`], so every pass the measured bound allows runs the kernels it ran; the 16-row unit
     /// ([`AttnUnit::Rows16`]) for 9 to [`ROWS16`].
     pub fn rows_kernels(&self, device: &Device, t: usize) -> Result<&AttnRowsKernels> {
-        let (cell, unit, tag) = if t <= ROWS_MAX { (&self.rows, AttnUnit::Rows, "") } else { (&self.rows16, AttnUnit::Rows16, " 16") };
+        let (cell, unit, tag) = if rows_unit(t) == ROWS_MAX { (&self.rows, AttnUnit::Rows, "") } else { (&self.rows16, AttnUnit::Rows16, " 16") };
         if let Some(k) = cell.get() {
             return Ok(k);
         }
@@ -142,18 +143,19 @@ impl AttnDense {
     /// Compile `ink_attn_q8.cu` and `ink_attn_rows_q8.cu` after `ink_attn.cu`, once; for 9 to [`ROWS16`] rows the
     /// 16-row unit ([`AttnUnit::Q8Rows16`]), as [`Self::rows_kernels`].
     pub fn rows_q8_kernels(&self, device: &Device, t: usize) -> Result<&AttnRowsQ8Kernels> {
-        let cell = if t <= ROWS_MAX { &self.rows_q8 } else { &self.rows_q8_16 };
+        let eight = rows_unit(t) == ROWS_MAX;
+        let cell = if eight { &self.rows_q8 } else { &self.rows_q8_16 };
         if let Some(k) = cell.get() {
             return Ok(k);
         }
         let Device::Cuda(dev) = device else { candle_core::bail!("the int8 attention rows want a CUDA device") };
         let define = format!("#define MV_TG {MV_TG}u\n#define FIN_TG {FIN_TG}u\n#define Q8_MAX_DIN {Q8_MAX_DIN}u\n");
-        let src = if t <= ROWS_MAX {
+        let src = if eight {
             llvq_cuda::gpu::KernelSource::new(&[define.as_str(), SRC_CUDA, SRC_Q8_CUDA, SRC_ROWS_Q8_CUDA])
         } else {
             llvq_cuda::gpu::KernelSource::new(&[attn(AttnUnit::Q8Rows16).as_str()])
         };
-        let tag = if t <= ROWS_MAX { "" } else { " 16" };
+        let tag = if eight { "" } else { " 16" };
         println!("NVRTC attn rows q8{tag} unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
         let module = llvq_cuda::gpu::Cuda::on_stream(dev.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
         let f = |n: &str| module.func(n).map_err(candle_core::Error::msg);
@@ -172,7 +174,7 @@ impl AttnDense {
     /// Compile the folded output projections (`AttnUnit::RowsFold`), once; for 9 to [`ROWS16`] rows
     /// [`AttnUnit::RowsFold16`], as [`Self::rows_kernels`].
     pub fn fold_kernels(&self, device: &Device, t: usize) -> Result<&AttnRowsFoldKernels> {
-        let (cell, unit, tag) = if t <= ROWS_MAX { (&self.rows_fold, AttnUnit::RowsFold, "") } else { (&self.rows_fold16, AttnUnit::RowsFold16, " 16") };
+        let (cell, unit, tag) = if rows_unit(t) == ROWS_MAX { (&self.rows_fold, AttnUnit::RowsFold, "") } else { (&self.rows_fold16, AttnUnit::RowsFold16, " 16") };
         if let Some(k) = cell.get() {
             return Ok(k);
         }
@@ -330,7 +332,7 @@ impl AttnDense {
             .u(l.out);
         // Each row's log scale, at its own position (1 in sliding layers, unread there): as many as the unit's finish
         // names, 8 or 16 (`k` is the unit of `t` rows).
-        for i in 0..if t <= ROWS_MAX { ROWS_MAX } else { ROWS16 } {
+        for i in 0..rows_unit(t) {
             fargs = fargs.f(if w.sliding || i >= t { 1.0 } else { tau_of(w.log_alpha, w.log_floor, pos0 + i) });
         }
         let fin = Launch {

@@ -499,3 +499,42 @@ fn moe_rows_hold_sixteen_rows_on_the_wide_path_and_eight_on_the_union() {
         }
     }
 }
+
+/// A call of 1 to 8 rows runs the 8-row unit and a call of 9 to 16 the 16-row unit, whatever the pass's bound
+/// (`rows_unit` takes none): under `--rows-max 16` a pass of eight rows or fewer runs what it runs under 8.
+#[test]
+fn rows_unit_is_the_eight_row_unit_to_eight_rows() {
+    for t in 1..=ROWS_MAX {
+        assert_eq!(rows_unit(t), ROWS_MAX, "{t} rows");
+    }
+    for t in ROWS_MAX + 1..=ROWS16 {
+        assert_eq!(rows_unit(t), ROWS16, "{t} rows");
+    }
+}
+
+/// Every site that picks a rows unit reads [`rows_unit`], and none compares the rows with a bound of its own: the
+/// attention rows (BF16, int8, folded) and the finish's log scales (`inkling/attn_dense_rows.rs`), the glue rows
+/// (`inkling/glue_rows.rs`), the int4 head (`fused_cuda/head.rs`). The CUDA half does not run on this host; the
+/// selection does, through this function, and the sources are held to it. Mutant: one site written back as
+/// `t <= ROWS_MAX` (or with the bound) turns this red.
+#[test]
+fn every_rows_unit_site_reads_rows_unit() {
+    let sites: [(&str, &str, usize, &[&str]); 3] = [
+        (
+            "inkling/attn_dense_rows.rs",
+            include_str!("../inkling/attn_dense_rows.rs"),
+            4,
+            &["t <= ROWS_MAX", "t > ROWS_MAX", "rows_max.rows()", "pass.rows_max"],
+        ),
+        // glue_rows.rs: the call's unit, and the tree glue's refusal of the 16-row unit (merged 2026-12-14).
+        ("inkling/glue_rows.rs", include_str!("../inkling/glue_rows.rs"), 2, &["t <= ROWS_MAX", "t > ROWS_MAX", "rows_max.rows()", "pass.rows_max"]),
+        ("fused_cuda/head.rs", include_str!("../fused_cuda/head.rs"), 1, &["n > crate::fused::ROWS_MAX", "n <= crate::fused::ROWS_MAX", "rows_max.rows()"]),
+    ];
+    for (name, src, want, banned) in sites {
+        let code: String = src.lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n");
+        assert_eq!(code.matches("rows_unit(").count(), want, "{name}: rows_unit( calls");
+        for b in banned {
+            assert!(!code.contains(b), "{name}: a unit picked by `{b}`, not by rows_unit");
+        }
+    }
+}

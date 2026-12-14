@@ -96,6 +96,13 @@ THE CLAIMS THIS JOURNAL TOUCHES (docs/CERVEAU.md, same commit)
   D27 is added: the quad int8 attention is bit-identical and reads x1.022 on the L4's plain step, under its bar; its
   rows products are not faster than today's at 1 to 4 rows.
 
+THE ORDER OF THE SERVERS (added 2026-12-14, after the job)
+  On the L4 (capped at 72 W), an arm run later in a job may read about 1 % low: the first rows16 job read that pattern
+  with no cause found in the code, and its rerun swaps the order to settle it (docs/METHODE.md §2). In this job the
+  arms ran one after the other. The lever's arms ran after the arms they are compared with, so the effect, if real,
+  works against them; the server ratios under 1.5 % (code x1.018, chat x1.000 on the speculative server) are not
+  separated from it.
+
 WHAT THIS DOES NOT SAY
   It says nothing of the L40S; the lever was not run there.
   It does not say why the servers gain 2 % when the drained kernels do not: the census is drained, the servers are
