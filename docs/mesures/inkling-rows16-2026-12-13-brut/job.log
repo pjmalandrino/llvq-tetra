@@ -1,0 +1,75 @@
+NVIDIA L4, 8.9, 23034 MiB, 0 MiB, 620.73.04
+== control 1: oracle on this backend ==
+Qwen/Qwen3-0.6B on Cuda(CudaDevice(DeviceId(1))) — max |Δhidden| = 0.000e0   (relative to max|h| = 8.550e1) → 0.000e0
+MATCH — the observable forward reproduces candle's Qwen3
+== control 2: inputs to local disk, at their pins ==
+server plain: client exit 0
+served-form guard passes for /out/inkling-rows16-l4x1-2026-12-13/server-plain.log
+server plain: peak 8.92 GiB (nvidia-smi, 250 ms)
+server r8: client exit 0
+served-form guard passes for /out/inkling-rows16-l4x1-2026-12-13/server-r8.log
+server r8: peak 9.55 GiB (nvidia-smi, 250 ms)
+server r16: client exit 0
+served-form guard passes for /out/inkling-rows16-l4x1-2026-12-13/server-r16.log
+server r16: peak 9.61 GiB (nvidia-smi, 250 ms)
+r8: identity: 26 of 26 answers equal (26 on the other side, 26 required)
+r16: identity: 26 of 26 answers equal (26 on the other side, 26 required)
+Mon Dec 14 03:20:49 UTC 2026
+inkrun rows-r16: exit 0 (03:22:15)
+inkrun spec-r16: exit 0 (03:24:55)
+inkrun edits-r16: exit 124 (03:30:56)
+cross-check: 3 the same, 0 different
+NVIDIA L4, 0 MiB, 23034 MiB
+== headline (measured, L4): eval_count / eval_duration summed over a kind's prompts, a round; midpoint of rounds 1 and 2 [range]
+   two rounds give a range, not a median of three
+   reasoning      r8   59.88 [59.72, 60.04]  r16   59.42 [59.28, 59.57]
+   code           r8   54.92 [54.91, 54.93]  r16   54.37 [54.27, 54.46]
+   chat           r8   45.31 [45.02, 45.60]  r16   44.99 [44.92, 45.07]
+   edit-ts-lru    r8   76.15 [75.85, 76.46]  r16   79.78 [79.50, 80.07]
+   edit-py-ledger r8   76.35 [76.10, 76.61]  r16   80.36 [80.33, 80.38]
+   memory used at the peak, server plain: 8.92 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server r8: 9.55 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server r16: 9.61 GiB (nvidia-smi, 250 ms)
+== keep rule: both edits x1.03 or more, no kind under x0.99, the 16-row server 26 of 26 and through the guard,
+   its peak under 14.9 GiB
+   rows 16 (r16 over r8): reasoning x0.992 [0.992, 0.993], code x0.990 [0.988, 0.992], chat x0.993 [0.988, 0.998], edit-ts-lru x1.048 [1.047, 1.048], edit-py-ledger x1.052 [1.049, 1.056]: DROP
+== diagnostics, inkrun (measured; quoted only if the cross-check passes)
+   rows-ab context 500: commit check 17 of 17 bit identical; dseq 25.49 ms (bit identical), w1 28.74 ms (bit identical), w2 35.43 ms (bit identical), w4 51.79 ms (bit identical), w8 89.78 ms (bit identical), w12 127.37 ms (bit identical), w16 163.77 ms (bit identical)
+   spec held-out: gate PASSES; V(rows) 
+Mon Dec 14 03:30:57 UTC 2026
+total 605
+drwxr-xr-x.   2 root   root         0 Dec 14 03:30 .
+drwxrwxrwx. 452 nobody nogroup      0 Dec 14 02:54 ..
+-rw-r--r--.   1 root   root       965 Dec 14 03:04 client-plain.txt
+-rw-r--r--.   1 root   root      1155 Dec 14 03:20 client-r16.txt
+-rw-r--r--.   1 root   root      1155 Dec 14 03:12 client-r8.txt
+-rw-r--r--.   1 root   root      2977 Dec 14 02:58 client.py
+-rw-r--r--.   1 root   root        58 Dec 14 03:20 clock.txt
+-rw-r--r--.   1 root   root         0 Dec 14 02:57 codes-check.txt
+-rw-r--r--.   1 root   root       275 Dec 14 03:30 cross-check.txt
+-rw-r--r--.   1 root   root        28 Dec 14 03:30 gpu-after.txt
+-rw-r--r--.   1 root   root        44 Dec 14 02:54 gpu-before.txt
+-rw-r--r--.   1 root   root        82 Dec 14 03:04 guard-plain.txt
+-rw-r--r--.   1 root   root        80 Dec 14 03:20 guard-r16.txt
+-rw-r--r--.   1 root   root        79 Dec 14 03:12 guard-r8.txt
+-rw-r--r--.   1 root   root        69 Dec 14 03:20 identity-r16.txt
+-rw-r--r--.   1 root   root        69 Dec 14 03:20 identity-r8.txt
+-rw-r--r--.   1 root   root       291 Dec 14 02:58 inkling.json
+-rw-r--r--.   1 root   root      3658 Dec 14 03:24 inkrun-edits-r16.txt
+-rw-r--r--.   1 root   root     59235 Dec 14 03:22 inkrun-rows-r16.json
+-rw-r--r--.   1 root   root      6947 Dec 14 03:22 inkrun-rows-r16.txt
+-rw-r--r--.   1 root   root    277954 Dec 14 03:24 inkrun-spec-r16.json
+-rw-r--r--.   1 root   root      7831 Dec 14 03:24 inkrun-spec-r16.txt
+-rw-r--r--.   1 root   root       377 Dec 14 02:54 oracle.txt
+-rw-r--r--.   1 root   root      1463 Dec 14 03:30 readings.txt
+-rw-r--r--.   1 root   root        14 Dec 14 03:30 references.json
+-rw-r--r--.   1 root   root     43294 Dec 14 03:04 serve-plain.json
+-rw-r--r--.   1 root   root     79062 Dec 14 03:20 serve-r16.json
+-rw-r--r--.   1 root   root     79064 Dec 14 03:12 serve-r8.json
+-rw-r--r--.   1 root   root      3013 Dec 14 03:04 server-plain.log
+-rw-r--r--.   1 root   root      5609 Dec 14 03:20 server-r16.log
+-rw-r--r--.   1 root   root      5168 Dec 14 03:12 server-r8.log
+-rw-r--r--.   1 root   root      7741 Dec 14 03:04 smi-plain.txt
+-rw-r--r--.   1 root   root      9648 Dec 14 03:20 smi-r16.txt
+-rw-r--r--.   1 root   root      9786 Dec 14 03:12 smi-r8.txt
+-rw-r--r--.   1 root   root      2217 Dec 14 03:24 summary.txt

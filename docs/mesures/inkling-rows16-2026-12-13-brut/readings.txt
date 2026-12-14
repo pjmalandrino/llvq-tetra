@@ -1,0 +1,16 @@
+== headline (measured, L4): eval_count / eval_duration summed over a kind's prompts, a round; midpoint of rounds 1 and 2 [range]
+   two rounds give a range, not a median of three
+   reasoning      r8   59.88 [59.72, 60.04]  r16   59.42 [59.28, 59.57]
+   code           r8   54.92 [54.91, 54.93]  r16   54.37 [54.27, 54.46]
+   chat           r8   45.31 [45.02, 45.60]  r16   44.99 [44.92, 45.07]
+   edit-ts-lru    r8   76.15 [75.85, 76.46]  r16   79.78 [79.50, 80.07]
+   edit-py-ledger r8   76.35 [76.10, 76.61]  r16   80.36 [80.33, 80.38]
+   memory used at the peak, server plain: 8.92 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server r8: 9.55 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server r16: 9.61 GiB (nvidia-smi, 250 ms)
+== keep rule: both edits x1.03 or more, no kind under x0.99, the 16-row server 26 of 26 and through the guard,
+   its peak under 14.9 GiB
+   rows 16 (r16 over r8): reasoning x0.992 [0.992, 0.993], code x0.990 [0.988, 0.992], chat x0.993 [0.988, 0.998], edit-ts-lru x1.048 [1.047, 1.048], edit-py-ledger x1.052 [1.049, 1.056]: DROP
+== diagnostics, inkrun (measured; quoted only if the cross-check passes)
+   rows-ab context 500: commit check 17 of 17 bit identical; dseq 25.49 ms (bit identical), w1 28.74 ms (bit identical), w2 35.43 ms (bit identical), w4 51.79 ms (bit identical), w8 89.78 ms (bit identical), w12 127.37 ms (bit identical), w16 163.77 ms (bit identical)
+   spec held-out: gate PASSES; V(rows) 
