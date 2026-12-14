@@ -2036,3 +2036,22 @@ O13, the number the long-context speed phase took on main the next day.
   test pins the tokens for every host and `ln p` per host family; a seed reproduces a sampled answer on one host.
 - The README gains the served default's figures on the L4, the L40S and the Mac, each from its journal.
 
+
+## 2026-12-14. Release v0.1.6 prepared: the speculative loop for a pulled LLVQ_S; $0 so far
+
+- The Hub repository gains the draft head at its root, `mtp.safetensors` (635,801,416 bytes, the block drafter of
+  thinkingmachines/Inkling-2-Mini, apache-2.0) and `mtp-config.json`, and a root index that lists them (revision
+  a51a4a90, operator). The library pins `inkling2:mini` to it: 8,781,115,286 bytes to download, index sha256
+  96d6faad. LLVQ_XS and LLVQ_XXS keep their pins and the plain loop: the loop was measured on LLVQ_S only.
+- Before that pin, the pulled files named no drafter, so a release would have served the plain loop on every
+  pulled size, with a line in the log. The engine reads the head only from the local file a pull writes, and the
+  index of 2026-12-06 had none.
+- `FileIndex::check` now refuses an absolute or climbing path under the drafter's four keys, as under the others.
+  `ops/inkling/files_index.py --drafter head` writes the index that lists the head.
+- A copy of LLVQ_S pulled before v0.1.6 stays served on the plain loop. The new index pulls into a new directory, so
+  getting the loop means `llvq rm inkling2:mini` and 8.78 GB again.
+- The install job gains `SPEC_CHECK=1`: the loop on with the head drafter in the server's log, then six greedy
+  answers against a second server with `--speculative off`. Its prereg is stamped
+  (`preregistration-inkling-install-card-v0.1.6-2026-12-14.md`). Notes, README, site and the Hub card's text say
+  what v0.1.6 serves. Journal to fill after the tests:
+  [llvq-release-0.1.6](mesures/llvq-release-0.1.6-2026-12-14.txt).
