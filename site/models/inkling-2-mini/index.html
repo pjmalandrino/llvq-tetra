@@ -33,18 +33,19 @@
 <section class="hero small">
 <h1>Inkling 2 Mini in 8 GB</h1>
 <p class="lead">Thinking Machines' 26.4-billion-parameter mixture of experts, quantized at 2.47 bits per parameter.
-8.15 GB to download against 19.5 GB native. The weights stay compressed on the card.</p>
+8.78 GB to download against 19.5 GB native, a 0.64 GB draft head included. The weights stay compressed on the card,
+and on an NVIDIA card release 0.1.6 decodes several tokens a step with the same answers.</p>
 <div class="cmd"><code>curl -fsSL https://github.com/pjmalandrino/llvq-tetra/releases/latest/download/install.sh | sh</code><button type="button" data-copy="curl -fsSL https://github.com/pjmalandrino/llvq-tetra/releases/latest/download/install.sh | sh">Copy</button></div>
 <div class="cmd"><code>llvq run inkling2:mini</code><button type="button" data-copy="llvq run inkling2:mini">Copy</button></div>
 <p class="note">Linux with an NVIDIA card, RTX 40 series or newer, driver 550 or newer.
-Files on <a href="https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra">Hugging Face</a>.</p>
+Files on <a href="https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra-S">Hugging Face</a>.</p>
 </section>
 
 <section>
 <h2>Three sizes</h2>
 <div class="scroll"><table>
 <tr><th>command</th><th>size</th><th>download</th><th>bits per parameter</th><th>top-1 agreement</th></tr>
-<tr><td><code>llvq run inkling2:mini</code></td><td>LLVQ_S, the default</td><td>8.15 GB</td><td>2.50</td><td>88.66 %</td></tr>
+<tr><td><code>llvq run inkling2:mini</code></td><td>LLVQ_S, the default</td><td>8.78 GB</td><td>2.50</td><td>88.66 %</td></tr>
 <tr><td><code>llvq run inkling2:mini-xs</code></td><td>LLVQ_XS</td><td>7.75 GB</td><td>2.38</td><td>88.17 %</td></tr>
 <tr><td><code>llvq run inkling2:mini-xxs</code></td><td>LLVQ_XXS, the smallest</td><td>7.14 GB</td><td>2.19</td><td>86.93 %</td></tr>
 </table></div>
@@ -52,11 +53,38 @@ Files on <a href="https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra">Hu
 in a reference forward pass on WikiText-2 test, not through the runtime; it is not a task score. The three sizes take
 the same card memory once loaded and decode at the same speed: on an NVIDIA L4 each read 36 tok/s after a short prompt
 and held 7,756 MiB after the load, measured 2026-12-06, one run a size. Four larger sizes, 9 to 17 GB, are coming
-soon. The two smaller sizes need release v0.1.4 or later.</p>
+soon. The two smaller sizes need release v0.1.4 or later. Since release 0.1.6 LLVQ_S also carries the draft head of
+the speculative loop (<code>mtp.safetensors</code>, the file of
+<a href="https://huggingface.co/thinkingmachines/Inkling-2-Mini">thinkingmachines/Inkling-2-Mini</a>, Apache 2.0);
+LLVQ_XS and LLVQ_XXS do not, and keep the plain loop.</p>
 </section>
 
 <section>
-<h2>Speed and memory, LLVQ_S</h2>
+<h2>What llvq serve serves on NVIDIA, release 0.1.6</h2>
+<p>On an NVIDIA card, <code>llvq serve</code> decodes LLVQ_S through a speculative loop: drafts from the model's own
+head and from copies of the context, verified several at a pass. A greedy answer is the plain loop's answer; an
+answer above temperature 0 follows the plain sampler's distribution.</p>
+<div class="scroll"><table>
+<tr><th>tok/s, reasoning / code / chat / edit</th><th>NVIDIA L4, 24 GB</th><th>NVIDIA L40S</th></tr>
+<tr><td>greedy, temperature 0</td><td>64.31 / 56.46 / 45.85 / 85.03</td><td>150.04 / 106.38 / 99.87 / 200.08</td></tr>
+<tr><td>plain loop, same job</td><td>40.19 / 40.47 / 40.47 / 36.05</td><td>77.55 / 77.97 / 77.94 / not run</td></tr>
+<tr><td>sampled, temperature 1.0</td><td>51.67 / 48.23 / 43.71 / 60.22</td><td>100.34 / 91.79 / 82.34 / 106.02</td></tr>
+<tr><td>plain sampler, same job</td><td>38.94 / 39.08 / 39.07 / 36.45</td><td>75.88 / 76.17 / 75.94 / 71.84</td></tr>
+<tr><td>peak card memory</td><td>9.61 GiB</td><td>9.92 GiB</td></tr>
+</table></div>
+<p class="note">Measured, batch 1, two held-out prompts a kind, 200 new tokens; the edit uncapped at temperature 0
+and capped at 600 tokens at 1.0. L4: exactly what release 0.1.6 serves, 2026-12-14, midpoint of 2 rounds, every greedy
+answer equal to the plain server's. L40S: median of 3 rounds, measured before two of the release's defaults (the
+experts lead and the quad attention) at temperature 0, and before three of them at 1.0; no L40S figure exists with
+them. The two cards are not to be divided by one another. On CUDA LLVQ_S, the plain loop included, reads the
+attention in int8 (LLVQ_XS and LLVQ_XXS keep BF16), which is not bit for bit with BF16 (26 of 30 answers differ on an L40S, KL 0.000780) and is served
+under a perplexity tolerance of ±0.12 %. <code>llvq serve --speculative off --attn-q8 off --experts-lead off
+--attn-quad off</code> gives back the path of release 0.1.5. On a Mac and on a CPU the loop is not served. A copy
+of LLVQ_S pulled before 0.1.6 has no draft head: <code>llvq rm inkling2:mini</code>, then pull it again.</p>
+</section>
+
+<section>
+<h2>Speed and memory, LLVQ_S, the plain loop of release 0.1.5</h2>
 <div class="scroll"><table>
 <tr><th></th><th>NVIDIA L40S</th><th>NVIDIA L4</th></tr>
 <tr><td>decode after a 32-token prompt</td><td>72.2 tok/s</td><td>36.9 tok/s</td></tr>
@@ -65,7 +93,7 @@ soon. The two smaller sizes need release v0.1.4 or later.</p>
 <tr><td>peak card memory reading a 9,000-token prompt</td><td>12.0 GB</td><td>11.5 GB</td></tr>
 <tr><td>time to read a 9,000-token prompt</td><td>23.9 s</td><td>77.1 s</td></tr>
 </table></div>
-<p class="note">Measured on LLVQ_S, 2026-11-23 and 2026-11-24, one card, batch 1. The two cards are not to be divided by one
+<p class="note">Measured on LLVQ_S, 2026-11-23 and 2026-11-24, one card, batch 1, BF16 attention, before the speculative loop. The two cards are not to be divided by one
 another, and neither figure compares to another engine on another card.</p>
 </section>
 

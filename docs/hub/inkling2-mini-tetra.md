@@ -38,12 +38,13 @@ tags:
 experts stored as Leech-lattice codes, 48 bits for a block of 24 weights. The weights stay compressed on the card:
 one CUDA kernel decodes and multiplies them, and nothing is ever written out in full.
 
-A 2-bit quantization of Thinking Machines' Inkling 2 Mini, 8.15 GB to download and 8.4 GB of card memory once
-loaded, 2.47 bits per parameter. It decodes at 72 tokens
-per second on an L40S and 37 on an L4, and is served by one command with an OpenAI-compatible API and tool calls.
+A 2-bit quantization of Thinking Machines' Inkling 2 Mini, 2.47 bits per parameter, 8.78 GB to download with the
+0.64 GB draft head of its speculative loop. It is served by one command with an OpenAI-compatible API and tool calls.
+On an NVIDIA L4, release v0.1.6 decodes it greedy at 45.85 to 85.03 tokens per second by a speculative loop whose
+answers are the plain loop's, against 36.05 to 40.47 for the plain loop of the same job.
 
 This repository holds a range named by file size. Three sizes are available today: **LLVQ_XXS**, 7.14 GB,
-**LLVQ_XS**, 7.75 GB, and **LLVQ_S**, 8.15 GB. LLVQ_S is the default and the size we evaluated: the files at the
+**LLVQ_XS**, 7.75 GB, and **LLVQ_S**, 8.78 GB with its draft head. LLVQ_S is the default and the size we evaluated: the files at the
 root, and what every figure of this card measures unless a row says otherwise. The two smaller sizes are smaller
 downloads of the same model, a little further from the native one. Four larger sizes, **LLVQ_M** to **LLVQ_XXL**, 9 to 17 GB, are
 **coming soon**: their files are in the repository, and the engine does not run them at a usable speed yet. The
@@ -71,6 +72,11 @@ Tested on 2026-12-06 with release v0.1.5 as a stranger would get it: on an NVIDI
 toolkit and no compiler, the install command, an anonymous pull and `llvq run` answered, and the server passed its
 13 checks, tool calls included.
 
+From release v0.1.6, on an NVIDIA card, `llvq serve` decodes LLVQ_S by a speculative loop
+([below](#speculative-decoding-from-release-v016)); LLVQ_XS and LLVQ_XXS keep the plain loop. A copy of LLVQ_S
+pulled with an earlier release has no draft head and is served on the plain loop: `llvq rm inkling2:mini` and pull
+it again, 8.78 GB.
+
 `llvq run inkling2:mini` is LLVQ_S, the default. `inkling2:mini-xs` is LLVQ_XS and `inkling2:mini-xxs` is
 LLVQ_XXS, the smallest. The two smaller names need release v0.1.4 or later of the runtime; release v0.1.3 and the
 ones before it do not know them and do not read their files. The sizes above LLVQ_S are coming soon, and the runtime refuses their
@@ -87,7 +93,9 @@ an answer capped at a few dozen tokens can be all reasoning.
 
 | | bytes | bits per parameter |
 |---|---|---|
-| LLVQ_S, this repository, what `llvq pull` downloads | 8.15 GB | 2.47, *computed* |
+| LLVQ_S, this repository | 8.15 GB | 2.47, *computed* |
+| the draft head of the speculative loop, `mtp.safetensors` and its config | 0.64 GB | not a part of the model |
+| what `llvq pull inkling2:mini` downloads from release v0.1.6 | 8.78 GB | |
 | the native model, text and vision | 19.53 GB | 5.92, *computed* |
 
 The first upload of this repository was 10.0 GB: its checkpoint carried a 16-bit copy of the input and output
@@ -97,7 +105,8 @@ Bits per parameter count the whole text model, tables included.
 
 ## Memory and speed
 
-*Measured* 2026-11-23 and 2026-11-24, one card, batch 1, the fused stack.
+*Measured* 2026-11-23 and 2026-11-24, one card, batch 1, the fused stack, the plain loop of release v0.1.5 with
+the attention in 16 bits.
 
 | | NVIDIA L40S | NVIDIA L4 |
 |---|---|---|
@@ -115,6 +124,37 @@ A follow-up turn of a conversation reuses what the cache holds: 20 new tokens af
 
 The numbers of the two cards are not to be divided by one another, and neither is comparable to a figure another
 engine reports on another card.
+
+## Speculative decoding, from release v0.1.6
+
+On an NVIDIA card `llvq serve` decodes LLVQ_S several tokens a step: drafts from the model's own draft head and from
+copies of the context, verified in one pass of up to 8 rows. A greedy answer is the plain loop's answer, and an answer
+at a temperature above 0 follows the plain sampler's distribution. The draft head is `mtp.safetensors`, 635,801,416
+bytes, the block drafter of [thinkingmachines/Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini),
+licence apache-2.0, kept in 16 bits, with its shape in `mtp-config.json`. Both sit at the root of this repository
+since revision `a51a4a90`, and the index LLVQ_S pins lists them. LLVQ_XS and LLVQ_XXS do not list them: the loop was
+measured on LLVQ_S only.
+
+Decode speed in tok/s on reasoning / code / chat / an edit, batch 1, two held-out prompts a kind, 200 new tokens, the
+edit uncapped at temperature 0 and capped at 600 tokens at 1.0, *measured*:
+
+| | greedy, T 0 | plain loop, same job | sampled, T 1.0 | plain sampler, same job | peak memory |
+|---|---|---|---|---|---|
+| NVIDIA L4, 24 GB | 64.31 / 56.46 / 45.85 / 85.03 | 40.19 / 40.47 / 40.47 / 36.05 | 51.67 / 48.23 / 43.71 / 60.22 | 38.94 / 39.08 / 39.07 / 36.45 | 9.61 GiB |
+| NVIDIA L40S | 150.04 / 106.38 / 99.87 / 200.08 | 77.55 / 77.97 / 77.94 / not run | 100.34 / 91.79 / 82.34 / 106.02 | 75.88 / 76.17 / 75.94 / 71.84 | 9.92 GiB |
+
+- L4: what release v0.1.6 serves by default, 2026-12-14, midpoint of 2 rounds, every greedy answer equal to the plain
+  server's.
+- L40S: median of 3 rounds, measured before two of the release's defaults (the experts lead and the quad attention)
+  at temperature 0, and before three of them (the fused commit too) at 1.0. No L40S figure exists with them.
+- The two cards are not to be divided by one another. A seed reproduces a sampled answer on one machine.
+- On CUDA LLVQ_S, the plain loop included, reads the attention in int8 from release v0.1.6. It is not bit for bit
+  with 16 bits: against it 26 of 30 answers differ on an L40S, KL 0.000780, and it is served under a paired
+  perplexity tolerance of ±0.12 %. LLVQ_XS and LLVQ_XXS code attention matrices and keep the attention in 16 bits
+  unless `--attn-q8 on` is named. `llvq serve --speculative off --attn-q8 off --experts-lead off --attn-quad off` gives
+  back the path of release v0.1.5.
+- Not served on a Mac or on a CPU. Releases before v0.1.6 pin earlier revisions of this repository and never read
+  the head.
 
 ## Quality
 
@@ -146,7 +186,7 @@ the same next token as the native model. *Measured* 2026-12-05 on WikiText-2 tes
 |---|---|---|---|---|---|
 | LLVQ_XXS | 7.14 GB | 2.19 | 86.93 % | lattice codes; the six attention matrices coded too | available: `llvq run inkling2:mini-xxs` |
 | LLVQ_XS | 7.75 GB | 2.38 | 88.17 % | lattice codes; two attention matrices coded too | available: `llvq run inkling2:mini-xs` |
-| **LLVQ_S** | 8.15 GB | 2.50 | 88.66 % | lattice codes; attention in 16 bits | **available, the default**: `llvq run inkling2:mini` |
+| **LLVQ_S** | 8.15 GB, and 0.64 GB of draft head | 2.50 | 88.66 % | lattice codes; attention in 16 bits | **available, the default**: `llvq run inkling2:mini` |
 | LLVQ_M | 9.02 GB | 2.77 | 89.64 % | 21 as lattice codes, 2 in 4 bits, 1 native | coming soon |
 | LLVQ_L | 11.47 GB | 3.52 | 92.34 % | 13 as lattice codes, 4 in 4 bits, 7 native | coming soon |
 | LLVQ_XL | 13.66 GB | 4.19 | 94.42 % | 6 as lattice codes, 4 in 4 bits, 14 native | coming soon |

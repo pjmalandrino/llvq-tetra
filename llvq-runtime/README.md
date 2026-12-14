@@ -11,7 +11,7 @@ One command installs `llvq` with the CUDA libraries it needs, from the
 
 ```bash
 curl -fsSL https://github.com/pjmalandrino/llvq-tetra/releases/latest/download/install.sh | sh
-llvq run inkling2:mini       # LLVQ_S, 8.15 GB, the default; also inkling2:mini-xs and inkling2:mini-xxs
+llvq run inkling2:mini       # LLVQ_S, 8.78 GB with its draft head, the default; also inkling2:mini-xs and inkling2:mini-xxs
 ```
 
 `install.sh` reads the system and refuses, with the reason, what the archive cannot run on:
@@ -260,7 +260,7 @@ with `options:`. A test compares this table with that file.
 | `--spec-rows` | `wide`, `shared` | `wide` (`SpecRows::SERVED`) |
 | `--device-pick` | `on`, `off` | `on` (`DEVICE_PICK_SERVED`) |
 | `--spec-rule` | `tuned`, `steady` | `tuned` (`SpecRule::SERVED`) |
-| `--attn-q8` | `on`, `off` | `on` on CUDA under the fused stack, `off` (BF16) on every other load |
+| `--attn-q8` | `on`, `off` | `on` on CUDA under the fused stack for a file whose attention is BF16 (LLVQ_S), `off` (BF16) for a file that codes its attention (LLVQ_XS, LLVQ_XXS) and on every other load |
 | `--p1` | `none`, `five` | `none` |
 | `--attn-window` | `full`, `narrow` | `full`; hidden, `narrow` on Metal under the fused stack only |
 | `--fused-commit` | `on`, `off` | `on` (`PassLevers::SERVED`) |
@@ -332,7 +332,9 @@ stack), never ignored.
 
 - `llvq serve --attn-q8 on|off`: the attention weights in int8 g64 (`on`, the BF16 rows dropped at load, 0.604 GB
   less on the device) or in BF16 (`off`). Default on CUDA under the fused stack: int8, since the operator's go of
-  2026-12-13; every other load reads BF16. The int8 read is not bit for bit with BF16 (class B), and the figures
+  2026-12-13, for a file whose attention is the checkpoint's BF16 (LLVQ_S), the one it was measured on; a file that
+  codes attention matrices (LLVQ_XS, LLVQ_XXS) reads BF16 unless `--attn-q8 on` is named, since 0.1.6; every other
+  load reads BF16. The int8 read is not bit for bit with BF16 (class B), and the figures
   published before that date are BF16's; it is served under the tolerance of `docs/ETAT.md` §4. Its
   KL from BF16 is 0.000897 on the card ([inkling-attn-q8-cuda](../docs/mesures/inkling-attn-q8-cuda-2026-12-11.txt))
   and its perplexity reads +0.0121 % on the Mac

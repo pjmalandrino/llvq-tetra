@@ -50,6 +50,16 @@ layers, and the shared plain files; it owns no file, except LLVQ_XXL, which owns
 text-only checkpoint with the two BF16 tables, `range_files.py tables`) and lists no int4 table: its local file
 names the fused stack explicitly, which then reads the tables of the checkpoint. The root index and the indexes of
 LLVQ_XS and LLVQ_XXS list none of these files.
+
+The block drafter of the speculative loop (`llvq serve`, on CUDA by default under the fused stack) sits at the root
+too, shared by every size:
+
+    mtp.safetensors                  the drafter's weights, the file of thinkingmachines/Inkling-2-Mini (apache-2.0)
+    mtp-config.json                  its shape, ops/inkling/mtp-config-2026-12-11.json byte for byte
+
+An index lists them only with `--drafter head`, and its local file then names them (`"mtp"`, `"mtp_config"`,
+`"drafter": "head"`); without it they are skipped, and the engine serves that size on the plain loop. Release 0.1.6
+gives the drafter to the root index (LLVQ_S) only, the one size the speculative loop was measured on.
 """
 
 import argparse
@@ -75,6 +85,7 @@ RANGE = {
 PLAIN = {"config.json", "model.safetensors", "tokenizer.json", "chat_template.jinja",
          "tables/embed.q4g64.llvqraw", "tables/unembed.q4g64.llvqraw"}
 REQUIRED = PLAIN - {"chat_template.jinja"}
+DRAFTER = {"mtp": "mtp.safetensors", "mtp_config": "mtp-config.json"}
 
 
 def sha256(path):
@@ -90,7 +101,13 @@ def main():
     ap.add_argument("repo")
     ap.add_argument("--context", type=int, default=None)
     ap.add_argument("--size", default=None, help="a size kept in its own directory of the repository, e.g. LLVQ_XS")
+    ap.add_argument("--drafter", choices=["head"], default=None,
+                    help="list the block drafter's two root files and name them in the local file")
     a = ap.parse_args()
+    if a.drafter:
+        for rel in DRAFTER.values():
+            if not os.path.isfile(os.path.join(a.repo, rel)):
+                sys.exit(f"refused: --drafter {a.drafter}: missing {rel}")
     if a.size is not None and not SIZE.match(a.size):
         sys.exit(f"refused: --size {a.size!r}; a name like LLVQ_XS")
     rng = RANGE.get(a.size)
@@ -120,8 +137,10 @@ def main():
                 continue  # a size's directory: its two files are taken below, another size's are not this index's
             if rel in ("README.md", ".gitattributes") or rel.startswith(("brand/", "figures/")):
                 continue  # the card and its images, which the engine does not read
+            if rel in DRAFTER.values() and not a.drafter:
+                continue  # the drafter's files, listed only with --drafter
             mn, mi = NATIVE.match(rel), INT4.match(rel)
-            if rel not in PLAIN and rel != ATTENTION and not LAYER.match(rel) and not mn and not mi:
+            if rel not in PLAIN and rel not in DRAFTER.values() and rel != ATTENTION and not LAYER.match(rel) and not mn and not mi:
                 sys.exit(f"refused: {rel} is neither a part the engine reads nor a layer archive")
             if mn and int(mn.group(1)) not in native or mi and int(mi.group(1)) not in int4:
                 continue  # a layer form of the larger sizes that this index does not use
@@ -173,6 +192,9 @@ def main():
         local["attention"] = "attention" if a.size is None else f"{a.size}/attention"
     if a.context:
         local["context"] = a.context
+    if a.drafter:
+        local.update(DRAFTER)
+        local["drafter"] = a.drafter
     index = {"schema": 1, "family": "inkling2", "files": files, "local": local}
     out = os.path.join(a.repo, *([a.size] if a.size else []), "llvq-files.json")
     text = json.dumps(index, indent=2) + "\n"

@@ -7,6 +7,12 @@ Correctness checks decide the job's exit code. Reading checks say PASS or FAIL a
   serve_checks.py sse <t0> <raw out> <json out>               reads an SSE stream on stdin, timestamps each line
   serve_checks.py check <name> <files...>                     one line PASS or FAIL into $O/summary.txt
   serve_checks.py final                                       exit 1 when a correctness check failed
+
+The release install job (ops/jobs/inkling-install-card.sh, SPEC_CHECK=1) adds the speculative loop's checks: `req g <i>`
+builds the i-th greedy request of the prompts file named by PROMPTS (the reasoning, code and chat prompts of
+serve-prompts-perf-2026-12-13.json, think on, temperature 0, as serve_perf_client.py sends them); `check spec-on`
+and `check spec-off` read a server's log; `check identity <n>` compares the n answers of the default server (g<i>.json)
+with those of a server started with --speculative off (p<i>.json).
 """
 import json
 import os
@@ -94,6 +100,12 @@ def long_tools():
     return tools
 
 
+def greedy_prompts():
+    """The prompts of PROMPTS but the edit, in file order."""
+    d = json.load(open(os.environ["PROMPTS"]))
+    return [p for p in d["prompts"] if p["kind"] != "edit"]
+
+
 def oai_stream(body):
     body["stream"] = True
     body["stream_options"] = {"include_usage": True}
@@ -148,6 +160,10 @@ def req(name, prev=None):
         msgs.append({"role": "user", "content": LONG_FOLLOW})
         return {"model": MODEL, "messages": msgs, "tools": long_tools(), "stream": False, "keep_alive": -1,
                 "options": {"num_predict": 256}}
+    if name == "g":
+        p = greedy_prompts()[int(prev)]
+        return {"model": MODEL, "messages": [{"role": "user", "content": p["text"]}], "think": True, "stream": False,
+                "keep_alive": -1, "options": {"temperature": 0, "num_predict": p["max_new"]}}
     sys.exit(f"unknown request {name}")
 
 
@@ -322,6 +338,50 @@ def check(name, *files):
         record(name, "correctness", ok, f"state {st.get('state')!r}, backend {st.get('backend')!r}, "
                f"error {st.get('error')!r}, size_vram {m[0].get('size_vram') if m else None}, "
                f"'panicked' in the server log: {'panicked' in log}")
+    elif name == "version":
+        text = open(files[0]).read().strip() if os.path.exists(files[0]) else ""
+        record("version", "correctness", text.startswith(f"llvq version {files[1]} "), f"llvq -v: {text!r}, {files[1]} expected")
+    elif name in ("spec-on", "spec-off"):
+        log = open(files[0], errors="replace").read() if os.path.exists(files[0]) else ""
+        opts = [x for x in log.splitlines() if f"{MODEL}: options: " in x]
+        drafter = [x for x in log.splitlines() if "speculative: on for greedy answers" in x]
+        fallback = [x for x in log.splitlines() if "speculative: off" in x]
+        if name == "spec-on":
+            # The options line is the resolved form, written as if the drafter loads: the drafter's own line is the
+            # proof the loop runs, and a "speculative: off" line its absence.
+            ok = (len(opts) == 1 and " speculative on (sampled answers on)" in opts[0] and len(drafter) == 1
+                  and "on the fused path" in drafter[0] and "copy-gate+head" in drafter[0] and not fallback)
+            record("spec-on", "correctness", ok, f"options {opts[:1]}, drafter {drafter[:1]}, fallback {fallback[:1]}")
+        else:
+            ok = len(opts) == 1 and " speculative off " in opts[0] and not drafter
+            record("spec-off", "correctness", ok, f"options {opts[:1]}, drafter lines {len(drafter)}")
+    elif name == "identity":
+        n, same, rows = int(files[0]), 0, []
+        speed = {}
+        for i in range(n):
+            g, q = read(f"{O}/g{i}.json"), read(f"{O}/p{i}.json")
+            a = ((g.get("message") or {}).get("thinking", ""), (g.get("message") or {}).get("content", ""))
+            b = ((q.get("message") or {}).get("thinking", ""), (q.get("message") or {}).get("content", ""))
+            eq = "_unreadable" not in g and "_unreadable" not in q and bool(a[0] or a[1]) and a == b
+            same += eq
+            if not eq:
+                rows.append(i)
+            kind = greedy_prompts()[i]["kind"]
+            for srv, r in (("default", g), ("plain", q)):
+                c, d = speed.setdefault((kind, srv), [0, 0])
+                speed[(kind, srv)] = [c + (r.get("eval_count") or 0), d + (r.get("eval_duration") or 0)]
+        record("greedy-identity", "correctness", same == n,
+               f"{same} of {n} greedy answers (thinking and content) of the default server equal --speculative off's; "
+               f"differ: {rows}")
+        for kind in dict.fromkeys(k for k, _ in speed):
+            tps = {srv: (speed[(kind, srv)][0] / (speed[(kind, srv)][1] / 1e9) if speed[(kind, srv)][1] else None)
+                   for srv in ("default", "plain")}
+            line = (f"INFO decode {kind}, install test reading, not a benchmark: default "
+                    f"{tps['default'] and round(tps['default'], 2)} tok/s, --speculative off "
+                    f"{tps['plain'] and round(tps['plain'], 2)} tok/s (eval_count / eval_duration summed, one round)")
+            print(line)
+            with open(f"{O}/summary.txt", "a") as out:
+                out.write(line + "\n")
     elif name == "gpu":
         for f in files:
             line = f"INFO {os.path.basename(f)}: {open(f).read().strip()}" if os.path.exists(f) else f"INFO {f}: absent"

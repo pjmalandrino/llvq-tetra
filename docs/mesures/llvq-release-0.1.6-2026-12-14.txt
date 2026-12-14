@@ -1,0 +1,47 @@
+RELEASE v0.1.6 OF THE RUNTIME: LLVQ_S SERVED BY THE SPECULATIVE LOOP FROM PULLED FILES ON AN L4, AND THE CPU ARCHIVE, 2026-12-14
+
+STATUS
+  Skeleton written before the tests. Every section marked NOT RUN is empty on purpose: nothing below is a figure
+  until a job fills it.
+
+RESULT
+  NOT RUN.
+
+THE OBJECT
+  Tag `v0.1.6` on commit <the merge of the release pull request>. Five archives built by the workflow
+  `llvq archives` (run <id>); their sha256 go in `llvq-release-0.1.6-2026-12-14-brut/archives.sha256`. `llvq -v`
+  must read `llvq version 0.1.6 (<12 hex>)` on every machine.
+  Library: `inkling2:mini` pins `Pier-Jean/Inkling-2-Mini-LLVQ-Tetra` (renamed `-S`, the old name redirects) at
+  revision a51a4a901fa2c9327517c65d5bb89a1206439ab3, index sha256
+  96d6faad69478d4fdaddde1dcae1a49d53d5ac77d7b034b1e16b826b641409cc, 5,723 bytes, 8,781,115,286 bytes to download:
+  the index of 2026-12-06 with `mtp.safetensors` (635,801,416 bytes, sha256 7c3b6513...) and `mtp-config.json`
+  (762 bytes, sha256 160c9bd5...) added. LLVQ_XS and LLVQ_XXS keep their pins of v0.1.5.
+  Against v0.1.5 the runtime serves on CUDA, by default: the speculative loop (greedy and sampled) where the local
+  file names the drafter, the int8 attention (class B) where the file's attention is BF16 (LLVQ_S; LLVQ_XS and LLVQ_XXS
+  keep BF16), the fused commit, the experts lead and the quad attention.
+
+L4, LLVQ_S (job <id>), `REL=v0.1.6 RETRY=v016 SPEC_CHECK=1`
+  Prereg: proofs/preregistration-inkling-install-card-v0.1.6-2026-12-14.md (stamped, commit d75ade4a).
+  NOT RUN.
+  correctness checks: <n> of 17.
+  spec-on: <the drafter line>.
+  greedy-identity: <n> of 6.
+  Readings, install test, not a benchmark: decode by kind, default server and --speculative off: <...>.
+  Pull: <s>, store <GB>. nvidia-smi after the load <MiB>, after the 8,791-token prompt <MiB>. First token of the
+  long prompt <s>, of its repeat <s>.
+
+CPU, 8 vCPU (job <id>), `ops/jobs/llvq-cpu-install.sh`, `ARCH_DIR=llvq-archives-2026-12-14-v016 RETRY=v016`
+  Prereg: proofs/preregistration-llvq-cpu-install-2026-11-25.md, unchanged.
+  NOT RUN.
+
+APPLE SILICON
+  NOT RUN.
+
+AGAINST THE SIGNED PREDICTIONS
+  NOT RUN.
+
+WHAT THIS DOES NOT SAY
+  Nothing here is a quality score or a speed measurement. LLVQ_XS and LLVQ_XXS are not served by the loop.
+
+COST
+  NOT RUN. Estimated: L4 about 12 minutes, $0.16 (capped at $0.53); CPU about 4 minutes, under $0.01.
