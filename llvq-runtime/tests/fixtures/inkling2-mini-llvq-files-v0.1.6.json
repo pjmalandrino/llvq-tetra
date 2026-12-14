@@ -1,0 +1,196 @@
+{
+  "schema": 1,
+  "family": "inkling2",
+  "files": [
+    {
+      "path": "config.json",
+      "size": 1408,
+      "sha256": "3d271ca52a039a63a68758520c0a8279f1f861016b32e0112221486239baf5ff"
+    },
+    {
+      "path": "layers/L00.tar",
+      "size": 259656192,
+      "sha256": "ab746b22a38bd6c864ad0d642b034f142eddca59ae7424369b68707c42f2d5c0",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L01.tar",
+      "size": 259656192,
+      "sha256": "5b9862a2c6151a05ffab202b638932f45bfa1ca079f030eb9b2f737ee96bfd47",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L02.tar",
+      "size": 259656192,
+      "sha256": "1591951a9e375e0baaef37f826e484652f84d43fb5934ef2a6b345cc519cd59d",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L03.tar",
+      "size": 259656192,
+      "sha256": "41ce6c8bf0d1b2f65b6d9482800f953b686cfa487c3fbff7b4e7cff065816d13",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L04.tar",
+      "size": 259656192,
+      "sha256": "f992fe6da038c2164053d5a513e80a5f9878ac1de136eebf4171b8aadcec70a8",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L05.tar",
+      "size": 259656192,
+      "sha256": "7cd79a9e3344fc3127dfc7b216389204ddfedebfa5498654d6f12251218268d1",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L06.tar",
+      "size": 259656192,
+      "sha256": "6dcb00174670e83445c99b8168984a39319a27e4f8813608270ea017e75b659b",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L07.tar",
+      "size": 259656192,
+      "sha256": "9feef21729747bb2543febe21e14277e1717ecfa288c7c38ebb79c37d5b13bfe",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L08.tar",
+      "size": 259656192,
+      "sha256": "bd0d535db0ddf9e79781a4c68ece79560347ef7299b72575be6325e6414cb4e9",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L09.tar",
+      "size": 259656192,
+      "sha256": "66f90a1f5048d20c04c09d0ab9bc4406c8dbf094c79adcaf34eeeb78a32f0304",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L10.tar",
+      "size": 259656192,
+      "sha256": "ee314f1e2ffefc3a43358c9352dfd8d38922417eab40431fb1c436973fe4a783",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L11.tar",
+      "size": 259656192,
+      "sha256": "bbad34c51f7aa728c7d47b2f52088c3482bf1ae9c0a6118bc678096838107d74",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L12.tar",
+      "size": 259656192,
+      "sha256": "e02ec58bcf985905039c27bd70ccd226bc71b3126e4aed1a89b837329916e7f5",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L13.tar",
+      "size": 259656192,
+      "sha256": "bcdf8ca777704624bd7d9a04cde14334c69a2c82cd9cf09d1b8213da445b5d52",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L14.tar",
+      "size": 259656192,
+      "sha256": "041dd170afafcf0017b14951426326c7e0c62feb81c5c023d26a35f2166f926c",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L15.tar",
+      "size": 259656192,
+      "sha256": "ec3283e51935bb4ceb0a201789a13df419f459fd438cae93ddf63b2a780b5930",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L16.tar",
+      "size": 259656192,
+      "sha256": "1e88280659e2b61195788d8e0b8a18f5d91c31c685a65cf05e877be9718f8ea2",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L17.tar",
+      "size": 259656192,
+      "sha256": "0ea5e615b34ada4693f929035edc8938a5202e8c4ea82d4d709214f1106e17e0",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L18.tar",
+      "size": 259656192,
+      "sha256": "faa1add3d334a1cd6a060d779df909197973e58d566c8c7c6244af3132c2c924",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L19.tar",
+      "size": 259656192,
+      "sha256": "370f0f2e9447795d6cb0020a4c6173463f43a750baa6503a739345007d21b7b3",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L20.tar",
+      "size": 259656192,
+      "sha256": "2a8eb89d3772e56b2bbe991672b9e04de816b874c8cd6d6c3ff737d44f64b375",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L21.tar",
+      "size": 259656192,
+      "sha256": "665996992e987a05cc24448df4716b7e0bf664ea6277e2fdeb302571db3fc975",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L22.tar",
+      "size": 259656192,
+      "sha256": "6bcd6e2f8959e6a1e09862b5100978ae48da7ba1dd743896c218b3f31a607ea5",
+      "unpack": "layers"
+    },
+    {
+      "path": "layers/L23.tar",
+      "size": 259656192,
+      "sha256": "b132b46a33276b161226dc76e3b9611b1fa990d2165d18741c4c8970625bcf20",
+      "unpack": "layers"
+    },
+    {
+      "path": "model.safetensors",
+      "size": 1366330064,
+      "sha256": "7e74cd93f0fa3136bbea5ab4cbbf18336653146fd4f04a4fe601618e18d03bd1"
+    },
+    {
+      "path": "mtp-config.json",
+      "size": 762,
+      "sha256": "160c9bd50895e87d3d4f6b663ccbc9290e45e8ef010c3c93632be4b924449880"
+    },
+    {
+      "path": "mtp.safetensors",
+      "size": 635801416,
+      "sha256": "7c3b651317f01f73bcf4e1dceba66ef8b7e1a1eac6bc171e882e690a4b10a1d2"
+    },
+    {
+      "path": "tables/embed.q4g64.llvqraw",
+      "size": 260527174,
+      "sha256": "b7e9979f589a8a845215eeb8fecf5ed5a22e7685072b7bbdbddd45fee0bc027e"
+    },
+    {
+      "path": "tables/unembed.q4g64.llvqraw",
+      "size": 260527176,
+      "sha256": "cb26ce0c6145d35db52886b378185910b4adaf3de8024cb28e1e6f0062abcbb7"
+    },
+    {
+      "path": "tokenizer.json",
+      "size": 26178678,
+      "sha256": "7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6"
+    }
+  ],
+  "local": {
+    "config": "config.json",
+    "checkpoint": "model.safetensors",
+    "layers": "layers",
+    "tokenizer": "tokenizer.json",
+    "tables": "tables",
+    "context": 32768,
+    "mtp": "mtp.safetensors",
+    "mtp_config": "mtp-config.json",
+    "drafter": "head"
+  }
+}

@@ -8,7 +8,8 @@
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::IntoResponse;
-use llvq_runtime::library::{Configs, Entry, Kind, ModelName};
+use llvq_runtime::inkling::{speculative_for, DrafterFiles};
+use llvq_runtime::library::{Backend, Configs, Entry, Kind, ModelName};
 use llvq_runtime::store::{untar, FileIndex, IndexFile, Store};
 use sha2::Digest;
 use std::collections::HashMap;
@@ -288,10 +289,12 @@ fn an_index_or_an_archive_that_leaves_the_model_directory_is_refused() {
         assert_eq!(s.get(&n).unwrap(), None);
         let _ = std::fs::remove_dir_all(s.root());
     }
-    for part in ["checkpoint", "attention", "native", "int4"] {
-        let mut idx = index_of(&repo_files());
-        idx.local.insert(part.into(), serde_json::json!("../../etc/passwd"));
-        assert!(idx.check(&setup(&index_of(&repo_files())).2).unwrap_err().contains(part), "{part}");
+    for part in ["checkpoint", "attention", "native", "int4", "mtp", "mtp_config", "dflash2", "dflash2_config"] {
+        for bad in ["../../etc/passwd", "/abs/drafter.safetensors"] {
+            let mut idx = index_of(&repo_files());
+            idx.local.insert(part.into(), serde_json::json!(bad));
+            assert!(idx.check(&setup(&index_of(&repo_files())).2).unwrap_err().contains(part), "{part} {bad}");
+        }
     }
     // A set that codes its attention names the directory its records unpack into.
     let mut idx = index_of(&repo_files());
@@ -316,6 +319,77 @@ fn an_index_or_an_archive_that_leaves_the_model_directory_is_refused() {
     assert_eq!(untar(&mut whole.as_slice(), &to).unwrap(), 1);
     assert_eq!(std::fs::read(to.join("d/f")).unwrap(), bytes(5, 4000));
     let _ = std::fs::remove_dir_all(&to);
+}
+
+/// A set that lists the block drafter (`files_index.py --drafter head`) is pulled into a local file that names it:
+/// its two files at their digests, `drafter_files()` the head, and the speculative loop on by default on CUDA under
+/// the fused stack.
+#[test]
+fn a_set_with_the_drafter_names_it_in_the_pulled_local_file() {
+    let mut repo = repo_files();
+    repo.push(("mtp-config.json".to_string(), br#"{"mtp_config": {}}"#.to_vec(), None));
+    repo.push(("mtp.safetensors".to_string(), bytes(7, 90_000), None));
+    let mut idx = index_of(&repo);
+    for (k, v) in [("mtp", "mtp.safetensors"), ("mtp_config", "mtp-config.json"), ("drafter", "head")] {
+        idx.local.insert(k.into(), serde_json::json!(v));
+    }
+    let (endpoint, _, e) = setup_at(repo.clone(), &idx, 0);
+    let s = store("drafter");
+    let name = ModelName::parse("inkling2:mini").unwrap();
+    let m = s.pull(&name, &e, &endpoint, &mut |_| {}).unwrap();
+    let dir = s.model_dir(&e.sha256);
+    assert_eq!(std::fs::read(dir.join("mtp.safetensors")).unwrap(), bytes(7, 90_000));
+    let local = llvq_runtime::inkling::LocalModel::read(std::path::Path::new(&m.file)).unwrap();
+    assert_eq!(
+        local.drafter_files(),
+        Some(DrafterFiles::Head(dir.join("mtp.safetensors"), dir.join("mtp-config.json")))
+    );
+    assert_eq!(speculative_for(None, Backend::Cuda, true, local.drafter_files().is_some()), Ok((true, None)));
+    // The same set without the drafter: the plain loop, named in the log.
+    let plain = index_of(&repo_files());
+    let (endpoint, _, e) = setup(&plain);
+    let s2 = store("nodrafter");
+    let m = s2.pull(&name, &e, &endpoint, &mut |_| {}).unwrap();
+    let local = llvq_runtime::inkling::LocalModel::read(std::path::Path::new(&m.file)).unwrap();
+    assert_eq!(local.drafter_files(), None);
+    let (on, line) = speculative_for(None, Backend::Cuda, true, false).unwrap();
+    assert!(!on && line.is_some_and(|l| l.contains("\"mtp\"")));
+    let _ = std::fs::remove_dir_all(s.root());
+    let _ = std::fs::remove_dir_all(s2.root());
+}
+
+/// The root index of release 0.1.6 (`tests/fixtures/inkling2-mini-llvq-files-v0.1.6.json`), the file to publish
+/// at the root of the Hub repository: the index of 2026-12-06 (sha256 1e9314db, 8,145,313,108 bytes) with the
+/// drafter's two files added, its config `ops/inkling/mtp-config-2026-12-11.json` byte for byte. Pulled, its local
+/// file names the head, and the speculative loop is on by default on CUDA under the fused stack.
+#[test]
+fn the_v0_1_6_root_index_names_the_drafter() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let text = std::fs::read(root.join("tests/fixtures/inkling2-mini-llvq-files-v0.1.6.json")).unwrap();
+    let idx: FileIndex = serde_json::from_slice(&text).unwrap();
+    let e = llvq_runtime::library::find(&ModelName::parse("inkling2:mini").unwrap()).unwrap();
+    assert_eq!(idx.check(e), Ok(()));
+    let drafter = ["mtp-config.json", "mtp.safetensors"];
+    let before: u64 = idx.files.iter().filter(|f| !drafter.contains(&f.path.as_str())).map(|f| f.size).sum();
+    assert_eq!(before, 8_145_313_108, "every file of the 2026-12-06 index, unchanged");
+    let mtp = idx.files.iter().find(|f| f.path == "mtp.safetensors").unwrap();
+    assert_eq!((mtp.size, mtp.sha256.as_str()), (635_801_416, "7c3b651317f01f73bcf4e1dceba66ef8b7e1a1eac6bc171e882e690a4b10a1d2"));
+    let cfg = std::fs::read(root.join("../ops/inkling/mtp-config-2026-12-11.json")).unwrap();
+    let c = idx.files.iter().find(|f| f.path == "mtp-config.json").unwrap();
+    assert_eq!((c.size, c.sha256.clone()), (cfg.len() as u64, digest(&cfg)));
+    // The local file a pull writes from it (store.rs: `local`, then `name` and `family`).
+    let dir = std::env::temp_dir().join(format!("llvq-v016-index-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut local = idx.local.clone();
+    local.insert("name".into(), serde_json::json!("inkling2:mini"));
+    local.insert("family".into(), serde_json::json!("inkling2"));
+    let file = dir.join("inkling.json");
+    std::fs::write(&file, serde_json::to_vec_pretty(&local).unwrap()).unwrap();
+    let l = llvq_runtime::inkling::LocalModel::read(&file).unwrap();
+    assert_eq!(l.drafter_files(), Some(DrafterFiles::Head(dir.join("mtp.safetensors"), dir.join("mtp-config.json"))));
+    assert_eq!(speculative_for(None, Backend::Cuda, l.fused().unwrap(), true), Ok((true, None)));
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// Files larger than the piece `untar` copies in (1 MiB), of sizes on and

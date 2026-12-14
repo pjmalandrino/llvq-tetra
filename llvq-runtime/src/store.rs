@@ -793,7 +793,12 @@ impl FileIndex {
                 return Err(format!("local carries {k:?}, which the pull writes"));
             }
         }
-        for k in ["config", "checkpoint", "attention", "layers", "native", "int4", "tokenizer", "tables"] {
+        // The drafter's files too: the pull writes them into the local file as the others, and a path that leaves
+        // the model's directory would load a file the index never pinned.
+        for k in [
+            "config", "checkpoint", "attention", "layers", "native", "int4", "tokenizer", "tables", "mtp", "mtp_config", "dflash2",
+            "dflash2_config",
+        ] {
             match self.local.get(k) {
                 None => {}
                 Some(serde_json::Value::String(s)) if plain_relative(s) => {}
