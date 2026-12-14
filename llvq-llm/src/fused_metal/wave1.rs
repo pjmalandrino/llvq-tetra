@@ -158,55 +158,6 @@ kernel void tv_emb_q4_metal_xf(const device uint*  wq     [[buffer(0)]],
         y[y_off + row] = acc;
     }
 }
-
-// tv_emb_q4_metal_xf for 2 to 8 rows in one launch: each weight word read and dequantized once for
-// every row, each row's chain the one-row kernel's (the same lanes, the same dequantized values,
-// the same fma order, the same butterfly). The activation is read from device memory, not staged:
-// the same floats. Row j of x starts at x_off + j * d, of y at y_off + j * vocab.
-kernel void tv_emb_q4_metal_xf_rows(const device uint*  wq     [[buffer(0)]],
-                                    const device half*  scales [[buffer(1)]],
-                                    const device half*  biases [[buffer(2)]],
-                                    const device float* x      [[buffer(3)]],
-                                    device float*       y      [[buffer(4)]],
-                                    constant uint&      d      [[buffer(5)]],
-                                    constant uint&      gpr    [[buffer(6)]],
-                                    constant uint&      x_off  [[buffer(7)]],
-                                    constant uint&      y_off  [[buffer(8)]],
-                                    constant uint&      nrows  [[buffer(9)]],
-                                    constant uint&      vocab  [[buffer(10)]],
-                                    uint gid  [[thread_position_in_grid]],
-                                    uint lane [[thread_index_in_simdgroup]])
-{
-    uint row = gid >> 5;
-    uint nwords = d >> 3;
-    uint w0 = row * nwords;
-    uint s0 = row * gpr;
-    float acc[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-    for (uint wi = lane; wi < nwords; wi += 32u) {
-        uint p = wq[w0 + wi];
-        uint c = wi << 3;
-        half sb = scales[s0 + (c >> 6)];
-        half bb = biases[s0 + (c >> 6)];
-        for (uint k = 0; k < 8u; ++k) {
-            float w = e4_deq((p >> (4u * k)) & 0xfu, sb, bb);
-            #pragma unroll
-            for (uint j = 0u; j < 8u; ++j) {
-                if (j < nrows) {
-                    acc[j] = fma(w, x[x_off + j * d + c + k], acc[j]);
-                }
-            }
-        }
-    }
-    #pragma unroll
-    for (uint j = 0u; j < 8u; ++j) {
-        if (j < nrows) {
-            float a = e4_warp_sum(acc[j]);
-            if (lane == 0u) {
-                y[y_off + j * vocab + row] = a;
-            }
-        }
-    }
-}
 "#
     };
 }
@@ -496,40 +447,10 @@ impl CustomOp1 for HeadF32Op<'_> {
         if reach.iter().any(|&v| v > u32::MAX as usize) || t.vocab * LANES > u32::MAX as usize {
             candle_core::bail!("{}: an index past u32 ({reach:?})", t.name);
         }
+        let pipe = self.rt.pipeline("tv_emb_q4_metal_xf")?;
         let dev = storage.device().clone();
         let out = dev.new_buffer(rows * t.vocab, DType::F32, "llvq-metal-q4-head-f32")?;
         use candle_metal_kernels::utils::set_param;
-        // Under the wide rows switch, 2 to 8 rows in one launch that reads the table once
-        // (`tv_emb_q4_metal_xf_rows`), each row's logits the one-row launch's.
-        if rows > 1 && rows <= 8 && crate::inkling::attn_dense::wide_rows() {
-            let pipe = self.rt.pipeline("tv_emb_q4_metal_xf_rows")?;
-            let enc = dev.command_encoder()?;
-            enc.set_compute_pipeline_state(&pipe);
-            set_param(&enc, 0, (&*t.wq, 0usize));
-            set_param(&enc, 1, (&*t.scales, 0usize));
-            set_param(&enc, 2, (&*t.biases, 0usize));
-            set_param(&enc, 3, (storage.buffer(), 0usize));
-            set_param(&enc, 4, (&*out, 0usize));
-            set_param(&enc, 5, t.d as u32);
-            set_param(&enc, 6, t.gpr as u32);
-            set_param(&enc, 7, start as u32);
-            set_param(&enc, 8, 0u32);
-            set_param(&enc, 9, rows as u32);
-            set_param(&enc, 10, t.vocab as u32);
-            for b in [&*t.wq, &*t.scales, &*t.biases, storage.buffer()] {
-                enc.use_resource(b, objc2_metal::MTLResourceUsage::Read);
-            }
-            enc.use_resource(&*out, objc2_metal::MTLResourceUsage::Write);
-            enc.dispatch_threads(
-                objc2_metal::MTLSize { width: t.vocab * LANES, height: 1, depth: 1 },
-                objc2_metal::MTLSize { width: GROUP, height: 1, depth: 1 },
-            );
-            drop(enc);
-            let mut dims = layout.dims().to_vec();
-            *dims.last_mut().expect("rank >= 1") = t.vocab;
-            return Ok((MetalStorage::new(out, dev, rows * t.vocab, DType::F32), Shape::from(dims)));
-        }
-        let pipe = self.rt.pipeline("tv_emb_q4_metal_xf")?;
         for r in 0..rows {
             let enc = dev.command_encoder()?;
             enc.set_compute_pipeline_state(&pipe);

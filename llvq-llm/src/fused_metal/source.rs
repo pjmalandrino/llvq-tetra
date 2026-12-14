@@ -38,7 +38,7 @@ pub(super) fn source_of(name: &str) -> Result<&'static str> {
         "emb_q8_gather_metal" | "tv_q8_metal" => Ok(SRC_Q8),
         "emb_q4_gather_metal" | "tv_emb_q4_metal" => Ok(SRC_E4),
         "tv_tetra48_metal_lutdrf" => Ok(SRC_TETRA_ROWS_F32),
-        "tv_emb_q4_metal_xf" | "tv_emb_q4_metal_xf_rows" => Ok(SRC_E4_XF),
+        "tv_emb_q4_metal_xf" => Ok(SRC_E4_XF),
         "moe_rot_metal" | "moe_rot_perm_metal" => Ok(SRC_MOE_ROT),
         "moe_tetra_gu_metal"
         | "moe_tetra_gu_dev_metal"
