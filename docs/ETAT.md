@@ -35,13 +35,16 @@ All three sizes share one setting: layout `tetra48`, `LLVQ_EMBED=q4`, `LLVQ_ROT_
   (*measured*, [qwen-metal-servi](mesures/qwen-metal-servi-2026-11-26.txt)). The 4B's peak footprint at the long
   prompt falls from 4.98 to 3.55 GB and the 8B's and 14B's do not move. The ratios are the reading: that night's
   absolute rates came from a machine other jobs were loading. The CPU keeps the `*-e4.json` configs.
-- **Runtime release**: v0.1.5 is the Latest release. v0.1.6 is prepared on branch `release/v0.1.6-cloture`: the
+- **Runtime release**: v0.1.6 is the Latest release, published on 2026-12-14 (tag on fe02ad24, PR 68): the
   speculative loop of `main` (PR 67) for a pulled `inkling2:mini`, whose library entry pins Hub revision `a51a4a90`
   (index sha256 96d6faad, 8,781,115,286 bytes, the draft head `mtp.safetensors` and `mtp-config.json` added).
   LLVQ_XS and LLVQ_XXS keep their pins and the plain loop, and on CUDA their BF16 attention: a file that codes
   attention matrices reads int8 only when `--attn-q8 on` is named, since its int8 form was never measured
-  (`options_for_file`). Its install test on an L4 is preregistered
-  (`proofs/preregistration-inkling-install-card-v0.1.6-2026-12-14.md`, stamped) and not run.
+  (`options_for_file`). Its install test on an L4 read 16 correctness checks of 17: the server ran the loop with the
+  head drafter on pulled files, and its 6 greedy answers equal `--speculative off`'s. The check that failed wanted
+  one drafter line and the job loads the file under two names; it is fixed, and the deviation is written beside the
+  prereg. The release was made Latest on the operator's go. The CPU archive serves Inkling 2 Mini, Qwen3 4B and 8B
+  (*measured*, [llvq-release-0.1.6](mesures/llvq-release-0.1.6-2026-12-14.txt)).
 - **Without a GPU**: the runtime's CPU backend since 2026-11-07, `fused_cpu` on the expanded e4 configs, at f32. It
   reads the Tetra codes at every matvec: 8.6 tok/s in 1.86 GB on the 4B at 12 threads of an M3 Max, against 0.71
   tok/s in 10.6 GB for the dense reconstruction it replaced; perplexity -0.0021 % of the dense f32 over 12 windows
@@ -346,13 +349,6 @@ records of `o`. The groups are super-additive: all exceeds the MLP plus attentio
   max |dlogit| 8.1e-4 and 3.5e-4 against largest logits of 34.8 and 43.1, no step whose argmax differs in 2,047, the
   same tokens. Owed before serving: the paired perplexity of §4 on the CPU, about a night of this Mac
   (*estimated*), and the operator's word. Not read: the 14B, x86.
-- **Publishing the speculative server's form.** The speculative loop is on by default on CUDA by the operator's go of
-  2026-12-13. The wide rows kernels and the greedy pick on the card each passed their prereg rule in one L40S job,
-  x1.055 to x1.090 and x1.019 to x1.060 over the server before it
-  ([inkling-rows](mesures/inkling-rows-2026-12-13.txt)), and the operator's standing instruction integrates a kept
-  lever in the runtime. Speculative sampling joined them after its own rule kept it (§2). Merged into `main` on
-  2026-12-14 (PR 67); the draft head is on the Hub since revision `a51a4a90` (operator, 2026-12-14). Open: the
-  release v0.1.6, after its install test.
 - **The int8 attention default of Inkling 2 Mini on CUDA.** Open: keep the int8 attention default despite the edit
   at x0.986, or revert 4f09464d. Job 6b1e45d4 read the int8 speculative server at x0.986 [0.984, 0.987] of the BF16
   one on the edit (172.89 against 175.41 tok/s) while reasoning, code and chat gained x1.051 / x1.080 / x1.103 and the

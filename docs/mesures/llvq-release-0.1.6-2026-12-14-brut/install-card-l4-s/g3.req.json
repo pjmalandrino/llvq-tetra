@@ -1,0 +1,1 @@
+{"model": "inkling2:mini", "messages": [{"role": "user", "content": "Write a function to find the highest common ancestor (not LCA) of two nodes in a binary tree."}], "think": true, "stream": false, "keep_alive": -1, "options": {"temperature": 0, "num_predict": 200}}

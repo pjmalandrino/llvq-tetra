@@ -7,7 +7,7 @@ language:
 library_name: llvq
 pipeline_tag: text-generation
 inference: false
-thumbnail: https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra/resolve/main/brand/social-card-1200x630.png
+thumbnail: https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra-S/resolve/main/brand/social-card-1200x630.png
 tags:
   - inkling
   - inkling-2
@@ -30,9 +30,9 @@ tags:
   - tetra
 ---
 
-<img src="https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra/resolve/main/brand/social-card-1200x630.png" alt="tetra: Leech-lattice quantized LLMs" width="600">
+<img src="https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra-S/resolve/main/brand/social-card-1200x630.png" alt="tetra: Leech-lattice quantized LLMs" width="600">
 
-# Inkling 2 Mini in three sizes, 2-bit quantized from 7 GB: a 26.4B mixture of experts (LLVQ Tetra)
+# Inkling 2 Mini LLVQ_S, 2-bit quantized in 8 GB: a 26.4B mixture of experts (LLVQ Tetra)
 
 [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini), 26.4 billion parameters, with its 3,072
 experts stored as Leech-lattice codes, 48 bits for a block of 24 weights. The weights stay compressed on the card:
@@ -43,12 +43,18 @@ A 2-bit quantization of Thinking Machines' Inkling 2 Mini, 2.47 bits per paramet
 On an NVIDIA L4, release v0.1.6 decodes it greedy at 45.85 to 85.03 tokens per second by a speculative loop whose
 answers are the plain loop's, against 36.05 to 40.47 for the plain loop of the same job.
 
-This repository holds a range named by file size. Three sizes are available today: **LLVQ_XXS**, 7.14 GB,
-**LLVQ_XS**, 7.75 GB, and **LLVQ_S**, 8.78 GB with its draft head. LLVQ_S is the default and the size we evaluated: the files at the
-root, and what every figure of this card measures unless a row says otherwise. The two smaller sizes are smaller
-downloads of the same model, a little further from the native one. Four larger sizes, **LLVQ_M** to **LLVQ_XXL**, 9 to 17 GB, are
-**coming soon**: their files are in the repository, and the engine does not run them at a usable speed yet. The
-range is [listed below](#the-range-from-llvq_xxs-to-llvq_xxl).
+This repository is **LLVQ_S**, 8.78 GB with its draft head, the default and the size we evaluated: the files at the root, and what
+every figure of this card measures unless a row says otherwise. The model comes in a range named by file size, and
+two smaller downloads have their own repository:
+[LLVQ_XS](https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra-XS), 7.75 GB, and
+[LLVQ_XXS](https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra-XXS), 7.14 GB. They are the same model, a
+little further from the native one. Their files are here too, in `LLVQ_XS/` and `LLVQ_XXS/`, where the released
+runtimes read them. Four larger sizes, **LLVQ_M** to **LLVQ_XXL**, 9 to 17 GB, are **coming soon**: their files are
+in this repository, and the engine does not run them at a usable speed yet. The range is
+[listed below](#the-range-from-llvq_xxs-to-llvq_xxl).
+
+This repository was named `Pier-Jean/Inkling-2-Mini-LLVQ-Tetra` until 2026-12-07. The old name redirects here, and
+the released runtimes pull through it.
 
 The Hub's badge on this page reads 0.7B params in F32 and BF16. It counts `model.safetensors` alone, the 683 million
 parameters outside the experts, kept in 16 bits. The rest of the 26.4 billion are in `layers/` and `tables/`, formats
@@ -68,9 +74,11 @@ curl -fsSL https://github.com/pjmalandrino/llvq-tetra/releases/latest/download/i
 llvq run inkling2:mini
 ```
 
-Tested on 2026-12-06 with release v0.1.5 as a stranger would get it: on an NVIDIA L4, in a machine with no CUDA
-toolkit and no compiler, the install command, an anonymous pull and `llvq run` answered, and the server passed its
-13 checks, tool calls included.
+Tested on 2026-12-14 with release v0.1.6 as a stranger would get it: on an NVIDIA L4, in a machine with no CUDA
+toolkit and no compiler, the install command, an anonymous pull of 8.78 GB and `llvq run` answered. The server ran
+the speculative loop with the draft head, and its 6 greedy answers equal those of `--speculative off`. Load, chat,
+streaming, tool calls and a prompt of 8,791 tokens passed. One check failed by its own fault: it wanted one
+"speculative: on" line, and the test loads the model under two names, so the log holds two, both on.
 
 From release v0.1.6, on an NVIDIA card, `llvq serve` decodes LLVQ_S by a speculative loop
 ([below](#speculative-decoding-from-release-v016)); LLVQ_XS and LLVQ_XXS keep the plain loop. A copy of LLVQ_S
@@ -177,15 +185,15 @@ and -0.042 % [-0.127, +0.044] for the pieces, on texts up to 4,096 tokens. No te
 ## The range, from LLVQ_XXS to LLVQ_XXL
 
 The sizes of this model, named by file size: three available today and four coming soon, all in this
-repository. Top-1 agreement is how often a size picks
+repository. LLVQ_XS and LLVQ_XXS also have a repository of their own, linked in the table. Top-1 agreement is how often a size picks
 the same next token as the native model. *Measured* 2026-12-05 on WikiText-2 test, 8 windows of 2,048 tokens,
 16,376 positions, in the reference forward pass described in the next section. The sizes are the downloads,
 *measured*.
 
 | size | file | bits per parameter | top-1 agreement | the 24 layers of experts | state |
 |---|---|---|---|---|---|
-| LLVQ_XXS | 7.14 GB | 2.19 | 86.93 % | lattice codes; the six attention matrices coded too | available: `llvq run inkling2:mini-xxs` |
-| LLVQ_XS | 7.75 GB | 2.38 | 88.17 % | lattice codes; two attention matrices coded too | available: `llvq run inkling2:mini-xs` |
+| [LLVQ_XXS](https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra-XXS) | 7.14 GB | 2.19 | 86.93 % | lattice codes; the six attention matrices coded too | available: `llvq run inkling2:mini-xxs` |
+| [LLVQ_XS](https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra-XS) | 7.75 GB | 2.38 | 88.17 % | lattice codes; two attention matrices coded too | available: `llvq run inkling2:mini-xs` |
 | **LLVQ_S** | 8.15 GB, and 0.64 GB of draft head | 2.50 | 88.66 % | lattice codes; attention in 16 bits | **available, the default**: `llvq run inkling2:mini` |
 | LLVQ_M | 9.02 GB | 2.77 | 89.64 % | 21 as lattice codes, 2 in 4 bits, 1 native | coming soon |
 | LLVQ_L | 11.47 GB | 3.52 | 92.34 % | 13 as lattice codes, 4 in 4 bits, 7 native | coming soon |
@@ -228,7 +236,7 @@ How to read it:
 
 ## The 2-bit sizes, against other 2-bit files
 
-<img src="https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra/resolve/main/figures/inkling2-mini-2bit-sizes.png" alt="Top-1 agreement with the native model against file size, for the 2-bit files of Inkling 2 Mini: LLVQ Tetra and unsloth's GGUF files" width="720">
+<img src="https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra-S/resolve/main/figures/inkling2-mini-2bit-sizes.png" alt="Top-1 agreement with the native model against file size, for the 2-bit files of Inkling 2 Mini: LLVQ Tetra and unsloth's GGUF files" width="720">
 
 How often a file picks the same next token as the native model, against its size, for every file under 2.9 bits
 per parameter: our sizes and the files of

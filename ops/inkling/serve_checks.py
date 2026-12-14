@@ -343,18 +343,30 @@ def check(name, *files):
         record("version", "correctness", text.startswith(f"llvq version {files[1]} "), f"llvq -v: {text!r}, {files[1]} expected")
     elif name in ("spec-on", "spec-off"):
         log = open(files[0], errors="replace").read() if os.path.exists(files[0]) else ""
-        opts = [x for x in log.splitlines() if f"{MODEL}: options: " in x]
-        drafter = [x for x in log.splitlines() if "speculative: on for greedy answers" in x]
-        fallback = [x for x in log.splitlines() if "speculative: off" in x]
+        lines = log.splitlines()
+        # One server can load the same file under several names (`llvq run` loads the name it pulled, then a request
+        # names the library's): every load must say the same thing, so the check reads one options line and, with
+        # the loop on, one drafter line per load. The release v0.1.6 job loaded two names and failed a check that
+        # wanted exactly one line (proofs/preregistration-inkling-install-card-v0.1.6-2026-12-14-ECARTS.md).
+        loads = [x.split("llvq: loading ", 1)[1].split(" (", 1)[0] for x in lines
+                 if x.startswith("llvq: loading ") and " (inkling2, " in x]
+        opts = [x for x in lines if any(x.startswith(f"llvq: {m}: options: ") for m in set(loads))]
+        drafter = [x for x in lines if "speculative: on for greedy answers" in x]
+        fallback = [x for x in lines if "speculative: off" in x]
+        each = all(sum(x.startswith(f"llvq: {m}: options: ") for x in opts) == loads.count(m) for m in set(loads))
         if name == "spec-on":
             # The options line is the resolved form, written as if the drafter loads: the drafter's own line is the
             # proof the loop runs, and a "speculative: off" line its absence.
-            ok = (len(opts) == 1 and " speculative on (sampled answers on)" in opts[0] and len(drafter) == 1
-                  and "on the fused path" in drafter[0] and "copy-gate+head" in drafter[0] and not fallback)
-            record("spec-on", "correctness", ok, f"options {opts[:1]}, drafter {drafter[:1]}, fallback {fallback[:1]}")
+            each_drafter = all(sum(x.startswith(f"llvq: {m}: speculative: on for greedy answers") for x in drafter)
+                               == loads.count(m) for m in set(loads))
+            ok = (MODEL in loads and each and each_drafter and len(drafter) == len(loads)
+                  and all(" speculative on (sampled answers on)" in x for x in opts)
+                  and all("on the fused path" in x and "copy-gate+head" in x for x in drafter) and not fallback)
+            record("spec-on", "correctness", ok, f"loads {loads}, options {opts}, drafter {drafter}, "
+                   f"fallback {fallback[:1]}")
         else:
-            ok = len(opts) == 1 and " speculative off " in opts[0] and not drafter
-            record("spec-off", "correctness", ok, f"options {opts[:1]}, drafter lines {len(drafter)}")
+            ok = MODEL in loads and each and all(" speculative off " in x for x in opts) and not drafter
+            record("spec-off", "correctness", ok, f"loads {loads}, options {opts}, drafter lines {len(drafter)}")
     elif name == "identity":
         n, same, rows = int(files[0]), 0, []
         speed = {}

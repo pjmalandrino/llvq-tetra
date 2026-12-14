@@ -1,0 +1,5 @@
+[2mThinking...
+The user just said "Hello". This is a simple greeting. I should respond warmly and perhaps offer assistance. No need for complex reasoning. Keep it friendly and open.
+...done thinking.[0m
+
+Hello! How can I help you today?
