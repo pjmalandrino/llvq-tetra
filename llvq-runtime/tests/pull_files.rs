@@ -358,8 +358,8 @@ fn a_set_with_the_drafter_names_it_in_the_pulled_local_file() {
     let _ = std::fs::remove_dir_all(s2.root());
 }
 
-/// The root index of release 0.1.6 (`tests/fixtures/inkling2-mini-llvq-files-v0.1.6.json`), the file to publish
-/// at the root of the Hub repository: the index of 2026-12-06 (sha256 1e9314db, 8,145,313,108 bytes) with the
+/// The root index of release 0.1.6 (`tests/fixtures/inkling2-mini-llvq-files-v0.1.6.json`), published at the root
+/// of the Hub repository at revision a51a4a90 and pinned by the library: the index of 2026-12-06 (sha256 1e9314db, 8,145,313,108 bytes) with the
 /// drafter's two files added, its config `ops/inkling/mtp-config-2026-12-11.json` byte for byte. Pulled, its local
 /// file names the head, and the speculative loop is on by default on CUDA under the fused stack.
 #[test]
@@ -369,6 +369,10 @@ fn the_v0_1_6_root_index_names_the_drafter() {
     let idx: FileIndex = serde_json::from_slice(&text).unwrap();
     let e = llvq_runtime::library::find(&ModelName::parse("inkling2:mini").unwrap()).unwrap();
     assert_eq!(idx.check(e), Ok(()));
+    // The library pins this very file: the index `llvq pull inkling2:mini` fetches since 0.1.6.
+    assert_eq!((e.size, e.sha256.clone()), (text.len() as u64, digest(&text)), "the pin is the fixture");
+    assert_eq!(e.revision, "a51a4a901fa2c9327517c65d5bb89a1206439ab3");
+    assert_eq!(e.download_size, Some(idx.files.iter().map(|f| f.size).sum::<u64>()));
     let drafter = ["mtp-config.json", "mtp.safetensors"];
     let before: u64 = idx.files.iter().filter(|f| !drafter.contains(&f.path.as_str())).map(|f| f.size).sum();
     assert_eq!(before, 8_145_313_108, "every file of the 2026-12-06 index, unchanged");
