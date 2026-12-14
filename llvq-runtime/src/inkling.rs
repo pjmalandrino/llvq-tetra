@@ -530,15 +530,24 @@ impl TurnLm for InklingLm {
 /// The server's log line of one greedy answer of the copy-only loop: what a measurement reads for its copies.
 #[cfg_attr(llvq_cuda, allow(dead_code))]
 fn copy_line(g: &llvq_llm::decode::GenOut) -> String {
+    // The mean seconds of the one-row steps and of the rows passes, read from the pass log; the rest of `decode_s` is
+    // the loop's host work between passes.
+    let mean = |rows1: bool| {
+        let v: Vec<f64> = g.pass_log.iter().filter(|p| (p.0 == 1) == rows1).map(|p| p.2).collect();
+        (v.len(), if v.is_empty() { 0.0 } else { 1e3 * v.iter().sum::<f64>() / v.len() as f64 })
+    };
+    let ((ns, ms), (nr, mr)) = (mean(true), mean(false));
+    let in_passes: f64 = g.pass_log.iter().map(|p| p.2).sum();
     format!(
-        "copy-only: {} tokens in {} passes, {} copied passes, copies {} of {}, gate opens {}, {:.3} s",
+        "copy-only: {} tokens in {} passes, {} copied passes, copies {} of {}, gate opens {}, {:.3} s; {ns} steps of {ms:.2} ms, {nr} rows passes of {mr:.2} ms, {:.3} s between passes",
         g.tokens.len(),
         g.passes,
         g.copy_passes,
         g.copy_accepted,
         g.copy_drafted,
         g.gate_opens,
-        g.decode_s
+        g.decode_s,
+        g.decode_s - in_passes
     )
 }
 
