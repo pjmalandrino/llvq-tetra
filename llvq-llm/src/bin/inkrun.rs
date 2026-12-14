@@ -350,6 +350,10 @@ struct Args {
     /// The pass levers shared with `llvq serve` (`--fused-commit`, `--fold-packs`): every rows pass of `--spec` and `--rows-ab`
     /// runs under them, every arm alike. All off by default.
     pass: llvq_llm::inkling::PassLevers,
+    /// `--experts-lead on|off`, shared with `llvq serve`: each routed expert decoded once for the slots naming it
+    /// (`Levers::experts_lead`), in the one-row step and in the wide rows passes. CUDA under `--moe four` only; off by
+    /// default.
+    experts_lead: bool,
     /// The options shared with `llvq serve`, resolved, in one line.
     options_line: String,
     /// `--spec-draft head,copy-follow,...`: the draft sources of the auto arms; the sources other than `head`, each
@@ -386,7 +390,7 @@ fn usage() -> ! {
          [--glue candle|fused] [--attn candle|fused|fused+scores] [--routing device|host] [--moe-act fused|candle] [--moe four|one] [--moe-rows chunk|batch] [--moe-down sg|serial] [--attn-bias host|device] [--attn-window full|narrow] [--attn-q8 off|on] [--q8-ab R [--q8-kl FILE [--q8-kl-from N] [--q8-kl-n N]]] [--prefill-phases on] [--events on|off] [--kernel-times on|off] [--routing-steps-out <file>] [--score-from N | --score-prompt on] \
          [--nll-out <file>] [--save-at N --state-file <file>] [--p1 LIST] [--p1-ab R [--p1-arms A,B,...]] \
          [--rows-ab R [--contexts 500,4000] [--rows 1,2,3,4,8] [--rows-kinds f,u,w,s,o] [--reps 3]] \
-         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0[,0[,1]]]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on] [--draft-levers old,prep,fused] [--draft-path old|prep|fused] [--draft-prealloc on] [--device-pick on] [--fused-commit on] [--fold-packs on] [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head,copy-gate,copy-gate+head] [--drafter head|dflash2|head,dflash2 --dflash2 <dir>] [--spec-tokenizer <tokenizer.json>]]"
+         [--spec R --spec-prompts <file> --mtp <mtp.safetensors> --mtp-config <file> [--spec-k 3,5,7,auto] [--spec-auto 5,0.8,0[,0,8,0[,0[,1]]]] [--spec-trace 7] [--spec-max-new 200] [--spec-per-kind 1] [--spec-dtype bf16|f16|f32] [--spec-moe slot,union,wide,shared|both] [--rows-levers on] [--draft-levers old,prep,fused] [--draft-path old|prep|fused] [--draft-prealloc on] [--device-pick on] [--fused-commit on] [--fold-packs on] [--experts-lead on] [--spec-draft head,copy,copy+head,copy-follow,copy-follow+head,copy-gate,copy-gate+head] [--drafter head|dflash2|head,dflash2 --dflash2 <dir>] [--spec-tokenizer <tokenizer.json>]]"
     );
     std::process::exit(2)
 }
@@ -422,7 +426,7 @@ fn parse() -> Result<Args> {
     // The three flags inkrun shares with `llvq serve`, parsed by the server's parsers and resolved at the bench's door
     // (`inkling::options`): every default stated there, none here.
     use llvq_llm::inkling::options::{Asked, Door, InkOptions};
-    let ink = InkOptions::of_bench(&Asked { attn_window: take("attn-window"), attn_q8: take("attn-q8"), device_pick: take("device-pick"), fused_commit: take("fused-commit"), fold_packs: take("fold-packs"), ..Asked::default() })
+    let ink = InkOptions::of_bench(&Asked { attn_window: take("attn-window"), attn_q8: take("attn-q8"), device_pick: take("device-pick"), fused_commit: take("fused-commit"), fold_packs: take("fold-packs"), experts_lead: take("experts-lead"), ..Asked::default() })
         .map_err(anyhow::Error::msg)?;
     let ink = ink.resolve(Door::Bench, build, true).map_err(anyhow::Error::msg)?;
     let (spec_k, spec_auto) = {
@@ -612,6 +616,7 @@ fn parse() -> Result<Args> {
         },
         device_pick: ink.spec.device_pick,
         pass: ink.spec.pass,
+        experts_lead: ink.experts_lead,
         options_line: ink.bench_line(),
         spec_draft: match take("spec-draft") {
             None => vec![],
@@ -756,6 +761,9 @@ fn parse() -> Result<Args> {
     }
     if args.pass != llvq_llm::inkling::PassLevers::OFF && args.spec.is_none() && args.rows_ab.is_none() {
         bail!("--fused-commit, --fold-packs: levers of the rows passes of --spec and --rows-ab, so one of them");
+    }
+    if args.experts_lead && (args.device != "cuda" || !args.moe_four) {
+        bail!("--experts-lead on: the lead kernels serve the four launches on CUDA, so --device cuda and --moe four");
     }
     if args.draft_prealloc && args.spec.is_none() {
         bail!("--draft-prealloc: the drafter's context of the drafted arms of --spec, so --spec");
@@ -1986,7 +1994,7 @@ fn spec(model: &Inkling, args: &Args, dev: &Device, rounds: usize, provenance: V
         "ks": args.spec_k, "auto": args.spec_auto.and_then(|a| a.calibration().map(|c| json!({"kmax": a.kmax, "stop_p": c.stop_p, "plain_run": c.plain_run, "kmin": c.kmin, "prior": c.prior, "count_draft": c.count_draft, "ledger": c.ledger, "steady_plain": c.steady_plain}))), "trace_k": args.spec_trace, "moe": args.spec_moe, "rows_levers": args.rows_levers, "arms": arms.iter().map(|&a| arm_name(a)).collect::<Vec<_>>(), "dtype": format!("{dtype:?}"), "stop": stop,
         "prompts": ps.iter().map(|(k, i, ids)| json!({"kind": k, "id": i, "len": ids.len()})).collect::<Vec<_>>(),
         "gate_identical": mismatches.is_empty(), "mismatches": mismatches, "summary": summary,
-        "draft_levers": args.draft_levers.iter().map(|l| l.name()).collect::<Vec<_>>(), "draft_path": args.draft_path.name(), "draft_prealloc": args.draft_prealloc, "device_pick": args.device_pick, "fused_commit": args.pass.fused_commit, "fold_packs": args.pass.fold_packs, "draft_fused_unit_sha256": fused_unit,
+        "draft_levers": args.draft_levers.iter().map(|l| l.name()).collect::<Vec<_>>(), "draft_path": args.draft_path.name(), "draft_prealloc": args.draft_prealloc, "device_pick": args.device_pick, "fused_commit": args.pass.fused_commit, "fold_packs": args.pass.fold_packs, "experts_lead": args.experts_lead, "draft_fused_unit_sha256": fused_unit,
         "spec_draft": args.spec_draft.iter().map(|d| d.name()).collect::<Vec<_>>(),
         "drafters": drafters,
         "draft_identical": if args.draft_levers.is_empty() { Value::Null } else { json!(draft_mismatches.is_empty()) },
@@ -2193,6 +2201,8 @@ fn main() -> Result<()> {
     model.set_moe_act(args.moe_act);
     model.set_moe_four_launches(args.moe_four);
     model.set_moe_batch_rows(args.moe_rows_batch);
+    // Every forward call of every mode, the one-row steps and the rows passes alike (`Levers::experts_lead`).
+    model.set_experts_lead(args.experts_lead);
     model.set_phase1(args.p1)?;
     llvq_llm::inkling::layers::set_window_scores(args.attn_window_narrow);
     #[cfg(any(llvq_cuda, all(target_os = "macos", feature = "metal")))]
@@ -2205,7 +2215,7 @@ fn main() -> Result<()> {
         "moe_down": match args.moe_down_sg { None => "default", Some(true) => "sg", Some(false) => "serial" }, "moe_rows": if args.moe_rows_batch { "batch" } else { "chunk" }, "attn_bias": if args.attn_bias_device { "device" } else { "host" }, "attn_window": if args.attn_window_narrow { "narrow" } else { "full" }, "attn_q8": attn_q8, "glue": model.glue().name(),
         "head": if args.head_table.is_some() { "int4" } else { "bf16" }, "head_table": args.head_table,
         "bf16_head_on_device": model.has_bf16_head(), "attn": model.attn().name(),
-        "routing_on_device": model.routing_on_device(), "visit": "base", "p1": llvq_llm::inkling::p1::name(args.p1), "moe": if args.moe_four { "four" } else { "one" }, "events": if args.events_off { "off" } else { "on" }, "moe_act": if args.moe_act { "fused" } else { "candle" },
+        "routing_on_device": model.routing_on_device(), "experts_lead": args.experts_lead, "visit": "base", "p1": llvq_llm::inkling::p1::name(args.p1), "moe": if args.moe_four { "four" } else { "one" }, "events": if args.events_off { "off" } else { "on" }, "moe_act": if args.moe_act { "fused" } else { "candle" },
         "attention_matrix_bytes": {"f32": model.attention_matrix_bytes().0, "bf16": model.attention_matrix_bytes().1},
         "attention_q8_bytes_per_token": model.attention_q8_bytes_per_token()});
     if let Some(rounds) = args.p1_ab {

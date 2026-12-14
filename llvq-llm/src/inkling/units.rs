@@ -41,6 +41,12 @@ pub const PICK_CU: &str = include_str!("../../kernels/ink_pick.cu");
 #[cfg(any(test, llvq_cuda))]
 pub const COMMIT_CU: &str = include_str!("../../kernels/ink_commit.cu");
 
+/// The lead kernels of the routed experts (lever `Levers::experts_lead`, `docs/plan-noyau-experts-2026-12-14.md`):
+/// the card appends the file after the rows unit's parts (`fused_cuda::moe_rows`), whose text holds a tile define that
+/// depends on the card, so the pin is the file's.
+#[cfg(any(test, llvq_cuda))]
+pub const MOE_LEAD_CU: &str = include_str!("../../kernels/moe_lead.cu");
+
 /// The glue unit, with the phase 1 kernels after it when `p1` (`Glue::new`, `Glue::p1_kernels`).
 #[cfg(any(test, llvq_cuda))]
 pub fn glue(p1: bool) -> String {
@@ -82,7 +88,7 @@ pub fn attn(u: AttnUnit) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{attn, glue, AttnUnit, COMMIT_CU, DRAFT_CU, PICK_CU};
+    use super::{attn, glue, AttnUnit, COMMIT_CU, DRAFT_CU, MOE_LEAD_CU, PICK_CU};
 
     /// No kernel text holds a carriage return: a checkout that wrote CRLF (Windows with `core.autocrlf=true`) would
     /// compile, and hash, other bytes than Linux and macOS. Checks the units embedded here, then every file of the two
@@ -98,6 +104,7 @@ mod tests {
             ("draft", DRAFT_CU.to_string()),
             ("pick", PICK_CU.to_string()),
             ("commit", COMMIT_CU.to_string()),
+            ("moe lead", MOE_LEAD_CU.to_string()),
         ];
         for (name, text) in units {
             assert!(!text.contains('\r'), "{name} unit holds a carriage return: {fix}");
@@ -136,6 +143,9 @@ mod tests {
             // Lead C of 2026-12-13: a unit of its own, off by default (`Levers::pass.fused_commit`).
             ("commit", COMMIT_CU.to_string(), "088b4fa4"),
             ("attn rows fold", attn(AttnUnit::RowsFold), "d90b85ba"),
+            // The experts' lead kernels of 2026-12-14: the file, appended after the rows unit's parts, off by default
+            // (`Levers::experts_lead`).
+            ("moe lead", MOE_LEAD_CU.to_string(), "38ceca89"),
         ];
         for (name, text, want) in units {
             let got = llvq_artifact::sha256::sha256_hex(text.as_bytes());

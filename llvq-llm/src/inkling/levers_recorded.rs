@@ -85,7 +85,7 @@ const UNITS_SERVED_SPEC_PICK: [(&str, &str); 6] = [
     ("pick", "eb09c1d8"),
 ];
 
-pub(crate) const RECORDED: [Recorded; 10] = [
+pub(crate) const RECORDED: [Recorded; 12] = [
     Recorded { config: "base plain", kernels: &ONE_ROW_BASE, units: &[("attn", "52fcac0a"), ("glue", "83b2073f")] },
     Recorded {
         config: "base auto",
@@ -270,11 +270,59 @@ pub(crate) const RECORDED: [Recorded; 10] = [
             ("attn rows fold", "d90b85ba"),
         ],
     },
+    // The routed experts decoded once for the slots naming them (`Levers::experts_lead`,
+    // `docs/plan-noyau-experts-2026-12-14.md`), recorded on 2026-12-14 from the selection functions before the lever
+    // is served: the plain step of the served load, then the served speculative form. One site is added (the one-row
+    // experts), the rows experts change, and the lead unit is added under rows; every other site and unit as in the
+    // served forms above.
+    Recorded {
+        config: "q8 plain, experts lead",
+        kernels: &[
+            ONE_ROW_SERVED[0],
+            ONE_ROW_SERVED[1],
+            ONE_ROW_SERVED[2],
+            ONE_ROW_SERVED[3],
+            ONE_ROW_SERVED[4],
+            ("moe experts", "moe_slots_wide moe_union_combine"),
+            ONE_ROW_SERVED[5],
+        ],
+        units: &[("attn", "52fcac0a"), ("attn q8", "bd8772a9"), ("glue", "83b2073f")],
+    },
+    Recorded {
+        config: "served spec wide, device pick, experts lead",
+        kernels: &[
+            ONE_ROW_SERVED[0],
+            ONE_ROW_SERVED[1],
+            ONE_ROW_SERVED[2],
+            ONE_ROW_SERVED[3],
+            ONE_ROW_SERVED[4],
+            ("moe experts", "moe_slots_wide moe_union_combine"),
+            ONE_ROW_SERVED[5],
+            ("pick", "pk_first_max"),
+            ("rows attn", "ad_pack_rows ad_products_rows_q8w ad_out_rows_q8w"),
+            ("rows glue router", "glue_router_rows_w"),
+            ("rows head", "tv_emb_q4_xf_rows"),
+            ("rows moe", "moe_rot_rows moe_lead_wide moe_union_combine"),
+            ("rows moe down rotation", "moe_rot"),
+        ],
+        units: &[
+            ("attn", "52fcac0a"),
+            ("attn q8", "bd8772a9"),
+            ("attn rows", "cc33d1d4"),
+            ("draft", "b1702bfa"),
+            ("glue", "83b2073f"),
+            ("pick", "eb09c1d8"),
+            ("moe lead", LEAD_UNIT),
+        ],
+    },
 ];
+
+/// The prefix of the lead kernels' file (`units::MOE_LEAD_CU`), as `units_are_pinned` holds it.
+const LEAD_UNIT: &str = "38ceca89";
 
 #[cfg(test)]
 mod tests {
-    use super::super::units::{attn, glue, AttnUnit, COMMIT_CU, DRAFT_CU, PICK_CU};
+    use super::super::units::{attn, glue, AttnUnit, COMMIT_CU, DRAFT_CU, MOE_LEAD_CU, PICK_CU};
     use super::RECORDED;
 
     /// Each recorded unit prefix is the one its text hashes to at this commit, and every list is sorted with no
@@ -296,6 +344,7 @@ mod tests {
                     "pick" => PICK_CU.to_string(),
                     "commit" => COMMIT_CU.to_string(),
                     "attn rows fold" => attn(AttnUnit::RowsFold),
+                    "moe lead" => MOE_LEAD_CU.to_string(),
                     other => panic!("{}: unit {other:?} unknown", r.config),
                 };
                 let got = llvq_artifact::sha256::sha256_hex(text.as_bytes());

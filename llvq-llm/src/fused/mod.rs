@@ -98,6 +98,10 @@ pub enum MoeRowsPath {
     Wide,
     /// Each union expert read and decoded once for every slot naming it (`moe_shared_wide`).
     Shared,
+    /// The wide grid with each expert decoded once for the slots naming it, the first slot leading, found by a
+    /// ballot in the kernel (`moe_lead_wide2`, `moe_lead_wide4`, lever `--experts-lead`); a pass of one row stays
+    /// on `moe_slots_wide`.
+    Lead,
 }
 
 impl MoeRowsPath {
@@ -108,6 +112,7 @@ impl MoeRowsPath {
             MoeRowsPath::Union => "moe_rot_rows moe_union_build moe_union_gu moe_union_down moe_union_combine",
             MoeRowsPath::Wide => "moe_rot_rows moe_slots_wide moe_union_combine",
             MoeRowsPath::Shared => "moe_rot_rows moe_union_build moe_shared_wide moe_union_combine",
+            MoeRowsPath::Lead => "moe_rot_rows moe_lead_wide moe_union_combine",
         }
     }
 }

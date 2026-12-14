@@ -134,6 +134,12 @@ enum Cmd {
         /// same tokens. Default off.
         #[arg(long = "fold-packs", value_name = "on|off")]
         fold_packs: Option<String>,
+        /// Inkling 2 on CUDA: each routed expert decoded once for the slots
+        /// naming it (on), in the one-row step and in the wide rows passes,
+        /// or today's kernels (off). The same values, the same tokens.
+        /// Default off.
+        #[arg(long = "experts-lead", value_name = "on|off")]
+        experts_lead: Option<String>,
     },
     /// Download a model of the library, check its size and sha256, register it.
     Pull {
@@ -668,11 +674,24 @@ fn main() -> anyhow::Result<()> {
             spec_rule,
             fused_commit,
             fold_packs,
+            experts_lead,
         }) => serve(
             &local,
             prefix_cache.as_deref(),
             prefix_cache_max.as_deref(),
-            llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs },
+            llvq_runtime::inkling::Asked {
+                attn_window,
+                speculative,
+                speculative_sampling,
+                attn_q8,
+                p1,
+                spec_rows,
+                device_pick,
+                spec_rule,
+                fused_commit,
+                fold_packs,
+                experts_lead,
+            },
         ),
         Some(Cmd::Pull { model, from }) => pull(&client, &model, from),
         Some(Cmd::Run { model, prompt, think, verbose, temperature, keepalive }) => {
@@ -748,6 +767,7 @@ mod ink_options_tests {
             spec_rule: get("spec-rule"),
             fused_commit: get("fused-commit"),
             fold_packs: get("fold-packs"),
+            experts_lead: get("experts-lead"),
         }
     }
 
@@ -758,12 +778,37 @@ mod ink_options_tests {
     fn the_three_doors_resolve_the_same_defaults() {
         use clap::Parser;
         use llvq_llm::inkling::options::{defaults, Door};
-        let Some(Cmd::Serve { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs, .. }) =
+        let Some(Cmd::Serve {
+            attn_window,
+            speculative,
+            speculative_sampling,
+            attn_q8,
+            p1,
+            spec_rows,
+            device_pick,
+            spec_rule,
+            fused_commit,
+            fold_packs,
+            experts_lead,
+            ..
+        }) =
             Cli::try_parse_from(["llvq", "serve"]).unwrap().cmd
         else {
             panic!("llvq serve parses as Serve")
         };
-        let asked = llvq_runtime::inkling::Asked { attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs };
+        let asked = llvq_runtime::inkling::Asked {
+            attn_window,
+            speculative,
+            speculative_sampling,
+            attn_q8,
+            p1,
+            spec_rows,
+            device_pick,
+            spec_rule,
+            fused_commit,
+            fold_packs,
+            experts_lead,
+        };
         for (b, fused) in [(Backend::Cuda, true), (Backend::Cuda, false), (Backend::Metal, true), (Backend::Metal, false), (Backend::Cpu, false)] {
             let serve = ink_settings(&asked, b).unwrap();
             assert_eq!(serve, llvq_runtime::inkling::InkOptions::default(), "clap gives no default of its own");
@@ -771,7 +816,11 @@ mod ink_options_tests {
             let (r, m) = (serve.resolve(Door::Serve, b.build(), fused).unwrap(), measured.resolve(Door::Serve, b.build(), fused).unwrap());
             assert_eq!(r, m, "{b:?} {fused}");
             let d = defaults(Door::Serve, b.build(), fused);
-            assert_eq!((r.window, r.attn_q8, r.p1, r.speculative, r.sampling, r.spec), (d.window, d.attn_q8, d.p1, d.speculative, d.sampling, d.spec), "{b:?} {fused}");
+            assert_eq!(
+                (r.window, r.attn_q8, r.p1, r.speculative, r.sampling, r.spec, r.experts_lead),
+                (d.window, d.attn_q8, d.p1, d.speculative, d.sampling, d.spec, d.experts_lead),
+                "{b:?} {fused}"
+            );
         }
     }
 
@@ -797,6 +846,7 @@ mod ink_options_tests {
             ("attn-window", "half"),
             ("fused-commit", "yes"),
             ("fold-packs", "yes"),
+            ("experts-lead", "yes"),
         ] {
             let e = refused(&[(k, v)], Backend::Cuda);
             assert!(e.contains(&format!("--{k}")) && e.contains(v), "{k} {v}: {e}");
@@ -811,6 +861,7 @@ mod ink_options_tests {
             ("spec-rule", "tuned"),
             ("fused-commit", "on"),
             ("fold-packs", "on"),
+            ("experts-lead", "on"),
         ] {
             for b in [Backend::Metal, Backend::Cpu] {
                 let e = refused(&[(k, v)], b);

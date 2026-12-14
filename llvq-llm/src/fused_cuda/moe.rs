@@ -26,7 +26,7 @@ const MOE_TETRA_CU_EMBED: &str = include_str!("../../kernels/moe_tetra.cu");
 // reads the layer's and the kernels' private fields.
 #[path = "moe_rows.rs"]
 mod rows;
-pub use rows::{MoeRowsKernels, MOE_ROWS_MAX_SLOTS};
+pub use rows::{MoeLeadKernels, MoeRowsKernels, MOE_ROWS_MAX_SLOTS};
 
 /// Routed experts a call can name.
 pub const MOE_MAX_SELECTED: usize = 32;

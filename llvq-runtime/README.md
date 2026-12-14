@@ -264,6 +264,7 @@ with `options:`. A test compares this table with that file.
 | `--attn-window` | `full`, `narrow` | `full`; hidden, `narrow` on Metal under the fused stack only |
 | `--fused-commit` | `on`, `off` | `off` (`PassLevers::OFF`) |
 | `--fold-packs` | `on`, `off` | `off` (`PassLevers::OFF`) |
+| `--experts-lead` | `on`, `off` | `off` (`EXPERTS_LEAD_SERVED`) |
 
 Three options choose how the speculative loop runs, on CUDA only, and are refused by name with `--speculative off`,
 on another build, or on a load that falls back to the plain loop (no drafter, the `candle` stack). Each keeps the tokens of one step a token; they change time only. Their defaults are
@@ -280,7 +281,7 @@ on another build, or on a load that falls back to the plain loop (no drafter, th
   x1.012 of `TUNED` served, so it is not the default. A sampled answer under `STEADY` takes the same pricing only:
   whether a plain step is priced reads the pass's position, never a drawn token, so it cannot bias the distribution.
 
-Two more options choose how Inkling 2 computes on CUDA, under the fused stack. Each works with and without
+Three more options choose how Inkling 2 computes on CUDA, under the fused stack. Each works with and without
 `--speculative on`, and each is refused by name on a load that cannot run it (a Metal or CPU build, the `candle`
 stack), never ignored.
 
@@ -295,8 +296,14 @@ stack), never ignored.
 - `llvq serve --p1 none|five`: the five phase 1 levers of the decode step (`gate1`, `msghoist`, `top8`, `bf16w`,
   `rotreg`), the set `inkrun --p1 five` measured. Each is meant to keep every bit, and `five` wrote the logits of
   `none` byte for byte on the card. Default: `none`.
+- `llvq serve --experts-lead on|off`: each routed expert decoded once for the slots naming it: the one-row step's
+  experts on the wide kernels, a wide verify pass of two to eight rows on the lead kernels
+  (`llvq-llm/kernels/moe_lead.cu`). The same bits, proved on the host against today's kernels
+  (`llvq-cuda/tests/ink_rows_matches_served.rs`, command `L`); not yet timed on a card, so the default is `off`
+  (`EXPERTS_LEAD_SERVED`). Refused beside `--spec-rows shared`, which reads each expert once already. The prefix
+  cache's key does not name it: the state it writes is the same.
 
-The prefix cache's key names both: a state saved under one attention form or one set of levers is never loaded under
+The prefix cache's key names the first two: a state saved under one attention form or one set of levers is never loaded under
 another.
 
 opencode, with the configuration shape its version 1.18.20 reads (`opencode.json`):

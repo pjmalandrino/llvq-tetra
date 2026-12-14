@@ -16,10 +16,16 @@ use crate::fused::{load_planes_sources, FusedLayout, MoeRowsPath};
 use super::{MoeKernels, MoeLayer, FusedRuntime, MOE_TETRA_CU_EMBED, THREADS};
 
 const MOE_ROWS_CU_EMBED: &str = include_str!("../../kernels/moe_rows_step.cu");
+/// The lead kernels (lever `--experts-lead`, `docs/plan-noyau-experts-2026-12-14.md`), appended after the rows unit's
+/// parts in a unit of their own; `inkling::units` pins the file.
+const MOE_LEAD_CU_EMBED: &str = include_str!("../../kernels/moe_lead.cu");
 
 /// Slots a rows call can name: eight rows of eight experts.
 pub const MOE_ROWS_MAX_SLOTS: usize = 64;
 const _: () = assert!(MOE_ROWS_MAX_SLOTS == crate::fused::ROWS_MAX * 8, "eight experts a row");
+
+/// Slots the lead kernels take: their mask of the slots naming an expert is two ballots.
+const LEAD_MAX_SLOTS: usize = 64;
 
 /// Words of a union table: the size, then an entry a slot (`UNION_W` of the kernels).
 const UNION_W: usize = 2 + 8;
@@ -37,16 +43,17 @@ pub struct MoeRowsKernels {
     f_shared: CudaFunction,
 }
 
+/// The functions of `moe_lead.cu`, compiled for one runtime: `moe_lead_wide2` and `moe_lead_wide4`.
+pub struct MoeLeadKernels {
+    cuda: llvq_cuda::gpu::Cuda,
+    f_lead2: CudaFunction,
+    f_lead4: CudaFunction,
+}
+
 impl FusedRuntime {
-    /// Compile `moe_rows_step.cu` after the parts of the served MoE unit, the
-    /// served file rewritten into device functions.
-    pub fn moe_rows_kernels(&self) -> candle_core::Result<&MoeRowsKernels> {
-        if let Some(k) = self.moe_rows.get() {
-            return Ok(k);
-        }
-        if self.tetra_tabs.is_none() {
-            candle_core::bail!("moe_rows_kernels needs a runtime built for tetra48");
-        }
+    /// The parts of the rows unit, in order: the defines, the base, the Tetra parts, the served MoE file rewritten
+    /// into device functions, `moe_rows_step.cu`; then `extra`. The source and its count of parts.
+    fn moe_rows_source(&self, extra: &[&str]) -> candle_core::Result<(llvq_cuda::gpu::KernelSource, usize)> {
         let base = llvq_cuda::load_sources_many(&["llvq_slot.cuh", "matvec.cu", "llvq_rot.cuh", "rotate.cu"])
             .map_err(candle_core::Error::msg)?;
         let (planes, _) = load_planes_sources(FusedLayout::Tetra48).map_err(candle_core::Error::msg)?;
@@ -61,9 +68,22 @@ impl FusedRuntime {
             .chain(base.parts.iter().map(String::as_str))
             .chain(planes.iter().map(String::as_str))
             .chain([bodies.as_str(), MOE_ROWS_CU_EMBED])
+            .chain(extra.iter().copied())
             .collect();
-        let src = llvq_cuda::gpu::KernelSource::new(&parts);
-        println!("NVRTC moe rows unit: {} bytes, sha256 {} ({} parts)", src.text.len(), src.sha256, parts.len());
+        Ok((llvq_cuda::gpu::KernelSource::new(&parts), parts.len()))
+    }
+
+    /// Compile `moe_rows_step.cu` after the parts of the served MoE unit, the
+    /// served file rewritten into device functions.
+    pub fn moe_rows_kernels(&self) -> candle_core::Result<&MoeRowsKernels> {
+        if let Some(k) = self.moe_rows.get() {
+            return Ok(k);
+        }
+        if self.tetra_tabs.is_none() {
+            candle_core::bail!("moe_rows_kernels needs a runtime built for tetra48");
+        }
+        let (src, nparts) = self.moe_rows_source(&[])?;
+        println!("NVRTC moe rows unit: {} bytes, sha256 {} ({} parts)", src.text.len(), src.sha256, nparts);
         let cuda = llvq_cuda::gpu::Cuda::on_stream(self.device.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
         let rot_bytes = self.rotations.keys().map(|k| llvq_cuda::shared::rot_bytes(k.0)).max().unwrap_or(0);
         let f_rot = cuda.func_dynamic_shared("moe_rot_rows", rot_bytes as u32).map_err(candle_core::Error::msg)?;
@@ -74,6 +94,46 @@ impl FusedRuntime {
         let (f_wide, f_shared) = (f("moe_slots_wide")?, f("moe_shared_wide")?);
         let k = MoeRowsKernels { cuda, f_rot, f_down, f_ubuild, f_ugu, f_udown, f_ucombine, f_wide, f_shared };
         Ok(self.moe_rows.get_or_init(|| k))
+    }
+
+    /// Compile `moe_lead.cu` after the parts of the rows unit, in a unit of its own (lever `--experts-lead`). Its
+    /// load line names each function's registers and local bytes, which the lead kernels' occupancy rests on.
+    pub fn moe_lead_kernels(&self) -> candle_core::Result<&MoeLeadKernels> {
+        if let Some(k) = self.moe_lead.get() {
+            return Ok(k);
+        }
+        if self.tetra_tabs.is_none() {
+            candle_core::bail!("moe_lead_kernels needs a runtime built for tetra48");
+        }
+        let (src, nparts) = self.moe_rows_source(&[MOE_LEAD_CU_EMBED])?;
+        println!("NVRTC moe lead unit: {} bytes, sha256 {} ({} parts)", src.text.len(), src.sha256, nparts);
+        let cuda = llvq_cuda::gpu::Cuda::on_stream(self.device.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
+        let f = |n: &str| cuda.func(n).map_err(candle_core::Error::msg);
+        let (f_lead2, f_lead4) = (f("moe_lead_wide2")?, f("moe_lead_wide4")?);
+        for n in ["moe_slots_wide", "moe_lead_wide2", "moe_lead_wide4"] {
+            match cuda.report(n) {
+                Ok(r) => println!("NVRTC moe lead unit: {n} {} registers, {} local bytes", r.num_regs, r.local_bytes),
+                Err(e) => println!("NVRTC moe lead unit: {n} no report ({e})"),
+            }
+        }
+        let k = MoeLeadKernels { cuda, f_lead2, f_lead4 };
+        Ok(self.moe_lead.get_or_init(|| k))
+    }
+
+    /// The plain form of `--experts-lead`: gate and up (`down` false) or down then each slot's weighted sum in
+    /// ascending order (`down` true) of one row's routed experts through the wide kernels (`moe_slots_wide`,
+    /// `moe_union_combine`), where the served step runs `moe_tetra_gu` and `moe_tetra_down`. `x` is the rotated
+    /// input `[k, d_in]` f32, `sel` the row's `[ids k | weights k]`. The same values, bit for bit (host replay
+    /// `llvq-cuda/tests/ink_rows_matches_served.rs`, command `L`).
+    pub fn moe_plain_wide(&self, layer: &MoeLayer, x: &Tensor, sel: &Tensor, down: bool) -> candle_core::Result<Tensor> {
+        let served = self.moe_kernels()?;
+        let rk = self.moe_rows_kernels()?;
+        let op = |step: RowsStep| MoeRowsOp { rt: self, served, rk, layer, step, down_p1: false };
+        let y = x.apply_op2_no_bwd(sel, &op(RowsStep::Wide { down }))?;
+        if !down {
+            return Ok(y);
+        }
+        y.apply_op2_no_bwd(sel, &op(RowsStep::Combine { rows: 1, k: sel.elem_count() / 2 }))
     }
 
     /// The routed experts of `x` f32 `[T, hidden]`, `sel` the u32 routing of
@@ -126,7 +186,19 @@ impl FusedRuntime {
             let yd = ar.apply_op2_no_bwd(&tab, &op(RowsStep::Shared { down: true, nsel }))?;
             return yd.apply_op2_no_bwd(&per_row, &op(RowsStep::Combine { rows: t, k }));
         }
-        if path == MoeRowsPath::Wide {
+        if path == MoeRowsPath::Lead && t > 1 && nsel <= LEAD_MAX_SLOTS {
+            // The wide grid, each expert decoded once for the slots naming it,
+            // G of them at a time: 2 at two rows, 4 above. A wider pass, or a
+            // pass of one row, takes the wide kernels.
+            let g = if t == 2 { 2 } else { 4 };
+            self.moe_lead_kernels()?;
+            let gu = xr.apply_op2_no_bwd(&flat, &op(RowsStep::Lead { down: false, g }))?;
+            let a = act(served, &gu)?;
+            let ar = a.apply_op2_no_bwd(&flat, &op(RowsStep::RotDown))?;
+            let yd = ar.apply_op2_no_bwd(&flat, &op(RowsStep::Lead { down: true, g }))?;
+            return yd.apply_op2_no_bwd(&per_row, &op(RowsStep::Combine { rows: t, k }));
+        }
+        if path == MoeRowsPath::Wide || path == MoeRowsPath::Lead {
             // Every slot in one launch a matrix kind, two output rows a warp;
             // down a slot, then each row's slots added in ascending order.
             let gu = xr.apply_op2_no_bwd(&flat, &op(RowsStep::Wide { down: false }))?;
@@ -155,6 +227,8 @@ enum RowsStep {
     Shared { down: bool, nsel: usize },
     Combine { rows: usize, k: usize },
     Wide { down: bool },
+    /// `moe_lead_wide2` (`g` 2) or `moe_lead_wide4` (`g` 4) on the flat routing: gate and up, or down.
+    Lead { down: bool, g: u32 },
 }
 
 struct MoeRowsOp<'a> {
@@ -287,7 +361,7 @@ impl candle_core::CustomOp2 for MoeRowsOp<'_> {
             RowsStep::UnionBuild | RowsStep::UnionGu { .. } | RowsStep::UnionDown { .. } | RowsStep::Combine { .. } | RowsStep::Shared { .. } => {
                 unreachable!("taken by union_step")
             }
-            RowsStep::Wide { down } => {
+            RowsStep::Wide { down } | RowsStep::Lead { down, .. } => {
                 let nsel = words / 2;
                 let (d_in, d_out, (stride, nblocks, tail_w)) =
                     if down { (l.inter, l.hidden, l.down) } else { (l.hidden, l.inter, l.gu) };
@@ -302,19 +376,39 @@ impl candle_core::CustomOp2 for MoeRowsOp<'_> {
                 let mut out = alloc(n_out)?;
                 let cfg = LaunchConfig { grid_dim: ((n_out as u32).div_ceil(16), 1, 1), block_dim: (THREADS, 1, 1), shared_mem_bytes: 0 };
                 let (d_out32, nsel32) = (d_out as u32, nsel as u32);
-                let mut b = self.rk.cuda.stream().launch_builder(&self.rk.f_wide);
+                let (stream_k, func, name) = match self.step {
+                    RowsStep::Lead { g, .. } => {
+                        if nsel > LEAD_MAX_SLOTS {
+                            candle_core::bail!("moe rows lead: {nsel} slots, the mask takes {LEAD_MAX_SLOTS}");
+                        }
+                        let lk = self.rt.moe_lead_kernels()?;
+                        let (f, name) = match (g, down) {
+                            (2, false) => (&lk.f_lead2, "moe_lead_wide2_gu"),
+                            (2, true) => (&lk.f_lead2, "moe_lead_wide2_down"),
+                            (4, false) => (&lk.f_lead4, "moe_lead_wide4_gu"),
+                            (4, true) => (&lk.f_lead4, "moe_lead_wide4_down"),
+                            _ => candle_core::bail!("moe rows lead: G {g}, which wants 2 or 4"),
+                        };
+                        (&lk.cuda, f, name)
+                    }
+                    _ => (&self.rk.cuda, &self.rk.f_wide, if down { "moe_slots_wide_down" } else { "moe_slots_wide_gu" }),
+                };
+                let mut b = stream_k.stream().launch_builder(func);
                 b.arg(&l.ptr).arg(&sel).arg(&stride).arg(&tabs.rows).arg(&tabs.prefixes).arg(&tabs.branches).arg(&tabs.suffixes)
                     .arg(&tabs.invnorm).arg(x).arg(&mut out).arg(&nblocks).arg(&tail_w).arg(&d_out32).arg(&nsel32).arg(&mat0).arg(&nmat);
-                let name = if down { "moe_slots_wide_down" } else { "moe_slots_wide_gu" };
                 let probe = crate::kernel_profile::probe_begin(|| stream.synchronize().is_ok());
                 crate::kernel_profile::count_launch();
-                // SAFETY (open): the sixteen arguments of `moe_slots_wide`;
+                // SAFETY (open): the sixteen arguments of `moe_slots_wide`,
+                // which `moe_lead_wide2` and `moe_lead_wide4` share;
                 // `x` holds `nsel` rows of `d_in` f32 at 0 (checked), `sel`
                 // `2 nsel` words, `out` `nmat nsel d_out`: warp w writes words
                 // 2w and 2w + 1 below that count and the warps past it return
                 // (`THREADS` = 256, 8 warps a block, so `n_out / 16` blocks
-                // rounded up cover every pair).
-                unsafe { b.launch(cfg) }.map_err(launch_err("moe_slots_wide"))?;
+                // rounded up cover every pair). The lead kernels read the
+                // first `nsel` ids, `nsel <= MOE_ROWS_MAX_SLOTS` = 64 (checked),
+                // the mask's two halves; each slot is written by the warp of
+                // the lowest slot naming its expert (host replay, command `L`).
+                unsafe { b.launch(cfg) }.map_err(launch_err(name))?;
                 crate::kernel_profile::probe_end(probe, name, || stream.synchronize().is_ok());
                 let shape = if down { Shape::from((nsel, d_out)) } else { Shape::from((2, nsel, d_out)) };
                 Ok((CudaStorage::wrap_cuda_slice(out, self.rt.device.clone()), shape))
