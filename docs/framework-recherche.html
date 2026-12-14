@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Framework de recherche</title>
-<meta name="claude:search" content="Analyse d'un cadre de méthode de recherche expérimentale : schéma de l'existant, comparaison avec l'état de l'art (inférence forte, préenregistrement, analyse en aveugle, recherche sous évaluateur), forces et faiblesses chiffrées, puis schéma d'un cadre cible agnostique avec ses améliorations. Page en français, diagrammes en SVG.">
+<meta name="claude:search" content="Version relue. Analyse d'un cadre de méthode de recherche expérimentale : schéma de l'existant, comparaison avec l'état de l'art (inférence forte, préenregistrement, analyse en aveugle, recherche sous évaluateur), forces et faiblesses chiffrées, puis schéma d'un cadre cible agnostique avec ses améliorations. Page en français, diagrammes en SVG.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -48,25 +48,25 @@ a{color:inherit}
 <body>
 
 <section class="band"><div class="wrap">
-<h1>Notre méthode protège bien la mesure, mais elle ne produit pas encore d'idées</h1>
-<p class="lead">Le cadre LLVQ (<code>docs/METHODE.md</code>, <code>docs/MODES.md</code>, <code>docs/CERVEAU.md</code>) est solide en aval de l'hypothèse : préenregistrement horodaté, bruit mesuré, verdicts chiffrés, mémoire des croyances avec statut. Il est faible en amont et en sortie : cinq phases de recherche, zéro fiche d'idée, et le travail d'ingénierie qui a suivi s'est fait hors cadre. La cible garde le socle, ajoute ce que la littérature fait mieux, et sépare un noyau agnostique des règles propres au domaine.</p>
+<h1>Le socle de mesure tient ; le cadre de recherche n'a pas encore été vraiment éprouvé</h1>
+<p class="lead">Il faut séparer deux choses. METHODE.md, construit depuis juillet, protège bien la mesure : préenregistrement horodaté, bruit mesuré, verdicts chiffrés, croyances avec statut. Sous ces règles, et avant tout « mode », le labo a produit Tetra, 4E et la chain prefill. MODES.md, adopté le 2026-11-12, a servi quatre jours. Ses cinq phases ont fermé sur des limites et aucune fiche d'idée. Avec n = 5, une définition d'idée très stricte et des phases fermées tôt par l'opérateur, ce résultat ne permet pas de conclure. Le fait le plus net est ailleurs : depuis le 15 nov., aucune phase n'a été ouverte, et la recherche comme l'ingénierie se sont faites hors des deux modes.</p>
 <div class="kpis">
-<div class="kpi hot"><b>5 → 0</b><span>phases MODE RECHERCHE (12 au 15 nov.) → fiches d'idée</span></div>
-<div class="kpi"><b>~290</b><span>préenregistrements dans <code>proofs/</code>, 296 horodatages <code>.ots</code></span></div>
-<div class="kpi"><b>143</b><span>fichiers d'écarts à côté des preregs</span></div>
-<div class="kpi"><b>25</b><span>croyances abandonnées, chacune avec sa mesure</span></div>
-<div class="kpi"><b>81</b><span>affirmations dans CERVEAU : 18 établies, 51 étayées, 4 réfutées</span></div>
+<div class="kpi hot"><b>5 → 0</b><span>phases MODE RECHERCHE (12 au 15 nov.) → fiches d'idée ; non concluant</span></div>
+<div class="kpi"><b>25,16 $</b><span>pour ces cinq phases : 1,93 + 13,49 + 5,77 + 2,48 + 1,49</span></div>
+<div class="kpi"><b>294</b><span>preregs dans <code>proofs/</code> (dont 4 brouillons), 296 horodatages <code>.ots</code></span></div>
+<div class="kpi"><b>127</b><span>fichiers d'écarts <code>-ECARTS.md</code></span></div>
+<div class="kpi"><b>25</b><span>croyances abandonnées, sur mesure ou calcul</span></div>
 </div>
-<p class="tag">Chiffres comptés dans le dépôt le 2026-12-14 (<em>mesuré</em> par comptage de fichiers et lecture de CERVEAU.md, HISTORIQUE.md, jobs.csv).</p>
-<nav class="nav"><a href="#existant">Existant</a><a href="#ecart">Écart à l'état de l'art</a><a href="#bilan">Forces et faiblesses</a><a href="#cible">Cible</a><a href="#ameliorations">Améliorations</a><a href="#sources">Sources</a></nav>
+<p class="tag">Compté dans le dépôt le 2026-12-14 (<em>mesuré</em> par comptage de fichiers ; CERVEAU.md lignes 1095 à 1344, HISTORIQUE.md lignes 926 à 1200). CERVEAU compte 81 affirmations : 18 établies, 2 prouvées, 51 étayées, 6 conjectures, 4 réfutées. Version 2, après une relecture adversariale par un agent indépendant (voir la dernière section).</p>
+<nav class="nav"><a href="#existant">Existant</a><a href="#ecart">Écart à l'état de l'art</a><a href="#bilan">Forces et faiblesses</a><a href="#cible">Cible</a><a href="#ameliorations">Améliorations</a><a href="#relecture">Relecture</a><a href="#sources">Sources</a></nav>
 </div></section>
 
 <section class="band alt" id="existant"><div class="wrap">
-<h2>L'existant : un entonnoir dont la sortie « idée » n'a jamais été atteinte</h2>
-<p>L'opérateur signe un mandat, la phase suit les étapes R0 à R6 sur l'une de deux routes, et ne peut sortir que par trois portes. Seule la porte « idée » ouvre le mode développement. Les garde-fous de METHODE.md encadrent tout le reste.</p>
+<h2>L'existant : un socle solide, deux modes peu exercés, et un contournement</h2>
+<p>Dans MODES.md, l'opérateur signe un mandat, la phase suit les étapes R0 à R6 sur l'une de deux routes, puis sort par l'une de trois portes : une idée, une limite écrite (plafond ou hypothèse morte), ou « rien sur quoi s'appuyer ». Seule une fiche d'idée ouvre le mode développement. METHODE.md, plus ancien, encadre tout le reste.</p>
 <figure>
 <div class="dia">
-<svg viewBox="0 0 1000 560" role="img" aria-label="Schéma du cadre actuel : mandat, étapes R0 à R6 sur deux routes, trois issues, mode développement jamais ouvert, travail d'ingénierie hors cadre.">
+<svg viewBox="0 0 1000 600" role="img" aria-label="Schéma du cadre actuel : mandat, étapes R0 à R2, deux routes, trois portes dont seule la limite écrite a été atteinte, mode développement jamais ouvert, travaux de recherche et d'ingénierie faits hors des modes, socle METHODE depuis juillet.">
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker>
 <marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#ff2e7e"/></marker></defs>
 <g fill="none" stroke="currentColor" stroke-width="1.4">
@@ -76,27 +76,31 @@ a{color:inherit}
 <rect x="510" y="30" width="130" height="56" rx="8"/>
 <rect x="510" y="120" width="210" height="46" rx="8"/>
 <rect x="510" y="180" width="210" height="46" rx="8"/>
-<rect x="760" y="140" width="130" height="56" rx="8"/>
-<rect x="760" y="230" width="130" height="56" rx="8"/>
-<rect x="760" y="320" width="130" height="56" rx="8"/>
 <rect x="580" y="320" width="150" height="56" rx="8"/>
-<rect x="510" y="400" width="200" height="56" rx="8"/>
-<rect x="20" y="140" width="420" height="236" rx="8" stroke-dasharray="2 4"/>
-<rect x="20" y="490" width="960" height="50" rx="8"/>
+<rect x="20" y="140" width="440" height="270" rx="8" stroke-dasharray="2 4"/>
+<rect x="20" y="450" width="960" height="40" rx="8"/>
+<rect x="20" y="510" width="960" height="70" rx="8"/>
 </g>
+<g fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 4">
+<rect x="760" y="120" width="140" height="56" rx="8"/>
+<rect x="760" y="330" width="140" height="56" rx="8"/>
+<rect x="740" y="395" width="180" height="50" rx="8"/>
+</g>
+<rect x="760" y="220" width="140" height="66" rx="8" fill="none" stroke="#ff2e7e" stroke-width="2"/>
 <g fill="none" stroke="currentColor" stroke-width="1.4">
 <line x1="170" y1="58" x2="198" y2="58" marker-end="url(#a)"/>
 <line x1="340" y1="58" x2="353" y2="58" marker-end="url(#a)"/>
 <line x1="490" y1="58" x2="508" y2="58" marker-end="url(#a)"/>
 <line x1="575" y1="86" x2="575" y2="118" marker-end="url(#a)"/>
-<line x1="720" y1="143" x2="758" y2="160" marker-end="url(#a)"/>
+<line x1="720" y1="150" x2="758" y2="232" marker-end="url(#a)"/>
 <line x1="720" y1="203" x2="758" y2="250" marker-end="url(#a)"/>
-<line x1="720" y1="210" x2="758" y2="340" marker-end="url(#a)"/>
+<path d="M460 330 C 500 330 530 330 578 340" marker-end="url(#a)"/>
 </g>
-<path d="M890 168 C 960 168 960 420 712 428" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#a)"/>
-<path d="M760 270 C 700 280 680 300 680 318" fill="none" stroke="#ff2e7e" stroke-width="2" marker-end="url(#ap)"/>
-<path d="M760 348 C 740 348 740 348 732 348" fill="none" stroke="#ff2e7e" stroke-width="2" marker-end="url(#ap)"/>
-<path d="M440 330 C 480 330 520 300 600 318" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#a)"/>
+<g fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 4">
+<line x1="720" y1="140" x2="758" y2="145" marker-end="url(#a)"/>
+<line x1="720" y1="215" x2="758" y2="350" marker-end="url(#a)"/>
+</g>
+<path d="M760 270 C 730 280 700 300 680 318" fill="none" stroke="#ff2e7e" stroke-width="2" marker-end="url(#ap)"/>
 <g font-size="13" fill="currentColor">
 <text x="95" y="54" text-anchor="middle" font-weight="600">Mandat opérateur</text>
 <text x="95" y="72" text-anchor="middle">axe, anomalie, budget</text>
@@ -107,233 +111,236 @@ a{color:inherit}
 <text x="575" y="54" text-anchor="middle" font-weight="600">R2 Vérificateur</text>
 <text x="575" y="72" text-anchor="middle">choix de route</text>
 <text x="615" y="141" text-anchor="middle" font-weight="600">Route recherche</text>
-<text x="615" y="157" text-anchor="middle">R3 espace, R4 boucle</text>
+<text x="615" y="157" text-anchor="middle">O11, O13</text>
 <text x="615" y="201" text-anchor="middle" font-weight="600">Route explication</text>
-<text x="615" y="217" text-anchor="middle">≥3 hypothèses rivales</text>
-<text x="825" y="164" text-anchor="middle" font-weight="600">Idée</text>
-<text x="825" y="182" text-anchor="middle">R5, R6, fiche</text>
-<text x="825" y="254" text-anchor="middle" font-weight="600">Plafond</text>
-<text x="825" y="272" text-anchor="middle">O11</text>
-<text x="825" y="344" text-anchor="middle" font-weight="600">Hypothèse morte</text>
-<text x="825" y="362" text-anchor="middle">O12 à O15</text>
+<text x="615" y="217" text-anchor="middle">O12, O14, O15</text>
+<text x="830" y="144" text-anchor="middle" font-weight="600">Idée + fiche</text>
+<text x="830" y="162" text-anchor="middle">jamais atteinte</text>
+<text x="830" y="244" text-anchor="middle" font-weight="600">Limite écrite</text>
+<text x="830" y="262" text-anchor="middle">plafond : O11</text>
+<text x="830" y="278" text-anchor="middle">morte : O12 à O15</text>
+<text x="830" y="354" text-anchor="middle" font-weight="600">Rien sur quoi</text>
+<text x="830" y="372" text-anchor="middle">s'appuyer</text>
 <text x="655" y="344" text-anchor="middle" font-weight="600">CERVEAU.md</text>
 <text x="655" y="362" text-anchor="middle">croyances + statut</text>
-<text x="610" y="424" text-anchor="middle" font-weight="600">MODE DEVELOPPEMENT</text>
-<text x="610" y="442" text-anchor="middle">D0 à D6, jamais ouvert</text>
-<text x="230" y="166" text-anchor="middle" font-weight="600">Hors cadre</text>
-<text x="40" y="196">nuit du 11 nov. : idéation par estimation, rien</text>
-<text x="40" y="222">15 nov. : « étape de développement »</text>
-<text x="40" y="240">sans fiche d'idée (3 gains déjà mesurés)</text>
-<text x="40" y="266">fin nov. à déc. : runtime, Inkling, CI,</text>
-<text x="40" y="284">releases v0.1.4, v0.1.5 (pas de mode)</text>
-<text x="40" y="326">→ ces travaux nourrissent CERVEAU</text>
-<text x="40" y="344">sans mandat ni fiche</text>
-<text x="500" y="508" text-anchor="middle" font-weight="600">Socle METHODE.md : prereg horodaté, critères chiffrés avec « sinon », bruit mesuré, intervalles appariés,</text>
-<text x="500" y="526" text-anchor="middle">mesuré / calculé / estimé, sorties brutes conservées, tests mutés, go explicite et coût annoncé, délégation</text>
-<text x="925" y="300" fill="#ff2e7e" font-weight="600">0 fiche</text>
+<text x="830" y="415" text-anchor="middle" font-weight="600">MODE DEVELOPPEMENT</text>
+<text x="830" y="433" text-anchor="middle">jamais ouvert (pas de fiche)</text>
+<text x="240" y="166" text-anchor="middle" font-weight="600">Hors des modes</text>
+<text x="38" y="194">11 nov., avant MODES : idéation jugée par</text>
+<text x="38" y="211">estimation, toutes sous leur barre</text>
+<text x="38" y="240">15 nov. : 3 gains déjà mesurés rendus</text>
+<text x="38" y="257">servables, sans fiche (« development step »)</text>
+<text x="38" y="286" fill="#ff2e7e">25-26 nov. : recherche sans phase (Olala),</text>
+<text x="38" y="303" fill="#ff2e7e">coupe Tetra « No prereg », lead fermé</text>
+<text x="38" y="332">fin nov. à déc. : runtime, Inkling, CI,</text>
+<text x="38" y="349">releases v0.1.4 et v0.1.5</text>
+<text x="38" y="394">tout cela écrit dans CERVEAU sans mandat</text>
+<text x="500" y="475" text-anchor="middle">MODES.md, adopté le 2026-11-12 : utilisé du 12 au 15 nov., plus aucune phase ouverte depuis</text>
+<text x="500" y="536" text-anchor="middle" font-weight="600">Socle METHODE.md, construit depuis juillet, règle par incident : prereg horodaté, critères chiffrés avec « sinon »,</text>
+<text x="500" y="556" text-anchor="middle">bruit mesuré, intervalles appariés, mesuré / calculé / estimé, brut conservé, tests mutés, go et coût annoncé, relecteur qui reçoit l'objet</text>
 </g>
+<path d="M900 148 C 965 160 965 380 922 415" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#a)"/>
 </svg>
 </div>
-<figcaption>Trait plein : chemin emprunté. Pointillé : chemin prévu, jamais emprunté. Rose : les deux issues réellement obtenues par les cinq phases (O11 à O15, CERVEAU.md lignes 1095 à 1315). Le cadre pointillé à gauche regroupe ce qui s'est fait sans passer par un mode.</figcaption>
+<figcaption>Trait plein : chemin emprunté. Pointillé : chemin prévu, jamais emprunté. Rose : la seule porte atteinte, et la recherche faite hors des modes. Les routes portent les phases qui les ont suivies (CERVEAU.md O11 à O15).</figcaption>
 </figure>
 </div></section>
 
 <section class="band" id="ecart"><div class="wrap">
-<h2>L'écart à l'état de l'art : nous sommes en avance sur la preuve, en retard sur la génération et le transfert</h2>
-<p>La pièce jointe décrit le cycle académique classique en sept étapes avec un retour constant à la littérature. La littérature méthodologique ajoute des pratiques précises. Le tableau place chacune face à ce que nous faisons, d'après nos fichiers.</p>
+<h2>L'écart à l'état de l'art : en avance sur la preuve, à la traîne sur l'arbitrage entre explorer et livrer</h2>
+<p>La pièce jointe décrit le cycle académique en sept étapes avec un retour constant à la littérature. Le tableau place chaque pratique de référence face à ce que font nos fichiers.</p>
 <div class="scroll">
 <table class="stack">
 <thead><tr><th>Pratique de référence</th><th>Ce qu'elle apporte</th><th>Chez nous</th><th>Verdict</th></tr></thead>
 <tbody>
-<tr><td>Cycle en 7 étapes (pièce jointe)</td><td>Sujet, revue, problématique, questions, hypothèses, méthode, collecte, analyse, conclusion ; retour constant à la littérature</td><td>R0 à R6 couvrent tout le cycle. La littérature n'est lue qu'en R0, une fois par phase</td><td>Couvert, sauf la boucle littérature</td></tr>
-<tr><td>Choix de méthode quanti / quali / mixte</td><td>La méthode découle de la question, une voie mixte est prévue</td><td>Deux routes (recherche sous vérificateur, explication). Pas de voie mixte : sans vérificateur rapide, l'axe qualité reste en explication</td><td>Manque la voie mixte</td></tr>
-<tr><td>Inférence forte (Platt, 1964)</td><td>Hypothèses rivales, expérience cruciale qui en exclut, on recommence</td><td>Route explication, ≥3 hypothèses dont la banale, la moins chère d'abord</td><td>Aligné</td></tr>
-<tr><td>Préenregistrement (Nosek et al., 2018)</td><td>Séparer prédiction et postdiction ; l'exploratoire reste permis s'il est étiqueté</td><td>Prereg horodaté, jamais édité, écarts à côté. Mais le mode recherche interdit « un run payant pour voir » et ne prévoit pas d'exploratoire étiqueté</td><td>Plus strict que la référence, trop pour générer</td></tr>
-<tr><td>Registered Reports (Chambers)</td><td>Revue par les pairs du protocole avant la collecte</td><td>Attaque indépendante en R6, donc après la mesure. Avant, seul le lead relit le prereg</td><td>Revue trop tardive</td></tr>
-<tr><td>Analyse en aveugle (MacCoun et Perlmutter, 2015)</td><td>Figer l'analyse sans voir le résultat ; on scrute surtout quand le résultat surprend</td><td>Règle de décision figée avant, mais l'agent qui analyse voit les bras. « Un résultat favorable attendu demande plus de vérification » (METHODE §7) est la même intuition, sans mécanisme</td><td>Partiel</td></tr>
-<tr><td>Multivers, many analysts (Steegen 2016, Silberzahn 2018)</td><td>Montrer comment les choix d'analyse défendables changent le verdict</td><td>Incidents isolés : MMLU macro 72,85 % contre micro 70,36 %, trois comptabilités du b/poids. Pas de passage systématique</td><td>Manque</td></tr>
-<tr><td>Pre-mortem (Klein, 2007)</td><td>Supposer l'échec avant de commencer, lister pourquoi</td><td>Les règles naissent après l'incident (« Paid on… »). Rien avant la phase</td><td>Manque</td></tr>
-<tr><td>Calibration des prévisions (Tetlock, score de Brier)</td><td>Noter les prédictions pour auditer le jugement</td><td>Prédictions signées dans chaque prereg (MODES : « leur score gardé dans les journaux »). Aucun agrégat trouvé dans <code>docs/</code></td><td>Données là, score absent</td></tr>
-<tr><td>Recherche sous évaluateur (FunSearch, AlphaEvolve 2025)</td><td>Un LLM mute des programmes, un évaluateur automatique les note</td><td>Route recherche, reprise explicitement. O11 a buté sur un plafond matériel (registres) avant d'évaluer un candidat dans le token</td><td>Aligné, peu exercé</td></tr>
-<tr><td>Idées générées par LLM (Si et al. 2024, 2025)</td><td>Jugées plus nouvelles avant exécution, l'avantage s'efface après exécution</td><td>Même constat le 11 nov. : idées jugées par estimation, aucune ne passe. MODES interdit le classement par avis de modèle</td><td>Leçon tirée</td></tr>
-<tr><td>Reproductibilité ML (Pineau et al., 2021)</td><td>Code, checklist, défi de reproduction</td><td>Sorties brutes commitées, sha256, registre des jobs, tests mutés, D4 sur une seconde taille</td><td>Au-dessus de la référence</td></tr>
+<tr><td>Cycle en 7 étapes (pièce jointe)</td><td>Sujet, revue, problématique, hypothèses, méthode, collecte, analyse, conclusion ; retour constant à la littérature</td><td>R0 à R6 couvrent le cycle. La littérature est lue en R0, une fois par phase</td><td>Couvert, sauf la boucle littérature</td></tr>
+<tr><td>Méthode quanti / quali / mixte</td><td>La méthode découle de la question ; une voie mixte est prévue</td><td>Deux routes, recherche et explication. Pas de voie mixte : sans vérificateur rapide, l'axe qualité reste en explication</td><td>Manque la voie mixte</td></tr>
+<tr><td>Inférence forte (Platt, 1964)</td><td>Hypothèses rivales, expérience cruciale qui en exclut, puis on recommence</td><td>Route explication : au moins 3 hypothèses dont la banale, la moins chère d'abord</td><td>Aligné</td></tr>
+<tr><td>Programmes de recherche (Lakatos)</td><td>Juger un programme sur la durée : progressif s'il prédit des faits nouveaux, dégénératif s'il ne fait que se protéger</td><td>Chaque phase est jugée seule. Rien ne regarde la suite des phases d'un axe</td><td>Manque</td></tr>
+<tr><td>Préenregistrement (Nosek et al., 2018)</td><td>Séparer prédiction et postdiction ; l'exploratoire reste permis s'il est déclaré</td><td>Prereg horodaté, jamais édité, écarts à côté. Le mode recherche interdit « un run payant pour voir », sans case pour l'exploratoire déclaré</td><td>Plus strict ; l'exploratoire se fait hors cadre</td></tr>
+<tr><td>Registered Reports (Chambers)</td><td>Revue du protocole avant la collecte</td><td>Attaque indépendante en R6, après la mesure. Un contrôle de chargement arrête désormais les jobs mal formés (CERVEAU.md:1144)</td><td>Revue tardive, en partie compensée</td></tr>
+<tr><td>Analyse en aveugle (MacCoun et Perlmutter, 2015)</td><td>Figer l'analyse sans voir le résultat</td><td>La règle de décision est figée avant, et le relecteur reçoit l'objet, pas la conclusion (METHODE.md:156-158). Le lead, lui, voit les bras</td><td>Largement couvert</td></tr>
+<tr><td>Multivers (Steegen 2016), many analysts (Silberzahn 2018)</td><td>Montrer comment des choix d'analyse défendables changent le verdict</td><td>Corrigé incident par incident : MMLU macro 72,85 % contre micro 70,36 %, trois comptabilités du b/poids</td><td>Partiel</td></tr>
+<tr><td>Pre-mortem (Klein, 2007)</td><td>Supposer l'échec avant de commencer, et lister pourquoi</td><td>Le gabarit de prereg demande « the known flaw in the rationale ». Rien de tel au niveau du mandat</td><td>Partiel</td></tr>
+<tr><td>Calibration des prévisions (Tetlock, score de Brier)</td><td>Noter les prédictions pour auditer le jugement</td><td>Prédictions signées dans chaque prereg, scores ponctuels (« nine of twelve », HISTORIQUE.md:900). Aucun agrégat</td><td>Données là, score absent</td></tr>
+<tr><td>Plans d'expériences</td><td>Plans factoriels : mesurer les effets et leurs interactions à moindre coût</td><td>« Un A/B bouge un mécanisme » : c'est un plan un-facteur-à-la-fois, justifié ici par un incident de 2026-07-28 mais aveugle aux interactions (sous-additivité des restaurations, Q10)</td><td>Choix défendable, pas universel</td></tr>
+<tr><td>Portefeuille, exploration / exploitation</td><td>Allouer explicitement le temps entre chercher et livrer</td><td>L'opérateur arbitre au cas par cas. Après le 15 nov., tout le temps est allé au produit, sans que ce choix soit écrit</td><td>Manque</td></tr>
+<tr><td>Recherche sous évaluateur (FunSearch, AlphaEvolve 2025)</td><td>Un LLM mute des programmes, un évaluateur automatique les note</td><td>Route recherche, reprise explicitement. O11 a buté sur un plafond de registres avant de chronométrer un candidat dans le token</td><td>Aligné, peu exercé</td></tr>
+<tr><td>Idées de LLM (Si et al., 2024 et 2025)</td><td>Jugées plus nouvelles avant exécution ; l'avantage s'efface une fois exécutées</td><td>Par analogie : le 11 nov., des idées jugées sur estimation ont toutes fini sous leur barre. MODES interdit le classement par avis de modèle</td><td>Leçon cohérente</td></tr>
+<tr><td>Reproductibilité ML (Pineau et al., 2021)</td><td>Code, checklist, défi de reproduction par d'autres</td><td>Brut commité, sha256, registre des jobs, tests mutés, D4 sur une seconde taille. Aucune réplication externe</td><td>Au niveau</td></tr>
 </tbody></table>
 </div>
 </div></section>
 
 <section class="band alt" id="bilan"><div class="wrap">
-<h2>Ce qui a marché et ce qui a moins bien marché</h2>
+<h2>Ce qui a marché vient du socle ; ce qui manque tient à l'arbitrage et au suivi</h2>
 <div class="grid2">
 <div>
-<h3>Points forts, avec la preuve</h3>
+<h3>Points forts, presque tous dus à METHODE.md</h3>
 <ul>
-<li><b>Les erreurs se corrigent vite et laissent une trace.</b> 25 croyances abandonnées, chacune avec la mesure qui l'a tuée (CERVEAU, « Beliefs we dropped ») ; 143 fichiers d'écarts.</li>
-<li><b>Le bruit est mesuré, pas supposé.</b> Le σ de perplexité hérité du 0.6B était 7 fois trop petit (0,7 % contre 5,2 %) ; corrigé le 2026-08-19 et réutilisé partout.</li>
-<li><b>Les échecs coûtent peu.</b> Quatre phases fermées à 1,49 $, 2,48 $, 5,77 $ et 13,49 $, chacune sous son budget, avec l'espace exclu écrit.</li>
+<li><b>Les erreurs se corrigent et laissent une trace.</b> 25 croyances abandonnées, chacune avec la mesure ou le calcul qui l'a contredite ; 127 fichiers d'écarts.</li>
+<li><b>Le bruit est mesuré, pas supposé.</b> Le σ de perplexité hérité du 0.6B était 7 fois trop petit (0,7 % contre 5,2 %), corrigé le 2026-08-19.</li>
 <li><b>Le vocabulaire empêche la sur-vente.</b> Mesuré, calculé, estimé ; ratio brut et même tête ; b/param modèle entier. La rétractation 2,07 → 2,73 b/poids n'a pas été répétée.</li>
-<li><b>La mémoire a un statut.</b> Établi, prouvé, étayé, conjecture, réfuté, remplacé, avec portée et date de relecture : proche des niveaux de preuve en médecine.</li>
-<li><b>Les instruments sont testés.</b> Mutation avant de déclarer un test vert ; un test qui manque son archive échoue.</li>
+<li><b>La mémoire a un statut.</b> Établi, prouvé, étayé, conjecture, réfuté, remplacé, avec portée et date de relecture.</li>
+<li><b>Le labo apprend de ses incidents.</b> Après deux jobs O11 nuls (0,62 $), un contrôle de chargement a été ajouté à tous les jobs à bras noyau.</li>
+<li><b>Les phases de MODES coûtent peu</b> : 25,16 $ pour cinq, chacune avec l'espace exclu écrit. O12 a vu son budget relevé de 10 à 15 $ en cours de route.</li>
 </ul>
 </div>
 <div>
-<h3>Points faibles, avec la preuve</h3>
+<h3>Points faibles</h3>
 <ul>
-<li><b>Aucune idée produite.</b> 5 phases, 0 fiche ; le mode développement n'a donc jamais pu s'ouvrir selon sa propre règle.</li>
-<li><b>Pas de voie pour l'ingénierie.</b> Le 15 nov., trois gains déjà mesurés sont rendus servables sans fiche ; ensuite runtime, Inkling, CI et releases se font sans mode.</li>
-<li><b>Le jugement du lead n'est pas noté.</b> Des prédictions loin du réel (attention prédite +2,0, mesurée +0,73 ; ρ* prédit 1, lu 0,7) restent dispersées dans les journaux.</li>
-<li><b>Revue indépendante après la mesure seulement.</b> Deux jobs O11 nuls par faute du lead (0,62 $) ; une relecture du protocole les aurait arrêtés.</li>
-<li><b>Les règles s'accumulent par incident.</b> 171 lignes de METHODE, 1 389 de CERVEAU, un CLAUDE.md très chargé ; la plupart sont propres au domaine (L40S, MMLU, vLLM) et peu transférables.</li>
-<li><b>Garanties non vérifiées.</b> « Les ancres n'ont jamais été vérifiées contre la chaîne » (METHODE §5) : 296 horodatages sans contrôle.</li>
-<li><b>Un seul lecteur extérieur.</b> L'opérateur, reconnu comme faiblesse dans MODES.</li>
+<li><b>Le cadre est contourné, pour la recherche aussi.</b> La coupe Tetra (26 nov., « No prereg ») et la lecture d'Olala sont de la recherche faite sans phase ; trois gains ont été servis sans fiche le 15 nov.</li>
+<li><b>Aucun arbitrage écrit entre recherche et produit.</b> Depuis le 15 nov., zéro phase ouverte. C'est peut-être le bon choix, mais il n'est consigné nulle part.</li>
+<li><b>Le jugement du lead n'est pas noté dans la durée.</b> Des prédictions loin du réel (attention prédite +2,0, mesurée +0,73 ; ρ* prédit 1, lu 0,7) restent dispersées. MODES.md nomme cette faiblesse sans l'outiller.</li>
+<li><b>Le bilan de MODES est indécidable.</b> n = 5 sur quatre jours, avec une définition d'idée stricte et des phases fermées tôt (O14 et O15 le jour même). Rien ne dit quand on pourra juger.</li>
+<li><b>Les règles s'accumulent par incident</b> : 171 lignes de METHODE, 1 389 de CERVEAU, la plupart propres au domaine.</li>
+<li><b>Une garantie n'est pas vérifiée</b> : « les ancres n'ont jamais été vérifiées contre la chaîne » (METHODE §5).</li>
 </ul>
 </div>
 </div>
 </div></section>
 
 <section class="band" id="cible"><div class="wrap">
-<h2>La cible : un noyau agnostique en neuf étapes, trois voies de sortie, un annexe domaine</h2>
-<p>Le flux reprend l'existant et la pièce jointe. Les ajouts sont en rose : la boucle de savoir permanente, le pre-mortem, la voie mixte, la revue avant mesure, la robustesse, le score des prédictions, et deux voies de sortie qui manquaient.</p>
+<h2>La cible : peu d'étapes en plus, un arbitrage écrit, trois sorties</h2>
+<p>Le flux reste celui de MODES et de la pièce jointe. Les ajouts sont en rose. Ceux qui coûtent à chaque phase sont limités aux jobs payants ; les autres coûtent une ligne ou un champ.</p>
 <figure>
 <div class="dia">
-<svg viewBox="0 0 1000 640" role="img" aria-label="Schéma du cadre cible : base de savoir reliée à chaque étape, neuf étapes de mandat à verdict, trois routes de méthode, trois voies de sortie, socle agnostique et annexe domaine.">
+<svg viewBox="0 0 1000 720" role="img" aria-label="Schéma du cadre cible : arbitrage de portefeuille, base de savoir, flux principal du mandat au verdict avec revue et go avant la mesure, trois routes, trois sorties, exploration déclarée à part, socle agnostique et annexe domaine.">
 <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker>
 <marker id="bp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#ff2e7e"/></marker></defs>
 <g fill="none" stroke="currentColor" stroke-width="1.4">
-<rect x="20" y="20" width="160" height="470" rx="8"/>
-<rect x="220" y="20" width="230" height="50" rx="8"/>
-<rect x="220" y="90" width="230" height="50" rx="8"/>
-<rect x="220" y="160" width="230" height="50" rx="8"/>
-<rect x="220" y="230" width="230" height="56" rx="8"/>
-<rect x="500" y="224" width="150" height="34" rx="6"/>
-<rect x="500" y="264" width="150" height="34" rx="6"/>
-<rect x="220" y="310" width="230" height="50" rx="8"/>
-<rect x="220" y="380" width="230" height="50" rx="8"/>
-<rect x="220" y="450" width="230" height="50" rx="8"/>
-<rect x="500" y="380" width="230" height="50" rx="8"/>
-<rect x="500" y="450" width="230" height="50" rx="8"/>
-<rect x="780" y="300" width="200" height="56" rx="8"/>
-<rect x="780" y="375" width="200" height="56" rx="8"/>
-<rect x="780" y="450" width="200" height="56" rx="8"/>
-<rect x="20" y="530" width="560" height="90" rx="8"/>
-<rect x="600" y="530" width="380" height="90" rx="8" stroke-dasharray="5 4"/>
+<rect x="20" y="90" width="170" height="330" rx="8"/>
+<rect x="240" y="90" width="250" height="44" rx="8"/>
+<rect x="240" y="150" width="250" height="44" rx="8"/>
+<rect x="240" y="210" width="250" height="50" rx="8"/>
+<rect x="540" y="200" width="160" height="30" rx="6"/>
+<rect x="540" y="236" width="160" height="30" rx="6"/>
+<rect x="240" y="276" width="250" height="44" rx="8"/>
+<rect x="240" y="396" width="250" height="44" rx="8"/>
+<rect x="240" y="456" width="250" height="44" rx="8"/>
+<rect x="240" y="516" width="250" height="44" rx="8"/>
+<rect x="760" y="420" width="220" height="44" rx="8"/>
+<rect x="760" y="530" width="220" height="44" rx="8"/>
+<rect x="20" y="610" width="600" height="96" rx="8"/>
+<rect x="640" y="610" width="340" height="96" rx="8" stroke-dasharray="5 4"/>
 </g>
 <g fill="none" stroke="#ff2e7e" stroke-width="2">
-<rect x="500" y="90" width="230" height="50" rx="8"/>
-<rect x="500" y="304" width="150" height="34" rx="6"/>
-<rect x="500" y="160" width="230" height="50" rx="8"/>
-<rect x="780" y="160" width="200" height="56" rx="8"/>
+<rect x="20" y="20" width="960" height="50" rx="8"/>
+<rect x="240" y="336" width="250" height="44" rx="8"/>
+<rect x="540" y="272" width="160" height="30" rx="6"/>
+<rect x="760" y="475" width="220" height="44" rx="8"/>
+<rect x="20" y="440" width="170" height="120" rx="8"/>
 </g>
 <g fill="none" stroke="currentColor" stroke-width="1.4">
-<line x1="335" y1="70" x2="335" y2="88" marker-end="url(#b)"/>
-<line x1="335" y1="140" x2="335" y2="158" marker-end="url(#b)"/>
-<line x1="335" y1="210" x2="335" y2="228" marker-end="url(#b)"/>
-<line x1="335" y1="286" x2="335" y2="308" marker-end="url(#b)"/>
-<line x1="335" y1="360" x2="335" y2="378" marker-end="url(#b)"/>
-<line x1="335" y1="430" x2="335" y2="448" marker-end="url(#b)"/>
-<line x1="450" y1="258" x2="498" y2="241" marker-end="url(#b)"/>
-<line x1="450" y1="258" x2="498" y2="281" marker-end="url(#b)"/>
-<line x1="450" y1="405" x2="498" y2="405" marker-end="url(#b)"/>
-<line x1="615" y1="430" x2="615" y2="448" marker-end="url(#b)"/>
-<line x1="730" y1="475" x2="778" y2="328" marker-end="url(#b)"/>
-<line x1="730" y1="475" x2="778" y2="403" marker-end="url(#b)"/>
-<line x1="730" y1="475" x2="778" y2="478" marker-end="url(#b)"/>
+<line x1="365" y1="70" x2="365" y2="88" marker-end="url(#b)"/>
+<line x1="365" y1="134" x2="365" y2="148" marker-end="url(#b)"/>
+<line x1="365" y1="194" x2="365" y2="208" marker-end="url(#b)"/>
+<line x1="365" y1="260" x2="365" y2="274" marker-end="url(#b)"/>
+<line x1="365" y1="320" x2="365" y2="334" marker-end="url(#b)"/>
+<line x1="365" y1="380" x2="365" y2="394" marker-end="url(#b)"/>
+<line x1="365" y1="440" x2="365" y2="454" marker-end="url(#b)"/>
+<line x1="365" y1="500" x2="365" y2="514" marker-end="url(#b)"/>
+<line x1="490" y1="235" x2="538" y2="215" marker-end="url(#b)"/>
+<line x1="490" y1="235" x2="538" y2="251" marker-end="url(#b)"/>
+<line x1="490" y1="538" x2="758" y2="442" marker-end="url(#b)"/>
+<line x1="490" y1="538" x2="758" y2="552" marker-end="url(#b)"/>
+<line x1="192" y1="160" x2="238" y2="172" marker-end="url(#b)"/>
+<line x1="238" y1="538" x2="192" y2="400" marker-end="url(#b)"/>
 </g>
 <g fill="none" stroke="#ff2e7e" stroke-width="2">
-<line x1="450" y1="258" x2="498" y2="321" marker-end="url(#bp)"/>
-<line x1="450" y1="115" x2="498" y2="115" marker-end="url(#bp)"/>
-<line x1="450" y1="335" x2="498" y2="185" marker-end="url(#bp)"/>
-<line x1="730" y1="185" x2="778" y2="188" marker-end="url(#bp)"/>
-<path d="M880 506 C 880 516 100 516 100 492" marker-end="url(#bp)"/>
-<line x1="218" y1="45" x2="182" y2="45" marker-end="url(#bp)"/>
-<line x1="218" y1="475" x2="182" y2="475" marker-end="url(#bp)"/>
-<line x1="218" y1="185" x2="182" y2="185" marker-end="url(#bp)"/>
-<line x1="218" y1="335" x2="182" y2="335" marker-end="url(#bp)"/>
-<line x1="498" y1="475" x2="182" y2="420" marker-end="url(#bp)"/>
+<line x1="490" y1="235" x2="538" y2="287" marker-end="url(#bp)"/>
+<line x1="490" y1="538" x2="758" y2="497" marker-end="url(#bp)"/>
+<line x1="105" y1="438" x2="105" y2="422" marker-end="url(#bp)"/>
+<path d="M60 70 C 60 200 60 380 60 438" marker-end="url(#bp)"/>
 </g>
 <g font-size="13" fill="currentColor">
-<text x="100" y="52" text-anchor="middle" font-weight="600">Savoir</text>
-<text x="100" y="74" text-anchor="middle">base de croyances</text>
-<text x="100" y="92" text-anchor="middle">avec statut et portée</text>
-<text x="100" y="124" text-anchor="middle">anomalies</text>
-<text x="100" y="142" text-anchor="middle">questions ouvertes</text>
-<text x="100" y="160" text-anchor="middle">croyances abandonnées</text>
-<text x="100" y="250" text-anchor="middle" fill="#ff2e7e">veille littérature</text>
-<text x="100" y="268" text-anchor="middle" fill="#ff2e7e">à chaque étape</text>
-<text x="100" y="300" text-anchor="middle" fill="#ff2e7e">registre des</text>
-<text x="100" y="318" text-anchor="middle" fill="#ff2e7e">prédictions notées</text>
-<text x="335" y="42" text-anchor="middle" font-weight="600">0 Mandat</text>
-<text x="335" y="60" text-anchor="middle">axe, départ, intouchables, budget</text>
-<text x="335" y="112" text-anchor="middle" font-weight="600">1 Cadrer</text>
-<text x="335" y="130" text-anchor="middle">un chiffre, une référence, un écart</text>
-<text x="615" y="112" text-anchor="middle" font-weight="600" fill="#ff2e7e">Pre-mortem</text>
-<text x="615" y="130" text-anchor="middle">« la phase a échoué : pourquoi ? »</text>
-<text x="335" y="182" text-anchor="middle" font-weight="600">2 Hypothèses et prédictions</text>
-<text x="335" y="200" text-anchor="middle">rivales dont la banale, signées</text>
-<text x="615" y="182" text-anchor="middle" font-weight="600" fill="#ff2e7e">Revue du protocole</text>
-<text x="615" y="200" text-anchor="middle">par un agent qui ne l'a pas écrit</text>
-<text x="880" y="183" text-anchor="middle" font-weight="600" fill="#ff2e7e">Go ou retour</text>
-<text x="880" y="201" text-anchor="middle">avant tout coût</text>
-<text x="335" y="254" text-anchor="middle" font-weight="600">3 Méthode : choisir la route</text>
-<text x="335" y="272" text-anchor="middle">selon le vérificateur disponible</text>
-<text x="575" y="246" text-anchor="middle">Recherche (évaluateur)</text>
-<text x="575" y="286" text-anchor="middle">Explication (cruciale)</text>
-<text x="575" y="326" text-anchor="middle" fill="#ff2e7e">Mixte (proxy validé)</text>
-<text x="335" y="332" text-anchor="middle" font-weight="600">4 Préenregistrer</text>
-<text x="335" y="350" text-anchor="middle">critères chiffrés, « sinon », horodaté</text>
-<text x="335" y="402" text-anchor="middle" font-weight="600">5 Mesurer</text>
-<text x="335" y="420" text-anchor="middle">apparié, plages, bruit connu</text>
-<text x="615" y="402" text-anchor="middle" font-weight="600">6 Analyser à la lettre</text>
-<text x="615" y="420" text-anchor="middle" fill="#ff2e7e">en aveugle + multivers</text>
-<text x="335" y="472" text-anchor="middle" font-weight="600">Exploration étiquetée</text>
-<text x="335" y="490" text-anchor="middle">sondes bornées → anomalies</text>
-<text x="615" y="472" text-anchor="middle" font-weight="600">7 Attaquer, répliquer</text>
-<text x="615" y="490" text-anchor="middle">8 Verdict + score de prédiction</text>
-<text x="880" y="322" text-anchor="middle" font-weight="600">Développement</text>
-<text x="880" y="340" text-anchor="middle">idée → gain mesuré</text>
-<text x="880" y="397" text-anchor="middle" font-weight="600" fill="#ff2e7e">Transfert</text>
-<text x="880" y="415" text-anchor="middle">gain connu → servi</text>
-<text x="880" y="472" text-anchor="middle" font-weight="600">Limite écrite</text>
-<text x="880" y="490" text-anchor="middle">plafond ou hypothèse morte</text>
-<text x="300" y="556" text-anchor="middle" font-weight="600">Socle agnostique (toute discipline)</text>
-<text x="300" y="578" text-anchor="middle">go explicite et coût annoncé · mesuré / calculé / estimé · une variable par A/B</text>
-<text x="300" y="598" text-anchor="middle">plage jamais un point · brut conservé · instrument qui discrimine · rôles séparés</text>
-<text x="790" y="556" text-anchor="middle" font-weight="600">Annexe domaine (ici LLVQ)</text>
-<text x="790" y="578" text-anchor="middle">b/param modèle entier · ratio même tête</text>
-<text x="790" y="598" text-anchor="middle">GB/s entre formats · σ MMLU 2,92 pp · oracle</text>
+<text x="500" y="42" text-anchor="middle" font-weight="600" fill="#ff2e7e">Arbitrage écrit de l'opérateur, revu à date fixe</text>
+<text x="500" y="60" text-anchor="middle">part du temps recherche / produit · axes ouverts · programme progressif ou dégénératif (Lakatos)</text>
+<text x="105" y="116" text-anchor="middle" font-weight="600">Savoir</text>
+<text x="105" y="140" text-anchor="middle">croyances avec</text>
+<text x="105" y="157" text-anchor="middle">statut et portée</text>
+<text x="105" y="184" text-anchor="middle">anomalies</text>
+<text x="105" y="201" text-anchor="middle">questions ouvertes</text>
+<text x="105" y="228" text-anchor="middle">croyances</text>
+<text x="105" y="245" text-anchor="middle">abandonnées</text>
+<text x="105" y="290" text-anchor="middle" fill="#ff2e7e">registre des</text>
+<text x="105" y="307" text-anchor="middle" fill="#ff2e7e">prédictions</text>
+<text x="105" y="324" text-anchor="middle" fill="#ff2e7e">et leur score</text>
+<text x="105" y="464" text-anchor="middle" font-weight="600" fill="#ff2e7e">Exploration</text>
+<text x="105" y="481" text-anchor="middle" fill="#ff2e7e">déclarée</text>
+<text x="105" y="506" text-anchor="middle">sous go, budget</text>
+<text x="105" y="523" text-anchor="middle">mesure ou calcul,</text>
+<text x="105" y="540" text-anchor="middle">jamais d'estimation</text>
+<text x="365" y="117" text-anchor="middle" font-weight="600">0 Mandat + pre-mortem</text>
+<text x="365" y="177" text-anchor="middle" font-weight="600">1 Lire et cadrer : un écart</text>
+<text x="365" y="232" text-anchor="middle" font-weight="600">2 Hypothèses, prédictions</text>
+<text x="365" y="250" text-anchor="middle">3 Choisir la route</text>
+<text x="620" y="220" text-anchor="middle">Recherche</text>
+<text x="620" y="256" text-anchor="middle">Explication</text>
+<text x="620" y="292" text-anchor="middle" fill="#ff2e7e">Mixte (proxy validé)</text>
+<text x="365" y="303" text-anchor="middle" font-weight="600">4 Préenregistrer, horodater</text>
+<text x="365" y="363" text-anchor="middle" font-weight="600" fill="#ff2e7e">Revue du protocole, puis go</text>
+<text x="365" y="423" text-anchor="middle" font-weight="600">5 Mesurer (apparié, plages)</text>
+<text x="365" y="483" text-anchor="middle" font-weight="600">6 Analyser à la lettre, 7 attaquer</text>
+<text x="365" y="543" text-anchor="middle" font-weight="600">8 Verdict + score de prédiction</text>
+<text x="870" y="447" text-anchor="middle" font-weight="600">Développement</text>
+<text x="870" y="502" text-anchor="middle" font-weight="600" fill="#ff2e7e">Transfert : gain connu → servi</text>
+<text x="870" y="550" text-anchor="middle" font-weight="600">Limite écrite ou rien</text>
+<text x="870" y="567" text-anchor="middle">sur quoi s'appuyer</text>
+<text x="320" y="636" text-anchor="middle" font-weight="600">Socle agnostique (toute discipline)</text>
+<text x="320" y="658" text-anchor="middle">go explicite, coût annoncé · mesuré / calculé / estimé · plan d'expérience déclaré</text>
+<text x="320" y="678" text-anchor="middle">plage jamais un point · brut conservé · instrument qui discrimine · relecteur sans la conclusion</text>
+<text x="810" y="636" text-anchor="middle" font-weight="600">Annexe domaine (ici LLVQ)</text>
+<text x="810" y="658" text-anchor="middle">b/param modèle entier · ratio même tête</text>
+<text x="810" y="678" text-anchor="middle">GB/s entre formats · σ MMLU 2,92 pp · oracle</text>
 </g>
 </svg>
 </div>
-<figcaption>Rose : ce qui change par rapport à l'existant. Toutes les étapes écrivent dans la colonne Savoir (flèches roses vers la gauche), comme le « retour constant à la littérature » de la pièce jointe. L'exploration étiquetée part de la mesure, ne conclut rien, et ne produit que des points de départ pour un futur mandat.</figcaption>
+<figcaption>Rose : ce qui change. La mesure n'a lieu qu'après la revue du protocole et le go. Savoir est lu au cadrage et écrit au verdict. L'exploration déclarée sort du flux principal : sous go et budget, elle ne conclut rien et n'écrit que des anomalies. L'arbitrage du haut décide quels mandats s'ouvrent et quelle part va au produit.</figcaption>
 </figure>
 </div></section>
 
 <section class="band alt" id="ameliorations"><div class="wrap">
-<h2>Les améliorations, chacune attachée à une faiblesse observée</h2>
+<h2>Les améliorations, classées par rapport coût / effet</h2>
 <div class="scroll">
 <table class="stack">
-<thead><tr><th>Amélioration</th><th>Faiblesse visée</th><th>Inspiration</th><th>Coût de mise en place</th></tr></thead>
+<thead><tr><th>Amélioration</th><th>Faiblesse visée</th><th>Inspiration</th><th>Coût (<em>estimé</em>)</th></tr></thead>
 <tbody>
-<tr><td>Voie Transfert : un gain déjà mesuré devient servi par D0, D3, D5, D6 sans fiche d'idée</td><td>Ingénierie hors cadre depuis le 15 nov.</td><td>Séparation recherche / transfert technologique</td><td>Une section de MODES.md</td></tr>
-<tr><td>Exploration étiquetée : sondes bornées en coût, résultat « exploratoire », ne conclut jamais</td><td>5 phases, 0 idée ; l'amont est affamé</td><td>Nosek 2018 : exploratoire permis s'il est déclaré</td><td>Une règle et un drapeau dans le journal</td></tr>
-<tr><td>Score des prédictions par phase et cumulé (taux de signe juste, Brier sur les intervalles)</td><td>Jugement du lead non audité</td><td>Tetlock, Good Judgment Project</td><td>Un CSV de plus, rempli à la clôture</td></tr>
-<tr><td>Pre-mortem au cadrage, dix minutes, consigné dans le mandat</td><td>Règles apprises après l'incident</td><td>Klein 2007</td><td>Un champ du gabarit de mandat</td></tr>
-<tr><td>Revue du protocole avant la mesure, par un agent indépendant</td><td>Jobs nuls par erreur de protocole</td><td>Registered Reports</td><td>Un agent par prereg</td></tr>
-<tr><td>Analyse en aveugle : le scoreur produit la décision avant que le lead voie les bras nommés</td><td>Le lead lit en connaissant les bras</td><td>MacCoun et Perlmutter 2015</td><td>Faible là où le scoreur existe déjà</td></tr>
-<tr><td>Passage multivers : refaire le verdict sous les choix d'analyse défendables (micro / macro, comptabilités)</td><td>Verdicts qui changent selon la comptabilité</td><td>Steegen 2016</td><td>Moyen ; seulement sur les verdicts publiés</td></tr>
-<tr><td>Voie mixte : valider un proxy contre l'axe, puis chercher sous ce proxy</td><td>Axe qualité bloqué sans vérificateur rapide</td><td>Méthodes mixtes, pièce jointe</td><td>Une étape R2 bis</td></tr>
-<tr><td>Socle et annexe : les règles agnostiques à part, les règles domaine datées et revues</td><td>Accrétion, faible transférabilité</td><td>Checklist ML (Pineau 2021)</td><td>Un tri de METHODE.md</td></tr>
-<tr><td>Vérifier ce qu'on prétend garantir (ancres <code>.ots</code>)</td><td>296 horodatages jamais contrôlés</td><td>Règle interne « un instrument prouve qu'il discrimine »</td><td>Un script, sur go de l'opérateur</td></tr>
+<tr><td>1. Registre des prédictions et score cumulé (signe juste, Brier sur les intervalles)</td><td>Jugement du lead non suivi dans la durée</td><td>Tetlock, Good Judgment Project</td><td>Un CSV, une ligne par prereg à la clôture ; les données passées existent</td></tr>
+<tr><td>2. Arbitrage écrit recherche / produit, revu à date fixe</td><td>Zéro phase depuis le 15 nov., choix non consigné</td><td>Portefeuille, exploration / exploitation, Lakatos</td><td>Un paragraphe dans ETAT.md à chaque revue</td></tr>
+<tr><td>3. Voie Transfert : un gain déjà mesuré devient servi par D0, D3, D5, D6, sans fiche</td><td>Gains servis hors cadre le 15 nov.</td><td>Transfert technologique</td><td>Une section de MODES.md</td></tr>
+<tr><td>4. Exploration déclarée, sous go et budget, mesure ou calcul seulement, n'écrit que des anomalies</td><td>Recherche faite sans phase (coupe Tetra, Olala)</td><td>Nosek 2018 : exploratoire permis s'il est déclaré</td><td>Un drapeau dans le journal. Risque : rouvrir l'idéation par estimation du 11 nov. Garde-fou : aucune estimation, aucun classement par avis</td></tr>
+<tr><td>5. Pre-mortem au mandat</td><td>Le « known flaw » existe au prereg, pas au mandat</td><td>Klein 2007</td><td>Un champ du gabarit de mandat</td></tr>
+<tr><td>6. Revue du protocole par un agent indépendant avant un job payant</td><td>Revue indépendante seulement en R6</td><td>Registered Reports</td><td>Un agent par prereg payant ; pas pour les runs gratuits</td></tr>
+<tr><td>7. Voie mixte : valider un proxy contre l'axe, puis chercher sous ce proxy</td><td>Axe qualité bloqué faute de vérificateur rapide</td><td>Méthodes mixtes, pièce jointe</td><td>Une étape R2 bis ; le coût est celui de la validation du proxy</td></tr>
+<tr><td>8. Socle et annexe : trier METHODE.md ; remplacer « une variable par A/B » par « plan d'expérience déclaré »</td><td>Accrétion, règles peu transférables</td><td>Checklist ML (Pineau 2021), plans d'expériences</td><td>Un tri de METHODE.md</td></tr>
+<tr><td>9. Vérifier les ancres <code>.ots</code></td><td>296 horodatages jamais contrôlés</td><td>Règle interne : un instrument prouve qu'il discrimine</td><td>Un script, sur go de l'opérateur</td></tr>
+<tr><td>10. Multivers, optionnel, sur les verdicts publiés seulement</td><td>Verdicts sensibles à la comptabilité</td><td>Steegen 2016</td><td>Un bras MMLU fait 22 min : à réserver aux chiffres publiés</td></tr>
 </tbody></table>
 </div>
-<p>Ordre proposé : la voie Transfert et l'exploration étiquetée d'abord, parce qu'elles visent la sortie nulle du cadre ; le score des prédictions ensuite, parce que les données existent déjà dans les preregs. Le reste se fait au fil des phases.</p>
+<p>Ordre proposé : 1 et 2 d'abord. Le registre est la mesure la moins chère, ses données existent déjà, et il audite le lead, qui est le point faible nommé par MODES. L'arbitrage écrit traite le fait le plus net, un cadre qui n'est plus utilisé. Viennent ensuite 3 et 4, qui ramènent dans le cadre ce qui s'en échappe. Le reste se fait au fil des phases. Avant de juger MODES lui-même, il faut lui fixer un horizon : par exemple N phases ou une date, avec ce qu'on attend en sortie.</p>
 </div></section>
 
-<section class="band" id="sources"><div class="wrap">
+<section class="band" id="relecture"><div class="wrap">
+<h2>Ce que la relecture adversariale a changé</h2>
+<p>Un agent indépendant a reçu la version 1 et les fichiers du dépôt, avec la consigne de casser la page. J'ai vérifié ses points clés sur les fichiers avant de les reprendre.</p>
+<ul>
+<li><b>La thèse.</b> La version 1 imputait à « la méthode » à la fois les forces de METHODE.md (depuis juillet) et le résultat de MODES.md (quatre jours). Les deux sont maintenant séparés, et « 0 fiche » est qualifié de non concluant.</li>
+<li><b>Le contournement.</b> La coupe Tetra (« No prereg », HISTORIQUE.md:1200) et Olala sont de la recherche faite hors cadre. La version 1 ne parlait que d'ingénierie.</li>
+<li><b>Les chiffres.</b> 127 fichiers d'écarts et non 143 (16 .ots comptés en trop). O11 coûtait 1,93 $ et manquait. Le budget de O12 a été relevé de 10 à 15 $. Les croyances abandonnées l'ont été sur mesure ou calcul. Les conjectures et les affirmations prouvées manquaient au décompte.</li>
+<li><b>Deux reproches retirés.</b> L'analyse sans mécanisme contre le biais : METHODE.md:156-158 en a un. Le pre-mortem absent : le gabarit de prereg demande la faille connue.</li>
+<li><b>Les schémas.</b> La flèche vers « Idée » était pleine ; la porte « rien sur quoi s'appuyer » manquait. Dans la cible, la mesure n'attendait pas le go, et l'exploration était une étape obligatoire.</li>
+<li><b>La littérature.</b> Ajout de Lakatos, des plans d'expériences et du portefeuille. Pineau : « au niveau » et non « au-dessus », faute de réplication externe. Si et al. : présenté comme une analogie.</li>
+</ul>
+</div></section>
+
+<section class="band alt" id="sources"><div class="wrap">
 <h2>Sources</h2>
 <ul class="src">
-<li>Dépôt LLVQ : <code>docs/METHODE.md</code>, <code>docs/MODES.md</code>, <code>docs/CERVEAU.md</code> (O11 à O15, croyances abandonnées), <code>docs/HISTORIQUE.md</code>, <code>docs/data/jobs.csv</code>, <code>proofs/</code>.</li>
+<li>Dépôt LLVQ : <code>docs/METHODE.md</code>, <code>docs/MODES.md</code>, <code>docs/CERVEAU.md</code> (O11 à O15, croyances abandonnées), <code>docs/HISTORIQUE.md</code>, <code>docs/templates/prereg.md</code>, <code>docs/data/jobs.csv</code>, <code>proofs/</code>.</li>
 <li>Pièce jointe : « La démarche de recherche scientifique en 7 étapes », Marwan Koukou.</li>
 <li>Platt, J. R. (1964). Strong Inference. <em>Science</em> 146(3642), 347-353. <a href="https://en.wikipedia.org/wiki/Strong_inference">résumé</a></li>
+<li>Lakatos, I. (1970). Falsification and the Methodology of Scientific Research Programmes. <a href="https://en.wikipedia.org/wiki/Imre_Lakatos">résumé</a></li>
 <li>Nosek, B. A. et al. (2018). The preregistration revolution. <em>PNAS</em>. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5856500">PMC5856500</a></li>
 <li>Chambers, C. et Tzavella, L. (2022). The past, present and future of Registered Reports. <em>Nature Human Behaviour</em>. <a href="https://cos.io/rr/">cos.io/rr</a></li>
 <li>MacCoun, R. et Perlmutter, S. (2015). Blind analysis: Hide results to seek the truth. <em>Nature</em> 526, 187-189. <a href="https://www.nature.com/articles/526187a.pdf">nature.com</a></li>
@@ -344,7 +351,7 @@ a{color:inherit}
 <li>Si, C., Yang, D., Hashimoto, T. (2024). Can LLMs Generate Novel Research Ideas? <a href="https://arxiv.org/abs/2409.04109">arXiv:2409.04109</a> ; Si, Hashimoto, Yang (2025). The Ideation-Execution Gap. <a href="https://arxiv.org/abs/2506.20803">arXiv:2506.20803</a></li>
 <li>Pineau, J. et al. (2021). Improving Reproducibility in Machine Learning Research. <em>JMLR</em> 22(164). <a href="https://jmlr.org/papers/v22/20-303.html">jmlr.org</a></li>
 </ul>
-<p class="tag">Les références externes ont été vérifiées par recherche web (résumés et notices, pas toujours le texte intégral). Les chiffres sur LLVQ viennent du dépôt au 2026-12-14.</p>
+<p class="tag">Les références externes ont été vérifiées par recherche web, sur résumés et notices, pas toujours sur le texte intégral ; Lakatos et les plans d'expériences sont cités de connaissance générale. Les chiffres LLVQ viennent du dépôt au 2026-12-14.</p>
 </div></section>
 </body>
 </html>
