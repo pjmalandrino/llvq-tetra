@@ -85,7 +85,7 @@ const UNITS_SERVED_SPEC_PICK: [(&str, &str); 6] = [
     ("pick", "eb09c1d8"),
 ];
 
-pub(crate) const RECORDED: [Recorded; 15] = [
+pub(crate) const RECORDED: [Recorded; 17] = [
     Recorded { config: "base plain", kernels: &ONE_ROW_BASE, units: &[("attn", "52fcac0a"), ("glue", "83b2073f")] },
     Recorded {
         config: "base auto",
@@ -412,7 +412,52 @@ pub(crate) const RECORDED: [Recorded; 15] = [
             ("pick", "eb09c1d8"),
         ],
     },
+    // The int8 attention four weight rows a warp (`Levers::attn_quad`, `docs/plan-noyau-attention-2026-12-13.md`),
+    // recorded on 2026-12-13 from the selection functions before the lever is served: the plain step of the served
+    // load, then the served speculative form. The one-row and rows attention sites change and one unit is added;
+    // every other site and unit as in the served forms above.
+    Recorded {
+        config: "q8 plain, attn quad",
+        kernels: &[
+            ("attn", "ad_products_q8q ad_out_q8q"),
+            ONE_ROW_SERVED[1],
+            ONE_ROW_SERVED[2],
+            ONE_ROW_SERVED[3],
+            ONE_ROW_SERVED[4],
+            ONE_ROW_SERVED[5],
+        ],
+        units: &[("attn", "52fcac0a"), ("attn q8", "bd8772a9"), ("glue", "83b2073f"), ("attn quad", QUAD_UNIT)],
+    },
+    Recorded {
+        config: "served spec wide, device pick, attn quad",
+        kernels: &[
+            ("attn", "ad_products_q8q ad_out_q8q"),
+            ONE_ROW_SERVED[1],
+            ONE_ROW_SERVED[2],
+            ONE_ROW_SERVED[3],
+            ONE_ROW_SERVED[4],
+            ONE_ROW_SERVED[5],
+            ("pick", "pk_first_max"),
+            ("rows attn", "ad_pack_rows ad_products_rows_q8q ad_out_rows_q8q"),
+            ("rows glue router", "glue_router_rows_w"),
+            ("rows head", "tv_emb_q4_xf_rows"),
+            ("rows moe", "moe_rot_rows moe_slots_wide moe_union_combine"),
+            ("rows moe down rotation", "moe_rot"),
+        ],
+        units: &[
+            ("attn", "52fcac0a"),
+            ("attn q8", "bd8772a9"),
+            ("attn rows", "cc33d1d4"),
+            ("draft", "b1702bfa"),
+            ("glue", "83b2073f"),
+            ("pick", "eb09c1d8"),
+            ("attn quad", QUAD_UNIT),
+        ],
+    },
 ];
+
+/// The prefix of the four-rows-a-warp unit (`units::AttnUnit::Quad`), as `units_are_pinned` holds it.
+const QUAD_UNIT: &str = "475adddf";
 
 #[cfg(test)]
 mod tests {
@@ -445,6 +490,7 @@ mod tests {
                     "attn rows fold 16" => attn(AttnUnit::RowsFold16),
                     "glue rows 16 part" => glue_rows16(),
                     "head 16 part" => head16(),
+                    "attn quad" => attn(AttnUnit::Quad),
                     other => panic!("{}: unit {other:?} unknown", r.config),
                 };
                 let got = llvq_artifact::sha256::sha256_hex(text.as_bytes());

@@ -82,6 +82,11 @@ pub const SPECULATIVE_SERVED_ON_CUDA: bool = true;
 /// kernels for.
 pub const ATTN_Q8_SERVED_ON_CUDA: bool = true;
 
+/// Whether the int8 attention runs its kernels four weight rows a warp (`--attn-quad`, [`super::Levers::attn_quad`])
+/// when the option is not given. Off: the lever is built and proved bit for bit on the host
+/// (`docs/plan-noyau-attention-2026-12-13.md`), not yet measured on a card.
+pub const ATTN_QUAD_SERVED: bool = false;
+
 /// What a door runs for every option it was not given: the one place a default is stated. `cuda_fused` is a load
 /// with the CUDA kernels under the fused stack, the only load the int8 attention, the phase 1 levers and the
 /// speculative loop run on.
@@ -95,6 +100,7 @@ pub struct Defaults {
     pub spec: ServedSpec,
     pub sampled: SampledCard,
     pub glue_sums: GlueSums,
+    pub attn_quad: bool,
 }
 
 /// Speculative sampling's levers of `llvq serve` (`--sampled-phases`, `--sampled-head-q`, `--sampled-row-p`,
@@ -145,6 +151,7 @@ pub fn defaults(door: Door, build: Build, fused: bool) -> Defaults {
         spec: ServedSpec::SERVED,
         sampled: SampledCard::default(),
         glue_sums: GLUE_SUMS_SERVED,
+        attn_quad: cuda_fused && ATTN_QUAD_SERVED,
     };
     match door {
         Door::Serve => served,
@@ -159,7 +166,7 @@ pub fn defaults(door: Door, build: Build, fused: bool) -> Defaults {
 
 /// One row of the options table of `llvq-runtime/README.md`: the flag, its values, its default as the README says
 /// it. The first value in backticks of the default is what [`defaults`] gives on CUDA under the fused stack.
-pub const SERVE_OPTIONS: [(&str, &str, &str); 17] = [
+pub const SERVE_OPTIONS: [(&str, &str, &str); 18] = [
     ("--speculative", "`on`, `off`", "`on` where the load can (CUDA, fused stack, a drafter named), else the plain loop, named in the log"),
     ("--speculative-sampling", "`on`, `off`", "`on`, where the speculative loop is on"),
     ("--spec-rows", "`wide`, `shared`", "`wide` (`SpecRows::SERVED`)"),
@@ -177,6 +184,7 @@ pub const SERVE_OPTIONS: [(&str, &str, &str); 17] = [
     ("--sampled-costs", "`card`, `v2,...,v8,draft`", "`card`: the target's table (L40S, 2026-12-13); the sampled auto rule's prices in plain steps, never measured, so a seed gives the same tokens"),
     ("--rows-max", "`8`, `16`", "`8` (`PassLevers::SERVED`)"),
     ("--glue-sums", "`chain`, `tree`", "`chain` (`GLUE_SUMS_SERVED`); `tree` on CUDA under the fused stack only, class B"),
+    ("--attn-quad", "`on`, `off`", "`off` (`ATTN_QUAD_SERVED`); CUDA, int8 attention, packs kept"),
 ];
 
 /// `full` or `narrow`; any other value refused by name.
@@ -333,6 +341,18 @@ pub fn parse_glue_sums(v: &str) -> Result<GlueSums, String> {
     GlueSums::parse(v).ok_or_else(|| format!("--glue-sums {v:?}: chain or tree"))
 }
 
+/// What `--attn-quad` sets: the int8 attention of Inkling 2 on CUDA read four weight rows a warp (`on`,
+/// `kernels/ink_attn_quad.cu`, the one-row step and the rows of a pass) or by today's kernels (`off`). The same values,
+/// so the same tokens; they differ in time. It needs the int8 attention, and it keeps the packs of the wide rows
+/// (`--fold-packs on` with it is refused). `on` or `off`; any other value refused by name.
+pub fn parse_attn_quad(v: &str) -> Result<bool, String> {
+    match v {
+        "on" => Ok(true),
+        "off" => Ok(false),
+        o => Err(format!("--attn-quad {o:?}: on or off")),
+    }
+}
+
 /// What `--spec-rule` sets: the auto rule of the speculative loop ([`SpecRule`]), `tuned` (the published rule) or
 /// `steady` (the same, the first step after the prompt not priced). Both keep the tokens. Any other value refused by
 /// name.
@@ -361,6 +381,7 @@ pub struct Asked {
     pub sampled_costs: Option<String>,
     pub rows_max: Option<String>,
     pub glue_sums: Option<String>,
+    pub attn_quad: Option<String>,
 }
 
 /// The Inkling 2 options of one process, parsed and checked against the build: what was asked, `None` (or the
@@ -386,6 +407,7 @@ pub struct InkOptions {
     pub sampled_costs: Option<Option<[u32; 8]>>,
     pub rows_max: Option<RowsMax>,
     pub glue_sums: Option<GlueSums>,
+    pub attn_quad: Option<bool>,
 }
 
 fn parse<T>(v: &Option<String>, f: impl Fn(&str) -> Result<T, String>) -> Result<Option<T>, String> {
@@ -468,6 +490,9 @@ impl InkOptions {
         if glue_sums == Some(GlueSums::Tree) && p1 != 0 {
             return Err(format!("--glue-sums tree with --p1 {}: the tree glue replaces the kernels two of them switch", p1_label(p1)));
         }
+        let attn_quad = parse(&a.attn_quad, parse_attn_quad)?;
+        on_cuda(attn_quad == Some(true), "--attn-quad on: the four-rows-a-warp kernels are CUDA's")?;
+        quad_with(attn_quad, attn_q8, fold_packs, rows_max)?;
         Ok(InkOptions {
             window,
             speculative: spec,
@@ -486,6 +511,7 @@ impl InkOptions {
             sampled_draw,
             sampled_costs,
             glue_sums,
+            attn_quad,
         })
     }
 
@@ -509,7 +535,7 @@ impl InkOptions {
         if let Some((k, _)) = foreign.iter().find(|(_, v)| v.is_some()) {
             return Err(format!("{k}: an option of llvq serve, not of the bench"));
         }
-        Ok(InkOptions {
+        let o = InkOptions {
             window: parse(&a.attn_window, parse_attn_window)?.unwrap_or_default(),
             attn_q8: parse(&a.attn_q8, parse_attn_q8)?,
             device_pick: parse(&a.device_pick, parse_device_pick)?,
@@ -517,8 +543,14 @@ impl InkOptions {
             fold_packs: parse(&a.fold_packs, parse_fold_packs)?,
             rows_max: parse(&a.rows_max, parse_rows_max)?,
             glue_sums: parse(&a.glue_sums, parse_glue_sums)?,
+            attn_quad: parse(&a.attn_quad, parse_attn_quad)?,
             ..InkOptions::default()
-        })
+        };
+        quad_with(o.attn_quad, o.attn_q8, o.fold_packs, o.rows_max)?;
+        if o.attn_quad == Some(true) && o.attn_q8 != Some(true) {
+            return Err("--attn-quad on: the bench reads BF16 unless --attn-q8 on is named, and the lever reads the int8 attention".into());
+        }
+        Ok(o)
     }
 
     /// The options of the speculative loop asked, by name: `--spec-rows`, `--device-pick`, `--spec-rule`,
@@ -595,6 +627,22 @@ impl InkOptions {
     /// sampling (`decode::sample`), whose tokens follow the plain sampler's distribution, not its tokens.
     pub fn sampling_on(&self) -> bool {
         self.sampling.unwrap_or(defaults(Door::Serve, Build::Cuda, true).sampling)
+    }
+
+    /// Whether a load runs the int8 attention four weight rows a warp: asked `on`, the load must read the int8
+    /// attention (`attn_q8`, resolved), refused by name otherwise; not asked, the default of [`defaults`] where the
+    /// int8 attention is read, else off.
+    pub fn attn_quad_for(&self, door: Door, build: Build, fused: bool, attn_q8: bool) -> Result<bool, String> {
+        match self.attn_quad {
+            Some(true) if attn_q8 => Ok(true),
+            Some(true) => Err(format!(
+                "--attn-quad on: the four-rows-a-warp kernels read the int8 attention, and this load reads BF16 ({}, stack {})",
+                build.label(),
+                stack_name(build, fused)
+            )),
+            Some(false) => Ok(false),
+            None => Ok(attn_q8 && defaults(door, build, fused).attn_quad),
+        }
     }
 
     /// Whether a load on `build` and its stack reads the int8 attention. Asked `on`, the load must have the int8
@@ -686,6 +734,7 @@ impl InkOptions {
                 window: self.window,
                 window_scores: self.window_scores_for(build, fused)?,
                 attn_q8: self.attn_q8_for(door, build, fused)?,
+                attn_quad: self.attn_quad_for(door, build, fused, self.attn_q8_for(door, build, fused)?)?,
                 p1: self.p1_for(build, fused)?,
                 speculative: self.speculative_for(build, fused, true)?.0,
                 sampling: self.sampling_on(),
@@ -697,6 +746,7 @@ impl InkOptions {
                 window: self.window,
                 window_scores: self.window == AttnWindow::Narrow,
                 attn_q8: self.attn_q8.unwrap_or(d.attn_q8),
+                attn_quad: self.attn_quad.unwrap_or(d.attn_quad),
                 p1: self.p1,
                 speculative: self.speculative.unwrap_or(d.speculative),
                 sampling: self.sampling.unwrap_or(d.sampling),
@@ -733,6 +783,24 @@ fn speculative_refusal(build: Build, fused: bool, drafter: bool) -> Option<Strin
         );
     }
     None
+}
+
+/// `--attn-quad on` refused by name where it cannot act as measured: with `--attn-q8 off` (it reads the int8 form)
+/// and with `--fold-packs on` (it keeps the packs of the wide rows; the two are not built together).
+fn quad_with(quad: Option<bool>, attn_q8: Option<bool>, fold_packs: Option<bool>, rows_max: Option<RowsMax>) -> Result<(), String> {
+    if quad != Some(true) {
+        return Ok(());
+    }
+    if attn_q8 == Some(false) {
+        return Err("--attn-quad on with --attn-q8 off: the four-rows-a-warp kernels read the int8 attention".into());
+    }
+    if fold_packs == Some(true) {
+        return Err("--attn-quad on with --fold-packs on: the four-rows-a-warp rows read packed rows, the two are not built together".into());
+    }
+    if rows_max == Some(RowsMax::R16) {
+        return Err("--attn-quad on with --rows-max 16: the four-rows-a-warp rows hold 8 rows, the two are not built together".into());
+    }
+    Ok(())
 }
 
 /// The phase 1 mask as `--p1` names it: `none` for no lever, else `inkling::p1::name`.
@@ -794,6 +862,8 @@ pub struct Resolved {
     /// Whether the window scores are on (`narrow` on a load that runs it).
     pub window_scores: bool,
     pub attn_q8: bool,
+    /// Whether the int8 attention runs four weight rows a warp ([`super::Levers::attn_quad`]).
+    pub attn_quad: bool,
     pub p1: u32,
     /// Whether greedy answers decode speculatively where the drafter loads.
     pub speculative: bool,
@@ -829,7 +899,7 @@ impl Resolved {
                 Some(c) => c.iter().map(|x| format!("{:.3}", f64::from(*x) / 1000.0)).collect::<Vec<_>>().join(","),
             },
             self.glue_sums.name()
-        )
+        ) + quad_label(self.attn_quad)
     }
 
     /// The bench's line: the three options it shares with the server (`inkrun`'s speculative arms are chosen by its
@@ -842,7 +912,16 @@ impl Resolved {
             if self.spec.device_pick { "on the card" } else { "on the host" },
             commit_label(self.spec.pass),
             self.glue_sums.name()
-        )
+        ) + quad_label(self.attn_quad)
+    }
+}
+
+/// What the lines add under `--attn-quad on`; nothing when off, so every line printed before the lever reads the same.
+fn quad_label(on: bool) -> &'static str {
+    if on {
+        ", attention kernels four rows a warp"
+    } else {
+        ""
     }
 }
 
@@ -878,6 +957,7 @@ mod tests {
                     "--sampled-costs" => v == "v2,...,v8,draft" || parse_sampled_costs(v).is_ok(),
                     "--rows-max" => parse_rows_max(v).is_ok(),
                     "--glue-sums" => parse_glue_sums(v).is_ok(),
+                    "--attn-quad" => parse_attn_quad(v).is_ok(),
                     f => panic!("{f}: a row with no parser"),
                 }
             };
@@ -902,6 +982,7 @@ mod tests {
                 "--sampled-costs" => if d.sampled.costs.is_none() { "card" } else { "a table" }.to_string(),
                 "--rows-max" => d.spec.pass.rows_max.name().to_string(),
                 "--glue-sums" => d.glue_sums.name().to_string(),
+                "--attn-quad" => onoff(d.attn_quad).to_string(),
                 _ => unreachable!(),
             };
             let first = default.split('`').nth(1).expect("a default names its value in backticks");
@@ -934,6 +1015,7 @@ mod tests {
                 (r.window, r.sampling, r.p1, r.spec.rows, r.spec.rule, r.spec.pass.fold_packs, r.sampled)
             );
             assert_eq!((s.glue_sums, r.glue_sums), (GlueSums::Chain, GlueSums::Chain));
+            assert_eq!(s.attn_quad, r.attn_quad);
             for d in &differ {
                 assert!(BENCH_DEPARTS.contains(d), "{d} departs on {b:?} {fused} and is not named");
             }
@@ -974,12 +1056,12 @@ mod tests {
     #[test]
     fn inkrun_reads_the_shared_options_through_the_one_function() {
         let src = include_str!("../bin/inkrun.rs");
-        let call = r#"let ink = InkOptions::of_bench(&Asked { attn_window: take("attn-window"), attn_q8: take("attn-q8"), device_pick: take("device-pick"), fused_commit: take("fused-commit"), fold_packs: take("fold-packs"), rows_max: take("rows-max"), glue_sums: take("glue-sums"), ..Asked::default() })"#;
+        let call = r#"let ink = InkOptions::of_bench(&Asked { attn_window: take("attn-window"), attn_q8: take("attn-q8"), device_pick: take("device-pick"), fused_commit: take("fused-commit"), fold_packs: take("fold-packs"), rows_max: take("rows-max"), glue_sums: take("glue-sums"), attn_quad: take("attn-quad"), ..Asked::default() })"#;
         assert_eq!(src.matches(call).count(), 1, "inkrun builds its options by one call, verbatim");
-        for flag in ["\"attn-window\"", "\"attn-q8\"", "\"device-pick\"", "\"fused-commit\"", "\"fold-packs\"", "\"rows-max\"", "\"glue-sums\""] {
+        for flag in ["\"attn-window\"", "\"attn-q8\"", "\"device-pick\"", "\"fused-commit\"", "\"fold-packs\"", "\"rows-max\"", "\"glue-sums\"", "\"attn-quad\""] {
             assert_eq!(src.matches(&format!("take({flag})")).count(), 1, "{flag} is taken once, in that call");
         }
-        for field in ["attn_window_narrow: ink.window_scores,", "attn_q8: ink.attn_q8,", "device_pick: ink.spec.device_pick,", "pass: ink.spec.pass,", "glue_sums: ink.glue_sums,"] {
+        for field in ["attn_window_narrow: ink.window_scores,", "attn_q8: ink.attn_q8,", "device_pick: ink.spec.device_pick,", "pass: ink.spec.pass,", "glue_sums: ink.glue_sums,", "attn_quad: ink.attn_quad,"] {
             assert_eq!(src.matches(field).count(), 1, "{field}: the field reads the resolved value");
         }
         assert_eq!(src.matches(".resolve(Door::Bench,").count(), 1, "resolved at the bench's door");
@@ -1010,6 +1092,10 @@ mod tests {
             assert!(InkOptions::of(&a, Build::Cuda).unwrap_err().contains("--rows-max"), "{v}");
         }
         assert_eq!(InkOptions::of_bench(&r16).unwrap().rows_max, Some(RowsMax::R16));
+        let quad16 = Asked { attn_quad: Some("on".into()), ..r16.clone() };
+        assert!(InkOptions::of(&quad16, Build::Cuda).unwrap_err().contains("--attn-quad on with --rows-max 16"));
+        let quad16b = Asked { attn_q8: Some("on".into()), ..quad16.clone() };
+        assert!(InkOptions::of_bench(&quad16b).unwrap_err().contains("--attn-quad on with --rows-max 16"));
         let line = o.resolve(Door::Serve, Build::Cuda, true).unwrap().line();
         assert!(line.contains("auto rule tuned, commit fused, packs kept, rows max 16, sampled phases off"), "{line}");
     }
@@ -1045,6 +1131,37 @@ mod tests {
         assert!(tree.resolve(Door::Serve, Build::Cuda, true).unwrap().line().ends_with(", glue sums tree"));
         let m = InkOptions::default().resolve(Door::Serve, Build::Metal, true).unwrap();
         assert!(m.line().contains("attention BF16") && m.line().contains("speculative off"), "{}", m.line());
+        let q = InkOptions { attn_quad: Some(true), ..InkOptions::default() }.resolve(Door::Serve, Build::Cuda, true).unwrap();
+        assert_eq!(q.line(), format!("{}, attention kernels four rows a warp", r.line()));
+    }
+
+    /// `--attn-quad on` is refused where it cannot act as built (another build, BF16 attention, folded packs), by
+    /// name, and passes on CUDA with the int8 attention; off is the default everywhere, and a BF16 load never runs it.
+    #[test]
+    fn the_quad_lever_is_refused_where_it_cannot_act() {
+        let on = |extra: &[(&str, &str)]| {
+            let mut a = Asked { attn_quad: Some("on".into()), ..Asked::default() };
+            for (k, v) in extra {
+                match *k {
+                    "attn-q8" => a.attn_q8 = Some(v.to_string()),
+                    "fold-packs" => a.fold_packs = Some(v.to_string()),
+                    _ => unreachable!(),
+                }
+            }
+            a
+        };
+        assert!(InkOptions::of(&on(&[]), Build::Metal).unwrap_err().starts_with("--attn-quad on"));
+        assert!(InkOptions::of(&on(&[("attn-q8", "off")]), Build::Cuda).unwrap_err().contains("--attn-q8 off"));
+        assert!(InkOptions::of(&on(&[("fold-packs", "on")]), Build::Cuda).unwrap_err().contains("--fold-packs on"));
+        assert!(InkOptions::of_bench(&on(&[("fold-packs", "on")])).unwrap_err().contains("--fold-packs on"));
+        assert!(parse_attn_quad("yes").unwrap_err().contains("--attn-quad"));
+        let o = InkOptions::of(&on(&[]), Build::Cuda).unwrap();
+        assert!(o.resolve(Door::Serve, Build::Cuda, true).unwrap().attn_quad);
+        // asked on a load that reads BF16 (the candle stack): refused at load, by name
+        assert!(o.resolve(Door::Serve, Build::Cuda, false).unwrap_err().contains("reads BF16"));
+        for (b, fused) in [(Build::Cuda, true), (Build::Cuda, false), (Build::Metal, true), (Build::Cpu, false)] {
+            assert!(!InkOptions::default().resolve(Door::Serve, b, fused).unwrap().attn_quad, "{b:?} {fused}");
+        }
     }
 
     /// Speculative sampling's four options: off or the card's table by default, parsed by name, refused off CUDA, with the loop off and

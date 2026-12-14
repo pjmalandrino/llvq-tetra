@@ -1957,3 +1957,13 @@ O13, the number the long-context speed phase took on main the next day.
   0.000308 and top-1 296 of 300. Any change of the glue's sum order is class B with other expert choices.
 - A first launch was refused on the Mac for the missing `--any-flavor` (deviation E1), at no cost. CERVEAU gains D26.
   Journal: [inkling-liaison](mesures/inkling-liaison-2026-12-13.txt).
+
+## 2026-12-14. The int8 attention four weight rows a warp on the L4: bit-identical, +2 %, dropped by the letter; $0.51
+
+- One L4 job (6b1f4b21, branch `noyau/inkling-attn-mma-2026-12-13`) read `--attn-quad on` against today's int8
+  kernels. Every identity gate passed 30 of 30 and the logits were equal. The plain step reads x1.022 against the
+  rule's x1.03: DROP by the letter, with no other arm failed. No kind loses; reasoning and the edit gain about 3 %.
+  Serving it anyway is an open decision of `ETAT.md` §5, off if silent.
+- The job printed its kernel census empty: its reading looked under a key the JSON does not have. Read from the raw
+  files, the quad rows products are not faster than today's at 1 to 4 rows, against the x0.85 to x0.40 predicted.
+  CERVEAU gains D27. Journal: [inkling-attn-mma](mesures/inkling-attn-mma-2026-12-13.txt).

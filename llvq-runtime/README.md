@@ -271,6 +271,7 @@ with `options:`. A test compares this table with that file.
 | `--sampled-costs` | `card`, `v2,...,v8,draft` | `card`: the target's table (L40S, 2026-12-13); the sampled auto rule's prices in plain steps, never measured, so a seed gives the same tokens |
 | `--rows-max` | `8`, `16` | `8` (`PassLevers::SERVED`) |
 | `--glue-sums` | `chain`, `tree` | `chain` (`GLUE_SUMS_SERVED`); `tree` on CUDA under the fused stack only, class B |
+| `--attn-quad` | `on`, `off` | `off` (`ATTN_QUAD_SERVED`); CUDA, int8 attention, packs kept |
 
 Three options choose how the speculative loop runs, on CUDA only, and are refused by name with `--speculative off`,
 on another build, or on a load that falls back to the plain loop (no drafter, the `candle` stack). Each keeps the tokens of one step a token; they change time only. Their defaults are

@@ -1,0 +1,95 @@
+NVIDIA L4, 8.9, 23034 MiB, 0 MiB, 620.73.04
+== control 1: oracle on this backend ==
+Qwen/Qwen3-0.6B on Cuda(CudaDevice(DeviceId(1))) — max |Δhidden| = 0.000e0   (relative to max|h| = 8.550e1) → 0.000e0
+MATCH — the observable forward reproduces candle's Qwen3
+== control 2: inputs to local disk, at their pins ==
+server p0: client exit 0
+served-form guard passes for /out/inkling-attn-mma-l4x1-2026-12-13/server-p0.log
+quad line off as asked
+server p0: peak 8.92 GiB (nvidia-smi, 250 ms)
+server p1: client exit 0
+served-form guard passes for /out/inkling-attn-mma-l4x1-2026-12-13/server-p1.log
+quad line on as asked
+server p1: peak 8.98 GiB (nvidia-smi, 250 ms)
+server s0: client exit 0
+served-form guard passes for /out/inkling-attn-mma-l4x1-2026-12-13/server-s0.log
+quad line off as asked
+server s0: peak 9.52 GiB (nvidia-smi, 250 ms)
+server s1: client exit 0
+served-form guard passes for /out/inkling-attn-mma-l4x1-2026-12-13/server-s1.log
+quad line on as asked
+server s1: peak 9.58 GiB (nvidia-smi, 250 ms)
+p1 against p0: identity: 30 of 30 answers equal (30 on the other side, 30 required)
+s0 against p0: identity: 30 of 30 answers equal (30 on the other side, 30 required)
+s1 against p1: identity: 30 of 30 answers equal (30 on the other side, 30 required)
+Mon Dec 14 02:24:06 UTC 2026
+inkrun logits-off: exit 0 (02:25:10)
+inkrun rows-off: exit 0 (02:26:27)
+inkrun logits-on: exit 0 (02:27:32)
+inkrun rows-on: exit 0 (02:28:48)
+inkrun logits: the two kernel forms give sha256 5968801b7a756a78 over 64 steps
+NVIDIA L4, 0 MiB, 23034 MiB
+== headline (measured): eval_count / eval_duration summed over a kind's prompts, a round; median of rounds 1 to 3 [range]
+   reasoning p0   41.51 [41.28, 41.81]  p1   42.53 [42.39, 42.53]  s0   61.74 [61.53, 61.76]  s1   63.56 [62.93, 63.70]
+   code      p0   41.81 [41.58, 42.14]  p1   42.78 [42.63, 42.81]  s0   56.25 [56.24, 56.74]  s1   57.23 [56.65, 57.34]
+   chat      p0   41.92 [41.63, 42.23]  p1   42.70 [42.65, 42.87]  s0   46.50 [46.34, 46.59]  s1   46.51 [46.41, 46.54]
+   edit      p0   37.34 [37.14, 37.37]  p1   38.67 [38.60, 38.70]  s0   78.86 [78.75, 78.87]  s1   81.02 [80.96, 81.41]
+   memory used at the peak, server p0: 8.92 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server p1: 8.98 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server s0: 9.52 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server s1: 9.58 GiB (nvidia-smi, 250 ms)
+== plain step, p1 over p0 (the three greedy kinds pooled, round by round): x1.022 [1.016, 1.026]
+   p1 over p0: reasoning x1.025 [1.017, 1.027], code x1.023 [1.016, 1.025], chat x1.019 [1.015, 1.024], edit x1.037 [1.035, 1.039]
+   s1 over s0: reasoning x1.029 [1.023, 1.031], code x1.018 [0.999, 1.019], chat x1.000 [0.996, 1.004], edit x1.029 [1.027, 1.032]
+== keep rule: plain step x1.03 or more; no kind of p1/p0 nor s1/s0 under x0.99; p1 = p0, s0 = p0, s1 = p1,
+   30 of 30 each, every guard passed; the inkrun logits of the two forms equal; s1's peak under 15.0 GiB
+   attn quad: DROP (failed arms: none, logits equal: True)
+== diagnostics, inkrun --rows-ab, kernel times (measured; median over reps)
+   off context 500: {}
+   on context 500: {}
+Mon Dec 14 02:28:49 UTC 2026
+total 446
+drwxr-xr-x.   2 root   root        0 Dec 14 02:28 .
+drwxrwxrwx. 451 nobody nogroup     0 Dec 14 01:50 ..
+-rw-r--r--.   1 root   root     1296 Dec 14 02:02 client-p0.txt
+-rw-r--r--.   1 root   root     1296 Dec 14 02:11 client-p1.txt
+-rw-r--r--.   1 root   root     1296 Dec 14 02:17 client-s0.txt
+-rw-r--r--.   1 root   root     1296 Dec 14 02:24 client-s1.txt
+-rw-r--r--.   1 root   root     3703 Dec 14 01:53 client.py
+-rw-r--r--.   1 root   root       58 Dec 14 02:24 clock.txt
+-rw-r--r--.   1 root   root        0 Dec 14 01:53 codes-check.txt
+-rw-r--r--.   1 root   root       28 Dec 14 02:28 gpu-after.txt
+-rw-r--r--.   1 root   root       44 Dec 14 01:50 gpu-before.txt
+-rw-r--r--.   1 root   root      104 Dec 14 02:02 guard-p0.txt
+-rw-r--r--.   1 root   root      103 Dec 14 02:11 guard-p1.txt
+-rw-r--r--.   1 root   root      104 Dec 14 02:17 guard-s0.txt
+-rw-r--r--.   1 root   root      103 Dec 14 02:24 guard-s1.txt
+-rw-r--r--.   1 root   root       69 Dec 14 02:24 identity-p0-p1.txt
+-rw-r--r--.   1 root   root       69 Dec 14 02:24 identity-p0-s0.txt
+-rw-r--r--.   1 root   root       69 Dec 14 02:24 identity-p1-s1.txt
+-rw-r--r--.   1 root   root      291 Dec 14 01:53 inkling.json
+-rw-r--r--.   1 root   root    17667 Dec 14 02:25 inkrun-logits-off.json
+-rw-r--r--.   1 root   root     2007 Dec 14 02:25 inkrun-logits-off.txt
+-rw-r--r--.   1 root   root    17569 Dec 14 02:27 inkrun-logits-on.json
+-rw-r--r--.   1 root   root     2149 Dec 14 02:27 inkrun-logits-on.txt
+-rw-r--r--.   1 root   root    38675 Dec 14 02:26 inkrun-rows-off.json
+-rw-r--r--.   1 root   root     5183 Dec 14 02:26 inkrun-rows-off.txt
+-rw-r--r--.   1 root   root    38594 Dec 14 02:28 inkrun-rows-on.json
+-rw-r--r--.   1 root   root     5215 Dec 14 02:27 inkrun-rows-on.txt
+-rw-r--r--.   1 root   root       65 Dec 14 02:25 logits-off.sha256
+-rw-r--r--.   1 root   root       65 Dec 14 02:27 logits-on.sha256
+-rw-r--r--.   1 root   root      377 Dec 14 01:50 oracle.txt
+-rw-r--r--.   1 root   root     1629 Dec 14 02:28 readings.txt
+-rw-r--r--.   1 root   root    62323 Dec 14 02:02 serve-p0.json
+-rw-r--r--.   1 root   root    62328 Dec 14 02:11 serve-p1.json
+-rw-r--r--.   1 root   root    62329 Dec 14 02:17 serve-s0.json
+-rw-r--r--.   1 root   root    62340 Dec 14 02:24 serve-s1.json
+-rw-r--r--.   1 root   root     3535 Dec 14 02:02 server-p0.log
+-rw-r--r--.   1 root   root     3797 Dec 14 02:11 server-p1.log
+-rw-r--r--.   1 root   root     4603 Dec 14 02:17 server-s0.log
+-rw-r--r--.   1 root   root     4755 Dec 14 02:24 server-s1.log
+-rw-r--r--.   1 root   root    10740 Dec 14 02:02 smi-p0.txt
+-rw-r--r--.   1 root   root    10515 Dec 14 02:11 smi-p1.txt
+-rw-r--r--.   1 root   root     7463 Dec 14 02:17 smi-s0.txt
+-rw-r--r--.   1 root   root     7328 Dec 14 02:24 smi-s1.txt
+-rw-r--r--.   1 root   root     2800 Dec 14 02:27 summary.txt

@@ -9,7 +9,7 @@
 
 use candle_core::{Device, Result, Shape, Tensor};
 
-use super::{tau_of, Arg, AttnDense, AttnDenseWeights, KvRing, KvRings, Launch, Pipe, Words, CLIP_EPS, FIN_TG, MV_TG, Q8_MAX_DIN, SRC_CUDA, SRC_Q8_CUDA};
+use super::{tau_of, Arg, AttnDense, AttnDenseWeights, KvRing, KvRings, Launch, Pipe, Words, CLIP_EPS, FIN_TG, MV_TG, Q8_MAX_DIN, QUAD_ROWS, QUAD_TG, SRC_CUDA, SRC_Q8_CUDA};
 
 /// Rows a call holds, `ROWS_MAX` of `ink_attn_rows.cu` and `Q8_ROWS_MAX` of `ink_attn_rows_q8.cu` (checked at
 /// compile time against this value).
@@ -217,12 +217,24 @@ impl AttnDense {
             // Lead D: the pack is a copy into a buffer whose rows start on 16 bytes. Rows that already do (the
             // input on 16 bytes, its width a multiple of four floats) are read in place: the same values at the
             // same offsets, so the same products, with one launch and one buffer fewer.
-            let xp = if lv.pass.fold_packs && h.is_multiple_of(4) && on_16_bytes(&x)? {
+            // Under the four-rows-a-warp kernels (`attn_quad`) the packs stay: that lever is measured on its own.
+            let quad = form == AttnRowsForm::Q8Quad;
+            let xp = if lv.pass.fold_packs && !quad && h.is_multiple_of(4) && on_16_bytes(&x)? {
                 x.clone()
             } else {
                 x.apply_op1_no_bwd(&pack_launch(k, "attn-dense-pack-rows", n, t, n, 0, false, None))?
             };
-            let prod = if w.use_q8() {
+            let prod = if quad {
+                let q = w.q8.as_ref().expect("use_q8");
+                Launch {
+                    name: "attn-dense-products-rows-q8q",
+                    pipe: &self.quad(x.device())?.products_rows,
+                    args: vec![Arg::Primary, Arg::Owned(&q.rows_codes, false), Arg::Owned(&q.rows_pairs, false), Arg::Out, Arg::Bytes(pargs)],
+                    out_elems: t * l.rows,
+                    out_shape: Shape::from(t * l.rows),
+                    grid: (l.rows.div_ceil(QUAD_ROWS), QUAD_TG),
+                }
+            } else if w.use_q8() {
                 let q = w.q8.as_ref().expect("use_q8");
                 let kq = self.rows_q8_kernels(x.device(), t)?;
                 let once = form == AttnRowsForm::Q8Once;
@@ -367,7 +379,8 @@ impl AttnDense {
             // Each row's `a * gate` packed by the same rounded product, then
             // the projection on 16-byte loads.
             let a = a.contiguous()?;
-            if lv.pass.fold_packs && a_stride.is_multiple_of(4) && st.out.is_multiple_of(4) && on_16_bytes(&a)? && on_16_bytes(&gate)? {
+            let quad = form == AttnRowsForm::Q8Quad;
+            if lv.pass.fold_packs && !quad && a_stride.is_multiple_of(4) && st.out.is_multiple_of(4) && on_16_bytes(&a)? && on_16_bytes(&gate)? {
                 // Lead D: the gate pack folded into the projection, each product formed by the same `__fmul_rn`
                 // on the same 16-byte loads before the same dot (`ink_attn_rows_fold.cu`).
                 let kf = self.fold_kernels(a.device(), t)?;
@@ -399,7 +412,17 @@ impl AttnDense {
             let k = self.rows_kernels(a.device(), t)?;
             let xg = a.apply_op1_no_bwd(&pack_launch(k, "attn-dense-pack-gate-rows", din, t, a_stride, st.out, true, Some(&gate)))?;
             let args = Words::default().u(din).u(w.hidden).u(t);
-            let op = if w.use_q8() {
+            let op = if quad {
+                let q = w.q8.as_ref().expect("use_q8");
+                Launch {
+                    name: "attn-dense-out-rows-q8q",
+                    pipe: &self.quad(a.device())?.out_rows,
+                    args: vec![Arg::Primary, Arg::Owned(&q.wo_codes, false), Arg::Owned(&q.wo_pairs, false), Arg::Out, Arg::Bytes(args)],
+                    out_elems: t * w.hidden,
+                    out_shape: Shape::from((t, w.hidden)),
+                    grid: (w.hidden.div_ceil(QUAD_ROWS), QUAD_TG),
+                }
+            } else if w.use_q8() {
                 let q = w.q8.as_ref().expect("use_q8");
                 let kq = self.rows_q8_kernels(a.device(), t)?;
                 let once = form == AttnRowsForm::Q8Once;

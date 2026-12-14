@@ -51,8 +51,9 @@ On 2026-12-13 an eighth L40S job read the head's q and the rows' p of speculativ
 fixed sampled cost table: D22 to D25 are added, D24 as refuted. D22 explains the anomaly N11, which leaves the list.
 Those four were numbered D19 to D22 on their own branch, which reached this file after the pass levers.
 On 2026-12-13 a second L4 job read the glue's sums in the tree order: D26 is added.
+On 2026-12-14 a third L4 job read the int8 attention four weight rows a warp: D27 is added.
 On 2026-12-13 a first L4 job fixed the L4's starting point and its kernel census: D21 is added.
-105 claims: 18 established, 2 proved, 72 supported, 6 conjecture, 7 refuted.
+106 claims: 18 established, 2 proved, 73 supported, 6 conjecture, 7 refuted.
 
 This document lists what we believe to be true about quantizing LLMs on the Leech lattice, each belief with its
 standing. It is not the served state ([`ETAT.md`](ETAT.md)), the history ([`HISTORIQUE.md`](HISTORIQUE.md)) or a plan
@@ -1167,6 +1168,21 @@ distribution barely moves (KL mean 0.000308, top-1 296 of 300).
 - Overturn: a tree-order step at x1.10 or more on the L4 on the same code, or a reordering of the glue's sums that
   flips under 1 % of expert visits on the same 300 positions.
 - Checked: 2026-12-13.
+
+**D27.** The int8 attention read four weight rows a warp (`--attn-quad on`, `kernels/ink_attn_quad.cu`) keeps the
+served answers bit for bit and makes the L4's plain step x1.022 faster [1.016, 1.026], under its prereg's x1.03; the
+speculative server reads x1.000 to x1.029 by kind. Its rows kernels are not where it gains: drained, the quad rows
+products read x1.046 / x1.102 / x1.044 / x0.968 of today's at 1 / 2 / 4 / 8 rows, against the x0.85 / x0.83 / x0.66 /
+x0.40 predicted, and the out projection gains only at 4 and 8 rows (x0.836, x0.608).
+- Standing: supported (*measured*, one L4 job, three rounds a server, ratios formed round by round; the kernel ratios
+  *computed* from the job's census, which its own reading printed empty). Scope: L4 (sm 8.9), int8 attention, wide
+  rows, commit per ring, context 500 for the census. Not covered: the L40S; why the wall-clock gain is not in the
+  drained kernel time.
+- Evidence: [inkling-attn-mma](mesures/inkling-attn-mma-2026-12-13.txt), sections IDENTITY, THE SERVERS and THE
+  KERNEL CENSUS; `census-ratios.txt` of its raw directory.
+- Overturn: one answer or logit that differs between the two forms, or an L4 job on the same code where the plain step
+  reads x1.03 or more.
+- Checked: 2026-12-14.
 
 ## M. Memory
 

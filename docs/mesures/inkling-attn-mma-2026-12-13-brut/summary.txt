@@ -1,0 +1,42 @@
+server p0: client exit 0
+served-form guard passes for /out/inkling-attn-mma-l4x1-2026-12-13/server-p0.log
+quad line off as asked
+server p0: peak 8.92 GiB (nvidia-smi, 250 ms)
+server p1: client exit 0
+served-form guard passes for /out/inkling-attn-mma-l4x1-2026-12-13/server-p1.log
+quad line on as asked
+server p1: peak 8.98 GiB (nvidia-smi, 250 ms)
+server s0: client exit 0
+served-form guard passes for /out/inkling-attn-mma-l4x1-2026-12-13/server-s0.log
+quad line off as asked
+server s0: peak 9.52 GiB (nvidia-smi, 250 ms)
+server s1: client exit 0
+served-form guard passes for /out/inkling-attn-mma-l4x1-2026-12-13/server-s1.log
+quad line on as asked
+server s1: peak 9.58 GiB (nvidia-smi, 250 ms)
+p1 against p0: identity: 30 of 30 answers equal (30 on the other side, 30 required)
+s0 against p0: identity: 30 of 30 answers equal (30 on the other side, 30 required)
+s1 against p1: identity: 30 of 30 answers equal (30 on the other side, 30 required)
+inkrun logits-off: exit 0 (02:25:10)
+inkrun rows-off: exit 0 (02:26:27)
+inkrun logits-on: exit 0 (02:27:32)
+inkrun rows-on: exit 0 (02:28:48)
+inkrun logits: the two kernel forms give sha256 5968801b7a756a78 over 64 steps
+== headline (measured): eval_count / eval_duration summed over a kind's prompts, a round; median of rounds 1 to 3 [range]
+   reasoning p0   41.51 [41.28, 41.81]  p1   42.53 [42.39, 42.53]  s0   61.74 [61.53, 61.76]  s1   63.56 [62.93, 63.70]
+   code      p0   41.81 [41.58, 42.14]  p1   42.78 [42.63, 42.81]  s0   56.25 [56.24, 56.74]  s1   57.23 [56.65, 57.34]
+   chat      p0   41.92 [41.63, 42.23]  p1   42.70 [42.65, 42.87]  s0   46.50 [46.34, 46.59]  s1   46.51 [46.41, 46.54]
+   edit      p0   37.34 [37.14, 37.37]  p1   38.67 [38.60, 38.70]  s0   78.86 [78.75, 78.87]  s1   81.02 [80.96, 81.41]
+   memory used at the peak, server p0: 8.92 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server p1: 8.98 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server s0: 9.52 GiB (nvidia-smi, 250 ms)
+   memory used at the peak, server s1: 9.58 GiB (nvidia-smi, 250 ms)
+== plain step, p1 over p0 (the three greedy kinds pooled, round by round): x1.022 [1.016, 1.026]
+   p1 over p0: reasoning x1.025 [1.017, 1.027], code x1.023 [1.016, 1.025], chat x1.019 [1.015, 1.024], edit x1.037 [1.035, 1.039]
+   s1 over s0: reasoning x1.029 [1.023, 1.031], code x1.018 [0.999, 1.019], chat x1.000 [0.996, 1.004], edit x1.029 [1.027, 1.032]
+== keep rule: plain step x1.03 or more; no kind of p1/p0 nor s1/s0 under x0.99; p1 = p0, s0 = p0, s1 = p1,
+   30 of 30 each, every guard passed; the inkrun logits of the two forms equal; s1's peak under 15.0 GiB
+   attn quad: DROP (failed arms: none, logits equal: True)
+== diagnostics, inkrun --rows-ab, kernel times (measured; median over reps)
+   off context 500: {}
+   on context 500: {}

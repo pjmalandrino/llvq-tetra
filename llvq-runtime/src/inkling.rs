@@ -666,6 +666,9 @@ pub struct ServeForm {
     pub p1: u32,
     /// The order of the glue's sums ([`InkOptions::glue_sums_for`]): the tree order is class B.
     pub glue_sums: llvq_llm::inkling::GlueSums,
+    /// The int8 attention four weight rows a warp ([`InkOptions::attn_quad_for`]): kernels only, the same bits, so
+    /// the prefix key does not name it.
+    pub attn_quad: bool,
 }
 
 impl ServeForm {
@@ -673,7 +676,7 @@ impl ServeForm {
     /// refused by name when an option asks what the load cannot run.
     fn of(ink: &InkOptions, backend: Backend, fused: bool) -> anyhow::Result<Self> {
         let r = ink.resolve(Door::Serve, backend.build(), fused).map_err(anyhow::Error::msg)?;
-        Ok(ServeForm { window: r.window, attn_q8: r.attn_q8, p1: r.p1, glue_sums: r.glue_sums })
+        Ok(ServeForm { window: r.window, attn_q8: r.attn_q8, p1: r.p1, glue_sums: r.glue_sums, attn_quad: r.attn_quad })
     }
 
     /// The attention form as the prefix key names it.
@@ -774,6 +777,10 @@ fn load_model(l: &LocalModel, dev: &Device, form: ServeForm) -> anyhow::Result<(
         ));
     } else if !dev.is_cpu() {
         lines.push("attention: BF16".into());
+    }
+    if form.attn_quad {
+        model.set_attention_quad(true);
+        lines.push("attention kernels: four weight rows a warp (--attn-quad on), the bits of today's int8 kernels".into());
     }
     // Refused by name before any upload: a layer given twice or nowhere.
     lines.extend(model.set_expert_files(l.layers.as_deref(), l.native.as_deref(), l.int4.as_deref())?);

@@ -337,6 +337,13 @@ records of `o`. The groups are super-additive: all exceeds the MLP plus attentio
   T 1.0, the same answers seed for seed (*measured*, [inkling-headq](mesures/inkling-headq-2026-12-13.txt), D23).
   Open: serve it by default. Default if silent: off. The rows' p on the card (`--sampled-row-p card`) read x1.022 on
   reasoning, under its x1.03, and stays off (D24).
+- **The int8 attention four weight rows a warp** (`--attn-quad on`, off by default). DROP by the letter of its
+  prereg's rule: the plain step reads x1.022 [1.016, 1.026] on the L4 against a bar of x1.03, and no other arm failed.
+  It is bit-identical (three identity gates 30 of 30, the inkrun logits equal), no kind loses, and it reads x1.025 /
+  x1.023 / x1.019 / x1.037 on the plain server and x1.029 / x1.018 / x1.000 / x1.029 on the speculative one, on
+  reasoning / code / chat / edit (*measured*, [inkling-attn-mma](mesures/inkling-attn-mma-2026-12-13.txt), D27). Open:
+  serve a bit-identical lever that misses its bar. Default if silent: off. It is refused beside `--rows-max 16` and
+  `--fold-packs on`.
 - **The drafter of sampled answers.** The head serves them by default, as the local file names it. DFlash2 passed
   the same rule and reads above the head at T 0.7 on reasoning (120.60 against 109.72 tok/s), code (94.32 against
   88.22) and chat (86.85 against 80.09), and at T 1.0 on code (96.05 against 84.93), for 0.47 GiB more at the peak

@@ -29,6 +29,10 @@ pub const ATTN_ROWS_Q8_CU: &str = include_str!("../../kernels/ink_attn_rows_q8.c
 /// files in a unit of its own (`AttnUnit::RowsFold`).
 #[cfg(any(test, llvq_cuda))]
 const ATTN_ROWS_FOLD_CU: &str = include_str!("../../kernels/ink_attn_rows_fold.cu");
+/// Lever `attn_quad`: the int8 attention rows four weight rows a warp, appended after the int8 rows file in a unit
+/// of its own (`AttnUnit::Quad`, `docs/plan-noyau-attention-2026-12-13.md`).
+#[cfg(any(test, llvq_cuda))]
+const ATTN_QUAD_CU: &str = include_str!("../../kernels/ink_attn_quad.cu");
 /// The fused drafter's unit (`draft_cuda::DraftKernels`), the file alone.
 #[cfg(any(test, llvq_cuda))]
 pub const DRAFT_CU: &str = include_str!("../../kernels/ink_draft.cu");
@@ -110,6 +114,8 @@ pub enum AttnUnit {
     Q8Rows16,
     /// [`AttnUnit::RowsFold`] with the 16-row texts of both rows files.
     RowsFold16,
+    /// The int8 one-row and rows files, then the four-rows-a-warp kernels (`ink_attn_quad.cu`, lever `attn_quad`).
+    Quad,
 }
 
 /// The text of an attention unit.
@@ -146,6 +152,14 @@ pub fn attn(u: AttnUnit) -> String {
             ATTN_ROWS_FOLD_CU,
         ]
         .join("\n"),
+        AttnUnit::Quad => [
+            format!("{tg}#define Q8_MAX_DIN {Q8_MAX_DIN}u\n").as_str(),
+            ATTN_CU,
+            ATTN_Q8_CU,
+            ATTN_ROWS_Q8_CU,
+            ATTN_QUAD_CU,
+        ]
+        .join("\n"),
     }
 }
 
@@ -165,6 +179,7 @@ mod tests {
             ("glue tree", glue_tree()),
             ("attn q8", attn(AttnUnit::Q8)),
             ("attn rows", attn(AttnUnit::Rows)),
+            ("attn quad", attn(AttnUnit::Quad)),
             ("draft", DRAFT_CU.to_string()),
             ("pick", PICK_CU.to_string()),
             ("commit", COMMIT_CU.to_string()),
@@ -219,6 +234,8 @@ mod tests {
             ("sampdraw", SAMPDRAW_CU.to_string(), "cdd8d390"),
             // Stage 1 of the plain step (2026-12-13): the tree-order glue, class B, off by default (`Levers::glue_tree`).
             ("glue tree", glue_tree(), "d329591b"),
+            // Lever `attn_quad` of 2026-12-13: a unit of its own, off by default (`Levers::attn_quad`).
+            ("attn quad", attn(AttnUnit::Quad), "475adddf"),
         ];
         for (name, text, want) in units {
             let got = llvq_artifact::sha256::sha256_hex(text.as_bytes());

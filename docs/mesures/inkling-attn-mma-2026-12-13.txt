@@ -1,0 +1,103 @@
+INKLING 2 MINI: THE INT8 ATTENTION FOUR WEIGHT ROWS A WARP ON THE L4
+2026-12-13. ONE L4 JOB, $0.51. VERDICT DROP BY THE LETTER OF THE RULE.
+
+RESULT
+  DROP by the letter of the prereg's rule: the plain step reads x1.022 [1.016, 1.026] (p1 over p0, *measured*) against
+  a bar of x1.03. No other arm of the rule failed. `--attn-quad` stays off by default.
+  Beside the verdict, as facts and not as a verdict: the lever is bit-identical (every identity gate 30 of 30, the two
+  forms' inkrun logits equal); no kind loses; it reads about +2 % on the plain step and about +3 % on reasoning and the
+  edit, plain and speculative. Whether to serve a bit-identical lever that misses its bar is the operator's decision
+  (ETAT §5; default if silent: off).
+  The kernel census the job printed empty was in the raw files: the job's reading script looked under a key the JSON
+  does not have. Read now, it refutes the prereg's kernel predictions: the quad rows products are not faster than
+  today's at 1, 2 or 4 rows (x1.046 / x1.102 / x1.044) and x0.968 at 8, against x0.85 / x0.83 / x0.66 / x0.40.
+
+THE JOB
+  Job 6b1f4b2183f78225c4a3d1bf, l4x1. The raw files carry no job id: it was found with `list_jobs` (the only l4x1 job
+  created after the glue job, at 01:49:21 UTC on 2026-12-14) and read with `inspect_job` on the Mac on 2026-12-14:
+  status COMPLETED, scheduling_secs 58, running_secs 2314. 38.6 minutes, $0.51 at 0.80 $/h (*computed*). Estimate:
+  about 38 minutes, 30 to 48, $0.51 (prereg).
+  Code: branch `noyau/inkling-attn-mma-2026-12-13`, head 8904a205 (the coordinator's report; the raw files name no
+  commit). Its base predates the fused commit's default: every server and inkrun line reads "commit per ring".
+  Prereg: proofs/preregistration-inkling-attn-mma-2026-12-13.md (stamped). No deviation file.
+  Clock (clock.txt, UTC): inkrun from 02:24:06 to 02:28:49.
+  Raw files: inkling-attn-mma-2026-12-13-brut/ (the job's output directory and job.log). readings.txt and summary.txt
+  are the job's own reading. census-ratios.py and its output census-ratios.txt read the census the job printed empty;
+  Python standard library only.
+
+CONTROLS
+  oracle on the card: MATCH, max |dhidden| 0 (oracle.txt). Every input at its pin (codes-check.txt is empty). Card:
+  NVIDIA L4, sm 8.9, 23,034 MiB, 0 MiB used before (gpu-before.txt).
+  Every server passed its served-form guard, and its quad line was on or off as asked (summary.txt).
+
+IDENTITY (*measured*)
+  p1 against p0, s0 against p0, s1 against p1: 30 of 30 answers equal each (identity-*.txt).
+  inkrun, 64 greedy steps with the logits written: both forms give the sha256 that starts 5968801b7a756a78 (the
+  whole digest, equal, in logits-off.sha256 and logits-on.sha256).
+  Both inkrun logits runs report their tokens unequal to the stored reference from token 4, in both forms alike
+  (inkrun-logits-*.txt); that reference is not read here.
+
+THE SERVERS (eval_count / eval_duration summed over a kind's prompts, median of rounds 1 to 3 [range]; *measured*)
+  kind        p0 plain               p1 plain quad          s0 spec                s1 spec quad
+  reasoning   41.51 [41.28, 41.81]   42.53 [42.39, 42.53]   61.74 [61.53, 61.76]   63.56 [62.93, 63.70]
+  code        41.81 [41.58, 42.14]   42.78 [42.63, 42.81]   56.25 [56.24, 56.74]   57.23 [56.65, 57.34]
+  chat        41.92 [41.63, 42.23]   42.70 [42.65, 42.87]   46.50 [46.34, 46.59]   46.51 [46.41, 46.54]
+  edit        37.34 [37.14, 37.37]   38.67 [38.60, 38.70]   78.86 [78.75, 78.87]   81.02 [80.96, 81.41]
+  Ratios formed round by round, median [range]:
+    plain step, p1 over p0, the three greedy kinds pooled: x1.022 [1.016, 1.026]
+    p1 over p0: reasoning x1.025 [1.017, 1.027], code x1.023 [1.016, 1.025], chat x1.019 [1.015, 1.024],
+                edit x1.037 [1.035, 1.039]
+    s1 over s0: reasoning x1.029 [1.023, 1.031], code x1.018 [0.999, 1.019], chat x1.000 [0.996, 1.004],
+                edit x1.029 [1.027, 1.032]
+  Peaks (nvidia-smi, 250 ms): p0 8.92 GiB, p1 8.98, s0 9.52, s1 9.58.
+
+THE KERNEL CENSUS (inkrun --rows-ab, context 500, --kernel-times on; drained us a launch; *measured*, ratios
+*computed* in census-ratios.txt)
+  The job's reading printed "off context 500: {}" and "on context 500: {}". The data was produced: each
+  inkrun-rows-*.json holds contexts[0].census for the arms w1, w2, w4, w8 and dseq, seconds and launches by kernel
+  name. The reading script asked for a `kernel_times` key, which does not exist. So the reading failed, not the run.
+  The names agree with the prereg: under the lever, `attn-dense-products-rows-q8q` and `attn-dense-out-rows-q8q` run
+  in place of the `-q8w` kernels, and the one-row step's `-q8q` kernels in place of `-q8`. The lever ran.
+  arm             kernel     off      on       on/off   predicted
+  w1 (1 row)      products   93.25    97.51    x1.046   x0.85 +-0.12
+  w2 (2 rows)     products   94.64   104.26    x1.102   x0.83
+  w4 (4 rows)     products  125.62   131.15    x1.044   x0.66
+  w8 (8 rows)     products  248.30   240.41    x0.968   x0.40
+  w1              out        38.45    39.63    x1.031   x0.80
+  w2              out        39.96    40.92    x1.024   x0.78
+  w4              out        53.87    45.02    x0.836   x0.62
+  w8              out        96.98    59.01    x0.608   x0.46
+  dseq (one row)  products  100.63    96.37    x0.958
+  dseq (one row)  out        40.40    42.95    x1.063
+  48 launches an arm of the rows kernels, 384 of the one-row kernels, the same in both forms.
+  Summed over all kernels, the drained one-row sequence reads x1.008 under the lever (209.92 against 211.63 ms), the
+  rows passes x1.010 / x1.006 / x0.985 / x0.966 at 1 / 2 / 4 / 8 rows. The servers' +2 % on the plain step is not in
+  the drained kernel time; where it comes from is not established by this job.
+
+AGAINST THE PREDICTIONS (prereg, signed before the job)
+  Plain step x1.04 [1.02, 1.07]: read x1.022, inside the range, under the point. By kind x1.04 [1.02, 1.07] for
+  reasoning, code and chat: read x1.025 / x1.023 / x1.019, the first two inside, chat under. Edit x1.03 [1.01, 1.06]:
+  read x1.037, inside.
+  Speculative x1.07 / x1.07 / x1.06 / x1.08, each [1.02, 1.12]: read x1.029 / x1.018 / x1.000 / x1.029; reasoning and
+  the edit inside, code and chat under.
+  Census, each +-0.12: every one of the eight rows ratios missed, the products by the widest margin (x0.968 at 8 rows
+  against x0.40). The prereg named this failure: the per-row cost is not the activation loads, or the quad kernels pay
+  elsewhere what they save there.
+  P(KEEP) = 0.60: the rule read DROP on its first line, the case the prereg named first ("the plain gain shrinks to
+  x1.02 or less").
+
+KEEP RULE (written before the job)
+  Plain step x1.03 or more: x1.022, fails. No kind of p1/p0 nor s1/s0 under x0.99: the lowest is x1.000 (chat, s1/s0),
+  passes. Identity 30 of 30 three times with every guard: passes. Logits digests equal: passes. s1's peak under 15.0
+  GiB: 9.58, passes.
+  DROP. `--attn-quad` stays off by default; nothing is reverted.
+
+THE CLAIMS THIS JOURNAL TOUCHES (docs/CERVEAU.md, same commit)
+  D27 is added: the quad int8 attention is bit-identical and reads x1.022 on the L4's plain step, under its bar; its
+  rows products are not faster than today's at 1 to 4 rows.
+
+WHAT THIS DOES NOT SAY
+  It says nothing of the L40S; the lever was not run there.
+  It does not say why the servers gain 2 % when the drained kernels do not: the census is drained, the servers are
+  wall clock, and no host or overlap timing was taken.
+  It does not say the lever should or should not be served: that is the operator's decision.

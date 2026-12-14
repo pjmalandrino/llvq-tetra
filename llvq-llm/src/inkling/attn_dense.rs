@@ -1229,6 +1229,10 @@ pub struct AttnDenseWeights {
     /// `Inkling::set_attention_q8_read` (audit S8; it was the process-wide `attn_q8::ON`).
     #[cfg(llvq_cuda)]
     read_q8: std::sync::atomic::AtomicBool,
+    /// With the int8 form read, the four-rows-a-warp kernels (`kernels/ink_attn_quad.cu`): the model's
+    /// `Levers::attn_quad`, copied here by `Inkling::set_attention_quad`. The same bits as today's int8 kernels.
+    #[cfg(llvq_cuda)]
+    read_quad: std::sync::atomic::AtomicBool,
     /// `q_scale | rel_scale | rel_proj | key conv | value conv`.
     small: Buf,
     lay: Offsets,
@@ -1558,6 +1562,8 @@ impl AttnDenseWeights {
             q8: None,
             #[cfg(llvq_cuda)]
             read_q8: std::sync::atomic::AtomicBool::new(false),
+            #[cfg(llvq_cuda)]
+            read_quad: std::sync::atomic::AtomicBool::new(false),
             small: up_u16(device, &small)?,
             lay,
         })
@@ -1581,6 +1587,19 @@ impl AttnDenseWeights {
     #[cfg(llvq_cuda)]
     pub fn set_read_q8(&self, on: bool) {
         self.read_q8.store(on, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// Whether the one-row kernels read the int8 form four weight rows a warp (`ad_products_q8q`, `ad_out_q8q`):
+    /// the int8 form read, and the model's `Levers::attn_quad` on.
+    #[cfg(llvq_cuda)]
+    pub fn use_quad(&self) -> bool {
+        self.use_q8() && self.read_quad.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// The model's `Levers::attn_quad`.
+    #[cfg(llvq_cuda)]
+    pub fn set_read_quad(&self, on: bool) {
+        self.read_quad.store(on, std::sync::atomic::Ordering::Relaxed);
     }
 
     /// What [`FusedAttn::widen`] reads: the rows' and `wo`'s int8 form when
@@ -1995,6 +2014,9 @@ pub struct AttnDense {
     rows_q8_16: std::sync::OnceLock<rows::AttnRowsQ8Kernels>,
     #[cfg(llvq_cuda)]
     rows_fold16: std::sync::OnceLock<rows::AttnRowsFoldKernels>,
+    /// The four-rows-a-warp int8 kernels (lever `attn_quad`), compiled on first use ([`Self::quad`]).
+    #[cfg(llvq_cuda)]
+    quad: std::sync::OnceLock<QuadPipes>,
 }
 
 /// The int8 g64 kernels of `kernels/ink_attn_q8.cu`.
@@ -2005,6 +2027,23 @@ pub struct Q8Pipes {
     widen: Pipe,
     _module: llvq_cuda::gpu::Cuda,
 }
+
+/// The four-rows-a-warp int8 kernels of `kernels/ink_attn_quad.cu` (lever `attn_quad`): one row and rows of a pass.
+#[cfg(llvq_cuda)]
+pub struct QuadPipes {
+    pub(crate) products: Pipe,
+    pub(crate) out: Pipe,
+    pub(crate) products_rows: Pipe,
+    pub(crate) out_rows: Pipe,
+    _module: llvq_cuda::gpu::Cuda,
+}
+
+/// Threads a block of the four-rows-a-warp kernels (`QUAD_TG` of `ink_attn_quad.cu`).
+#[cfg(llvq_cuda)]
+pub(crate) const QUAD_TG: usize = 128;
+/// Weight rows a block of the four-rows-a-warp kernels covers: `QUAD_TG / 32` warps of `QUAD_R` = 4 rows.
+#[cfg(llvq_cuda)]
+pub(crate) const QUAD_ROWS: usize = QUAD_TG / 32 * 4;
 
 const NAMES: [&str; 5] = ["ad_products", "ad_finish", "ad_out", "ad_ring_state", "ad_widen"];
 /// The several-row entry points, Metal only.
@@ -2084,7 +2123,30 @@ impl AttnDense {
             rows16: std::sync::OnceLock::new(),
             rows_q8_16: std::sync::OnceLock::new(),
             rows_fold16: std::sync::OnceLock::new(),
+            quad: std::sync::OnceLock::new(),
         })
+    }
+
+    /// The four-rows-a-warp int8 kernels (`AttnUnit::Quad`), a unit of their own compiled on first use: no served
+    /// unit's text changes.
+    #[cfg(llvq_cuda)]
+    pub fn quad(&self, device: &Device) -> Result<&QuadPipes> {
+        if let Some(k) = self.quad.get() {
+            return Ok(k);
+        }
+        let Device::Cuda(dev) = device else { candle_core::bail!("the int8 attention kernels want a CUDA device") };
+        let src = llvq_cuda::gpu::KernelSource::new(&[super::units::attn(super::units::AttnUnit::Quad).as_str()]);
+        println!("NVRTC attn quad unit: {} bytes, sha256 {}", src.text.len(), src.sha256);
+        let module = llvq_cuda::gpu::Cuda::on_stream(dev.cuda_stream(), &src).map_err(candle_core::Error::msg)?;
+        let f = |n: &str| module.func(n).map_err(candle_core::Error::msg);
+        let k = QuadPipes {
+            products: f("ad_products_q8q")?,
+            out: f("ad_out_q8q")?,
+            products_rows: f("ad_products_rows_q8q")?,
+            out_rows: f("ad_out_rows_q8q")?,
+            _module: module,
+        };
+        Ok(self.quad.get_or_init(|| k))
     }
 
     /// The int8 kernels (`kernels/ink_attn_q8.cu` after `ink_attn.cu`), a
@@ -2184,9 +2246,10 @@ impl AttnDense {
         #[cfg(llvq_cuda)]
         if w.use_q8() {
             let q = w.q8.as_ref().expect("use_q8");
+            let quad = w.use_quad();
             prod = Some(Launch {
-                name: "attn-dense-products-q8",
-                pipe: &self.q8(xq.device())?.products,
+                name: if quad { "attn-dense-products-q8q" } else { "attn-dense-products-q8" },
+                pipe: if quad { &self.quad(xq.device())?.products } else { &self.q8(xq.device())?.products },
                 args: vec![
                     Arg::Primary,
                     Arg::Tensor(xk, h),
@@ -2198,7 +2261,7 @@ impl AttnDense {
                 ],
                 out_elems: l.rows,
                 out_shape: Shape::from(l.rows),
-                grid: (l.rows.div_ceil(MV_TG / 32), MV_TG),
+                grid: if quad { (l.rows.div_ceil(QUAD_ROWS), QUAD_TG) } else { (l.rows.div_ceil(MV_TG / 32), MV_TG) },
             });
         }
         #[cfg(all(target_os = "macos", feature = "metal"))]
@@ -2480,9 +2543,10 @@ impl AttnDense {
         #[cfg(llvq_cuda)]
         if w.use_q8() {
             let q = w.q8.as_ref().expect("use_q8");
+            let quad = w.use_quad();
             let op = Launch {
-                name: "attn-dense-out-q8",
-                pipe: &self.q8(a.device())?.out,
+                name: if quad { "attn-dense-out-q8q" } else { "attn-dense-out-q8" },
+                pipe: if quad { &self.quad(a.device())?.out } else { &self.q8(a.device())?.out },
                 args: vec![
                     Arg::Primary,
                     Arg::Tensor(gate, din),
@@ -2493,7 +2557,7 @@ impl AttnDense {
                 ],
                 out_elems: w.hidden,
                 out_shape: Shape::from((1, w.hidden)),
-                grid: (w.hidden.div_ceil(MV_TG / 32), MV_TG),
+                grid: if quad { (w.hidden.div_ceil(QUAD_ROWS), QUAD_TG) } else { (w.hidden.div_ceil(MV_TG / 32), MV_TG) },
             };
             return a.apply_op1_no_bwd(&op);
         }

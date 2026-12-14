@@ -182,6 +182,11 @@ enum Cmd {
         /// Class B: other logits. Default chain.
         #[arg(long = "glue-sums", value_name = "chain|tree")]
         glue_sums: Option<String>,
+        /// Inkling 2 on CUDA, int8 attention: its kernels four weight rows
+        /// a warp (on) or today's (off), the one-row step and the rows of a
+        /// pass. The same values, the same tokens. Default off.
+        #[arg(long = "attn-quad", value_name = "on|off")]
+        attn_quad: Option<String>,
     },
     /// Download a model of the library, check its size and sha256, register it.
     Pull {
@@ -753,6 +758,7 @@ fn main() -> anyhow::Result<()> {
             sampled_draw,
             sampled_costs,
             glue_sums,
+            attn_quad,
         }) => {
             let asked = llvq_runtime::inkling::Asked {
                 attn_window,
@@ -772,6 +778,7 @@ fn main() -> anyhow::Result<()> {
                 sampled_draw,
                 sampled_costs,
                 glue_sums,
+                attn_quad,
             };
             match check_args {
                 Some(build) => {
@@ -862,6 +869,7 @@ mod ink_options_tests {
             sampled_costs: get("sampled-costs"),
             rows_max: get("rows-max"),
             glue_sums: get("glue-sums"),
+            attn_quad: get("attn-quad"),
         }
     }
 
@@ -890,6 +898,7 @@ mod ink_options_tests {
             sampled_draw,
             sampled_costs,
             glue_sums,
+            attn_quad,
             ..
         }) = Cli::try_parse_from(["llvq", "serve"]).unwrap().cmd
         else {
@@ -913,6 +922,7 @@ mod ink_options_tests {
             sampled_costs,
             rows_max,
             glue_sums,
+            attn_quad,
         };
         for (b, fused) in [(Backend::Cuda, true), (Backend::Cuda, false), (Backend::Metal, true), (Backend::Metal, false), (Backend::Cpu, false)] {
             let serve = ink_settings(&asked, b).unwrap();
@@ -938,6 +948,7 @@ mod ink_options_tests {
                 sampled_costs,
                 rows_max,
                 glue_sums,
+                attn_quad,
             }) = Cli::try_parse_from(argv)?.cmd
             else {
                 panic!("llvq serve parses as Serve")
@@ -945,6 +956,7 @@ mod ink_options_tests {
             let asked = llvq_runtime::inkling::Asked {
                 attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs,
                 sampled_phases, sampled_head_q, sampled_row_p, sampled_draw, sampled_costs, rows_max, glue_sums,
+                attn_quad,
             };
             check_serve_args(&local, prefix_cache.as_deref(), prefix_cache_max.as_deref(), &asked, &check_args.expect("given"))
         };
@@ -990,6 +1002,7 @@ mod ink_options_tests {
             ("fold-packs", "yes"),
             ("rows-max", "12"),
             ("glue-sums", "wide"),
+            ("attn-quad", "yes"),
         ] {
             let e = refused(&[(k, v)], Backend::Cuda);
             assert!(e.contains(&format!("--{k}")) && e.contains(v), "{k} {v}: {e}");
@@ -1006,6 +1019,7 @@ mod ink_options_tests {
             ("fold-packs", "on"),
             ("rows-max", "16"),
             ("glue-sums", "tree"),
+            ("attn-quad", "on"),
         ] {
             for b in [Backend::Metal, Backend::Cpu] {
                 let e = refused(&[(k, v)], b);
