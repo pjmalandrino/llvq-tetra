@@ -83,9 +83,11 @@ pub const SPECULATIVE_SERVED_ON_CUDA: bool = true;
 pub const ATTN_Q8_SERVED_ON_CUDA: bool = true;
 
 /// Whether the int8 attention runs its kernels four weight rows a warp (`--attn-quad`, [`super::Levers::attn_quad`])
-/// when the option is not given. Off: the lever is built and proved bit for bit on the host
-/// (`docs/plan-noyau-attention-2026-12-13.md`), not yet measured on a card.
-pub const ATTN_QUAD_SERVED: bool = false;
+/// when the option is not given: on, served on CUDA since 2026-12-14. The same bits as today's int8 kernels; its own
+/// job read the server x1.022 under its bar of x1.03, and the L4 arrival measured the served whole with it
+/// (`docs/mesures/inkling-l4-arrival-2026-12-14.txt`, arm a2). A server that asks `--rows-max 16` or `--fold-packs on`
+/// without naming it runs without it ([`InkOptions::attn_quad_for`]). The bench's default stays off.
+pub const ATTN_QUAD_SERVED: bool = true;
 /// Whether Inkling 2 decodes each routed expert once for the slots naming it when `--experts-lead` is not given
 /// (`Levers::experts_lead`, `docs/plan-noyau-experts-2026-12-14.md`): on, kept on the L4 on 2026-12-14 (the one-row
 /// step x1.060 to x1.067, every answer and logit equal, `docs/mesures/inkling-l4-arrival-2026-12-14.txt`). The same
@@ -142,9 +144,10 @@ impl SampledCard {
 }
 
 /// The options [`defaults`] gives the bench another default than the server, by flag: `inkrun` runs BF16 attention,
-/// host picks, the commit a launch a ring and the experts per slot unless named, as every bench figure before
-/// 2026-12-13 did, and decodes speculatively only under `--spec`. `docs/inkrun.md` names the same five.
-pub const BENCH_DEPARTS: [&str; 5] = ["--attn-q8", "--device-pick", "--speculative", "--fused-commit", "--experts-lead"];
+/// host picks, the commit a launch a ring, the experts per slot and today's attention kernels unless named, as every
+/// bench figure before 2026-12-13 did, and decodes speculatively only under `--spec`. `docs/inkrun.md` names the same
+/// six.
+pub const BENCH_DEPARTS: [&str; 6] = ["--attn-q8", "--device-pick", "--speculative", "--fused-commit", "--experts-lead", "--attn-quad"];
 
 /// Every default of every door.
 pub fn defaults(door: Door, build: Build, fused: bool) -> Defaults {
@@ -168,6 +171,7 @@ pub fn defaults(door: Door, build: Build, fused: bool) -> Defaults {
             attn_q8: false,
             spec: ServedSpec { device_pick: false, pass: super::PassLevers::OFF, ..served.spec },
             experts_lead: false,
+            attn_quad: false,
             ..served
         },
     }
@@ -194,7 +198,7 @@ pub const SERVE_OPTIONS: [(&str, &str, &str); 20] = [
     ("--sampled-costs", "`card`, `v2,...,v8,draft`", "`card`: the target's table (L40S, 2026-12-13); the sampled auto rule's prices in plain steps, never measured, so a seed gives the same tokens"),
     ("--rows-max", "`8`, `16`", "`8` (`PassLevers::SERVED`)"),
     ("--glue-sums", "`chain`, `tree`", "`chain` (`GLUE_SUMS_SERVED`); `tree` on CUDA under the fused stack only, class B"),
-    ("--attn-quad", "`on`, `off`", "`off` (`ATTN_QUAD_SERVED`); CUDA, int8 attention, packs kept"),
+    ("--attn-quad", "`on`, `off`", "`on` (`ATTN_QUAD_SERVED`) where the int8 attention is read; off beside `--rows-max 16` or `--fold-packs on`"),
     ("--experts-lead", "`on`, `off`", "`on` (`EXPERTS_LEAD_SERVED`), off beside `--rows-max 16` or `--spec-rows shared`"),
 ];
 
@@ -719,7 +723,8 @@ impl InkOptions {
 
     /// Whether a load runs the int8 attention four weight rows a warp: asked `on`, the load must read the int8
     /// attention (`attn_q8`, resolved), refused by name otherwise; not asked, the default of [`defaults`] where the
-    /// int8 attention is read, else off.
+    /// int8 attention is read, off where the quad kernels cannot run: a pass of 16 rows (`--rows-max 16`) or the
+    /// folded packs (`--fold-packs on`).
     pub fn attn_quad_for(&self, door: Door, build: Build, fused: bool, attn_q8: bool) -> Result<bool, String> {
         match self.attn_quad {
             Some(true) if attn_q8 => Ok(true),
@@ -729,7 +734,10 @@ impl InkOptions {
                 stack_name(build, fused)
             )),
             Some(false) => Ok(false),
-            None => Ok(attn_q8 && defaults(door, build, fused).attn_quad),
+            None => Ok(attn_q8
+                && defaults(door, build, fused).attn_quad
+                && self.rows_max != Some(RowsMax::R16)
+                && self.fold_packs != Some(true)),
         }
     }
 
@@ -1155,12 +1163,14 @@ mod tests {
             if s.experts_lead != r.experts_lead {
                 differ.push("--experts-lead");
             }
+            if s.attn_quad != r.attn_quad {
+                differ.push("--attn-quad");
+            }
             assert_eq!(
                 (s.window, s.sampling, s.p1, s.spec.rows, s.spec.rule, s.spec.pass.fold_packs, s.sampled),
                 (r.window, r.sampling, r.p1, r.spec.rows, r.spec.rule, r.spec.pass.fold_packs, r.sampled)
             );
             assert_eq!((s.glue_sums, r.glue_sums), (GlueSums::Chain, GlueSums::Chain));
-            assert_eq!(s.attn_quad, r.attn_quad);
             for d in &differ {
                 assert!(BENCH_DEPARTS.contains(d), "{d} departs on {b:?} {fused} and is not named");
             }
@@ -1332,18 +1342,20 @@ mod tests {
         let r = InkOptions::default().resolve(Door::Serve, Build::Cuda, true).unwrap();
         assert_eq!(
             r.line(),
-            "options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, commit fused, packs kept, rows max 8, sampled phases off, sampled head q host, sampled rows p host, sampled draws host, sampled costs the target's, glue sums chain, experts lead"
+            "options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, commit fused, packs kept, rows max 8, sampled phases off, sampled head q host, sampled rows p host, sampled draws host, sampled costs the target's, glue sums chain, experts lead, attention kernels four rows a warp"
         );
         let tree = InkOptions { glue_sums: Some(GlueSums::Tree), ..InkOptions::default() };
-        assert!(tree.resolve(Door::Serve, Build::Cuda, true).unwrap().line().ends_with(", glue sums tree, experts lead"));
+        assert!(tree.resolve(Door::Serve, Build::Cuda, true).unwrap().line().ends_with(", glue sums tree, experts lead, attention kernels four rows a warp"));
         let m = InkOptions::default().resolve(Door::Serve, Build::Metal, true).unwrap();
         assert!(m.line().contains("attention BF16") && m.line().contains("speculative off"), "{}", m.line());
-        let q = InkOptions { attn_quad: Some(true), ..InkOptions::default() }.resolve(Door::Serve, Build::Cuda, true).unwrap();
-        assert_eq!(q.line(), format!("{}, attention kernels four rows a warp", r.line()));
+        let q = InkOptions { attn_quad: Some(false), ..InkOptions::default() }.resolve(Door::Serve, Build::Cuda, true).unwrap();
+        assert_eq!(format!("{}, attention kernels four rows a warp", q.line()), r.line());
     }
 
     /// `--attn-quad on` is refused where it cannot act as built (another build, BF16 attention, folded packs), by
-    /// name, and passes on CUDA with the int8 attention; off is the default everywhere, and a BF16 load never runs it.
+    /// name, and passes on CUDA with the int8 attention. Not named, it is served on CUDA under the fused stack
+    /// (2026-12-14), off at the bench, off beside `--attn-q8 off`, `--rows-max 16` and `--fold-packs on`, and a BF16
+    /// load never runs it.
     #[test]
     fn the_quad_lever_is_refused_where_it_cannot_act() {
         let on = |extra: &[(&str, &str)]| {
@@ -1366,9 +1378,23 @@ mod tests {
         assert!(o.resolve(Door::Serve, Build::Cuda, true).unwrap().attn_quad);
         // asked on a load that reads BF16 (the candle stack): refused at load, by name
         assert!(o.resolve(Door::Serve, Build::Cuda, false).unwrap_err().contains("reads BF16"));
-        for (b, fused) in [(Build::Cuda, true), (Build::Cuda, false), (Build::Metal, true), (Build::Cpu, false)] {
+        assert!(InkOptions::default().resolve(Door::Serve, Build::Cuda, true).unwrap().attn_quad, "served");
+        assert!(!InkOptions::default().resolve(Door::Bench, Build::Cuda, true).unwrap().attn_quad, "bench");
+        for (b, fused) in [(Build::Cuda, false), (Build::Metal, true), (Build::Cpu, false)] {
             assert!(!InkOptions::default().resolve(Door::Serve, b, fused).unwrap().attn_quad, "{b:?} {fused}");
         }
+        for (k, v) in [("attn-q8", "off"), ("rows-max", "16"), ("fold-packs", "on")] {
+            let mut a = Asked::default();
+            match k {
+                "attn-q8" => a.attn_q8 = Some(v.into()),
+                "rows-max" => a.rows_max = Some(v.into()),
+                _ => a.fold_packs = Some(v.into()),
+            }
+            let r = InkOptions::of(&a, Build::Cuda).unwrap().resolve(Door::Serve, Build::Cuda, true).unwrap();
+            assert!(!r.attn_quad, "--{k} {v}");
+        }
+        let off = Asked { attn_quad: Some("off".into()), ..Asked::default() };
+        assert!(!InkOptions::of(&off, Build::Cuda).unwrap().resolve(Door::Serve, Build::Cuda, true).unwrap().attn_quad);
     }
 
     /// Speculative sampling's four options: off or the card's table by default, parsed by name, refused off CUDA, with the loop off and
@@ -1388,14 +1414,14 @@ mod tests {
         let o = InkOptions::of(&a, Build::Cuda).unwrap();
         assert_eq!(o.sampled(), SampledCard { phases: true, head_q: CardMode::Card, row_p: CardMode::Check, draw: CardMode::Card, costs: None });
         let r = o.resolve(Door::Serve, Build::Cuda, true).unwrap();
-        assert!(r.line().ends_with("sampled phases on, sampled head q card, sampled rows p check, sampled draws card, sampled costs the target's, glue sums chain, experts lead"), "{}", r.line());
+        assert!(r.line().ends_with("sampled phases on, sampled head q card, sampled rows p check, sampled draws card, sampled costs the target's, glue sums chain, experts lead, attention kernels four rows a warp"), "{}", r.line());
         let c = Asked { sampled_costs: Some("1.3,1.5,1.6,1.8,2,2.2,2.4,0.14".into()), ..Asked::default() };
         assert_eq!(o.spec_asked(), vec!["--sampled-phases", "--sampled-head-q", "--sampled-row-p", "--sampled-draw"]);
         let o = InkOptions::of(&c, Build::Cuda).unwrap();
         assert_eq!(o.sampled().costs, Some([1300, 1500, 1600, 1800, 2000, 2200, 2400, 140]));
         let t = o.sampled().cost_table().unwrap();
         assert_eq!((t.rows.len(), t.rows[1], t.rows[8], t.draft), (9, 1.0, 2.4, 0.14));
-        assert!(o.resolve(Door::Serve, Build::Cuda, true).unwrap().line().ends_with("sampled costs 1.300,1.500,1.600,1.800,2.000,2.200,2.400,0.140, glue sums chain, experts lead"));
+        assert!(o.resolve(Door::Serve, Build::Cuda, true).unwrap().line().ends_with("sampled costs 1.300,1.500,1.600,1.800,2.000,2.200,2.400,0.140, glue sums chain, experts lead, attention kernels four rows a warp"));
         for bad in ["1.3,1.5", "1.3,1.2,1.6,1.8,2,2.2,2.4,0.1", "1.3,1.5,1.6,1.8,2,2.2,nan,0.1", "1.3,1.5,1.6,1.8,2,2.2,2.4,-1", "a"] {
             let a = Asked { sampled_costs: Some(bad.into()), ..Asked::default() };
             assert!(InkOptions::of(&a, Build::Cuda).unwrap_err().contains("--sampled-costs"), "{bad}");
@@ -1449,7 +1475,7 @@ mod tests {
         }
         let o = InkOptions::of(&on, Build::Cuda).unwrap();
         assert!(o.resolve(Door::Serve, Build::Cuda, true).unwrap().experts_lead);
-        assert!(o.resolve(Door::Serve, Build::Cuda, true).unwrap().line().ends_with("experts lead"));
+        assert!(o.resolve(Door::Serve, Build::Cuda, true).unwrap().line().ends_with("experts lead, attention kernels four rows a warp"));
         assert!(o.resolve(Door::Serve, Build::Cuda, false).unwrap_err().contains("--experts-lead on"));
         assert!(InkOptions::of(&on, Build::Metal).unwrap_err().contains("--experts-lead on"));
         let off = Asked { speculative: Some("off".into()), ..on.clone() };

@@ -184,7 +184,8 @@ enum Cmd {
         glue_sums: Option<String>,
         /// Inkling 2 on CUDA, int8 attention: its kernels four weight rows
         /// a warp (on) or today's (off), the one-row step and the rows of a
-        /// pass. The same values, the same tokens. Default off.
+        /// pass. The same values, the same tokens. Default on, off beside
+        /// --rows-max 16 or --fold-packs on.
         #[arg(long = "attn-quad", value_name = "on|off")]
         attn_quad: Option<String>,
         /// Inkling 2 on CUDA: each routed expert decoded once for the slots

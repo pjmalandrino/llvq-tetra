@@ -272,7 +272,7 @@ with `options:`. A test compares this table with that file.
 | `--sampled-costs` | `card`, `v2,...,v8,draft` | `card`: the target's table (L40S, 2026-12-13); the sampled auto rule's prices in plain steps, never measured, so a seed gives the same tokens |
 | `--rows-max` | `8`, `16` | `8` (`PassLevers::SERVED`) |
 | `--glue-sums` | `chain`, `tree` | `chain` (`GLUE_SUMS_SERVED`); `tree` on CUDA under the fused stack only, class B |
-| `--attn-quad` | `on`, `off` | `off` (`ATTN_QUAD_SERVED`); CUDA, int8 attention, packs kept |
+| `--attn-quad` | `on`, `off` | `on` (`ATTN_QUAD_SERVED`) where the int8 attention is read; off beside `--rows-max 16` or `--fold-packs on` |
 | `--experts-lead` | `on`, `off` | `on` (`EXPERTS_LEAD_SERVED`), off beside `--rows-max 16` or `--spec-rows shared` |
 
 Three options choose how the speculative loop runs, on CUDA only, and are refused by name with `--speculative off`,
@@ -346,6 +346,14 @@ stack), never ignored.
   (`docs/plan-noyau-liaison-2026-12-13.md`). The tree order is class B: other logits than `chain`, not yet timed nor
   read for quality on a card. A speculative server under `tree` keeps the tokens of the plain server under `tree`.
   Refused beside `--p1 five`, whose `gate1` and `bf16w` kernels it replaces.
+- `llvq serve --attn-quad on|off`: the int8 attention read four weight rows a warp, for the one-row step and every
+  rows pass (`llvq-llm/kernels/ink_attn_quad.cu`). The same bits as today's int8 kernels, proved on the host
+  (`llvq-cuda/tests/ink_attn_quad_matches_q8.rs`) and on the L4 (`docs/mesures/inkling-attn-mma-2026-12-13.txt`).
+  Served by default on CUDA since 2026-12-14 (`ATTN_QUAD_SERVED`): its own job read the plain step x1.022, under its
+  bar of x1.03, and the served whole of `docs/mesures/inkling-l4-arrival-2026-12-14.txt` ran it. `--attn-quad off`
+  gives today's kernels back. Asked `on`, it is refused with `--attn-q8 off`, `--fold-packs on` and `--rows-max 16`;
+  not named, it stays off there. The bench (`inkrun`) keeps it off unless asked. The prefix cache's key does not
+  name it.
 - `llvq serve --experts-lead on|off`: each routed expert decoded once for the slots naming it: the one-row step's
   experts on the wide kernels, a wide verify pass of two to eight rows on the lead kernels
   (`llvq-llm/kernels/moe_lead.cu`). The same bits, proved on the host against today's kernels

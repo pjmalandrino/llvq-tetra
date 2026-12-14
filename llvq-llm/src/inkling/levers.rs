@@ -656,6 +656,15 @@ mod tests {
             ("served spec wide, device pick, attn quad", Levers { attn_quad: true, ..served_spec(&form(SpecRows::Wide, true)) }, true, true, true),
             ("q8 plain, experts lead", Levers { attn_q8: true, experts_lead: true, ..Levers::SERVED }, false, true, false),
             ("served spec wide, device pick, experts lead", Levers { experts_lead: true, ..served_spec(&form(SpecRows::Wide, true)) }, true, true, true),
+            // The served whole since 2026-12-14.
+            ("served plain, attn quad, experts lead", Levers { attn_q8: true, attn_quad: true, experts_lead: true, ..Levers::SERVED }, false, true, false),
+            (
+                "served spec wide, device pick, fused commit, attn quad, experts lead",
+                Levers { attn_quad: true, experts_lead: true, ..served_spec(&pass(PassLevers { fused_commit: true, ..PassLevers::OFF })) },
+                true,
+                true,
+                true,
+            ),
         ];
         assert_eq!(configs.len(), RECORDED.len());
         for ((name, lv, rows, q8, draft), r) in configs.into_iter().zip(&RECORDED) {
@@ -702,6 +711,24 @@ mod tests {
         assert_eq!(selection(&served_spec(&s), true, false, true), want, "{name}: kernels");
         let want: Vec<(&str, String)> = r.units.iter().map(|&(u, h)| (u, h.to_string())).collect();
         assert_eq!(units(&served_spec(&s), true, true, true), want, "{name}: units");
+    }
+
+    /// What `llvq serve` runs with nothing named, on CUDA under the fused stack, its plain step and its speculative
+    /// form, as `options::defaults` states it: each lands on a recorded configuration, so a change of a served default
+    /// lands on a recorded selection or fails here.
+    #[test]
+    fn the_served_whole_selects_a_recorded_configuration() {
+        let d = super::super::options::defaults(super::super::options::Door::Serve, super::super::options::Build::Cuda, true);
+        let suffix = format!("{}{}", if d.attn_quad { ", attn quad" } else { "" }, if d.experts_lead { ", experts lead" } else { "" });
+        let plain = Levers { attn_q8: d.attn_q8, attn_quad: d.attn_quad, experts_lead: d.experts_lead, ..Levers::SERVED };
+        let spec = Levers { attn_quad: d.attn_quad, experts_lead: d.experts_lead, ..served_spec(&d.spec) };
+        for (name, lv, rows, draft) in [(format!("served plain{suffix}"), plain, false, false), (format!("{}{suffix}", d.spec.recorded_name()), spec, true, true)] {
+            let r = RECORDED.iter().find(|r| r.config == name).unwrap_or_else(|| panic!("{name}: not recorded"));
+            let want: Vec<(&str, String)> = r.kernels.iter().map(|&(s, k)| (s, k.to_string())).collect();
+            assert_eq!(selection(&lv, rows, !d.attn_q8, d.attn_q8), want, "{name}: kernels");
+            let want: Vec<(&str, String)> = r.units.iter().map(|&(u, h)| (u, h.to_string())).collect();
+            assert_eq!(units(&lv, rows, d.attn_q8, draft), want, "{name}: units");
+        }
     }
 
     /// Each rows form is named as it parses, the two differ in `shared` alone, and any other name is refused.

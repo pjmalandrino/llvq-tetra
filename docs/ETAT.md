@@ -59,8 +59,9 @@ All three sizes share one setting: layout `tetra48`, `LLVQ_EMBED=q4`, `LLVQ_ROT_
   CUDA load under the fused stack, plain loop included, decodes each routed expert once for the slots naming it
   (`EXPERTS_LEAD_SERVED`, kept on the L4 on 2026-12-14: the one-row step x1.060 to x1.067, every answer and logit
   equal, D28, [inkling-l4-arrival](mesures/inkling-l4-arrival-2026-12-14.txt); `--experts-lead off` gives the old
-  kernels back). The loop reads the
-  int8 g64 attention that CUDA reads by default (4f09464d, the operator's "Go int8" of 2026-12-13; whether
+  kernels back), and reads the int8 attention four weight rows a warp (`ATTN_QUAD_SERVED`, served on 2026-12-14,
+  the same bits, D27, §5; `--attn-quad off` gives today's kernels back). Not named, both levers stay off beside
+  `--rows-max 16`, and the quad beside `--fold-packs on`. The loop reads the int8 g64 attention that CUDA reads by default (4f09464d, the operator's "Go int8" of 2026-12-13; whether
   it stays the default is open, §5). The int8 attention is not bit for bit with BF16: 26 of 30 answers differ, KL
   0.000780, and it is served under the tolerance of §4 ([inkling-serve-q8](mesures/inkling-serve-q8-2026-12-13.txt));
   `--attn-q8 off` gives BF16 back. On one L40S the server decodes reasoning at 144.20 tok/s against 78.60 for the
@@ -86,8 +87,8 @@ All three sizes share one setting: layout `tetra48`, `LLVQ_EMBED=q4`, `LLVQ_ROT_
   at T 1.0 (x1.466 / x1.256 / x1.084 / x1.815) and 120.60 / 94.32 / 86.85 / 147.45 at T 0.7 (x1.572 / x1.227 / x1.130
   / x2.040), for 0.47 GiB more (10.20 GiB, [inkling-sampling](mesures/inkling-sampling-2026-12-13.txt)). The L4 (24
   GB, sm 8.9) is the reference card for a 16 GB consumer card from 2026-12-13. On 2026-12-14 one L4 job read the
-  night's arrival: with the fused commit, the experts lead and `--attn-quad on` (served, served, and not served by
-  default), the server decodes at temperature 0 reasoning at 64.31 tok/s against 40.19 plain (x1.600), code 56.46
+  night's arrival: with the fused commit, the experts lead and `--attn-quad on` (all three served by default since
+  2026-12-14), the server decodes at temperature 0 reasoning at 64.31 tok/s against 40.19 plain (x1.600), code 56.46
   against 40.47 (x1.395), chat 45.85 against 40.47 (x1.133) and the edit 85.03 against 36.05 (x2.359), every answer
   equal, peak 9.61 GiB against 8.82. Last night's served form reads 59.48 / 54.20 / 44.73 / 76.71 in the same job:
   the night is worth x1.081 / x1.042 / x1.025 / x1.108 (*measured*, 2 rounds, midpoints and ratios formed round by
@@ -360,15 +361,13 @@ records of `o`. The groups are super-additive: all exceeds the MLP plus attentio
   bar by less than the order of the servers may cost, and drawing each pass on the card (`--sampled-draw card`)
   read x0.966 to x0.983 on chat, code and edit, off (*measured*,
   [inkling-sampled2](mesures/inkling-sampled2-2026-12-13.txt)).
-- **The int8 attention four weight rows a warp** (`--attn-quad on`, off by default). DROP by the letter of its
-  prereg's rule: the plain step reads x1.022 [1.016, 1.026] on the L4 against a bar of x1.03, and no other arm failed.
-  It is bit-identical (three identity gates 30 of 30, the inkrun logits equal), no kind loses, and it reads x1.025 /
-  x1.023 / x1.019 / x1.037 on the plain server and x1.029 / x1.018 / x1.000 / x1.029 on the speculative one, on
-  reasoning / code / chat / edit (*measured*, [inkling-attn-mma](mesures/inkling-attn-mma-2026-12-13.txt), D27). Open:
-  serve a bit-identical lever that misses its bar. Default if silent: off. It is refused beside `--rows-max 16` and
-  `--fold-packs on`. A second reading, with the fused commit in the same step: the night's arrival job read a1 over
-  a0 x1.028 / x1.023 / x1.015 / x1.034, every answer equal (*measured*, L4, 2 rounds,
-  [inkling-l4-arrival](mesures/inkling-l4-arrival-2026-12-14.txt)).
+- **The int8 attention four weight rows a warp** (`--attn-quad`). Decided on 2026-12-14: served by default on CUDA
+  (`ATTN_QUAD_SERVED`), on the operator's order to integrate every kept lever. Its own job read DROP by the letter of
+  its prereg's rule: the plain step x1.022 [1.016, 1.026] on the L4 against a bar of x1.03, no other arm failed
+  (*measured*, [inkling-attn-mma](mesures/inkling-attn-mma-2026-12-13.txt), D27). It is served because it is
+  bit-identical (three identity gates 30 of 30, the inkrun logits equal), no kind loses, and the served whole a2 of
+  the arrival job was measured with it (64.31 / 56.46 / 45.85 / 85.03 tok/s on the L4, *measured*,
+  [inkling-l4-arrival](mesures/inkling-l4-arrival-2026-12-14.txt)). `--attn-quad off` gives today's kernels back.
 - **The copy-only loop on the Mac** (`llvq serve --speculative on --spec-draft copy-gate`, Metal, off by default).
   Not kept by its prereg's rule: the edit reads x1.204 capped at 600 and x1.402 at 2,400, every answer the plain
   one's, but reasoning, code and chat read x0.978 pooled, under the bar of x0.98 (*measured*, M3 Max,

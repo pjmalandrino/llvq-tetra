@@ -1180,7 +1180,8 @@ distribution barely moves (KL mean 0.000308, top-1 296 of 300).
 served answers bit for bit and makes the L4's plain step x1.022 faster [1.016, 1.026], under its prereg's x1.03; the
 speculative server reads x1.000 to x1.029 by kind. Its rows kernels are not where it gains: drained, the quad rows
 products read x1.046 / x1.102 / x1.044 / x0.968 of today's at 1 / 2 / 4 / 8 rows, against the x0.85 / x0.83 / x0.66 /
-x0.40 predicted, and the out projection gains only at 4 and 8 rows (x0.836, x0.608).
+x0.40 predicted, and the out projection gains only at 4 and 8 rows (x0.836, x0.608). Served by default on CUDA
+since 2026-12-14, under its bar: it is bit-identical, and the arrival job's served whole a2 ran it.
 - Standing: supported (*measured*, one L4 job, three rounds a server, ratios formed round by round; the kernel ratios
   *computed* from the job's census, which its own reading printed empty). Scope: L4 (sm 8.9), int8 attention, wide
   rows, commit per ring, context 500 for the census. Not covered: the L40S; why the wall-clock gain is not in the

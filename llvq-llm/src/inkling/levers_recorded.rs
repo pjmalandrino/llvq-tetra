@@ -85,7 +85,7 @@ const UNITS_SERVED_SPEC_PICK: [(&str, &str); 6] = [
     ("pick", "eb09c1d8"),
 ];
 
-pub(crate) const RECORDED: [Recorded; 19] = [
+pub(crate) const RECORDED: [Recorded; 21] = [
     Recorded { config: "base plain", kernels: &ONE_ROW_BASE, units: &[("attn", "52fcac0a"), ("glue", "83b2073f")] },
     Recorded {
         config: "base auto",
@@ -496,6 +496,54 @@ pub(crate) const RECORDED: [Recorded; 19] = [
             ("draft", "b1702bfa"),
             ("glue", "83b2073f"),
             ("pick", "eb09c1d8"),
+            ("moe lead", LEAD_UNIT),
+        ],
+    },
+    // The served whole since 2026-12-14 (`options::defaults` at the server's door on CUDA under the fused stack, arm
+    // a2 of `docs/mesures/inkling-l4-arrival-2026-12-14.txt`): the int8 attention four weight rows a warp and the
+    // experts lead, on the plain step, then on the served speculative form with its fused commit. Composed by hand
+    // from the quad, lead and fused-commit entries above, site by site and unit by unit, before the two levers were
+    // served.
+    Recorded {
+        config: "served plain, attn quad, experts lead",
+        kernels: &[
+            ("attn", "ad_products_q8q ad_out_q8q"),
+            ONE_ROW_SERVED[1],
+            ONE_ROW_SERVED[2],
+            ONE_ROW_SERVED[3],
+            ONE_ROW_SERVED[4],
+            ("moe experts", "moe_slots_wide moe_union_combine"),
+            ONE_ROW_SERVED[5],
+        ],
+        units: &[("attn", "52fcac0a"), ("attn q8", "bd8772a9"), ("glue", "83b2073f"), ("attn quad", QUAD_UNIT)],
+    },
+    Recorded {
+        config: "served spec wide, device pick, fused commit, attn quad, experts lead",
+        kernels: &[
+            ("attn", "ad_products_q8q ad_out_q8q"),
+            ONE_ROW_SERVED[1],
+            ONE_ROW_SERVED[2],
+            ONE_ROW_SERVED[3],
+            ONE_ROW_SERVED[4],
+            ("moe experts", "moe_slots_wide moe_union_combine"),
+            ONE_ROW_SERVED[5],
+            ("pick", "pk_first_max"),
+            ("rows attn", "ad_pack_rows ad_products_rows_q8q ad_out_rows_q8q"),
+            ("rows commit", "ink_ring_commit"),
+            ("rows glue router", "glue_router_rows_w"),
+            ("rows head", "tv_emb_q4_xf_rows"),
+            ("rows moe", "moe_rot_rows moe_lead_wide moe_union_combine"),
+            ("rows moe down rotation", "moe_rot"),
+        ],
+        units: &[
+            ("attn", "52fcac0a"),
+            ("attn q8", "bd8772a9"),
+            ("attn rows", "cc33d1d4"),
+            ("draft", "b1702bfa"),
+            ("glue", "83b2073f"),
+            ("pick", "eb09c1d8"),
+            ("commit", "088b4fa4"),
+            ("attn quad", QUAD_UNIT),
             ("moe lead", LEAD_UNIT),
         ],
     },
