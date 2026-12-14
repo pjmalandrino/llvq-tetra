@@ -1,0 +1,61 @@
+llvq: inkling2:mini registered from /Users/pjmalandrino/.llvq/models/sha256-1e9314dba89332cb1af444619dc5d31a2a1ed6a50a1112e0ca2b8fc55bb6bfd3/inkling.json
+   /\
+  //\\
+ ///\\\    tetra
+////\\\\
+llvq 0.1.5 (6c551c0cb566) serving on http://127.0.0.1:11437, backend metal, store docs/mesures/inkling-mac-serve-2026-12-13-brut/serve-base/home
+chat in the browser: http://127.0.0.1:11437/
+llvq: loading inkling2:mini (inkling2, /Users/pjmalandrino/.llvq/models/sha256-1e9314dba89332cb1af444619dc5d31a2a1ed6a50a1112e0ca2b8fc55bb6bfd3/inkling.json) on metal
+llvq: inkling2:mini: template: no chat_template.jinja beside the tokenizer; inkchat renders sha256 53a9035f32559457
+llvq: inkling2:mini: options: attention window full, attention BF16, phase 1 none, speculative off (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned
+llvq: inkling2:mini: attention: BF16
+llvq: inkling2:mini: tables: embed b7e9979f589a8a84, unembed cb26ce0c6145d35d
+llvq: inkling2:mini: prompt: pieces of 512 tokens, scores in chunks of 128 rows, sliding slots bounded with a slack of 1024, bias on the host
+llvq: inkling2:mini: stack fused, 24 layers resident, glue fused, attention fused+scores
+llvq: inkling2:mini: prefix cache: on, in docs/mesures/inkling-mac-serve-2026-12-13-brut/serve-base/home/prefix, cap 4.0 GiB, key 1f3fd8825255044d
+llvq: plain sampling: 200 picks, mean ln p -1.06709 over 199 tokens, 6.187 s
+llvq: plain sampling: 200 picks, mean ln p -0.95275 over 199 tokens, 6.155 s
+llvq: plain sampling: 200 picks, mean ln p -0.64720 over 199 tokens, 6.109 s
+llvq: plain sampling: 200 picks, mean ln p -0.62739 over 199 tokens, 6.188 s
+llvq: plain sampling: 200 picks, mean ln p -0.33049 over 199 tokens, 6.204 s
+llvq: plain sampling: 200 picks, mean ln p -0.35206 over 199 tokens, 6.105 s
+llvq: plain sampling: 600 picks, mean ln p -0.28313 over 599 tokens, 19.905 s
+llvq: plain sampling: 200 picks, mean ln p -1.03003 over 199 tokens, 6.002 s
+llvq: plain sampling: 200 picks, mean ln p -1.07193 over 199 tokens, 6.133 s
+llvq: plain sampling: 200 picks, mean ln p -0.42963 over 199 tokens, 6.316 s
+llvq: plain sampling: 200 picks, mean ln p -0.70814 over 199 tokens, 5.964 s
+llvq: plain sampling: 200 picks, mean ln p -0.22356 over 199 tokens, 5.949 s
+llvq: plain sampling: 200 picks, mean ln p -0.35289 over 199 tokens, 5.892 s
+llvq: plain sampling: 600 picks, mean ln p -0.39000 over 599 tokens, 19.044 s
+llvq: plain sampling: 200 picks, mean ln p -1.43972 over 199 tokens, 5.742 s
+llvq: plain sampling: 200 picks, mean ln p -1.23991 over 199 tokens, 5.730 s
+llvq: plain sampling: 200 picks, mean ln p -0.40246 over 199 tokens, 5.711 s
+llvq: plain sampling: 200 picks, mean ln p -1.61936 over 199 tokens, 5.662 s
+llvq: plain sampling: 200 picks, mean ln p -0.58567 over 199 tokens, 5.784 s
+llvq: plain sampling: 200 picks, mean ln p -0.29815 over 199 tokens, 5.700 s
+llvq: plain sampling: 600 picks, mean ln p -0.26856 over 599 tokens, 19.061 s
+llvq: plain sampling: 200 picks, mean ln p -1.34304 over 199 tokens, 5.931 s
+llvq: plain sampling: 200 picks, mean ln p -1.31651 over 199 tokens, 5.996 s
+llvq: plain sampling: 200 picks, mean ln p -1.21845 over 199 tokens, 6.055 s
+llvq: plain sampling: 200 picks, mean ln p -1.07899 over 199 tokens, 6.048 s
+llvq: plain sampling: 200 picks, mean ln p -0.20096 over 199 tokens, 6.058 s
+llvq: plain sampling: 200 picks, mean ln p -0.31372 over 199 tokens, 6.173 s
+llvq: plain sampling: 600 picks, mean ln p -0.09604 over 599 tokens, 18.725 s
+      707.62 real       154.42 user       241.78 sys
+         12812156928  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             2124123  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                  58  messages sent
+                 115  messages received
+                   1  signals received
+                 108  voluntary context switches
+             3374970  involuntary context switches
+       2715029257958  instructions retired
+        955440190624  cycles elapsed
+         14199285672  peak memory footprint

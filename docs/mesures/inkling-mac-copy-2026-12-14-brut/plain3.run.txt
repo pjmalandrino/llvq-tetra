@@ -1,0 +1,7 @@
+         13052297216  maximum resident set size
+         13610559664  peak memory footprint
+greedy  reasoning   35.20 tok/s [35.08, 35.31]  rounds 35.08, 35.31
+greedy  code        35.53 tok/s [35.11, 35.95]  rounds 35.11, 35.95
+greedy  chat        35.50 tok/s [34.89, 36.11]  rounds 34.89, 36.11
+greedy  edit        32.67 tok/s [32.62, 32.72]  rounds 32.72, 32.62
+greedy identity: 14 of 14 timed answers equal to round 0

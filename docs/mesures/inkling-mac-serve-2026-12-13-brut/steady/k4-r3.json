@@ -1,0 +1,96 @@
+{
+  "arms": {
+    "s1": {
+      "ms_median": 34.21084895833333,
+      "ratio_max": 1.0,
+      "ratio_median": 1.0,
+      "ratio_min": 1.0,
+      "ratio_rounds": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "s2": {
+      "ms_median": 57.94321004166667,
+      "ratio_max": 1.7204301715528525,
+      "ratio_median": 1.694333949456594,
+      "ratio_min": 1.6744357214135264,
+      "ratio_rounds": [
+        1.6744357214135264,
+        1.6791035976746385,
+        1.6944362952602605,
+        1.7204301715528525,
+        1.694333949456594
+      ]
+    },
+    "s4": {
+      "ms_median": 93.77566666666667,
+      "ratio_max": 2.7953231105355605,
+      "ratio_median": 2.7480560555014706,
+      "ratio_min": 2.703787618494183,
+      "ratio_rounds": [
+        2.703787618494183,
+        2.7480560555014706,
+        2.741109020149706,
+        2.7953231105355605,
+        2.7540847989172126
+      ]
+    }
+  },
+  "calls": 24,
+  "ctx": 500,
+  "level": 2,
+  "load": [
+    "options: attention window full, attention BF16, phase 1 none, speculative off (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned",
+    "attention: BF16",
+    "tables: embed b7e9979f589a8a84, unembed cb26ce0c6145d35d",
+    "prompt: pieces of 512 tokens, scores in chunks of 128 rows, sliding slots bounded with a slack of 1024, bias on the host",
+    "stack fused, 24 layers resident, glue fused, attention fused+scores"
+  ],
+  "mode": "steady",
+  "phases": {
+    "s1": {
+      "attention_products": 33.183245749999955,
+      "attention_scores_softmax": 12.311112083333343,
+      "cache_append_copies": 9.410223958333342,
+      "convolutions": 9.105663041666682,
+      "embed": 0.2698541666666666,
+      "head": 1.88392175,
+      "moe": 33.06488429166667,
+      "norms_gates_residual": 35.7745200416667,
+      "other": 0.0003837083333333334,
+      "readback": 0.3369949583333333,
+      "routing": 11.48565804166666
+    },
+    "s2": {
+      "attention_products": 29.90200504166671,
+      "attention_scores_softmax": 0.0,
+      "cache_append_copies": 0.5302500833333333,
+      "convolutions": 8.51622291666668,
+      "embed": 0.2766632083333333,
+      "head": 5.589756874999999,
+      "moe": 33.44736841666669,
+      "norms_gates_residual": 20.836570458333338,
+      "other": 0.0,
+      "readback": 0.5444912916666665,
+      "routing": 19.73611266666666
+    },
+    "s4": {
+      "attention_products": 30.54101541666664,
+      "attention_scores_softmax": 0.0,
+      "cache_append_copies": 0.5069271250000001,
+      "convolutions": 8.435392333333333,
+      "embed": 0.7045485833333333,
+      "head": 8.24846866666667,
+      "moe": 41.958773833333396,
+      "norms_gates_residual": 20.232515666666707,
+      "other": 0.0,
+      "readback": 0.8753490416666666,
+      "routing": 19.072609999999987
+    }
+  },
+  "rounds_timed": 5
+}

@@ -1,0 +1,55 @@
+llvq: inkling2:mini registered from /Users/pjmalandrino/.llvq/models/sha256-1e9314dba89332cb1af444619dc5d31a2a1ed6a50a1112e0ca2b8fc55bb6bfd3/inkling.json
+   /\
+  //\\
+ ///\\\    tetra
+////\\\\
+llvq 0.1.5 (1572690b17cb) serving on http://127.0.0.1:11437, backend metal, store /Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/inkling-mac-1213/docs/mesures/inkling-mac-copy-2026-12-14-brut/copy2/home
+chat in the browser: http://127.0.0.1:11437/
+llvq: loading inkling2:mini (inkling2, /Users/pjmalandrino/.llvq/models/sha256-1e9314dba89332cb1af444619dc5d31a2a1ed6a50a1112e0ca2b8fc55bb6bfd3/inkling.json) on metal
+llvq: inkling2:mini: template: no chat_template.jinja beside the tokenizer; inkchat renders sha256 53a9035f32559457
+llvq: inkling2:mini: options: attention window full, attention BF16, phase 1 none, speculative on, copy-gate only (sampled answers off), rows kernels wide, greedy picks on the card, auto rule tuned
+llvq: inkling2:mini: attention: BF16
+llvq: inkling2:mini: tables: embed b7e9979f589a8a84, unembed cb26ce0c6145d35d
+llvq: inkling2:mini: prompt: pieces of 512 tokens, scores in chunks of 128 rows, sliding slots bounded with a slack of 1024, bias on the host
+llvq: inkling2:mini: stack fused, 24 layers resident, glue fused, attention fused+scores
+llvq: inkling2:mini: speculative: on for greedy answers, copy-only (copy-gate): drafts copied from the context, no drafter, verified by the rows kernels (wide attention rows, MoE r2); sampled answers one token a step
+llvq: inkling2:mini: prefix cache: on, in /Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/inkling-mac-1213/docs/mesures/inkling-mac-copy-2026-12-14-brut/copy2/home/prefix, cap 4.0 GiB, key 1cab37b9335d0c9f
+llvq: copy-only: 200 tokens in 199 passes, 0 copied passes, copies 0 of 0, gate opens 0, 5.942 s
+llvq: copy-only: 200 tokens in 199 passes, 0 copied passes, copies 0 of 0, gate opens 0, 6.069 s
+llvq: copy-only: 200 tokens in 199 passes, 0 copied passes, copies 0 of 0, gate opens 0, 5.820 s
+llvq: copy-only: 200 tokens in 199 passes, 0 copied passes, copies 0 of 0, gate opens 0, 5.806 s
+llvq: copy-only: 200 tokens in 199 passes, 0 copied passes, copies 0 of 0, gate opens 0, 5.835 s
+llvq: copy-only: 200 tokens in 199 passes, 0 copied passes, copies 0 of 0, gate opens 0, 5.798 s
+llvq: copy-only: 600 tokens in 342 passes, 48 copied passes, copies 258 of 263, gate opens 1, 15.878 s
+llvq: copy-only: 200 tokens in 199 passes, 0 copied passes, copies 0 of 0, gate opens 0, 5.963 s
+llvq: copy-only: 200 tokens in 199 passes, 0 copied passes, copies 0 of 0, gate opens 0, 5.718 s
+llvq: copy-only: 200 tokens in 199 passes, 0 copied passes, copies 0 of 0, gate opens 0, 5.728 s
+llvq: copy-only: 200 tokens in 199 passes, 0 copied passes, copies 0 of 0, gate opens 0, 5.687 s
+llvq: copy-only: 200 tokens in 199 passes, 0 copied passes, copies 0 of 0, gate opens 0, 5.756 s
+llvq: copy-only: 200 tokens in 199 passes, 0 copied passes, copies 0 of 0, gate opens 0, 5.715 s
+llvq: copy-only: 600 tokens in 324 passes, 53 copied passes, copies 276 of 279, gate opens 1, 15.285 s
+llvq: copy-only: 200 tokens in 199 passes, 0 copied passes, copies 0 of 0, gate opens 0, 5.728 s
+llvq: copy-only: 200 tokens in 199 passes, 0 copied passes, copies 0 of 0, gate opens 0, 5.700 s
+llvq: copy-only: 200 tokens in 199 passes, 0 copied passes, copies 0 of 0, gate opens 0, 5.712 s
+llvq: copy-only: 200 tokens in 199 passes, 0 copied passes, copies 0 of 0, gate opens 0, 5.692 s
+llvq: copy-only: 200 tokens in 199 passes, 0 copied passes, copies 0 of 0, gate opens 0, 5.786 s
+llvq: copy-only: 200 tokens in 199 passes, 0 copied passes, copies 0 of 0, gate opens 0, 5.728 s
+llvq: copy-only: 600 tokens in 328 passes, 50 copied passes, copies 272 of 274, gate opens 1, 15.612 s
+      259.48 real        77.94 user       100.26 sys
+         13008732160  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1302998  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                  23  messages sent
+                  45  messages received
+                   1  signals received
+                   7  voluntary context switches
+             1154184  involuntary context switches
+       1165083814998  instructions retired
+        397318101138  cycles elapsed
+         14126737656  peak memory footprint

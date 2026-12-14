@@ -1927,6 +1927,7 @@ O13, the number the long-context speed phase took on main the next day.
   reasoning and edit ratios fell below their ranges, and the rows pass was cheaper at 1 row and dearer at 8 than the
   L40S's shape predicted.
   Journal: [inkling-l4-base](mesures/inkling-l4-base-2026-12-13.txt).
+
 ## 2026-12-13. Inkling 2 Mini on CUDA: the head's q on the card passes read validly, the rows' p does not, a seed gives one answer; $0.93
 
 - One L40S job (6b1f0229cc12545d65671610, 31.1 minutes) served four sampled servers one after the other: plain, the
@@ -1980,3 +1981,18 @@ O13, the number the long-context speed phase took on main the next day.
   default, refused with `--rows-max 16`; its L4 job is prepared. The night's arrival job
   (`ops/jobs/inkling-l4-arrival.sh`) reads the base job's served form against the same form with every bit-identical
   lever on.
+
+## 2026-12-14. Inkling 2 Mini served on the Mac, and the rows pass still too dear for the speculative loop; $0
+
+- `llvq serve` on the M3 Max decodes 33.8 / 34.8 / 35.2 tok/s on reasoning / code / chat and 28.9 on the edit,
+  greedy, in 14.20 GB at the peak, against 26.9 to 27.1 on 2026-11-26 before the one-row levers. Sampled answers
+  cost nothing measurable. `inkrun` in the served form gives the server's answer token for token.
+- A 4-row exact verify pass costs 2.43 one-row steps, from 2.49 to 2.58: the rows routing now runs a threadgroup a
+  row and the served top-8 form (6c551c0c). The expert-shared MoE, rewritten in registers (34dc17c5, off), is slower
+  at 2.77, and a one-launch int4 head for the rows was reverted. D5 stands; the speculative loop is not wired on
+  Metal. Journal: [inkling-mac-serve](mesures/inkling-mac-serve-2026-12-13.txt).
+- The copy-only speculative loop on Metal (07abc27a): copies from the context behind the copy gate, verified by
+  the rows kernels, no drafter, behind `llvq serve --speculative on --spec-draft copy-gate`, off by default. An
+  8-row pass costs 3.95 one-row steps. The edit decodes x1.204 faster capped at 600 tokens and x1.402 at 2,400,
+  every answer equal over two turns; reasoning, code and chat read x0.978 pooled, under the prereg's x0.98, so it
+  is not served. Journal: [inkling-mac-copy](mesures/inkling-mac-copy-2026-12-14.txt).

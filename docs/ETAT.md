@@ -89,6 +89,15 @@ All three sizes share one setting: layout `tetra48`, `LLVQ_EMBED=q4`, `LLVQ_ROT_
   greedy pick on the host unless `--device-pick on`. Every CUDA `inkrun` speculative figure before 2026-12-13 was read
   on the checkpoint's BF16 embedding, not the served int4 table, so it is not the served model's
   ([erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt)).
+- **Inkling 2 Mini on the Mac**: `llvq serve` decodes 33.8 tok/s on reasoning, 34.8 on code and 35.2 on chat, and
+  28.9 on the TypeScript edit, greedy, in a peak footprint of 14.20 GB; sampled at T 1.0 it reads within its round
+  ranges (*measured*, M3 Max, [inkling-mac-serve](mesures/inkling-mac-serve-2026-12-13.txt)). Seven of the eight
+  one-row levers of 2026-12-11 are on in the server; the int8 attention is bench only. The head's speculative loop
+  is not wired on Metal: a 4-row verify pass costs 2.43 one-row steps, over the 2.1 that would make it pay (D5).
+  The copy-only loop is wired, off by default (`--speculative on --spec-draft copy-gate`): the edit at x1.204
+  [1.166, 1.525] capped at 600 and x1.402 at 2,400, every answer the plain one's, but reasoning, code and chat at
+  x0.978 pooled and x0.945 to x0.967 on the prereg's pair, under its x0.98, so it is not served
+  ([inkling-mac-copy](mesures/inkling-mac-copy-2026-12-14.txt)). Serving it is the operator's decision.
 
 | size | sealed file | b/param | MMLU | GSM8K | ppl | tok/s served | GB weights on card | GB card used after load |
 |---|---|---|---|---|---|---|---|---|
@@ -344,6 +353,11 @@ records of `o`. The groups are super-additive: all exceeds the MLP plus attentio
   reasoning / code / chat / edit (*measured*, [inkling-attn-mma](mesures/inkling-attn-mma-2026-12-13.txt), D27). Open:
   serve a bit-identical lever that misses its bar. Default if silent: off. It is refused beside `--rows-max 16` and
   `--fold-packs on`.
+- **The copy-only loop on the Mac** (`llvq serve --speculative on --spec-draft copy-gate`, Metal, off by default).
+  Not kept by its prereg's rule: the edit reads x1.204 capped at 600 and x1.402 at 2,400, every answer the plain
+  one's, but reasoning, code and chat read x0.978 pooled, under the bar of x0.98 (*measured*, M3 Max,
+  [inkling-mac-copy](mesures/inkling-mac-copy-2026-12-14.txt)). Open: serve it for edits on the Mac. Default if
+  silent: off.
 - **The drafter of sampled answers.** The head serves them by default, as the local file names it. DFlash2 passed
   the same rule and reads above the head at T 0.7 on reasoning (120.60 against 109.72 tok/s), code (94.32 against
   88.22) and chat (86.85 against 80.09), and at T 1.0 on code (96.05 against 84.93), for 0.47 GiB more at the peak

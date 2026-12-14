@@ -1,0 +1,38 @@
+llvq: inkling2:mini registered from /Users/pjmalandrino/.llvq/models/sha256-1e9314dba89332cb1af444619dc5d31a2a1ed6a50a1112e0ca2b8fc55bb6bfd3/inkling.json
+   /\
+  //\\
+ ///\\\    tetra
+////\\\\
+llvq 0.1.5 (07abc27ae466) serving on http://127.0.0.1:11437, backend metal, store /Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/inkling-mac-1213/docs/mesures/inkling-mac-copy-2026-12-14-brut/copy-u/home
+chat in the browser: http://127.0.0.1:11437/
+llvq: loading inkling2:mini (inkling2, /Users/pjmalandrino/.llvq/models/sha256-1e9314dba89332cb1af444619dc5d31a2a1ed6a50a1112e0ca2b8fc55bb6bfd3/inkling.json) on metal
+llvq: inkling2:mini: template: no chat_template.jinja beside the tokenizer; inkchat renders sha256 53a9035f32559457
+llvq: inkling2:mini: options: attention window full, attention BF16, phase 1 none, speculative on, copy-gate only (sampled answers off), rows kernels wide, greedy picks on the card, auto rule tuned
+llvq: inkling2:mini: attention: BF16
+llvq: inkling2:mini: tables: embed b7e9979f589a8a84, unembed cb26ce0c6145d35d
+llvq: inkling2:mini: prompt: pieces of 512 tokens, scores in chunks of 128 rows, sliding slots bounded with a slack of 1024, bias on the host
+llvq: inkling2:mini: stack fused, 24 layers resident, glue fused, attention fused+scores
+llvq: inkling2:mini: speculative: on for greedy answers, copy-only (copy-gate): drafts copied from the context, no drafter, verified by the rows kernels (wide attention rows, MoE r2); sampled answers one token a step
+llvq: inkling2:mini: prefix cache: on, in /Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/inkling-mac-1213/docs/mesures/inkling-mac-copy-2026-12-14-brut/copy-u/home/prefix, cap 4.0 GiB, key 253ae08fd0bf435b
+llvq: copy-only: 2400 tokens in 710 passes, 321 copied passes, copies 1690 of 1773, gate opens 2, 56.040 s; 389 steps of 33.41 ms, 321 rows passes of 134.03 ms, 0.018 s between passes
+llvq: the cache could not drop the answer, it starts empty again: rollback: slot 0: slot rollback: too deep for a bounded sliding slot: the mark at position 1743 needs keys from position 720, the slot keeps them from 2042 (window 1024, slack 1024, 4142 positions seen)
+llvq: copy-only: 2400 tokens in 704 passes, 328 copied passes, copies 1696 of 1771, gate opens 2, 54.268 s; 376 steps of 32.63 ms, 328 rows passes of 127.99 ms, 0.017 s between passes
+llvq: the cache could not drop the answer, it starts empty again: rollback: slot 0: slot rollback: too deep for a bounded sliding slot: the mark at position 1743 needs keys from position 720, the slot keeps them from 2047 (window 1024, slack 1024, 4142 positions seen)
+      175.88 real        48.58 user        55.40 sys
+         12798967808  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1178353  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   4  messages sent
+                   7  messages received
+                   1  signals received
+                   0  voluntary context switches
+              447377  involuntary context switches
+        734257484390  instructions retired
+        231101847868  cycles elapsed
+         14619142128  peak memory footprint

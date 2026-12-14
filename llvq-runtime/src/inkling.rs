@@ -422,6 +422,9 @@ struct InklingLm {
     /// phases are timed and logged here, the card levers are the model's.
     #[cfg_attr(not(llvq_cuda), allow(dead_code))]
     sampled: llvq_llm::inkling::options::SampledCard,
+    /// The copy-only loop (`--speculative on --spec-draft copy-gate`, Metal): greedy answers through
+    /// `spec::decode_copy_stream`, with no drafter.
+    copy_only: bool,
 }
 
 impl TurnLm for InklingLm {
@@ -471,7 +474,25 @@ impl TurnLm for InklingLm {
     }
 
     fn speculative(&self) -> bool {
-        self.drafter.is_some()
+        self.drafter.is_some() || self.copy_only
+    }
+
+    /// The copy-only loop: drafts copied from the context, verified by the Metal rows kernels.
+    #[cfg(not(llvq_cuda))]
+    fn decode_greedy(
+        &mut self,
+        first: u32,
+        text: &[u32],
+        max_new: usize,
+        stop: &[u32],
+        sink: &mut dyn FnMut(&[u32]) -> bool,
+    ) -> anyhow::Result<bool> {
+        if !self.copy_only {
+            anyhow::bail!("decode_greedy: this load runs no speculative loop");
+        }
+        let g = llvq_llm::inkling::spec::decode_copy_stream(&self.model, &mut self.cache, first, text, max_new, stop, sink)?;
+        eprintln!("llvq: {}", copy_line(&g));
+        Ok(g.stopped)
     }
 
     #[cfg(llvq_cuda)]
@@ -517,6 +538,30 @@ impl TurnLm for InklingLm {
         }
         Ok(g.stopped)
     }
+}
+
+/// The server's log line of one greedy answer of the copy-only loop: what a measurement reads for its copies.
+#[cfg_attr(llvq_cuda, allow(dead_code))]
+fn copy_line(g: &llvq_llm::decode::GenOut) -> String {
+    // The mean seconds of the one-row steps and of the rows passes, read from the pass log; the rest of `decode_s` is
+    // the loop's host work between passes.
+    let mean = |rows1: bool| {
+        let v: Vec<f64> = g.pass_log.iter().filter(|p| (p.0 == 1) == rows1).map(|p| p.2).collect();
+        (v.len(), if v.is_empty() { 0.0 } else { 1e3 * v.iter().sum::<f64>() / v.len() as f64 })
+    };
+    let ((ns, ms), (nr, mr)) = (mean(true), mean(false));
+    let in_passes: f64 = g.pass_log.iter().map(|p| p.2).sum();
+    format!(
+        "copy-only: {} tokens in {} passes, {} copied passes, copies {} of {}, gate opens {}, {:.3} s; {ns} steps of {ms:.2} ms, {nr} rows passes of {mr:.2} ms, {:.3} s between passes",
+        g.tokens.len(),
+        g.passes,
+        g.copy_passes,
+        g.copy_accepted,
+        g.copy_drafted,
+        g.gate_opens,
+        g.decode_s,
+        g.decode_s - in_passes
+    )
 }
 
 /// The server's log line of one sampled answer of the plain loop: its picks, and the mean `ln p` of those after the
@@ -1134,7 +1179,17 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store, ink: &InkOptions
     crate::vram::after_load(&dev, &name.to_string(), &mut first)?;
     let mut plain_why = fallback.clone().unwrap_or_else(|| "the speculative loop is off on this load".into());
     first.extend(fallback);
+    let copy_only = spec && ink.spec_draft.is_some();
+    if copy_only {
+        llvq_llm::inkling::spec::copy_only_levers()?;
+        first.push(
+            "speculative: on for greedy answers, copy-only (copy-gate): drafts copied from the context, no drafter, \
+             verified by the rows kernels (wide attention rows, MoE r2); sampled answers one token a step"
+                .into(),
+        );
+    }
     let drafter = match (spec, asked) {
+        _ if copy_only => None,
         (true, Some(true)) => Some(load_drafter(&local, &model, &dev, ink, &mut first)?),
         // The default: a drafter the load refuses leaves the plain loop, named in the log.
         (true, _) => match load_drafter(&local, &model, &dev, ink, &mut first) {
@@ -1147,7 +1202,7 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store, ink: &InkOptions
         },
         (false, _) => None,
     };
-    if drafter.is_none() {
+    if drafter.is_none() && !copy_only {
         spec_options_without_loop(&ink.spec_asked(), &plain_why).map_err(anyhow::Error::msg)?;
     }
     let sampled = ink.sampled();
@@ -1181,7 +1236,7 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store, ink: &InkOptions
     for l in &lines {
         eprintln!("llvq: {name}: {l}");
     }
-    let lm = InklingLm { cache: model.new_cache(), model, drafter, sampling: ink.sampling_on(), sampled };
+    let lm = InklingLm { cache: model.new_cache(), model, drafter, sampling: ink.sampling_on(), sampled, copy_only };
     let config = path.file_name().map(|f| f.to_string_lossy().into_owned());
     Ok(InkEngine::with_prefix(lm, chat, local.context.unwrap_or(DEFAULT_CONTEXT), backend.label(), config, prefix))
 }

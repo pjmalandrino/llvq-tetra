@@ -1038,15 +1038,17 @@ kernel void glue_post_attn_rows(
     device float *out0 [[buffer(13)]],
     constant PostArgs &a [[buffer(14)]],
     constant RowsGlue &rg [[buffer(15)]],
+    uint row [[threadgroup_position_in_grid]],
     uint tid [[thread_index_in_threadgroup]],
     uint lane [[thread_index_in_simdgroup]],
     uint sg [[simdgroup_index_in_threadgroup]])
 {
+    // One threadgroup a row: a row reads the call's attention outputs and the ring, never another row's output,
+    // so the rows run side by side, each with the one-row arithmetic.
     threadgroup float X[MAX_H];
     threadgroup float scr[32];
     const uint h = a.h;
-    const uint k1 = a.k - 1u;
-    for (uint row = 0; row < rg.n; row++) {
+    {
         device const float *at = attn + (ulong)row * h;
         device const float *hr = hin + (ulong)row * rg.hs;
         device float *out = out0 + (ulong)row * rg.os;
@@ -1080,7 +1082,6 @@ kernel void glue_post_attn_rows(
                 out[h + c] = v;
             }
         }
-        threadgroup_barrier(mem_flags::mem_device | mem_flags::mem_threadgroup);
     }
 }
 
@@ -1359,15 +1360,23 @@ kernel void glue_top8_rows(
     uint row [[threadgroup_position_in_grid]],
     uint tid [[thread_index_in_threadgroup]])
 {
+    // glue_top8_par a row (the served one-row form since 2026-12-11): the k selected experts placed by a parallel
+    // count and their weights divided by k threads; the sum one thread's, over the same values in the same order.
     threadgroup float SEL[MAX_EXPERTS];
+    threadgroup float SCO[MAX_EXPERTS];
     threadgroup int KEY[MAX_EXPERTS];
     threadgroup uint RANK[MAX_EXPERTS];
+    threadgroup uint IDX[MAX_EXPERTS];
+    threadgroup float LN[2];
+    threadgroup float SUM[1];
     const uint e = a.experts;
     const uint k = a.k;
     device const float *scores = scores0 + (ulong)row * e;
     device float *out = out0 + (ulong)row * (e + 2u * k + 1u);
     for (uint i = tid; i < e; i += GLUE_TG) {
-        float v = scores[i] + bias[i];
+        float s = scores[i];
+        float v = s + bias[i];
+        SCO[i] = s;
         SEL[i] = v;
         KEY[i] = total_key(v);
         out[i] = v;
@@ -1381,29 +1390,31 @@ kernel void glue_top8_rows(
             r += (kj > ki || (kj == ki && j < i)) ? 1u : 0u;
         }
         RANK[i] = r;
+        if (r == k - 1u) { LN[0] = SEL[i]; }
+        if (r == k) { LN[1] = SEL[i]; }
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint i = tid; i < e; i += GLUE_TG) {
+        if (RANK[i] < k) {
+            uint n = 0;
+            for (uint j = 0; j < i; j++) { n += RANK[j] < k ? 1u : 0u; }
+            IDX[n] = i;
+        }
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
     if (tid == 0) {
         float sum = -0.0f;
-        float last = 0.0f;
-        float next = 0.0f;
-        for (uint i = 0; i < e; i++) {
-            uint r = RANK[i];
-            if (r < k) { sum = sum + scores[i]; }
-            if (r == k - 1u) { last = SEL[i]; }
-            if (r == k) { next = SEL[i]; }
-        }
+        for (uint n = 0; n < k; n++) { sum = sum + SCO[IDX[n]]; }
         sum = sum + 1e-20f;
-        uint n = 0;
-        for (uint i = 0; i < e; i++) {
-            if (RANK[i] < k) {
-                float w = precise::divide(scores[i], sum);
-                out[e + n] = w * a.scale;
-                out[e + k + 1u + n] = float(i);
-                n++;
-            }
-        }
-        out[e + k] = last - next;
+        SUM[0] = sum;
+        out[e + k] = LN[0] - LN[1];
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint n = tid; n < k; n += GLUE_TG) {
+        uint i = IDX[n];
+        float w = precise::divide(SCO[i], SUM[0]);
+        out[e + n] = w * a.scale;
+        out[e + k + 1u + n] = float(i);
     }
 }
 
@@ -3189,7 +3200,7 @@ impl Glue {
             out_elems: n * os,
             out_shape: Shape::from(n * os),
             out_dtype: DType::F32,
-            grid: Grid::Groups(1),
+            grid: Grid::Groups(n),
         };
         // The ring is not written: `Glue::ring_commit` adds the rows a caller keeps.
         let blocks = a.attn_out.apply_op1_no_bwd(&op)?;

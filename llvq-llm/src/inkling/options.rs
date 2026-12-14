@@ -172,8 +172,9 @@ pub fn defaults(door: Door, build: Build, fused: bool) -> Defaults {
 
 /// One row of the options table of `llvq-runtime/README.md`: the flag, its values, its default as the README says
 /// it. The first value in backticks of the default is what [`defaults`] gives on CUDA under the fused stack.
-pub const SERVE_OPTIONS: [(&str, &str, &str); 19] = [
+pub const SERVE_OPTIONS: [(&str, &str, &str); 20] = [
     ("--speculative", "`on`, `off`", "`on` where the load can (CUDA, fused stack, a drafter named), else the plain loop, named in the log"),
+    ("--spec-draft", "`none`, `copy-gate`", "`none`: the head and the copies on CUDA; `copy-gate` with `--speculative on` is the copy-only loop, Metal under the fused stack only"),
     ("--speculative-sampling", "`on`, `off`", "`on`, where the speculative loop is on"),
     ("--spec-rows", "`wide`, `shared`", "`wide` (`SpecRows::SERVED`)"),
     ("--device-pick", "`on`, `off`", "`on` (`DEVICE_PICK_SERVED`)"),
@@ -209,6 +210,35 @@ pub fn parse_speculative(v: &str) -> Result<bool, String> {
         "on" => Ok(true),
         "off" => Ok(false),
         o => Err(format!("--speculative {o:?}: on or off")),
+    }
+}
+
+/// What `--spec-draft` asks: the draft sources of the speculative loop restricted to the copies behind the copy gate
+/// (`copy-gate`, [`crate::decode::Sources::parse`]), the only form it names. The loop of CUDA reads the head as well
+/// and is not named here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SpecDraft {
+    /// Copies from the context behind [`crate::decode::copy::CopyGate::DEFAULT`], no head drafter loaded, no taps:
+    /// the copy-only loop of Metal (`proofs/preregistration-inkling-mac-copy-2026-12-14.md`).
+    CopyGate,
+}
+
+impl SpecDraft {
+    /// The word [`parse_spec_draft`] reads, the name of its draft sources.
+    pub fn name(self) -> &'static str {
+        match self {
+            SpecDraft::CopyGate => "copy-gate",
+        }
+    }
+}
+
+/// `none` (not asked) or `copy-gate`; any other value refused by name, the head's sources included: the head's loop
+/// is CUDA's, and `--speculative on` asks for it there.
+pub fn parse_spec_draft(v: &str) -> Result<Option<SpecDraft>, String> {
+    match v {
+        "none" => Ok(None),
+        "copy-gate" => Ok(Some(SpecDraft::CopyGate)),
+        o => Err(format!("--spec-draft {o:?}: none or copy-gate (the head drafts on CUDA only, under --speculative on)")),
     }
 }
 
@@ -401,6 +431,7 @@ pub struct Asked {
     pub glue_sums: Option<String>,
     pub attn_quad: Option<String>,
     pub experts_lead: Option<String>,
+    pub spec_draft: Option<String>,
 }
 
 /// The Inkling 2 options of one process, parsed and checked against the build: what was asked, `None` (or the
@@ -428,6 +459,8 @@ pub struct InkOptions {
     pub glue_sums: Option<GlueSums>,
     pub attn_quad: Option<bool>,
     pub experts_lead: Option<bool>,
+    /// `--spec-draft copy-gate`: the copy-only loop, Metal only, with `--speculative on`.
+    pub spec_draft: Option<SpecDraft>,
 }
 
 fn parse<T>(v: &Option<String>, f: impl Fn(&str) -> Result<T, String>) -> Result<Option<T>, String> {
@@ -450,7 +483,21 @@ impl InkOptions {
         };
         let window = parse(&a.attn_window, parse_attn_window)?.unwrap_or_default();
         let spec = parse(&a.speculative, parse_speculative)?;
-        on_cuda(spec == Some(true), "--speculative on: the rows step runs on CUDA only")?;
+        let spec_draft = parse(&a.spec_draft, parse_spec_draft)?.flatten();
+        // The copy-only loop runs on Metal, the head's loop on CUDA: each refused by name on the other builds.
+        if spec_draft.is_some() && build != Build::Metal {
+            return Err(format!(
+                "--spec-draft copy-gate: the copy-only loop runs on Metal only (CUDA serves the head with the copies under --speculative on), and this build is {}",
+                build.label()
+            ));
+        }
+        if spec_draft.is_some() && spec != Some(true) {
+            return Err("--spec-draft copy-gate: the copy-only loop is asked with --speculative on, and it was not".into());
+        }
+        on_cuda(
+            spec == Some(true) && spec_draft.is_none(),
+            "--speculative on: the rows step of the head runs on CUDA only (on Metal, --speculative on --spec-draft copy-gate is the copy-only loop)",
+        )?;
         // With the loop off, an option of it is a contradiction, not a no-op.
         let not_off = |given: bool, why: &str| -> Result<(), String> {
             if given && spec == Some(false) {
@@ -544,6 +591,7 @@ impl InkOptions {
             glue_sums,
             attn_quad,
             experts_lead,
+            spec_draft,
         })
     }
 
@@ -563,6 +611,7 @@ impl InkOptions {
             ("--sampled-row-p", &a.sampled_row_p),
             ("--sampled-draw", &a.sampled_draw),
             ("--sampled-costs", &a.sampled_costs),
+            ("--spec-draft", &a.spec_draft),
         ];
         if let Some((k, _)) = foreign.iter().find(|(_, v)| v.is_some()) {
             return Err(format!("{k}: an option of llvq serve, not of the bench"));
@@ -749,6 +798,17 @@ impl InkOptions {
     /// default where the load can, and otherwise the plain loop with the reason named (on CUDA, where the default
     /// would have served it), never in silence. `drafter`: whether the local file names the drafter's files.
     pub fn speculative_for(&self, build: Build, fused: bool, drafter: bool) -> Result<(bool, Option<String>), String> {
+        if self.spec_draft.is_some() {
+            // The copy-only loop: no drafter read, the rows kernels of the fused stack on Metal.
+            return match (self.speculative, build, fused) {
+                (Some(true), Build::Metal, true) => Ok((true, None)),
+                (Some(true), Build::Metal, false) => Err(
+                    "--spec-draft copy-gate: the copy-only loop verifies on the Metal rows kernels of the fused stack, and this local file names candle"
+                        .into(),
+                ),
+                _ => Err(format!("--spec-draft copy-gate: asked with --speculative on on Metal only, and this load is {}", build.label())),
+            };
+        }
         let why = speculative_refusal(build, fused, drafter);
         match (self.speculative, why) {
             (Some(true), Some(w)) => Err(format!("--speculative on: {w}")),
@@ -789,7 +849,9 @@ impl InkOptions {
                 attn_quad: self.attn_quad_for(door, build, fused, self.attn_q8_for(door, build, fused)?)?,
                 p1: self.p1_for(build, fused)?,
                 speculative: self.speculative_for(build, fused, true)?.0,
-                sampling: self.sampling_on(),
+                // The copy-only loop decodes greedy answers only: a sampled answer takes one token a step.
+                sampling: self.sampling_on() && self.spec_draft.is_none(),
+                copy_only: self.spec_draft.is_some(),
                 spec: self.spec(door),
                 sampled: self.sampled(),
                 glue_sums: self.glue_sums_for(build, fused)?,
@@ -803,6 +865,7 @@ impl InkOptions {
                 p1: self.p1,
                 speculative: self.speculative.unwrap_or(d.speculative),
                 sampling: self.sampling.unwrap_or(d.sampling),
+                copy_only: false,
                 spec: self.spec(door),
                 sampled: d.sampled,
                 glue_sums: self.glue_sums.unwrap_or(d.glue_sums),
@@ -922,6 +985,8 @@ pub struct Resolved {
     /// Whether greedy answers decode speculatively where the drafter loads.
     pub speculative: bool,
     pub sampling: bool,
+    /// Whether the speculative loop is the copy-only one (`--spec-draft copy-gate`, Metal).
+    pub copy_only: bool,
     pub spec: ServedSpec,
     /// Speculative sampling's levers.
     pub sampled: SampledCard,
@@ -945,11 +1010,12 @@ impl Resolved {
     pub fn line(&self) -> String {
         let onoff = |b: bool| if b { "on" } else { "off" };
         format!(
-            "options: attention window {}, attention {}, phase 1 {}, speculative {} (sampled answers {}), rows kernels {}, greedy picks {}, auto rule {}, commit {}, sampled phases {}, sampled head q {}, sampled rows p {}, sampled draws {}, sampled costs {}, glue sums {}, experts {}",
+            "options: attention window {}, attention {}, phase 1 {}, speculative {}{} (sampled answers {}), rows kernels {}, greedy picks {}, auto rule {}, commit {}, sampled phases {}, sampled head q {}, sampled rows p {}, sampled draws {}, sampled costs {}, glue sums {}, experts {}",
             self.window.label(),
             if self.attn_q8 { "int8 g64" } else { "BF16" },
             p1_label(self.p1),
             onoff(self.speculative),
+            if self.copy_only { ", copy-gate only" } else { "" },
             onoff(self.sampling),
             self.spec.rows.name(),
             if self.spec.device_pick { "on the card" } else { "on the host" },
@@ -1012,6 +1078,7 @@ mod tests {
                     "--spec-rows" => parse_spec_rows(v).is_ok(),
                     "--device-pick" => parse_device_pick(v).is_ok(),
                     "--spec-rule" => parse_spec_rule(v).is_ok(),
+                    "--spec-draft" => parse_spec_draft(v).is_ok(),
                     "--attn-q8" => parse_attn_q8(v).is_ok(),
                     "--p1" => parse_p1(v).is_ok(),
                     "--attn-window" => parse_attn_window(v).is_ok(),
@@ -1038,6 +1105,7 @@ mod tests {
                 "--spec-rows" => d.spec.rows.name().to_string(),
                 "--device-pick" => onoff(d.spec.device_pick).to_string(),
                 "--spec-rule" => d.spec.rule.name().to_string(),
+                "--spec-draft" => "none".to_string(),
                 "--attn-q8" => onoff(d.attn_q8).to_string(),
                 "--p1" => p1_label(d.p1),
                 "--attn-window" => d.window.label().to_string(),
@@ -1191,6 +1259,65 @@ mod tests {
         assert_eq!(InkOptions::default().glue_sums_for(Build::Metal, true), Ok(GlueSums::Chain));
         let bench = InkOptions::of_bench(&Asked { glue_sums: Some("tree".into()), ..Asked::default() }).unwrap();
         assert_eq!(bench.resolve(Door::Bench, Build::Cuda, true).unwrap().glue_sums, GlueSums::Tree);
+    }
+
+    fn asked(pairs: &[(&str, &str)]) -> Asked {
+        let get = |k: &str| pairs.iter().find(|p| p.0 == k).map(|p| p.1.to_string());
+        Asked { speculative: get("speculative"), speculative_sampling: get("speculative-sampling"), spec_draft: get("spec-draft"), ..Asked::default() }
+    }
+
+    /// `--spec-draft copy-gate` (prereg `inkling-mac-copy-2026-12-14`): accepted on Metal with `--speculative on`
+    /// under the fused stack, and refused by name everywhere else; `--speculative on` alone stays refused on Metal
+    /// (the head). Each refusal has its one-site mutant in the journal.
+    #[test]
+    fn the_copy_only_loop_is_metal_s_and_asked_by_name() {
+        let copy = [("speculative", "on"), ("spec-draft", "copy-gate")];
+        let o = InkOptions::of(&asked(&copy), Build::Metal).unwrap();
+        assert_eq!((o.speculative, o.spec_draft), (Some(true), Some(SpecDraft::CopyGate)));
+        let r = o.resolve(Door::Serve, Build::Metal, true).unwrap();
+        assert_eq!((r.speculative, r.copy_only, r.sampling), (true, true, false), "greedy answers only");
+        assert!(r.line().contains("speculative on, copy-gate only (sampled answers off)"), "{}", r.line());
+        // The drafter's files are not read: a local file with none serves it.
+        assert_eq!(o.speculative_for(Build::Metal, true, false), Ok((true, None)));
+        let e = o.speculative_for(Build::Metal, false, true).unwrap_err();
+        assert!(e.starts_with("--spec-draft copy-gate") && e.contains("candle"), "{e}");
+        // The head on Metal: refused by name, the copy-only form named in the refusal.
+        let e = InkOptions::of(&asked(&[("speculative", "on")]), Build::Metal).unwrap_err();
+        assert!(e.starts_with("--speculative on") && e.contains("--spec-draft copy-gate") && e.contains("this build is metal"), "{e}");
+        for b in [Build::Cuda, Build::Cpu] {
+            let e = InkOptions::of(&asked(&copy), b).unwrap_err();
+            assert!(e.starts_with("--spec-draft copy-gate") && e.contains(&format!("this build is {}", b.label())), "{e}");
+        }
+        for pairs in [&[("spec-draft", "copy-gate")][..], &[("speculative", "off"), ("spec-draft", "copy-gate")][..]] {
+            let e = InkOptions::of(&asked(pairs), Build::Metal).unwrap_err();
+            assert!(e.starts_with("--spec-draft copy-gate") && e.contains("--speculative on"), "{pairs:?}: {e}");
+        }
+        let e = InkOptions::of(&asked(&[("speculative", "on"), ("spec-draft", "copy-gate"), ("speculative-sampling", "on")]), Build::Metal).unwrap_err();
+        assert!(e.starts_with("--speculative-sampling on"), "{e}");
+        for bad in ["head", "copy-gate+head", "copy", "copy-follow", "on"] {
+            let e = parse_spec_draft(bad).unwrap_err();
+            assert!(e.starts_with("--spec-draft") && e.contains(bad), "{bad}: {e}");
+        }
+        // `none` asks for nothing: every build takes it, the defaults unchanged.
+        for b in [Build::Cuda, Build::Metal, Build::Cpu] {
+            assert_eq!(InkOptions::of(&asked(&[("spec-draft", "none")]), b).unwrap(), InkOptions::default(), "{b:?}");
+        }
+        // The bench does not read it.
+        assert!(InkOptions::of_bench(&asked(&[("spec-draft", "copy-gate")])).unwrap_err().contains("--spec-draft"));
+    }
+
+    /// The copy-only loop's policy: the auto loop under the one rule with a copy gate, copies behind the default
+    /// gate, the head never read. The engine's tests drive the same source on the fake model
+    /// (`decode::auto::tests::every_source_emits_the_plain_tokens`, `copy-gate`).
+    #[test]
+    fn the_copy_only_policy_reads_no_head() {
+        let crate::decode::Policy::Auto(a, s) = crate::inkling::spec::copy_only_policy() else {
+            panic!("the copy-only loop is an auto policy")
+        };
+        assert_eq!(a, crate::decode::AutoK::TUNED);
+        assert!(a.calibration().is_some(), "the bucket rule has no copy gate");
+        assert_eq!((s.name(), s.uses_head()), ("copy-gate", false));
+        assert_eq!(s.gate, Some(crate::decode::copy::CopyGate::DEFAULT));
     }
 
     #[test]

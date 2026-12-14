@@ -1,0 +1,40 @@
+======================================================================
+llvq [76990]: 64-bit    Footprint: 11 GB (16384 bytes per page)
+======================================================================
+
+  Dirty      Clean  Reclaimable    Regions    Category
+    ---        ---          ---        ---    ---
+9545 MB        0 B      5296 KB       2230    IOAccelerator (graphics)
+1853 MB        0 B          0 B         27    MALLOC_LARGE
+ 167 MB        0 B       477 MB        171    MALLOC_SMALL
+ 160 MB        0 B          0 B         20    Owned physical footprint (unmapped) (graphics)
+6473 KB        0 B          0 B          1    page table
+3344 KB        0 B       176 KB         14    MALLOC metadata
+ 768 KB        0 B          0 B         56    stack
+ 576 KB        0 B          0 B        341    __DATA_CONST
+ 544 KB        0 B          0 B         12    IOAccelerator
+ 456 KB        0 B          0 B        285    __DATA_DIRTY
+ 288 KB        0 B          0 B          1    MALLOC_TINY
+ 234 KB        0 B          0 B        299    __DATA
+ 208 KB        0 B          0 B         64    untagged (VM_ALLOCATE)
+ 160 KB        0 B          0 B          1    libdispatch
+ 126 KB        0 B          0 B        849    unused dyld shared cache area
+ 112 KB        0 B          0 B        342    __AUTH_CONST
+ 112 KB        0 B          0 B          1    tag 22
+  64 KB        0 B          0 B          4    IOKit
+  48 KB        0 B          0 B          2    __TPRO_CONST
+  32 KB        0 B          0 B          1    Activity Tracing
+  16 KB        0 B          0 B        151    __AUTH
+  16 KB        0 B          0 B          1    os_alloc_once
+    0 B    1315 MB          0 B          9    mapped file
+    0 B    9056 KB          0 B        350    __TEXT
+    0 B      48 KB          0 B          4    __LINKEDIT
+    0 B        0 B          0 B          1    __CTF
+    0 B        0 B          0 B          1    __FONT_DATA
+    ---        ---          ---        ---    ---
+  11 GB    1324 MB       483 MB       5240    TOTAL
+
+Auxiliary data:
+    phys_footprint: 11 GB
+    phys_footprint_peak: 14 GB
+

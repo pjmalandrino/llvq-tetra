@@ -193,6 +193,13 @@ enum Cmd {
         /// Default off.
         #[arg(long = "experts-lead", value_name = "on|off")]
         experts_lead: Option<String>,
+        /// Inkling 2 on Metal, fused stack: with --speculative on, the
+        /// copy-only loop (copy-gate): drafts copied from the context behind
+        /// the copy gate, verified by the rows kernels, no head drafter. The
+        /// tokens of one step a token, greedy answers only. Off by default;
+        /// refused by name on another build.
+        #[arg(long = "spec-draft", value_name = "none|copy-gate")]
+        spec_draft: Option<String>,
     },
     /// Download a model of the library, check its size and sha256, register it.
     Pull {
@@ -766,6 +773,7 @@ fn main() -> anyhow::Result<()> {
             glue_sums,
             attn_quad,
             experts_lead,
+            spec_draft,
         }) => {
             let asked = llvq_runtime::inkling::Asked {
                 attn_window,
@@ -787,6 +795,7 @@ fn main() -> anyhow::Result<()> {
                 glue_sums,
                 attn_quad,
                 experts_lead,
+                spec_draft,
             };
             match check_args {
                 Some(build) => {
@@ -879,6 +888,7 @@ mod ink_options_tests {
             glue_sums: get("glue-sums"),
             attn_quad: get("attn-quad"),
             experts_lead: get("experts-lead"),
+            spec_draft: get("spec-draft"),
         }
     }
 
@@ -909,6 +919,7 @@ mod ink_options_tests {
             glue_sums,
             attn_quad,
             experts_lead,
+            spec_draft,
             ..
         }) = Cli::try_parse_from(["llvq", "serve"]).unwrap().cmd
         else {
@@ -934,6 +945,7 @@ mod ink_options_tests {
             glue_sums,
             attn_quad,
             experts_lead,
+            spec_draft,
         };
         for (b, fused) in [(Backend::Cuda, true), (Backend::Cuda, false), (Backend::Metal, true), (Backend::Metal, false), (Backend::Cpu, false)] {
             let serve = ink_settings(&asked, b).unwrap();

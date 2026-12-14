@@ -1,0 +1,5 @@
+greedy  reasoning   31.58 tok/s [28.88, 34.28]  rounds 28.88, 34.28
+greedy  code        33.35 tok/s [32.06, 34.65]  rounds 32.06, 34.65
+greedy  chat        33.11 tok/s [31.15, 35.06]  rounds 31.15, 35.06
+greedy  edit        34.58 tok/s [33.97, 35.18]  rounds 35.18, 33.97
+greedy identity: 14 of 14 timed answers equal to round 0

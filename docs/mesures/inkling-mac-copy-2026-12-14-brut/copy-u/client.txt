@@ -1,0 +1,2 @@
+greedy r0 edit-ts-lru: 2400 tokens, 42.83 tok/s
+greedy r1 edit-ts-lru: 2400 tokens, 44.22 tok/s

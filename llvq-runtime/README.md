@@ -255,6 +255,7 @@ with `options:`. A test compares this table with that file.
 | option | values | default |
 |---|---|---|
 | `--speculative` | `on`, `off` | `on` where the load can (CUDA, fused stack, a drafter named), else the plain loop, named in the log |
+| `--spec-draft` | `none`, `copy-gate` | `none`: the head and the copies on CUDA; `copy-gate` with `--speculative on` is the copy-only loop, Metal under the fused stack only |
 | `--speculative-sampling` | `on`, `off` | `on`, where the speculative loop is on |
 | `--spec-rows` | `wide`, `shared` | `wide` (`SpecRows::SERVED`) |
 | `--device-pick` | `on`, `off` | `on` (`DEVICE_PICK_SERVED`) |
@@ -317,6 +318,13 @@ fourth's default is the served pricing.
   measured on the L40S on 2026-12-13 (`llvq-llm/src/decode/auto.rs`, `INKLING_SAMPLED_COSTS`). On another card the
   table may choose more or fewer drafts than that card's own costs would; the distribution is the same either way.
   Greedy answers keep their measured prices.
+
+On Metal, `llvq serve --speculative on --spec-draft copy-gate` runs the copy-only loop: drafts copied from the
+context behind the copy gate (open after 64 matched tokens, closed after 3 empty copies), verified by the Metal rows
+kernels, with no drafter loaded. Greedy answers only, each token the plain loop's; a sampled answer decodes one token
+a step. Off by default, and refused by name on another build, on the `candle` stack, without `--speculative on`, or
+with `--speculative off`. `--speculative on` alone stays refused on Metal: the head's rows step is CUDA's. Its
+measurement is `docs/mesures/inkling-mac-copy-2026-12-14.txt`.
 
 Three more options choose how Inkling 2 computes on CUDA, under the fused stack. Each works with and without
 `--speculative on`, and each is refused by name on a load that cannot run it (a Metal or CPU build, the `candle`

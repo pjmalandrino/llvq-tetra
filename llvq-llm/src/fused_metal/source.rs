@@ -53,6 +53,7 @@ pub(super) fn source_of(name: &str) -> Result<&'static str> {
         | "moe_tetra_gu_dev4_metal"
         | "moe_tetra_down_sg_rows_metal"
         | "moe_tetra_gu_shared_metal"
+        | "moe_tetra_gu_shared2_metal"
         | "moe_down_rows_sum_metal"
         | "moe_tetra_gu_rows2_metal"
         | "moe_tetra_down_sg2_rows_metal" => Ok(SRC_MOE_TETRA),
