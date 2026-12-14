@@ -104,6 +104,19 @@ card_job_size() {
   echo "$n"
 }
 
+# card_bench ARG...: the submission, `ops/run.py bench ARG...`. Under DRY_RUN=1 the same arguments go to
+# `run.py bench --check`, which makes the refusals a submission makes (the flavor whitelist and `--any-flavor`, the
+# compute capability, the timeout) and submits nothing: a script that would be refused at submission fails its dry
+# run. Found on 2026-12-13: a glue job on l4x1 without `--any-flavor` passed its dry run and was refused at launch.
+CARD_RUN_PY=${CARD_RUN_PY:-ops/run.py}
+card_bench() {
+  if [ "${DRY_RUN:-0}" = 1 ]; then
+    python3 -I "$CARD_RUN_PY" bench --check "$@" >&2 || { echo "DRY_RUN: ops/run.py bench refuses these arguments" >&2; exit 1; }
+  else
+    uv run "$CARD_RUN_PY" bench "$@"
+  fi
+}
+
 # card_job_lib: the text of the job-side functions below, to put before a job's BODY (the card cannot source this
 # file).
 CARD_JOB_FUNCS=(card_sha card_unpack card_mem_poll card_mem_peak card_server_start card_server_wait card_server_stop

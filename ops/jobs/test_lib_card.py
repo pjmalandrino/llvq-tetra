@@ -80,6 +80,9 @@ MUTANTS = [
     ("a cross-check that compared nothing passes", "sys.exit(0 if same and not diff else 1)", "sys.exit(0 if not diff else 1)"),
     ("the pass levers not read in the log", 'greedy picks $picks$pass"', 'greedy picks $picks"'),
     ("the fused commit taken for the commit per ring", "      on) pass=', commit fused' ;;", "      on) pass=', commit per ring' ;;"),
+    ("the dry run does not ask run.py", '    python3 -I "$CARD_RUN_PY" bench --check "$@" >&2 ||', '    true ||'),
+    ("the dry run submits", '  if [ "${DRY_RUN:-0}" = 1 ]; then\n    python3', '  if false; then\n    python3'),
+    ("a refusal of run.py not fatal", 'refuses these arguments" >&2; exit 1; }', 'refuses these arguments" >&2; }'),
     ("a pass lever on the plain server accepted", 'if [ -n "$rows$pick$rule$commit$packs" ]', 'if [ -n "$rows$pick$rule" ]'),
 ]
 
@@ -157,6 +160,21 @@ def job_failures(lib: Path) -> list[str]:
         code, text = sh(lib, 'card_job_size "$(head -c 130000 /dev/zero | tr "\\0" a)" "echo body"; echo after')
         if code == 0 or "refused" not in text or "after" in text:
             out.append(f"job size: a script over the cap passes: exit {code} {text.strip()[-200:]}")
+        # card_bench under DRY_RUN=1: run.py's own refusals, and nothing submitted. `uv` is a stand-in that prints
+        # SUBMITTED, so a mutant that reaches the submission is seen and submits nothing.
+        fake = tmp / "fakebin"
+        fake.mkdir(exist_ok=True)
+        (fake / "uv").write_text("#!/bin/bash\necho SUBMITTED\n")
+        (fake / "uv").chmod(0o755)
+        env = dict(os.environ, DRY_RUN="1", PATH=f"{fake}:{os.environ['PATH']}",
+                   CARD_RUN_PY=str(Path(__file__).resolve().parents[1] / "run.py"))
+        bench = 'card_bench --image hf.co/spaces/x/y --timeout 55m --name n --bucket ns/b "$@" "echo body"; echo after'
+        code, text = sh(lib, bench, "--flavor", "l4x1", env=env)
+        if code == 0 or "refused: l4x1 is not in" not in text or "after" in text or "SUBMITTED" in text:
+            out.append(f"bench dry run: l4x1 without --any-flavor passes: exit {code} {text.strip()[-300:]}")
+        code, text = sh(lib, bench, "--flavor", "l4x1", "--any-flavor", env=env)
+        if code != 0 or "nothing submitted" not in text or "SUBMITTED" in text:
+            out.append(f"bench dry run: l4x1 with --any-flavor refused or submitted: exit {code} {text.strip()[-300:]}")
         # card_job_lib: the job's text defines every job-side function and parses.
         code, text = sh(lib, 'card_job_lib > "$1"; bash -n "$1" && bash -c \'. "$0"; for f in card_sha card_unpack card_mem_poll '
                         'card_mem_peak card_server_start card_server_wait card_server_stop card_served_want '

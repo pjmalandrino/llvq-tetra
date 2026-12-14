@@ -316,6 +316,10 @@ jobs:
       # served form (docs/mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt).
       - name: the served-form guard of ops/jobs/lib-card.sh
         run: python3 ops/jobs/test_lib_card.py
+      # A job script's dry run asks ops/run.py bench --check: a flavor the
+      # submission refuses fails the dry run, not the launch.
+      - name: ops/run.py bench --check makes the submission's refusals
+        run: python3 ops/test_run_bench_check.py
       # A backend gate is the `llvq_cuda` cfg, a system call is a function of
       # llvq-platform: any other cfg naming Linux, Windows or Unix fails here
       # unless ops/check_os_gates.py lists it with a reason.

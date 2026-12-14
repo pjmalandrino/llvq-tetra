@@ -158,4 +158,11 @@ printf '%s\n' "$JOBSCRIPT" | bash -n && echo "DRY_RUN: job script parses, $N byt
 grep -q -- '--bin llvq\b' ops/Dockerfile.cuda && grep -q '/src/target/release/llvq\b' ops/Dockerfile.cuda \
   || { echo "DRY_RUN: llvq is not in both lists of ops/Dockerfile.cuda" >&2; exit 1; }
 python3 -I ops/check_image_lists.py
+# The submission's arguments go through run.py's own refusals here (card_bench under DRY_RUN=1: flavor whitelist,
+# compute capability, timeout). A copy launches with the same array, after card_image_is:
+#   card_bench "${BENCH[@]}" "$PRE" "$(card_job_lib)" "$BODY"
+# l4x1 or any card off run.py's whitelist needs --any-flavor in BENCH, or this dry run fails.
+BENCH=(--image "hf.co/spaces/$SPACE" --flavor "$FLAVOR" --timeout "$TIMEOUT" --bucket "$BUCKET" --out-mount /out
+  --name "$OUT_NAME${RETRY:+-r$RETRY}")
+card_bench "${BENCH[@]}" "$PRE" "$(card_job_lib)" "$BODY"
 exit 0
