@@ -88,7 +88,7 @@ MUTANTS = [
     ("a pass lever on the plain server accepted", 'if [ -n "$rows$pick$rule$commit$packs$rmax" ]', 'if [ -n "$rows$pick$rule" ]'),
     ("the rows bound not read in the log", '    pass="$pass, rows max $rmax"\n', ""),
     ("the rows bound read as 8 whatever it states", '    pass="$pass, rows max $rmax"', '    pass="$pass, rows max 8"'),
-    ("the tree glue not read in the log", "    tree) echo 'glue sums tree' ; echo 'glue: the sums", "    tree) echo 'glue sums tree' ; echo '!glue: the sums"),
+    ("the tree glue served", "    tree) echo \"refused: --glue-sums tree;", "    tree) echo 'glue sums tree' ;; x) echo \"refused:"),
     ("the chain glue not checked against a tree log", "    chain) echo 'glue sums chain' ; echo '!glue: the sums in the tree order' ;;", "    chain) ;;"),
 ]
 
@@ -265,7 +265,7 @@ def job_failures(lib: Path) -> list[str]:
             ("--rows-max 12", "r16", "head", SPEC_ON + ["--fused-commit", "off", "--fold-packs", "off", "--rows-max", "12"], False),
             ("--speculative off with --rows-max", "plain", "none", PLAIN + ["--rows-max", "8"], False),
             ("the chain glue", "gchain", "head", SPEC_ON + ["--glue-sums", "chain"], True),
-            ("the tree glue", "gtree", "head", SPEC_ON + ["--glue-sums", "tree"], True),
+            ("the tree glue, which llvq serve refuses", "gtree", "head", SPEC_ON + ["--glue-sums", "tree"], False),
             ("the tree glue stated, the chain logged", "gchain", "head", SPEC_ON + ["--glue-sums", "tree"], False),
             ("the chain glue stated, the tree logged", "gtree", "head", SPEC_ON + ["--glue-sums", "chain"], False),
             ("a glue order the server does not take", "gchain", "head", SPEC_ON + ["--glue-sums", "wide"], False),
@@ -289,8 +289,7 @@ def job_failures(lib: Path) -> list[str]:
                 out.append(f"served want: '{last}' is not a load line of {RUNTIME.name}")
         for frag in (" and for sampled answers (speculative sampling)", ", sampled answers one token a step (--speculative-sampling off)",
                      '"attention: BF16"', '"attention: int8 g64 (--attn-q8 on', "speculative: on for greedy answers{}, drafter {:.3}",
-                     "speculative: on for greedy answers{}, drafter dflash2 {:.3}", "(--attn-window narrow, class B)",
-                     '"glue: the sums in the tree order (--glue-sums tree, class B)"'):
+                     "speculative: on for greedy answers{}, drafter dflash2 {:.3}", "(--attn-window narrow, class B)"):
             if frag not in rt:
                 out.append(f"served want: {frag!r} is no longer in {RUNTIME.name}")
         # The identity gate: 30 of 30, one answer changed, one missing.

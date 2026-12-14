@@ -219,12 +219,13 @@ card_served_want() {
     off) echo 'attention: BF16' ;;
     *) echo "refused: --attn-q8 $q8" >&2; return 1 ;;
   esac
-  # The order of the glue's sums (2026-12-13, class B): optional, every script before it leaves it out; named, the
-  # options line and the load line say which.
+  # The order of the glue's sums: optional, every script before 2026-12-13 leaves it out; chain named, the options
+  # line says so. The tree order (class B, dropped on the L4, D26) is refused by llvq serve since 2026-12-14, so here.
+  # inkling-liaison.sh, which served it, ran before that refusal.
   case $glue in
     '') ;;
     chain) echo 'glue sums chain' ; echo '!glue: the sums in the tree order' ;;
-    tree) echo 'glue sums tree' ; echo 'glue: the sums in the tree order (--glue-sums tree, class B)' ;;
+    tree) echo "refused: --glue-sums tree; llvq serve refuses it (D26), it is inkrun's measurement mode" >&2; return 1 ;;
     *) echo "refused: --glue-sums $glue" >&2; return 1 ;;
   esac
   case $win in
