@@ -1,0 +1,5 @@
+The sky appears blue due to a phenomenon called Rayleigh scattering. When sunlight enters Earth's atmosphere, it interacts with molecules in the air, such as nitrogen and oxygen. These molecules scatter the light in all directions. Blue light has a shorter wavelength and higher frequency than other colors, so it is scattered more effectively. This scattered blue light reaches our eyes from all directions, making the sky look blue. Additionally, the Earth's atmosphere absorbs more red light, which is why the sky isn't red. The combination of scattered blue light and the way our eyes perceive light creates the blue appearance of the sky. This effect is most noticeable during clear days when there is less atmospheric interference.
+
+prompt: 27 tokens (3 cached) in 9.42 s
+answer: 136 tokens in 160.77 s, 0.8 tok/s (this client's rate, not a measurement)
+end: stop

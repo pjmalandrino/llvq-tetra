@@ -1,0 +1,5 @@
+Paris.
+
+prompt: 24 tokens (0 cached) in 9.88 s
+answer: 2 tokens in 2.75 s, 0.7 tok/s (this client's rate, not a measurement)
+end: stop

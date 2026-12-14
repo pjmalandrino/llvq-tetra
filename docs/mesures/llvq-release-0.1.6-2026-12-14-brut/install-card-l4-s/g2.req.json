@@ -1,0 +1,1 @@
+{"model": "inkling2:mini", "messages": [{"role": "user", "content": "Write a simple website in HTML. When a user clicks the button, it shows a random joke from a list of 4 jokes."}], "think": true, "stream": false, "keep_alive": -1, "options": {"temperature": 0, "num_predict": 200}}

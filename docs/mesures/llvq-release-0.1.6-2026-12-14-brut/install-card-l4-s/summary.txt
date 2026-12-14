@@ -1,0 +1,34 @@
+PASS a-models [correctness] GET /v1/models lists ['inkling2:mini', 'inklingmini-2-tetra:latest']
+PASS load [correctness] HTTP 200, done_reason 'load', load_duration 63.1 s | 63.05 s
+PASS ps-loaded [correctness] state 'ready', backend 'cuda', error None, size_vram 8781115286, 'panicked' in the server log: False
+PASS b-chat [correctness] HTTP 200, finish 'stop', content 'Paris', usage {'prompt_tokens': 25, 'completion_tokens': 44, 'total_tokens': 69} | 1.03 s
+PASS c-stream [correctness] [DONE] True, chunks 46, finish 'length', errors [], prompt_tokens 26, completion_tokens 48, first chunk 0.019327163696289062 s, first token 0.4089324474334717 s, content 'one, two, three, four' | 0.41 s
+PASS d1-tool-call [correctness] HTTP 200, finish 'tool_calls', calls [{'id': 'call-1eae232e69020003', 'type': 'function', 'function': {'name': 'get_weather', 'arguments': '{"city": "Paris"}'}}], usage {'prompt_tokens': 143, 'completion_tokens': 55, 'total_tokens': 198} | 1.92 s
+PASS d1-city [reading] city 'Paris'
+PASS d2-tool-followup [correctness] [DONE] True, chunks 38, finish 'stop', errors [], prompt_tokens 207, completion_tokens 42, first chunk 0.024287939071655273 s, first token 0.45575404167175293 s, content 'Right now in Paris, it’s 18°C with clear skies.' | 0.46 s
+PASS d2-uses-result [reading] the answer names the 18 degrees of the result
+PASS n1-native-tool-call [correctness] HTTP 200, calls [{'function': {'arguments': {'city': 'Paris'}, 'name': 'get_weather'}}], prompt_eval_count 143, cached 143, eval_count 55 | 0.73 s
+PASS n2-followup [correctness] HTTP 200, content 'Right now in Paris, it’s 18°C with clear skies.', done_reason 'stop' | 1.13 s
+PASS n2-reuse-prompt [reading] cached 175 of 207; the first request's prompt was 143 tokens; read 32 tokens in 0.38 s
+PASS n2-reuse-answer [reading] the answer the cache held was reused too when cached > 143
+PASS e1-long [correctness] [DONE] True, chunks 65, finish 'length', errors [], prompt_tokens 8791, completion_tokens 64, first chunk 0.028506040573120117 s, first token 82.43055200576782 s, content '' | 82.43 s
+PASS e1-prompt-size [reading] prompt_tokens 8791, about 9,000 asked
+PASS e2-long [correctness] [DONE] True, chunks 65, finish 'length', errors [], prompt_tokens 8791, completion_tokens 64, first chunk 0.024248123168945312 s, first token 0.132432222366333 s, content '' | 0.13 s
+PASS e2-prompt-size [reading] prompt_tokens 8791, about 9,000 asked
+PASS e2-repeat-reuse [reading] first token of the repeat over the first: 0.0016065914778426629; inkling.rs reads a repeated prompt of one segment again in full, so FAIL here is what the code predicts, not a fault
+PASS e3-followup [correctness] HTTP 200, content 'No', done_reason 'stop' | 2.36 s
+PASS e3-reuse-prompt [reading] cached 8791 of 8811; the first request's prompt was 8791 tokens; read 20 tokens in 0.57 s
+FAIL e3-reuse-answer [reading] the answer the cache held was reused too when cached > 8791
+PASS version [correctness] llvq -v: 'llvq version 0.1.6 (fe02ad240ce4)', 0.1.6 expected
+FAIL spec-on [correctness] options ["llvq: inkling2:mini: options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, commit fused, packs kept, rows max 8, sampled phases off, sampled head q host, sampled rows p host, sampled draws host, sampled costs the target's, glue sums chain, experts lead, attention kernels four rows a warp"], drafter ['llvq: inklingmini-2-tetra:latest: speculative: on for greedy answers and for sampled answers (speculative sampling), drafter 0.636 GB in BF16 on the fused path, auto rule TUNED (5,0.8,0,0,8,0,0,0), sources copy-gate+head, rows kernels wide, greedy picks on the card (sampled answers on the host), commit fused, packs kept, rows max 8'], fallback []
+PASS ps-end [correctness] state 'ready', backend 'cuda', error None, size_vram 8781115286, 'panicked' in the server log: False
+INFO gpu-before.txt: NVIDIA L4, 8.9, 23034 MiB, 0 MiB, 620.73.04
+INFO gpu-loaded.txt: 8850 MiB, 23034 MiB
+INFO gpu-after-long.txt: 11698 MiB, 23034 MiB
+INFO gpu-after.txt: 11698 MiB, 23034 MiB
+PASS spec-off [correctness] options ["llvq: inkling2:mini: options: attention window full, attention int8 g64, phase 1 none, speculative off (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, commit fused, packs kept, rows max 8, sampled phases off, sampled head q host, sampled rows p host, sampled draws host, sampled costs the target's, glue sums chain, experts lead, attention kernels four rows a warp"], drafter lines 0
+PASS greedy-identity [correctness] 6 of 6 greedy answers (thinking and content) of the default server equal --speculative off's; differ: []
+INFO decode chat, install test reading, not a benchmark: default 47.01 tok/s, --speculative off 37.84 tok/s (eval_count / eval_duration summed, one round)
+INFO decode code, install test reading, not a benchmark: default 58.75 tok/s, --speculative off 45.13 tok/s (eval_count / eval_duration summed, one round)
+INFO decode reasoning, install test reading, not a benchmark: default 66.14 tok/s, --speculative off 44.76 tok/s (eval_count / eval_duration summed, one round)
+correctness: 16 PASS, 1 FAIL ['spec-on']

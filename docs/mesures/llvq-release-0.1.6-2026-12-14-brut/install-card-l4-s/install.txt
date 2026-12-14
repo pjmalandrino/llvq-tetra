@@ -1,0 +1,11 @@
+llvq install: GPU: NVIDIA L4, compute capability 8.9, driver 620.73.04
+llvq install: system: Linux x86_64, archive flavor linux-x86_64-cuda
+llvq install: downloading https://github.com/pjmalandrino/llvq-tetra/releases/download/v0.1.6/llvq-0.1.6-linux-x86_64-cuda.tar.gz
+llvq install: sha256 58f95a1cacd727a6c81a3a52236b4b429deef1e4ad8326b3331046cb39967136
+llvq version 0.1.6 (fe02ad240ce4)
+llvq install: installed /usr/local/lib/llvq, linked /usr/local/bin/llvq
+   /\
+  //\\
+ ///\\\    tetra
+////\\\\
+llvq install: done. Next: llvq run inkling2:mini (8 GB to download), or llvq run qwen3:4b (1.4 GB)

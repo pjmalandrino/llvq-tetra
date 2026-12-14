@@ -1,0 +1,6 @@
+jobs 4: 32.7 s
+8.2G	/tmp/llvq-home
+deleted 'inkling2:mini'
+0	/tmp/llvq-home
+jobs 1: 79.0 s
+8.2G	/tmp/llvq-home
