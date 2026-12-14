@@ -140,6 +140,52 @@ impl GateState {
     }
 }
 
+/// How many copied drafts the auto loop proposes a pass ([`super::auto`]'s `CalibratedRule`), on a target whose rows
+/// pass may hold more than eight rows (`--rows-max 16`). Deterministic, read from the copied passes alone:
+///
+/// - the width starts at [`CopyWidth::BASE`] drafts, an 8-row pass, the width every copy had before 16 rows;
+/// - a copied pass that proposed the full width and kept every draft grows it: `w` drafts become `2 (w + 1) - 1`, an
+///   8-row pass becomes a 16-row one, capped at the target's `max_rows - 1`;
+/// - a copied pass that kept fewer than half its drafts shrinks it back to [`CopyWidth::BASE`];
+/// - any other copied pass leaves it.
+///
+/// A target of eight rows or fewer never moves it: its width is `max_rows - 1`, the width before this rule, so the
+/// decisions on an 8-row target are those recorded before it (`the_cuda_rule_decides_as_recorded`). How many of the
+/// proposed drafts a pass verifies is still the cost model's ([`super::auto`]'s `copy_count`); the width bounds the
+/// proposal, so a copy rejected late does not keep paying for a 16-row pass.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CopyWidth {
+    now: usize,
+    base: usize,
+    max: usize,
+}
+
+impl CopyWidth {
+    /// Drafts of an 8-row pass: an anchor and seven drafts.
+    pub const BASE: usize = 7;
+
+    /// The width of a target whose rows pass holds `max_rows` rows (at least 1).
+    pub fn new(max_rows: usize) -> Self {
+        let max = max_rows.saturating_sub(1);
+        let base = Self::BASE.min(max);
+        CopyWidth { now: base, base, max }
+    }
+
+    /// The drafts the next copied pass may propose.
+    pub fn drafts(&self) -> usize {
+        self.now
+    }
+
+    /// A copied pass verified `n` drafts and kept `kept`.
+    pub fn after(&mut self, n: usize, kept: usize) {
+        if n == self.now && kept == n && self.now < self.max {
+            self.now = (2 * (self.now + 1) - 1).min(self.max);
+        } else if 2 * kept < n {
+            self.now = self.base;
+        }
+    }
+}
+
 /// The copy matcher as a draft source of any target, for the fixed-k loop ([`super::fixed::FixedRule`]): up to
 /// `min(k, room - 1)` tokens a pass from [`propose`], none when no suffix matches (the pass is then a served step).
 /// With `probe > 0`, a pass drafts one token until `probe` drafted tokens in a row were kept, then up to `k`; a pass
@@ -192,6 +238,43 @@ impl<T: super::Target> super::DraftSource<T> for CopySource {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The width grows after a full copy kept whole, shrinks after a copy mostly refused, and never moves on a target
+    /// of eight rows.
+    #[test]
+    fn the_copy_width_grows_on_full_copies_and_shrinks_on_refusals() {
+        let mut w = CopyWidth::new(16);
+        assert_eq!(w.drafts(), 7);
+        w.after(5, 5); // short of the width: no growth
+        assert_eq!(w.drafts(), 7);
+        w.after(7, 6); // one refused: stays
+        assert_eq!(w.drafts(), 7);
+        w.after(7, 7);
+        assert_eq!(w.drafts(), 15);
+        w.after(15, 15); // at the cap
+        assert_eq!(w.drafts(), 15);
+        w.after(15, 8); // more than half kept: stays
+        assert_eq!(w.drafts(), 15);
+        w.after(15, 7); // fewer than half: back to an 8-row pass
+        assert_eq!(w.drafts(), 7);
+        w.after(1, 0);
+        assert_eq!(w.drafts(), 7);
+        // Eight rows: the width before the rule, whatever the passes.
+        let mut e = CopyWidth::new(8);
+        for (n, k) in [(7, 7), (7, 0), (3, 3), (7, 7)] {
+            e.after(n, k);
+            assert_eq!(e.drafts(), 7);
+        }
+        // Fewer rows than the base: the target's own width.
+        let mut s = CopyWidth::new(4);
+        s.after(3, 3);
+        assert_eq!(s.drafts(), 3);
+        assert_eq!(CopyWidth::new(1).drafts(), 0);
+        // Twelve rows: grows to the cap, 11.
+        let mut m = CopyWidth::new(12);
+        m.after(7, 7);
+        assert_eq!(m.drafts(), 11);
+    }
 
     const C: CopyConfig = CopyConfig { n_min: 2, n_max: 4, follow: false };
     const F: CopyConfig = CopyConfig { n_min: 2, n_max: 4, follow: true };

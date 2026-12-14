@@ -45,6 +45,33 @@ pub const COMMIT_CU: &str = include_str!("../../kernels/ink_commit.cu");
 #[cfg(any(test, llvq_cuda))]
 pub const HEADQ_CU: &str = include_str!("../../kernels/ink_headq.cu");
 
+/// The rows glue file, which its unit appends to a rewritten copy of [`GLUE_CU`] (`Glue::rows_kernels`).
+#[cfg(any(test, llvq_cuda))]
+pub const GLUE_ROWS_CU: &str = include_str!("../../kernels/ink_glue_rows.cu");
+
+/// The int4 head file, the last part of the head unit (`FusedRuntime::upload_head_q4_f32`).
+#[cfg(any(test, llvq_cuda))]
+pub const HEAD_CU: &str = include_str!("../../kernels/ink_head.cu");
+
+/// The 16-row text of a rows file ([`super::rows16::derive`]); the 8-row files always derive, which
+/// `units_are_pinned` checks on every build.
+#[cfg(any(test, llvq_cuda))]
+pub fn rows16(file: &str, src: &str) -> String {
+    super::rows16::derive(file, src).unwrap_or_else(|e| panic!("{e}"))
+}
+
+/// The 16-row rows glue file: what the 16-row glue unit appends in place of [`GLUE_ROWS_CU`].
+#[cfg(any(test, llvq_cuda))]
+pub fn glue_rows16() -> String {
+    rows16("ink_glue_rows.cu", GLUE_ROWS_CU)
+}
+
+/// The 16-row head file: what the 16-row head unit ends with in place of [`HEAD_CU`].
+#[cfg(any(test, llvq_cuda))]
+pub fn head16() -> String {
+    rows16("ink_head.cu", HEAD_CU)
+}
+
 /// The glue unit, with the phase 1 kernels after it when `p1` (`Glue::new`, `Glue::p1_kernels`).
 #[cfg(any(test, llvq_cuda))]
 pub fn glue(p1: bool) -> String {
@@ -62,6 +89,12 @@ pub enum AttnUnit {
     Rows,
     /// The int8 rows unit and the BF16 rows unit, then the folded output projections (`ink_attn_rows_fold.cu`).
     RowsFold,
+    /// [`AttnUnit::Rows`] with the 16-row text of `ink_attn_rows.cu` (`--rows-max 16`).
+    Rows16,
+    /// The int8 rows unit (`AttnDense::rows_q8_kernels`) with the 16-row text of `ink_attn_rows_q8.cu`.
+    Q8Rows16,
+    /// [`AttnUnit::RowsFold`] with the 16-row texts of both rows files.
+    RowsFold16,
 }
 
 /// The text of an attention unit.
@@ -81,12 +114,29 @@ pub fn attn(u: AttnUnit) -> String {
             ATTN_ROWS_FOLD_CU,
         ]
         .join("\n"),
+        AttnUnit::Rows16 => [tg.as_str(), ATTN_CU, rows16("ink_attn_rows.cu", ATTN_ROWS_CU).as_str()].join("\n"),
+        AttnUnit::Q8Rows16 => [
+            format!("{tg}#define Q8_MAX_DIN {Q8_MAX_DIN}u\n").as_str(),
+            ATTN_CU,
+            ATTN_Q8_CU,
+            rows16("ink_attn_rows_q8.cu", ATTN_ROWS_Q8_CU).as_str(),
+        ]
+        .join("\n"),
+        AttnUnit::RowsFold16 => [
+            format!("{tg}#define Q8_MAX_DIN {Q8_MAX_DIN}u\n").as_str(),
+            ATTN_CU,
+            ATTN_Q8_CU,
+            rows16("ink_attn_rows_q8.cu", ATTN_ROWS_Q8_CU).as_str(),
+            rows16("ink_attn_rows.cu", ATTN_ROWS_CU).as_str(),
+            ATTN_ROWS_FOLD_CU,
+        ]
+        .join("\n"),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{attn, glue, AttnUnit, COMMIT_CU, DRAFT_CU, HEADQ_CU, PICK_CU};
+    use super::{attn, glue, glue_rows16, head16, AttnUnit, COMMIT_CU, DRAFT_CU, HEADQ_CU, PICK_CU};
 
     /// No kernel text holds a carriage return: a checkout that wrote CRLF (Windows with `core.autocrlf=true`) would
     /// compile, and hash, other bytes than Linux and macOS. Checks the units embedded here, then every file of the two
@@ -142,6 +192,13 @@ mod tests {
             ("commit", COMMIT_CU.to_string(), "088b4fa4"),
             ("attn rows fold", attn(AttnUnit::RowsFold), "d90b85ba"),
             ("headq", HEADQ_CU.to_string(), "91ee1858"),
+            // `--rows-max 16` (2026-12-13): the 16-row texts, units of their own; the glue and head parts are pinned
+            // as the files their units end with.
+            ("attn rows 16", attn(AttnUnit::Rows16), "fa0c069e"),
+            ("attn rows q8 16", attn(AttnUnit::Q8Rows16), "8b38c05f"),
+            ("attn rows fold 16", attn(AttnUnit::RowsFold16), "f2dc2cc5"),
+            ("glue rows 16 part", glue_rows16(), "cc8640ea"),
+            ("head 16 part", head16(), "5f608708"),
         ];
         for (name, text, want) in units {
             let got = llvq_artifact::sha256::sha256_hex(text.as_bytes());

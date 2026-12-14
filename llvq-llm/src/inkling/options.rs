@@ -11,7 +11,7 @@
 //! [`SERVE_OPTIONS`] is the table of `llvq-runtime/README.md`: flag, values, default. A test there reads the README
 //! and compares it with this constant; a test here checks each row against the parsers and [`defaults`].
 
-use super::{PassLevers, ServedSpec, SpecRows, SpecRule};
+use super::{PassLevers, RowsMax, ServedSpec, SpecRows, SpecRule};
 use crate::decode::card::CardMode;
 
 /// The build a door runs on, as the server's `Backend` names it.
@@ -153,7 +153,7 @@ pub fn defaults(door: Door, build: Build, fused: bool) -> Defaults {
 
 /// One row of the options table of `llvq-runtime/README.md`: the flag, its values, its default as the README says
 /// it. The first value in backticks of the default is what [`defaults`] gives on CUDA under the fused stack.
-pub const SERVE_OPTIONS: [(&str, &str, &str); 14] = [
+pub const SERVE_OPTIONS: [(&str, &str, &str); 15] = [
     ("--speculative", "`on`, `off`", "`on` where the load can (CUDA, fused stack, a drafter named), else the plain loop, named in the log"),
     ("--speculative-sampling", "`on`, `off`", "`on`, where the speculative loop is on"),
     ("--spec-rows", "`wide`, `shared`", "`wide` (`SpecRows::SERVED`)"),
@@ -168,6 +168,7 @@ pub const SERVE_OPTIONS: [(&str, &str, &str); 14] = [
     ("--sampled-head-q", "`host`, `card`, `check`", "`host`; `card` draws the head's q on the card (the same distribution, another draft a seed)"),
     ("--sampled-row-p", "`host`, `card`, `check`", "`host`; `card` decides the acceptance tests from the card's sums of the rows at top_p 1 (the same tokens a seed)"),
     ("--sampled-costs", "`card`, `v2,...,v8,draft`", "`card`: the target's table (L40S, 2026-12-13); the sampled auto rule's prices in plain steps, never measured, so a seed gives the same tokens"),
+    ("--rows-max", "`8`, `16`", "`8` (`PassLevers::SERVED`)"),
 ];
 
 /// `full` or `narrow`; any other value refused by name.
@@ -302,6 +303,15 @@ pub fn parse_sampled_costs(v: &str) -> Result<Option<[u32; 8]>, String> {
     Ok(Some(out))
 }
 
+/// What `--rows-max` sets: the most rows one pass of the speculative loop on CUDA verifies ([`RowsMax`]), `8` (the
+/// measured bound) or `16` (a pass of 9 to 16 rows runs the 16-row units, `inkling::rows16`; the copy source then
+/// proposes up to 15 drafts, the head keeps its own cap). Each row is the one-row step's, so the tokens are the plain
+/// loop's either way; the passes differ. Greedy answers only: a sampled answer verifies 8 rows at most whatever this
+/// says. `8` or `16`; any other value refused by name.
+pub fn parse_rows_max(v: &str) -> Result<RowsMax, String> {
+    RowsMax::parse(v).ok_or_else(|| format!("--rows-max {v:?}: 8 or 16"))
+}
+
 /// What `--spec-rule` sets: the auto rule of the speculative loop ([`SpecRule`]), `tuned` (the published rule) or
 /// `steady` (the same, the first step after the prompt not priced). Both keep the tokens. Any other value refused by
 /// name.
@@ -327,6 +337,7 @@ pub struct Asked {
     pub sampled_head_q: Option<String>,
     pub sampled_row_p: Option<String>,
     pub sampled_costs: Option<String>,
+    pub rows_max: Option<String>,
 }
 
 /// The Inkling 2 options of one process, parsed and checked against the build: what was asked, `None` (or the
@@ -349,6 +360,7 @@ pub struct InkOptions {
     pub sampled_row_p: Option<CardMode>,
     /// `--sampled-costs` asked: `Some(None)` for `card`.
     pub sampled_costs: Option<Option<[u32; 8]>>,
+    pub rows_max: Option<RowsMax>,
 }
 
 fn parse<T>(v: &Option<String>, f: impl Fn(&str) -> Result<T, String>) -> Result<Option<T>, String> {
@@ -420,6 +432,10 @@ impl InkOptions {
                 return Err(format!("{flag} with --speculative-sampling off: sampled answers take one token a step"));
             }
         }
+        let rows_max = parse(&a.rows_max, parse_rows_max)?;
+        on_cuda(rows_max.is_some(), "--rows-max: the rows step and its 16-row units run on CUDA only")?;
+        not_off(rows_max.is_some(), "--rows-max with --speculative off: the plain loop runs no rows pass")?;
+        rows16_with(rows_max, spec_rows)?;
         Ok(InkOptions {
             window,
             speculative: spec,
@@ -431,6 +447,7 @@ impl InkOptions {
             spec_rule,
             fused_commit,
             fold_packs,
+            rows_max,
             sampled_phases,
             sampled_head_q,
             sampled_row_p,
@@ -463,6 +480,7 @@ impl InkOptions {
             device_pick: parse(&a.device_pick, parse_device_pick)?,
             fused_commit: parse(&a.fused_commit, parse_fused_commit)?,
             fold_packs: parse(&a.fold_packs, parse_fold_packs)?,
+            rows_max: parse(&a.rows_max, parse_rows_max)?,
             ..InkOptions::default()
         })
     }
@@ -501,6 +519,9 @@ impl InkOptions {
         if self.sampled_costs.is_some() {
             v.push("--sampled-costs");
         }
+        if self.rows_max.is_some() {
+            v.push("--rows-max");
+        }
         v
     }
 
@@ -525,6 +546,7 @@ impl InkOptions {
             pass: PassLevers {
                 fused_commit: self.fused_commit.unwrap_or(d.pass.fused_commit),
                 fold_packs: self.fold_packs.unwrap_or(d.pass.fold_packs),
+                rows_max: self.rows_max.unwrap_or(d.pass.rows_max),
             },
         }
     }
@@ -629,6 +651,15 @@ impl InkOptions {
     }
 }
 
+/// `--rows-max 16` with `--spec-rows shared` is refused by name: the shared kernels build the union table, whose
+/// entry holds eight slots an expert (`crate::fused::moe_rows_fit`), so they verify eight rows at most.
+pub fn rows16_with(rows_max: Option<RowsMax>, spec_rows: Option<SpecRows>) -> Result<(), String> {
+    if rows_max == Some(RowsMax::R16) && spec_rows == Some(SpecRows::Shared) {
+        return Err("--rows-max 16 with --spec-rows shared: the shared kernels' union table holds eight rows; 16 rows run the wide kernels (--spec-rows wide)".into());
+    }
+    Ok(())
+}
+
 /// Why a load on `build` and its stack, `drafter` whether its local file names the drafter's two files, cannot
 /// decode speculatively, or `None`: the rows step and the fused drafter are CUDA's, under the fused stack.
 fn speculative_refusal(build: Build, fused: bool, drafter: bool) -> Option<String> {
@@ -689,9 +720,14 @@ pub fn spec_line(s: &ServedSpec, sources: &str) -> String {
 }
 
 /// The pass levers as the lines name them: the commit `fused` (one launch) or `per ring`, the packs `folded` or
-/// `kept`.
+/// `kept`, then the rows bound (`rows max 8` or `rows max 16`), last so the lines read before it still match.
 pub fn commit_label(p: PassLevers) -> String {
-    format!("{}, packs {}", if p.fused_commit { "fused" } else { "per ring" }, if p.fold_packs { "folded" } else { "kept" })
+    format!(
+        "{}, packs {}, rows max {}",
+        if p.fused_commit { "fused" } else { "per ring" },
+        if p.fold_packs { "folded" } else { "kept" },
+        p.rows_max.name()
+    )
 }
 
 /// The form one load runs, every option resolved.
@@ -777,6 +813,7 @@ mod tests {
                     "--sampled-head-q" => parse_sampled_head_q(v).is_ok(),
                     "--sampled-row-p" => parse_sampled_row_p(v).is_ok(),
                     "--sampled-costs" => v == "v2,...,v8,draft" || parse_sampled_costs(v).is_ok(),
+                    "--rows-max" => parse_rows_max(v).is_ok(),
                     f => panic!("{f}: a row with no parser"),
                 }
             };
@@ -798,6 +835,7 @@ mod tests {
                 "--sampled-head-q" => d.sampled.head_q.name().to_string(),
                 "--sampled-row-p" => d.sampled.row_p.name().to_string(),
                 "--sampled-costs" => if d.sampled.costs.is_none() { "card" } else { "a table" }.to_string(),
+                "--rows-max" => d.spec.pass.rows_max.name().to_string(),
                 _ => unreachable!(),
             };
             let first = default.split('`').nth(1).expect("a default names its value in backticks");
@@ -869,9 +907,9 @@ mod tests {
     #[test]
     fn inkrun_reads_the_shared_options_through_the_one_function() {
         let src = include_str!("../bin/inkrun.rs");
-        let call = r#"let ink = InkOptions::of_bench(&Asked { attn_window: take("attn-window"), attn_q8: take("attn-q8"), device_pick: take("device-pick"), fused_commit: take("fused-commit"), fold_packs: take("fold-packs"), ..Asked::default() })"#;
+        let call = r#"let ink = InkOptions::of_bench(&Asked { attn_window: take("attn-window"), attn_q8: take("attn-q8"), device_pick: take("device-pick"), fused_commit: take("fused-commit"), fold_packs: take("fold-packs"), rows_max: take("rows-max"), ..Asked::default() })"#;
         assert_eq!(src.matches(call).count(), 1, "inkrun builds its options by one call, verbatim");
-        for flag in ["\"attn-window\"", "\"attn-q8\"", "\"device-pick\"", "\"fused-commit\"", "\"fold-packs\""] {
+        for flag in ["\"attn-window\"", "\"attn-q8\"", "\"device-pick\"", "\"fused-commit\"", "\"fold-packs\"", "\"rows-max\""] {
             assert_eq!(src.matches(&format!("take({flag})")).count(), 1, "{flag} is taken once, in that call");
         }
         for field in ["attn_window_narrow: ink.window_scores,", "attn_q8: ink.attn_q8,", "device_pick: ink.spec.device_pick,", "pass: ink.spec.pass,"] {
@@ -880,12 +918,41 @@ mod tests {
         assert_eq!(src.matches(".resolve(Door::Bench,").count(), 1, "resolved at the bench's door");
     }
 
+    /// `--rows-max` takes 8 or 16 on CUDA; on another build, with the loop off, or with the shared kernels, it is
+    /// refused by name. Asked, it reaches the loop's form; not asked, the bound is 8; a sampled answer runs 8 rows.
+    #[test]
+    fn rows_max_parses_and_is_refused_where_it_cannot_run() {
+        let r16 = Asked { rows_max: Some("16".into()), ..Asked::default() };
+        let o = InkOptions::of(&r16, Build::Cuda).unwrap();
+        assert_eq!(o.rows_max, Some(RowsMax::R16));
+        let s = o.spec(Door::Serve);
+        assert_eq!((s.pass.rows_max.rows(), s.sampled().pass.rows_max.rows()), (16, 8));
+        assert!(o.spec_asked().contains(&"--rows-max"));
+        assert_eq!(InkOptions::default().spec(Door::Serve).pass.rows_max, RowsMax::R8);
+        for b in [Build::Metal, Build::Cpu] {
+            assert!(InkOptions::of(&r16, b).unwrap_err().contains("CUDA only"), "{b:?}");
+        }
+        let off = Asked { speculative: Some("off".into()), ..r16.clone() };
+        assert!(InkOptions::of(&off, Build::Cuda).unwrap_err().contains("--rows-max with --speculative off"));
+        let shared = Asked { spec_rows: Some("shared".into()), ..r16.clone() };
+        assert!(InkOptions::of(&shared, Build::Cuda).unwrap_err().contains("--spec-rows shared"));
+        let shared8 = Asked { spec_rows: Some("shared".into()), rows_max: Some("8".into()), ..Asked::default() };
+        assert!(InkOptions::of(&shared8, Build::Cuda).is_ok());
+        for v in ["12", "32", "", "sixteen"] {
+            let a = Asked { rows_max: Some(v.into()), ..Asked::default() };
+            assert!(InkOptions::of(&a, Build::Cuda).unwrap_err().contains("--rows-max"), "{v}");
+        }
+        assert_eq!(InkOptions::of_bench(&r16).unwrap().rows_max, Some(RowsMax::R16));
+        let line = o.resolve(Door::Serve, Build::Cuda, true).unwrap().line();
+        assert!(line.contains("auto rule tuned, commit fused, packs kept, rows max 16, sampled phases off"), "{line}");
+    }
+
     #[test]
     fn the_resolved_line_names_every_choice() {
         let r = InkOptions::default().resolve(Door::Serve, Build::Cuda, true).unwrap();
         assert_eq!(
             r.line(),
-            "options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, commit fused, packs kept, sampled phases off, sampled head q host, sampled rows p host, sampled costs the target's"
+            "options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, commit fused, packs kept, rows max 8, sampled phases off, sampled head q host, sampled rows p host, sampled costs the target's"
         );
         let m = InkOptions::default().resolve(Door::Serve, Build::Metal, true).unwrap();
         assert!(m.line().contains("attention BF16") && m.line().contains("speculative off"), "{}", m.line());

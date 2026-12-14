@@ -164,6 +164,12 @@ enum Cmd {
         /// Default card.
         #[arg(long = "sampled-costs", value_name = "card|v2,...,v8,draft")]
         sampled_costs: Option<String>,
+        /// Inkling 2 on CUDA, speculative: the most rows one verify pass
+        /// holds, 8 or 16 (a pass of 9 to 16 rows runs the 16-row kernels,
+        /// greedy answers only). Each row is the one-row step's, the same
+        /// tokens. Default 8.
+        #[arg(long = "rows-max", value_name = "8|16")]
+        rows_max: Option<String>,
     },
     /// Download a model of the library, check its size and sha256, register it.
     Pull {
@@ -727,6 +733,7 @@ fn main() -> anyhow::Result<()> {
             spec_rule,
             fused_commit,
             fold_packs,
+            rows_max,
             check_args,
             sampled_phases,
             sampled_head_q,
@@ -744,6 +751,7 @@ fn main() -> anyhow::Result<()> {
                 spec_rule,
                 fused_commit,
                 fold_packs,
+                rows_max,
                 sampled_phases,
                 sampled_head_q,
                 sampled_row_p,
@@ -835,6 +843,7 @@ mod ink_options_tests {
             sampled_head_q: get("sampled-head-q"),
             sampled_row_p: get("sampled-row-p"),
             sampled_costs: get("sampled-costs"),
+            rows_max: get("rows-max"),
         }
     }
 
@@ -856,6 +865,7 @@ mod ink_options_tests {
             spec_rule,
             fused_commit,
             fold_packs,
+            rows_max,
             sampled_phases,
             sampled_head_q,
             sampled_row_p,
@@ -880,6 +890,7 @@ mod ink_options_tests {
             sampled_head_q,
             sampled_row_p,
             sampled_costs,
+            rows_max,
         };
         for (b, fused) in [(Backend::Cuda, true), (Backend::Cuda, false), (Backend::Metal, true), (Backend::Metal, false), (Backend::Cpu, false)] {
             let serve = ink_settings(&asked, b).unwrap();
@@ -901,13 +912,14 @@ mod ink_options_tests {
             let Some(Cmd::Serve {
                 local, prefix_cache, prefix_cache_max, attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick,
                 spec_rule, fused_commit, fold_packs, check_args, sampled_phases, sampled_head_q, sampled_row_p, sampled_costs,
+                rows_max,
             }) = Cli::try_parse_from(argv)?.cmd
             else {
                 panic!("llvq serve parses as Serve")
             };
             let asked = llvq_runtime::inkling::Asked {
                 attn_window, speculative, speculative_sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs,
-                sampled_phases, sampled_head_q, sampled_row_p, sampled_costs,
+                sampled_phases, sampled_head_q, sampled_row_p, sampled_costs, rows_max,
             };
             check_serve_args(&local, prefix_cache.as_deref(), prefix_cache_max.as_deref(), &asked, &check_args.expect("given"))
         };
@@ -951,6 +963,7 @@ mod ink_options_tests {
             ("attn-window", "half"),
             ("fused-commit", "yes"),
             ("fold-packs", "yes"),
+            ("rows-max", "12"),
         ] {
             let e = refused(&[(k, v)], Backend::Cuda);
             assert!(e.contains(&format!("--{k}")) && e.contains(v), "{k} {v}: {e}");
@@ -965,6 +978,7 @@ mod ink_options_tests {
             ("spec-rule", "tuned"),
             ("fused-commit", "on"),
             ("fold-packs", "on"),
+            ("rows-max", "16"),
         ] {
             for b in [Backend::Metal, Backend::Cpu] {
                 let e = refused(&[(k, v)], b);
@@ -976,7 +990,15 @@ mod ink_options_tests {
         for (k, v) in [("speculative", "off"), ("speculative-sampling", "off"), ("attn-q8", "off"), ("p1", "none")] {
             assert!(ink_settings(&opts(&[(k, v)]), Backend::Metal).is_ok(), "{k} {v}");
         }
-        for (k, v) in [("speculative-sampling", "on"), ("spec-rows", "wide"), ("device-pick", "off"), ("spec-rule", "tuned"), ("fused-commit", "off"), ("fold-packs", "off")] {
+        for (k, v) in [
+            ("speculative-sampling", "on"),
+            ("spec-rows", "wide"),
+            ("device-pick", "off"),
+            ("spec-rule", "tuned"),
+            ("fused-commit", "off"),
+            ("fold-packs", "off"),
+            ("rows-max", "16"),
+        ] {
             let e = refused(&[("speculative", "off"), (k, v)], Backend::Cuda);
             assert!(e.starts_with(&format!("--{k}")) && e.contains("--speculative off"), "{k} {v}: {e}");
         }

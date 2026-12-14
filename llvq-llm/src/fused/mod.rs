@@ -115,3 +115,34 @@ impl MoeRowsPath {
 /// The most rows one rows pass takes: [`crate::inkling::ROWS_MAX`], defined here so the kernel runtime reads it
 /// without the model module (audit S9). The kernels' own copies are checked against it where the model compiles.
 pub const ROWS_MAX: usize = 8;
+
+/// The most rows a pass of the 16-row units takes (`--rows-max 16`, `inkling::rows16`): a pass of more than
+/// [`ROWS_MAX`] rows runs them, a pass of [`ROWS_MAX`] rows or fewer the 8-row units, whatever the lever says.
+pub const ROWS16: usize = 16;
+
+/// Experts a row routes to, the factor of [`MOE_ROWS_MAX_SLOTS`] (Inkling 2 Mini's `num_experts_per_tok`).
+pub const MOE_EXPERTS_A_ROW: usize = 8;
+
+/// Slots a rows call of the routed experts may name: [`ROWS16`] rows of eight experts. The wide and slot paths hold
+/// any count up to it; the union paths hold [`ROWS_MAX`] rows (`moe_rows_fit`).
+pub const MOE_ROWS_MAX_SLOTS: usize = ROWS16 * MOE_EXPERTS_A_ROW;
+
+/// Whether a rows call of `t` rows of `k` experts fits the routed experts' kernels on `path`, else why. The union
+/// table of `moe_rows_step.cu` holds `UNION_MAX_ROWS` (8) slots an expert, so the two paths that build it (`union`,
+/// `shared`) take [`ROWS_MAX`] rows at most: a pass of more rows could name one expert from nine slots, and the
+/// table would drop the ninth. The wide and slot paths read each slot on its own and take up to
+/// [`MOE_ROWS_MAX_SLOTS`] slots.
+pub fn moe_rows_fit(path: MoeRowsPath, t: usize, k: usize) -> Result<(), String> {
+    if t == 0 || k == 0 {
+        return Err(format!("moe rows: {t} rows of {k} experts"));
+    }
+    if t * k > MOE_ROWS_MAX_SLOTS {
+        return Err(format!("moe rows: {t} rows of {k} experts, {} slots, the kernels hold {MOE_ROWS_MAX_SLOTS}", t * k));
+    }
+    if matches!(path, MoeRowsPath::Union | MoeRowsPath::Shared) && t > ROWS_MAX {
+        return Err(format!(
+            "moe rows: {t} rows on the {path:?} path, whose union table holds {ROWS_MAX} slots an expert; a pass of more rows runs the wide kernels (--spec-rows wide)"
+        ));
+    }
+    Ok(())
+}

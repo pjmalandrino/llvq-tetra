@@ -41,7 +41,10 @@ card_bucket_has() {
 
 # card_out_is_new BUCKET DIR: the output directory does not exist yet in the bucket.
 card_out_is_new() {
-  if hf buckets ls "hf://buckets/$1/$2/" 2>/dev/null | grep -v '^(empty)$' | grep -q .; then
+  # Captured before it is searched: a lister piped into `grep -q` can fail the pipe under pipefail and read as new.
+  local ls
+  ls=$(hf buckets ls "hf://buckets/$1/$2/" 2>/dev/null || true)
+  if [ -n "$(grep -v '^(empty)$' <<< "$ls")" ]; then
     echo "refused: $2/ already exists" >&2; exit 1
   fi
 }
@@ -190,9 +193,10 @@ card_server_stop() {
 card_served_want() {
   local drafter=$1
   shift
-  local a prev= spec= samp= rows= pick= rule= q8= win= commit= packs=
+  local a prev= spec= samp= rows= pick= rule= q8= win= commit= packs= rmax=
   for a in "$@"; do
     case $prev in
+      --rows-max) rmax=$a ;;
       --fused-commit) commit=$a ;;
       --fold-packs) packs=$a ;;
       --speculative) spec=$a ;;
@@ -219,7 +223,7 @@ card_served_want() {
     *) echo "refused: --attn-window $win; the served form is full" >&2; return 1 ;;
   esac
   if [ "$spec" = off ]; then
-    if [ -n "$rows$pick$rule$commit$packs" ] || [ "$samp" != off ]; then
+    if [ -n "$rows$pick$rule$commit$packs$rmax" ] || [ "$samp" != off ]; then
       echo "refused: --speculative off with an option of the loop; llvq serve refuses it" >&2
       return 1
     fi
@@ -269,6 +273,18 @@ card_served_want() {
       off) pass="$pass, packs kept" ;;
       *) echo "refused: --fold-packs '$packs'; name --fused-commit and --fold-packs together" >&2; return 1 ;;
     esac
+  fi
+  # The rows bound (2026-12-13), after the pass levers on the load line, so it is named with them.
+  if [ -n "$rmax" ]; then
+    case $rmax in
+      8 | 16) ;;
+      *) echo "refused: --rows-max '$rmax'" >&2; return 1 ;;
+    esac
+    if [ -z "$pass" ]; then
+      echo "refused: --rows-max without --fused-commit and --fold-packs; name the three together" >&2
+      return 1
+    fi
+    pass="$pass, rows max $rmax"
   fi
   echo "auto rule $(printf '%s' "$rule" | tr '[:lower:]' '[:upper:]') ($knobs), sources copy-gate+head, rows kernels $rows, greedy picks $picks$pass"
 }

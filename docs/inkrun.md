@@ -18,7 +18,7 @@ bias on the card, so a run that stands for the served model on CUDA passes `--em
 are not the served model's ([erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt)). A card script
 checks each such line with `card_inkrun_served` (`ops/jobs/lib-card.sh`).
 
-Five of these flags are the server's own: `--attn-q8`, `--device-pick`, `--attn-window`, `--fused-commit` and `--fold-packs` parse through
+Six of these flags are the server's own: `--attn-q8`, `--device-pick`, `--attn-window`, `--fused-commit`, `--fold-packs` and `--rows-max` parse through
 `llvq_llm::inkling::options` (`InkOptions::of_bench`), with the parsers of `llvq serve`. Their defaults here are
 `options::defaults` at the bench's door: BF16 attention, the picks on the host, the commit a launch a ring, and no
 speculative loop outside `--spec`. These are the only departures from the server's defaults
@@ -65,6 +65,7 @@ others are bench arms. Every CUDA `--spec` figure before 2026-12-13 was read wit
 | `--draft-prealloc` | `on`: the block drafter's context in preallocated buffers for every arm that drafts (audit S24); `off` by default |
 | `--fused-commit` | `on`: the commit of every rows pass of `--spec` and `--rows-ab` in one launch (`PassLevers::fused_commit`, `kernels/ink_commit.cu`), a table of 192 ring copies built by `inkling::commit_table::plan` and uploaded once; `off` by default here, the 192 launches a pass every bench figure before 2026-12-13 ran; the server's default since then (D19). The same copies, so the same bits; proved on the host against the served launches (`llvq-cuda/tests/ink_rows_matches_served.rs`, command `K`), and served x1.027 to x1.043 faster on the L40S ([inkling-pass](mesures/inkling-pass-2026-12-13.txt)) |
 | `--fold-packs` | `on`: the two pack launches of the wide attention rows of every rows pass folded away (`PassLevers::fold_packs`): the input read in place when it starts on 16 bytes, the gate product formed inside the output projection (`kernels/ink_attn_rows_fold.cu`, `ad_out_rows_wg`, `ad_out_rows_q8wg`, `ad_out_rows_q8dg`); the pack kept for a buffer off 16 bytes. The same values; proved on the host against the pack then the served kernel (`llvq-cuda/tests/ink_rows_q8_matches_q8.rs`, commands `f`, `g`, `b`, `x`), dropped on the L40S, x0.971 to x0.997 over the fused commit ([inkling-pass](mesures/inkling-pass-2026-12-13.txt), D20) |
+| `--rows-max` | `8` (default) or `16`: the most rows a rows pass of `--spec` and `--rows-ab` holds (`PassLevers::rows_max`). Under `16` a pass of 9 to 16 rows runs the 16-row units (`inkling/rows16.rs`), `--rows` takes 12 and 16 (the kinds `f` and `w` only), and the auto rule's copies grow to 15 drafts (`decode/copy.rs`, `CopyWidth`). Each row the one-row step's; proved on the host (`ink_rows_matches_served.rs`, `ink_rows_q8_matches_q8.rs`, the 16-row cases), not yet timed on a card |
 | `--device-pick` | `on`: every greedy pick of the `--spec` arms on the card (`Levers::device_pick`, `kernels/ink_pick.cu`), one u32 a row read back; `off` by default here, `on` by default in `llvq serve` (`DEVICE_PICK_SERVED`); the same tokens; x1.012 plain and x1.018 to x1.029 auto on an L40S, read on the BF16 embedding (*measured*, [inkling-perf](mesures/inkling-perf-2026-12-13.txt), [erratum](mesures/ERRATUM-inkling-inkrun-embedding-2026-12-13.txt)), x1.019 to x1.060 served ([inkling-rows](mesures/inkling-rows-2026-12-13.txt)) |
 | `--rows-levers` | the rows pass's int8 dequantize-once and rotation-in-registers forms |
 | `--spec-dtype` | the drafter's dtype |
@@ -77,7 +78,7 @@ These flags exist for one journal each. They change no default and no served for
 |---|---|
 | `--p1-ab`, `--p1-arms` | phase 1 levers alternated in one process |
 | `--q8-ab`, `--q8-kl`, `--q8-kl-from`, `--q8-kl-n` | the int8 attention against BF16, timed and teacher-forced |
-| `--rows-ab`, `--rows`, `--rows-kinds`, `--contexts`, `--reps` | the rows step against one-row steps, at each context length, `--reps` repeats a cell; every call drained after its rollback (since 2026-12-13: each arm before carried the previous call's rollback, about 3.7 ms on the L40S), `w{T}` over `s{T}` formed round by round, the phase clock and the kernel census on rows 1, 2, 4 and 8; with `--kernel-times on`, the census of the one-row steps too |
+| `--rows-ab`, `--rows`, `--rows-kinds`, `--contexts`, `--reps` | the rows step against one-row steps, at each context length, `--reps` repeats a cell; every call drained after its rollback (since 2026-12-13: each arm before carried the previous call's rollback, about 3.7 ms on the L40S), `w{T}` over `s{T}` formed round by round, the phase clock and the kernel census on rows 1, 2, 4, 8, 12 and 16 (those that ran); with `--kernel-times on`, the census of the one-row steps too |
 | `--draft-levers` | the drafter's paths against each other, with a lever check of every chain |
 | `--spec-trace` | a plain decode that records the drafter's chain at every position, replayed off the card |
 | `--alternate`, `--alt-block` | the Mac switches (`inkling::layers::phases`) flipped between blocks of steps, levers and ablations |

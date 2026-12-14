@@ -47,15 +47,57 @@ pub struct PassLevers {
     /// on 16 bytes, the gate product formed inside the output projection (`kernels/ink_attn_rows_fold.cu`). The same
     /// values at every step, the pack kept where a buffer is off 16 bytes.
     pub fold_packs: bool,
+    /// The most rows a pass verifies ([`RowsMax`], `--rows-max`): 8, the measured bound, or 16, a pass of 9 to 16
+    /// rows running the 16-row units (`inkling::rows16`). A pass of 8 rows or fewer runs the 8-row units either way.
+    pub rows_max: RowsMax,
 }
 
 impl PassLevers {
     /// Every pass lever off: the pass as measured before 2026-12-13.
-    pub const OFF: PassLevers = PassLevers { fused_commit: false, fold_packs: false };
+    pub const OFF: PassLevers = PassLevers { fused_commit: false, fold_packs: false, rows_max: RowsMax::R8 };
     /// What the server runs when no option is given: the fused commit, kept by its prereg's rule on the L40S
     /// (x1.027 to x1.043, `docs/mesures/inkling-pass-2026-12-13.txt`, D19); the folded packs off, dropped by the same
-    /// rule (x0.971 to x0.997 over it, D20).
-    pub const SERVED: PassLevers = PassLevers { fused_commit: true, fold_packs: false };
+    /// rule (x0.971 to x0.997 over it, D20); eight rows a pass, the bound measured.
+    pub const SERVED: PassLevers = PassLevers { fused_commit: true, fold_packs: false, rows_max: RowsMax::R8 };
+}
+
+/// The rows bound of a pass (`llvq serve --rows-max`, `inkrun --rows-max`). Each row of a pass of either bound is the
+/// one-row step's, bit for bit (host replays of the 16-row units against n one-row steps); the bound changes how
+/// many drafts one pass may verify, so the passes, not the tokens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum RowsMax {
+    /// Eight rows a pass: [`super::ROWS_MAX`], the bound every figure before 2026-12-13 ran.
+    #[default]
+    R8,
+    /// Sixteen rows a pass: [`crate::fused::ROWS16`]. Only the wide rows kernels take it (`moe_rows_fit`).
+    R16,
+}
+
+impl RowsMax {
+    /// The rows a pass may hold.
+    pub const fn rows(self) -> usize {
+        match self {
+            RowsMax::R8 => super::ROWS_MAX,
+            RowsMax::R16 => crate::fused::ROWS16,
+        }
+    }
+
+    /// `8` or `16`, as the option names it.
+    pub fn name(self) -> &'static str {
+        match self {
+            RowsMax::R8 => "8",
+            RowsMax::R16 => "16",
+        }
+    }
+
+    /// The bound named `v`, else `None`.
+    pub fn parse(v: &str) -> Option<RowsMax> {
+        match v {
+            "8" => Some(RowsMax::R8),
+            "16" => Some(RowsMax::R16),
+            _ => None,
+        }
+    }
 }
 
 /// One model's CUDA levers. [`Levers::SERVED`] is the served path.
@@ -108,6 +150,16 @@ impl AttnRowsForm {
 }
 
 impl Levers {
+    /// Rows a launch of the int4 head may take (`OutputProjection::project_rows`): 1 without the wide rows kernels,
+    /// else the pass's bound, 8, or 16 under `--rows-max 16`.
+    pub fn head_launch_rows(&self) -> usize {
+        if self.rows.wide {
+            self.pass.rows_max.rows()
+        } else {
+            1
+        }
+    }
+
     /// Every lever off: the model's path outside the served options. `llvq serve` turns some on where it can (the
     /// int8 attention, `ATTN_Q8_SERVED_ON_CUDA` in `llvq-runtime`; the speculative loop's form, [`ServedSpec::SERVED`],
     /// with the device pick), so this is not the served form of every load.
@@ -287,9 +339,10 @@ impl ServedSpec {
     }
 
     /// This form for a sampled decoding: the device pick ignored, by name, because a sampler reads whole rows of
-    /// logits and the pick reads back one index a row. Every other field kept.
+    /// logits and the pick reads back one index a row; and passes of eight rows at most, the sampled loop's measured
+    /// width (`--rows-max 16` widens the greedy loop only). Every other field kept.
     pub fn sampled(&self) -> ServedSpec {
-        ServedSpec { device_pick: false, ..*self }
+        ServedSpec { device_pick: false, pass: PassLevers { rows_max: RowsMax::R8, ..self.pass }, ..*self }
     }
 
     /// The configuration name `levers_recorded.rs` gives this form.
@@ -300,6 +353,9 @@ impl ServedSpec {
         }
         if self.pass.fold_packs {
             s.push_str(", folded packs");
+        }
+        if self.pass.rows_max == RowsMax::R16 {
+            s.push_str(", 16 rows");
         }
         s
     }
@@ -314,7 +370,7 @@ impl Default for ServedSpec {
 #[cfg(test)]
 mod tests {
     use super::super::levers_recorded::RECORDED;
-    use super::super::units::{attn, glue, AttnUnit, COMMIT_CU, DRAFT_CU, HEADQ_CU, PICK_CU};
+    use super::super::units::{attn, glue, glue_rows16, head16, AttnUnit, COMMIT_CU, DRAFT_CU, HEADQ_CU, PICK_CU};
     use super::*;
 
     /// What a configuration selects, site by site, composed from the functions the CUDA path calls; `rows` when an
@@ -360,6 +416,11 @@ mod tests {
             v.push(("rows head", if lv.rows.wide { "tv_emb_q4_xf_rows" } else { "tv_emb_q4_xf" }.to_string()));
             v.push(("rows moe", lv.moe_rows_path().kernels().to_string()));
             v.push(("rows moe down rotation", if lv.moe_rows_down_p1() { "moe_rot_p1" } else { "moe_rot" }.to_string()));
+            // A site of its own only under `--rows-max 16`, as the commit's: the configurations recorded before it
+            // name none.
+            if lv.pass.rows_max == RowsMax::R16 {
+                v.push(("rows over 8", "the 16-row units".to_string()));
+            }
         }
         if lv.sampled_head_q != CardMode::Host {
             v.push(("sampled head q", "hq_draw".to_string()));
@@ -396,6 +457,18 @@ mod tests {
         if rows && lv.pass.fold_packs && lv.rows.wide {
             v.push(("attn rows fold", hash(attn(AttnUnit::RowsFold))));
         }
+        // `--rows-max 16`: the 16-row units a pass of more than eight rows compiles, after every 8-row unit.
+        if rows && lv.pass.rows_max == RowsMax::R16 {
+            v.push(("attn rows 16", hash(attn(AttnUnit::Rows16))));
+            if q8_held {
+                v.push(("attn rows q8 16", hash(attn(AttnUnit::Q8Rows16))));
+            }
+            if lv.pass.fold_packs && lv.rows.wide {
+                v.push(("attn rows fold 16", hash(attn(AttnUnit::RowsFold16))));
+            }
+            v.push(("glue rows 16 part", hash(glue_rows16())));
+            v.push(("head 16 part", hash(head16())));
+        }
         if lv.sampled_head_q != CardMode::Host || lv.sampled_row_p != CardMode::Host {
             v.push(("headq", hash(HEADQ_CU.to_string())));
         }
@@ -419,9 +492,17 @@ mod tests {
             ("served spec wide", served_spec(&form(SpecRows::Wide, false)), true, true, true),
             ("served spec shared, device pick", served_spec(&form(SpecRows::Shared, true)), true, true, true),
             ("served spec wide, device pick", served_spec(&form(SpecRows::Wide, true)), true, true, true),
-            ("served spec wide, device pick, fused commit", served_spec(&pass(PassLevers { fused_commit: true, fold_packs: false })), true, true, true),
-            ("served spec wide, device pick, fused commit, folded packs", served_spec(&pass(PassLevers { fused_commit: true, fold_packs: true })), true, true, true),
+            ("served spec wide, device pick, fused commit", served_spec(&pass(PassLevers { fused_commit: true, ..PassLevers::OFF })), true, true, true),
+            ("served spec wide, device pick, fused commit, folded packs", served_spec(&pass(PassLevers { fused_commit: true, fold_packs: true, ..PassLevers::OFF })), true, true, true),
             ("served spec wide, sampled on the card", sampled_card(&form(SpecRows::Wide, true)), true, true, true),
+            ("served spec wide, device pick, 16 rows", served_spec(&pass(PassLevers { rows_max: RowsMax::R16, ..PassLevers::OFF })), true, true, true),
+            (
+                "served spec wide, device pick, fused commit, folded packs, 16 rows",
+                served_spec(&pass(PassLevers { fused_commit: true, fold_packs: true, rows_max: RowsMax::R16 })),
+                true,
+                true,
+                true,
+            ),
         ];
         assert_eq!(configs.len(), RECORDED.len());
         for ((name, lv, rows, q8, draft), r) in configs.into_iter().zip(&RECORDED) {

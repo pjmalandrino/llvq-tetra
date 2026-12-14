@@ -1987,6 +1987,14 @@ pub struct AttnDense {
     /// The output projections with the gate pack folded (lead D), compiled on first use ([`Self::fold_kernels`]).
     #[cfg(llvq_cuda)]
     rows_fold: std::sync::OnceLock<rows::AttnRowsFoldKernels>,
+    /// The three rows units above from the 16-row texts (`inkling::rows16`, `--rows-max 16`), compiled on the first
+    /// call of more than 8 rows.
+    #[cfg(llvq_cuda)]
+    rows16: std::sync::OnceLock<rows::AttnRowsKernels>,
+    #[cfg(llvq_cuda)]
+    rows_q8_16: std::sync::OnceLock<rows::AttnRowsQ8Kernels>,
+    #[cfg(llvq_cuda)]
+    rows_fold16: std::sync::OnceLock<rows::AttnRowsFoldKernels>,
 }
 
 /// The int8 g64 kernels of `kernels/ink_attn_q8.cu`.
@@ -2073,6 +2081,9 @@ impl AttnDense {
             rows: std::sync::OnceLock::new(),
             rows_q8: std::sync::OnceLock::new(),
             rows_fold: std::sync::OnceLock::new(),
+            rows16: std::sync::OnceLock::new(),
+            rows_q8_16: std::sync::OnceLock::new(),
+            rows_fold16: std::sync::OnceLock::new(),
         })
     }
 

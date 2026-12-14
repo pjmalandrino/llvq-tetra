@@ -18,7 +18,7 @@
 
 use candle_core::Result;
 
-use super::copy::{self, CopyConfig, CopyGate, GateState};
+use super::copy::{self, CopyConfig, CopyGate, CopyWidth, GateState};
 use super::engine::{drive, Greedy, Mode, Plan, PreDraw, Rule};
 use super::{Emit, Target};
 #[cfg(test)]
@@ -480,6 +480,16 @@ pub fn sampled_costs_set() -> Option<CostTable> {
 /// card. The loop rescales it by the passes it times (`Costs::fit`).
 pub const ROWS_PRIOR: [f64; 9] = [1.0, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3.0, 3.3];
 
+/// [`ROWS_PRIOR`] carried to 16 rows, the prior of a target whose rows pass holds 16 (`--rows-max 16`): the same
+/// values to 8 rows, then an *estimate* past them that no card has measured. It extrapolates the slope of the verify
+/// pass timed inside the loop on the L40S with the wide kernels, 16.66 / 20.64 / 25.70 / 30.42 ms at 2 / 4 / 6 / 8
+/// rows (`docs/mesures/inkling-rows-2026-12-13.txt`, DIAGNOSTICS): 2.29 ms a row, 7.54 % of the 8-row pass, so
+/// `prior(T) = 3.3 (1 + 0.0754 (T - 8))` for T = 9..=16 (*computed*, two decimals). The greedy loop corrects it
+/// online: the fit of every timed pass scales it (`Costs::fit`), and each T's own mean replaces it once T has run.
+/// The MoE part of a pass may cost more than linear when its rows touch more distinct experts, which this line does
+/// not see; the fit does.
+pub const ROWS_PRIOR_16: [f64; 17] = [1.0, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3.0, 3.3, 3.55, 3.80, 4.05, 4.30, 4.54, 4.79, 5.04, 5.29];
+
 impl Costs {
     /// The costs priced from CUDA's prior ([`ROWS_PRIOR`]), what the tests read.
     #[cfg(test)]
@@ -648,7 +658,7 @@ impl<A: AutoTarget> Target for Joined<'_, A> {
         Ok((self.inner.plain(id, taps)?, None))
     }
     fn max_rows(&self) -> usize {
-        ROWS_MAX
+        self.prior.len() - 1
     }
     fn exactness(&self) -> super::Exactness {
         super::Exactness::BitIdentical
@@ -715,6 +725,22 @@ pub(crate) fn auto_loop<T: AutoTarget>(t: &mut T, first: u32, prompt: &[u32], ma
         AutoRule::Calibrated(_) => ROWS_PRIOR.to_vec(),
         AutoRule::Buckets { .. } => super::linear_prior(ROWS_MAX, 0.5),
     };
+    auto_loop_prior(t, first, prompt, max_new, stop, auto, src, prior)
+}
+
+/// [`auto_loop`] on a target of `prior.len() - 1` rows a pass: a fake model of 16 rows reads [`ROWS_PRIOR_16`].
+#[cfg(test)]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn auto_loop_prior<T: AutoTarget>(
+    t: &mut T,
+    first: u32,
+    prompt: &[u32],
+    max_new: usize,
+    stop: &[u32],
+    auto: AutoK,
+    src: Sources,
+    prior: Vec<f64>,
+) -> Result<GenOut> {
     let mut j = Joined { inner: t, stop: stop.to_vec(), prior };
     run(&mut j, &mut JoinedHead, first, prompt, max_new, auto, src, &mut Emit::new(&mut |_| true))
 }
@@ -847,6 +873,8 @@ enum CalPass {
 pub(crate) struct CalibratedRule {
     kmax: usize,
     rows_max: usize,
+    /// How many copied drafts a pass may propose ([`CopyWidth`]): `rows_max - 1` on a target of 8 rows or fewer.
+    copy_width: CopyWidth,
     auto: Calibrated,
     src: Sources,
     costs: Costs,
@@ -896,6 +924,7 @@ impl CalibratedRule {
         CalibratedRule {
             kmax,
             rows_max: prior.len() - 1,
+            copy_width: CopyWidth::new(prior.len() - 1),
             auto,
             src,
             costs: Costs::with_prior(prior),
@@ -935,7 +964,7 @@ impl<T: Target, M: Mode<T>> Rule<T, M> for CalibratedRule {
         if !plain_step {
             if let Some(cfg) = self.src.copy {
                 let prefer = self.source.map(|(from, then)| from + text.len() - then);
-                let found = copy::propose_from(text, (self.rows_max - 1).min(room), cfg, prefer);
+                let found = copy::propose_from(text, self.copy_width.drafts().min(room), cfg, prefer);
                 if let Some(c) = &found {
                     self.source = Some((c.from, text.len()));
                 }
@@ -1011,6 +1040,7 @@ impl<T: Target, M: Mode<T>> Rule<T, M> for CalibratedRule {
                 if let Some(g) = self.src.gate {
                     self.gate.result(g, a);
                 }
+                self.copy_width.after(n, a);
                 self.costs.add_rows(n + 1, sec);
             }
             CalPass::Head { confs, draft_s, calls } => {
@@ -1317,11 +1347,22 @@ mod tests {
         slow_first: f64,
         /// Plain steps taken.
         plains: usize,
+        /// The most rows a pass holds ([`ROWS_MAX`] by default, 16 for `--rows-max 16`).
+        max_rows: usize,
     }
 
     /// Seconds of a plain step and of a rows pass of T rows (the L40S's base ratios, rounded).
     const PLAIN_S: f64 = 1.0;
     const ROWS_S: [f64; ROWS_MAX + 1] = [0.0, 1.33, 1.55, 1.75, 1.79, 1.95, 2.1, 2.25, 2.4];
+    /// Seconds of a rows pass of 9 to 16 rows on the 16-row fake: 2.4 and 0.18 a row past 8 (the L40S's 2.29 ms
+    /// a row over a 12.55 ms plain step, rounded), a line the prior does not know exactly.
+    fn rows_s(t: usize) -> f64 {
+        if t <= ROWS_MAX {
+            ROWS_S[t]
+        } else {
+            ROWS_S[ROWS_MAX] + 0.18 * (t - ROWS_MAX) as f64
+        }
+    }
 
     impl Fake {
         fn new(next: Model, prompt: &[u32]) -> (Self, u32) {
@@ -1341,6 +1382,7 @@ mod tests {
                     weak_from: usize::MAX,
                     slow_first: 0.0,
                     plains: 0,
+                    max_rows: ROWS_MAX,
                 },
                 first,
             )
@@ -1356,7 +1398,7 @@ mod tests {
             Ok((self.next)(&self.hist))
         }
         fn rows(&mut self, rows: &[u32], tapped: bool, gate: &dyn Fn(&[u32]) -> (usize, usize)) -> Result<(Vec<u32>, usize)> {
-            assert!(!rows.is_empty() && rows.len() <= ROWS_MAX, "{} rows", rows.len());
+            assert!(!rows.is_empty() && rows.len() <= self.max_rows, "{} rows", rows.len());
             let mut h = self.hist.clone();
             let mut picks = vec![];
             for &r in rows {
@@ -1366,7 +1408,7 @@ mod tests {
             let (a, c) = gate(&picks);
             assert!(a < rows.len() && (1..=a + 1).contains(&c), "kept {a} of {} drafts, commit {c}", rows.len() - 1);
             self.hist.extend_from_slice(&rows[..c]);
-            self.clock += ROWS_S[rows.len()];
+            self.clock += rows_s(rows.len());
             self.taps += if tapped { c } else { 0 };
             self.commits.push((rows.len(), c));
             Ok((picks, a))
@@ -1596,6 +1638,55 @@ mod tests {
                 assert!(fake.commits.iter().all(|&(r, k)| k <= r));
             }
         }
+    }
+
+    /// A target of 16 rows a pass (`--rows-max 16`): every source emits the plain tokens; on an edit the copy width
+    /// grows and passes of more than eight rows land, so the file takes fewer passes than on 8 rows; on chatter, where
+    /// copies are refused, the width shrinks back and few passes run past eight rows. The head keeps its own cap.
+    #[test]
+    fn a_sixteen_row_target_copies_in_wider_passes_and_emits_the_plain_tokens() {
+        let run16 = |name: &str, s: &str, max_new: usize, rows: usize| {
+            let (prompt, m) = case(name);
+            let (mut fake, first) = Fake::new(m, &prompt);
+            fake.max_rows = rows;
+            let prior = if rows == 16 { ROWS_PRIOR_16.to_vec() } else { ROWS_PRIOR.to_vec() };
+            let g = auto_loop_prior(&mut fake, first, &prompt, max_new, &[STOP], AutoK::TUNED, DraftSource::parse(s).unwrap(), prior).unwrap();
+            (g, fake)
+        };
+        for name in ["edit", "fresh", "rewrite", "chatter"] {
+            for max_new in [1, 9, 17, 301, 1000] {
+                let (prompt, m) = case(name);
+                let want = plain_ref(m.as_ref(), &prompt, max_new);
+                for s in SOURCES {
+                    let (g, fake) = run16(name, s, max_new, 16);
+                    assert_eq!(g.tokens, want, "{name} {max_new} {s}");
+                    assert!(fake.commits.iter().all(|&(r, _)| r <= 16));
+                    // The head drafts at most kmax a pass, whatever the target holds.
+                    if DraftSource::parse(s).unwrap().copy.is_none() {
+                        assert!(fake.commits.iter().all(|&(r, _)| r <= AutoK::TUNED.kmax + 1), "{name} {s}");
+                    }
+                }
+            }
+        }
+        let (g16, f16) = run16("edit", "copy-follow", 1000, 16);
+        let (g8, f8) = run16("edit", "copy-follow", 1000, 8);
+        assert_eq!(g16.tokens, g8.tokens);
+        let wide = f16.commits.iter().filter(|c| c.0 > 8).count();
+        assert!(wide * 4 > f16.commits.len(), "{wide} wide passes of {}", f16.commits.len());
+        assert!(f16.commits.len() < f8.commits.len(), "{} passes on 16 rows, {} on 8", f16.commits.len(), f8.commits.len());
+        assert!(f16.clock < f8.clock, "{} s on 16 rows, {} on 8", f16.clock, f8.clock);
+        assert_eq!(g16.hist.len(), 16);
+        for (name, src) in [("edit", "copy-gate+head"), ("rewrite", "copy-gate+head"), ("rewrite", "copy-follow"), ("chatter", "copy-gate+head"), ("fresh", "copy-gate+head")] {
+            let (a, fa) = run16(name, src, 1000, 16);
+            let (b, fb) = run16(name, src, 1000, 8);
+            // On this fake no case is slower on 16 rows: rewrite and fresh copy in fewer passes, edit (the gate
+            // seldom opens on it) and chatter run the 8-row passes.
+            assert_eq!(a.tokens, b.tokens, "{name} {src}");
+            assert!(fa.clock <= fb.clock && fa.commits.len() <= fb.commits.len(), "{name} {src}: {} s on 16 rows, {} on 8", fa.clock, fb.clock);
+        }
+        let (_, c16) = run16("chatter", "copy-gate+head", 600, 16);
+        let wide = c16.commits.iter().filter(|c| c.0 > 8).count();
+        assert!(wide * 10 < c16.commits.len().max(1), "{wide} wide passes of {} on chatter", c16.commits.len());
     }
 
     #[test]

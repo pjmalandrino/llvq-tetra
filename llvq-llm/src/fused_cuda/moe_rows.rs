@@ -17,9 +17,9 @@ use super::{MoeKernels, MoeLayer, FusedRuntime, MOE_TETRA_CU_EMBED, THREADS};
 
 const MOE_ROWS_CU_EMBED: &str = include_str!("../../kernels/moe_rows_step.cu");
 
-/// Slots a rows call can name: eight rows of eight experts.
-pub const MOE_ROWS_MAX_SLOTS: usize = 64;
-const _: () = assert!(MOE_ROWS_MAX_SLOTS == crate::fused::ROWS_MAX * 8, "eight experts a row");
+/// Slots a rows call can name: sixteen rows of eight experts (`crate::fused::moe_rows_fit` says which path takes
+/// how many rows).
+pub use crate::fused::MOE_ROWS_MAX_SLOTS;
 
 /// Words of a union table: the size, then an entry a slot (`UNION_W` of the kernels).
 const UNION_W: usize = 2 + 8;
@@ -94,7 +94,8 @@ impl FusedRuntime {
         down_p1: bool,
     ) -> candle_core::Result<Tensor> {
         let nsel = t * k;
-        if t == 0 || k == 0 || nsel > MOE_ROWS_MAX_SLOTS || x.dims() != [t, layer.hidden] || sel.elem_count() != 4 * nsel {
+        crate::fused::moe_rows_fit(path, t, k).map_err(candle_core::Error::msg)?;
+        if x.dims() != [t, layer.hidden] || sel.elem_count() != 4 * nsel {
             candle_core::bail!("moe rows: {t} rows of {k} experts, input {:?}, routing of {} words", x.dims(), sel.elem_count());
         }
         let served = self.moe_kernels()?;

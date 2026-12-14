@@ -15,7 +15,7 @@ use super::{bind, strides, visible, AttnRow, Pipe, MAX_HD, SRC_CUDA, TG};
 const SRC_ROWS_CUDA: &str = include_str!("../../kernels/ink_scores_rows.cu");
 
 /// Rows a call holds.
-use crate::inkling::ROWS_MAX;
+use crate::inkling::ROWS16;
 
 /// What [`AttnRow::forward_rows`] reads. `q`, `rel` and `sinks` are flat
 /// contiguous views whose row t starts at `t * stride`.
@@ -64,7 +64,7 @@ impl AttnRow {
         if x.values.dims() != [nkv, held, hd] || hd == 0 || hd > MAX_HD || nkv == 0 || nh == 0 || nh % nkv != 0 {
             candle_core::bail!("attn_rows: keys {:?}, values {:?}, {nh} heads", x.keys.dims(), x.values.dims());
         }
-        if t == 0 || t > ROWS_MAX || ext == 0 || x.pos0 + t > held || x.window == Some(0) {
+        if t == 0 || t > ROWS16 || ext == 0 || x.pos0 + t > held || x.window == Some(0) {
             candle_core::bail!("attn_rows: {t} rows from position {} in a cache of {held}, extent {ext}", x.pos0);
         }
         let last = (t - 1) * x.stride;

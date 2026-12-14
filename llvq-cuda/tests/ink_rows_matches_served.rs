@@ -58,6 +58,11 @@ mod common;
 #[allow(dead_code)]
 mod commit_table;
 
+// The 16-row texts (`--rows-max 16`): the edits the model applies to the 8-row files, by path.
+#[path = "../../llvq-llm/src/inkling/rows16.rs"]
+#[allow(dead_code)]
+mod rows16;
+
 const KMAX: usize = 32;
 
 /// A copy of the sources with `edits` applied once each, the rewritten
@@ -88,6 +93,17 @@ fn build(tag: &str, edits: &[(&str, &str, &str)]) -> (common::Tree, PathBuf) {
 fn served() -> &'static Path {
     static B: OnceLock<(common::Tree, PathBuf)> = OnceLock::new();
     &B.get_or_init(|| build("repository", &[])).1
+}
+
+/// The probe built from the 16-row texts: [`rows16::EDITS`] then `more`, each once.
+fn build16(tag: &str, more: &[(&'static str, &'static str, &'static str)]) -> (common::Tree, PathBuf) {
+    let edits: Vec<(&str, &str, &str)> = rows16::EDITS.iter().copied().chain(more.iter().copied()).collect();
+    build(&format!("rows16_{tag}"), &edits)
+}
+
+fn sixteen() -> &'static Path {
+    static B: OnceLock<(common::Tree, PathBuf)> = OnceLock::new();
+    &B.get_or_init(|| build16("repository", &[])).1
 }
 
 /// The decoder tables and invnorm, as every input's header.
@@ -210,7 +226,11 @@ fn first_diff(a: &[u8], b: &[u8]) -> String {
 }
 
 fn check(name: &str, cmd: &[u8]) {
-    let r = run_raw(served(), cmd).unwrap_or_else(|e| panic!("{name}: {e}"));
+    check_on(served(), name, cmd)
+}
+
+fn check_on(bin: &Path, name: &str, cmd: &[u8]) {
+    let r = run_raw(bin, cmd).unwrap_or_else(|e| panic!("{name}: {e}"));
     assert_eq!(r.unwritten, 0, "{name}: {} words of the rows output left at the poison", r.unwritten);
     assert!(!r.served.is_empty(), "{name}: nothing compared");
     assert!(r.served == r.rows, "{name}: {}", first_diff(&r.served, &r.rows));
@@ -525,6 +545,78 @@ fn every_commit_kernel_mutant_is_killed() {
     let mut survivors = vec![];
     for (tag, edits, cmds) in &mutants {
         let (_tree, bin) = build(tag, edits);
+        if !cmds.iter().any(|cmd| killed(&bin, cmd)) {
+            survivors.push(*tag);
+        }
+    }
+    assert!(survivors.is_empty(), "mutants that survived: {survivors:?}");
+}
+
+/// The commands of the 16-row texts: each row of a call of 1 to 16 rows against as many one-row steps of the served
+/// kernels. The 8-row probe takes these calls up to 8 rows; past 8, only the 16-row texts hold them.
+fn sixteen_cmds() -> Vec<(String, Vec<u8>)> {
+    let mut v = vec![];
+    for (i, t) in [1u32, 8, 9, 12, 16].into_iter().enumerate() {
+        let seed = 200 + 10 * i as u64;
+        v.push((format!("P rows {t}"), pre(128, 6, 3, 2, 6, 16, t, seed)));
+        v.push((format!("C rows {t} commit {}", t / 2), post(256, 3, 0, 2, 40, 8, 4, 1, t, t / 2, seed + 1)));
+        v.push((format!("C boundary rows {t} commit {t}"), post(256, 3, 1, 0, 40, 8, 5, 3, t, t, seed + 2)));
+        v.push((format!("A full tau rows {t}"), attn(4, 1, 1, 3, 7, 0, t, t / 2, seed + 3)));
+        v.push((format!("A sliding rows {t}"), attn(4, 0, 0, 1, 30, 6, t, t, seed + 4)));
+        v.push((format!("H rows {t}"), head(192, 64, t, seed + 5)));
+    }
+    // The served slot count of a 16-row pass, 16 rows of 8 experts (128 slots), and 9 rows of 3.
+    v.push(("M sixteen rows of eight experts".into(), moe(48 + 8, 24, 12, 8, 16, 260)));
+    v.push(("M nine rows".into(), moe(128 + 8, 64 + 16, 5, 3, 9, 261)));
+    v.push(("M eight rows".into(), moe(48 + 8, 24, 3, 2, 8, 262)));
+    v
+}
+
+#[test]
+fn sixteen_rows_match_one_row_steps() {
+    for (name, cmd) in sixteen_cmds() {
+        check_on(sixteen(), &format!("16-row texts, {name}"), &cmd);
+    }
+}
+
+/// The wide experts hold the slots of any row count (their bound is the Rust side's, `fused::MOE_ROWS_MAX_SLOTS`):
+/// the served probe takes 16 rows of 8 experts.
+#[test]
+fn wide_experts_take_sixteen_rows_on_the_served_texts() {
+    check("M sixteen rows of eight experts, served texts", &moe(48 + 8, 24, 12, 8, 16, 260));
+}
+
+#[test]
+#[cfg_attr(debug_assertions, ignore)]
+fn every_sixteen_row_mutant_is_killed() {
+    let wide = |name: &str| sixteen_cmds().into_iter().filter(|(n, _)| n.starts_with(name) && !n.ends_with(" 1") && !n.ends_with(" 8")).map(|c| c.1).collect::<Vec<_>>();
+    let mutants: Vec<Mutant> = vec![
+        // the log scale of rows 8 to 15 taken from rows 0 to 7: the tau index wrapped at 8
+        ("tau_wrapped", vec![(AR, "const float tau = taus[t];", "const float tau = taus[t & 7u];")], wide("A full")),
+        // the glue's bound one short: the last row of a 16-row call left out
+        ("glue_bound_15", vec![(GR, "#define ROWS_MAX 16u", "#define ROWS_MAX 15u")], wide("C")),
+        // the glue's arrays sized for 8 rows
+        ("glue_sized_8", vec![(GR, "#define ROWS_MAX 16u", "#define ROWS_MAX 8u")], wide("C")),
+        // the head's arrays sized for 8 rows
+        ("head_sized_8", vec![(HD, "#define HEAD_ROWS_MAX 16u", "#define HEAD_ROWS_MAX 8u")], wide("H")),
+        // the products of the last row read the row before it: a row index off by one past 8
+        (
+            "products_row_15",
+            vec![(AR, "acc[t] = dot8(wv, x + (unsigned long long)t * x_stride + xo + 8u * i, acc[t]);", "acc[t] = dot8(wv, x + (unsigned long long)(t == 15u ? 14u : t) * x_stride + xo + 8u * i, acc[t]);")],
+            wide("A"),
+        ),
+    ];
+    // The 8-row texts themselves, every file sized for 8: a call of 9 to 16 rows of the attention, the glue's router
+    // or the head is not theirs.
+    for name in ["A full", "A sliding", "H"] {
+        for cmd in wide(name) {
+            assert!(killed(served(), &cmd), "the 8-row texts took a {name} call of more than 8 rows");
+        }
+    }
+    let mut survivors = vec![];
+    for (tag, edits, cmds) in &mutants {
+        assert!(!cmds.is_empty(), "{tag}: no command");
+        let (_tree, bin) = build16(tag, edits);
         if !cmds.iter().any(|cmd| killed(&bin, cmd)) {
             survivors.push(*tag);
         }

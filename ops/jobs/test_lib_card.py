@@ -83,7 +83,9 @@ MUTANTS = [
     ("the dry run does not ask run.py", '    python3 -I "$CARD_RUN_PY" bench --check "$@" >&2 ||', '    true ||'),
     ("the dry run submits", '  if [ "${DRY_RUN:-0}" = 1 ]; then\n    python3', '  if false; then\n    python3'),
     ("a refusal of run.py not fatal", 'refuses these arguments" >&2; exit 1; }', 'refuses these arguments" >&2; }'),
-    ("a pass lever on the plain server accepted", 'if [ -n "$rows$pick$rule$commit$packs" ]', 'if [ -n "$rows$pick$rule" ]'),
+    ("a pass lever on the plain server accepted", 'if [ -n "$rows$pick$rule$commit$packs$rmax" ]', 'if [ -n "$rows$pick$rule" ]'),
+    ("the rows bound not read in the log", '    pass="$pass, rows max $rmax"\n', ""),
+    ("the rows bound read as 8 whatever it states", '    pass="$pass, rows max $rmax"', '    pass="$pass, rows max 8"'),
 ]
 
 
@@ -221,7 +223,10 @@ def job_failures(lib: Path) -> list[str]:
                            ("plainspec", LOG_HEAD), ("rows", LOG_HEAD.replace("rows kernels wide", "rows kernels shared")),
                            ("narrow", LOG_HEAD + "llvq: m: attention: the sliding layers score the keys of their window only (--attn-window narrow, class B)\n"),
                            ("pass", LOG_HEAD.replace("(sampled answers on the host)", "(sampled answers on the host), commit fused, packs folded")),
-                           ("passoff", LOG_HEAD.replace("(sampled answers on the host)", "(sampled answers on the host), commit per ring, packs kept"))):
+                           ("passoff", LOG_HEAD.replace("(sampled answers on the host)", "(sampled answers on the host), commit per ring, packs kept")),
+                           ("r16", LOG_HEAD.replace("(sampled answers on the host)", "(sampled answers on the host), commit per ring, packs kept, rows max 16")),
+                           ("r16cd", LOG_HEAD.replace("(sampled answers on the host)", "(sampled answers on the host), commit fused, packs folded, rows max 16")),
+                           ("r8", LOG_HEAD.replace("(sampled answers on the host)", "(sampled answers on the host), commit per ring, packs kept, rows max 8"))):
             logs[name] = tmp / f"{name}.log"
             logs[name].write_text(body)
         guard = [
@@ -244,6 +249,14 @@ def job_failures(lib: Path) -> list[str]:
             ("the packs stated folded, logged kept", "passoff", "head", SPEC_ON + ["--fused-commit", "off", "--fold-packs", "on"], False),
             ("--fused-commit without --fold-packs", "pass", "head", SPEC_ON + ["--fused-commit", "on"], False),
             ("--speculative off with --fused-commit", "plain", "none", PLAIN + ["--fused-commit", "off"], False),
+            ("16 rows", "r16", "head", SPEC_ON + ["--fused-commit", "off", "--fold-packs", "off", "--rows-max", "16"], True),
+            ("16 rows with the pass levers", "r16cd", "head", SPEC_ON + ["--fused-commit", "on", "--fold-packs", "on", "--rows-max", "16"], True),
+            ("8 rows", "r8", "head", SPEC_ON + ["--fused-commit", "off", "--fold-packs", "off", "--rows-max", "8"], True),
+            ("16 rows stated, 8 logged", "r8", "head", SPEC_ON + ["--fused-commit", "off", "--fold-packs", "off", "--rows-max", "16"], False),
+            ("8 rows stated, 16 logged", "r16", "head", SPEC_ON + ["--fused-commit", "off", "--fold-packs", "off", "--rows-max", "8"], False),
+            ("--rows-max without the pass levers", "r16", "head", SPEC_ON + ["--rows-max", "16"], False),
+            ("--rows-max 12", "r16", "head", SPEC_ON + ["--fused-commit", "off", "--fold-packs", "off", "--rows-max", "12"], False),
+            ("--speculative off with --rows-max", "plain", "none", PLAIN + ["--rows-max", "8"], False),
         ]
         for name, log, drafter, flags, ok in guard:
             code, text = sh(lib, 'card_served_guard "$@"', str(logs[log]), drafter, *flags)
