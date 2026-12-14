@@ -50,6 +50,8 @@ CASES = [
     ("--spec-trace without --embed-tables", BASE + ["--spec-trace", "7"] + drop(SERVED, "--embed-tables"),
      "--embed-tables"),
     ("--q8-ab without --embed-tables", BASE + ["--q8-ab", "3"] + drop(SERVED, "--embed-tables"), "--embed-tables"),
+    ("a served --glue-ab line", BASE + ["--glue-ab", "3"] + SERVED, None),
+    ("--glue-ab without --embed-tables", BASE + ["--glue-ab", "3"] + drop(SERVED, "--embed-tables"), "--embed-tables"),
     ("--spec with --moe-rows chunk", BASE + ["--spec", "3", "--embed-tables", "t", "--moe-rows", "chunk",
                                              "--attn-bias", "device"], "--moe-rows"),
     ("--spec without --attn-bias", BASE + ["--spec", "3"] + drop(SERVED, "--attn-bias"), "--attn-bias"),
@@ -81,6 +83,8 @@ MUTANTS = [
     ("the pass levers not read in the log", 'greedy picks $picks$pass"', 'greedy picks $picks"'),
     ("the fused commit taken for the commit per ring", "      on) pass=', commit fused' ;;", "      on) pass=', commit per ring' ;;"),
     ("a pass lever on the plain server accepted", 'if [ -n "$rows$pick$rule$commit$packs" ]', 'if [ -n "$rows$pick$rule" ]'),
+    ("the tree glue not read in the log", "    tree) echo 'glue sums tree' ; echo 'glue: the sums", "    tree) echo 'glue sums tree' ; echo '!glue: the sums"),
+    ("the chain glue not checked against a tree log", "    chain) echo 'glue sums chain' ; echo '!glue: the sums in the tree order' ;;", "    chain) ;;"),
 ]
 
 
@@ -203,7 +207,10 @@ def job_failures(lib: Path) -> list[str]:
                            ("plainspec", LOG_HEAD), ("rows", LOG_HEAD.replace("rows kernels wide", "rows kernels shared")),
                            ("narrow", LOG_HEAD + "llvq: m: attention: the sliding layers score the keys of their window only (--attn-window narrow, class B)\n"),
                            ("pass", LOG_HEAD.replace("(sampled answers on the host)", "(sampled answers on the host), commit fused, packs folded")),
-                           ("passoff", LOG_HEAD.replace("(sampled answers on the host)", "(sampled answers on the host), commit per ring, packs kept"))):
+                           ("passoff", LOG_HEAD.replace("(sampled answers on the host)", "(sampled answers on the host), commit per ring, packs kept")),
+                           ("gchain", LOG_HEAD + "llvq: options: attention window full, glue sums chain\n"),
+                           ("gtree", LOG_HEAD + "llvq: options: attention window full, glue sums tree\n"
+                                     "llvq: m: glue: the sums in the tree order (--glue-sums tree, class B)\n")):
             logs[name] = tmp / f"{name}.log"
             logs[name].write_text(body)
         guard = [
@@ -226,6 +233,11 @@ def job_failures(lib: Path) -> list[str]:
             ("the packs stated folded, logged kept", "passoff", "head", SPEC_ON + ["--fused-commit", "off", "--fold-packs", "on"], False),
             ("--fused-commit without --fold-packs", "pass", "head", SPEC_ON + ["--fused-commit", "on"], False),
             ("--speculative off with --fused-commit", "plain", "none", PLAIN + ["--fused-commit", "off"], False),
+            ("the chain glue", "gchain", "head", SPEC_ON + ["--glue-sums", "chain"], True),
+            ("the tree glue", "gtree", "head", SPEC_ON + ["--glue-sums", "tree"], True),
+            ("the tree glue stated, the chain logged", "gchain", "head", SPEC_ON + ["--glue-sums", "tree"], False),
+            ("the chain glue stated, the tree logged", "gtree", "head", SPEC_ON + ["--glue-sums", "chain"], False),
+            ("a glue order the server does not take", "gchain", "head", SPEC_ON + ["--glue-sums", "wide"], False),
         ]
         for name, log, drafter, flags, ok in guard:
             code, text = sh(lib, 'card_served_guard "$@"', str(logs[log]), drafter, *flags)
@@ -246,7 +258,8 @@ def job_failures(lib: Path) -> list[str]:
                 out.append(f"served want: '{last}' is not a load line of {RUNTIME.name}")
         for frag in (" and for sampled answers (speculative sampling)", ", sampled answers one token a step (--speculative-sampling off)",
                      '"attention: BF16"', '"attention: int8 g64 (--attn-q8 on', "speculative: on for greedy answers{}, drafter {:.3}",
-                     "speculative: on for greedy answers{}, drafter dflash2 {:.3}", "(--attn-window narrow, class B)"):
+                     "speculative: on for greedy answers{}, drafter dflash2 {:.3}", "(--attn-window narrow, class B)",
+                     '"glue: the sums in the tree order (--glue-sums tree, class B)"'):
             if frag not in rt:
                 out.append(f"served want: {frag!r} is no longer in {RUNTIME.name}")
         # The identity gate: 30 of 30, one answer changed, one missing.

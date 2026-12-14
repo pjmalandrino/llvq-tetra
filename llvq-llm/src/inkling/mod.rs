@@ -47,7 +47,7 @@ pub mod tables;
 pub mod units;
 pub mod levers;
 pub mod options;
-pub use levers::{Levers, PassLevers, RowsLevers, ServedSpec, SpecRows, SpecRule, DEVICE_PICK_SERVED};
+pub use levers::{GlueSums, Levers, PassLevers, RowsLevers, ServedSpec, SpecRows, SpecRule, DEVICE_PICK_SERVED, GLUE_SUMS_SERVED};
 #[cfg(test)]
 mod levers_recorded;
 #[cfg(all(target_os = "macos", feature = "metal"))]
@@ -1180,6 +1180,9 @@ impl Inkling {
     /// unless exact), the hoisted message queries. Applies to one-row visits
     /// with the fused glue on CUDA; a non-zero mask is refused elsewhere.
     pub fn set_phase1(&mut self, mask: u32) -> Result<()> {
+        if let Some(why) = (Levers { p1: mask, ..self.levers() }).refusal() {
+            candle_core::bail!("{why}");
+        }
         #[cfg(llvq_cuda)]
         {
             if mask != 0 {
@@ -1254,6 +1257,29 @@ impl Inkling {
     /// How the server's speculative loop runs on this model.
     pub fn served_spec(&self) -> ServedSpec {
         *self.served_spec.lock().expect("no panic holds this lock")
+    }
+
+    /// Run the glue's sums in the tree order ([`Levers::glue_tree`], `--glue-sums tree`) from the next forward call
+    /// on, or in the served chain order (the default). CLASS B: other logits. Takes `&self` so a bench alternates the
+    /// two orders between the arms of one target. On wants the fused glue on CUDA, and refuses the phase 1 levers
+    /// whose kernels it replaces; it compiles the tree unit at once, so a bad source fails here and not mid-step.
+    pub fn set_glue_tree(&self, on: bool) -> Result<()> {
+        if on {
+            #[cfg(llvq_cuda)]
+            {
+                let Some(g) = &self.glue else {
+                    candle_core::bail!("--glue-sums tree wants the fused glue (--glue fused)");
+                };
+                g.tree_kernels()?;
+            }
+            #[cfg(not(llvq_cuda))]
+            candle_core::bail!("--glue-sums tree: the tree glue has CUDA kernels only, and this build has none");
+        }
+        if let Some(why) = (Levers { glue_tree: on, ..self.levers() }).refusal() {
+            candle_core::bail!("{why}");
+        }
+        self.update_levers(|l| l.glue_tree = on);
+        Ok(())
     }
 
     /// Pick greedy tokens on the card ([`Levers::device_pick`]) from now on, or on the host (the default).
@@ -1648,7 +1674,7 @@ impl Inkling {
                         let (pbs, ph) = prev.as_ref().expect("set above");
                         if ids.len() == 1 && pbs.len() <= glue::MAX_STATES {
                             let states = pbs.iter().map(|s| s.contiguous()).collect::<Result<Vec<_>>>()?;
-                            hoisted = Some(g.messages(q, &states, &ph.contiguous()?)?);
+                            hoisted = Some(g.messages_x(q, &states, &ph.contiguous()?, lv.glue_tree)?);
                         }
                     }
                 }
@@ -1673,7 +1699,7 @@ impl Inkling {
                     // One launch for the four queries, with the fused glue's sums (class B, as `pre`).
                     (Some(g), None) if ids.len() == 1 && pbs.len() <= glue::MAX_STATES => {
                         let states = pbs.iter().map(|s| s.contiguous()).collect::<Result<Vec<_>>>()?;
-                        let out = g.messages(&queries.contiguous()?, &states, &ph.contiguous()?)?;
+                        let out = g.messages_x(&queries.contiguous()?, &states, &ph.contiguous()?, lv.glue_tree)?;
                         (0..queries.dim(0)?).map(|i| out.narrow(0, i, 1)).collect::<Result<Vec<_>>>()?
                     }
                     _ => block_attn_res(queries, pbs, ph)?,
@@ -1829,7 +1855,7 @@ impl Inkling {
                     let queries = &self.message_queries[layer - lc.core_start];
                     let m = if pbs.len() <= glue::MAX_STATES {
                         let states = pbs.iter().map(|s| s.contiguous()).collect::<Result<Vec<_>>>()?;
-                        let out = g.messages(&queries.contiguous()?, &states, &ph.contiguous()?)?;
+                        let out = g.messages_x(&queries.contiguous()?, &states, &ph.contiguous()?, lv.glue_tree)?;
                         (0..queries.dim(0)?).map(|i| out.narrow(0, i, 1)).collect::<Result<Vec<_>>>()?
                     } else {
                         block_attn_res(queries, pbs, ph)?

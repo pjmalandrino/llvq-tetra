@@ -85,7 +85,7 @@ const UNITS_SERVED_SPEC_PICK: [(&str, &str); 6] = [
     ("pick", "eb09c1d8"),
 ];
 
-pub(crate) const RECORDED: [Recorded; 10] = [
+pub(crate) const RECORDED: [Recorded; 12] = [
     Recorded { config: "base plain", kernels: &ONE_ROW_BASE, units: &[("attn", "52fcac0a"), ("glue", "83b2073f")] },
     Recorded {
         config: "base auto",
@@ -270,11 +270,56 @@ pub(crate) const RECORDED: [Recorded; 10] = [
             ("attn rows fold", "d90b85ba"),
         ],
     },
+    // Stage 1 of the plain step (`docs/plan-noyau-liaison-2026-12-13.md`, `Levers::glue_tree`), recorded on
+    // 2026-12-13 from the selection functions before the lever is served: the tree glue on the served plain form
+    // (int8 attention alone), then on the served speculative form. The router, the gates and the messages change
+    // kernel, a site `glue visit` (and `rows glue visit`) names `pre` and `post_attn`, one unit more.
+    Recorded {
+        config: "served plain, glue tree",
+        kernels: &[
+            ONE_ROW_SERVED[0],
+            ("glue gates", "gt_gate_down gt_gate_apply"),
+            ("glue messages", "gt_msg a visit"),
+            ("glue router", "gt_router"),
+            ONE_ROW_SERVED[4],
+            ("glue visit", "gt_pre gt_post_attn"),
+            ONE_ROW_SERVED[5],
+        ],
+        units: &[("attn", "52fcac0a"), ("attn q8", "bd8772a9"), ("glue", "83b2073f"), ("glue tree", "d329591b")],
+    },
+    Recorded {
+        config: "served spec wide, device pick, glue tree",
+        kernels: &[
+            ONE_ROW_SERVED[0],
+            ("glue gates", "gt_gate_down gt_gate_apply"),
+            ("glue messages", "gt_msg a visit"),
+            ("glue router", "gt_router"),
+            ONE_ROW_SERVED[4],
+            ("glue visit", "gt_pre gt_post_attn"),
+            ONE_ROW_SERVED[5],
+            ("pick", "pk_first_max"),
+            ("rows attn", "ad_pack_rows ad_products_rows_q8w ad_out_rows_q8w"),
+            ("rows glue router", "gt_router_rows"),
+            ("rows glue visit", "gt_pre_rows gt_msg_rows gt_post_attn_rows gt_gate_down_rows gt_gate_apply_rows"),
+            ("rows head", "tv_emb_q4_xf_rows"),
+            ("rows moe", "moe_rot_rows moe_slots_wide moe_union_combine"),
+            ("rows moe down rotation", "moe_rot"),
+        ],
+        units: &[
+            ("attn", "52fcac0a"),
+            ("attn q8", "bd8772a9"),
+            ("attn rows", "cc33d1d4"),
+            ("draft", "b1702bfa"),
+            ("glue", "83b2073f"),
+            ("glue tree", "d329591b"),
+            ("pick", "eb09c1d8"),
+        ],
+    },
 ];
 
 #[cfg(test)]
 mod tests {
-    use super::super::units::{attn, glue, AttnUnit, COMMIT_CU, DRAFT_CU, PICK_CU};
+    use super::super::units::{attn, glue, glue_tree, AttnUnit, COMMIT_CU, DRAFT_CU, PICK_CU};
     use super::RECORDED;
 
     /// Each recorded unit prefix is the one its text hashes to at this commit, and every list is sorted with no
@@ -289,6 +334,7 @@ mod tests {
                 let text = match name {
                     "glue" => glue(false),
                     "phase 1 glue" => glue(true),
+                    "glue tree" => glue_tree(),
                     "attn" => attn(AttnUnit::Attn),
                     "attn q8" => attn(AttnUnit::Q8),
                     "attn rows" => attn(AttnUnit::Rows),

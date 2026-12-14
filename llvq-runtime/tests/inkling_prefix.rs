@@ -114,6 +114,7 @@ fn key() -> Key {
         attn_window: llvq_runtime::prefix::FULL_WINDOW.into(),
         attn_weights: llvq_runtime::prefix::BF16_ATTN.into(),
         phase1: llvq_runtime::prefix::BASE_PHASE1.into(),
+        glue_sums: llvq_runtime::prefix::CHAIN_GLUE.into(),
     }
 }
 

@@ -68,6 +68,48 @@ pub struct Levers {
     pub device_pick: bool,
     /// The levers of a whole rows pass ([`PassLevers`]); all off by default.
     pub pass: PassLevers,
+    /// The glue's sums as fixed trees over a block of 256 threads (`kernels/ink_glue_tree.cu`, `--glue-sums tree`):
+    /// the router, the message gates, the block residual attention and its norms of one-row visits and of rows
+    /// passes alike. CLASS B: another order of float additions, so other logits than the served chain order; a rows
+    /// pass under it still gives the plain step of the same setting, bit for bit (`llvq-cuda/tests/
+    /// ink_liaison_matches_twin.rs`). Off by default (`GLUE_SUMS_SERVED`); serving it is the operator's decision.
+    pub glue_tree: bool,
+}
+
+/// The order of the glue's sums when `--glue-sums` is not given: the served chain order.
+pub const GLUE_SUMS_SERVED: GlueSums = GlueSums::Chain;
+
+/// The order of the glue's sums (`--glue-sums`): the served kernels of `ink_glue.cu`, or the tree kernels of
+/// `ink_glue_tree.cu` ([`Levers::glue_tree`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum GlueSums {
+    #[default]
+    Chain,
+    Tree,
+}
+
+impl GlueSums {
+    /// `chain` or `tree`, as the option names it.
+    pub fn name(self) -> &'static str {
+        match self {
+            GlueSums::Chain => "chain",
+            GlueSums::Tree => "tree",
+        }
+    }
+
+    /// The order named `v`, else `None`.
+    pub fn parse(v: &str) -> Option<GlueSums> {
+        match v {
+            "chain" => Some(GlueSums::Chain),
+            "tree" => Some(GlueSums::Tree),
+            _ => None,
+        }
+    }
+
+    /// Whether it is the tree order.
+    pub fn tree(self) -> bool {
+        self == GlueSums::Tree
+    }
 }
 
 /// The int8 g64 or BF16 form, and the kernels, of the dense attention of a rows pass.
@@ -105,6 +147,7 @@ impl Levers {
             kernel_profile: false,
             device_pick: false,
             pass: PassLevers::OFF,
+            glue_tree: false,
         };
 
     /// Whether phase 1 lever `bit` is on.
@@ -150,6 +193,18 @@ impl Levers {
             (false, true) => true,
             (true, true) => self.attn_q8,
         }
+    }
+
+    /// Why this configuration is refused, or `None`: the tree glue replaces the router and gate kernels that the
+    /// phase 1 levers `gate1` and `bf16w` switch, so together they would be a lever on in name and off in fact.
+    pub fn refusal(&self) -> Option<String> {
+        if self.glue_tree && (self.p1_on(p1::GATE1) || self.p1_on(p1::BF16W)) {
+            return Some(format!(
+                "--glue-sums tree with phase 1 {}: the tree glue replaces the kernels gate1 and bf16w switch",
+                p1::name(self.p1)
+            ));
+        }
+        None
     }
 
     /// Channels a warp of the one-row gates (`gate1`: one; else 16, `GATE_CHANNELS`).
@@ -298,7 +353,7 @@ impl Default for ServedSpec {
 #[cfg(test)]
 mod tests {
     use super::super::levers_recorded::RECORDED;
-    use super::super::units::{attn, glue, AttnUnit, COMMIT_CU, DRAFT_CU, PICK_CU};
+    use super::super::units::{attn, glue, glue_tree, AttnUnit, COMMIT_CU, DRAFT_CU, PICK_CU};
     use super::*;
 
     /// What a configuration selects, site by site, composed from the functions the CUDA path calls; `rows` when an
@@ -306,22 +361,33 @@ mod tests {
     fn selection(lv: &Levers, rows: bool, bf16_held: bool, q8_held: bool) -> Vec<(&'static str, String)> {
         let q8 = lv.use_q8(bf16_held, q8_held);
         let bf16w = lv.p1_on(p1::BF16W);
+        let tree = lv.glue_tree;
+        let msg = if tree { "gt_msg" } else { "glue_msg" };
         let mut v = vec![
             ("attn", if q8 { "ad_products_q8 ad_out_q8" } else { "ad_products ad_out" }.to_string()),
             (
                 "glue gates",
-                format!(
-                    "{} {}/{}",
-                    if bf16w { "p1_gate_down_bf" } else { "glue_gate_down" },
-                    if bf16w { "p1_gate_apply_bf" } else { "glue_gate_apply" },
-                    lv.glue_gate_channels(16)
-                ),
+                if tree {
+                    // the gates at rank % 32 == 0, the model's 64; another rank keeps the served gate kernels
+                    "gt_gate_down gt_gate_apply".to_string()
+                } else {
+                    format!(
+                        "{} {}/{}",
+                        if bf16w { "p1_gate_down_bf" } else { "glue_gate_down" },
+                        if bf16w { "p1_gate_apply_bf" } else { "glue_gate_apply" },
+                        lv.glue_gate_channels(16)
+                    )
+                },
             ),
-            ("glue messages", if lv.p1_on(p1::MSGHOIST) { "glue_msg a pass" } else { "glue_msg a visit" }.to_string()),
-            ("glue router", if bf16w { "p1_router_bf" } else { "glue_router" }.to_string()),
+            ("glue messages", format!("{msg} {}", if lv.p1_on(p1::MSGHOIST) { "a pass" } else { "a visit" })),
+            ("glue router", if tree { "gt_router" } else if bf16w { "p1_router_bf" } else { "glue_router" }.to_string()),
             ("glue top8", if lv.p1_on(p1::TOP8) { "p1_top8" } else { "glue_top8" }.to_string()),
-            ("moe rotations", if lv.p1_on(p1::ROTREG) { "moe_rot_p1" } else { "moe_rot" }.to_string()),
         ];
+        // A site of its own only when the lever is on, as `rows commit` below: the recordings before it name none.
+        if tree {
+            v.push(("glue visit", "gt_pre gt_post_attn".to_string()));
+        }
+        v.push(("moe rotations", if lv.p1_on(p1::ROTREG) { "moe_rot_p1" } else { "moe_rot" }.to_string()));
         if lv.device_pick {
             v.push(("pick", "pk_first_max".to_string()));
         }
@@ -340,7 +406,17 @@ mod tests {
             if lv.pass.fused_commit {
                 v.push(("rows commit", "ink_ring_commit".to_string()));
             }
-            v.push(("rows glue router", if lv.rows.wide { "glue_router_rows_w" } else { "glue_router_rows" }.to_string()));
+            let router = if tree {
+                "gt_router_rows"
+            } else if lv.rows.wide {
+                "glue_router_rows_w"
+            } else {
+                "glue_router_rows"
+            };
+            v.push(("rows glue router", router.to_string()));
+            if tree {
+                v.push(("rows glue visit", "gt_pre_rows gt_msg_rows gt_post_attn_rows gt_gate_down_rows gt_gate_apply_rows".to_string()));
+            }
             v.push(("rows head", if lv.rows.wide { "tv_emb_q4_xf_rows" } else { "tv_emb_q4_xf" }.to_string()));
             v.push(("rows moe", lv.moe_rows_path().kernels().to_string()));
             v.push(("rows moe down rotation", if lv.moe_rows_down_p1() { "moe_rot_p1" } else { "moe_rot" }.to_string()));
@@ -364,6 +440,9 @@ mod tests {
         v.push(("glue", hash(glue(false))));
         if lv.p1 != 0 {
             v.push(("phase 1 glue", hash(glue(true))));
+        }
+        if lv.glue_tree {
+            v.push(("glue tree", hash(glue_tree())));
         }
         if lv.device_pick {
             v.push(("pick", hash(PICK_CU.to_string())));
@@ -396,6 +475,9 @@ mod tests {
             ("served spec wide, device pick", served_spec(&form(SpecRows::Wide, true)), true, true, true),
             ("served spec wide, device pick, fused commit", served_spec(&pass(PassLevers { fused_commit: true, fold_packs: false })), true, true, true),
             ("served spec wide, device pick, fused commit, folded packs", served_spec(&pass(PassLevers { fused_commit: true, fold_packs: true })), true, true, true),
+            // Stage 1 of the plain step (2026-12-13): the tree glue, plain, then the served speculative form.
+            ("served plain, glue tree", Levers { attn_q8: true, glue_tree: true, ..Levers::SERVED }, false, true, false),
+            ("served spec wide, device pick, glue tree", Levers { glue_tree: true, ..served_spec(&form(SpecRows::Wide, true)) }, true, true, true),
         ];
         assert_eq!(configs.len(), RECORDED.len());
         for ((name, lv, rows, q8, draft), r) in configs.into_iter().zip(&RECORDED) {
@@ -456,6 +538,22 @@ mod tests {
         assert_eq!(SpecRule::parse("TUNED"), None);
     }
 
+    /// The tree glue is refused beside the two phase 1 levers whose kernels it replaces, and only those; the glue
+    /// orders parse by name.
+    #[test]
+    fn the_tree_glue_refuses_gate1_and_bf16w() {
+        for (mask, refused) in [(0, false), (p1::GATE1, true), (p1::BF16W, true), (p1::MSGHOIST | p1::TOP8 | p1::ROTREG, false), (p1::FIVE, true)] {
+            let lv = Levers { glue_tree: true, p1: mask, ..Levers::SERVED };
+            assert_eq!(lv.refusal().is_some(), refused, "{}", p1::name(mask));
+            assert!(Levers { glue_tree: false, ..lv }.refusal().is_none());
+        }
+        for g in [GlueSums::Chain, GlueSums::Tree] {
+            assert_eq!(GlueSums::parse(g.name()), Some(g));
+        }
+        assert_eq!(GlueSums::parse("wide"), None);
+        assert!(GlueSums::Tree.tree() && !GlueSums::Chain.tree());
+    }
+
     /// A sampled decoding never runs under the device pick, whatever the form says; the rows kernels stay.
     #[test]
     fn a_sampled_decoding_reads_its_rows_on_the_host() {
@@ -477,6 +575,8 @@ mod tests {
         assert!(!s.moe_rows_down_p1());
         assert_eq!(s.attn_rows_form(false), AttnRowsForm::Plain);
         assert_eq!(s.glue_gate_channels(16), 16);
+        assert!(!s.glue_tree && s.refusal().is_none());
+        assert_eq!((GLUE_SUMS_SERVED, GlueSums::default()), (GlueSums::Chain, GlueSums::Chain));
         assert!(!s.use_q8(true, true) && s.use_q8(false, true) && !s.use_q8(true, false));
     }
 }

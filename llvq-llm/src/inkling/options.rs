@@ -11,7 +11,7 @@
 //! [`SERVE_OPTIONS`] is the table of `llvq-runtime/README.md`: flag, values, default. A test there reads the README
 //! and compares it with this constant; a test here checks each row against the parsers and [`defaults`].
 
-use super::{PassLevers, ServedSpec, SpecRows, SpecRule};
+use super::{GlueSums, PassLevers, ServedSpec, SpecRows, SpecRule, GLUE_SUMS_SERVED};
 
 /// The build a door runs on, as the server's `Backend` names it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -92,6 +92,7 @@ pub struct Defaults {
     pub attn_q8: bool,
     pub p1: u32,
     pub spec: ServedSpec,
+    pub glue_sums: GlueSums,
 }
 
 /// The options [`defaults`] gives the bench another default than the server, by flag: `inkrun` runs BF16 attention
@@ -109,6 +110,7 @@ pub fn defaults(door: Door, build: Build, fused: bool) -> Defaults {
         attn_q8: cuda_fused && ATTN_Q8_SERVED_ON_CUDA,
         p1: 0,
         spec: ServedSpec::SERVED,
+        glue_sums: GLUE_SUMS_SERVED,
     };
     match door {
         Door::Serve => served,
@@ -123,7 +125,7 @@ pub fn defaults(door: Door, build: Build, fused: bool) -> Defaults {
 
 /// One row of the options table of `llvq-runtime/README.md`: the flag, its values, its default as the README says
 /// it. The first value in backticks of the default is what [`defaults`] gives on CUDA under the fused stack.
-pub const SERVE_OPTIONS: [(&str, &str, &str); 10] = [
+pub const SERVE_OPTIONS: [(&str, &str, &str); 11] = [
     ("--speculative", "`on`, `off`", "`on` where the load can (CUDA, fused stack, a drafter named), else the plain loop, named in the log"),
     ("--speculative-sampling", "`on`, `off`", "`on`, where the speculative loop is on"),
     ("--spec-rows", "`wide`, `shared`", "`wide` (`SpecRows::SERVED`)"),
@@ -134,6 +136,7 @@ pub const SERVE_OPTIONS: [(&str, &str, &str); 10] = [
     ("--attn-window", "`full`, `narrow`", "`full`; hidden, `narrow` on Metal under the fused stack only"),
     ("--fused-commit", "`on`, `off`", "`off` (`PassLevers::OFF`)"),
     ("--fold-packs", "`on`, `off`", "`off` (`PassLevers::OFF`)"),
+    ("--glue-sums", "`chain`, `tree`", "`chain` (`GLUE_SUMS_SERVED`); `tree` on CUDA under the fused stack only, class B"),
 ];
 
 /// `full` or `narrow`; any other value refused by name.
@@ -228,6 +231,14 @@ pub fn parse_fold_packs(v: &str) -> Result<bool, String> {
     }
 }
 
+/// What `--glue-sums` sets: the order of the float sums of the fused glue on CUDA (`Levers::glue_tree`), `chain` (the
+/// served kernels of `kernels/ink_glue.cu`) or `tree` (`kernels/ink_glue_tree.cu`, fixed trees over blocks of 256
+/// threads, `docs/plan-noyau-liaison-2026-12-13.md`). CLASS B: the tree order gives other logits, so other tokens
+/// in places; a rows pass under either order gives that order's plain step bit for bit. Any other value refused.
+pub fn parse_glue_sums(v: &str) -> Result<GlueSums, String> {
+    GlueSums::parse(v).ok_or_else(|| format!("--glue-sums {v:?}: chain or tree"))
+}
+
 /// What `--spec-rule` sets: the auto rule of the speculative loop ([`SpecRule`]), `tuned` (the published rule) or
 /// `steady` (the same, the first step after the prompt not priced). Both keep the tokens. Any other value refused by
 /// name.
@@ -249,6 +260,7 @@ pub struct Asked {
     pub spec_rule: Option<String>,
     pub fused_commit: Option<String>,
     pub fold_packs: Option<String>,
+    pub glue_sums: Option<String>,
 }
 
 /// The Inkling 2 options of one process, parsed and checked against the build: what was asked, `None` (or the
@@ -266,6 +278,7 @@ pub struct InkOptions {
     pub spec_rule: Option<SpecRule>,
     pub fused_commit: Option<bool>,
     pub fold_packs: Option<bool>,
+    pub glue_sums: Option<GlueSums>,
 }
 
 fn parse<T>(v: &Option<String>, f: impl Fn(&str) -> Result<T, String>) -> Result<Option<T>, String> {
@@ -321,11 +334,16 @@ impl InkOptions {
         let fold_packs = parse(&a.fold_packs, parse_fold_packs)?;
         on_cuda(fold_packs.is_some(), "--fold-packs: the rows step runs on CUDA only")?;
         not_off(fold_packs.is_some(), "--fold-packs with --speculative off: the plain loop runs no rows pass")?;
-        Ok(InkOptions { window, speculative: spec, sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs })
+        let glue_sums = parse(&a.glue_sums, parse_glue_sums)?;
+        on_cuda(glue_sums == Some(GlueSums::Tree), "--glue-sums tree: the tree glue's kernels are CUDA's")?;
+        if glue_sums == Some(GlueSums::Tree) && p1 != 0 {
+            return Err(format!("--glue-sums tree with --p1 {}: the tree glue replaces the kernels two of them switch", p1_label(p1)));
+        }
+        Ok(InkOptions { window, speculative: spec, sampling, attn_q8, p1, spec_rows, device_pick, spec_rule, fused_commit, fold_packs, glue_sums })
     }
 
     /// The options `inkrun` shares with the server, by the same parsers: `--attn-window`, `--attn-q8`,
-    /// `--device-pick`, and the pass levers (`--fused-commit`, `--fold-packs`). The bench's other forms of `--p1` and `--spec-moe` are its own, and no build is refused
+    /// `--device-pick`, the pass levers (`--fused-commit`, `--fold-packs`) and `--glue-sums`. The bench's other forms of `--p1` and `--spec-moe` are its own, and no build is refused
     /// here: `--attn-q8 on` under `--attn candle` is the Mac's measurement switch, and `inkrun` refuses its own
     /// combinations of modes. Any other field asked is refused: the bench does not read it.
     pub fn of_bench(a: &Asked) -> Result<InkOptions, String> {
@@ -345,6 +363,7 @@ impl InkOptions {
             device_pick: parse(&a.device_pick, parse_device_pick)?,
             fused_commit: parse(&a.fused_commit, parse_fused_commit)?,
             fold_packs: parse(&a.fold_packs, parse_fold_packs)?,
+            glue_sums: parse(&a.glue_sums, parse_glue_sums)?,
             ..InkOptions::default()
         })
     }
@@ -426,6 +445,21 @@ impl InkOptions {
         ))
     }
 
+    /// The order of the glue's sums a load on `build` and its stack runs: `tree` on CUDA under the fused stack only,
+    /// refused by name elsewhere; not asked, the default of [`defaults`].
+    pub fn glue_sums_for(&self, build: Build, fused: bool) -> Result<GlueSums, String> {
+        match self.glue_sums {
+            Some(GlueSums::Tree) if build == Build::Cuda && fused => Ok(GlueSums::Tree),
+            Some(GlueSums::Tree) => Err(format!(
+                "--glue-sums tree: the tree glue's kernels are CUDA's, under the fused stack, and this load is {}, stack {}",
+                build.label(),
+                stack_name(build, fused)
+            )),
+            Some(g) => Ok(g),
+            None => Ok(defaults(Door::Serve, build, fused).glue_sums),
+        }
+    }
+
     /// Whether a load decodes greedy answers speculatively, and the line its log prints when the default could not
     /// be served. Asked `on`, a load that cannot is refused by name; asked `off`, the plain loop; not asked, the
     /// default where the load can, and otherwise the plain loop with the reason named (on CUDA, where the default
@@ -472,6 +506,7 @@ impl InkOptions {
                 speculative: self.speculative_for(build, fused, true)?.0,
                 sampling: self.sampling_on(),
                 spec: self.spec(door),
+                glue_sums: self.glue_sums_for(build, fused)?,
             },
             Door::Bench => Resolved {
                 window: self.window,
@@ -481,6 +516,7 @@ impl InkOptions {
                 speculative: self.speculative.unwrap_or(d.speculative),
                 sampling: self.sampling.unwrap_or(d.sampling),
                 spec: self.spec(door),
+                glue_sums: self.glue_sums.unwrap_or(d.glue_sums),
             },
         })
     }
@@ -563,6 +599,8 @@ pub struct Resolved {
     pub speculative: bool,
     pub sampling: bool,
     pub spec: ServedSpec,
+    /// The order of the glue's sums.
+    pub glue_sums: GlueSums,
 }
 
 impl Resolved {
@@ -570,7 +608,7 @@ impl Resolved {
     pub fn line(&self) -> String {
         let onoff = |b: bool| if b { "on" } else { "off" };
         format!(
-            "options: attention window {}, attention {}, phase 1 {}, speculative {} (sampled answers {}), rows kernels {}, greedy picks {}, auto rule {}, commit {}",
+            "options: attention window {}, attention {}, phase 1 {}, speculative {} (sampled answers {}), rows kernels {}, greedy picks {}, auto rule {}, commit {}, glue sums {}",
             self.window.label(),
             if self.attn_q8 { "int8 g64" } else { "BF16" },
             p1_label(self.p1),
@@ -579,7 +617,8 @@ impl Resolved {
             self.spec.rows.name(),
             if self.spec.device_pick { "on the card" } else { "on the host" },
             self.spec.rule.name(),
-            commit_label(self.spec.pass)
+            commit_label(self.spec.pass),
+            self.glue_sums.name()
         )
     }
 
@@ -587,11 +626,12 @@ impl Resolved {
     /// `--spec` flags, not here).
     pub fn bench_line(&self) -> String {
         format!(
-            "options shared with llvq serve: attention window {}, attention {}, greedy picks of the spec arms {}, commit {}",
+            "options shared with llvq serve: attention window {}, attention {}, greedy picks of the spec arms {}, commit {}, glue sums {}",
             self.window.label(),
             if self.attn_q8 { "int8 g64" } else { "BF16" },
             if self.spec.device_pick { "on the card" } else { "on the host" },
-            commit_label(self.spec.pass)
+            commit_label(self.spec.pass),
+            self.glue_sums.name()
         )
     }
 }
@@ -621,6 +661,7 @@ mod tests {
                     "--attn-window" => parse_attn_window(v).is_ok(),
                     "--fused-commit" => parse_fused_commit(v).is_ok(),
                     "--fold-packs" => parse_fold_packs(v).is_ok(),
+                    "--glue-sums" => parse_glue_sums(v).is_ok(),
                     f => panic!("{f}: a row with no parser"),
                 }
             };
@@ -638,6 +679,7 @@ mod tests {
                 "--attn-window" => d.window.label().to_string(),
                 "--fused-commit" => onoff(d.spec.pass.fused_commit).to_string(),
                 "--fold-packs" => onoff(d.spec.pass.fold_packs).to_string(),
+                "--glue-sums" => d.glue_sums.name().to_string(),
                 _ => unreachable!(),
             };
             let first = default.split('`').nth(1).expect("a default names its value in backticks");
@@ -663,6 +705,7 @@ mod tests {
                 differ.push("--speculative");
             }
             assert_eq!((s.window, s.sampling, s.p1, s.spec.rows, s.spec.rule, s.spec.pass), (r.window, r.sampling, r.p1, r.spec.rows, r.spec.rule, r.spec.pass));
+            assert_eq!((s.glue_sums, r.glue_sums), (GlueSums::Chain, GlueSums::Chain));
             for d in &differ {
                 assert!(BENCH_DEPARTS.contains(d), "{d} departs on {b:?} {fused} and is not named");
             }
@@ -703,15 +746,34 @@ mod tests {
     #[test]
     fn inkrun_reads_the_shared_options_through_the_one_function() {
         let src = include_str!("../bin/inkrun.rs");
-        let call = r#"let ink = InkOptions::of_bench(&Asked { attn_window: take("attn-window"), attn_q8: take("attn-q8"), device_pick: take("device-pick"), fused_commit: take("fused-commit"), fold_packs: take("fold-packs"), ..Asked::default() })"#;
+        let call = r#"let ink = InkOptions::of_bench(&Asked { attn_window: take("attn-window"), attn_q8: take("attn-q8"), device_pick: take("device-pick"), fused_commit: take("fused-commit"), fold_packs: take("fold-packs"), glue_sums: take("glue-sums"), ..Asked::default() })"#;
         assert_eq!(src.matches(call).count(), 1, "inkrun builds its options by one call, verbatim");
-        for flag in ["\"attn-window\"", "\"attn-q8\"", "\"device-pick\"", "\"fused-commit\"", "\"fold-packs\""] {
+        for flag in ["\"attn-window\"", "\"attn-q8\"", "\"device-pick\"", "\"fused-commit\"", "\"fold-packs\"", "\"glue-sums\""] {
             assert_eq!(src.matches(&format!("take({flag})")).count(), 1, "{flag} is taken once, in that call");
         }
-        for field in ["attn_window_narrow: ink.window_scores,", "attn_q8: ink.attn_q8,", "device_pick: ink.spec.device_pick,", "pass: ink.spec.pass,"] {
+        for field in ["attn_window_narrow: ink.window_scores,", "attn_q8: ink.attn_q8,", "device_pick: ink.spec.device_pick,", "pass: ink.spec.pass,", "glue_sums: ink.glue_sums,"] {
             assert_eq!(src.matches(field).count(), 1, "{field}: the field reads the resolved value");
         }
         assert_eq!(src.matches(".resolve(Door::Bench,").count(), 1, "resolved at the bench's door");
+    }
+
+    /// `--glue-sums tree` runs on CUDA under the fused stack only, and not beside `--p1`; `chain` is taken anywhere.
+    #[test]
+    fn the_tree_glue_is_refused_off_cuda_and_beside_phase1() {
+        let asked = |g: &str, p1: Option<&str>| Asked { glue_sums: Some(g.into()), p1: p1.map(Into::into), ..Asked::default() };
+        assert_eq!(InkOptions::of(&asked("tree", None), Build::Cuda).unwrap().glue_sums, Some(GlueSums::Tree));
+        for b in [Build::Metal, Build::Cpu] {
+            assert!(InkOptions::of(&asked("tree", None), b).unwrap_err().contains("--glue-sums tree"));
+            assert_eq!(InkOptions::of(&asked("chain", None), b).unwrap().glue_sums, Some(GlueSums::Chain));
+        }
+        assert!(InkOptions::of(&asked("tree", Some("five")), Build::Cuda).unwrap_err().contains("--p1 five"));
+        assert!(InkOptions::of(&asked("wide", None), Build::Cuda).unwrap_err().contains("chain or tree"));
+        let tree = InkOptions { glue_sums: Some(GlueSums::Tree), ..InkOptions::default() };
+        assert!(tree.glue_sums_for(Build::Cuda, false).unwrap_err().contains("stack"));
+        assert_eq!(tree.glue_sums_for(Build::Cuda, true), Ok(GlueSums::Tree));
+        assert_eq!(InkOptions::default().glue_sums_for(Build::Metal, true), Ok(GlueSums::Chain));
+        let bench = InkOptions::of_bench(&Asked { glue_sums: Some("tree".into()), ..Asked::default() }).unwrap();
+        assert_eq!(bench.resolve(Door::Bench, Build::Cuda, true).unwrap().glue_sums, GlueSums::Tree);
     }
 
     #[test]
@@ -719,8 +781,10 @@ mod tests {
         let r = InkOptions::default().resolve(Door::Serve, Build::Cuda, true).unwrap();
         assert_eq!(
             r.line(),
-            "options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, commit per ring, packs kept"
+            "options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, commit per ring, packs kept, glue sums chain"
         );
+        let tree = InkOptions { glue_sums: Some(GlueSums::Tree), ..InkOptions::default() };
+        assert!(tree.resolve(Door::Serve, Build::Cuda, true).unwrap().line().ends_with(", glue sums tree"));
         let m = InkOptions::default().resolve(Door::Serve, Build::Metal, true).unwrap();
         assert!(m.line().contains("attention BF16") && m.line().contains("speculative off"), "{}", m.line());
     }
