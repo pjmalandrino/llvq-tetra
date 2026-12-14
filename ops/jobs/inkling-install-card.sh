@@ -15,12 +15,19 @@
 #     another size than the default: MODEL is pulled and served, RUN_NAME is what `llvq run` is given
 #   SOON=inkling2:mini-m ...  also asks for a name the release must refuse as coming soon, and saves the answer;
 #     only for a release that refuses it (0.1.5 or later): an older one would download it
+#   SPEC_CHECK=1 ...  release 0.1.6 or later on LLVQ_S: `llvq -v` names this tree's version; the default server's log
+#     shows the speculative loop on with the head drafter (spec-on); six greedy prompts (think on, temperature 0, 200
+#     tokens; the reasoning, code and chat prompts of ops/inkling/serve-prompts-perf-2026-12-13.json) are sent to it,
+#     then to a second `llvq serve --speculative off` on the same store after the first stops (spec-off), and the
+#     answers must be equal (greedy-identity). Each server's decode speed on them is printed as a reading.
 #   INSTALL=image IMAGE=hf.co/spaces/Pier-Jean/llvq-runner-cuda bash ops/jobs/inkling-install-card.sh
 #     the `llvq` of our own image instead of a release: what a branch's library pulls and serves, before a release
 #
 # FLAVOR=l4x1 (default: an Ada card, the generation of the RTX 4060 Ti) or l40sx1.
 # Preregistered: PREREG below, signed and stamped before this.
-# Cost, estimated: about 15 minutes, $0.20 on l4x1; 40-minute timeout.
+# Cost, estimated: about 15 minutes, $0.20 on l4x1; 40-minute timeout. With SPEC_CHECK=1 about 4 minutes more (the
+# second server's load and twelve answers of 200 tokens): about 12 minutes, $0.16 at $0.80 an hour, 40-minute timeout,
+# which caps it at $0.53.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$REPO"
@@ -32,6 +39,8 @@ INSTALL=${INSTALL:-release}
 MODEL=${MODEL:-inkling2:mini}
 RUN_NAME=${RUN_NAME:-inklingmini-2-tetra}
 SOON=${SOON:-}
+SPEC_CHECK=${SPEC_CHECK:-0}
+PROMPTS_FILE=ops/inkling/serve-prompts-perf-2026-12-13.json
 IMAGE=${IMAGE:-nvidia/cuda:12.4.1-base-ubuntu22.04}
 BUCKET=Pier-Jean/jobs-artifacts
 O=/out/inkling-install-card-$FLAVOR-2026-11-24${RETRY:+-r$RETRY}
@@ -52,9 +61,13 @@ if [ "$DRY" != 1 ]; then
 fi
 
 VER=$(sed -n 's/^version = "\(.*\)"/\1/p' llvq-runtime/Cargo.toml | head -n 1)
-PRE=$(printf 'O=%q\nREL=%q\nINSTALL=%q\nVER=%q\nMODEL=%q\nRUN_NAME=%q\nSOON=%q' "$O" "$REL" "$INSTALL" "$VER" "$MODEL" "$RUN_NAME" "$SOON")
+case "$SPEC_CHECK" in 0|1) ;; *) echo "refused: SPEC_CHECK=$SPEC_CHECK is neither 0 nor 1" >&2; exit 1 ;; esac
+PROMPTS_SHA=$(shasum -a 256 "$PROMPTS_FILE" | cut -d' ' -f1)
+PRE=$(printf 'O=%q\nREL=%q\nINSTALL=%q\nVER=%q\nMODEL=%q\nRUN_NAME=%q\nSOON=%q\nSPEC_CHECK=%q\nPROMPTS_SHA=%q' "$O" "$REL" "$INSTALL" "$VER" "$MODEL" "$RUN_NAME" "$SOON" "$SPEC_CHECK" "$PROMPTS_SHA")
 # The helper travels in the command: C is its path inside the container.
 PRE="$PRE"$'\n'"C=/tmp/serve_checks.py"$'\n'"cat > \"\$C\" <<'SERVECHECKS'"$'\n'"$(cat "$CHECKS")"$'\n'"SERVECHECKS"
+# The greedy prompts travel in base64 (the file ends without a newline), checked by their sha256 in the job.
+PRE="$PRE"$'\n'"PROMPTS=/tmp/serve-prompts.json"$'\n'"PROMPTS_B64=$(base64 < "$PROMPTS_FILE" | tr -d '\n')"
 
 IFS= read -r -d '' BODY <<'JOB' || true
 mkdir -p "$O"
@@ -64,7 +77,10 @@ if [ "$INSTALL" = release ]; then
   apt-get install -y -qq --no-install-recommends curl ca-certificates python3 > /dev/null
 fi
 cp "$C" "$O/serve_checks.py"
-export O MODEL
+printf '%s' "$PROMPTS_B64" | base64 -d > "$PROMPTS"
+cp "$PROMPTS" "$O/serve-prompts.json"
+test "$(sha256sum "$PROMPTS" | cut -d' ' -f1)" = "$PROMPTS_SHA" || { echo 'STOP: the prompts file is not the one pinned' >&2; exit 1; }
+export O MODEL PROMPTS
 nvidia-smi --query-gpu=name,compute_cap,memory.total,memory.used,driver_version --format=csv,noheader | tee "$O/gpu-before.txt"
 df -h / /tmp | tee "$O/disk.txt"
 echo '== what the machine has before the install =='
@@ -172,6 +188,13 @@ check e2 "$O/e2.sse.json" /dev/null "$O/e1.sse.json"
 if req e3 "$O/e1.sse.json"; then post e3 /api/chat 900; fi
 check e3 "$O/e3.json" "$O/e3.time" "$O/e1.sse.json"
 
+if [ "$SPEC_CHECK" = 1 ]; then
+  echo '== (g) the default server: the speculative loop on, and six greedy answers =='
+  check version "$O/llvq-version.txt" "$VER"
+  check spec-on "$O/server.log"
+  for i in 0 1 2 3 4 5; do python3 -I "$C" req g "$i" > "$O/g$i.req.json"; post "g$i" /api/chat 300; done
+fi
+
 echo '== (f) the end =='
 curl -sS --max-time 10 "$H/api/ps" > "$O/ps-end.json" || true
 check ps-end "$O/ps-end.json" "$O/server.log"
@@ -180,6 +203,30 @@ check gpu "$O/gpu-before.txt" "$O/gpu-loaded.txt" "$O/gpu-after-long.txt" "$O/gp
 kill "$SRV" 2>/dev/null || true
 wait "$SRV" 2>/dev/null || true
 tail -5 "$O/server.log"
+
+if [ "$SPEC_CHECK" = 1 ]; then
+  echo '== (h) a second server, --speculative off, the same store and port: the same six greedy answers =='
+  env LLVQ_KEEP_ALIVE=-1 llvq serve --speculative off > "$O/server-plain.log" 2>&1 &
+  SRV=$!
+  UP=0
+  for _ in $(seq 1 60); do
+    if curl -sS --max-time 2 "$H/api/version" > /dev/null 2>&1; then UP=1; break; fi
+    kill -0 "$SRV" 2>/dev/null || break
+    sleep 1
+  done
+  if [ "$UP" = 1 ]; then
+    printf '{"model": "%s", "messages": [], "stream": false, "keep_alive": -1}' "$MODEL" > "$O/load-plain.req.json"
+    post load-plain /api/chat 1200
+    for i in 0 1 2 3 4 5; do python3 -I "$C" req g "$i" > "$O/p$i.req.json"; post "p$i" /api/chat 300; done
+  else
+    echo 'the second server did not answer /api/version within 60 s' | tee -a "$O/server-plain.log"
+  fi
+  check spec-off "$O/server-plain.log"
+  check identity 6
+  kill "$SRV" 2>/dev/null || true
+  wait "$SRV" 2>/dev/null || true
+  tail -5 "$O/server-plain.log"
+fi
 ls -la "$O"
 python3 -I "$C" final
 JOB
