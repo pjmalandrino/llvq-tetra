@@ -1134,7 +1134,9 @@ drafter's row read (draft forward 2.85 -> 1.15 ms a pass on reasoning) and the h
 - Evidence: [inkling-headq](mesures/inkling-headq-2026-12-13.txt), sections RESULT, RATIOS, THE PHASES; the check arm replayed every head draft without a difference.
 - Overturn: a card run under x1.03 on reasoning or x0.99 on a kind, or a seeded answer that differs from the host's
   q more often than its rounding gap allows.
-- Checked: 2026-12-13.
+- On the L4 (2026-12-14, job 6b1f6890): x1.027 on reasoning at T 1.0, under x1.03, the same text as the host's q on
+  56 of 56 sampled requests ([inkling-sampled2](mesures/inkling-sampled2-2026-12-13.txt)).
+- Checked: 2026-12-14.
 
 **D24.** Deciding the acceptance tests from the card's statistics of the drafted rows (`--sampled-row-p card`,
 `hq_rowstats`) does not make speculative sampling faster: x1.022 / x1.003 / x0.994 / x1.034 over the head's q on

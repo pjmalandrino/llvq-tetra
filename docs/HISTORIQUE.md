@@ -2006,3 +2006,11 @@ O13, the number the long-context speed phase took on main the next day.
 - The experts lead passes its keep rule: the one-row step x1.065, the speculative server x1.009 to x1.072, the logits
   equal. The one-row step had been running its experts on slower kernels than the rows passes. CERVEAU gains D28.
   Journal: [inkling-l4-arrival](mesures/inkling-l4-arrival-2026-12-14.txt).
+
+## 2026-12-14. Speculative sampling's card levers on the L4: both off; $0.59
+
+- One L4 job (6b1f6890, image 67c796c9) read the head's q on the card and the draws on the card. Every gate passes.
+  The head's q reads x1.027 on reasoning at T 1.0, under the x1.03 bar by less than the order of the servers may
+  cost; on the L40S it read x1.107. The draws on the card read x0.966 to x0.983 on three kinds: the draw kernel costs
+  2.95 ms a pass, more than the host work it removes. Both stay off.
+  Journal: [inkling-sampled2](mesures/inkling-sampled2-2026-12-13.txt).

@@ -353,7 +353,10 @@ records of `o`. The groups are super-additive: all exceeds the MLP plus attentio
   information (deviation E2). Read with a valid gate it passes: x1.107 / x1.090 / x1.067 / x1.083 over the host's q at
   T 1.0, the same answers seed for seed (*measured*, [inkling-headq](mesures/inkling-headq-2026-12-13.txt), D23).
   Open: serve it by default. Default if silent: off. The rows' p on the card (`--sampled-row-p card`) read x1.022 on
-  reasoning, under its x1.03, and stays off (D24).
+  reasoning, under its x1.03, and stays off (D24). On the L4 the head's q read x1.027 on reasoning at T 1.0, under the
+  bar by less than the order of the servers may cost, and drawing each pass on the card (`--sampled-draw card`)
+  read x0.966 to x0.983 on chat, code and edit, off (*measured*,
+  [inkling-sampled2](mesures/inkling-sampled2-2026-12-13.txt)).
 - **The int8 attention four weight rows a warp** (`--attn-quad on`, off by default). DROP by the letter of its
   prereg's rule: the plain step reads x1.022 [1.016, 1.026] on the L4 against a bar of x1.03, and no other arm failed.
   It is bit-identical (three identity gates 30 of 30, the inkrun logits equal), no kind loses, and it reads x1.025 /

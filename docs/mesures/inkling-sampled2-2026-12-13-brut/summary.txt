@@ -1,0 +1,106 @@
+logits dump: inkrun exit 0, 4801392 bytes
+server plain: client exit 0 (04:47:45)
+served-form guard passes for /out/inkling-sampled2-l4x1-2026-12-13/server-plain.log
+server plain: peak 8.76 GiB (nvidia-smi, 250 ms)
+server h0: client exit 0 (04:55:17)
+served-form guard passes for /out/inkling-sampled2-l4x1-2026-12-13/server-h0.log
+server h0: peak 9.55 GiB (nvidia-smi, 250 ms)
+server h1: client exit 0 (05:02:44)
+served-form guard passes for /out/inkling-sampled2-l4x1-2026-12-13/server-h1.log
+server h1: peak 9.52 GiB (nvidia-smi, 250 ms)
+server h3: client exit 0 (05:13:42)
+served-form guard passes for /out/inkling-sampled2-l4x1-2026-12-13/server-h3.log
+server h3: peak 9.42 GiB (nvidia-smi, 250 ms)
+server h3c: client exit 0 (05:16:00)
+served-form guard passes for /out/inkling-sampled2-l4x1-2026-12-13/server-h3c.log
+server h3c: peak 9.39 GiB (nvidia-smi, 250 ms)
+server h0: its levers are named
+server h1: its levers are named
+server h3: its levers are named
+server h3c: its levers are named
+server h3: the sampdraw unit is compiled
+== gate 1: greedy identity against plain (30 answers each)
+   h0: 30 of 30 equal
+   h1: 30 of 30 equal
+   h3: 30 of 30 equal
+== gate 2: a seed gives one answer
+   plain: the same request twice on one server, 7 of 7 equal: PASSES
+   h0: the same request twice on one server, 7 of 7 equal: PASSES
+   h1: the same request twice on one server, 7 of 7 equal: PASSES
+   h3: the same request twice on one server, 7 of 7 equal: PASSES
+   h3 and h3c, two server starts: 14 of 14 shared sampled answers equal: PASSES
+   h3 and h1, T 0.7 / top_p 0.9 (the host path by name): 28 of 28 shared sampled answers equal: PASSES
+   reported: h0 and h1 give the same text on 56 of 56 sampled requests
+== gate 3: the first text token (position 3), 1,000 answers, against the dump's row 2, chi-square at 1e-3
+   greedy path [200001, 200008, 371, 150409, 159306, 149878]; tokens 1 and 2 special, P(t1) P(t2 | t1) = 0.999999997
+   plain: chi2 3.75 on 1 df against 11.2, 1000 answers, cells [('The', 986, 991.6), ('(rest)', 14, 8.4)]: PASSES
+   h3: chi2 0.02 on 1 df against 11.2, 1000 answers, cells [('The', 992, 991.6), ('(rest)', 8, 8.4)]: PASSES
+   power on the dump, position 3 (computed, 200 trials, 1000 answers): 0.46 at a total variation of 0.01 moved from the top to the second; 1.00 at a total variation of 0.03 moved from the top to the second; size 0.00
+== gate 4: the fifth token after the greedy tokens 3 and 4, against the dump's row 4, chi-square at 1e-3
+   prefix 'Theuser' (tokens 371, 150409)
+   plain: chi2 1.70 on 2 df against 14.1, 990 of 1000 answers on the prefix, cells [('wants', 932, 922.1), ('asks', 55, 63.5), ('(rest)', 3, 4.4)]: PASSES
+   h3: chi2 1.65 on 2 df against 14.1, 988 of 1000 answers on the prefix, cells [('wants', 910, 920.2), ('asks', 73, 63.4), ('(rest)', 5, 4.4)]: PASSES
+   power on the dump, position 5 (computed, 200 trials, 988 answers): 0.01 at a total variation of 0.01 moved from the top to the second; 0.61 at a total variation of 0.03 moved from the top to the second; size 0.01
+== gate 5: the check arm
+   0 refused requests, 0 check lines in the log, 307 passes drawn on the card: PASSES
+== gate 6: h3 draws on the card
+   T 1.0: 1329 passes drawn on the card, 0 on the host by name: PASSES
+   T 0.7: 0 passes drawn on the card, 1317 on the host by name: PASSES
+== gate 7: mean ln p of the timed sampled answers, minus plain, within 3 SE (Welch)
+   h0 T 1.0: difference +0.0331, 3 SE 0.2837: PASSES
+   h0 T 0.7: difference -0.0242, 3 SE 0.1383: PASSES
+   h1 T 1.0: difference +0.0331, 3 SE 0.2837: PASSES
+   h1 T 0.7: difference -0.0242, 3 SE 0.1383: PASSES
+   h3 T 1.0: difference +0.0144, 3 SE 0.2871: PASSES
+   h3 T 0.7: difference -0.0242, 3 SE 0.1383: PASSES
+== gates: PASS
+== tok/s (measured): eval_count / eval_duration summed over a kind's prompts a round, median of rounds 1 to 3 [range]
+   T 1.0 chat      plain   41.46 h0   46.49 h1   47.51 h3   44.81  h0/plain x1.125 [1.084, 1.125]  h1/h0 x1.022 [1.019, 1.026]  h3/h1 x0.969 [0.931, 0.973]  h3/h0 x0.990 [0.955, 0.991]
+   T 1.0 code      plain   41.47 h0   49.30 h1   50.45 h3   48.82  h0/plain x1.180 [1.161, 1.287]  h1/h0 x1.025 [1.023, 1.025]  h3/h1 x0.983 [0.884, 0.989]  h3/h0 x1.005 [0.906, 1.014]
+   T 1.0 edit      plain   38.48 h0   49.14 h1   50.28 h3   48.03  h0/plain x1.282 [1.256, 1.419]  h1/h0 x1.028 [1.023, 1.028]  h3/h1 x0.966 [0.925, 1.049]  h3/h0 x0.994 [0.946, 1.079]
+   T 1.0 reasoning plain   41.32 h0   52.82 h1   54.24 h3   52.95  h0/plain x1.273 [1.239, 1.399]  h1/h0 x1.027 [1.022, 1.030]  h3/h1 x1.008 [0.976, 1.037]  h3/h0 x1.031 [1.003, 1.068]
+   T 0.7 chat      plain   41.35 h0   45.78 h1   46.72 h3   46.68  h0/plain x1.110 [1.102, 1.167]  h1/h0 x1.020 [1.020, 1.022]  h3/h1 x1.000 [0.999, 1.001]  h3/h0 x1.021 [1.019, 1.022]
+   T 0.7 code      plain   41.28 h0   48.73 h1   49.98 h3   49.90  h0/plain x1.181 [1.134, 1.220]  h1/h0 x1.024 [1.023, 1.026]  h3/h1 x1.001 [0.998, 1.004]  h3/h0 x1.024 [1.023, 1.028]
+   T 0.7 edit      plain   38.27 h0   53.35 h1   54.92 h3   54.66  h0/plain x1.396 [1.367, 1.463]  h1/h0 x1.030 [1.023, 1.031]  h3/h1 x0.999 [0.995, 1.004]  h3/h0 x1.027 [1.025, 1.030]
+   T 0.7 reasoning plain   41.07 h0   58.03 h1   59.94 h3   59.88  h0/plain x1.413 [1.247, 1.476]  h1/h0 x1.033 [1.029, 1.034]  h3/h1 x1.000 [0.999, 1.001]  h3/h0 x1.032 [1.029, 1.036]
+== phases, ms a pass (measured, host timers), sampled timed answers, rounds 0 to 3
+   h0 T 1.0 chat      519 passes: draft forward 4.88, draft q 1.58, rows read 16.30, accept 0.59, residual 0.15, rest 18.43
+   h0 T 1.0 code      468 passes: draft forward 5.16, draft q 1.79, rows read 17.88, accept 0.67, residual 0.13, rest 18.65
+   h0 T 1.0 edit      177 passes: draft forward 6.79, draft q 2.47, rows read 24.04, accept 0.93, residual 0.12, rest 21.87
+   h0 T 1.0 reasoning 365 passes: draft forward 6.18, draft q 2.46, rows read 21.93, accept 0.98, residual 0.12, rest 20.46
+   h0 T 0.7 chat      522 passes: draft forward 4.82, draft q 1.54, rows read 17.45, accept 0.44, residual 0.06, rest 17.79
+   h0 T 0.7 code      448 passes: draft forward 5.41, draft q 1.97, rows read 20.06, accept 0.55, residual 0.05, rest 18.64
+   h0 T 0.7 edit      143 passes: draft forward 7.91, draft q 3.20, rows read 29.39, accept 0.94, residual 0.04, rest 24.73
+   h0 T 0.7 reasoning 300 passes: draft forward 7.10, draft q 3.05, rows read 25.99, accept 0.88, residual 0.04, rest 22.57
+   h1 T 1.0 chat      519 passes: draft forward 1.10, draft q 4.24, rows read 16.61, accept 0.56, residual 0.47, rest 18.47
+   h1 T 1.0 code      468 passes: draft forward 1.11, draft q 4.04, rows read 18.23, accept 0.64, residual 0.45, rest 18.76
+   h1 T 1.0 edit      177 passes: draft forward 1.30, draft q 5.48, rows read 24.39, accept 0.87, residual 0.45, rest 22.20
+   h1 T 1.0 reasoning 365 passes: draft forward 1.17, draft q 4.99, rows read 22.43, accept 0.94, residual 0.51, rest 20.76
+   h1 T 0.7 chat      522 passes: draft forward 1.09, draft q 3.73, rows read 17.78, accept 0.41, residual 0.38, rest 17.85
+   h1 T 0.7 code      448 passes: draft forward 1.12, draft q 4.28, rows read 20.49, accept 0.52, residual 0.39, rest 18.78
+   h1 T 0.7 edit      143 passes: draft forward 1.32, draft q 6.57, rows read 29.96, accept 0.85, residual 0.33, rest 25.36
+   h1 T 0.7 reasoning 300 passes: draft forward 1.22, draft q 5.85, rows read 26.55, accept 0.80, residual 0.31, rest 23.06
+   h3 T 1.0 chat      537 passes: draft forward 1.10, draft q 3.92, rows read 15.45, accept 0.00, residual 2.48, rest 18.80
+   h3 T 1.0 code      488 passes: draft forward 1.12, draft q 3.92, rows read 17.15, accept 0.00, residual 2.74, rest 18.42
+   h3 T 1.0 edit      181 passes: draft forward 1.30, draft q 5.34, rows read 22.31, accept 0.00, residual 2.70, rest 22.42
+   h3 T 1.0 reasoning 349 passes: draft forward 1.19, draft q 5.13, rows read 22.57, accept 0.00, residual 2.95, rest 20.43
+   h3 T 0.7 chat      522 passes: draft forward 1.10, draft q 3.69, rows read 17.71, accept 0.42, residual 0.37, rest 17.94
+   h3 T 0.7 code      448 passes: draft forward 1.12, draft q 4.25, rows read 20.43, accept 0.52, residual 0.38, rest 18.85
+   h3 T 0.7 edit      143 passes: draft forward 1.36, draft q 6.53, rows read 29.97, accept 0.91, residual 0.33, rest 25.40
+   h3 T 0.7 reasoning 300 passes: draft forward 1.22, draft q 5.84, rows read 26.59, accept 0.83, residual 0.31, rest 23.01
+== tokens a pass and how the passes were decided (measured, server log)
+   h0 T 1.0: 2.326 tokens a pass; passes drawn on the card 0, on the host by name 0; tests on the host 2871
+   h0 T 0.7: 2.517 tokens a pass; passes drawn on the card 0, on the host by name 0; tests on the host 3097
+   h1 T 1.0: 2.326 tokens a pass; passes drawn on the card 0, on the host by name 0; tests on the host 2871
+   h1 T 0.7: 2.517 tokens a pass; passes drawn on the card 0, on the host by name 0; tests on the host 3097
+   h3 T 1.0: 2.287 tokens a pass; passes drawn on the card 1329, on the host by name 0; tests on the host 0
+   h3 T 0.7: 2.517 tokens a pass; passes drawn on the card 0, on the host by name 1317; tests on the host 3097
+   h3c T 1.0: 2.416 tokens a pass; passes drawn on the card 307, on the host by name 0; tests on the host 0
+   h3c T 0.7: 2.607 tokens a pass; passes drawn on the card 0, on the host by name 320; tests on the host 772
+   peak memory, plain: 8.76 GiB
+   peak memory, h0: 9.55 GiB
+   peak memory, h1: 9.52 GiB
+   peak memory, h3: 9.42 GiB
+   peak memory, h3c: 9.39 GiB
+== rule, head q on the card (h1/h0): OFF: reasoning x1.027 at T 1.0
+== rule, draws on the card (h3/h1): OFF: reasoning x1.008 at T 1.0, under x0.99 on ['chat', 'code', 'edit']

@@ -1,0 +1,479 @@
+{
+  "all_equal": null,
+  "alternation": null,
+  "attn_chunk": 128,
+  "bin": "inkrun",
+  "checkpoint": "/scratch/inkling/model.safetensors",
+  "config": "/scratch/inkling/config.json",
+  "device": "cuda",
+  "equal_prefix": null,
+  "first_mismatch": null,
+  "issue_seconds": [
+    0.027383022,
+    0.008429212,
+    0.008228838,
+    0.008243928,
+    0.008239359
+  ],
+  "kernel_launches_per_step": [
+    889,
+    889,
+    889,
+    889,
+    889
+  ],
+  "kernel_times": [],
+  "kv_positions_allocated": {
+    "after_prefill": 124928,
+    "end": 124928,
+    "kind": "key and value buffer positions, summed over the slots of the run's cache"
+  },
+  "kv_window": {
+    "bounded_slack": 1024
+  },
+  "lattice_launches_per_step": [
+    192,
+    192,
+    192,
+    192,
+    192
+  ],
+  "lattice_launches_prefill": 192,
+  "layers_dir": "/scratch/inkling/layers",
+  "logits_file": {
+    "bytes": 4801392,
+    "path": "/out/inkling-sampled2-l4x1-2026-12-13/first-logits.f32",
+    "rows": 6,
+    "vocab": 200058
+  },
+  "margins": [
+    21.57822036743164,
+    20.569976806640625,
+    5.296112060546875,
+    11.718303680419922,
+    2.674997329711914,
+    4.337982177734375
+  ],
+  "memory": {
+    "after_dense": {
+      "free": 21753954304,
+      "kind": "cuda driver, total minus free",
+      "total": 23712694272,
+      "used": 1958739968
+    },
+    "after_prefill": {
+      "free": 14978056192,
+      "kind": "cuda driver, total minus free",
+      "total": 23712694272,
+      "used": 8734638080
+    },
+    "after_resident": {
+      "free": 16183918592,
+      "kind": "cuda driver, total minus free",
+      "total": 23712694272,
+      "used": 7528775680
+    },
+    "before_load": {
+      "free": 23498784768,
+      "kind": "cuda driver, total minus free",
+      "total": 23712694272,
+      "used": 213909504
+    },
+    "end": {
+      "free": 14978056192,
+      "kind": "cuda driver, total minus free",
+      "total": 23712694272,
+      "used": 8734638080
+    }
+  },
+  "min_margin": 2.674997329711914,
+  "native_layers": [],
+  "new_tokens": 6,
+  "peak_probe": null,
+  "phases": null,
+  "prefill_chunk": 512,
+  "prefill_parts": null,
+  "prompt_key": "first",
+  "prompt_tokens": 61,
+  "provenance": {
+    "attention_matrix_bytes": {
+      "bf16": 0,
+      "f32": 0
+    },
+    "attention_q8_bytes_per_token": [
+      1011787776,
+      360972288
+    ],
+    "attn": "fused+scores",
+    "attn_bias": "device",
+    "attn_q8": {
+      "bf16_inexact_in_f16": 137169,
+      "device_bytes": 686380032,
+      "digest": "d4cb2bf2096e58abb9f2486a70a0cf835b88123fa882fd77cf344937a0dcef71",
+      "kernels": "on",
+      "matrices": 176,
+      "memory_after": {
+        "free": 21988835328,
+        "kind": "cuda driver, total minus free",
+        "total": 23712694272,
+        "used": 1723858944
+      },
+      "seconds": 25.848858895,
+      "weights": 646004736
+    },
+    "attn_window": "full",
+    "bf16_head_on_device": false,
+    "events": "on",
+    "glue": "fused",
+    "head": "int4",
+    "head_table": "/scratch/inkling/tables/unembed.q4g64.llvqraw",
+    "moe": "four",
+    "moe_act": "fused",
+    "moe_down": "default",
+    "moe_rows": "batch",
+    "p1": "base",
+    "prefill_rows": 8,
+    "routing_on_device": true,
+    "visit": "base"
+  },
+  "reference": null,
+  "resident_layers": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+  ],
+  "rollback_gate": null,
+  "seconds_dense_load": 4.598122386,
+  "seconds_prefill": 1.119363248,
+  "seconds_resident_load": 34.874304189,
+  "state": null,
+  "step_seconds": [
+    0.030246843,
+    0.022838332,
+    0.022837353,
+    0.023303371,
+    0.02364131
+  ],
+  "step_seconds_median": 0.023303371,
+  "tokens": [
+    200001,
+    200008,
+    371,
+    150409,
+    159306,
+    149878
+  ],
+  "tokens_file": "/scratch/inkling/first-tokens.json",
+  "tokens_per_second_median_step": 42.91224647283863,
+  "upload": [
+    {
+      "experts": 128,
+      "file_bytes": 259563062,
+      "layer": 0,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 4.295042036000002,
+      "seconds_transcode": 0.10868252099999999,
+      "seconds_upload": 0.47862650000000007,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563062,
+      "layer": 1,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.8090480509999998,
+      "seconds_transcode": 0.11112585299999998,
+      "seconds_upload": 0.47042471900000027,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563062,
+      "layer": 2,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.648190325,
+      "seconds_transcode": 0.10959618899999998,
+      "seconds_upload": 0.4704956750000002,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563062,
+      "layer": 3,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6510606400000001,
+      "seconds_transcode": 0.111938621,
+      "seconds_upload": 0.4751470770000002,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563062,
+      "layer": 4,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6451169579999999,
+      "seconds_transcode": 0.11124722699999999,
+      "seconds_upload": 0.4726499430000001,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563062,
+      "layer": 5,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6493433730000002,
+      "seconds_transcode": 0.11071179099999999,
+      "seconds_upload": 0.4733181499999999,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563062,
+      "layer": 6,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6530001759999998,
+      "seconds_transcode": 0.11029162499999996,
+      "seconds_upload": 0.4731445969999999,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563062,
+      "layer": 7,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6446658829999999,
+      "seconds_transcode": 0.10991238799999996,
+      "seconds_upload": 0.4732154040000002,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563062,
+      "layer": 8,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.647825469,
+      "seconds_transcode": 0.11101321199999997,
+      "seconds_upload": 0.478108581,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563062,
+      "layer": 9,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6452934320000003,
+      "seconds_transcode": 0.11088515,
+      "seconds_upload": 0.4747229730000001,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 10,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6480448579999997,
+      "seconds_transcode": 0.10988899399999996,
+      "seconds_upload": 0.47565010700000004,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 11,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6806026990000005,
+      "seconds_transcode": 0.11565851699999996,
+      "seconds_upload": 0.4781112449999998,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 12,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6477528839999998,
+      "seconds_transcode": 0.11019491999999995,
+      "seconds_upload": 0.4739111379999999,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 13,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6505590149999999,
+      "seconds_transcode": 0.11006477,
+      "seconds_upload": 0.47454188499999994,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 14,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.647835028,
+      "seconds_transcode": 0.11019386199999998,
+      "seconds_upload": 0.47365169400000035,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 15,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6454394259999998,
+      "seconds_transcode": 0.10978897099999999,
+      "seconds_upload": 0.47268230899999986,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 16,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.649008435,
+      "seconds_transcode": 0.11165787199999999,
+      "seconds_upload": 0.4752408919999999,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 17,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6703790420000002,
+      "seconds_transcode": 0.11343958099999994,
+      "seconds_upload": 0.4771942090000001,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 18,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.649697868,
+      "seconds_transcode": 0.11163605699999998,
+      "seconds_upload": 0.47674615199999987,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 19,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6487276330000002,
+      "seconds_transcode": 0.111239088,
+      "seconds_upload": 0.4780033530000002,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 20,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6492052309999997,
+      "seconds_transcode": 0.11119599500000003,
+      "seconds_upload": 0.47962201300000007,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 21,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6471668279999998,
+      "seconds_transcode": 0.10955850600000001,
+      "seconds_upload": 0.47475628900000005,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 22,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6538605769999998,
+      "seconds_transcode": 0.11088243499999999,
+      "seconds_upload": 0.47541458500000006,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    },
+    {
+      "experts": 128,
+      "file_bytes": 259563446,
+      "layer": 23,
+      "matrix_bytes": 257163264,
+      "rotation_bytes": 1103872,
+      "seconds_read": 0.6467953289999997,
+      "seconds_transcode": 0.10901698600000002,
+      "seconds_upload": 0.4779229530000002,
+      "uploaded_bytes": 258267136,
+      "weights": 1019215872
+    }
+  ]
+}
