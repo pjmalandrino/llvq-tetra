@@ -148,10 +148,10 @@ edit uncapped at temperature 0 and capped at 600 tokens at 1.0, *measured*:
 - L40S: median of 3 rounds, measured before two of the release's defaults (the experts lead and the quad attention)
   at temperature 0, and before three of them (the fused commit too) at 1.0. No L40S figure exists with them.
 - The two cards are not to be divided by one another. A seed reproduces a sampled answer on one machine.
-- Every load on CUDA, the plain loop included, reads the attention in int8 from release v0.1.6. It is not bit for
-  bit with 16 bits: against it 26 of 30 answers differ on an L40S, KL 0.000780, and it is served under a paired
-  perplexity tolerance of ±0.12 %. On LLVQ_XS and LLVQ_XXS it re-quantizes attention matrices the file already codes,
-  which has not been measured. `llvq serve --speculative off --attn-q8 off --experts-lead off --attn-quad off` gives
+- On CUDA LLVQ_S, the plain loop included, reads the attention in int8 from release v0.1.6. It is not bit for bit
+  with 16 bits: against it 26 of 30 answers differ on an L40S, KL 0.000780, and it is served under a paired
+  perplexity tolerance of ±0.12 %. LLVQ_XS and LLVQ_XXS code attention matrices and keep the attention in 16 bits
+  unless `--attn-q8 on` is named. `llvq serve --speculative off --attn-q8 off --experts-lead off --attn-quad off` gives
   back the path of release v0.1.5.
 - Not served on a Mac or on a CPU. Releases before v0.1.6 pin earlier revisions of this repository and never read
   the head.

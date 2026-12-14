@@ -38,7 +38,9 @@ All three sizes share one setting: layout `tetra48`, `LLVQ_EMBED=q4`, `LLVQ_ROT_
 - **Runtime release**: v0.1.5 is the Latest release. v0.1.6 is prepared on branch `release/v0.1.6-cloture`: the
   speculative loop of `main` (PR 67) for a pulled `inkling2:mini`, whose library entry pins Hub revision `a51a4a90`
   (index sha256 96d6faad, 8,781,115,286 bytes, the draft head `mtp.safetensors` and `mtp-config.json` added).
-  LLVQ_XS and LLVQ_XXS keep their pins and the plain loop. Its install test on an L4 is preregistered
+  LLVQ_XS and LLVQ_XXS keep their pins and the plain loop, and on CUDA their BF16 attention: a file that codes
+  attention matrices reads int8 only when `--attn-q8 on` is named, since its int8 form was never measured
+  (`options_for_file`). Its install test on an L4 is preregistered
   (`proofs/preregistration-inkling-install-card-v0.1.6-2026-12-14.md`, stamped) and not run.
 - **Without a GPU**: the runtime's CPU backend since 2026-11-07, `fused_cpu` on the expanded e4 configs, at f32. It
   reads the Tetra codes at every matvec: 8.6 tok/s in 1.86 GB on the 4B at 12 threads of an M3 Max, against 0.71

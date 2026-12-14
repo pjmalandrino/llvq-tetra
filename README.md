@@ -63,7 +63,7 @@ speculative sampling, with the plain sampler's distribution. The draft head is `
 [thinkingmachines/Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) (apache-2.0), 0.64 GB, in
 the index LLVQ_S pins since v0.1.6. LLVQ_XS and LLVQ_XXS do not list it and keep the plain loop. A copy of LLVQ_S
 pulled with an earlier release has no head either: `llvq rm inkling2:mini && llvq pull inkling2:mini` fetches the new
-index, 8.78 GB again. Every CUDA load, the plain loop included, reads the attention in int8 (not bit for bit with
+index, 8.78 GB again. On CUDA LLVQ_S, the plain loop included, reads the attention in int8 (not bit for bit with
 BF16, see the notes below the table); `--speculative off --attn-q8 off --experts-lead off --attn-quad off` gives back
 the path of v0.1.5, whose figures are the table after this one.
 
@@ -91,8 +91,9 @@ TypeScript edit uncapped at temperature 0 on CUDA and capped at 600 tokens on th
 - A seed reproduces a sampled answer on one host. The three machines are not to be divided by one another.
 - The int8 attention that CUDA reads by default is not bit for bit with BF16: on an L40S 26 of 30 answers differ, KL
   0.000780, top-1 297 of 300; it is served under the ±0.12 % paired-perplexity tolerance of
-  [`docs/ETAT.md`](docs/ETAT.md) §4 ([inkling-serve-q8](docs/mesures/inkling-serve-q8-2026-12-13.txt)). On LLVQ_XS
-  and LLVQ_XXS it re-quantizes attention matrices the file already codes, which has not been measured.
+  [`docs/ETAT.md`](docs/ETAT.md) §4 ([inkling-serve-q8](docs/mesures/inkling-serve-q8-2026-12-13.txt)). It is read
+  on LLVQ_S only: LLVQ_XS and LLVQ_XXS code attention matrices and keep the BF16 attention unless `--attn-q8 on` is
+  named.
 
 ### The plain loop of release v0.1.5, BF16 attention
 

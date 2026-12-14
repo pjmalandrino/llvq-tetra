@@ -17,7 +17,8 @@ THE OBJECT
   the index of 2026-12-06 with `mtp.safetensors` (635,801,416 bytes, sha256 7c3b6513...) and `mtp-config.json`
   (762 bytes, sha256 160c9bd5...) added. LLVQ_XS and LLVQ_XXS keep their pins of v0.1.5.
   Against v0.1.5 the runtime serves on CUDA, by default: the speculative loop (greedy and sampled) where the local
-  file names the drafter, the int8 attention (class B), the fused commit, the experts lead and the quad attention.
+  file names the drafter, the int8 attention (class B) where the file's attention is BF16 (LLVQ_S; LLVQ_XS and LLVQ_XXS
+  keep BF16), the fused commit, the experts lead and the quad attention.
 
 L4, LLVQ_S (job <id>), `REL=v0.1.6 RETRY=v016 SPEC_CHECK=1`
   Prereg: proofs/preregistration-inkling-install-card-v0.1.6-2026-12-14.md (stamped, commit d75ade4a).

@@ -1091,6 +1091,25 @@ fn prefix_key(
     }
 }
 
+/// The options a load of `local` runs under. The int8 attention was measured on a file whose attention is the
+/// checkpoint's BF16 (LLVQ_S); a file that codes attention matrices (`"attention"`, LLVQ_XS and LLVQ_XXS) decodes
+/// them to BF16 at load, and their int8 form has never been read. Not named, `--attn-q8` is therefore off for such a
+/// file, and the quad attention, which reads the int8 form, with it; named `on`, it is honoured. The line says so.
+pub fn options_for_file(ink: &InkOptions, local: &LocalModel) -> (InkOptions, Option<String>) {
+    if local.attention.is_none() || ink.attn_q8.is_some() {
+        return (*ink, None);
+    }
+    let o = InkOptions { attn_q8: Some(false), ..*ink };
+    (
+        o,
+        Some(
+            "attention: BF16 by default for a file that codes its attention: the int8 attention was measured on BF16 \
+             attention only (--attn-q8 on reads it in int8)"
+                .into(),
+        ),
+    )
+}
+
 /// Measurement only (`src/bin/inkverify.rs`): the model a local file names,
 /// loaded as [`load_local`] loads it (the served door, the device, the stack
 /// and its long-prompt settings), with its template and the load's lines.
@@ -1109,7 +1128,7 @@ pub fn load_for_measurement(path: &Path) -> anyhow::Result<(llvq_llm::inkling::I
     let chat = InkChat::new(tok)?;
     let backend = Backend::of_build();
     let fused = !dev.is_cpu() && local.fused().map_err(anyhow::Error::msg)?;
-    let ink = measurement_options(backend)?;
+    let (ink, _) = options_for_file(&measurement_options(backend)?, &local);
     let resolved = ink.resolve(Door::Serve, backend.build(), fused).map_err(anyhow::Error::msg)?;
     let (model, mut lines) = load_model(&local, &dev, ServeForm::of(&ink, backend, fused)?)?;
     lines.insert(0, resolved.line());
@@ -1131,6 +1150,8 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store, ink: &InkOptions
     llvq_llm::served::check_door(&format!("the served model {name}"), |v| std::env::var(v).ok())
         .map_err(anyhow::Error::msg)?;
     let local = LocalModel::read(path)?;
+    let (ink, coded_line) = options_for_file(ink, &local);
+    let ink = &ink;
     let backend = Backend::of_build();
     eprintln!("llvq: loading {name} (inkling2, {}) on {}", path.display(), backend.label());
     let dev = match backend {
@@ -1165,6 +1186,9 @@ pub fn load_local(name: &ModelName, path: &Path, store: &Store, ink: &InkOptions
     let form = ServeForm::of(ink, backend, fused)?;
     // The resolved form, from the one value: what this load runs where its drafter loads.
     first.push(ink.resolve(Door::Serve, backend.build(), fused).map_err(anyhow::Error::msg)?.line());
+    if backend == Backend::Cuda && fused {
+        first.extend(coded_line);
+    }
     let narrow = window_scores_for(form.window, backend, fused)?;
     let prefix = prefix_cache(store, path, &local, backend, fused, long_prompt(backend, fused), form)?;
     let asked = ink.speculative;
@@ -2479,6 +2503,37 @@ mod tests {
         assert_eq!(attn_q8_for(None, Backend::Cuda, false), Ok(false));
         assert_eq!(attn_q8_for(None, Backend::Metal, true), Ok(false));
         assert_eq!(attn_q8_for(None, Backend::Cpu, false), Ok(false));
+    }
+
+    /// A file that codes its attention (LLVQ_XS, LLVQ_XXS) is served on CUDA with the BF16 attention unless
+    /// `--attn-q8 on` is named, and the quad attention follows it off; the experts lead, bit for bit, stays on. A file
+    /// whose attention is the checkpoint's (LLVQ_S) keeps the int8 default it was measured with.
+    #[test]
+    fn a_file_that_codes_its_attention_reads_it_in_bf16_unless_int8_is_named() {
+        let file = |attention: &str| -> LocalModel {
+            serde_json::from_str(&format!(
+                r#"{{"name": "inkling2:mini-xs", "family": "inkling2", "config": "c.json", "checkpoint": "m.safetensors",
+                    "layers": "layers", "tokenizer": "t.json", "tables": "tables"{attention}}}"#
+            ))
+            .unwrap()
+        };
+        let (coded, plain) = (file(r#", "attention": "LLVQ_XS/attention""#), file(""));
+        let at = |o: &InkOptions| o.resolve(Door::Serve, Backend::Cuda.build(), true).unwrap();
+        let (o, line) = options_for_file(&InkOptions::default(), &coded);
+        let r = at(&o);
+        assert_eq!((r.attn_q8, r.attn_quad, r.experts_lead), (false, false, true));
+        assert!(r.line().contains("attention BF16"), "{}", r.line());
+        assert!(line.is_some_and(|l| l.contains("--attn-q8 on")));
+        // Named on, honoured, and the quad attention with it.
+        let asked = InkOptions { attn_q8: Some(true), ..InkOptions::default() };
+        let (o, line) = options_for_file(&asked, &coded);
+        assert_eq!((at(&o).attn_q8, at(&o).attn_quad, line), (true, true, None));
+        // The BF16-attention file keeps the measured default.
+        let (o, line) = options_for_file(&InkOptions::default(), &plain);
+        assert_eq!((at(&o).attn_q8, at(&o).attn_quad, at(&o).experts_lead, line), (true, true, true, None));
+        // Off CUDA nothing changes: BF16 either way.
+        let (o, _) = options_for_file(&InkOptions::default(), &coded);
+        assert!(!o.resolve(Door::Serve, Backend::Metal.build(), true).unwrap().attn_q8);
     }
 
     /// Greedy answers on CUDA under the fused stack decode speculatively by default when the local file names the

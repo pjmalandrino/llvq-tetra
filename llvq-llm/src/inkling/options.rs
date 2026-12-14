@@ -186,7 +186,7 @@ pub const SERVE_OPTIONS: [(&str, &str, &str); 20] = [
     ("--spec-rows", "`wide`, `shared`", "`wide` (`SpecRows::SERVED`)"),
     ("--device-pick", "`on`, `off`", "`on` (`DEVICE_PICK_SERVED`)"),
     ("--spec-rule", "`tuned`, `steady`", "`tuned` (`SpecRule::SERVED`)"),
-    ("--attn-q8", "`on`, `off`", "`on` on CUDA under the fused stack, `off` (BF16) on every other load"),
+    ("--attn-q8", "`on`, `off`", "`on` on CUDA under the fused stack for a file whose attention is BF16 (LLVQ_S), `off` (BF16) for a file that codes its attention (LLVQ_XS, LLVQ_XXS) and on every other load"),
     ("--p1", "`none`, `five`", "`none`"),
     ("--attn-window", "`full`, `narrow`", "`full`; hidden, `narrow` on Metal under the fused stack only"),
     ("--fused-commit", "`on`, `off`", "`on` (`PassLevers::SERVED`)"),

@@ -53,9 +53,9 @@ The TypeScript edit runs uncapped at temperature 0 and capped at 600 tokens at t
 
 ## What else changes on an NVIDIA card
 
-Every Inkling 2 Mini load on CUDA, LLVQ_XS, LLVQ_XXS and `--speculative off` included, now reads the attention
-weights in int8 (groups of 64) instead of BF16, decodes each routed expert once for all the tokens that use it, and
-reads the int8 attention four weight rows at a time.
+On CUDA, LLVQ_S, with or without `--speculative off`, now reads the attention weights in int8 (groups of 64) instead
+of BF16, and reads them four weight rows at a time. Every Inkling 2 Mini load on CUDA decodes each routed expert once
+for all the tokens that use it.
 
 - **The int8 attention is not bit for bit with BF16.** Against BF16 on an L40S, 26 of 30 answers differ, the KL is
   0.000780 and the top-1 token agrees 297 times of 300; on a Mac its WikiText-2 perplexity reads +0.0121 %. It is
@@ -63,8 +63,9 @@ reads the int8 attention four weight rows at a time.
   within ±0.12 %
   ([inkling-serve-q8](https://github.com/pjmalandrino/llvq-tetra/blob/main/docs/mesures/inkling-serve-q8-2026-12-13.txt)).
   So answers on CUDA are not bit for bit those of v0.1.5. It also holds 0.6 GB less on the card.
-- On LLVQ_XS and LLVQ_XXS the int8 attention re-quantizes matrices that the file already codes. That combination
-  has not been measured.
+- LLVQ_XS and LLVQ_XXS keep the BF16 attention of v0.1.5: they code attention matrices, and the int8 attention was
+  measured on LLVQ_S only. `--attn-q8 on` reads theirs in int8, a combination nobody has measured. Their one new
+  default is the experts lead, which keeps every bit; no card job has compared their answers with v0.1.5's.
 - The experts lead and the quad attention give the same bits as the kernels before them.
 
 To get v0.1.5's path back on CUDA:

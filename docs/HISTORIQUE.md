@@ -2055,3 +2055,7 @@ O13, the number the long-context speed phase took on main the next day.
   (`preregistration-inkling-install-card-v0.1.6-2026-12-14.md`). Notes, README, site and the Hub card's text say
   what v0.1.6 serves. Journal to fill after the tests:
   [llvq-release-0.1.6](mesures/llvq-release-0.1.6-2026-12-14.txt).
+- Before the push, one default narrowed: on CUDA the int8 attention acted on every load, and on LLVQ_XS and
+  LLVQ_XXS it re-quantized attention matrices the file codes and decodes to BF16 at load, a combination never
+  measured. A file that codes its attention now reads BF16 unless `--attn-q8 on` is named, and the quad attention
+  follows it off; LLVQ_S keeps the int8 default it was measured with.
