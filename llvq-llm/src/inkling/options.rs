@@ -197,7 +197,7 @@ pub const SERVE_OPTIONS: [(&str, &str, &str); 20] = [
     ("--sampled-draw", "`host`, `card`, `check`", "`host`; `card` decides each pass and draws its token on the card at top_p 1, no row read back (the same distribution, another answer a seed)"),
     ("--sampled-costs", "`card`, `v2,...,v8,draft`", "`card`: the target's table (L40S, 2026-12-13); the sampled auto rule's prices in plain steps, never measured, so a seed gives the same tokens"),
     ("--rows-max", "`8`, `16`", "`8` (`PassLevers::SERVED`)"),
-    ("--glue-sums", "`chain`, `tree`", "`chain` (`GLUE_SUMS_SERVED`); `tree` on CUDA under the fused stack only, class B"),
+    ("--glue-sums", "`chain`", "`chain` (`GLUE_SUMS_SERVED`); `tree` is `inkrun`'s measurement mode (class B, D26), refused here"),
     ("--attn-quad", "`on`, `off`", "`on` (`ATTN_QUAD_SERVED`) where the int8 attention is read; off beside `--rows-max 16` or `--fold-packs on`"),
     ("--experts-lead", "`on`, `off`", "`on` (`EXPERTS_LEAD_SERVED`), off beside `--rows-max 16` or `--spec-rows shared`"),
 ];
@@ -381,9 +381,15 @@ pub fn parse_rows_max(v: &str) -> Result<RowsMax, String> {
 /// served kernels of `kernels/ink_glue.cu`) or `tree` (`kernels/ink_glue_tree.cu`, fixed trees over blocks of 256
 /// threads, `docs/plan-noyau-liaison-2026-12-13.md`). CLASS B: the tree order gives other logits, so other tokens
 /// in places; a rows pass under either order gives that order's plain step bit for bit. Any other value refused.
+/// `tree` is `inkrun`'s measurement mode: dropped on the L4 (D26), `llvq serve` refuses it ([`TREE_NOT_SERVED`]).
 pub fn parse_glue_sums(v: &str) -> Result<GlueSums, String> {
     GlueSums::parse(v).ok_or_else(|| format!("--glue-sums {v:?}: chain or tree"))
 }
+
+/// Why `llvq serve` refuses `--glue-sums tree`: the order is class B and was dropped on the L4 (D26); it stays a
+/// measurement mode of `inkrun`.
+pub const TREE_NOT_SERVED: &str =
+    "--glue-sums tree: the tree order is a measurement mode of inkrun (class B, dropped on the L4, D26); llvq serve runs chain";
 
 /// What `--attn-quad` sets: the int8 attention of Inkling 2 on CUDA read four weight rows a warp (`on`,
 /// `kernels/ink_attn_quad.cu`, the one-row step and the rows of a pass) or by today's kernels (`off`). The same values,
@@ -560,9 +566,8 @@ impl InkOptions {
         not_off(rows_max.is_some(), "--rows-max with --speculative off: the plain loop runs no rows pass")?;
         rows16_with(rows_max, spec_rows)?;
         let glue_sums = parse(&a.glue_sums, parse_glue_sums)?;
-        on_cuda(glue_sums == Some(GlueSums::Tree), "--glue-sums tree: the tree glue's kernels are CUDA's")?;
-        if glue_sums == Some(GlueSums::Tree) && p1 != 0 {
-            return Err(format!("--glue-sums tree with --p1 {}: the tree glue replaces the kernels two of them switch", p1_label(p1)));
+        if glue_sums == Some(GlueSums::Tree) {
+            return Err(TREE_NOT_SERVED.into());
         }
         let attn_quad = parse(&a.attn_quad, parse_attn_quad)?;
         on_cuda(attn_quad == Some(true), "--attn-quad on: the four-rows-a-warp kernels are CUDA's")?;
@@ -782,16 +787,11 @@ impl InkOptions {
         ))
     }
 
-    /// The order of the glue's sums a load on `build` and its stack runs: `tree` on CUDA under the fused stack only,
-    /// refused by name elsewhere; not asked, the default of [`defaults`].
+    /// The order of the glue's sums the server runs: `chain` on every load; `tree` refused by name
+    /// ([`TREE_NOT_SERVED`]).
     pub fn glue_sums_for(&self, build: Build, fused: bool) -> Result<GlueSums, String> {
         match self.glue_sums {
-            Some(GlueSums::Tree) if build == Build::Cuda && fused => Ok(GlueSums::Tree),
-            Some(GlueSums::Tree) => Err(format!(
-                "--glue-sums tree: the tree glue's kernels are CUDA's, under the fused stack, and this load is {}, stack {}",
-                build.label(),
-                stack_name(build, fused)
-            )),
+            Some(GlueSums::Tree) => Err(TREE_NOT_SERVED.into()),
             Some(g) => Ok(g),
             None => Ok(defaults(Door::Serve, build, fused).glue_sums),
         }
@@ -1268,23 +1268,23 @@ mod tests {
     }
 
 
-    /// `--glue-sums tree` runs on CUDA under the fused stack only, and not beside `--p1`; `chain` is taken anywhere.
+    /// `--glue-sums tree` is the bench's measurement mode: `llvq serve` refuses it by name on every build, at the
+    /// parse and at the resolution; `chain` is taken anywhere; `inkrun` runs it.
     #[test]
-    fn the_tree_glue_is_refused_off_cuda_and_beside_phase1() {
-        let asked = |g: &str, p1: Option<&str>| Asked { glue_sums: Some(g.into()), p1: p1.map(Into::into), ..Asked::default() };
-        assert_eq!(InkOptions::of(&asked("tree", None), Build::Cuda).unwrap().glue_sums, Some(GlueSums::Tree));
-        for b in [Build::Metal, Build::Cpu] {
-            assert!(InkOptions::of(&asked("tree", None), b).unwrap_err().contains("--glue-sums tree"));
-            assert_eq!(InkOptions::of(&asked("chain", None), b).unwrap().glue_sums, Some(GlueSums::Chain));
+    fn the_tree_glue_is_refused_by_the_server_and_run_by_the_bench() {
+        let asked = |g: &str| Asked { glue_sums: Some(g.into()), ..Asked::default() };
+        for b in [Build::Cuda, Build::Metal, Build::Cpu] {
+            assert_eq!(InkOptions::of(&asked("tree"), b).unwrap_err(), TREE_NOT_SERVED);
+            assert_eq!(InkOptions::of(&asked("chain"), b).unwrap().glue_sums, Some(GlueSums::Chain));
         }
-        assert!(InkOptions::of(&asked("tree", Some("five")), Build::Cuda).unwrap_err().contains("--p1 five"));
-        assert!(InkOptions::of(&asked("wide", None), Build::Cuda).unwrap_err().contains("chain or tree"));
+        assert!(InkOptions::of(&asked("wide"), Build::Cuda).unwrap_err().contains("chain or tree"));
         let tree = InkOptions { glue_sums: Some(GlueSums::Tree), ..InkOptions::default() };
-        assert!(tree.glue_sums_for(Build::Cuda, false).unwrap_err().contains("stack"));
-        assert_eq!(tree.glue_sums_for(Build::Cuda, true), Ok(GlueSums::Tree));
+        assert_eq!(tree.resolve(Door::Serve, Build::Cuda, true).unwrap_err(), TREE_NOT_SERVED);
         assert_eq!(InkOptions::default().glue_sums_for(Build::Metal, true), Ok(GlueSums::Chain));
-        let bench = InkOptions::of_bench(&Asked { glue_sums: Some("tree".into()), ..Asked::default() }).unwrap();
-        assert_eq!(bench.resolve(Door::Bench, Build::Cuda, true).unwrap().glue_sums, GlueSums::Tree);
+        let bench = InkOptions::of_bench(&asked("tree")).unwrap();
+        let r = bench.resolve(Door::Bench, Build::Cuda, true).unwrap();
+        assert_eq!(r.glue_sums, GlueSums::Tree);
+        assert!(r.bench_line().contains("glue sums tree"), "{}", r.bench_line());
     }
 
     fn asked(pairs: &[(&str, &str)]) -> Asked {
@@ -1353,8 +1353,6 @@ mod tests {
             r.line(),
             "options: attention window full, attention int8 g64, phase 1 none, speculative on (sampled answers on), rows kernels wide, greedy picks on the card, auto rule tuned, commit fused, packs kept, rows max 8, sampled phases off, sampled head q host, sampled rows p host, sampled draws host, sampled costs the target's, glue sums chain, experts lead, attention kernels four rows a warp"
         );
-        let tree = InkOptions { glue_sums: Some(GlueSums::Tree), ..InkOptions::default() };
-        assert!(tree.resolve(Door::Serve, Build::Cuda, true).unwrap().line().ends_with(", glue sums tree, experts lead, attention kernels four rows a warp"));
         let m = InkOptions::default().resolve(Door::Serve, Build::Metal, true).unwrap();
         assert!(m.line().contains("attention BF16") && m.line().contains("speculative off"), "{}", m.line());
         let q = InkOptions { attn_quad: Some(false), ..InkOptions::default() }.resolve(Door::Serve, Build::Cuda, true).unwrap();

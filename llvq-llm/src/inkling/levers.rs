@@ -134,18 +134,21 @@ pub struct Levers {
     /// the router, the message gates, the block residual attention and its norms of one-row visits and of rows
     /// passes alike. CLASS B: another order of float additions, so other logits than the served chain order; a rows
     /// pass under it still gives the plain step of the same setting, bit for bit (`llvq-cuda/tests/
-    /// ink_liaison_matches_twin.rs`). Off by default (`GLUE_SUMS_SERVED`); serving it is the operator's decision.
+    /// ink_liaison_matches_twin.rs`). Dropped on the L4 (D26): `inkrun`'s measurement mode, which `llvq serve`
+    /// refuses (`options::TREE_NOT_SERVED`).
     pub glue_tree: bool,
     /// With the int8 attention read, its kernels four weight rows a warp (`kernels/ink_attn_quad.cu`,
     /// `docs/plan-noyau-attention-2026-12-13.md`): the one-row step and, under `wide`, the rows of a pass. The same
-    /// bits as today's int8 kernels (`llvq-cuda/tests/ink_attn_quad_matches_q8.rs`). Off by default; under it the
-    /// packs of the wide rows stay whatever `pass.fold_packs` says.
+    /// bits as today's int8 kernels (`llvq-cuda/tests/ink_attn_quad_matches_q8.rs`). Off in [`Levers::SERVED`];
+    /// `llvq serve` turns it on where the int8 attention is read (`options::ATTN_QUAD_SERVED`). Under it the packs of
+    /// the wide rows stay whatever `pass.fold_packs` says.
     pub attn_quad: bool,
     /// The routed experts with each expert decoded once for the slots naming it
     /// (`docs/plan-noyau-experts-2026-12-14.md`): the one-row step's gate/up and down on the wide kernels
     /// (`moe_slots_wide`, `moe_union_combine`), and, under `wide` without `shared` or `union`, a rows pass of two
     /// to eight rows on the lead kernels (`kernels/moe_lead.cu`). The same bits as today's kernels
-    /// (`llvq-cuda/tests/ink_rows_matches_served.rs`, command `L`). Off by default.
+    /// (`llvq-cuda/tests/ink_rows_matches_served.rs`, command `L`). Off in [`Levers::SERVED`]; `llvq serve` turns it
+    /// on where it can (`options::EXPERTS_LEAD_SERVED`).
     pub experts_lead: bool,
 }
 
@@ -222,9 +225,10 @@ impl Levers {
         }
     }
 
-    /// Every lever off: the model's path outside the served options. `llvq serve` turns some on where it can (the
-    /// int8 attention, `ATTN_Q8_SERVED_ON_CUDA` in `llvq-runtime`; the speculative loop's form, [`ServedSpec::SERVED`],
-    /// with the device pick), so this is not the served form of every load.
+    /// Every lever off: the model's path outside the served options. `llvq serve` turns some on where it can
+    /// (`inkling::options::defaults`: the int8 attention, its quad kernels, the experts lead; the speculative loop's
+    /// form, [`ServedSpec::SERVED`], with the device pick and the fused commit), so this is not the served form of
+    /// every load.
     pub const SERVED: Levers =
         Levers {
             rows: RowsLevers { wide: false, shared: false, union: false, once: false },

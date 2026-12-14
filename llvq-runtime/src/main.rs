@@ -177,9 +177,9 @@ enum Cmd {
         /// tokens. Default 8.
         #[arg(long = "rows-max", value_name = "8|16")]
         rows_max: Option<String>,
-        /// Inkling 2 on CUDA: the glue's float sums in the served chain
-        /// order (chain) or as fixed trees over blocks of 256 threads (tree).
-        /// Class B: other logits. Default chain.
+        /// Inkling 2: the glue's float sums in the served chain order
+        /// (chain). The tree order is inkrun's measurement mode (class B,
+        /// dropped on the L4), refused here. Default chain.
         #[arg(long = "glue-sums", value_name = "chain|tree")]
         glue_sums: Option<String>,
         /// Inkling 2 on CUDA, int8 attention: its kernels four weight rows
@@ -1050,7 +1050,6 @@ mod ink_options_tests {
             ("fused-commit", "on"),
             ("fold-packs", "on"),
             ("rows-max", "16"),
-            ("glue-sums", "tree"),
             ("attn-quad", "on"),
             ("experts-lead", "on"),
         ] {
@@ -1059,6 +1058,10 @@ mod ink_options_tests {
                 assert!(e.starts_with(&format!("--{k}")) && e.contains("this build is"), "{k} {v} on {}: {e}", b.label());
             }
             assert!(ink_settings(&opts(&[(k, v)]), Backend::Cuda).is_ok(), "{k} {v} on CUDA");
+        }
+        // The tree order of the glue is the bench's measurement mode, refused on every build.
+        for b in [Backend::Cuda, Backend::Metal, Backend::Cpu] {
+            assert_eq!(refused(&[("glue-sums", "tree")], b), llvq_llm::inkling::options::TREE_NOT_SERVED);
         }
         // Off is accepted on every build: it asks for what every build does.
         for (k, v) in [("speculative", "off"), ("speculative-sampling", "off"), ("attn-q8", "off"), ("p1", "none"), ("glue-sums", "chain")] {

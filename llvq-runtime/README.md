@@ -271,7 +271,7 @@ with `options:`. A test compares this table with that file.
 | `--sampled-draw` | `host`, `card`, `check` | `host`; `card` decides each pass and draws its token on the card at top_p 1, no row read back (the same distribution, another answer a seed) |
 | `--sampled-costs` | `card`, `v2,...,v8,draft` | `card`: the target's table (L40S, 2026-12-13); the sampled auto rule's prices in plain steps, never measured, so a seed gives the same tokens |
 | `--rows-max` | `8`, `16` | `8` (`PassLevers::SERVED`) |
-| `--glue-sums` | `chain`, `tree` | `chain` (`GLUE_SUMS_SERVED`); `tree` on CUDA under the fused stack only, class B |
+| `--glue-sums` | `chain` | `chain` (`GLUE_SUMS_SERVED`); `tree` is `inkrun`'s measurement mode (class B, D26), refused here |
 | `--attn-quad` | `on`, `off` | `on` (`ATTN_QUAD_SERVED`) where the int8 attention is read; off beside `--rows-max 16` or `--fold-packs on` |
 | `--experts-lead` | `on`, `off` | `on` (`EXPERTS_LEAD_SERVED`), off beside `--rows-max 16` or `--spec-rows shared` |
 
@@ -341,11 +341,10 @@ stack), never ignored.
 - `llvq serve --p1 none|five`: the five phase 1 levers of the decode step (`gate1`, `msghoist`, `top8`, `bf16w`,
   `rotreg`), the set `inkrun --p1 five` measured. Each is meant to keep every bit, and `five` wrote the logits of
   `none` byte for byte on the card. Default: `none`.
-- `llvq serve --glue-sums chain|tree`: the order of the float sums of the fused glue. `chain` (the default) runs the
-  served kernels; `tree` runs `kernels/ink_glue_tree.cu`, fixed trees over blocks of 256 threads
-  (`docs/plan-noyau-liaison-2026-12-13.md`). The tree order is class B: other logits than `chain`, not yet timed nor
-  read for quality on a card. A speculative server under `tree` keeps the tokens of the plain server under `tree`.
-  Refused beside `--p1 five`, whose `gate1` and `bf16w` kernels it replaces.
+- `llvq serve --glue-sums chain`: the order of the float sums of the fused glue, `chain`, the served kernels. The
+  tree order (`kernels/ink_glue_tree.cu`, class B) was dropped on the L4 (D26,
+  `docs/mesures/inkling-liaison-2026-12-13.txt`); it is `inkrun --glue-sums tree`'s measurement mode, and the server
+  refuses it by name since 2026-12-14.
 - `llvq serve --attn-quad on|off`: the int8 attention read four weight rows a warp, for the one-row step and every
   rows pass (`llvq-llm/kernels/ink_attn_quad.cu`). The same bits as today's int8 kernels, proved on the host
   (`llvq-cuda/tests/ink_attn_quad_matches_q8.rs`) and on the L4 (`docs/mesures/inkling-attn-mma-2026-12-13.txt`).
