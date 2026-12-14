@@ -54,6 +54,38 @@ three sizes take the same card memory once loaded and decode at the same speed: 
 LLVQ_XXL (9 to 17 GB), are coming soon. `inkling2:mini-xs` and `inkling2:mini-xxs` need release v0.1.4 or later of
 the runtime.
 
+### What `llvq serve` serves by default
+
+On CUDA, built from source at this commit, `llvq serve` decodes a greedy answer (temperature 0) through a
+speculative loop: drafts from the model's own head and from copies of the context, verified in one pass of up to 8
+rows, every answer equal to the plain loop's. An answer at a temperature above 0 goes through speculative sampling,
+with the plain sampler's distribution. Release v0.1.5 does not carry the loop; the table after this one is what it
+serves. Decode speed in tok/s on reasoning / code / chat / an edit, batch 1, two held-out prompts a kind, 200 new
+tokens, the TypeScript edit uncapped at temperature 0 on CUDA and capped at 600 tokens on the Mac and at 1.0,
+*measured*:
+
+| | greedy, T 0 | plain loop, same job | sampled, T 1.0 | plain sampler, same job | peak memory |
+|---|---|---|---|---|---|
+| NVIDIA L4, 24 GB | 64.31 / 56.46 / 45.85 / 85.03 | 40.19 / 40.47 / 40.47 / 36.05 | 51.67 / 48.23 / 43.71 / 60.22 | 38.94 / 39.08 / 39.07 / 36.45 | 9.61 GiB |
+| NVIDIA L40S | 150.04 / 106.38 / 99.87 / 200.08 | 77.55 / 77.97 / 77.94 / not run | 100.34 / 91.79 / 82.34 / 106.02 | 75.88 / 76.17 / 75.94 / 71.84 | 9.92 GiB |
+| Apple M3 Max, Metal | 33.80 / 34.79 / 35.20 / 28.92 | the server is the plain loop | 33.78 / 33.05 / 33.54 / 31.51 | the same | 14.20 GB |
+
+- L4: the served default exactly (job 6b1f72b3, arm a2: the fused commit, the experts lead, the quad attention),
+  midpoint of 2 rounds; greedy x1.600 / x1.395 / x1.133 / x2.359 over the plain server of the same job, ratios
+  formed round by round ([inkling-l4-arrival](docs/mesures/inkling-l4-arrival-2026-12-14.txt)). The L4 is the
+  rentable card closest to a 16 GB consumer card.
+- L40S, temperature 0: job 6b1ef82b, the fused commit on, median of 3 rounds, before the experts lead and the quad
+  attention became default; no L40S figure exists with them
+  ([inkling-pass](docs/mesures/inkling-pass-2026-12-13.txt)).
+- L40S, temperature 1.0: job 6b1f0229, arm h0, the head drafter and the fixed price table that are served, median of
+  3 rounds, before the fused commit, the experts lead and the quad attention became default; peak 9.89 GiB
+  ([inkling-headq](docs/mesures/inkling-headq-2026-12-13.txt)).
+- Mac: `llvq serve --local` on a 64 GB M3 Max, median of 3 rounds, the process's peak footprint; the speculative loop
+  is not served on Metal ([inkling-mac-serve](docs/mesures/inkling-mac-serve-2026-12-13.txt)).
+- A seed reproduces a sampled answer on one host. The three machines are not to be divided by one another.
+
+### The plain loop, release v0.1.5
+
 | | NVIDIA L40S | NVIDIA L4 | Apple M3 Max, Metal |
 |---|---|---|---|
 | decode after a 32-token prompt | 72.2 tok/s | 36.9 tok/s | 30.1 tok/s |

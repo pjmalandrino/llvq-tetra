@@ -2023,3 +2023,16 @@ O13, the number the long-context speed phase took on main the next day.
   Journal: [inkling-rows16-r2](mesures/inkling-rows16-r2-2026-12-14.txt).
 - Not served: the job ran the commit per ring without the experts lead and the quad attention, whose kernels hold 8
   rows, and both are served since 2026-12-14. `--rows-max` stays 8; 16-row lead and quad kernels are owed.
+
+## 2026-12-14. The night's levers in the runtime: the quad attention served, the tree glue refused by the server, CI green again; $0
+
+- `--attn-quad on` is served by default on CUDA (ETAT §5, decided): its own job missed its x1.03 bar at x1.022, and
+  it is served because it is bit-identical and the arrival job's served whole ran it. With the fused commit and the
+  experts lead, the L4's default server is the arrival job's a2: 64.31 / 56.46 / 45.85 / 85.03 tok/s.
+- `llvq serve` refuses `--glue-sums tree` by name: the order was dropped on the L4 (D26) and is class B; it stays
+  `inkrun`'s measurement mode.
+- The CI had been red since 56452a7a on one test, `sampled_seeded_outputs_are_as_recorded`: macOS's `expf` differs
+  by one rounding from glibc's and the Windows UCRT's on some arguments, which moved `ln p` and not the tokens. The
+  test pins the tokens for every host and `ln p` per host family; a seed reproduces a sampled answer on one host.
+- The README gains the served default's figures on the L4, the L40S and the Mac, each from its journal.
+
