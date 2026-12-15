@@ -1,0 +1,280 @@
+{
+ "controls": {
+  "pilot_episodes": 20,
+  "4_pairing": {
+   "pass": true,
+   "runs_with_other_triples": [],
+   "floor_same_start_goal": true,
+   "pilot_actions_bit_identical": true,
+   "episodes": 500
+  },
+  "1_f32_reproduces": {
+   "pass": false,
+   "success": 85.8,
+   "range": [
+    86,
+    100
+   ]
+  }
+ },
+ "runs": {
+  "f32-p0": {
+   "n": 500,
+   "successes": 429,
+   "success": 85.8,
+   "wilson95": [
+    82.46703326752247,
+    88.5870639554304
+   ]
+  },
+  "f32-p1": {
+   "n": 500,
+   "successes": 434,
+   "success": 86.8,
+   "wilson95": [
+    83.55052092686175,
+    89.488327615168
+   ]
+  },
+  "tetra-s0": {
+   "n": 500,
+   "successes": 417,
+   "success": 83.4,
+   "wilson95": [
+    79.88646838026932,
+    86.40422567689899
+   ]
+  },
+  "tetra-s1": {
+   "n": 500,
+   "successes": 421,
+   "success": 84.2,
+   "wilson95": [
+    80.74376489887337,
+    87.13473021355645
+   ]
+  },
+  "tetra-s2": {
+   "n": 500,
+   "successes": 425,
+   "success": 85.0,
+   "wilson95": [
+    81.60389193683017,
+    87.86240423086119
+   ]
+  },
+  "leech1c12-s0": {
+   "n": 500,
+   "successes": 419,
+   "success": 83.8,
+   "wilson95": [
+    80.314773423783,
+    86.76982116101608
+   ]
+  },
+  "leech1c12-s1": {
+   "n": 500,
+   "successes": 430,
+   "success": 86.0,
+   "wilson95": [
+    82.6833135055546,
+    88.76773398121365
+   ]
+  },
+  "leech1c12-s2": {
+   "n": 500,
+   "successes": 410,
+   "success": 82.0,
+   "wilson95": [
+    78.39253300173655,
+    85.1195092087241
+   ]
+  },
+  "gptq2g64-s0": {
+   "n": 500,
+   "successes": 408,
+   "success": 81.6,
+   "wilson95": [
+    77.96708962064596,
+    84.75105206218394
+   ]
+  },
+  "gptq2g64-s1": {
+   "n": 500,
+   "successes": 400,
+   "success": 80.0,
+   "wilson95": [
+    76.27108946948262,
+    83.27145010282428
+   ]
+  },
+  "gptq2g64-s2": {
+   "n": 500,
+   "successes": 396,
+   "success": 79.2,
+   "wilson95": [
+    75.42636968800828,
+    82.52836882903708
+   ]
+  },
+  "gptq2g192-s0": {
+   "n": 500,
+   "successes": 380,
+   "success": 76.0,
+   "wilson95": [
+    72.06732029933738,
+    79.53621399666191
+   ]
+  },
+  "gptq2g192-s1": {
+   "n": 500,
+   "successes": 387,
+   "success": 77.4,
+   "wilson95": [
+    73.53316422926235,
+    80.8490219134446
+   ]
+  },
+  "gptq2g192-s2": {
+   "n": 500,
+   "successes": 394,
+   "success": 78.8,
+   "wilson95": [
+    75.00478841824444,
+    82.15604957117016
+   ]
+  }
+ },
+ "arms": {
+  "tetra": {
+   "seeds": 3,
+   "success_seed_mean": 84.2,
+   "success_per_seed": [
+    83.39999999999999,
+    84.2,
+    85.0
+   ]
+  },
+  "leech1c12": {
+   "seeds": 3,
+   "success_seed_mean": 83.93333333333334,
+   "success_per_seed": [
+    83.8,
+    86.0,
+    82.0
+   ]
+  },
+  "gptq2g64": {
+   "seeds": 3,
+   "success_seed_mean": 80.26666666666667,
+   "success_per_seed": [
+    81.6,
+    80.0,
+    79.2
+   ]
+  },
+  "gptq2g192": {
+   "seeds": 3,
+   "success_seed_mean": 77.4,
+   "success_per_seed": [
+    76.0,
+    77.4,
+    78.8
+   ]
+  }
+ },
+ "D": {
+  "tetra/leech1c12": {
+   "D_points": 0.2666666666666667,
+   "se": 1.0075820334938244,
+   "ci95": [
+    -1.7129593683697677,
+    2.2462927017031014
+   ],
+   "ci90": [
+    -1.393740848833088,
+    1.9270741821664212
+   ],
+   "N": 500
+  },
+  "tetra/gptq2g64": {
+   "D_points": 3.9333333333333336,
+   "se": 1.1365038758832162,
+   "ci95": [
+    1.7004107654141816,
+    6.166255901252486
+   ],
+   "ci90": [
+    2.060473839831201,
+    5.806192826835466
+   ],
+   "N": 500
+  },
+  "tetra/gptq2g192": {
+   "D_points": 6.8,
+   "se": 1.169629789920176,
+   "ci95": [
+    4.501993975169102,
+    9.098006024830898
+   ],
+   "ci90": [
+    4.872551882647516,
+    8.727448117352484
+   ],
+   "N": 500
+  },
+  "leech1c12/gptq2g64": {
+   "D_points": 3.666666666666666,
+   "se": 1.1105654416057917,
+   "ci95": [
+    1.484706102928572,
+    5.848627230404761
+   ],
+   "ci90": [
+    1.8365514557964806,
+    5.4967818775368515
+   ],
+   "N": 500
+  }
+ },
+ "mcnemar": {
+  "tetra/leech1c12": [
+   {
+    "a_only": 36,
+    "b_only": 38,
+    "discordant": 74,
+    "p_exact": 0.9075606176124984
+   },
+   {
+    "a_only": 30,
+    "b_only": 39,
+    "discordant": 69,
+    "p_exact": 0.3355576182340152
+   },
+   {
+    "a_only": 44,
+    "b_only": 29,
+    "discordant": 73,
+    "p_exact": 0.10064367752023572
+   }
+  ]
+ },
+ "noise_floor": {
+  "discordance": 0.114,
+  "discordant_episodes": 57,
+  "N": 500,
+  "paired_se_per_seed_points": 1.50996688705415,
+  "halfwidth90_three_seed_points": 1.4339501473595635,
+  "halfwidth95_three_seed_points": 1.7086569883178822,
+  "D_f32_p0_minus_p1_points": -1.0
+ },
+ "table_B": {
+  "B1_void": true,
+  "B2_too_low": false,
+  "B3_lattice_beats_g64": true,
+  "B4_tetra_ball_equivalent": true,
+  "fires": [
+   "B1"
+  ]
+ }
+}
