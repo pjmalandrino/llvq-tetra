@@ -127,6 +127,7 @@ fn arm_strings_map_to_the_codebooks_smoke_parses() {
     assert!(matches!(cb("identity"), Some(Codebook::Identity)));
     assert!(matches!(Arm::parse("gptq2g192").unwrap().method(), Method::FieldScalar { bits: 2, group: 192 }));
     assert!(matches!(Arm::parse("gptq2g64").unwrap().method(), Method::FieldScalar { bits: 2, group: 64 }));
+    assert!(matches!(Arm::parse("gptq3g64").unwrap().method(), Method::FieldScalar { bits: 3, group: 64 }));
     assert!(cb("gptq2g192").is_none() && cb("gptq2g64").is_none());
     for a in Arm::ALL {
         assert_eq!(Arm::parse(a.name()).unwrap(), a);
@@ -177,6 +178,11 @@ fn rates_are_exact_per_arm() {
         assert!((r.bpw() - want).abs() < 1e-12 && (r.bpw_coded() - want).abs() < 1e-12, "{d_in}/{g}");
     }
     assert!((Rate::field_scalar(o, 768, 2, 64).bpw() - (2.0 + 18.0 / 64.0)).abs() < 1e-12);
+    // gptq3g64 (LEWM-C): a 3-bit code, an f16 scale and a 3-bit zero per group of 64.
+    for d_in in [192usize, 768, 1024, 2048] {
+        let r = Rate::field_scalar(o, d_in, 3, 64);
+        assert!((r.bpw() - (3.0 + 19.0 / 64.0)).abs() < 1e-12, "{d_in}: {}", r.bpw());
+    }
     // 96 × 200: tails of 8 (24, 64 and 192 all leave 8), each charged f16.
     for a in Arm::ALL.into_iter().filter(|a| a.codebook().is_some()) {
         let r = Rate::new(a.codebook().unwrap(), o, 200, if matches!(a, Arm::Tetra | Arm::Leech1c12) { 2 } else { 0 });
@@ -465,20 +471,20 @@ fn rel(a: &[f64], b: &[f64]) -> f64 {
 #[cfg_attr(debug_assertions, ignore)]
 fn field_gptq_matches_the_python_transcription_of_fasterquant() {
     let dir = scratch("refgptq");
-    for (d_in, group) in [(192usize, 64usize), (1024, 64), (192, 192), (1024, 192)] {
+    for (bits, d_in, group) in [(2u32, 192usize, 64usize), (2, 1024, 64), (2, 192, 192), (2, 1024, 192), (3, 192, 64), (3, 1024, 64)] {
         let p = pair("m", 64, d_in, 31 + d_in as u64);
         let factor = llvq_quant::linalg::GptqFactor::new(&p.h, d_in, 1e-2).unwrap();
         let mut w = llvq_quant::gptq::Weights::new(64, d_in, p.w.iter().map(|v| *v as f64).collect());
-        llvq_quant::gptq::quantize_layer_field_scalar(&mut w, &factor, 2, group, 3);
-        let want = reference(&p, 2, group, 64, &dir);
+        llvq_quant::gptq::quantize_layer_field_scalar(&mut w, &factor, bits, group, 3);
+        let want = reference(&p, bits, group, 64, &dir);
         let r = rel(&w.w, &want);
-        let up128 = reference(&p, 2, group, 128, &dir);
+        let up128 = reference(&p, bits, group, 128, &dir);
         eprintln!(
-            "64x{d_in} g{group}: rel diff to fasterquant(blocksize 64) {r:.3e}; \
+            "{bits}b 64x{d_in} g{group}: rel diff to fasterquant(blocksize 64) {r:.3e}; \
              upstream blocksize 128 vs 64 {:.3e}",
             rel(&up128, &want)
         );
-        assert!(r < 1e-9, "64x{d_in} g{group}: relative difference {r:e}");
+        assert!(r < 1e-9, "{bits}b 64x{d_in} g{group}: relative difference {r:e}");
         // GPTQ ran: the weights left the input grid-free values.
         assert!(rel(&w.w, &p.w.iter().map(|v| *v as f64).collect::<Vec<_>>()) > 0.1);
     }

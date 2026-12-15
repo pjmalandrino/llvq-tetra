@@ -44,6 +44,9 @@ pub enum Arm {
     Gptq2g192,
     /// The same at group 64.
     Gptq2g64,
+    /// The same at 3 bits, group 64: the dose control of prereg LEWM-C, a
+    /// scalar arm whose one-step error falls below Tetra's.
+    Gptq3g64,
     /// Reference only: `smoke`'s `int2g192` through the block loop, whose
     /// GPTQ block is the group (no feedback inside a group) and whose
     /// retraction rescales each group to its own norm. Not a prereg arm.
@@ -65,11 +68,12 @@ pub enum Method {
 }
 
 impl Arm {
-    pub const ALL: [Arm; 7] = [
+    pub const ALL: [Arm; 8] = [
         Arm::Tetra,
         Arm::Leech1c12,
         Arm::Gptq2g192,
         Arm::Gptq2g64,
+        Arm::Gptq3g64,
         Arm::Scalar2g192Loop,
         Arm::Scalar2g64Loop,
         Arm::Identity,
@@ -90,6 +94,7 @@ impl Arm {
             Arm::Leech1c12 => "leech1c12",
             Arm::Gptq2g192 => "gptq2g192",
             Arm::Gptq2g64 => "gptq2g64",
+            Arm::Gptq3g64 => "gptq3g64",
             Arm::Scalar2g192Loop => "scalar2g192loop",
             Arm::Scalar2g64Loop => "scalar2g64loop",
             Arm::Identity => "identity",
@@ -112,6 +117,7 @@ impl Arm {
             },
             Arm::Gptq2g192 => return Method::FieldScalar { bits: 2, group: 192 },
             Arm::Gptq2g64 => return Method::FieldScalar { bits: 2, group: 64 },
+            Arm::Gptq3g64 => return Method::FieldScalar { bits: 3, group: 64 },
             Arm::Scalar2g192Loop => Codebook::ScalarGroup { bits: 2, group: 192 },
             Arm::Scalar2g64Loop => Codebook::ScalarGroup { bits: 2, group: 64 },
             Arm::Identity => Codebook::Identity,

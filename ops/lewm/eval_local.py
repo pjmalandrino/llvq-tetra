@@ -356,6 +356,8 @@ def main() -> None:
     ap.add_argument("--device", default="auto", help="auto | mps | cpu | cuda")
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--split", type=Path, default=DEFAULT_SPLIT)
+    ap.add_argument("--upstream-rows", type=int, default=None, metavar="SEED",
+                    help="diagnosis only: the start rows upstream eval.py draws with this seed (all episodes, not the split)")
     ap.add_argument("--make-split", action="store_true", help="write --split from the dataset and exit")
     ap.add_argument("--n-calib", type=int, default=2000)
     ap.add_argument("--n-latent", type=int, default=1000)
@@ -433,6 +435,11 @@ def main() -> None:
     if args.episodes > len(perm):
         raise SystemExit(f"{args.episodes} episodes asked, {len(perm)} valid start rows")
     rows = valid[perm[: args.episodes]]
+    if args.upstream_rows is not None:
+        # upstream eval.py, verbatim: every valid row of the file, no split
+        up_valid = np.nonzero(step_col <= max_start_row)[0]
+        g = np.random.default_rng(args.upstream_rows)
+        rows = np.sort(up_valid[g.choice(len(up_valid) - 1, size=args.episodes, replace=False)])
     episodes = [
         {"episode": i, "row": int(r), "dataset_episode": int(ep_col[r]), "start_step": int(step_col[r])}
         for i, r in enumerate(rows)
