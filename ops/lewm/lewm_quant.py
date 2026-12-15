@@ -45,6 +45,7 @@ import hashlib
 import json
 import os
 import platform
+import shutil
 import subprocess
 import sys
 import time
@@ -466,9 +467,13 @@ def main() -> None:
         }
         recon_report = {}
     else:
-        binary = (args.binary or matquant_binary()).resolve()
-        if not binary.exists():
-            raise SystemExit(f"{binary}: no matquant binary; build it first (see ops/lewm/README.md)")
+        src_binary = (args.binary or matquant_binary()).resolve()
+        if not src_binary.exists():
+            raise SystemExit(f"{src_binary}: no matquant binary; build it first (see ops/lewm/README.md)")
+        # pin: run a private copy, so a rebuild of the source path mid-run cannot change what runs
+        binary = out / "matquant"
+        shutil.copy2(src_binary, binary)
+        manifest["binary_source"] = str(src_binary)
         manifest["binary"] = str(binary)
         manifest["binary_sha256"] = sha256_file(binary)
         manifest["rotation_seed_rule"] = "per matrix: base seed ^ fnv1a64(matrix name), independent of the arm (matquant)"
@@ -552,6 +557,7 @@ def main() -> None:
         manifest["cache_check_quantized_rel"] = rel
         manifest["quantized_vs_f32_emb_rel"] = float((q_full - ref_f32).norm() / ref_f32.norm())
 
+        assert sha256_file(binary) == manifest["binary_sha256"], "the pinned matquant changed during the run"
         rates = merge_rates(quant.sidecars, n_params, n_rows, args.arm)
         recon_report = {}
         for n in trunk:

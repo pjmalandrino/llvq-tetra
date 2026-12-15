@@ -105,9 +105,10 @@ hash of every planned action identical across runs. About 1.0 s per CEM plan aft
 ```bash
 PY=~/lewm-work/.venv/bin/python
 # matquant, built from a clean snapshot of HEAD into the worktree's target dir
-WT=$PWD; git archive HEAD | tar -x -C <snap> && (cd <snap> && CARGO_TARGET_DIR=$WT/target nice -n 10 cargo build \
-  --release -j 4 -p llvq-llm --features fast-linalg --bin matquant)
-LLVQ_THREADS=8 nice -n 10 $PY ops/lewm/lewm_quant.py --arm tetra --seed 0 --windows 8192 --out ~/lewm-work/quant/tetra-s0
+WT=$PWD; C=$(git rev-parse --short HEAD); git archive HEAD | tar -x -C <snap> && (cd <snap> && \
+  CARGO_TARGET_DIR=$WT/target/snap-$C nice -n 10 cargo build --release -j 4 -p llvq-llm --features fast-linalg --bin matquant)
+LLVQ_THREADS=8 nice -n 10 $PY ops/lewm/lewm_quant.py --arm tetra --seed 0 --windows 8192 \
+  --binary target/snap-$C/release/matquant --out ~/lewm-work/quant/tetra-s0
 nice -n 10 $PY ops/lewm/latent_error.py --state-dict ~/lewm-work/quant/tetra-s0/state_dict.pt --windows 2000 --horizon 5 \
   --out ~/lewm-work/latent/tetra-s0.json
 $PY ops/lewm/latent_report.py --arm tetra=<s0>,<s1>,<s2> --arm leech1c12=<s0>,<s1>,<s2> --ratio tetra/leech1c12
@@ -122,6 +123,10 @@ cd ops/lewm && $PY -m pytest -q tests && $PY tests/run_mutants.py
   the quantized encoder's embeddings of frames 0 to 2 and their actions, teacher forced as `lejepa_forward`.
   Outputs: `state_dict.pt` (for `eval_local.py --load-state-dict`), `rates.json`, `manifest.json`, `sidecars.json`,
   `windows.npy`, `log.txt`, and every stage's pairs, reconstructions and sidecar under `stages/`.
+- The binary is copied into the run directory at start and only that copy runs; `manifest.json` carries its sha256
+  and its source path. `target/release/matquant` is shared with other builds of the worktree: on 2026-12-15 it was
+  rebuilt 14 s into a run, so a run that names it records a binary it did not use. `--arm` is passed to matquant
+  unchanged.
 - `--arm f32` writes the checkpoint unchanged; `--arm identity` goes through matquant's identity arm and fails unless
   every matrix comes back within 1e-6 relative.
 - Windows are those of stable-worldmodel's `Dataset` at frameskip 5: frame k at raw step `s + 5k`, its action the five
