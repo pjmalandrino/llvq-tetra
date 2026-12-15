@@ -1,0 +1,163 @@
+# LeWM PushT model inventory, /Users/pjmalandrino/lewm-work/ckpt/lewm-pusht (weights.pt sha256 48938400ae3464c9)
+
+total parameters: 18,034,478  (stored dtype: torch.float32)
+
+## every nn.Linear: name, out x in, bias, category, reads action, d_in % 24
+encoder.encoder.layer.0.attention.attention.query            192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.0.attention.attention.key              192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.0.attention.attention.value            192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.0.attention.output.dense               192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.0.intermediate.dense                   768 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.0.output.dense                         192 x   768  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.1.attention.attention.query            192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.1.attention.attention.key              192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.1.attention.attention.value            192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.1.attention.output.dense               192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.1.intermediate.dense                   768 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.1.output.dense                         192 x   768  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.2.attention.attention.query            192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.2.attention.attention.key              192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.2.attention.attention.value            192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.2.attention.output.dense               192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.2.intermediate.dense                   768 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.2.output.dense                         192 x   768  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.3.attention.attention.query            192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.3.attention.attention.key              192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.3.attention.attention.value            192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.3.attention.output.dense               192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.3.intermediate.dense                   768 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.3.output.dense                         192 x   768  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.4.attention.attention.query            192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.4.attention.attention.key              192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.4.attention.attention.value            192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.4.attention.output.dense               192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.4.intermediate.dense                   768 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.4.output.dense                         192 x   768  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.5.attention.attention.query            192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.5.attention.attention.key              192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.5.attention.attention.value            192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.5.attention.output.dense               192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.5.intermediate.dense                   768 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.5.output.dense                         192 x   768  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.6.attention.attention.query            192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.6.attention.attention.key              192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.6.attention.attention.value            192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.6.attention.output.dense               192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.6.intermediate.dense                   768 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.6.output.dense                         192 x   768  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.7.attention.attention.query            192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.7.attention.attention.key              192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.7.attention.attention.value            192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.7.attention.output.dense               192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.7.intermediate.dense                   768 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.7.output.dense                         192 x   768  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.8.attention.attention.query            192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.8.attention.attention.key              192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.8.attention.attention.value            192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.8.attention.output.dense               192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.8.intermediate.dense                   768 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.8.output.dense                         192 x   768  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.9.attention.attention.query            192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.9.attention.attention.key              192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.9.attention.attention.value            192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.9.attention.output.dense               192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.9.intermediate.dense                   768 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.9.output.dense                         192 x   768  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.10.attention.attention.query           192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.10.attention.attention.key             192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.10.attention.attention.value           192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.10.attention.output.dense              192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.10.intermediate.dense                  768 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.10.output.dense                        192 x   768  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.11.attention.attention.query           192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.11.attention.attention.key             192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.11.attention.attention.value           192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.11.attention.output.dense              192 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.11.intermediate.dense                  768 x   192  bias=y  encoder_trunk    action=no   ok
+encoder.encoder.layer.11.output.dense                        192 x   768  bias=y  encoder_trunk    action=no   ok
+predictor.transformer.layers.0.attn.to_qkv                  3072 x   192  bias=n  predictor_trunk  action=no   ok
+predictor.transformer.layers.0.attn.to_out.0                 192 x  1024  bias=y  predictor_trunk  action=no   NOT a multiple of 24 (rem 16)
+predictor.transformer.layers.0.mlp.net.1                    2048 x   192  bias=y  predictor_trunk  action=no   ok
+predictor.transformer.layers.0.mlp.net.4                     192 x  2048  bias=y  predictor_trunk  action=no   NOT a multiple of 24 (rem 8)
+predictor.transformer.layers.0.adaLN_modulation.1           1152 x   192  bias=y  conditioning     action=YES  ok
+predictor.transformer.layers.1.attn.to_qkv                  3072 x   192  bias=n  predictor_trunk  action=no   ok
+predictor.transformer.layers.1.attn.to_out.0                 192 x  1024  bias=y  predictor_trunk  action=no   NOT a multiple of 24 (rem 16)
+predictor.transformer.layers.1.mlp.net.1                    2048 x   192  bias=y  predictor_trunk  action=no   ok
+predictor.transformer.layers.1.mlp.net.4                     192 x  2048  bias=y  predictor_trunk  action=no   NOT a multiple of 24 (rem 8)
+predictor.transformer.layers.1.adaLN_modulation.1           1152 x   192  bias=y  conditioning     action=YES  ok
+predictor.transformer.layers.2.attn.to_qkv                  3072 x   192  bias=n  predictor_trunk  action=no   ok
+predictor.transformer.layers.2.attn.to_out.0                 192 x  1024  bias=y  predictor_trunk  action=no   NOT a multiple of 24 (rem 16)
+predictor.transformer.layers.2.mlp.net.1                    2048 x   192  bias=y  predictor_trunk  action=no   ok
+predictor.transformer.layers.2.mlp.net.4                     192 x  2048  bias=y  predictor_trunk  action=no   NOT a multiple of 24 (rem 8)
+predictor.transformer.layers.2.adaLN_modulation.1           1152 x   192  bias=y  conditioning     action=YES  ok
+predictor.transformer.layers.3.attn.to_qkv                  3072 x   192  bias=n  predictor_trunk  action=no   ok
+predictor.transformer.layers.3.attn.to_out.0                 192 x  1024  bias=y  predictor_trunk  action=no   NOT a multiple of 24 (rem 16)
+predictor.transformer.layers.3.mlp.net.1                    2048 x   192  bias=y  predictor_trunk  action=no   ok
+predictor.transformer.layers.3.mlp.net.4                     192 x  2048  bias=y  predictor_trunk  action=no   NOT a multiple of 24 (rem 8)
+predictor.transformer.layers.3.adaLN_modulation.1           1152 x   192  bias=y  conditioning     action=YES  ok
+predictor.transformer.layers.4.attn.to_qkv                  3072 x   192  bias=n  predictor_trunk  action=no   ok
+predictor.transformer.layers.4.attn.to_out.0                 192 x  1024  bias=y  predictor_trunk  action=no   NOT a multiple of 24 (rem 16)
+predictor.transformer.layers.4.mlp.net.1                    2048 x   192  bias=y  predictor_trunk  action=no   ok
+predictor.transformer.layers.4.mlp.net.4                     192 x  2048  bias=y  predictor_trunk  action=no   NOT a multiple of 24 (rem 8)
+predictor.transformer.layers.4.adaLN_modulation.1           1152 x   192  bias=y  conditioning     action=YES  ok
+predictor.transformer.layers.5.attn.to_qkv                  3072 x   192  bias=n  predictor_trunk  action=no   ok
+predictor.transformer.layers.5.attn.to_out.0                 192 x  1024  bias=y  predictor_trunk  action=no   NOT a multiple of 24 (rem 16)
+predictor.transformer.layers.5.mlp.net.1                    2048 x   192  bias=y  predictor_trunk  action=no   ok
+predictor.transformer.layers.5.mlp.net.4                     192 x  2048  bias=y  predictor_trunk  action=no   NOT a multiple of 24 (rem 8)
+predictor.transformer.layers.5.adaLN_modulation.1           1152 x   192  bias=y  conditioning     action=YES  ok
+action_encoder.embed.0                                       768 x    10  bias=y  conditioning     action=YES  NOT a multiple of 24 (rem 10)
+action_encoder.embed.2                                       192 x   768  bias=y  conditioning     action=YES  ok
+projector.net.0                                             2048 x   192  bias=y  projector        action=no   ok
+projector.net.3                                              192 x  2048  bias=y  projector        action=no   NOT a multiple of 24 (rem 8)
+pred_proj.net.0                                             2048 x   192  bias=y  pred_proj        action=no   ok
+pred_proj.net.3                                              192 x  2048  bias=y  pred_proj        action=no   NOT a multiple of 24 (rem 8)
+
+## non-Linear parameters
+encoder.embeddings.cls_token                                           x1   shape (1, 1, 192)  params 192
+encoder.embeddings.position_embeddings                                 x1   shape (1, 257, 192)  params 49,344
+encoder.embeddings.patch_embeddings.projection.weight                  x1   shape (192, 3, 14, 14)  params 112,896
+encoder.embeddings.patch_embeddings.projection.bias                    x1   shape (192,)  params 192
+encoder.encoder.layer.*.layernorm_before.weight                        x12  shape (192,)  params 2,304
+encoder.encoder.layer.*.layernorm_before.bias                          x12  shape (192,)  params 2,304
+encoder.encoder.layer.*.layernorm_after.weight                         x12  shape (192,)  params 2,304
+encoder.encoder.layer.*.layernorm_after.bias                           x12  shape (192,)  params 2,304
+encoder.layernorm.weight                                               x1   shape (192,)  params 192
+encoder.layernorm.bias                                                 x1   shape (192,)  params 192
+predictor.pos_embedding                                                x1   shape (1, 3, 192)  params 576
+predictor.transformer.norm.weight                                      x1   shape (192,)  params 192
+predictor.transformer.norm.bias                                        x1   shape (192,)  params 192
+predictor.transformer.layers.*.attn.norm.weight                        x6   shape (192,)  params 1,152
+predictor.transformer.layers.*.attn.norm.bias                          x6   shape (192,)  params 1,152
+predictor.transformer.layers.*.mlp.net.*.weight                        x6   shape (192,)  params 1,152
+predictor.transformer.layers.*.mlp.net.*.bias                          x6   shape (192,)  params 1,152
+action_encoder.patch_embed.weight                                      x1   shape (10, 10, 1)  params 100
+action_encoder.patch_embed.bias                                        x1   shape (10,)  params 10
+projector.net.*.weight                                                 x1   shape (2048,)  params 2,048
+projector.net.*.bias                                                   x1   shape (2048,)  params 2,048
+pred_proj.net.*.weight                                                 x1   shape (2048,)  params 2,048
+pred_proj.net.*.bias                                                   x1   shape (2048,)  params 2,048
+(buffers, not parameters: 8,194, BatchNorm running stats)
+
+## shares of total parameters (weights of Linear only; Linear biases counted apart)
+encoder_trunk       72 linears    5,308,416   29.43 %
+predictor_trunk     24 linears    9,437,184   52.33 %
+conditioning         8 linears    1,482,240    8.22 %
+projector            2 linears      786,432    4.36 %
+pred_proj            2 linears      786,432    4.36 %
+linear biases                        47,680    0.26 %
+non-linear params                   186,094    1.03 %
+everything else                     233,774    1.30 %  (= biases + non-linear)
+
+## Hessian rows from 512 calibration windows (computed, not measured)
+A training window is history_size 3 + num_preds 1 = 4 frames (le-wm config/train). The encoder sees 4 frames x 257 tokens (16x16 patches of 14 px at 224, + CLS); the projector sees one CLS row per frame; the predictor and pred_proj see one row per context frame, 3 per window.
+predictor.transformer.layers.0.attn.to_qkv                 d_in   192  rows   1,536  rows/d_in   8.00
+predictor.transformer.layers.0.attn.to_out.0               d_in  1024  rows   1,536  rows/d_in   1.50
+predictor.transformer.layers.0.mlp.net.1                   d_in   192  rows   1,536  rows/d_in   8.00
+predictor.transformer.layers.0.mlp.net.4                   d_in  2048  rows   1,536  rows/d_in   0.75  RANK-DEFICIENT
+predictor.transformer.layers.0.adaLN_modulation.1          d_in   192  rows   1,536  rows/d_in   8.00
+projector.net.0                                            d_in   192  rows   2,048  rows/d_in  10.67
+projector.net.3                                            d_in  2048  rows   2,048  rows/d_in   1.00
+pred_proj.net.0                                            d_in   192  rows   1,536  rows/d_in   8.00
+pred_proj.net.3                                            d_in  2048  rows   1,536  rows/d_in   0.75  RANK-DEFICIENT
+(predictor layers 1-5 are identical in shape to layer 0)
+encoder trunk: rows 526,336 against d_in 192 or 768, rows/d_in >= 685
