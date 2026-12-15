@@ -1,174 +1,186 @@
 # Prereg LEWM-G: three cuts of a 24-dimensional block on a JEPA world model, at 2 bits (2026-12-15)
 
-Status: **draft, not timestamped.** Written on 2026-12-15 at the operator's request ("oui retravaille"). Operator go
-on every stage, 2026-12-15 ("TU peux envoyer sur toute les étapes"), with one restriction: everything local, no
-Hugging Face job ("et tout en local pas de run HF"). Downloading the public checkpoint and dataset is not a job.
-Cost: **$0.** Mac only. The run is *estimated* in §8 at 2 to 5 h of Mac. Hard cap: 24 h of Mac at `nice 10`, one heavy
-job at a time, `LLVQ_THREADS` = ncpu − 4. No card, under any outcome.
-Measured code: none yet. The commit that carries stage 0 (§3) is named here before the timestamp.
+Status: **draft v2, not timestamped.** v1 (commit 87ed2062) was rewritten after an adversarial review the same day
+and the model inventory (`ops/lewm/model-inventory.txt`, commit 30325415). Operator go on every stage, 2026-12-15
+("TU peux envoyer sur toute les étapes"), with one restriction: everything local, no Hugging Face job ("et tout en
+local pas de run HF"). Downloading the public checkpoint and dataset is not a job.
+Cost: **$0.** Mac only, `nice 10`, one heavy job at a time. Hard cap: 24 h of Mac. No card, under any outcome.
+Wave budget left: not applicable, no paid compute.
+Measured code: commit `<filled at timestamp>`, which carries `matquant`, `ops/lewm/eval_local.py`,
+`ops/lewm/lewm_quant.py` and `ops/lewm/latent_error.py`.
 
 A timestamped prereg is no longer edited. A deviation is written in
 `preregistration-lewm-granularite-2026-12-15-ECARTS.md`.
 
 ## 1. Question
 
-At the same rate, does planning success on a JEPA world model depend on how a 24-dimensional weight block is cut:
-24 scalars (24x1), Tetra's three octads (3x8), or the Leech ball (1x24)?
+At the same rate, does the way a 24-dimensional weight block is cut (24 scalars, Tetra's three octads, or the Leech
+ball) change the error of a JEPA world model's latent predictions, and its planning success?
 
-It has no answer today. Every Tetra measurement is on a language model. The only quantization work on these models
-is scalar, at 3 and 4 bits (WM-Quant, arXiv 2611.21882), or at 2 bits by scalar round-to-nearest with groups of 64
-(arXiv 2611.40265, C-JEPA). No vector or lattice code has been read on a world model.
+It has no answer today. Every Tetra measurement is on a language model. Quantization work on these models is
+scalar: WM-Quant (arXiv 2611.21882) at W3A3 and W4A4, arXiv 2611.40265 at W2 by round-to-nearest with groups of 64
+on C-JEPA. No vector or lattice code has been read on a world model.
 
-It decides whether the cost of the 3x8 cut, 0.375 dB against the ball on Gaussian blocks (*measured*, journal of
-2026-11-11, claim C10), shows up as task failures outside language models. It also gives a granularity result a
-second family of models.
+The sharp form of the question: Tetra's cut costs 0.375 dB against the ball on Gaussian blocks (*measured*,
+2026-11-11, claim C10), that is 9.0 % more weight distortion (*computed*, 10^0.0375). Does that 9 % reach the
+world model's latent error, which compounds over the planning horizon, or is it absorbed?
+
+**Scope, stated before anyone else states it.** One model (LeWM), one task (PushT, the easiest of the four in the
+LeWM paper), one training seed, weights only, the action path exact. Upstream's evaluation draws its start states
+from the training file; the model saw about 90 % of those episodes in training.
 
 ## 2. The object
 
-- **Model.** LeWM on PushT (arXiv 2603.19312), checkpoint `quentinll/lewm-pusht` on the Hugging Face Hub, at a
-  revision pinned by sha before the timestamp. Code `lucas-maes/le-wm`, MIT license, at a pinned commit.
-  - About 15 M parameters.
-  - Encoder: ViT-Tiny, width 192, 12 layers.
-  - Predictor: 6 layers, conditioned on actions through AdaLN.
-- **Width.** 192 = 8 blocks of 24. The MLP width, 768, is 32 blocks. A matrix whose input width is not a multiple of
-  24 keeps its tail in f16, identically in every arm.
-- **What is quantized.** Every `nn.Linear` of the encoder and of the predictor.
-- **What stays f16 in every arm.**
-  - The patch embedding.
-  - The projector and its BatchNorm.
-  - Every linear that reads the action: the AdaLN modulation and the action encoder.
-  - Their share of the parameters is counted and printed before the run.
-  - The control path is held out on purpose: WM-Quant already measured that quantizing it costs 31.6 points of
-    success (one table, W3A3). This run does not re-measure their finding.
+- **Model.** LeWM (arXiv 2603.19312), code `lucas-maes/le-wm` at `8edfeb33`, model class in `stable-worldmodel`
+  0.1.1. Checkpoint `quentinll/lewm-pusht` at revision `22b330c2`, `weights.pt` sha256 `48938400…`. 18,034,478
+  parameters, stored f32. Dataset `pusht_expert_train` at revision `655cd446`, `.h5.zst` sha256 `7cfbd6d9…`.
+- **Quantized: the two trunks, 81.76 % of the parameters** (*measured*, inventory).
+  - Encoder trunk, ViT-Tiny, 72 linears, 29.43 %. Every `d_in` (192, 768) is a multiple of 24.
+  - Predictor trunk, 24 linears, 52.33 %. Widths 192, 1024, 2048. `attn.to_out` (d_in 1024) and `mlp.net.4`
+    (d_in 2048) end in a partial block: 16 and 8 tail columns.
+- **Held exact, in their stored dtype, in every arm: 18.24 %.**
+  - Action and conditioning path, 8.22 %: the 6 AdaLN modulations (192 → 1152) and the action encoder. WM-Quant
+    measured that quantizing it costs 31.6 success points (one table, W3A3); this run does not re-measure it.
+  - `projector` and `pred_proj`, 8.72 %, the two heads the planning cost reads.
+  - Patch embedding, biases, norms, position embeddings, 1.30 %.
+- **Tails.** The tail columns are kept in f16 by the recipe (`TailPolicy::KeepExact`), the same columns in every
+  arm, and charged in the rate.
+- **No recalibration** of BatchNorm or LayerNorm in any arm. The evaluation asserts eval mode (frozen running
+  statistics, dropout off).
 
-## 3. Stage 0, the code (no measurement)
+## 3. The arms
 
-1. **`llvq-llm --bin matquant`.**
-   - Reads one safetensors file holding, per matrix, the weight W and the Hessian H = AᵀA/N.
-   - Runs `llvq_quant::gptq::quantize_layer` with the arm's quantizer.
-   - Writes the reconstructed W and prints the rate in b/weight, matrix by matrix.
-   - It holds no model logic.
-2. **`ops/lewm_quant.py`.**
-   - Captures the Hessians on the calibration set, in order, layer after layer: each layer's input is computed
-     with the earlier layers already quantized, as `smoke` does.
-   - Calls `matquant`, then writes a dense checkpoint that `eval.py` loads unchanged.
-3. **Rotation.** One seeded random orthogonal matrix per input width, the same seed in every arm. The quantized
-   weight is `quant(W·Q)·Qᵀ`, so the checkpoint stays dense and the evaluation code is untouched.
-4. **Gates before any measurement.**
-   - The tests of `matquant` pass, and each of three mutants is killed: a wrong arm, a transposed Hessian, a lost
-     rotation.
-   - `cargo clippy --all-targets` reports zero warnings.
+| arm | quantizer | coded columns, b/weight |
+|---|---|---|
+| f32 | none, the reference | 32 |
+| 24x1 g192 | `ScalarGroup { bits: 2, group: 192 }`, GPTQ, rotation | 2 + 18/192 = 2.094 |
+| 24x1 g64 | `ScalarGroup { bits: 2, group: 64 }`, GPTQ, rotation | 2 + 18/64 = 2.281 |
+| 3x8 | `tetra`, the sealed recipe | 48/24 = 2.000, plus one f16 row scale and two centroids per matrix |
+| 1x24 | `leech1c12`, Leech ball, 47 index bits + 1 gain bit | same as 3x8, equal by test |
 
-## 4. Setup
+- Every arm runs through `llvq_llm::extq`, the per-matrix chain held bit-equal to the Qwen3 block loop, with the same
+  seeded rotation per matrix and the same damping.
+- The g64 arm exists so that "Tetra beats the scalar" cannot be a g192 straw man. It spends 0.19 b/weight more on
+  coded columns and is labelled at its own rate. The scalar quantizer is the AutoGPTQ min/max one with no clipping
+  search, the standard GPTQ default; that is stated, not hidden.
+- **Rates written before the timestamp** (filled from `matquant`'s sidecar, which counts codes, row scales,
+  centroids, zero points and tails as stored): per arm, the rate on the quantized trunks and the whole-model
+  b/param with the held-out 18.24 % at 32 bits. `<to fill>`
+- **Three quantization draws** per quantized arm: rotation seeds 0, 1, 2. The calibration sample is fixed.
 
-```bash
-# one arm; ARM in {f16, scalar2g192, tetra, leech1c12}
-uv run ops/lewm_quant.py --ckpt quentinll/lewm-pusht@<sha> --arm $ARM \
-  --calib pusht-train --calib-windows 512 --rot-seed 0 --out ~/lewm-$ARM/
-uv run ops/lewm_eval.py --ckpt ~/lewm-$ARM/ --episodes 500 --episode-seed 0 \
-  --dump ~/lewm-$ARM/episodes.jsonl
-```
+## 4. Calibration
 
-1. **Pilot, not a result.** The f16 arm on 20 episodes, twice. It gives the time per episode, which fixes the
-   number of episodes N of §8. It also checks determinism (control 3).
-2. **Four arms**, N episodes each, on the same start states and the same planner seeds, episode by episode.
+- **Split by episode.** `ops/lewm/split.json`, a hash rule over the 18,685 episodes: calib 2,000, latent 1,000,
+  eval 15,685, checked disjoint by a test.
+- **Windows.** 8,192 windows of 4 frames from the calib episodes. The predictor reads 3 frames per window, so each
+  predictor linear sees 24,576 input rows: 12 per input dimension at d_in 2048 (*computed*). v1's 512 windows gave
+  0.75 and a rank-deficient Hessian.
+- **Sequential capture.** Each linear's Hessian is captured with every earlier linear already quantized, in
+  forward order: encoder layers 0 to 11, then predictor layers 0 to 5. The predictor's inputs are the quantized
+  encoder's embeddings of the true frames (teacher forcing). Rollout inputs are not used: they would make each
+  window's input depend on the arm's own errors in a way the capture cannot order.
+- **`H = AᵀA/N`**, f64, the row count N printed per matrix.
 
-| arm | quantizer | bits a block | rate on a 192-wide matrix |
-|---|---|---|---|
-| f16 | none | | 16 |
-| 24x1 | `ScalarGroupwise`, 2 bits, group 192 | | 2.094 (2 + 18/192) |
-| 3x8 | `TetraShapeGain`, codebook `tetra` | 48 | 2.083 (48/24 + 16/192 of row scale) |
-| 1x24 | `LeechShapeGain`, codebook `leech1c12` | 48 | 2.083 |
+## 5. Measurements
 
-The rates are *computed*. `matquant` prints the measured rate. The two 48-bit arms are equal by construction, and
-the test `the_tetra_arm_spends_the_same_forty_eight_bits_as_the_ball` holds that. The scalar arm spends at most
-0.073 b/weight more on the 768-wide matrices, which favours it.
+1. **Noise floor.** f32, planner seed 0, then planner seed 1, on the same N eval episodes. Its discordance sizes
+   every success interval below.
+2. **Latent excess error, co-primary.** On 2,000 windows from the latent episodes, never seen by calibration or
+   evaluation:
+   - the arm's encoder embeds the 3 context frames;
+   - the arm's predictor rolls out autoregressively for h = 1 to 5 steps on the recorded actions;
+   - target: the f32 model's embedding of the true frame, in the space the CEM cost reads (after `pred_proj` and
+     `projector`);
+   - `E_arm(h)` = mean squared error; excess `X_arm(h) = E_arm(h) / E_f32(h) − 1`, where `E_f32` is the f32 model's
+     own rollout error on the same windows;
+   - intervals by bootstrap over episodes (2,000 resamples), clustered by episode.
+3. **Planning success, co-primary for the task.** N = 500 eval episodes per run, the same episodes, start states,
+   goals and per-episode planner seeds in every run (common random numbers, `eval_local.py`). Runs: f32 (seed 0
+   and seed 1 for the floor) and four quantized arms × three rotation seeds: 14 runs, 7,000 episodes.
+   - Per arm, the success of an episode is its mean over the three rotation seeds. Arms are compared by the paired
+     difference over episodes, 95 % t interval.
 
-**Calibration.** 512 windows from PushT's training split. Never an evaluation start state.
-
-## 5. Controls
+## 6. Controls
 
 If one fails, no number gets published.
 
-1. **f16 reproduces the paper.** f16 success lies in [86 %, 100 %] (paper: 96.0 ± 2.83 on 50 episodes).
-2. **Rates.** The measured rate of each arm, over the quantized matrices, lies within 0.01 b/weight of the table.
-   The two 48-bit arms are equal to the fourth decimal.
-3. **Determinism.** The two f16 runs of the pilot give the same outcome on each of the 20 episodes. If they do not,
-   the pairing still holds, but the planner's noise is printed and enters the intervals.
-4. **Pairing.** Every arm's dump holds the same N start-state hashes, in the same order.
-5. **The quantizer ran.** No quantized matrix is bit-identical to its f16 source. The relative reconstruction error
-   of each arm, averaged over the matrices, is printed.
+1. **f32 reproduces the paper.** f32 success, seed 0, in [86 %, 100 %] (paper: 96.0 ± 2.83, 50 episodes).
+2. **Rates.** Each arm's measured rate on coded columns matches §3 to 1e-4; 3x8 and 1x24 equal to 1e-4 on every
+   matrix (`the_tetra_arm_spends_the_same_forty_eight_bits_as_the_ball`).
+3. **The encoder ran, in the right order.** On every matrix the Hessian-weighted error
+   `tr(ΔW H ΔWᵀ) / tr(W H Wᵀ)` orders 1x24 ≤ 3x8 < 24x1 g192, in median over matrices. Bit equality of
+   `matquant` with the block loop for every arm (tests). No quantized matrix equals its source.
+4. **Pairing.** Every run's dump holds the same 500 (start hash, goal hash, planner seed) triples in the same order.
+   The two f32 runs with planner seed 0 (pilot and main) give bit-identical action hashes.
+5. **Split.** The calib, latent and eval episode sets are disjoint (test on `split.json`).
+6. **Capture.** On a two-block toy model, sequential capture equals a hand-built reference, and two mutants turn
+   it red: a Hessian taken from unquantized earlier layers, and a Hessian taken from the wrong layer.
 
-## 6. What gets published, and what does not get compared
+## 7. What gets published, and what does not get compared
 
-Published:
+Published: the rate table; `X_arm(h)` for every arm, seed and horizon; the ratio `X_3x8 / X_1x24` per horizon with
+its interval; each run's success with its Wilson interval; the paired success differences; the noise floor; every
+per-seed value, not only the means.
 
-- **Success rate of each arm**, with its 95 % Wilson interval.
-- **Three paired differences**, each with a paired 95 % interval over episodes and a McNemar test:
-  - 3x8 − 1x24;
-  - 3x8 − 24x1;
-  - 1x24 − 24x1.
-- **Secondary, mechanism only:** the latent prediction error against the horizon, from 1 to 5 planning steps. It is
-  the MSE between the predicted embedding and the f16 encoder's embedding of the true future frame, on 2,000
-  held-out windows, per arm.
+Not compared: WM-Quant's numbers (other bit widths, activations quantized); any other task or training seed; the
+whole-model b/param as a memory claim (a 15 M model is a scientific bench, not a product; the number is printed for
+rule 6).
 
-Not compared:
+## 8. Decision rule
 
-- No comparison with WM-Quant's numbers: their task setup, bit widths and activation quantization differ.
-- No b/param for the whole model is claimed as a memory result. The model is 15 M parameters: this is a scientific
-  bench, not a product. The whole-model b/param is still printed, rule 6.
-- No comparison on another task or another seed of the training run.
+Two questions, two tables. Rows are read in order; the first that matches applies.
 
-## 7. Decision rule
+**A. Does the cut reach the latents?** R = `X_3x8(h) / X_1x24(h)`, read at h = 5, the end of one plan, with h = 1
+as a check. Prediction under "the weight gap transfers linearly": R = 1.09.
 
-Here D(a, b) is the paired 95 % interval of a − b in success points. The rows are read in order, and the first one
-that matches applies.
+| # | result at h = 5 | decision |
+|---|---|---|
+| A1 | control 2, 3, 5 or 6 fails | void |
+| A2 | 95 % interval of R entirely above 1.00, and R > 1 on each of the three seeds | **the cut's cost reaches the world model's latents.** Report R against the 1.09 of linear transfer |
+| A3 | 90 % interval of R inside [0.95, 1.05] (TOST) | **the cut's cost is absorbed** by the model, within ±5 % of excess error |
+| A4 | 95 % interval of R entirely below 1.00 on each seed | Tetra better than the ball in the model: unexpected, write it as an anomaly |
+| A5 | otherwise | not settled at this sample |
+
+**B. Does it matter for the task?** D(a, b) = paired difference of seed-averaged success, in points.
 
 | # | result | decision |
 |---|---|---|
-| 1 | control 1, 2, 4 or 5 fails | void; write the deviation, no number |
-| 2 | 3x8 and 1x24 both under 10 % success | 2 bits is too low for this model. Stop. A 3-bit rerun needs a new prereg |
-| 3 | D(3x8, 1x24) lies entirely below −5 | **the cut costs on a world model.** Before writing it as a finding, set it beside every LLM arm that measured Tetra against a ball at equal rate. Operator decision on what follows |
-| 4 | D(3x8, 1x24) inside [−5, +5] and D(3x8, 24x1) entirely above +5 | **Tetra matches the ball and beats the scalar.** The granularity result holds outside LLMs. Candidate section for the paper |
-| 5 | all three intervals inside [−5, +5] | the bench separates nothing at this N. Stop, as the operator's rule says |
-| 6 | otherwise | not settled; operator decision |
+| B1 | control 1 or 4 fails | void |
+| B2 | 3x8 and 1x24 both under 10 % success | 2 bits is too low for this model; stop. A 3-bit run needs a new prereg |
+| B3 | 95 % interval of D(3x8, 24x1 g64) entirely above 0 | **the lattice beats the best scalar at a lower rate**, on the task |
+| B4 | 90 % interval of D(3x8, 1x24) inside [−5, +5] (TOST) | Tetra and the ball are equivalent on the task, within 5 points |
+| B5 | otherwise | not settled for that comparison |
 
-Partition check on three plausible results:
+B3 and B4 are read independently; both may hold. D(3x8, 1x24) is the primary task comparison. D(3x8, 24x1 g64) is
+the one secondary comparison with a decision; the others are descriptive. The margin of 5 points is fixed by
+relevance (one in twenty plans), never by N.
 
-- (3x8 70, 1x24 72, 24x1 30), with every interval about ±5: D(3x8, 1x24) ≈ [−7, +3] is not inside [−5, +5], so
-  row 6 applies. It is not settled: at this N the interval is too wide to call a tie.
-- (5, 8, 2): row 2.
-- (60, 61, 58), with tight intervals: row 5.
+**Minimum detectable effect.** Written after the noise floor and before any quantized run, in the ECARTS file: the
+discordance d of the floor gives the paired standard error √(d/N) per seed. At d = 0.10 and three seeds averaged,
+the 90 % half-width is about 1.5 points (*computed*), so B4 is reachable. A binary task metric cannot see a cost of
+a few percent of latent error: that is what question A is for.
 
-## 8. Number of episodes and cost
-
-- **Noise.** Success is binary. With a discordance of 30 % between two arms, the paired standard error is
-  √(0.30/N). At N = 500 that gives ±4.8 points at 95 % (*computed*). This is why N = 50, the paper's figure,
-  cannot separate anything here.
-- **Time.** The PushT config (`config/eval/pusht.yaml`, `solver/cem.yaml`) gives a 50-step budget and 25 environment
-  steps per plan (horizon 5, action block 5, whole sequence executed), so at most 2 plans per episode. Each plan is
-  30 CEM iterations over 300 candidates. The paper gives under 1 s per plan on an unnamed GPU. That is 4,000 plans
-  over the four arms, about 1 h of GPU, and 2 to 5 h on the Mac's MPS with the simulation (*estimated*).
-- **Porting.** `eval.py` and the CEM config hard-code `cuda`, and `MUJOCO_GL=egl` does not exist on macOS. The Mac
-  path needs both patched. If the simulator refuses on macOS, the run stops and the operator is told; it never moves
-  to a card.
-- **Pilot rule.** The pilot measures the real time per episode. If 4 × 500 episodes exceed the cap, N drops to 200
-  and the interval widens to about ±7.6 points. Rows 3 to 5 then use ±8 instead of ±5. That change is written in
-  the ECARTS file before the first arm runs.
-
-## 9. Signed prediction
+## 9. Signed predictions
 
 | quantity | point | interval |
 |---|---|---|
-| f16 success | 94 % | [86, 99] |
-| 3x8 success | 70 % | [35, 90] |
-| 1x24 success | 72 % | [35, 92] |
-| 24x1 success | 35 % | [0, 70] |
-| D(3x8, 1x24), point | −2 | [−6, +2] |
-| row of §7 | 4 | 4 or 6 |
+| f32 success | 95 % | [88, 99] |
+| noise-floor discordance | 6 % | [2, 15] |
+| R at h = 1 | 1.08 | [1.02, 1.15] |
+| R at h = 5 | 1.06 | [0.98, 1.14] |
+| X_3x8 at h = 5 | 0.8 | [0.2, 3.0] |
+| X_24x1 g192 / X_3x8 at h = 5 | 2.5 | [1.5, 5.0] |
+| 3x8 success, seed mean | 80 % | [55, 93] |
+| 1x24 success, seed mean | 81 % | [56, 94] |
+| 24x1 g64 success | 65 % | [30, 88] |
+| D(3x8, 1x24) | −1 | [−4, +2] |
+| row of A | A2 | |
+| row of B | B3 and B4 | |
 
-**Rationale.** 0.375 dB is small. On the LLMs, codebook changes under 0.4 dB have never kept their sign in the
-model (CERVEAU Q4). Scalar 2 bits loses more than a lattice everywhere it has been measured.
+**Rationale.** At h = 1 the latent error should track weight distortion, so R sits near 1.09. Over the horizon the
+compounding is driven by the predictor's own error, the same function of the weights in both arms, so R drifts
+toward 1. The task metric saturates and does not see a few percent.
 
-**Known flaw.** No measurement exists on this model. A 15 M model at width 192 may tolerate 2 bits far better or far
-worse than a 4B, which moves every success point at once. The prediction is on the gaps, not on the levels.
+**Known flaw.** No measurement exists on this model. If 2 bits destroys the 15 M model, every success collapses
+(row B2), and question A still answers. If R at h = 1 is far from 1.09, the "linear transfer" reading is wrong
+from the first step, and the horizon story with it.
