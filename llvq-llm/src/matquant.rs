@@ -1,0 +1,444 @@
+//! `matquant`: externally supplied `(W, H)` pairs, one matrix at a time,
+//! through the per-matrix chain of [`crate::extq`] under one of four arms.
+//!
+//! The model logic stays with the caller (prereg LEWM-G, §3): it captures
+//! `H = AᵀA/N` per linear, hands the pairs over in one safetensors file, and
+//! reads the dense reconstructions back. Nothing here is numeric beyond
+//! reading, checking, accounting and the two error ratios: the quantization
+//! is [`crate::extq::encode_matrix`], held bit-equal to the block loop of
+//! `calib.rs` by `tests/extq_equiv.rs` for every arm.
+//!
+//! ## Input
+//!
+//! Per matrix `<name>`: `<name>.weight`, f32 `[d_out, d_in]`;
+//! `<name>.hessian`, f32 or f64 `[d_in, d_in]`, symmetric; optionally
+//! `<name>.nsamples`, any numeric scalar or one-element tensor. Any other key
+//! is refused.
+//!
+//! ## Rotation seed
+//!
+//! [`rotation_seed_for`]: the base seed xor the FNV-1a 64 hash of the matrix
+//! name. It does not read the arm, so every arm quantizes a given matrix in
+//! the same basis.
+
+use crate::calib::Codebook;
+use crate::extq::{encode_matrix, factor_hessian, proxy_traces, Settings};
+use anyhow::{bail, ensure, Context, Result};
+use candle_core::{DType, Device, Tensor};
+use llvq_quant::quantizer::TetraShapeGain;
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
+use std::path::Path;
+
+/// The arms of prereg LEWM-G.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Arm {
+    /// 3x8: the sealed Tetra recipe.
+    Tetra,
+    /// 1x24: the Leech ball `Λ₂₄(12)` shape–gain, 47 index bits and one gain
+    /// bit, as `smoke` parses `leech1c12`.
+    Leech1c12,
+    /// 24x1: affine INT2 with one f16 scale and a 2-bit zero per group of 192,
+    /// as `smoke` parses `int2g192`.
+    Scalar2g192,
+    /// 24x1 at a finer group: affine INT2, group 64, as `smoke` parses
+    /// `int2g64`.
+    Scalar2g64,
+    /// The control: a lossless codebook through the same chain.
+    Identity,
+}
+
+impl Arm {
+    pub const ALL: [Arm; 5] = [Arm::Tetra, Arm::Leech1c12, Arm::Scalar2g192, Arm::Scalar2g64, Arm::Identity];
+
+    pub fn parse(s: &str) -> Result<Self> {
+        Ok(match s {
+            "tetra" => Arm::Tetra,
+            "leech1c12" => Arm::Leech1c12,
+            "scalar2g192" => Arm::Scalar2g192,
+            "scalar2g64" => Arm::Scalar2g64,
+            "identity" => Arm::Identity,
+            other => bail!("arm {other:?}: accepted tetra, leech1c12, scalar2g192, scalar2g64, identity"),
+        })
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Arm::Tetra => "tetra",
+            Arm::Leech1c12 => "leech1c12",
+            Arm::Scalar2g192 => "scalar2g192",
+            Arm::Scalar2g64 => "scalar2g64",
+            Arm::Identity => "identity",
+        }
+    }
+
+    /// The codebook `smoke` resolves the matching spelling to: `tetra`,
+    /// `leech1c12`, `int2g192`, `int2g64`, `identity`.
+    pub fn codebook(self) -> Codebook {
+        match self {
+            Arm::Tetra => Codebook::Tetra {
+                gain_bits: 1,
+                post_shape_gain: false,
+            },
+            Arm::Leech1c12 => Codebook::ShapeGain {
+                gain_bits: 1,
+                max_shell: 12,
+                free_magnitude: false,
+                level_cap: llvq_search::generic::MAX_LEVELS_ANY,
+            },
+            Arm::Scalar2g192 => Codebook::ScalarGroup { bits: 2, group: 192 },
+            Arm::Scalar2g64 => Codebook::ScalarGroup { bits: 2, group: 64 },
+            Arm::Identity => Codebook::Identity,
+        }
+    }
+
+    /// The sealed recipe with this arm's codebook in place of Tetra.
+    pub fn settings(self, threads: usize) -> Settings {
+        Settings::sealed_recipe_with(self.codebook(), threads)
+    }
+}
+
+/// FNV-1a, 64 bits: stable across runs, platforms and Rust versions, which
+/// `std`'s hasher does not promise.
+fn fnv1a64(s: &str) -> u64 {
+    let mut h = 0xcbf2_9ce4_8422_2325u64;
+    for b in s.bytes() {
+        h ^= b as u64;
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h
+}
+
+/// The rotation seed of one matrix: `base ^ fnv1a64(name)`. Independent of
+/// the arm by construction.
+pub fn rotation_seed_for(base: u64, name: &str) -> u64 {
+    base ^ fnv1a64(name)
+}
+
+/// One `(W, H)` pair as read.
+pub struct Input {
+    pub name: String,
+    pub d_out: usize,
+    pub d_in: usize,
+    /// Row-major `d_out × d_in`.
+    pub w: Vec<f32>,
+    /// Row-major `d_in × d_in`, natural basis.
+    pub h: Vec<f64>,
+    pub nsamples: Option<f64>,
+}
+
+/// Refuses a Hessian that is not finite or not symmetric to `1e-6` of its
+/// largest entry.
+pub fn check_hessian(name: &str, h: &[f64], n: usize) -> Result<()> {
+    ensure!(h.len() == n * n, "{name}: hessian holds {} values, not {n} × {n}", h.len());
+    ensure!(h.iter().all(|v| v.is_finite()), "{name}: hessian holds a non-finite value");
+    let scale = h.iter().fold(0.0f64, |m, v| m.max(v.abs()));
+    ensure!(scale > 0.0, "{name}: hessian is zero");
+    let mut worst = 0.0f64;
+    for i in 0..n {
+        for j in i + 1..n {
+            worst = worst.max((h[i * n + j] - h[j * n + i]).abs());
+        }
+    }
+    ensure!(
+        worst <= 1e-6 * scale,
+        "{name}: hessian not symmetric, max |H_ij - H_ji| = {worst:e} against max |H| = {scale:e}"
+    );
+    Ok(())
+}
+
+fn scalar_of(t: &Tensor) -> Result<f64> {
+    ensure!(t.elem_count() == 1, "nsamples holds {} values, not one", t.elem_count());
+    Ok(t.to_dtype(DType::F64)?.flatten_all()?.to_vec1::<f64>()?[0])
+}
+
+/// Read and check every pair of a safetensors file, in name order.
+pub fn read_input(path: &Path) -> Result<Vec<Input>> {
+    let tensors = candle_core::safetensors::load(path, &Device::Cpu)
+        .with_context(|| format!("reading {}", path.display()))?;
+    let mut by_name: BTreeMap<String, [Option<Tensor>; 3]> = BTreeMap::new();
+    for (key, t) in tensors {
+        let (stem, slot) = if let Some(s) = key.strip_suffix(".weight") {
+            (s, 0)
+        } else if let Some(s) = key.strip_suffix(".hessian") {
+            (s, 1)
+        } else if let Some(s) = key.strip_suffix(".nsamples") {
+            (s, 2)
+        } else {
+            bail!("tensor {key:?}: expected <name>.weight, <name>.hessian or <name>.nsamples");
+        };
+        by_name.entry(stem.to_string()).or_default()[slot] = Some(t);
+    }
+    ensure!(!by_name.is_empty(), "{}: no tensor", path.display());
+    let mut out = Vec::with_capacity(by_name.len());
+    for (name, [w, h, ns]) in by_name {
+        let w = w.with_context(|| format!("{name}: hessian without weight"))?;
+        let h = h.with_context(|| format!("{name}: missing hessian ({name}.hessian)"))?;
+        ensure!(w.dtype() == DType::F32, "{name}.weight is {:?}, expected f32", w.dtype());
+        let (d_out, d_in) = w.dims2().with_context(|| format!("{name}.weight is not 2-D"))?;
+        ensure!(
+            matches!(h.dtype(), DType::F32 | DType::F64),
+            "{name}.hessian is {:?}, expected f32 or f64",
+            h.dtype()
+        );
+        let (a, b) = h.dims2().with_context(|| format!("{name}.hessian is not 2-D"))?;
+        ensure!(
+            a == d_in && b == d_in,
+            "{name}: hessian is {a} × {b}, the weight's input width is {d_in}"
+        );
+        let w: Vec<f32> = w.flatten_all()?.to_vec1::<f32>()?;
+        ensure!(w.iter().all(|v| v.is_finite()), "{name}.weight holds a non-finite value");
+        let h: Vec<f64> = h.to_dtype(DType::F64)?.flatten_all()?.to_vec1::<f64>()?;
+        check_hessian(&name, &h, d_in)?;
+        let nsamples = ns.as_ref().map(scalar_of).transpose()?;
+        out.push(Input {
+            name,
+            d_out,
+            d_in,
+            w,
+            h,
+            nsamples,
+        });
+    }
+    Ok(out)
+}
+
+/// The rate of one matrix under one codebook.
+///
+/// Two accountings, both stated by what they charge:
+///
+/// * `report`: the convention of `calib::Report::bits_per_weight` and of the
+///   prereg's table: block bits, one f16 per row scale, one f16 per gain
+///   centroid, one f16 per tail weight. The scalar arm carries no row scale
+///   and no centroid; its block bits are `group·bits + 16 + bits` (an f16
+///   scale and a zero packed at `bits`), so its coded rate is
+///   `bits + (16 + bits)/group`.
+/// * `archive`: the shape–gain record as `llvq_artifact` writes it, f64 row
+///   scales, f64 centroids, f32 tail. `None` for the arms no file can hold.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rate {
+    pub weights: u64,
+    pub coded_cols: usize,
+    pub tail_cols: usize,
+    pub code_bits: u64,
+    pub row_scale_bits: u64,
+    pub centroid_bits: u64,
+    pub tail_bits: u64,
+    pub archive_bits: Option<u64>,
+}
+
+impl Rate {
+    pub fn new(codebook: Codebook, d_out: usize, d_in: usize, centroids: usize) -> Self {
+        let block = codebook.block_len();
+        let (coded_cols, tail_cols) = ((d_in / block) * block, d_in % block);
+        let blocks = (d_out * (d_in / block)) as u64;
+        let code_bits = (blocks as f64 * codebook.block_bits()) as u64;
+        let rows = d_out as u64;
+        let tail = (d_out * tail_cols) as u64;
+        let shape = matches!(codebook, Codebook::Tetra { .. } | Codebook::ShapeGain { .. });
+        let (row_scale_bits, centroid_bits) = if shape {
+            (rows * 16, centroids as u64 * 16)
+        } else {
+            (0, 0)
+        };
+        let archive_bits = shape.then(|| code_bits + rows * 64 + centroids as u64 * 64 + tail * 32);
+        Rate {
+            weights: (d_out * d_in) as u64,
+            coded_cols,
+            tail_cols,
+            code_bits,
+            row_scale_bits,
+            centroid_bits,
+            tail_bits: tail * 16,
+            archive_bits,
+        }
+    }
+
+    pub fn total_bits(&self) -> u64 {
+        self.code_bits + self.row_scale_bits + self.centroid_bits + self.tail_bits
+    }
+
+    pub fn coded_weights(&self) -> u64 {
+        self.weights / (self.coded_cols + self.tail_cols) as u64 * self.coded_cols as u64
+    }
+
+    /// b/weight over the coded columns only: codes and their side
+    /// information, no tail.
+    pub fn bpw_coded(&self) -> f64 {
+        (self.code_bits + self.row_scale_bits + self.centroid_bits) as f64 / self.coded_weights() as f64
+    }
+
+    /// b/weight over the whole matrix, tail in f16.
+    pub fn bpw(&self) -> f64 {
+        self.total_bits() as f64 / self.weights as f64
+    }
+}
+
+/// The accounting of [`Rate`], written into every sidecar.
+pub const RATE_CONVENTION: &str = "lattice arms: block bits (48 per 24 weights) + one f16 row scale per row + one f16 \
+per gain centroid (2 per matrix) + one f16 per tail weight. scalar arms: bits + (16 + bits)/group per coded weight \
+(f16 scale, zero packed at `bits` width), NO row scale, no centroid, + one f16 per tail weight. identity: 16 per \
+weight. bpw_coded excludes the tail. archive_*: the shape-gain record as llvq_artifact writes it (f64 row scales, \
+f64 centroids, f32 tail), null for arms no file holds";
+
+/// What one matrix gave.
+pub struct Outcome {
+    pub name: String,
+    pub d_out: usize,
+    pub d_in: usize,
+    pub seed: u64,
+    pub rate: Rate,
+    /// `‖W − Ŵ‖_F / ‖W‖_F`.
+    pub rel_fro: f64,
+    /// `tr(ΔW H ΔWᵀ) / tr(W H Wᵀ)`, natural basis, the `H` as read.
+    pub proxy_rel: f64,
+    pub nsamples: Option<f64>,
+    pub recon: Vec<f32>,
+}
+
+impl Outcome {
+    pub fn json(&self) -> Value {
+        json!({
+            "name": self.name,
+            "d_out": self.d_out,
+            "d_in": self.d_in,
+            "coded_cols": self.rate.coded_cols,
+            "tail_cols": self.rate.tail_cols,
+            "rotation_seed": self.seed,
+            "nsamples": self.nsamples,
+            "bits": {
+                "code": self.rate.code_bits,
+                "row_scales_f16": self.rate.row_scale_bits,
+                "centroids_f16": self.rate.centroid_bits,
+                "tail_f16": self.rate.tail_bits,
+                "total": self.rate.total_bits(),
+                "bpw": self.rate.bpw(),
+                "bpw_coded": self.rate.bpw_coded(),
+                "archive_total": self.rate.archive_bits,
+                "archive_bpw": self.rate.archive_bits.map(|b| b as f64 / self.rate.weights as f64),
+            },
+            "rel_fro": self.rel_fro,
+            "proxy_rel": self.proxy_rel,
+        })
+    }
+}
+
+/// One matrix through the chain of `extq`.
+pub fn quantize_one(
+    inp: &Input,
+    arm: Arm,
+    base_seed: u64,
+    threads: usize,
+    enc: &std::sync::Arc<llvq_search::tetra::Encoder>,
+) -> Result<Outcome> {
+    let s = arm.settings(threads);
+    let seed = rotation_seed_for(base_seed, &inp.name);
+    let f = factor_hessian(inp.h.clone(), inp.d_in, Some(seed), s.damping, threads)
+        .map_err(|e| anyhow::anyhow!("{}: {e}", inp.name))?;
+    let e = encode_matrix(&inp.w, inp.d_out, inp.d_in, &f, &s, enc).with_context(|| inp.name.clone())?;
+    let (mut num, mut den) = (0.0f64, 0.0f64);
+    for (a, b) in inp.w.iter().zip(&e.recon) {
+        num += ((*b as f64) - (*a as f64)).powi(2);
+        den += (*a as f64).powi(2);
+    }
+    let rel_fro = if den > 0.0 { (num / den).sqrt() } else { num.sqrt() };
+    let (pn, pd) = proxy_traces(&inp.w, &e.recon, inp.d_out, inp.d_in, &inp.h, threads);
+    let proxy_rel = if pd > 0.0 { pn / pd } else { pn };
+    Ok(Outcome {
+        name: inp.name.clone(),
+        d_out: inp.d_out,
+        d_in: inp.d_in,
+        seed,
+        rate: Rate::new(s.codebook, inp.d_out, inp.d_in, e.centroids.len()),
+        rel_fro,
+        proxy_rel,
+        nsamples: inp.nsamples,
+        recon: e.recon,
+    })
+}
+
+/// The sidecar path: `<out>.json`, the full output path with `.json`
+/// appended.
+pub fn sidecar_path(out: &Path) -> std::path::PathBuf {
+    let mut s = out.as_os_str().to_owned();
+    s.push(".json");
+    s.into()
+}
+
+/// Read `input`, quantize every pair under `arm`, write the reconstructions
+/// to `output` and the sidecar beside it. `line` receives one summary line
+/// per matrix. Returns the sidecar's JSON.
+pub fn run(
+    input: &Path,
+    output: &Path,
+    arm: Arm,
+    base_seed: u64,
+    threads: usize,
+    mut line: impl FnMut(&str),
+) -> Result<Value> {
+    let inputs = read_input(input)?;
+    let enc = TetraShapeGain::encoder();
+    let mut outs = Vec::with_capacity(inputs.len());
+    let mut tensors: std::collections::HashMap<String, Tensor> = std::collections::HashMap::new();
+    for inp in &inputs {
+        let o = quantize_one(inp, arm, base_seed, threads, &enc)?;
+        line(&format!(
+            "{} {} [{}x{}] seed {:#018x} coded {} tail {} bpw {:.4} (coded {:.4}) rel_fro {:.5} proxy_rel {:.5}",
+            arm.name(),
+            o.name,
+            o.d_out,
+            o.d_in,
+            o.seed,
+            o.rate.coded_cols,
+            o.rate.tail_cols,
+            o.rate.bpw(),
+            o.rate.bpw_coded(),
+            o.rel_fro,
+            o.proxy_rel
+        ));
+        let t = Tensor::from_vec(o.recon.clone(), (o.d_out, o.d_in), &Device::Cpu)?;
+        tensors.insert(format!("{}.weight", o.name), t);
+        outs.push(o);
+    }
+    candle_core::safetensors::save(&tensors, output).with_context(|| format!("writing {}", output.display()))?;
+    let (mut w, mut cw, mut tb, mut cb, mut ab) = (0u64, 0u64, 0u64, 0u64, Some(0u64));
+    let (mut fro, mut prox) = (0.0f64, 0.0f64);
+    for o in &outs {
+        w += o.rate.weights;
+        cw += o.rate.coded_weights();
+        tb += o.rate.total_bits();
+        cb += o.rate.code_bits + o.rate.row_scale_bits + o.rate.centroid_bits;
+        ab = ab.zip(o.rate.archive_bits).map(|(a, b)| a + b);
+        fro += o.rel_fro;
+        prox += o.proxy_rel;
+    }
+    let n = outs.len() as f64;
+    let doc = json!({
+        "arm": arm.name(),
+        "codebook": format!("{:?}", arm.codebook()),
+        "base_seed": base_seed,
+        "rotation_seed_rule": "base_seed ^ fnv1a64(name)",
+        "rate_convention": RATE_CONVENTION,
+        "input": input.display().to_string(),
+        "output": output.display().to_string(),
+        "threads": threads,
+        "fast_linalg": cfg!(feature = "fast-linalg"),
+        "matrices": outs.iter().map(Outcome::json).collect::<Vec<_>>(),
+        "totals": {
+            "matrices": outs.len(),
+            "weights": w,
+            "coded_weights": cw,
+            "tail_weights": w - cw,
+            "bits": tb,
+            "bpw": tb as f64 / w as f64,
+            "bpw_coded": cb as f64 / cw.max(1) as f64,
+            "archive_bits": ab,
+            "archive_bpw": ab.map(|b| b as f64 / w as f64),
+            "mean_rel_fro": fro / n,
+            "mean_proxy_rel": prox / n,
+        },
+    });
+    let side = sidecar_path(output);
+    std::fs::write(&side, serde_json::to_string_pretty(&doc)?).with_context(|| format!("writing {}", side.display()))?;
+    Ok(doc)
+}
