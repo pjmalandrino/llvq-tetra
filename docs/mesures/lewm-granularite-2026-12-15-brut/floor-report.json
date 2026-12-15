@@ -1,0 +1,52 @@
+{
+ "controls": {
+  "pilot_episodes": 20,
+  "4_pairing": {
+   "pass": true,
+   "runs_with_other_triples": [],
+   "floor_same_start_goal": true,
+   "pilot_actions_bit_identical": true,
+   "episodes": 500
+  },
+  "1_f32_reproduces": {
+   "pass": false,
+   "success": 85.8,
+   "range": [
+    86,
+    100
+   ]
+  }
+ },
+ "runs": {
+  "f32-p0": {
+   "n": 500,
+   "successes": 429,
+   "success": 85.8,
+   "wilson95": [
+    82.46703326752247,
+    88.5870639554304
+   ]
+  },
+  "f32-p1": {
+   "n": 500,
+   "successes": 434,
+   "success": 86.8,
+   "wilson95": [
+    83.55052092686175,
+    89.488327615168
+   ]
+  }
+ },
+ "arms": {},
+ "D": {},
+ "mcnemar": {},
+ "noise_floor": {
+  "discordance": 0.114,
+  "discordant_episodes": 57,
+  "N": 500,
+  "paired_se_per_seed_points": 1.50996688705415,
+  "halfwidth90_three_seed_points": 1.4339501473595635,
+  "halfwidth95_three_seed_points": 1.7086569883178822,
+  "D_f32_p0_minus_p1_points": -1.0
+ }
+}
