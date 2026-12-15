@@ -1,13 +1,17 @@
 # Prereg LEWM-G: three cuts of a 24-dimensional block on a JEPA world model, at 2 bits (2026-12-15)
 
-Status: **draft v2, not timestamped.** v1 (commit 87ed2062) was rewritten after an adversarial review the same day
+Status: **final, timestamped on 2026-12-15** (OpenTimestamps, `.ots` beside this file).
+History before the timestamp: v1 (commit 87ed2062) was rewritten after an adversarial review the same day
 and the model inventory (`ops/lewm/model-inventory.txt`, commit 30325415). Operator go on every stage, 2026-12-15
 ("TU peux envoyer sur toute les étapes"), with one restriction: everything local, no Hugging Face job ("et tout en
 local pas de run HF"). Downloading the public checkpoint and dataset is not a job.
 Cost: **$0.** Mac only, `nice 10`, one heavy job at a time. Hard cap: 24 h of Mac. No card, under any outcome.
 Wave budget left: not applicable, no paid compute.
-Measured code: commit `<filled at timestamp>`, which carries `matquant`, `ops/lewm/eval_local.py`,
-`ops/lewm/lewm_quant.py` and `ops/lewm/latent_error.py`.
+Measured code: commit `64965761` (`matquant`, `ops/lewm/eval_local.py`, `ops/lewm/lewm_quant.py`,
+`ops/lewm/latent_error.py`, `ops/lewm/latent_report.py`). Binary `~/lewm-work/bin/matquant-64965761`, built with
+`fast-linalg` from that commit, sha256 `956174da6d82c88a…`; `lewm_quant.py` copies it into each run directory and
+checks the hash at the end. Every run passes `--binary ~/lewm-work/bin/matquant-64965761`; a manifest naming any
+other sha voids that run.
 
 A timestamped prereg is no longer edited. A deviation is written in
 `preregistration-lewm-granularite-2026-12-15-ECARTS.md`.
@@ -43,8 +47,9 @@ from the training file; the model saw about 90 % of those episodes in training.
     measured that quantizing it costs 31.6 success points (one table, W3A3); this run does not re-measure it.
   - `projector` and `pred_proj`, 8.72 %, the two heads the planning cost reads.
   - Patch embedding, biases, norms, position embeddings, 1.30 %.
-- **Tails.** The tail columns are kept in f16 by the recipe (`TailPolicy::KeepExact`), the same columns in every
-  arm, and charged in the rate.
+- **Tails.** The tail columns (`TailPolicy::KeepExact`) are rounded to f16 by `matquant` and charged 16 bits, in
+  every arm. The lattice arms have tails on `to_out` and `mlp.net.4` only. The scalar arms need none where the group
+  divides `d_in`; a partial last group is its own group and is charged exactly.
 - **No recalibration** of BatchNorm or LayerNorm in any arm. The evaluation asserts eval mode (frozen running
   statistics, dropout off).
 
@@ -53,19 +58,23 @@ from the training file; the model saw about 90 % of those episodes in training.
 | arm | quantizer | coded columns, b/weight |
 |---|---|---|
 | f32 | none, the reference | 32 |
-| 24x1 g192 | `ScalarGroup { bits: 2, group: 192 }`, GPTQ, rotation | 2 + 18/192 = 2.094 |
-| 24x1 g64 | `ScalarGroup { bits: 2, group: 64 }`, GPTQ, rotation | 2 + 18/64 = 2.281 |
-| 3x8 | `tetra`, the sealed recipe | 48/24 = 2.000, plus one f16 row scale and two centroids per matrix |
+| 24x1 g192 | `gptq2g192`: GPTQ as in IST-DASLab `fasterquant`, column-wise feedback, 2-bit asymmetric min/max per group | 2 + 18/192 = 2.094 |
+| 24x1 g64 | `gptq2g64`: the same, group 64 | 2 + 18/64 = 2.281 |
+| 3x8 | `tetra`, the sealed recipe | 48/24 + 16/d_in of f16 row scale, plus two centroids per matrix: 2.084 at d_in 192 (*measured*, seed 0) |
 | 1x24 | `leech1c12`, Leech ball, 47 index bits + 1 gain bit | same as 3x8, equal by test |
 
-- Every arm runs through `llvq_llm::extq`, the per-matrix chain held bit-equal to the Qwen3 block loop, with the same
-  seeded rotation per matrix and the same damping.
+- The lattice arms run through `llvq_llm::extq`, the per-matrix chain held bit-equal to the Qwen3 block loop
+  (`quantize_layer_parallel_capturing`). The scalar arms are the field's GPTQ, held to a numpy transcription of
+  `fasterquant` by a test, because the repository's own scalar arm corrects errors only between groups: on a
+  192-wide row it is plain rounding (test `scalar2g192_on_a_192_wide_row_has_no_error_feedback`). Every arm gets the
+  same rotation, seeded per matrix (`seed ^ fnv1a64(name)`), and the same damping, 1e-2 of the mean of diag H.
 - The g64 arm exists so that "Tetra beats the scalar" cannot be a g192 straw man. It spends 0.19 b/weight more on
   coded columns and is labelled at its own rate. The scalar quantizer is the AutoGPTQ min/max one with no clipping
   search, the standard GPTQ default; that is stated, not hidden.
-- **Rates written before the timestamp** (filled from `matquant`'s sidecar, which counts codes, row scales,
-  centroids, zero points and tails as stored): per arm, the rate on the quantized trunks and the whole-model
-  b/param with the held-out 18.24 % at 32 bits. `<to fill>`
+- **Rates.** `matquant`'s sidecar counts codes, row scales, centroids, zero points and f16 tails as stored, under a
+  `rate_convention` it names. Tetra, seed 0, the only arm encoded before this timestamp: 2.0848 b/weight on the
+  trunks, 7.5403 b/param for the whole model with every held-out parameter at 32 bits (*measured*). The other arms'
+  rates are deterministic functions of the shapes and are published with the run.
 - **Three quantization draws** per quantized arm: rotation seeds 0, 1, 2. The calibration sample is fixed.
 
 ## 4. Calibration
@@ -87,10 +96,11 @@ from the training file; the model saw about 90 % of those episodes in training.
    every success interval below.
 2. **Latent excess error, co-primary.** On 2,000 windows from the latent episodes, never seen by calibration or
    evaluation:
-   - the arm's encoder embeds the 3 context frames;
-   - the arm's predictor rolls out autoregressively for h = 1 to 5 steps on the recorded actions;
+   - the arm's encoder embeds 1 context frame, as the planner does (`history_len` 1);
+   - the arm's predictor rolls out autoregressively for h = 1 to 5 steps on the recorded actions, through upstream's
+     `LeWM.rollout`; h = 5 is exactly the planner's cost (`LeWM.criterion`, squared error summed over 192 dims);
    - target: the f32 model's embedding of the true frame, in the space the CEM cost reads (after `pred_proj` and
-     `projector`);
+     `projector`); a 3-frame context is reported too, as description only;
    - `E_arm(h)` = mean squared error; excess `X_arm(h) = E_arm(h) / E_f32(h) − 1`, where `E_f32` is the f32 model's
      own rollout error on the same windows;
    - intervals by bootstrap over episodes (2,000 resamples), clustered by episode.
@@ -105,8 +115,8 @@ from the training file; the model saw about 90 % of those episodes in training.
 If one fails, no number gets published.
 
 1. **f32 reproduces the paper.** f32 success, seed 0, in [86 %, 100 %] (paper: 96.0 ± 2.83, 50 episodes).
-2. **Rates.** Each arm's measured rate on coded columns matches §3 to 1e-4; 3x8 and 1x24 equal to 1e-4 on every
-   matrix (`the_tetra_arm_spends_the_same_forty_eight_bits_as_the_ball`).
+2. **Rates.** Each arm's sidecar rate matches its formula (`Rate` tests in `llvq-llm/tests/matquant.rs`); 3x8 and
+   1x24 equal to 1e-4 on every matrix.
 3. **The encoder ran, in the right order.** On every matrix the Hessian-weighted error
    `tr(ΔW H ΔWᵀ) / tr(W H Wᵀ)` orders 1x24 ≤ 3x8 < 24x1 g192, in median over matrices. Bit equality of
    `matquant` with the block loop for every arm (tests). No quantized matrix equals its source.
@@ -136,7 +146,7 @@ as a check. Prediction under "the weight gap transfers linearly": R = 1.09.
 | # | result at h = 5 | decision |
 |---|---|---|
 | A1 | control 2, 3, 5 or 6 fails | void |
-| A2 | 95 % interval of R entirely above 1.00, and R > 1 on each of the three seeds | **the cut's cost reaches the world model's latents.** Report R against the 1.09 of linear transfer |
+| A2 | 95 % interval of R entirely above 1.00, and R > 1 on each of the three seeds | **the cut's cost reaches the world model's latents.** Report R against the weight-side ratio: 1.09 on Gaussian blocks, and the median Hessian-weighted error ratio 3x8 / 1x24 measured on LeWM's own matrices (control 3) |
 | A3 | 90 % interval of R inside [0.95, 1.05] (TOST) | **the cut's cost is absorbed** by the model, within ±5 % of excess error |
 | A4 | 95 % interval of R entirely below 1.00 on each seed | Tetra better than the ball in the model: unexpected, write it as an anomaly |
 | A5 | otherwise | not settled at this sample |
@@ -166,18 +176,22 @@ a few percent of latent error: that is what question A is for.
 |---|---|---|
 | f32 success | 95 % | [88, 99] |
 | noise-floor discordance | 6 % | [2, 15] |
-| R at h = 1 | 1.08 | [1.02, 1.15] |
-| R at h = 5 | 1.06 | [0.98, 1.14] |
+| R at h = 1 | 1.10 | [1.02, 1.22] |
+| R at h = 5 | 1.07 | [0.98, 1.18] |
 | X_3x8 at h = 5 | 0.8 | [0.2, 3.0] |
-| X_24x1 g192 / X_3x8 at h = 5 | 2.5 | [1.5, 5.0] |
+| X_24x1 g192 / X_3x8 at h = 5 | 1.4 | [1.1, 2.5] |
 | 3x8 success, seed mean | 80 % | [55, 93] |
 | 1x24 success, seed mean | 81 % | [56, 94] |
-| 24x1 g64 success | 65 % | [30, 88] |
+| 24x1 g64 success, seed mean | 77 % | [45, 92] |
 | D(3x8, 1x24) | −1 | [−4, +2] |
+| D(3x8, 24x1 g64) | +3 | [−3, +10] |
 | row of A | A2 | |
-| row of B | B3 and B4 | |
+| row of B | B4, not B3 | |
 
-**Rationale.** At h = 1 the latent error should track weight distortion, so R sits near 1.09. Over the horizon the
+**Rationale.** At h = 1 the latent error should track weight distortion, so R sits near the weight-side ratio:
+1.09 on Gaussian blocks, 1.18 on the synthetic 96×192 pre-check of `matquant` (seen before this draft, so it is a
+prior, not a result). The same pre-check puts the field's GPTQ at 1.2 to 1.4 times Tetra's error, not 15 times:
+the scalar arms are close, and B3 is not expected. Over the horizon the
 compounding is driven by the predictor's own error, the same function of the weights in both arms, so R drifts
 toward 1. The task metric saturates and does not see a few percent.
 
