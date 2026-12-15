@@ -252,7 +252,9 @@ fn every_matquant_arm_matches_the_block_loop_bit_for_bit() {
         // and are held to `ops/lewm/tests/ref_gptq.py` instead (tests/matquant.rs).
         for arm in Arm::ALL.into_iter().filter(|a| a.codebook().is_some()) {
             let k = case_with(hidden, inter, 3, arm.codebook().unwrap());
-            let s = arm.settings(3);
+            // The loop's own settings: matquant's f16 tail is off here.
+            let s = Settings::sealed_recipe_with(arm.codebook().unwrap(), 3);
+            assert!(!s.tail_f16);
             let moved = k.looped["mlp.gate_proj"] != k.orig["mlp.gate_proj"].2;
             // The identity arm may round back onto W exactly; every other one moves it.
             assert!(moved || arm == Arm::Identity, "{arm:?}: the loop left gate_proj untouched");

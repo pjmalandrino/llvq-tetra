@@ -193,11 +193,13 @@ fn rates_are_exact_per_arm() {
 #[test]
 fn identity_round_trips() {
     let enc = TetraShapeGain::encoder();
-    for d_in in [192, 200] {
-        let p = pair("m", 96, d_in, 7);
-        let o = quantize_one(&p, Arm::Identity, 0, 2, &enc).unwrap();
-        assert!(o.rel_fro < 1e-6, "identity at d_in {d_in}: rel_fro {}", o.rel_fro);
-    }
+    let p = pair("m", 96, 192, 7);
+    let o = quantize_one(&p, Arm::Identity, 0, 2, &enc).unwrap();
+    assert!(o.rel_fro < 1e-6, "identity at d_in 192: rel_fro {}", o.rel_fro);
+    // With a tail of 8, the f16 tail is the only loss: ~2⁻¹¹ relative on 8/200 of the weights.
+    let p = pair("m", 96, 200, 7);
+    let o = quantize_one(&p, Arm::Identity, 0, 2, &enc).unwrap();
+    assert!(o.rel_fro > 1e-6 && o.rel_fro < 2e-4, "identity at d_in 200: rel_fro {}", o.rel_fro);
 }
 
 /// GPTQ against `H` and the same arm against `H = I` (no error feedback:
@@ -505,4 +507,41 @@ fn field_gptq_arm_uses_the_shared_rotation() {
     let f0 = llvq_llm::extq::factor_hessian(p.h.clone(), 768, None, 1e-2, 2).unwrap();
     let e0 = llvq_llm::extq::encode_matrix_field_scalar(&p.w, 32, 768, &f0, 2, 64, 2).unwrap();
     assert_ne!(e0.recon, o.recon);
+}
+
+/// Every tail weight is stored f16: in the basis it is quantized in, each
+/// tail value is an f16, and it is the f16 rounding of the tail the arm
+/// leaves when it does not round. Rotation off, the output's own tail
+/// columns are those f16 values.
+#[test]
+#[cfg_attr(debug_assertions, ignore)]
+fn tails_are_stored_f16_and_rounded_from_the_arms_tail() {
+    use llvq_llm::extq::{encode_matrix, f16_round, factor_hessian};
+    let enc = TetraShapeGain::encoder();
+    let p = pair("m", 48, 200, 13);
+    for arm in Arm::ALL.into_iter().filter(|a| a.codebook().is_some()) {
+        for seed in [Some(7u64), None] {
+            let on = arm.settings(2);
+            assert!(on.tail_f16);
+            let mut off = on;
+            off.tail_f16 = false;
+            let f = factor_hessian(p.h.clone(), 200, seed, on.damping, 2).unwrap();
+            let a = encode_matrix(&p.w, 48, 200, &f, &on, &enc).unwrap();
+            let b = encode_matrix(&p.w, 48, 200, &f, &off, &enc).unwrap();
+            assert_eq!(a.tail.len(), 48 * 8, "{arm:?}");
+            for (x, y) in a.tail.iter().zip(&b.tail) {
+                assert_eq!(f16_round(*x), *x, "{arm:?}: tail value {x} is not an f16");
+                assert_eq!(*x, f16_round(*y), "{arm:?}: {x} is not f16({y})");
+            }
+            assert!(a.tail.iter().zip(&b.tail).any(|(x, y)| x != y), "{arm:?}: rounding changed nothing");
+            if seed.is_none() {
+                for i in 0..48 {
+                    for k in 0..8 {
+                        let v = a.recon[i * 200 + 192 + k] as f64;
+                        assert_eq!(v, a.tail[i * 8 + k], "{arm:?}: output tail differs from the stored f16");
+                    }
+                }
+            }
+        }
+    }
 }

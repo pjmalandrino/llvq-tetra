@@ -43,6 +43,12 @@ pub struct Settings {
     /// Multiplier of the fitted centroids; `1.0` skips the multiply.
     pub gain_scale: f64,
     pub threads: usize,
+    /// Round every `KeepExact` tail weight to f16 (in the basis it is
+    /// quantized in, before the un-rotation), so a reconstruction charged
+    /// 16 bits per tail weight is one an f16 tail can hold. `false` is the
+    /// block loop's behaviour (f32 tail when it writes a file, f64 when it
+    /// does not), and the one `tests/extq_equiv.rs` holds bit-equal.
+    pub tail_f16: bool,
 }
 
 impl Settings {
@@ -68,6 +74,7 @@ impl Settings {
             damping: 1e-2,
             gain_scale: 1.0,
             threads,
+            tail_f16: false,
         }
     }
 
@@ -242,7 +249,7 @@ pub fn encode_matrix(
     for i in 0..d_out {
         let at = i * d_in + row_blocks * cfg.block;
         for v in weights.w[at..at + tail_w].iter_mut() {
-            *v = *v as f32 as f64;
+            *v = if s.tail_f16 { f16_round(*v) } else { *v as f32 as f64 };
             tail.push(*v);
         }
     }
@@ -338,6 +345,11 @@ fn encode_plain(
     let mut tail = Vec::with_capacity(d_out * tail_w);
     for i in 0..d_out {
         let at = i * d_in + row_blocks * cfg.block;
+        if s.tail_f16 {
+            for v in weights.w[at..at + tail_w].iter_mut() {
+                *v = f16_round(*v);
+            }
+        }
         tail.extend_from_slice(&weights.w[at..at + tail_w]);
     }
     if let Some(q) = &f.rotation {
@@ -351,6 +363,11 @@ fn encode_plain(
         codes: Vec::new(),
         tail,
     })
+}
+
+/// The nearest f16, round to nearest even, back in f64.
+pub fn f16_round(v: f64) -> f64 {
+    half::f16::from_f64(v).to_f64()
 }
 
 /// `tr(ΔW H ΔWᵀ)` and `tr(W H Wᵀ)` in the natural basis, split by rows over

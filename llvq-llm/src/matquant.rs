@@ -128,11 +128,17 @@ impl Arm {
 
     /// The sealed recipe with this arm's codebook in place of Tetra. For a
     /// field-GPTQ arm, the sealed recipe itself: only its damping is read.
+    ///
+    /// `tail_f16` is set: matquant charges a tail weight 16 bits, so it
+    /// stores it as an f16 (`extq::Settings::tail_f16`). The block loop
+    /// does not, and the equivalence with it is tested with the flag off.
     pub fn settings(self, threads: usize) -> Settings {
-        match self.codebook() {
+        let mut s = match self.codebook() {
             Some(c) => Settings::sealed_recipe_with(c, threads),
             None => Settings::sealed_recipe(threads),
-        }
+        };
+        s.tail_f16 = true;
+        s
     }
 }
 
@@ -334,8 +340,9 @@ impl Rate {
 pub const RATE_CONVENTION: &str = "lattice arms: block bits (48 per 24 weights) + one f16 row scale per row + one f16 \
 per gain centroid (2 per matrix) + one f16 per tail weight. gptq scalar arms: bits per weight + (16 + bits) per group \
 and row (f16 scale, zero packed at `bits` width), every column coded, a short last group charged as its own group, NO \
-row scale, no centroid. scalar loop arms: bits + (16 + bits)/group per coded weight, NO row scale, + one f16 per tail \
-weight. identity: 16 per weight. bpw_coded excludes the tail. archive_*: the shape-gain record as llvq_artifact writes it (f64 row scales, \
+row scale, no centroid, no tail. scalar loop arms: bits + (16 + bits)/group per coded weight, NO row scale, + one f16 per tail \
+weight. identity: 16 per weight. tail stored f16, rounded: every tail weight is rounded to f16 in the basis it is \
+quantized in (rotated), before the un-rotation, so the dense output holds f16 tails only in that basis. bpw_coded excludes the tail. archive_*: the shape-gain record as llvq_artifact writes it (f64 row scales, \
 f64 centroids, f32 tail), null for arms no file holds";
 
 /// What one matrix gave.
