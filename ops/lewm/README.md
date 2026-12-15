@@ -99,3 +99,35 @@ running stats and the predictor's dropout is off. A state dict for `--load-state
 3 episodes, `--episode-seed 0 --planner-seed 0 --chunk 3`, run four times: start hash, goal hash, success and the
 hash of every planned action identical across runs. About 1.0 s per CEM plan after the first (2.9 s, warm-up),
 1.4 s of wall per episode at chunk 3 (*measured*, dumps in `~/lewm-work/runs/`).
+
+## Quantization and latent error
+
+```bash
+PY=~/lewm-work/.venv/bin/python
+# matquant, built from a clean snapshot of HEAD into the worktree's target dir
+WT=$PWD; git archive HEAD | tar -x -C <snap> && (cd <snap> && CARGO_TARGET_DIR=$WT/target nice -n 10 cargo build \
+  --release -j 4 -p llvq-llm --features fast-linalg --bin matquant)
+LLVQ_THREADS=8 nice -n 10 $PY ops/lewm/lewm_quant.py --arm tetra --seed 0 --windows 8192 --out ~/lewm-work/quant/tetra-s0
+nice -n 10 $PY ops/lewm/latent_error.py --state-dict ~/lewm-work/quant/tetra-s0/state_dict.pt --windows 2000 --horizon 5 \
+  --out ~/lewm-work/latent/tetra-s0.json
+$PY ops/lewm/latent_report.py --arm tetra=<s0>,<s1>,<s2> --arm leech1c12=<s0>,<s1>,<s2> --ratio tetra/leech1c12
+cd ops/lewm && $PY -m pytest -q tests && $PY tests/run_mutants.py
+```
+
+- `lewm_quant.py` quantizes the 96 trunk linears of `model-inventory.txt` in 72 stages, forward order (per encoder layer:
+  q+k+v together, attention output, fc1, fc2; then per predictor layer: to_qkv, to_out, fc1, fc2). Each stage's
+  `H = AᵀA/N` is captured in float64 on the CPU with every earlier stage already replaced by its reconstruction. The
+  encoder runs layer by layer from a cache of the hidden states entering the current layer; the cache is checked
+  against the full model at f32 before the first stage and with the quantized encoder at the end. The predictor reads
+  the quantized encoder's embeddings of frames 0 to 2 and their actions, teacher forced as `lejepa_forward`.
+  Outputs: `state_dict.pt` (for `eval_local.py --load-state-dict`), `rates.json`, `manifest.json`, `sidecars.json`,
+  `windows.npy`, `log.txt`, and every stage's pairs, reconstructions and sidecar under `stages/`.
+- `--arm f32` writes the checkpoint unchanged; `--arm identity` goes through matquant's identity arm and fails unless
+  every matrix comes back within 1e-6 relative.
+- Windows are those of stable-worldmodel's `Dataset` at frameskip 5: frame k at raw step `s + 5k`, its action the five
+  raw actions from `s + 5k`, z-normalised, NaN set to 0. Pixels and actions are preprocessed as the planner does
+  (`lewm_data.py`).
+- `latent_error.py` runs upstream `LeWM.rollout` unchanged and scores it in the space of the CEM cost: `pred_proj`
+  outputs against the f32 model's `projector(CLS)` of the true frame, squared error summed over the 192 dims. The
+  planner encodes one frame (`PlanConfig.history_len` defaults to 1, `pusht.yaml` does not set it) and the predictor
+  reads at most 3 embeddings, its own predictions filling the history; `--context 1` is that default.
