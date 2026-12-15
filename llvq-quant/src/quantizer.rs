@@ -299,12 +299,17 @@ pub struct ScalarGroupwise {
     pub bits: u32,
 }
 
-impl BlockQuantizer for ScalarGroupwise {
-    fn block_len(&self) -> usize {
-        self.block
-    }
-
-    fn quantize(&mut self, v: &[f64], out: &mut [f64]) {
+impl ScalarGroupwise {
+    /// Upstream's `find_params` for one group, per row: `(scale, zero)`, or
+    /// `None` when the extent overflows (see below), in which case the
+    /// group reconstructs to zero.
+    ///
+    /// Split out of [`BlockQuantizer::quantize`] so a column-by-column GPTQ
+    /// (`crate::gptq::quantize_layer_field_scalar`) can fix a group's grid at
+    /// its first column and quantize the later columns one at a time, as
+    /// upstream's `fasterquant` does. `quantize` is these two calls and
+    /// nothing else, so it is bit-identical to what it was.
+    pub fn params(&self, v: &[f64]) -> Option<(f64, f64)> {
         let maxq = ((1u32 << self.bits) - 1) as f64;
         // `torch.minimum(x.min(1)[0], zeros)` and its maximum twin: the
         // accumulators start at zero rather than at ±inf, and *that* is the
@@ -345,13 +350,34 @@ impl BlockQuantizer for ScalarGroupwise {
         // when both are, which the branch above has already fixed up.
         // Narrowed, so the transcription's own degenerate case is what runs.
         if !scale.is_finite() {
-            out.fill(0.0);
-            return;
+            return None;
         }
         let zero = ties_even(-xmin / scale);
-        for (o, &a) in out.iter_mut().zip(v.iter()) {
-            let q = (ties_even(a / scale) + zero).clamp(0.0, maxq);
-            *o = scale * (q - zero);
+        Some((scale, zero))
+    }
+
+    /// Upstream's `quantize` for one value on a fixed grid.
+    #[inline]
+    pub fn quantize_one(&self, a: f64, scale: f64, zero: f64) -> f64 {
+        let maxq = ((1u32 << self.bits) - 1) as f64;
+        let q = (ties_even(a / scale) + zero).clamp(0.0, maxq);
+        scale * (q - zero)
+    }
+}
+
+impl BlockQuantizer for ScalarGroupwise {
+    fn block_len(&self) -> usize {
+        self.block
+    }
+
+    fn quantize(&mut self, v: &[f64], out: &mut [f64]) {
+        match self.params(v) {
+            None => out.fill(0.0),
+            Some((scale, zero)) => {
+                for (o, &a) in out.iter_mut().zip(v.iter()) {
+                    *o = self.quantize_one(a, scale, zero);
+                }
+            }
         }
     }
 }

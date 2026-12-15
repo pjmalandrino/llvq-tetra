@@ -279,6 +279,43 @@ pub fn encode_matrix(
     })
 }
 
+/// The field's scalar GPTQ for one matrix
+/// ([`llvq_quant::gptq::quantize_layer_field_scalar`]), in the basis of `f`:
+/// the weight rows are rotated and un-rotated by the same calls as every
+/// other codebook here, against the factor of the same rotated Hessian.
+/// Every column is coded (a short last group is its own group), so there is
+/// no tail; no row scale, no centroid, no code.
+pub fn encode_matrix_field_scalar(
+    w: &[f32],
+    d_out: usize,
+    d_in: usize,
+    f: &Factored,
+    bits: u32,
+    group: usize,
+    threads: usize,
+) -> anyhow::Result<Encoded> {
+    anyhow::ensure!(w.len() == d_out * d_in, "W is not {d_out} × {d_in}");
+    anyhow::ensure!(f.n == d_in, "factor of width {} for a matrix of width {d_in}", f.n);
+    anyhow::ensure!((1..=8).contains(&bits) && group > 0, "bits {bits}, group {group}");
+    let flat: Vec<f64> = w.iter().map(|v| *v as f64).collect();
+    let mut weights = Weights::new(d_out, d_in, flat);
+    if let Some(q) = &f.rotation {
+        q.rotate_weight_rows(&mut weights.w, d_out);
+    }
+    llvq_quant::gptq::quantize_layer_field_scalar(&mut weights, &f.factor, bits, group, threads);
+    if let Some(q) = &f.rotation {
+        q.unrotate_weight_rows(&mut weights.w, d_out);
+    }
+    let recon: Vec<f32> = weights.w.iter().map(|v| *v as f32).collect();
+    Ok(Encoded {
+        recon,
+        row_scales: Vec::new(),
+        centroids: Vec::new(),
+        codes: Vec::new(),
+        tail: Vec::new(),
+    })
+}
+
 /// Steps 3 and 4 for a codebook no block code describes: the loop's
 /// non-capturing path. `weights` is already rotated.
 fn encode_plain(

@@ -22,7 +22,7 @@
 //! the same basis.
 
 use crate::calib::Codebook;
-use crate::extq::{encode_matrix, factor_hessian, proxy_traces, Settings};
+use crate::extq::{encode_matrix, encode_matrix_field_scalar, factor_hessian, proxy_traces, Settings};
 use anyhow::{bail, ensure, Context, Result};
 use candle_core::{DType, Device, Tensor};
 use llvq_quant::quantizer::TetraShapeGain;
@@ -30,7 +30,7 @@ use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::Path;
 
-/// The arms of prereg LEWM-G.
+/// The arms of prereg LEWM-G, and two reference arms it does not use.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Arm {
     /// 3x8: the sealed Tetra recipe.
@@ -38,27 +38,49 @@ pub enum Arm {
     /// 1x24: the Leech ball `Λ₂₄(12)` shape–gain, 47 index bits and one gain
     /// bit, as `smoke` parses `leech1c12`.
     Leech1c12,
-    /// 24x1: affine INT2 with one f16 scale and a 2-bit zero per group of 192,
-    /// as `smoke` parses `int2g192`.
-    Scalar2g192,
-    /// 24x1 at a finer group: affine INT2, group 64, as `smoke` parses
-    /// `int2g64`.
-    Scalar2g64,
-    /// The control: a lossless codebook through the same chain.
+    /// 24x1 as the field runs it: affine INT2, group 192, through upstream's
+    /// column-by-column GPTQ (`gptq::quantize_layer_field_scalar`), no
+    /// retraction, no row scale.
+    Gptq2g192,
+    /// The same at group 64.
+    Gptq2g64,
+    /// Reference only: `smoke`'s `int2g192` through the block loop, whose
+    /// GPTQ block is the group (no feedback inside a group) and whose
+    /// retraction rescales each group to its own norm. Not a prereg arm.
+    Scalar2g192Loop,
+    /// Reference only: `smoke`'s `int2g64` through the block loop.
+    Scalar2g64Loop,
+    /// The control: a lossless codebook through the block-loop chain.
     Identity,
 }
 
+/// How an arm quantizes.
+#[derive(Clone, Copy, Debug)]
+pub enum Method {
+    /// [`crate::extq::encode_matrix`] with this codebook, the block loop's
+    /// per-matrix chain.
+    Chain(Codebook),
+    /// [`crate::extq::encode_matrix_field_scalar`].
+    FieldScalar { bits: u32, group: usize },
+}
+
 impl Arm {
-    pub const ALL: [Arm; 5] = [Arm::Tetra, Arm::Leech1c12, Arm::Scalar2g192, Arm::Scalar2g64, Arm::Identity];
+    pub const ALL: [Arm; 7] = [
+        Arm::Tetra,
+        Arm::Leech1c12,
+        Arm::Gptq2g192,
+        Arm::Gptq2g64,
+        Arm::Scalar2g192Loop,
+        Arm::Scalar2g64Loop,
+        Arm::Identity,
+    ];
 
     pub fn parse(s: &str) -> Result<Self> {
-        Ok(match s {
-            "tetra" => Arm::Tetra,
-            "leech1c12" => Arm::Leech1c12,
-            "scalar2g192" => Arm::Scalar2g192,
-            "scalar2g64" => Arm::Scalar2g64,
-            "identity" => Arm::Identity,
-            other => bail!("arm {other:?}: accepted tetra, leech1c12, scalar2g192, scalar2g64, identity"),
+        Arm::ALL.into_iter().find(|a| a.name() == s).with_context(|| {
+            format!(
+                "arm {s:?}: accepted {}",
+                Arm::ALL.map(Arm::name).join(", ")
+            )
         })
     }
 
@@ -66,16 +88,18 @@ impl Arm {
         match self {
             Arm::Tetra => "tetra",
             Arm::Leech1c12 => "leech1c12",
-            Arm::Scalar2g192 => "scalar2g192",
-            Arm::Scalar2g64 => "scalar2g64",
+            Arm::Gptq2g192 => "gptq2g192",
+            Arm::Gptq2g64 => "gptq2g64",
+            Arm::Scalar2g192Loop => "scalar2g192loop",
+            Arm::Scalar2g64Loop => "scalar2g64loop",
             Arm::Identity => "identity",
         }
     }
 
-    /// The codebook `smoke` resolves the matching spelling to: `tetra`,
-    /// `leech1c12`, `int2g192`, `int2g64`, `identity`.
-    pub fn codebook(self) -> Codebook {
-        match self {
+    /// For the chain arms, the codebook `smoke` resolves the matching
+    /// spelling to: `tetra`, `leech1c12`, `int2g192`, `int2g64`, `identity`.
+    pub fn method(self) -> Method {
+        Method::Chain(match self {
             Arm::Tetra => Codebook::Tetra {
                 gain_bits: 1,
                 post_shape_gain: false,
@@ -86,15 +110,29 @@ impl Arm {
                 free_magnitude: false,
                 level_cap: llvq_search::generic::MAX_LEVELS_ANY,
             },
-            Arm::Scalar2g192 => Codebook::ScalarGroup { bits: 2, group: 192 },
-            Arm::Scalar2g64 => Codebook::ScalarGroup { bits: 2, group: 64 },
+            Arm::Gptq2g192 => return Method::FieldScalar { bits: 2, group: 192 },
+            Arm::Gptq2g64 => return Method::FieldScalar { bits: 2, group: 64 },
+            Arm::Scalar2g192Loop => Codebook::ScalarGroup { bits: 2, group: 192 },
+            Arm::Scalar2g64Loop => Codebook::ScalarGroup { bits: 2, group: 64 },
             Arm::Identity => Codebook::Identity,
+        })
+    }
+
+    /// The chain arm's codebook, `None` for a field-GPTQ arm.
+    pub fn codebook(self) -> Option<Codebook> {
+        match self.method() {
+            Method::Chain(c) => Some(c),
+            Method::FieldScalar { .. } => None,
         }
     }
 
-    /// The sealed recipe with this arm's codebook in place of Tetra.
+    /// The sealed recipe with this arm's codebook in place of Tetra. For a
+    /// field-GPTQ arm, the sealed recipe itself: only its damping is read.
     pub fn settings(self, threads: usize) -> Settings {
-        Settings::sealed_recipe_with(self.codebook(), threads)
+        match self.codebook() {
+            Some(c) => Settings::sealed_recipe_with(c, threads),
+            None => Settings::sealed_recipe(threads),
+        }
     }
 }
 
@@ -254,6 +292,24 @@ impl Rate {
         }
     }
 
+    /// The field's scalar GPTQ: every column coded, `bits` per weight plus
+    /// an f16 scale and a `bits`-wide zero per group and row. A short last
+    /// group is its own group and pays its own scale and zero.
+    pub fn field_scalar(d_out: usize, d_in: usize, bits: u32, group: usize) -> Self {
+        let groups = d_in.div_ceil(group) as u64;
+        let rows = d_out as u64;
+        Rate {
+            weights: rows * d_in as u64,
+            coded_cols: d_in,
+            tail_cols: 0,
+            code_bits: rows * (d_in as u64 * bits as u64 + groups * (16 + bits as u64)),
+            row_scale_bits: 0,
+            centroid_bits: 0,
+            tail_bits: 0,
+            archive_bits: None,
+        }
+    }
+
     pub fn total_bits(&self) -> u64 {
         self.code_bits + self.row_scale_bits + self.centroid_bits + self.tail_bits
     }
@@ -276,9 +332,10 @@ impl Rate {
 
 /// The accounting of [`Rate`], written into every sidecar.
 pub const RATE_CONVENTION: &str = "lattice arms: block bits (48 per 24 weights) + one f16 row scale per row + one f16 \
-per gain centroid (2 per matrix) + one f16 per tail weight. scalar arms: bits + (16 + bits)/group per coded weight \
-(f16 scale, zero packed at `bits` width), NO row scale, no centroid, + one f16 per tail weight. identity: 16 per \
-weight. bpw_coded excludes the tail. archive_*: the shape-gain record as llvq_artifact writes it (f64 row scales, \
+per gain centroid (2 per matrix) + one f16 per tail weight. gptq scalar arms: bits per weight + (16 + bits) per group \
+and row (f16 scale, zero packed at `bits` width), every column coded, a short last group charged as its own group, NO \
+row scale, no centroid. scalar loop arms: bits + (16 + bits)/group per coded weight, NO row scale, + one f16 per tail \
+weight. identity: 16 per weight. bpw_coded excludes the tail. archive_*: the shape-gain record as llvq_artifact writes it (f64 row scales, \
 f64 centroids, f32 tail), null for arms no file holds";
 
 /// What one matrix gave.
@@ -335,7 +392,18 @@ pub fn quantize_one(
     let seed = rotation_seed_for(base_seed, &inp.name);
     let f = factor_hessian(inp.h.clone(), inp.d_in, Some(seed), s.damping, threads)
         .map_err(|e| anyhow::anyhow!("{}: {e}", inp.name))?;
-    let e = encode_matrix(&inp.w, inp.d_out, inp.d_in, &f, &s, enc).with_context(|| inp.name.clone())?;
+    let (e, rate) = match arm.method() {
+        Method::Chain(c) => {
+            let e = encode_matrix(&inp.w, inp.d_out, inp.d_in, &f, &s, enc).with_context(|| inp.name.clone())?;
+            let rate = Rate::new(c, inp.d_out, inp.d_in, e.centroids.len());
+            (e, rate)
+        }
+        Method::FieldScalar { bits, group } => (
+            encode_matrix_field_scalar(&inp.w, inp.d_out, inp.d_in, &f, bits, group, threads)
+                .with_context(|| inp.name.clone())?,
+            Rate::field_scalar(inp.d_out, inp.d_in, bits, group),
+        ),
+    };
     let (mut num, mut den) = (0.0f64, 0.0f64);
     for (a, b) in inp.w.iter().zip(&e.recon) {
         num += ((*b as f64) - (*a as f64)).powi(2);
@@ -349,7 +417,7 @@ pub fn quantize_one(
         d_out: inp.d_out,
         d_in: inp.d_in,
         seed,
-        rate: Rate::new(s.codebook, inp.d_out, inp.d_in, e.centroids.len()),
+        rate,
         rel_fro,
         proxy_rel,
         nsamples: inp.nsamples,
@@ -415,7 +483,7 @@ pub fn run(
     let n = outs.len() as f64;
     let doc = json!({
         "arm": arm.name(),
-        "codebook": format!("{:?}", arm.codebook()),
+        "method": format!("{:?}", arm.method()),
         "base_seed": base_seed,
         "rotation_seed_rule": "base_seed ^ fnv1a64(name)",
         "rate_convention": RATE_CONVENTION,

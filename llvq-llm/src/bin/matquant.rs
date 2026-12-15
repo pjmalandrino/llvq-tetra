@@ -2,7 +2,7 @@
 //! write the dense reconstructions (prereg LEWM-G, §3).
 //!
 //! ```text
-//! matquant --arm <tetra|leech1c12|scalar2g192|scalar2g64|identity> \
+//! matquant --arm <tetra|leech1c12|gptq2g192|gptq2g64|scalar2g192loop|scalar2g64loop|identity> \
 //!          --in <pairs.safetensors> --out <recon.safetensors> [--seed <u64>]
 //! ```
 //!
@@ -31,7 +31,7 @@ fn main() -> Result<()> {
                 seed = v.parse().with_context(|| format!("--seed {v:?}: not a u64"))?;
             }
             other => bail!(
-                "unknown argument {other:?}; usage: matquant --arm <tetra|leech1c12|scalar2g192|scalar2g64|identity> \
+                "unknown argument {other:?}; usage: matquant --arm <tetra|leech1c12|gptq2g192|gptq2g64|scalar2g192loop|scalar2g64loop|identity> \
                  --in <file.safetensors> --out <file.safetensors> [--seed <u64>]"
             ),
         }
@@ -45,7 +45,7 @@ fn main() -> Result<()> {
     eprintln!(
         "matquant: arm {} ({:?}), base seed {seed}, {threads} threads, fast-linalg {}",
         arm.name(),
-        arm.codebook(),
+        arm.method(),
         cfg!(feature = "fast-linalg")
     );
     let t0 = std::time::Instant::now();

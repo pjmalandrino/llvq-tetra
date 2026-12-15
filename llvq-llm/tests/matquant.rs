@@ -6,7 +6,7 @@
 use candle_core::{Device, Tensor};
 use llvq_llm::calib::Codebook;
 use llvq_llm::extq::proxy_traces;
-use llvq_llm::matquant::{quantize_one, read_input, run, sidecar_path, Arm, Input, Rate};
+use llvq_llm::matquant::{quantize_one, read_input, run, sidecar_path, Arm, Input, Method, Rate};
 use llvq_quant::quantizer::TetraShapeGain;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -116,34 +116,31 @@ fn read_recon(path: &PathBuf, name: &str) -> Vec<f32> {
 
 #[test]
 fn arm_strings_map_to_the_codebooks_smoke_parses() {
+    let cb = |s: &str| Arm::parse(s).unwrap().codebook();
+    assert!(matches!(cb("tetra"), Some(Codebook::Tetra { gain_bits: 1, post_shape_gain: false })));
     assert!(matches!(
-        Arm::parse("tetra").unwrap().codebook(),
-        Codebook::Tetra { gain_bits: 1, post_shape_gain: false }
+        cb("leech1c12"),
+        Some(Codebook::ShapeGain { gain_bits: 1, max_shell: 12, free_magnitude: false, level_cap: 5 })
     ));
-    assert!(matches!(
-        Arm::parse("leech1c12").unwrap().codebook(),
-        Codebook::ShapeGain { gain_bits: 1, max_shell: 12, free_magnitude: false, level_cap: 5 }
-    ));
-    assert!(matches!(
-        Arm::parse("scalar2g192").unwrap().codebook(),
-        Codebook::ScalarGroup { bits: 2, group: 192 }
-    ));
-    assert!(matches!(
-        Arm::parse("scalar2g64").unwrap().codebook(),
-        Codebook::ScalarGroup { bits: 2, group: 64 }
-    ));
-    assert!(matches!(Arm::parse("identity").unwrap().codebook(), Codebook::Identity));
+    assert!(matches!(cb("scalar2g192loop"), Some(Codebook::ScalarGroup { bits: 2, group: 192 })));
+    assert!(matches!(cb("scalar2g64loop"), Some(Codebook::ScalarGroup { bits: 2, group: 64 })));
+    assert!(matches!(cb("identity"), Some(Codebook::Identity)));
+    assert!(matches!(Arm::parse("gptq2g192").unwrap().method(), Method::FieldScalar { bits: 2, group: 192 }));
+    assert!(matches!(Arm::parse("gptq2g64").unwrap().method(), Method::FieldScalar { bits: 2, group: 64 }));
+    assert!(cb("gptq2g192").is_none() && cb("gptq2g64").is_none());
     for a in Arm::ALL {
         assert_eq!(Arm::parse(a.name()).unwrap(), a);
         let s = a.settings(2);
-        assert_eq!(s.gptq.block, a.codebook().block_len(), "{a:?}");
+        if let Some(c) = a.codebook() {
+            assert_eq!(s.gptq.block, c.block_len(), "{a:?}");
+        }
         assert_eq!(s.damping, 1e-2);
         assert!(s.gptq.retract && !s.gptq.group_scales && !s.gptq.design_c && !s.gptq.spherical_feedback);
     }
     // The two 48-bit arms, from the codebooks themselves.
-    assert_eq!(Arm::Tetra.codebook().block_bits(), 48.0);
-    assert_eq!(Arm::Leech1c12.codebook().block_bits(), 48.0);
-    for bad in ["", "Tetra", "leech1c12 ", "leech1", "int2g192", "scalar2g128", "f16"] {
+    assert_eq!(Arm::Tetra.codebook().unwrap().block_bits(), 48.0);
+    assert_eq!(Arm::Leech1c12.codebook().unwrap().block_bits(), 48.0);
+    for bad in ["", "Tetra", "leech1c12 ", "leech1", "int2g192", "scalar2g192", "scalar2g64", "gptq2g128", "f16"] {
         assert!(Arm::parse(bad).is_err(), "{bad:?} accepted");
     }
 }
@@ -154,7 +151,7 @@ fn rates_are_exact_per_arm() {
     let (o, i) = (96usize, 192usize);
     let lattice = 2.0 + 16.0 / 192.0 + 32.0 / (96.0 * 192.0);
     for a in [Arm::Tetra, Arm::Leech1c12] {
-        let r = Rate::new(a.codebook(), o, i, 2);
+        let r = Rate::new(a.codebook().unwrap(), o, i, 2);
         assert_eq!((r.coded_cols, r.tail_cols), (192, 0));
         assert_eq!(r.code_bits, 96 * 8 * 48);
         assert_eq!(r.row_scale_bits, 96 * 16);
@@ -163,25 +160,34 @@ fn rates_are_exact_per_arm() {
         assert!((r.bpw_coded() - lattice).abs() < 1e-12, "{a:?}: {}", r.bpw_coded());
         assert_eq!(r.archive_bits, Some(96 * 8 * 48 + 96 * 64 + 2 * 64));
     }
-    for (a, g) in [(Arm::Scalar2g192, 192.0), (Arm::Scalar2g64, 64.0)] {
-        let r = Rate::new(a.codebook(), o, i, 0);
+    for (a, g) in [(Arm::Scalar2g192Loop, 192.0), (Arm::Scalar2g64Loop, 64.0)] {
+        let r = Rate::new(a.codebook().unwrap(), o, i, 0);
         assert_eq!(r.row_scale_bits, 0, "{a:?} charged a row scale");
         assert_eq!(r.centroid_bits, 0);
         assert!((r.bpw_coded() - (2.0 + 18.0 / g)).abs() < 1e-12, "{a:?}: {}", r.bpw_coded());
         assert_eq!(r.archive_bits, None);
     }
-    assert_eq!(Rate::new(Arm::Identity.codebook(), o, i, 0).bpw(), 16.0);
+    assert_eq!(Rate::new(Arm::Identity.codebook().unwrap(), o, i, 0).bpw(), 16.0);
+    // The field-GPTQ arms: every column coded, a short last group charged as its own.
+    for (d_in, g, groups) in [(192usize, 192usize, 1u64), (192, 64, 3), (1024, 64, 16), (1024, 192, 6), (2048, 192, 11), (768, 192, 4)] {
+        let r = Rate::field_scalar(o, d_in, 2, g);
+        assert_eq!((r.coded_cols, r.tail_cols, r.row_scale_bits, r.centroid_bits, r.tail_bits), (d_in, 0, 0, 0, 0));
+        assert_eq!(r.code_bits, 96 * (2 * d_in as u64 + groups * 18), "{d_in}/{g}");
+        let want = 2.0 + 18.0 * groups as f64 / d_in as f64;
+        assert!((r.bpw() - want).abs() < 1e-12 && (r.bpw_coded() - want).abs() < 1e-12, "{d_in}/{g}");
+    }
+    assert!((Rate::field_scalar(o, 768, 2, 64).bpw() - (2.0 + 18.0 / 64.0)).abs() < 1e-12);
     // 96 × 200: tails of 8 (24, 64 and 192 all leave 8), each charged f16.
-    for a in Arm::ALL {
-        let r = Rate::new(a.codebook(), o, 200, if matches!(a, Arm::Tetra | Arm::Leech1c12) { 2 } else { 0 });
+    for a in Arm::ALL.into_iter().filter(|a| a.codebook().is_some()) {
+        let r = Rate::new(a.codebook().unwrap(), o, 200, if matches!(a, Arm::Tetra | Arm::Leech1c12) { 2 } else { 0 });
         assert_eq!(r.tail_cols, 8, "{a:?}");
         assert_eq!(r.tail_bits, 96 * 8 * 16);
         assert_eq!(r.coded_weights(), 96 * 192);
     }
     // 96 × 408: whole blocks of 24, a tail of 24 for both scalar groups.
-    assert_eq!(Rate::new(Arm::Tetra.codebook(), o, 408, 2).tail_cols, 0);
-    assert_eq!(Rate::new(Arm::Scalar2g192.codebook(), o, 408, 0).tail_cols, 24);
-    assert_eq!(Rate::new(Arm::Scalar2g64.codebook(), o, 408, 0).tail_cols, 24);
+    assert_eq!(Rate::new(Arm::Tetra.codebook().unwrap(), o, 408, 2).tail_cols, 0);
+    assert_eq!(Rate::new(Arm::Scalar2g192Loop.codebook().unwrap(), o, 408, 0).tail_cols, 24);
+    assert_eq!(Rate::new(Arm::Scalar2g64Loop.codebook().unwrap(), o, 408, 0).tail_cols, 24);
 }
 
 #[test]
@@ -218,41 +224,43 @@ fn gptq_and_nearest(arm: Arm, d_in: usize) -> (f64, f64, llvq_llm::matquant::Out
 }
 
 /// 96 × 192, a correlated `H`: GPTQ must beat nearest on every arm whose
-/// block is narrower than the row. 96 × 384 for `scalar2g192`, whose one
+/// GPTQ feeds anything back. 96 × 384 for `scalar2g192loop`, whose one
 /// group spans a 192-wide row.
 #[test]
 #[cfg_attr(debug_assertions, ignore)]
 fn gptq_runs_and_beats_round_to_nearest_on_every_coded_arm() {
     let mut proxy = HashMap::new();
-    for a in [Arm::Tetra, Arm::Leech1c12, Arm::Scalar2g192, Arm::Scalar2g64] {
+    for a in Arm::ALL.into_iter().filter(|a| *a != Arm::Identity) {
         let (g, rtn, o) = gptq_and_nearest(a, 192);
-        if a != Arm::Scalar2g192 {
+        if a != Arm::Scalar2g192Loop {
             assert!(g < rtn, "{a:?}: GPTQ {g} not below nearest {rtn}");
         }
         proxy.insert(a, (g, o.rate));
     }
-    let (g, rtn, _) = gptq_and_nearest(Arm::Scalar2g192, 384);
-    assert!(g < rtn, "scalar2g192 at 384: GPTQ {g} not below nearest {rtn}");
+    let (g, rtn, _) = gptq_and_nearest(Arm::Scalar2g192Loop, 384);
+    assert!(g < rtn, "scalar2g192loop at 384: GPTQ {g} not below nearest {rtn}");
     assert_eq!(proxy[&Arm::Tetra].1, proxy[&Arm::Leech1c12].1, "the 48-bit arms differ in rate");
-    assert!((proxy[&Arm::Scalar2g192].1.bpw_coded() - (2.0 + 18.0 / 192.0)).abs() < 1e-12);
-    assert!((proxy[&Arm::Scalar2g64].1.bpw_coded() - (2.0 + 18.0 / 64.0)).abs() < 1e-12);
+    for (a, g) in [(Arm::Scalar2g192Loop, 192.0), (Arm::Gptq2g192, 192.0), (Arm::Scalar2g64Loop, 64.0), (Arm::Gptq2g64, 64.0)] {
+        assert!((proxy[&a].1.bpw_coded() - (2.0 + 18.0 / g)).abs() < 1e-12, "{a:?}");
+    }
     assert!(
-        proxy[&Arm::Tetra].0 < proxy[&Arm::Scalar2g64].0 && proxy[&Arm::Tetra].0 < proxy[&Arm::Scalar2g192].0,
-        "Tetra {} not below int2 g192 {}",
+        proxy[&Arm::Tetra].0 < proxy[&Arm::Gptq2g64].0 && proxy[&Arm::Tetra].0 < proxy[&Arm::Gptq2g192].0,
+        "Tetra {} not below gptq2g64 {} and gptq2g192 {}",
         proxy[&Arm::Tetra].0,
-        proxy[&Arm::Scalar2g192].0
+        proxy[&Arm::Gptq2g64].0,
+        proxy[&Arm::Gptq2g192].0
     );
 }
 
 /// The block loop feeds error back between GPTQ blocks only, and a scalar
 /// arm's GPTQ block is its group (`Codebook::block_len`). A group as wide as
 /// the row leaves nothing to feed back to: on a 192-wide matrix
-/// `scalar2g192` is nearest rounding in the rotated basis, whatever `H` is.
+/// `scalar2g192loop` is nearest rounding in the rotated basis, whatever `H` is.
 /// Pinned so the finding cannot go stale silently.
 #[test]
 #[cfg_attr(debug_assertions, ignore)]
-fn scalar2g192_on_a_192_wide_row_has_no_error_feedback() {
-    let (g, rtn, _) = gptq_and_nearest(Arm::Scalar2g192, 192);
+fn scalar2g192loop_on_a_192_wide_row_has_no_error_feedback() {
+    let (g, rtn, _) = gptq_and_nearest(Arm::Scalar2g192Loop, 192);
     assert_eq!(g.to_bits(), rtn.to_bits(), "GPTQ {g} against nearest {rtn}");
 }
 
@@ -269,7 +277,7 @@ fn the_file_path_equals_the_in_memory_chain() {
         let (inp, out) = (dir.join("in.safetensors"), dir.join("out.safetensors"));
         write_pairs(&inp, &[&a, &b], f32h);
         let read = read_input(&inp).unwrap();
-        for arm in [Arm::Tetra, Arm::Scalar2g64] {
+        for arm in [Arm::Tetra, Arm::Gptq2g64, Arm::Scalar2g64Loop] {
             let doc = run(&inp, &out, arm, 5, 2, |_| {}).unwrap();
             assert!(doc["rate_convention"].as_str().unwrap().contains("NO row scale"));
             for (k, src) in read.iter().enumerate() {
@@ -317,7 +325,7 @@ fn the_hessian_read_moves_the_result() {
     );
     write_pairs(&ip, &[&p], false);
     write_pairs(&iq, &[&q], false);
-    for arm in [Arm::Tetra, Arm::Leech1c12, Arm::Scalar2g64] {
+    for arm in [Arm::Tetra, Arm::Leech1c12, Arm::Gptq2g192, Arm::Scalar2g64Loop] {
         run(&ip, &op, arm, 0, 2, |_| {}).unwrap();
         run(&iq, &oq, arm, 0, 2, |_| {}).unwrap();
         assert_ne!(read_recon(&op, "m"), read_recon(&oq, "m"), "{arm:?}: H = I gave the same weights");
@@ -334,7 +342,7 @@ fn seeds_are_reproducible_and_distinct() {
     let p = pair("enc.blocks.0.attn.proj", 48, 192, 21);
     let inp = dir.join("in.safetensors");
     write_pairs(&inp, &[&p], false);
-    for arm in [Arm::Tetra, Arm::Scalar2g192] {
+    for arm in [Arm::Tetra, Arm::Gptq2g64, Arm::Gptq2g192, Arm::Scalar2g192Loop] {
         let mut by_seed = Vec::new();
         for seed in [0u64, 1, 2] {
             let (o1, o2) = (dir.join(format!("a{seed}.safetensors")), dir.join(format!("b{seed}.safetensors")));
@@ -402,6 +410,99 @@ fn refusals() {
         let err = format!("{:#}", read_input(&path).err().unwrap_or_else(|| panic!("case {want:?} accepted")));
         assert!(err.contains(want), "case {want:?}: error was {err:?}");
     }
-    assert!(Arm::parse("scalar3g192").is_err());
+    assert!(Arm::parse("gptq3g192").is_err());
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+// ---- the field-GPTQ arms against the Python transcription of `fasterquant` ----
+
+fn write_f64(path: &std::path::Path, v: &[f64]) {
+    let mut b = Vec::with_capacity(v.len() * 8);
+    for x in v {
+        b.extend_from_slice(&x.to_le_bytes());
+    }
+    std::fs::write(path, b).unwrap();
+}
+
+fn read_f64(path: &std::path::Path) -> Vec<f64> {
+    std::fs::read(path).unwrap().chunks_exact(8).map(|c| f64::from_le_bytes(c.try_into().unwrap())).collect()
+}
+
+/// `ops/lewm/tests/ref_gptq.py` on `(W, H)`, no rotation. Fails, naming
+/// what is missing, if `python3` with numpy cannot run it.
+fn reference(p: &Input, bits: u32, group: usize, blocksize: usize, dir: &std::path::Path) -> Vec<f64> {
+    let script = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../ops/lewm/tests/ref_gptq.py");
+    let (wp, hp, op) = (dir.join("w.f64"), dir.join("h.f64"), dir.join("q.f64"));
+    write_f64(&wp, &p.w.iter().map(|v| *v as f64).collect::<Vec<_>>());
+    write_f64(&hp, &p.h);
+    let st = std::process::Command::new("python3")
+        .arg("-I")
+        .arg(&script)
+        .args([wp.as_os_str(), hp.as_os_str()])
+        .args([p.d_out.to_string(), p.d_in.to_string(), bits.to_string(), group.to_string(), blocksize.to_string(), "0.01".into()])
+        .arg(&op)
+        .status()
+        .unwrap_or_else(|e| panic!("python3 (with numpy) is required to run {}: {e}", script.display()));
+    assert!(st.success(), "{} failed: python3 with numpy is required", script.display());
+    read_f64(&op)
+}
+
+fn rel(a: &[f64], b: &[f64]) -> f64 {
+    let (mut n, mut d) = (0.0f64, 0.0f64);
+    for (x, y) in a.iter().zip(b) {
+        n += (x - y).powi(2);
+        d += y.powi(2);
+    }
+    (n / d).sqrt()
+}
+
+/// matquant's field GPTQ, rotation off, against upstream's loop at a
+/// `blocksize` where every group starts a block (64), on 64 × 192 and
+/// 64 × 1024 (whose last group of 192 holds 64 columns).
+#[test]
+#[cfg_attr(debug_assertions, ignore)]
+fn field_gptq_matches_the_python_transcription_of_fasterquant() {
+    let dir = scratch("refgptq");
+    for (d_in, group) in [(192usize, 64usize), (1024, 64), (192, 192), (1024, 192)] {
+        let p = pair("m", 64, d_in, 31 + d_in as u64);
+        let factor = llvq_quant::linalg::GptqFactor::new(&p.h, d_in, 1e-2).unwrap();
+        let mut w = llvq_quant::gptq::Weights::new(64, d_in, p.w.iter().map(|v| *v as f64).collect());
+        llvq_quant::gptq::quantize_layer_field_scalar(&mut w, &factor, 2, group, 3);
+        let want = reference(&p, 2, group, 64, &dir);
+        let r = rel(&w.w, &want);
+        let up128 = reference(&p, 2, group, 128, &dir);
+        eprintln!(
+            "64x{d_in} g{group}: rel diff to fasterquant(blocksize 64) {r:.3e}; \
+             upstream blocksize 128 vs 64 {:.3e}",
+            rel(&up128, &want)
+        );
+        assert!(r < 1e-9, "64x{d_in} g{group}: relative difference {r:e}");
+        // GPTQ ran: the weights left the input grid-free values.
+        assert!(rel(&w.w, &p.w.iter().map(|v| *v as f64).collect::<Vec<_>>()) > 0.1);
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// The field-GPTQ arm goes through the same rotation as every other arm:
+/// `factor_hessian` with the matrix's seed, `W·Qᵀ` before, `·Q` after.
+#[test]
+#[cfg_attr(debug_assertions, ignore)]
+fn field_gptq_arm_uses_the_shared_rotation() {
+    let enc = TetraShapeGain::encoder();
+    let p = pair("enc.blocks.3.mlp.fc2", 32, 768, 5);
+    let o = quantize_one(&p, Arm::Gptq2g64, 2, 2, &enc).unwrap();
+    let seed = llvq_llm::matquant::rotation_seed_for(2, &p.name);
+    assert_eq!(o.seed, seed);
+    let f = llvq_llm::extq::factor_hessian(p.h.clone(), 768, Some(seed), 1e-2, 2).unwrap();
+    let q = llvq_quant::rotation::Rotation::new(768, seed);
+    let mut w = llvq_quant::gptq::Weights::new(32, 768, p.w.iter().map(|v| *v as f64).collect());
+    q.rotate_weight_rows(&mut w.w, 32);
+    llvq_quant::gptq::quantize_layer_field_scalar(&mut w, &f.factor, 2, 64, 2);
+    q.unrotate_weight_rows(&mut w.w, 32);
+    let want: Vec<f32> = w.w.iter().map(|v| *v as f32).collect();
+    assert!(o.recon.iter().zip(&want).all(|(a, b)| a.to_bits() == b.to_bits()));
+    // And the rotation is load-bearing: without it the weights differ.
+    let f0 = llvq_llm::extq::factor_hessian(p.h.clone(), 768, None, 1e-2, 2).unwrap();
+    let e0 = llvq_llm::extq::encode_matrix_field_scalar(&p.w, 32, 768, &f0, 2, 64, 2).unwrap();
+    assert_ne!(e0.recon, o.recon);
 }

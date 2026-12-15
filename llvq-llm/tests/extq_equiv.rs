@@ -238,7 +238,7 @@ fn external_chain_matches_the_block_loop_bit_for_bit() {
     }
 }
 
-/// Every arm of `matquant` (prereg LEWM-G) against the loop run with that
+/// Every block-loop arm of `matquant` (prereg LEWM-G) against the loop run with that
 /// arm's codebook, at widths where all of them code something: 192 and 384
 /// are whole groups of 24, 64 and 192. The second shape leaves tails: 200 is
 /// 8 past a multiple of 24, 64 and 192, and 408 is whole blocks of 24 but 24
@@ -248,8 +248,10 @@ fn external_chain_matches_the_block_loop_bit_for_bit() {
 fn every_matquant_arm_matches_the_block_loop_bit_for_bit() {
     use llvq_llm::matquant::Arm;
     for (hidden, inter) in [(192, 384), (200, 408)] {
-        for arm in Arm::ALL {
-            let k = case_with(hidden, inter, 3, arm.codebook());
+        // The block loop's arms; the field-GPTQ arms have no loop to match
+        // and are held to `ops/lewm/tests/ref_gptq.py` instead (tests/matquant.rs).
+        for arm in Arm::ALL.into_iter().filter(|a| a.codebook().is_some()) {
+            let k = case_with(hidden, inter, 3, arm.codebook().unwrap());
             let s = arm.settings(3);
             let moved = k.looped["mlp.gate_proj"] != k.orig["mlp.gate_proj"].2;
             // The identity arm may round back onto W exactly; every other one moves it.
