@@ -42,16 +42,21 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 
-def rollout_sqerr(model, px, act, context, horizon, target):
-    """Squared error, summed over dims, of the upstream rollout's h = 1..horizon
-    predictions against `target` (B, horizon, D). px (B, context, 3, H, W),
-    act (B, context + horizon - 1, 10)."""
+def rollout_pred(model, px, act, context, horizon):
+    """The upstream rollout's h = 1..horizon predictions (B, horizon, D).
+    px (B, context, 3, H, W), act (B, context + horizon - 1, 10)."""
     import torch
 
     info = {"pixels": px[:, None]}
     with torch.no_grad():
         info = model.rollout(info, act[:, None])
-    pred = info["predicted_emb"][:, 0, context : context + horizon]
+    return info["predicted_emb"][:, 0, context : context + horizon]
+
+
+def rollout_sqerr(model, px, act, context, horizon, target):
+    """Squared error, summed over dims, of the rollout's predictions against
+    `target` (B, horizon, D)."""
+    pred = rollout_pred(model, px, act, context, horizon)
     assert pred.shape == target.shape, (pred.shape, target.shape)
     return (pred - target).pow(2).sum(-1)
 
@@ -104,8 +109,13 @@ def main() -> None:
         act = torch.from_numpy(acts_all[i : i + args.batch, : C + Hz - 1]).to(args.device)
         with torch.no_grad():
             tgt = f32.encode({"pixels": px[:, C:]})["emb"]  # f32 projector(CLS), (b, H, D)
-        e_f32 = rollout_sqerr(f32, px[:, :C], act, C, Hz, tgt).cpu().double()
-        e_arm = e_f32 if arm is f32 else rollout_sqerr(arm, px[:, :C], act, C, Hz, tgt).cpu().double()
+        p_f32 = rollout_pred(f32, px[:, :C], act, C, Hz)
+        p_arm = p_f32 if arm is f32 else rollout_pred(arm, px[:, :C], act, C, Hz)
+        assert p_f32.shape == tgt.shape, (p_f32.shape, tgt.shape)
+        e_f32 = (p_f32 - tgt).pow(2).sum(-1).cpu().double()
+        e_arm = (p_arm - tgt).pow(2).sum(-1).cpu().double()
+        # LEWM-C: the arm's deviation from the f32 rollout itself, no target
+        d_arm = (p_arm - p_f32).pow(2).sum(-1).cpu().double()
         for j in range(len(w)):
             rows.append({
                 "window": i + j,
@@ -113,6 +123,7 @@ def main() -> None:
                 "start": int(w[j, 1]),
                 "sqerr": e_arm[j].tolist(),
                 "sqerr_f32": e_f32[j].tolist(),
+                "sqdev": d_arm[j].tolist(),
             })
     E = np.mean([r["sqerr"] for r in rows], axis=0)
     E0 = np.mean([r["sqerr_f32"] for r in rows], axis=0)
