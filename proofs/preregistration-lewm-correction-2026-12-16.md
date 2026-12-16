@@ -1,7 +1,9 @@
 # Prereg LEWM-R: does a rollout-aware correction change the compounding gap between scalar and lattice codes? (2026-12-16)
 
-Status: **draft v3, not timestamped.** Nothing in §6.2 to §6.4 has been measured under it. The pilot of §7 ran on
-2026-12-16 (10:47 to 11:04) and its result is written in §7; §4 and §13 were revised after it, before the timestamp.
+Status: **final, timestamped on 2026-12-16** (OpenTimestamps, `.ots` beside this file). Nothing in §6.2 to §6.4 has
+been measured under it. The pilot of §7 ran on 2026-12-16 (10:47 to 11:04) and its result is written in §7; §4 and §13
+were revised after it, before the timestamp. Measured code: `0f81d64f` (`rollout_tune.py`, `correction_report.py`),
+`composition_report.py` and `latent_error.py` of `cfbf919d`, runner `ops/lewm/run_lewmr.sh`.
 History: draft v1 (same day) was rewritten after an adversarial review that found three blocking defects (the
 encoder got no gradient through upstream's `rollout`, which detaches the context embedding; the decision did not read
 the interaction, which is the question; the trained objective `D` weighted toward h = 5 can lower the growth ratio by
@@ -15,7 +17,8 @@ added error `A` and 1.30 on the drift `D` (*measured*). That was on **uncorrecte
 most of the planning success scalar quantization loses (LeWM PushT, DuQuant+GPTQ W4A4, 20.0 to 81.3 %, FP 98.0,
 *reported by arXiv 2611.21882*, different protocol from ours). This prereg asks whether such a correction changes the
 family gap LEWM-C measured.
-Operator go, 2026-12-16: "oui écris le préreg du 2×2". That go covers writing this draft, not running it.
+Operator go, 2026-12-16: "oui écris le préreg du 2×2", then "Oui, code et pilote", then for the run: "Si tu en a
+pour une heure lance", with the Mac kept usable ("préserve là un peu").
 Cost: **$0.** Mac only, throttled as LEWM-C (`nice 10`, 4 CPU threads, one job at a time, load ceiling 8).
 Estimated 1 h (§14). No HF job, no card.
 
