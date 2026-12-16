@@ -1,0 +1,281 @@
+23:23:17 encode tetra s3
+23:29:32 done encode tetra s3
+23:29:52 encode leech1c12 s3
+23:37:00 done encode leech1c12 s3
+23:37:20 encode gptq2g64 s3
+23:42:39 done encode gptq2g64 s3
+23:42:59 encode gptq2g192 s3
+23:48:17 done encode gptq2g192 s3
+23:48:37 encode gptq3g64 s3
+23:53:55 done encode gptq3g64 s3
+23:54:15 encode tetra s4
+00:00:29 done encode tetra s4
+00:00:49 encode leech1c12 s4
+00:07:55 done encode leech1c12 s4
+00:08:15 encode gptq2g64 s4
+00:13:32 done encode gptq2g64 s4
+00:13:52 encode gptq2g192 s4
+00:19:10 done encode gptq2g192 s4
+00:19:30 encode gptq3g64 s4
+00:24:48 done encode gptq3g64 s4
+00:25:08 encode tetra s5
+00:31:18 done encode tetra s5
+00:31:38 encode leech1c12 s5
+00:38:42 done encode leech1c12 s5
+00:39:02 encode gptq2g64 s5
+00:44:20 done encode gptq2g64 s5
+00:44:40 encode gptq2g192 s5
+00:50:02 done encode gptq2g192 s5
+00:50:22 encode gptq3g64 s5
+00:55:40 done encode gptq3g64 s5
+00:56:00 latent f32
+00:56:36 done latent f32
+00:56:46 latent tetra-s3
+00:57:22 done latent tetra-s3
+00:57:32 latent leech1c12-s3
+00:58:08 done latent leech1c12-s3
+00:58:18 latent gptq2g64-s3
+00:58:54 done latent gptq2g64-s3
+00:59:04 latent gptq2g192-s3
+00:59:41 done latent gptq2g192-s3
+00:59:52 latent gptq3g64-s3
+01:00:29 done latent gptq3g64-s3
+01:00:39 latent tetra-s4
+01:01:17 done latent tetra-s4
+01:01:27 latent leech1c12-s4
+01:02:04 done latent leech1c12-s4
+01:02:14 latent gptq2g64-s4
+01:02:51 done latent gptq2g64-s4
+01:03:01 latent gptq2g192-s4
+01:03:37 done latent gptq2g192-s4
+01:03:47 latent gptq3g64-s4
+01:04:23 done latent gptq3g64-s4
+01:04:33 latent tetra-s5
+01:05:09 done latent tetra-s5
+01:05:19 latent leech1c12-s5
+01:05:54 done latent leech1c12-s5
+01:06:04 latent gptq2g64-s5
+01:06:40 done latent gptq2g64-s5
+01:06:50 latent gptq2g192-s5
+01:07:25 done latent gptq2g192-s5
+01:07:35 latent gptq3g64-s5
+01:08:11 done latent gptq3g64-s5
+01:08:21 reports
+{
+ "rates": {
+  "tetra": {
+   "trunk_bpw": [
+    2.084791666666667,
+    2.084791666666667,
+    2.084791666666667
+   ],
+   "trunk_bpw_coded": [
+    2.058651638488833,
+    2.058651638488833,
+    2.058651638488833
+   ],
+   "encoder_bpw": [
+    2.0629340277777777,
+    2.0629340277777777,
+    2.0629340277777777
+   ],
+   "predictor_bpw": [
+    2.0970865885416665,
+    2.0970865885416665,
+    2.0970865885416665
+   ],
+   "whole_model_bpp": [
+    7.540312505856837,
+    7.540312505856837,
+    7.540312505856837
+   ]
+  },
+  "leech1c12": {
+   "trunk_bpw": [
+    2.084791666666667,
+    2.084791666666667,
+    2.084791666666667
+   ],
+   "trunk_bpw_coded": [
+    2.058651638488833,
+    2.058651638488833,
+    2.058651638488833
+   ],
+   "encoder_bpw": [
+    2.0629340277777777,
+    2.0629340277777777,
+    2.0629340277777777
+   ],
+   "predictor_bpw": [
+    2.0970865885416665,
+    2.0970865885416665,
+    2.0970865885416665
+   ],
+   "whole_model_bpp": [
+    7.540312505856837,
+    7.540312505856837,
+    7.540312505856837
+   ]
+  },
+  "gptq2g64": {
+   "trunk_bpw": [
+    2.28125,
+    2.28125,
+    2.28125
+   ],
+   "trunk_bpw_coded": [
+    2.28125,
+    2.28125,
+    2.28125
+   ],
+   "encoder_bpw": [
+    2.28125,
+    2.28125,
+    2.28125
+   ],
+   "predictor_bpw": [
+    2.28125,
+    2.28125,
+    2.28125
+   ],
+   "whole_model_bpp": [
+    7.700943492791973,
+    7.700943492791973,
+    7.700943492791973
+   ]
+  },
+  "gptq2g192": {
+   "trunk_bpw": [
+    2.09515625,
+    2.09515625,
+    2.09515625
+   ],
+   "trunk_bpw_coded": [
+    2.09515625,
+    2.09515625,
+    2.09515625
+   ],
+   "encoder_bpw": [
+    2.09375,
+    2.09375,
+    2.09375
+   ],
+   "predictor_bpw": [
+    2.095947265625,
+    2.095947265625,
+    2.095947265625
+   ],
+   "whole_model_bpp": [
+    7.548786940215292,
+    7.548786940215292,
+    7.548786940215292
+   ]
+  },
+  "gptq3g64": {
+   "trunk_bpw": [
+    3.296875,
+    3.296875,
+    3.296875
+   ],
+   "trunk_bpw_coded": [
+    3.296875,
+    3.296875,
+    3.296875
+   ],
+   "encoder_bpw": [
+    3.296875,
+    3.296875,
+    3.296875
+   ],
+   "predictor_bpw": [
+    3.296875,
+    3.296875,
+    3.296875
+   ],
+   "whole_model_bpp": [
+    8.531352889726001,
+    8.531352889726001,
+    8.531352889726001
+   ]
+  }
+ },
+ "control2": {
+  "max_abs_bpw_diff_tetra_leech": 0.0,
+  "pass": true
+ },
+ "control3": {
+  "per_seed": [
+   {
+    "seed": 0,
+    "leech1c12": 0.005111816446848969,
+    "tetra": 0.00566128008881225,
+    "gptq2g192": 0.0077602957855356595,
+    "order_holds": true
+   },
+   {
+    "seed": 1,
+    "leech1c12": 0.004780127629762862,
+    "tetra": 0.0055688216999674935,
+    "gptq2g192": 0.007501316009563977,
+    "order_holds": true
+   },
+   {
+    "seed": 2,
+    "leech1c12": 0.005173603926276924,
+    "tetra": 0.005646889106756477,
+    "gptq2g192": 0.007645441237382151,
+    "order_holds": true
+   }
+  ],
+  "pass": true,
+  "matrices_in_order_per_seed_of_96": [
+   62,
+   61,
+   57
+  ]
+ },
+ "weight_ratio_tetra_leech": {
+  "median_per_seed": [
+   1.1018910412169944,
+   1.1089074176903915,
+   1.1131780667144748
+  ],
+  "median_pooled": 1.1081164147877827,
+  "share_of_matrices_ratio_gt_1": 0.8958333333333334,
+  "ratio_of_seed_mean_medians": 1.120237437914647
+ }
+}
+tetra-s0       sha_ok True held 207 changed 96 equal [] trunk 2.0848 whole 7.5403 med proxy 0.00566 374s
+tetra-s1       sha_ok True held 207 changed 96 equal [] trunk 2.0848 whole 7.5403 med proxy 0.00557 373s
+tetra-s2       sha_ok True held 207 changed 96 equal [] trunk 2.0848 whole 7.5403 med proxy 0.00565 369s
+leech1c12-s0   sha_ok True held 207 changed 96 equal [] trunk 2.0848 whole 7.5403 med proxy 0.00511 427s
+leech1c12-s1   sha_ok True held 207 changed 96 equal [] trunk 2.0848 whole 7.5403 med proxy 0.00478 424s
+leech1c12-s2   sha_ok True held 207 changed 96 equal [] trunk 2.0848 whole 7.5403 med proxy 0.00517 423s
+gptq2g64-s0    sha_ok True held 207 changed 96 equal [] trunk 2.2812 whole 7.7009 med proxy 0.00625 318s
+gptq2g64-s1    sha_ok True held 207 changed 96 equal [] trunk 2.2812 whole 7.7009 med proxy 0.00621 316s
+gptq2g64-s2    sha_ok True held 207 changed 96 equal [] trunk 2.2812 whole 7.7009 med proxy 0.00625 316s
+gptq2g192-s0   sha_ok True held 207 changed 96 equal [] trunk 2.0952 whole 7.5488 med proxy 0.00776 317s
+gptq2g192-s1   sha_ok True held 207 changed 96 equal [] trunk 2.0952 whole 7.5488 med proxy 0.00750 316s
+gptq2g192-s2   sha_ok True held 207 changed 96 equal [] trunk 2.0952 whole 7.5488 med proxy 0.00765 321s
+gptq3g64-s0    sha_ok True held 207 changed 96 equal [] trunk 3.2969 whole 8.5314 med proxy 0.00098 316s
+gptq3g64-s1    sha_ok True held 207 changed 96 equal [] trunk 3.2969 whole 8.5314 med proxy 0.00097 317s
+gptq3g64-s2    sha_ok True held 207 changed 96 equal [] trunk 3.2969 whole 8.5314 med proxy 0.00098 316s
+2000 windows, 783 episodes, seeds [3, 4, 5], unfittable resamples 4
+[A]
+  tetra      A(h1) 1.7885  growth per seed 1.364 2.187 1.436  of seed means 1.664
+  leech1c12  A(h1) 1.7174  growth per seed 2.105 1.612 2.533  of seed means 2.118
+  gptq2g64   A(h1) 2.3406  growth per seed 2.722 3.230 3.353  of seed means 3.098
+  gptq2g192  A(h1) 3.0289  growth per seed 2.464 3.089 2.950  of seed means 2.838
+  gptq3g64   A(h1) 0.3308  growth per seed 2.474 2.738 2.341  of seed means 2.528
+  beta 0.078  e^gamma 1.567  boot95 [1.221595326149061, 2.0863755240384836]  boot90 [1.2892047145652294, 1.9713411733720692]  gamma t95 [0.23753661613262367, 0.6606667615904288]  scalar-only slope 0.07371463718413135
+  overlap {'pass': True, 'dose_lo': 0.3307577402715882, 'lattice_min_lo': 1.7173504342709982}  matched [True, True, True]  Q ratio gptq2g192/tetra 1.806 1.413 2.055
+[D]
+  tetra      D(h1) 1.8549  growth per seed 3.269 3.810 3.299  of seed means 3.456
+  leech1c12  D(h1) 1.7893  growth per seed 3.791 3.271 3.238  of seed means 3.428
+  gptq2g64   D(h1) 2.4610  growth per seed 4.172 4.633 4.571  of seed means 4.457
+  gptq2g192  D(h1) 3.1286  growth per seed 4.052 4.335 4.504  of seed means 4.298
+  gptq3g64   D(h1) 0.3286  growth per seed 5.472 5.026 4.434  of seed means 4.986
+  beta -0.060  e^gamma 1.304  boot95 [1.1941558543938136, 1.4368222141771185]  boot90 [1.2101139736815822, 1.4181300892871895]  gamma t95 [0.17889634546101077, 0.3518904393785307]  scalar-only slope -0.05923868003860945
+  overlap {'pass': True, 'dose_lo': 0.3285772192645818, 'lattice_min_lo': 1.789295936110119}  matched [True, True, True]  Q ratio gptq2g192/tetra 1.240 1.138 1.365
+table C row C2
+01:08:22 all done
