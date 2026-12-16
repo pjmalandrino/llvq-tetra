@@ -1,6 +1,7 @@
 # Prereg LEWM-R: does a rollout-aware correction change the compounding gap between scalar and lattice codes? (2026-12-16)
 
-Status: **draft v2, not timestamped.** Nothing in §6 has been measured under it. The pilot of §7 has not run.
+Status: **draft v3, not timestamped.** Nothing in §6.2 to §6.4 has been measured under it. The pilot of §7 ran on
+2026-12-16 (10:47 to 11:04) and its result is written in §7; §4 and §13 were revised after it, before the timestamp.
 History: draft v1 (same day) was rewritten after an adversarial review that found three blocking defects (the
 encoder got no gradient through upstream's `rollout`, which detaches the context embedding; the decision did not read
 the interaction, which is the question; the trained objective `D` weighted toward h = 5 can lower the growth ratio by
@@ -16,7 +17,7 @@ most of the planning success scalar quantization loses (LeWM PushT, DuQuant+GPTQ
 family gap LEWM-C measured.
 Operator go, 2026-12-16: "oui écris le préreg du 2×2". That go covers writing this draft, not running it.
 Cost: **$0.** Mac only, throttled as LEWM-C (`nice 10`, 4 CPU threads, one job at a time, load ceiling 8).
-Estimated 2.5 h (§14). No HF job, no card.
+Estimated 1 h (§14). No HF job, no card.
 
 A timestamped prereg is no longer edited. A deviation is written in
 `preregistration-lewm-correction-2026-12-16-ECARTS.md`.
@@ -92,7 +93,7 @@ Every arm receives the same correction: same free parameters, data, steps and se
   reused for training.
 - **Mode.** The model stays in `eval()` throughout: `projector` and `pred_proj` hold BatchNorm running statistics
   (8,194 buffers), which must neither move nor switch to batch statistics. Only `θ` has `requires_grad`.
-- **Optimiser.** Adam, learning rate fixed by the pilot (§7), betas (0.9, 0.999), batch 32 windows, 600 steps, no
+- **Optimiser.** Adam, learning rate **1e-3** (fixed by the pilot, §7), betas (0.9, 0.999), batch 32 windows, 600 steps, no
   schedule, no early stopping, torch seed 0, MPS. The model kept is the one at step 600.
 - **Correction variance.** A second torch seed (1) on `tetra-s3` and `gptq2g192-s3`, description only.
 
@@ -120,6 +121,26 @@ this prereg), learning rates {3e-4, 1e-3, 3e-3}, 600 steps: six runs. Kept: the 
 validation loss over the two arms at step 600. Only validation loss is read, no latent window. The pilot also
 measures the time per step on MPS and the relative validation gain at the rate kept. Its numbers and the rate are
 written into §4 before the timestamp, as a dated addition.
+
+**Pilot result, 2026-12-16** (*measured*, MPS, code `0f81d64f`, cache: 8,192 training windows from 1,745 episodes,
+window hash `2ee10bf5`, 1,024 validation windows from 199 episodes, hash `2658a14b`). Validation loss (the §4 loss)
+at step 600, bare model 5.410 (tetra s0) and 11.679 (gptq2g192 s0):
+
+| lr | tetra | gptq2g192 | mean |
+|---|---|---|---|
+| 3e-4 | 1.651 | 5.032 | 3.342 |
+| **1e-3** | **1.262** | **3.895** | **2.578** |
+| 3e-3 | 1.560 | 4.134 | 2.847 |
+
+Kept: **1e-3** (lowest mean). Validation gain at 1e-3: 76.7 % (tetra), 66.6 % (gptq2g192). Control 2 passed on all
+six runs (96 of 96 `θ` moved, every other tensor and buffer bit-identical, fold error at most 4.3e-8). Time per step
+0.13 to 0.27 s, 90 to 172 s per run including both validation passes; a Rust build of another session ran at the same
+time (load up to 11.8, the runner waited once).
+
+Read before the timestamp, so stated here: on the pilot's own loss, the scalar-over-lattice ratio goes from 2.16
+bare to 3.09 corrected at 1e-3 (*computed* from the table). That is a seed-0 validation loss, the training objective,
+pooled over five steps; it is not `Γ`, not `A`, not on latent windows, and no row reads it. It moved the predictions
+of §13.
 
 ## 8. Controls
 
@@ -190,32 +211,38 @@ is not R1, R2 or R3.
 
 ## 13. Signed predictions
 
+Revised after the pilot (§7), before the timestamp. Draft v2's values are kept in git (`0766b7e6`).
+
 | quantity | point | interval |
 |---|---|---|
-| corrected / bare seed-mean `D(5)`, `gptq2g192` | 0.55 | [0.30, 0.80] |
-| corrected / bare seed-mean `D(5)`, `tetra` | 0.70 | [0.40, 0.95] |
-| corrected / bare seed-mean `A(5)`, `gptq2g192` | 0.70 | [0.40, 0.95] |
-| `e^γ_R` on `A` | 1.40 | [1.00, 1.90] |
-| `e^γ_R` on `D` | 1.10 | [0.85, 1.45] |
-| `I` on `A` | 0.90 | [0.70, 1.15] |
-| `I` on `D` | 0.85 | [0.65, 1.05] |
-| corrected `gptq2g192` `A(5)` / bare `tetra` `A(5)` | 2.0 | [1.2, 3.0] |
+| corrected / bare seed-mean `D(5)`, `gptq2g192` | 0.35 | [0.20, 0.60] |
+| corrected / bare seed-mean `D(5)`, `tetra` | 0.25 | [0.12, 0.50] |
+| corrected / bare seed-mean `A(5)`, `gptq2g192` | 0.55 | [0.30, 0.85] |
+| `e^γ_R` on `A` | 1.60 | [1.10, 2.40] |
+| `e^γ_R` on `D` | 1.35 | [1.00, 1.90] |
+| `I` on `A` | 1.02 | [0.75, 1.40] |
+| `I` on `D` | 1.05 | [0.80, 1.40] |
+| corrected `gptq2g192` `A(5)` / bare `tetra` `A(5)` | 1.6 | [0.8, 2.8] |
 | row of R | R7 | |
 | row of S | S5 | |
 
-The bare `gptq2g192` `A(5)` over bare `tetra` `A(5)` is 2.9 (*computed* from the LEWM-C journal); 0.70 × 2.9 = 2.0.
+The bare `gptq2g192` `A(5)` over bare `tetra` `A(5)` is 2.9 (*computed* from the LEWM-C journal); 0.55 × 2.9 = 1.6.
 
-**Rationale.** The loss trains `D` and weights late steps most, so it attacks growth on `D` and should help the arm
-with most to lose. A row scale cannot change the shape of the error inside a row (a grid stays a grid), so I expect
-`A` to move less and the family gap on `A` to stay mostly in place. The interaction should then fall on `D` and
-barely on `A`; since R4 needs both, I predict R7, and S5 for lack of power.
+**Rationale.** Draft v2 expected the correction to help the scalar arm more and to shrink the gap on `D`. The pilot
+says the opposite on its own loss: the lattice arm gains more (76.7 % against 66.6 %), so the corrected scalar sits
+further above it than the bare one. A row scale fixes a gain per row; the lattice's error inside a row is closer to
+isotropic, so once the gain is right little is left, while the scalar grid keeps its shape. I now expect the
+interaction near 1 or above, not below. With three seeds and an interaction noisier than either effect, I predict R7,
+and S5 for lack of power.
 
 **Known flaws.** One parametrisation (row scales); family-native corrections are out (§4). One model training seed.
 Two correction seeds on two models only. Three rotation seeds: LEWM-C's power paragraph applies, and the interaction,
-a ratio of two noisy effects, is noisier still.
+a ratio of two noisy effects, is noisier still. The predictions were revised after reading a pilot on rotation seed
+0; the pilot touched no latent window and no seed used here.
 
 ## 14. Cost
 
-*Estimated*: pilot 6 runs and 17 corrections at about 2 min each on MPS (a guess; the pilot measures it), 45 min;
-17 latent runs at about 36 s each (*measured* pace in LEWM-C's `run.log`), 10 min; code and tests before the
-timestamp, one session. About 2.5 h of Mac, $0. Hard cap 5 h.
+*Estimated* from the pilot's *measured* 90 to 172 s per run: 17 corrections, about 40 min;
+17 latent runs at about 36 s each (*measured* pace in LEWM-C's `run.log`), 10 min; reports a few minutes.
+About 1 h of Mac, $0. Hard cap 3 h; past it, the run stops and the cap is reported. Code and tests were done before
+the timestamp (`0f81d64f`: 53 tests, 15 mutants killed by `ops/lewm/tests/run_mutants_lewmr.py`).
