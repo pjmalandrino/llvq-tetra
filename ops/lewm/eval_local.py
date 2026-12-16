@@ -363,6 +363,9 @@ def main() -> None:
     ap.add_argument("--n-latent", type=int, default=1000)
     ap.add_argument("--inventory", type=Path, default=None, help="write the model inventory and exit")
     ap.add_argument("--lewm-dir", type=Path, default=DEFAULT_LEWM_DIR)
+    ap.add_argument("--only-episodes", type=str, default=None,
+                    help="comma-separated episode indices among the first --episodes; seeds unchanged")
+    ap.add_argument("--video", type=Path, default=None, help="directory for upstream panel videos (illustration only)")
     args = ap.parse_args()
 
     import numpy as np
@@ -444,6 +447,10 @@ def main() -> None:
         {"episode": i, "row": int(r), "dataset_episode": int(ep_col[r]), "start_step": int(step_col[r])}
         for i, r in enumerate(rows)
     ]
+
+    if args.only_episodes is not None:
+        keep = {int(x) for x in args.only_episodes.split(",")}
+        episodes = [e for e in episodes if e["episode"] in keep]
 
     model, sd_report = load_model(ckpt_dir, args.load_state_dict, device)
     model_dtype = str(next(model.parameters()).dtype)
@@ -535,6 +542,7 @@ def main() -> None:
             goal_offset=cfg.eval.goal_offset_steps,
             eval_budget=cfg.eval.eval_budget,
             callables=callables,
+            video=args.video,
         )
         chunk_wall = time.perf_counter() - t0
         world.close()
