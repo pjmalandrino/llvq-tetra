@@ -1,0 +1,93 @@
+================================================================================
+LEWM-P: does the lattice keep its planning advantage over the scalar code
+once both are corrected on the rollout?
+2026-12-16 18:25 to 2026-12-17 00:14, Mac M3 Max, throttled (nice 10, 4 threads,
+two jobs at a time, load ceiling 8). $0, no HF job.
+Prereg: proofs/preregistration-lewm-planning-2026-12-16.md (3055c574, .ots e73d7655,
+sha256 4f812fc9...)
+Code: eval_local.py and run_lewmp.sh of 3055c574, planning_report.py of 5f3d4dbd
+Raw report: docs/mesures/lewm-planning-2026-12-16-brut/planning-report.json
+Run: 29 planning runs of 500 episodes, plus gptq3g64-s3-c reused (§5 of the prereg).
+================================================================================
+
+VERDICT
+  Table P: row P2, the lattice keeps its planning advantage after correction.
+  Delta_corr = S(tetra) - S(gptq2g192), both corrected, seed mean:
+  +5.67 points, 95 % [+2.67, +8.67], above 0 and point >= 3 (measured).
+  The correction does not close the gap: J = -0.80, 95 % [-4.00, +2.60].
+
+CONTROLS
+  1 same 500 episodes as f32-p0     pass  start and goal hashes match, 30 of 30
+  2 state dict prefixes             pass  30 of 30
+  3 nothing missing                 pass  30 of 30 dumps, 500 lines each
+
+SUCCESS, % of 500 episodes (measured), seeds 3, 4, 5
+  arm         b/weight  bare  [s3, s4, s5]           corrected  [s3, s4, s5]       corr - bare, 95 %
+  tetra        2.0848   84.3  [84.4, 84.8, 83.6]     84.5  [84.0, 85.6, 84.0]     +0.3  [-2.1, +2.8]
+  leech1c12    2.0848   85.1  [87.8, 83.0, 84.6]     86.0  [85.2, 86.4, 86.4]     +0.9  [-2.8, +4.5]
+  gptq2g64     2.2813   78.8  [79.2, 78.4, 78.8]     80.2  [79.0, 81.2, 80.4]     +1.4  [-1.4, +4.5]
+  gptq2g192    2.0952   77.8  [79.6, 76.6, 77.2]     78.9  [80.2, 78.8, 77.6]     +1.1  [-1.5, +3.8]
+  gptq3g64     3.2969   85.9  [84.8, 87.0, 86.0]     86.4  [85.4, 86.0, 87.8]     +0.5  [-1.9, +2.5]
+  f32 (planner seed 0, same episodes)            85.8
+  Whole model b/param: 7.54 for the 2-bit arms, 18.24 % of the parameters held in
+  f32 (LEWM-G journal).
+
+CONTRASTS, points, two-stage bootstrap (2,000 resamples, seed 20261216)
+  pair                  half   point   95 %             90 %
+  tetra - gptq2g192     bare   +6.47   [+3.13, +9.67]   [+3.60, +9.20]
+  tetra - gptq2g192     corr   +5.67   [+2.67, +8.67]   [+3.20, +8.13]
+  tetra - gptq2g192     J      -0.80   [-4.00, +2.60]   [-3.54, +2.07]
+  leech1c12 - gptq2g64  bare   +6.33   [+3.13, +9.60]   [+3.67, +9.07]
+  leech1c12 - gptq2g64  corr   +5.80   [+3.20, +8.47]   [+3.67, +8.00]
+  leech1c12 - gptq2g64  J      -0.53   [-4.00, +3.27]   [-3.33, +2.40]
+  gptq3g64 - tetra      bare   +1.67   [-1.00, +4.27]   [-0.53, +3.80]
+  gptq3g64 - tetra      corr   +1.87   [-0.87, +4.73]   [-0.33, +4.20]
+  gptq3g64 - tetra      J      +0.20   [-3.20, +3.60]   [-2.60, +2.94]
+
+DESCRIPTION, outside the decision (§9)
+  Spearman rho over the 30 runs: latent drift D(5) against success -0.706,
+  added error A(5) against success -0.742 (measured). Arms with more error at
+  step 5 plan worse. This is a rank correlation over five arms and two halves,
+  not a causal estimate.
+  The rollout correction cut D(5) by 2.4x on gptq2g192 (LEWM-R journal) and
+  moves its planning success by +1.1 points only, within the noise.
+  GPTQ 3 bits and tetra are not separated at the 95 % level, bare or corrected,
+  for 1.2 more bits per trunk weight.
+
+PREDICTIONS (§10) AGAINST THE MEASURE
+  quantity                      predicted  90 %            measured  inside
+  S tetra bare                  84         [80, 88]        84.3      yes
+  S gptq2g192 bare              77         [72, 82]        77.8      yes
+  Delta_bare                    +6         [+2, +11]       +6.47     yes
+  S gptq2g192 corrected         81         [76, 85]        78.9      yes
+  S tetra corrected             85         [81, 88]        84.5      yes
+  Delta_corr                    +3.5       [0, +8]         +5.67     yes
+  J                             -2.5       [-7, +2]        -0.80     yes
+  rho(D(5), S)                  -0.6       [-0.85, -0.3]   -0.706    yes
+  row of P                      P5         (P2 second)     P2        no
+  I expected the correction to lift the scalar code more than it did, which
+  would have left the contrast unsettled. It lifted it by about one point.
+
+DEVIATIONS
+  - Parallelism. The first chunk of the first pair projected 1.5x over serial,
+    so PAR=2 was kept (§4). Later chunks were slower: median run time 20.2 min
+    with two at once, so 1.19x over the 12.0 min serial reference (computed from
+    the runner log). The §4 check was made once, as written, and the runner was
+    not restarted. Parallelism changes timing only.
+  - Interruption. The operator stopped the runner at about 21:40 on 2026-12-16.
+    19 dumps were complete. Two partial dumps (leech1c12-s3-r at 50 episodes,
+    leech1c12-s4-c empty) were moved aside, unread, and the runner was relaunched
+    at 22:35. It skipped the 19 complete dumps and rewrote the two others from
+    episode 0. No success count was read before the report.
+  - MPS replays are not always bit-identical (§5); the outcomes compared here are
+    those of single runs.
+
+LIMITS
+  - One model (LeWM PushT), one task, one training seed of the model, weights only.
+  - Three quantization seeds per arm; planner seed fixed at 0.
+  - One parametrisation of the correction (row scales, LEWM-R); a correction built
+    for the lattice family is not tested.
+  - The f32 model plans at 85.8 % here, under the paper's 96.0 on 50 episodes
+    (LEWM-G, control 1). The comparisons are internal to this protocol.
+  - 18 % of the parameters stay in f32, so the whole model is at 7.54 b/param,
+    not 2.
