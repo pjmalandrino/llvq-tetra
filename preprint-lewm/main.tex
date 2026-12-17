@@ -380,15 +380,17 @@ lattice arms plan within 1.5 points of the f32 model. GPTQ at 3 bits is
 not separated from \Tetra{} at 2 bits: on this task the lattice code at 2 bits
 plans like the scalar code at 3.
 
-\subsection{Error predicts success across families, not within one}
+\subsection{Error predicts success across families, not within one}\label{sec:within}
 
 Across the 30 runs, more error at step 5 goes with less success: Spearman's
 $\rho$ is $-0.71$ for drift and $-0.74$ for added error
 (Figure~\ref{fig:scatter}). The correlation comes from the families. Inside
 one arm, the correction cuts the drift at step 5 by 1.8 to 3.6 times, and
 success barely moves. Corrected GPTQ g192 even drifts slightly less than uncorrected \Tetra{}
-(ratio 0.88 at step 5) and still succeeds 5.4 points less often. Squared
-latent distance therefore misses part of what the planner needs, which agrees
+(ratio 0.88 at step 5) and still succeeds 5.4 points less often. This
+suggests that squared latent distance misses part of what the planner needs.
+We report it as an observation: the analysis was descriptive in the
+preregistration, not a tested hypothesis. It agrees
 with the finding that one-step error does not predict planning
 sensitivity~\citep{planrecovery2026}.
 
@@ -434,7 +436,10 @@ the gap. We do not measure the mechanism. Our guess is that scalar error stays
 aligned with the grid axes and adds up in the same directions from step to
 step, while lattice error is closer to isotropic. Planning outcomes on the
 Apple GPU are not always bit-identical between replays; each number here comes
-from a single run.
+from a single run. Finally, the observation of Section~\ref{sec:within} calls for its own
+test: which measure of latent error, if any, predicts planning success within
+an arm. Candidates are the error on the planner's cost and the error along the
+directions the planner actually explores. We leave this to future work.
 
 % ---------------------------------------------------------------------------
 \section{Availability}
