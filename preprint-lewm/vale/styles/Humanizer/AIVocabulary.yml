@@ -1,0 +1,50 @@
+extends: existence
+message: "AI vocabulary (humanizer pattern 7): '%s'"
+level: warning
+ignorecase: true
+tokens:
+  - actually
+  - additionally
+  - align(s|ed)? with
+  - crucial
+  - delve(s|d)?
+  - emphasi[sz]ing
+  - enduring
+  - enhance(s|d)?
+  - fostering
+  - garner(s|ed)?
+  - highlight(s|ed|ing)?
+  - interplay
+  - intricate
+  - intricacies
+  - key
+  - landscape
+  - pivotal
+  - showcas(e|es|ed|ing)
+  - tapestry
+  - testament
+  - underscor(e|es|ed|ing)
+  - valuable
+  - vibrant
+  - straightforward
+  - it turns out
+  - when it comes to
+  - moving forward
+  - deep dive
+  - game-changer
+  - navigate
+  - leverage(s|d)?
+  - robust
+  - seamless(ly)?
+  - comprehensive
+  - novel
+  - notably
+  - furthermore
+  - moreover
+  - in particular
+  - significantly
+  - substantial(ly)?
+  - paradigm
+  - realm
+  - utili[sz]e(s|d)?
+  - facilitate(s|d)?

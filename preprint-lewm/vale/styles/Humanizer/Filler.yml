@@ -1,0 +1,36 @@
+extends: existence
+message: "Filler, hedge or signpost (humanizer patterns 23, 24, 27, 28, 33): '%s'"
+level: warning
+ignorecase: true
+tokens:
+  - in order to
+  - due to the fact that
+  - it is important to note
+  - it is worth noting
+  - it should be noted
+  - note that
+  - at its core
+  - in reality
+  - fundamentally
+  - what really matters
+  - the real question
+  - interestingly
+  - importantly
+  - crucially
+  - essentially
+  - ultimately
+  - serves as
+  - stands as
+  - plays a (key|vital|crucial|significant) role
+  - not only
+  - not just
+  - a wide range of
+  - in this (paper|work), we
+  - we (propose|present|introduce) a novel
+  - to the best of our knowledge
+  - sheds light
+  - paves the way
+  - in conclusion
+  - overall
+  - could potentially
+  - has the ability to

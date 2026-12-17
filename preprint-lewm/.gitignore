@@ -9,3 +9,4 @@
 main.pdf
 # figures are generated from the raw reports by scripts/make_figures.py
 figures/
+vale/main.txt
