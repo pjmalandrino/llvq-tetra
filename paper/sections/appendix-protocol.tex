@@ -1,31 +1,17 @@
 \section{Protocol, pre-registered criteria and provenance}
 \label{app:protocol}
+% The three tables span both columns: declared ahead of the text so that
+% the first joins the tables of Appendix A at the top of the next page.
 
-\textbf{Layout benchmark protocol.} The ten arms of Table~\ref{tab:layouts}
-run in one process on one L40S, interleaved each round in fixed dispatch
-order, seven rounds with two discarded. Speedups are medians of per-round
-ratios against the FP16 control, with ranges. Two phases (nine arms, then
-the same nine plus the 2-bit competitor) move the nine common ratios by at
-most 0.36\%. Incumbents reproduce across jobs (Planes14
-2.15$\times$ twice, hoisted Golay70 1.77$\times$ and 1.78$\times$). Byte
-accounting is the kernel's (payload, exception side-channels, f32 tail
-columns, row scales); class tables are excluded as resident constants.
-Three uncorrected asymmetries understate our arms: the FP16 control bills
-its tail at f16, the competitors none. GB/s is each arm's fastest kept
-round; medians leave every percentage unchanged. CUDA events bound the host
-share of wall time at 0.1--0.2\%. Pre-registration fixes each criterion
-before its measurement; it disciplines the reading and is no substitute for
-the cross-job replications above. Runtime: candle 0.9.2, CUDA 12.4.1
-images, NVRTC-compiled kernels for the target SM, drivers 580.178.04 (L40S)
-and 580.159.03 (A100 clock runs), the 2-bit competitor at its pinned
-upstream commit.
-
-\begin{table}[H]
+\begin{table*}[t]
+\caption{What the ten-arm comparison holds equal (matrices, shapes,
+process, rounds, f64 verification) and what it does not. Differences are as
+shipped and uncorrected; the billing asymmetries understate our arms.}
+\label{tab:fairness}
 \centering
-\scriptsize
+\footnotesize
 \setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{0.85}
-\begin{tabular}{lp{0.175\linewidth}p{0.14\linewidth}p{0.135\linewidth}p{0.15\linewidth}p{0.14\linewidth}}
+\begin{tabular}{l>{\raggedright\arraybackslash}p{0.175\linewidth}>{\raggedright\arraybackslash}p{0.14\linewidth}>{\raggedright\arraybackslash}p{0.135\linewidth}>{\raggedright\arraybackslash}p{0.15\linewidth}>{\raggedright\arraybackslash}p{0.14\linewidth}}
 \toprule
  & Ours (4 layouts) & FP16 / cuBLAS & AWQ w4g128 & QTIP 2-bit & No-weights \\
 \midrule
@@ -38,17 +24,17 @@ Registers, local & 40, 0~B & 42, 0~B / n/a & 32, 0~B & 48--56, 0~B & 31, 0~B \\
 Quality claim & the artifact's (\S\ref{sec:evaluation}) & reference & none & none & none \\
 \bottomrule
 \end{tabular}
-\caption{What the ten-arm comparison holds equal (matrices, shapes,
-process, rounds, f64 verification) and what it does not. Differences are as
-shipped and uncorrected; the billing asymmetries understate our arms.}
-\label{tab:fairness}
-\end{table}
+\end{table*}
 
-\begin{table}[H]
+\begin{table*}[t]
+\caption{Decision criteria and predictions fixed before the measurement
+that tested them. Dates are those of the committed pre-registration files,
+several with OpenTimestamps proofs; the first row predates that practice.
+Outcomes are read from the journals of Table~\ref{tab:provenance}.}
+\label{tab:prereg}
 \centering
-\scriptsize
+\footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\renewcommand{\arraystretch}{0.8}
 \begin{tabular}{p{0.46\linewidth}lp{0.37\linewidth}}
 \toprule
 Criterion & Fixed before & Outcome \\
@@ -96,18 +82,20 @@ None triggered: 4B divergence at token 89 (the tie-break of the earlier run),
 worst shift $-1.6\%$, worst range 0.6\%. \\
 \bottomrule
 \end{tabular}
-\caption{Decision criteria and predictions fixed before the measurement
-that tested them. Dates are those of the committed pre-registration files,
-several with OpenTimestamps proofs; the first row predates that practice.
-Outcomes are read from the journals of Table~\ref{tab:provenance}.}
-\label{tab:prereg}
-\end{table}
+\end{table*}
 
-\begin{table}[H]
+\begin{table*}[t]
+\caption{Where each figure and table comes from. Every CSV is committed;
+the build regenerates the figures and fails the checked tables on drift.
+Token fingerprints matched across quality arms (\S\ref{sec:evaluation}):
+\texttt{3f1baca9033bf251} (perplexity), \texttt{65dcd53655e8bfa5} (MMLU).
+Rented GPU time cost under \$100; per-job amounts are in \texttt{jobs.csv}.
+The layout scale is read from a frozen copy in \texttt{paper/data/}, because
+later runs rewrote \texttt{echelle-formats.csv} in \texttt{docs/data/}.}
+\label{tab:provenance}
 \centering
-\scriptsize
+\footnotesize
 \setlength{\tabcolsep}{2.5pt}
-\renewcommand{\arraystretch}{0.75}
 % File names may break only after "-", "/" and "_": xurl's default lets
 % \path break anywhere, which split names mid-word in this table.
 \renewcommand{\UrlBreaks}{\do\-\do\/\do\_}%
@@ -133,10 +121,25 @@ Table~\ref{tab:seeds} & \path{knee-seeds.csv} & \path{f5-graines-4b-2026-08-19.t
 Table~\ref{tab:prereg} & --- & \path{proofs/preregistration-*.md} \\
 \bottomrule
 \end{tabular}
-\caption{Where each figure and table comes from. Every CSV is committed;
-the build regenerates the figures and fails the checked tables on drift.
-Token fingerprints matched across quality arms (\S\ref{sec:evaluation}):
-\texttt{3f1baca9033bf251} (perplexity), \texttt{65dcd53655e8bfa5} (MMLU).
-Rented GPU time cost under \$100; per-job amounts are in \texttt{jobs.csv}.}
-\label{tab:provenance}
-\end{table}
+\end{table*}
+
+\paragraph{Layout benchmark protocol.} The ten arms of
+Table~\ref{tab:layouts} run in one process on one L40S, interleaved in a
+fixed dispatch order each round, over seven rounds of which two are
+discarded. Speedups are medians of per-round ratios against the FP16
+control, with ranges. The run has two phases (nine arms, then the same nine
+plus the 2-bit competitor), and the nine common ratios move by at most
+0.36\% between them. The arms measured in earlier jobs reproduce
+(Planes14 2.15$\times$ twice, hoisted Golay70 1.77$\times$ and
+1.78$\times$). Bytes are counted as the kernel streams them (payload,
+exception side channels, f32 tail columns, row scales), and class tables are
+excluded as resident constants. Three uncorrected asymmetries understate our
+arms: the FP16 control bills its tail at f16, and the competitors bill none.
+GB/s is taken from the fastest kept round of each arm, and medians would
+leave every percentage unchanged. CUDA events bound the host share of wall
+time at 0.1--0.2\%. Preregistration fixes each criterion before its
+measurement. It disciplines the reading and does not replace the
+replications across jobs above. Runtime: candle 0.9.2, CUDA 12.4.1 images,
+kernels compiled by NVRTC for the target SM, drivers 580.178.04 (L40S) and
+580.159.03 (A100 clock runs), and the 2-bit competitor at its pinned
+upstream commit.

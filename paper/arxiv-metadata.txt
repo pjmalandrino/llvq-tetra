@@ -1,0 +1,26 @@
+arXiv submission sheet for "Unfolding the Leech Lattice" (arXiv:2609.02652).
+`make arxiv` writes the bundle, arxiv/arxiv-unfolding.tar.gz, and compiles it
+alone before it says so.
+
+UPLOAD
+  arxiv/arxiv-unfolding.tar.gz   main.tex, sections/ (11 .tex), main.bbl,
+                                 llvq-preprint.sty, figures/ (5 PDF)
+  Compiler: pdfLaTeX. The bundle carries its .bbl and no .bib.
+
+TITLE
+  Unfolding the Leech Lattice: Fused Multi-Shell Decoding and VRAM Layouts for 2-Bit LLM Weights
+
+AUTHORS
+  Pier-Jean Malandrino
+
+ABSTRACT
+Leech-lattice vector quantization gives the best reported quality at 2 bits per weight under its own evaluation protocol. Its kernel decodes one shell, and we found no implementation of the multi-shell decoder that rate needs. We write one and measure what it costs to serve, for decode-phase GEMV at batch 1. First, we serve the full 301-class codebook: an offline step expands it into GPU layouts, and a fused dequantize-plus-matvec kernel reads them without warp divergence, checked against f64. Second, the rate a kernel reads in VRAM is a design axis of its own, apart from the rate on disk. Four bit-exact layouts timed in one process show that binary bit planes beat one-hot masks on size and on speed at the same bandwidth (4.80 bits per weight, 2.15× FP16). Below 4.3 bits a second, irregular stream enters, and at 3.6 the decode is no longer shifts and masks. Third, we run deployed four-bit (AWQ) and two-bit (QTIP) GEMV kernels in the same process. The trellis kernel reads 2.40× fewer bytes than our served layout and runs 2.27× faster, with both kernels at about the same fraction of their byte bounds. The time gap follows the traffic gap, which is what unfolding a codebook too large for a lookup table costs. Fourth, we measure where the results hold. The trellis kernel runs faster than our no-weights control, so our launch geometry sets that floor, and on a second memory hierarchy every lattice arm is slower than FP16. With the same output head in both arms, the kernel and format gain 1.11×, 1.29× and 1.41× end to end at 4B, 8B and 14B. With an int8 output head the served 4B reaches 87.0 tok/s in 2.60 GB. The quality cost at 4B, ×1.38 perplexity and 14.7 MMLU points, shrinks across the three sizes measured.
+
+COMMENTS
+  14 pages, 6 figures, 14 tables. Preprint, not peer reviewed. Code, measurement logs and preregistrations: https://github.com/pjmalandrino/llvq-tetra
+
+CATEGORIES
+  Primary cs.LG.
+
+LICENSE
+  CC BY 4.0, the licence of the Zenodo deposit of this paper.

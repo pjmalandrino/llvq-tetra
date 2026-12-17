@@ -1,79 +1,26 @@
 \section{End-to-End Integration}
 \label{sec:integration}
 
-\textbf{Setup.} The served path is a decode-phase GEMV at batch size~1: a
-prompt of $\ell$ tokens is processed as $\ell$ matrix--vector products (no
-prefill GEMM), the activation rotation runs on CUDA only, and VRAM figures
-count weights only (\S\ref{sec:limitations}). Decoding is greedy on a single
-L40S, on Qwen3-4B unless another size is named. The fused \textsc{Planes14}
-kernel replaces the 252 linear projections of \texttt{candle}~0.9.2
-\citep{candle2023}, a Rust inference engine; a rotation kernel, verified
-bit-exact on device, precedes each projection because the stored weights are
-incoherence-rotated. The embedding table (9.7\% of the model, outside the
-2-bit format) is int8 with per-group scales, measured free on both quality
-metrics (\S\ref{sec:evaluation}). Correctness gate, on top of the row-level f64 verification of
-\S\ref{sec:decoder}: the two engines emit identical greedy tokens for 88
-positions, then part at token~89 on a tie-break. That divergence is
-reproduced at the same position in every invocation, both continuations
-remain fluent after it, and a 32-token run shows none.
-
-\begin{table}[t]
+% Spans both columns: declared at the head of the section, a page before the
+% "Two formulations" paragraph that reads it.
+\begin{table*}[t]
+\caption{End-to-end decode on one L40S, 128 greedy tokens, three model
+sizes. The bold same-head series is the kernel-and-format measurement; the
+served series includes the output-head replacement that both arms could
+adopt. Medians of five timed generations with min-max ranges; ratios are
+quotients of medians (arms never coexist). The dense arm is timed again in
+each invocation (medians within 0.1~tok/s), and ratios are formed within one
+invocation. The 4B (2.60~GB) and 8B (5.45~GB) VRAM cells are the nvidia-smi
+card reading from the quality-campaign invocations; the 14B cell (9.39~GB)
+is a runner host byte count of weights only, from the serving run. The
+byte-exact host figures are 2.595~GB for the 4B (the 5.162~b/param of
+\S\ref{sec:evaluation}) and 5.41~GB for the 8B. Data:
+\texttt{campagne-finale.csv}, \texttt{tableau-8b.csv}, and the journal of
+the serving runs for the 14B row.}
+\label{tab:e2e}
 \centering
 \small
-\begin{tabular}{lrrr}
-\toprule
-Phase (ms/token, median) & dense f16 & fused, f16 head & fused, q8 head \\
-\midrule
-embedding & 0.026 & 0.025 & 0.017 \\
-transformer blocks & 13.291 & 10.439 & 10.432 \\
-\texttt{lm\_head} & 26.672 & 25.886 & \textbf{0.598} \\
-argmax + misc & 0.101 & 0.097 & 0.078 \\
-\bottomrule
-\end{tabular}
-\caption{Per-token phase attribution (sync-bounded medians; phases
-attribute time but their sum is not a throughput). Data:
-\texttt{phases.csv}.}
-\label{tab:phases}
-\end{table}
-
-\textbf{The output head.} The dense arm spends 26.7~ms per token in the
-output head, twice the cost of its 36 transformer blocks
-(Table~\ref{tab:phases}). The cause is a tensor primitive. The head applies
-$hW^{\top}$ through the engine's broadcast matmul, whose rank-2
-right-hand-side path materializes a transposed copy of the vocabulary table
-on every token, roughly 0.8~GB at this vocabulary; the primitive's own
-source marks the path as provisional. An int8 head kernel that reads its
-413~MB in place brings the phase from 25.9 to 0.6~ms. The copy scales with
-the vocabulary projection: 1.24~GB per token on the 8B (hidden size 4096,
-untied head), where the same replacement doubles throughput (34.1 to
-68.2~tok/s). The engine's \texttt{Linear} layer folds leading dimensions
-into the row dimension and never takes this path, so its stock models do
-not pay the copy. Our dense baseline does, because it calls the primitive
-directly. The kernel statement below therefore holds the head identical in
-both arms.
-
-\textbf{Two formulations.} Table~\ref{tab:e2e} reports each size twice.
-End to end, the served 4B engine reaches 87.0~tok/s against the dense
-engine's 43.5, a $2.00\times$ gain. Most of it is the head replacement,
-which the dense arm could adopt as well; the fenced phases of
-Table~\ref{tab:phases} do not isolate its share, since synchronization
-serializes work the real decode overlaps. The second formulation holds the
-f16 head identical in both arms and measures the kernel plus format alone:
-$1.11\times$ at 4B (48.3 against 43.5~tok/s), $1.29\times$ at 8B and
-$1.41\times$ at 14B. That series grows monotonically with model size. The
-served series (2.00, 2.57, 2.55) does not, because its denominator carries
-a head path whose cost changes with the vocabulary projection. The 14B
-is served only after raising the rotation kernel's shared-memory bound by
-opt-in (\S\ref{sec:limitations}); its 128 greedy tokens match the dense
-arm's, and so do the 8B's. Its memory ratio is direct, $3.14\times$ less
-(9.39 against 29.54~GB, two host-side byte counts by the same runner), and
-the same reading lands $0.38\%$ from the byte-exact whole-model rate of
-\S\ref{sec:evaluation}.
-
-\begin{table}[t]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{5pt}
 \begin{tabular}{lrrrrrrr}
 \toprule
  & & \multicolumn{2}{c}{same f16 head} & \multicolumn{2}{c}{served (int8 head)} & \multicolumn{2}{c}{VRAM (GB)} \\
@@ -85,27 +32,84 @@ Size & dense tok/s & fused tok/s & gain & fused tok/s & gain & dense & served \\
 14B & 17.0 [17.0--17.0] & 23.9 [23.8--24.0] & $\mathbf{1.41\times}$ & 43.3 [43.2--43.4] & $2.55\times$ & 29.54 & 9.39 \\
 \bottomrule
 \end{tabular}
-\caption{End-to-end decode on one L40S, 128 greedy tokens, three model
-sizes. The bold same-head series is the kernel-and-format measurement; the
-served series includes the output-head replacement both arms could adopt.
-Medians of five timed generations with min--max ranges; ratios are
-quotients of medians (arms never coexist). The dense arm is re-timed in each
-invocation (medians within 0.1~tok/s); ratios form within one invocation. The 4B (2.60~GB) and 8B (5.45~GB) VRAM
-cells are the nvidia-smi card reading from the quality-campaign
-invocations; the 14B cell (9.39~GB) is a runner host byte count of weights
-only, from the serving run. The byte-exact host figures are 2.595~GB for
-the 4B (the 5.162~b/param of \S\ref{sec:evaluation}) and 5.41~GB for the
-8B. Data: \texttt{campagne-finale.csv}, \texttt{tableau-8b.csv}, and the
-serving runs' journal for the 14B row.}
-\label{tab:e2e}
+\end{table*}
+
+\paragraph{Setup.} The served path is a decode-phase GEMV at batch size~1. A
+prompt of $\ell$ tokens is processed as $\ell$ matrix--vector products (no
+prefill GEMM), the activation rotation runs on CUDA only, and VRAM figures
+count weights only (\S\ref{sec:limitations}). Decoding is greedy on a single
+L40S, on Qwen3-4B unless another size is named. The fused \textsc{Planes14}
+kernel replaces the 252 linear projections of \texttt{candle}~0.9.2
+\citep{candle2023}, a Rust inference engine. The stored weights are
+incoherence-rotated, so a rotation kernel, checked bit-exact on device, runs
+before each projection. The embedding table (9.7\% of the model, outside the
+2-bit format) is int8 with per-group scales, and it is measured free on both
+quality metrics (\S\ref{sec:evaluation}). On top of the row-level f64 check
+of \S\ref{sec:decoder}, the correctness gate is token agreement. The two
+engines emit identical greedy tokens for 88 positions, then part at
+token~89 on a tie-break. The divergence comes back at the same position in
+every invocation, both continuations stay fluent after it, and a 32-token
+run shows none.
+
+\begin{table}[t]
+\caption{Per-token phase attribution, sync-bounded medians in ms per token.
+Phases attribute time, but their sum is not a throughput. Data:
+\texttt{phases.csv}.}
+\label{tab:phases}
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lrrr}
+\toprule
+ & dense & fused & fused \\
+Phase (ms/token, median) & f16 & f16 head & q8 head \\
+\midrule
+embedding & 0.026 & 0.025 & 0.017 \\
+transformer blocks & 13.291 & 10.439 & 10.432 \\
+\texttt{lm\_head} & 26.672 & 25.886 & \textbf{0.598} \\
+argmax + misc & 0.101 & 0.097 & 0.078 \\
+\bottomrule
+\end{tabular}
 \end{table}
 
-\textbf{What quantization buys inside its own stack.} We also timed the
-official 4-bit checkpoint in its engine (vLLM~0.26.0, same L40S, prompt
-token ids and 128-token protocol), with the f16 model as in-engine control.
-Quantization buys $2.413\times$ there, $[2.412, 2.414]$, against
-$1.11\times$ here; the two f16 controls differ (83.09 against our
-43.5~tok/s), so the two within-stack ratios are reported side by side and
-never divided.
+\paragraph{The output head.} The dense arm spends 26.7~ms per token in the
+output head, twice the cost of its 36 transformer blocks
+(Table~\ref{tab:phases}). A tensor primitive causes it. The head computes
+$hW^{\top}$ through the broadcast matmul of the engine, and the rank-2
+right-hand-side path of that matmul copies the vocabulary table, transposed,
+on every token, roughly 0.8~GB at this vocabulary. The source of the
+primitive marks this path as provisional. An int8 head kernel that reads its
+413~MB in place brings the phase from 25.9 to 0.6~ms. The copy grows with the
+vocabulary projection. It is 1.24~GB per token on the 8B (hidden size 4096,
+untied head), where the same replacement doubles throughput (34.1 to
+68.2~tok/s). The \texttt{Linear} layer of the engine folds leading
+dimensions into the row dimension and never takes this path, so the
+engine's stock models do not pay for the copy. Our dense baseline does,
+because it calls the primitive directly. The kernel comparison below
+therefore keeps the head identical in both arms.
 
-% Table of the integration steps removed 2026-08-22: lab-notebook register; data stays in progression.csv
+\paragraph{Two formulations.} Table~\ref{tab:e2e} reports each size twice.
+End to end, the served 4B engine reaches 87.0~tok/s against 43.5 for the
+dense engine, a $2.00\times$ gain. Most of that gain is the head
+replacement, which the dense arm could adopt too. The fenced phases of
+Table~\ref{tab:phases} cannot isolate its share, because synchronization
+serializes work that the real decode overlaps. The second formulation keeps
+the f16 head identical in both arms and measures the kernel and format
+alone: $1.11\times$ at 4B (48.3 against 43.5~tok/s), $1.29\times$ at 8B and
+$1.41\times$ at 14B. This series grows monotonically with model size. The
+served series (2.00, 2.57, 2.55) does not, because its denominator includes
+a head path whose cost changes with the vocabulary projection. The 14B can
+be served only after the shared-memory bound of the rotation kernel is
+raised by opt-in (\S\ref{sec:limitations}). Its 128 greedy tokens match
+those of the dense arm, as do the 8B's. Its memory ratio is direct,
+$3.14\times$ less (9.39 against 29.54~GB, two host-side byte counts by the
+same runner), and the same reading lands $0.38\%$ from the byte-exact
+whole-model rate of \S\ref{sec:evaluation}.
+
+\paragraph{What quantization buys inside its own stack.} We also timed the
+official 4-bit checkpoint in its own engine (vLLM~0.26.0, same L40S, same
+prompt token ids and 128-token protocol), with the f16 model as the control
+inside that engine. Quantization buys $2.413\times$ there, $[2.412, 2.414]$,
+against $1.11\times$ here. The two f16 controls differ (83.09 against our
+43.5~tok/s), so we report the two within-stack ratios side by side and never
+divide one by the other.

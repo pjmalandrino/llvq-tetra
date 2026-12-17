@@ -1,39 +1,26 @@
 \section{VRAM Layouts: the In-VRAM Rate as a Design Axis}
 \label{sec:layouts}
 
-The rate that decides which models fit on a GPU is the rate of the format
-the kernel reads. It is a different quantity from the on-disk rate
-(2.07~b/weight effective, \S\ref{sec:evaluation}). This section maps it on
-one card: four byte formats of ours read by five decoders, a deployed 4-bit
-and a deployed 2-bit kernel, FP16 and cuBLAS controls, and a control kernel
-that reads no weights. The ten arms share one process and one
-byte-accounting convention.
-
-\subsection{Protocol}
-\label{sec:protocol}
-
-All arms run in one process on one NVIDIA L40S: one token through the 252
-projections of Qwen3-4B (decode-phase GEMV, batch~1). The ten arms are
-interleaved in a fixed dispatch order over 7 rounds, the first 2 discarded.
-Every speedup is the median of per-round ratios against the FP16 control,
-with its min--max range. Every output row of every arm is verified against
-f64 before any timing (\S\ref{sec:decoder}). Byte accounting is the
-kernel's: what each arm streams per matrix (payload, exception side
-channels, f32 tail columns, per-row scales). The 4-bit competitor bills no
-tail, which understates our arms. Effects smaller than a range are not
-separated, and second decimals read as dispersion. Acceptance criteria for
-each layout were fixed and timestamped before measuring; their list, the
-run's two phases, and a per-arm table of what is and is not held equal
-(payload provenance, grid, output type, billing, verification threshold)
-are in Appendix~\ref{app:protocol} (Table~\ref{tab:fairness}).
-
-\subsection{The layout scale}
-\label{sec:scale}
-
-\begin{table}[t]
+% The table and the figure of the layout scale span both columns, so they
+% are declared at the head of the section, a page before the text that reads
+% them. The table stays the first tabular of this file: check_tables.py
+% reads it there.
+\begin{table*}[t]
+\caption{The layout scale: one token through the 252 projections of
+Qwen3-4B, one L40S, ten arms in one process, median of per-round ratios
+with min-max ranges. \emph{Of bound} is the achieved bandwidth as a fraction
+of the control's 661~GB/s; a ratio against FP16 is mechanically higher for
+the arm that reads least. The control is our own FP16 matvec; cuBLAS on the
+same weights runs at $1.02\times$ its speed. The no-weights control runs the
+same 252 launches and reads no weight bytes; its 0.07~GB are the f32 tail
+columns and row scales that the accounting bills on every arm of ours. Bytes
+are counted as the kernel reads them; the whole-model bits per parameter of
+\S\ref{sec:evaluation} use a different denominator. Data:
+\texttt{echelle-formats.csv}.}
+\label{tab:layouts}
 \centering
 \small
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{5pt}
 \begin{tabular}{lrrrrrrl}
 \toprule
 Kernel & b/weight & GB & med.\ ms & GB/s & of bound & vs FP16 & status \\
@@ -53,272 +40,286 @@ QTIP 2-bit & 2.000 & 0.91 & \textbf{2.246} & 405 & 61\% & 4.89$\times$ [4.89--4.
 No-weights control & 0.159 & 0.07 & 2.306 & 31 & 5\% & 4.77$\times$ [4.76--4.77] & our launch geometry \\
 \bottomrule
 \end{tabular}
-\caption{The layout scale: one token through the 252 projections of
-Qwen3-4B, one L40S, ten arms in one process, median of per-round ratios
-with min--max ranges. \emph{Of bound} is achieved bandwidth as a fraction
-of the control's 661~GB/s; a ratio against FP16 is mechanically higher for
-the arm reading least. The control is our own FP16 matvec; cuBLAS on the
-same weights runs $1.02\times$ it. The no-weights control runs the same
-252 launches and reads no weight bytes; its 0.07~GB are the f32 tail columns
-and row scales the accounting bills on every arm of ours. Kernel accounting:
-whole-model bits per parameter (\S\ref{sec:evaluation}) are a different
-denominator. Data:
-\texttt{echelle-formats.csv}.}
-\label{tab:layouts}
-\end{table}
+\end{table*}
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=0.74\linewidth]{fig1_layout_scale.pdf}
-\Description{Scatter plot of speedup over FP16 on a log axis against
-in-VRAM bits per weight for the ten arms, with a dashed byte-bound
-hyperbola, a horizontal rule for the no-weights control and an arrow from
-the Golay70 decoder to its hoisted version.}
-\caption{Speedup over FP16 against in-VRAM rate; min--max ranges over kept
+\includegraphics[width=\textwidth]{fig1_layout_scale.pdf}
+\caption{Speedup over FP16 against in-VRAM rate. The min-max ranges over kept
 rounds are smaller than the markers (Table~\ref{tab:layouts}). The dashed
-hyperbola is the byte bound: the speedup an
-arm at that rate would reach at the FP16 control's bandwidth on the same
-shapes. An arm's fraction of its byte bound is its height as a proportion
-of that curve, hence the log axis. The horizontal rule is the no-weights
-control, our launch geometry over the same 252 launches. The arrow is the
-hoisted \textsc{Golay70} decoder at unchanged stored bytes. Data:
+hyperbola is the byte bound, the speedup an arm at that rate would reach at
+the bandwidth of the FP16 control on the same shapes. An arm's fraction of
+its byte bound is its height as a proportion of that curve, which is why the
+axis is logarithmic. The horizontal rule is the no-weights control, our
+launch geometry over the same 252 launches. The arrow goes to the hoisted
+\textsc{Golay70} decoder, at unchanged stored bytes. Data:
 \texttt{echelle-formats.csv}.}
 \label{fig:layouts}
-\end{figure}
+\end{figure*}
 
-Table~\ref{tab:layouts} carries the ten arms, and Figure~\ref{fig:layouts}
+% The attribution figure also spans both columns; declared here so that it
+% lands on the page after the layout scale, where the attribution text is.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_attribution.pdf}
+\caption{Attribution of the 2.04~ms between \textsc{Slot32} (5.82~ms) and
+its DRAM floor (3.78~ms at the control's 662~GB/s). The terms come from
+subtracting control kernels, not from a hardware profile, and the
+residual-decode term is what remains. CUDA events bound the host share at
+0.1--0.2\% of wall time on every arm, so the latency term is gaps on the
+stream and not host submission. The marked segment is the term recovered by
+fusing $q/k/v$ and gate/up. Data: \texttt{attribution-slot32.csv}.}
+\label{fig:attribution}
+\end{figure*}
+
+Which models fit on a GPU depends on the rate of the format the kernel
+reads. That rate differs from the rate on disk (2.07~b/weight effective,
+\S\ref{sec:evaluation}). This section maps it on one card with ten arms:
+four byte formats of ours read by five decoders, a deployed 4-bit kernel, a
+deployed 2-bit kernel, FP16 and cuBLAS controls, and a control kernel that
+reads no weights. All ten run in one process, and their bytes are counted
+the same way.
+
+\subsection{Protocol}
+\label{sec:protocol}
+
+All arms run in one process on one NVIDIA L40S and push one token through
+the 252 projections of Qwen3-4B (decode-phase GEMV, batch~1). The ten arms
+are interleaved in a fixed dispatch order over 7 rounds, and the first 2
+rounds are discarded. Every speedup is the median of the per-round ratios
+against the FP16 control, given with its min-max range. Every output row of
+every arm is checked against f64 before any timing (\S\ref{sec:decoder}).
+Bytes are counted as the kernel streams them per matrix: payload, exception
+side channels, f32 tail columns and per-row scales. The 4-bit competitor
+bills no tail, which understates our arms. We do not separate effects
+smaller than a range, and a second decimal reads as dispersion. The
+acceptance criteria for each layout were fixed and timestamped before
+measuring. Appendix~\ref{app:protocol} lists them and the two phases of the
+run, and Table~\ref{tab:fairness} shows per arm what is held equal and what
+is not (payload provenance, grid, output type, billing, verification
+threshold).
+
+\subsection{The layout scale}
+\label{sec:scale}
+
+Table~\ref{tab:layouts} lists the ten arms, and Figure~\ref{fig:layouts}
 plots them against the byte bound, the speedup $16/b$ that an arm at rate
-$b$ would reach at the control's bandwidth. Its \emph{of bound} column,
-achieved bandwidth as a fraction of the control's, is the quantity that
-compares across rates.
+$b$ would reach at the bandwidth of the control. The \emph{of bound} column
+gives the achieved bandwidth as a fraction of the control's, and it is the
+quantity that compares across rates.
 
-\textbf{\textsc{Slot32}} stores decoded fields at fixed offsets in a
-byte-aligned record of $9 + 1 + 24L$ bits: class identifier, gain bit,
-24-bit sign mask and one 24-bit one-hot mask per non-zero magnitude level.
-The kernel reads a fixed five-word
-(20~B) window per block, an alignment the format guarantees. It is the
-simplest divergence-free format, at $1.89\times$ over FP16. At
-5.510~b/weight it occupies more memory than a 4-bit format.
+\paragraph{\textsc{Slot32}.} This layout stores the decoded fields at fixed
+offsets in a byte-aligned record of $9 + 1 + 24L$ bits: the class
+identifier, the gain bit, a 24-bit sign mask and one 24-bit one-hot mask for
+each non-zero magnitude level. The kernel reads a fixed window of five words
+(20~B) per block, an alignment the format guarantees. It is the simplest
+format free of divergence and runs at $1.89\times$ FP16. At 5.510~b/weight
+it takes more memory than a 4-bit format.
 
-\textbf{\textsc{Planes14}} replaces the one-hot level masks by three binary
-bit planes: a block carries three to five magnitude levels, so three bits
-name each coordinate's level where one-hot spent up to four 24-bit masks.
-The record is 112 bits at a uniform 14-byte stride, read through a
-four-word window, with no level cap and no base pointers. It shrinks to
-4.804~b/weight and runs $1.14\times$ faster than \textsc{Slot32} at
-bit-identical decoded content [1.13--1.15 across jobs], $2.15\times$
-over FP16. Bandwidth is unchanged, 431 to 428~GB/s: time falls as bytes
-do, and the record is not what binds (\S\ref{sec:attribution}).
+\paragraph{\textsc{Planes14}.} This layout replaces the one-hot level masks
+with three binary bit planes. A block carries three to five magnitude levels,
+so three bits name the level of each coordinate, where one-hot coding spent
+up to four 24-bit masks. The record is 112 bits at a uniform 14-byte stride
+and is read through a four-word window, with no cap on levels and no base
+pointers. The rate drops to 4.804~b/weight. With bit-identical decoded
+content, \textsc{Planes14} runs $1.14\times$ faster than \textsc{Slot32}
+[1.13--1.15 across jobs] and $2.15\times$ faster than FP16. Bandwidth is
+unchanged, 431 to 428~GB/s, so time falls with bytes and the record is not
+what limits the kernel (\S\ref{sec:attribution}).
 
-\textbf{\textsc{Planes12x}} adds a sparse overlay. Blocks with at most four
-levels take a 12-byte two-plane record; the 3.38\% of blocks with five
-levels keep their exact 14-byte \textsc{Planes14} record in a per-matrix
-exception table, and extra CTAs of the same launch add the correction
-$(\mathrm{exact} - \mathrm{approx}) \cdot x$. Reconstruction is bit-exact.
-The alternative is not free: hard-capping the level count at four (a plain
-12-byte format at about 4.1~b/weight) costs $+4.75\%$ perplexity, enough
-to fall behind QTIP. The overlay reaches 4.342~b/weight at $2.00\times$
-with no quality change. Its fraction of the byte bound falls from 65\% to
-54\%, and the record is still shifts and masks: the cost is the second,
-irregular stream, the exception table and the correction CTAs that apply
-it.
+\paragraph{\textsc{Planes12x}.} This layout adds a sparse overlay. Blocks
+with at most four levels take a 12-byte record of two planes. The 3.38\% of
+blocks with five levels keep their exact 14-byte \textsc{Planes14} record in
+an exception table per matrix, and extra CTAs in the same launch add the
+correction $(\mathrm{exact} - \mathrm{approx}) \cdot x$. Reconstruction is
+bit-exact. Capping the level count at four instead, a plain 12-byte format at
+about 4.1~b/weight, costs $+4.75\%$ perplexity, enough to fall behind QTIP.
+The overlay reaches 4.342~b/weight at $2.00\times$ with no change in
+quality. Its fraction of the byte bound falls from 65\% to 54\%, although the
+record is still read with shifts and masks. The cost comes from the second,
+irregular stream, which is the exception table and the correction CTAs that
+apply it.
 
-\textbf{\textsc{Golay70}} removes the sign mask. Signs on the codeword
-support are determined up to the Golay coset, so a 12-bit codeword rank
-replaces the 24 sign bits: a 72-bit record at a 9-byte stride,
-3.589~b/weight. Reconstruction is exact on all 150{,}681{,}600 blocks of
-the artifact, with an exception table for the 7.44\% of blocks the
-in-class two-bit code cannot hold. Recovering the signs determines the
-coset per slot, and the kernel stops being bandwidth-bound: 199~GB/s, 30\% of
-its byte bound, $1.34\times$, below the $1.6\times$ criterion of
+\paragraph{\textsc{Golay70}.} This layout removes the sign mask. The signs
+on the codeword support are fixed up to the Golay coset, so a 12-bit
+codeword rank replaces the 24 sign bits. The record is 72 bits at a 9-byte
+stride, 3.589~b/weight. Reconstruction is exact on all 150{,}681{,}600
+blocks of the artifact, with an exception table for the 7.44\% of blocks
+that the in-class two-bit code cannot hold. To recover the signs the kernel
+must determine the coset of each slot, and it is then no longer
+bandwidth-bound. It reaches 199~GB/s, 30\% of its byte bound and
+$1.34\times$, below the $1.6\times$ criterion of
 Appendix~\ref{app:protocol}. A second decoder hoists the coset logic into a
-per-block prologue of about a dozen integer operations, leaving three mask
-tests and a negation per slot, at unchanged stored bytes. It reaches
-264~GB/s, 40\% of bound and $1.78\times$, below the $2.0\times$ criterion
-of Appendix~\ref{app:protocol} (the speed of \textsc{Planes12x}). Both
-decoders remain points on the curve rather than served layouts.
+prologue per block of about a dozen integer operations, which leaves three
+mask tests and a negation per slot, at unchanged stored bytes. It reaches
+264~GB/s, 40\% of bound and $1.78\times$, below the $2.0\times$ criterion of
+Appendix~\ref{app:protocol} (the speed of \textsc{Planes12x}). Neither
+decoder is served, and both stay as points on the curve.
 
-The scale is nonlinear. Bits saved are time saved while the kernel is
-bandwidth-bound on this card (\S\ref{sec:a100}) and the decode that saves
-them stays shifts and masks over one stream.
-For lattice codes here the curve turns between 4.8 and 4.3~b/weight, where
-a second, irregular stream (the exception side channel) enters, and
-collapses at 3.6, where the decode stops being shifts and masks.
+\paragraph{The scale is not linear.} A bit saved is time saved while the
+kernel is bandwidth-bound on this card (\S\ref{sec:a100}) and the decode
+that saves it stays shifts and masks over one stream. For the lattice codes
+here the curve bends between 4.8 and 4.3~b/weight, where a second, irregular
+stream (the exception side channel) enters. It collapses at 3.6, where the
+decode is no longer shifts and masks.
 
-These four are the survivors of a wider sweep, and the floor of the
-shifts-and-masks regime is measured rather than assumed. A variable-width
-layout reaches 2.40~b/weight and reads 1.09~GB against Planes14's 2.18 on
-the same matrices, half the traffic, its output bit-exact against the f64
+These four layouts are what remained of a wider sweep, and we measured the
+floor of the shifts-and-masks regime instead of assuming it. A
+variable-width layout reaches 2.40~b/weight and reads 1.09~GB on the same
+matrices, half the 2.18 of Planes14. Its output is bit-exact against the f64
 reference on all 1{,}105{,}920 rows. In a separate run at a pinned commit
-its decode runs at 25~GB/s, 0.25$\times$ FP16, a factor 6.4 under the
-1.6$\times$ floor: two binomial walks, a Golay word, a parity repair and
-three sign rules are the arithmetic the served layouts avoid. Two further
-routes below Planes14 stay closed for the decode rather than the bytes.
-Transposing the planes to a byte-sliced record removes the byte rounding
-but grows the record once warp-aligned. Decoding the on-disk index in the
-kernel (3.04~b/weight) reintroduces the data-dependent serial decode the
-load-time transcoder removes. The four served layouts occupy the rates
-where a byte saved is still time saved.
+its decode runs at 25~GB/s, 0.25$\times$ FP16, a factor 6.4 below the
+1.6$\times$ floor. That decode needs two binomial walks, a Golay word, a
+parity repair and three sign rules, arithmetic the served layouts avoid. Two
+other routes below Planes14 are closed by their decode, not by their bytes.
+Transposing the planes into a byte-sliced record removes the byte rounding,
+but the record grows once it is aligned to the warp. Decoding the on-disk
+index in the kernel (3.04~b/weight) brings back the serial, data-dependent
+decode that the load-time transcoder removes. The four served layouts sit at
+the rates where a byte saved is still time saved.
 
 \subsection{Where deployed 4-bit and 2-bit kernels sit}
 \label{sec:qtip}
 
-\textbf{The 4-bit arm} is the AWQ w4g128 GEMV kernel~\citep{awq2024},
+\paragraph{The 4-bit arm.} It is the AWQ w4g128 GEMV kernel~\citep{awq2024},
 ported unchanged into the harness with its own grid and its own binary16
-output, and timed in the same rounds as ours. Its payload is synthesized
-from our weights requantized to w4g128: sound for timing, since the kernel
-has no data-dependent branch, and silent on quality. It reads
+output, and timed in the same rounds as ours. Its payload is our weights
+requantized to w4g128. That is sound for timing, since the kernel has no
+data-dependent branch, and it says nothing about quality. The kernel reads
 4.179~b/weight, less than three of our four formats, so its $3.38\times$
-against FP16 is not the comparable quantity. The fraction of the byte bound
-is: \textbf{88\% for the 4-bit kernel against 65\% for our best layout}.
-w4g128 quantizes every column and bills no tail; billing \textsc{Planes14}
-without tail and row scales gives 63\% rather than 65\%, widening the gap.
-We keep 65\%, what the served format streams.
+against FP16 is not the quantity to compare, and the fraction of the byte
+bound is. It is 88\% for the 4-bit kernel against 65\% for our best layout.
+w4g128 quantizes every column and bills no tail. Billing \textsc{Planes14}
+without its tail and row scales gives 63\% instead of 65\%, which widens the
+gap. We keep 65\%, what the served format streams.
 
-\textbf{The 2-bit arm} is the published QTIP inference
+\paragraph{The 2-bit arm.} It is the published QTIP inference
 kernel~\citep{qtip2024}, fetched at a pinned commit (GPL~v3, measured and
-not redistributed), run in its own launch geometry as shipped, nothing
-tuned in either direction. Its payload is pseudo-random, sound for a
-fixed-rate code read by a kernel without data-dependent branches, and it
-claims no quality. All $1\,105\,920$ output rows pass the f64 check at our
-tolerance of $10^{-5}$, worst error $5.4\times10^{-8}$. In the same phase,
-process and shapes, the QTIP kernel runs $\mathbf{2.27\times}$ [2.27--2.28]
-faster than \textsc{Planes14}. This is the one cross-arm ratio in the
-paper: the bench prints ratios against FP16, so it is formed from the two
-medians, with its range widened outward by both arms' min--max.
+not redistributed). It runs in its own launch geometry as shipped, with
+nothing tuned in either direction. Its payload is pseudo-random. That is
+sound for a fixed-rate code read by a kernel without data-dependent
+branches, and the arm claims nothing about quality. All $1\,105\,920$ output
+rows pass the f64 check at our tolerance of $10^{-5}$, with a worst error of
+$5.4\times10^{-8}$. In the same phase, process and shapes, the QTIP kernel
+runs $\mathbf{2.27\times}$ [2.27--2.28] faster than \textsc{Planes14}. It is
+the only ratio between two arms in the paper. The bench prints ratios against
+FP16, so we form this one from the two medians and widen its range outward
+by the min-max of both arms.
 
-\textbf{The mechanism is bytes.} Both formats store 2.000 bits of code per
-weight on disk, and they are comparable in quality in their respective harnesses at matched code rate
-(Table~\ref{tab:lit}, \S\ref{sec:evaluation}). On the same matrices the
-trellis kernel reads 0.91~GB where \textsc{Planes14} reads 2.18: a
-$2.40\times$ byte ratio for a $2.27\times$ time ratio, the two kernels
-converting 61\% and 65\% of their byte bounds. At near-equal efficiency
-the time gap tracks the traffic gap, and what sets the traffic is the
-load-time unfolding of \S\ref{sec:decoder}. A codebook
-of $1.1\times10^{14}$ points cannot sit in a lookup table, where a 16-bit
-trellis state can (a 2~KiB LUT; table codebooks such as QuIP\#'s E8P hold
-$2^{16}$ entries). The lattice index is therefore unfolded into a
-4.80~b/weight stream of bit planes, and the kernel pays for those bytes at
-memory speed.
+\paragraph{Bytes explain the gap.} Both formats store 2.000 bits of code per
+weight on disk, and their quality is comparable at matched code rate, each in
+its own harness (Table~\ref{tab:lit}, \S\ref{sec:evaluation}). On the same
+matrices the trellis kernel reads 0.91~GB where \textsc{Planes14} reads 2.18.
+The byte ratio is $2.40\times$ for a time ratio of $2.27\times$, with the
+two kernels converting 61\% and 65\% of their byte bounds. At about equal
+efficiency the time gap follows the traffic gap, and the load-time unfolding
+of \S\ref{sec:decoder} sets the traffic. A 16-bit trellis state fits in a
+lookup table (a 2~KiB LUT), and table codebooks such as the E8P of QuIP\#
+hold $2^{16}$ entries. A codebook of $1.1\times10^{14}$ points does not fit.
+The lattice index is therefore unfolded into a stream of bit planes at
+4.80~b/weight, and the kernel pays for those bytes at memory speed.
 
-\textbf{The no-weights control.} The last row of Table~\ref{tab:layouts}
-runs the same 252 launches over the same shapes and reads no weight bytes:
-2.306~ms. The QTIP kernel finishes the same 252 projections, reading
-0.91~GB, in 2.246~ms, 2.6\% less against a 0.36\% resolution. That control
-therefore bounds our launch geometry, one warp per output row across 252
-launches; a differently shaped kernel passes under it.
+\paragraph{The no-weights control.} The last row of Table~\ref{tab:layouts}
+runs the same 252 launches over the same shapes, reads no weight bytes, and
+takes 2.306~ms. The QTIP kernel does the same 252 projections, reading
+0.91~GB, in 2.246~ms. That is 2.6\% less, against a resolution of 0.36\%.
+The control is therefore a bound on our launch geometry (one warp per output
+row across 252 launches), and a kernel shaped differently can run under it.
 
-The fraction of the byte bound compares an arm to $16/b$ times the control,
-and it is readable only while $16/b$ stays below the no-weights control,
-that is while $b > 16/4.77 = 3.35$~b/weight. At 2.000~b/weight the QTIP
-byte bound is $8.00\times$ against a control at $4.77\times$, so the metric
-saturates there, and at 2 bits the time is the comparable quantity.
+The fraction of the byte bound compares an arm with $16/b$ times the
+control. It can be read only while $16/b$ stays below the no-weights control,
+which means $b > 16/4.77 = 3.35$~b/weight. At 2.000~b/weight the QTIP byte
+bound is $8.00\times$, against a control at $4.77\times$, so the metric
+saturates. At 2 bits, time is the quantity to compare.
 
-\subsection{Attribution to the DRAM floor}
-\label{sec:attribution}
-
-The instrumented job carries its own FP16 control, 7.27~GB at 662~GB/s (a
-rounding step from Table~\ref{tab:layouts}'s 661; floor and time come from
-one process). At that bandwidth the 2.50~GB that \textsc{Slot32} reads put
-its DRAM floor at 3.78~ms, while the instrumented arm takes 5.82~ms. The
-\textbf{2.04~ms} gap belongs to the kernel. Three control kernels, each
-adding one stage, and one occupancy experiment attribute it
-(Figure~\ref{fig:attribution}). Unmasked latency and occupancy take
-0.803~ms (39\%) and payload streaming through the five-word window
-0.681~ms (33\%); residual decode, the 24 shared-memory reads of $x$ and
-the class-table gather take 0.396, 0.118 and 0.041~ms. The occupancy
-experiment shows the mechanism shape by shape. The L40S holds about 852
-resident CTAs (142 SMs $\times$ 6). The $k$ and $v$ projections
-($d_{\mathrm{out}} = 1024$) launch 128 of them, a 15\% fill, and reach
-157~GB/s against 469 for the best-filled shape ($d_{\mathrm{out}} = 9728$),
-$1.06\times$ FP16 on those two shapes.
-
-\begin{figure}[t]
+% Spans both columns: declared a page before the A100 text below.
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\linewidth]{fig_attribution.pdf}
-\Description{Two stacked horizontal bars: the Slot32 time of 5.822 ms as a
-DRAM floor of 3.782 ms plus five attributed terms, and the 2.04 ms gap
-magnified with each term labelled and the fusion recovery bracketed over the
-latency term.}
-\caption{Attribution of the 2.04~ms between \textsc{Slot32} (5.82~ms) and
-its DRAM floor (3.78~ms at the control's 662~GB/s): a decomposition by
-subtraction of control kernels rather than a hardware profile. The
-residual-decode term is by difference. CUDA events bound the host share at
-0.1--0.2\% of the wall on every arm, so the latency term is gaps on the
-stream rather than host submission. The marked segment is the term recovered
-by fusing $q/k/v$ and gate/up. Data: \texttt{attribution-slot32.csv}.}
-\label{fig:attribution}
-\end{figure}
-
-The largest term is recovered by launch geometry alone. Fusing $q/k/v$ and
-$\textit{gate}/\textit{up}$ into row-concatenated launches takes the model from
-252 kernels to 144, and returns 0.796~ms (13.7\%) on \textsc{Slot32} and
-0.594~ms [0.586--0.596] (11.7\%) on \textsc{Planes14} in the process of
-Table~\ref{tab:layouts}. Output is bit-identical on the $921\,600$ rows the
-fusion touches ($o$ and down are unchanged) and bytes read are identical. No
-ratio against FP16 is formed from it: the FP16 arm has no fused counterpart.
-
-That geometry is on the served path, where it is worth $1.061\times$
-[1.050--1.069] end to end on the 4B. Both arms run in one process from one
-NVRTC translation unit, differing only in the launch count; the rotation hoist
-is held on in both, a fused group being one site. Correctness is the gate
-rather than a tolerance: the two arms emit the same 128 greedy tokens and
-diverge from the dense engine at the same token 89. The table naming each row's
-gain centroids costs four bytes a fused row, 0.008~b/weight.
-Table~\ref{tab:e2e} holds one configuration across the three sizes and reports
-the unfused path; only the 4B was re-timed fused.
-
-The $2.15\times$ of Table~\ref{tab:layouts} is therefore not a bound
-set by the format. Its largest term is launch geometry, orthogonal to the record
-format, and 11.7\% of the \textsc{Planes14} time is already recovered.
-(\S\ref{sec:qtip} reads the same from the two competitors.)
-
-\subsection{A second memory hierarchy}
-\label{sec:a100}
-
-A byte saved becomes time saved only while the kernel is bandwidth-bound,
-so the scale of \S\ref{sec:scale} is a statement about a pair, format and
-memory hierarchy. Nine of the arms were re-run from the same binary and
-artifact on an NVIDIA A100 (HBM2e, \texttt{sm\_80}) against the L40S of
-Table~\ref{tab:layouts} (GDDR6, \texttt{sm\_89}); the 2-bit competitor has
-no A100 point. Kernels are compiled for the target at startup, nothing in
-their text changed, and the f64 check returns the same worst errors on both
-cards. Figure~\ref{fig:a100} joins each arm's achieved bandwidth on the two
-cards.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{fig_a100.pdf}
-\Description{Dumbbell chart of achieved bandwidth in GB/s for six arms,
-a filled marker for the L40S and a hollow one for the A100 joined by a
-line, with vertical rules for the FP16 and cuBLAS controls on each card and
-the values and FP16 ratios listed at right.}
+\includegraphics[width=\textwidth]{fig_a100.pdf}
 \caption{Achieved GB/s per arm on the L40S (filled) and the A100 (hollow),
 joined; vertical rules mark FP16 and cuBLAS on each card. Ratios against
 FP16 are formed on each card against its own control. Data:
 \texttt{echelle-formats.csv}, \texttt{echelle-formats-a100.csv}.}
 \label{fig:a100}
-\end{figure}
+\end{figure*}
 
-\textbf{Every lattice arm falls below FP16 on the A100.} \textsc{Planes14}
-runs at $0.79\times$ where it ran at $2.15\times$, and the mechanism is
-visible in absolute terms. All lattice arms slow down on the card with more
-bandwidth, \textsc{Planes14} from 428 to 250~GB/s, while FP16 converts the
-HBM, 661 to 1052~GB/s, and cuBLAS 672 to 1204. The no-weights control goes
-from $4.77\times$ to $1.68\times$ FP16, slowing by $\times 1.78$ in
-absolute time (2.306 to 4.107~ms). SM clocks sampled once a second through
-the bench show why: both cards run pinned at their maximum boost, 2\,520~MHz
-on the L40S and 1\,410 on the A100, with no throttling and the only active
-clock-event reason being the idle gap between kernels; these equal the
-datasheet boost clocks~\citep{nvidia_l40s_datasheet,nvidia_a100_datasheet}. The
-$\times 1.78$ slowdown is that $1.79$ clock ratio: a one-warp-per-row
-geometry bound by instruction issue rather than by DRAM, its per-SM decode
-throughput unchanged while the memory ceiling rises. This is clock evidence,
-not the occupancy profile the platform's disabled counters would have given.
-The 4-bit competitor stays above FP16, at $1.82\times$ from $3.38\times$.
+\subsection{Attribution to the DRAM floor}
+\label{sec:attribution}
 
-What transfers is the ordering: \textsc{Planes14} leads, the two
-\textsc{Golay70} decoders trail, and the hoisted decoder beats the first
-on both cards. The
-headline is bounded to the bandwidth-bound regime. On an HBM-class card,
-expect Table~\ref{tab:layouts}'s ordering and none of its ratios.
+The instrumented job carries its own FP16 control, 7.27~GB at 662~GB/s (a
+rounding step from the 661 of Table~\ref{tab:layouts}; floor and time come
+from one process). At that bandwidth the 2.50~GB that \textsc{Slot32} reads
+put its DRAM floor at 3.78~ms, and the instrumented arm takes 5.82~ms. The
+gap of \textbf{2.04~ms} belongs to the kernel. Three control kernels, each
+adding one stage, and one occupancy experiment split it into terms
+(Figure~\ref{fig:attribution}). Unmasked latency and occupancy take
+0.803~ms (39\%), and streaming the payload through the five-word window
+takes 0.681~ms (33\%). The residual decode, the 24 shared-memory reads of
+$x$ and the gather from the class table take 0.396, 0.118 and 0.041~ms. The
+occupancy experiment shows the mechanism shape by shape. The L40S holds
+about 852 resident CTAs (142 SMs $\times$ 6). The $k$ and $v$ projections
+($d_{\mathrm{out}} = 1024$) launch 128 of them, a 15\% fill, and reach
+157~GB/s against 469 for the best-filled shape ($d_{\mathrm{out}} = 9728$),
+$1.06\times$ FP16 on those two shapes.
+
+Launch geometry alone recovers the largest term. Fusing $q/k/v$ and
+$\textit{gate}/\textit{up}$ into launches with concatenated rows takes the
+model from 252 kernels to 144. In the process of Table~\ref{tab:layouts} it
+returns 0.796~ms (13.7\%) on \textsc{Slot32} and 0.594~ms [0.586--0.596]
+(11.7\%) on \textsc{Planes14}. The output is bit-identical on the
+$921\,600$ rows the fusion touches ($o$ and down are unchanged), and the
+bytes read are identical. We form no ratio against FP16 from it, because the
+FP16 arm has no fused counterpart.
+
+The fused geometry is on the served path, where it is worth $1.061\times$
+[1.050--1.069] end to end on the 4B. Both arms run in one process from one
+NVRTC translation unit and differ only in the launch count. The rotation
+hoist is on in both, and a fused group counts as one site. The gate is token
+identity, not a tolerance. The two arms emit the same 128 greedy tokens and
+part from the dense engine at the same token, 89. The table that names the
+gain centroids of each row costs four bytes per fused row, 0.008~b/weight.
+Table~\ref{tab:e2e} keeps one configuration across the three sizes and
+reports the unfused path; only the 4B was timed again fused.
+
+The $2.15\times$ of Table~\ref{tab:layouts} is therefore not a bound set by
+the format. Its largest term is launch geometry, which does not depend on
+the record format, and 11.7\% of the \textsc{Planes14} time is already
+recovered. Section~\ref{sec:qtip} reaches the same reading from the two
+competitors.
+
+\subsection{A second memory hierarchy}
+\label{sec:a100}
+
+A byte saved becomes time saved only while the kernel is bandwidth-bound, so
+the scale of \S\ref{sec:scale} describes a pair, a format and a memory
+hierarchy. We ran nine of the arms again from the same binary and artifact
+on an NVIDIA A100 (HBM2e, \texttt{sm\_80}), against the L40S of
+Table~\ref{tab:layouts} (GDDR6, \texttt{sm\_89}). The 2-bit competitor has
+no A100 point. Kernels are compiled for the target at startup, their text is
+unchanged, and the f64 check returns the same worst errors on both cards.
+Figure~\ref{fig:a100} joins the achieved bandwidth of each arm on the two
+cards.
+
+Every lattice arm is slower than FP16 on the A100. \textsc{Planes14} runs at
+$0.79\times$ where it ran at $2.15\times$, and absolute bandwidths show why.
+All lattice arms slow down on the card with more bandwidth,
+\textsc{Planes14} from 428 to 250~GB/s, while FP16 makes use of the HBM
+(661 to 1052~GB/s) and so does cuBLAS (672 to 1204). The no-weights control
+goes from $4.77\times$ to $1.68\times$ FP16, and its absolute time grows by
+$\times 1.78$ (2.306 to 4.107~ms). SM clocks, sampled once a second through
+the bench, explain it. Both cards run pinned at their maximum boost,
+2\,520~MHz on the L40S and 1\,410 on the A100, with no throttling; the only
+active clock-event reason is the idle gap between kernels. These clocks equal
+the datasheet boost clocks~\citep{nvidia_l40s_datasheet,nvidia_a100_datasheet}.
+The $\times 1.78$ slowdown is the clock ratio of $1.79$. A geometry of one
+warp per row is bound by instruction issue and not by DRAM, so its decode
+throughput per SM stays the same while the memory ceiling rises. This
+evidence comes from clocks; the counters that would give an occupancy
+profile are disabled on this platform. The 4-bit competitor stays above
+FP16, at $1.82\times$ down from $3.38\times$.
+
+The ordering carries over. \textsc{Planes14} leads, the two
+\textsc{Golay70} decoders trail, and the hoisted decoder beats the first one
+on both cards. The headline result holds only in the bandwidth-bound regime.
+On an HBM-class card, expect the ordering of Table~\ref{tab:layouts} and
+none of its ratios.

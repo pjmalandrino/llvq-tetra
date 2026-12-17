@@ -1,47 +1,21 @@
 \section{Evaluation}
 \label{sec:evaluation}
 
-\textbf{Protocol.} All quality numbers come from one harness on one machine
-(NVIDIA L40S), f16 on both sides, with token-level fingerprints required to
-match across arms. Perplexity is scored on WikiText-2
-test~\citep{wikitext2016} at context 4096 over its first 12 non-overlapping
-windows, 49\,140 scored tokens. The 12 windows are a prefix of the test
-split. MMLU~\citep{mmlu2021} uses 2\,280 questions, 40 per subject from a
-fixed seed, micro-averaged as in the source paper. The two fingerprints are
-in Appendix~\ref{app:protocol}. The FP16 arm validates
-the harness: $70.32 \pm 1.28$ on Qwen3-4B~\citep{qwen3_2025} against the 70.2
-the source paper reports~\citep{llvq2026}. The quantized weights are the
-sealed artifact: 47-bit indices plus one gain bit, from the error-propagating
-GPTQ loop with shape--gain coding and input rotation, calibrated on 131k
-tokens of C4~\citep{c4corpus}. The source paper calibrates on 6\,100
-sequences of DCLM-edu, roughly two orders of magnitude more tokens.
-Every score is taken on the written file. Table~\ref{tab:rates} collects
-the five rates this paper uses with their denominators; no two are ever
-subtracted or divided against each other.
-
-\begin{table}[t]
+% The campaign table spans both columns: declared at the head of the
+% section, a page before the paragraphs that read it.
+\begin{table*}[t]
+\caption{The 4B campaign: one harness, matching token fingerprints across
+arms. $^{\dagger}$AWQ runs in its own engine (speed incomparable,
+\S\ref{sec:integration}); its VRAM figure is that engine's accounting.
+$^{\ddagger}$Quality scored on the 1.41~GB file with the int8 embedding
+pre-baked; speed and VRAM measured from the 1.77~GB sealed file with the
+same quantization applied at load, verified bit-identical against those
+bytes. $^{\S}$VRAM provenance as in Table~\ref{tab:e2e}; the byte-exact host
+figure is 2.595~GB (the 5.162~b/param above). Data:
+\texttt{campagne-finale.csv}.}
+\label{tab:campaign}
 \centering
-\scriptsize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{llrl}
-\toprule
-Rate & Denominator & Value (4B) & Includes \\
-\midrule
-Code & quantized weights & 2.000 & 47-bit index + 1 gain bit \\
-Effective & quantized weights & 2.07 & + f32 tail columns, row scales \\
-File & quantized weights & 2.17 & as written: headers, f64 centroids \\
-Kernel (served) & streamed projection weights & 4.804 & unfolded payload + tail + scales (\S\ref{sec:layouts}) \\
-Whole-model & all parameters & 5.162 & embedding and head included \\
-\bottomrule
-\end{tabular}
-\caption{The five rates of this paper and their denominators; a comparison
-is valid only within one row (values: the published 4B).}
-\label{tab:rates}
-\end{table}
-
-\begin{table}[t]
-\centering
-\footnotesize
+\small
 \begin{tabular}{lrrrr}
 \toprule
  & FP16 & AWQ 4-bit & LLVQ (no kernel) & LLVQ fused (ours) \\
@@ -53,47 +27,72 @@ ppl (WikiText-2) & 12.2369 & 13.5207 ($\times$1.105) & 16.9422 ($\times$1.384) &
 MMLU micro (\%) & 70.32 $\pm$ 1.28 & 70.04 $\pm$ 1.25 & 55.59 $\pm$ 1.35 & 55.70 $\pm$ 1.35 \\
 \bottomrule
 \end{tabular}
-\caption{The 4B campaign: one harness, matching token fingerprints across
-arms. $^{\dagger}$AWQ runs in its own engine (speed incomparable,
-\S\ref{sec:integration}); its VRAM figure is that engine's accounting.
-$^{\ddagger}$Quality scored on the 1.41~GB pre-baked int8-embedding file;
-speed and VRAM measured from the 1.77~GB sealed file with the same
-quantization applied at load, verified bit-identical against those bytes.
-$^{\S}$VRAM provenance as in Table~\ref{tab:e2e}; the byte-exact host
-figure is 2.595~GB (the 5.162~b/param above). Data:
-\texttt{campagne-finale.csv}.}
-\label{tab:campaign}
+\end{table*}
+
+\paragraph{Protocol.} All quality numbers come from one harness on one
+machine (NVIDIA L40S), in f16 on both sides, and token-level fingerprints
+must match across arms. Perplexity is scored on the WikiText-2 test
+split~\citep{wikitext2016} at context 4096 over its first 12 non-overlapping
+windows, 49\,140 scored tokens. The 12 windows are a prefix of the test
+split. MMLU~\citep{mmlu2021} uses 2\,280 questions, 40 per subject drawn
+with a fixed seed, micro-averaged as in the source paper.
+Appendix~\ref{app:protocol} gives the two fingerprints. The FP16 arm
+validates the harness, with $70.32 \pm 1.28$ on
+Qwen3-4B~\citep{qwen3_2025} against the 70.2 that the source paper
+reports~\citep{llvq2026}. The quantized weights are the sealed artifact. It
+holds 47-bit indices plus one gain bit, produced by the error-propagating
+GPTQ loop with shape--gain coding and input rotation and calibrated on 131k
+tokens of C4~\citep{c4corpus}. The source paper calibrates on 6\,100
+sequences of DCLM-edu, roughly two orders of magnitude more tokens. Every
+score is taken on the written file. Table~\ref{tab:rates} lists the five
+rates this paper uses, with their denominators, and we never subtract or
+divide one by another.
+
+\begin{table}[t]
+\caption{The five rates of this paper and their denominators. A comparison
+is valid only within one row. Values are those of the published 4B.}
+\label{tab:rates}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l>{\raggedright\arraybackslash}p{0.25\linewidth}r>{\raggedright\arraybackslash}p{0.33\linewidth}}
+\toprule
+Rate & Denominator & Value (4B) & Includes \\
+\midrule
+Code & quantized weights & 2.000 & 47-bit index + 1 gain bit \\
+Effective & quantized weights & 2.07 & + f32 tail columns, row scales \\
+File & quantized weights & 2.17 & as written: headers, f64 centroids \\
+Kernel (served) & streamed projection weights & 4.804 & unfolded payload + tail + scales (\S\ref{sec:layouts}) \\
+Whole-model & all parameters & 5.162 & embedding and head included \\
+\bottomrule
+\end{tabular}
 \end{table}
 
 Columns 3 and 4 of Table~\ref{tab:campaign} serve the same quantized
 linears. The transcoding is a proven bijection of decoded content on all
-150\,681\,600 blocks, every output row is verified against f64 before any
+150\,681\,600 blocks, every output row is checked against f64 before any
 timing (\S\ref{sec:decoder}), and both engines emit identical greedy tokens
-up to a tie-break. The one lossy change on the served path is the int8
-embedding, and the table shows it moving perplexity and MMLU within sampling
-noise. On the whole-model row of Table~\ref{tab:rates} the served 4B
-footprint is 5.162~b/param against 5.302 for the official AWQ checkpoint;
-on the kernel row the same competitor reads less than we do (4.18 against
-4.80).
+up to a tie-break. The only lossy change on the served path is the int8
+embedding, and the table shows that it moves perplexity and MMLU within
+sampling noise. On the whole-model row of Table~\ref{tab:rates}, the served
+4B takes 5.162~b/param against 5.302 for the official AWQ checkpoint. On the
+kernel row the same competitor reads less than we do (4.18 against 4.80).
 
-\textbf{What 2 bits costs on this artifact.} Against FP16 the 4B pays $\times1.384$
-perplexity and $-14.6$ MMLU points on the served int8 arm, $-14.73$ on the
-sealed artifact; the two differ by less than either sampling error. The
-sealed artifact carries every paired statistic below, because its
-per-question dumps are the ones committed. Paired intervals are oriented
-FP16 minus the quantized arm (positive is loss), from subject-stratified
-paired bootstraps over the same 2\,280 questions: $+0.27$ $[-1.63, +2.13]$
-for the 4-bit arm, containing zero, against $+14.73$ $[+11.98, +17.47]$ for
-the 2-bit arm. The loss concentrates in reasoning-heavy subjects: abstract
-algebra and professional accounting fall to 25\%, chance level, while
-European history, international law and high-school psychology stay at or
-above 80\%. On a 4B model, 4 bits wins on every axis but disk and served
-footprint.
-
-\begin{table}[t]
+% The 8B table and the scale figure span both columns: declared a page
+% before the paragraphs that read them.
+\begin{table*}[t]
+\caption{The 8B campaign: same harness, fingerprints, codebook and
+calibration as the 4B, so that model size is the only variable. Column 3 is
+the sealed artifact with f16 heads, the arm behind every paired statistic;
+column 4 is the served configuration. Qwen3-8B unties its embedding from its
+output head, so the served path stores both tables as int8, measured free:
+perplexity identical to four decimals. $^{\dagger}$As in
+Table~\ref{tab:campaign}; no vLLM timing exists for this checkpoint, which
+pins no revision. Data: \texttt{tableau-8b.csv}.}
+\label{tab:campaign8b}
 \centering
-\footnotesize
-\setlength{\tabcolsep}{3.5pt}
+\small
+\setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{lrrrr}
 \toprule
  & FP16 & AWQ 4-bit & LLVQ fused, f16 heads & LLVQ fused, int8 heads (ours) \\
@@ -105,95 +104,49 @@ ppl (WikiText-2) & 8.9899 & 9.4211 ($\times$1.048) & 10.9682 ($\times$1.220) & 1
 MMLU micro (\%) & 76.08 $\pm$ 1.21 & 73.01 $\pm$ 1.26 & 65.52 $\pm$ 1.31 & 65.63 $\pm$ 1.31 \\
 \bottomrule
 \end{tabular}
-\caption{The 8B campaign: same harness, fingerprints, codebook and
-calibration as the 4B, so that model size is the only variable. Column 3 is
-the sealed artifact with f16 heads, the arm behind every paired statistic;
-column 4 is the served configuration. Qwen3-8B unties its embedding from its
-output head, so the served path stores both tables as int8, measured free:
-perplexity identical to four decimals. $^{\dagger}$As in
-Table~\ref{tab:campaign}; no vLLM timing exists for this checkpoint, which
-pins no revision. Data: \texttt{tableau-8b.csv}.}
-\label{tab:campaign8b}
-\end{table}
+\end{table*}
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\linewidth]{fig_scale.pdf}
-\Description{Three panels against model size 4B, 8B and 14B: perplexity
-excess in percent with paired confidence intervals for three arm pairs,
-MMLU gap in points with paired intervals for three pairs, and whole-model
-bits per parameter for the served configuration and the AWQ checkpoint.}
+\includegraphics[width=\textwidth]{fig_scale.pdf}
 \caption{Three models, one configuration, one harness, matching token
 fingerprints on all nine arms. Left: perplexity excess over the reference
 with paired 95\% intervals over the 12 windows. Middle: MMLU gaps in points,
 subject-stratified paired bootstraps over the same 2\,280 questions. Right:
-whole-model b/param, embedding included, served configuration against the
-official AWQ checkpoint, with the embedding share annotated. Cells in
+whole-model b/param, embedding included, for the served configuration and
+the official AWQ checkpoint, with the embedding share annotated. Cells in
 Table~\ref{tab:scale}. Data: \texttt{ppl-appariee.csv},
 \texttt{mmlu-appariee.csv}, \texttt{echelle-4b-8b.csv}.}
 \label{fig:scale}
-\end{figure}
+\end{figure*}
 
-\textbf{The scale point: three models.} Table~\ref{tab:campaign8b} is the
-second model; a third, Qwen3-14B, was quantized under the same configuration
-and scored in the same harness. Figure~\ref{fig:scale} sets the three side
-by side, with the cells in Table~\ref{tab:scale} (Appendix~\ref{app:scale}).
-The direction holds on both axes. Perplexity degradation falls
-$\times1.3845 \to \times1.2201 \to \times1.1894$; the MMLU loss paired
-against FP16 falls 14.73, 10.57, 6.85 points; the paired gap to the 4-bit
-baseline falls 14.45, 7.49, 6.09 points, sealed-artifact arms throughout.
-Read as excess over FP16, perplexity falls by 42.8\% $[-51.8, -33.5]$ on the
-first step and 13.9\% $[-22.8, -4.9]$ on the second, the intervals from
-pairing the 12 windows across sizes. Whether the second step is smaller than
-the first is a question the intervals answer differently per metric and that
-depends on the calibration draw (Appendix~\ref{app:scale}); we publish no
-scaling law from three models.
+\paragraph{What 2 bits cost on this artifact.} Against FP16 the 4B pays
+$\times1.384$ in perplexity and $-14.6$ MMLU points on the served int8 arm,
+and $-14.73$ on the sealed artifact. The two differ by less than either
+sampling error. Every paired statistic below uses the sealed artifact,
+because its per-question dumps are the ones committed. Paired intervals are
+oriented as FP16 minus the quantized arm, so a positive value is a loss.
+They come from subject-stratified paired bootstraps over the same 2\,280
+questions. The 4-bit arm loses $+0.27$ $[-1.63, +2.13]$, an interval that
+contains zero, against $+14.73$ $[+11.98, +17.47]$ for the 2-bit arm. The
+loss is concentrated in subjects that need reasoning. Abstract algebra and
+professional accounting fall to 25\%, chance level, while European history,
+international law and high-school psychology stay at or above 80\%. On a 4B
+model, 4 bits wins on every axis except disk and served footprint.
 
-\textbf{What one calibration draw is worth.} Three requantizations of the
-4B differing only in the calibration draw (same corpus, configuration and
-evaluation fingerprint) give perplexities of 16.74, 15.88 and 15.10, a range
-of 10.3\% of the median. Every pairwise difference is separated from zero
-window by window ($t = 4.5$, $10.9$, $7.7$). The published artifact (16.94)
-sits above all three and is not a fourth draw of the same distribution: it
-was calibrated on a contiguous prefix, read from a different C4 shard.
-Absolute degradation figures at this calibration budget carry that variance;
-comparisons at fixed artifact do not.
-
-\textbf{Does the 4-bit baseline start paying?} In the same orientation the
-4-bit loss against FP16 is $+3.07$ points at 8B, $[+1.61, +4.69]$, excluding
-zero; at 4B ($+0.27$, above) and at 14B ($+0.76$, $[-0.65, +2.17]$) the
-intervals contain zero. The finding is specific to the 8B, and no monotone
-tendency is implied.
-
-\textbf{Memory at three sizes.} Whole-model b/param, embedding included, is
-below the official AWQ checkpoint at every size: 5.162, 5.322, 5.106 against
-5.302, 5.956, 5.404, margins of 2.6\%, 10.6\% and 5.5\%
-(Figure~\ref{fig:scale}, right). The margin is not monotone and carries no
-trend: it tracks the embedding share (9.7\%, 15.2\%, 10.5\%), a table AWQ
-leaves in FP16 and we store as int8. At 8B the trade is 7.49 MMLU points
-against 10.6\% of VRAM and half the disk.
-
-The served default is Planes14. Its sparse-overlay sibling Planes12x, wired
-into the same runner, serves the 4B at 85.0~tok/s [84.7--85.1] in 2.36~GB,
-a $\times1.96$ over the dense arm and $3.41\times$ less card memory, greedy
-tokens identical to the dense arm through the same tie-break. It gives up
-about 2\% of Planes14's throughput for a smaller footprint, the most compact
-served configuration we measure.
-
-\textbf{Published 2-bit results, respective protocols.} Table~\ref{tab:lit} places the
-sealed arms beside the source paper's results at matched code rate,
-48 bits per 24-weight block on every 2-bit row. At 4B our $\times1.38$ sits
-level with QTIP and the 0-gain-bit LLVQ line ($\times1.37$) and behind the
-2-gain-bit line ($\times1.25$); at 8B ($\times1.22$) we trail both LLVQ
-lines and lead QTIP ($\times1.24$). The 4B MMLU shortfall (55.59 against
-60.7, on a baseline our harness reproduces to 0.12 points) is wider than
-the perplexity suggests. No difference carries an error bar: the
-source paper publishes none, and question samples differ across papers.
-
-\begin{table}[t]
+% Spans both columns: declared a page before the paragraph that reads it.
+\begin{table*}[t]
+\caption{Sealed-artifact arms beside the 2-bit results of the source paper
+on the same models (WikiText-2, context 4096, no fine-tuning). Rows 1 and
+3--6 are transcribed from its Table~6; rows 2 and 7 come from
+Tables~\ref{tab:campaign} and~\ref{tab:campaign8b}. Payload is the 2.000
+code rate, 48 bits per 24-weight block; our effective rate is 2.07 (2.17 as
+written in the file), see Protocol. $\times$ is against the FP16 baseline of
+each harness. The source paper publishes no 8B MMLU and no error bars.}
+\label{tab:lit}
 \centering
 \small
-\setlength{\tabcolsep}{4.5pt}
+\setlength{\tabcolsep}{6pt}
 \begin{tabular}{lcrrrrr}
 \toprule
  & payload & \multicolumn{3}{c}{Qwen3-4B} & \multicolumn{2}{c}{Qwen3-8B} \\
@@ -211,12 +164,61 @@ LLVQ shape--gain, 2 gain bits & 2.000 & 15.54 & 1.25 & 59.3 & 10.82 & 1.20 \\
 Ours: $\Lambda_{24}(12)$, 1 gain bit & 2.000 & 16.9422 & 1.38 & 55.59 & 10.9682 & 1.22 \\
 \bottomrule
 \end{tabular}
-\caption{Sealed-artifact arms beside the source paper's 2-bit results on
-the same models (WikiText-2, context 4096, no fine-tuning). Rows 1 and 3--6
-transcribed from its Table~6; rows 2 and 7 from
-Tables~\ref{tab:campaign} and~\ref{tab:campaign8b}. Payload is the 2.000
-code rate, 48 bits per 24-weight block; our effective rate is 2.07 (2.17 as
-written in the file), see Protocol. $\times$ is against each harness's FP16 baseline; it publishes
-no 8B MMLU and no error bars.}
-\label{tab:lit}
-\end{table}
+\end{table*}
+
+\paragraph{Three model sizes.} Table~\ref{tab:campaign8b} covers the second
+model. A third, Qwen3-14B, was quantized under the same configuration and
+scored in the same harness. Figure~\ref{fig:scale} shows the three side by
+side, and Table~\ref{tab:scale} (Appendix~\ref{app:scale}) gives the cells.
+The direction holds on both axes, with sealed-artifact arms throughout. The
+perplexity ratio falls $\times1.3845 \to \times1.2201 \to \times1.1894$. The
+paired MMLU loss against FP16 falls 14.73, 10.57, 6.85 points, and the
+paired gap to the 4-bit baseline falls 14.45, 7.49, 6.09 points. Read as
+excess over FP16, perplexity falls by 42.8\% $[-51.8, -33.5]$ on the first
+step and 13.9\% $[-22.8, -4.9]$ on the second, with intervals from pairing
+the 12 windows across sizes. The intervals give different answers, metric by
+metric, to whether the second step is smaller than the first, and the answer
+depends on the calibration draw (Appendix~\ref{app:scale}). We publish no
+scaling law from three models.
+
+\paragraph{What one calibration draw is worth.} Three requantizations of the
+4B that differ only in the calibration draw (same corpus, configuration and
+evaluation fingerprint) give perplexities of 16.74, 15.88 and 15.10, a range
+of 10.3\% of the median. Window by window, every pairwise difference is
+separated from zero ($t = 4.5$, $10.9$, $7.7$). The published artifact
+(16.94) lies above all three. It is not a fourth draw from the same
+distribution, since it was calibrated on a contiguous prefix read from a
+different C4 shard. Absolute degradation figures at this calibration budget
+carry that variance, and comparisons on a fixed artifact do not.
+
+\paragraph{The loss of the 4-bit baseline.} In the same orientation the 4-bit loss
+against FP16 is $+3.07$ points at 8B, $[+1.61, +4.69]$, an interval that
+excludes zero. At 4B ($+0.27$, above) and at 14B ($+0.76$, $[-0.65, +2.17]$)
+the intervals contain zero. The finding is specific to the 8B and implies no
+monotone trend.
+
+\paragraph{Memory at three sizes.} Whole-model b/param, embedding included,
+is below the official AWQ checkpoint at every size: 5.162, 5.322 and 5.106
+against 5.302, 5.956 and 5.404, margins of 2.6\%, 10.6\% and 5.5\%
+(Figure~\ref{fig:scale}, right). The margin is not monotone and shows no
+trend. It follows the embedding share (9.7\%, 15.2\%, 10.5\%), a table that
+AWQ leaves in FP16 and we store as int8. At 8B the trade is 7.49 MMLU points
+against 10.6\% of VRAM and half the disk.
+
+The served default is Planes14. Planes12x, the layout with the sparse
+overlay, is wired into the same runner and serves the 4B at 85.0~tok/s
+[84.7--85.1] in 2.36~GB. That is $\times1.96$ the dense arm with $3.41\times$
+less card memory, and its greedy tokens match the dense arm's up to the same
+tie-break. It gives up about 2\% of the throughput of Planes14 for a smaller
+footprint, the most compact served configuration we measured.
+
+\paragraph{Published 2-bit results, each under its own protocol.}
+Table~\ref{tab:lit} sets the sealed arms beside the results of the source
+paper at matched code rate, 48 bits per 24-weight block on every 2-bit row.
+At 4B our $\times1.38$ is level with QTIP and with the LLVQ line at 0 gain
+bits ($\times1.37$), and behind the line at 2 gain bits ($\times1.25$). At
+8B ($\times1.22$) we trail both LLVQ lines and lead QTIP ($\times1.24$). The
+4B MMLU shortfall (55.59 against 60.7, on a baseline our harness reproduces
+to 0.12 points) is wider than the perplexity suggests. No difference carries
+an error bar, because the source paper publishes none and question samples
+differ across papers.

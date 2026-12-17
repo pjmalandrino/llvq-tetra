@@ -1,69 +1,71 @@
 \section{Related Work}
 \label{sec:related}
 
-\textbf{Extreme low-bit weight quantization.} GPTQ~\citep{gptq2023}
-established the error-propagating framework most post-training methods
-refine. At 2 bits, vector and trellis codes replaced scalar grids:
-QuIP~\citep{quip2023} introduced incoherence processing,
-QuIP\#~\citep{quipsharp2024} added E8-lattice codebooks, and
-QTIP~\citep{qtip2024} reached the previous state of the art with trellis
-codes. LLVQ~\citep{llvq2026} improved on QTIP's quality with a spherical GPTQ
-variant on the Leech lattice. We implement its quantizer independently and
-supply the decoder it leaves open: its kernel decodes one shell. QTIP's
-kernel is timed in our harness (\S\ref{sec:qtip}). Lattice codebooks that
-fit a lookup table are the counterpart of ours. The E8P codebook of QuIP\#
-holds $2^{16}$ points; the IQ2\_XXS, IQ2\_XS and IQ2\_S formats of
+\paragraph{Extreme low-bit weight quantization.} GPTQ~\citep{gptq2023} set up
+the error-propagating framework that most post-training methods refine. At 2
+bits, vector and trellis codes replaced scalar grids. QuIP~\citep{quip2023}
+introduced incoherence processing, QuIP\#~\citep{quipsharp2024} added
+E8-lattice codebooks, and QTIP~\citep{qtip2024} reached the previous state
+of the art with trellis codes. LLVQ~\citep{llvq2026} improved on the quality
+of QTIP with a spherical GPTQ variant on the Leech lattice. We implement its
+quantizer independently and supply the decoder it leaves open, since its
+kernel decodes one shell. We time the kernel of QTIP in our harness
+(\S\ref{sec:qtip}). The counterpart of our codebook is a lattice codebook
+small enough for a lookup table. The E8P codebook of QuIP\# holds $2^{16}$
+points. The IQ2\_XXS, IQ2\_XS and IQ2\_S formats of
 llama.cpp~\citep{llamacpp}, software without a publication, use E8-derived
 grids of 256 to 1\,024 points with fused kernels. Those codebooks decode by
-lookup; $\Lambda_{24}(12)$ holds $1.1 \times 10^{14}$ points and must be
-unfolded (\S\ref{sec:decoder}). The lattice and its Golay construction are
-classical~\citep{conway1999sphere,cohn2017}; Leech nearest-neighbor search
-dates to \citet{adoul1988}.
+lookup, while $\Lambda_{24}(12)$ holds $1.1 \times 10^{14}$ points and must
+be unfolded (\S\ref{sec:decoder}). The lattice and its Golay construction are
+classical~\citep{conway1999sphere,cohn2017}, and Leech nearest-neighbor
+search goes back to \citet{adoul1988}.
 
 SpQR~\citep{spqr2023} and SqueezeLLM~\citep{squeezellm2024} keep a scalar
-grid and isolate outlier weights into a sparse side-channel, the move our
-sparse overlay makes (\S\ref{sec:layouts}) at the same price: a second
+grid and move outlier weights into a sparse side channel. Our sparse overlay
+(\S\ref{sec:layouts}) does the same and pays the same price, a second,
 irregular memory stream. AQLM~\citep{aqlm2024} and VPTQ~\citep{vptq2024} run
-at our rate with released kernels; GPTVQ~\citep{gptvq2024}, from the group
-behind LLVQ, precedes that line. Among the released implementations of
-these systems we found none serving the multi-shell $\Lambda_{24}$
-codebook. We measure none of them
-(\S\ref{sec:limitations}). Both are lookup-decoded, so they sit on the
-fits-a-lookup-table side of the frontier above that the E8P and IQ2 entry
-counts already mark; $\Lambda_{24}(12)$'s $1.1\times10^{14}$ points are the
-sole must-unfold member, and timing them would confirm that side rather than
-test the unfolding cost.
+at our rate with released kernels, and GPTVQ~\citep{gptvq2024}, from the
+group behind LLVQ, came before them. Among the released implementations of
+these systems we found none that serves the multi-shell $\Lambda_{24}$
+codebook. We measure none of them (\S\ref{sec:limitations}). AQLM and VPTQ
+both decode by lookup, so they sit on the lookup-table side of the line that
+the entry counts of E8P and IQ2 already mark. With $1.1\times10^{14}$ points,
+$\Lambda_{24}(12)$ is the only codebook here that must be unfolded, and
+timing AQLM or VPTQ would confirm the lookup side without testing the cost
+of unfolding.
 
-\textbf{Rotations.} QuaRot~\citep{quarot2024} and SpinQuant~\citep{spinquant2024}
-made incoherence rotations practical at 4 bits; each applies a serving-time
-Hadamard transform and meets the shared-memory constraint of
-\S\ref{sec:limitations} at some width, none removes it.
+\paragraph{Rotations.} QuaRot~\citep{quarot2024} and
+SpinQuant~\citep{spinquant2024} made incoherence rotations practical at 4
+bits. Each applies a Hadamard transform at serving time and meets the
+shared-memory constraint of \S\ref{sec:limitations} at some width, and
+neither removes it.
 
-\textbf{Kernels for quantized inference.} Below 8 bits the \emph{decode} sets
-the cost of a GEMV, the premise of \S\ref{sec:layouts}.
-LUT-GEMM~\citep{lutgemm2024} and FLUTE~\citep{flute2024} answer with lookup
-tables sized for fast memory, as our class table does; a Leech class is a
-permutation pattern rather than a value, so the table is read once per block
-rather than per weight. AWQ~\citep{awq2024} is the deployed 4-bit reference
-we port unchanged into our harness; Marlin~\citep{marlin2024} shows what a
-mature mixed-precision kernel achieves at 4 bits, including batched regimes
-outside our scope. ExLlamaV2~\citep{exllamav2} ships comparable formats
-without a publication; we cite it as software. We ask instead how far below
-4 bits the \emph{in-VRAM} rate can go before decode cost overtakes byte
-savings (\S\ref{sec:scale}).
+\paragraph{Kernels for quantized inference.} Below 8 bits the \emph{decode}
+sets the cost of a GEMV, which is the premise of \S\ref{sec:layouts}.
+LUT-GEMM~\citep{lutgemm2024} and FLUTE~\citep{flute2024} use lookup tables
+sized for fast memory, as our class table does. A Leech class is a
+permutation pattern and not a value, so our table is read once per block
+instead of once per weight. AWQ~\citep{awq2024} is the deployed 4-bit
+reference that we port unchanged into our harness. Marlin~\citep{marlin2024}
+shows what a mature mixed-precision kernel achieves at 4 bits, including
+batched regimes outside our scope. ExLlamaV2~\citep{exllamav2} ships
+comparable formats without a publication, and we cite it as software. Our
+question is how far below 4 bits the \emph{in-VRAM} rate can go before the
+cost of the decode outweighs the bytes it saves (\S\ref{sec:scale}).
 
-\textbf{Performance models.} The quantity organizing \S\ref{sec:layouts}, the
-fraction of its byte bound each layout converts into time, is a roofline
-argument~\citep{roofline2009} with two adaptations. First, the byte bound is
-the FP16 control's measured bandwidth, and a no-weights control prices the
-launch geometry. Second, the same layouts run on two memory hierarchies
-(\S\ref{sec:a100}): on an L40S byte savings convert into time; on an A100
-the ordering survives and the ratios do not. One machine's roofline does not
-describe the other.
+\paragraph{Performance models.} Section~\ref{sec:layouts} is organized
+around the fraction of its byte bound that each layout converts into time.
+That is a roofline argument~\citep{roofline2009} with two changes. First,
+the byte bound is the measured bandwidth of the FP16 control, and a
+no-weights control measures the cost of the launch geometry. Second, the same
+layouts run on two memory hierarchies (\S\ref{sec:a100}). On an L40S byte
+savings turn into time, and on an A100 the ordering survives but the ratios
+do not. The roofline of one machine does not describe the other.
 
-\textbf{Serving engines.} Our integration builds on
-\texttt{candle}~\citep{candle2023}; the 4-bit throughput reference of
+\paragraph{Serving engines.} Our integration builds on
+\texttt{candle}~\citep{candle2023}. The 4-bit throughput reference of
 \S\ref{sec:integration} was measured in vLLM~\citep{vllm2023}, a different
-engine. The output-head materialization of \S\ref{sec:integration} belongs to
-the engine's broadcast matmul primitive; \texttt{candle}'s served models
-reach their heads through \texttt{Linear} and avoid it.
+engine. The copy of the output head described in \S\ref{sec:integration}
+comes from the broadcast matmul primitive of \texttt{candle}. The models
+that \texttt{candle} ships reach their heads through \texttt{Linear} and
+avoid it.
