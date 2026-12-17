@@ -2,8 +2,9 @@
 """Generate the LeWM preprint's figures from the committed raw reports.
 
 Art direction copied from paper 2 (`paper2/scripts/make_figures.py`): Okabe-Ito
-palette, serif type at 7-8 pt, grey axes without top and right spines, a light
-grid, drawn at the 5.5 in text width they are printed at. Lattice codes are
+palette, grey axes without top and right spines, a light grid. Type is sans
+serif at 7-8 pt, like the captions, and the figures are drawn at the 7.06 in
+text width they are printed at, across both columns. Lattice codes are
 circles in the cool colours (Tetra in blue), scalar GPTQ arms are squares in the
 warm ones.
 
@@ -29,7 +30,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-TEXTWIDTH_IN = 5.5
+TEXTWIDTH_IN = 7.06
 ROOT = Path(__file__).resolve().parents[2]
 MES = ROOT / "docs" / "mesures"
 OUT = ROOT / "preprint-lewm" / "figures"
@@ -45,13 +46,13 @@ LIGHT = "#C8C8C8"
 INK = "#1A1A1A"
 
 plt.rcParams.update({
-    "font.family": "serif",
-    "font.size": 8,
-    "axes.labelsize": 8,
-    "axes.titlesize": 8,
-    "xtick.labelsize": 7.5,
-    "ytick.labelsize": 7.5,
-    "legend.fontsize": 7,
+    "font.family": "sans-serif",
+    "font.size": 7.5,
+    "axes.labelsize": 7.5,
+    "axes.titlesize": 7.5,
+    "xtick.labelsize": 7,
+    "ytick.labelsize": 7,
+    "legend.fontsize": 6.5,
     "axes.spines.top": False,
     "axes.spines.right": False,
     "axes.edgecolor": GRAY,
@@ -116,7 +117,7 @@ def style(ax):
 
 # ---------------------------------------------------------------- fig_compound
 def fig_compound():
-    fig, axs = plt.subplots(1, 2, figsize=(TEXTWIDTH_IN, 2.2))
+    fig, axs = plt.subplots(1, 2, figsize=(TEXTWIDTH_IN, 1.95))
     h = np.arange(1, 11)
     for ax, m, lab in zip(axs, "AD", ["added error A(h)", "drift from f32 D(h)"]):
         for arm in ORDER:
@@ -137,7 +138,7 @@ def fig_compound():
 
 # ----------------------------------------------------------------- fig_growth
 def fig_growth():
-    fig, axs = plt.subplots(1, 2, figsize=(TEXTWIDTH_IN, 2.25))
+    fig, axs = plt.subplots(1, 2, figsize=(TEXTWIDTH_IN, 2.05))
     for ax, m in zip(axs, "AD"):
         fit = BARE["metrics"][m]["fit"]
         for arm in ORDER:
@@ -179,7 +180,7 @@ def fig_growth():
 
 # ------------------------------------------------------------- fig_correction
 def fig_correction():
-    fig, axs = plt.subplots(1, 2, figsize=(TEXTWIDTH_IN, 2.2))
+    fig, axs = plt.subplots(1, 2, figsize=(TEXTWIDTH_IN, 1.95))
     h = np.arange(1, 11)
     for ax, m, lab in zip(axs, "AD", ["added error A(h)", "drift from f32 D(h)"]):
         for arm in ("tetra", "gptq2g192"):
@@ -206,7 +207,7 @@ BITS = {"tetra": 2.0848, "leech1c12": 2.0848, "gptq2g192": 2.0952, "gptq2g64": 2
 
 
 def fig_success():
-    fig, ax = plt.subplots(figsize=(TEXTWIDTH_IN, 2.5))
+    fig, ax = plt.subplots(figsize=(TEXTWIDTH_IN, 2.3))
     w = 0.3
     xpos = {}
     for i, arm in enumerate(ORDER):
@@ -236,7 +237,8 @@ def fig_success():
     ax.set_xticklabels([f"{ARMS[a][0]}\n{BITS[a]:.2f} b/weight" for a in ORDER], fontsize=7)
     ax.set_xlim(-0.6, len(ORDER) - 0.4)
     ax.set_ylim(74, 92)
-    ax.set_ylabel("PushT success, % of 500 episodes")
+    ax.set_ylabel("success, % of 500 episodes")
+    ax.set_yticks(range(74, 93, 2))
     from matplotlib.lines import Line2D
     ax.legend(handles=[Line2D([], [], ls="", marker="o", mfc="white", mec=GRAY, label="bare", ms=5),
                        Line2D([], [], ls="", marker="o", color=GRAY, label="corrected on the rollout", ms=5)],
@@ -250,7 +252,7 @@ def fig_success():
 
 # ---------------------------------------------------------------- fig_scatter
 def fig_scatter():
-    fig, axs = plt.subplots(1, 2, figsize=(TEXTWIDTH_IN, 2.2), sharey=True)
+    fig, axs = plt.subplots(1, 2, figsize=(TEXTWIDTH_IN, 1.95), sharey=True)
     for ax, key, lab, rho in ((axs[0], "D5", "drift D(5)", PLAN["spearman_D5"]),
                               (axs[1], "A5", "added error A(5)", PLAN["spearman_A5"])):
         runs = {p["run"]: p for p in PLAN["points"]}

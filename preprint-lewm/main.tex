@@ -1,22 +1,30 @@
 % arXiv: \pdfoutput=1 must stay inside the first five lines of this file.
 \pdfoutput=1
 %
-% LeWM preprint. Same layout and art direction as paper 2 (paper2/main.tex):
-% `article` 10 pt, 5.5 in text block, Libertine, Okabe-Ito palette, Tetra in
-% blue. Figures come from scripts/make_figures.py (raw reports under
-% docs/mesures/) and scripts/make_frames.py (assets/fig_frames.png). Build: `make`.
-\documentclass[10pt,letterpaper]{article}
+% LeWM preprint. Two columns on letter paper, 9 pt Source Serif with Source
+% Sans for titles, headings and captions, Okabe-Ito palette, Tetra in blue.
+% Figures come from scripts/make_figures.py (raw reports under docs/mesures/)
+% and scripts/make_frames.py (assets/fig_frames.png). Build: `make`.
+\documentclass[9pt,letterpaper,twocolumn]{extarticle}
 
 \usepackage[T1]{fontenc}
 \usepackage{amsmath}
-\usepackage{libertine}
-\usepackage[libertine]{newtxmath}
-\usepackage[varqu]{zi4}
-\usepackage[letterpaper,textwidth=5.5in,textheight=9.5in,centering]{geometry}
+% newtxmath comes first so that the two Source families below keep the text.
+\usepackage{newtxmath}
+\usepackage[osf=false]{sourceserifpro}
+\usepackage[scaled=0.95]{sourcesanspro}
+\usepackage[varqu,scaled=0.92]{zi4}
+% scripts/make_figures.py draws at these widths: 7.06 in of text, 3.39 in a column.
+\usepackage[letterpaper,margin=0.72in,top=0.8in,bottom=0.85in,columnsep=0.28in]{geometry}
 \usepackage{microtype}
 \usepackage{titlesec}
 \usepackage{fancyhdr}
+% Two wide figures may share the top of a page.
+\renewcommand{\dbltopfraction}{0.85}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
 \setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
 \setlength{\floatsep}{10pt plus 2pt minus 2pt}
 \setlength{\intextsep}{10pt plus 2pt minus 2pt}
 \usepackage{graphicx}
@@ -25,10 +33,13 @@
 \usepackage[table]{xcolor}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage{xurl}
-\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[font={small,sf},labelfont={bf,sf}]{caption}
 \captionsetup[table]{position=top,skip=5pt}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit,calc,decorations.pathreplacing,backgrounds}
+\usepackage[skins]{tcolorbox}
+% Balances the two columns of the last page.
+\usepackage{flushend}
 \usepackage[colorlinks=true,allcolors=okBlue]{hyperref}
 \input{glyphtounicode}
 \pdfgentounicode=1
@@ -38,16 +49,17 @@
 \pagestyle{fancy}
 \fancyhf{}
 \renewcommand{\headrulewidth}{0.4pt}
-\fancyhead[L]{\footnotesize\textsc{A JEPA world model at two bits per weight}}
-\fancyhead[R]{\footnotesize\thepage}
-\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\footnotesize\thepage}}
+\fancyhead[L]{\footnotesize\sffamily Malandrino}
+\fancyhead[R]{\footnotesize\sffamily A JEPA world model at two bits per weight}
+\fancyfoot[C]{\footnotesize\sffamily\thepage}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\footnotesize\sffamily\thepage}}
 
-\titleformat{\section}[hang]{\large\bfseries\color{okInk}}{\thesection}{0.6em}{}[{\color{okBlue}\titlerule[0.6pt]}]
-\titleformat{\subsection}[hang]{\normalsize\bfseries\color{okInk}}{\thesubsection}{0.5em}{}
-\titleformat{\paragraph}[runin]{\bfseries\color{okBlue}}{}{0pt}{}
-\titlespacing*{\section}{0pt}{2.2ex plus 0.6ex}{1.1ex}
-\titlespacing*{\subsection}{0pt}{1.8ex plus 0.5ex}{0.7ex}
-\titlespacing*{\paragraph}{0pt}{1.2ex plus 0.3ex}{0.6em}
+\titleformat{\section}{\normalsize\sffamily\bfseries\color{okBlue}\MakeUppercase}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\sffamily\bfseries\color{okInk}}{\thesubsection}{0.5em}{}
+\titleformat{\paragraph}[runin]{\sffamily\bfseries\small\color{okInk}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{2.4ex plus 0.6ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.8ex plus 0.5ex}{0.6ex}
+\titlespacing*{\paragraph}{0pt}{1.0ex plus 0.3ex}{0.6em}
 
 \definecolor{okBlue}{HTML}{0072B2}
 \definecolor{okSky}{HTML}{56B4E9}
@@ -60,12 +72,12 @@
 \definecolor{okInk}{HTML}{1A1A1A}
 
 \tikzset{
-  every picture/.style={font=\scriptsize, color=okInk, node distance=3pt and 8pt},
+  every picture/.style={font=\scriptsize\sffamily, color=okInk, node distance=3pt and 8pt},
   box/.style={draw, rounded corners=1.5pt, inner sep=3pt, align=center, minimum height=16pt},
   quant/.style={box, draw=okBlue, fill=okBlue!10, thick},
   keep/.style={box, draw=okGray, dashed},
   flow/.style={-{Stealth[length=4pt]}, semithick},
-  note/.style={font=\scriptsize\itshape, align=center, text=okGray},
+  note/.style={font=\scriptsize\sffamily\itshape, align=center, text=okGray},
 }
 
 \newcommand{\Tetra}{\textsc{Tetra}}
@@ -75,25 +87,29 @@
   pdftitle={A JEPA World Model at Two Bits per Weight: Leech Lattice Codes Compound Slower and Plan Better than Scalar GPTQ},
   pdfauthor={Pier-Jean Malandrino}}
 
-\newcommand{\titleblock}{%
-  \begingroup\centering
-  {\color{okBlue}\rule{\textwidth}{1.2pt}}\\[1.0ex]
-  {\LARGE\bfseries A JEPA World Model at Two Bits per Weight:\\[2pt]
-   Leech Lattice Codes Compound Slower\\[2pt] and Plan Better than Scalar GPTQ\par}
+% The title band and the abstract span both columns; the argument is the abstract.
+\newcommand{\titleblock}[1]{\twocolumn[{%
+  \begin{tcolorbox}[enhanced,sharp corners,boxrule=0pt,colback=okBlue,colframe=okBlue,
+                    left=10pt,right=10pt,top=9pt,bottom=9pt]
+  {\sffamily\footnotesize\bfseries\color{white} PREPRINT \;\textperiodcentered\; DECEMBER 2026 \;\textperiodcentered\; NOT PEER REVIEWED\par}
   \vspace{1.0ex}
-  {\color{okBlue}\rule{\textwidth}{0.5pt}}\\[1.3ex]
-  {Pier-Jean Malandrino\par}
-  {\footnotesize Scub, Bordeaux, France \;\textperiodcentered\; \texttt{pierjean.malandrino@scub.net}\par}
-  \vspace{0.5ex}
-  {\footnotesize\textsc{December 2026} \;\textperiodcentered\; preprint, not peer reviewed\par}
-  {\footnotesize Code, measurement logs and preregistrations: \url{https://github.com/pjmalandrino/llvq-tetra}\par}
-  \vspace{1.6ex}\endgroup}
+  {\sffamily\bfseries\fontsize{19}{23}\selectfont\color{white}\raggedright
+   A JEPA World Model at Two Bits per Weight: Leech Lattice Codes Compound Slower and Plan Better than Scalar GPTQ\par}
+  \end{tcolorbox}
+  \vspace{0.6ex}
+  {\sffamily\bfseries\large Pier-Jean Malandrino}\quad{\sffamily Scub, Bordeaux, France}\quad
+  {\small\texttt{pierjean.malandrino@scub.net}}\par
+  \vspace{1.2ex}
+  \begin{tcolorbox}[enhanced,sharp corners,boxrule=0pt,colback=okBlue!7,borderline west={2.5pt}{0pt}{okBlue},
+                    left=10pt,right=10pt,top=7pt,bottom=7pt]
+  {\sffamily\bfseries\small\color{okBlue} ABSTRACT}\par\vspace{0.4ex}
+  {\small #1\par}\vspace{0.8ex}
+  {\sffamily\footnotesize\textbf{Code, measurement logs and preregistrations}\;\,\url{https://github.com/pjmalandrino/llvq-tetra}\par}
+  \end{tcolorbox}
+  \vspace{2.0ex}}]\thispagestyle{plain}}
 
 \begin{document}
-\titleblock\thispagestyle{plain}
-
-\begin{abstract}
-\noindent
+\titleblock{%
 A world model that plans feeds its own predictions back into itself, so a
 quantization error made at one step is carried into the next. We quantize the
 96 weight matrices of LeWM, an 18-million-parameter JEPA world model, to about
@@ -110,8 +126,7 @@ On the PushT planning task, over 500 episodes and three quantization seeds,
 \Tetra{} succeeds 84.5\,\% of the time after correction against 78.9\,\%
 for GPTQ at the same rate, a gap of 5.7 points (2.7 to 8.7). Full precision
 succeeds 85.8\,\%. Everything runs on one laptop, and each experiment was
-preregistered and timestamped before it was measured.
-\end{abstract}
+preregistered and timestamped before it was measured.}
 
 % ---------------------------------------------------------------------------
 \section{Introduction}
@@ -157,7 +172,7 @@ Figure~\ref{fig:frames} shows one episode where the difference is visible.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.74\textwidth]{fig_frames.png}
+\includegraphics[width=\columnwidth]{fig_frames.png}
 \caption{One PushT episode, planned by the same world model stored in four
 formats. The agent (blue disc) must push the grey T onto the goal (orange
 outline). The run stops on success. In this episode \Tetra{} at 2 bits per
@@ -168,27 +183,9 @@ Figure~\ref{fig:success}.}
 \label{fig:frames}
 \end{figure}
 
-% ---------------------------------------------------------------------------
-\section{Setup}
-
-\paragraph{Model and task.} We use the public LeWM checkpoint for
-PushT~\citep{lewm2026,pusht2023}. It has 18.0 million parameters: a ViT-Tiny
-encoder of 12 layers and a 6-layer predictor conditioned on the action. The
-planner is the one shipped with LeWM: cross-entropy method with 300 samples, 30
-iterations and the top 30 kept, a horizon of 5 steps, replanning every 5 steps.
-The goal is the dataset state 25 steps after the start. An episode succeeds if,
-within 50 steps, the positions of the agent and the block are within 20 units
-of the goal (one norm over the four coordinates, on a 512-unit board) and the
-block angle is within 20 degrees.
-
-\paragraph{What we quantize.} We quantize the 96 linear matrices of the
-encoder and the predictor, which hold 81.8\,\% of the parameters
-(Figure~\ref{fig:pipeline}). The action path, the projectors and the rest stay
-in 32 bits. Every arm quantizes the same matrices with the same calibration
-data, Hessians from 8,192 training windows taken layer by layer as in
-GPTQ~\citep{gptq2023}.
-
-\begin{figure}[t]
+% A float that spans both columns lands at the top of the page after the one
+% it is declared on, so it is declared a page before the text that reads it.
+\begin{figure*}[t]
 \centering
 \begin{tikzpicture}[node distance=6pt and 12pt]
   \node[box] (obs) {observation\\$o_t$};
@@ -212,7 +209,27 @@ quantized matrices, at about 2 bits per weight. The predictor is applied five
 times per plan, each time to its own previous output, so its error compounds.
 The goal image goes through the same quantized encoder.}
 \label{fig:pipeline}
-\end{figure}
+\end{figure*}
+
+% ---------------------------------------------------------------------------
+\section{Setup}
+
+\paragraph{Model and task.} We use the public LeWM checkpoint for
+PushT~\citep{lewm2026,pusht2023}. It has 18.0 million parameters: a ViT-Tiny
+encoder of 12 layers and a 6-layer predictor conditioned on the action. The
+planner is the one shipped with LeWM: cross-entropy method with 300 samples, 30
+iterations and the top 30 kept, a horizon of 5 steps, replanning every 5 steps.
+The goal is the dataset state 25 steps after the start. An episode succeeds if,
+within 50 steps, the positions of the agent and the block are within 20 units
+of the goal (one norm over the four coordinates, on a 512-unit board) and the
+block angle is within 20 degrees.
+
+\paragraph{What we quantize.} We quantize the 96 linear matrices of the
+encoder and the predictor, which hold 81.8\,\% of the parameters
+(Figure~\ref{fig:pipeline}). The action path, the projectors and the rest stay
+in 32 bits. Every arm quantizes the same matrices with the same calibration
+data, Hessians from 8,192 training windows taken layer by layer as in
+GPTQ~\citep{gptq2023}.
 
 \paragraph{Three codes at the same rate.} All arms code blocks of 24 weights
 and differ in how much of the block they code together (Figure~\ref{fig:cuts}).
@@ -234,7 +251,7 @@ arm the same way. Every number below is a mean over the seeds.
 
 \begin{figure}[t]
 \centering
-\begin{tikzpicture}[x=0.15in, y=0.19in]
+\begin{tikzpicture}[x=0.094in, y=0.17in]
   \foreach \row/\lab/\col in {0/{GPTQ, 24$\times$1}/okVermillion, 1/{\Tetra, 3$\times$8}/okBlue, 2/{Leech ball, 1$\times$24}/okSky} {
     \node[anchor=east, font=\scriptsize] at (-0.4, -\row*1.6+0.5) {\lab};
     \foreach \i in {0,...,23} {
@@ -261,10 +278,11 @@ codes. The Leech ball codes all 24 at once.}
 information included; the whole model adds the 18\,\% of parameters kept in
 32 bits. The f32 checkpoint is 72.1\,MB; a 2-bit arm is 17.0\,MB (computed).}
 \label{tab:arms}
-\small
-\begin{tabular}{@{}llrr@{}}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrr@{}}
 \toprule
-arm & cut & b/weight, quantized matrices & b/param, whole model \\
+ & & b/weight, & b/param, \\
+arm & cut & quantized matrices & whole model \\
 \midrule
 \Tetra{} & 3$\times$8 lattice & 2.085 & 7.54 \\
 Leech ball, radius 12 & 1$\times$24 lattice & 2.085 & 7.54 \\
@@ -272,8 +290,30 @@ GPTQ 2-bit, group 192 & 24$\times$1 scalar & 2.095 & 7.55 \\
 GPTQ 2-bit, group 64 & 24$\times$1 scalar & 2.281 & 7.70 \\
 GPTQ 3-bit, group 64 & 24$\times$1 scalar & 3.297 & 8.53 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
+
+% A float that spans both columns lands at the top of the page after the one
+% it is declared on, so it is declared a page before the text that reads it.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_compound.pdf}
+\caption{Added error and drift along the rollout, before correction. Mean of
+three quantization seeds, band from the lowest to the highest seed. The
+3-bit GPTQ arm (open squares) starts far lower than any 2-bit arm. The dotted
+line marks the planner's horizon.}
+\label{fig:compound}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_growth.pdf}
+\caption{Growth over five steps against the error at step 1, one point per
+arm and seed. Lines: one fit with a shared slope and a separate offset for
+each family, solid over the starting errors that family covers and dotted
+beyond. The gap between the lines is the estimated effect of the family.}
+\label{fig:growth}
+\end{figure*}
 
 \paragraph{Two error measures.} On 2,000 windows from 783 held-out episodes we
 roll each quantized model forward from the same start and the same actions as
@@ -322,16 +362,6 @@ correction. At step 1, GPTQ g192 leaves 1.7 times the added error of
 \Tetra{}. By step 5 the ratio is 2.9, and by step 10 it is 3.4. The two Leech
 arms stay together, and so do the two 2-bit scalar arms.
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{fig_compound.pdf}
-\caption{Added error and drift along the rollout, before correction. Mean of
-three quantization seeds, band from the lowest to the highest seed. The
-3-bit GPTQ arm (open squares) starts far lower than any 2-bit arm. The dotted
-line marks the planner's horizon.}
-\label{fig:compound}
-\end{figure}
-
 A bigger error at step 1 could simply grow into a bigger error at step 5, so
 the comparison has to hold the starting error fixed. We do that two ways.
 First, a 3-bit GPTQ arm starts 5.4 times lower than \Tetra{} in added error,
@@ -355,16 +385,6 @@ that starts low. Without that arm, the classical interval on added error
 widens to [0.89, 2.87] and includes 1. On drift it stays above 1, at
 [1.11, 1.66].
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{fig_growth.pdf}
-\caption{Growth over five steps against the error at step 1, one point per
-arm and seed. Lines: one fit with a shared slope and a separate offset for
-each family, solid over the starting errors that family covers and dotted
-beyond. The gap between the lines is the estimated effect of the family.}
-\label{fig:growth}
-\end{figure}
-
 \subsection{A rollout correction closes the estimated growth gap, not the level gap}
 
 The obvious objection is that GPTQ was never asked to care about the rollout.
@@ -384,14 +404,14 @@ What the correction does not close is the level. At step 5, corrected GPTQ
 g192 still leaves 2.9 times the added error and 2.4 times the drift of
 corrected \Tetra{}.
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_correction.pdf}
 \caption{The same correction applied to \Tetra{} and GPTQ g192 (solid) against
 the uncorrected models (dashed). Bands span the three seeds of the corrected
 models.}
 \label{fig:correction}
-\end{figure}
+\end{figure*}
 
 \subsection{The Leech codes plan better than GPTQ at the same rate}
 
@@ -400,7 +420,7 @@ the planner on 500 held-out episodes for every arm, seed and correction state,
 30 runs in all, with the same starts and goals as the f32 model
 (Figure~\ref{fig:success}, Table~\ref{tab:contrast}).
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_success.pdf}
 \caption{Planning success on 500 PushT episodes. Large markers are means over
@@ -408,15 +428,15 @@ three quantization seeds, small dots are the seeds; open is uncorrected,
 filled is corrected. The dashed line is the f32 model on the same episodes.
 The bracket is the preregistered contrast with its 95\,\% interval.}
 \label{fig:success}
-\end{figure}
+\end{figure*}
 
 \begin{table}[t]
 \centering
 \caption{Paired differences in success, in points, with 95\,\% intervals. The
 first row is the preregistered test.}
 \label{tab:contrast}
-\small
-\begin{tabular}{@{}lrr@{}}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrr@{}}
 \toprule
 contrast & bare & corrected \\
 \midrule
@@ -424,7 +444,7 @@ contrast & bare & corrected \\
 Leech ball $-$ GPTQ 2-bit g64 & $+6.3$ \;[$+3.1$, $+9.6$] & $+5.8$ \;[$+3.2$, $+8.5$] \\
 GPTQ 3-bit g64 $-$ \Tetra{} & $+1.7$ \;[$-1.0$, $+4.3$] & $+1.9$ \;[$-0.9$, $+4.7$] \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
 
 At the same rate, \Tetra{} succeeds 6.5 points more often than GPTQ without
@@ -454,7 +474,7 @@ observation, because the preregistration listed this analysis as descriptive
 and tested no hypothesis on it. It agrees with the finding that one-step error
 does not predict planning sensitivity~\citep{planrecovery2026}.
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_scatter.pdf}
 \caption{Planning success against latent error at step 5, one point per run.
@@ -462,7 +482,7 @@ Open markers are uncorrected, filled markers corrected, and an arrow joins
 the two states of the same arm and seed. Correction moves each run far to the
 left and barely up.}
 \label{fig:scatter}
-\end{figure}
+\end{figure*}
 
 % ---------------------------------------------------------------------------
 \section{Related work}
@@ -539,6 +559,30 @@ candidate is how well a quantized model keeps the f32 model's ranking of the
 plans the planner compares. Another is the error along the directions the
 planner explores. We leave this to future work.
 
+% The appendix table spans both columns. Declared here, a page early, it lands
+% at the top of the last page, above the appendix that reads it.
+\begin{table*}[t]
+\centering
+\caption{The row each decision rule returned, beside the row we predicted.}
+\label{tab:record}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.7in}>{\raggedright\arraybackslash}p{2.25in}>{\raggedright\arraybackslash}p{1.3in}>{\raggedright\arraybackslash}p{2.25in}@{}}
+\toprule
+experiment & question & predicted & returned \\
+\midrule
+LEWM-G & \Tetra{} against the Leech ball, latent error and success &
+no row; error ratio 1.10 & not settled on error; success void (f32 control 0.2 points under
+its floor) \\
+LEWM-C & does scalar error grow faster at equal step-1 error? & not settled &
+yes, on both measures \\
+LEWM-R & does a rollout correction change that? & no change in growth & not settled
+(3.6\,\% of resamples unfittable); described: the growth gap closes \\
+LEWM-P & does \Tetra{} keep its planning lead after correction? & not
+settled, ``yes'' second & yes: $+5.7$ [$+2.7$, $+8.7$] \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 % ---------------------------------------------------------------------------
 \section{Conclusion}
 
@@ -570,26 +614,8 @@ repository. Every experiment ran on one Apple M3 Max laptop.
 
 Each experiment had a decision table fixed before measurement. We report the
 row the rule returned, even when it is ``not settled'', and the row we
-predicted.
+predicted (Table~\ref{tab:record}).
 
-\begin{center}
-\small
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.6in}>{\raggedright\arraybackslash}p{1.8in}>{\raggedright\arraybackslash}p{0.95in}>{\raggedright\arraybackslash}p{1.65in}@{}}
-\toprule
-experiment & question & predicted & returned \\
-\midrule
-LEWM-G & \Tetra{} against the Leech ball, latent error and success &
-no row; error ratio 1.10 & not settled on error; success void (f32 control 0.2 points under
-its floor) \\
-LEWM-C & does scalar error grow faster at equal step-1 error? & not settled &
-yes, on both measures \\
-LEWM-R & does a rollout correction change that? & no change in growth & not settled
-(3.6\,\% of resamples unfittable); described: the growth gap closes \\
-LEWM-P & does \Tetra{} keep its planning lead after correction? & not
-settled, ``yes'' second & yes: $+5.7$ [$+2.7$, $+8.7$] \\
-\bottomrule
-\end{tabular}
-\end{center}
 
 In LEWM-P, all eight numeric predictions fell inside their 90\,\% intervals.
 The row did not, because we expected the correction to
