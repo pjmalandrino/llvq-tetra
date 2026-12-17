@@ -367,6 +367,14 @@ jobs:
             target
           key: test-ci-1.95.0-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: test-ci-1.95.0-
+      # `llvq-llm/tests/matquant.rs` holds the field's GPTQ to its numpy
+      # transcription, `ops/lewm/tests/ref_gptq.py`, and fails naming python3
+      # and numpy when they are missing. Pinned to the version it was written on.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: numpy for the GPTQ reference
+        run: python3 -m pip install --quiet numpy==2.2.6
       - name: tests
         run: >
           cargo test --locked --profile ci --no-fail-fast
