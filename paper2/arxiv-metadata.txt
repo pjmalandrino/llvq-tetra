@@ -1,9 +1,9 @@
 arXiv submission sheet for paper 2 (Tetra), a replacement of arXiv:2609.35465 in the layout
-the three preprints share. `make arxiv` writes the bundle, arxiv/arxiv-tetra.tar.gz, and compiles it alone before it
+the three preprints share. `make arxiv` writes the bundle, arxiv/arxiv-tetra.zip, and compiles it alone before it
 says so.
 
 UPLOAD
-  arxiv/arxiv-tetra.tar.gz   main.tex, main.bbl, llvq-preprint.sty, sections/ (10 .tex), figures/ (7 PDF)
+  arxiv/arxiv-tetra.zip   main.tex, main.bbl, llvq-preprint.sty, sections/ (10 .tex), figures/ (7 PDF)
   Compiler: pdfLaTeX. The bundle carries its .bbl and no .bib.
 
 TITLE

@@ -24,10 +24,13 @@ arxiv: all
 	# files' extended attributes; ustar and COPYFILE_DISABLE keep both out.
 	cd arxiv/src && COPYFILE_DISABLE=1 tar --format=ustar --no-xattrs \
 		-czf ../arxiv-lewm.tar.gz main.tex main.bbl llvq-preprint.sty figures assets
-	cd arxiv/check && tar -xzf ../arxiv-lewm.tar.gz && export TEXINPUTS= && \
+	# The same files as a zip, the form uploaded to arXiv. -X leaves out the
+	# extra file attributes. The stand-alone compile below reads the zip.
+	cd arxiv/src && zip -q -r -X ../arxiv-lewm.zip main.tex main.bbl llvq-preprint.sty figures assets
+	cd arxiv/check && unzip -q ../arxiv-lewm.zip && export TEXINPUTS= && \
 		for i in 1 2 3; do pdflatex -interaction=nonstopmode -halt-on-error main.tex >/dev/null || exit 1; done && \
 		! grep -E "undefined|Citation .* undefined|Rerun to get" main.log
-	@echo "wrote arxiv/arxiv-lewm.tar.gz, compiled alone in arxiv/check"
+	@echo "wrote arxiv/arxiv-lewm.zip and .tar.gz, the zip compiled alone in arxiv/check"
 
 clean:
 	latexmk -C main.tex

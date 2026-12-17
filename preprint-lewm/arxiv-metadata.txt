@@ -1,8 +1,8 @@
 arXiv submission sheet for the LeWM preprint. `make arxiv` writes the bundle,
-arxiv/arxiv-lewm.tar.gz, and compiles it alone before it says so.
+arxiv/arxiv-lewm.zip, and compiles it alone before it says so.
 
 UPLOAD
-  arxiv/arxiv-lewm.tar.gz   main.tex, main.bbl, figures/ (5 PDF), assets/fig_frames.png
+  arxiv/arxiv-lewm.zip   main.tex, main.bbl, llvq-preprint.sty, figures/ (5 PDF), assets/fig_frames.png
   Compiler: pdfLaTeX. The bundle carries its .bbl and no .bib.
 
 TITLE

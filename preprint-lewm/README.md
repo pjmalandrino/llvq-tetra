@@ -8,7 +8,7 @@ preregistrations in `proofs/preregistration-lewm-*.md`).
 ```bash
 make          # figures from docs/mesures/lewm-*-brut/*.json, then the PDF
 make frames   # assets/fig_frames.png, needs the planning videos under ~/lewm-work
-make arxiv    # arxiv/arxiv-lewm.tar.gz, compiled alone before it is declared written
+make arxiv    # arxiv/arxiv-lewm.zip, compiled alone before it is declared written
 ```
 
 Not posted yet; `arxiv-metadata.txt` is the submission sheet. `make prose` runs Vale with the word lists of the humanizer

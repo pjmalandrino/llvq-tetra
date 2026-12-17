@@ -39,7 +39,7 @@ loses its points). Seven data figures are drawn from these files.
 ```bash
 make                 # figures, then check, then latexmk
 RELEASE=1 make check # refuses the build while a \pend cell is left
-make arxiv           # arxiv/arxiv-tetra.tar.gz: sources, figures, main.bbl and the style file, compiled alone
+make arxiv           # arxiv/arxiv-tetra.zip: sources, figures, main.bbl and the style file, compiled alone
 make clean
 ```
 

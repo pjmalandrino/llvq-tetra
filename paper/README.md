@@ -10,7 +10,7 @@ three preprints share, `../paper-style/llvq-preprint.sty`
 ```bash
 make          # figures from the CSVs, the table check, then latexmk: main.pdf
 make figures  # regenerate figures only
-make arxiv    # arxiv/arxiv-unfolding.tar.gz, then compiled alone in arxiv/check
+make arxiv    # arxiv/arxiv-unfolding.zip, then compiled alone in arxiv/check
 make prose    # Vale with the humanizer word lists, on the detexed source
 make clean    # remove build artifacts, generated figures and the bundle
 ```

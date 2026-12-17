@@ -1,9 +1,9 @@
 arXiv submission sheet for "Unfolding the Leech Lattice" (arXiv:2609.02652).
-`make arxiv` writes the bundle, arxiv/arxiv-unfolding.tar.gz, and compiles it
+`make arxiv` writes the bundle, arxiv/arxiv-unfolding.zip, and compiles it
 alone before it says so.
 
 UPLOAD
-  arxiv/arxiv-unfolding.tar.gz   main.tex, sections/ (11 .tex), main.bbl,
+  arxiv/arxiv-unfolding.zip   main.tex, sections/ (11 .tex), main.bbl,
                                  llvq-preprint.sty, figures/ (5 PDF)
   Compiler: pdfLaTeX. The bundle carries its .bbl and no .bib.
 
