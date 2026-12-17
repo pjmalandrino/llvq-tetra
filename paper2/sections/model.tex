@@ -1,6 +1,29 @@
 \section{From the codebook to a served file}
 \label{sec:model}
 
+% Declared a page before its text: a float across both columns lands on top of the next page.
+\begin{table*}[t]
+\centering\small
+\caption{The three sealed files. Layers are numbered from 0: ``down 12--23''
+means \texttt{down\_proj} in layers 12 to 23. Bits per parameter are counted as
+in \S\ref{sec:file}. The file is larger because it also carries the tokenizer and the
+config (11.4~MB), and stores the tail in f32 and the row scales in f64. Data:
+paper2-chain.csv; the sealing logs (\texttt{rtbits} and \texttt{int4swap}
+outputs) for the splits, the windows and the file sizes.}
+\label{tab:files}
+\begin{tabular}{lrrr}
+\toprule
+ & Qwen3-4B & Qwen3-8B & Qwen3-14B\\
+\midrule
+projections, \Tetra{} $+$ int4 & 168 $+$ 84 & 199 $+$ 53 & 181 $+$ 99\\
+int4 projections & $v$, $o$, down 12--23 & $v$, down 10--26 & $v$, $o$, down 10--28\\
+4-bit embedding tables & 1 (tied head) & 2 & 2\\
+file size (bytes) & 1{,}418{,}224{,}685 & 2{,}815{,}098{,}745 & 5{,}087{,}000{,}541\\
+bits per parameter, whole model & 2.7320 & 2.6953 & 2.7305\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 A served file holds more than lattice codes. The three changes below start
 from an encoding that already stores \texttt{v\_proj} in int4
 (\S\ref{sec:int4}), and none of them changes the decoder or a remaining lattice
@@ -49,7 +72,7 @@ uses grouped-query attention~\citep{gqa2023}, so these matrices are small. At
 int4 gained 1.73 MMLU points $[0.87, 2.59]$ on the full test set, for 0.05
 bits per parameter.
 
-The three files we serve, which we call \emph{sealed}, also store
+The three Qwen3 files we serve, which we call \emph{sealed}, also store
 \texttt{down\_proj} in int4 in a range of middle layers, and the 4B and 14B
 files \texttt{o\_proj} as well (Table~\ref{tab:files}). \S\ref{sec:chain}
 explains why the 8B does not.
@@ -68,24 +91,3 @@ from 8 to 4 bits frees 0.19, 0.62 and 0.78~GB at 4B, 8B and 14B. This saving
 pays for the int4 projections, and every sealed file needs fewer bits per parameter
 than the file it was built from (\S\ref{sec:chain}).
 
-\begin{table}[t]
-\centering\small
-\caption{The three sealed files. Layers are numbered from 0: ``down 12--23''
-means \texttt{down\_proj} in layers 12 to 23. Bits per parameter are counted as
-in \S\ref{sec:file}. The file is larger because it also carries the tokenizer and the
-config (11.4~MB), and stores the tail in f32 and the row scales in f64. Data:
-paper2-chain.csv; the sealing logs (\texttt{rtbits} and \texttt{int4swap}
-outputs) for the splits, the windows and the file sizes.}
-\label{tab:files}
-\begin{tabular}{lrrr}
-\toprule
- & Qwen3-4B & Qwen3-8B & Qwen3-14B\\
-\midrule
-projections, \Tetra{} $+$ int4 & 168 $+$ 84 & 199 $+$ 53 & 181 $+$ 99\\
-int4 projections & $v$, $o$, down 12--23 & $v$, down 10--26 & $v$, $o$, down 10--28\\
-4-bit embedding tables & 1 (tied head) & 2 & 2\\
-file size (bytes) & 1{,}418{,}224{,}685 & 2{,}815{,}098{,}745 & 5{,}087{,}000{,}541\\
-bits per parameter, whole model & 2.7320 & 2.6953 & 2.7305\\
-\bottomrule
-\end{tabular}
-\end{table}

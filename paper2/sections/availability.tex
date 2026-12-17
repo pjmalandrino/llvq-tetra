@@ -1,7 +1,7 @@
 \section*{Availability}
 
 The code, the measurement logs behind every number, the preregistrations and
-this paper's source are at \url{https://github.com/pjmalandrino/llvq}. They
+this paper's source are at \url{https://github.com/pjmalandrino/llvq-tetra}. They
 are under MIT or Apache-2.0, and the paper under CC BY 4.0. Each number in
 this paper is \emph{measured} (read off a run), \emph{computed} (arithmetic on
 measured quantities) or \emph{cited}. \mbox{\nolinkurl{paper2/PROVENANCE.md}}
@@ -23,6 +23,10 @@ The three sealed files are on the Hugging Face Hub, with these SHA-256 digests:
 Each file is served under a configuration file in \texttt{configs/}, named
 after its size and ending in \texttt{-tetra-e4-4e-v9.json}. The 4B's chain
 prefill is \nolinkurl{qwen3-4b-tetra-e4-4e-v9-chain.json}.
+
+Our runtime serves the Inkling 2 Mini of \S\ref{sec:moe} from
+\url{https://huggingface.co/Pier-Jean/Inkling-2-Mini-LLVQ-Tetra}, at
+revision \nolinkurl{a51a4a901fa2c9327517c65d5bb89a1206439ab3}.
 
 The QTIP kernel of Appendix~\ref{app:bench} is under GPL~v3, so we do not
 redistribute it. The benchmark downloads it at a fixed commit.

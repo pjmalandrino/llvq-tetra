@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Generate paper 2's figures from docs/data/*.csv.
 
-The art direction is paper 1's (`paper/scripts/make_figures.py`), copied rather
-than reinterpreted: Okabe-Ito palette, serif type at 7-8 pt, grey axes without
-top and right spines, a light grid, figures drawn at the 5.5 in text width they
-are printed at. Our arms are circles in the cool colours, blue for the object
+The art direction is the one the three preprints share
+(`paper-style/README.md`): Okabe-Ito palette, sans-serif type at 7 to 7.5 pt
+like the captions, grey axes without top and right spines, a light grid.
+Figures are drawn at the width they are printed at: 3.39 in for one column,
+7.06 in across both. Our arms are circles in the cool colours, blue for the object
 of the paper; deployed kernels are squares in the warm ones.
 
 No number in a figure is typed by hand except the layout constants listed in
@@ -29,9 +30,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-# The text block is 5.5 in wide, as in paper 1. Figures are drawn at the width
-# they are included at, so 7-8 pt type prints at 7-8 pt.
-TEXTWIDTH_IN = 5.5
+# The two widths of paper-style/llvq-preprint.sty. Figures are drawn at the
+# width they are included at, so 7 to 7.5 pt type prints at 7 to 7.5 pt.
+TEXTWIDTH_IN = 7.06
+COLUMN_IN = 3.39
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "docs" / "data"
@@ -49,12 +51,12 @@ LIGHT = "#C8C8C8"
 INK = "#1A1A1A"
 
 plt.rcParams.update({
-    "font.family": "serif",
-    "font.size": 8,
-    "axes.labelsize": 8,
-    "axes.titlesize": 8,
-    "xtick.labelsize": 7.5,
-    "ytick.labelsize": 7.5,
+    "font.family": "sans-serif",
+    "font.size": 7.5,
+    "axes.labelsize": 7.5,
+    "axes.titlesize": 7.5,
+    "xtick.labelsize": 7,
+    "ytick.labelsize": 7,
     "legend.fontsize": 7,
     "axes.spines.top": False,
     "axes.spines.right": False,
@@ -67,6 +69,7 @@ plt.rcParams.update({
     "grid.color": "#DDDDDD",
     "grid.linewidth": 0.5,
     "figure.dpi": 150,
+    "pdf.fonttype": 42,
 })
 
 HARDCODED: list[tuple[str, str]] = []
@@ -113,14 +116,14 @@ def fig_gap() -> None:
     rows = {r["layout"]: r for r in read_csv("echelle-formats.csv")}
     hardcoded("bits of code carried, 2.000 / 4.000 (fig_gap)",
               "format definitions: 48 bits per 24 weights; 4-bit affine")
-    shown = {"AWQ": "AWQ w4g128 (4-bit)", "Planes14": "Planes14 (our earlier layout)",
-             "Tetra48": "Tetra (this paper)", "QTIP": "QTIP HYB (2-bit)"}
+    shown = {"AWQ": "AWQ w4g128", "Planes14": "Planes14 (earlier)",
+             "Tetra48": "Tetra (this paper)", "QTIP": "QTIP HYB 2-bit"}
     colors = {"AWQ": ORANGE, "Planes14": SKY, "Tetra48": BLUE,
               "QTIP": VERMILLION}
     markers = {"AWQ": "s", "Planes14": "o", "Tetra48": "o", "QTIP": "s"}
     order = ["AWQ", "Planes14", "Tetra48", "QTIP"]
 
-    fig, ax = plt.subplots(figsize=(TEXTWIDTH_IN, 1.78), layout="constrained")
+    fig, ax = plt.subplots(figsize=(COLUMN_IN, 1.6), layout="constrained")
     plotted = set()
     for i, k in enumerate(order):
         y = len(order) - 1 - i
@@ -133,13 +136,13 @@ def fig_gap() -> None:
                 markeredgewidth=1.3, zorder=3)
         ax.plot(read, y, marker=markers[k], markersize=6, color=colors[k],
                 markeredgecolor=colors[k], zorder=3)
-        ax.annotate(f"{carried:.3f} to {read:.3f} b/weight",
-                    xy=(1.015, y), xycoords=("axes fraction", "data"),
-                    ha="left", va="center", fontsize=7.5, color=INK,
+        ax.annotate(f"{carried:.3f} to {read:.3f}",
+                    xy=(1.03, y), xycoords=("axes fraction", "data"),
+                    ha="left", va="center", fontsize=7, color=INK,
                     annotation_clip=False)
         plotted.add(k)
 
-    ax.annotate("carried, read", xy=(1.015, len(order) - 0.55),
+    ax.annotate("carried, read", xy=(1.03, len(order) - 0.55),
                 xycoords=("axes fraction", "data"), ha="left", va="bottom",
                 fontsize=7, color=GRAY, annotation_clip=False)
 
@@ -198,7 +201,7 @@ def fig_word() -> None:
     hardcoded("record field widths (fig_word)",
               "llvq-cuda/kernels/llvq_planes.cuh, llvq_f1rank.cuh headers")
 
-    fig, ax = plt.subplots(figsize=(TEXTWIDTH_IN, 2.45), layout="constrained")
+    fig, ax = plt.subplots(figsize=(TEXTWIDTH_IN, 2.25), layout="constrained")
     bar_h = 0.52
     right = 196          # where the value column sits, in bit units
     y_p, y_t, y_z = 0.0, -1.15, -2.62
@@ -231,10 +234,10 @@ def fig_word() -> None:
         ax.annotate(bits, xy=(end, y), xytext=(4, 0),
                     textcoords="offset points", ha="left", va="center",
                     fontsize=7, color=INK)
-        ax.text(-4, y, name, ha="right", va="center", fontsize=8.5, color=INK,
+        ax.text(-4, y, name, ha="right", va="center", fontsize=7.5, color=INK,
                 fontweight="bold")
         ax.text(right, y, f"{float(rows[arm]['bpw_kernel']):.3f} b/w in VRAM",
-                ha="right", va="center", fontsize=8, color=INK)
+                ha="right", va="center", fontsize=7.5, color=INK)
 
     ax.plot([0, 0], [y_t - bar_h / 2, y_z + bar_h / 2], color=GRAY,
             linewidth=0.5, linestyle=":", zorder=1)
@@ -242,7 +245,7 @@ def fig_word() -> None:
             linewidth=0.5, linestyle=":", zorder=1)
     draw(TETRA_RECORD, y_z, scale=k, label_min=9.0)
     ax.text(-4, y_z, "the word,\nmagnified", ha="right", va="center",
-            fontsize=8, color=INK, linespacing=1.15)
+            fontsize=7.5, color=INK, linespacing=1.15)
     ax.text(0, y_z - bar_h / 2 - 0.20,
             "one bit each, left to right:  $p$ shared parity · $r$ section-1 "
             "class · $b_1$, $b_3$ edge choices · $g$ gain",
@@ -341,7 +344,7 @@ def fig_speed() -> None:
             ("iq2s", None, VERMILLION, "IQ2_S, llama.cpp"),
             ("tetra_permatrix", None, SKY, "Tetra, one launch per matrix"),
             ("tetra", None, BLUE, "Tetra, one launch per token (served)")]
-    fig, ax = plt.subplots(figsize=(TEXTWIDTH_IN, 2.9), layout="constrained")
+    fig, ax = plt.subplots(figsize=(COLUMN_IN, 3.55), layout="constrained")
     h, gap = 0.8, 1.3
     y, yticks, plotted = 0.0, [], set()
     for m in SIZES:
@@ -371,7 +374,9 @@ def fig_speed() -> None:
     ax.set_xlabel("tokens per second, batch 1, one L40S")
     ax.set_xlim(0, 335)
     ax.grid(axis="x", zorder=0)
-    ax.legend(loc="lower right", frameon=False, handlelength=1.2)
+    ax.legend(loc="lower left", bbox_to_anchor=(-0.12, 1.0), ncol=2,
+              frameon=False, handlelength=1.2, columnspacing=1.0,
+              borderaxespad=0.2)
     fig.savefig(OUT / "fig_speed.pdf")
     plt.close(fig)
 
@@ -382,7 +387,7 @@ def fig_context() -> None:
     ctx = read_csv("paper2-context.csv")
     duel = read_csv("paper2-duel.csv")
     shade = {"Qwen3-4B": BLUE, "Qwen3-8B": "#3F93C6", "Qwen3-14B": SKY}
-    fig, (a, b) = plt.subplots(1, 2, figsize=(TEXTWIDTH_IN, 2.75),
+    fig, (a, b) = plt.subplots(1, 2, figsize=(TEXTWIDTH_IN, 2.5),
                                layout="constrained")
     plotted = set()
     for m in SIZES:
@@ -470,7 +475,7 @@ def fig_peak() -> None:
             x = x0 + j * w
             ax.bar(x, v, width=w * 0.9, color=color, alpha=alpha, zorder=3)
             ax.text(x, v + 0.25, f"{v:.2f}", ha="center", va="bottom",
-                    fontsize=6.5, color=INK)
+                    fontsize=7, color=INK)
             plotted.add((m, arm, prompt))
             if arm == "tetra" and prompt == "8192":
                 before = val[(m, "tetra_before", "8192")]
@@ -478,7 +483,7 @@ def fig_peak() -> None:
                        edgecolor=BLUE, linewidth=0.8, linestyle=(0, (2, 2)),
                        zorder=2)
                 ax.text(x, before + 0.25, f"{before:.2f}", ha="center",
-                        va="bottom", fontsize=6.5, color=GRAY)
+                        va="bottom", fontsize=7, color=GRAY)
                 plotted.add((m, "tetra_before", "8192"))
     for arm, prompt, color, alpha, label in series:
         ax.bar(0, 0, color=color, alpha=alpha, label=label)
@@ -506,7 +511,7 @@ def fig_ablation() -> None:
     color = {"qkv": SKY, "o": SKY, "attn": SKY, "gateup": BLUE, "down": BLUE,
              "mlp": BLUE, "all": INK}
     by = {r["group"]: r for r in rows}
-    fig, ax = plt.subplots(figsize=(TEXTWIDTH_IN, 2.0), layout="constrained")
+    fig, ax = plt.subplots(figsize=(COLUMN_IN, 2.3), layout="constrained")
     plotted = set()
     for i, g in enumerate(order):
         r = by[g]
@@ -519,19 +524,22 @@ def fig_ablation() -> None:
             ax.plot([e, e], [y - 0.16, y + 0.16],
                     color=INK if g != "all" else GRAY, linewidth=1.0, zorder=4)
         ax.text(max(hi, 0) + 0.12, y, f"{d:+.2f}  [{lo:.2f}, {hi:.2f}]",
-                ha="left", va="center", fontsize=7, color=INK)
+                ha="left", va="center", fontsize=7, color=INK, zorder=5,
+                bbox=dict(facecolor="white", edgecolor="none", pad=0.4))
         plotted.add(g)
     require_plotted("fig_ablation", "paper2-ablation.csv", set(by), plotted, {})
     ax.axvline(gap, color=VERMILLION, linewidth=1.0, linestyle=(0, (3, 2)),
                zorder=2)
-    ax.text(gap + 0.08, len(order) - 1.0, f"gap to FP16, {gap:.2f}", ha="left",
+    # Above the first bar: in one column the bars' labels reach the line.
+    ax.text(gap + 0.08, len(order) - 0.1, f"gap to FP16, {gap:.2f}", ha="left",
             va="center", fontsize=7, color=VERMILLION)
+    ax.set_ylim(-0.6, len(order) + 0.15)
     ax.axvline(0, color=GRAY, linewidth=0.7, zorder=2)
     ax.set_yticks([len(order) - 1 - i for i in range(len(order))],
                   [by[g]["label"] for g in order])
     ax.tick_params(axis="y", length=0)
-    ax.set_xlabel("MMLU points recovered when the group is restored to f16")
-    ax.set_xlim(-0.8, 9.6)
+    ax.set_xlabel("MMLU points recovered, group restored to f16")
+    ax.set_xlim(-0.8, 12.4)
     ax.grid(axis="x", zorder=0)
     fig.savefig(OUT / "fig_ablation.pdf")
     plt.close(fig)

@@ -1,0 +1,25 @@
+arXiv submission sheet for paper 2 (Tetra), a replacement of arXiv:2609.35465 in the layout
+the three preprints share. `make arxiv` writes the bundle, arxiv/arxiv-tetra.tar.gz, and compiles it alone before it
+says so.
+
+UPLOAD
+  arxiv/arxiv-tetra.tar.gz   main.tex, main.bbl, llvq-preprint.sty, sections/ (10 .tex), figures/ (7 PDF)
+  Compiler: pdfLaTeX. The bundle carries its .bbl and no .bib.
+
+TITLE
+  Tetra: Serving Leech-Lattice Quantized LLMs at 2.7 Bits per Parameter
+
+AUTHORS
+  Pier-Jean Malandrino
+
+ABSTRACT
+Leech-lattice quantization gives good quality at two bits per weight, but its codebooks hold more than 10^14 points, too many for a lookup table. Our earlier kernel expanded the codes at load time and read 4.804 bits per weight from GPU memory for 2 bits of code. We present Tetra, a new codebook on the same lattice. A 24-weight block still takes 48 bits, most of which index a 64-state trellis of the Golay code and one shared 16 KiB table. The kernel decodes a block with six table loads and two small lookups inside the matrix-vector product, and reads 2.150 bits per weight. For full models, we retrain one scale per matrix row, store the matrices that lose the most as 4-bit integers, and pay for them with 4-bit embedding tables. Our Qwen3-4B, 8B and 14B files hold 2.73, 2.70 and 2.73 bits per parameter over the whole model. They score 63.37, 69.58 and 75.66 on the full MMLU test set, 4.76, 4.21 and 2.46 points below 4-bit AWQ at 5.3 to 6.0 bits per parameter, and their WikiText-2 perplexity is 2.8 to 8.0% above FP16's. On GSM8K, through the kernel, they lose 9.63, 4.62 and 3.26 points to FP16. A persistent kernel runs each token in one launch and returns the same tokens as one launch per matrix. With it the files generate 221.5, 142.5 and 86.3 tokens per second on one NVIDIA L40S. Against llama.cpp's IQ2_S at the same bits per parameter, on the same card, our files score 9.08, 4.13 and 2.89 MMLU points higher. llama.cpp decodes 33.5 to 63.9 tokens per second faster and holds less card memory after a long prompt. On an A100, launched once per matrix, our files decode slower than FP16 in vLLM. We preregistered the main experiments.
+
+COMMENTS
+  16 pages, 11 figures, 14 tables. Preprint, not peer reviewed. Code, measurement logs and preregistrations: https://github.com/pjmalandrino/llvq-tetra
+
+CATEGORIES
+  Primary cs.LG.
+
+LICENSE
+  CC BY 4.0, as the availability section states.
