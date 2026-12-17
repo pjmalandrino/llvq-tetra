@@ -147,15 +147,19 @@ def fig_growth():
             y = v["growth_per_seed"]
             ax.scatter(x, y, color=col, marker=mk, s=18, zorder=3, label=name,
                        facecolors=col if arm != "gptq3g64" else "white", linewidths=0.9)
-        xs = np.geomspace(0.25, 4.0, 50)
-        for s, col, lab in ((0, BLUE, "lattice fit"), (1, VERMILLION, "scalar fit")):
+        xs = np.geomspace(0.25, 4.0, 200)
+        arms = BARE["metrics"][m]["arms"]
+        for s, col in ((0, BLUE), (1, VERMILLION)):
+            x1 = [ps[0] for v in arms.values() if v["scalar"] == bool(s) for ps in v["per_seed"]]
+            inside = (xs >= min(x1)) & (xs <= max(x1))
             yl = np.exp(fit["alpha"] + fit["beta"] * np.log(xs) + fit["gamma"] * s)
-            ax.plot(xs, yl, color=col, lw=0.8, ls="--", alpha=0.8)
+            ax.plot(xs, yl, color=col, lw=0.7, ls=":", alpha=0.7)
+            ax.plot(xs[inside], yl[inside], color=col, lw=1.1, alpha=0.9)
         ax.set_xscale("log")
         ax.set_yscale("log")
         ax.set_xlabel(f"{m}(1), error at step 1")
         ax.set_ylabel(f"{m}(5) / {m}(1), growth")
-        ax.set_title(f"metric {m}: scalar grows {fit['exp_gamma']:.2f}x faster "
+        ax.set_title(f"{m}: fitted scalar / Leech {fit['exp_gamma']:.2f} "
                      f"[{fit['exp_gamma_ci95'][0]:.2f}, {fit['exp_gamma_ci95'][1]:.2f}]",
                      fontsize=7.5)
         ax.grid(True, which="major")
@@ -202,29 +206,43 @@ BITS = {"tetra": 2.0848, "leech1c12": 2.0848, "gptq2g192": 2.0952, "gptq2g64": 2
 
 
 def fig_success():
-    fig, ax = plt.subplots(figsize=(TEXTWIDTH_IN, 2.3))
-    w = 0.36
+    fig, ax = plt.subplots(figsize=(TEXTWIDTH_IN, 2.5))
+    w = 0.3
+    xpos = {}
     for i, arm in enumerate(ORDER):
         name, col, mk = ARMS[arm]
         s = PLAN["success"][arm]
-        for j, (half, alpha, hatch) in enumerate((("c", 0.45, None), ("r", 1.0, None))):
+        for j, half in enumerate(("c", "r")):
             x = i + (j - 0.5) * w
-            ax.bar(x, s[half]["mean"], w * 0.92, color=col, alpha=alpha, lw=0)
+            xpos[arm, half] = x
             seeds = [s[half][k] for k in ("3", "4", "5")]
-            ax.scatter([x] * 3, seeds, s=7, color=INK, zorder=3, linewidths=0)
-            ax.text(x, 70.6, f"{s[half]['mean']:.1f}", ha="center", va="bottom",
-                    fontsize=6.5, color="white" if half == "r" else INK)
-    ax.axhline(PLAN["f32"], color=GRAY, lw=0.8, ls="--")
-    ax.text(-0.62, PLAN["f32"] + 0.35, f"f32: {PLAN['f32']:.1f}", fontsize=6.5,
+            ax.plot([x, x], [min(seeds), max(seeds)], color=col, lw=0.9, alpha=0.6, zorder=2)
+            ax.scatter([x] * 3, seeds, s=6, color=INK, zorder=4, linewidths=0)
+            ax.scatter([x], [s[half]["mean"]], s=46, marker=mk, color=col, zorder=3,
+                       facecolors=col if half == "r" else "white", linewidths=1.2)
+            ax.text(x, min(seeds) - 0.55, f"{s[half]['mean']:.1f}", ha="center", va="top",
+                    fontsize=6.5, color=INK)
+    ax.axhline(PLAN["f32"], color=GRAY, lw=0.8, ls="--", zorder=1)
+    ax.text(-0.57, PLAN["f32"] + 0.25, f"f32: {PLAN['f32']:.1f}", fontsize=6.5,
             color=GRAY, ha="left", va="bottom")
+    # the preregistered contrast, corrected tetra against corrected GPTQ 2-bit g192
+    c = PLAN["contrasts"]["tetra-gptq2g192"]["r"]
+    x0, x1, yb = xpos["tetra", "r"], xpos["gptq2g192", "r"], 89.6
+    ax.plot([x0, x0, x1, x1], [yb - 0.5, yb, yb, yb - 0.5], color=INK, lw=0.7)
+    ax.text((x0 + x1) / 2, yb + 0.2,
+            f"+{c['point']:.1f} points [{c['ci95'][0]:+.1f}, {c['ci95'][1]:+.1f}]",
+            ha="center", va="bottom", fontsize=6.5, color=INK)
     ax.set_xticks(range(len(ORDER)))
     ax.set_xticklabels([f"{ARMS[a][0]}\n{BITS[a]:.2f} b/weight" for a in ORDER], fontsize=7)
-    ax.set_ylim(70, 90)
+    ax.set_xlim(-0.6, len(ORDER) - 0.4)
+    ax.set_ylim(74, 92)
     ax.set_ylabel("PushT success, % of 500 episodes")
-    from matplotlib.patches import Patch
-    ax.legend(handles=[Patch(color=GRAY, alpha=0.45, label="bare"),
-                       Patch(color=GRAY, label="corrected on the rollout")],
-              frameon=False, loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.12))
+    from matplotlib.lines import Line2D
+    ax.legend(handles=[Line2D([], [], ls="", marker="o", mfc="white", mec=GRAY, label="bare", ms=5),
+                       Line2D([], [], ls="", marker="o", color=GRAY, label="corrected on the rollout", ms=5)],
+              frameon=False, loc="lower right", ncol=2, fontsize=6.5)
+    ax.grid(True, axis="y")
+    ax.set_axisbelow(True)
     style(ax)
     fig.tight_layout()
     save(fig, "fig_success.pdf")
@@ -235,6 +253,14 @@ def fig_scatter():
     fig, axs = plt.subplots(1, 2, figsize=(TEXTWIDTH_IN, 2.2), sharey=True)
     for ax, key, lab, rho in ((axs[0], "D5", "drift D(5)", PLAN["spearman_D5"]),
                               (axs[1], "A5", "added error A(5)", PLAN["spearman_A5"])):
+        runs = {p["run"]: p for p in PLAN["points"]}
+        for run, p in runs.items():
+            if run.endswith("-c"):
+                q = runs[run[:-2] + "-r"]
+                ax.annotate("", xy=(q[key], q["S"]), xytext=(p[key], p["S"]), zorder=2,
+                            arrowprops=dict(arrowstyle="-|>", color=ARMS[run.rsplit("-", 2)[0]][1],
+                                            lw=0.5, alpha=0.45, mutation_scale=5,
+                                            shrinkA=2.5, shrinkB=2.5))
         for p in PLAN["points"]:
             arm, seed, half = p["run"].rsplit("-", 2)
             name, col, mk = ARMS[arm]

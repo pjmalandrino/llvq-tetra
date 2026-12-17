@@ -72,21 +72,21 @@
 \newcommand{\bw}{b/weight}
 
 \hypersetup{
-  pdftitle={A JEPA World Model at Two Bits per Weight: Lattice Codes Compound Slower and Plan Better than Scalar GPTQ},
+  pdftitle={A JEPA World Model at Two Bits per Weight: Leech Lattice Codes Compound Slower and Plan Better than Scalar GPTQ},
   pdfauthor={Pier-Jean Malandrino}}
 
 \newcommand{\titleblock}{%
   \begingroup\centering
   {\color{okBlue}\rule{\textwidth}{1.2pt}}\\[1.0ex]
   {\LARGE\bfseries A JEPA World Model at Two Bits per Weight:\\[2pt]
-   Lattice Codes Compound Slower and Plan Better\\[2pt] than Scalar GPTQ\par}
+   Leech Lattice Codes Compound Slower\\[2pt] and Plan Better than Scalar GPTQ\par}
   \vspace{1.0ex}
   {\color{okBlue}\rule{\textwidth}{0.5pt}}\\[1.3ex]
   {Pier-Jean Malandrino\par}
   {\footnotesize Scub, Bordeaux, France \;\textperiodcentered\; \texttt{pierjean.malandrino@scub.net}\par}
   \vspace{0.5ex}
   {\footnotesize\textsc{December 2026} \;\textperiodcentered\; preprint, not peer reviewed\par}
-  {\footnotesize Code, measurement logs and preregistrations: \url{https://github.com/pjmalandrino/llvq}\par}
+  {\footnotesize Code, measurement logs and preregistrations: \url{https://github.com/pjmalandrino/llvq-tetra}\par}
   \vspace{1.6ex}\endgroup}
 
 \begin{document}
@@ -96,15 +96,17 @@
 \noindent
 A world model that plans feeds its own predictions back into itself, so a
 quantization error made at one step is carried into the next. We quantize the
-weights of LeWM, an 18-million-parameter JEPA world model, to about 2 bits per
-weight with three codes of the same rate: scalar GPTQ, and two codes built on
-the Leech lattice. At equal error on the first step, the scalar error grows
-1.57 times faster over a 5-step rollout (95\,\% interval 1.22 to 2.09). A
-per-row scale correction trained on the rollout removes that difference in
-growth but not the difference in level. After the same correction, the
-lattice code still leaves 2.4 to 2.9 times less error at step 5. On the PushT
-planning task, over 500 episodes and three quantization seeds, the lattice
-code \Tetra{} succeeds 84.5\,\% of the time after correction against 78.9\,\%
+96 weight matrices of LeWM, an 18-million-parameter JEPA world model, to about
+2 bits per weight with three codes of the same rate: scalar GPTQ, and two
+codes built on the Leech lattice. Before any correction, and once the error on
+the first step is adjusted for, the scalar error is estimated to grow 1.57
+times more over a 5-step rollout (95\,\% interval 1.22 to 2.09). A per-row
+scale correction trained on the rollout brings the two estimated growths
+together, though our preregistered test for that came back inconclusive. The
+difference in level remains: after the same correction, GPTQ leaves 2.9 times
+the added error and 2.4 times the drift of the Leech code \Tetra{} at step 5.
+On the PushT planning task, over 500 episodes and three quantization seeds,
+\Tetra{} succeeds 84.5\,\% of the time after correction against 78.9\,\%
 for GPTQ at the same rate, a gap of 5.7 points (2.7 to 8.7). Full precision
 succeeds 85.8\,\%. Everything runs on one laptop, and each experiment was
 preregistered and timestamped before it was measured.
@@ -117,36 +119,48 @@ A JEPA world model encodes an observation into a latent state and predicts the
 next latent state from the current one and an action~\citep{lewm2026}. A
 planner then searches for actions by rolling the predictor forward several
 steps and scoring how close the last state lands to a goal. The model is used
-in a loop, and that loop is what makes it different from a language model under
-quantization. If the predictor is a little wrong at step 1, step 2 starts from
-a wrong state and adds its own error on top.
+in a loop. A language model is too, but what it feeds back is a discrete
+token, and quantized language models are mostly scored with the true text as
+context. Here the predictor feeds back a continuous vector, and nothing snaps
+it onto a clean value. If the predictor is a little wrong at step 1, step 2
+starts from a wrong state and adds its own error on top.
 
 These models are small and are meant to run on robots and other constrained
 hardware, which is where compression pays. Recent work quantizes them with
 scalar quantizers at 3 to 8 bits and finds that planning breaks first at low
 bit widths~\citep{wmquant2026,wmempirical2026,planrecovery2026}. We found no
 work that asks whether the shape of the code matters. A scalar quantizer rounds each
-weight to a grid on its own. A lattice code rounds a block of 24 weights at
-once to the nearest point of a dense packing, the Leech
-lattice~\citep{conway1999sphere,llvq2026}. At the same number of bits the
-lattice leaves less error on the weights~\citep{llvq2026}. We ask whether that
+weight to a grid on its own. A Leech lattice code rounds a block of 24 weights
+at once to the nearest point of the Leech lattice, a very dense
+packing~\citep{conway1999sphere,llvq2026}. At the same number of bits it
+leaves less error on the weights~\citep{llvq2026}. We ask whether that
 error also behaves differently once it is fed back into a rollout.
 
-We answer on LeWM and PushT, at about 2 bits per weight, with four
-preregistered experiments run on one laptop for zero cloud cost. The scalar
-error grows faster along the rollout. A correction trained on the rollout
-removes that faster growth but leaves the lattice ahead in level. The lattice
-code also plans better: 5.7 points of success over GPTQ at the same rate, after
-the same correction. Figure~\ref{fig:frames} shows one episode where the
-difference is visible.
+We answer on LeWM and PushT with four preregistered experiments run on one
+laptop. We follow the convention of weight quantization papers: we quantize
+the linear matrices of the transformer blocks and count bits per quantized
+weight~\citep{gptq2023,llvq2026}. Here that is 96 matrices, 81.8\,\% of the
+parameters, at about 2 bits each. Every arm quantizes the same matrices, so
+the codes are compared like for like, and our rates read against the rates
+others report. What is left, mostly the action path and the projection heads,
+stays in 32 bits. In a model this small it weighs: the whole model comes to
+7.54 bits per parameter (Table~\ref{tab:arms}).
+
+Before correction, the scalar error grows faster along the rollout. A
+correction trained on the rollout brings the estimated growth of the two
+families together, though our test for that was inconclusive, and it leaves
+the Leech codes ahead in level. The Leech code \Tetra{} also plans better: 5.7
+points of success over GPTQ at the same rate, after the same correction.
+Figure~\ref{fig:frames} shows one episode where the difference is visible.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.74\textwidth]{fig_frames.png}
 \caption{One PushT episode, planned by the same world model stored in four
 formats. The agent (blue disc) must push the grey T onto the goal (orange
-outline). The run stops on success. At 2 bits per weight, \Tetra{} succeeds
-like the full-precision and 3-bit models, and GPTQ does not. This episode was
+outline). The run stops on success. In this episode \Tetra{} at 2 bits per
+weight succeeds, as do the full-precision and 3-bit models, and GPTQ at 2 bits
+does not. This episode was
 picked to show a visible failure. The rates over 500 episodes are in
 Figure~\ref{fig:success}.}
 \label{fig:frames}
@@ -192,20 +206,22 @@ taken layer by layer as in GPTQ~\citep{gptq2023}.
 \end{tikzpicture}
 \caption{Where the quantization error enters. The two blue boxes hold the 96
 quantized matrices, at about 2 bits per weight. The predictor is applied five
-times per plan, each time to its own previous output, so its error compounds.}
+times per plan, each time to its own previous output, so its error compounds.
+The goal image goes through the same quantized encoder.}
 \label{fig:pipeline}
 \end{figure}
 
 \paragraph{Three codes at the same rate.} All arms code blocks of 24 weights
 and differ in how much of the block they code together (Figure~\ref{fig:cuts}).
 The scalar arm is standard GPTQ with one scale per group of 192 or 64 weights.
-The lattice arms come from LLVQ~\citep{llvq2026}: a codeword of the Leech
+The two Leech arms come from LLVQ~\citep{llvq2026}: a codeword of the Leech
 lattice $\Lambda_{24}$ plus one gain per block, either from the whole ball of
 radius 12 or from \Tetra{}, a codebook that splits the block into three Golay
 octads to make decoding cheap on a GPU~\citep{tetra2026}. Table~\ref{tab:arms}
-gives the rates. Every arm is quantized three times, with three seeds for the random rotation
-applied to the weights before coding, and every number below is a mean over
-the seeds.
+gives the rates. Every arm is quantized three times, with three seeds for the
+random rotation applied to the weights before coding. The rotation of a matrix
+is drawn from the seed and the name of the matrix, so one seed rotates every
+arm the same way. Every number below is a mean over the seeds.
 
 \begin{figure}[t]
 \centering
@@ -224,8 +240,9 @@ the seeds.
   \node[note, anchor=west] at (24.3, -2.7) {1 code};
 \end{tikzpicture}
 \caption{The three ways to cut a block of 24 weights. Each costs about 50 bits
-per block. GPTQ rounds each weight alone, \Tetra{} codes three groups of 8
-jointly, the Leech ball codes all 24 at once.}
+per block. GPTQ rounds each weight alone. \Tetra{} codes three groups of 8
+that one Golay codeword ties together, so they are not three independent
+codes. The Leech ball codes all 24 at once.}
 \label{fig:cuts}
 \end{figure}
 
@@ -251,36 +268,50 @@ GPTQ 3-bit, group 64 & 24$\times$1 scalar & 3.297 & 8.53 \\
 
 \paragraph{Two error measures.} On 2,000 windows from 783 held-out episodes we
 roll each quantized model forward from the same start and the same actions as
-the f32 model, for $h = 1$ to 10 steps. The \emph{added error} $A(h)$ is the
-squared error of the prediction against the encoded true frame, minus the
-same quantity for the f32 model. The \emph{drift} $D(h)$ is the squared distance
-between the quantized model's prediction and the f32 model's prediction. $A$
-says how much worse the model gets at its own task, and $D$ how far it moves
-away from what the f32 model predicts. The planner looks 5 steps ahead, so we read both at $h = 5$.
+the f32 model, for $h = 1$ to 10 steps. Write $\hat z^{\,q}_h$ and
+$\hat z^{\,\mathrm{f}}_h$ for the predictions of the quantized and the f32
+model at step $h$, and $z_h$ for the true frame at that step, which the f32
+encoder embeds for every arm. With means taken over the windows,
+\[
+A(h) = \overline{\lVert \hat z^{\,q}_h - z_h \rVert^2} - \overline{\lVert \hat z^{\,\mathrm{f}}_h - z_h \rVert^2},
+\qquad
+D(h) = \overline{\lVert \hat z^{\,q}_h - \hat z^{\,\mathrm{f}}_h \rVert^2}.
+\]
+The \emph{added error} $A$ says how much worse the model gets at its own task,
+and the \emph{drift} $D$ how far it moves away from what the f32 model
+predicts. Both are taken in the space where the planner computes its cost. The
+planner looks 5 steps ahead, so we read both at $h = 5$.
 
 \paragraph{The correction.} WM-Quant~\citep{wmquant2026} learns activation
 ranges on the whole rollout, weighting later steps more. We adapt the idea to
 weights only: one scale per output row of each of the 96 matrices, trained for
 600 Adam steps so that the quantized 5-step rollout matches the f32 one, with
-step $t$ weighted by $t$. The scales fold into the ones each format already
-stores, so the correction adds no bits.
+step $t$ weighted by $t$. Each format already stores a 16-bit scale per row
+(the Leech arms) or per group inside a row (GPTQ). The learned factor
+multiplies that stored scale, so the correction adds no bits.
 
 \paragraph{Protocol.} Each of the four experiments had a preregistration
 committed and timestamped with OpenTimestamps before its first measurement,
 with the decision rule, the controls and signed predictions. Intervals are 95\,\%
-from a two-stage bootstrap, 2,000 resamples, over quantization seeds and then
-over episodes or windows, shared across arms so that contrasts are paired.
+from a two-stage bootstrap with 2,000 resamples. The first stage draws
+quantization seeds with replacement, and the same draw applies to every arm,
+since a seed is the same rotation in every arm. The second stage draws whole
+episodes, so the windows of one episode stay together, and it is again shared
+across arms, which makes the contrasts paired. With three seeds the first
+stage is coarse, and the intervals should be read with that in mind. The
+planner's random numbers are reseeded from the episode and the plan index, so
+every arm gets the same draws on the same episode.
 Appendix~\ref{app:record} lists the four decisions and our predictions.
 
 % ---------------------------------------------------------------------------
 \section{Results}
 
-\subsection{The scalar error compounds faster}
+\subsection{Before correction, the scalar error compounds faster}
 
 Figure~\ref{fig:compound} shows the two measures along the rollout, before any
-correction. At step 1 the four 2-bit arms are close: GPTQ g192 leaves 1.7
-times the added error of \Tetra{}. By step 5 the ratio is 2.9, and by step 10
-it is 3.4. The two lattice arms stay together, and so do the two scalar arms.
+correction. At step 1, GPTQ g192 leaves 1.7 times the added error of
+\Tetra{}. By step 5 the ratio is 2.9, and by step 10 it is 3.4. The two Leech
+arms stay together, and so do the two 2-bit scalar arms.
 
 \begin{figure}[t]
 \centering
@@ -297,39 +328,50 @@ the comparison has to hold the starting error fixed. We do that two ways.
 First, a 3-bit GPTQ arm starts 5.4 times lower than \Tetra{} in added error,
 and it still grows faster on each of the three seeds. Second, we fit the growth
 $M(5)/M(1)$ of the 15 runs against the starting error $M(1)$, on log scales,
-with one offset for the scalar family (Figure~\ref{fig:growth}). At equal
-starting error, the scalar error grows 1.57 times faster in added error
-[1.22, 2.09] and 1.30 times faster in drift [1.19, 1.44]. Within a family, the
-starting error barely changes the growth (fitted slope $+0.08$ on $A$, $-0.06$
-on $D$), so the growth depends on the family more than on the size of the
-error.
+with one slope for all runs and one offset for the scalar family
+(Figure~\ref{fig:growth}). Once the starting error is adjusted for in this
+way, the estimated growth of the scalar family is 1.57 times that of the Leech
+family in added error [1.22, 2.09] and 1.30 times in drift [1.19, 1.44]. This
+is an estimate from a fit on 15 points, not a measurement at matched error:
+the arms do not start at the same error, and the fit assumes that the two
+families share a slope. Within a family, the starting error barely changes the
+growth (fitted slope $+0.08$ on $A$, $-0.06$ on $D$), so the growth depends on
+the family more than on the size of the error.
+
+After the fact, we refitted with one arm left out at a time. This check was
+not preregistered. The estimate stays between 1.39 and 1.76 on added error and
+between 1.29 and 1.35 on drift. It leans most on the 3-bit arm, the only one
+that starts low: without it, the classical interval on added error widens to
+[0.89, 2.87] and includes 1, while on drift it stays above 1, at [1.11, 1.66].
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_growth.pdf}
 \caption{Growth over five steps against the error at step 1, one point per
-arm and seed. Dashed lines: one fit with a shared slope and a separate offset
-for each family. The gap between the lines is the effect of the family.}
+arm and seed. Lines: one fit with a shared slope and a separate offset for
+each family, solid over the starting errors that family covers and dotted
+beyond. The gap between the lines is the estimated effect of the family.}
 \label{fig:growth}
 \end{figure}
 
-\subsection{A rollout correction removes the growth gap, not the level gap}
+\subsection{A rollout correction closes the estimated growth gap, not the level gap}
 
 The obvious objection is that GPTQ was never asked to care about the rollout.
 We give both families the same correction (Figure~\ref{fig:correction}). It
 works on both. On GPTQ g192 it divides the drift at step 5 by 2.4, and it
-flattens its growth: after correction, the scalar family no longer grows faster
-($e^\gamma = 0.99$ on $A$, 0.94 on $D$). On \Tetra{} the correction mostly
-lowers the level, by about 3 times at step 1, and leaves the growth as it was.
-The faster growth of the scalar code is therefore something a correction can
-fix.
+flattens its growth: after correction, the estimated ratio between the growth
+of the two families is 0.99 on $A$ and 0.94 on $D$. On \Tetra{} the correction
+mostly lowers the level, by about 3 times at step 1, and leaves the growth as
+it was. The faster growth of the scalar code looks like something a correction
+can fix. We do not claim it as settled. Our decision rule for this experiment
+returned ``not settled'', because 3.6\,\% of the bootstrap resamples could not
+be fitted against a ceiling of 1\,\%. All of them come from one corrected
+3-bit seed whose added error is close to zero. On drift alone, all 2,000
+resamples fit.
 
-What the correction does not fix is the level. At step 5, corrected GPTQ g192
-still leaves 2.9 times the added error and 2.4 times the drift of corrected
-\Tetra{}. Our decision rule for this experiment returned ``not settled'',
-because 3.6\,\% of the bootstrap resamples could not be fitted against a
-ceiling of 1\,\%. All of them come from one corrected 3-bit seed whose added
-error is close to zero. On drift alone, all 2,000 resamples fit.
+What the correction does not close is the level. At step 5, corrected GPTQ
+g192 still leaves 2.9 times the added error and 2.4 times the drift of
+corrected \Tetra{}.
 
 \begin{figure}[t]
 \centering
@@ -340,7 +382,7 @@ models.}
 \label{fig:correction}
 \end{figure}
 
-\subsection{The lattice code plans better}
+\subsection{The Leech codes plan better than GPTQ at the same rate}
 
 Latent error is a proxy, so we also ran
 the planner on 500 held-out episodes for every arm, seed and correction state,
@@ -350,9 +392,10 @@ the planner on 500 held-out episodes for every arm, seed and correction state,
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_success.pdf}
-\caption{Planning success on 500 PushT episodes. Bars are means over three
-quantization seeds, dots are the seeds. The dashed line is the f32 model on
-the same episodes.}
+\caption{Planning success on 500 PushT episodes. Large markers are means over
+three quantization seeds, small dots are the seeds; open is uncorrected,
+filled is corrected. The dashed line is the f32 model on the same episodes.
+The bracket is the preregistered contrast with its 95\,\% interval.}
 \label{fig:success}
 \end{figure}
 
@@ -376,15 +419,20 @@ GPTQ 3-bit g64 $-$ \Tetra{} & $+1.7$ \;[$-1.0$, $+4.3$] & $+1.9$ \;[$-0.9$, $+4.
 At the same rate, \Tetra{} succeeds 6.5 points more often than GPTQ without
 correction and 5.7 points more often with it. The correction moves no arm by
 more than 1.4 points, and none of those moves is separated from zero. The
-lattice arms plan within 1.5 points of the f32 model. GPTQ at 3 bits is
-not separated from \Tetra{} at 2 bits: on this task the lattice code at 2 bits
-plans like the scalar code at 3.
+two Leech arms land within 1.5 points of the f32 model; we did not test
+whether they match it. GPTQ at 3 bits scores 86.4\,\% after correction against
+84.5\,\% for \Tetra{} at 2 bits. The paired difference, 1.9 points
+[$-0.9$, $+4.7$], is not separated from zero. That does not make the two
+equal: the interval leaves room for a lead of almost 5 points for the 3-bit
+code.
 
 \subsection{Error predicts success across families, not within one}\label{sec:within}
 
 Across the 30 runs, more error at step 5 goes with less success: Spearman's
 $\rho$ is $-0.71$ for drift and $-0.74$ for added error
-(Figure~\ref{fig:scatter}). The correlation comes from the families. Inside
+(Figure~\ref{fig:scatter}). The 30 runs share episodes, seeds and arms, so
+they are not 30 independent points and $\rho$ describes the cloud without
+testing anything. The correlation comes from the families. Inside
 one arm, the correction cuts the drift at step 5 by 1.8 to 3.6 times, and
 success barely moves. Corrected GPTQ g192 even drifts slightly less than uncorrected \Tetra{}
 (ratio 0.88 at step 5) and still succeeds 5.4 points less often. This
@@ -398,8 +446,9 @@ sensitivity~\citep{planrecovery2026}.
 \centering
 \includegraphics[width=\textwidth]{fig_scatter.pdf}
 \caption{Planning success against latent error at step 5, one point per run.
-Open markers are uncorrected, filled markers corrected. Correction moves each
-arm far to the left and barely up.}
+Open markers are uncorrected, filled markers corrected, and an arrow joins
+the two states of the same arm and seed. Correction moves each run far to the
+left and barely up.}
 \label{fig:scatter}
 \end{figure}
 
@@ -424,22 +473,44 @@ on next-token prediction, where errors are not fed back.
 
 One model, one task, one training seed of the model. PushT is simple, and the
 f32 model succeeds 85.8\,\% here against 96\,\% on the 50 episodes of the
-original paper. We traced the difference to the sample of start states. On the
-paper's own 50 start states our pipeline succeeds 46 times. All comparisons are
-internal to our 500 episodes. Only weights are quantized, and 18\,\% of the
-parameters stay in 32 bits, so the whole model is at 7.5 bits per parameter.
-Quantizing that remainder is the obvious next step. ``Lattice against scalar''
-is confounded with ``LLVQ pipeline against GPTQ with group scales'': the two
-families also differ in how they store scales. We tested one parametrization of
-the correction; a correction designed for lattice codes might widen or close
-the gap. We do not measure the mechanism. Our guess is that scalar error stays
-aligned with the grid axes and adds up in the same directions from step to
-step, while lattice error is closer to isotropic. Planning outcomes on the
+original paper. The sample of start states explains most of the difference:
+on the paper's own 50 start states our pipeline succeeds 46 times, or 92\,\%.
+The two episodes still missing may be chance or a difference between pipelines
+that we did not find. All comparisons are internal to our 500 episodes. Only
+weights are quantized, and 18\,\% of the parameters stay in 32 bits, so the
+whole model is at 7.5 bits per parameter. Quantizing that remainder is the
+obvious next step: stored in 16 bits it would bring the whole model to 4.6
+bits per parameter, and in 8 bits to 3.2 (computed). We have not measured what
+that does to planning. We tested one lattice. Nothing here says whether
+another lattice, $E_8$ for instance, or a learned vector codebook would do the
+same. ``Leech code against scalar'' is also confounded with ``LLVQ pipeline
+against GPTQ with group scales'': the two families differ in how they store
+scales too. We tested one parametrization of the correction; a correction
+designed for Leech codes might widen or close the gap. We do not measure the
+mechanism. Our guess is that scalar error stays aligned with the grid axes and
+adds up in the same directions from step to step, while the error of a Leech
+code is closer to isotropic. It is only a guess, and the random rotation
+applied before coding, which already spreads the scalar error over the
+original coordinates, weakens it. Planning outcomes on the
 Apple GPU are not always bit-identical between replays; each number here comes
 from a single run. Finally, the observation of Section~\ref{sec:within} calls for its own
 test: which measure of latent error, if any, predicts planning success within
-an arm. Candidates are the error on the planner's cost and the error along the
+an arm. One candidate is how well a quantized model keeps the f32 model's
+ranking of the plans the planner compares. Another is the error along the
 directions the planner actually explores. We leave this to future work.
+
+% ---------------------------------------------------------------------------
+\section{Conclusion}
+
+On one model and one task, the choice of code matters once the error is fed
+back. At about 2 bits per weight, the two Leech codes leave less latent error
+at the planner's horizon than scalar GPTQ at the same rate, before and after a
+correction trained on the rollout, and \Tetra{} plans 5.7 points better.
+Whether the scalar error also grows faster is clear before correction and open
+after it. What we did not expect is that cutting the latent error by half or
+more inside an arm buys almost no planning success. Squared latent distance
+does not fully measure what a planner needs from a compressed world model, and
+that is where we would look next.
 
 % ---------------------------------------------------------------------------
 \section{Availability}
@@ -447,12 +518,12 @@ directions the planner actually explores. We leave this to future work.
 Code, the four preregistrations with their OpenTimestamps proofs, the
 measurement logs and the raw reports are in the repository on the title page.
 The figures are generated from the raw reports by a script in the same
-repository. Every experiment ran on an Apple M3 Max laptop, at reduced
-priority, and cost nothing in cloud compute.
+repository. Every experiment ran on one Apple M3 Max laptop.
 
 \bibliographystyle{plainnat}
 \bibliography{refs}
 
+\clearpage
 \appendix
 \section{Record of decisions and predictions}
 \label{app:record}
@@ -474,7 +545,7 @@ LEWM-C & does scalar error grow faster at equal step-1 error? & not settled &
 yes, on both measures \\
 LEWM-R & does a rollout correction change that? & no change in growth & not settled
 (3.6\,\% of resamples unfittable); described: the growth gap closes \\
-LEWM-P & does the lattice keep its planning lead after correction? & not
+LEWM-P & does \Tetra{} keep its planning lead after correction? & not
 settled, ``yes'' second & yes: $+5.7$ [$+2.7$, $+8.7$] \\
 \bottomrule
 \end{tabular}
