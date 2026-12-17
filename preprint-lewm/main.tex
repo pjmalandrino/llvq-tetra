@@ -140,7 +140,7 @@ We answer on LeWM and PushT with four preregistered experiments run on one
 laptop. We follow the convention of weight quantization papers: we quantize
 the linear matrices of the transformer blocks and count bits per quantized
 weight~\citep{gptq2023,llvq2026}. Here that is 96 matrices, 81.8\,\% of the
-parameters, at about 2 bits each. Every arm quantizes the same matrices, so
+parameters, at about 2 bits per weight. Every arm quantizes the same matrices, so
 the codes are compared like for like, and our rates read against the rates
 others report. What is left, mostly the action path and the projection heads,
 stays in 32 bits. In a model this small it weighs: the whole model comes to
