@@ -1,9 +1,11 @@
 # The paper rebuilds from the measurements, like paper 1: figures are
 # generated from docs/data/*.csv, the hand-typed tables are checked against
 # the same CSVs, then latexmk compiles. `make` does all three, and `check` is
-# not optional — a table that drifts from its CSV must fail the build, not
+# not optional: a table that drifts from its CSV must fail the build, not
 # the review.
 .PHONY: all figures check pdf arxiv clean
+# The shared layout lives beside the papers; the trailing colon keeps TeX's own paths.
+export TEXINPUTS := ../paper-style:
 
 all: figures check pdf
 
@@ -17,20 +19,27 @@ pdf:
 	latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 
 # The tarball arXiv wants: sources, the generated figures, the compiled
-# bibliography, no auxiliary files. arXiv runs latex itself but not bibtex,
-# and not our figure script.
+# bibliography and the shared style file, no auxiliary files. arXiv runs
+# pdflatex itself, not bibtex and not our figure script. The bundle is then
+# compiled alone in an empty directory, three passes, no bibtex and TEXINPUTS
+# emptied, and the target fails on an unresolved reference.
 arxiv: all
-	@rm -rf arxiv && mkdir -p arxiv/sections arxiv/figures
-	cp main.tex arxiv/
-	cp sections/*.tex arxiv/sections/
-	cp figures/*.pdf arxiv/figures/
-	cp main.bbl arxiv/
+	@rm -rf arxiv && mkdir -p arxiv/src/sections arxiv/src/figures arxiv/check
+	cp main.tex main.bbl ../paper-style/llvq-preprint.sty arxiv/src/
+	cp sections/*.tex arxiv/src/sections/
+	cp figures/*.pdf arxiv/src/figures/
 	# macOS tar otherwise adds a binary ._x.tex beside every source and the
 	# files' extended attributes; ustar and COPYFILE_DISABLE keep both out.
-	cd arxiv && COPYFILE_DISABLE=1 tar --format=ustar --no-xattrs \
-		-czf ../arxiv-tetra.tar.gz main.tex main.bbl sections figures
-	@echo "wrote arxiv-tetra.tar.gz"
+	cd arxiv/src && COPYFILE_DISABLE=1 tar --format=ustar --no-xattrs \
+		-czf ../arxiv-tetra.tar.gz main.tex main.bbl llvq-preprint.sty sections figures
+	# The same files as a zip, the form uploaded to arXiv. -X leaves out the
+	# extra file attributes. The stand-alone compile below reads the zip.
+	cd arxiv/src && zip -q -r -X ../arxiv-tetra.zip main.tex main.bbl llvq-preprint.sty sections figures
+	cd arxiv/check && unzip -q ../arxiv-tetra.zip && export TEXINPUTS= && \
+		for i in 1 2 3; do pdflatex -interaction=nonstopmode -halt-on-error main.tex >/dev/null || exit 1; done && \
+		! grep -E "undefined|Citation .* undefined|Rerun to get" main.log
+	@echo "wrote arxiv/arxiv-tetra.zip and .tar.gz, the zip compiled alone in arxiv/check"
 
 clean:
 	latexmk -C main.tex
-	rm -rf arxiv arxiv-tetra.tar.gz figures
+	rm -rf arxiv figures

@@ -1,6 +1,33 @@
 \section{The kernel}
 \label{sec:kernel}
 
+% Declared a page before its text: a float across both columns lands on top of the next page.
+\begin{table*}[t]
+\centering\small\setlength{\tabcolsep}{5pt}
+\caption{Kernel benchmark on the 4B shapes at tile $T=64$: one process, one
+L40S, seven rounds with the first two dropped. Every arm times the same 252
+matrices, and the \Tetra{} arm reads a 4B file with no int4 projection. ``No
+weights'' has the same thread layout and reads no block code, only the tail
+and the row scales. The lattice arms hold the tail in f32, as the files store
+it, where the served kernel uses f16. The \Tetra{} row leaves out 4.2~MB of
+row padding, 0.009~\bw{}. The AWQ arm is its authors' GEMV
+kernel~\citep{awq2024} ported to our harness, not the Marlin kernel that vLLM
+serves. Its row includes 10.1~MB of padding in that kernel's scale and zero
+buffers, 0.022~\bw{}. Without it, w4g128 costs 4.156~\bw{}. Ten arms:
+Appendix~\ref{app:bench}. Data: echelle-formats.csv.}
+\label{tab:bench}
+\begin{tabular}{lrrrrr}
+\toprule
+ & FP16 & AWQ w4g128 & \Planes{} & \Tetra{} & no weights\\
+\midrule
+median ms & 11.022 & 3.263 & 5.004 & 3.734 & 2.294\\
+GB read per pass & 7.27 & 1.90 & 2.18 & 0.98 & 0.07\\
+\bw{} in VRAM & 16.000 & 4.179 & 4.804 & \textbf{2.150} & 0.159\\
+GB/s, fastest round & 660 & 582 & 436 & 262 & 32\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 \subsection{Decoding inside the matrix-vector product}
 
 The kernel keeps the thread layout of our earlier one~\citep{llvq1preprint}.
@@ -66,32 +93,6 @@ defect.
 \subsection{Bytes and time on the projections}
 \label{sec:bench}
 
-\begin{table}[t]
-\centering\small\setlength{\tabcolsep}{5pt}
-\caption{Kernel benchmark on the 4B shapes at tile $T=64$: one process, one
-L40S, seven rounds with the first two dropped. Every arm times the same 252
-matrices, and the \Tetra{} arm reads a 4B file with no int4 projection. ``No
-weights'' has the same thread layout and reads no block code, only the tail
-and the row scales. The lattice arms hold the tail in f32, as the files store
-it, where the served kernel uses f16. The \Tetra{} row leaves out 4.2~MB of
-row padding, 0.009~\bw{}. The AWQ arm is its authors' GEMV
-kernel~\citep{awq2024} ported to our harness, not the Marlin kernel that vLLM
-serves. Its row includes 10.1~MB of padding in that kernel's scale and zero
-buffers, 0.022~\bw{}. Without it, w4g128 costs 4.156~\bw{}. Ten arms:
-Appendix~\ref{app:bench}. Data: echelle-formats.csv.}
-\label{tab:bench}
-\begin{tabular}{lrrrrr}
-\toprule
- & FP16 & AWQ w4g128 & \Planes{} & \Tetra{} & no weights\\
-\midrule
-median ms & 11.022 & 3.263 & 5.004 & 3.734 & 2.294\\
-GB read per pass & 7.27 & 1.90 & 2.18 & 0.98 & 0.07\\
-\bw{} in VRAM & 16.000 & 4.179 & 4.804 & \textbf{2.150} & 0.159\\
-GB/s, fastest round & 660 & 582 & 436 & 262 & 32\\
-\bottomrule
-\end{tabular}
-\end{table}
-
 Per weight, \Tetra{} reads about half the bits of 4-bit AWQ and of \Planes{},
 yet its time is still above AWQ's (Table~\ref{tab:bench}): reading half the
 bytes does not halve the time.
@@ -119,7 +120,7 @@ fastest at $T=128$.
 \subsection{One launch per token}
 \label{sec:4e}
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
 \begin{tikzpicture}[node distance=3pt and 2.5pt]
 \node[title, anchor=west] (ta) at (0,0)
@@ -162,7 +163,7 @@ to the host between operations. The persistent kernel stays on the card for
 the whole token, 218 barriers at 4B, and computes each row with the same
 products in the same order.}
 \label{fig:4e}
-\end{figure}
+\end{figure*}
 
 The served engine runs a whole token, every layer and the output head, in one
 cooperative launch (Figure~\ref{fig:4e}). The kernel above is launched once
@@ -188,8 +189,8 @@ runs behind our speeds it returned the same 256 greedy tokens at 4B, 8B and
 
 \paragraph{Attention.}\label{sec:attn} Qwen3 shares each key and value head
 among several query heads. The \emph{expanded} form copies each cached head
-to its query heads before the product, and every score in this paper ran
-under it. The served engine reads each cached head once, in an attention
+to its query heads before the product, and every Qwen3 score in this paper
+ran under it. The served engine reads each cached head once, in an attention
 kernel of its own. Its sums run in another order, so its logits are not bit
 for bit those of the expanded form. We serve it under a tolerance fixed in
 advance: paired WikiText-2 perplexity within $\pm0.12\,\%$ of the reference

@@ -45,6 +45,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "docs" / "data"
 SEC = ROOT / "paper" / "sections"
+# The layout scale is read from the copy in paper/data/, frozen at commit
+# e2ab4314 (2026-08-21), the run this paper reports. Later runs rewrote
+# docs/data/echelle-formats.csv for paper 2 (tile 64, a Tetra48 row).
+LAYOUT_CSV = ROOT / "paper" / "data" / "echelle-formats.csv"
 
 # The bench computes GB/s from each arm's fastest kept round; the paper says
 # so in its methodology paragraph. Reproduced here rather than recomputed from
@@ -122,7 +126,7 @@ def num(cell: str) -> str:
 
 
 def check_layouts() -> list[str]:
-    rows = {r["layout"]: r for r in csv.DictReader(open(DATA / "echelle-formats.csv"))}
+    rows = {r["layout"]: r for r in csv.DictReader(open(LAYOUT_CSV))}
     tex = (SEC / "layouts.tex").read_text()
     table = parse_layout_table(tex)
     bad = []
@@ -184,7 +188,7 @@ def table_body(tex: str, label: str) -> list[list[str]]:
     file-wide split would check the first one three times without saying so.
     Returns [] when no such tabular exists, which the callers report.
     """
-    for chunk in re.split(r"\\begin\{table\}", tex)[1:]:
+    for chunk in re.split(r"\\begin\{table\*?\}", tex)[1:]:
         if f"\\label{{tab:{label}}}" not in chunk or r"\midrule" not in chunk:
             continue
         body = chunk.split(r"\midrule", 1)[1].split(r"\bottomrule", 1)[0]

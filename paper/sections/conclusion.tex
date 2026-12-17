@@ -2,25 +2,29 @@
 \label{sec:conclusion}
 
 We wrote a fused dequantize-plus-matvec kernel for the full 301-class
-$\Lambda_{24}(12)$ codebook, to our knowledge the first: divergence-free, verified against
-f64, 65\% of its byte bound on an L40S. The in-VRAM rate is a distinct design
-axis: four bit-exact layouts span 5.51 to 3.59~b/weight, and bit planes beat
-one-hot masks on size and speed at constant bandwidth. The curve turns
-between 4.8 and 4.3~b/weight, where a second, irregular stream (the
-exception side channel) enters, and collapses at 3.6, where the decode stops
-being shifts and masks. Against deployed 4-bit and 2-bit GEMV kernels
-in one process, the trellis kernel reads 2.40$\times$ fewer bytes and runs
-2.27$\times$ faster at near-equal efficiency: the unfolding of a codebook
-no lookup table holds is paid in bytes. The validity envelope is measured: the
-trellis kernel outruns our no-weights control, launch geometry holds 39\% of
-the gap to the DRAM floor, and fusing projections recovers 11.7\% of the
-\textsc{Planes14} kernel time and $1.061\times$ end to end. On an A100 every lattice arm falls below
-FP16, and same-head serving gains are 1.11$\times$, 1.29$\times$ and
+$\Lambda_{24}(12)$ codebook, to our knowledge the first. It is free of
+divergence, checked against f64, and reaches 65\% of its byte bound on an
+L40S. The rate the kernel reads in VRAM is a design axis of its own. Four
+bit-exact layouts span 5.51 to 3.59~b/weight, and bit planes beat one-hot
+masks on size and on speed at the same bandwidth. The curve bends between
+4.8 and 4.3~b/weight, where a second, irregular stream (the exception side
+channel) enters, and it collapses at 3.6, where the decode is no longer
+shifts and masks. In one process with deployed 4-bit and 2-bit GEMV
+kernels, the trellis kernel reads 2.40$\times$ fewer bytes and runs
+2.27$\times$ faster at about the same efficiency. Unfolding a codebook that
+no lookup table can hold is paid for in bytes. We also measured where these
+results hold. The trellis kernel runs faster than our no-weights control,
+launch geometry accounts for 39\% of the gap to the DRAM floor, and fusing
+projections recovers 11.7\% of the \textsc{Planes14} kernel time and
+$1.061\times$ end to end. On an A100 every lattice arm is slower than FP16.
+With the same output head, serving gains 1.11$\times$, 1.29$\times$ and
 1.41$\times$.
 
-Two questions stay open: does the quality curve, whose direction holds on
-three sizes without a scaling law, reach the 70B class, and which untested
-lever (calibration composition, learned column scales, low-rank
-compensation) closes the reasoning-concentrated MMLU deficit? A successor
-should attack launch geometry and unfolding cost, not the factor against
-FP16.
+Two questions stay open. We do not know whether the quality curve, whose
+direction holds on three sizes without a scaling law, extends to the 70B
+class. Nor do we know which untested change (calibration composition,
+learned column scales, low-rank compensation) would close the MMLU deficit,
+which is concentrated in reasoning. Further work should target launch
+geometry and the cost of unfolding, not the factor against FP16.
+Tetra~\citep{tetra2026} has since removed the unfolding step, with a
+codebook that the GPU reads as stored.

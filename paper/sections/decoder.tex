@@ -1,56 +1,12 @@
 \section{The Fused Multi-Shell Decoder}
 \label{sec:decoder}
 
-\subsection{What a $\Lambda_{24}$ index is}
-
-LLVQ quantizes weights in blocks of 24. Each block is normalized and its
-direction is snapped to the nearest point of the Leech lattice
-$\Lambda_{24}$ inside the ball $\Lambda_{24}(12)$ (squared norm
-$\le 2\cdot 12$ in the standard scaling). The ball holds
-$N = 111\,043\,117\,458\,000$ points, so a direction index costs
-$\lceil\log_2 N\rceil = 47$ bits; one gain bit selects one of two
-per-tensor magnitude centroids. A block costs 48 bits, a code rate of
-2.000~b/weight.
-
-In $\sqrt{8}\,\Lambda_{24}\subset\mathbb{Z}^{24}$ a lattice point satisfies
-three conditions tied to the binary Golay code $\mathcal{G}_{24}$
-\citep{conway1999sphere}: all coordinates even or all odd, a codeword
-supported by the coordinates in a fixed residue class mod~4, and a sum
-condition mod~8. Every point of the ball falls in one of 301
-\emph{classes}, the orbits under coordinate permutation and admissible sign
-changes, each fixed by a codeword weight, a magnitude multiset and a coset.
-Format~v1 enumerates classes, then arrangements and signs within a class, in
-a fixed order. The index is a bijection, and a test pins a fingerprint of
-the whole map down to its mixed-radix composition orders. \emph{Full
-multi-shell} here means all 301 classes of the $\Lambda_{24}(12)$ ball, not
-an enumeration of its $1.1\times10^{14}$ points as a lookup table.
-
-\subsection{Unfolding at load time}
-
-The encoder (nearest-neighbor search over $1.1\times10^{14}$ points) runs
-offline, once per model, and may cost hours; the decoder runs inside every
-matvec. At the 2-bit rate the codebook spans eleven shells and 301 classes,
-and a per-class branch would diverge across every warp. The original
-paper's kernel decodes a single shell ($m=3$).
-
-Our design choice is that the 47-bit index is never decoded in the matvec.
-An offline \emph{transcoder} expands each block once, at load time, into a
-record of decoded fields: class identifier, gain bit, sign mask, and the
-magnitude level of each coordinate, as one-hot masks (\textsc{Slot32}) or
-as binary bit planes (\textsc{Planes14}). Figure~\ref{fig:records} draws
-the four records of \S\ref{sec:layouts} to bit scale. The kernel reads a
-record with shifts and masks, the same instruction sequence for every lane
-whatever its class. That buys a divergence-free decode, and it costs the
-in-VRAM rate of \S\ref{sec:layouts}: the unfolded \textsc{Planes14} record
-is 112 bits wide where the index it replaces is 48.
-
-\begin{figure}[t]
+% Both figures of this section span the two columns, and a float that spans
+% them lands at the top of the page after the one it is declared on: they are
+% declared here, a page ahead of the text that reads them.
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\linewidth]{fig_records.pdf}
-\Description{Four horizontal bit-scale byte maps, one per layout, showing
-the fields of each decoded record with their widths in bits, the stride and
-read window under each, and the in-VRAM rate and speedup over FP16 at
-right.}
+\includegraphics[width=\textwidth]{fig_records.pdf}
 \caption{The four decoded-field records to bit scale, with field widths,
 stride, and read window in 32-bit words. \textsc{Slot32}: 106 bits at $L=4$
 to 130 at $L=5$, five-word window, a per-group base table as side channel.
@@ -64,65 +20,24 @@ hold (7.44\%). Right: kernel b/weight and speed against FP16; the
 \textsc{Golay70} speed is the hoisted decoder's (Table~\ref{tab:layouts}).
 Data: echelle-formats.csv.}
 \label{fig:records}
-\end{figure}
+\end{figure*}
 
-\subsection{The kernel}
-
-Figure~\ref{fig:dataflow} (left) follows one warp through the
-\textsc{Planes14} kernel. One warp computes one output row; a 256-thread CTA
-holds 8 rows and the grid holds $d_{\mathrm{out}}/8$ CTAs. A separate
-kernel rotates the activation first, a Walsh--Hadamard transform in the
-shared memory of a single block (the bound of \S\ref{sec:limitations}). The
-matvec stages $x$ in shared memory by tiles of 128 blocks ($12\,288$
-bytes), two barriers per tile; within a tile, lane $j$ owns block
-$j_{\mathrm{lo}}+j$ and steps by 32.
-
-A lane reads its record through a four-word window: the record starts at
-byte $14b$, which is $\equiv 0$ or $2 \pmod 4$, so the in-word shift is 0 or
-16 bits and $16+106$ payload bits fit in 128 (\textsc{Slot32} needs five
-words). The level of coordinate $i$ is
-$p_0[i]\,|\,p_1[i]{\ll}1\,|\,p_2[i]{\ll}2$. It selects one of the class's
-at most five values through a predicated tree rather than a dynamically
-indexed array, so the kernel uses no local memory. A sign flip and a fused
-multiply-add on $x[i]$ follow, into one of four independent accumulator
-chains. After the last tile a shuffle butterfly sums the warp, and lane 0
-writes $y = \mathrm{acc}\cdot r + \mathrm{tail}\cdot x$, with $r$ the row
-scale and the tail the columns past the last full block, kept in f32
-(KeepExact).
-
-The class table holds 512 records of 24 bytes (five f32 levels and a count),
-12~KB, sized above the 301 classes so a 9-bit identifier cannot index out
-of bounds, and read through L1 as a \texttt{const}-qualified global pointer.
-Constant memory would serialize the 32 distinct addresses a warp issues;
-the gather costs 0.041~ms per token (\S\ref{sec:attribution}).
-Every point of a shell has the same norm, so the normalization to a unit
-direction is a per-class constant folded into the stored levels, and the
-multi-shell rescaling of the original paper's Appendix~G is one multiply per
-block. The compiler reports 40 registers and no local memory for the kernel; the
-controls and competitors span 31--56 (Table~\ref{tab:fairness}).
-
-The right panel of Figure~\ref{fig:dataflow} draws the 2-bit competitor's
-decode. A 16-bit state slides over the bitstream by 4 bits per step, so
-consecutive states overlap by 12 bits; one hash and one lookup in a
-512-entry table yield two weights. Nothing is unfolded, and on the same 252
-matrices it reads 0.91~GB where \textsc{Planes14} reads 2.18
-(\S\ref{sec:qtip}).
-
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
+{\sffamily
 \begin{tikzpicture}[
   font=\scriptsize,
   node distance=3pt and 8pt,
   box/.style={draw, rounded corners=1.5pt, inner sep=2.5pt, align=center,
-              text width=5.3cm, minimum height=11pt},
+              text width=7.7cm, minimum height=11pt},
   mem/.style={box, fill=black!7},
   field/.style={draw, inner sep=0pt, minimum height=11pt, font=\tiny,
                 anchor=north west},
   cell/.style={draw, inner sep=0pt, minimum width=0.42cm, minimum height=9pt,
                font=\tiny, anchor=north west},
   flow/.style={-{Stealth[length=4pt]}, semithick},
-  title/.style={font=\scriptsize\bfseries, align=center, text width=5.3cm},
-  note/.style={font=\scriptsize\itshape, align=center, text width=5.3cm},
+  title/.style={font=\scriptsize\bfseries, align=center, text width=7.7cm},
+  note/.style={font=\scriptsize\itshape, align=center, text width=7.7cm},
   panel/.style={draw, black!35, rounded corners=3pt, inner sep=4pt},
 ]
 % left panel: Planes14, one warp per output row
@@ -134,8 +49,8 @@ matrices it reads 0.91~GB where \textsc{Planes14} reads 2.18
   $12\,288$~B; two barriers per tile};
 \node[box, below=of tile] (lane) {lane $j$: block $j_{\mathrm{lo}}{+}j$, step
   32; four 32-bit words at byte $14b$};
-% the record, as chained field nodes under `lane`
-\node[field, minimum width=0.70cm] (r1) at ([xshift=0.17cm, yshift=-3pt]lane.south west) {class 9};
+% the record, as chained field nodes under `lane`, centred under it
+\node[field, minimum width=0.70cm] (r1) at ([xshift=1.36cm, yshift=-3pt]lane.south west) {class 9};
 \node[field, minimum width=0.25cm, right=0pt of r1.north east, anchor=north west] (r2) {g};
 \node[field, minimum width=1.05cm, right=0pt of r2.north east, anchor=north west] (r3) {smask 24};
 \node[field, minimum width=1.05cm, right=0pt of r3.north east, anchor=north west] (r4) {$p_0$ 24};
@@ -161,14 +76,14 @@ matrices it reads 0.91~GB where \textsc{Planes14} reads 2.18
 \draw[flow] (ws) -- (ep);
 \node[panel, fit=(lt)(x)(ep)(lb)] {};
 % right panel: QTIP sliding window
-\node[title, right=1.0cm of lt] (rt) {QTIP (ported): sliding window, no unfolding};
+\node[title, right=1.1cm of lt] (rt) {QTIP (ported): sliding window, no unfolding};
 \node[box, below=of rt] (qx) {activation $x$, f32};
 \node[mem, below=of qx] (qbits) {bitstream: one $16{\times}16$ tile $=$ 512
   bits, 2.000~b/weight, no header, no scale};
 \node[box, below=of qbits] (qwin) {state $s$: the 16 bits starting at bit
   $4s$; state $s{+}1$ starts 4 bits later (12 bits shared)};
 % the strip: ten nibbles, two windows of four nibbles shifted by one
-\node[cell] (c1) at ([xshift=0.55cm, yshift=-13pt]qwin.south west) {4 b};
+\node[cell] (c1) at ([xshift=1.84cm, yshift=-13pt]qwin.south west) {4 b};
 \node[cell, right=0pt of c1.north east, anchor=north west] (c2) {4 b};
 \node[cell, right=0pt of c2.north east, anchor=north west] (c3) {4 b};
 \node[cell, right=0pt of c3.north east, anchor=north west] (c4) {4 b};
@@ -190,7 +105,7 @@ matrices it reads 0.91~GB where \textsc{Planes14} reads 2.18
   state; FMA with $x$};
 \node[box, below=of qfma] (qy) {$y$, f32};
 \node[note, below=of qy] (rb) {reads 0.91~GB per token on the same 252
-  matrices; 48--56 registers, 0~B local};
+  matrices; 48 to 56 registers, 0~B local};
 \draw[flow] (qx) -- (qbits);
 \draw[flow] (qbits) -- (qwin);
 \draw[flow] (qwin.south -| c9.north) -- (c9.north);
@@ -199,43 +114,123 @@ matrices it reads 0.91~GB where \textsc{Planes14} reads 2.18
 \draw[flow] (qlut) -- (qfma);
 \draw[flow] (qfma) -- (qy);
 \node[panel, fit=(rt)(qx)(qy)(rb)] {};
-\end{tikzpicture}
-\Description{Two flowcharts side by side: the Planes14 kernel's path from
-the activation through the rotation, the shared-memory tile, the four-word
-record window, the class table, the fused multiply-adds and the warp sum to
-the output row; and the ported QTIP kernel's path through a 16-bit sliding
-window, a hash, a 512-entry lookup table and the multiply-adds.}
+\end{tikzpicture}}
 \caption{Two decodes of a 2-bit weight stream on the same matvec shapes.
 Left: one warp of the \textsc{Planes14} kernel, activation to output row;
-shaded boxes are memory-resident objects. Right: the QTIP kernel as ported,
+shaded boxes are objects held in memory. Right: the QTIP kernel as ported,
 a 16-bit state sliding over the stored bits and a lookup in place of an
 unfolded record. Byte counts are one token over the 252 projections of
 Qwen3-4B; register counts are the compiler's. Data: echelle-formats.csv.}
 \label{fig:dataflow}
-\end{figure}
+\end{figure*}
+
+\subsection{What a \texorpdfstring{$\Lambda_{24}$}{Leech} index is}
+
+LLVQ quantizes weights in blocks of 24. Each block is normalized, and its
+direction is snapped to the nearest point of the Leech lattice $\Lambda_{24}$
+inside the ball $\Lambda_{24}(12)$ (squared norm $\le 2\cdot 12$ in the
+standard scaling). The ball holds $N = 111\,043\,117\,458\,000$ points, so a
+direction index costs $\lceil\log_2 N\rceil = 47$ bits. One gain bit selects
+one of two per-tensor magnitude centroids. A block costs 48 bits, a code rate
+of 2.000~b/weight.
+
+Three conditions tied to the binary Golay code $\mathcal{G}_{24}$
+\citep{conway1999sphere} define a lattice point in
+$\sqrt{8}\,\Lambda_{24}\subset\mathbb{Z}^{24}$. Its coordinates are all even
+or all odd, the coordinates in a fixed residue class mod~4 support a
+codeword, and a sum condition holds mod~8. Every point of the ball falls in
+one of 301 \emph{classes}. A class is an orbit under coordinate permutation
+and admissible sign changes, fixed by a codeword weight, a magnitude multiset
+and a coset. Format~v1 enumerates the classes in a fixed order, then the
+arrangements and signs within each class. The index is a bijection, and a
+test pins a fingerprint of the whole map, down to its mixed-radix
+composition orders. By \emph{full multi-shell} we mean all 301 classes of the
+$\Lambda_{24}(12)$ ball. We do not enumerate its $1.1\times10^{14}$ points as
+a lookup table.
+
+\subsection{Unfolding at load time}
+
+The encoder, a nearest-neighbor search over $1.1\times10^{14}$ points, runs
+offline once per model and may take hours. The decoder runs inside every
+matvec. At the 2-bit rate the codebook spans eleven shells and 301 classes,
+and a branch per class would diverge across every warp. The kernel of the
+original paper decodes a single shell ($m=3$).
+
+We never decode the 47-bit index in the matvec. At load time an offline
+\emph{transcoder} expands each block once into a record of decoded fields:
+the class identifier, the gain bit, the sign mask, and the magnitude level of
+each coordinate, stored as one-hot masks (\textsc{Slot32}) or as binary bit
+planes (\textsc{Planes14}). Figure~\ref{fig:records} draws the four records
+of \S\ref{sec:layouts} to bit scale. The kernel reads a record with shifts
+and masks, and every lane runs the same instruction sequence whatever its
+class. The decode is therefore free of divergence. The price is the in-VRAM
+rate of \S\ref{sec:layouts}, since the unfolded \textsc{Planes14} record is
+112 bits wide where the index it replaces is 48.
+
+\subsection{The kernel}
+
+The left panel of Figure~\ref{fig:dataflow} follows one warp through the
+\textsc{Planes14} kernel. Each warp computes one output row, so a 256-thread
+CTA holds 8 rows and the grid holds $d_{\mathrm{out}}/8$ CTAs. A separate
+kernel first rotates the activation with a Walsh--Hadamard transform in the
+shared memory of a single block, which sets the bound of
+\S\ref{sec:limitations}. The matvec stages $x$ in shared memory in tiles of
+128 blocks ($12\,288$ bytes), with two barriers per tile. Within a tile, lane
+$j$ owns block $j_{\mathrm{lo}}+j$ and steps by 32.
+
+A lane reads its record through a window of four words. The record starts at
+byte $14b$, which is $\equiv 0$ or $2 \pmod 4$, so the shift within a word is
+0 or 16 bits and the $16+106$ payload bits fit in 128 (\textsc{Slot32} needs
+five words). The level of coordinate $i$ is
+$p_0[i]\,|\,p_1[i]{\ll}1\,|\,p_2[i]{\ll}2$. It selects one of the class's
+values, at most five, through a predicated tree instead of an array indexed
+at run time, so the kernel uses no local memory. A sign flip and a fused
+multiply-add on $x[i]$ follow, into one of four independent accumulator
+chains. After the last tile a shuffle butterfly sums the warp. Lane 0 then
+writes $y = \mathrm{acc}\cdot r + \mathrm{tail}\cdot x$, where $r$ is the
+row scale and the tail is the columns past the last full block, kept in f32
+(KeepExact).
+
+The class table holds 512 records of 24 bytes (five f32 levels and a count),
+12~KB in all. It has more entries than the 301 classes so that a 9-bit
+identifier cannot index out of bounds, and the kernel reads it through L1 as
+a \texttt{const}-qualified global pointer. Constant memory would serialize
+the 32 distinct addresses a warp issues. The gather costs 0.041~ms per token
+(\S\ref{sec:attribution}). Every point of a shell has the same norm, so the
+normalization to a unit direction is a constant per class, folded into the
+stored levels. The multi-shell rescaling of Appendix~G of the original paper
+is then one multiply per block. The compiler reports 40 registers and no
+local memory for the kernel, and the controls and competitors use 31 to 56
+(Table~\ref{tab:fairness}).
+
+The right panel of Figure~\ref{fig:dataflow} shows how the 2-bit competitor
+decodes. A 16-bit state slides over the bitstream by 4 bits per step, so
+consecutive states share 12 bits. One hash and one lookup in a 512-entry
+table give two weights. Nothing is unfolded, and on the same 252 matrices
+this kernel reads 0.91~GB where \textsc{Planes14} reads 2.18
+(\S\ref{sec:qtip}).
 
 \subsection{Verification}
 
-Lattice decoders fail silently: a wrong sign convention or a swapped
-enumeration order yields plausible weights and a ruined model. Three
-defenses:
+Lattice decoders fail silently. A wrong sign convention or a swapped
+enumeration order gives plausible weights and a ruined model, so we use
+three defenses.
 
 \begin{itemize}
-\item \textbf{Bit-exact transcoding.} The transcoder from format~v1 to the
-four byte formats of \S\ref{sec:layouts} is verified bit-exact on all
-$150\,681\,600$ blocks of the artifact, its tests hardened by mutation
-testing (${\sim}25$ mutants killed).
+\item The transcoder from format~v1 to the four byte formats of
+\S\ref{sec:layouts} is checked bit-exact on all $150\,681\,600$ blocks of the
+artifact. Mutation testing hardened its tests (${\sim}25$ mutants killed).
 
-\item \textbf{Every row against f64 before any timing.} Each benchmark
-checks every output row of every arm ($1\,105\,920$ rows) against an
-independent f64 reference at $10^{-5}\cdot\sum|w\cdot x|$; our arms measure
-$2.2$ to $3.4\times10^{-8}$. The two arms storing a binary16 output (the
-4-bit competitor and cuBLAS) are held to $10^{-3}$ and measure
-$5.8\times10^{-5}$ and $5.7\times10^{-5}$.
+\item Every output row is checked against f64 before any timing. Each
+benchmark compares every output row of every arm ($1\,105\,920$ rows) with
+an independent f64 reference, at a tolerance of
+$10^{-5}\cdot\sum|w\cdot x|$. Our arms measure $2.2$ to $3.4\times10^{-8}$.
+The two arms that store a binary16 output (the 4-bit competitor and cuBLAS)
+are held to $10^{-3}$ and measure $5.8\times10^{-5}$ and
+$5.7\times10^{-5}$.
 
-\item \textbf{Invariant locks upstream.} The lattice code is pinned by exact
-combinatorial invariants: the kissing number $196\,560$, the theta-series
-coefficients, and the class-cardinality sum
-$N(13)=280\,974\,212\,784\,720$, which no incorrect enumeration constraint
-reproduces.
+\item Exact combinatorial invariants pin the lattice code upstream: the
+kissing number $196\,560$, the coefficients of the theta series, and the sum
+of class cardinalities $N(13)=280\,974\,212\,784\,720$, which no incorrect
+enumeration constraint reproduces.
 \end{itemize}

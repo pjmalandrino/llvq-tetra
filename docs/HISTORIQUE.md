@@ -2102,7 +2102,31 @@ O13, the number the long-context speed phase took on main the next day.
   GPTQ 2-bit g192, +5.67 points, 95 % [+2.67, +8.67]; f32 succeeds 85.8 % (*measured*). The correction moves no arm
   by more than 1.4 points while it cuts the five-step drift 1.8 to 3.6 times. Journal:
   [lewm-planning](mesures/lewm-planning-2026-12-16.txt).
-- The preprint draft is in `preprint-lewm/`, 8 pages, its figures rebuilt from the raw reports. It is not posted.
+- The preprint draft is in `preprint-lewm/`, 6 pages, its figures rebuilt from the raw reports. It is not posted.
   Its limits are written in it: one model and one task, a default GPTQ baseline with no clipping search, one planner
   seed, no device measurement.
 - No claim of `docs/CERVEAU.md` moves: the four journals name none, and the served LLM objects are untouched.
+
+## 2026-12-17. The three papers share one layout; Unfolding cites Tetra, Tetra reports a mixture of experts; $0
+
+- The operator chose a two-column layout with a title band among four compiled on the LeWM preprint. It lives in
+  `paper-style/llvq-preprint.sty`, and `paper/`, `paper2/` and `preprint-lewm/` load it. Each `make arxiv` ships the
+  style file in its bundle and compiles the bundle alone. Pages: Unfolding 21 to 14, Tetra 23 to 16, LeWM 8 to 6.
+- Two columns had been set aside for paper 2 on 2026-09-26, on about 60 loose lines. In this layout, 9 pt in 3.39 in
+  columns, the default build reports no underfull or overfull line, and 14 lines pass TeX's badness 99 where the
+  one-column build had none (*measured* on `main.log`). The cost is elsewhere: twelve floats span both columns, and
+  each is declared a page before the text that reads it.
+- Unfolding: the prose was reworded with the humanizer word lists and `docs/STYLE.md`, and no number moved. The numeric
+  tokens of the body are the same multiset before and after, except the two figures of the new Tetra sentence, 2.150
+  and 4.804 kernel b/weight. The paper now cites Tetra in its limitations and its conclusion.
+- Unfolding's table check was red on `main`: `docs/data/echelle-formats.csv` had been rewritten for paper 2 (tile 64,
+  a Tetra row). The paper now reads a copy frozen at commit `e2ab4314`, the run it reports, in `paper/data/`.
+- Tetra: section 6.10 reports Inkling 2 Mini, one mixture of experts, on one L40S. 2.47 b/param over the text model
+  (*computed*), 72.05 tok/s and a peak of 9.82 GiB in the plain loop (*measured*,
+  [inkling-serve-q8](mesures/inkling-serve-q8-2026-12-13.txt)), KL 0.0880 against the published checkpoint
+  (*measured*, [inkling2-mini-whole-model](mesures/inkling2-mini-whole-model-2026-11-22.txt)), GSM8K 186 against 191
+  on 200 problems, not separated. No MMLU on that model. `paper2/PROVENANCE.md` carries the nine rows.
+- A defect found on the way: the `osf` key of `sourceserifpro` turns old-style figures on whatever value it is given.
+  The style asks for lining tabular figures by name.
+- Nothing is posted. The arXiv replacements of 2609.02652 and 2609.35465 and a new Zenodo version are the operator's
+  to make; `paper/zenodo-*.json|txt` and `paper/titlepage.*` still describe the first deposit.

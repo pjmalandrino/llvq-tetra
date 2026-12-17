@@ -15,3 +15,5 @@ figures/
 titlepage.aux
 titlepage.log
 titlepage.out
+# make arxiv: the bundle and its stand-alone compile, build products
+arxiv/

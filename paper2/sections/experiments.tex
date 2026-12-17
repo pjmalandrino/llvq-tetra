@@ -5,87 +5,8 @@
 \subsection{Setup}
 \label{sec:setup}
 
-\paragraph{Models and encoding.} Qwen3-4B, 8B and 14B~\citep{qwen3_2025} are
-each encoded with the first 131{,}072 tokens of DCLM-Edu~\citep{dclmedu}, the
-same text at every size, then trained and assembled as in \S\ref{sec:model}.
-
-\paragraph{Quality.} The benchmark is MMLU~\citep{mmlu2021}, 5-shot,
-micro-averaged over all 14{,}042 questions of its test split, with the answer
-read from the logits of the four answer letters. Each file is scored on its
-dense reconstruction in an ordinary forward pass. The kernel computes with the
-same decoded weights, and the checks of \S\ref{sec:kernel} tie the two. At 4B,
-we scored the file one step before sealing, with the same int4 matrices
-rebuilt at load by the same quantizer. On 57 questions, the sealed 4B file
-gives the same answers and logits. Our gaps to FP16 and AWQ, and between our
-own files, are paired on the same questions, with a 95\,\% interval from a
-bootstrap that resamples questions within each subject (10{,}000 draws) and an
-exact McNemar test. On the full test set these intervals are 0.7 to 1.7 points
-wide, so how small a gap this test separates depends on the pair. A gap whose interval contains zero is \emph{not
-separated}. We ran no equivalence test, so this does not mean the two scores
-are equal.
-
-\paragraph{Perplexity.} We also read each file's perplexity on the raw test
-split of WikiText-2~\citep{wikitext2016}, over 12 non-overlapping windows of
-4{,}096 tokens, on the dense reconstruction in f16, as for MMLU, on the L40S.
-Each value is one run. Two files read on the same windows give per-window
-losses that pair, and we give such pairs a 95\,\% $t$ interval over the 12
-windows.
-
-\paragraph{Reasoning.} To score generated reasoning, not one logit per
-question, we add all 1{,}319 test problems of GSM8K~\citep{gsm8k2021},
-zero-shot in the model's chat template with its thinking block left empty
-(Qwen3's non-thinking mode~\citep{qwen3_2025}). The prompt asks for the answer
-in a \texttt{\textbackslash{}boxed\{\}}. Decoding is greedy and stops at the
-end of the turn or after 1{,}024 tokens. The answer is the last number in the
-last box, or the last number of the text when no box closes. Unlike MMLU, our
-files are scored through the kernel, on the per-matrix path. FP16 and AWQ generate in vLLM from
-the same prompt tokens, and one grader scores every arm. Gaps are paired, with
-a 95\,\% normal interval and an exact McNemar test.
-
-\paragraph{Scores and the served engine.} Every score in this paper was
-measured with the expanded attention (\S\ref{sec:4e}). The served engine
-differs from that form only by its attention, which a perplexity tolerance
-ties to the expanded one, and by the persistent kernel, which returns the per-matrix
-tokens. As a direct check, 50 GSM8K problems per size ran through the
-persistent kernel: 40, 46 and 46 right at 4B, 8B and 14B, the counts of the
-earlier engine on those problems.
-
-\paragraph{Speed and memory.} Decode speed is measured on one NVIDIA L40S at
-batch 1 with greedy sampling. Our files run in our engine under their served
-configuration (\S\ref{sec:4e}) and generate 256 tokens after a 5-token prompt.
-Their speed is tokens over wall-clock time, prompt included. FP16 and AWQ run
-in vLLM 0.26.0~\citep{vllm2023}, AWQ with the Marlin kernel, and generate 128
-tokens, timed the same way. Both engines report the median of five timed
-rounds, after one warm-up round in ours and two in vLLM, and the five rounds
-of every median lie within 2\,\% of each other. IQ2\_S runs in
-llama.cpp~\citep{llamacpp} at commit \texttt{cd959bae9}, built for the card,
-with \texttt{llama-bench}: 256 tokens after a prompt of 5 and of 8{,}192
-tokens, as the median of five rounds. Its speed leaves the prompt out.
-IQ2\_XXS at 4B keeps its earlier measurement, with build b10689 on 128 tokens
-from an empty prompt, as the mean of five repetitions. The memory of
-Table~\ref{tab:main} counts only weight bytes (\S\ref{sec:file}): GPU buffers
-for our files, weight files for the others. Card memory
-(\S\ref{sec:duel}, \S\ref{sec:context}) is read from the driver every 100~ms,
-as the peak minus the idle level.
-
-\paragraph{Baselines.} FP16 is Qwen's published checkpoint, stored in bf16 and
-run in f16. AWQ is Qwen's official w4g128 checkpoint at each size, scored on
-MMLU in our harness after conversion to f16 and timed in vLLM on the packed
-checkpoint. IQ2\_S is the llama.cpp format nearest our bits per parameter. A
-preregistered rule picked it from the file sizes, before any score. We built
-it with \texttt{llama-quantize} and an importance matrix from the DCLM-Edu
-text of our files. Its perplexity is read on our 12 windows. As a gate, FP16
-through llama.cpp reads within 0.05\,\% of FP16 in our engine at every size.
-Its MMLU and GSM8K go through \texttt{llama-server} with our prompts and our
-grader. IQ2\_XXS at 4B is an earlier build, with an importance matrix from
-131{,}072 tokens of C4, scored the same way. We cite the
-MMLU of QTIP, QuIP\# and the original LLVQ from \citet{llvq2026} and do not
-run them.
-
-\subsection{Main results}
-\label{sec:main}
-
-\begin{table}[t]
+% Declared a page before its text: a float across both columns lands on top of the next page.
+\begin{table*}[t]
 \centering\small\setlength{\tabcolsep}{3.2pt}
 \caption{Quality, speed and memory at three sizes, on one L40S, with the
 protocols of \S\ref{sec:setup}; ppl is the WikiText-2 perplexity. The engine
@@ -130,10 +51,90 @@ paper2-results.csv, paper2-ppl.csv.}
  & \textbf{\Tetra{}, our engine} & \textbf{2.73} & \textbf{75.66} & \textbf{8.44} & \textbf{86.3} & \textbf{5.04}\\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
+
+\paragraph{Models and encoding.} Qwen3-4B, 8B and 14B~\citep{qwen3_2025} are
+each encoded with the first 131{,}072 tokens of DCLM-Edu~\citep{dclmedu}, the
+same text at every size, then trained and assembled as in \S\ref{sec:model}.
+
+\paragraph{Quality.} The benchmark is MMLU~\citep{mmlu2021}, 5-shot,
+micro-averaged over all 14{,}042 questions of its test split, with the answer
+read from the logits of the four answer letters. Each file is scored on its
+dense reconstruction in an ordinary forward pass. The kernel computes with the
+same decoded weights, and the checks of \S\ref{sec:kernel} tie the two. At 4B,
+we scored the file one step before sealing, with the same int4 matrices
+rebuilt at load by the same quantizer. On 57 questions, the sealed 4B file
+gives the same answers and logits. Our gaps to FP16 and AWQ, and between our
+own files, are paired on the same questions, with a 95\,\% interval from a
+bootstrap that resamples questions within each subject (10{,}000 draws) and an
+exact McNemar test. On the full test set these intervals are 0.7 to 1.7 points
+wide, so how small a gap this test separates depends on the pair. A gap whose interval contains zero is \emph{not
+separated}. We ran no equivalence test, so this does not mean the two scores
+are equal.
+
+\paragraph{Perplexity.} We also read each file's perplexity on the raw test
+split of WikiText-2~\citep{wikitext2016}, over 12 non-overlapping windows of
+4{,}096 tokens, on the dense reconstruction in f16, as for MMLU, on the L40S.
+Each value is one run. Two files read on the same windows give per-window
+losses that pair, and we give such pairs a 95\,\% $t$ interval over the 12
+windows.
+
+\paragraph{Reasoning.} To score generated reasoning, not one logit per
+question, we add all 1{,}319 test problems of GSM8K~\citep{gsm8k2021},
+zero-shot in the model's chat template with its thinking block left empty
+(Qwen3's non-thinking mode~\citep{qwen3_2025}). The prompt asks for the answer
+in a \texttt{\textbackslash{}boxed\{\}}. Decoding is greedy and stops at the
+end of the turn or after 1{,}024 tokens. The answer is the last number in the
+last box, or the last number of the text when no box closes. Unlike MMLU, our
+files are scored through the kernel, on the per-matrix path. FP16 and AWQ generate in vLLM from
+the same prompt tokens, and one grader scores every arm. Gaps are paired, with
+a 95\,\% normal interval and an exact McNemar test.
+
+\paragraph{Scores and the served engine.} Every score of our Qwen3 files was
+measured with the expanded attention (\S\ref{sec:4e}). The served engine
+differs from that form only by its attention, which a perplexity tolerance
+ties to the expanded one, and by the persistent kernel, which returns the per-matrix
+tokens. As a direct check, 50 GSM8K problems per size ran through the
+persistent kernel: 40, 46 and 46 right at 4B, 8B and 14B, the counts of the
+earlier engine on those problems.
+
+\paragraph{Speed and memory.} Decode speed is measured on one NVIDIA L40S at
+batch 1 with greedy sampling. Our files run in our engine under their served
+configuration (\S\ref{sec:4e}) and generate 256 tokens after a 5-token prompt.
+Their speed is tokens over wall-clock time, prompt included. FP16 and AWQ run
+in vLLM 0.26.0~\citep{vllm2023}, AWQ with the Marlin kernel, and generate 128
+tokens, timed the same way. Both engines report the median of five timed
+rounds, after one warm-up round in ours and two in vLLM, and the five rounds
+of every median lie within 2\,\% of each other. IQ2\_S runs in
+llama.cpp~\citep{llamacpp} at commit \texttt{cd959bae9}, built for the card,
+with \texttt{llama-bench}: 256 tokens after a prompt of 5 and of 8{,}192
+tokens, as the median of five rounds. Its speed leaves the prompt out.
+IQ2\_XXS at 4B keeps its earlier measurement, with build b10689 on 128 tokens
+from an empty prompt, as the mean of five repetitions. The memory of
+Table~\ref{tab:main} counts only weight bytes (\S\ref{sec:file}): GPU buffers
+for our files, weight files for the others. Card memory
+(\S\ref{sec:duel}, \S\ref{sec:context}) is read from the driver every 100~ms,
+as the peak minus the idle level.
+
+\paragraph{Baselines.} FP16 is Qwen's published checkpoint, stored in bf16 and
+run in f16. AWQ is Qwen's official w4g128 checkpoint at each size, scored on
+MMLU in our harness after conversion to f16 and timed in vLLM on the packed
+checkpoint. IQ2\_S is the llama.cpp format nearest our bits per parameter. A
+preregistered rule picked it from the file sizes, before any score. We built
+it with \texttt{llama-quantize} and an importance matrix from the DCLM-Edu
+text of our files. Its perplexity is read on our 12 windows. As a gate, FP16
+through llama.cpp reads within 0.05\,\% of FP16 in our engine at every size.
+Its MMLU and GSM8K go through \texttt{llama-server} with our prompts and our
+grader. IQ2\_XXS at 4B is an earlier build, with an importance matrix from
+131{,}072 tokens of C4, scored the same way. We cite the
+MMLU of QTIP, QuIP\# and the original LLVQ from \citet{llvq2026} and do not
+run them.
+
+\subsection{Main results}
+\label{sec:main}
 
 \begin{table}[t]
-\centering\small\setlength{\tabcolsep}{6pt}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
 \caption{Paired gaps of our files to the baselines. MMLU: the baseline minus
 our file, in points on the 14{,}042 questions, with 95\,\% intervals.
 Perplexity: our file relative to the baseline over the 12 windows, where a
@@ -162,6 +163,17 @@ The IQ2\_S bar is the decode alone. Our decode alone reads 227.4, 144.5 and
 90.0 (Table~\ref{tab:duel}). Data: paper2-results.csv.}
 \label{fig:speed}
 \end{figure}
+
+% Declared a page before its text: a float across both columns lands on top of the next page.
+\begin{figure*}[t]
+\centering
+\includegraphics{fig_frontier.pdf}
+\caption{Quality against weight memory. Each line joins the 4B, 8B and 14B of
+one format; up and to the left is better. Left: MMLU. Right: GSM8K. Weights as
+in Table~\ref{tab:main}. IQ2\_XXS at 4B (39.78 MMLU) is below the axis. Data:
+paper2-results.csv, paper2-gsm8k.csv.}
+\label{fig:frontier}
+\end{figure*}
 
 \paragraph{Quality.} Our files lose quality to both baselines, and the loss
 shrinks as the model grows (Table~\ref{tab:gaps}). On the same questions, the
@@ -221,13 +233,14 @@ vLLM at every size, and below IQ2\_S in llama.cpp.
 \label{sec:gsm8k}
 
 \begin{table}[t]
-\centering\small\setlength{\tabcolsep}{5pt}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
 \caption{GSM8K, with the protocol of \S\ref{sec:setup}. The gaps are paired,
 with 95\,\% intervals. Data: paper2-gsm8k.csv, paper2-gsm8k-gaps.csv.}
 \label{tab:gsm8k}
 \begin{tabular}{lrrrll}
 \toprule
- & FP16 & AWQ & \Tetra{} & FP16 minus \Tetra{} & AWQ minus \Tetra{}\\
+ & & & & \multicolumn{1}{c}{FP16 minus} & \multicolumn{1}{c}{AWQ minus}\\
+ & FP16 & AWQ & \Tetra{} & \multicolumn{1}{c}{\Tetra{}} & \multicolumn{1}{c}{\Tetra{}}\\
 \midrule
 4B & 92.12 & 89.01 & \textbf{82.49} & 9.63 $[7.69, 11.57]$ & 6.52 $[4.39, 8.65]$\\
 8B & 93.25 & 92.95 & \textbf{88.63} & 4.62 $[3.00, 6.25]$ & 4.32 $[2.83, 5.81]$\\
@@ -236,41 +249,8 @@ with 95\,\% intervals. Data: paper2-gsm8k.csv, paper2-gsm8k-gaps.csv.}
 \end{tabular}
 \end{table}
 
-On generated reasoning, our files lose to both baselines at every size. All
-six gaps are separated from zero, with every $p$ below $10^{-5}$
-(Table~\ref{tab:gsm8k}). AWQ is harder to tell from FP16 on this test: it sits
-3.11 points below at 4B, then 0.30 and $-0.08$ at 8B and 14B, which the test
-set cannot separate from zero.
-
-Reasoning costs our files more than multiple choice does, although the two
-ways of counting disagree on where. In points, the loss is larger on GSM8K
-only at 4B, 9.63 against 6.77, where the GSM8K interval excludes the MMLU gap.
-At 8B and 14B the intervals contain the MMLU gaps of 5.48 and 3.22. In errors,
-the sealed files make 2.22, 1.69 and 1.69 times as many as FP16 on GSM8K,
-against 1.23, 1.22 and 1.15 times on MMLU, so the cost is higher at every
-size.
-
-\paragraph{Two engines.} The engine does not explain these gaps. We ran the
-FP16 4B checkpoint through our dense path, and it scored 91.51 against 92.12
-in vLLM, $-0.61$ points $[-1.27, 0.06]$, $p=0.12$. Against this same-engine
-FP16, the 4B file loses 9.02 points $[7.07, 10.97]$, against 9.63 across
-engines. On the 50 problems of a pilot, the kernel on the L40S and the dense
-reconstruction on an Apple GPU give the same 50 answers for the 4B file.
-
-\subsection{At the same bits: llama.cpp IQ2\_S}
-\label{sec:duel}
-
-\begin{figure}[t]
-\centering
-\includegraphics{fig_frontier.pdf}
-\caption{Quality against weight memory. Each line joins the 4B, 8B and 14B of
-one format; up and to the left is better. Left: MMLU. Right: GSM8K. Weights as
-in Table~\ref{tab:main}. IQ2\_XXS at 4B (39.78 MMLU) is below the axis. Data:
-paper2-results.csv, paper2-gsm8k.csv.}
-\label{fig:frontier}
-\end{figure}
-
-\begin{table}[t]
+% Declared a page before its text: a float across both columns lands on top of the next page.
+\begin{table*}[t]
 \centering\small\setlength{\tabcolsep}{3.5pt}
 \caption{Our files against llama.cpp on one L40S, one day, one accounting:
 bits per parameter from file bytes, speed of the decode alone as the median of
@@ -300,24 +280,101 @@ Tables~\ref{tab:main} and~\ref{tab:gsm8k}. Data: paper2-duel.csv.}
  & \textcolor{okGray}{UD-IQ2\_XXS} & \textcolor{okGray}{2.42} & \textcolor{okGray}{10.47} & \textcolor{okGray}{67.78} & \textcolor{okGray}{85.52} & \textcolor{okGray}{134.0} & \textcolor{okGray}{106.2} & \textcolor{okGray}{599} & \textcolor{okGray}{4.91}\\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
+
+% Declared a page before its text: a float across both columns lands on top of the next page.
+\begin{figure*}[t]
+\centering
+\includegraphics{fig_context.pdf}
+\caption{Left: decode speed after a prompt of 5 to 8{,}192 tokens, our files
+(circles) and IQ2\_S in llama.cpp (squares, measured at the two ends). Right:
+seconds from the prompt to the first token. The per-matrix prefill serves the
+8B and 14B, the chain prefill the 4B. Data: paper2-context.csv,
+paper2-duel.csv.}
+\label{fig:context}
+\end{figure*}
+
+On generated reasoning, our files lose to both baselines at every size. All
+six gaps are separated from zero, with every $p$ below $10^{-5}$
+(Table~\ref{tab:gsm8k}). AWQ is harder to tell from FP16 on this test: it sits
+3.11 points below at 4B, then 0.30 and $-0.08$ at 8B and 14B, which the test
+set cannot separate from zero.
+
+Reasoning costs our files more than multiple choice does, although the two
+ways of counting disagree on where. In points, the loss is larger on GSM8K
+only at 4B, 9.63 against 6.77, where the GSM8K interval excludes the MMLU gap.
+At 8B and 14B the intervals contain the MMLU gaps of 5.48 and 3.22. In errors,
+the sealed files make 2.22, 1.69 and 1.69 times as many as FP16 on GSM8K,
+against 1.23, 1.22 and 1.15 times on MMLU, so the cost is higher at every
+size.
+
+\paragraph{Two engines.} The engine does not explain these gaps. We ran the
+FP16 4B checkpoint through our dense path, and it scored 91.51 against 92.12
+in vLLM, $-0.61$ points $[-1.27, 0.06]$, $p=0.12$. Against this same-engine
+FP16, the 4B file loses 9.02 points $[7.07, 10.97]$, against 9.63 across
+engines. On the 50 problems of a pilot, the kernel on the L40S and the dense
+reconstruction on an Apple GPU give the same 50 answers for the 4B file.
+
+\subsection{At the same bits: llama.cpp IQ2\_S}
+\label{sec:duel}
+
+% Declared a page before its text: a float across both columns lands on top of the next page.
+\begin{figure*}[t]
+\centering
+\includegraphics{fig_peak.pdf}
+\caption{Peak card memory after a prompt of 5 and of 8{,}192 tokens. The
+dashed outline is our peak on the day of the comparison, before the prefill
+kept one score tensor instead of three. Data: paper2-peak.csv.}
+\label{fig:peak}
+\end{figure*}
 
 \begin{table}[t]
-\centering\small\setlength{\tabcolsep}{6pt}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
 \caption{Our files against IQ2\_S, paired, with 95\,\% intervals: how much
 lower our perplexity reads, and how many points higher our files score. Data:
 paper2-duel-gaps.csv.}
 \label{tab:duelgaps}
 \begin{tabular}{llll}
 \toprule
- & perplexity, lower by & MMLU, points above & GSM8K, points above\\
+ & perplexity, & MMLU, & GSM8K,\\
+ & lower by & points above & points above\\
 \midrule
 4B & 25.0\,\% $[23.0, 26.9]$ & 9.08 $[8.19, 9.97]$ & 14.25 $[11.65, 16.86]$\\
 8B & 9.7\,\% $[8.3, 11.1]$ & 4.13 $[3.37, 4.88]$ & 3.03 $[1.10, 4.96]$\\
-14B & 10.8\,\% $[9.5, 12.2]$ & 2.89 $[2.26, 3.52]$ & 0.15 $[-1.27, 1.58]$, not separated\\
+14B & 10.8\,\% $[9.5, 12.2]$ & 2.89 $[2.26, 3.52]$ & 0.15 $[-1.27, 1.58]$,\\
+ & & & not separated\\
 \bottomrule
 \end{tabular}
 \end{table}
+
+% Declared a page before its text: a float across both columns lands on top of the next page.
+\begin{table*}[t]
+\centering\small\setlength{\tabcolsep}{6pt}
+\caption{Decode speed and time to the first token against prompt length, on
+one L40S, as medians of five rounds. An empty cell was not measured.
+$^{a}$The two prefills of the 4B timed together in a later job. Data:
+paper2-context.csv.}
+\label{tab:context}
+\begin{tabular}{llrrrrr}
+\toprule
+ & & \multicolumn{5}{c}{prompt length, tokens}\\
+\cmidrule(lr){3-7}
+ & & 5 & 1{,}024 & 2{,}048 & 4{,}096 & 8{,}192\\
+\midrule
+\multirow{3}{*}{decode, tok/s}
+ & 4B & 226.2 & & 205.8 & 194.2 & 161.5\\
+ & 8B & 144.5 & & 135.2 & 129.3 & 110.0\\
+ & 14B & 87.3 & & 83.7 & 80.9 & 71.5\\
+\midrule
+\multirow{5}{*}{first token, s}
+ & 4B, per-matrix prefill & 0.02 & & 8.17 & 17.04 & 35.05\\
+ & 8B, per-matrix prefill & 0.03 & & 11.00 & 22.66 & 46.30\\
+ & 14B, per-matrix prefill & 0.06 & & 19.36 & 39.72 & 80.74\\
+ & 4B, per-matrix prefill$^{a}$ & 0.02 & 3.96 & & 17.79 & 37.22\\
+ & \textbf{4B, chain prefill}$^{a}$ & \textbf{0.02} & \textbf{0.45} & & \textbf{2.47} & \textbf{6.74}\\
+\bottomrule
+\end{tabular}
+\end{table*}
 
 IQ2\_S is what a llama.cpp user would pick at our memory, so we compared it
 with our files on the same card, the same day, under one preregistration
@@ -361,53 +418,62 @@ limit, so its score of 9.17 measures the loop.
 \subsection{Long prompts and several requests}
 \label{sec:context}
 
-\begin{figure}[t]
-\centering
-\includegraphics{fig_context.pdf}
-\caption{Left: decode speed after a prompt of 5 to 8{,}192 tokens, our files
-(circles) and IQ2\_S in llama.cpp (squares, measured at the two ends). Right:
-seconds from the prompt to the first token. The per-matrix prefill serves the
-8B and 14B, the chain prefill the 4B. Data: paper2-context.csv,
-paper2-duel.csv.}
-\label{fig:context}
-\end{figure}
-
-\begin{table}[t]
-\centering\small\setlength{\tabcolsep}{6pt}
-\caption{Decode speed and time to the first token against prompt length, on
-one L40S, as medians of five rounds. An empty cell was not measured.
-$^{a}$The two prefills of the 4B timed together in a later job. Data:
-paper2-context.csv.}
-\label{tab:context}
-\begin{tabular}{llrrrrr}
+% Declared a page before its text: a float across both columns lands on top of the next page.
+\begin{table*}[t]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Our 8B and 14B files against the models one size below, and our 14B
+against FP16's 4B: the first model minus the second, in points, paired, with
+95\,\% intervals. The GSM8K pairs cross the two engines of
+\S\ref{sec:gsm8k}. The last two rows show
+what one size is worth to AWQ. Weights as in Table~\ref{tab:main}. Data:
+paper2-sizeup.csv.}
+\label{tab:sizeup}
+\begin{tabular}{llrll}
 \toprule
- & & \multicolumn{5}{c}{prompt length, tokens}\\
-\cmidrule(lr){3-7}
- & & 5 & 1{,}024 & 2{,}048 & 4{,}096 & 8{,}192\\
+\Tetra{} & against & weights GB & MMLU & GSM8K\\
 \midrule
-\multirow{3}{*}{decode, tok/s}
- & 4B & 226.2 & & 205.8 & 194.2 & 161.5\\
- & 8B & 144.5 & & 135.2 & 129.3 & 110.0\\
- & 14B & 87.3 & & 83.7 & 80.9 & 71.5\\
+8B & AWQ 4B & 2.76 vs 2.67 & $+1.44$ $[+0.71, +2.19]$ & $-0.38$ $[-2.14, +1.39]$\\
+14B & AWQ 8B & 5.04 vs 6.10 & $+1.87$ $[+1.20, +2.57]$ & $-0.91$ $[-2.35, +0.53]$\\
+8B & FP16 4B & 2.76 vs 8.04 & $-0.56$ $[-1.27, +0.18]$ & $-3.49$ $[-5.18, -1.79]$\\
+14B & FP16 8B & 5.04 vs 16.38 & $+0.61$ $[-0.06, +1.27]$ & $-1.21$ $[-2.64, +0.21]$\\
+14B & FP16 4B & 5.04 vs 8.04 & $+5.52$ $[+4.79, +6.24]$ & $-0.08$ $[-1.54, +1.39]$\\
 \midrule
-\multirow{5}{*}{first token, s}
- & 4B, per-matrix prefill & 0.02 & & 8.17 & 17.04 & 35.05\\
- & 8B, per-matrix prefill & 0.03 & & 11.00 & 22.66 & 46.30\\
- & 14B, per-matrix prefill & 0.06 & & 19.36 & 39.72 & 80.74\\
- & 4B, per-matrix prefill$^{a}$ & 0.02 & 3.96 & & 17.79 & 37.22\\
- & \textbf{4B, chain prefill}$^{a}$ & \textbf{0.02} & \textbf{0.45} & & \textbf{2.47} & \textbf{6.74}\\
+\multicolumn{2}{l}{AWQ 8B against AWQ 4B} & 6.10 vs 2.67 & $+5.65$ $[+4.96, +6.37]$ & $+3.94$ $[+2.43, +5.46]$\\
+\multicolumn{2}{l}{AWQ 14B against AWQ 8B} & 9.98 vs 6.10 & $+4.34$ $[+3.67, +5.00]$ & $+2.43$ $[+1.23, +3.63]$\\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
-\begin{figure}[t]
-\centering
-\includegraphics{fig_peak.pdf}
-\caption{Peak card memory after a prompt of 5 and of 8{,}192 tokens. The
-dashed outline is our peak on the day of the comparison, before the prefill
-kept one score tensor instead of three. Data: paper2-peak.csv.}
-\label{fig:peak}
-\end{figure}
+% Declared a page before its text: a float across both columns lands on top of the next page.
+\begin{table*}[t]
+\centering\small\setlength{\tabcolsep}{5pt}
+\caption{How each file is built, one step per row, each gain paired against the
+row above on the 14{,}042 questions. Bits per parameter count the file as
+served, with 8-bit embedding tables in the first two rows of each size. Those
+rows were scored with f16 tables, so the last gain also includes the cost of
+4-bit tables. Data: paper2-chain.csv.}
+\label{tab:chain}
+\begin{tabular}{llrrrl}
+\toprule
+ & step & b/param & MMLU & gain & 95\,\% interval, McNemar\\
+\midrule
+\multirow{3}{*}{4B}
+ & \Tetra{} $+$ int4 \texttt{v\_proj} & 2.7475 & 57.95 & & \\
+ & $+$ trained row scales & 2.7475 & 61.11 & $+3.15$ & $[+2.56, +3.74]$, $p=1.8\cdot10^{-25}$\\
+ & $+$ int4 $o$, down; 4-bit tables & 2.7320 & 63.37 & $+2.26$ & $[+1.66, +2.87]$, $p=8.2\cdot10^{-13}$\\
+\midrule
+\multirow{3}{*}{8B}
+ & \Tetra{} $+$ int4 \texttt{v\_proj} & 3.0683 & 64.87 & & \\
+ & $+$ trained row scales & 3.0683 & 68.16 & $+3.29$ & $[+2.78, +3.80]$, $p=7.2\cdot10^{-38}$\\
+ & $+$ int4 down; 4-bit tables & 2.6953 & 69.58 & $+1.42$ & $[+0.93, +1.92]$, $p=3.2\cdot10^{-8}$\\
+\midrule
+\multirow{3}{*}{14B}
+ & \Tetra{} $+$ int4 \texttt{v\_proj} & 2.7371 & 72.53 & & \\
+ & $+$ trained row scales & 2.7371 & 74.20 & $+1.67$ & $[+1.27, +2.08]$, $p=5.0\cdot10^{-16}$\\
+ & $+$ int4 $o$, down; 4-bit tables & 2.7305 & 75.66 & $+1.46$ & $[+0.99, +1.94]$, $p=1.4\cdot10^{-9}$\\
+\bottomrule
+\end{tabular}
+\end{table*}
 
 \paragraph{Decode speed.} A long prompt slows the decode by 18 to 29\,\%. From
 a 5-token prompt to one of 8{,}192 tokens, our files go from 226.2 to 161.5
@@ -445,30 +511,35 @@ aggregate, and every answer equals its batch-1 answer. AWQ in vLLM goes from
 \subsection{One size up for about as much memory}
 \label{sec:sizeup}
 
-\begin{table}[t]
-\centering\small\setlength{\tabcolsep}{4pt}
-\caption{Our 8B and 14B files against the models one size below, and our 14B
-against FP16's 4B: the first model minus the second, in points, paired, with
-95\,\% intervals. The GSM8K pairs cross the two engines of
-\S\ref{sec:gsm8k}. The last two rows show
-what one size is worth to AWQ. Weights as in Table~\ref{tab:main}. Data:
-paper2-sizeup.csv.}
-\label{tab:sizeup}
-\begin{tabular}{llrll}
+% Declared a page before its text: a float across both columns lands on top of the next page.
+\begin{table*}[t]
+\centering\small\setlength{\tabcolsep}{5pt}
+\caption{The kernel benchmark and the served files on one NVIDIA
+A100-SXM4-80GB (sm\_80, HBM2e), with the protocols of Table~\ref{tab:bench}
+and Table~\ref{tab:main}. All six kernel arms time the same 252 matrices in
+one process, at tile 128, and the ratios are formed round by round. Data:
+a100-bench.csv, a100-served.csv.}
+\label{tab:a100}
+\begin{tabular}{lrrrr}
 \toprule
-\Tetra{} & against & weights GB & MMLU & GSM8K\\
+ & median ms & \bw{} in VRAM & GB/s, fastest round & against FP16\\
 \midrule
-8B & AWQ 4B & 2.76 vs 2.67 & $+1.44$ $[+0.71, +2.19]$ & $-0.38$ $[-2.14, +1.39]$\\
-14B & AWQ 8B & 5.04 vs 6.10 & $+1.87$ $[+1.20, +2.57]$ & $-0.91$ $[-2.35, +0.53]$\\
-8B & FP16 4B & 2.76 vs 8.04 & $-0.56$ $[-1.27, +0.18]$ & $-3.49$ $[-5.18, -1.79]$\\
-14B & FP16 8B & 5.04 vs 16.38 & $+0.61$ $[-0.06, +1.27]$ & $-1.21$ $[-2.64, +0.21]$\\
-14B & FP16 4B & 5.04 vs 8.04 & $+5.52$ $[+4.79, +6.24]$ & $-0.08$ $[-1.54, +1.39]$\\
+FP16 & 6.899 & 16.000 & 1054 & 1.00$\times$\\
+FP16, cuBLAS & 6.050 & 16.000 & 1205 & 1.14$\times$\\
+AWQ w4g128 & 3.777 & 4.179 & 503 & 1.83$\times$\\
+\Planes{} & 8.700 & 4.804 & 251 & 0.79$\times$\\
+\textbf{\Tetra{}} & \textbf{6.224} & \textbf{2.150} & \textbf{157} & \textbf{1.11$\times$}\\
+no weights & 4.070 & 0.159 & 18 & 1.69$\times$\\
 \midrule
-\multicolumn{2}{l}{AWQ 8B against AWQ 4B} & 6.10 vs 2.67 & $+5.65$ $[+4.96, +6.37]$ & $+3.94$ $[+2.43, +5.46]$\\
-\multicolumn{2}{l}{AWQ 14B against AWQ 8B} & 9.98 vs 6.10 & $+4.34$ $[+3.67, +5.00]$ & $+2.43$ $[+1.23, +3.63]$\\
+\textit{decode, tokens per second} & 4B & 8B & 14B & \\
+\Tetra{}, our engine & 74.2 & 57.9 & 39.0 & \\
+\Tetra{}, f16 tables, our engine & 45.9 & 34.2 & 23.7 & \\
+f16 dense path, our engine & 51.1 & 37.4 & 25.1 & \\
+FP16, vLLM & 145.6 & 91.8 & 52.7 & \\
+AWQ w4g128, vLLM & 240.2 & 188.5 & 131.7 & \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 Our aim is to fit a larger model on the same hardware (\S\ref{sec:intro}), so
 the fair opponent of our 8B is a 4B that takes about as much memory.
@@ -501,7 +572,7 @@ for the 14B. Weights plus that cache take 2.59, 3.97 and 6.39~GB for our 4B,
 from unrounded bytes and leave out the CUDA context and the activations. From
 3.97 to 11.32~GB, our files run a larger model than AWQ: one size up, or two
 between 6.39 and 7.31~GB, where our 14B scores 7.52 MMLU and 3.03 GSM8K points
-above AWQ's 4B. From 11.32~GB both run the 14B, the largest we serve. With
+above AWQ's 4B. From 11.32~GB both run the 14B, the largest dense model we serve. With
 4-bit embedding tables like ours, AWQ's budgets would be 3.31, 5.52 and
 9.08~GB (computed; its quality with those tables is not measured), and the
 windows would narrow to 3.97 to 5.52~GB for our 8B and 6.39 to 9.08~GB for our
@@ -511,36 +582,6 @@ above these computed budgets, at 5.95, 7.39 and 10.54~GB
 
 \subsection{Where the gain comes from}
 \label{sec:chain}
-
-\begin{table}[t]
-\centering\small\setlength{\tabcolsep}{5pt}
-\caption{How each file is built, one step per row, each gain paired against the
-row above on the 14{,}042 questions. Bits per parameter count the file as
-served, with 8-bit embedding tables in the first two rows of each size. Those
-rows were scored with f16 tables, so the last gain also includes the cost of
-4-bit tables. Data: paper2-chain.csv.}
-\label{tab:chain}
-\begin{tabular}{llrrrl}
-\toprule
- & step & b/param & MMLU & gain & 95\,\% interval, McNemar\\
-\midrule
-\multirow{3}{*}{4B}
- & \Tetra{} $+$ int4 \texttt{v\_proj} & 2.7475 & 57.95 & & \\
- & $+$ trained row scales & 2.7475 & 61.11 & $+3.15$ & $[+2.56, +3.74]$, $p=1.8\cdot10^{-25}$\\
- & $+$ int4 $o$, down; 4-bit tables & 2.7320 & 63.37 & $+2.26$ & $[+1.66, +2.87]$, $p=8.2\cdot10^{-13}$\\
-\midrule
-\multirow{3}{*}{8B}
- & \Tetra{} $+$ int4 \texttt{v\_proj} & 3.0683 & 64.87 & & \\
- & $+$ trained row scales & 3.0683 & 68.16 & $+3.29$ & $[+2.78, +3.80]$, $p=7.2\cdot10^{-38}$\\
- & $+$ int4 down; 4-bit tables & 2.6953 & 69.58 & $+1.42$ & $[+0.93, +1.92]$, $p=3.2\cdot10^{-8}$\\
-\midrule
-\multirow{3}{*}{14B}
- & \Tetra{} $+$ int4 \texttt{v\_proj} & 2.7371 & 72.53 & & \\
- & $+$ trained row scales & 2.7371 & 74.20 & $+1.67$ & $[+1.27, +2.08]$, $p=5.0\cdot10^{-16}$\\
- & $+$ int4 $o$, down; 4-bit tables & 2.7305 & 75.66 & $+1.46$ & $[+0.99, +1.94]$, $p=1.4\cdot10^{-9}$\\
-\bottomrule
-\end{tabular}
-\end{table}
 
 Both steps of the recipe gain MMLU at every size, and all six gains are
 separated from zero (Table~\ref{tab:chain}).
@@ -612,35 +653,6 @@ covers one calibration draw, MMLU only, on the dense reconstruction.
 \subsection{A second architecture}
 \label{sec:a100}
 
-\begin{table}[t]
-\centering\small\setlength{\tabcolsep}{5pt}
-\caption{The kernel benchmark and the served files on one NVIDIA
-A100-SXM4-80GB (sm\_80, HBM2e), with the protocols of Table~\ref{tab:bench}
-and Table~\ref{tab:main}. All six kernel arms time the same 252 matrices in
-one process, at tile 128, and the ratios are formed round by round. Data:
-a100-bench.csv, a100-served.csv.}
-\label{tab:a100}
-\begin{tabular}{lrrrr}
-\toprule
- & median ms & \bw{} in VRAM & GB/s, fastest round & against FP16\\
-\midrule
-FP16 & 6.899 & 16.000 & 1054 & 1.00$\times$\\
-FP16, cuBLAS & 6.050 & 16.000 & 1205 & 1.14$\times$\\
-AWQ w4g128 & 3.777 & 4.179 & 503 & 1.83$\times$\\
-\Planes{} & 8.700 & 4.804 & 251 & 0.79$\times$\\
-\textbf{\Tetra{}} & \textbf{6.224} & \textbf{2.150} & \textbf{157} & \textbf{1.11$\times$}\\
-no weights & 4.070 & 0.159 & 18 & 1.69$\times$\\
-\midrule
-\textit{decode, tokens per second} & 4B & 8B & 14B & \\
-\Tetra{}, our engine & 74.2 & 57.9 & 39.0 & \\
-\Tetra{}, f16 tables, our engine & 45.9 & 34.2 & 23.7 & \\
-f16 dense path, our engine & 51.1 & 37.4 & 25.1 & \\
-FP16, vLLM & 145.6 & 91.8 & 52.7 & \\
-AWQ w4g128, vLLM & 240.2 & 188.5 & 131.7 & \\
-\bottomrule
-\end{tabular}
-\end{table}
-
 On a card with faster memory, the kernel keeps less of its advantage. The
 L40S is an Ada GPU with GDDR6 memory at
 0.86~TB/s~\citep{nvidia_l40s_datasheet}. To test a card where reading fewer
@@ -660,3 +672,32 @@ and quality do not depend on the card. The greedy tokens match the dense path fo
 and 8B and first differ at token 78 at 14B, as on the L40S. These decode
 speeds are those of the per-matrix path with the expanded attention. The persistent kernel
 of \S\ref{sec:4e} has not run on this card.
+
+\subsection{A mixture of experts}
+\label{sec:moe}
+
+\Tetra{} also serves one mixture of experts, Inkling 2
+Mini~\citep{inkling2mini}. Its text model has 26.07 billion parameters, and
+each of its 24 layers holds 128 experts, of which a token is routed to 8. Only
+the experts, 24.46 billion of those parameters, are stored as \Tetra{} blocks.
+Nothing was trained. The two vocabulary tables are int4 in groups of 64.
+Attention, the router, the convolutions and the norms stay in 16 bits as
+shipped. Counted as in \S\ref{sec:file}, the file holds 2.47 bits per
+parameter over the text model, and 2.50 from the bytes of its files. The
+vision tower is not served. We measured speed and memory on one L40S only. At
+temperature 0, the plain decode loop generates 72.05 tokens per second on two
+reasoning prompts, as the median of three rounds of 200 new tokens, and the
+card peaks at 9.82~GiB in use. By default the server also converts attention
+to int8 and decodes speculatively, and we report neither here. The int8
+attention changes 26 of the 30 answers of that run. Against the published checkpoint, whose
+experts are themselves stored in 4- and 8-bit floating point, the file reads a
+KL divergence of 0.0880 nats $[0.0783, 0.0969]$ over 16{,}376 positions of
+WikiText-2. That reading runs the checkpoint's own forward pass with our
+values, not our kernels. In the same harness, unsloth's UD-IQ2\_XXS
+file~\citep{unslothinkling}, 8.49~GB on disk against 8.14~GB for ours, reads
+0.0042 $[0.0003, 0.0087]$ lower, a gap its paired interval barely separates
+from zero. On the first 200 GSM8K test problems, our fused CUDA path solves
+186 and our engine's reference path 191, from the same values, a difference
+McNemar's test does not separate ($p=0.18$). Neither the checkpoint nor
+another quantized file went through that GSM8K harness, and we scored no MMLU
+on this model.

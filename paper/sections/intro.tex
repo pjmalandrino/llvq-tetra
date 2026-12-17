@@ -1,84 +1,85 @@
 \section{Introduction}
 \label{sec:intro}
 
-The number of bits per weight is the only rate that changes the \emph{class}
-of model a given machine can load. At 16 bits a 70B-parameter model needs
-140~GB of weights; at 2 bits the same model occupies about 20~GB on disk and
-fits in the memory of a workstation. That figure is the on-disk rate. The
-rate served from VRAM is higher, because the kernel reads a format it can
-decode inside a matvec, and that rate is the subject of \S\ref{sec:layouts}.
-For deployments whose constraint is sovereignty (capable models on hardware
-one owns), the 2-bit operating point decides whether the model loads at all.
+Of the rates a quantized model has, the number of bits per weight is the only
+one that changes the \emph{class} of model a given machine can load. At 16
+bits a 70B-parameter model needs 140~GB of weights. At 2 bits the same model
+takes about 20~GB on disk and fits in the memory of a workstation. That
+figure is the rate on disk. The rate read from VRAM is higher, because the
+kernel reads a format it can decode inside a matvec, and
+\S\ref{sec:layouts} is about that rate. Where the constraint is sovereignty,
+meaning capable models on hardware one owns, the 2-bit operating point
+decides whether the model loads at all.
 
-The strongest reported 2-bit quality, under its own evaluation protocol,
-comes from Leech-lattice vector quantization (LLVQ)~\citep{llvq2026}: weights are grouped in blocks of 24,
-normalized, and snapped to the nearest point of the Leech lattice
-$\Lambda_{24}$. The systems half of that paper stops short. Its CUDA kernel
-decodes a single lattice shell ($m=3$, ``for simplicity''), is reported
-slower than QTIP's kernel~\citep{qtip2024}, and low-level optimization is
-deferred as ``largely orthogonal'' to the contribution. The decoder the
-2-bit rate requires is a union of shells: 301 coordinate-permutation
-classes for the ball $\Lambda_{24}(12)$, whose 47-bit index names one of
-$1.1\times10^{14}$ lattice points. A branch per class would diverge across
-every warp. We found no prior implementation of that decoder, the original
-work included.
+Leech-lattice vector quantization (LLVQ)~\citep{llvq2026} reports the best
+2-bit quality, under its own evaluation protocol. It groups weights in blocks
+of 24, normalizes each block, and snaps it to the nearest point of the Leech
+lattice $\Lambda_{24}$. The systems half of that paper stops short. Its CUDA
+kernel decodes a single lattice shell ($m=3$, ``for simplicity''), it is
+reported slower than the kernel of QTIP~\citep{qtip2024}, and low-level
+optimization is deferred as ``largely orthogonal'' to the contribution. The
+2-bit rate needs a decoder for a union of shells: 301
+coordinate-permutation classes for the ball $\Lambda_{24}(12)$, whose 47-bit
+index names one of $1.1\times10^{14}$ lattice points. A branch per class
+would diverge across every warp. We found no earlier implementation of that
+decoder, the original work included.
 
-This paper supplies it and measures, for decode-phase GEMV at batch~1, what
-a combinatorial lattice index costs to serve. Four contributions:
+This paper supplies that decoder and measures what a combinatorial lattice
+index costs to serve, for decode-phase GEMV at batch~1. It makes four
+contributions.
 
 \begin{itemize}
-\item[\textbf{C1}] \textbf{The fused multi-shell decoder}
-(\S\ref{sec:decoder}): to our knowledge the first publicly documented
-serving implementation
-of the full multi-shell $\Lambda_{24}(12)$ codebook (301 classes): an
-offline expansion into divergence-free GPU layouts, and a fused
-dequantize-plus-matvec kernel that reads them with shifts, masks and a
-predicated table lookup, the same instruction sequence on every lane
-whatever the class. The combinatorial index itself is never decoded inside
-the matvec. Every output row is verified against an f64 reference before
-any timing; on an L40S the kernel reaches 65\% of its byte bound, measured
-against the FP16 control's bandwidth (\S\ref{sec:layouts}).
+\item[\textbf{C1}] A fused multi-shell decoder (\S\ref{sec:decoder}). To our
+knowledge it is the first publicly documented serving implementation of the
+full multi-shell $\Lambda_{24}(12)$ codebook (301 classes). An offline step
+expands the codes into GPU layouts free of divergence, and a fused
+dequantize-plus-matvec kernel reads them with shifts, masks and a predicated
+table lookup. Every lane runs the same instruction sequence whatever its
+class, and the combinatorial index itself is never decoded inside the
+matvec. Every output row is checked against an f64 reference before any
+timing. On an L40S the kernel reaches 65\% of its byte bound, measured
+against the bandwidth of the FP16 control (\S\ref{sec:layouts}).
 
-\item[\textbf{C2}] \textbf{The in-VRAM rate as a design axis}
-(\S\ref{sec:layouts}), distinct from the on-disk rate (2.07 effective,
-\S\ref{sec:evaluation}). Four bit-exact layouts timed in one process span
-5.51, 4.80, 4.34 and 3.59 bits per weight. Binary bit planes beat one-hot
-masks on size and speed at constant bandwidth: Planes14, the served layout,
-reads 4.80 bits per weight at $2.15\times$ an FP16 matvec. The curve turns
-between 4.8 and 4.3 bits per weight, where a second, irregular stream (the
-exception side channel) enters, and collapses at 3.6, where the decode stops
-being shifts and masks.
+\item[\textbf{C2}] The in-VRAM rate as a design axis (\S\ref{sec:layouts}),
+distinct from the rate on disk (2.07 effective, \S\ref{sec:evaluation}). Four
+bit-exact layouts timed in one process span 5.51, 4.80, 4.34 and 3.59 bits
+per weight. Binary bit planes beat one-hot masks on size and on speed at the
+same bandwidth. Planes14, the served layout, reads 4.80 bits per weight and
+runs at $2.15\times$ an FP16 matvec. The curve bends between 4.8 and 4.3 bits
+per weight, where a second, irregular stream (the exception side channel)
+enters, and it collapses at 3.6, where the decode is no longer shifts and
+masks.
 
-\item[\textbf{C3}] \textbf{The cost of a combinatorial index, located}
-(\S\ref{sec:qtip}): a same-process comparison with deployed 4-bit
-(AWQ w4g128) and 2-bit (QTIP) GEMV kernels. The trellis kernel reads
-$2.40\times$ fewer bytes than Planes14 (0.91 against 2.18~GB) and runs
-$2.27\times$ faster. Kernel efficiency is close (61\% against 65\% of
-bound); in this comparison the time gap tracks the byte ratio. As shipped, launch geometry is not
-equalized between the two kernels; \S\ref{sec:attribution} recovers 11.7\%
-of Planes14's time by fusion, so the byte-driven residual is somewhat under
-$2.27\times$. A codebook of $1.1\times10^{14}$ points
-cannot live in a lookup table, where E8P- and IQ2-style codebooks hold at
-most $2^{16}$ entries, so it is unfolded at load time into a 4.80-bit
-stream.
+\item[\textbf{C3}] Where the cost of a combinatorial index lies
+(\S\ref{sec:qtip}). We time deployed 4-bit (AWQ w4g128) and 2-bit (QTIP) GEMV
+kernels in the same process as ours. The trellis kernel reads $2.40\times$
+fewer bytes than Planes14 (0.91 against 2.18~GB) and runs $2.27\times$
+faster. The two kernels are about equally efficient (61\% against 65\% of
+bound), so in this comparison the time gap follows the byte ratio. Launch
+geometry is not equalized between the two kernels as shipped.
+Section~\ref{sec:attribution} recovers 11.7\% of the Planes14 time by
+fusion, so the part of the gap due to bytes is somewhat under $2.27\times$.
+E8P- and IQ2-style codebooks hold at most $2^{16}$ entries and fit in a
+lookup table. A codebook of $1.1\times10^{14}$ points does not, so we unfold
+it at load time into a 4.80-bit stream.
 
-\item[\textbf{C4}] \textbf{The validity envelope, measured}
-(\S\ref{sec:attribution}, \S\ref{sec:a100}, \S\ref{sec:integration}). A
-no-weights control runs the same launches over the same shapes and reads no
-weight bytes; the trellis kernel outruns it, so our launch geometry and not
-the card sets that time. An attribution of the gap to the DRAM floor places
-39\% in launch geometry, and fusing q/k/v and gate/up (144 launches instead
-of 252) recovers 11.7\% of the Planes14 kernel time and $1.061\times$ end to
-end on the served path. On a second memory hierarchy (A100) every lattice arm
-falls below FP16. End-to-end serving is measured on three model sizes.
+\item[\textbf{C4}] The validity envelope, measured (\S\ref{sec:attribution},
+\S\ref{sec:a100}, \S\ref{sec:integration}). A no-weights control runs the
+same launches over the same shapes and reads no weight bytes. The trellis
+kernel runs faster than this control, so our launch geometry sets that time,
+not the card. Split term by term, the gap to the DRAM floor has 39\% in
+launch geometry. Fusing q/k/v and gate/up (144 launches instead of 252)
+recovers 11.7\% of the Planes14 kernel time and $1.061\times$ end to end on
+the served path. On a second memory hierarchy (A100) every lattice arm is
+slower than FP16. We measure end-to-end serving at three model sizes.
 \end{itemize}
 
-With the output head held identical in both arms, the kernel-and-format
-path gains $1.11\times$, $1.29\times$ and $1.41\times$ end to end at 4B,
-8B and 14B; with an int8 output head the served 4B configuration reaches
-87.0~tok/s in 2.60~GB of VRAM (\S\ref{sec:integration}). At 4B, two bits cost $\times1.384$ perplexity
-and 14.7 MMLU points where a 4-bit baseline keeps full quality; the deficit
-shrinks at 8B and 14B, and three points support no scaling law
-(\S\ref{sec:evaluation}, Appendix~\ref{app:scale}). Every figure
-regenerates from CSV files committed with the source, and the tables are
-checked against those files on every build.
+With the same output head in both arms, the kernel and format gain
+$1.11\times$, $1.29\times$ and $1.41\times$ end to end at 4B, 8B and 14B.
+With an int8 output head the served 4B configuration reaches 87.0~tok/s in
+2.60~GB of VRAM (\S\ref{sec:integration}). At 4B, two bits cost
+$\times1.384$ perplexity and 14.7 MMLU points, while a 4-bit baseline keeps
+full quality. The deficit shrinks at 8B and 14B, but three points support no
+scaling law (\S\ref{sec:evaluation}, Appendix~\ref{app:scale}). Every figure
+is regenerated from CSV files committed with the source, and the build checks
+the tables against those files.

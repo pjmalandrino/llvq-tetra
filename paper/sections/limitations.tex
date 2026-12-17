@@ -1,19 +1,14 @@
 \section{Limitations and Validity Envelope}
 \label{sec:limitations}
 
-\textbf{The validity envelope.} Table~\ref{tab:validity} states where the
-measurements hold and where they stop. Two rows deserve a word: quality is
-scored through the dense path, the served path's equivalence resting on the
-bit-exact transcoding and row-level f64 checks of \S\ref{sec:decoder}; and
-load-time unfolding is absorbed into a load that stays shorter than the
-dense arm's: 122--131~s for the fused 4B, unfolding included, against
-186--188~s to read 8~GB of f16.
-
 \begin{table}[t]
+\caption{The validity envelope: the domain each result was measured in, and
+the boundary past which it is not claimed.}
+\label{tab:validity}
 \centering
-\scriptsize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{>{\raggedright\arraybackslash}p{0.16\linewidth}>{\raggedright\arraybackslash}p{0.42\linewidth}>{\raggedright\arraybackslash}p{0.35\linewidth}}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.18\linewidth}>{\raggedright\arraybackslash}p{0.38\linewidth}>{\raggedright\arraybackslash}p{0.36\linewidth}}
 \toprule
 Dimension & Measured domain & Boundary \\
 \midrule
@@ -24,67 +19,67 @@ Load & unfolding at load: 84~s (Planes14) and 404~s (Planes12x) on the 4B, 16 th
 Memory, platform & VRAM figures count weights only; rotation kernel is CUDA-only & KV cache excluded; served path NVIDIA-only \\
 \bottomrule
 \end{tabular}
-\caption{The validity envelope: the domain each result was measured in, and
-the boundary past which it is not claimed.}
-\label{tab:validity}
 \end{table}
 
-\textbf{The MMLU deficit is unexplained.} The deficit of
-\S\ref{sec:evaluation} is reproduced at three sizes. Three suspects are
-bounded. Output-side rotation has a near-zero marginal effect
-in the original paper's ablation. A free-magnitude variant with a
-closed-form scale solve costs $\times1.99$ perplexity on a 0.6B proxy.
-Calibration volume (131k tokens, about $100\times$ below the original
-paper) is bounded on perplexity only: a contamination oracle recovers 1.6\%,
-a $\times13$ volume curve 1.2\%. The leading untested suspect is
-calibration composition, not volume: the source paper calibrates on
-DCLM-edu, an education- and reasoning-curated corpus, where ours uses C4.
-The perplexity excess reproduces the source ($\times1.38$ against its
-$\times1.37$) while the MMLU shortfall does not, the signature a
-reasoning-curated calibration would leave, since the loss concentrates in
-reasoning-heavy subjects (\S\ref{sec:evaluation}). These data cannot
-separate a faithful reproduction of a method that loses reasoning quality
-at 2 bits from a bias introduced by C4 calibration; a source-matched
-requantization would settle it. Learned per-column scales and low-rank
-compensation remain untested.
+\paragraph{The validity envelope.} Table~\ref{tab:validity} states where the
+measurements hold and where they stop. Two rows need a comment. Quality is
+scored through the dense path, and the equivalence of the served path rests
+on the bit-exact transcoding and the row-level f64 checks of
+\S\ref{sec:decoder}. Load-time unfolding fits inside a load that is still
+shorter than the dense arm's, 122--131~s for the fused 4B with unfolding
+included against 186--188~s to read 8~GB of f16.
 
-\textbf{The trellis kernel is faster.} The 2-bit competitor's kernel runs
-$2.27\times$ faster than Planes14 in one process (\S\ref{sec:qtip}). A
-tuning pass on either side could move the number; none was attempted. The
-same gap stands, unmeasured here, against Marlin's batched 4-bit GEMM and
-the 2-bit vector-quantized systems of \S\ref{sec:related}.
+\paragraph{The MMLU deficit is unexplained.} The deficit of
+\S\ref{sec:evaluation} appears at all three sizes. Three suspects are
+bounded. Output-side rotation has a near-zero marginal effect in the
+ablation of the original paper. A free-magnitude variant with a closed-form
+scale solve costs $\times1.99$ perplexity on a 0.6B proxy. Calibration
+volume (131k tokens, about $100\times$ fewer than the original paper) is
+bounded on perplexity only: a contamination oracle recovers 1.6\%, and a
+$\times13$ volume curve 1.2\%. The leading untested suspect is the
+composition of the calibration set, not its volume. The source paper
+calibrates on DCLM-edu, a corpus curated for education and reasoning, where
+we use C4. Our perplexity excess reproduces the source ($\times1.38$ against
+its $\times1.37$) but our MMLU shortfall does not. A calibration set curated
+for reasoning would leave that signature, since the loss is concentrated in
+subjects that need reasoning (\S\ref{sec:evaluation}). These data cannot
+tell a faithful reproduction of a method that loses reasoning quality at 2
+bits from a bias introduced by C4 calibration. A requantization that matches
+the source calibration would settle it. Learned per-column scales and
+low-rank compensation remain untested.
 
-\textbf{Batching.} The kernel is bandwidth-bound at batch~1 because one
-activation amortizes each weight byte; a batched GEMM amortizes it across
-rows, where the deployed 4-bit kernels already operate. Larger models change
-the embedding share and the tail-column overhead, both of which enter the
-whole-model rate.
+\paragraph{The trellis kernel is faster.} The kernel of the 2-bit competitor
+runs $2.27\times$ faster than Planes14 in one process (\S\ref{sec:qtip}). A
+tuning pass on either side could move that number, and we attempted none.
+The same gap stands against the batched 4-bit GEMM of Marlin and the 2-bit
+vector-quantized systems of \S\ref{sec:related}, though we did not measure
+it here. Tetra~\citep{tetra2026}, later work by the same author, removes the
+unfolding step. Its codebook on the same lattice is read by the GPU as
+stored, at 2.150 kernel bits per weight against 4.804 for Planes14.
 
-\textbf{Three points, no law.} The direction holds on three sizes and
-supports no scaling law (\S\ref{sec:evaluation}, Appendix~\ref{app:scale}).
-The 70B class, the regime the memory argument targets, is measurable with
-this methodology and not measured here.
+\paragraph{Batching.} The kernel is bandwidth-bound at batch~1 because each
+weight byte serves a single activation. A batched GEMM spreads each byte
+across rows, the regime in which the deployed 4-bit kernels already operate.
+Larger models change the embedding share and the tail-column overhead, and
+both enter the whole-model rate.
 
-\textbf{The rotated basis and the shared-memory wall.} Weights are stored
-in the incoherence-rotated basis, so every consumer applies the activation
-rotation, a Walsh--Hadamard transform whose barrier ladder synchronizes one
-thread block. That block must hold the whole activation in shared memory,
-one f32 per coordinate, and the binding width is the \texttt{down\_proj}
-input (Table~\ref{tab:envelope}). The 14B required the opt-in 101\,376-byte
-bound, measured on the serving card. The 32B needs 102\,400 bytes and
-misses that bound by 1\,024 bytes, which no host-side trimming reclaims;
-every layout of \S\ref{sec:layouts} calls the same rotation.
-Half-precision shared activations would halve the footprint, at an
-accumulation depth of order $\log_2 n \approx 14.6$ stages at
-$n = 25\,600$ that we have not priced.
+\paragraph{Three points, no law.} The direction holds on three sizes and
+supports no scaling law (\S\ref{sec:evaluation},
+Appendix~\ref{app:scale}). The 70B class, the regime the memory argument
+targets, can be measured with this method and is not measured here.
 
 \begin{table}[t]
+\caption{Shared memory required by the Walsh--Hadamard rotation of the
+\texttt{down\_proj} input (one f32 per coordinate), against the default and
+opt-in per-block bounds measured on the serving card.}
+\label{tab:envelope}
 \centering
 \footnotesize
-\setlength{\tabcolsep}{4pt}%
+\setlength{\tabcolsep}{3.5pt}%
 \begin{tabular}{lrrll}
 \toprule
-Model & \texttt{intermediate\_size} & shared bytes & vs.\ 49\,152 default & vs.\ 101\,376 opt-in \\
+ & \texttt{intermediate} & shared & vs.\ default & vs.\ opt-in \\
+Model & \texttt{\_size} & bytes & 49\,152 & 101\,376 \\
 \midrule
 Qwen3-4B  &  9\,728 &  38\,912 & fits & fits \\
 Qwen3-8B  & 12\,288 &  49\,152 & fits exactly & fits \\
@@ -92,8 +87,17 @@ Qwen3-14B & 17\,408 &  69\,632 & does not fit & fits \\
 Qwen3-32B & 25\,600 & 102\,400 & does not fit & short by 1\,024 bytes \\
 \bottomrule
 \end{tabular}
-\caption{Shared memory required by the Walsh--Hadamard rotation of the
-\texttt{down\_proj} input (one f32 per coordinate) against the default and
-opt-in per-block bounds measured on the serving card.}
-\label{tab:envelope}
 \end{table}
+
+\paragraph{The rotated basis and the shared-memory limit.} Weights are
+stored in the incoherence-rotated basis, so every consumer applies the
+activation rotation, a Walsh--Hadamard transform whose ladder of barriers
+synchronizes one thread block. That block must hold the whole activation in
+shared memory, one f32 per coordinate, and the width that binds is the
+\texttt{down\_proj} input (Table~\ref{tab:envelope}). The 14B needed the
+opt-in bound of 101\,376 bytes, measured on the serving card. The 32B needs
+102\,400 bytes and misses that bound by 1\,024 bytes, which no trimming on
+the host side can recover. Every layout of \S\ref{sec:layouts} calls the
+same rotation. Half-precision shared activations would halve the footprint,
+at an accumulation depth of order $\log_2 n \approx 14.6$ stages at
+$n = 25\,600$ whose cost we have not measured.

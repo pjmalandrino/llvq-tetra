@@ -1,90 +1,36 @@
 % arXiv: \pdfoutput=1 must stay inside the first five lines of this file.
 \pdfoutput=1
 %
-% Paper 2 (Tetra). Single column, standard arXiv layout: `article`, a 5.5 in
-% text block, which is the width paper 1's figures are drawn at, so they print
-% at 1:1. Linux Libertine as in paper 1. Figures come from
-% scripts/make_figures.py with paper 1's art direction; the schematics are TikZ
-% with paper 1's node styles. Build: `make` (figures, table check, latexmk).
-\documentclass[10pt,letterpaper]{article}
+% Paper 2 (Tetra), in the layout of paper-style/llvq-preprint.sty, the layout
+% the three preprints share: two columns, 9 pt. Figures come from
+% scripts/make_figures.py, drawn at the column (3.39 in) or text (7.06 in)
+% width they are printed at; the schematics are TikZ with the node styles
+% below. Build: `make` (figures, table check, latexmk).
+\documentclass[9pt,letterpaper,twocolumn]{extarticle}
 
-\usepackage[T1]{fontenc}
-\usepackage{amsmath}
-\usepackage{libertine}
-\usepackage[libertine]{newtxmath}
-\usepackage[varqu]{zi4}
-\usepackage[letterpaper,textwidth=5.5in,textheight=9.5in,centering]{geometry}
-\usepackage{microtype}
-\usepackage{titlesec}
-\usepackage{fancyhdr}
-
-% Floats sit closer to the text than the class default, which was written for a
-% paper with few of them. This one has ten figures and nine tables.
-\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
-\setlength{\floatsep}{10pt plus 2pt minus 2pt}
-\setlength{\intextsep}{10pt plus 2pt minus 2pt}
-\usepackage{graphicx}
-\usepackage{booktabs}
+\usepackage{llvq-preprint}
 \usepackage{multirow}
-\usepackage{array}
 \usepackage{needspace}
-\usepackage[table]{xcolor}
-\usepackage[numbers,sort&compress]{natbib}
-\usepackage{xurl}
 \usepackage{float}
-\usepackage[font=small,labelfont=bf]{caption}
-\captionsetup[table]{position=top,skip=5pt}
-\usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta,fit,calc,decorations.pathreplacing,backgrounds}
-\usepackage[colorlinks=true,allcolors=okBlue]{hyperref}
 
-% Type 1 subsets carry no ToUnicode map of their own; pdftex synthesises it.
-\input{glyphtounicode}
-\pdfgentounicode=1
+\preprinttitle{Tetra: Serving Leech-Lattice Quantized LLMs at 2.7 Bits per Parameter}
+\preprintrunning{Tetra: serving Leech-lattice quantized LLMs}
+\preprintlabel{PREPRINT \;\textperiodcentered\; DECEMBER 2026 \;\textperiodcentered\; NOT PEER REVIEWED}
 
 \graphicspath{{figures/}}
 
-% A running header, so a page printed on its own still says what it belongs to.
-\pagestyle{fancy}
-\fancyhf{}
-\renewcommand{\headrulewidth}{0.4pt}
-\fancyhead[L]{\footnotesize\textsc{Tetra: serving Leech-lattice q{}uantized LLMs}}
-\fancyhead[R]{\footnotesize\thepage}
-\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\footnotesize\thepage}}
-
-% Headings in the figures' own accent colour, with a rule under level 1. The
-% spacing is tighter than the class default in the same proportion as the floats.
-\titleformat{\section}[hang]{\large\bfseries\color{okInk}}{\thesection}{0.6em}{}[{\color{okBlue}\titlerule[0.6pt]}]
-\titleformat{\subsection}[hang]{\normalsize\bfseries\color{okInk}}{\thesubsection}{0.5em}{}
-\titleformat{\paragraph}[runin]{\bfseries\color{okBlue}}{}{0pt}{}
-\titlespacing*{\section}{0pt}{2.2ex plus 0.6ex}{1.1ex}
-\titlespacing*{\subsection}{0pt}{1.8ex plus 0.5ex}{0.7ex}
-\titlespacing*{\paragraph}{0pt}{1.2ex plus 0.3ex}{0.6em}
-
-% ---------------------------------------------------------------------------
-% Paper 1's palette and TikZ node styles, verbatim.
-% ---------------------------------------------------------------------------
-\definecolor{okBlue}{HTML}{0072B2}
-\definecolor{okSky}{HTML}{56B4E9}
-\definecolor{okGreen}{HTML}{009E73}
-\definecolor{okOrange}{HTML}{E69F00}
-\definecolor{okVermillion}{HTML}{D55E00}
-\definecolor{okPurple}{HTML}{CC79A7}
-\definecolor{okGray}{HTML}{7F7F7F}
-\definecolor{okLight}{HTML}{C8C8C8}
-\definecolor{okInk}{HTML}{1A1A1A}
-
+% Paper 1's TikZ node styles, in the sans type of the captions.
 \tikzset{
-  every picture/.style={font=\scriptsize, color=okInk,
+  every picture/.style={font=\scriptsize\sffamily, color=okInk,
                         node distance=3pt and 8pt},
   box/.style={draw, rounded corners=1.5pt, inner sep=2.5pt, align=center,
               minimum height=11pt},
   mem/.style={box, fill=black!7},
-  cell/.style={draw, inner sep=0pt, minimum height=9pt, font=\tiny,
+  cell/.style={draw, inner sep=0pt, minimum height=9pt, font=\tiny\sffamily,
                anchor=north west},
   flow/.style={-{Stealth[length=4pt]}, semithick},
-  title/.style={font=\scriptsize\bfseries, align=center},
-  note/.style={font=\scriptsize\itshape, align=center},
+  title/.style={font=\scriptsize\sffamily\bfseries, align=center},
+  note/.style={font=\scriptsize\sffamily\itshape, align=center},
   panel/.style={draw, black!35, rounded corners=3pt, inner sep=4pt},
 }
 
@@ -95,32 +41,8 @@
 % refuses the build while any is left when RELEASE=1.
 \newcommand{\pend}{\textcolor{okGray}{pending}}
 
-\hypersetup{
-  pdftitle={Tetra: Serving Leech-Lattice Quantized LLMs at 2.7 Bits per Parameter},
-  pdfauthor={Pier-Jean Malandrino}}
-
-% The title block is set by hand: two rules, the title, one line of author and
-% two of provenance. `\maketitle` spends twice the vertical space on the same
-% words, and this paper is long enough to care.
-\newcommand{\titleblock}{%
-  \begingroup\centering
-  {\color{okBlue}\rule{\textwidth}{1.2pt}}\\[1.0ex]
-  {\LARGE\bfseries Tetra: Serving Leech-Lattice Quantized LLMs\\[2pt]
-   at 2.7 Bits per Parameter\par}
-  \vspace{1.0ex}
-  {\color{okBlue}\rule{\textwidth}{0.5pt}}\\[1.3ex]
-  {Pier-Jean Malandrino\par}
-  {\footnotesize Scub, Bordeaux, France \;\textperiodcentered\; \texttt{pierjean.malandrino@scub.net}\par}
-  \vspace{0.5ex}
-  {\footnotesize\textsc{November 2026} \;\textperiodcentered\; preprint, not peer reviewed\par}
-  {\footnotesize Code, measurement logs and preregistrations: \url{https://github.com/pjmalandrino/llvq}\par}
-  \vspace{1.6ex}\endgroup}
-
 \begin{document}
-\titleblock\thispagestyle{plain}
-
-\begin{abstract}
-\noindent
+\titleblock{%
 Leech-lattice quantization gives good quality at two bits per weight, but its
 codebooks hold more than $10^{14}$ points, too many for a lookup table. Our
 earlier kernel expanded the codes at load time and read 4.804 bits per weight
@@ -142,8 +64,7 @@ NVIDIA L40S. Against llama.cpp's IQ2\_S at the same bits per parameter, on the
 same card, our files score 9.08, 4.13 and 2.89 MMLU points higher. llama.cpp
 decodes 33.5 to 63.9 tokens per second faster and holds less card memory after
 a long prompt. On an A100, launched once per matrix, our files decode slower
-than FP16 in vLLM. We preregistered the main experiments.
-\end{abstract}
+than FP16 in vLLM. We preregistered the main experiments.}
 
 \input{sections/intro}
 \input{sections/background}

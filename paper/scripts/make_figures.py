@@ -29,9 +29,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-# acmsmall's \textwidth is 395.8 pt = 5.50 in (main.log). Figures are drawn
-# at the width they are included at, so 6–8 pt type prints at 6–8 pt.
-TEXTWIDTH_IN = 5.5
+# The two-column layout of paper-style/llvq-preprint.sty: the text is
+# 7.06 in wide. Every figure here spans both columns and is drawn at that
+# width, so 7 to 7.5 pt sans type prints at 7 to 7.5 pt, like the captions.
+TEXTWIDTH_IN = 7.06
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "docs" / "data"
@@ -49,12 +50,12 @@ LIGHT = "#C8C8C8"
 INK = "#1A1A1A"
 
 plt.rcParams.update({
-    "font.family": "serif",
-    "font.size": 8,
-    "axes.labelsize": 8,
-    "axes.titlesize": 8,
-    "xtick.labelsize": 7.5,
-    "ytick.labelsize": 7.5,
+    "font.family": "sans-serif",
+    "font.size": 7.5,
+    "axes.labelsize": 7.5,
+    "axes.titlesize": 7.5,
+    "xtick.labelsize": 7,
+    "ytick.labelsize": 7,
     "legend.fontsize": 7,
     "axes.spines.top": False,
     "axes.spines.right": False,
@@ -67,6 +68,7 @@ plt.rcParams.update({
     "grid.color": "#DDDDDD",
     "grid.linewidth": 0.5,
     "figure.dpi": 150,
+    "pdf.fonttype": 42,
 })
 
 # Every number drawn by this script that is NOT read from a CSV, with its
@@ -78,8 +80,15 @@ def hardcoded(what: str, where: str) -> None:
     HARDCODED.append((what, where))
 
 
+# The layout scale is read from the copy in paper/data/, frozen at commit
+# e2ab4314 (2026-08-21), the run this paper reports. Later runs rewrote
+# docs/data/echelle-formats.csv for paper 2 (tile 64, a Tetra48 row).
+PINNED = ROOT / "paper" / "data"
+
+
 def read_csv(name: str) -> list[dict]:
-    with open(DATA / name, newline="") as f:
+    path = PINNED / name if (PINNED / name).exists() else DATA / name
+    with open(path, newline="") as f:
         return list(csv.DictReader(f))
 
 
@@ -88,21 +97,21 @@ def require_plotted(fig: str, csv_name: str, expected: set, plotted: set,
     """Fail if a CSV row the figure should draw was not drawn.
 
     `excluded` names the rows deliberately left out, each with its reason,
-    so a row can only vanish from a figure by being listed here — never by
+    so a row can only vanish from a figure by being listed here, never by
     a renamed key falling through a lookup with exit code 0.
     """
     missing = expected - plotted - set(excluded)
     if missing:
         raise SystemExit(
-            f"{fig}: {sorted(missing)} in {csv_name} but not plotted — "
+            f"{fig}: {sorted(missing)} in {csv_name} but not plotted: "
             "add them to the figure or list them as excluded with a reason"
         )
     for key, why in excluded.items():
-        print(f"{fig}: {csv_name} row {key!r} not drawn — {why}")
+        print(f"{fig}: {csv_name} row {key!r} not drawn: {why}")
 
 
 # ---------------------------------------------------------------------------
-# Fig. 1 — the layout scale
+# Fig. 1: the layout scale
 # ---------------------------------------------------------------------------
 
 def fig1_layout_scale() -> None:
@@ -113,11 +122,11 @@ def fig1_layout_scale() -> None:
     bits per weight at the bandwidth the FP16 control achieves on these same
     shapes would run `16/x` times faster than it, since
     speedup = (16/x)·(B/B_fp16). An arm's *fraction of its own byte bound* is
-    therefore y ÷ (16/x) — a RATIO, not a gap.
+    therefore y ÷ (16/x), a RATIO and not a gap.
 
     Which is why the y axis is logarithmic. On a linear axis the distance to
     the hyperbola is (16/x)·(1−f): it shrinks as the rate grows even at
-    constant f, so the eye reads the wrong ordering — AWQ, the arm converting
+    constant f, so the eye reads the wrong ordering: AWQ, the arm converting
     the MOST of its bound, sits closest to the curve and would look worst.
     In log space the gap becomes log(16/x) − log(y) = −log(f), so equal
     fractions are equal distances.
@@ -143,7 +152,7 @@ def fig1_layout_scale() -> None:
         "Golay70v1": "Golay70", "Golay70v2": "Golay70, hoisted",
         "AWQ": "AWQ w4g128 (4-bit)", "QTIP": "QTIP (2-bit)",
     }
-    # (dx, dy, horizontal alignment) in points — hand-placed so no two labels
+    # (dx, dy, horizontal alignment) in points, hand-placed so no two labels
     # overlap at this figure size. The two Golay70 points share an x: the
     # hoisted one is labelled to its LEFT (to the right it collided with the
     # Planes12x label), the original to its right; the arrow between them
@@ -160,7 +169,7 @@ def fig1_layout_scale() -> None:
         # so it clears both the byte bound and the control rule.
         "QTIP": (7, -13, "left"),
     }
-    fig, ax = plt.subplots(figsize=(4.8, 3.4), layout="constrained")
+    fig, ax = plt.subplots(figsize=(TEXTWIDTH_IN, 2.75), layout="constrained")
 
     # The byte bound, anchored on the FP16 control. Its label sits on the
     # upper-left stretch of the curve, where nothing else is drawn; it used
@@ -222,7 +231,7 @@ def fig1_layout_scale() -> None:
 
     # Three rows are deliberately absent as points: the two FP16 controls
     # (x = 16 is off the axis) and the no-weights control, which reads
-    # 0.159 b/weight and would sit off the other end — it is drawn as a
+    # 0.159 b/weight and would sit off the other end; it is drawn as a
     # horizontal rule, because what matters about it is its height.
     require_plotted(
         "fig1", "echelle-formats.csv", {r["layout"] for r in rows}, set(pts),
@@ -245,7 +254,7 @@ def fig1_layout_scale() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Fig. A — the four records, to the bit
+# Fig. A: the four records, to the bit
 # ---------------------------------------------------------------------------
 
 # Field widths are constants of each layout, transcribed from the record
@@ -304,7 +313,7 @@ def fig_records() -> None:
     # Stride and read window only; the side channels (base table, exception
     # tables, codeword table) and the exception rates are in the caption,
     # so the under-record line stays one short line at 6.5 pt.
-    geometry = {  # stride, read window — from each decoder's header
+    geometry = {  # stride, read window, from each decoder's header
         "Slot32": "stride: widest record of its 32-block group · window 5 words (20 B)",
         "Planes14": "stride 14 B, uniform (byte offset ≡ 0 or 2 mod 4) · window 4 words (16 B)",
         "Planes12x": "stride 12 B, word-aligned · window 3 words (12 B) · exception side channel",
@@ -337,20 +346,20 @@ def fig_records() -> None:
             if kind == "class":
                 ax.annotate("class 9 · gain 1", xy=(x, y + bar_h / 2),
                             xytext=(0, 2.5), textcoords="offset points",
-                            ha="left", va="bottom", fontsize=6.5,
+                            ha="left", va="bottom", fontsize=7,
                             color=INK)
             elif kind != "gain" and label:
                 ax.text(x + width / 2, y, label, ha="center", va="center",
-                        fontsize=6.5, color="white" if dark else INK,
+                        fontsize=7, color="white" if dark else INK,
                         zorder=3, linespacing=0.9)
             x += width
         ax.annotate(width_label[name], xy=(x, y), xytext=(3, 0),
                     textcoords="offset points", ha="left", va="center",
-                    fontsize=6.5, color=INK)
-        ax.text(-3, y, name, ha="right", va="center", fontsize=8,
+                    fontsize=7, color=INK)
+        ax.text(-3, y, name, ha="right", va="center", fontsize=7.5,
                 color=INK, fontweight="bold")
         ax.text(0, y - bar_h / 2 - 0.05, geometry[name], ha="left", va="top",
-                fontsize=6.5, color=GRAY, linespacing=1.15)
+                fontsize=7, color=GRAY, linespacing=1.15)
         r = rows[arms[name]]
         plotted.add(arms[name])
         # Golay70's row is the hoisted decoder's (Table 1 lists both), and
@@ -369,15 +378,15 @@ def fig_records() -> None:
     for w in range(0, 129, 32):
         ax.plot([w, w], [top, bottom], color="#E4E4E4", linewidth=0.5,
                 zorder=1)
-        ax.text(w, top + 0.02, f"{w}", ha="center", va="bottom", fontsize=6.5,
+        ax.text(w, top + 0.02, f"{w}", ha="center", va="bottom", fontsize=7,
                 color=GRAY)
-    ax.text(-3, top + 0.02, "bits", ha="right", va="bottom", fontsize=6.5,
+    ax.text(-3, top + 0.02, "bits", ha="right", va="bottom", fontsize=7,
             color=GRAY)
     ax.text(0, bottom + 0.02, "hatched: padding to the byte stride · "
             "dashed: present only in 5-level classes",
-            ha="left", va="bottom", fontsize=6.5, color=GRAY)
+            ha="left", va="bottom", fontsize=7, color=GRAY)
     ax.text(right, top + 0.02, "in VRAM (kernel\naccounting) · vs FP16",
-            ha="right", va="bottom", fontsize=6.5, color=GRAY)
+            ha="right", va="bottom", fontsize=7, color=GRAY)
 
     # Rows deliberately absent: the figure draws the four record formats;
     # the two controls, the no-weights control, the un-hoisted Golay70
@@ -401,7 +410,7 @@ def fig_records() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Fig. C — three model sizes
+# Fig. C: three model sizes
 # ---------------------------------------------------------------------------
 
 # Embedding share of each model's parameters, in %: vocabulary × hidden over
@@ -418,7 +427,7 @@ def fig_scale() -> None:
     mmlu = read_csv("mmlu-appariee.csv")
     scale = read_csv("echelle-4b-8b.csv")
     hardcoded("embedding share 9.7 / 15.2 / 10.5 % (Fig. C, panel iii)",
-              "CLAUDE.md §6 — architecture arithmetic, no CSV carries it")
+              "CLAUDE.md §6, architecture arithmetic, no CSV carries it")
 
     # x is the parameter count in billions, from echelle-4b-8b.csv.
     sizes = {}
@@ -486,12 +495,12 @@ def fig_scale() -> None:
         if r["arm"] == "llvq2":
             x, y = sizes[r["model"]], float(r["vram_bits_per_param"])
             a3.annotate(f"{y:.3f}", xy=(x, y), xytext=(0, -9),
-                        textcoords="offset points", ha="center", fontsize=6.5,
+                        textcoords="offset points", ha="center", fontsize=7,
                         color=BLUE)
         if r["arm"] == "awq4":
             x, y = sizes[r["model"]], float(r["vram_bits_per_param"])
             a3.annotate(f"{y:.3f}", xy=(x, y), xytext=(0, 5),
-                        textcoords="offset points", ha="center", fontsize=6.5,
+                        textcoords="offset points", ha="center", fontsize=7,
                         color=GREEN)
     a3.set_ylabel("b/param, whole model")
     a3.set_ylim(4.9, 6.5)
@@ -523,7 +532,7 @@ def fig_scale() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Fig. D — two memory hierarchies
+# Fig. D: two memory hierarchies
 # ---------------------------------------------------------------------------
 
 def fig_a100() -> None:
@@ -571,7 +580,7 @@ def fig_a100() -> None:
                    linestyle="--" if card == "L40S" else ":", zorder=1)
         ax.annotate(f"{lab} {card} {g:.0f}", xy=(g, row_y[row]), xytext=(dx, 0),
                     textcoords="offset points", ha=ha, va="center",
-                    fontsize=6.5, color=card_color[card],
+                    fontsize=7, color=card_color[card],
                     annotation_clip=False)
 
     plotted = set()
@@ -594,7 +603,7 @@ def fig_a100() -> None:
         plotted.add(k)
     ax.annotate("L40S → A100", xy=(1.015, ytop), xycoords=("axes fraction", "data"),
                 xytext=(0, 30), textcoords="offset points", ha="left",
-                va="bottom", fontsize=6.5, color=GRAY, annotation_clip=False)
+                va="bottom", fontsize=7, color=GRAY, annotation_clip=False)
 
     # The no-weights control has no bandwidth to show (0.07 GB); its move
     # between cards is a time, drawn as a note from the two med_ms columns.
@@ -602,10 +611,10 @@ def fig_a100() -> None:
     ax.text(15, -0.85,
             f"no-weights control, not plotted:\n"
             f"{n_l:.3f} → {n_a:.3f} ms (×{n_a / n_l:.2f})",
-            ha="left", va="center", fontsize=6.5, color=GRAY, linespacing=0.95)
+            ha="left", va="center", fontsize=7, color=GRAY, linespacing=0.95)
     # Legend at lower right, where no arm reaches and no rule passes.
     ax.text(1275, -0.85, "● L40S (GDDR6)\n○ A100 (HBM2e)", ha="right",
-            va="center", fontsize=6.5, color=INK, linespacing=1.1)
+            va="center", fontsize=7, color=INK, linespacing=1.1)
 
     ax.set_yticks([len(order) - 1 - i for i in range(len(order))],
                   [shown[k] for k in order])
@@ -627,7 +636,7 @@ def fig_a100() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Fig. F — the Slot32 attribution
+# Fig. F: the Slot32 attribution
 # ---------------------------------------------------------------------------
 
 def fig_attribution() -> None:
@@ -656,7 +665,7 @@ def fig_attribution() -> None:
                          f"echelle-formats.csv says {slot32['pct_byte_bound']}%")
 
     hardcoded("floor definition 2.50 GB at 662 GB/s (Fig. F, in-bar text)",
-              "docs/mesures/attribution-cuda-2026-08-05.txt §2 — the CSV's "
+              "docs/mesures/attribution-cuda-2026-08-05.txt §2; the CSV's "
               "dram_floor source field names the same two quantities")
     fig, ax = plt.subplots(figsize=(TEXTWIDTH_IN, 2.0), layout="constrained")
     plotted = {"dram_floor", "total"}
@@ -667,7 +676,7 @@ def fig_attribution() -> None:
     ax.text(floor / 2, y_main,
             f"DRAM floor {floor:.3f} ms = {pct:.0f}% of the arm's {total:.3f} ms\n"
             f"(2.50 GB at the FP16 control's 662 GB/s)",
-            ha="center", va="center", fontsize=6.3, color=INK, zorder=3,
+            ha="center", va="center", fontsize=7, color=INK, zorder=3,
             linespacing=1.0)
     x = floor
     for key, _, color in terms:
@@ -687,7 +696,7 @@ def fig_attribution() -> None:
             color=GRAY, linewidth=0.5, linestyle=":", zorder=1)
     ax.text(0.05, (y_main + y_zoom) / 2 + 0.1,
             f"gap above the floor:\n{gap:.3f} ms, magnified ×{k:.1f}",
-            ha="left", va="center", fontsize=6.3, color=GRAY,
+            ha="left", va="center", fontsize=7, color=GRAY,
             linespacing=0.95)
     x = z0
     for key, label, color in terms:
@@ -699,9 +708,9 @@ def fig_attribution() -> None:
         value = f"{w:.3f} ms · {rows[key]['share_pct']}%"
         if wz >= 0.9:
             ax.text(mid, y_zoom, value, ha="center", va="center",
-                    fontsize=6.5, color="white", zorder=3)
+                    fontsize=7, color="white", zorder=3)
             ax.text(mid, y_zoom - bar_h / 2 - 0.08, label, ha="center",
-                    va="top", fontsize=6.3, color=INK, linespacing=0.95)
+                    va="top", fontsize=7, color=INK, linespacing=0.95)
         else:
             # The two thin terms: label on a second tier below, offset to
             # the free side (gather left, shared-x right), with a leader.
@@ -709,7 +718,7 @@ def fig_attribution() -> None:
             lx = mid + side * 0.38
             ax.annotate(f"{label}\n{value}", xy=(mid, y_zoom - bar_h / 2),
                         xytext=(lx, y_zoom - bar_h / 2 - 0.58),
-                        ha="center", va="top", fontsize=6.3, color=INK,
+                        ha="center", va="top", fontsize=7, color=INK,
                         linespacing=0.95,
                         arrowprops=dict(arrowstyle="-", color=GRAY,
                                         linewidth=0.5, shrinkA=0, shrinkB=1))
@@ -728,7 +737,7 @@ def fig_attribution() -> None:
                 f"{rec:.3f} ms on Slot32 ({rows['recovered_by_fusion_slot32']['share_pct']}% of its time)\n"
                 f"and {rec14:.3f} ms on Planes14 ({rows['recovered_by_fusion_planes14']['share_pct']}%)",
                 xy=(z1 - 0.28, yb + 0.05), ha="right", va="bottom",
-                fontsize=6.3, color=INK, linespacing=0.95)
+                fontsize=7, color=INK, linespacing=0.95)
 
     require_plotted("fig_attribution", "attribution-slot32.csv", set(rows),
                     plotted, {})

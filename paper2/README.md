@@ -1,7 +1,8 @@
 # Paper 2: Tetra
 
 `main.tex` is the paper: *Tetra: Serving Leech-Lattice Quantized LLMs at 2.7
-Bits per Parameter*. Single column, standard arXiv structure: introduction,
+Bits per Parameter*. Two columns, in the layout the three preprints share
+(`../paper-style/llvq-preprint.sty`), with the standard arXiv structure: introduction,
 background, the Tetra codebook, from codebook to served file, kernel,
 experiments, limitations, conclusion, then two appendices (the ten-arm
 kernel benchmark and the record of predictions). `PROVENANCE.md` gives the
@@ -14,11 +15,11 @@ that PDF since 2026-11-17 and is not released.
 
 | | paper 1 | paper 2 |
 |---|---|---|
-| class | `acmsmall`, `nonacm=true` | `article` 10 pt, text block 5.5 in x 9 in |
-| body font | Linux Libertine (from acmart) | Linux Libertine, loaded explicitly |
-| figures with numbers | `scripts/make_figures.py`, matplotlib to PDF, drawn at 5.5 in | same, printed at 1:1 |
+| class | `acmsmall`, `nonacm=true` | `extarticle` 9 pt, two columns, `llvq-preprint.sty`: text 7.06 in, a column 3.39 in |
+| body font | Linux Libertine (from acmart) | Source Serif, Source Sans for headings and captions (from the style file) |
+| figures with numbers | `scripts/make_figures.py`, matplotlib to PDF, drawn at 5.5 in | sans-serif at 7 to 7.5 pt, drawn at 3.39 in (one column) or 7.06 in (both), printed at 1:1 |
 | palette | Okabe-Ito, `INK`/`GRAY`/`LIGHT` | same constants; Tetra is blue, the earlier Planes14 sky blue |
-| rcParams | serif 8 pt, grey axes, no top/right spine, `#DDDDDD` grid | copied verbatim |
+| rcParams | serif 8 pt, grey axes, no top/right spine, `#DDDDDD` grid | the same, in sans-serif |
 | markers | circles = ours, squares = deployed kernels | same |
 | schematics | TikZ, `box`/`mem`/`flow`/`panel` styles | same styles, in `main.tex` |
 | guard | `require_plotted` + `check_tables.py` | same |
@@ -38,11 +39,13 @@ loses its points). Seven data figures are drawn from these files.
 ```bash
 make                 # figures, then check, then latexmk
 RELEASE=1 make check # refuses the build while a \pend cell is left
-make arxiv           # arxiv-tetra.tar.gz: sources + figures + main.bbl
+make arxiv           # arxiv/arxiv-tetra.zip: sources, figures, main.bbl and the style file, compiled alone
 make clean
 ```
 
-`\pdfoutput=1` must stay inside the first five lines of `main.tex`.
+`\pdfoutput=1` must stay inside the first five lines of `main.tex`. The Makefile puts `../paper-style` on
+`TEXINPUTS`. A float that spans both columns lands at the top of the page after the one it is declared on, so each is
+declared a page before the text that reads it, with a comment saying so. `arxiv-metadata.txt` is the submission sheet.
 
 ## Reproduce
 
@@ -91,10 +94,15 @@ cargo run --release -p llvq-bench --bin rtbits -- <file>
 compare only when their fingerprints match, and the two pairing programs refuse
 dumps whose fingerprints differ.
 
-## State (2026-11-17)
+## State (2026-12-17)
 
-23 pages, no error, no overfull box, no undefined reference, and
-`RELEASE=1 make check` passes. The paper has one published form, the PDF of
+16 pages in the shared two-column layout, no error, no overfull box, no undefined reference, and
+`RELEASE=1 make check` passes. The port changed no number and no table cell. It adds section 6.10, one paragraph on
+Inkling 2 Mini, a mixture of experts served with Tetra, and the Hub line of that file in the availability section.
+Four sentences now say "Qwen3" where they spoke of every score or every file. In the default build no line is
+underfull above badness 1,000; with `\hbadness=99`, 14 body lines are reported, the worst at 870.
+
+The revision of 2026-11-17, in one column, was 23 pages. The paper has one published form, the PDF of
 release `v0.0.2`; this source is its revision and says nothing of versions.
 It adds the persistent kernel (section 5.3), the served speeds under it, the
 comparison with llama.cpp's IQ2_S at three sizes (section 6.4), long prompts

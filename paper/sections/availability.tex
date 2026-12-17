@@ -2,53 +2,54 @@
 \label{sec:availability}
 
 Code, the CSVs behind every table and figure, and the paper source are at
-\ifanon{\url{https://github.com/pjmalandrino/llvq}}{a public repository whose
-URL is withheld for double-anonymous review} (MIT or Apache-2.0);
-\texttt{make} in \texttt{paper/} rejects a table that drifts from its CSV.
-The measurement campaign cost under \$100 of rented GPU time in total;
-per-job amounts, dates and logs are in the repository. The 2-bit
-competitor's kernel is GPL~v3: the benchmark fetches it at a pinned commit
-rather than redistributing it.
+\url{https://github.com/pjmalandrino/llvq-tetra} (MIT or Apache-2.0). Running
+\texttt{make} in \texttt{paper/} fails on a table that no longer matches its
+CSV. The measurement campaign cost under \$100 of rented GPU time in total,
+and the repository holds the amount, date and log of each job. The kernel of
+the 2-bit competitor is under GPL~v3, so the benchmark fetches it at a
+pinned commit and does not redistribute it.
 
-The quantized Qwen3-4B artifact (sealed, 1.77~GB, and with the int8 embedding
-pre-baked, 1.41~GB; Table~\ref{tab:campaign}) is at
-\ifanon{\url{https://huggingface.co/Pier-Jean/Qwen3-4B-LLVQ-2bit}}{a public
-model repository whose URL is withheld for double-anonymous review}. The 8B
-and 14B artifacts are unpublished; a requantization would be a new
-calibration draw (\S\ref{sec:evaluation}) rather than the same object. The
-MMLU dumps and per-window log-likelihoods behind every paired statistic are
-committed raw. Serving needs the CUDA-only rotation kernel of
-\S\ref{sec:limitations}.
+The quantized Qwen3-4B artifact is at
+\url{https://huggingface.co/Pier-Jean/Qwen3-4B-LLVQ-2bit}, both sealed
+(1.77~GB) and with the int8 embedding pre-baked (1.41~GB;
+Table~\ref{tab:campaign}). The 8B and 14B artifacts are not published.
+Quantizing them again would give a new calibration draw
+(\S\ref{sec:evaluation}), not the same object. The MMLU dumps and
+per-window log-likelihoods behind every paired statistic are committed raw.
+Serving needs the CUDA-only rotation kernel of \S\ref{sec:limitations}.
 
-Artifacts carry tokenizer and configuration; on an NVIDIA GPU the served
-configuration and both evaluations replay from the file alone:
+Each artifact carries its tokenizer and configuration, so on an NVIDIA GPU
+the served configuration and both evaluations replay from the file alone:
 
-{\small
+{\footnotesize
 \begin{verbatim}
-LLVQ_FUSED_LAYOUT=planes14 LLVQ_EMBED=q8 cargo run --release \
-  -p llvq-llm --features cuda --bin fusedrun -- <artifact>
+LLVQ_FUSED_LAYOUT=planes14 LLVQ_EMBED=q8 \
+  cargo run --release -p llvq-llm \
+  --features cuda --bin fusedrun -- <artifact>
 
 LLVQ_DTYPE=f16 cargo run --release \
-  -p llvq-llm --features cuda --bin ppl -- 4096 12 cuda <artifact>
+  -p llvq-llm --features cuda \
+  --bin ppl -- 4096 12 cuda <artifact>
 
-cargo run --release \
-  -p llvq-llm --features cuda --bin mmlu -- <artifact> cuda 40
+cargo run --release -p llvq-llm \
+  --features cuda --bin mmlu -- <artifact> cuda 40
 \end{verbatim}
 }
 
 \noindent
 \texttt{LLVQ\_FUSED\_LAYOUT} selects the layout of \S\ref{sec:layouts}
-(\texttt{planes14} default; anything unrecognised is an error),
-\texttt{LLVQ\_EMBED} the embedding precision, \texttt{LLVQ\_DTYPE} the
-evaluation dtype. Each binary prints a fingerprint of the scored tokens;
-numbers compare only when fingerprints match.
+(\texttt{planes14} by default; any value it does not recognise is an error).
+\texttt{LLVQ\_EMBED} selects the embedding precision and
+\texttt{LLVQ\_DTYPE} the evaluation dtype. Each binary prints a fingerprint
+of the scored tokens, and two numbers compare only when their fingerprints
+match.
 
 \section*{Use of generative AI}
 
-Disclosed under ACM's Policy on Authorship. Anthropic's Claude, through the
-Claude Code CLI in 2026, drafted and revised this manuscript's text, wrote
-the figure-generating and table-checking scripts, wrote portions of the CUDA
-kernels, Rust host code and tests, and recomputed statistics from the
-committed measurement journals. The author designed the study, authorized
-every measurement, verified each number against its source, and is
-responsible for the entire content.
+Anthropic's Claude, used through the Claude Code CLI in 2026, drafted and
+revised the text of this manuscript and wrote the scripts that generate the
+figures and check the tables. It also wrote parts of the CUDA kernels, the
+Rust host code and the tests, and recomputed statistics from the committed
+measurement journals. The author designed the study, authorized every
+measurement, checked each number against its source, and is responsible for
+the entire content.

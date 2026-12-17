@@ -1,185 +1,54 @@
-% 🚨 arXiv : `\pdfoutput=1` DOIT rester dans les CINQ premières lignes de ce
-% fichier. Sans lui arXiv tente latex+dvips, qui ne sait pas lire les figures
-% PDF de figures/, et la soumission est refusée sans log utile (submit/7927047).
+% arXiv: \pdfoutput=1 must stay inside the first five lines of this file.
 \pdfoutput=1
 %
-% Fused multi-shell Leech decoder — Zenodo preprint build.
-% Build: make (generates figures from ../docs/data/*.csv, then latexmk).
-%
-% HISTORY, because the class options only make sense with it: this was
-% submitted to ACM TACO on 2026-08-24 (TACO-2026-428) and returned by the
-% Editor-in-Chief on 2026-08-27 without review, on scope grounds. It is now
-% deposited as a self-published author preprint. Not peer reviewed.
-%
-% Class: acmart in `acmsmall`, kept from the TACO build — the 6.75in x 10in
-% geometry is what every page count, float placement and table width in this
-% source was tuned against, and changing class would reflow the whole paper
-% for no gain. The previous revision was `article` at 11pt; the acmart
-% conversion landed 2026-08-19 and changed no number.
-%
-% 🚨 `nonacm=true` IS LOAD-BEARING AND MUST NOT BE REMOVED. Without it acmart
-% prints, on a document that ACM never published: an "ACM Reference Format"
-% block, the TACO ISSN line `ACM 1544-3973/...`, the placeholder DOI
-% `10.1145/nnnnnnn.nnnnnnn`, and a `ACM Trans. Arch. Code Optim., Vol. 0,
-% No. 0` footer on all 21 pages. On a Zenodo DOI — permanent, non-deletable —
-% that is a false publication claim. Verified by build, not by reading:
-%   pdftotext main.pdf - | grep -E 'ACM Trans|1544-3973|10\.1145'
-% must return NOTHING.
-%
-% ⚠️ `anonymous` and `review` are gone (both default false). The author block
-% below now prints, and \ifanon (see below) resolves to the real URLs. The old
-% warning is kept because it is still true and still costs an hour to
-% rediscover: do NOT read the log to decide whether review mode is on — it
-% prints "Not using review mode" from inside the key's own declaration
-% (acmart.cls line 98), before any option is applied, on every build. Modes
-% are verified in the OUTPUT, never in the log.
-\documentclass[acmsmall,screen=true,nonacm=true]{acmart}
+% Unfolding the Leech Lattice, in the layout of paper-style/llvq-preprint.sty.
+% Figures come from scripts/make_figures.py, which reads docs/data/*.csv and
+% the frozen layout CSV in data/. scripts/check_tables.py checks the typed
+% tables against the same files. Build: `make`.
+\documentclass[9pt,letterpaper,twocolumn]{extarticle}
 
-% acmart loads its own fonts (libertine + newtxmath), microtype, graphicx,
-% booktabs, hyperref, xcolor, amsmath and natbib. Loading any of them again
-% is at best redundant and at worst a class-option clash — so the preamble
-% below carries only what acmart does NOT provide.
-\usepackage{multirow}
-% Ragged paragraph columns in the provenance table (Appendix B): justified
-% p-columns stretch the few break points file names allow.
-\usepackage{array}
-% Long URLs in the availability statement must wrap; hyperref alone breaks
-% them only at a few characters and overfills the line.
-\usepackage{xurl}
-% The kernel dataflow figure (fig:dataflow, sections/decoder.tex) is drawn
-% in TikZ so that it stays a vector drawing under the class's fonts.
-\usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta,fit,calc}
-% The three consecutive provenance/criteria tables in Appendix B carry no
-% interleaving text, so the class defaults float them one per page and leave
-% a half-page gap under each. \usepackage{float} supplies the [H] specifier,
-% which places them in the text stream so they pack, cutting no content.
+% The layout the three preprints share: paper-style/llvq-preprint.sty.
+\usepackage{llvq-preprint}
+% The [H] specifier, for the appendix tables that carry no text between them.
 \usepackage{float}
+
+\preprinttitle{Unfolding the Leech Lattice: Fused Multi-Shell Decoding and VRAM Layouts for 2-Bit LLM Weights}
+\preprintrunning{Unfolding the Leech lattice}
+\preprintlabel{PREPRINT \;\textperiodcentered\; DECEMBER 2026 \;\textperiodcentered\; NOT PEER REVIEWED}
 
 \graphicspath{{figures/}}
 
-% ---------------------------------------------------------------------------
-% Self-identifying URLs, switched by the class's own anonymity flag. TACO's
-% guidelines make a paper that reveals its authors "subject to immediate
-% rejection", and `anonymous=true` suppresses the author block but cannot
-% suppress a repository URL that names its owner. `\ifanon{real}{anonymized}`
-% keeps both forms in the source: the review build prints the second, the
-% camera-ready prints the first by flipping one class option.
-% ---------------------------------------------------------------------------
-\makeatletter
-\newcommand{\ifanon}[2]{\if@ACM@anonymous#2\else#1\fi}
-\makeatother
-
-% ---------------------------------------------------------------------------
-% Journal identification — DELIBERATELY EMPTY, and the empty braces are not
-% the same as deleting the lines. acmart's own defaults are \acmVolume{1} and
-% \acmNumber{1} (acmart.cls:1700,1702), so DELETING these two would emit
-% <prism:volume>1</prism:volume> <prism:number>1</prism:number> into the PDF's
-% XMP metadata — a fabricated "Volume 1, Issue 1" inside a permanent DOI.
-% Empty braces make hyperxmp skip the field entirely (hyperxmp.sty:473-487).
-% \acmJournal is DELETED rather than emptied: `\acmJournal{}` is a hard error
-% ("Class acmart Error: Incorrect journal"). \acmArticle must go too, or every
-% page is headed `0:2`, `0:3`... — \@acmArticlePage (acmart.cls:3021) is NOT
-% gated by nonacm. \acmYear/\acmMonth/\copyrightyear feed the CC-BY line and
-% stay. Measured, not assumed.
-% ---------------------------------------------------------------------------
-\acmVolume{}
-\acmNumber{}
-\acmArticle{}
-\acmYear{2026}
-\acmMonth{8}
-\copyrightyear{2026}
-\setcopyright{cc}
-\setcctype{by}
-
-% ---------------------------------------------------------------------------
-% XMP metadata override. `nonacm=true` cleans the VISIBLE furniture but NOT
-% the embedded XMP: hyperxmp's acmart hook (hyperxmp.sty:636-651) is not
-% nonacm-gated, so without these four keys the deposited PDF still carries
-%   dc:publisher          = Association for Computing Machinery
-%   prism:aggregationType = journal
-% which is exactly the false claim nonacm was set to remove, just invisible.
-% Verify after building:  pdftotext is not enough — read the XMP packet.
-% ---------------------------------------------------------------------------
-\hypersetup{
-  pdfpublisher={Pier-Jean Malandrino},
-  pdfpubtype={preprint},
-  pdfcopyright={Creative Commons Attribution 4.0 International (CC BY 4.0)},
-  pdflicenseurl={https://creativecommons.org/licenses/by/4.0/}}
+% The kernel dataflow figure (fig:dataflow, sections/decoder.tex).
+\tikzset{
+  every picture/.style={font=\scriptsize\sffamily, color=okInk},
+}
 
 \begin{document}
-
-\title{Unfolding the Leech Lattice: Fused Multi-Shell Decoding and VRAM Layouts for 2-Bit LLM Weights}
-\subtitle{What a combinatorial index costs to serve, measured against deployed 4-bit and 2-bit GEMV kernels}
-
-
-\author{Pier-Jean Malandrino}
-\affiliation{%
-  \institution{Scub}
-  \city{Bordeaux}
-  \country{France}}
-\email{pierjean.malandrino@scub.net}
-
-\renewcommand{\shortauthors}{Malandrino}
-
-\begin{abstract}
-Leech-lattice vector quantization holds the strongest reported 2-bit
-quality under its own evaluation protocol. Its kernel decodes one shell; we found
-no implementation of the multi-shell decoder the rate requires. This paper
-supplies one and measures its serving cost for decode-phase GEMV at batch~1. First, a serving path
-for the full 301-class codebook: an offline expansion into GPU layouts and
-a fused dequantize-plus-matvec kernel reading them without warp divergence,
-verified against f64. Second, the
-in-VRAM rate is a design axis distinct from the on-disk rate. Four
-bit-exact layouts timed in one process show binary bit planes beating
-one-hot masks on size and speed at constant bandwidth (4.80 bits per
-weight, $2.15\times$ FP16). Below 4.3 bits a second, irregular stream
-enters; at 3.6 the decode stops being shifts and masks. Third,
-deployed four-bit (AWQ) and two-bit (QTIP) GEMV kernels run in the same
-process. The trellis kernel reads $2.40\times$ fewer bytes than our served
-layout and runs $2.27\times$ faster at near-equal fractions of their byte
-bounds: the time gap tracks the traffic gap, the price of unfolding a codebook too large for a lookup table. Fourth, the validity envelope: the trellis kernel outruns our
-no-weights control, so our launch geometry sets that floor, and on a second memory hierarchy every lattice arm falls below FP16. With
-the output head held identical across arms, the kernel-and-format path
-gains $1.11\times$, $1.29\times$ and $1.41\times$ end to end at 4B, 8B
-and 14B; with an int8 output head the served 4B reaches 87.0~tok/s in
-2.60~GB. The quality cost, $\times$1.38 perplexity and 14.7 MMLU points at
-4B, shrinks across the three sizes measured.
-\end{abstract}
-
-% ---------------------------------------------------------------------------
-% CCS concepts. Three, ordered by how much of the paper each covers: the
-% kernel and its layouts are the contribution, the model class is the object
-% they serve, and the lattice is the mathematics underneath.
-% ---------------------------------------------------------------------------
-\begin{CCSXML}
-<ccs2012>
-<concept>
-<concept_id>10010147.10010169.10010170.10010174</concept_id>
-<concept_desc>Computing methodologies~Massively parallel algorithms</concept_desc>
-<concept_significance>500</concept_significance>
-</concept>
-<concept>
-<concept_id>10010520.10010521.10010528.10010534</concept_id>
-<concept_desc>Computer systems organization~Single instruction, multiple data</concept_desc>
-<concept_significance>300</concept_significance>
-</concept>
-<concept>
-<concept_id>10010147.10010257</concept_id>
-<concept_desc>Computing methodologies~Machine learning</concept_desc>
-<concept_significance>300</concept_significance>
-</concept>
-</ccs2012>
-\end{CCSXML}
-
-\ccsdesc[500]{Computing methodologies~Massively parallel algorithms}
-\ccsdesc[300]{Computer systems organization~Single instruction, multiple data}
-\ccsdesc[300]{Computing methodologies~Machine learning}
-
-\keywords{Post-training quantization, vector quantization, Leech lattice,
-GPU kernels, memory layout, GEMV, large language models, roofline}
-
-\maketitle
+\titleblock{%
+Leech-lattice vector quantization gives the best reported quality at 2 bits
+per weight under its own evaluation protocol. Its kernel decodes one shell,
+and we found no implementation of the multi-shell decoder that rate needs.
+We write one and measure what it costs to serve, for decode-phase GEMV at
+batch~1. First, we serve the full 301-class codebook: an offline step expands
+it into GPU layouts, and a fused dequantize-plus-matvec kernel reads them
+without warp divergence, checked against f64. Second, the rate a kernel reads
+in VRAM is a design axis of its own, apart from the rate on disk. Four
+bit-exact layouts timed in one process show that binary bit planes beat
+one-hot masks on size and on speed at the same bandwidth (4.80 bits per
+weight, $2.15\times$ FP16). Below 4.3 bits a second, irregular stream enters,
+and at 3.6 the decode is no longer shifts and masks. Third, we run deployed
+four-bit (AWQ) and two-bit (QTIP) GEMV kernels in the same process. The trellis
+kernel reads $2.40\times$ fewer bytes than our served layout and runs
+$2.27\times$ faster, with both kernels at about the same fraction of their
+byte bounds. The time gap follows the traffic gap, which is what unfolding a
+codebook too large for a lookup table costs. Fourth, we measure where the
+results hold. The trellis kernel runs faster than our no-weights control, so
+our launch geometry sets that floor, and on a second memory hierarchy every
+lattice arm is slower than FP16. With the same output head in both arms, the
+kernel and format gain $1.11\times$, $1.29\times$ and $1.41\times$ end to end
+at 4B, 8B and 14B. With an int8 output head the served 4B reaches
+87.0~tok/s in 2.60~GB. The quality cost at 4B, $\times$1.38 perplexity and
+14.7 MMLU points, shrinks across the three sizes measured.}
 
 \input{sections/intro}
 \input{sections/decoder}
@@ -191,13 +60,11 @@ GPU kernels, memory layout, GEMV, large language models, roofline}
 \input{sections/conclusion}
 \input{sections/availability}
 
-\bibliographystyle{ACM-Reference-Format}
+\bibliographystyle{plainnat}
 \bibliography{refs}
 
-% ACM places appendices after the references. Appendix A carries the
-% statistical tests on the scale curve (context of the contribution, not
-% the contribution); Appendix B carries the protocol, the pre-registered
-% criteria and the Figure/Table -> CSV -> journal provenance map.
+% Appendix A carries the statistical tests on the scale curve; Appendix B the
+% protocol, the preregistered criteria and the figure and table provenance.
 \appendix
 \input{sections/appendix-scale}
 \input{sections/appendix-protocol}
