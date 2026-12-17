@@ -19,14 +19,18 @@
 \RequirePackage{amsmath}
 % newtxmath comes first so that the two Source families below keep the text.
 \RequirePackage{newtxmath}
-\RequirePackage[osf=false]{sourceserifpro}
+% Lining, tabular figures: the papers are full of numbers and of columns of
+% them. The `osf` key of this package switches old-style figures ON whatever
+% value it is given, so it is not used.
+\RequirePackage[lining,tabular]{sourceserifpro}
 \RequirePackage[scaled=0.95]{sourcesanspro}
 \RequirePackage[varqu,scaled=0.92]{zi4}
 \RequirePackage[letterpaper,margin=0.72in,top=0.8in,bottom=0.85in,columnsep=0.28in]{geometry}
 \RequirePackage{microtype}
 \RequirePackage{titlesec}
 \RequirePackage{fancyhdr}
-% Two wide figures may share the top of a page.
+% Up to three wide floats may share the top of a page.
+\setcounter{dbltopnumber}{3}
 \renewcommand{\dbltopfraction}{0.85}
 \renewcommand{\topfraction}{0.85}
 \renewcommand{\textfraction}{0.1}
@@ -34,11 +38,24 @@
 \setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
 \setlength{\floatsep}{10pt plus 2pt minus 2pt}
 \setlength{\intextsep}{10pt plus 2pt minus 2pt}
+% A page that holds only floats stacks them from its top. LaTeX otherwise
+% centres them down the page, which strands a last-page table in mid air.
+\setlength{\@fptop}{0pt}
+\setlength{\@fpbot}{0pt plus 1fil}
+\setlength{\@dblfptop}{0pt}
+\setlength{\@dblfpsep}{14pt plus 2pt}
+\setlength{\@dblfpbot}{0pt plus 1fil}
+% A column is 3.39 in, and the papers name files, matrices and intervals that
+% do not hyphenate. The stretch lets TeX spread a line's spaces before it
+% gives up on a paragraph, instead of leaving a word in the margin.
+\setlength{\emergencystretch}{1.5em}
 \RequirePackage{graphicx}
 \RequirePackage{booktabs}
 \RequirePackage{array}
 \RequirePackage[table]{xcolor}
 \RequirePackage[numbers,sort&compress]{natbib}
+% Ragged right: a column cannot justify a line that holds one long URL.
+\renewcommand{\bibfont}{\raggedright}
 \RequirePackage{xurl}
 \RequirePackage[font={small,sf},labelfont={bf,sf}]{caption}
 \captionsetup[table]{position=top,skip=5pt}
