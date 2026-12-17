@@ -195,7 +195,7 @@ def read_half(specs: list[str], want_corrected: bool, window_seed: int, context:
             sd = meta.get("state_dict") or ""
             if f"/{name}-s" not in sd:
                 raise SystemExit(f"{f}: labelled {name!r} but its state_dict is {sd!r}")
-            if want_corrected != ("-r/" in sd):
+            if want_corrected != sd.endswith("-r/state_dict.pt"):
                 raise SystemExit(f"{f}: state dict {sd!r} is not a {'corrected' if want_corrected else 'bare'} model")
             if win0 is None:
                 win0, e00 = win, e0

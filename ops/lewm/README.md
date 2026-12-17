@@ -128,7 +128,7 @@ cd ops/lewm && $PY -m pytest -q tests && $PY tests/run_mutants.py
   rebuilt 14 s into a run, so a run that names it records a binary it did not use. `--arm` is passed to matquant
   unchanged.
 - `--arm f32` writes the checkpoint unchanged; `--arm identity` goes through matquant's identity arm and fails unless
-  every matrix comes back within 1e-6 relative.
+  every matrix comes back within 1e-6 relative, or 2e-4 for the 12 matrices whose tail columns matquant rounds to f16.
 - Windows are those of stable-worldmodel's `Dataset` at frameskip 5: frame k at raw step `s + 5k`, its action the five
   raw actions from `s + 5k`, z-normalised, NaN set to 0. Pixels and actions are preprocessed as the planner does
   (`lewm_data.py`).

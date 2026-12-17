@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -42,6 +43,15 @@ def episode_sums(ep_of_window: np.ndarray, x: np.ndarray, episodes: np.ndarray) 
     return out
 
 
+def seed_of(meta: dict, path: str) -> int:
+    """The rotation seed of a latent file, read from the state dict it names (`<arm>-s<seed>[-x]/state_dict.pt`)."""
+    sd = meta.get("state_dict") or ""
+    m = re.search(r"-s(\d+)(?:-[^/]*)?/state_dict\.pt$", sd)
+    if not m:
+        raise SystemExit(f"{path}: cannot read the rotation seed from state_dict {sd!r}")
+    return int(m.group(1))
+
+
 def interval(samples: np.ndarray, level: float):
     """Percentile interval per h of bootstrap samples (B, H): [[lo, hi], ...]."""
     a = (1 - level) / 2
@@ -58,12 +68,20 @@ def main() -> None:
     args = ap.parse_args()
 
     arms = {}
-    ref_win = ref_e0 = None
+    ref_win = ref_e0 = ref_seeds = None
     for spec in args.arm:
         name, files = spec.split("=", 1)
         per_seed = []
-        for f in files.split(","):
-            meta, win, e, e0 = load(Path(f))
+        loaded = [(f, *load(Path(f))) for f in files.split(",")]
+        # R_per_seed pairs index i of one arm with index i of the other: order every arm by its
+        # rotation seed, so the pairing does not depend on the order of the command line.
+        loaded.sort(key=lambda t: seed_of(t[1], t[0]))
+        seeds = [seed_of(t[1], t[0]) for t in loaded]
+        if ref_seeds is None:
+            ref_seeds = seeds
+        if args.ratio and seeds != ref_seeds:
+            raise SystemExit(f"{name}: rotation seeds {seeds} differ from the first arm's {ref_seeds}")
+        for f, meta, win, e, e0 in loaded:
             if ref_win is None:
                 ref_win, ref_e0 = win, e0
             if not np.array_equal(win, ref_win):

@@ -477,8 +477,8 @@ def main() -> None:
         manifest["binary"] = str(binary)
         manifest["binary_sha256"] = sha256_file(binary)
         manifest["rotation_seed_rule"] = "per matrix: base seed ^ fnv1a64(matrix name), independent of the arm (matquant)"
-        manifest["tail_policy"] = ("tail columns (d_in % 24: 16 at attn.to_out, 8 at mlp.net.4) kept exact in f32 by "
-                                   "matquant; the rate charges them as its sidecar's rate_convention states")
+        manifest["tail_policy"] = ("tail columns (d_in % 24: 16 at attn.to_out, 8 at mlp.net.4) rounded to f16 by "
+                                   "matquant and charged 16 bits, as its sidecar's rate_convention states")
 
         pf = D.PushTFile()
         pf.check_episode_ids()
@@ -579,11 +579,19 @@ def main() -> None:
 
     fail = None
     if args.arm == "identity":
-        worst = max(recon_report.values())
+        # A matrix whose d_in is not a multiple of 24 has tail columns, which matquant rounds to f16: its
+        # round trip is exact to f16 on those columns only, so it gets the bound of the Rust test
+        # `identity_round_trips` (2e-4) and the others keep 1e-6.
+        tailed = {n for n in recon_report if orig_sd[f"{n}.weight"].shape[1] % 24 != 0}
+        worst = max((r for n, r in recon_report.items() if n not in tailed), default=0.0)
+        worst_tailed = max((recon_report[n] for n in tailed), default=0.0)
         manifest["identity_max_rel_fro"] = worst
-        manifest["identity_control"] = "pass" if worst < 1e-6 else "FAIL"
-        if worst >= 1e-6:
-            fail = f"identity control failed: max rel Frobenius error {worst:.3e} >= 1e-6"
+        manifest["identity_max_rel_fro_tailed"] = worst_tailed
+        ok = worst < 1e-6 and worst_tailed < 2e-4
+        manifest["identity_control"] = "pass" if ok else "FAIL"
+        if not ok:
+            fail = (f"identity control failed: max rel Frobenius error {worst:.3e} (bound 1e-6), "
+                    f"{worst_tailed:.3e} on the {len(tailed)} matrices with f16 tails (bound 2e-4)")
     elif args.arm != "f32":
         same = [n for n, r in recon_report.items() if r == 0.0]
         manifest["trunk_matrices_equal_to_source"] = same
