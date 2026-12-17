@@ -10,5 +10,5 @@ make          # figures from docs/mesures/lewm-*-brut/*.json, then the PDF
 make frames   # assets/fig_frames.png, needs the planning videos under ~/lewm-work
 ```
 
-Not released. Before posting: push the branch that holds `ops/lewm/` and the
-journals, since the availability section points at the repository.
+Not posted yet. `make prose` runs Vale with the word lists of the humanizer
+skill on the detexed source.

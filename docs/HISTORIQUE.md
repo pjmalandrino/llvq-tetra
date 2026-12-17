@@ -2080,3 +2080,29 @@ O13, the number the long-context speed phase took on main the next day.
   busier host is the likely cause, not separated.
 - Cost: L4 $0.10, CPU $0.01. Card spend of the campaign $16.99. Journal:
   [llvq-release-0.1.6](mesures/llvq-release-0.1.6-2026-12-14.txt).
+
+
+## 2026-12-17. Tetra on a JEPA world model: four preregistered campaigns on LeWM and a preprint draft; $0
+
+- A research side branch, off the served LLM path: the 96 trunk matrices of LeWM (PushT, 18.0 M parameters) coded at
+  about 2 b/weight by Tetra, the Leech ball and the field's scalar GPTQ, three rotation seeds, everything on the Mac.
+  The trunk is 81.8 % of the parameters, so the whole model is at 7.54 b/param (*measured*). `bin/matquant` codes one
+  matrix from a `(W, H)` pair, and `ops/lewm/` holds the Python side.
+- LEWM-G, Tetra against the Leech ball: row A5, not settled. At one step the 3x8 cut costs 9.7 % of excess latent
+  error. Table B is void: the f32 model plans at 85.8 %, under the 86 % floor of that prereg. Journal:
+  [lewm-granularite](mesures/lewm-granularite-2026-12-15.txt).
+- LEWM-C, does the scalar error compound faster: row C2 on both metrics. After adjustment for the one-step error,
+  the five-step growth of scalar GPTQ is 1.57 times the lattice's on the added error, 95 % [1.22, 2.09], and 1.30
+  times on the drift, [1.19, 1.44] (*measured*). A post hoc refit shows the added-error figure leans on the 3-bit
+  arm. Journal: [lewm-composition](mesures/lewm-composition-2026-12-16.txt).
+- LEWM-R, a row-scale correction trained on the rollout: row R3, not settled, since 3.6 % of the resamples cannot be
+  fitted against a 1 % ceiling. Described outside the decision: the growth gap closes and the level gap stays.
+  Journal: [lewm-correction](mesures/lewm-correction-2026-12-16.txt).
+- LEWM-P, planning on 500 episodes, 30 runs: row P2. Corrected Tetra succeeds 84.5 % against 78.9 % for corrected
+  GPTQ 2-bit g192, +5.67 points, 95 % [+2.67, +8.67]; f32 succeeds 85.8 % (*measured*). The correction moves no arm
+  by more than 1.4 points while it cuts the five-step drift 1.8 to 3.6 times. Journal:
+  [lewm-planning](mesures/lewm-planning-2026-12-16.txt).
+- The preprint draft is in `preprint-lewm/`, 8 pages, its figures rebuilt from the raw reports. It is not posted.
+  Its limits are written in it: one model and one task, a default GPTQ baseline with no clipping search, one planner
+  seed, no device measurement.
+- No claim of `docs/CERVEAU.md` moves: the four journals name none, and the served LLM objects are untouched.

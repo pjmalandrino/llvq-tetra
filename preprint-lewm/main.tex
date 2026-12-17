@@ -221,8 +221,13 @@ weights taken from the smallest and largest weight of the group.
 The two Leech arms come from LLVQ~\citep{llvq2026}: a codeword of the Leech
 lattice $\Lambda_{24}$ plus one gain per block, either from the whole ball of
 radius 12 or from \Tetra{}, a codebook that splits the block into three Golay
-octads to make decoding cheap on a GPU~\citep{tetra2026}. Table~\ref{tab:arms}
-gives the rates. Every arm is quantized three times, with three seeds for the
+octads to make decoding cheap on a GPU~\citep{tetra2026}. We keep both because
+they answer different questions. The whole ball is the densest code and our
+reference for quality, but we could not decode it fast on a GPU at the rate
+it is stored. On language models its codes had to be unfolded at load into a
+wider format, 4.8 bits per weight in memory~\citep{unfolding2026}. \Tetra{}
+gives up a little accuracy to be read as stored, at 2.15 bits per
+weight~\citep{tetra2026}, so it is the one a device would run. Table~\ref{tab:arms} gives the rates. Every arm is quantized three times, with three seeds for the
 random rotation applied to the weights before coding. The rotation of a matrix
 is drawn from the seed and the name of the matrix, so one seed rotates every
 arm the same way. Every number below is a mean over the seeds.
@@ -472,8 +477,10 @@ models including LeWM, mostly at 4 bits, and show that one-step error is a
 poor predictor of planning loss. None of them compares a vector or lattice code
 with a scalar one, and none goes to 2 bits on weights alone. On the code side,
 LLVQ~\citep{llvq2026} introduced Leech lattice quantization for language
-models and \Tetra{}~\citep{tetra2026} made it fast on GPUs. Both were measured
-on next-token prediction, where errors are not fed back.
+models. Our earlier work served its codes by unfolding them in
+memory~\citep{unfolding2026}, and \Tetra{}~\citep{tetra2026} removed that
+cost. All three were measured on next-token prediction, where errors are not
+fed back.
 
 % ---------------------------------------------------------------------------
 \section{Limitations}
