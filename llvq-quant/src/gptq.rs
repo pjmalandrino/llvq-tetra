@@ -33,7 +33,7 @@
 //! loop itself. It is off by default.
 
 use crate::linalg::GptqFactor;
-use crate::quantizer::{BlockCode, BlockQuantizer};
+use crate::quantizer::{BlockCode, BlockQuantizer, ScalarGroupwise};
 
 /// What to do with input channels that do not fill a whole block.
 ///
@@ -650,6 +650,79 @@ pub fn quantize_layer_parallel_capturing(
                 let mut q = make_quantizer();
                 quantize_layer_capturing(&mut sub, factor, h, q.as_mut(), cfg, cslice);
                 slice.copy_from_slice(&sub.w);
+            });
+        }
+    });
+}
+
+/// GPTQ for an affine scalar group quantizer, as the field runs it:
+/// `fasterquant` of `IST-DASLab/gptq@main:gptq.py`, the code AutoGPTQ
+/// descends from, with `sym = false`, `mse = false`, `act_order = false`,
+/// `static_groups = false`.
+///
+/// Column by column, per row (rows never interact):
+///
+/// 1. at the first column of each group of `group` columns, the group's
+///    `(scale, zero)` is fitted ([`ScalarGroupwise::params`]) on the row's
+///    **current** weights of that group, already updated by every earlier
+///    column's error;
+/// 2. the column is rounded on that grid ([`ScalarGroupwise::quantize_one`]);
+/// 3. its error, divided by `U[j][j]`, is fed into every later column of
+///    the row through row `j` of `U` (`H⁻¹ = UᵀU`, the same factor upstream
+///    calls `Hinv`).
+///
+/// No spherical retraction and no row scale: upstream has neither. A last
+/// group narrower than `group` (`d_in` not a multiple) is fitted on the
+/// columns it has, as upstream's slice `W[:, i:i+groupsize]` gives it.
+///
+/// Upstream batches the update in blocks of `blocksize` columns (128 by
+/// default). That reorders the floating-point sums, and it also has a side
+/// effect: `find_params` reads the global `W`, which lacks the updates made
+/// inside the current block, so a group whose first column is not a block
+/// start is fitted on partly stale weights. This function is upstream with
+/// `blocksize` set so that every group starts a block (any divisor of
+/// `group`), where both readings agree; `ops/lewm/tests/ref_gptq.py` is the
+/// transcription it is tested against.
+pub fn quantize_layer_field_scalar(
+    weights: &mut Weights,
+    factor: &GptqFactor,
+    bits: u32,
+    group: usize,
+    threads: usize,
+) {
+    let (d_out, d_in) = (weights.d_out, weights.d_in);
+    assert_eq!(factor.dim(), d_in, "factor width differs from the layer's input width");
+    assert!(group > 0, "group must be positive");
+    assert!((1..=8).contains(&bits), "bits must be in 1..=8");
+    let q = ScalarGroupwise { block: group, bits };
+    let one_row = |row: &mut [f64]| {
+        let mut grid = None;
+        for j in 0..d_in {
+            if j % group == 0 {
+                grid = q.params(&row[j..(j + group).min(d_in)]);
+            }
+            let w = row[j];
+            let qv = match grid {
+                Some((scale, zero)) => q.quantize_one(w, scale, zero),
+                None => 0.0,
+            };
+            let err = (w - qv) / factor.u(j, j);
+            let u = factor.u_row(j);
+            for k in j + 1..d_in {
+                row[k] -= err * u[k];
+            }
+            row[j] = qv;
+        }
+    };
+    let threads = threads.max(1).min(d_out.max(1));
+    let rows_per = d_out.div_ceil(threads).max(1);
+    std::thread::scope(|sc| {
+        for slice in weights.w.chunks_mut(rows_per * d_in) {
+            let one_row = &one_row;
+            sc.spawn(move || {
+                for row in slice.chunks_mut(d_in) {
+                    one_row(row);
+                }
             });
         }
     });

@@ -73,8 +73,8 @@ fn tetra() -> Codebook {
     }
 }
 
-fn run_config(threads: usize) -> RunConfig {
-    let s = Settings::sealed_recipe(threads);
+fn run_config(threads: usize, codebook: Codebook) -> RunConfig {
+    let s = Settings::sealed_recipe_with(codebook, threads);
     RunConfig {
         sequential_block: false,
         h_shrink: 1.0,
@@ -139,6 +139,16 @@ struct Case {
 }
 
 fn case(hidden: usize, inter: usize, threads: usize) -> Case {
+    case_with(hidden, inter, threads, tetra())
+}
+
+/// A codebook a file can hold runs the loop's capturing path, any other its
+/// non-capturing one, as `smoke` runs them.
+fn capturable(codebook: Codebook) -> bool {
+    matches!(codebook, Codebook::Tetra { .. } | Codebook::ShapeGain { free_magnitude: false, .. })
+}
+
+fn case_with(hidden: usize, inter: usize, threads: usize, codebook: Codebook) -> Case {
     let dev = Device::Cpu;
     let c = tiny(hidden, inter);
     let map = VarMap::new();
@@ -164,7 +174,8 @@ fn case(hidden: usize, inter: usize, threads: usize) -> Case {
     let mut model = fresh(&c, &map, &dev);
     let mut hs = windows(&c, &dev);
     let mut sink = Keep::default();
-    quantize_model_capturing(&mut model, &mut hs, &run_config(threads), |_, _, _| {}, Some(&mut sink))
+    let sink_arg: Option<&mut dyn MatrixSink> = if capturable(codebook) { Some(&mut sink) } else { None };
+    quantize_model_capturing(&mut model, &mut hs, &run_config(threads, codebook), |_, _, _| {}, sink_arg)
         .expect("the loop runs");
     let mut looped = HashMap::new();
     for act in Act::ALL {
@@ -196,8 +207,12 @@ fn mismatches(k: &Case, s: &Settings, seed_of: impl Fn(Act) -> u64) -> usize {
             let e = encode_matrix(w, *o, *i, &f, s, &enc).expect("external chain");
             let same = e.recon.iter().zip(&k.looped[name]).all(|(a, b)| a.to_bits() == b.to_bits());
             let key = llvq_llm::artifact::key(0, name);
-            let (rs, cs) = &k.sink.got[&key];
-            let side = e.row_scales == *rs && e.centroids == *cs;
+            let side = if capturable(s.codebook) {
+                let (rs, cs) = &k.sink.got[&key];
+                e.row_scales == *rs && e.centroids == *cs
+            } else {
+                k.sink.got.is_empty() && e.row_scales.is_empty() && e.centroids.is_empty() && e.codes.is_empty()
+            };
             if !(same && side) {
                 bad += 1;
             }
@@ -220,6 +235,37 @@ fn external_chain_matches_the_block_loop_bit_for_bit() {
         let s = Settings::sealed_recipe(threads);
         let bad = mismatches(&k, &s, loop_seed);
         assert_eq!(bad, 0, "{hidden}/{inter}, {threads} threads: {bad} of 7 matrices differ");
+    }
+}
+
+/// Every block-loop arm of `matquant` (prereg LEWM-G) against the loop run with that
+/// arm's codebook, at widths where all of them code something: 192 and 384
+/// are whole groups of 24, 64 and 192. The second shape leaves tails: 200 is
+/// 8 past a multiple of 24, 64 and 192, and 408 is whole blocks of 24 but 24
+/// past a multiple of 64 and of 192.
+#[test]
+#[cfg_attr(debug_assertions, ignore)]
+fn every_matquant_arm_matches_the_block_loop_bit_for_bit() {
+    use llvq_llm::matquant::Arm;
+    for (hidden, inter) in [(192, 384), (200, 408)] {
+        // The block loop's arms; the field-GPTQ arms have no loop to match
+        // and are held to `ops/lewm/tests/ref_gptq.py` instead (tests/matquant.rs).
+        for arm in Arm::ALL.into_iter().filter(|a| a.codebook().is_some()) {
+            let k = case_with(hidden, inter, 3, arm.codebook().unwrap());
+            // The loop's own settings: matquant's f16 tail is off here.
+            let s = Settings::sealed_recipe_with(arm.codebook().unwrap(), 3);
+            assert!(!s.tail_f16);
+            let moved = k.looped["mlp.gate_proj"] != k.orig["mlp.gate_proj"].2;
+            // The identity arm may round back onto W exactly; every other one moves it.
+            assert!(moved || arm == Arm::Identity, "{arm:?}: the loop left gate_proj untouched");
+            let bad = mismatches(&k, &s, loop_seed);
+            assert_eq!(bad, 0, "{arm:?} at {hidden}/{inter}: {bad} of 7 matrices differ from the loop");
+            // And a shifted seed must break it, or the rotation is not in the comparison.
+            if arm != Arm::Identity {
+                let bad = mismatches(&k, &s, |a| loop_seed(a) ^ 1);
+                assert_eq!(bad, 7, "{arm:?}: a shifted seed reproduced the loop on {} matrices", 7 - bad);
+            }
+        }
     }
 }
 

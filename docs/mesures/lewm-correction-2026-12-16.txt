@@ -1,0 +1,100 @@
+================================================================================
+LEWM-R: does a rollout-aware correction change the compounding gap between
+scalar and lattice codes in LeWM?
+2026-12-16, 11:27 to 12:06, Mac M3 Max, throttled (nice 10, 4 threads, one job at
+a time, load ceiling 8). $0, no HF job.
+Prereg: proofs/preregistration-lewm-correction-2026-12-16.md (14a2ecf6, .ots 28a60ad7,
+sha256 00a27c74...)
+Code: 0f81d64f (rollout_tune.py, correction_report.py), composition_report.py and
+latent_error.py of cfbf919d, runner ops/lewm/run_lewmr.sh (14a2ecf6)
+Raw reports: docs/mesures/lewm-correction-2026-12-16-brut/
+Run: 5 identity runs, 17 corrections (lr 1e-3, 600 steps), 17 latent runs.
+================================================================================
+
+VERDICT
+  Table R: row R3, not settled. 72 of 2,000 paired resamples (3.6 %) cannot be
+  fitted, above the 1 % ceiling. All 72 come from metric A: the corrected 3-bit
+  arm's added error on seed 5 is small (A(1) = 0.17) and dips to zero or below
+  on some episode resamples, since A carries the cross term with the f32 model's
+  own error. Table S is not read (rule of §12).
+  The rule is applied as written. What the measure shows, outside the decision,
+  is below; it points the other way from my signed prediction.
+
+CONTROLS
+  1 identity at 0 steps    pass  5 of 5 arms, state dict bit-identical
+  2 only the scales move   pass  15 of 15 (96 of 96 theta moved, every other tensor
+                                 and buffer bit-identical), lr 1e-3, 600 steps, seed 0
+  3 latent files           pass  same windows and f32 error, corrected paths checked
+  4 correction works       pass  gptq2g192 D(5) x 0.421, A(5) x 0.419 (bare -> corrected)
+  5 overlap (corrected)    pass  gptq3g64 A(1) 0.200 < lattice min 0.536; D(1) 0.194 < 0.537
+  6 data disjoint          pass  15 of 15
+
+THE 2x2, family effect e^gamma at equal one-step error (growth h = 1 -> 5)   [measured]
+                 bare (LEWM-C)    corrected     interaction I = corrected / bare
+  A              1.567            0.991         0.633   95 % [0.394, 0.934]   90 % [0.438, 0.860]
+  D              1.304            0.936         0.718   95 % [0.621, 0.819]   90 % [0.634, 0.804]
+  Intervals over the 1,928 fittable paired resamples, conditional on fittability.
+  On D alone, every one of the 2,000 resamples fits: 95 % [0.621, 0.820],
+  90 % [0.635, 0.804] (computed after the report, description).
+  Corrected fit: beta -0.013 (A), -0.025 (D); boot 95 % of e^gamma [0.61, 1.48] (A),
+  [0.83, 1.06] (D); matched reading gptq3g64 > tetra on seeds 3, 4 but not 5.
+
+DESCRIPTION, outside the decision
+  Per arm, seed means:
+                 corrected / bare        growth h1->5        growth h1->10
+                 A(1)   A(5)   D(5)      D bare  D corr      D bare  D corr
+  tetra          0.35   0.42   0.36      3.46    3.68        12.5    14.5
+  leech1c12      0.31   0.37   0.32      3.43    3.63        13.2    14.8
+  gptq2g64       0.58   0.43   0.41      4.46    3.31        16.7    13.1
+  gptq2g192      0.57   0.42   0.42      4.30    3.28        14.7    12.3
+  gptq3g64       0.60   0.60   0.42      4.99    3.57        23.4    18.3
+
+  - The correction does two different things to the two families. On the lattice
+    arms it cuts the one-step error by about 3 (x 0.31 to 0.35) and leaves the
+    growth as it was, slightly steeper (D 3.46 -> 3.68). On the scalar arms it
+    cuts the one-step error by less (x 0.57 to 0.60) and flattens the growth
+    (D 4.30 -> 3.28 for g192). The growth gap closes; the level gap at h = 5 stays
+    on A and widens on D.
+  - At equal rate, h = 5: corrected gptq2g192 / corrected tetra is 2.91 on A and
+    2.44 on D, against 2.89 and 2.10 bare (computed from the report's ratios). Corrected gptq2g192 against bare
+    tetra: 1.21 on A, 0.88 on D.
+  - The pilot's validation loss (§7 of the prereg) showed the level gap widening;
+    the growth was not in it. I read the first as the second when I revised the
+    predictions.
+  - Correction seed (description): tetra-s3 D(1) 0.600 (seed 1) vs 0.607 (seed 0),
+    growth 3.05 vs 2.92; gptq2g192-s3 D(1) 1.754 vs 1.745, growth 3.20 vs 3.21.
+    The correction's own variance is small against the effects above.
+
+PREDICTIONS (§13, revised after the pilot) AGAINST THE MEASURE
+  quantity                                   predicted          measured   inside
+  corrected / bare D(5), gptq2g192           0.35 [0.20, 0.60]  0.42       yes
+  corrected / bare D(5), tetra               0.25 [0.12, 0.50]  0.36       yes
+  corrected / bare A(5), gptq2g192           0.55 [0.30, 0.85]  0.42       yes
+  e^gamma_R on A                             1.60 [1.10, 2.40]  0.99       no
+  e^gamma_R on D                             1.35 [1.00, 1.90]  0.94       no
+  I on A                                     1.02 [0.75, 1.40]  0.63       no
+  I on D                                     1.05 [0.80, 1.40]  0.72       no
+  corrected g192 A(5) / bare tetra A(5)      1.6 [0.8, 2.8]     1.21       yes
+  row of R                                   R7                 R3         no
+  Draft v2's predictions, written before the pilot, were closer on D
+  (I 0.85 [0.65, 1.05]) and as wrong on A (0.90 [0.70, 1.15]).
+
+WHAT THIS CHANGES
+  LEWM-C's finding, "scalar error compounds faster at equal one-step error", is
+  a finding about bare codes. Under a row-scale correction trained on the
+  rollout, the growth difference is no longer visible (e^gamma 0.99 and 0.94),
+  and the paired interaction is below 1 on both metrics in the described
+  intervals; the decision rule does not certify it (R3). What remains in favour
+  of the lattice after correction is the level: at equal rate, 2.4 to 2.9 times
+  less error than the corrected scalar at h = 5, about as much as bare. It now
+  comes from the one-step size, not from compounding.
+
+LIMITS
+  - One model, one task, one model training seed, weights only, latent error only.
+  - One parametrisation of the correction (row scales); family-native corrections
+    not tested.
+  - Metric A is fragile for arms whose added error approaches the f32 model's own
+    noise; the 1 % ceiling caught it.
+
+STATUS
+  Branch recherche/lewm-granularite-2026-12-15, local, not pushed.

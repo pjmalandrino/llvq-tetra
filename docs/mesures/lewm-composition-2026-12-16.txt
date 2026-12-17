@@ -1,0 +1,95 @@
+================================================================================
+LEWM-C: does scalar quantization error compound faster than lattice error in a
+JEPA rollout, at equal one-step error?
+Night of 2026-12-15 to 16, Mac M3 Max, throttled (nice 10, 4 threads, one job at
+a time, load ceiling 8; the 1-minute load stayed under 4). $0, no HF job.
+Prereg: proofs/preregistration-lewm-composition-2026-12-15.md (9b01def2, .ots b6ac6e14)
+Code: cfbf919d, binary matquant sha256 8d60081b..., runner ops/lewm/run_lewmc.sh (48280fca)
+Raw reports: docs/mesures/lewm-composition-2026-12-15-brut/
+Run: 23:25 to 01:08, 15 encodes and 16 latent runs.
+================================================================================
+
+VERDICT
+  Table C: row C2, on both metrics. At equal one-step error, the error of the
+  field's scalar GPTQ grows faster over a five-step rollout of LeWM than the
+  error of a lattice code: e^gamma = 1.57 on the added error A, 1.30 on the
+  drift D. The 3-bit scalar arm starts with 5.4 times less error than Tetra and
+  still grows faster, on every seed.
+  Prediction was row C5 (power). The effect cleared the rule.
+
+CONTROLS
+  2 rates                 pass  tetra = leech1c12 to 0.0 b/weight; gptq3g64 3.2969 = 3 + 19/64
+  3 encoder order         pass  median Hessian-weighted error per seed, gptq3g64
+                                0.00097-0.00098 < leech1c12 0.0048-0.0052 <= tetra
+                                0.0056-0.0057 < gptq2g192 0.0075-0.0078
+  4 latent files          pass  same 2,000 windows (window seed 1, 783 episodes),
+                                same f32 error, state dict and seed checked per file
+  5 overlap               pass  seed-mean A(1): gptq3g64 0.331 < lattice min 1.717;
+                                D(1): 0.329 < 1.789
+  6 split, capture        pass  tests rerun 2026-12-15 evening
+  Resamples unfittable: 4 of 2,000 (0.2 %, ceiling 1 %).
+
+GROWTH G = M(5) / M(1), seed means, and one-step size              [measured]
+                 A(1)    G_A per seed            G_A     D(1)    G_D per seed            G_D
+  leech1c12      1.717   2.11 1.61 2.53          2.12    1.789   3.79 3.27 3.24          3.43
+  tetra          1.789   1.36 2.19 1.44          1.66    1.855   3.27 3.81 3.30          3.46
+  gptq3g64       0.331   2.47 2.74 2.34          2.53    0.329   5.47 5.03 4.43          4.99
+  gptq2g64       2.341   2.72 3.23 3.35          3.10    2.461   4.17 4.63 4.57          4.46
+  gptq2g192      3.029   2.46 3.09 2.95          2.84    3.129   4.05 4.34 4.50          4.30
+  f32 own error E_f32(h): 1.48, 3.29, 6.27, 10.00, 14.28 for h = 1..5.
+
+FIT ln G = alpha + beta ln M(1) + gamma s, 15 points                 [measured]
+          beta     e^gamma   bootstrap 95 %    bootstrap 90 %    OLS t 95 % of gamma   scalar-only slope
+  A      +0.078    1.567     [1.22, 2.09]      [1.29, 1.97]      [0.238, 0.661]        +0.074
+  D      -0.060    1.304     [1.19, 1.44]      [1.21, 1.42]      [0.179, 0.352]        -0.059
+  Matched reading, G of gptq3g64 > G of tetra on seeds 3, 4, 5: yes, yes, yes,
+  on both metrics.
+  Recomputed by an independent script from the raw files: same beta, e^gamma
+  and matched reading to the printed digits.
+
+TABLE C, read in order
+  C1  controls 2, 3, 4, 6                                   pass
+  C5  control 5 or unfittable share                         pass (0.2 %)
+  C2  both metrics: boot 95 % above 1, t 95 % above 0,
+      point >= 1.25, matched on each seed                   YES
+      A: 1.22 > 1, 0.238 > 0, 1.567, 3/3
+      D: 1.19 > 1, 0.179 > 0, 1.304, 3/3
+
+DESCRIPTION, outside the decision
+  - beta is near zero on both metrics (+0.08, -0.06), and so is the slope
+    fitted on the scalar arms alone: within a family, how much error a code
+    starts with does not change how fast it grows over five steps. Growth
+    sorts by family, not by size.
+  - Up to h = 10: A(10)/A(1) is 3.9 (tetra), 5.4 (ball), 7.5 to 9.4 (scalar);
+    D(10)/D(1) is 12.5 (tetra), 13.2 (ball), 14.7 to 23.4 (scalar, the 3-bit
+    arm highest).
+  - Replication of LEWM-G's descriptive ratio, Q(5)/Q(1) for gptq2g192 / tetra:
+    1.81, 1.41, 2.06 on A; 1.24, 1.14, 1.37 on D. Same direction as LEWM-G
+    (1.52 to 2.70 on A, seeds 0 to 2).
+
+PREDICTIONS (§9) AGAINST THE MEASURE
+  quantity                              predicted          measured   inside
+  A(1) gptq3g64 / A(1) tetra            0.35 [0.15, 0.80]  0.185      yes
+  G tetra                               2.0 [1.4, 2.8]     1.66       yes
+  G gptq2g192                           3.4 [2.5, 5.0]     2.84       yes
+  G gptq3g64                            2.6 [1.6, 3.5]     2.53       yes
+  matched seeds out of 3, on A          3 [2, 3]           3          yes
+  e^gamma on A                          1.4 [1.0, 2.0]     1.57       yes
+  e^gamma on D                          1.4 [1.0, 2.0]     1.30       yes
+  Q(5)/Q(1) on A, mean of seeds         1.7 [1.2, 2.5]     1.76       yes
+  row of C                              C5                 C2         no
+
+LIMITS, stated with the result
+  - One model (LeWM), one task (PushT), one training seed, weights only.
+  - One dose arm: the scalar line below the lattice points rests on gptq3g64.
+    The matched reading does not need the line and holds on every seed.
+  - D's e^gamma (1.30) clears the 1.25 margin by little; its lower bound (1.19)
+    is above 1 but under the margin.
+  - Three rotation seeds; the seed stage of the bootstrap is coarse, which is
+    why the t interval was also required.
+  - Latent error only. Whether it reaches planning success is the next prereg,
+    after the start-row question of §11 of the prereg (wrapper reproduces
+    upstream: 46/50 on upstream's rows).
+
+STATUS
+  Branch recherche/lewm-granularite-2026-12-15, local, not pushed.

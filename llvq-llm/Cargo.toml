@@ -156,6 +156,10 @@ name = "gbench"
 test = false
 
 [[bin]]
+name = "matquant"
+test = false
+
+[[bin]]
 name = "gsm8kpair"
 test = false
 

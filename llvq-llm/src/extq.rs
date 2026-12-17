@@ -26,8 +26,8 @@ use crate::calib::Codebook;
 use llvq_quant::gptq::{GptqConfig, TailPolicy, Weights};
 use llvq_quant::linalg::{GptqFactor, NotPositiveDefinite};
 use llvq_quant::quantizer::{
-    fit_gain_centroids, reconstruct_shape_gain, row_scale, BlockCode, BlockQuantizer,
-    TetraShapeGain,
+    fit_gain_centroids, reconstruct_shape_gain, row_scale, BlockCode, BlockQuantizer, Identity,
+    LeechShapeGain, ScalarGroupwise, TetraShapeGain,
 };
 use llvq_quant::rotation::Rotation;
 use llvq_search::tetra::Encoder;
@@ -43,6 +43,12 @@ pub struct Settings {
     /// Multiplier of the fitted centroids; `1.0` skips the multiply.
     pub gain_scale: f64,
     pub threads: usize,
+    /// Round every `KeepExact` tail weight to f16 (in the basis it is
+    /// quantized in, before the un-rotation), so a reconstruction charged
+    /// 16 bits per tail weight is one an f16 tail can hold. `false` is the
+    /// block loop's behaviour (f32 tail when it writes a file, f64 when it
+    /// does not), and the one `tests/extq_equiv.rs` holds bit-equal.
+    pub tail_f16: bool,
 }
 
 impl Settings {
@@ -68,7 +74,20 @@ impl Settings {
             damping: 1e-2,
             gain_scale: 1.0,
             threads,
+            tail_f16: false,
         }
+    }
+
+    /// The sealed recipe with another codebook in place of Tetra: the same
+    /// damping, gain scale and GPTQ flags, and the GPTQ block set from
+    /// [`Codebook::block_len`], as `bin/smoke` sets it for every codebook.
+    /// One variable against the sealed recipe, which is what an A/B between
+    /// codebooks needs.
+    pub fn sealed_recipe_with(codebook: Codebook, threads: usize) -> Self {
+        let mut s = Self::sealed_recipe(threads);
+        s.codebook = codebook;
+        s.gptq.block = codebook.block_len();
+        s
     }
 }
 
@@ -116,22 +135,40 @@ pub struct Encoded {
     /// weights the evaluated model holds after the loop.
     pub recon: Vec<f32>,
     /// One per output row, frozen on the rotated weights before the loop.
+    /// Empty for a codebook with no row scale (scalar, identity).
     pub row_scales: Vec<f64>,
-    /// The two gain centroids, relative to the row scale.
+    /// The gain centroids, relative to the row scale. Empty for a codebook
+    /// with no gain code (scalar, identity).
     pub centroids: Vec<f64>,
-    /// `d_out × (d_in / 24)` block codes, row-major.
+    /// `d_out × (d_in / 24)` block codes, row-major. Empty for a codebook
+    /// whose reconstruction no [`BlockCode`] describes (scalar, identity).
     pub codes: Vec<BlockCode>,
-    /// Tail columns in the rotated basis, already narrowed to f32.
+    /// Tail columns in the rotated basis. Narrowed to f32 for a shape–gain
+    /// codebook, as the loop narrows them when it writes a file; left in f64
+    /// otherwise, as the loop leaves them when it writes none.
     pub tail: Vec<f64>,
 }
 
 /// Steps 2 to 4 for one matrix, `w` row-major `d_out × d_in` in the natural
 /// basis, against a factor of the Hessian of its input.
 ///
-/// Only the codebooks a sealed file can hold are accepted (Tetra, and the
-/// ball shape–gain with a coded gain), because the reconstruction returned
-/// here is claimed to be what a decoder rebuilds from the codes, and
-/// [`Encoded`] is checked against that decode before it is returned.
+/// Four codebooks are accepted, each built exactly as the block loop builds
+/// it (`calib.rs`, the `make` closure of `quantize_model_guided`):
+///
+/// * Tetra, and the ball shape–gain with a coded gain (`leech1c12`): the two
+///   a file can hold. They go through the loop's capturing path: row scales
+///   frozen before the loop, codes captured, tail narrowed to f32, and every
+///   block checked against the decode of its code before return.
+/// * `ScalarGroup` and `Identity`: no `BlockCode` describes them, so the loop
+///   refuses to write a file for them and runs its non-capturing path, which
+///   neither captures codes nor narrows the tail. This function does the
+///   same, so it stays bit-equal to that path (`tests/extq_equiv.rs`).
+///
+/// ⚠️ Under the sealed recipe's `retract: true`, `ScalarGroupwise` keeps the
+/// default retraction target, the group's own pre-quantization norm: each
+/// group of the scalar arm is rescaled by a free float after rounding. That
+/// is what `smoke int<b>g<g>` has always run, and it is kept here unchanged;
+/// it is not charged in any rate.
 pub fn encode_matrix(
     w: &[f32],
     d_out: usize,
@@ -146,19 +183,36 @@ pub fn encode_matrix(
         !s.gptq.group_scales && !s.gptq.design_c,
         "group scales and design C read a dense H; this path keeps only the factor"
     );
+    // `Some(gain bits)` for the two shape–gain maps, `None` for the codebooks
+    // that carry no gain code and no block code.
     let gain_bits = match s.codebook {
         Codebook::Tetra {
             gain_bits,
             post_shape_gain: false,
-        } => gain_bits,
-        other => anyhow::bail!("extq encodes the sealed Tetra recipe only, not {other:?}"),
+        } => Some(gain_bits),
+        Codebook::ShapeGain {
+            gain_bits,
+            free_magnitude: false,
+            ..
+        } => Some(gain_bits),
+        Codebook::ScalarGroup { .. } | Codebook::Identity => None,
+        other => anyhow::bail!("extq encodes Tetra, leech shape-gain, scalar group and identity, not {other:?}"),
     };
+    anyhow::ensure!(
+        s.gptq.block == s.codebook.block_len(),
+        "GPTQ block {} for a codebook of block {}",
+        s.gptq.block,
+        s.codebook.block_len()
+    );
     let cfg = s.gptq;
     let flat: Vec<f64> = w.iter().map(|v| *v as f64).collect();
     let mut weights = Weights::new(d_out, d_in, flat);
     if let Some(q) = &f.rotation {
         q.rotate_weight_rows(&mut weights.w, d_out);
     }
+    let Some(gain_bits) = gain_bits else {
+        return encode_plain(weights, d_out, d_in, f, s);
+    };
     let mut centroids = fit_gain_centroids(&weights.w, d_out, d_in, cfg.block, gain_bits, 40);
     if s.gain_scale != 1.0 {
         for c in &mut centroids {
@@ -167,8 +221,14 @@ pub fn encode_matrix(
     }
     let enc = tetra_encoder.clone();
     let levels = centroids.clone();
+    let codebook = s.codebook;
     let make = move || -> Box<dyn BlockQuantizer> {
-        Box::new(TetraShapeGain::with_encoder(enc.clone(), levels.clone()))
+        match codebook {
+            Codebook::ShapeGain {
+                max_shell, level_cap, ..
+            } => Box::new(LeechShapeGain::with_caps(levels.clone(), max_shell, level_cap)),
+            _ => Box::new(TetraShapeGain::with_encoder(enc.clone(), levels.clone())),
+        }
     };
     let row_scales: Vec<f64> = (0..d_out)
         .map(|i| row_scale(&weights.w[i * d_in..(i + 1) * d_in]))
@@ -189,7 +249,7 @@ pub fn encode_matrix(
     for i in 0..d_out {
         let at = i * d_in + row_blocks * cfg.block;
         for v in weights.w[at..at + tail_w].iter_mut() {
-            *v = *v as f32 as f64;
+            *v = if s.tail_f16 { f16_round(*v) } else { *v as f32 as f64 };
             tail.push(*v);
         }
     }
@@ -224,6 +284,90 @@ pub fn encode_matrix(
         codes,
         tail,
     })
+}
+
+/// The field's scalar GPTQ for one matrix
+/// ([`llvq_quant::gptq::quantize_layer_field_scalar`]), in the basis of `f`:
+/// the weight rows are rotated and un-rotated by the same calls as every
+/// other codebook here, against the factor of the same rotated Hessian.
+/// Every column is coded (a short last group is its own group), so there is
+/// no tail; no row scale, no centroid, no code.
+pub fn encode_matrix_field_scalar(
+    w: &[f32],
+    d_out: usize,
+    d_in: usize,
+    f: &Factored,
+    bits: u32,
+    group: usize,
+    threads: usize,
+) -> anyhow::Result<Encoded> {
+    anyhow::ensure!(w.len() == d_out * d_in, "W is not {d_out} × {d_in}");
+    anyhow::ensure!(f.n == d_in, "factor of width {} for a matrix of width {d_in}", f.n);
+    anyhow::ensure!((1..=8).contains(&bits) && group > 0, "bits {bits}, group {group}");
+    let flat: Vec<f64> = w.iter().map(|v| *v as f64).collect();
+    let mut weights = Weights::new(d_out, d_in, flat);
+    if let Some(q) = &f.rotation {
+        q.rotate_weight_rows(&mut weights.w, d_out);
+    }
+    llvq_quant::gptq::quantize_layer_field_scalar(&mut weights, &f.factor, bits, group, threads);
+    if let Some(q) = &f.rotation {
+        q.unrotate_weight_rows(&mut weights.w, d_out);
+    }
+    let recon: Vec<f32> = weights.w.iter().map(|v| *v as f32).collect();
+    Ok(Encoded {
+        recon,
+        row_scales: Vec::new(),
+        centroids: Vec::new(),
+        codes: Vec::new(),
+        tail: Vec::new(),
+    })
+}
+
+/// Steps 3 and 4 for a codebook no block code describes: the loop's
+/// non-capturing path. `weights` is already rotated.
+fn encode_plain(
+    mut weights: Weights,
+    d_out: usize,
+    d_in: usize,
+    f: &Factored,
+    s: &Settings,
+) -> anyhow::Result<Encoded> {
+    let cfg = s.gptq;
+    let codebook = s.codebook;
+    let make = move || -> Box<dyn BlockQuantizer> {
+        match codebook {
+            Codebook::ScalarGroup { bits, .. } => Box::new(ScalarGroupwise { block: cfg.block, bits }),
+            _ => Box::new(Identity { block: cfg.block }),
+        }
+    };
+    llvq_quant::gptq::quantize_layer_parallel_capturing(&mut weights, &f.factor, None, &make, &cfg, s.threads, None);
+    let (row_blocks, tail_w) = (d_in / cfg.block, d_in % cfg.block);
+    let mut tail = Vec::with_capacity(d_out * tail_w);
+    for i in 0..d_out {
+        let at = i * d_in + row_blocks * cfg.block;
+        if s.tail_f16 {
+            for v in weights.w[at..at + tail_w].iter_mut() {
+                *v = f16_round(*v);
+            }
+        }
+        tail.extend_from_slice(&weights.w[at..at + tail_w]);
+    }
+    if let Some(q) = &f.rotation {
+        q.unrotate_weight_rows(&mut weights.w, d_out);
+    }
+    let recon: Vec<f32> = weights.w.iter().map(|v| *v as f32).collect();
+    Ok(Encoded {
+        recon,
+        row_scales: Vec::new(),
+        centroids: Vec::new(),
+        codes: Vec::new(),
+        tail,
+    })
+}
+
+/// The nearest f16, round to nearest even, back in f64.
+pub fn f16_round(v: f64) -> f64 {
+    half::f16::from_f64(v).to_f64()
 }
 
 /// `tr(ΔW H ΔWᵀ)` and `tr(W H Wᵀ)` in the natural basis, split by rows over

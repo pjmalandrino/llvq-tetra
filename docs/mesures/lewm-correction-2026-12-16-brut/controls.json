@@ -1,0 +1,44 @@
+{
+ "control1_identity": {
+  "tetra": true,
+  "leech1c12": true,
+  "gptq2g64": true,
+  "gptq2g192": true,
+  "gptq3g64": true
+ },
+ "control2": {
+  "tetra-s3": true,
+  "tetra-s4": true,
+  "tetra-s5": true,
+  "leech1c12-s3": true,
+  "leech1c12-s4": true,
+  "leech1c12-s5": true,
+  "gptq2g64-s3": true,
+  "gptq2g64-s4": true,
+  "gptq2g64-s5": true,
+  "gptq2g192-s3": true,
+  "gptq2g192-s4": true,
+  "gptq2g192-s5": true,
+  "gptq3g64-s3": true,
+  "gptq3g64-s4": true,
+  "gptq3g64-s5": true
+ },
+ "control6": {
+  "tetra-s3": true,
+  "tetra-s4": true,
+  "tetra-s5": true,
+  "leech1c12-s3": true,
+  "leech1c12-s4": true,
+  "leech1c12-s5": true,
+  "gptq2g64-s3": true,
+  "gptq2g64-s4": true,
+  "gptq2g64-s5": true,
+  "gptq2g192-s3": true,
+  "gptq2g192-s4": true,
+  "gptq2g192-s5": true,
+  "gptq3g64-s3": true,
+  "gptq3g64-s4": true,
+  "gptq3g64-s5": true
+ },
+ "failed": []
+}

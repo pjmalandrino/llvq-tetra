@@ -1,0 +1,124 @@
+================================================================================
+LEWM-G: three cuts of a 24-dimensional block on a JEPA world model, at 2 bits
+2026-12-15, Mac M3 Max (MPS for the planner, CPU for the encoder). $0, no HF job.
+Prereg: proofs/preregistration-lewm-granularite-2026-12-15.md (d01930ed, .ots ce1930bd)
+Deviations: proofs/preregistration-lewm-granularite-2026-12-15-ECARTS.md (E1 to E4)
+Raw reports: docs/mesures/lewm-granularite-2026-12-15-brut/
+================================================================================
+
+VERDICT
+  Table A (does the 3x8 cut reach the latents?): row A5, not settled at this
+  sample. At h = 1 the cut costs 9.7 % of excess latent error, the weight-side
+  ratio carried over one for one. At h = 5 one rotation seed of three reverses.
+  Table B (does it matter for the task?): row B1, void. The f32 model plans at
+  85.8 %, under the 86 % floor of control 1. No success number is published.
+  Descriptive, outside both tables: at the same rate the field's scalar GPTQ
+  leaves 1.8 times Tetra's excess latent error after one step and 3.2 times
+  after five, on every seed. On the weights the same pair is 1.3 to 1.5 apart.
+
+THE OBJECT
+  LeWM PushT checkpoint, 18,034,478 parameters f32. Quantized trunks: 96
+  matrices, 81.76 % of the parameters (encoder 29.43, predictor 52.33). Held in
+  f32: action and AdaLN conditioning, projectors, the rest (18.24 %).
+  Calibration 8,192 windows from 2,000 episodes; latent error on 2,000 windows
+  from 1,000 other episodes; planning on 500 episodes of a third disjoint set.
+
+RATES                                                              [measured]
+  arm         cut     trunk b/weight   whole model b/param
+  tetra       3x8         2.0848            7.5403
+  leech1c12   1x24        2.0848            7.5403
+  gptq2g192   24x1        2.0952            7.5488
+  gptq2g64    24x1        2.2813            7.7009
+  Held-out parameters charged at 32 bits. Control 2: tetra and leech1c12 equal
+  on every matrix (max difference 0.0).
+
+CONTROLS
+  1 f32 reproduces the paper     FAIL  85.8 % < 86 % (paper 96.0 on 50 episodes)
+  2 rates                        pass
+  3 encoder order, median        pass  1x24 <= 3x8 < 24x1 g192 on each seed
+                                       (62, 59, 66 matrices of 96 in that order)
+  4 pairing                      pass  same 500 triples in all 14 runs, pilot
+                                       actions bit-identical
+  5 split                        pass  (tests rerun 2026-12-15 evening)
+  6 capture                      pass  (tests and both mutants red)
+
+WEIGHT SIDE, Hessian-weighted error median over 96 matrices        [measured]
+  seed   leech1c12   tetra     gptq2g64   gptq2g192
+  0      0.00528     0.00579   0.00705    0.00855
+  1      0.00523     0.00567   0.00589    0.00724
+  2      0.00530     0.00579   0.00639    0.00826
+  tetra / leech1c12 per-matrix median ratio: 1.110 pooled (1.109, 1.115,
+  1.102 per seed); above 1 on 91 % of matrix pairs. Gaussian prediction 1.09.
+
+LATENT EXCESS ERROR X(h) = E_arm / E_f32 - 1, context 1, 2,000 windows
+mean of 3 seeds, 95 % bootstrap clustered by episode                [measured]
+  h                  1                  3                   5
+  E_f32              1.572              5.913               13.780
+  leech1c12   1.023 [0.94, 1.11]    0.335          0.221 [0.165, 0.285]
+  tetra       1.123 [1.03, 1.22]    0.389          0.254 [0.194, 0.332]
+  gptq2g64    1.544 [1.43, 1.66]    0.686          0.571 [0.484, 0.668]
+  gptq2g192   2.032 [1.88, 2.19]    0.932          0.815 [0.697, 0.953]
+
+  X falls with h for every arm because E_f32 grows faster than the added error.
+  The added error itself, (E_arm - E_f32), grows from h = 1 to h = 5 by 2.0x
+  for tetra and 3.5x for gptq2g192 (computed from the rows above).
+
+RATIOS                                                             [measured]
+  R = X_tetra / X_leech1c12
+    h = 1   1.097, 95 % [1.067, 1.130], seeds 1.141 1.131 1.028
+    h = 5   1.151, 95 % [0.972, 1.365], 90 % [0.995, 1.326],
+            seeds 1.619 1.356 0.585
+  X_gptq2g192 / X_tetra   h = 1: 1.81 (seeds 1.78 1.80 1.85)
+                          h = 5: 3.21 [2.61, 3.99] (seeds 2.70 2.89 5.00)
+  X_gptq2g64 / X_tetra    h = 1: 1.37 (seeds 1.25 1.61 1.29)
+                          h = 5: 2.25 [1.88, 2.73] (seeds 1.67 2.43 3.34)
+  Context 3, description only: R = 1.10 at h = 1, 1.20 at h = 5 (seeds 1.46
+  1.01 1.11); gptq2g192 / tetra 1.82 then 2.95; same reading.
+
+TABLE A, read in order
+  A1  controls 2, 3, 5, 6 pass                               no
+  A2  95 % interval of R at h = 5 above 1.00 and every seed  no (0.972; seed 2 at 0.585)
+  A3  90 % interval inside [0.95, 1.05]                      no (upper 1.326)
+  A4  95 % interval below 1.00 on each seed                  no
+  A5  otherwise                                              YES: not settled
+
+TABLE B
+  B1  control 1 fails                                        YES: void
+  Recorded for the next prereg, not as a result: the rows B3 and B4 would
+  both have matched. Each run is in success-report.json with its Wilson
+  interval; seed means 84.2 (tetra), 83.9 (leech1c12), 80.3 (gptq2g64),
+  77.4 (gptq2g192); D(tetra, leech1c12) +0.27 [-1.71, +2.25];
+  D(tetra, gptq2g64) +3.93 [+1.70, +6.17]. Noise floor: f32 planner seeds 0
+  and 1 disagree on 11.4 % of episodes, 90 % half-width 1.43 points over
+  three seeds (E3).
+
+PREDICTIONS (§9) AGAINST THE MEASURE
+  quantity                       predicted          measured   inside
+  f32 success                    95 [88, 99]        85.8       no
+  floor discordance              6 % [2, 15]        11.4 %     yes
+  R at h = 1                     1.10 [1.02, 1.22]  1.097      yes
+  R at h = 5                     1.07 [0.98, 1.18]  1.151      yes
+  X_tetra at h = 5               0.8 [0.2, 3.0]     0.254      yes
+  X_g192 / X_tetra at h = 5      1.4 [1.1, 2.5]     3.21       no
+  D(tetra, leech1c12)            -1 [-4, +2]        +0.27      yes (void)
+  D(tetra, gptq2g64)             +3 [-3, +10]       +3.93      yes (void)
+  row of A                       A2                 A5         no
+  row of B                       B4, not B3         B1         no
+
+WHAT THIS SAYS
+  1. The linear-transfer reading holds at one step: the weight ratio 1.110
+     becomes a latent ratio of 1.097. The cut costs what the weights say.
+  2. Over a plan horizon, the rotation seed moves R more than the cut does
+     (0.59 to 1.62). Three seeds cannot settle a 10 % effect at h = 5.
+  3. The rationale of §9 was wrong on the scalar arm: it said the scalar
+     would sit 1.2 to 1.4 times Tetra and drift toward 1. It sits 1.8 times
+     at one step and pulls away to 3.2. That claim is descriptive here; it
+     needs its own prereg, with that ratio as the primary question.
+  4. Control 1 measures a gap with the paper (85.8 against 96.0) that this
+     run does not explain. Candidates, untested: our start-state draw, per
+     episode planner seeds, MPS against CUDA. The next run starts by
+     replaying the upstream protocol exactly.
+
+STATUS
+  Branch recherche/lewm-granularite-2026-12-15, local, not pushed. Nothing
+  enters docs/ETAT.md or CERVEAU: a row A5 and a void table B are no claim.

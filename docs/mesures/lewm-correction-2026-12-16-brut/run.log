@@ -1,0 +1,539 @@
+11:27:26 LEWM-R start, lr 1e-3
+11:27:26 tune /Users/pjmalandrino/lewm-work/quant/lewmr-id/tetra-s3-id
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:27:31.400 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:27:36 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:27:36 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"val_loss_bare": 3.57548089325428, "val_loss_corrected": 3.57548089325428, "val_gain": 0.0, "seconds_per_step": 0.0028961659409105778, "theta_abs_mean": 0.0}
+11:27:40 tune /Users/pjmalandrino/lewm-work/quant/lewmr-id/leech1c12-s3-id
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:27:43.999 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:27:47 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:27:48 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"val_loss_bare": 4.210153266787529, "val_loss_corrected": 4.210153266787529, "val_gain": 0.0, "seconds_per_step": 0.001120041124522686, "theta_abs_mean": 0.0}
+11:27:51 tune /Users/pjmalandrino/lewm-work/quant/lewmr-id/gptq2g64-s3-id
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:27:55.413 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:27:59 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:27:59 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"val_loss_bare": 7.145531624555588, "val_loss_corrected": 7.145531624555588, "val_gain": 0.0, "seconds_per_step": 0.0013337498530745506, "theta_abs_mean": 0.0}
+11:28:03 tune /Users/pjmalandrino/lewm-work/quant/lewmr-id/gptq2g192-s3-id
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:28:07.144 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:28:11 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:28:11 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"val_loss_bare": 7.7507824301719666, "val_loss_corrected": 7.7507824301719666, "val_gain": 0.0, "seconds_per_step": 0.001127665862441063, "theta_abs_mean": 0.0}
+11:28:14 tune /Users/pjmalandrino/lewm-work/quant/lewmr-id/gptq3g64-s3-id
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:28:18.310 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:28:22 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:28:22 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"val_loss_bare": 1.1070894002914429, "val_loss_corrected": 1.1070894002914429, "val_gain": 0.0, "seconds_per_step": 0.0011515840888023376, "theta_abs_mean": 0.0}
+11:28:25 tune /Users/pjmalandrino/lewm-work/quant/lewmr/tetra-s3-r
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:28:29.445 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:28:33 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:28:33 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"step": 50, "loss": 2.314743757247925}
+{"step": 100, "loss": 1.5397231578826904}
+{"step": 150, "loss": 1.907806634902954}
+{"step": 200, "loss": 1.3681378364562988}
+{"step": 250, "loss": 2.0820326805114746}
+{"step": 300, "loss": 1.1248537302017212}
+{"step": 350, "loss": 0.8912934064865112}
+{"step": 400, "loss": 1.0041759014129639}
+{"step": 450, "loss": 1.495221734046936}
+{"step": 500, "loss": 0.9039232134819031}
+{"step": 550, "loss": 0.8511347770690918}
+{"step": 600, "loss": 0.9211769700050354}
+{"val_loss_bare": 3.57548089325428, "val_loss_corrected": 1.3244925998151302, "val_gain": 0.6295623891281314, "seconds_per_step": 0.11113846979181592, "theta_abs_mean": 0.024293141439557076}
+11:29:44 tune /Users/pjmalandrino/lewm-work/quant/lewmr/tetra-s4-r
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:29:48.575 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:29:52 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:29:52 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"step": 50, "loss": 2.001331329345703}
+{"step": 100, "loss": 1.7075722217559814}
+{"step": 150, "loss": 1.5186102390289307}
+{"step": 200, "loss": 1.3090825080871582}
+{"step": 250, "loss": 1.5071909427642822}
+{"step": 300, "loss": 1.2847707271575928}
+{"step": 350, "loss": 0.877194881439209}
+{"step": 400, "loss": 0.9303387403488159}
+{"step": 450, "loss": 1.2032976150512695}
+{"step": 500, "loss": 1.0441100597381592}
+{"step": 550, "loss": 2.3027570247650146}
+{"step": 600, "loss": 1.5987465381622314}
+{"val_loss_bare": 5.016142055392265, "val_loss_corrected": 1.9534082487225533, "val_gain": 0.6105755723917998, "seconds_per_step": 0.10921859777842959, "theta_abs_mean": 0.026056796312332153}
+11:31:02 tune /Users/pjmalandrino/lewm-work/quant/lewmr/tetra-s5-r
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:31:06.028 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:31:09 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:31:10 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"step": 50, "loss": 2.3838515281677246}
+{"step": 100, "loss": 2.4269378185272217}
+{"step": 150, "loss": 2.1693921089172363}
+{"step": 200, "loss": 1.3334736824035645}
+{"step": 250, "loss": 1.474764347076416}
+{"step": 300, "loss": 1.2042274475097656}
+{"step": 350, "loss": 0.9082244634628296}
+{"step": 400, "loss": 1.0830172300338745}
+{"step": 450, "loss": 1.2041388750076294}
+{"step": 500, "loss": 0.8313404321670532}
+{"step": 550, "loss": 1.0401331186294556}
+{"step": 600, "loss": 1.0311765670776367}
+{"val_loss_bare": 4.042111471295357, "val_loss_corrected": 1.155130784958601, "val_gain": 0.714225895757293, "seconds_per_step": 0.13936903312491875, "theta_abs_mean": 0.025258153676986694}
+11:32:37 tune /Users/pjmalandrino/lewm-work/quant/lewmr/leech1c12-s3-r
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:32:41.669 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:32:45 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:32:45 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"step": 50, "loss": 2.154214859008789}
+{"step": 100, "loss": 1.1723594665527344}
+{"step": 150, "loss": 2.3513708114624023}
+{"step": 200, "loss": 0.9087912440299988}
+{"step": 250, "loss": 1.5990264415740967}
+{"step": 300, "loss": 0.8365770578384399}
+{"step": 350, "loss": 0.6983276009559631}
+{"step": 400, "loss": 0.9867901802062988}
+{"step": 450, "loss": 1.129632830619812}
+{"step": 500, "loss": 0.7388730049133301}
+{"step": 550, "loss": 0.6997185349464417}
+{"step": 600, "loss": 0.7078246474266052}
+{"val_loss_bare": 4.210153266787529, "val_loss_corrected": 1.1940806955099106, "val_gain": 0.7163807063914731, "seconds_per_step": 0.2050833287501397, "theta_abs_mean": 0.024957221001386642}
+11:34:53 tune /Users/pjmalandrino/lewm-work/quant/lewmr/leech1c12-s4-r
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:34:57.231 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:35:01 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:35:01 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"step": 50, "loss": 1.9207606315612793}
+{"step": 100, "loss": 1.591836929321289}
+{"step": 150, "loss": 2.183204174041748}
+{"step": 200, "loss": 1.0355563163757324}
+{"step": 250, "loss": 1.4928337335586548}
+{"step": 300, "loss": 1.21309494972229}
+{"step": 350, "loss": 0.8964539766311646}
+{"step": 400, "loss": 1.002691626548767}
+{"step": 450, "loss": 1.263985514640808}
+{"step": 500, "loss": 0.7683208584785461}
+{"step": 550, "loss": 0.9418468475341797}
+{"step": 600, "loss": 0.8480318188667297}
+{"val_loss_bare": 3.614444360136986, "val_loss_corrected": 1.2218115627765656, "val_gain": 0.6619642077626948, "seconds_per_step": 0.15034621187485755, "theta_abs_mean": 0.022398008033633232}
+11:36:35 tune /Users/pjmalandrino/lewm-work/quant/lewmr/leech1c12-s5-r
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:36:39.459 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:36:43 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:36:43 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"step": 50, "loss": 1.7320098876953125}
+{"step": 100, "loss": 1.3635225296020508}
+{"step": 150, "loss": 1.4922711849212646}
+{"step": 200, "loss": 1.0642664432525635}
+{"step": 250, "loss": 1.849182367324829}
+{"step": 300, "loss": 0.8400741815567017}
+{"step": 350, "loss": 0.7031958103179932}
+{"step": 400, "loss": 0.9524919986724854}
+{"step": 450, "loss": 1.0605978965759277}
+{"step": 500, "loss": 0.8689442873001099}
+{"step": 550, "loss": 0.8389490842819214}
+{"step": 600, "loss": 0.8119083642959595}
+{"val_loss_bare": 3.88140144944191, "val_loss_corrected": 1.1791318841278553, "val_gain": 0.6962097583857507, "seconds_per_step": 0.13520478923494617, "theta_abs_mean": 0.02499726414680481}
+11:38:08 tune /Users/pjmalandrino/lewm-work/quant/lewmr/gptq2g64-s3-r
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:38:12.240 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:38:16 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:38:16 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"step": 50, "loss": 4.1472554206848145}
+{"step": 100, "loss": 2.928732395172119}
+{"step": 150, "loss": 3.8315277099609375}
+{"step": 200, "loss": 2.941793918609619}
+{"step": 250, "loss": 3.596092700958252}
+{"step": 300, "loss": 2.2285053730010986}
+{"step": 350, "loss": 1.9269676208496094}
+{"step": 400, "loss": 2.2618024349212646}
+{"step": 450, "loss": 3.353898048400879}
+{"step": 500, "loss": 2.701558828353882}
+{"step": 550, "loss": 2.234919548034668}
+{"step": 600, "loss": 2.2353100776672363}
+{"val_loss_bare": 7.145531624555588, "val_loss_corrected": 2.9644070714712143, "val_gain": 0.5851383455803285, "seconds_per_step": 0.1282283466666316, "theta_abs_mean": 0.026288149878382683}
+11:39:37 tune /Users/pjmalandrino/lewm-work/quant/lewmr/gptq2g64-s4-r
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:39:40.842 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:39:44 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:39:44 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"step": 50, "loss": 5.349475860595703}
+{"step": 100, "loss": 5.070147514343262}
+{"step": 150, "loss": 3.13484787940979}
+{"step": 200, "loss": 3.37862491607666}
+{"step": 250, "loss": 3.4644088745117188}
+{"step": 300, "loss": 2.9125986099243164}
+{"step": 350, "loss": 1.9655557870864868}
+{"step": 400, "loss": 2.0240659713745117}
+{"step": 450, "loss": 2.3642525672912598}
+{"step": 500, "loss": 1.8386828899383545}
+{"step": 550, "loss": 1.909165859222412}
+{"step": 600, "loss": 2.059568405151367}
+{"val_loss_bare": 7.099757105112076, "val_loss_corrected": 3.236089900135994, "val_gain": 0.544197096854779, "seconds_per_step": 0.12690722513827496, "theta_abs_mean": 0.02707473188638687}
+11:41:04 tune /Users/pjmalandrino/lewm-work/quant/lewmr/gptq2g64-s5-r
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:41:08.566 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:41:12 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:41:12 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"step": 50, "loss": 4.07350492477417}
+{"step": 100, "loss": 3.226351261138916}
+{"step": 150, "loss": 5.36417293548584}
+{"step": 200, "loss": 3.0286457538604736}
+{"step": 250, "loss": 3.6912357807159424}
+{"step": 300, "loss": 2.5657553672790527}
+{"step": 350, "loss": 1.9226765632629395}
+{"step": 400, "loss": 2.546259641647339}
+{"step": 450, "loss": 2.383176326751709}
+{"step": 500, "loss": 2.77994966506958}
+{"step": 550, "loss": 2.2833456993103027}
+{"step": 600, "loss": 1.9704738855361938}
+{"val_loss_bare": 7.197669953107834, "val_loss_corrected": 3.1553976759314537, "val_gain": 0.5616084515560475, "seconds_per_step": 0.13082858513807877, "theta_abs_mean": 0.027047671377658844}
+11:42:35 tune /Users/pjmalandrino/lewm-work/quant/lewmr/gptq2g192-s3-r
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:42:38.670 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:42:42 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:42:42 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"step": 50, "loss": 7.584860801696777}
+{"step": 100, "loss": 6.910244464874268}
+{"step": 150, "loss": 6.670186996459961}
+{"step": 200, "loss": 3.415245532989502}
+{"step": 250, "loss": 5.1094889640808105}
+{"step": 300, "loss": 2.965603828430176}
+{"step": 350, "loss": 2.4967331886291504}
+{"step": 400, "loss": 3.2073631286621094}
+{"step": 450, "loss": 3.8296399116516113}
+{"step": 500, "loss": 2.515665292739868}
+{"step": 550, "loss": 2.350065231323242}
+{"step": 600, "loss": 3.0045695304870605}
+{"val_loss_bare": 7.7507824301719666, "val_loss_corrected": 3.770389139652252, "val_gain": 0.5135472871777413, "seconds_per_step": 0.13669251805520616, "theta_abs_mean": 0.02732216939330101}
+11:44:08 tune /Users/pjmalandrino/lewm-work/quant/lewmr/gptq2g192-s4-r
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:44:12.480 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:44:16 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:44:16 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"step": 50, "loss": 6.169946193695068}
+{"step": 100, "loss": 4.216518402099609}
+{"step": 150, "loss": 5.877252578735352}
+{"step": 200, "loss": 3.4972763061523438}
+{"step": 250, "loss": 5.721851348876953}
+{"step": 300, "loss": 3.4435665607452393}
+{"step": 350, "loss": 2.665149688720703}
+{"step": 400, "loss": 2.5548324584960938}
+{"step": 450, "loss": 4.852644443511963}
+{"step": 500, "loss": 2.4517736434936523}
+{"step": 550, "loss": 3.4562153816223145}
+{"step": 600, "loss": 3.7259950637817383}
+{"val_loss_bare": 9.009768784046173, "val_loss_corrected": 3.670131742954254, "val_gain": 0.5926497304289262, "seconds_per_step": 0.13526962125014202, "theta_abs_mean": 0.028311992064118385}
+11:45:41 tune /Users/pjmalandrino/lewm-work/quant/lewmr/gptq2g192-s5-r
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:45:45.311 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:45:49 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:45:49 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"step": 50, "loss": 5.392955780029297}
+{"step": 100, "loss": 4.177004337310791}
+{"step": 150, "loss": 4.881701469421387}
+{"step": 200, "loss": 3.3867945671081543}
+{"step": 250, "loss": 4.002564430236816}
+{"step": 300, "loss": 2.542170524597168}
+{"step": 350, "loss": 2.532121181488037}
+{"step": 400, "loss": 2.686990261077881}
+{"step": 450, "loss": 4.251882553100586}
+{"step": 500, "loss": 2.919628381729126}
+{"step": 550, "loss": 2.6690282821655273}
+{"step": 600, "loss": 3.083308458328247}
+{"val_loss_bare": 8.872977405786514, "val_loss_corrected": 3.8298434615135193, "val_gain": 0.5683699747712774, "seconds_per_step": 0.13399384465340214, "theta_abs_mean": 0.02896495908498764}
+11:47:13 tune /Users/pjmalandrino/lewm-work/quant/lewmr/gptq3g64-s3-r
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:47:17.390 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:47:21 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:47:21 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"step": 50, "loss": 0.5608829855918884}
+{"step": 100, "loss": 0.4958014488220215}
+{"step": 150, "loss": 1.609508752822876}
+{"step": 200, "loss": 0.4880155026912689}
+{"step": 250, "loss": 0.5727683305740356}
+{"step": 300, "loss": 0.3195728659629822}
+{"step": 350, "loss": 0.3002486228942871}
+{"step": 400, "loss": 0.3825325667858124}
+{"step": 450, "loss": 0.44272926449775696}
+{"step": 500, "loss": 0.30412518978118896}
+{"step": 550, "loss": 0.3306276798248291}
+{"step": 600, "loss": 0.34251800179481506}
+{"val_loss_bare": 1.1070894002914429, "val_loss_corrected": 0.46301497146487236, "val_gain": 0.5817727354782884, "seconds_per_step": 0.1338441945135128, "theta_abs_mean": 0.017108852043747902}
+11:48:45 tune /Users/pjmalandrino/lewm-work/quant/lewmr/gptq3g64-s4-r
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:48:49.449 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:48:53 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:48:53 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"step": 50, "loss": 0.5132114291191101}
+{"step": 100, "loss": 0.38186436891555786}
+{"step": 150, "loss": 0.675940752029419}
+{"step": 200, "loss": 0.4057934880256653}
+{"step": 250, "loss": 0.4849438965320587}
+{"step": 300, "loss": 0.3352476954460144}
+{"step": 350, "loss": 0.33758318424224854}
+{"step": 400, "loss": 0.2866557836532593}
+{"step": 450, "loss": 0.6572480201721191}
+{"step": 500, "loss": 0.4832080900669098}
+{"step": 550, "loss": 0.4065180718898773}
+{"step": 600, "loss": 0.3366624712944031}
+{"val_loss_bare": 1.0687106437981129, "val_loss_corrected": 0.542687801644206, "val_gain": 0.49220324061194276, "seconds_per_step": 0.13449646375025623, "theta_abs_mean": 0.01679384894669056}
+11:50:18 tune /Users/pjmalandrino/lewm-work/quant/lewmr/gptq3g64-s5-r
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:50:21.843 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:50:25 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:50:25 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"step": 50, "loss": 0.8620584011077881}
+{"step": 100, "loss": 0.4234066605567932}
+{"step": 150, "loss": 0.3869558870792389}
+{"step": 200, "loss": 0.43280112743377686}
+{"step": 250, "loss": 0.5217127203941345}
+{"step": 300, "loss": 0.38578522205352783}
+{"step": 350, "loss": 0.32391059398651123}
+{"step": 400, "loss": 0.264911025762558}
+{"step": 450, "loss": 0.341828316450119}
+{"step": 500, "loss": 0.2561020255088806}
+{"step": 550, "loss": 0.2909335792064667}
+{"step": 600, "loss": 0.28155994415283203}
+{"val_loss_bare": 0.8714852835983038, "val_loss_corrected": 0.39282784704118967, "val_gain": 0.5492432810577936, "seconds_per_step": 0.13498404631973243, "theta_abs_mean": 0.0165089163929224}
+11:51:50 tune /Users/pjmalandrino/lewm-work/quant/lewmr/tetra-s3-rseed1
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:51:54.545 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:51:58 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:51:58 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"step": 50, "loss": 1.8815631866455078}
+{"step": 100, "loss": 1.2063493728637695}
+{"step": 150, "loss": 1.5599533319473267}
+{"step": 200, "loss": 2.485001802444458}
+{"step": 250, "loss": 1.6057205200195312}
+{"step": 300, "loss": 1.1434725522994995}
+{"step": 350, "loss": 1.009652853012085}
+{"step": 400, "loss": 1.5641613006591797}
+{"step": 450, "loss": 1.794372797012329}
+{"step": 500, "loss": 0.8140261769294739}
+{"step": 550, "loss": 0.9374709129333496}
+{"step": 600, "loss": 0.8118578195571899}
+{"val_loss_bare": 3.57548089325428, "val_loss_corrected": 1.2791933789849281, "val_gain": 0.6422317956171064, "seconds_per_step": 0.1360377716665001, "theta_abs_mean": 0.025407109409570694}
+11:53:24 tune /Users/pjmalandrino/lewm-work/quant/lewmr/gptq2g192-s3-rseed1
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:53:27.880 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:53:31 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:53:31 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"step": 50, "loss": 5.726405143737793}
+{"step": 100, "loss": 5.400887966156006}
+{"step": 150, "loss": 5.014596939086914}
+{"step": 200, "loss": 4.368894577026367}
+{"step": 250, "loss": 3.5616607666015625}
+{"step": 300, "loss": 3.2050206661224365}
+{"step": 350, "loss": 3.1455321311950684}
+{"step": 400, "loss": 2.937206745147705}
+{"step": 450, "loss": 6.358698844909668}
+{"step": 500, "loss": 2.9371018409729004}
+{"step": 550, "loss": 3.057065486907959}
+{"step": 600, "loss": 2.2920737266540527}
+{"val_loss_bare": 7.7507824301719666, "val_loss_corrected": 3.633926197886467, "val_gain": 0.5311536311817436, "seconds_per_step": 0.13559365659680528, "theta_abs_mean": 0.027652105316519737}
+11:54:57 latent /Users/pjmalandrino/lewm-work/latent/lewmr/tetra-s3.json
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:55:00.923 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:55:04 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:55:05 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+11:55:05 | INFO  | utils.py    | Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:55:05 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"windows": 2000, "window_episodes": 783, "context": 1, "horizon": 10, "E_by_h": [2.0584444415867327, 3.8913623863458633, 6.9512550411820415, 10.826138155907392, 15.313152969539166, 21.3030613668561, 28.308474561035634, 35.99755814778805, 43.436911649525165, 51.80983399921656], "E_f32_by_h": [1.478778338395059, 3.293740847617388, 6.2710292737782005, 10.000709802031517, 14.27865429753065, 19.82545802170038, 26.586973652243614, 33.511026931643485, 40.3237742266953, 47.595337193787095], "seconds": 40.68678400013596}
+11:55:39 latent /Users/pjmalandrino/lewm-work/latent/lewmr/tetra-s4.json
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:55:42.822 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:55:46 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:55:46 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+11:55:47 | INFO  | utils.py    | Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:55:47 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"windows": 2000, "window_episodes": 783, "context": 1, "horizon": 10, "E_by_h": [2.157544506072998, 4.028239174067974, 7.109561517179012, 11.039972000062466, 15.790493713557721, 22.24651409801841, 29.558161194741725, 36.961071432292464, 44.09399075508118, 51.62045555239916], "E_f32_by_h": [1.478778338395059, 3.293740847617388, 6.2710292737782005, 10.000709802031517, 14.27865429753065, 19.82545802170038, 26.586973652243614, 33.511026931643485, 40.3237742266953, 47.595337193787095], "seconds": 39.66943491692655}
+11:56:20 latent /Users/pjmalandrino/lewm-work/latent/lewmr/tetra-s5.json
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:56:23.681 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:56:27 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:56:27 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+11:56:27 | INFO  | utils.py    | Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:56:27 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"windows": 2000, "window_episodes": 783, "context": 1, "horizon": 10, "E_by_h": [2.107895810306072, 3.9656204171180724, 6.9909489023983475, 10.867371430516243, 15.447229157030582, 21.44742194354534, 28.773072442233563, 36.43500060766935, 43.97183721476793, 51.6766213516593], "E_f32_by_h": [1.478778338395059, 3.293740847617388, 6.2710292737782005, 10.000709802031517, 14.27865429753065, 19.82545802170038, 26.586973652243614, 33.511026931643485, 40.3237742266953, 47.595337193787095], "seconds": 39.09703512513079}
+11:57:00 latent /Users/pjmalandrino/lewm-work/latent/lewmr/leech1c12-s3.json
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:57:03.984 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:57:07 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:57:08 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+11:57:08 | INFO  | utils.py    | Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:57:08 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"windows": 2000, "window_episodes": 783, "context": 1, "horizon": 10, "E_by_h": [2.0228770814687014, 3.929412713974714, 7.117144229471683, 11.012227757424116, 15.645613853484392, 21.80272188037634, 29.192734370529653, 36.8162225664556, 44.01537016880512, 51.82837126779556], "E_f32_by_h": [1.478778338395059, 3.293740847617388, 6.2710292737782005, 10.000709802031517, 14.27865429753065, 19.82545802170038, 26.586973652243614, 33.511026931643485, 40.3237742266953, 47.595337193787095], "seconds": 39.22644633310847}
+11:57:40 latent /Users/pjmalandrino/lewm-work/latent/lewmr/leech1c12-s4.json
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:57:44.412 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:57:48 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:57:48 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+11:57:48 | INFO  | utils.py    | Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:57:48 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"windows": 2000, "window_episodes": 783, "context": 1, "horizon": 10, "E_by_h": [2.0126947405934335, 3.846703884601593, 6.912399300307036, 10.899597667425871, 15.572969469875098, 21.826334726572036, 29.14509877872467, 36.70576994988322, 43.857134955495596, 51.588728716790676], "E_f32_by_h": [1.478778338395059, 3.293740847617388, 6.2710292737782005, 10.000709802031517, 14.27865429753065, 19.82545802170038, 26.586973652243614, 33.511026931643485, 40.3237742266953, 47.595337193787095], "seconds": 38.868273000000045}
+11:58:20 latent /Users/pjmalandrino/lewm-work/latent/lewmr/leech1c12-s5.json
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:58:24.478 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:58:28 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:58:28 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+11:58:28 | INFO  | utils.py    | Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:58:28 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"windows": 2000, "window_episodes": 783, "context": 1, "horizon": 10, "E_by_h": [2.0079682388156654, 3.844093682348728, 6.939703247398138, 10.949033450722695, 15.629848561406135, 21.677498268544674, 28.740634153842926, 36.015076103687285, 43.3126545778811, 51.155389106214045], "E_f32_by_h": [1.478778338395059, 3.293740847617388, 6.2710292737782005, 10.000709802031517, 14.27865429753065, 19.82545802170038, 26.586973652243614, 33.511026931643485, 40.3237742266953, 47.595337193787095], "seconds": 38.210377499926835}
+11:59:00 latent /Users/pjmalandrino/lewm-work/latent/lewmr/gptq2g64-s3.json
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:59:03.891 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:59:07 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:59:07 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+11:59:08 | INFO  | utils.py    | Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:59:08 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"windows": 2000, "window_episodes": 783, "context": 1, "horizon": 10, "E_by_h": [2.8302543305158614, 4.787352486371994, 8.046199565529824, 12.055008828520775, 17.0168568200469, 23.903186414122583, 31.980927562177182, 40.30144342404604, 48.744338709652425, 57.696166452527045], "E_f32_by_h": [1.478778338395059, 3.293740847617388, 6.2710292737782005, 10.000709802031517, 14.27865429753065, 19.82545802170038, 26.586973652243614, 33.511026931643485, 40.3237742266953, 47.595337193787095], "seconds": 37.97140254196711}
+11:59:39 latent /Users/pjmalandrino/lewm-work/latent/lewmr/gptq2g64-s4.json
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 11:59:43.062 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:59:46 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+11:59:47 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+11:59:47 | INFO  | utils.py    | Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+11:59:47 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"windows": 2000, "window_episodes": 783, "context": 1, "horizon": 10, "E_by_h": [2.849688127875328, 4.867823075026274, 8.147760735064745, 12.346531144738197, 17.550296821534634, 24.395768259048463, 32.395948562681674, 41.20431517803669, 49.77657373327017, 58.56893948745728], "E_f32_by_h": [1.478778338395059, 3.293740847617388, 6.2710292737782005, 10.000709802031517, 14.27865429753065, 19.82545802170038, 26.586973652243614, 33.511026931643485, 40.3237742266953, 47.595337193787095], "seconds": 37.96472225012258}
+12:00:18 latent /Users/pjmalandrino/lewm-work/latent/lewmr/gptq2g64-s5.json
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 12:00:22.226 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+12:00:26 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+12:00:26 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+12:00:26 | INFO  | utils.py    | Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+12:00:26 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"windows": 2000, "window_episodes": 783, "context": 1, "horizon": 10, "E_by_h": [2.8533164154589175, 4.912881077528, 8.201513009130954, 12.463327582359314, 17.562708824455736, 24.358883962094783, 32.273113799989225, 40.554121166110036, 48.3775312448144, 56.422832773327826], "E_f32_by_h": [1.478778338395059, 3.293740847617388, 6.2710292737782005, 10.000709802031517, 14.27865429753065, 19.82545802170038, 26.586973652243614, 33.511026931643485, 40.3237742266953, 47.595337193787095], "seconds": 37.641626542201266}
+12:00:57 latent /Users/pjmalandrino/lewm-work/latent/lewmr/gptq2g192-s3.json
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 12:01:01.078 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+12:01:04 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+12:01:05 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+12:01:05 | INFO  | utils.py    | Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+12:01:05 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"windows": 2000, "window_episodes": 783, "context": 1, "horizon": 10, "E_by_h": [3.208581977456808, 5.157054585814476, 8.55930642259121, 12.727357360303403, 17.592914172947406, 24.59528606441617, 32.5997371275425, 40.752771511018274, 48.5651692430377, 56.88994245409965], "E_f32_by_h": [1.478778338395059, 3.293740847617388, 6.2710292737782005, 10.000709802031517, 14.27865429753065, 19.82545802170038, 26.586973652243614, 33.511026931643485, 40.3237742266953, 47.595337193787095], "seconds": 37.70370137505233}
+12:01:36 latent /Users/pjmalandrino/lewm-work/latent/lewmr/gptq2g192-s4.json
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 12:01:39.975 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+12:01:43 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+12:01:44 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+12:01:44 | INFO  | utils.py    | Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+12:01:44 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"windows": 2000, "window_episodes": 783, "context": 1, "horizon": 10, "E_by_h": [3.228392324745655, 5.220324800789356, 8.470025172948837, 12.524600303053855, 17.28165386599302, 23.65241808927059, 31.685396988928318, 40.46343798649311, 49.30899037498236, 58.22715970331431], "E_f32_by_h": [1.478778338395059, 3.293740847617388, 6.2710292737782005, 10.000709802031517, 14.27865429753065, 19.82545802170038, 26.586973652243614, 33.511026931643485, 40.3237742266953, 47.595337193787095], "seconds": 37.39787183282897}
+12:02:14 latent /Users/pjmalandrino/lewm-work/latent/lewmr/gptq2g192-s5.json
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 12:02:18.673 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+12:02:22 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+12:02:22 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+12:02:23 | INFO  | utils.py    | Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+12:02:23 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"windows": 2000, "window_episodes": 783, "context": 1, "horizon": 10, "E_by_h": [3.2105072798132896, 5.325374857068062, 8.907260544002057, 13.432321698069572, 18.754195468485356, 25.708887337744237, 34.035923400163654, 42.72772772949934, 51.28362136387825, 60.24623838251829], "E_f32_by_h": [1.478778338395059, 3.293740847617388, 6.2710292737782005, 10.000709802031517, 14.27865429753065, 19.82545802170038, 26.586973652243614, 33.511026931643485, 40.3237742266953, 47.595337193787095], "seconds": 38.355186332948506}
+12:02:54 latent /Users/pjmalandrino/lewm-work/latent/lewmr/gptq3g64-s3.json
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 12:02:58.144 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+12:03:02 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+12:03:02 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+12:03:02 | INFO  | utils.py    | Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+12:03:02 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"windows": 2000, "window_episodes": 783, "context": 1, "horizon": 10, "E_by_h": [1.668217905074358, 3.509536966979504, 6.582447131335735, 10.386701418995857, 14.73206964996457, 20.517473836123944, 27.41779544246197, 34.313291442245244, 41.15406216961146, 48.52493238812685], "E_f32_by_h": [1.478778338395059, 3.293740847617388, 6.2710292737782005, 10.000709802031517, 14.27865429753065, 19.82545802170038, 26.586973652243614, 33.511026931643485, 40.3237742266953, 47.595337193787095], "seconds": 37.26555620902218}
+12:03:32 latent /Users/pjmalandrino/lewm-work/latent/lewmr/gptq3g64-s4.json
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 12:03:36.615 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+12:03:40 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+12:03:40 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+12:03:40 | INFO  | utils.py    | Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+12:03:40 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"windows": 2000, "window_episodes": 783, "context": 1, "horizon": 10, "E_by_h": [1.7170092389434577, 3.5838560757040976, 6.643350915729999, 10.51922273761034, 15.08082537457347, 20.915048262536526, 27.79663807862997, 35.018245879709724, 41.9030405933857, 49.28151233318448], "E_f32_by_h": [1.478778338395059, 3.293740847617388, 6.2710292737782005, 10.000709802031517, 14.27865429753065, 19.82545802170038, 26.586973652243614, 33.511026931643485, 40.3237742266953, 47.595337193787095], "seconds": 37.57994354190305}
+12:04:11 latent /Users/pjmalandrino/lewm-work/latent/lewmr/gptq3g64-s5.json
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 12:04:15.387 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+12:04:19 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+12:04:19 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+12:04:19 | INFO  | utils.py    | Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+12:04:19 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"windows": 2000, "window_episodes": 783, "context": 1, "horizon": 10, "E_by_h": [1.6510765846073627, 3.4697264912724495, 6.458939620226622, 10.284763883084059, 14.518370756596326, 20.215548654049634, 27.149275283038616, 34.15775667053461, 41.19062392139435, 48.711062470555305], "E_f32_by_h": [1.478778338395059, 3.293740847617388, 6.2710292737782005, 10.000709802031517, 14.27865429753065, 19.82545802170038, 26.586973652243614, 33.511026931643485, 40.3237742266953, 47.595337193787095], "seconds": 37.34656637511216}
+12:04:50 latent /Users/pjmalandrino/lewm-work/latent/lewmr/tetra-s3-rseed1.json
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 12:04:53.923 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+12:04:57 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+12:04:57 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+12:04:58 | INFO  | utils.py    | Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+12:04:58 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"windows": 2000, "window_episodes": 783, "context": 1, "horizon": 10, "E_by_h": [2.0568825390934946, 3.8995264210104943, 6.977934351652861, 10.82513352254033, 15.334993141770363, 21.331164201021195, 28.290884295701982, 35.945443591177465, 43.22906154543161, 51.330171342670916], "E_f32_by_h": [1.478778338395059, 3.293740847617388, 6.2710292737782005, 10.000709802031517, 14.27865429753065, 19.82545802170038, 26.586973652243614, 33.511026931643485, 40.3237742266953, 47.595337193787095], "seconds": 37.58730220794678}
+12:05:29 latent /Users/pjmalandrino/lewm-work/latent/lewmr/gptq2g192-s3-rseed1.json
+/Users/pjmalandrino/lewm-work/.venv/lib/python3.10/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+2026-12-16 12:05:32.712 +01:00 | INFO     | stable_worldmodel.wm.utils:_resolve_folder:137 - Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+12:05:36 | INFO  | atomic_chec~| [atomic_save] installed crash-safe checkpoint plugin (write to sibling .tmp + fsync + atomic rename)
+12:05:36 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+12:05:36 | INFO  | utils.py    | Loading checkpoint from folder /Users/pjmalandrino/lewm-work/ckpt/quentinll--lewm-pusht@22b330c28c27ead4bfd1888615af1340e3fe9052...
+12:05:37 | INFO  | utils.py    | Created ViT-tiny from scratch with config: {'hidden_size': 192, 'num_hidden_layers': 12, 'num_attention_heads': 3, 'intermediate_size': 768, 'image_size': 224, 'patch_size': 14}
+{"windows": 2000, "window_episodes": 783, "context": 1, "horizon": 10, "E_by_h": [3.22818197619915, 5.226670096099377, 8.634421069860458, 12.652096142411231, 17.415051959276198, 24.28185505914688, 32.2130510365963, 40.37483660256863, 48.35984079456329, 56.81029733806849], "E_f32_by_h": [1.478778338395059, 3.293740847617388, 6.2710292737782005, 10.000709802031517, 14.27865429753065, 19.82545802170038, 26.586973652243614, 33.511026931643485, 40.3237742266953, 47.595337193787095], "seconds": 37.912306499900296}
+12:06:08 controls
+failed controls: []
+12:06:08 correction report
+seeds 3, unfittable paired resamples 72
+[A] e^gamma bare 1.567  corrected 0.991  I 0.633  95 [0.3938760519375228, 0.9344700441242437]  90 [0.43781138243857065, 0.8603654915205105]
+[D] e^gamma bare 1.304  corrected 0.936  I 0.718  95 [0.6207849204524349, 0.8194452975656034]  90 [0.6337448806217654, 0.8036369669912009]
+control 4 {'arm': 'gptq2g192', 'D5_ratio': 0.4211424246664158, 'A5_ratio': 0.4185035485891037, 'pass': True}  control 5 (corrected) True
+table R row R3  table S row None
+12:06:10 composition report on the corrected half
+2000 windows, 783 episodes, seeds [3, 4, 5], unfittable resamples 68
+[A]
+  tetra      A(h1) 0.6292  growth per seed 1.785 2.227 1.857  of seed means 1.968
+  leech1c12  A(h1) 0.5357  growth per seed 2.512 2.424 2.553  of seed means 2.497
+  gptq2g64   A(h1) 1.3656  growth per seed 2.026 2.386 2.389  of seed means 2.269
+  gptq2g192  A(h1) 1.7370  growth per seed 1.916 1.716 2.584  of seed means 2.071
+  gptq3g64   A(h1) 0.2000  growth per seed 2.393 3.367 1.391  of seed means 2.492
+  beta -0.013  e^gamma 0.991  boot95 [0.6100724985158299, 1.4848287549372634]  boot90 [0.6999250538425499, 1.35936502570098]  gamma t95 [-0.27953390977524595, 0.26226769340639056]  scalar-only slope -0.007863398860220616
+  overlap {'pass': True, 'dose_lo': 0.19998957114666713, 'lattice_min_lo': 0.5357350152308744}  matched [True, True, False]  Q ratio gptq2g192/tetra 1.074 0.771 1.391
+[D]
+  tetra      D(h1) 0.6303  growth per seed 2.921 4.239 3.796  of seed means 3.680
+  leech1c12  D(h1) 0.5367  growth per seed 4.088 3.533 3.288  of seed means 3.629
+  gptq2g64   D(h1) 1.3681  growth per seed 3.284 3.199 3.460  of seed means 3.314
+  gptq2g192  D(h1) 1.7284  growth per seed 3.210 3.179 3.444  of seed means 3.277
+  gptq3g64   D(h1) 0.1939  growth per seed 3.064 4.297 3.257  of seed means 3.566
+  beta -0.025  e^gamma 0.936  boot95 [0.8286274052562171, 1.055611964832944]  boot90 [0.845892793579536, 1.0384455494112936]  gamma t95 [-0.20533065358212282, 0.07404809343173657]  scalar-only slope -0.027112838264844417
+  overlap {'pass': True, 'dose_lo': 0.19392030200362206, 'lattice_min_lo': 0.536653345161428}  matched [True, True, False]  Q ratio gptq2g192/tetra 1.099 0.750 0.907
+table C row C5
