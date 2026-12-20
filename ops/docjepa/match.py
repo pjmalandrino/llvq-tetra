@@ -95,7 +95,7 @@ class Predictor(nn.Module):
             c = torch.where(masked.unsqueeze(-1), self.mask_vec.expand_as(c), c)
         first = self.q_in(q) if q is not None else self.doc_tok.expand(c.shape[0], D)
         x = torch.cat([first.unsqueeze(1), self.sec_in(torch.cat([t, c, s], -1))], 1)
-        key = torch.cat([torch.zeros(pad.shape[0], 1, dtype=torch.bool), pad], 1)
+        key = torch.cat([torch.zeros(pad.shape[0], 1, dtype=torch.bool, device=pad.device), pad], 1)
         return nn.functional.normalize(self.head(self.enc(x, src_key_padding_mask=key)), dim=-1)
 
 
