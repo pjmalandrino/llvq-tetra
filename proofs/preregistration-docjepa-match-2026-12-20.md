@@ -1,6 +1,6 @@
 # Prereg DOCJEPA-M: does a JEPA predictor rank the sections of a document as well as Docling Studio's reranker? (2026-12-20)
 
-Status: **draft, not timestamped.** Nothing below has been measured. Three operator decisions block the timestamp
+Status: **draft, not timestamped.** Nothing below has been measured. Two operator decisions block the timestamp
 (§12). Once timestamped this file is no longer edited, and a deviation is written in
 `preregistration-docjepa-match-2026-12-20-ECARTS.md`.
 Origin: a research side branch, off the served LLM path, like LEWM. The operator asked on 2026-12-19 for a way to
@@ -41,28 +41,42 @@ read):
 | BM25 | 32.7 % | not given |
 
 The same note gives about 70 ms per question on a Mac for the fine-tuned Granite, 140 ms above 20 sections. These
-are the note's numbers, not ours: how its candidates and its gold were built is not in the public repository, so §6
-measures every arm again on one bench and control 2 says whether that bench is the note's.
+are the note's numbers, not ours.
 
-A scoring harness exists on the branch `claude/section-selection-model-1kndsw` of Docling Studio
-(`experiments/section-selection/` at `f5cb50b`): prediction files as JSON lines, hit rates with Wilson intervals,
-an exact McNemar test and a paired bootstrap. This prereg writes its predictions in that format and scores them
-with that `evaluate.py`.
+The bench behind the two published rows is on the branch `experiment/laya-nav-test` of Docling Studio, in
+`experiments/laya-nav-test/finetune/` at `955515f` (found on 2026-12-20). Its stored reports give, on 1,309 test
+questions (`results/zero-shot.json`, `results/qasper-v1.json`, run on 2026-09-25):
+
+| ranker | within 1 | within 3 | within 5 |
+|---|---|---|---|
+| random order, computed | 12.1 % | 33.2 % | 51.0 % |
+| BM25 | 32.7 % | 59.0 % | 71.3 % |
+| Granite reranker r2, as published | 45.1 % | 70.7 % | 82.7 % |
+| Laya, as published (421 M) | 41.8 % | 68.3 % | 81.2 % |
+| Laya, fine-tuned on Qasper train (`qasper-v1`) | 59.6 % | 82.1 % | 89.2 % |
+
+BM25 and the published Granite agree with the note to the decimal on first try, so this is the note's bench for
+those rows. The two fine-tuned rerankers of the note, `GRN-s0` and the Qwen one, are in no branch of the six
+repositories this session can list, and not among the operator's public models on the Hub.
+
+That directory holds the builder (`build_qasper.py`), the scorer (`evaluate.py`, per-question rows) and the
+training script of the Laya row (`train.py`, about 1 h 15 on an M3 Max by its README). This prereg uses the builder
+and the scorer as they are.
 
 ## 3. The bench
 
-Qasper, `allenai/qasper@fdc9d821` on the Hub, its own train, validation and test splits, which are split by paper.
-The sizes are read from the files when the bench is built and written in the journal.
+Qasper as `build_qasper.py` of the branch builds it, from the Hub's Parquet conversion of `allenai/qasper`, with its
+own train, validation and test splits, which are split by paper. Its README gives 888, 281 and 416 papers, and
+2,098, 888 and 1,309 questions kept.
 
-- **Candidates.** For each paper, its sections in reading order, one candidate per `section_name`, with the
-  breadcrumb rebuilt from the section name. The builder writes `candidates.jsonl` in the harness's format.
-- **Gold.** For each question, the sections that contain an evidence paragraph of any annotator, by exact match of
-  the paragraph in `full_text`. No alignment score is needed, because evidence and text come from the same source.
-- **Questions kept.** A question counts when at least one textual evidence paragraph is found in a candidate. A
-  question every annotator marks unanswerable, or whose evidence is only a figure or a table (`FLOAT SELECTED`), is
-  left out and counted.
-- **Metrics.** First try: the top section is a gold section. Within 5: one of the top five is. Five is Studio's
-  `max_reads`.
+- **Candidates.** One per `section_name`, the breadcrumb read from the `:::` separators of the name, the passage
+  `Section › Subsection: <first 400 characters>`. A paper has about 15 sections.
+- **Gold.** The sections an evidence paragraph of any annotator falls in. The builder maps 96 % of the text
+  evidence to a section and ignores the rest.
+- **Questions kept.** Evidence that cites a figure or a table is skipped, and a question every annotator marks
+  unanswerable is dropped.
+- **Metrics.** Found within 1, 3 and 5 openings, as the branch's scorer reports them. "First try" below is within 1.
+  Five is Studio's `max_reads`.
 
 ## 4. The arms
 
@@ -71,14 +85,15 @@ The sizes are read from the files when the bench is built and written in the jou
 | `bm25` | Studio's `LexicalRanker`, its own code | no | breadcrumb + 400 characters |
 | `granite` | `ibm-granite/granite-embedding-reranker-english-r2@d09d3d69` through Studio's `CrossEncoderRanker` | no | breadcrumb + 400 characters |
 | `granite-ft` | `GRN-s0`, if the operator provides the weights (§12) | no | breadcrumb + 400 characters |
+| `laya-ft` | Laya fine-tuned on Qasper train, retrained with the branch's `train.py` | by the branch's recipe | breadcrumb + 400 characters |
 | `cos` | cosine between the question vector and the section vector | no | whole section, as a vector |
 | `ctr` | the predictor of §5 under a retrieval loss | yes | whole section, as a vector |
 | `jepa` | the predictor of §5 under the latent prediction loss | yes | whole section, as a vector |
 | `jepa+a` | `jepa`, first trained to predict a masked section | yes | whole section, as a vector |
 
-The passages of the first three arms are built by Studio's `build_passage`, imported from the pinned commit, so the
-cross-encoders read the form they read in the product. The reference arm `R` of §7 is `granite-ft` when it is
-present and `granite` otherwise.
+The passages of the first four arms are the builder's, the form those rankers were measured and trained on. The
+reference arm `R` of §7 is `granite-ft` when it is present and `laya-ft` otherwise: `laya-ft` is the strongest
+ranker this session can rebuild, 3.4 points under `GRN-s0` in the note.
 
 ## 5. The predictor
 
@@ -114,9 +129,10 @@ and written in the journal.
 1. **The instrument discriminates.** A ranker that returns the gold section scores 100 %. A ranker that returns a
    seeded random order scores the mean of `1 / n` over the questions, inside its 95 % interval. The reverse of the
    oracle scores 0 % on first try. Mutants of the gold builder and of the scorer turn these tests red.
-2. **The bench against the note.** `bm25` and `granite` are compared with 32.7 % and 45.1 %. If either is more than
-   8 points away, the bench is declared different from the note's, no number of this prereg is set beside a number
-   of the note, and the paired tables of §7 still read.
+2. **The bench is the branch's.** `bm25` and `granite` are run again and compared with the stored 32.70 % and
+   45.07 % on 1,309 questions. If either is more than 1 point away, the bench was not rebuilt as it was, and nothing
+   is read until the cause is found. `laya-ft` is compared with the stored 59.6 %; a retraining may move it, so its
+   gap is reported and voids nothing.
 3. **Split hygiene.** No paper of the test split appears in training or in any choice. If `granite-ft` is present,
    the operator states which papers trained it; if test papers are among them, `granite-ft` is reported and `R`
    falls back to `granite`.
@@ -124,8 +140,8 @@ and written in the journal.
 
 ## 7. Decision
 
-All differences are in points of first try on the test split, by the harness's paired bootstrap over questions,
-2,000 resamples, seed 0, on the seed-0 model of each trained arm. "On three seeds" means the difference has that sign
+All differences are in points of first try on the test split, by a paired bootstrap over the scorer's per-question
+rows, 2,000 resamples, seed 0, written and tested before the timestamp, on the seed-0 model of each trained arm. "On three seeds" means the difference has that sign
 for each of the three seeds.
 
 **Table M, the match: `jepa` − `R`.**
@@ -165,16 +181,18 @@ vectors.
 | `granite`, first try | 45 % | [40, 50] |
 | `granite`, within 5 | 83 % | [78, 88] |
 | `granite-ft`, first try | 63 % | [58, 68] |
+| `laya-ft`, first try, retrained | 59 % | [55, 63] |
 | `cos`, first try | 30 % | [20, 40] |
 | `ctr`, first try | 48 % | [38, 56] |
 | `jepa`, first try | 45 % | [34, 54] |
 | `jepa` − `granite-ft` | −17 | [−28, −8] |
+| `jepa` − `laya-ft` | −14 | [−25, −5] |
 | `jepa` − `granite` | 0 | [−10, +9] |
 | `jepa` − `ctr` | −2 | [−7, +3] |
 | `jepa+a` − `jepa` | +1 | [−2, +4] |
 | `jepa` time per question over `R`'s | 0.2 | [0.05, 0.5] |
-| row of M against `granite-ft` | M3 | |
-| row of M against `granite` | M4 | |
+| row of M against `granite-ft` or `laya-ft` | M3 | |
+| `jepa` − `granite`, described outside M | not separated | |
 | row of K | K4 | |
 | row of A | A4 | |
 
@@ -190,10 +208,10 @@ characters through a 150 M model, so a loss in M cannot be put on the JEPA objec
 that. One embedder and one corpus: a stronger embedder could move every vector arm. Qasper's text is cleaner than a
 Docling parse of a PDF, which the next prereg takes up.
 
-**Power, computed before the run.** With about 1,000 kept questions and 30 % of discordant pairs, the standard error
-of a paired difference is 1.7 points and the interval's half-width 3.4 (*computed*, `sqrt(0.30 / 1000)`). So M2 is
-reachable only when the observed difference is within about 1.6 points of zero. Between `jepa` and `ctr` the pairs
-should disagree less; at 15 % the half-width is 2.4 points, which leaves K2 a margin of 0.6. A K4 is therefore
+**Power, computed before the run.** With 1,309 questions and 30 % of discordant pairs, the standard error of a
+paired difference is 1.5 points and the interval's half-width 3.0 (*computed*, `sqrt(0.30 / 1309)`). So M2 is
+reachable only when the observed difference is within about 2 points of zero. Between `jepa` and `ctr` the pairs
+should disagree less; at 15 % the half-width is 2.1 points, which leaves K2 a margin of 0.9. A K4 is therefore
 likely, and it asks for more questions, not a looser rule.
 
 ## 9. Pinned objects
@@ -203,15 +221,16 @@ likely, and it asks for more questions, not a looser rule.
 | Qasper | `allenai/qasper@fdc9d8214fbab5dd782958601db4d678e6934a54` |
 | embedder | `sentence-transformers/all-MiniLM-L6-v2@1110a243fdf4706b3f48f1d95db1a4f5529b4d41` |
 | cross-encoder | `ibm-granite/granite-embedding-reranker-english-r2@d09d3d6971b689bf9c23839e45a470874d46e13a` |
-| Studio rankers and `build_passage` | `scub-france/docling-studio@418a173` |
-| scorer | `experiments/section-selection/evaluate.py` at `scub-france/docling-studio@f5cb50b` |
+| Studio's port and rankers, for §2 | `scub-france/docling-studio@418a173` |
+| bench builder, scorer, Laya training | `experiments/laya-nav-test/finetune/` at `scub-france/docling-studio@955515f` |
+| Laya | `convaiinnovations/laya`, revision to pin before the timestamp |
 | code of this prereg | to be written and tested before the timestamp; its commit goes here |
 
 ## 10. Cost
 
-$0, on the Mac. *Estimated*, with no measurement behind it: under 3 h for the vectors, the trainings of three arms
-on three seeds, and the scoring. The only timing on record is the note's 70 ms per question for the cross-encoder.
-Hard cap 6 h; past it the run stops and the cap is reported.
+$0, on the Mac. The branch's records give 132 s for Granite and 422 s for Laya over the test split, and 1 h 15 to
+retrain Laya (*measured* there, M3 Max). The vectors and the trainings of three small arms on three seeds have no
+measurement behind them: *estimated* under 2 h. Total about 4 h. Hard cap 8 h; past it the run stops and the cap is reported.
 
 ## 11. What is not measured here
 
@@ -220,9 +239,8 @@ quantization of the predictor. Each needs this prereg's result first.
 
 ## 12. Open before the timestamp, for the operator
 
-1. **`GRN-s0`.** The fine-tuned weights are in a private bucket. With them the match is against the real incumbent;
-   without them it is against the published Granite, 18 points lower in the note. Which papers trained it (control 3)?
-2. **The note's bench.** `experiments/qwen-nav-test` and `laya-nav-test/build_trees.py` would let this bench be the
-   note's, candidate for candidate. Without them control 2 only says whether the two agree.
-3. **Where the code lives.** `ops/docjepa/` here, beside `ops/lewm/`, or `experiments/section-selection/` in Docling
-   Studio, which this session can read and cannot push to.
+1. **`GRN-s0`.** The fine-tuned Granite is in no branch this session can reach. With its weights the match is
+   against Studio's incumbent, and the operator states which papers trained it (control 3). Without them the
+   reference is `laya-ft`, rebuilt here.
+2. **Where the code lives.** `ops/docjepa/` here, beside `ops/lewm/`, or `experiments/` in Docling Studio, which
+   this session can read and cannot push to.
