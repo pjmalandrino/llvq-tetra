@@ -51,8 +51,9 @@ class Bench:
         self.split = {}
         for split, rows in meta["questions"].items():
             z = np.load(vec / f"{split}.npz")
+            q, y = torch.from_numpy(z["q"]), torch.from_numpy(z["y"])  # read once: indexing the file reloads it
             self.split[split] = [
-                {"id": r["id"], "paper": r["paper"], "q": torch.from_numpy(z["q"][i]), "y": torch.from_numpy(z["y"][i]),
+                {"id": r["id"], "paper": r["paper"], "q": q[i], "y": y[i],
                  "targets": {j for j, v in enumerate(r["relevance"]) if v > 0}}
                 for i, r in enumerate(rows)]
 
