@@ -1,0 +1,24 @@
+ctr lr 0.0001 tau 0.02: validation first try 0.3863  [409 s]
+ctr lr 0.0001 tau 0.05: validation first try 0.4302  [591 s]
+ctr lr 0.0001 tau 0.1: validation first try 0.4234  [775 s]
+ctr lr 0.0003 tau 0.02: validation first try 0.4009  [973 s]
+ctr lr 0.0003 tau 0.05: validation first try 0.4212  [1221 s]
+ctr lr 0.0003 tau 0.1: validation first try 0.4223  [1468 s]
+ctr lr 0.001 tau 0.02: validation first try 0.3964  [1821 s]
+ctr lr 0.001 tau 0.05: validation first try 0.4099  [2285 s]
+ctr lr 0.001 tau 0.1: validation first try 0.4122  [2774 s]
+ctr seed 0: test {'questions': 1309, 'found_1': 0.439266615737204, 'found_3': 0.7242169595110771, 'found_5': 0.8571428571428571}
+ctr seed 1: test {'questions': 1309, 'found_1': 0.46294881588999237, 'found_3': 0.7257448433919023, 'found_5': 0.8472116119174943}
+ctr seed 2: test {'questions': 1309, 'found_1': 0.4637127578304049, 'found_3': 0.7494270435446906, 'found_5': 0.8632543926661573}
+jepa lr 0.0001 tau None: validation first try 0.3874  [3659 s]
+jepa lr 0.0003 tau None: validation first try 0.4122  [4035 s]
+jepa lr 0.001 tau None: validation first try 0.3356  [4406 s]
+jepa seed 0: test {'questions': 1309, 'found_1': 0.41787624140565316, 'found_3': 0.6928953399541635, 'found_5': 0.8113063407181055}
+jepa seed 1: test {'questions': 1309, 'found_1': 0.4293353705118411, 'found_3': 0.7089381207028266, 'found_5': 0.8273491214667685}
+jepa seed 2: test {'questions': 1309, 'found_1': 0.4560733384262796, 'found_3': 0.7127578304048893, 'found_5': 0.8311688311688312}
+jepa+a lr 0.0001 tau None: validation first try 0.4043  [5993 s]
+jepa+a lr 0.0003 tau None: validation first try 0.4167  [6199 s]
+jepa+a lr 0.001 tau None: validation first try 0.4200  [6524 s]
+jepa+a seed 0: test {'questions': 1309, 'found_1': 0.42780748663101603, 'found_3': 0.7112299465240641, 'found_5': 0.8189457601222307}
+jepa+a seed 1: test {'questions': 1309, 'found_1': 0.44155844155844154, 'found_3': 0.7127578304048893, 'found_5': 0.8288770053475936}
+jepa+a seed 2: test {'questions': 1309, 'found_1': 0.4560733384262796, 'found_3': 0.7127578304048893, 'found_5': 0.8166539343009931}
