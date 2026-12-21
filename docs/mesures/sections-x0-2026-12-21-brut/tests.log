@@ -1,0 +1,10 @@
+ok  test_a_codebook_point_is_found_at_distance_zero
+ok  test_count_matches_enumeration
+ok  test_golay_weights
+ok  test_pinned_bounds_are_rederived
+ok  test_search_matches_brute_force_on_an_uneven_split
+ok  test_search_matches_brute_force_on_tetra
+ok  test_tetra_has_2_pow_47_points
+ok  test_trio_is_three_octads
+test result: 8 passed
+rust points: 20000 of 20000 are members

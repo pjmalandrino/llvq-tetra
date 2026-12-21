@@ -1,0 +1,7 @@
+config,seed,n_blocks,bits_block,scales,gain_rule,mse_dim,se,delta_db_target
+8x3,2,16000,48.0000,all_seven_scales,norm,0.085069,0.000225,0.0005
+8x3,2,16000,48.0000,all_seven_scales,projection,0.084010,0.000221,-0.0540
+8x3,2,16000,48.0000,all_seven_scales,ideal,0.076528,0.000211,-0.4591
+8x3,2,16000,48.0000,the_Rust_pair,norm,0.085388,0.000228,0.0167
+8x3,2,16000,48.0000,the_Rust_pair,projection,0.084319,0.000223,-0.0380
+8x3,2,16000,48.0000,the_Rust_pair,ideal,0.076833,0.000213,-0.4418

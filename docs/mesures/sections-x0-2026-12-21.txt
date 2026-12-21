@@ -1,0 +1,53 @@
+SECTIONING STUDY, X0: THE COMMON BENCH READS TETRA AT 0.08507 AGAINST A TARGET OF 0.08506 (2026-12-21). $0.
+==========================================================================================================
+Prereg: none. This calibrates an instrument and publishes no new quantity. The target was fixed before the
+  run, as the constant TARGET of ops/sections/x0_calibrate.py.
+Deviations: none.
+Code: ops/sections/sectionbench.py, x0_calibrate.py, test_sectionbench.py, uncommitted on branch
+  papier/sections, base f929aa8d. Job: none. Mac, 4 processes at nice 10, 66 s.
+
+SETUP
+-----
+Object: the Tetra codebook rebuilt from the bounds of llvq-search/src/tetra/rank.rs, searched exactly.
+Source: 20,000 N(0,1) blocks, numpy default_rng(2); 4,000 fit two Lloyd gain centroids, 16,000 are read.
+Scales: ALPHA |x| / sqrt(24) times 0.86, 0.93, 1.00, 1.07, 1.14, 1.21, 1.28; the largest <x, y> / |y| wins.
+
+CONTROLS
+--------
+1. The codebook holds 2^47 points: 47.000000 bits, passes.
+2. The three bounds of rank.rs come out of the bench's own counting (2,048 rows a class, 1,240 class-0 rows
+   in the mixed set): passes.
+3. The search equals an exhaustive enumeration on Tetra (3 blocks) and on a 4 + 12 + 8 split with one class
+   forbidden (2 blocks), to 1e-9, same |y|^2: passes.
+4. 20,000 words decoded by the Rust `Tetra::decode` are all members of the bench's codebook: passes.
+   With control 1 the two sets are equal. Mutant: one end bound a level short fails this control.
+
+RESULT
+------
+All *measured*, MSE a dimension on the 16,000 evaluation blocks, SE of the mean.
+
+  scales             gain rule     MSE/dim    SE        dB vs 0.08506
+  all seven          norm          0.08507    0.00023   +0.000
+  all seven          ideal gain    0.07653    0.00021
+  1.00 and 1.14      norm          0.08539    0.00023   +0.017
+
+The note of 2026-11-11 reads 0.08506 under the norm rule and 0.07652 for the shape alone. The Rust encoder,
+a candidate rule at the two scales 1.00 and 1.14, reads 0.0851.
+
+VERDICT
+-------
+The bench is calibrated on Tetra. X2 may use it.
+
+WHAT THIS DOES NOT ESTABLISH
+----------------------------
+- The ball at -0.375 dB is not reproduced: the bench bounds rank vectors, not norms.
+- The projection gain rule reads -0.054 dB here against -0.083 in the note of 2026-11-11. The note does
+  not say what its centroids were fitted on; here they are fitted on block norms. Not resolved.
+- The scale grid was not tuned and was not varied. Seven scales against two move the figure by 0.017 dB.
+- One seed. The random stream is numpy's, not the Rust bench's.
+- No split other than Tetra has been encoded at 47 bits.
+
+PROVENANCE
+----------
+Raw: docs/mesures/sections-x0-2026-12-21-brut/ (x0.txt, x0-calibrage.csv, tests.log, rustpts-main.rs,
+  files.sha256). The per-scale array t_by_factor.npy is not kept; the command of x0.txt rebuilds it.

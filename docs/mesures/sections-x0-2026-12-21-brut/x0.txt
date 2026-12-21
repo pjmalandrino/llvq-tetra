@@ -1,0 +1,24 @@
+experiment   x0
+date_utc     2026-12-21T13:39:04Z
+commit       f929aa8d
+command      x0_calibrate.py --blocks 20000 --seed 2 --workers 4 --out /private/tmp/claude-501/s/968596096990/scratchpad/x0-seed2
+machine      arm, Darwin 25.6.0
+python       3.12.2, numpy 2.2.6
+threads      4
+seed         2
+blocks       20000 (4000 train)
+
+codebook     47.000000 bits a block, 3 sections
+
+scales            gain rule      MSE/dim        SE  dB vs target  retention
+all seven scales  norm           0.08507   0.00023        +0.000    88.88%
+all seven scales  projection     0.08401   0.00022        -0.054    89.33%
+all seven scales  ideal          0.07653   0.00021        -0.459    92.70%
+the Rust pair     norm           0.08539   0.00023        +0.017    88.75%
+the Rust pair     projection     0.08432   0.00022        -0.038    89.20%
+the Rust pair     ideal          0.07683   0.00021        -0.442    92.55%
+
+winning factor   0.86: 10.0%  0.93: 13.9%  1.00: 19.3%  1.07: 20.4%  1.14: 15.9%  1.21: 11.9%  1.28: 8.6%
+target           0.08506 (innovation-tetra-v2-forme, section 1)
+
+wall_s       66
