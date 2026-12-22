@@ -1,0 +1,2 @@
+device: Cpu, context 4096, dtype f32
+Error: /tmp/claude-0/s/489743553592/scratchpad/x6/s1art/s1-tetra1-d1.llvq carries no config.json

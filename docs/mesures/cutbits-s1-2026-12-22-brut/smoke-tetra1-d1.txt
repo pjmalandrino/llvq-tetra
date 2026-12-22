@@ -45,3 +45,34 @@ writing the compressed artifact to /tmp/claude-0/s/489743553592/scratchpad/x6/s1
   block  19/28  84 min elapsed  267 s/block  ~40 min left  (estimated end at +2.1 h)
   block  20/28  89 min elapsed  268 s/block  ~36 min left  (estimated end at +2.1 h)
   block  21/28  94 min elapsed  269 s/block  ~31 min left  (estimated end at +2.1 h)
+  block  22/28  99 min elapsed  269 s/block  ~27 min left  (estimated end at +2.1 h)
+  block  23/28  103 min elapsed  269 s/block  ~22 min left  (estimated end at +2.1 h)
+  block  24/28  108 min elapsed  269 s/block  ~18 min left  (estimated end at +2.1 h)
+  block  25/28  112 min elapsed  269 s/block  ~13 min left  (estimated end at +2.1 h)
+  block  26/28  117 min elapsed  269 s/block  ~9 min left  (estimated end at +2.1 h)
+  block  27/28  121 min elapsed  269 s/block  ~4 min left  (estimated end at +2.1 h)
+  block  28/28  126 min elapsed  270 s/block  ~0 min left  (estimated end at +2.1 h)
+artifact: 0.131 GB on disk, payload 2.4045 bits/weight over 435585024 quantized weights
+verifying 196 matrices against the evaluated model (v5, kinds Tetra)…
+  ✓ 440401920 weights identical, bit for bit (at f32)
+quantized 196 matrices, 440401920 weights (2.1656 bits/weight); this segment ran 7604s
+phases:
+  quantization             3373.9s   44.4 %
+  capture (pass 1)         2552.2s   33.6 %
+  advance (pass 2)         1623.1s   21.3 %
+  factorization              39.6s    0.5 %
+  artifact write              8.3s    0.1 %
+  f64 transfer                6.5s    0.1 %
+
+=== Qwen/Qwen3-0.6B [tetra1, 28 blocks, rot on, mode nogs, calib dclm-edu/seed 1], wikitext-2, ctx 4096, 1 windows ===
+codebook                 = tetra1 → Tetra word map, 47 bits of label + 1 gain bit, 3 octads of 8, 2048 rows per class, magnitude on the gain grid, gain selected from source norm, 48 bits/block
+calibration              = 64 × 2048 = 131072 tokens
+baseline (f32)       ppl = 17.8200
+LLVQ 2-bit           ppl = 54.0726
+degradation          ×3.034
+exact-ppl  baseline 1.781999059711e1  quantized 5.407262748675e1
+effective rate           = 2.1656 bits/weight
+hessian damping          = 1e-2
+hessian shrink ρ         = 1
+gain centroid scale      = 1
+dtype / device           = f32 / Cpu
