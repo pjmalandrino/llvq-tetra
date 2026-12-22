@@ -1,0 +1,74 @@
+CUT BITS ON REAL BLOCKS OF QWEN3-0.6B: THE GAUSSIAN GAIN HOLDS (2026-12-22)
+=========================================================================
+Prereg: proofs/preregistration-cutbits-s0-2026-12-22.md, sha256 76717f3e, pushed in c78efd0 at
+  2026-12-22T09:47:41Z before any measurement. No OpenTimestamps stamp: the session's network refused the four
+  calendars (HTTP 403), as section 8 of the prereg allows; the stamp is left to the operator.
+Deviations: proofs/preregistration-cutbits-s0-2026-12-22-ECARTS.md, E1 (control 1 misspecified, failed by its
+  letter), pushed in 0293fd4 at 09:56:28Z, before the real-block encode started. Every reading below is
+  conditional on E1; a reader who only trusts the announced criterion treats this stage as unread.
+Code: commit c78efd0 (ops/cutbits/, llvq-llm/examples/f1recdump.rs). Job: none. Session cloud container, 4 cores,
+  CPU only, $0. Build 4 min, dump 379 s, Gaussian controls 2 x 110 s, real encode 601 s.
+
+SETUP
+-----
+20,000 compensated, rotated blocks of transformer block 0 of Qwen3-0.6B (revision c1899de2), as the GPTQ loop
+hands them to the quantizer, each divided by its row scale. Tetra against the cut-bits codes, paired on the same
+blocks, every code read at 47 bits. Controls: the Gaussian figures of the exploratory session, the dump's checks.
+
+CONTROLS
+--------
+1. Gaussian reproduction, seeds 11 and 12, 3,000 blocks each.
+   Tetra MSE 0.0850 within 0.0005: 0.08445 and 0.08446. FAILS by the letter (E1: the reference was copied from
+   another block set; the exploratory session printed 0.08445 for these seeds).
+   S2c10 two-seed mean -0.185 within 0.01: -0.175 and -0.195, mean -0.185, passes.
+   S4c14 two-seed mean -0.303 within 0.01: -0.296 and -0.310, mean -0.303, passes.
+2. Dump integrity: 648,192 blocks recorded over 7 matrices, each count equal to the loop's, 0 all-zero blocks,
+   0 zero row scales; passes. The CPU dump's sha256 (f7a64cd8) differs from the Metal dump of
+   f1-encodeur-blocs-reels-2026-09-05 (65d4c16c), as the prereg allowed.
+
+RESULT
+------
+Paired dB against Tetra at 47 bits, all 20,000 blocks (*measured*). w: errors weighted by the row scale
+squared (primary); u: unweighted; gauss: mean of seeds 11 and 12.
+
+  code                   bits a cut  table rows   w, dB [95 %]              u, dB    gauss, dB
+  S2c10 (primary)            1          4,404     -0.182 [-0.192, -0.172]   -0.185   -0.185
+  S4c14 (primary)            2         14,674     -0.310 [-0.324, -0.296]   -0.318   -0.303
+  S3c10, S4c10, S11c10    1.6 to 3.5    4,404     -0.179 to -0.182          -0.182 to -0.187
+  S2c12                      1          8,394     -0.249                    -0.256   -0.243
+  S4c12                      2          8,394     -0.288                    -0.296   -0.285
+  joint (one budget)         -         77,120     -0.307                    -0.315   -0.298
+
+At the 17 KiB table, 2 or more bits a cut read the same as 1 bit (-0.179 to -0.182), as on Gaussian blocks.
+Weighted, every one of the 22 codes reads within 0.025 dB of its Gaussian mean, the largest gap S2c14's
+0.024 (real.csv, gauss-*.csv); unweighted, within 0.032.
+
+By matrix, S2c10 reads -0.163 (q_proj) to -0.194 (gate_proj), S4c14 -0.283 (q_proj, v_proj) to -0.360
+(k_proj), se 0.009 to 0.029.
+
+Block statistics against the prediction: norm CV 0.1463 (predicted 0.15 [0.13, 0.17]), coordinate kurtosis
+3.010 (3.0 [2.9, 3.2]), norm over sqrt(24) quartiles 0.908 / 1.008 / 1.110 (f1-encodeur: 0.908 / 1.005 / 1.108).
+
+Signed predictions: S2c10 -0.18 [-0.24, -0.12], measured -0.182, inside. S4c14 -0.30 [-0.36, -0.24], measured
+-0.310, inside. Unweighted within 0.03 dB of weighted: 0.003 and 0.008, inside. CV and kurtosis inside.
+
+VERDICT
+-------
+Row 1 of the decision rule, conditional on E1: "D1 <= -0.12 and its interval below 0: the 1-bit code keeps its
+gain on real blocks; stage 1 may be proposed to the operator." D1 = -0.182 [-0.192, -0.172].
+No primary arm differs from its Gaussian mean by more than 0.05 dB (0.003 and 0.007).
+
+WHAT THIS DOES NOT ESTABLISH
+----------------------------
+Model quality: a block MSE, and CERVEAU Q4 records codebook changes under about 0.4 dB not carrying their sign.
+One transformer block of one model, wikitext-2 calibration, error feedback from leech1c12, not Tetra.
+The decoder: no word layout, no table reads, no cost; the bits are counted from the set.
+The reopening condition of ETAT section 6 (per-section saturation rate on a sealed file): not measured.
+Novelty: the principle is classical shaping; no claim is made here.
+
+PROVENANCE
+----------
+docs/mesures/cutbits-s0-2026-12-22-brut/: f1recdump.log, gauss-11/12 (.txt, .csv), real.txt, real.csv,
+rowscale-0.6b-b0.f64, meta-0.6b-b0.csv, dump.sha256, model-revision.txt, prereg.sha256, commit.txt, machine.txt.
+blocks-0.6b-b0.f64 (3.84 MB, sha256 f7a64cd8abd1b4d0c39ed608199fe2c29e75a0677809f40d7ec097c35fd5ae27) is over the
+repository's 1 MB limit and is not committed; f1recdump on the CPU at c78efd0 regenerates it in about 6 min.

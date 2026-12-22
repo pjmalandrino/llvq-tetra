@@ -1,0 +1,5 @@
+{"mode": "real", "stats": {"n": 20000, "dropped_zero_scale": 0, "norm_cv": 0.14630153813600338, "norm_quartiles_over_sqrt24": [0.9075047798680037, 1.0084081413203476, 1.1104462061759754], "coord_kurtosis": 3.0099974933631883, "centroids": [4.399557150515867, 5.56341437600168]}, "wall_s": 601.0}
+tetra                  bits 47.000/47.000 dB at 47 +0.000 se 0.000 rows 4096 mse 0.08924
+joint                  bits 46.346/47.039 dB at 47 -0.307 se 0.006 rows 77120 mse nan
+S2c10:6-10             bits 46.982/47.161 dB at 47 -0.182 se 0.005 rows 4404 mse nan
+S4c14:3-7-9-14         bits 46.621/47.255 dB at 47 -0.310 se 0.007 rows 14674 mse nan

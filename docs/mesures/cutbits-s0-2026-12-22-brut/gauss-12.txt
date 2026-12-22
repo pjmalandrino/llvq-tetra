@@ -1,0 +1,5 @@
+{"mode": "gauss", "stats": {}, "wall_s": 110.1}
+tetra                  bits 47.000/47.000 dB at 47 +0.000 se 0.000 rows 4096 mse 0.08446
+joint                  bits 46.346/47.039 dB at 47 -0.297 se 0.015 rows 77120 mse nan
+S2c10:6-10             bits 46.982/47.161 dB at 47 -0.195 se 0.011 rows 4404 mse nan
+S4c14:3-7-9-14         bits 46.621/47.255 dB at 47 -0.310 se 0.015 rows 14674 mse nan
