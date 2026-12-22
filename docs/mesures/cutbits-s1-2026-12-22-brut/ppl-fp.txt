@@ -1,0 +1,5 @@
+device: Cpu, context 4096, dtype f32
+loading corpus wikitext2…
+299078 tokens → 12 windows of 4096 (fingerprint 3f1baca9033bf251)
+  window   1/12  nll 2.880320894  n 4095  running ppl   17.820  (103.6s)
+  window   2/12  nll 3.293180756  n 4095  running ppl   21.906  (200.7s)
