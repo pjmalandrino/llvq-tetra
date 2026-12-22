@@ -4,3 +4,16 @@ loading corpus wikitext2…
 299078 tokens → 12 windows of 4096 (fingerprint 3f1baca9033bf251)
   window   1/12  nll 3.990331197  n 4095  running ppl   54.073  (144.8s)
   window   2/12  nll 4.463677598  n 4095  running ppl   68.512  (280.8s)
+  window   3/12  nll 3.696878577  n 4095  running ppl   57.414  (405.7s)
+  window   4/12  nll 3.407480779  n 4095  running ppl   48.891  (529.6s)
+  window   5/12  nll 4.282464324  n 4095  running ppl   52.887  (677.9s)
+  window   6/12  nll 4.099047524  n 4095  running ppl   54.054  (830.3s)
+  window   7/12  nll 3.964980159  n 4095  running ppl   53.861  (956.9s)
+  window   8/12  nll 4.006944444  n 4095  running ppl   54.000  (1090.4s)
+  window   9/12  nll 4.194511218  n 4095  running ppl   55.247  (1247.0s)
+  window  10/12  nll 3.670875782  n 4095  running ppl   53.395  (1392.5s)
+  window  11/12  nll 4.171205834  n 4095  running ppl   54.343  (1520.2s)
+  window  12/12  nll 4.027823565  n 4095  running ppl   54.490  (1664.4s)
+
+/tmp/claude-0/s/489743553592/scratchpad/x6/s1art/s1-tetra1-d1-sealed.llvq [LLVQ 2-bit, sealed] — wikitext2, ctx 4096, 12 windows, dtype f32, kv f16, tokens 3f1baca9033bf251
+ppl = 54.4901
