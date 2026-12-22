@@ -1,0 +1,13 @@
+checkpoint Qwen/Qwen3-0.6B: the one /tmp/claude-0/s/489743553592/scratchpad/x6/s1art/s1-leech1c12-d1.llvq.state names
+/tmp/claude-0/s/489743553592/scratchpad/x6/s1art/s1-leech1c12-d1.llvq: format v4, 196 quantized matrices, kinds Ball
+reading Qwen/Qwen3-0.6B for the tensors the artifact is missing…
+  not carrying lm_head.weight: tie_word_embeddings is true, the embedding is the head
+  carrying 114 tensors, 155648000 weights (0.311 GB at f16)
+
+── /tmp/claude-0/s/489743553592/scratchpad/x6/s1art/s1-leech1c12-d1-sealed.llvq
+   quantized     440401920 weights → 0.131 GB (2.3782 bits/weight)
+   carried       155648000 weights → 0.323 GB at f16
+   total          0.454 GB on disk
+   against        1.192 GB in FP16  →  ×2.63
+
+   this file needs no checkpoint, no cache and no network.

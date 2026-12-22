@@ -41,3 +41,38 @@ writing the compressed artifact to /tmp/claude-0/s/489743553592/scratchpad/x6/s1
   block  15/28  107 min elapsed  429 s/block  ~93 min left  (estimated end at +3.3 h)
   block  16/28  114 min elapsed  428 s/block  ~86 min left  (estimated end at +3.3 h)
   block  17/28  121 min elapsed  427 s/block  ~78 min left  (estimated end at +3.3 h)
+  block  18/28  128 min elapsed  427 s/block  ~71 min left  (estimated end at +3.3 h)
+  block  19/28  135 min elapsed  426 s/block  ~64 min left  (estimated end at +3.3 h)
+  block  20/28  141 min elapsed  424 s/block  ~56 min left  (estimated end at +3.3 h)
+  block  21/28  148 min elapsed  422 s/block  ~49 min left  (estimated end at +3.3 h)
+  block  22/28  154 min elapsed  421 s/block  ~42 min left  (estimated end at +3.3 h)
+  block  23/28  162 min elapsed  421 s/block  ~35 min left  (estimated end at +3.3 h)
+  block  24/28  168 min elapsed  419 s/block  ~28 min left  (estimated end at +3.3 h)
+  block  25/28  173 min elapsed  416 s/block  ~21 min left  (estimated end at +3.2 h)
+  block  26/28  179 min elapsed  412 s/block  ~14 min left  (estimated end at +3.2 h)
+  block  27/28  184 min elapsed  409 s/block  ~7 min left  (estimated end at +3.2 h)
+  block  28/28  189 min elapsed  405 s/block  ~0 min left  (estimated end at +3.2 h)
+artifact: 0.131 GB on disk, payload 2.4045 bits/weight over 435585024 quantized weights
+verifying 196 matrices against the evaluated model (v4, kinds Ball)…
+  ✓ 440401920 weights identical, bit for bit (at f32)
+quantized 196 matrices, 440401920 weights (2.1656 bits/weight); this segment ran 11395s
+phases:
+  quantization             7154.1s   62.8 %
+  capture (pass 1)         2506.9s   22.0 %
+  advance (pass 2)         1660.1s   14.6 %
+  factorization              40.9s    0.4 %
+  artifact write             26.4s    0.2 %
+  f64 transfer                6.0s    0.1 %
+
+=== Qwen/Qwen3-0.6B [leech1c12, 28 blocks, rot on, mode nogs, calib dclm-edu/seed 1], wikitext-2, ctx 4096, 1 windows ===
+codebook                 = leech1c12 → shape–gain, 1 gain bit, shell ≤ 12, levels ≤ 5, 301 classes, magnitude on the gain grid, 48 bits/block
+calibration              = 64 × 2048 = 131072 tokens
+baseline (f32)       ppl = 17.8200
+LLVQ 2-bit           ppl = 43.0139
+degradation          ×2.414
+exact-ppl  baseline 1.781999059711e1  quantized 4.301394611676e1
+effective rate           = 2.1656 bits/weight
+hessian damping          = 1e-2
+hessian shrink ρ         = 1
+gain centroid scale      = 1
+dtype / device           = f32 / Cpu
