@@ -1,0 +1,30 @@
+=== configuration ===
+  model        Qwen/Qwen3-0.6B
+  codebook     tetra1 → Tetra word map, 47 bits of label + 1 gain bit, 3 octads of 8, 2048 rows per class, magnitude on the gain grid, gain selected from source norm, 48 bits/block
+  calibration  dclm-edu, 64 × 2048 = 131072 tokens requested, offsets drawn (seed 3)
+  rotation     on (seed 0x110feed)
+  mode         nogs (group scales off, design C off, spherical feedback off)
+  blocks       999 at most
+  eval         wikitext-2 test, 1 windows × 4096
+  dtype        f32
+  device       Cpu, 4 encoder threads
+  damping      1e-2 (relative to mean(diag H))
+  h_shrink     1 (H as is, published path)
+  gain_scale   1 (centroids as fitted, published path)
+  guided       off (one input Hessian per activation, published path)
+  artifact     /tmp/claude-0/s/489743553592/scratchpad/x6/s1art/s1-tetra1-d3.llvq
+  resume       (no — start at block 0)
+=====================
+baseline perplexity over 1 windows of 4096…
+  baseline ppl = 17.8200
+tokenizing calibration set (dclm-edu)…
+  bounded read: 825408 chars for 786432 asked, 127 of 776000 rows, 1 of 1 row groups, revision dbad8ad71224482740cd9c9d353591adbf62fe04
+  64 windows of 2048 = 131072 tokens (94 available), seeded offsets (seed 3)
+  calibration token fingerprint 06afb490b78592e5 (131072 ids, FNV-1a 64 over the windows in order)
+quantizing blocks 0..27 of 28 of Qwen/Qwen3-0.6B — tetra1 → Tetra word map, 47 bits of label + 1 gain bit, 3 octads of 8, 2048 rows per class, magnitude on the gain grid, gain selected from source norm, 48 bits/block, retract on, group scales off, design C off, spherical feedback off, input rotation on…
+writing the compressed artifact to /tmp/claude-0/s/489743553592/scratchpad/x6/s1art/s1-tetra1-d3.llvq
+  run state written to /tmp/claude-0/s/489743553592/scratchpad/x6/s1art/s1-tetra1-d3.llvq.state
+  block   1/28  5 min elapsed  290 s/block  ~131 min left  (estimated end at +2.3 h)
+  block   2/28  10 min elapsed  313 s/block  ~135 min left  (estimated end at +2.4 h)
+  block   3/28  16 min elapsed  325 s/block  ~135 min left  (estimated end at +2.5 h)
+  block   4/28  22 min elapsed  330 s/block  ~132 min left  (estimated end at +2.6 h)
