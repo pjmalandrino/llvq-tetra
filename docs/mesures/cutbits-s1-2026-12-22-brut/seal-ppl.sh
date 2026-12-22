@@ -2,7 +2,7 @@
 # Deviation E1 of proofs/preregistration-cutbits-s1-2026-12-22-ECARTS.md: seal, then score, each artifact.
 set -uo pipefail
 OUT=docs/mesures/cutbits-s1-2026-12-22-brut
-ART=${ART:?set ART to the queue's scratch directory}
+ART=${ART:?set ART to the queue scratch directory}
 B=target/release
 stamp() { date -u +%FT%TZ; }
 for d in 1 2 3; do

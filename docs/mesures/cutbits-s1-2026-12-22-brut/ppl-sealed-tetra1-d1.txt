@@ -1,0 +1,6 @@
+device: Cpu, context 4096, dtype f32
+sealed /tmp/claude-0/s/489743553592/scratchpad/x6/s1art/s1-tetra1-d1-sealed.llvq: 196 quantized matrices, 0.454 GB on disk
+loading corpus wikitext2…
+299078 tokens → 12 windows of 4096 (fingerprint 3f1baca9033bf251)
+  window   1/12  nll 3.990331197  n 4095  running ppl   54.073  (144.8s)
+  window   2/12  nll 4.463677598  n 4095  running ppl   68.512  (280.8s)

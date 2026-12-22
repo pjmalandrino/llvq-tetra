@@ -2,7 +2,7 @@
 
 The prereg is not edited. Each deviation is dated and written here.
 
-## E1, 2026-12-22T15:05Z, before any quantized perplexity was read: a `seal` step between `smoke` and `ppl`
+## E1, 2026-12-22T15:01Z, before any quantized perplexity was read: a `seal` step between `smoke` and `ppl`
 
 Section 3 passes the artifact `smoke` writes straight to `ppl`. That artifact holds only the quantized
 projections, and `ppl` refuses it: `s1-tetra1-d1.llvq carries no config.json` (`ppl-tetra1-d1.txt`, exit 1 after

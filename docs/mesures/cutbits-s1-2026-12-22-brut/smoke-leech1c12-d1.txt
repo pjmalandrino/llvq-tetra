@@ -16,3 +16,11 @@
   resume       (no — start at block 0)
 =====================
 baseline perplexity over 1 windows of 4096…
+  baseline ppl = 17.8200
+tokenizing calibration set (dclm-edu)…
+  bounded read: 825408 chars for 786432 asked, 127 of 776000 rows, 1 of 1 row groups, revision dbad8ad71224482740cd9c9d353591adbf62fe04
+  64 windows of 2048 = 131072 tokens (94 available), seeded offsets (seed 1)
+  calibration token fingerprint e1550ba20ec6737c (131072 ids, FNV-1a 64 over the windows in order)
+quantizing blocks 0..27 of 28 of Qwen/Qwen3-0.6B — leech1c12 → shape–gain, 1 gain bit, shell ≤ 12, levels ≤ 5, 301 classes, magnitude on the gain grid, 48 bits/block, retract on, group scales off, design C off, spherical feedback off, input rotation on…
+writing the compressed artifact to /tmp/claude-0/s/489743553592/scratchpad/x6/s1art/s1-leech1c12-d1.llvq
+  run state written to /tmp/claude-0/s/489743553592/scratchpad/x6/s1art/s1-leech1c12-d1.llvq.state
