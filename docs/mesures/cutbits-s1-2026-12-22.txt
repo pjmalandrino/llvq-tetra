@@ -1,0 +1,69 @@
+TETRA AGAINST LEECH1C12 ON QWEN3-0.6B, THREE CALIBRATION DRAWS: NOT RESOLVED BY THE RULE (2026-12-23)
+=====================================================================================================
+Prereg: proofs/preregistration-cutbits-s1-2026-12-22.md, sha256 946101b2, pushed in 7700290 at
+  2026-12-22T12:26:30Z before any measurement. No OpenTimestamps stamp (calendars refused by the session's
+  network); the stamp is left to the operator.
+Deviations: proofs/preregistration-cutbits-s1-2026-12-22-ECARTS.md. E1: a `seal` step between `smoke` and `ppl`,
+  written before any quantized perplexity was read. E2: a container restart killed the third leech1c12 encode at
+  block 17; that arm was rerun from block 0.
+Code: commit 7700290 (smoke, seal, ppl, oracle unchanged). Job: none. Session cloud container, 4 cores, CPU only,
+  $0. Wall clock 2026-12-22T12:28Z to 2026-12-23T06:19Z, about 18 h, of which about 2 h lost to the restart.
+  Encodes: Tetra 7604, 6555 and 6582 s; leech1c12 11395, 10780 and 10159 s (the first two shared the cores).
+
+SETUP
+-----
+Qwen3-0.6B (revision c1899de2), all 196 projections encoded at 48 bits a block (2.1656 b/weight effective),
+dclm-edu 64 x 2048 with LLVQ_CALIB_SEED 1, 2, 3. Single variable: the codebook, tetra1 or leech1c12.
+Perplexity on 12 windows of 4,096 of WikiText-2 test, paired window by window.
+
+CONTROLS
+--------
+1. oracle on the CPU prints MATCH: max |dhidden| 0.000e0; passes.
+2. FP reference 18.93 within 0.02: 18.9273; passes.
+3. Same effective rate for both arms within 0.001: 2.1656 for all six encodes, codebooks resolved as named; passes.
+4. Every ppl scores 12 windows with the FP reference's fingerprint 3f1baca9033bf251: all six; passes.
+
+RESULT
+------
+Delta = NLL(leech1c12) - NLL(Tetra), nats per token, mean over 12 windows, paired 95 % t interval (*measured*).
+
+  draw   ppl Tetra   ppl leech1c12   Delta [95 %]                 windows with Delta < 0
+  1        54.49        47.45        -0.138 [-0.179, -0.098]       12/12
+  2        58.47        46.49        -0.229 [-0.312, -0.146]       11/12
+  3        47.89        50.14        +0.046 [-0.246, +0.338]       11/12
+  pooled (per-window mean over draws)  -0.107 [-0.227, +0.012]
+
+Across draws, Tetra's perplexity spans 47.89 to 58.47 (22 %), leech1c12's 46.49 to 50.14 (8 %).
+
+The draw-3 mean is carried by window 1, where leech1c12 reads +1.49 nats over Tetra and 2.47 nats over FP16,
+against 0.76 to 0.96 on its eleven other windows. Window 1 is also leech1c12's one loss on draw 2 (+0.165).
+
+Signed predictions: pooled -0.02 [-0.08, +0.05], measured -0.107, outside (wrong). Not resolved on all three
+draws: right. Each arm spreading by more than 3 % across draws: right (22 % and 8 %).
+
+VERDICT
+-------
+Row 3 of the decision rule: "otherwise: not resolved; stage 2 is not proposed for the cut-bits codes on this
+model." Draws 1 and 2 exclude 0 with Delta < 0; draw 3 does not.
+
+EXPLORATORY, NOT IN THE PREREG
+------------------------------
+Leaving window 1 out (a choice made after seeing the data, so it decides nothing): Delta -0.130 [-0.171, -0.090],
+-0.265 [-0.294, -0.236], -0.086 [-0.132, -0.040] on 11 windows, all three below 0. What breaks leech1c12 on the
+first 4,096 tokens of the test split in draws 2 and 3 is not known; it is the question to answer before any
+further reading of this comparison.
+
+WHAT THIS DOES NOT ESTABLISH
+----------------------------
+That the two codebooks rank the same on a larger model: CERVEAU Q4 records the opposite sign at 4B, one draw.
+MMLU or any task score: perplexity only.
+Independent calibrations: the three draws read the same bounded dclm-edu text.
+Anything about the cut-bits codes: none was encoded.
+
+PROVENANCE
+----------
+docs/mesures/cutbits-s1-2026-12-22-brut/: run.sh, seal-ppl.sh, rerun-d3.sh and their logs (queue.log,
+seal-ppl.log, rerun-d3.log), oracle.txt, ppl-fp.txt, smoke-<arm>-d<d>.txt, seal-<arm>-d<d>.txt,
+ppl-sealed-<arm>-d<d>.txt (the read files), ppl-<arm>-d<d>.txt (the refused unsealed runs of E1, not read),
+smoke-leech1c12-d3-interrupted.txt (E2, not read), artifacts.sha256, sealed.sha256. The artifacts
+(131 MB unsealed, 454 MB sealed, each) stay outside the repository; their sha256 are listed.

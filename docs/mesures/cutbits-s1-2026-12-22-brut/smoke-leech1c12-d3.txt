@@ -44,3 +44,35 @@ writing the compressed artifact to /tmp/claude-0/s/489743553592/scratchpad/x6/s1
   block  18/28  105 min elapsed  349 s/block  ~58 min left  (estimated end at +2.7 h)
   block  19/28  111 min elapsed  349 s/block  ~52 min left  (estimated end at +2.7 h)
   block  20/28  117 min elapsed  352 s/block  ~47 min left  (estimated end at +2.7 h)
+  block  21/28  124 min elapsed  354 s/block  ~41 min left  (estimated end at +2.8 h)
+  block  22/28  130 min elapsed  355 s/block  ~36 min left  (estimated end at +2.8 h)
+  block  23/28  136 min elapsed  356 s/block  ~30 min left  (estimated end at +2.8 h)
+  block  24/28  142 min elapsed  356 s/block  ~24 min left  (estimated end at +2.8 h)
+  block  25/28  148 min elapsed  355 s/block  ~18 min left  (estimated end at +2.8 h)
+  block  26/28  154 min elapsed  357 s/block  ~12 min left  (estimated end at +2.8 h)
+  block  27/28  161 min elapsed  359 s/block  ~6 min left  (estimated end at +2.8 h)
+  block  28/28  168 min elapsed  361 s/block  ~0 min left  (estimated end at +2.8 h)
+artifact: 0.131 GB on disk, payload 2.4045 bits/weight over 435585024 quantized weights
+verifying 196 matrices against the evaluated model (v4, kinds Ball)…
+  ✓ 440401920 weights identical, bit for bit (at f32)
+quantized 196 matrices, 440401920 weights (2.1656 bits/weight); this segment ran 10159s
+phases:
+  quantization             6465.2s   63.6 %
+  capture (pass 1)         2214.2s   21.8 %
+  advance (pass 2)         1412.0s   13.9 %
+  factorization              35.6s    0.4 %
+  artifact write             26.1s    0.3 %
+  f64 transfer                5.8s    0.1 %
+
+=== Qwen/Qwen3-0.6B [leech1c12, 28 blocks, rot on, mode nogs, calib dclm-edu/seed 3], wikitext-2, ctx 4096, 1 windows ===
+codebook                 = leech1c12 → shape–gain, 1 gain bit, shell ≤ 12, levels ≤ 5, 301 classes, magnitude on the gain grid, 48 bits/block
+calibration              = 64 × 2048 = 131072 tokens
+baseline (f32)       ppl = 17.8200
+LLVQ 2-bit           ppl = 209.6324
+degradation          ×11.764
+exact-ppl  baseline 1.781999059711e1  quantized 2.096323801207e2
+effective rate           = 2.1656 bits/weight
+hessian damping          = 1e-2
+hessian shrink ρ         = 1
+gain centroid scale      = 1
+dtype / device           = f32 / Cpu

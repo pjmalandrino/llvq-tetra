@@ -1,0 +1,19 @@
+device: Cpu, context 4096, dtype f32
+sealed /tmp/claude-0/s/489743553592/scratchpad/x6/s1art/s1-leech1c12-d3-sealed.llvq: 196 quantized matrices, 0.454 GB on disk
+loading corpus wikitext2…
+299078 tokens → 12 windows of 4096 (fingerprint 3f1baca9033bf251)
+  window   1/12  nll 5.345353995  n 4095  running ppl  209.632  (78.3s)
+  window   2/12  nll 4.183256067  n 4095  running ppl  117.250  (163.5s)
+  window   3/12  nll 3.471065848  n 4095  running ppl   76.190  (241.4s)
+  window   4/12  nll 3.197465946  n 4095  running ppl   57.356  (321.2s)
+  window   5/12  nll 4.052414816  n 4095  running ppl   57.392  (406.3s)
+  window   6/12  nll 3.938033234  n 4095  running ppl   56.332  (483.7s)
+  window   7/12  nll 3.797944091  n 4095  running ppl   54.485  (565.3s)
+  window   8/12  nll 3.863027511  n 4095  running ppl   53.574  (649.0s)
+  window   9/12  nll 3.932273304  n 4095  running ppl   53.285  (728.3s)
+  window  10/12  nll 3.414101849  n 4095  running ppl   50.375  (808.2s)
+  window  11/12  nll 3.933322363  n 4095  running ppl   50.438  (893.9s)
+  window  12/12  nll 3.850534665  n 4095  running ppl   50.144  (979.0s)
+
+/tmp/claude-0/s/489743553592/scratchpad/x6/s1art/s1-leech1c12-d3-sealed.llvq [LLVQ 2-bit, sealed] — wikitext2, ctx 4096, 12 windows, dtype f32, kv f16, tokens 3f1baca9033bf251
+ppl = 50.1440
