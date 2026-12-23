@@ -1,0 +1,29 @@
+=== configuration ===
+  model        Qwen/Qwen3-0.6B
+  codebook     leech1c12 → shape–gain, 1 gain bit, shell ≤ 12, levels ≤ 5, 301 classes, magnitude on the gain grid, 48 bits/block
+  calibration  dclm-edu, 64 × 2048 = 131072 tokens requested, offsets drawn (seed 3)
+  rotation     on (seed 0x110feed)
+  mode         nogs (group scales off, design C off, spherical feedback off)
+  blocks       999 at most
+  eval         wikitext-2 test, 1 windows × 4096
+  dtype        f32
+  device       Cpu, 4 encoder threads
+  damping      1e-2 (relative to mean(diag H))
+  h_shrink     1 (H as is, published path)
+  gain_scale   1 (centroids as fitted, published path)
+  guided       off (one input Hessian per activation, published path)
+  artifact     /tmp/claude-0/s/489743553592/scratchpad/x6/s1art/s1-leech1c12-d3.llvq
+  resume       (no — start at block 0)
+=====================
+baseline perplexity over 1 windows of 4096…
+  baseline ppl = 17.8200
+tokenizing calibration set (dclm-edu)…
+  bounded read: 825408 chars for 786432 asked, 127 of 776000 rows, 1 of 1 row groups, revision dbad8ad71224482740cd9c9d353591adbf62fe04
+  64 windows of 2048 = 131072 tokens (94 available), seeded offsets (seed 3)
+  calibration token fingerprint 06afb490b78592e5 (131072 ids, FNV-1a 64 over the windows in order)
+quantizing blocks 0..27 of 28 of Qwen/Qwen3-0.6B — leech1c12 → shape–gain, 1 gain bit, shell ≤ 12, levels ≤ 5, 301 classes, magnitude on the gain grid, 48 bits/block, retract on, group scales off, design C off, spherical feedback off, input rotation on…
+writing the compressed artifact to /tmp/claude-0/s/489743553592/scratchpad/x6/s1art/s1-leech1c12-d3.llvq
+  run state written to /tmp/claude-0/s/489743553592/scratchpad/x6/s1art/s1-leech1c12-d3.llvq.state
+  block   1/28  8 min elapsed  504 s/block  ~227 min left  (estimated end at +3.9 h)
+  block   2/28  18 min elapsed  527 s/block  ~228 min left  (estimated end at +4.1 h)
+  block   3/28  27 min elapsed  534 s/block  ~222 min left  (estimated end at +4.2 h)

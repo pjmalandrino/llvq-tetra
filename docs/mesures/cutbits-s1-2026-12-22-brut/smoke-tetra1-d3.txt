@@ -28,3 +28,51 @@ writing the compressed artifact to /tmp/claude-0/s/489743553592/scratchpad/x6/s1
   block   2/28  10 min elapsed  313 s/block  ~135 min left  (estimated end at +2.4 h)
   block   3/28  16 min elapsed  325 s/block  ~135 min left  (estimated end at +2.5 h)
   block   4/28  22 min elapsed  330 s/block  ~132 min left  (estimated end at +2.6 h)
+  block   5/28  27 min elapsed  328 s/block  ~126 min left  (estimated end at +2.5 h)
+  block   6/28  31 min elapsed  308 s/block  ~113 min left  (estimated end at +2.4 h)
+  block   7/28  34 min elapsed  294 s/block  ~103 min left  (estimated end at +2.3 h)
+  block   8/28  38 min elapsed  284 s/block  ~95 min left  (estimated end at +2.2 h)
+  block   9/28  41 min elapsed  276 s/block  ~87 min left  (estimated end at +2.1 h)
+  block  10/28  45 min elapsed  268 s/block  ~80 min left  (estimated end at +2.1 h)
+  block  11/28  48 min elapsed  261 s/block  ~74 min left  (estimated end at +2.0 h)
+  block  12/28  51 min elapsed  256 s/block  ~68 min left  (estimated end at +2.0 h)
+  block  13/28  55 min elapsed  253 s/block  ~63 min left  (estimated end at +2.0 h)
+  block  14/28  58 min elapsed  249 s/block  ~58 min left  (estimated end at +1.9 h)
+  block  15/28  62 min elapsed  247 s/block  ~53 min left  (estimated end at +1.9 h)
+  block  16/28  65 min elapsed  244 s/block  ~49 min left  (estimated end at +1.9 h)
+  block  17/28  68 min elapsed  241 s/block  ~44 min left  (estimated end at +1.9 h)
+  block  18/28  72 min elapsed  239 s/block  ~40 min left  (estimated end at +1.9 h)
+  block  19/28  75 min elapsed  237 s/block  ~36 min left  (estimated end at +1.8 h)
+  block  20/28  79 min elapsed  236 s/block  ~31 min left  (estimated end at +1.8 h)
+  block  21/28  82 min elapsed  234 s/block  ~27 min left  (estimated end at +1.8 h)
+  block  22/28  85 min elapsed  233 s/block  ~23 min left  (estimated end at +1.8 h)
+  block  23/28  89 min elapsed  231 s/block  ~19 min left  (estimated end at +1.8 h)
+  block  24/28  92 min elapsed  230 s/block  ~15 min left  (estimated end at +1.8 h)
+  block  25/28  96 min elapsed  231 s/block  ~12 min left  (estimated end at +1.8 h)
+  block  26/28  101 min elapsed  232 s/block  ~8 min left  (estimated end at +1.8 h)
+  block  27/28  104 min elapsed  232 s/block  ~4 min left  (estimated end at +1.8 h)
+  block  28/28  109 min elapsed  233 s/block  ~0 min left  (estimated end at +1.8 h)
+artifact: 0.131 GB on disk, payload 2.4045 bits/weight over 435585024 quantized weights
+verifying 196 matrices against the evaluated model (v5, kinds Tetra)…
+  ✓ 440401920 weights identical, bit for bit (at f32)
+quantized 196 matrices, 440401920 weights (2.1656 bits/weight); this segment ran 6582s
+phases:
+  quantization             2910.8s   44.2 %
+  capture (pass 1)         2208.1s   33.6 %
+  advance (pass 2)         1411.7s   21.4 %
+  factorization              38.6s    0.6 %
+  artifact write              6.9s    0.1 %
+  f64 transfer                5.2s    0.1 %
+
+=== Qwen/Qwen3-0.6B [tetra1, 28 blocks, rot on, mode nogs, calib dclm-edu/seed 3], wikitext-2, ctx 4096, 1 windows ===
+codebook                 = tetra1 → Tetra word map, 47 bits of label + 1 gain bit, 3 octads of 8, 2048 rows per class, magnitude on the gain grid, gain selected from source norm, 48 bits/block
+calibration              = 64 × 2048 = 131072 tokens
+baseline (f32)       ppl = 17.8200
+LLVQ 2-bit           ppl = 47.1192
+degradation          ×2.644
+exact-ppl  baseline 1.781999059711e1  quantized 4.711915118761e1
+effective rate           = 2.1656 bits/weight
+hessian damping          = 1e-2
+hessian shrink ρ         = 1
+gain centroid scale      = 1
+dtype / device           = f32 / Cpu
