@@ -26,10 +26,11 @@ use crate::calib::Codebook;
 use llvq_quant::gptq::{GptqConfig, TailPolicy, Weights};
 use llvq_quant::linalg::{GptqFactor, NotPositiveDefinite};
 use llvq_quant::quantizer::{
-    fit_gain_centroids, reconstruct_shape_gain, row_scale, BlockCode, BlockQuantizer, Identity,
-    LeechShapeGain, ScalarGroupwise, TetraShapeGain,
+    fit_gain_centroids, reconstruct_scaled_point, reconstruct_shape_gain, row_scale, BlockCode,
+    BlockQuantizer, Identity, LeechShapeGain, ScalarGroupwise, TetraKPoint, TetraShapeGain,
 };
 use llvq_quant::rotation::Rotation;
+use llvq_search::tetra::narrow::TetraK;
 use llvq_search::tetra::Encoder;
 use std::sync::Arc;
 
@@ -281,6 +282,145 @@ pub fn encode_matrix(
         recon,
         row_scales,
         centroids,
+        codes,
+        tail,
+    })
+}
+
+/// Rows the reconstruction constant of a Tetra-k matrix is fitted on, at most.
+const FIT_ROWS: usize = 256;
+
+/// Rows of one fitting chunk. Fixed, so the fit does not depend on `threads`.
+const FIT_CHUNK: usize = 32;
+
+/// Passes of the fit over its rows.
+const FIT_PASSES: usize = 2;
+
+/// Tetra-k for one matrix ([`llvq_search::tetra::narrow`]): the chain of
+/// [`encode_matrix`] with `14 + 3k` code bits a block, no gain bit, and one
+/// reconstruction constant a matrix.
+///
+/// The constant is fitted before the coding pass, on up to [`FIT_ROWS`] rows
+/// spread evenly over the matrix. Rows never interact in the block loop, so
+/// the loop run on those rows alone gives their exact blocks, error feedback
+/// included. Each of [`FIT_PASSES`] passes runs it with the current constant
+/// (the search scale at first) and replaces the constant by the least-squares
+/// value over the blocks as the quantizer received them. The full matrix is
+/// then coded once with the last one.
+///
+/// Two stated choices. The least squares is Euclidean, like the block search
+/// and like the gain fit of the other lattice arms, not weighted by `H`. And
+/// nothing is refitted after the coding pass, whose feedback was computed
+/// with the constant that is stored.
+///
+/// `centroids` of the result holds the one constant, relative to the row
+/// scale. `s.gain_scale` multiplies it, as it multiplies the centroids there;
+/// `s.codebook` is not read.
+pub fn encode_matrix_tetra_k(
+    w: &[f32],
+    d_out: usize,
+    d_in: usize,
+    f: &Factored,
+    s: &Settings,
+    enc: &Arc<TetraK>,
+) -> anyhow::Result<Encoded> {
+    const B: usize = llvq_core::DIM;
+    anyhow::ensure!(w.len() == d_out * d_in, "W is not {d_out} × {d_in}");
+    anyhow::ensure!(f.n == d_in, "factor of width {} for a matrix of width {d_in}", f.n);
+    anyhow::ensure!(s.gptq.block == B, "GPTQ block {} for a codebook of block {B}", s.gptq.block);
+    anyhow::ensure!(
+        !s.gptq.group_scales && !s.gptq.design_c && !s.gptq.spherical_feedback,
+        "Tetra-k runs the plain block loop only"
+    );
+    let cfg = s.gptq;
+    let flat: Vec<f64> = w.iter().map(|v| *v as f64).collect();
+    let mut weights = Weights::new(d_out, d_in, flat);
+    if let Some(q) = &f.rotation {
+        q.rotate_weight_rows(&mut weights.w, d_out);
+    }
+
+    let n_fit = d_out.min(FIT_ROWS);
+    let picked: Vec<usize> = (0..n_fit).map(|i| i * d_out / n_fit).collect();
+    let chunks: Vec<&[usize]> = picked.chunks(FIT_CHUNK).collect();
+    let threads = s.threads.max(1).min(chunks.len().max(1));
+    let mut constant = None;
+    for _ in 0..FIT_PASSES {
+        let mut moments = vec![(0.0f64, 0.0f64); chunks.len()];
+        let per = chunks.len().div_ceil(threads).max(1);
+        std::thread::scope(|sc| {
+            for (rows, out) in chunks.chunks(per).zip(moments.chunks_mut(per)) {
+                let weights = &weights;
+                sc.spawn(move || {
+                    for (rows, m) in rows.iter().zip(out) {
+                        let mut sub = Vec::with_capacity(rows.len() * d_in);
+                        for &i in *rows {
+                            sub.extend_from_slice(&weights.w[i * d_in..(i + 1) * d_in]);
+                        }
+                        let mut q = TetraKPoint::new(enc.clone(), d_in, constant);
+                        let mut sub = Weights::new(rows.len(), d_in, sub);
+                        llvq_quant::gptq::quantize_layer(&mut sub, &f.factor, None, &mut q, &cfg);
+                        *m = q.moments();
+                    }
+                });
+            }
+        });
+        let (xy, yy) = moments.iter().fold((0.0, 0.0), |a, m| (a.0 + m.0, a.1 + m.1));
+        if yy > 0.0 {
+            constant = Some(xy / yy);
+        }
+    }
+    let constant = TetraKPoint::new(enc.clone(), d_in, constant).constant() * s.gain_scale;
+
+    let make = || -> Box<dyn BlockQuantizer> { Box::new(TetraKPoint::new(enc.clone(), d_in, Some(constant))) };
+    let row_scales: Vec<f64> = (0..d_out).map(|i| row_scale(&weights.w[i * d_in..(i + 1) * d_in])).collect();
+    let row_blocks = d_in / B;
+    let mut codes: Vec<Option<BlockCode>> = vec![None; d_out * row_blocks];
+    llvq_quant::gptq::quantize_layer_parallel_capturing(
+        &mut weights,
+        &f.factor,
+        None,
+        &make,
+        &cfg,
+        s.threads,
+        Some(&mut codes),
+    );
+    let mut tail = Vec::with_capacity(d_out * (d_in % B));
+    for row in weights.w.chunks_exact_mut(d_in) {
+        for v in row[row_blocks * B..].iter_mut() {
+            *v = if s.tail_f16 { f16_round(*v) } else { *v as f32 as f64 };
+            tail.push(*v);
+        }
+    }
+    let codes = codes
+        .into_iter()
+        .collect::<Option<Vec<_>>>()
+        .ok_or_else(|| anyhow::anyhow!("a quantized block emitted no code"))?;
+    // The decoder's view: every point is a word of this member, and its word
+    // alone gives back the weights the loop kept.
+    let mut out = [0.0f64; B];
+    for i in 0..d_out {
+        for p in 0..row_blocks {
+            let fields = enc
+                .fields_of(&codes[i * row_blocks + p].point)
+                .ok_or_else(|| anyhow::anyhow!("row {i}, block {p}: the point has no {}-bit word", enc.bits()))?;
+            let word = enc.join(&fields);
+            anyhow::ensure!(word >> enc.bits() == 0, "row {i}, block {p}: the word is too wide");
+            reconstruct_scaled_point(&enc.decode(&enc.split(word)), constant, row_scales[i], &mut out);
+            let at = i * d_in + p * B;
+            // `==` and not the bits: a row of scale zero keeps the sign of its zeros.
+            anyhow::ensure!(
+                weights.w[at..at + B] == out,
+                "row {i}, block {p}: the loop's weights differ from the decode of their word"
+            );
+        }
+    }
+    if let Some(q) = &f.rotation {
+        q.unrotate_weight_rows(&mut weights.w, d_out);
+    }
+    Ok(Encoded {
+        recon: weights.w.iter().map(|v| *v as f32).collect(),
+        row_scales,
+        centroids: vec![constant],
         codes,
         tail,
     })
