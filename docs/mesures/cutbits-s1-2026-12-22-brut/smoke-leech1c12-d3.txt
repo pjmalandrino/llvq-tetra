@@ -1,0 +1,18 @@
+=== configuration ===
+  model        Qwen/Qwen3-0.6B
+  codebook     leech1c12 → shape–gain, 1 gain bit, shell ≤ 12, levels ≤ 5, 301 classes, magnitude on the gain grid, 48 bits/block
+  calibration  dclm-edu, 64 × 2048 = 131072 tokens requested, offsets drawn (seed 3)
+  rotation     on (seed 0x110feed)
+  mode         nogs (group scales off, design C off, spherical feedback off)
+  blocks       999 at most
+  eval         wikitext-2 test, 1 windows × 4096
+  dtype        f32
+  device       Cpu, 4 encoder threads
+  damping      1e-2 (relative to mean(diag H))
+  h_shrink     1 (H as is, published path)
+  gain_scale   1 (centroids as fitted, published path)
+  guided       off (one input Hessian per activation, published path)
+  artifact     /tmp/claude-0/s/489743553592/scratchpad/x6/s1art/s1-leech1c12-d3.llvq
+  resume       (no — start at block 0)
+=====================
+baseline perplexity over 1 windows of 4096…
