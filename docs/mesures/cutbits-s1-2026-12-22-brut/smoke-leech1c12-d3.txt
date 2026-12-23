@@ -16,3 +16,31 @@
   resume       (no — start at block 0)
 =====================
 baseline perplexity over 1 windows of 4096…
+  baseline ppl = 17.8200
+tokenizing calibration set (dclm-edu)…
+  bounded read: 825408 chars for 786432 asked, 127 of 776000 rows, 1 of 1 row groups, revision dbad8ad71224482740cd9c9d353591adbf62fe04
+  64 windows of 2048 = 131072 tokens (94 available), seeded offsets (seed 3)
+  calibration token fingerprint 06afb490b78592e5 (131072 ids, FNV-1a 64 over the windows in order)
+quantizing blocks 0..27 of 28 of Qwen/Qwen3-0.6B — leech1c12 → shape–gain, 1 gain bit, shell ≤ 12, levels ≤ 5, 301 classes, magnitude on the gain grid, 48 bits/block, retract on, group scales off, design C off, spherical feedback off, input rotation on…
+writing the compressed artifact to /tmp/claude-0/s/489743553592/scratchpad/x6/s1art/s1-leech1c12-d3.llvq
+  run state written to /tmp/claude-0/s/489743553592/scratchpad/x6/s1art/s1-leech1c12-d3.llvq.state
+  block   1/28  4 min elapsed  238 s/block  ~107 min left  (estimated end at +1.9 h)
+  block   2/28  9 min elapsed  264 s/block  ~114 min left  (estimated end at +2.1 h)
+  block   3/28  14 min elapsed  275 s/block  ~115 min left  (estimated end at +2.1 h)
+  block   4/28  19 min elapsed  284 s/block  ~114 min left  (estimated end at +2.2 h)
+  block   5/28  24 min elapsed  291 s/block  ~112 min left  (estimated end at +2.3 h)
+  block   6/28  30 min elapsed  304 s/block  ~111 min left  (estimated end at +2.4 h)
+  block   7/28  37 min elapsed  317 s/block  ~111 min left  (estimated end at +2.5 h)
+  block   8/28  43 min elapsed  325 s/block  ~108 min left  (estimated end at +2.5 h)
+  block   9/28  50 min elapsed  332 s/block  ~105 min left  (estimated end at +2.6 h)
+  block  10/28  56 min elapsed  335 s/block  ~100 min left  (estimated end at +2.6 h)
+  block  11/28  62 min elapsed  337 s/block  ~96 min left  (estimated end at +2.6 h)
+  block  12/28  68 min elapsed  342 s/block  ~91 min left  (estimated end at +2.7 h)
+  block  13/28  75 min elapsed  346 s/block  ~87 min left  (estimated end at +2.7 h)
+  block  14/28  81 min elapsed  346 s/block  ~81 min left  (estimated end at +2.7 h)
+  block  15/28  87 min elapsed  349 s/block  ~76 min left  (estimated end at +2.7 h)
+  block  16/28  94 min elapsed  352 s/block  ~70 min left  (estimated end at +2.7 h)
+  block  17/28  99 min elapsed  349 s/block  ~64 min left  (estimated end at +2.7 h)
+  block  18/28  105 min elapsed  349 s/block  ~58 min left  (estimated end at +2.7 h)
+  block  19/28  111 min elapsed  349 s/block  ~52 min left  (estimated end at +2.7 h)
+  block  20/28  117 min elapsed  352 s/block  ~47 min left  (estimated end at +2.7 h)
