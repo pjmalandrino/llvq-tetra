@@ -18,3 +18,14 @@ same for both arms. The queue script keeps running and its failed `ppl` lines ar
 is no longer comparable to the first one's.
 
 Nothing else changes: arms, draws, metric, controls, prediction and decision rule are those of the prereg.
+
+## E2, 2026-12-23T03:10Z, before the third draw of leech1c12 was scored: the container restarted mid-encode
+
+The session's container restarted between 01:06Z and 03:07Z and killed both scripts. Five of the six encodes and
+their perplexities were finished and pushed (last commit 9de7abc5); the encode of `leech1c12` on draw 3 had reached
+block 17 of 28 (`smoke-leech1c12-d3-interrupted.txt`). Its partial artifact is kept aside, not resumed and not read.
+
+That one arm is run again from block 0 with the prereg's command, then sealed and scored as E1 says
+(`rerun-d3.sh` in the brut directory, log `rerun-d3.log`). Running from scratch rather than through
+`LLVQ_RESUME` keeps the arm on the exact path of the five others. The queue script's and `seal-ppl.sh`'s logs end
+where the restart cut them.
