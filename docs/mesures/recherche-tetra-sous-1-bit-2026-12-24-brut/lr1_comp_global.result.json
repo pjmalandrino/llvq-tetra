@@ -1,0 +1,120 @@
+{
+ "args": {
+  "recon": "runs/lr1_comp/recon",
+  "out": "runs/lr1_comp_global",
+  "cache": "runs/cache",
+  "model": "Qwen/Qwen3-0.6B-Base",
+  "seed": 0,
+  "calib_len": 2048,
+  "seq_len": 512,
+  "windows": 64,
+  "holdout": 8,
+  "steps": 64,
+  "lr": 0.001,
+  "hidden_weight": 0.0,
+  "log_every": 16,
+  "eval_ctx": 2048,
+  "eval_windows": "20",
+  "save_recon": true,
+  "threads": 3
+ },
+ "revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+ "coded_blocks": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27
+ ],
+ "fp": {
+  "ppl": 12.272925221701087,
+  "windows": 20,
+  "tokens": 40960,
+  "predicted_tokens": 40940,
+  "seconds": 283.0
+ },
+ "before": {
+  "ppl": 126.02215561977589,
+  "windows": 20,
+  "tokens": 40960,
+  "predicted_tokens": 40940,
+  "seconds": 253.4
+ },
+ "curve": [
+  {
+   "step": 0,
+   "held_kl": 2.4051317406501482,
+   "train_kl": null
+  },
+  {
+   "step": 16,
+   "held_kl": 1.9904105659361448,
+   "train_kl": 1.9852496839123823
+  },
+  {
+   "step": 32,
+   "held_kl": 1.9154544904487096,
+   "train_kl": 1.8430560346712
+  },
+  {
+   "step": 48,
+   "held_kl": 1.8937222220700676,
+   "train_kl": 1.8838954488070954
+  },
+  {
+   "step": 64,
+   "held_kl": 1.8897596084451678,
+   "train_kl": 1.740233809997651
+  }
+ ],
+ "held_kl_before": 2.4051317406501482,
+ "held_kl_after": 1.8897596084451678,
+ "scale_values": 544768,
+ "norm_values": 64512,
+ "seconds_per_step": 7.229,
+ "rates": {
+  "source_spec": "*=lr:1.0:mq:tetrak10:44",
+  "source_train": "comp",
+  "scales_already_billed": true,
+  "bits_added": 0,
+  "convention": "s1: 0 where the compressor already charges a row scale or stores 16-bit entries, else 16 bits an output row; s2 of o: 16 bits an input column, 0 under bin, which charges it, and where the entries are 16-bit; s2 of q,k,v and of gate,up: 0, folded into the norm weight; s2 of down: 0, folded into the rows of up; norms: 16 bits, already in the whole-model count",
+  "bpw_compressed": 0.9876017252604167,
+  "bpw_compressed_code_only": 0.970489501953125,
+  "bpw_all_projections": 0.9876017252604167,
+  "bpw_all_projections_code_only": 0.970489501953125,
+  "whole_model_bpp_embed16": 4.90782667330951,
+  "whole_model_bpp_embed4.5": 1.906067464953271
+ },
+ "after": {
+  "ppl": 71.01575909859766,
+  "windows": 20,
+  "tokens": 40960,
+  "predicted_tokens": 40940,
+  "seconds": 265.7
+ },
+ "seconds_total": 1133.3,
+ "peak_rss_gb": 7.0
+}

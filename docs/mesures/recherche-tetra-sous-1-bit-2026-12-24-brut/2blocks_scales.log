@@ -1,0 +1,29 @@
+[    0.0] spec *=mq:tetrak3:pad, model Qwen/Qwen3-0.6B-Base at da87bfb608c14b7cf20ba1ce41287e8de496c0cd; test split: 146 windows of 2048
+[    0.0] evaluation on 8 windows, 16384 tokens
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1509.83it/s]
+[    9.4] loaded, 28 blocks, shapes (out, in) {'q': [2048, 1024], 'k': [1024, 1024], 'v': [1024, 1024], 'o': [1024, 2048], 'gate': [3072, 1024], 'up': [3072, 1024], 'down': [1024, 3072]}, peak RSS 3.26 GB
+[    9.4] FP perplexity 11.006368
+[   29.0] block 0 q+k+v: q mq:tetrak3:pad E 0.0460 b/w 0.981 | k mq:tetrak3:pad E 0.0408 b/w 0.981 | v mq:tetrak3:pad E 0.1741 b/w 0.981 | 11.7 s
+[  102.8] block 0 phase q+k+v: train 0.12856 -> 0.12047 / 0.12858 -> 0.12048, held out 0.13284 -> 0.12515 / 0.13281 -> 0.12512 (all positions / without the first), 2.44 s a step
+[  123.1] block 0 o: o mq:tetrak3:pad E 0.0812 b/w 0.974 | 15.0 s
+[  195.6] block 0 phase o: train 0.18792 -> 0.17679 / 0.18789 -> 0.17676, held out 0.19376 -> 0.18298 / 0.19371 -> 0.18293 (all positions / without the first), 2.37 s a step
+[  217.7] block 0 gate+up: gate mq:tetrak3:pad E 0.0441 b/w 0.981 | up mq:tetrak3:pad E 0.1572 b/w 0.981 | 16.9 s
+[  288.6] block 0 phase gate+up: train 0.22696 -> 0.21530 / 0.22692 -> 0.21526, held out 0.23436 -> 0.22321 / 0.23430 -> 0.22314 (all positions / without the first), 2.34 s a step
+[  327.2] block 0 down: down mq:tetrak3:pad E 0.1203 b/w 0.964 | 28.8 s
+[  387.1] block 0 phase down: train 0.23548 -> 0.22829 / 0.23542 -> 0.22822, held out 0.24371 -> 0.23694 / 0.24363 -> 0.23686 (all positions / without the first), 1.94 s a step
+[  392.2] block 0 done: |student - teacher|^2 / |teacher|^2 0.2305, clock {"teacher": 7.1, "capture": 23.7, "compress mq:tetrak3:pad": 72.4, "losses": 58.9, "train": 218.1}, peak RSS 3.91 GB
+[  412.0] block 1 q+k+v: q mq:tetrak3:pad E 0.0571 b/w 0.981 | k mq:tetrak3:pad E 0.0442 b/w 0.981 | v mq:tetrak3:pad E 0.1438 b/w 0.981 | 11.7 s
+[  489.9] block 1 phase q+k+v: train 0.19794 -> 0.19288 / 0.19746 -> 0.19240, held out 0.20510 -> 0.20007 / 0.20454 -> 0.19951 (all positions / without the first), 2.67 s a step
+[  508.4] block 1 o: o mq:tetrak3:pad E 0.0744 b/w 0.974 | 12.0 s
+[  583.5] block 1 phase o: train 0.19830 -> 0.19476 / 0.19777 -> 0.19423, held out 0.20530 -> 0.20169 / 0.20473 -> 0.20114 (all positions / without the first), 2.59 s a step
+[  600.6] block 1 gate+up: gate mq:tetrak3:pad E 0.0269 b/w 0.981 | up mq:tetrak3:pad E 0.1589 b/w 0.981 | 12.3 s
+[  669.8] block 1 phase gate+up: train 0.22858 -> 0.22444 / 0.22803 -> 0.22389, held out 0.23555 -> 0.23161 / 0.23491 -> 0.23097 (all positions / without the first), 2.28 s a step
+[  707.3] block 1 down: down mq:tetrak3:pad E 0.0965 b/w 0.964 | 26.7 s
+[  777.8] block 1 phase down: train 0.23487 -> 0.23134 / 0.23433 -> 0.23080, held out 0.24190 -> 0.23858 / 0.24126 -> 0.23794 (all positions / without the first), 2.32 s a step
+[  784.0] block 1 done: |student - teacher|^2 / |teacher|^2 0.2332, clock {"teacher": 14.6, "capture": 50.5, "compress mq:tetrak3:pad": 135.1, "losses": 114.9, "train": 454.8}, peak RSS 3.95 GB
+[  903.2] compressed window 4/8: running ppl 24.3401, 29.8 s a window
+[ 1013.4] compressed window 8/8: running ppl 23.4594, 28.7 s a window
+[ 1013.4] perplexity 23.459363 on 8 windows (FP 11.006368)
+[ 1013.4] rates {"bpw_compressed": 0.9789, "bpw_compressed_code_only": 0.9643, "bpw_all_projections": 14.9271, "bpw_all_projections_code_only": 14.926, "whole_model_bpp_embed16": 15.2072, "whole_model_bpp_embed4.5": 12.2055}
+[ 1013.4] E_fit {"q": 0.05155, "k": 0.04248, "v": 0.15893, "o": 0.07782, "gate": 0.0355, "up": 0.15806, "down": 0.10841}
+[ 1013.4] seconds {"teacher": 14.6, "capture": 50.5, "compress mq:tetrak3:pad": 135.1, "losses": 114.9, "train": 454.8, "evaluation": 229.4, "total": 1013.4}, peak RSS 3.95 GB
