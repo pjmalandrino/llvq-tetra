@@ -56,6 +56,21 @@ another run, the global stage 19 to 23 minutes at 3 threads; peak memory was 4.5
 interrupted one restarts at block 0. The coded projections of the note's runs (about 1.7 GB a run) were not kept, so
 any further stage starts by running A again.
 
+## On macOS (2026-12-24, M3 Max, 16 cores, 64 GB)
+
+The scripts run as they are on macOS arm64, with the same package versions, and the gate does not reproduce the
+Linux figure. The gate reads 46.338585 where the note's machine read 47.483223, 2.41 % lower (*measured*). The Mac
+reproduces itself: the same figure at 1 and at 4 threads, twice. The original model reads 11.005998 on 8 windows
+against 11.006368, so the forward pass agrees to 0.003 %. The gap is born in the coded matrices: on the first two
+blocks of the note's `k3` run (16 calibration windows) the first matrix differs by 2.8e-5 in relative error, the last
+of block 0 by 1.1e-2 and those of block 1 by up to 5.0e-2. Which of the two sides, the Rust encoder on another
+architecture or the Hessians PyTorch accumulates, makes the first difference is not established. A figure read on
+one machine is therefore compared with figures of the same machine only, and the Mac's gate value is 46.338585.
+
+Times at 4 threads (*measured*): the build 150 s, the selftest 67 s, the gate 52 s, and 35.3 s a block with run A's
+training (0.23 s a step, where the container spent 2.3 to 2.6), with a peak of 5.8 GB on two blocks. Run A on 28
+blocks is about 18 minutes at that pace (*estimated*); the global stage was not timed here.
+
 ## Traps met
 
 - Run one heavy job at a time. Three jobs on four cores made `global_tune.py` spend 43 minutes without a line of

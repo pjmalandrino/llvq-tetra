@@ -38,7 +38,7 @@ SHAPES = {"q": (2048, 2048), "k": (1024, 2048), "v": (1024, 2048), "o": (2048, 2
           "gate": (6144, 2048), "up": (6144, 2048), "down": (2048, 6144)}
 # ADMM: (rho start, rho end), relative to mean(diag(V^T V)) at init, linear over K steps.
 ADMM_SCHEDULES = [(0.1, 3.0), (0.3, 3.0), (0.5, 2.0)]
-ADMM_ITERS = 100
+ADMM_ITERS = int(os.environ.get("SUB1BIT_ADMM_ITERS", "100"))  # NanoQuant runs 400
 ADMM_LAM = 1e-3  # relative to the same mean
 
 
@@ -47,7 +47,9 @@ def rng_for(*key):
 
 
 def rss_gb():
-    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1048576
+    # ru_maxrss is in kilobytes on Linux and in bytes on macOS.
+    unit = 1 if sys.platform == "darwin" else 1024
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * unit / 2**30
 
 
 # ---------------------------------------------------------------- linear algebra

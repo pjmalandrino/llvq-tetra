@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Global tuning of the scales of a compressed model against the original one, on the CPU.
+"""Global tuning of the scales of a compressed model against the original one, on the CPU by default.
 
     global_tune.py --recon <run>/recon --cache <cache> --out <dir> [--save-recon]
 
@@ -18,6 +18,9 @@ diag(a) W_recon diag(b).
 The teacher is run once: its final hidden states (after the last norm) are cached in f16 and its
 logits are rebuilt through the frozen head. Training windows are cut from the calibration windows of
 sandbox.py (WikiText-2 train, same seed); the last --holdout of them never enter a gradient.
+
+--device mps runs the model and the training on the Apple GPU in float32. The teacher states stay in CPU memory,
+one window moves at a time, and their cache file has a name of its own, so that no GPU figure enters a CPU run.
 """
 import argparse
 import json
@@ -45,8 +48,10 @@ def parse_args(argv=None):
     p.add_argument("--log-every", type=int, default=16)
     p.add_argument("--eval-ctx", type=int, default=2048)
     p.add_argument("--eval-windows", default="40")
+    p.add_argument("--eval-split", choices=("test", "validation"), default="test")
     p.add_argument("--save-recon", action="store_true")
     p.add_argument("--threads", type=int, default=4)
+    p.add_argument("--device", choices=("cpu", "mps"), default="cpu")
     a = p.parse_args(argv)
     if not 0 < a.holdout < a.windows:
         p.error("--holdout must leave at least one training window")
@@ -80,7 +85,7 @@ def training_windows(ids, a):
 
 
 def hidden(model, w):
-    return model(input_ids=torch.from_numpy(w)[None], use_cache=False).last_hidden_state[0]
+    return model(input_ids=torch.from_numpy(w).to(sb.device_of(model))[None], use_cache=False).last_hidden_state[0]
 
 
 @torch.no_grad()
@@ -88,7 +93,7 @@ def teacher_states(model, windows, path, log):
     if path.exists():
         return torch.load(path)
     t0 = time.perf_counter()
-    out = torch.stack([hidden(model, w).half() for w in windows])
+    out = torch.stack([hidden(model, w).cpu().half() for w in windows])
     assert torch.isfinite(out).all(), "a final hidden state does not fit in f16"
     tmp = path.with_suffix(f".{os.getpid()}.tmp")
     torch.save(out, tmp)
@@ -100,13 +105,14 @@ def teacher_states(model, windows, path, log):
 def kl_grad(h, ht, head, grad):
     """Mean KL(teacher || student) over the positions, and its gradient in h. The logits live one
     chunk at a time: 512 positions of 151,936 floats would cost 311 MB a copy."""
+    ht = ht.to(h.device)
     total, g = 0.0, torch.zeros_like(h) if grad else None
     for s in range(0, len(h), CHUNK):
         with torch.no_grad():
             lt = F.log_softmax(ht[s:s + CHUNK] @ head.T, -1)
             ls = F.log_softmax(h[s:s + CHUNK] @ head.T, -1)
             p = lt.exp()
-            total += float((p * (lt - ls)).sum(-1).double().sum())
+            total += float((p * (lt - ls)).sum(-1).cpu().double().sum())
             if grad:                      # d KL / d logits = softmax(student) - softmax(teacher)
                 g[s:s + CHUNK] = (ls.exp_().sub_(p) @ head) / len(h)
     return total / len(h), g
@@ -124,7 +130,7 @@ def tune(model, coded, windows, teacher, a, log):
             for t in types:
                 parent = block.self_attn if t in "qkvo" else block.mlp
                 old = getattr(parent, f"{t}_proj")
-                b = torch.ones(old.in_features) if b is None else b
+                b = torch.ones(old.in_features, device=head.device) if b is None else b
                 new = sb.ScaledLinear(old.weight.detach(), b)
                 setattr(parent, f"{t}_proj", new)
                 layers[L, t] = (parent, old, new)
@@ -152,7 +158,7 @@ def tune(model, coded, windows, teacher, a, log):
         if not order:
             order = rng.permutation(fit).tolist()
         i = order.pop()
-        ht = teacher[i].float()
+        ht = teacher[i].to(head.device).float()
         h = hidden(model, windows[i])
         kl, g = kl_grad(h.detach(), ht, head, True)
         if a.hidden_weight:
@@ -163,12 +169,14 @@ def tune(model, coded, windows, teacher, a, log):
         opt.step()
         opt.zero_grad(set_to_none=True)
         sched.step()
+        if head.device.type == "mps":
+            torch.mps.synchronize()
         spent += time.perf_counter() - t0
         recent.append(kl)
         if step % a.log_every == 0 or step == a.steps:
             curve.append({"step": step, "held_kl": held(), "train_kl": float(np.mean(recent))})
             log(f"step {step}: train KL {curve[-1]['train_kl']:.5f} (mean of the last {len(recent)} steps), "
-                f"held-out KL {curve[-1]['held_kl']:.5f}, {spent / step:.2f} s a step, peak RSS {sb.fd.rss_gb():.2f} GB")
+                f"held-out KL {curve[-1]['held_kl']:.5f}, {spent / step:.2f} s a step, {sb.memory(head.device)}")
             recent = []
     with torch.no_grad():
         for (L, t), (parent, old, new) in layers.items():
@@ -218,16 +226,16 @@ def main(a):
         raise SystemExit(f"{a.recon}: no block_*.safetensors")
     rev = sb.local_revision(a.model)
     windows = training_windows(sb.split_ids(a.model, rev, "train", cache), a)
-    test = sb.grid(sb.split_ids(a.model, rev, "test", cache), a.eval_ctx)
+    test = sb.grid(sb.split_ids(a.model, rev, a.eval_split, cache), a.eval_ctx)
     if a.eval_windows != "all":
         test = test[: int(a.eval_windows)]
-    model = sb.ch.load_model(a.model, rev)
-    path = cache / (f"teacher_{rev[:12]}_wt2train_c{a.calib_len}_s{a.seq_len}_n{a.windows}_seed{a.seed}.pt")
+    model = sb.ch.load_model(a.model, rev).to(a.device)
+    path = cache / (f"teacher_{rev[:12]}_wt2train_c{a.calib_len}_s{a.seq_len}_n{a.windows}_seed{a.seed}{sb.tag(a.device)}.pt")
     teacher = teacher_states(model, windows, path, log)
     n = sb.load_recon(model, a.recon)
     log(f"{n} tensors of {len(coded)} blocks loaded from {a.recon}")
     res = {"args": vars(a), "revision": rev, "coded_blocks": coded}
-    fp = cache / f"fp_{rev[:12]}_wt2test_ctx{a.eval_ctx}_n{len(test)}.json"
+    fp = cache / f"fp_{rev[:12]}_wt2{a.eval_split}_ctx{a.eval_ctx}_n{len(test)}{sb.tag(a.device)}.json"
     if fp.exists():
         res["fp"] = json.loads(fp.read_text())
     res["before"] = sb.perplexity(model, test, log, "before")
@@ -237,7 +245,7 @@ def main(a):
         d = out / "recon"
         d.mkdir(exist_ok=True)
         for L in coded:
-            save_file({f"layers.{L}.{k}": p.detach().contiguous() for k, p in model.layers[L].named_parameters()},
+            save_file({f"layers.{L}.{k}": p.detach().contiguous().cpu() for k, p in model.layers[L].named_parameters()},
                       str(d / f"block_{L:02d}.safetensors"))
     res["rates"] = rates(a.recon, model, coded)
     res["after"] = sb.perplexity(model, test, log, "after")

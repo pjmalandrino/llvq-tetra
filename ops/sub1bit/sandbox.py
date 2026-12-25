@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """End-to-end sandbox below 2 bits a weight: compress the projections of a small Qwen3 with
-pluggable per-matrix compressors, block by block, and read WikiText-2 perplexity. CPU only.
+pluggable per-matrix compressors, block by block, and read WikiText-2 perplexity. CPU by default.
 
     sandbox.py --spec "*=lr:1.0:mq:tetra,o=mq:tetra" --out <dir> [--fp-ppl]
 
@@ -44,6 +44,10 @@ Their last 10 % are held out. The Hessians do not see them.
 `--spec-blocks "0-2:*=mq:tetra:pad;27:o=fp"` overrides --spec on block ranges, bounds included; a type
 the override does not name keeps its --spec compressor.
 The last `--holdout` calibration windows never enter a gradient; every phase logs both losses.
+
+`--device mps` puts the model, the streams and the training on the Apple GPU in float32. Hessian sums, fits,
+coding and perplexity sums stay on the CPU in float64. `_compress` takes and returns CPU data on every device.
+The original model's perplexity is cached under a name of its own, so that no GPU figure enters a CPU run.
 """
 import argparse
 import hashlib
@@ -77,6 +81,8 @@ def parse_args(argv=None):
     p.add_argument("--blocks", type=int, help="compress only the first N blocks")
     p.add_argument("--eval-ctx", type=int, default=2048)
     p.add_argument("--eval-windows", default="40", help="a count, or all")
+    p.add_argument("--eval-split", choices=("test", "validation"), default="test",
+                   help="WikiText-2 split read for perplexity; validation is for choosing between variants")
     p.add_argument("--fp-ppl", action="store_true", help="also the original model's perplexity (cached)")
     p.add_argument("--save-recon", action="store_true", help="write <out>/recon/block_NN.safetensors")
     p.add_argument("--load-recon", metavar="DIR", help="evaluate these stored projections, compress nothing")
@@ -91,16 +97,22 @@ def parse_args(argv=None):
                    "little else, token loses it")
     p.add_argument("--firsts", type=int, default=0, help="one-token sequences trained beside the windows")
     p.add_argument("--firsts-batch", type=int, default=64)
+    p.add_argument("--firsts-vocab", action="store_true", help="the one-token sequences are every distinct token "
+                   "of the train split, once each, instead of --firsts tokens drawn by frequency: position 0 "
+                   "depends on its token alone, so the set to cover is the vocabulary")
     p.add_argument("--firsts-weight", type=float, default=1.0)
     p.add_argument("--holdout", type=int, default=4, help="calibration windows kept out of training")
     p.add_argument("--loss-windows", type=int, help="training windows on which the logged training "
                    "loss is measured; default: as many as --holdout")
     p.add_argument("--threads", type=int, default=4)
+    p.add_argument("--device", choices=("cpu", "mps"), default="cpu", help="where the model runs and trains")
     p.add_argument("--fetch", action="store_true", help="download the model and the corpus, then exit")
     p.add_argument("--selftest", action="store_true", help="unit checks on block 0; needs --out")
     a = p.parse_args(argv)
     if not (a.fetch or a.out):
         p.error("--out is required")
+    if a.selftest and a.device != "cpu":
+        p.error("--selftest runs on the CPU")
     return a
 
 
@@ -123,6 +135,23 @@ TYPES = fd.TYPES
 STAGES = (("q", "k", "v"), ("o",), ("gate", "up"), ("down",))
 BITS_OF = {d: b for d, b in fd.DIRECT}
 F16 = 16
+
+
+# ---------------------------------------------------------------- device
+
+def device_of(model):
+    return model.embed_tokens.weight.device
+
+
+def tag(device):
+    """Suffix of the cached files a device computed: none on the CPU."""
+    return "" if torch.device(device).type == "cpu" else f"_{torch.device(device).type}"
+
+
+def memory(device):
+    """Peak RSS, and what the GPU driver holds now, which RSS does not count."""
+    gpu = f", GPU {torch.mps.driver_allocated_memory() / 1e9:.2f} GB" if torch.device(device).type == "mps" else ""
+    return f"peak RSS {fd.rss_gb():.2f} GB{gpu}"
 
 
 # ---------------------------------------------------------------- data
@@ -166,7 +195,7 @@ def fetch(model_id):
     from huggingface_hub import hf_hub_download
 
     print("model revision", local_revision(model_id))
-    for split in ("train", "test"):
+    for split in ("train", "validation", "test"):
         print(hf_hub_download("Salesforce/wikitext", f"wikitext-2-raw-v1/{split}-00000-of-00001.parquet",
                               repo_type="dataset"))
 
@@ -425,6 +454,9 @@ def parse_compressor(s):
             if len(f) == 4 and f[3] not in ("tetra", "leech1c12"):
                 raise SystemExit(f"{s!r}: give lr:<bpw>:mq:<arm>:<bits a block>, the rank depends on it")
             return c_lr_mq(float(f[1]), f[3], float(f[4]) if len(f) == 5 else 48)
+        if f[0] == "lr2":   # order, rank feedback and widths of the two factors: see product2.py
+            import product2
+            return product2.parse(sys.modules[__name__], s)
         if f[0] == "bin" and len(f) == 3 and f[2] in ("admm", "gptq"):
             return c_bin(float(f[1]), f[2])
     except (ValueError, IndexError):
@@ -476,7 +508,7 @@ class ScaledLinear(torch.nn.Module):
     def __init__(self, What, s2):
         super().__init__()
         self.What, self.s2 = What, s2
-        self.s1 = torch.ones(What.shape[0], requires_grad=True)
+        self.s1 = torch.ones(What.shape[0], device=What.device, requires_grad=True)
 
     def forward(self, x):
         return F.linear(x * self.s2, self.What) * self.s1
@@ -505,7 +537,11 @@ def charge_scales(row):
 
 
 class Clock(dict):
+    gpu = False        # wait for the GPU before reading the time
+
     def add(self, k, t0):
+        if self.gpu:
+            torch.mps.synchronize()
         dt = time.perf_counter() - t0
         self[k] = self.get(k, 0.0) + dt
         return dt
@@ -520,7 +556,8 @@ class Sandbox:
         self.fn = {s: parse_compressor(s) for d in (self.spec, *self.by_block.values()) for s in d.values()}
         self.tmp = self.out / "tmp"
         self.matquant_sha256 = pin_matquant(self.tmp)
-        self.clock, self.rows = Clock(), []
+        self.clock, self.rows, self.device = Clock(), [], device_of(model)
+        self.clock.gpu = self.device.type == "mps"
         self.train = train        # None, or the parsed arguments (train, steps0, steps, lr_w, lr_s, ...)
         self.phases = []          # one list a block, filled by `step_train`
         self.hooks = []           # f(sandbox, L, block, student_in, teacher_in, teacher_out), after compression
@@ -533,16 +570,16 @@ class Sandbox:
     def start(self, windows):
         """windows: (N, seq_len) token ids. Both streams are (N, seq_len, hidden)."""
         with torch.no_grad():
-            self.student = self.model.embed_tokens(torch.from_numpy(windows))
-            pos = torch.arange(windows.shape[1])[None]
+            self.student = self.model.embed_tokens(torch.from_numpy(windows).to(self.device))
+            pos = torch.arange(windows.shape[1], device=self.device)[None]
             self.pe = self.model.rotary_emb(self.student[:1], pos)
         self.teacher = self.student
 
     def start_firsts(self, ids):
         """ids: (M,) token ids, each a sequence of its own."""
         with torch.no_grad():
-            x = self.model.embed_tokens(torch.from_numpy(ids)[:, None])
-            self.pe1 = self.model.rotary_emb(x[:1], torch.zeros(1, 1, dtype=torch.long))
+            x = self.model.embed_tokens(torch.from_numpy(ids).to(self.device)[:, None])
+            self.pe1 = self.model.rotary_emb(x[:1], torch.zeros(1, 1, dtype=torch.long, device=self.device))
         n = len(ids) - max(1, len(ids) // 10)
         self.firsts = {"xs": x, "xt": x, "yt": None, "fit": n}
 
@@ -569,20 +606,21 @@ class Sandbox:
     # ---- one block
 
     def _hessian(self, chunks):
-        """X^T X / tokens. Each window's product is float32, the sum float64 (collect_hessians.py)."""
+        """X^T X / tokens. Each window's product is float32, on the device of the
+        window; the sum is float64, on the CPU (collect_hessians.py)."""
         h, n = None, 0
         for x in chunks:
             x = x.reshape(-1, x.shape[-1])
             if h is None:
                 h = torch.zeros(x.shape[1], x.shape[1], dtype=torch.float64)
-            h += x.T @ x
+            h += (x.T @ x).cpu()
             n += len(x)
         h /= n
         return ((h + h.T) / 2).numpy()
 
     def _compress(self, L, mods, stage_types, H):
         key = (self.seed, f"L{L}", stage_types[0])
-        items = {f"L{L}.{t}": mods[t].weight.detach().numpy().copy() for t in stage_types}
+        items = {f"L{L}.{t}": mods[t].weight.detach().cpu().numpy().copy() for t in stage_types}
         stage = Stage(items, H, key, self.tmp, self.threads, self.seed)
         recon, line, spec = {}, [], self.by_block.get(L, self.spec)
         for comp in dict.fromkeys(spec[t] for t in stage_types):
@@ -674,17 +712,19 @@ class Sandbox:
             rel = float((nxt[:1] - ref).norm() / ref.norm())
             assert rel < 1e-4, f"block {L}: staged forward differs from the block, rel {rel}"
         self.clock.add("capture", t0)
-        drift = float((nxt - self.teacher_out).double().square().sum() / self.teacher_out.double().square().sum())
+        drift = float((nxt - self.teacher_out).cpu().double().square().sum() / self.teacher_out.cpu().double().square().sum())
         if self.save_recon:
             d = self.out / "recon"
             d.mkdir(exist_ok=True)
-            save_file({f"layers.{L}.{ch.PATHS[t]}.weight": mods[t].weight.detach().contiguous() for t in TYPES},
+            save_file({f"layers.{L}.{ch.PATHS[t]}.weight": mods[t].weight.detach().contiguous().cpu() for t in TYPES},
                       str(d / f"block_{L:02d}.safetensors"))
         self.student, self.teacher, self.teacher_out = nxt, self.teacher_out, None
         self.L += 1
         self.log(f"block {L} done: |student - teacher|^2 / |teacher|^2 {drift:.4f}, "
                  f"clock {json.dumps({k: round(v, 1) for k, v in self.clock.items()})}, "
-                 f"peak RSS {fd.rss_gb():.2f} GB")
+                 f"{memory(self.device)}")
+        if self.clock.gpu:
+            torch.mps.empty_cache()
         return drift
 
 
@@ -801,7 +841,7 @@ class Sandbox:
 
             def batches():
                 while True:
-                    p = torch.from_numpy(pick.permutation(f["fit"]))
+                    p = torch.from_numpy(pick.permutation(f["fit"])).to(self.device)
                     yield from (p[b:b + size] for b in range(0, f["fit"] - size + 1, size))
 
             f["order"] = batches()
@@ -817,9 +857,9 @@ class Sandbox:
             H = self._hessian(self._inputs_of(block, mods[types[0]]))
             self.clock.add("capture", t0)
             recon = self._compress(L, mods, types, H)
-            s2 = torch.ones(H.shape[0])
+            s2 = torch.ones(H.shape[0], device=self.device)
             for t in types:
-                coded[t] = ScaledLinear(recon[t], s2)
+                coded[t] = ScaledLinear(recon[t].to(self.device), s2)
                 scales.append(coded[t].s1)
                 setattr(parents[t], f"{t}_proj", coded[t])
             scales.append(s2)
@@ -848,13 +888,15 @@ class Sandbox:
         if self.save_recon:
             d = self.out / "recon"
             d.mkdir(exist_ok=True)
-            save_file({f"layers.{L}.{k}": p.detach().contiguous() for k, p in block.named_parameters()},
+            save_file({f"layers.{L}.{k}": p.detach().contiguous().cpu() for k, p in block.named_parameters()},
                       str(d / f"block_{L:02d}.safetensors"))
         self.teacher, self.teacher_out = self.teacher_out, None
         self.L += 1
         self.log(f"block {L} done: |student - teacher|^2 / |teacher|^2 {drift:.4f}, "
                  f"clock {json.dumps({k: round(v, 1) for k, v in self.clock.items()})}, "
-                 f"peak RSS {fd.rss_gb():.2f} GB")
+                 f"{memory(self.device)}")
+        if self.clock.gpu:
+            torch.mps.empty_cache()
         return drift
 
 
@@ -877,10 +919,10 @@ def perplexity(model, windows, log, label):
     """exp(total NLL / total predicted tokens), every window on its own, tied head."""
     head, nll, count, t0 = model.embed_tokens.weight, 0.0, 0, time.perf_counter()
     for i, w in enumerate(windows):
-        ids = torch.from_numpy(w)
+        ids = torch.from_numpy(w).to(head.device)
         h = model(input_ids=ids[None], use_cache=False).last_hidden_state[0, :-1]
         for a in range(0, len(h), 256):
-            nll += float(F.cross_entropy(h[a:a + 256] @ head.T, ids[1:][a:a + 256], reduction="none").double().sum())
+            nll += float(F.cross_entropy(h[a:a + 256] @ head.T, ids[1:][a:a + 256], reduction="none").cpu().double().sum())
         count += len(h)
         if (i + 1) % 4 == 0 or i + 1 == len(windows):
             log(f"{label} window {i + 1}/{len(windows)}: running ppl {np.exp(nll / count):.4f}, "
@@ -933,8 +975,8 @@ def run(a):
         raise SystemExit("--train codes the stages of a block in sequence: --intra par does not apply")
     rev = local_revision(a.model)
     calib = grid(split_ids(a.model, rev, "train", cache), a.seq_len)
-    test = grid(split_ids(a.model, rev, "test", cache), a.eval_ctx)
-    log(f"spec {a.spec}, model {a.model} at {rev}; test split: {len(test)} windows of {a.eval_ctx}")
+    test = grid(split_ids(a.model, rev, a.eval_split, cache), a.eval_ctx)
+    log(f"spec {a.spec}, model {a.model} at {rev}; {a.eval_split} split: {len(test)} windows of {a.eval_ctx}")
     if a.eval_windows != "all":
         test = test[: int(a.eval_windows)]
     log(f"evaluation on {len(test)} windows, {test.size} tokens")
@@ -942,7 +984,7 @@ def run(a):
     if not 0 < len(idx) == a.calib:
         raise SystemExit(f"--calib {a.calib}: {len(calib)} windows available")
 
-    model = ch.load_model(a.model, rev)
+    model = ch.load_model(a.model, rev).to(a.device)
     n_blocks = len(model.layers)
     shapes = {t: list(m.weight.shape) for (_, t), m in ch.projections(model, a.model, [0]).items()}
     log(f"loaded, {n_blocks} blocks, shapes (out, in) {shapes}, peak RSS {fd.rss_gb():.2f} GB")
@@ -950,7 +992,7 @@ def run(a):
            "calib_window_indices": idx.tolist()}
 
     if a.fp_ppl:
-        path = cache / f"fp_{rev[:12]}_wt2test_ctx{a.eval_ctx}_n{len(test)}.json"
+        path = cache / f"fp_{rev[:12]}_wt2{a.eval_split}_ctx{a.eval_ctx}_n{len(test)}{tag(a.device)}.json"
         if path.exists():
             res["fp"] = dict(json.loads(path.read_text()), cached=True)
         else:
@@ -970,7 +1012,8 @@ def run(a):
         box.start(calib[idx])
         if a.firsts:
             ids = split_ids(a.model, rev, "train", cache)
-            box.start_firsts(np.random.default_rng([a.seed, 2]).choice(ids, a.firsts))
+            rng_f = np.random.default_rng([a.seed, 2])
+            box.start_firsts(rng_f.permutation(np.unique(ids)) if a.firsts_vocab else rng_f.choice(ids, a.firsts))
         for _ in range(todo):
             drift.append(box.step_train() if box.train else box.step())
         box.student = box.teacher = None
