@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The block stage of the whole recipe, in one command.
 
-    recipe.py --model Qwen/Qwen3-0.6B-Base --revision <sha> --out <dir> --save-recon [--device mps] [--seed 0]
+    recipe.py --model Qwen/Qwen3-0.6B-Base --revision <sha> --out <dir> --save-recon [--device mps|cuda] [--seed 0]
 
 What it does, in order:
   1. Find S. S is the first block from which, in that block and in every later one, one constant vector gives the first
@@ -37,7 +37,6 @@ from pathlib import Path
 
 DEFAULTS = ["--train", "comp", "--calib", "128", "--holdout", "4", "--steps0", "128", "--steps", "192", "--loss-windows", "2",
             "--firsts", "2048", "--firsts-batch", "64", "--firsts-weight", "1.0", "--eval-split", "validation", "--eval-windows", "20"]
-SINK_DIR = os.environ.get("LLVQ_SINK_DIR", os.path.expanduser("~/llvq-sub1bit-runs/ideas/sink"))    # where sink.py is
 
 PRODUCT_CODES = {44: ("tetrak10", 32), 48: ("tetra", 64)}   # bits a word: name in matquant, bits of the constants of two factors
 
@@ -80,7 +79,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import neurons  # noqa: E402  (first: it imports sandbox.py, which must come before numpy)
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
-sys.path.append(SINK_DIR)
 import sink  # noqa: E402
 
 sb, ml = neurons.sb, neurons.ml
@@ -381,7 +379,7 @@ def main(own, rest):
         raise SystemExit("recipe.py reads validation only")
     if not own.no_sink and not a.firsts:
         raise SystemExit("the stored state is computed on one-token sequences: keep --firsts, or pass --no-sink")
-    sb.local_revision = lambda model: Path(
+    sb.local_revision = lambda model, _revision=None: Path(
         snapshot_download(model, revision=own.revision, allow_patterns=["*.safetensors", "*.json"])).name
     sb.Sandbox = box_class(own)
     sb.run(a)

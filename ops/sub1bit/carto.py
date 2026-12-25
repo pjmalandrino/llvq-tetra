@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Container map of a model: which container suits each group of matrices, block by block, at equal bits. Exploratory.
 
-    carto.py --model Qwen/Qwen3-0.6B-Base --revision <sha> --device mps            the map, resumable
+    carto.py --model Qwen/Qwen3-0.6B-Base --revision <sha> --device mps|cuda       the map, resumable
     carto.py --model ... --revision <sha> --report [--join predictor.csv ...]      only rewrites map.md from map.csv
 
 One group of one block is replaced in the ORIGINAL model (no training), and KL(original || spliced) is read on the
@@ -52,7 +52,7 @@ def parse_args(argv=None):
     p.add_argument("--revision", required=True, help="commit sha, already in the local cache")
     p.add_argument("--out", type=Path, default=RUNS / "carto")
     p.add_argument("--cache", type=Path, default=RUNS / "cache", help="token ids")
-    p.add_argument("--device", choices=("cpu", "mps"), default="cpu")
+    p.add_argument("--device", choices=("cpu", "mps", "cuda"), default="cpu")
     p.add_argument("--threads", type=int, default=4)
     p.add_argument("--blocks", help="for example 0-3,20; default all")
     p.add_argument("--groups", default="mlp,attn")
@@ -491,8 +491,8 @@ class Map:
                             getattr(self, g)(L, S, Ys, V, Yv, final, want[g])
                     self.say(f"block {L} done in {time.perf_counter() - t0:.0f} s; {sb.memory(a.device)}")
                 S, V = Ys, Yv
-                if a.device == "mps":
-                    torch.mps.empty_cache()
+                if sb.backend(a.device):
+                    sb.backend(a.device).empty_cache()
 
     # ---- what the two groups share
 

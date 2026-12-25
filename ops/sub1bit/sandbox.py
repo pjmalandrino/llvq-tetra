@@ -45,7 +45,7 @@ Their last 10 % are held out. The Hessians do not see them.
 the override does not name keeps its --spec compressor.
 The last `--holdout` calibration windows never enter a gradient; every phase logs both losses.
 
-`--device mps` puts the model, the streams and the training on the Apple GPU in float32. Hessian sums, fits,
+`--device mps` or `cuda` puts the model, the streams and the training on the GPU in float32. Hessian sums, fits,
 coding and perplexity sums stay on the CPU in float64. `_compress` takes and returns CPU data on every device.
 The original model's perplexity is cached under a name of its own, so that no GPU figure enters a CPU run.
 """
@@ -105,7 +105,8 @@ def parse_args(argv=None):
     p.add_argument("--loss-windows", type=int, help="training windows on which the logged training "
                    "loss is measured; default: as many as --holdout")
     p.add_argument("--threads", type=int, default=4)
-    p.add_argument("--device", choices=("cpu", "mps"), default="cpu", help="where the model runs and trains")
+    p.add_argument("--device", choices=("cpu", "mps", "cuda"), default="cpu", help="where the model runs and trains")
+    p.add_argument("--revision", help="commit sha of --model; default: what the cache calls main")
     p.add_argument("--fetch", action="store_true", help="download the model and the corpus, then exit")
     p.add_argument("--selftest", action="store_true", help="unit checks on block 0; needs --out")
     a = p.parse_args(argv)
@@ -148,9 +149,19 @@ def tag(device):
     return "" if torch.device(device).type == "cpu" else f"_{torch.device(device).type}"
 
 
+def backend(device):
+    """torch.mps or torch.cuda, which share synchronize() and empty_cache(); None on the CPU."""
+    kind = torch.device(device).type
+    return None if kind == "cpu" else getattr(torch, kind)
+
+
 def memory(device):
-    """Peak RSS, and what the GPU driver holds now, which RSS does not count."""
-    gpu = f", GPU {torch.mps.driver_allocated_memory() / 1e9:.2f} GB" if torch.device(device).type == "mps" else ""
+    """Peak RSS, and what the GPU holds, which RSS does not count: now for mps, now and at its peak for cuda."""
+    kind, gpu = torch.device(device).type, ""
+    if kind == "mps":
+        gpu = f", GPU {torch.mps.driver_allocated_memory() / 1e9:.2f} GB"
+    elif kind == "cuda":
+        gpu = f", GPU {torch.cuda.memory_reserved() / 1e9:.2f} GB, peak {torch.cuda.max_memory_reserved() / 1e9:.2f} GB"
     return f"peak RSS {fd.rss_gb():.2f} GB{gpu}"
 
 
@@ -185,16 +196,16 @@ def grid(ids, ctx):
     return ids[: n * ctx].reshape(n, ctx)
 
 
-def local_revision(model_id):
+def local_revision(model_id, revision=None):
     from huggingface_hub import snapshot_download
 
-    return os.path.basename(snapshot_download(model_id, allow_patterns=["*.safetensors", "*.json"]))
+    return os.path.basename(snapshot_download(model_id, revision=revision, allow_patterns=["*.safetensors", "*.json"]))
 
 
-def fetch(model_id):
+def fetch(model_id, revision=None):
     from huggingface_hub import hf_hub_download
 
-    print("model revision", local_revision(model_id))
+    print("model revision", local_revision(model_id, revision))
     for split in ("train", "validation", "test"):
         print(hf_hub_download("Salesforce/wikitext", f"wikitext-2-raw-v1/{split}-00000-of-00001.parquet",
                               repo_type="dataset"))
@@ -537,11 +548,11 @@ def charge_scales(row):
 
 
 class Clock(dict):
-    gpu = False        # wait for the GPU before reading the time
+    gpu = None         # torch.mps or torch.cuda: wait for the GPU before reading the time
 
     def add(self, k, t0):
         if self.gpu:
-            torch.mps.synchronize()
+            self.gpu.synchronize()
         dt = time.perf_counter() - t0
         self[k] = self.get(k, 0.0) + dt
         return dt
@@ -557,7 +568,7 @@ class Sandbox:
         self.tmp = self.out / "tmp"
         self.matquant_sha256 = pin_matquant(self.tmp)
         self.clock, self.rows, self.device = Clock(), [], device_of(model)
-        self.clock.gpu = self.device.type == "mps"
+        self.clock.gpu = backend(self.device)
         self.train = train        # None, or the parsed arguments (train, steps0, steps, lr_w, lr_s, ...)
         self.phases = []          # one list a block, filled by `step_train`
         self.hooks = []           # f(sandbox, L, block, student_in, teacher_in, teacher_out), after compression
@@ -724,7 +735,7 @@ class Sandbox:
                  f"clock {json.dumps({k: round(v, 1) for k, v in self.clock.items()})}, "
                  f"{memory(self.device)}")
         if self.clock.gpu:
-            torch.mps.empty_cache()
+            self.clock.gpu.empty_cache()
         return drift
 
 
@@ -896,7 +907,7 @@ class Sandbox:
                  f"clock {json.dumps({k: round(v, 1) for k, v in self.clock.items()})}, "
                  f"{memory(self.device)}")
         if self.clock.gpu:
-            torch.mps.empty_cache()
+            self.clock.gpu.empty_cache()
         return drift
 
 
@@ -973,7 +984,7 @@ def run(a):
         raise SystemExit("--firsts needs --train scales or comp, at least 10 sequences and a batch of at least 1")
     if a.train != "none" and a.intra != "seq":
         raise SystemExit("--train codes the stages of a block in sequence: --intra par does not apply")
-    rev = local_revision(a.model)
+    rev = local_revision(a.model, a.revision)
     calib = grid(split_ids(a.model, rev, "train", cache), a.seq_len)
     test = grid(split_ids(a.model, rev, a.eval_split, cache), a.eval_ctx)
     log(f"spec {a.spec}, model {a.model} at {rev}; {a.eval_split} split: {len(test)} windows of {a.eval_ctx}")
@@ -1048,7 +1059,7 @@ def selftest(a):
     out.mkdir(parents=True, exist_ok=True)
     cache = Path(a.cache) if a.cache else out.parent / "cache"
     cache.mkdir(parents=True, exist_ok=True)
-    rev = local_revision(a.model)
+    rev = local_revision(a.model, a.revision)
     windows = grid(split_ids(a.model, rev, "train", cache), a.seq_len)[:2]
     model = ch.load_model(a.model, rev)
 
@@ -1144,7 +1155,7 @@ def selftest(a):
 
 if __name__ == "__main__":
     if ARGS.fetch:
-        fetch(ARGS.model)
+        fetch(ARGS.model, ARGS.revision)
     elif ARGS.selftest:
         selftest(ARGS)
     else:

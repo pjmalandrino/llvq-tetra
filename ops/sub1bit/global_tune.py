@@ -19,7 +19,7 @@ The teacher is run once: its final hidden states (after the last norm) are cache
 logits are rebuilt through the frozen head. Training windows are cut from the calibration windows of
 sandbox.py (WikiText-2 train, same seed); the last --holdout of them never enter a gradient.
 
---device mps runs the model and the training on the Apple GPU in float32. The teacher states stay in CPU memory,
+--device mps or cuda runs the model and the training on the GPU in float32. The teacher states stay in CPU memory,
 one window moves at a time, and their cache file has a name of its own, so that no GPU figure enters a CPU run.
 """
 import argparse
@@ -51,7 +51,8 @@ def parse_args(argv=None):
     p.add_argument("--eval-split", choices=("test", "validation"), default="test")
     p.add_argument("--save-recon", action="store_true")
     p.add_argument("--threads", type=int, default=4)
-    p.add_argument("--device", choices=("cpu", "mps"), default="cpu")
+    p.add_argument("--device", choices=("cpu", "mps", "cuda"), default="cpu")
+    p.add_argument("--revision", help="commit sha of --model; default: what the cache calls main")
     a = p.parse_args(argv)
     if not 0 < a.holdout < a.windows:
         p.error("--holdout must leave at least one training window")
@@ -169,8 +170,8 @@ def tune(model, coded, windows, teacher, a, log):
         opt.step()
         opt.zero_grad(set_to_none=True)
         sched.step()
-        if head.device.type == "mps":
-            torch.mps.synchronize()
+        if sb.backend(head.device):
+            sb.backend(head.device).synchronize()
         spent += time.perf_counter() - t0
         recent.append(kl)
         if step % a.log_every == 0 or step == a.steps:
@@ -224,7 +225,7 @@ def main(a):
     coded = sorted(int(f.stem.split("_")[1]) for f in Path(a.recon).glob("block_*.safetensors"))
     if not coded:
         raise SystemExit(f"{a.recon}: no block_*.safetensors")
-    rev = sb.local_revision(a.model)
+    rev = sb.local_revision(a.model, a.revision)
     windows = training_windows(sb.split_ids(a.model, rev, "train", cache), a)
     test = sb.grid(sb.split_ids(a.model, rev, a.eval_split, cache), a.eval_ctx)
     if a.eval_windows != "all":
