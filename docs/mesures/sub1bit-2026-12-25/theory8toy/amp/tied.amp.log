@@ -1,0 +1,15 @@
+tied moved sum 0.600 factor 0.96 (no rescale 0.86) energy 0.94 KL/energy 1.02 KL/quad joint 1.07 single 1.01 | iso phi ratio 0.99 | cov phi ratio 0.97
+tied moved sum 0.187 factor 1.00 (no rescale 0.95) energy 0.99 KL/energy 1.01 KL/quad joint 1.02 single 1.00 | iso phi ratio 1.00 | cov phi ratio 0.99
+tied place sum 0.600 factor 1.99 (no rescale 2.30) energy 1.75 KL/energy 1.14 KL/quad joint 1.12 single 1.01
+tied C 1.55 entropy 3.25 impurity 0.855 bound 1.17 share pmax>.9 0.00
+  tied N {'m': 0.5, 'r': 0.6, 'a': 0.75} S 0.113 raw 1.06 rep 0.98
+  tied N {'m': 0.25, 'r': 0.35, 'a': 0.5} S 0.398 raw 1.06 rep 0.97 signs/S_even 0.98
+  tied N {'m': 0.12, 'r': 0.2, 'a': 0.35} S 0.987 raw 1.01 rep 0.93
+  tied N {'m': 0.05, 'r': 0.1, 'a': 0.2} S 1.823 raw 0.99 rep 0.91
+  tied P {'m': 0.5, 'r': 0.6, 'a': 0.75} S 0.174 raw 1.05 rep 0.44
+  tied P {'m': 0.25, 'r': 0.35, 'a': 0.5} S 0.774 raw 1.09 rep 0.48 signs/S_even 0.94
+  tied P {'m': 0.12, 'r': 0.2, 'a': 0.35} S 1.494 raw 1.08 rep 0.65
+  tied P {'m': 0.05, 'r': 0.1, 'a': 0.2} S 2.010 raw 1.03 rep 0.86
+  tied order at S 0.17: raw N 1.06 P 1.05 rep N 0.98 P 0.44
+  tied order at S 0.56: raw N 1.05 P 1.08 rep N 0.96 P 0.47
+  tied order at S 1.82: raw N 0.99 P 1.05 rep N 0.91 P 0.79

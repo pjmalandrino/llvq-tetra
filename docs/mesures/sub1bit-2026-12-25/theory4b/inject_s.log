@@ -1,0 +1,13 @@
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 999.29it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 2563.08it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[   12] setup
+[   15] gram of the fresh errors in the stream done
+[   26] all true KL 2.0567 final rel err 0.3868
+[   31] all frozen KL 6.8423 final rel err 1.1078
+[   41] mlp true KL 1.3477 final rel err 0.3688
+[   47] mlp frozen KL 3.907 final rel err 0.8226
+[   55] attn true KL 0.8169 final rel err 0.1908
+[   60] attn frozen KL 1.9879 final rel err 0.4524
+[  233] S 1.6404 mlp 1.2527 attn 0.3877 sum of final rel err 0.5361 mlp 0.3983 attn 0.1378

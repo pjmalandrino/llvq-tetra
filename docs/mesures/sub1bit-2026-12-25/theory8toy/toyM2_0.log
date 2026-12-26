@@ -1,0 +1,26 @@
+N {'m': 40, 'r': 10, 'ra': 18} S 0.502 S-/S 1.16 neff 1.5 sumL/S 0.057 predicted_by_Cor3a 0.053
+   raw Z 0.476 k 0.948 F/S 0.944 Z/lam 2.19 L/Z 0.12 | rep Z 0.483 k 0.962 Z/lam 2.10 | sat 0.538 sat/Se 0.991 F/Se 0.940 lam_sat 0.156 lam_sum 0.155
+   joint/sum [KL -ln(1-KL/J) Bhat -ln(1-lam) N]: raw 0.95 0.97 0.95 0.94 0.88 | signs 0.99 1.01 1.00 1.04 0.97
+P {'m': 40, 'r': 10, 'ra': 18} S 0.507 S-/S 1.64 neff 1.6 sumL/S 0.056 predicted_by_Cor3a 0.053
+   raw Z 0.548 k 1.081 F/S 0.944 Z/lam 1.69 L/Z 0.25 | rep Z 0.578 k 1.139 Z/lam 2.06 | sat 0.691 sat/Se 1.033 F/Se 0.927 lam_sat 0.239 lam_sum 0.241
+   joint/sum [KL -ln(1-KL/J) Bhat -ln(1-lam) N]: raw 1.08 1.11 1.11 1.22 0.86 | signs 1.03 1.08 1.04 1.09 0.96
+P refit singles {'m': 40, 'r': 10, 'ra': 18} S 0.479 S-/S 20.16 neff 1.7 sumL/S 0.078 predicted_by_Cor3a 0.072
+   raw Z 0.548 k 1.143 F/S 0.947 Z/lam 1.67 L/Z 0.25 | rep Z 0.578 k 1.206 Z/lam 2.06 | sat 2.843 sat/Se 0.561 F/Se 0.590 lam_sat 0.735 lam_sum 1.428
+   joint/sum [KL -ln(1-KL/J) Bhat -ln(1-lam) N]: raw 1.14 1.18 1.15 1.24 0.93 | signs 0.56 0.70 0.57 0.71 0.47
+N {'m': 18, 'r': 5, 'ra': 12} S 0.846 S-/S 0.93 neff 1.4 sumL/S 0.067 predicted_by_Cor3a 0.062
+   raw Z 0.769 k 0.909 F/S 0.909 Z/lam 2.34 L/Z 0.18 | rep Z 0.781 k 0.923 Z/lam 2.21 | sat 0.750 sat/Se 0.919 F/Se 0.912 lam_sat 0.212 lam_sum 0.225
+   joint/sum [KL -ln(1-KL/J) Bhat -ln(1-lam) N]: raw 0.91 0.93 0.92 1.00 0.80 | signs 0.92 0.94 0.93 0.99 0.89
+P {'m': 18, 'r': 5, 'ra': 12} S 0.866 S-/S 1.34 neff 1.5 sumL/S 0.063 predicted_by_Cor3a 0.058
+   raw Z 0.826 k 0.953 F/S 0.907 Z/lam 1.80 L/Z 0.35 | rep Z 0.914 k 1.055 Z/lam 2.17 | sat 0.968 sat/Se 0.953 F/Se 0.892 lam_sat 0.317 lam_sum 0.333
+   joint/sum [KL -ln(1-KL/J) Bhat -ln(1-lam) N]: raw 0.95 0.98 1.00 1.33 0.66 | signs 0.95 1.01 0.95 1.10 0.85
+Traceback (most recent call last):
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/theory8toy/toyM2.py", line 26, in <module>
+    one('P',err,kind,lev); er=refitP(err,lev); one('P refit singles',er,kind,lev)
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/theory8toy/toyM2.py", line 16, in one
+    sat=np.mean([units5(logp(assemble(err,e(lambda i:float(np.random.choice([-1,1])))))) for _ in range(nd)],0)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/theory8toy/toyM2.py", line 12, in units5
+    return np.array([k,-math.log(1-k/J),bh,-math.log(max(1-l,1e-3)),k-L,L,l])
+                        ^^^^^^^^^^^^^^^
+ValueError: math domain error

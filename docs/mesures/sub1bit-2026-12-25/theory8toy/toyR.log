@@ -1,0 +1,28 @@
+
+sig2 6.0 J 5.1365 C 2.3453  psi(0) 0.0000
+S 1.0075 Z 0.9278(0.0051) kappa 0.9208 | R1 J(1-cos) 0.9241 | R2 product 0.9183 | exp form 0.9149 | R3 inv 0.9148
+   R4 lam 0.1781 1-cos 0.1799 inv 0.1769; L 0.0584 th 0.0542; L/Z 0.063; sum L singles/S -0.0024
+   R5 shared 5.6573 th 5.5239 J(1-cos) 5.6387 ratio/S 5.61
+   R6 Bhat joint 0.2335 th 0.2340 sum singles 0.2520 ratio 0.9264
+S 2.0103 Z 1.6814(0.0085) kappa 0.8364 | R1 J(1-cos) 1.6776 | R2 product 1.6748 | exp form 1.6636 | R3 inv 1.6994
+   R4 lam 0.3237 1-cos 0.3266 inv 0.3319; L 0.2029 th 0.1977; L/Z 0.121; sum L singles/S 0.0003
+   R5 shared 4.7280 th 4.8242 J(1-cos) 4.7269 ratio/S 2.35
+   R6 Bhat joint 0.4263 th 0.4274 sum singles 0.5029 ratio 0.8476
+S 3.0598 Z 2.3919(0.0111) kappa 0.7817 | R1 J(1-cos) 2.3916 | R2 product 2.3266 | exp form 2.3054 | R3 inv 2.3828
+   R4 lam 0.4654 1-cos 0.4656 inv 0.4640; L 0.4420 th 0.4363; L/Z 0.185; sum L singles/S 0.0032
+   R5 shared 5.3224 th 5.2601 J(1-cos) 5.3026 ratio/S 1.74
+   R6 Bhat joint 0.6107 th 0.6128 sum singles 0.7656 ratio 0.7977
+
+sig2 12.0 J 8.7179 C 3.5468  psi(0) 0.0000
+S 1.7201 Z 1.6005(0.0109) kappa 0.9305 | R1 J(1-cos) 1.5906 | R2 product 1.5669 | exp form 1.5610 | R3 inv 1.6043
+   R4 lam 0.1899 1-cos 0.1825 inv 0.1807; L 0.0746 th 0.0616; L/Z 0.047; sum L singles/S -0.0062
+   R5 shared 9.2439 th 9.3754 J(1-cos) 9.1710 ratio/S 5.37
+   R6 Bhat joint 0.4065 th 0.4064 sum singles 0.4303 ratio 0.9447
+S 3.4012 Z 2.9466(0.0155) kappa 0.8663 | R1 J(1-cos) 2.9448 | R2 product 2.8351 | exp form 2.8162 | R3 inv 2.9643
+   R4 lam 0.3328 1-cos 0.3378 inv 0.3369; L 0.2580 th 0.2356; L/Z 0.088; sum L singles/S -0.0045
+   R5 shared 8.1290 th 8.1878 J(1-cos) 8.0857 ratio/S 2.39
+   R6 Bhat joint 0.7570 th 0.7614 sum singles 0.8518 ratio 0.8888
+S 5.0589 Z 3.7718(0.0197) kappa 0.7456 | R1 J(1-cos) 3.7586 | R2 product 3.8728 | exp form 3.8381 | R3 inv 3.8287
+   R4 lam 0.4296 1-cos 0.4311 inv 0.4398; L 0.4673 th 0.4370; L/Z 0.124; sum L singles/S -0.0029
+   R5 shared 9.1030 th 8.9276 J(1-cos) 9.0194 ratio/S 1.80
+   R6 Bhat joint 0.9790 th 0.9791 sum singles 1.2672 ratio 0.7725

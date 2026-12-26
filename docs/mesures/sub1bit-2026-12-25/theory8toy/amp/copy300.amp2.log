@@ -1,0 +1,14 @@
+copy300 moved sum 0.600 factor 1.32 (no rescale 0.86) energy 0.83 KL/energy 1.59 | chi joint 0.88 single 1.00 | E_joint 1.68 lam sum 0.931 joint 0.797 shrink/E 0.44 | Q joint 0.901 rebuilt 1.044 ratio 1.16 forgetting share of Q 0.39
+copy300 moved sum 1.200 factor 1.02 (no rescale 0.65) energy 0.56 KL/energy 1.80 | chi joint 0.83 single 0.99 | E_joint 2.14 lam sum 1.753 joint 1.070 shrink/E 0.44 | Q joint 1.476 rebuilt 2.779 ratio 1.88 forgetting share of Q 0.43
+copy300 place sum 0.600 factor 1.69 (no rescale 1.40) energy 1.02 KL/energy 1.66 | chi joint 0.81 single 1.00 | E_joint 2.02 lam sum 0.951 joint 1.020 shrink/E 0.47 | Q joint 1.254 rebuilt 1.063 ratio 0.85 forgetting share of Q 0.46
+copy300 C 0.57 V 1.12 entropy 4.35 impurity 0.939 bound 1.07 share pmax>.9 0.00
+  copy300 N {'m': 0.5, 'r': 0.6, 'a': 0.75} S 0.011 raw 1.03 rep 0.91
+  copy300 N {'m': 0.25, 'r': 0.35, 'a': 0.5} S 0.049 raw 1.06 rep 0.92 signs/S_even 1.06
+  copy300 N {'m': 0.12, 'r': 0.2, 'a': 0.35} S 0.144 raw 1.11 rep 0.89
+  copy300 N {'m': 0.05, 'r': 0.1, 'a': 0.2} S 0.359 raw 1.22 rep 0.94
+  copy300 R {'m': 0.5, 'r': 0.6, 'a': 0.75} S 0.010 raw 0.99 rep 0.85
+  copy300 R {'m': 0.25, 'r': 0.35, 'a': 0.5} S 0.047 raw 1.04 rep 0.83 signs/S_even 1.20
+  copy300 R {'m': 0.12, 'r': 0.2, 'a': 0.35} S 0.165 raw 1.13 rep 0.81
+  copy300 R {'m': 0.05, 'r': 0.1, 'a': 0.2} S 0.397 raw 1.24 rep 0.91
+  copy300 order at S 0.14 (S/C 0.25): raw N 1.11 R 1.12 | rep N 0.89 R 0.81 |
+  copy300 order at S 0.28 (S/C 0.50): raw N 1.18 R 1.19 | rep N 0.92 R 0.86 |

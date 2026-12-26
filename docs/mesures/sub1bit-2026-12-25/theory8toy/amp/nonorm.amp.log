@@ -1,0 +1,15 @@
+nonorm moved sum 0.600 factor 0.99 (no rescale 0.78) energy 0.84 KL/energy 1.17 KL/quad joint 1.09 single 1.01 | iso phi ratio 0.99 | cov phi ratio 0.97
+nonorm moved sum 0.148 factor 1.00 (no rescale 0.93) energy 0.96 KL/energy 1.05 KL/quad joint 1.03 single 1.00 | iso phi ratio 1.00 | cov phi ratio 0.99
+nonorm place sum 0.600 factor 2.07 (no rescale 1.83) energy 1.63 KL/energy 1.27 KL/quad joint 1.14 single 1.00
+nonorm C 1.23 entropy 3.57 impurity 0.894 bound 1.12 share pmax>.9 0.00
+  nonorm N {'m': 0.5, 'r': 0.6, 'a': 0.75} S 0.000 raw 1.06 rep 0.88
+  nonorm N {'m': 0.25, 'r': 0.35, 'a': 0.5} S 0.002 raw 1.28 rep 1.16 signs/S_even 1.05
+  nonorm N {'m': 0.12, 'r': 0.2, 'a': 0.35} S 0.026 raw 1.50 rep 1.47
+  nonorm N {'m': 0.05, 'r': 0.1, 'a': 0.2} S 0.143 raw 1.80 rep 1.99
+  nonorm P {'m': 0.5, 'r': 0.6, 'a': 0.75} S 0.001 raw 2.05 rep 1.25
+  nonorm P {'m': 0.25, 'r': 0.35, 'a': 0.5} S 0.006 raw 1.90 rep 1.47 signs/S_even 1.36
+  nonorm P {'m': 0.12, 'r': 0.2, 'a': 0.35} S 0.035 raw 2.23 rep 2.01
+  nonorm P {'m': 0.05, 'r': 0.1, 'a': 0.2} S 0.107 raw 2.49 rep 2.71
+  nonorm order at S 0.00: raw N 1.12 P 2.05 rep N 0.96 P 1.25
+  nonorm order at S 0.01: raw N 1.33 P 1.93 rep N 1.24 P 1.52
+  nonorm order at S 0.11: raw N 1.71 P 2.49 rep N 1.83 P 2.71

@@ -1,0 +1,6 @@
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 963.29it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[   19] s E0 KL 2.029 lam 0.549 L 1.061 N 0.968
+[   19] s SEQ KL 1.753 lam 0.423 L 0.553 N 1.200
+[   32] s noise of E0 priced at lambda {0: 0.857, 0.05: 0.837, 0.1: 0.819, 0.15: 0.805, 0.2: 0.796, 0.25: 0.794, 0.3: 0.799, 0.35: 0.812, 0.4: 0.831, 0.45: 0.859, 0.5: 0.895, 0.55: 0.938, 0.6: 0.988, 0.7: 1.104} | at the other states: {'E0': 0.938, 'SEQ': 0.844}
+[   47] s noise of SEQ priced at lambda {0: 0.975, 0.05: 0.984, 0.1: 0.995, 0.15: 1.011, 0.2: 1.031, 0.25: 1.056, 0.3: 1.086, 0.35: 1.121, 0.4: 1.161, 0.45: 1.205, 0.5: 1.254, 0.55: 1.306, 0.6: 1.362, 0.7: 1.497} | at the other states: {'E0': 1.305, 'SEQ': 1.182}

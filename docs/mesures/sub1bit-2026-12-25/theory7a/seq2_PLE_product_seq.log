@@ -1,0 +1,28 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1178.29it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[   10] 0 block error over stream: map's down 0.072 refit 0.0734
+[   15] 1 block error over stream: map's down 0.067 refit 0.0522
+[   19] 2 block error over stream: map's down 0.0604 refit 0.0524
+[   24] 3 block error over stream: map's down 0.0691 refit 0.061
+[   28] 4 block error over stream: map's down 0.0574 refit 0.0517
+[   33] 5 block error over stream: map's down 0.0653 refit 0.059
+[   37] 6 block error over stream: map's down 0.0707 refit 0.0643
+[   42] 7 block error over stream: map's down 0.0715 refit 0.0651
+[   46] 8 block error over stream: map's down 0.0756 refit 0.0686
+[   51] 9 block error over stream: map's down 0.0947 refit 0.0853
+[   55] 10 block error over stream: map's down 0.1 refit 0.0909
+[   60] 11 block error over stream: map's down 0.1086 refit 0.0992
+[   64] 12 block error over stream: map's down 0.1128 refit 0.1018
+[   69] 13 block error over stream: map's down 0.1137 refit 0.1031
+[   73] 14 block error over stream: map's down 0.1155 refit 0.107
+[   78] 15 block error over stream: map's down 0.1259 refit 0.116
+[   82] 16 block error over stream: map's down 0.1208 refit 0.1117
+[   87] 17 block error over stream: map's down 0.1203 refit 0.1125
+[   91] 18 block error over stream: map's down 0.1214 refit 0.1136
+[   96] 19 block error over stream: map's down 0.1069 refit 0.1
+[  100] 20 block error over stream: map's down 0.1019 refit 0.0962
+[  104] 21 block error over stream: map's down 0.0927 refit 0.0872
+[  109] 22 block error over stream: map's down 0.0782 refit 0.0736
+[  113] 23 block error over stream: map's down 0.0743 refit 0.0701
+[  118] 24 block error over stream: map's down 0.0581 refit 0.0551
+[  122] 25 block error over stream: map's down 0.0382 refit 0.0368

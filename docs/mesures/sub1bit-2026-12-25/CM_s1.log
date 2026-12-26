@@ -1,0 +1,19 @@
+[    0.0] spec *=lr:1.0:mq:tetrak10:44, model Qwen/Qwen3-0.6B-Base at da87bfb608c14b7cf20ba1ce41287e8de496c0cd; validation split: 128 windows of 2048
+[    0.0] evaluation on 20 windows, 40960 tokens
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1806.72it/s]
+[   18.4] loaded, 28 blocks, shapes (out, in) {'q': [2048, 1024], 'k': [1024, 1024], 'v': [1024, 1024], 'o': [1024, 2048], 'gate': [3072, 1024], 'up': [3072, 1024], 'down': [1024, 3072]}, peak RSS 3.09 GB
+[   18.4] FP perplexity 11.817640
+[   71.1] block 0 q: q lr:1.0:mq:tetrak10:44 E 0.0511 b/w 0.988 | 3.9 s
+[   73.9] block 0 k: k lr:1.0:mq:tetrak10:44 E 0.0327 b/w 0.969 | 2.6 s
+[   76.7] block 0 v: v lr:1.0:mq:tetrak10:44 E 0.2113 b/w 0.969 | 2.6 s
+[   76.8] block 0 metric: q first token 0.000 of the weight, 59852 effective tokens, shrinkage 0.000; k first token 0.001 of the weight, 72023 effective tokens, shrinkage 0.000; v output metric condition 44 at most; E under plain H q 0.0477 k 0.0376 v 0.2467; 41 s so far
+[  111.9] block 0 phase q+k+v: train 0.17220 -> 0.12776 / 0.17229 -> 0.12784, held out 0.18404 -> 0.14084 / 0.18409 -> 0.14089 (all positions / without the first), 0.18 s a step; firsts train 0.175851 -> 0.070799, held out 0.169071 -> 0.121326
+[  124.6] block 0 o: o lr:1.0:mq:tetrak10:44 E 0.0626 b/w 0.982 | 7.1 s
+[  168.4] block 0 phase o: train 0.17061 -> 0.14727 / 0.17060 -> 0.14736, held out 0.18444 -> 0.16357 / 0.18443 -> 0.16363 (all positions / without the first), 0.22 s a step; firsts train 0.227635 -> 0.082615, held out 0.25948 -> 0.15107
+[  183.9] block 0 gate+up: gate lr:1.0:mq:tetrak10:44 E 0.0175 b/w 0.994 | up lr:1.0:mq:tetrak10:44 E 0.0635 b/w 0.994 | 10.2 s
+[  222.0] block 0 phase gate+up: train 0.16834 -> 0.15850 / 0.16842 -> 0.15859, held out 0.18448 -> 0.17569 / 0.18452 -> 0.17575 (all positions / without the first), 0.19 s a step; firsts train 0.119548 -> 0.083134, held out 0.177657 -> 0.157227
+[  248.8] block 0 solve down: held-out loss 0.30609 -> 0.26341, ridge 1e-01 of the mean diagonal, 17.3 s
+[  255.0] block 0 down: down lr:1.0:mq:tetrak10:44 E 0.1665 b/w 0.981 | 6.0 s
+[  272.1] block 0 down: down lr:1.0:mq:tetrak10:44 E 0.1375 b/w 0.981 | 5.1 s
+[  285.1] block 0 down: down lr:1.0:mq:tetrak10:44 E 0.1501 b/w 0.981 | 6.3 s
+[  290.8] block 0 dose 1.0: held-out KL through the original tail beta 0.0 0.34183, beta 0.5 0.33599, beta 1.0 0.31700

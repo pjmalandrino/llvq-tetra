@@ -1,0 +1,13 @@
+# stack2: lines frozen before the runs. Append only; every state is hashed in predict.sha256 (date, bytes, sha256 of the first <bytes> bytes)
+Block 1, written 2026-12-26 12:19:12, before any run of this folder.
+E = ln(ppl / 11.817640). Validation, 20 windows of 2,048, seed 0. References: 0.5 b/w 48.715545 (E 1.4163), 94.307 before the global stage; 1.0 b/w 26.469651 (E 0.8064), 34.254675 before.
+Verdict words: an arm is DECIDED only if |dE| >= 0.03; under that it is UNDECIDED, whatever its sign. An arm "helped by more than 1 %" (stack rule of the order) if dE <= -0.0142 at 0.5 b/w, <= -0.0081 at 1.0 b/w: that threshold is under the seed gap (0.016 to 0.026), so a lever can enter a stack while undecided. Held = final perplexity inside the band, refuted = outside.
+GATE. Global stage from CRK_b0.5_s0: 48.72 within 0.5 % (48.47 to 48.96), else stop.
+A. MID (1.46-bit lattice, 1,012 neurons, 0.499823 b/w planned) at 0.5 b/w: final 47.6, band 45.6 to 49.6. Reason: single-block gain 2 to 8 %, but at 1.0 b/w this arm was 3 % worse before the stage and level after.
+D05 (extra, the 0.5 b/w model being on disk). down x 1.10 then global stage, 0.5 b/w: final 48.6, band 47.7 to 49.5; before the stage 91, band 88 to 96.
+B15. 1.0 b/w, ranks q 384 k 312 v 312 o 384 (attention bits x 1.153), 1,320 neurons, 0.997979 b/w: final 26.6, band 25.9 to 27.4. I contradict the order's prior in centre: MLP errors combining under their sum does not say that the marginal bit is worth more in the attention.
+D10. 1.0 b/w, down x 1.10 on the reference's block-stage model, then global stage: final 26.4, band 26.1 to 26.7; before the stage 33.6, band 32.9 to 34.6. (The reference block stage must be run again, its model was deleted: gate 34.254675 within 0.5 %.)
+B30. 1.0 b/w, ranks 432, 360, 360, 432 (attention bits x 1.307), 1,161 neurons, 0.999994 b/w: final 27.1, band 26.0 to 28.4.
+Block 2, appended 2026-12-26 12:51:10. Known at this time: GATE 48.7155 and D05 (48.855, inside its band); A still running; nothing at 1.0 b/w. Read before writing: theory7b/cond/NOTES.md.
+C. 1.0 b/w, the reference recipe with the refit dose forced to 0.5 in every block (metric_ls.DOSES = 0.5 alone; a block whose solve keeps the matrix stays untouched): final 26.5, band 26.0 to 27.2; before the stage 34.3, band 33.2 to 35.5. The order's prior is 0 to -2 % of E (26.04 to 26.47). My centre is no gain: in the reference log the recipe's own choice prefers 1 in most of the first 20 blocks, by a KL that reads the original tail.
+Block count of the chosen doses of the reference CR_b1.0_s0:    2 dose 0.0:    4 dose 0.5:   22 dose 1.0: 

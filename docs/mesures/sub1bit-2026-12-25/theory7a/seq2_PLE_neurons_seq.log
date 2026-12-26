@@ -1,0 +1,28 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1102.12it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[   12] 0 block error over stream: map's down 0.0383 refit 0.0392
+[   18] 1 block error over stream: map's down 0.0408 refit 0.0343
+[   25] 2 block error over stream: map's down 0.0422 refit 0.0372
+[   32] 3 block error over stream: map's down 0.0523 refit 0.0469
+[   38] 4 block error over stream: map's down 0.046 refit 0.0417
+[   45] 5 block error over stream: map's down 0.0544 refit 0.0495
+[   51] 6 block error over stream: map's down 0.0604 refit 0.0552
+[   58] 7 block error over stream: map's down 0.0613 refit 0.0558
+[   66] 8 block error over stream: map's down 0.0631 refit 0.0572
+[   73] 9 block error over stream: map's down 0.0792 refit 0.0716
+[   80] 10 block error over stream: map's down 0.0842 refit 0.0768
+[   87] 11 block error over stream: map's down 0.0922 refit 0.0843
+[   94] 12 block error over stream: map's down 0.0955 refit 0.0865
+[  101] 13 block error over stream: map's down 0.0979 refit 0.089
+[  109] 14 block error over stream: map's down 0.0983 refit 0.0914
+[  116] 15 block error over stream: map's down 0.1037 refit 0.0959
+[  123] 16 block error over stream: map's down 0.1007 refit 0.0939
+[  130] 17 block error over stream: map's down 0.1014 refit 0.0955
+[  137] 18 block error over stream: map's down 0.1033 refit 0.0976
+[  144] 19 block error over stream: map's down 0.092 refit 0.0868
+[  151] 20 block error over stream: map's down 0.0881 refit 0.084
+[  158] 21 block error over stream: map's down 0.0806 refit 0.0766
+[  165] 22 block error over stream: map's down 0.0684 refit 0.0649
+[  171] 23 block error over stream: map's down 0.0655 refit 0.0622
+[  178] 24 block error over stream: map's down 0.0515 refit 0.049
+[  185] 25 block error over stream: map's down 0.034 refit 0.0327

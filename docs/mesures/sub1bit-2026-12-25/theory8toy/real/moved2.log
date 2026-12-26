@@ -1,0 +1,6 @@
+q all KL 1.145 ratio 1.05 | mlp KL 0.447 ratio 1.16 | attn KL 0.332 ratio 1.19
+s all KL 1.975 ratio 0.89 | mlp KL 1.073 ratio 0.99 | attn KL 0.308 ratio 0.95
+b all KL 0.943 ratio 0.96 | mlp KL 0.457 ratio 1.16 | attn KL 0.190 ratio 1.08
+p all KL 1.786 ratio 1.05 | mlp KL 1.035 ratio 1.15 | attn KL 0.261 ratio 1.07
+x all KL 2.910 ratio 1.18 | mlp KL 2.191 ratio 1.14 | attn KL 0.261 ratio 1.07
+l all KL 1.727 ratio 0.74 | mlp KL 0.775 ratio 0.97 | attn KL 0.224 ratio 1.09

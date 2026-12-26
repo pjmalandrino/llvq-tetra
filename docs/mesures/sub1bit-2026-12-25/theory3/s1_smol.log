@@ -1,0 +1,18 @@
+smol table second moment against the measured one, relative: 8.684664969806974e-07
+q (960, 960) rank 240: tail under calibration 0.00004 effective rank 1.7 lambda_r+1 share 5.11e-07
+k (320, 960) rank 120: tail under calibration 0.00005 effective rank 1.9 lambda_r+1 share 1.49e-06
+v (320, 960) rank 120: tail under calibration 0.04351 effective rank 6.7 lambda_r+1 share 4.67e-04
+o (960, 960) rank 240: tail under calibration 0.00002 effective rank 1.4 lambda_r+1 share 1.80e-07
+P2 bound q: residual top eigenvalue 3.322e-04; max over seen tokens of p e / lambda = 0.096; rel error median: unseen 0.000; seen once 0.000; top 100 0.000
+P2 bound k: residual top eigenvalue 6.823e-04; max over seen tokens of p e / lambda = 0.098; rel error median: unseen 0.000; seen once 0.000; top 100 0.000
+P2 bound v: residual top eigenvalue 1.772e-04; max over seen tokens of p e / lambda = 0.152; rel error median: unseen 0.113; seen once 0.125; top 100 0.023
+wt_seen  unseen 0.000 | v counts(5w) 0.0445 counts(rest of corpus) 0.0445 | q 0.0000 k 0.0001 | o text 0.0000 shuffled 0.0000 | v through o text 0.0001 shuf 0.0001 | all four text 0.0001 shuf 0.0001 | over stream text 0.0001 shuf 0.0001 | attn/stream 0.652 [8 s]
+val      unseen 0.102 | v counts(5w) 0.0425 counts(rest of corpus) 0.0440 | q 0.0000 k 0.0001 | o text 0.0000 shuffled 0.0000 | v through o text 0.0001 shuf 0.0001 | all four text 0.0001 shuf 0.0001 | over stream text 0.0001 shuf 0.0001 | attn/stream 0.655 [10 s]
+c4       unseen 0.220 | v counts(5w) 0.0484 counts(rest of corpus) 0.0483 | q 0.0001 k 0.0001 | o text 0.0002 shuffled 0.0003 | v through o text 0.0004 shuf 0.0004 | all four text 0.0006 shuf 0.0006 | over stream text 0.0004 shuf 0.0004 | attn/stream 0.671 [12 s]
+dclm     unseen 0.218 | v counts(5w) 0.0482 counts(rest of corpus) 0.0482 | q 0.0001 k 0.0001 | o text 0.0004 shuffled 0.0005 | v through o text 0.0007 shuf 0.0006 | all four text 0.0010 shuf 0.0010 | over stream text 0.0007 shuf 0.0007 | attn/stream 0.684 [15 s]
+gsm8k    unseen 0.219 | v counts(5w) 0.0423 counts(rest of corpus) 0.0426 | q 0.0000 k 0.0001 | o text 0.0003 shuffled 0.0003 | v through o text 0.0006 shuf 0.0006 | all four text 0.0008 shuf 0.0008 | over stream text 0.0006 shuf 0.0006 | attn/stream 0.706 [17 s]
+arc      unseen 0.274 | v counts(5w) 0.0444 counts(rest of corpus) 0.0452 | q 0.0001 k 0.0001 | o text 0.0019 shuffled 0.0017 | v through o text 0.0023 shuf 0.0021 | all four text 0.0037 shuf 0.0033 | over stream text 0.0027 shuf 0.0024 | attn/stream 0.739 [19 s]
+docs_en  unseen 0.502 | v counts(5w) 0.0743 counts(rest of corpus) 0.0439 | q 0.0001 k 0.0001 | o text 0.0004 shuffled 0.0003 | v through o text 0.0014 shuf 0.0013 | all four text 0.0015 shuf 0.0014 | over stream text 0.0010 shuf 0.0010 | attn/stream 0.661 [21 s]
+french   unseen 0.336 | v counts(5w) 0.0651 counts(rest of corpus) 0.0638 | q 0.0001 k 0.0001 | o text 0.0004 shuffled 0.0003 | v through o text 0.0009 shuf 0.0008 | all four text 0.0011 shuf 0.0010 | over stream text 0.0007 shuf 0.0007 | attn/stream 0.646 [23 s]
+python   unseen 0.490 | v counts(5w) 0.0570 counts(rest of corpus) 0.0604 | q 0.0001 k 0.0001 | o text 0.0004 shuffled 0.0004 | v through o text 0.0016 shuf 0.0014 | all four text 0.0018 shuf 0.0017 | over stream text 0.0012 shuf 0.0011 | attn/stream 0.665 [25 s]
+rust     unseen 0.536 | v counts(5w) 0.0655 counts(rest of corpus) 0.0686 | q 0.0001 k 0.0001 | o text 0.0004 shuffled 0.0003 | v through o text 0.0020 shuf 0.0019 | all four text 0.0022 shuf 0.0020 | over stream text 0.0014 shuf 0.0013 | attn/stream 0.653 [27 s]

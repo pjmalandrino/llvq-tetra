@@ -1,0 +1,9 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 954.34it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  230] q CN KL 1.016 lam 0.221 L 0.137 N 0.879
+[  258] after the stage KL 0.715 lam 0.209 L 0.118 N 0.597
+[  287]    bias KL 0.990 lam 0.198 L 0.103 N 0.887 | KL taken back 0.026 = 0.09 of the stage's
+[  316]    gain+bias KL 0.985 lam 0.247 L 0.174 N 0.811 | KL taken back 0.030 = 0.10 of the stage's
+[  344]    linear KL 0.958 lam 0.232 L 0.153 N 0.805 | KL taken back 0.058 = 0.19 of the stage's
+[  376]    linear to after KL 0.910 lam 0.225 L 0.143 N 0.767 | KL taken back 0.106 = 0.35 of the stage's
+[  376] held-out R2 of the displacement, ridge [('linear', 3.0, 0.058), ('linear to after', 1.0, 0.358), ('linear', 3.0, 0.05), ('linear to after', 0.3, 0.216)]

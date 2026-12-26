@@ -764,3 +764,765 @@ ShamAN-Q 22.96. Without any training the product reads about 550 and the direct 
      (point 101: at most 16.4, refuted above 17.3) holds, but it was only an upper bound since the map read
      products where the recipe codes dense attention. Points so far, validation, small budget: 0.5 b/w 48.72, 0.75
      33.57, 1.5 19.33, 2.0 14.97; 1.0 running (frozen prediction 25.9, confirmed inside 24.7 to 27.3).
+107. Last trained point of the curve, the test of the fitted law: `CR_b1.0_s0_g512`, 0.99988 b/w, S = 3, 34.25 ->
+     26.47 on validation (excess 0.806 nat). The law frozen in `PREDICTION-q06-v2.md` before this point was read
+     gave 25.9 (excess 0.786), confirmed inside 24.7 to 27.3: it holds, 0.020 nat off. The first prediction had said
+     27.6 and the earlier runs at this rate, without the stored first-token state and with the 44-bit word, read
+     28.4 and 28.8. Whole curve of the 0.6B, validation, small budget, seed 0: 0.5 b/w 48.72, 0.75 33.57, 1.0
+     26.47, 1.5 19.33, 2.0 14.97 (ratios to the original 4.12, 2.84, 2.24, 1.64, 1.27). So excess = 0.56 S^0.86
+     fits three points and predicted the fourth (the fifth only as a bound), all on the model it was fitted on. It
+     has predicted nothing on another model yet.
+108. Where the two constants of the fitted law come from (read on the five `CR_b*_s0` logs, measured). Each run
+     prints the perplexity after the block stage, before the global stage: 94.31, 49.86, 34.25, 21.63, 15.52 at
+     0.5, 0.75, 1.0, 1.5, 2.0 b/w, that is 2.077, 1.440, 1.064, 0.604, 0.273 nat of excess. Divided by the map's
+     sum S (2.921, 2.030, 1.479, 0.860): 0.711, 0.709, 0.720, 0.703. So after the block stage the excess is 0.71
+     times S, proportional, to within 1.2 % on the four rates whose S is comparable (at 2.0 the map read products
+     where the recipe is dense, ratio 0.50, not comparable). The global stage then multiplies the excess by 0.68,
+     0.73, 0.76, 0.81, 0.87: it recovers less when there is less damage. The exponent 0.86 of the fitted law is
+     that second effect; the prefactor mixes the two. Both depend on the training budget (the stacked run of the
+     old recipe reads a lower ratio), so they are not constants of nature: 0.71 is "what 56 steps a block leave of
+     the untrained sum". Whether 0.71 is the same on another model at the same budget is what SmolLM2 will say.
+109. The map of a second family: SmolLM2-360M (job 6b2e83f8..., one L4, 48 min, 0.63 $; carto_any.py at 1.0 b/w asked,
+     0.9446 exact; files in `cuda_port/maps/smol/`, read on map.csv). MLP: neurons win 31 blocks of 32 coded and 32
+     of 32 in floats; block 31 is a tie with the mixed point (0.1 %, 0.2 se); 30 margins of 32 over 2 standard
+     errors; summed coded KL products 3.637, mixed 1.917, neurons 1.188; over blocks 4 to 31 neurons are 0.64 of
+     products. No exception in the first blocks: neurons win blocks 0 to 3 with and without the first position
+     restored (restoring it moves block 3 from 0.0560 to 0.0310 and nothing else). Attention: products have the
+     lower sum (0.368 against 0.547) and win 23 blocks of 32; heads win 9 (1, 5, 8, 9, 10, 17, 25, 30, 31). Against
+     the predictions frozen at 08:57 (sha a935fed9...): MLP body, neurons in at least 26 of 28 blocks from 4 on:
+     holds (27 of 28); the plan's 27 of 29 from block 3: holds (28); exceptions only in blocks 0 to 3: holds, there
+     is none; attention, products the lower sum: holds; products win at least 24 of 32: NOT reached (23), not
+     refuted either (the line was 21); heads at block 31: holds. The rule carries to another family; attention is
+     less clear-cut there than on Qwen3. Score for the curve: S = 1.5233 (blocks 0 to 3 restored), close to the
+     0.6B's 1.5167 at this rate.
+110. Predicted curve of SmolLM2-360M, frozen before any trained point (`crible/PREDICTION-SmolLM2-360M-curve.md`,
+     sha256 b7628e6d2938a5f3ff25c58f18dec8197ba79fe245a6d0fdfded311b428fb1a7, 16:45): S at other rates carried from the
+     0.6B's rate function (2.833, 1.963, 1.432, 0.831 at 0.5, 0.75, 1.0, 1.5); after the block stage 0.71 S gives
+     80.3, 43.3, 29.7, 19.4; after the global stage 0.56 S^0.86 gives 42.3, 29.2, 23.0, 17.3 (validation, original
+     10.74). Confirmed within the larger of 0.05 nat and 10 %; a column holds with 3 points of 4. Launched at 16:45:
+     the four trained points (jobs 6b2e8faa, 6b2e8fab, 6b2e8fad, 6b2e8fae, at worst 2.51 $) and three more maps at
+     0.5, 0.75, 1.5 (jobs 6b2e8fbc, 6b2e8fbe, 6b2e8fbf, at worst 1.20 $ each) to separate the carried rate function
+     from the two constants afterwards, with the same formulas.
+111. THE CONSTANTS DO NOT TRAVEL. SmolLM2-360M, four trained points on four L4 cards (jobs 6b2e8faa, 6b2e8fab, 6b2e8fad,
+     6b2e8fae; small budget; S = 4 found by the rule in all four; validation, original 10.744), perplexity after the
+     block stage -> after the global stage: 0.5 b/w 136.13 -> 61.15; 0.75 63.96 -> 37.74; 1.0 41.85 -> 28.98; 1.5
+     23.94 -> 20.14. Against the prediction frozen before (point 110): after the block stage the measured excess is
+     2.539, 1.784, 1.360, 0.801 nat for 2.012, 1.394, 1.017, 0.590 predicted, that is 1.26, 1.28, 1.34, 1.36 times;
+     after the global stage 1.739, 1.256, 0.992, 0.628 for 1.371, 1.000, 0.763, 0.478, that is 1.27, 1.26, 1.30,
+     1.31 times. All eight points are outside the 10 % tolerance: both columns REFUTED. The model is about 30 %
+     worse, in nats, than the 0.6B's constants say; the block-stage ratio to S is 0.90 to 0.96 here against 0.71 on
+     the 0.6B. What does carry: the shape (the ratio is nearly the same at the four rates), and the global stage,
+     which multiplies the excess by 0.685, 0.704, 0.730, 0.784 here against 0.682, 0.725, 0.758, 0.814 on the 0.6B.
+     Read after the fact, not a prediction: the frozen curve times one factor fixed on the 1.0 b/w point (1.30)
+     gives the three other points to within 3.4 %. Two confounds not separated: these points ran on CUDA (L4) and
+     the 0.6B's on the Mac GPU; and S at 0.5, 0.75, 1.5 was carried from the 0.6B's rate function (three maps of
+     SmolLM2 at those rates are running). So today's status of the "quantization map": it chooses the containers on
+     two families; it gives the shape of the curve; it does not give its level without one trained point of the
+     model.
+112. The mathematician's return (`theory/NOTES.md`; CPU measurements at 1.0 b/w on both models, exploratory, agent's
+     figures, not rechecked here). (a) My sketch "the ratio is the cross terms between blocks" is RULED OUT: with
+     every block compressed at once and no training, the excess is the same on the two models (1.945 +- 0.046 nat
+     on the 0.6B, 1.965 +- 0.045 on SmolLM2) and it is ABOVE the map's sum on both (E0/S 1.31 and 1.24 in KL): errors
+     compound, they do not cancel; MLP groups nearly add (0.97, 1.06), attention groups do not (1.92, 2.10). (b) The
+     two models part in the block stage, in how much inherited damage the kept neurons repair. That repair is
+     there with no gradient step: SEQ* (all groups coded, then only `down` re-solved in closed form on the
+     compressed stream, block after block) reads 1.214 on the 0.6B and 1.669 on SmolLM2, that is 0.62 and 0.85 of
+     E0. The trained block stage lands at 0.90 and 0.87 of SEQ* (0.876 and 0.815 before a rescaling to each run's
+     exact rate), against 0.72 and 0.95 of S: the gap between families falls from 32 % to 3 to 7 %. (c) The global
+     stage carries over: final = 0.755 start^0.882, fitted on the 0.6B alone, gives SmolLM2's four points within
+     1.3 %. Candidate law: final excess = 0.755 (0.885 SEQ*)^0.882, three constants of the recipe and its budget
+     (fitted, not derived), the level from one no-training pass of the model. The 0.885 was read on both models,
+     so it has predicted nothing yet. (d) R1's 0.71 is a cancellation on the 0.6B (KL/S rises with the rate while
+     excess/KL falls), not a law. (e) The rate function: SmolLM2's S at 0.5, 0.75, 1.5 predicted from one map and
+     the energy spectra at -6, 0, -4 % of the measured 3.121, 2.029, 0.887 (file hashed before reading); carrying
+     the 0.6B's rate function does as well. (f) The precision optimum: at the optimum code loss over cut loss = s /
+     (2 ln2 b), s the elasticity of the float cut curve, b the bits a kept number; right or tied on 4 blocks of 5
+     for the scalar width, 4 of 4 for the lattice shift with the budget; the cut-against-code asymmetry itself is
+     measured, not derived. (g) S being equal on the two models at 1 bit is a coincidence (the 1.7B reads 1.175).
+     Frozen: `theory/PREDICT-3.md` (sha ab91cdcf...) for Llama and the other rates: block stage = 0.885 SEQ* within
+     10 %, final = 0.755 start^0.882 within 5 %, E0/S = 1.29 within 1.15 to 1.45. Limits: two models, one rate,
+     one coder seed, SEQ* was a second attempt.
+113. First zero-step run (`Z0_Q06_b1.0`, the recipe with its closed forms and no gradient step, Mac GPU, 36 min): the
+     0.6B at 1.0 b/w reads 35.67 on validation, excess 1.105 nat, against 34.25 (1.064) after the 56 gradient steps
+     a block. So on this model the gradient steps of the block stage add 3.7 % to what the closed forms already do.
+     E0/S by the recipe's own path is 0.747 (S 1.479), inside the band the "H-model" prediction gave for this model
+     (0.64 to 0.78, file hashed before); the SmolLM2 run, which decides between the two hypotheses, is in progress.
+114. The map of a third family: Llama-3.2-1B (unsloth copy, revision 9535bd9b; job 6b2e84c0..., one L4, 187 min, 2.50 $;
+     carto_any.py at 1.0 b/w; files in `cuda_port/maps/llama/`, read on map.csv). MLP: neurons win 16 blocks of 16
+     against products and the mixed point; over blocks 3 to 15 the neurons' summed KL is 0.596 of the products'.
+     Attention: products win 16 blocks of 16 against heads (sums 0.459 and 2.679). With the first position restored
+     (blocks 0 to 4) nothing changes hands; it moves block 1's MLP in neurons from 0.168 to 0.100 and block 0's
+     attention in products from 0.133 to 0.029. Against the predictions frozen before the job (sha 434fed9f...): 1,
+     neurons in at least 12 of 13 body blocks: holds (13); 2, exceptions only in blocks 0 to 2: holds, there is none;
+     3, products the lower attention sum and at least 11 blocks of 16: holds (16); 4, neurons under 0.75 of products
+     over blocks 3 to 15: holds (0.596). The container rule (whole neurons in the MLP, products in attention) now
+     holds on three families: Qwen3 (0.6B, 1.7B), SmolLM2-360M, Llama-3.2-1B, the last two predicted beforehand.
+     S of Llama at 1.0 b/w, unrestored: 1.710.
+115. The zero-step run separates the two families BEFORE any gradient step, and unifies them after. `Z0_SM_b1.0` (the
+     recipe with its closed forms and no gradient step, Mac GPU): SmolLM2-360M at 1.0 b/w reads 44.99 on validation,
+     excess 1.432 nat; the 0.6B read 35.67, 1.105 (point 113). Ratios to the map's sum S: 0.747 and 1.000. Against
+     the two hypotheses frozen before (`PREDICTION-zero-steps.md`, sha dfbb50d1...): "H-model" (the ratio is there
+     before training: 0.64 to 0.78 on the 0.6B, 0.88 to 1.02 on SmolLM2, the two models apart by at least 0.15) holds
+     on both; "H-train" (the same ratio on both before training) is refuted. And the trained block stage over Z0 is
+     0.963 on the 0.6B and 0.950 on SmolLM2: the gap between families goes from 32 % (with S) to 1.4 % (with Z0);
+     final over Z0 0.729 and 0.693. So the level of the curve is set by what the closed forms repair, which one pass
+     of the recipe without training measures, and the gradient stages then act alike on both models. Caveats: one
+     rate, two models, one seed; Z0 ran on the Mac for both and SmolLM2's trained points on CUDA. Law frozen before
+     any Llama run (`crible/PREDICTION-law-v3-llama.md`, sha d8e2b8ac...): after the block stage 0.955 Z0, after the
+     global stage 0.755 (0.955 Z0)^0.882, each confirmed within 5 %. Launched at 19:38 on two L4 cards: Llama-3.2-1B
+     at 1.0 b/w with zero steps (job 6b2eb820...) and with the 56 steps (job 6b2eb81e...), at worst 2.51 $ each.
+116. Zero-step runs at 0.5 b/w (`Z0_Q06_b0.5`, `Z0_SM_b0.5`, Mac GPU): 91.16 and 131.64 on validation, excess 2.043 and
+     2.506 nat. Trained block stage over Z0: 1.017 on the 0.6B and 1.013 on SmolLM2 (at 1.0 b/w: 0.963 and 0.949);
+     final over Z0: 0.693 and 0.694 (at 1.0: 0.730 and 0.693). So at two rates the step from the zero-step loss to
+     the trained block stage is the same on the two families to 1.5 %, and the 56 gradient steps a block bring
+     about -4 % at 1.0 b/w and nothing (+1.5 %) at 0.5: the block stage is, in practice, its closed forms.
+117. The second mathematician's return (`theory2/NOTES.md`; CPU, 1.0 b/w, one seed; agent's figures). The CAUSE of
+     the gap between the two families is narrow: the 0.6B's damage sits for a large part in the attention of block
+     0 (map KL 0.322 against 0.001 on SmolLM2), and that damage is the easy one to repair (0.564 before the closed
+     forms, 0.106 after, 81 % taken back). With block 0's attention left original, SEQ*/E0 on the 0.6B goes from
+     0.624 to 0.803, against 0.849 on SmolLM2: that one group explains 79 % of the gap; elsewhere the closed forms
+     take back 20 % on the 0.6B and 15 % on SmolLM2. Refuted as causes: the ratio of kept neurons to stream width,
+     the readability of the stream from the kept neurons (0.27 and 0.24), canonical correlations; about 70 % of the
+     inherited error is not linear in the stream. Exact and already known (CoreQ 2602.05902): `down` removes the
+     projection of the error on the kept activations and nothing else, so a block cannot repair its own cut. A
+     formula from the map, block stage = 0.86 (S - 0.8 A0) with A0 the map's KL of block 0's attention, fits the 8
+     trained points at 3.8 % rms (fit, the 0.8 rests on the 0.6B) and MISSED a blind point (SmolLM2 zero-step at 0.5
+     b/w: 2.93 to 3.14 predicted, 2.506 measured), because block 0's MLP alone reads 0.89 there. The global stage's
+     exponent 0.882 is a fit. Compounding: damage is amplified 1.6 to 2.8 times in the first half of the depth and
+     saturates in the last quarter, on both models. Predictions hashed for the remaining zero-step runs and for the
+     1.7B (zero steps 0.956, block stage 0.911, final 0.695 at 1.0 b/w). Practical lead: block 0's attention holds
+     1.4 % of the bits and still costs 0.11 nat after repair on the 0.6B, a tenth of the total: sharing bits by
+     equal marginal KL would be a rule with no hand setting. This is the third independent analysis to land on that
+     same group (the map's last exception, point 95; the off-domain loss, point 92; the repair, here).
+118. Literature on training for compressibility (agent, reading only, `research/training/NOTES.md`; reported, not
+     rechecked; nothing read end to end). Verdict: the idea is incremental, not major. (a) Training a float model so
+     that compression applied afterwards hurts less is published many times; the nearest in principle is CrAM
+     (2207.14200, ICLR 2023: the gradient is taken at the compressed point, magnitude pruning, no repair in the
+     loop); the nearest in practice is the Gemma 3 QAT checkpoints (about 5,000 steps on a released model, the
+     original as teacher, 4 bits). (b) Using the loss after a no-gradient pass with a closed-form refit as the
+     training objective, or targeting a measured repairability: not found. (c) Deleting half the neurons plus
+     2-bit codes prepared by training: combination not found (DBW 2610.06026 learns delete plus bits; Star Elastic
+     2605.07182 nests width then quantizes at 4 bits on 160 B tokens; Matryoshka Quantization nests bits, not
+     width). (d) The weak point is the cost: cheap preparations work at 4 bits or moderate sparsity; ParetoQ
+     2502.02631 reports that at 2 bits and below the representation must change a lot; methods that change what
+     neurons carry cost billions of tokens. Our block-level attempt of 2026-12-24 failed for reasons the literature
+     gives: at equal compute, training the compressed model beats preparing the float one; a pull of the float
+     weights toward the codes moves the error into the float model. Most defensible version: a CrAM-style
+     distillation fine-tune whose compressor is our whole zero-step pipeline, judged by the zero-step result, and
+     only against an equal-compute control (the same steps on the global stage of the compressed original); the
+     framing not found published is one checkpoint serving several sub-1-bit rates with zero steps each. Also
+     reported: a community reimplementation of LittleBit reads Qwen3-0.6B at 0.55 b/w, 30.64 on WikiText-2 after
+     about 1 B tokens; a benchmark (2612.05711) finds that a least-squares refit of the kept neurons halves the
+     spread across 28 selection methods.
+119. Literature on the first block and on predicting before training (agent, reading only,
+     `research/first-block/NOTES.md`; no paper read end to end). (a) "Block 0's attention stays fragile whatever
+     the container" is PUBLISHED, a week ago: 2612.30995 (2026-12-18), on Qwen3-1.7B, under SVD, ASVD, Fisher SVD
+     and tensor networks; its authors leave the cause open. (b) The off-domain collapse of low-rank models is
+     published as a symptom (MDPI Informatics 13(11) 201: Llama-3.2-1B, WikiText calibration, code perplexity 144
+     times the dense model's; ours 134 on Python); locating it in block 0's v and o with an error following the
+     rarity of the input token: not found (nearest: TASA 2607.00908). (c) "The first block is special on Qwen, less
+     on others" is known in spirit and contested; one group explaining 79 % of the family gap in repair: not found.
+     (d) "The loss after a no-gradient repair predicts the trained loss" is known in spirit (AMC 2018; EagleEye
+     2007.02491 on CNNs with batch-norm repair; 2609.26241 "Damage Predicts Recovery"); one factor after closed-form
+     repair across two LLM families and two rates: not found. Already published, not to claim: amplification early
+     and absorption late through depth (2606.15161); joint loss above the sum of single losses for low rank (LEMS
+     2610.32878); bits by equal marginal loss (routine). Tokenizer merge order as a calibration prior: not found
+     in compression (Hayase 2407.16607 shows merge lists reveal token frequencies; uniform random tokens were the
+     worst baseline in 2410.17170). Explanation best supported, and written by nobody found: at block 0 the input of
+     q, k, v is the token itself, so its covariance is the frequency-weighted covariance of the normalised
+     embeddings and a cut keeps what the calibration text excites (exact for v, not for o). Read on our four maps,
+     float KL of block 0's attention in products: 0.212 (Qwen3-0.6B), 0.087 (Qwen3-1.7B), 0.009 (Llama-3.2-1B),
+     0.00006 (SmolLM2-360M): not explained by vocabulary size, it follows the relative error of the cut, that is
+     how fast that matrix pair's spectrum falls. Possible findings of ours, modestly: an answer to 2612.30995's open
+     question; a zero-bit tokenizer prior; the closed-form-repair loss as the level of the trained loss across
+     families (an LLM extension of EagleEye).
+120. The third mathematician's return (`theory3/NOTES.md`; untrained float cuts on CPU, three models, 5 windows a
+     corpus; agent's figures). (a) An elementary theorem for block 0: each token has one fixed input vector, so the
+     error of any replacement of q, k or v on a text of token law q is the sum over tokens of q(t) e(t), e read once
+     from the embedding table; counts are enough. Checked: the error of block 0's attention from counts alone is off
+     by 4, 6 and 9 % on average on the 0.6B, the 1.7B and SmolLM2; across families it gives .140, .090, .00006 for
+     the maps' .212, .087, .00006. (b) My explanation of point 119 was HALF WRONG: fitting on the wrong text
+     multiplies the error by 2.55 at block 0 and by 2.53 at the median block, so the calibration mismatch is the
+     same at every depth (the agent's own frozen prediction that block 0 stands out is refuted). What singles
+     block 0 out is that its attention output IS almost the whole stream (99 % of its energy on both Qwen, 66 % on
+     SmolLM2, under 10 % in every other block): nothing of the original is left beside it to absorb the error.
+     (c) The off-domain collapse is a cliff, not a larger error: at a quarter of the error Python costs 1.61 times
+     validation; at full size 9.4 times; random noise of the same energy on Python costs 0.118 nat against 2.25
+     for the cut. No theory of where the cliff sits. (d) Priors at equal trace, weight 0.2, block 0 of the 0.6B, KL
+     on validation / C4 / French / Python: none .243 / .583 / 1.390 / 2.168; identity .252 / .608 / 1.285 / 2.044;
+     uniform tokens .235 / .447 / 1.046 / 1.020; tokenizer merge order .249 / .398 / .771 / .729; self-generated
+     text .244 / .383 / .759 / .814. The merge-order prior passes its control; self-generated text ties with it;
+     in later blocks real or self-generated text is needed. The weight follows from counts (three answers: 0.077
+     for the same source, the counts-only minimum when the target is known, about 0.5 by an equal-regret rule
+     when it is not; that last rule is the mathematics of Fair PCA, 1811.00103). (e) A COMMON UNIT, found after the
+     fact and to be tested blind: the KL of one compressed group is about its relative error times its share of
+     the stream, with no fitted constant; over 152 splices on three models, attention and MLP, last 4 blocks left
+     out: median ratio 0.99, slope 0.97, spread a factor 1.75; it gives the level across models and ranks blocks
+     poorly inside one model. Frozen for Llama in `theory3/PREDICT-4.md` (sha f4256e44...). (f) Refuted or not
+     reached among its own predictions: ARC as SmolLM2's worst corpus; equal error giving equal KL on SmolLM2;
+     5 corpora of 8 within a factor 1.5 where 6 were asked; the plain share of unseen tokens ranks corpora as well
+     as the theorem. (g) For the MLP of blocks 3, 14, 20: refitting `down` alone closes 59 to 75 % of the off-domain
+     gap, choosing the neurons alone -140 to +15 %. The agent's own verdict: not a major discovery; a short clean
+     theory and a plausible answer to 2612.30995's open question.
+121. THE FROZEN LAW IS REFUTED ON THE THIRD FAMILY, and what survives is simpler. Llama-3.2-1B at 0.9999 b/w, two L4
+     jobs, same image, seed and options (validation, original 9.307; S = 2 found by the rule in both). Zero gradient
+     steps (job 6b2eb820...): 37.40 after the closed forms, 26.85 after the global stage: Z0 = 1.391 nat. With the 56
+     steps a block (job 6b2eb81e...): 45.38 after the block stage, 26.77 after the global stage: 1.584 and 1.057 nat.
+     Against `PREDICTION-law-v3-llama.md` (sha d8e2b8ac..., frozen before both jobs): block stage predicted 0.955 Z0 =
+     1.328, measured 1.584 (+19 %); final predicted 0.970 (24.55), measured 1.057 (26.77, +8.9 %). Both outside
+     the 5 % line: REFUTED. On Llama the gradient steps of the block stage make the model WORSE than the closed
+     forms alone (+14 % of excess), where they brought -4 % on the 0.6B and -5 % on SmolLM2 at this rate. And they
+     do not matter in the end: the global stage brings the two starts to the same place (26.85 from zero steps,
+     26.77 from 56 steps). What holds on three families at 1.0 b/w: the final excess over the zero-step excess is
+     0.729 (Qwen3-0.6B), 0.693 (SmolLM2-360M), 0.760 (Llama-3.2-1B), within 5 % of 0.727. Read after the fact, not
+     a prediction: final = 0.755 Z0^0.882, dropping the block-stage factor, gives the three at -2.2, -4.3, +4.6 %.
+     So the block stage's gradient steps are not a stable intermediate and can be removed from the law and perhaps
+     from the recipe; the level is set by the closed forms and the global stage. Cost of these two jobs: about
+     3.3 $; paid total of the day about 10 $ (13 jobs, to be recounted on the billing).
+122. Zero-step runs, further rates (`Z0_Q06_b0.75`, `Z0_Q06_b1.5`, `Z0_SM_b1.5`, Mac GPU, validation): the 0.6B reads
+     52.83 at 0.75 b/w (1.497 nat) and 22.57 at 1.5 (0.647); SmolLM2 reads 25.56 at 1.5 (0.867). Final excess (after
+     the 56-step block stage and the global stage) over Z0, all points to date: Qwen3-0.6B 0.693, 0.697, 0.729,
+     0.761 at 0.5, 0.75, 1.0, 1.5 b/w; SmolLM2-360M 0.694, 0.693, 0.725 at 0.5, 1.0, 1.5; Llama-3.2-1B 0.760 at 1.0:
+     eight points on three families between 0.693 and 0.761, the ratio rising a little as the damage falls. Law v4
+     frozen before the runs it predicts (`crible/PREDICTION-law-v4.md`, sha 8ce1c4a6..., 22:20): final = 0.72 Z0
+     for the zero-step model after the global stage alone; blind on the Qwen3-1.7B at 1.0 b/w (0.68 to 0.77); the
+     zero-step route within 2 % of the 56-step one on the 0.6B and 4 % on SmolLM2; SmolLM2's Z0 at 0.75 inside
+     1.65 to 1.85. Night queue on the Mac GPU (`night_chain.sh`, after the current chain): `z0g.sh` on the 0.6B,
+     SmolLM2 and the 1.7B at 1.0 b/w (zero steps, then the global stage; the block reconstruction is deleted after).
+123. `Z0_SM_b0.75`: SmolLM2 at 0.75 b/w, zero steps, reads 69.91 on validation, 1.873 nat. Law v4's third line (Z0 inside
+     1.65 to 1.85, that is final over Z0 inside 0.68 to 0.76) is missed by a little: the ratio is 0.671. Nine points
+     now span 0.671 to 0.761; the proportional form holds to about 6 % around 0.72, not better.
+124. Linear response does NOT deduce the assembly and the repair (`theory4a/NOTES.md`; CPU, 4 to 6 windows of 1,024
+     tokens, 1.0 b/w, one seed; agent's figures). First order (output error = sum of the transported single errors,
+     E0 = half the sum of their Fisher products): E0 right to 0 to 2 % on the 0.6B and 15 to 17 % too high on
+     SmolLM2; the hit on the 0.6B is a cancellation of two corrections of a factor 2 to 3 each; by mid-depth the
+     predicted error points elsewhere (cosine 0.3 to 0.5). Second order is worse (11.0 nat for 2.2). No order
+     reaches 10 % on both models, and it saves nothing: the true E0 is one pass of the compressed model. Saturation
+     late in depth does not appear at first order, so it is nonlinear. What the derivation does give: (i) E0 = S if
+     and only if the cross terms cancel, and the perturbed-input effect enters one order later and LOWERS the loss
+     (8 windows of 8), so the 1.3 is not where the brief looked for it; (ii) the repaired share as a ratio of two
+     quadratic forms, exactly zero on a block's own cut; the 19 % repaired outside block 0 comes out right for the
+     wrong reason (the first-order error is 2 to 9 % readable, the true one 19 to 48 %: the readable part is made
+     by the nonlinearity); the 81 % of block 0's attention is not derived (that loss grows as amplitude^2.7);
+     (iii) under a frozen quadratic loss the global stage ends at the residual of a projection on the scales' span,
+     and the block-stage steps move only inside that span: this is why Llama ends at 1.060 and 1.057 from the two
+     starts. A fitted rule on the map, not a derivation: Z0 = 0.94 (S - A0), A0 the map's loss of block 0's
+     attention, constant read on SmolLM2 at 1.0 b/w; the three runs unopened when it was hashed (sha 28bf73f5...)
+     came within 5 % (weak tests); known miss SmolLM2 at 0.5 b/w (+17 %); clean test to come: Qwen3-1.7B at 1.0
+     b/w, Z0 predicted 0.964 (0.88 to 1.05). The agent's advice for the article: present laws 4 and 5 as measured in
+     one pass without training, not as deduced. The missing piece: a law for how a random error becomes a
+     systematic one.
+125. The block-stage steps DO matter on the 0.6B: `Z0G_Q06_b1.0` (zero gradient steps, then the global stage alone, Mac
+     GPU) reads 35.67 -> 27.72 on validation, excess 0.853 nat, against 26.47 (0.806) for the route with the 56 steps a
+     block: +5.7 % of excess. Law v4's second line (within 2 %) is REFUTED on this model, where Llama gave +0.3 %. So
+     "the global stage erases what the block stage does" is true on Llama and false on the 0.6B. By the zero-step
+     route, final over Z0 is 0.771 on the 0.6B and 0.762 on Llama.
+126. The stream accounting (`theory4b/NOTES.md`; CPU, 1.0 b/w, untrained, one seed; agent's figures). (a) Law 3
+     sharpened: KL_l = c k_l E_l s_l, where k_l is read on the ORIGINAL model in 2 to 8 minutes with 1 % random noise
+     (kappa, nats per unit of relative error at the end, derived and measured: 3.10 / 3.14 on the 0.6B, 4.29 / 4.58 on
+     SmolLM2, 2.65 / 2.64 on the 1.7B, times how much of a relative error survives to the end); k_l is flat through
+     the body of the depth and the last quarter absorbs errors 3 to 10 times, which is why the last blocks cost
+     more; c about 1.65 on three models (1.53, 1.76, 1.63), measured, not derived; the earlier "constant 1" was an
+     average of 0.87, 1.40 and 0.60. (b) Law 4: a recursion with amplitude-independent gains gives E0 = S exactly
+     (theorem), so amplification cannot make the 1.3; E0/S is not a constant (1.31, 1.25, 1.50 on three models, about
+     0.89 on float cuts). The joint loss sits for 64 to 68 % along ONE direction per token, from the model's logits
+     towards the unigram distribution (25 % of the singles' loss): the compressed model forgets its context. The
+     context lost composes by products, 1 - lambda_joint = prod(1 - lambda_k): 0.554 predicted for 0.553 measured on
+     the 0.6B, 0.311 / 0.349 on SmolLM2, 0.535 / 0.567 on the 1.7B (blind). It explains E0/S within 10 % after the
+     fact, with the single splices in hand, and saves no work. Attention cuts remove the same context (their joint
+     lambda exceeds the product), MLP cuts stay close to it. (c) Law 5 not derived: the readable share predicts the
+     0.6B (0.643 for 0.624) and misses SmolLM2 (0.685 for 0.849). (d) Refuted among its own frozen lines: E0/S of the
+     1.7B (1.29 predicted, 1.50 measured). (e) A model's quantizability in three numbers: how much its stream is
+     disturbed (1.20, 0.80, 1.24 on the 0.6B, SmolLM2, the 1.7B), the nats per unit of disturbance (0.49, 0.78, 0.34),
+     the readable share. The two mathematicians of the evening meet: one asked how a random error becomes a
+     systematic one, the other found the systematic part, a loss of context that composes.
+127. The referee's report (agent, `referee/`, reading and recomputation on existing files only; 23:40). Verdict: not a
+     major finding; material for a good modest empirical paper after about five experiments; "six laws" would be
+     rejected. CORRECTIONS TO THIS RECORD: (a) point 109 scored the SmolLM2 map's third prediction as holding; by its
+     own line it is REFUTED (the best candidate at block 3, products, reads 0.1173 against 0.0504 restored, 2.3
+     times, where the line asked for more than 0.1 nat and more than 3 times); (b) three frozen lines fail on Llama
+     and had no verdict here: theory2's law A for the block stage (1.337 predicted, 1.584 measured), its law B
+     (1.306), and theory/PREDICT-3's final from the block stage (1.133 predicted, 1.057 measured, line at 5 %);
+     (c) the random-direction control of the "forgetting" claim is NaN in the main logs of the three models. ITS
+     COUNT, its own split: about 44 frozen lines held, about 26 failed or missed; predictions about WHICH container
+     wins hold, predictions about HOW LARGE the loss is mostly fail when they leave the model they were fitted on;
+     the one sharp success on level is H-model against H-train (point 115). STRONGER THAN THE NOTES SAID: k E s
+     ranks the groups within a model (Spearman 0.93 to 0.95 on coded rows, MLP 0.94 to 0.97; E alone 0.00). WEAKER:
+     claim 4 joins two quantities (the "two thirds" is in the logit frame, the product rule was checked on a hidden-
+     state coefficient; in the logit frame the product predicts 0.357, 0.426, 0.346 against 0.556, 0.499, 0.559);
+     the direction is not specific (another token's logits take 50 % of the joint loss against 67 %); its
+     interpretation is largely published (2609.02959, "The Direction of Ignorance"; TempQuant 2611.22128; Norm
+     Tweaking 2309.02784). Claim 2's value channels were never trained nor tested outside Qwen. Claim 1 faces the
+     published ranking (trained binary factors ahead of us at about the same rate). Claim 6: Z0 is 91 % of the
+     pipeline's time and already holds 74 % (0.6B) and 55 % (SmolLM2) of the recovery, so it reads "a short fixed
+     tuning removes 23 to 33 % of what is left"; the headline run gives about 0.60, outside 0.67 to 0.77. The
+     headline in excess loss: 0.727 nat against 0.595 for ShamAN-Q and 0.778 for NanoQuant. What would make it
+     major: a blind level law within 5 % on three unseen models, two containers and two budgets, at a real saving;
+     or a demonstrated mechanism (loss of context) whose correction closes a large part of the gap where a
+     temperature does not; or a result clearly under 22.96 at equal bits and calibration with a usable model. Its
+     ranked experiments: 1, the trained floor test (ready); 2, Z0 with another container (36 min, kills claim 6 if
+     outside the band); 3, claim 4 with proper nulls; 4, trained containers on a second family; 5, a preregistered
+     headline rerun. Queued on the Mac after the 1.7B: experiment 2 (`z0p.sh`, prediction frozen in
+     `crible/PREDICTION-z0-products.md`, sha c050e50d...) then experiment 1 (`rfloor.sh` ALL1, S3, MID, S2).
+128. BLIND TEST ON THE QWEN3-1.7B, HELD (Mac GPU, 1.0000 b/w, zero gradient steps then the global stage, 512 steps;
+     validation, 20 windows, FP 8.9339; one seed). Zero-step perplexity 23.72, excess Z0 = 0.976 nat; after the global
+     stage 18.55, excess 0.730 nat; final over Z0 = 0.748. Against the lines frozen before the run: law v4 line 1
+     (final over Z0 inside 0.68 to 0.77): HELD. theory4a's Z0 = 0.94 (S - A0) = 0.964, range 0.88 to 1.05: HELD,
+     +1.3 %. theory2's 0.956: +2.1 %. theory4b's fork (under 1.02 favours 0.93 (S - A0), above favours the rival at
+     1.09 to 1.23): the rival is REFUTED. This is the first level prediction that held on a model it was not fitted
+     on; the model is of the same family as the 0.6B, so it does not answer the referee's "three unseen models", and
+     the rule uses the first block's attention loss A0 as a special term. final over Z0 by the zero-step route, three
+     models: 0.771 (0.6B), 0.748 (1.7B), 0.762 (Llama).
+129. A fourth family, blind, in progress. Rule frozen in `crible/PREDICTION-fourth-family.md` (sha e9859816...) before
+     any download: Z0 = 0.94 (S - A0) within 9 %, final over Z0 inside 0.68 to 0.77, final = 0.72 x 0.94 (S - A0) within
+     12 %, the container lines, and a domain clause (no single group over 0.4 nat). The first model chosen,
+     h2oai/h2o-danube3-500m-base, was refused by the map tool in 11 s, before any splice (output head not tied);
+     replaced on its config alone by PleIAs/Pleias-350m-Preview, revision f175e52d (26 blocks, hidden 1,024; another
+     lab, another corpus), in `PREDICTION-fourth-family-deviation.md` (sha 3aba17ae...). The clock times written inside
+     the two files are about a quarter of an hour late; the files' own dates (01:21 and 01:25 CET) are the record.
+     Map on the CPU from 01:26; numbers hashed by `predict4.py` before the zero-step run, which waits for the GPU.
+130. One variable or two (`theory5/NOTES.md`; CPU, WikiText-2 validation, one coder seed; agent's figures; five
+     prediction files hashed in `theory5/PREDICT.sha256`). VERDICT: forgetting of the context is real and specific,
+     and it does NOT carry the theory. (a) Exact split (elementary): KL(p||q) = L(lambda) + N, with L(lambda) the cost of
+     moving the original's predictions a fraction lambda towards the unigram, computable from the original alone, and
+     the same curve on three models within 5 % (L(0.5) = 0.83, 0.81, 0.82 nat). (b) Measured: all compressed, no repair,
+     0.6B KL 1.971 = L 1.102 + N 0.869 (lambda 0.557); with closed-form `down` 1.241 = 0.324 + 0.917; SmolLM2 1.985 =
+     1.050 + 0.936 then 1.694 = 0.541 + 1.152; the older-recipe model CN_s0 before its global stage 1.016 = 0.136 +
+     0.879, after it 0.701 = 0.118 + 0.583; the 1.7B at zero steps 1.026 = 0.165 + 0.860. So forgetting is 53 to 56 %
+     of the loss before repair, 26 to 32 % after it, 13 to 17 % on the recipe's models. (c) THE TWO STAGES ACT ON
+     DIFFERENT PARTS: the closed-form repair takes back forgetting only (L falls 0.79 and 0.52, N rises 0.06 and
+     0.23, two models); the global stage takes back the rest only (of 0.315 nat, 0.293 from N and 0.022 from L; ONE
+     model). (d) The referee's objections: the direction IS specific (share of the error along the unigram 0.56,
+     along another token's logits 0.37, which is the mean prediction in disguise, temperature alone 0.12 to 0.17,
+     permuted unigram 0.07 to 0.11, random 0.00); the product rule FAILS for the whole model in the loss frame
+     (0.371 -> 0.511, 0.457 -> 0.523, 0.307 -> 0.477), holds for MLP cuts (0.154 -> 0.152, 0.290 -> 0.307, 0.140 ->
+     0.146) and fails for attention cuts, which remove the same context (0.256 -> 0.386 ...); the same attention
+     errors moved to other positions obey it. (e) The global stage is NOT a confidence correction: one temperature
+     recovers 14 % and 13 % of its gain (frozen line: 50 %), and the sign is opposite, repaired models want
+     softening; the best temperature per token caps at 55 %. (f) Law 3's constant located: a real cut costs 1.70,
+     1.78, 1.86 times the same error moved to another position; c is the price of an error tied to its own token.
+     (g) Its blind prediction of the 1.7B by the forgetting route MISSED (1.19 for 0.976); the map rule won (0.96).
+     Published already: the unigram direction and the default to the prior (2609.02959, 2406.16254), quantized models
+     running warm (2611.22128), norm retuning (2309.02784), miscalibration against information lost (2603.15232). Not
+     found: the split for compressed models, which stage acts on which part, the noise control on attention cuts.
+
+131. LAW 6 ON A SECOND CONTAINER: HELD (2026-12-26, 02:19; frozen line crible/PREDICTION-z0-products.md, c050e50d).
+     Qwen3-0.6B, 1.0 b/w, PRODUCTS in the MLP too (44-bit word), zero gradient steps: `Z0P_Q06_b1.0` reads 54.136
+     on validation, Z0 = 1.522 nat (*measured*, one seed). The band asked was 1.391 to 1.599. With the two trained
+     runs of this container (SK_s0_g512, SK_s1_g512, mean excess 1.071) final / Z0 = 0.704, inside 0.67 to 0.77.
+     This was the referee's experiment 2. Limit: one model, one budget, and the trained runs had 56 steps a block,
+     not zero.
+
+132. DELETING AGAINST DEGRADING, AFTER TRAINING: THE THREE LINES HOLD (2026-12-26, 04:03; floor_trained/LINES.md,
+     203dd02e). Qwen3-0.6B, 1.0 b/w, seed 0, block stage then 512 global steps, validation, E = ln(ppl / 11.817640),
+     all *measured*, ONE seed an arm:
+     | arm | MLP written as | before global | final ppl | E |
+     | REF | 1,482 of 3,072 neurons, 2-bit Tetra word | 34.25 | 26.47 | 0.806 |
+     | MID | about 2,040 neurons, 1.46-bit lattice word | 35.42 | 26.50 | 0.808 |
+     | S2  | 1,482 neurons, 2-bit scalar | 37.48 | 27.88 | 0.858 |
+     | S3  | about a third of the neurons, 3-bit scalar | 42.00 | 30.43 | 0.946 |
+     | ALL1 | all 3,072 neurons, about 1-bit lattice word | 46.87 | 31.09 | 0.967 |
+     Line 1, E(ALL1) - E(REF) = +0.161 (refuted at <= 0.03): deleting beats degrading after training too.
+     Line 2, E(S3) - E(S2) = +0.087 and E(MID) - E(REF) = +0.001 (refuted under -0.03): the optimum is not above
+     2 bits, and 1.46 and 2 bits are level, so the claim is a PLATEAU from about 1.5 to 2 bits, not a point.
+     Line 3, E(S2) - E(REF) = +0.052 (refuted at <= 0.03, not within 0.01 of the line): the lattice still pays
+     after training, about 5 % in perplexity. This was the referee's experiment 1. Limit: one model, one budget,
+     one seed, seed gap taken at 0.016.
+
+133. SIXTH MATHEMATICIAN, "TIED ERROR AND FREE ERROR": THE UNIFICATION IS REFUTED (2026-12-26, 04:05; theory6/,
+     PREDICT.md 719cbd5b, PREDICT-2 eedfa7ea, PREDICT-3 58e02772, PREDICT-4 16ebedee). CPU, 1.0 b/w, untrained
+     splices, one coder seed, 1,024 positions, no error bars. My conjecture (one tied fraction per group carries
+     the price c, the L/N split and the repair) fails three of its four tests: sum of moved losses over N of the
+     joint .73, .83, .56 (asked 1 within 15 %); c of the part a refit sees against the rest 1.68 / 1.58, 1.61 /
+     1.70, 1.72 / 1.78 (asked 1 for the rest); Spearman(c, tied share) -.07, -.30, .00. It holds for ONE group,
+     block 0's attention (token share .74, .40, .66 against .14, .11, .11 for the other attentions; c 4.3 and 6.9),
+     which is why A0 drops out of the level rule. What it found instead: (a) c = 1 + alpha + beta (derived, second
+     order), alpha the covariance of the error with its own token's sensitivity, beta coherence between positions,
+     about .4 and .3 to .4 in median on three models; (b) one group alone hardly forgets, the singles' L sums to 2
+     to 3 % of S and is 48 to 52 % of the joint: forgetting is made by the assembly; (c) it is mostly EVEN in the
+     error (73, 97, 72 %): an error of the opposite sign also makes the model forget; (d) N does not add (.59 to
+     .75 of the singles' sum); (e) the 0.94 of the level rule does not come out: after the closed forms N / (S - A0)
+     is .77, .76, .84 and what is left of L makes up the rest, so the rule is a fit whose two terms compensate;
+     (f) the global stage returns less when the damage is smaller: share left .682, .725, .758, .814, .868 at 0.5
+     to 2.0 b/w on the 0.6B (runs on disk), fitted final = Z / (1.12 + 0.18 Z); it trains 609,280 numbers on the
+     0.6B, is not shrinkage and is not a linear map of the final state (19 % and 2 %). Its hashed line for the
+     fourth family: final = Z0 / (1.12 + 0.18 Z0) within 6 %. Published already: the affine-predictable part of
+     an error (CORP 2602.05243), ridge compensation (GRAIL 2602.23795), CoPE 2612.14972. Not found: the alpha/beta
+     split of c, the equal price of both parts, forgetting being even in the error. Thirteen of its own lines
+     missed, eight held. The output correction "undo the forgetting" was already tested by theory5 (0.2 to 2.7 % of
+     the excess): closed.
+
+134. FOURTH FAMILY, BLIND, 1.0 b/w: THE FOUR LINES HOLD (2026-12-26, 04:38; crible/PREDICTION-fourth-family.md
+     e9859816, deviation 3aba17ae, numbers frozen 04:09:35 from the map, 3b49d19a, before the run started).
+     PleIAs/Pleias-350m-Preview @ f175e52d, never seen by any fit. FP perplexity 17.425 (validation, 20 windows).
+     Map: S = 1.1441 nat (MLP 0.8366, attention 0.3074), A0 = 0.0004, largest group 0.103 (inside the domain).
+     | line | predicted | band | measured | verdict |
+     | 1, Z0 = 0.94 (S - A0) | 1.0750 | 0.978 to 1.172 | 1.1494 (ppl 55.00) | HELD, +6.9 % |
+     | 2, final / Z0 | | 0.68 to 0.77 | 0.728 | HELD |
+     | 3, final from the map | 0.7740 | 0.681 to 0.867 | 0.8365 (ppl 40.22) | HELD, +8.1 % |
+     | 4, containers | neurons >= 21 of 23, products >= 18 of 26 | | 23 of 23, 25 of 26 | HELD |
+     | theory6 N, final = Z0 / (1.12 + 0.18 Z0) | 0.8662 | 6 % | 0.8365 | HELD, -3.4 % |
+     All *measured*, one seed, zero block-stage steps then 512 global steps. Limits: the error on the level is 7 to
+     8 %, inside my bands and OUTSIDE the 5 % the referee set for a major claim; it is the largest miss of the rule
+     inside its domain so far (the eight earlier points were within 4 %), and its sign is under-prediction. One
+     budget. The model is small (350M) and its FP perplexity on WikiText-2 is high (17.4): it is a different
+     training corpus, which is the point of the test and also a reason to add a family of another size.
+
+135. "THE GLOBAL STAGE TAKES BACK THE REST, NOT THE FORGETTING", SECOND MODEL: HELD (2026-12-26, 05:04;
+     crible/PREDICTION-global-split-q17.md 14d60e63). Qwen3-1.7B, 1.0 b/w, zero block-stage steps, global stage
+     rerun with its model saved (`Z0G_Q17_b1.0_g512k`: 23.718 -> 18.545, identical to the first run, line 2 held).
+     theory5/boot.py, true KL in nats (*measured*, standard errors by bootstrap over positions):
+     before the stage 1.026 = L 0.174 + N 0.852; after 0.783 = L 0.150 + N 0.634; fall 0.242 (0.013) = L 0.024
+     (0.005) + N 0.218 (0.010). N carries 90 % of the fall; the line asked at least 75 %, refuted under 50 %.
+     With CN_s0 on the 0.6B (93 %), two models of one family. After the stage a temperature or a unigram offset
+     recovers 0.0 to 0.1 % of the excess: nothing is left for an output correction.
+
+136. SECOND REFEREE ON THE NIGHT (2026-12-26, 05:09; referee2/REPORT.md). Verdict: "still a modest empirical
+     paper, though a better one than yesterday"; the level rule is "a useful fit for one container near 1 b/w, not a
+     law". The arithmetic of 131, 132, 134, 135 and the order prediction-then-run are confirmed (file dates,
+     lanes.log, hashes; local dates, no external timestamp). CORRECTIONS TO MY POINTS, accepted:
+     (131) what held is final / Z0 ONLY, and weakly (the 56-step values 1.49 and 1.54 were known). The LEVEL rule
+     on that run fails: 0.94 (S_prod - A0) = 1.76 for 1.522 measured, -13.5 %, outside the 9 % band and inside the
+     domain; I had not written it there (I had it in crible/PREDICTION-second-container.md, with the accounting
+     caveat). (134) no power against a trivial rival: the mean of the four earlier models misses Pleias by -6.3 %
+     and -8.0 %, the rule by +6.9 % and +8.1 %, both inside the bands; Pleias is a new lab and corpus but the Llama
+     architecture, and its A0 is about 0, so the A0 term was not tested; "eight points within 4 %" is up to 4.4 %;
+     the domain clause is contradicted by the 0.6B maps at 0.5 and 0.75 b/w, which hold a group above 0.4 nat.
+     (135) the 75 % line could not refute: N was already 83 % of the KL. Measured: L falls 14 %, N 26 %. Reword to
+     "the global stage lowers N about twice as much as L, in proportion"; the 0.6B comparison used an older recipe
+     and 2,048 steps. (132) one seed; the seed gap may be 0.026, so the lattice gain 0.052 is about two gaps; the
+     +0.161 is safe. Also: 0.72 is too low for the zero-step route (four ratios average 0.752; the 0.6B's 0.772 is
+     outside 0.68 to 0.77); map-only finals are under-predicted on all four models by 4 to 8 %. Count of the
+     night's frozen lines by the referee: 38 held, 22 failed (mine 11 to 2, the mathematicians' 27 to 20): container
+     choices, orderings and wide bands around fitted constants hold; "a mechanism produces this number" fails.
+     No saving either: the Pleias map took 2 h 43 on a busy CPU, the runs it predicts 29 min on the GPU.
+     To withdraw or reword: "six laws", "assembly = 1.3 S" (1.25 to 1.50), "optimum at 2 bits" (plateau 1.5 to 2),
+     "law 6 on a second container" without "final / Z0 only". Its strongest honest sentence: "Below one bit per
+     weight, on five small models from four families, deleting whole MLP neurons and storing the rest at about 2
+     bits costs less than low-rank products; on the one model where we trained both, it also beats keeping every
+     neuron at 1 bit." Its three experiments: (1) Pleias with products everywhere, blind (already running:
+     Z0GP_PLE_b1.0); (2) an unseen model chosen to be HARD by a frozen criterion (map prediction at least 25 % from
+     the five-model mean 1.21 nat), refuted outside 5 % or if the mean is closer; (3) the L/N split on the 0.6B at
+     0.5 b/w, where L is large.
+
+137. SECOND CONTAINER, PRESENT ACCOUNTING, TWO MODELS (2026-12-26, 06:22; prediction frozen before the runs,
+     crible/PREDICTION-second-container.md, sha256 e5819a83...). Products in every MLP and every attention, 1.0 b/w,
+     48-bit word, zero gradient steps, then the 512-step global stage, validation, 20 windows, seed 0. Measured:
+     Pleias-350m (unseen family) `Z0GP_PLE_b1.0`: ppl 81.996 -> 51.859 (FP 17.425246), Z0 = 1.5488, final 1.0906.
+     Qwen3-0.6B `Z0GP_Q06_b1.0`: ppl 54.047 -> 36.086 (FP 11.817640), Z0 = 1.5203, final 1.1163.
+     Line A (Z0 = 0.94 (S_prod - A0), band 0.91 to 1.09): REFUTED on both. Pleias 1.5488 for 1.842 (ratio 0.841);
+     0.6B 1.5203 for 1.766 (ratio 0.861). The two ratios agree within 2.4 %, so by the clause written before the
+     runs the constant is a property of the container: Z0 / (S - A0) = 0.790 and 0.809 on products, against 0.94 on
+     neurons. That 0.80 is a fit on two points, not a line. The earlier accounting gave the same number on the 0.6B
+     (54.136 against 54.047), so the accounting caveat of 131 and 136 is closed: the miss is the container.
+     Line W (products lose to neurons by at least 0.03 nat after the global stage): HELD on both, by 0.254 nat on
+     Pleias (1.0906 against 0.8365) and 0.263 on the 0.6B (1.1163 against 0.853).
+     Line G (final = Z0 / (1.12 + 0.18 Z0), 6 %): HELD on both, -1.5 % and +2.3 %; final / Z0 = 0.704 and 0.734.
+     Reading, measured only: the summed map ranks the two containers correctly on both models and the gap is ten
+     seed gaps wide, but it overstates the products' damage (S ratio 1.57 on the 0.6B, Z0 ratio 1.38). The step from
+     Z0 to the final is the part that carries across containers (four points, two containers, two families). The
+     step from the map to Z0 needs one constant per container. Ranks the runs printed: Pleias MLP 336, attention
+     q 264, k 168, v 168, o 264; 0.6B MLP 360, attention q 336, k 264, v 264, o 336. One seed each.
+
+138. IS THE GLOBAL STAGE SELECTIVE WHERE THE FORGETTING IS LARGE? (2026-12-26, 07:05; frozen before the run,
+     crible/PREDICTION-global-split-q06-b0.5.md, sha256 a321c4cf...). Qwen3-0.6B at 0.5 b/w, seed 0, block stage
+     rerun and kept (`CRK_b0.5_s0`), model after the stage `CR_b0.5_s0_g512`; theory5/recon_q05.log, boot_q05.log.
+     Gate: the rerun reads 94.307032 before the stage, the earlier run 94.307: PASSED.
+     Measured (true KL, bootstrap se): before 2.147 = L 0.701 + N 1.446; after 1.481 = L 0.523 + N 0.958.
+     Fall 0.665 (se 0.030) = L 0.178 (se 0.014) + N 0.487 (se 0.023). Relative falls: L 25.4 %, N 33.7 %.
+     Line 1 (the relative fall of N is larger than that of L): HELD, by 8.3 points, about 3.2 standard
+     errors (se of the difference 2.6 points, numerators only).
+     Line 2 (refuted if L's relative fall exceeds 0.75 of N's): REFUTED by the letter, at the edge: the ratio is
+     0.754. "N falls about twice as much as L in proportion" does not hold where L is large; here it is 1.33 times.
+     With the two earlier readings (0.6B at 1.0 b/w: 13 % and 34 %; 1.7B: 14 % and 26 %) the ratio of the two relative
+     falls goes 0.38, 0.54, 0.75 as the damage grows: the stage is less selective when the forgetting is larger.
+     Wording to keep: "the global stage lowers both parts, the rest N somewhat more than the forgetting L, and the
+     difference shrinks as the damage grows". Three readings, two models, one family, one seed each.
+
+139. AN OUTSIDE IDEA JUDGED AGAINST THE LOGS (2026-12-26, 07:13; computed from logs on disk, no run, not frozen
+     beforehand, so a reading and not a test). The idea, from another assistant the operator consulted: budget
+     B = p q (p the share of values kept, q their precision), kept "information" E(p) = p^alpha, quantizer distortion
+     delta(q); maximizing E(B/q)(1 - delta(q)) gives -q delta'(q) / (1 - delta(q)) = alpha, free of B, so the best
+     precision would not depend on the budget. This is the fixed-rate form of reverse water-filling on a scale-free
+     spectrum (classical), and its energy version is our predictor P0 of point 102, already refuted.
+     What the logs say on the 0.6B (`CRK_b0.5_s0.log`, `CR_b0.75_s0.log`, `CR_b1.0_s0.log`, `CR_b1.5_s0.log`,
+     `CR_b2.0_s0.log`, lines "N neurons kept, x of the output energy", width 3,072):
+     (a) the power law itself is good: alpha = ln(energy kept) / ln(share kept) is nearly constant per block over
+     0.5, 0.75 and 1.0 b/w (block 5: 0.500, 0.507, 0.505; block 0: 0.358, 0.370, 0.386; block 20: 0.191, 0.172,
+     0.146), and bends as the share goes to 1.
+     (b) alpha differs much between blocks: about 0.5 in blocks 5 to 8, 0.15 to 0.22 in blocks 16 to 23, 0.015 in
+     block 27. With the Gaussian bound delta = 4^-q the condition gives q* from 0.9 to 4.3 bits (median 1.69).
+     (c) against point 102's measured optimum, 1.5 to 2 bits on blocks 3, 9, 20, 26, 27: the energy condition
+     gives 1.27, 1.24, 2.24, 1.92, 4.32. The measured optimum is flat where the energy exponent moves by a factor
+     25; block 27 is wrong by two bits, as P0 was. So the output energy is not the quantity that sets the optimum.
+     What is left to test, and was never measured: whether the best precision is the same at other budgets than
+     1.0 b/w, and whether the KL damage of deletion (not the energy) is scale-free in the share kept.
+
+140. THE TOY MODEL (theory8toy/NOTES.md; agent's figures, read by me in its report and its frozen file, not rerun;
+     2026-12-26, returned 08:05 after a network stop at 07:35 and a resume). Proved in an exact toy (normalised state,
+     random Gaussian readout, groups acting as random rotations): for independent errors, on average,
+     1 - Z/J = prod_i (1 - s_i/J), J the KL between two unrelated contexts of the original model; the additive unit is
+     -ln(1 - KL/J), not KL, not Bhattacharyya, not the angle; many small groups give kappa = (J/S)(1 - exp(-S/J));
+     the forgetting is lambda = Z/J exactly, even in the error, L quadratic in the damage (why a single forgets
+     almost nothing and the assembly much); random signs remove all first-order coherence; with equal singles the
+     joint ranges from 0 to J(1 - cos Gt), set by coherence alone (non-identifiability in the toy).
+     Computed on a trained 6-block transformer, 12 groups, two seeds: true joint / S from 0.91 to 2.67 with block 0
+     left out, the same rows with random signs 0.98 (sd 0.07, 16 rows); random signs with all groups and S above
+     1 nat 0.85 for 0.84 by the law. Bhattacharyya shows the same excess as KL within 11 %: the unit was not the
+     problem. Reading: kappa = saturation (a few %) x coherence (above 1) x what the closed-form repair takes back
+     (below 1); with J about 11 saturation alone gives 0.95 and 0.92, so 0.94 against 0.80 is NOT saturation.
+     Failed, by its own table: the container order (the toy puts low rank above deletion, the reverse of real
+     models); moved errors never compound in the toy (0.86 to 1.01) where real models read 1.84 to 2.50; the sign
+     law within 8 % on 9 rows of 16 only; its per-position version, a participation idea and a refit explanation.
+     Not derived: 0.94, 0.80. A fit on journal numbers: KL / lambda = 3.7 on 12 compressed states, 11 within 15 %.
+     Ten lines for real models frozen at 08:02 (PREDICT-real.md, sha256 bde00f7e...), to score on theory7a's
+     sign-randomised assemblies: line 3 (decisive) the two containers differ by less than 0.10 in sat / S_even;
+     line 2 that ratio is in 0.80 to 1.15; line 7 Bhattacharyya does not restore additivity; line 9 the sum of the
+     singles' log-probability shifts beats S and does not reach the joint within 10 %.
+141. PLEIAS AT 0.75 b/w (2026-12-26, 08:06; numbers frozen from the map before the run,
+     crible/PREDICTION-fourth-family-numbers-b0.75.md; budgets file sha256 fe6095f5...). Map: S = 1.5158, A0 = 0.0006,
+     largest group 0.184. Measured `Z0G_Pleias-350m-Preview_b0.75`: ppl 83.918 -> 52.251 (FP 17.425246), Z0 = 1.5719,
+     final 1.0981. Line 1 (Z0 = 0.94 (S - A0) = 1.4242, band 1.2961 to 1.5524): REFUTED, +10.4 %, just above the band;
+     Z0 / (S - A0) = 1.037 here against 1.005 at 1.0 b/w on the same model. Line 2 (final = Z0 / (1.12 + 0.18 Z0),
+     6 %): HELD, -2.0 %; the rival 0.72 Z0 also inside its band (ratio 0.699). Line 3 (final from the map, 1.0348,
+     band 0.9106 to 1.1590): HELD, +6.1 %. The referee's rival for Z0 (the model's own 1.0 b/w point rescaled, 1.47)
+     misses by -6.5 %, less than the rule's -9.4 %. On this model the level constant RISES with the damage (1.005
+     then 1.037), the opposite of a saturation, and in line with the toy's reading that coherence above 1 is in it.
+
+142. PLEIAS AT 1.5 b/w (2026-12-26, 08:53; numbers frozen from the map before the run,
+     crible/PREDICTION-fourth-family-numbers-b1.5.md). Map: S = 0.6992, A0 = 0.0003, largest group 0.050. Measured
+     `Z0G_Pleias-350m-Preview_b1.5`: ppl 34.069 -> 29.117 (FP 17.425246), Z0 = 0.6705, final 0.5134.
+     Line 1 (Z0 = 0.94 (S - A0) = 0.6570, band 0.5978 to 0.7161): HELD, +2.1 %. Line 2 (final = Z0 / (1.12 + 0.18 Z0),
+     6 %): HELD at the edge, -5.0 %; the rival 0.72 Z0, which I expected to fail here, is inside its band too
+     (ratio 0.766 for 0.68 to 0.77). Line 3 (final from the map 0.5306, band 0.4669 to 0.5942): HELD, -3.2 %.
+     The referee's rival for Z0 (this model's 1.0 b/w point rescaled, 0.68) is as close as the rule (+1.4 % against
+     -2.0 %). Three budgets on this unseen family, level rule: +2.1 % (1.5), +6.9 % (1.0), +10.4 % (0.75, outside
+     the band). Z0 / (S - A0) = 0.959, 1.005, 1.037: it rises with the damage on this model. Final from the measured
+     Z0: -5.0 %, -3.4 %, -2.0 %. One seed each.
+
+143. THE IMPOSSIBILITY MATHEMATICIAN (theory7b/NOTES.md, verdict.md; agent's figures, read in its report, not rerun;
+     2026-12-26, returned about 08:56). Verdict: no function of the single-group map gives the level of the assembled
+     model. Proved (its section 1): T1 at second order, a nonzero cross term gives two error families with the same
+     singles and different joints; T2 at any damage, worst case, the same map allows joints a factor G apart (affine
+     readout, one common direction); T3 the sharp quadratic range [max(0, 2 max sqrt s - sum sqrt s)^2,
+     (sum sqrt s)^2]; T4 random signs give back S at second order; T5 the floor: a map allowing joints in ratio r
+     forces a miss of (r-1)/(r+1) on one of them; T6 even the full outputs of every single-group model do not fix
+     the joint; T7 at second order the only single measurement that gives the joint is the assembly itself.
+     Witness on Qwen3-0.6B, 1.0 b/w, RAW splices (no repair), 8 windows of 1,024 tokens, one coder seed, singles
+     matched within 0.1 % (signed arms) or 1 % (natural arms): joint KL 1.79 for the true compression errors; 2.42 to
+     5.57 (mean 3.39) over 12 random sign draws of the OUTPUT error; 6.28 all signs reversed; 4.63 when the groups do
+     not respond to the inherited error; 1.78 for another calibration draw of the same container (0.7 %); 1.91 with
+     products in the MLP (+7 %, +15 % on the matching windows); 2.47 for random deletion of half the neurons; 2.61
+     for Gaussian weight noise. So: typical spread inside a container 0.7 %, between containers 7 to 15 %, between
+     kinds of error up to 50 %. A constant per container can work; it cannot be read from the map nor carried to
+     another container. Underneath: errors only carried give 3.3 S, with the compressed groups' response 1.24 S; two
+     large factors cancel and the map sees neither. After a closed-form repair without the coder three arms with one
+     map still span 1.43, a floor of 18 % for a map-only rule on the repaired level.
+     Second formula: not identified. Eight two-parameter forms fit 24 pairs with 2.2 to 3.0 % residual; replicates
+     with the same Z0 differ by 3.2 % (sd); not a function of Z0 alone (Llama starts at 1.391 and 1.584, ends at
+     1.060 and 1.057). What survives: the share left falls as the damage grows, final = 0.754 Z0^0.88. Its line P1,
+     final = Z0 (0.755 - 0.094 ln Z0), frozen at 06:50, held on Pleias at 0.75 and 1.5 b/w (-1.9 %, -3.4 %); the six
+     forms differ by at most 2.6 % there, so those runs cannot choose. Its split on the 0.6B at 0.5 b/w agrees with
+     point 138 (L falls 24 %, N 34 %).
+     Its frozen lines: held P1 to P4, M, M2, W3, W6, W7, W10, F1, F3; refuted W1, W2 (scatter and mean of random
+     signs far above its bands), W4, W5 (raw products cost MORE than neurons at equal map), W8 (noise costs more);
+     missed not refuted P5, W9. Deviation written before reading: the weight-space sign flip of my brief destroys
+     the model in our files (v and o stored in another basis), so it flipped the output error.
+     Leads: (1) predict the RESPONSE, how much a compressed group damps an inherited error, group by group; (2)
+     choose containers on damping as well as on their own damage (noise and coded neurons of equal single damage
+     end 46 % apart); (3) products cost more raw and have the smaller constant after the recipe, so the closed
+     forms must repair them better (inferred, one bench run would settle it).
+
+144. WHAT IS UNDER THE LEVEL CONSTANT (theory7a/NOTES.md; agent's figures, read in its report and its sections 2 and
+     6, not rerun; 2026-12-26, returned 09:14). Raw assemblies (map splices, no refit on the compressed stream),
+     block 0's attention original, output-frame sign flips (a weight-space flip is meaningless in our files, its
+     DEVIATION-1), 8 windows of 1,024 tokens, one coder seed, 1.0 b/w. KL in nats:
+       Qwen3-0.6B neurons: singles (+, -) 1.075, 0.943; true joint 1.185; mirror joint (every error reversed) 3.815;
+         32 random sign draws mean 1.812 (min 1.304, max 2.867).
+       Qwen3-0.6B products: singles 1.677, 1.404; true 1.930; mirror 5.450; 24 draws mean 4.016 (2.690 to 8.093).
+       Pleias neurons (blind): singles 1.175, 1.017; true 1.643; mirror 10.69; 24 draws mean 2.509 (1.753 to 3.660).
+       Pleias products (blind): singles 1.879, 1.433; true 2.438; mirror 11.23; 24 draws mean 5.130 (3.482 to 10.45).
+     (i) The true assembly lies below every one of the 104 random-sign draws. A single group barely tells +e from
+     -e (12 to 24 %); the assembly does by a factor 2.8 to 6.5. The protection is a joint effect, odd in the error.
+     (ii) Random-sign errors are super-additive (1.8 to 3.1 times the mean single sum): the saturation reading of
+     my brief is wrong as posed. Near additivity of the true joint (kappa raw 1.10, 1.15, 1.40, 1.30) is a
+     cancellation of terms each as large as the sum.
+     (iii) The same errors carried through the ORIGINAL network cost 3.1 to 3.6 times the true joint (5.80 and 8.68
+     on Pleias): the compressed network has a lower gain on its own errors (factor b: 0.74, 0.75, 0.51, 0.45). Held
+     blind on Pleias.
+     (iv) The container constant of the recipe is made by the closed-form refit of `down`, not by the assembly:
+     the refit takes back 3 % (neurons) and 18 % (products) on the 0.6B, 11 % and 24 % on Pleias; it lowers L and
+     raises N in all four cases; the number of free `down` columns explains 61 % and 96 % (blind) of the container
+     gap in the forgetting kept. Block 0's attention drops out because of the refit (0.4 nat before, 0.03 after).
+     (v) The error dial on the 0.6B (every output error scaled by t): kappa = 1.36, 1.28, 1.21, 1.09, 1.03
+     (neurons) and 1.50, 1.45, 1.29, 1.12, 1.08 (products) at t = 1/8, 1/4, 1/2, 3/4, 1. The containers differ by
+     10 % at the perturbative end and converge; they do not collapse onto one curve of S (7 to 11 % apart at equal
+     S). S(t) is quadratic within 4 % up to t = 1/2. The constants of the journal are values at one damage size.
+     (vi) No distance adds: with random signs the mean -ln BC is 2.11 and 3.06 times the sum (my frozen line
+     REFUTED); for the true joint it came within 5 % on the 0.6B and failed blind on Pleias (1.29, 1.12).
+     Failed, its own table: "the refit removes coherence only"; a scalar shrink as the protection (e = -alpha g + r:
+     alpha alone costs 0.13, r alone 0.92, r mirrored 5.59; neurons on the 0.6B only); "random errors in the
+     compressed network add exactly" (0.955, 0.994 on the 0.6B, then 0.897, 0.810 blind on Pleias); two scalings of
+     L. Score: 18 held, 15 refuted, 1 undecided. Cheapest reading found: one raw forward pass plus one closed-form
+     refit, about 4 minutes a model, within 5 % of Z0 on the 0.6B and 15 to 18 % too high on Pleias, unexplained.
+     The toy's frozen lines (point 140) scored on these numbers: line 2 (sign mean / mean single in 0.80 to 1.15)
+     REFUTED on four of four (1.80, 2.61, 2.29, 3.10): the toy's product law does not hold on real models, as it
+     warned; line 3 (containers within 0.10) REFUTED; line 4 (coherence positive) REFUTED, it is strongly negative;
+     line 10 (KL / lambda = 3.7 within 20 %) held on three of four Pleias states (3.4, 4.1, 3.9, 4.5).
+     My reading, a HYPOTHESIS not tested: a compressed group whose error is orthogonal to its own output (least
+     squares refit, centroid coding, a projection in function space) is a contraction, and its mirror 2 f - f_hat
+     is an expansion on exactly the deleted directions; contractions would self-limit through depth and expansions
+     compound. It orders mirror above noise above coded neurons as measured; it does not yet explain random
+     deletion at 2.47 (point 143).
+
+145. MY CONTRACTION HYPOTHESIS: REFUTED AS STATED (2026-12-26, 10:08; theory7b/resp/NOTES.md section 2, agent's
+     interim message, its figures, not rerun; lines frozen in resp/PREDICT-R1.md before the measurement).
+     Hypothesis (point 144, mine): a kind of error that contracts composes well, one that adds composes badly.
+     Statistics per MLP, weighted by single damage: c1 = <e, f_hat> / (|e| |f_hat|), the energy ratio
+     |f_hat|^2 / |f|^2, the Jacobian gain on an inherited error. Spearman with joint / S' over seven kinds of error:
+     0.39, 0.39, 0.57 on the 0.6B (line asked 0.85, refuted under 0.70); 0.25, 0.36, 0.54 on Pleias.
+     Measured joint / S' on the 0.6B, best to worst: coded neurons 1.10, products 1.15, noise with refit 1.22,
+     random deletion with refit 1.35, raw random deletion 1.49, raw noise 1.73, mirror 2.93. Order by contraction:
+     raw deletion, deletion with refit, products, neurons, noise with refit, raw noise, mirror. The expanding end
+     is right (mirror and raw noise are the two worst), the contracting end is wrong.
+     Why: raw random deletion had no refit; it contracts the most (energy 0.56) and damps inherited error the most
+     (K1/K0 = 0.20), but its errors all remove signal and add coherently: carried by the original network they cost
+     7.3 S' against 3.1 to 4.2 for the other non-mirror kinds. So two things act, damping and coherence, and
+     contraction buys the first while paying the second.
+     What survives: closeness to a projection, |c1| near 0 (error orthogonal to the compressed output): Spearman
+     0.82 on the 0.6B (seen after the fact), 0.75 on Pleias (frozen, held at the edge of its band).
+     The agent's own probe: Jacobian line refuted; the two-factor formula (transport x response) refuted on
+     Pleias, order wrong and two of four blind arms outside 10 %; mean error 16.5 % against 16.9 % for the rival
+     "same ratio per kind as on the 0.6B", a tie. Only the deletion and noise arms count as blind there, since my
+     09:18 message gave it the Pleias joints of neurons and products.
+     Seen after the fact, frozen now for a third model (SmolLM2-360M, running): the response factor K1/K0 is tied to
+     the kind of error and hardly to the model (deletion 0.204 / 0.195, noise 0.559 / 0.559, deletion with refit
+     0.326 / 0.303, noise with refit 0.317 / 0.314 on the 0.6B / Pleias). It is not a cheap probe: it needs every
+     splice, after which the assembly is one pass.
+
+146. THE RESPONSE PROBE: NO CHEAP READING (2026-12-26, 10:15; theory7b/resp/NOTES.md, agent's figures, not rerun; its
+     hashes verify by its report). Exact identity: joint = S' x (K0 / S') x (joint / K0), S' the singles' sum without
+     block 0's attention, K0 the KL when the map's own errors are carried by the ORIGINAL network (transport, reads
+     the coherence of the errors), joint / K0 the response of the compressed groups to inherited error. It explains
+     the joints and does not predict them: a group-by-group reading drops the cross terms between carried and fresh
+     error, the direction dependence of the damping, and curvature.
+     Joint / S' for seven kinds of MLP error matched on every single KL (products excepted), 1.0 b/w, 8 windows:
+       coded neurons 1.10 / 1.40 / 1.10 (0.6B / Pleias / SmolLM2-360M); products 1.15 / 1.30 / not on disk;
+       noise with refit 1.22 / 1.45 / 1.35; deletion with refit 1.35 / 1.63 / 1.41; raw deletion 1.49 / 2.04 / 2.04;
+       raw noise 1.73 / 1.87 / 2.35; mirror 2.93 / 4.14 / 2.74.
+     Frozen lines: the probe on Pleias, four blind arms: REFUTED (order wrong, two of four outside 10 %; mean error
+     16.5 % against 16.9 % for the rival "ratio of the 0.6B per kind"). "The response factor is a constant per kind
+     of error", frozen after Pleias and tested on SmolLM2: REFUTED (order wrong, four of four outside 10 %, mean
+     error 23.5 %; the plain rival, the average joint / S' per kind, 11.2 % with the right order and two of four
+     outside 10 %). The agreement between the 0.6B and Pleias reported in point 145 was luck.
+     What holds on three models: at equal single-group damage a least-squares refit lowers the assembled damage,
+     noise by 30, 22 and 43 %, deletion by 9, 20 and 31 % (its frozen 0.6B line asked 10 % for both: deletion
+     missed it by a hair). And the ends of the order are the same on three models: coded neurons lowest, mirror
+     highest, raw kinds above their refitted versions.
+     Cost: the probe needs every splice, after which the assembly is one pass: it saves nothing.
+     The agent's answer to the central question: rank containers by single damage, make each group's error a
+     least-squares residual, assemble once and read. No shortcut past the last step was found.
+     Limits: one seed per kind, one rate, the same attention errors in every arm, matching rescales the errors.
+
+147. THE TOY WITH INGREDIENTS (2026-12-26, 10:16; theory8toy/amp/NOTES.md, agent's figures, not rerun). Correction to
+     point 140: the toy does NOT order the containers backwards once its low-rank singles get the closed-form refit
+     the real map gives to both, and once moved errors follow theory6's protocol.
+     Read from theory6's saved files, no model run: on the three real models moved errors ADD in final-state error
+     energy (joint / sum 0.99, 1.29, 0.98); what doubles is the KL per unit of energy (1.86, 1.94, 1.91). There is
+     no per-block gain. Two causes multiply: the softmax excess (1.44 to 1.65) and the forgetting, every group
+     pushing toward the unigram so that the pushes add before being squared (1.21 to 1.52).
+     A law with nothing fitted, FOUND AFTER THE FACT: Z = exp(Q) - 1, Q rebuilt from the singles alone; within 15 %
+     on 9 of 9 real readings from 0.19 to 1.98 nat, where the plain sum misses by 15 to 60 %. It covers MOVED errors
+     only; for errors that keep their place it is 17 to 87 % too high once Q exceeds 0.7.
+     Proved: under isotropic noise a soft prediction cannot compound (factor at most 1 / mean impurity); a confident
+     one has a cost growing exponentially with the noise. Q in the exponent for a whole text is not derived.
+     Ingredients over 20 small nets: pre-norm switches on the real container order (low rank below deletion after
+     repair in 14 of 15 pre-norm nets, 0 of 4 without); confident positions with depth 12 switch on compounding,
+     weakly (1.31 to 1.34 against 1.84 to 2.50 real); depth alone, copying alone, tied embedding, superposition do
+     not. Smallest toy with both facts: 12 blocks, width 64, 256 words, 4 minutes of training.
+     Frozen for real models (amp/PREDICT-real.md, sha256 6f16320f...): on a model not used, Z = exp(Q) - 1 within
+     15 % for all groups, MLP alone, attention alone, Q under 1.2, refuted if two of three miss; a random half of
+     the groups on the 0.6B gives a factor 1.27 +- 0.12; the excess sits on confident positions, at least 1.5 times.
+
+148. IS THE BEST PRECISION FREE OF THE BUDGET? NO (2026-12-26, 10:29; qstar/NOTES.md, table.md, grid/map.csv; agent's
+     figures, not rerun; lines frozen 09:19 in qstar/PREDICT.md, sha256 1fc2a331...). Single-block MLP splices of
+     the Qwen3-0.6B without training, blocks 3, 9, 20, 26, 27, budgets 0.5, 1.0, 1.5 b/w, KL on 16 validation
+     windows, one seed. Gate at 1.0 b/w against point 102: 35 arms within -1.19 % and +1.61 %, PASSED. Two
+     corrections to the journal: point 102 read its KL on 16 TRAIN windows, not on validation; blocks 9 and 20 at
+     0.5 and 1.5 b/w were already on disk (`ideas2/floor/b0.5.log`, `b1.5.log`), so they are a retrodiction.
+     Best arm per block: at 0.5 b/w the 1.46-bit lattice on five blocks of five; at 1.0 and 1.5 b/w Tetra 2 bits on
+     five of five. Line 1 (invariance): REFUTED on blocks 20, 27, 26 at 0.5 b/w, where the best precision of
+     1.0 b/w loses to 1.46 bits by 8.0 %, 4.4 %, 3.8 % (3.8, 4.1, 2.3 standard errors); blocks 3 and 9 hold; nothing
+     fails at 1.5. Line 2 (direction, the agent's: fewer bits when the budget shrinks): HELD. Line 3 (shape):
+     REFUTED on block 20 (the cost of 1 bit against 2 goes from 1.90 to 1.15, a factor 1.66 for 1.5 allowed).
+     Across blocks the extra cost of 1 bit falls from 25 to 90 % at 1.0 b/w to 8 to 18 % at 0.5; 3 bits costs 8 to
+     18 % more at 0.5, 15 to 22 % at 1.0. So the outside idea of point 139 fails in its strict form too: the
+     optimum drifts with the budget, by about half a bit over a factor 3 of budget. What stays true on these five
+     blocks: at every budget the best precision lies between 1.46 and 2 bits; 1 bit and 3 bits never win.
+     Limits: one seed; block 26's failure is at 3.1 % once corrected to equal bits; at 1.5 b/w the low precisions
+     cannot spend the budget; 2.67 and 4 bits dropped at 0.5 and 1.5.
+
+149. ORTHOGONALITY (c1 = 0) IS A CORRELATE, NOT A CAUSE (2026-12-26, 11:55; theory7b/ortho/NOTES.md, agent's figures,
+     not rerun; lines frozen before each run, hashes verified by its report). Qwen3-0.6B, 1.0 b/w, joint / S' (c1):
+       refit dose 0, 0.25, 0.5, 0.75, 1, 1.5 on random deletion: 1.49 (-.37), 1.38 (-.37), 1.34 (-.32), 1.33 (-.21),
+       1.36 (-.03), 1.49 (+.30); on noise: 1.79 (+.43), 1.71 (+.39), 1.58 (+.33), 1.36 (+.21), 1.22 (+.08), 1.42 (+.17).
+     Dose line (monotone, following |c1| at rank correlation 0.9): REFUTED (0.83; a quarter dose takes 80 % of the
+     deletion gain while c1 has not moved; deletion bottoms out at doses 0.5 to 0.75). Overdose line: held on the
+     0.6B (+10 %, +16 %), FAILED blind for deletion on Pleias (-3.5 %) and SmolLM2 (-0.2 %) with c1 at +.34, +.39.
+     Scale only, no refit: one scale per group gets 19 % (deletion) and 16 % (noise) of the refit's gain, one per
+     row 41 % and 23 %; c1 set exactly to 0 leaves deletion at 1.45 (refit 1.36) and noise at 1.86, worse than raw.
+     Decisive: coded neurons with their output multiplied by 1.2 have c1 = +.47, above raw noise, and cost 1.09
+     against 1.79 for noise: the line "a minimum near c1 = 0" is REFUTED.
+     Our containers as shipped: c1 = +.07 (neurons), +.03 (products); the orthogonalising scale moves the raw joint
+     by under 1 % and RAISES the excess loss after the closed forms by 3 to 9 % (0.6B) and 1 to 3 % (Pleias). No
+     free gain there. Growing the MLP outputs by 1.05 to 1.10 lowers the excess loss by 1 to 3 % on the four pairs,
+     before the global stage (which trains the scales), best factor read on the windows it is quoted on.
+     Blind replication: 13 of 20 lines in band (5 of 10 Pleias, 8 of 10 SmolLM2), asked 16, refuted under 13.
+     Containers before and after either refit, from theory7a's per-block numbers: neurons beat products on 28 MLP
+     of 28, no winner changes.
+     Correction to point 145: raw deletion "contracts the most" was partly made by the bench (matching single
+     damage rescaled its output from c1 = -.09 to -.37); its ranking stands, the explanation through c1 does not.
+     Still standing on three models: the least-squares refit itself lowers the joint at equal single damage.
+
+150. THE TOY'S LAW ON UNSEEN REAL MODELS, AND THE READOUT (2026-12-26, 12:17; theory8toy/real/NOTES.md, DISCLOSURE.md;
+     agent's figures, not rerun; its frozen file of point 147 unchanged). Pleias-350m (neurons, then products, with
+     theory7a's splices) and Llama-3.2-1B (neurons, splices built with theory7a's builder), 1.0 b/w, raw assemblies,
+     1,024 positions, one coder seed.
+     Line 1 (moved errors, Z = exp(Q) - 1 within 15 %, nothing fitted), predicted / measured for all groups, MLP,
+     attention: Pleias 1.07, 1.07, 0.94; Llama 0.71, 0.87, 0.98. Held by its own clause (two of three), with a real
+     miss on Llama's main row; outside its domain (Pleias products) 32 to 64 % too high. The plain sum misses by 53
+     to 63 %. Line 2 (final-state energies add): held 8 of 8 (0.96 to 1.24). Line 3: forgetting coefficients add,
+     held; the rest adds, REFUTED (1.14 Llama; 0.82, 0.83 Pleias products). Line 4: factor in 1.5 to 2.6 REFUTED
+     on Llama (2.73); a random half gives 1.37 over 8 draws for 1.27 +- 0.12, held. Line 5: the excess sits on
+     confident positions, 5.78 against 1.35, held. Line 6: raw container gap on Pleias under 10 %, held.
+     The readout: KL = L(lambda) + h(Q), L the forgetting cost and Q the remaining Fisher cost, h fitted on nine
+     moved-error rows of the three older models, frozen, then tested on the TRUE assembly: Pleias neurons 1.02,
+     1.02, 1.11; Pleias products 0.97, 0.90, 1.11; Llama 0.97, 1.01, 0.98 (all, MLP, attention). Nine rows within
+     12 %, mean error 5.0 %: HELD. Its tighter bands failed for sign-flipped and moved errors (6 of 9 each). Raw
+     final-state energy fails on Pleias (0.72, 0.76). A single constant, KL = 1.46 Q, already gives 11 %: the law is
+     twice as good, not more. Its two inputs are read on the ASSEMBLED model, so it does not predict a quantization.
+     Composition, measured and not explained: the sum of the singles' error VECTORS costs 4.5 to 6.8 times the true
+     Fisher cost; the plain sum of Fisher costs is close for all groups (0.81 to 0.99 on six pairs), and that is a
+     cancellation that repeats on six pairs of six: MLP errors combine to 0.76 to 0.84 of their sum, attention
+     errors to 1.39 to 1.67. A singles-only rule frozen for the true assembly: REFUTED (13 % low on Llama, 17 %
+     high on Pleias products); the plain sum with one constant (raw KL = 1.27 S) does better, within 6 % on both.
+
+151. WHAT THE REFIT IMPOSES: NOT THE ORTHOGONALITY CONDITIONS AS STATED (2026-12-26, 12:50; theory7b/cond/NOTES.md,
+     agent's figures, not rerun; lines frozen before the runs; the run cut by the session's interruption had
+     produced nothing and was relaunched under the same frozen file). Qwen3-0.6B, 1.0 b/w, joint / S'.
+     Refit against a subset of the kept activations, share of the full refit's gain at 1/4, 1/2, 3/4: deletion
+     -0.08, 0.44, 0.77; noise 0.33, 0.61, 0.92 ("saturates early" REFUTED; noise nearly linear in the share,
+     deletion gains nothing at a quarter). Gain follows the L2 error returned: REFUTED across the eight arms (rank
+     correlation 0.62), perfect within a kind. Refit against shuffled activations: "no gain" REFUTED, and the
+     control was flawed (shuffling keeps the means): deletion worsens from 1.49 to 1.85, noise gains 21 %. The same
+     correction with its columns permuted: no gain, held (size and spectrum alone do nothing). Refit on the
+     compressed stream against the original stream: -3.9 % deletion, +1.9 % noise ("at least 5 % lower" REFUTED).
+     For orthogonality: unrelated corrections fail and within a kind the gain grows with the share of conditions.
+     Against: a quarter DOSE on all activations gave 80 % of the deletion gain where a full fit on a quarter of
+     them gave none, and half dose beats full.
+     The recipe's dose: chosen block by block on the compressed blocks so far followed by the original tail (neither
+     single groups nor the assembled model); on the 0.6B it took 1 on 13 blocks, 0.5 on 11, 0 on 4.
+     Dose on OUR coded neurons, excess loss after the closed form, against a UNIFORM full dose: 0.6B 1.106 full,
+     1.075 at 0.75, 1.069 at 0.5 (-3.3 %; "no gain over 1 %" REFUTED in our favour); Pleias blind 1.257 full, 1.194
+     at 0.5 (-5.1 %, sign held, size just above its band). The gain over the recipe's own mixed choice is unknown
+     and may be zero; `down` not recoded, no global stage, one seed.

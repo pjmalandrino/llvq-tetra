@@ -1,0 +1,13 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1040.60it/s]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3057.82it/s]
+[     9] Qwen/Qwen3-0.6B-Base loaded, 28 blocks, hidden 1024, MLP 3072, heads 16/8 of 128; 32 windows for the moments, 16 train windows for the KL; peak RSS 3.10 GB, GPU 2.83 GB
+[     9] KL windows: 16 train (journal), then validation 0 to 15
+[    30] block 3: 20 splices
+[   369] block 3 mlp  1.0:tetracoded  KL 0.0420 +- 0.0030  E 0.2294  0.9825 b/w  rank 0 kept 1488  21.0 + 35.3 s
+[   369] block 3 mlp  1.0:tetrak7coded  KL 0.0424 +- 0.0031  E 0.2386  0.9847 b/w  rank 0 kept 2040  5.7 + 35.3 s
+[   369] block 3 mlp  1.0:tetrak3coded  KL 0.0638 +- 0.0039  E 0.3371  0.9755 b/w  rank 0 kept 3072  7.7 + 35.3 s
+[   369] block 3 mlp  1.0:s2  coded  KL 0.0466 +- 0.0033  E 0.2522  0.9774 b/w  rank 0 kept 1488  3.5 + 35.3 s
+[   369] block 3 mlp  1.0:s2x coded  KL 0.0458 +- 0.0034  E 0.2496  0.9892 b/w  rank 0 kept 1506  3.1 + 35.3 s
+[   369] block 3 mlp  1.0:s1.6coded  KL 0.0493 +- 0.0035  E 0.2666  0.9892 b/w  rank 0 kept 1877  4.2 + 35.3 s
+[   369] block 3 mlp  1.0:s1  coded  KL 0.0695 +- 0.0042  E 0.3622  0.9893 b/w  rank 0 kept 2991  7.4 + 35.3 s
+[   369] block 3 mlp  1.0:s2.33coded  KL 0.0477 +- 0.0032  E 0.2541  0.9888 b/w  rank 0 kept 1290  3.3 + 35.3 s

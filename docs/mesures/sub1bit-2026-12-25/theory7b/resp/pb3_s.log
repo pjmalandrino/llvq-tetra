@@ -1,0 +1,23 @@
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1022.64it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 3572.66it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[   12] start
+[   42] neurons K0 (sources carried by the original) from the same pass 6.4712
+[   48] neurons MLP medians c1 c2 |fh|2/|f|2 |e|2/|f|2 Jgain random, typical [0.103, -0.458, 0.798, 0.305, 0.699, 0.754] energy-weighted by single KL [0.086, -0.401, 0.834, 0.255, 0.769, 0.666]
+[   48] neurons S' 1.7646 K0/S 3.667 | sum log U/V random: attn -0.625 mlp -0.01 typical: attn -0.781 mlp -0.141 | quarter kappa [1.146, 1.07, 0.974, 0.975] pooled 1.0433
+[   82] rdel K0 (sources carried by the original) from the same pass 12.9275
+[   91] rdel MLP medians c1 c2 |fh|2/|f|2 |e|2/|f|2 Jgain random, typical [-0.213, -0.725, 0.492, 0.333, 0.5, 0.489] energy-weighted by single KL [-0.314, -0.772, 0.473, 0.323, 0.505, 0.464]
+[   91] rdel S' 1.7642 K0/S 7.328 | sum log U/V random: attn -0.618 mlp -1.215 typical: attn -0.225 mlp -2.283 | quarter kappa [1.236, 1.023, 1.102, 1.092] pooled 1.1169
+[  139] gaus K0 (sources carried by the original) from the same pass 5.9249
+[  147] gaus MLP medians c1 c2 |fh|2/|f|2 |e|2/|f|2 Jgain random, typical [0.534, -0.007, 1.4, 0.415, 1.476, 1.427] energy-weighted by single KL [0.491, -0.009, 1.376, 0.387, 1.516, 1.279]
+[  147] gaus S' 1.7641 K0/S 3.359 | sum log U/V random: attn -0.628 mlp 4.2 typical: attn -0.751 mlp 2.761 | quarter kappa [1.132, 1.128, 1.104, 1.173] pooled 1.1357
+[  174] rdelr K0 (sources carried by the original) from the same pass 10.6634
+[  180] rdelr MLP medians c1 c2 |fh|2/|f|2 |e|2/|f|2 Jgain random, typical [0.041, -0.513, 0.738, 0.303, 0.665, 0.675] energy-weighted by single KL [0.045, -0.44, 0.799, 0.251, 0.798, 0.651]
+[  180] rdelr S' 1.7645 K0/S 6.043 | sum log U/V random: attn -0.627 mlp 0.276 typical: attn -0.335 mlp -4.206 | quarter kappa [1.161, 1.063, 1.04, 1.061] pooled 1.0836
+[  209] gausr K0 (sources carried by the original) from the same pass 6.7344
+[  216] gausr MLP medians c1 c2 |fh|2/|f|2 |e|2/|f|2 Jgain random, typical [0.22, -0.375, 0.904, 0.333, 0.982, 0.926] energy-weighted by single KL [0.199, -0.313, 0.938, 0.282, 1.187, 0.843]
+[  216] gausr S' 1.7635 K0/S 3.819 | sum log U/V random: attn -0.627 mlp 2.329 typical: attn -0.366 mlp 0.548 | quarter kappa [1.179, 1.017, 1.054, 0.986] pooled 1.0609
+[  262] mirror K0 (sources carried by the original) from the same pass 3.1031
+[  272] mirror MLP medians c1 c2 |fh|2/|f|2 |e|2/|f|2 Jgain random, typical [0.767, 0.458, 1.925, 0.365, 2.626, 2.277] energy-weighted by single KL [0.692, 0.401, 1.831, 0.345, 2.744, 2.082]
+[  272] mirror S' 1.764 K0/S 1.759 | sum log U/V random: attn -0.623 mlp 9.711 typical: attn -0.834 mlp 6.468 | quarter kappa [1.134, 1.159, 1.134, 1.053] pooled 1.1187

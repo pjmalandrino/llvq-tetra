@@ -1,0 +1,59 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 779.83it/s]
+Qwen/Qwen3-1.7B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 6.7e-07
+load 7.397895792033523
+[   18] 0a share 0.987 | KL/D iso 0.15 nat 0.41 | final rel err over D iso 0.05 nat 0.14
+[   28] 0m share 0.381 | KL/D iso 0.28 nat 0.35 | final rel err over D iso 0.08 nat 0.12
+[   41] 1a share 0.096 | KL/D iso 0.21 nat 0.76 | final rel err over D iso 0.08 nat 0.25
+[   51] 1m share 0.226 | KL/D iso 0.33 nat 0.51 | final rel err over D iso 0.10 nat 0.15
+[   61] 2a share 0.077 | KL/D iso 0.36 nat 1.10 | final rel err over D iso 0.10 nat 0.36
+[   74] 2m share 0.192 | KL/D iso 0.32 nat 0.44 | final rel err over D iso 0.10 nat 0.14
+[   84] 3a share 0.064 | KL/D iso 0.33 nat 1.21 | final rel err over D iso 0.10 nat 0.30
+[   94] 3m share 0.205 | KL/D iso 0.33 nat 0.43 | final rel err over D iso 0.10 nat 0.14
+[  104] 4a share 0.055 | KL/D iso 0.30 nat 0.81 | final rel err over D iso 0.10 nat 0.22
+[  113] 4m share 0.189 | KL/D iso 0.34 nat 0.51 | final rel err over D iso 0.11 nat 0.14
+[  123] 5a share 0.059 | KL/D iso 0.42 nat 0.65 | final rel err over D iso 0.13 nat 0.21
+[  134] 5m share 0.157 | KL/D iso 0.37 nat 0.51 | final rel err over D iso 0.10 nat 0.16
+[  144] 6a share 0.057 | KL/D iso 0.35 nat 0.96 | final rel err over D iso 0.11 nat 0.27
+[  152] 6m share 0.163 | KL/D iso 0.32 nat 0.47 | final rel err over D iso 0.09 nat 0.14
+[  161] 7a share 0.050 | KL/D iso 0.32 nat 0.55 | final rel err over D iso 0.09 nat 0.16
+[  169] 7m share 0.143 | KL/D iso 0.32 nat 0.47 | final rel err over D iso 0.09 nat 0.13
+[  178] 8a share 0.042 | KL/D iso 0.35 nat 0.61 | final rel err over D iso 0.10 nat 0.17
+[  186] 8m share 0.142 | KL/D iso 0.32 nat 0.48 | final rel err over D iso 0.09 nat 0.13
+[  193] 9a share 0.072 | KL/D iso 0.35 nat 0.45 | final rel err over D iso 0.10 nat 0.16
+[  204] 9m share 0.136 | KL/D iso 0.32 nat 0.46 | final rel err over D iso 0.10 nat 0.13
+[  211] 10a share 0.058 | KL/D iso 0.34 nat 0.56 | final rel err over D iso 0.10 nat 0.15
+[  219] 10m share 0.138 | KL/D iso 0.37 nat 0.49 | final rel err over D iso 0.11 nat 0.15
+[  226] 11a share 0.083 | KL/D iso 0.40 nat 0.49 | final rel err over D iso 0.12 nat 0.17
+[  232] 11m share 0.083 | KL/D iso 0.38 nat 0.54 | final rel err over D iso 0.11 nat 0.15
+[  240] 12a share 0.036 | KL/D iso 0.39 nat 0.64 | final rel err over D iso 0.11 nat 0.17
+[  246] 12m share 0.077 | KL/D iso 0.36 nat 0.53 | final rel err over D iso 0.11 nat 0.15
+[  253] 13a share 0.044 | KL/D iso 0.38 nat 0.64 | final rel err over D iso 0.11 nat 0.17
+[  259] 13m share 0.072 | KL/D iso 0.34 nat 0.50 | final rel err over D iso 0.11 nat 0.14
+[  267] 14a share 0.039 | KL/D iso 0.33 nat 0.61 | final rel err over D iso 0.11 nat 0.17
+[  276] 14m share 0.078 | KL/D iso 0.29 nat 0.46 | final rel err over D iso 0.10 nat 0.14
+[  283] 15a share 0.063 | KL/D iso 0.32 nat 0.72 | final rel err over D iso 0.11 nat 0.31
+[  288] 15m share 0.092 | KL/D iso 0.31 nat 0.43 | final rel err over D iso 0.11 nat 0.13
+[  293] 16a share 0.067 | KL/D iso 0.29 nat 0.54 | final rel err over D iso 0.11 nat 0.19
+[  298] 16m share 0.165 | KL/D iso 0.32 nat 0.38 | final rel err over D iso 0.12 nat 0.16
+[  304] 17a share 0.073 | KL/D iso 0.32 nat 0.67 | final rel err over D iso 0.13 nat 0.19
+[  309] 17m share 0.123 | KL/D iso 0.33 nat 0.45 | final rel err over D iso 0.13 nat 0.17
+[  313] 18a share 0.064 | KL/D iso 0.36 nat 0.71 | final rel err over D iso 0.15 nat 0.29
+[  318] 18m share 0.131 | KL/D iso 0.36 nat 0.50 | final rel err over D iso 0.16 nat 0.21
+[  322] 19a share 0.060 | KL/D iso 0.37 nat 0.61 | final rel err over D iso 0.17 nat 0.22
+[  325] 19m share 0.156 | KL/D iso 0.37 nat 0.56 | final rel err over D iso 0.21 nat 0.29
+[  330] 20a share 0.074 | KL/D iso 0.42 nat 0.69 | final rel err over D iso 0.23 nat 0.37
+[  334] 20m share 0.157 | KL/D iso 0.50 nat 0.64 | final rel err over D iso 0.29 nat 0.36
+[  339] 21a share 0.033 | KL/D iso 0.51 nat 0.86 | final rel err over D iso 0.31 nat 0.39
+[  342] 21m share 0.139 | KL/D iso 0.58 nat 0.74 | final rel err over D iso 0.37 nat 0.42
+[  345] 22a share 0.031 | KL/D iso 0.58 nat 1.13 | final rel err over D iso 0.39 nat 0.49
+[  348] 22m share 0.128 | KL/D iso 0.70 nat 0.84 | final rel err over D iso 0.47 nat 0.51
+[  351] 23a share 0.017 | KL/D iso 0.71 nat 0.99 | final rel err over D iso 0.49 nat 0.50
+[  353] 23m share 0.097 | KL/D iso 0.78 nat 0.95 | final rel err over D iso 0.54 nat 0.56
+[  356] 24a share 0.024 | KL/D iso 0.83 nat 1.10 | final rel err over D iso 0.59 nat 0.62
+[  358] 24m share 0.101 | KL/D iso 0.97 nat 1.06 | final rel err over D iso 0.67 nat 0.70
+[  359] 25a share 0.018 | KL/D iso 0.97 nat 1.36 | final rel err over D iso 0.72 nat 0.72
+[  361] 25m share 0.086 | KL/D iso 1.06 nat 1.37 | final rel err over D iso 0.80 nat 0.80
+[  362] 26a share 0.031 | KL/D iso 1.15 nat 1.49 | final rel err over D iso 0.90 nat 0.78
+[  364] 26m share 0.100 | KL/D iso 1.61 nat 2.88 | final rel err over D iso 1.29 nat 1.66
+[  365] 27a share 0.011 | KL/D iso 1.80 nat 1.63 | final rel err over D iso 1.35 nat 1.20
+[  366] 27m share 0.795 | KL/D iso 2.64 nat 5.29 | final rel err over D iso 1.00 nat 1.00

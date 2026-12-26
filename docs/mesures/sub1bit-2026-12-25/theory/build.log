@@ -1,0 +1,143 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1204.11it/s]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3945.10it/s]
+[     7] Qwen/Qwen3-0.6B-Base loaded, 28 blocks, hidden 1024, MLP 3072, heads 16/8 of 128; 12 windows for the moments, 2 train windows for the KL; peak RSS 3.02 GB
+[    12] block 0 mlp: moments in 0.8 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.746 of the energy
+[    32] saved 0 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.6)]
+[    38] block 0 attn: moments in 5.4 s; heads [2, 3, 5, 7, 9, 12] on key-value heads [1, 2, 3, 4, 6], 0.757 of the energy; cap 6163104 bits
+[    44] saved 0 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.5)]
+[    44] block 0 done in 34 s; peak RSS 5.68 GB
+[    46] block 1 mlp: moments in 0.8 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.803 of the energy
+[    66] saved 1 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.2)]
+[    71] block 1 attn: moments in 5.4 s; heads [2, 3, 6, 7, 9, 14, 15] on key-value heads [1, 3, 4, 7], 0.647 of the energy; cap 6163104 bits
+[    77] saved 1 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.6)]
+[    77] block 1 done in 33 s; peak RSS 6.02 GB
+[    79] block 2 mlp: moments in 0.8 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.695 of the energy
+[    99] saved 2 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.1)]
+[   104] block 2 attn: moments in 5.4 s; heads [4, 5, 8, 9, 12, 13, 14] on key-value heads [2, 4, 6, 7], 0.610 of the energy; cap 6163104 bits
+[   111] saved 2 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.6)]
+[   111] block 2 done in 33 s; peak RSS 6.38 GB
+[   112] block 3 mlp: moments in 0.8 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.757 of the energy
+[   133] saved 3 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.2)]
+[   138] block 3 attn: moments in 5.6 s; heads [2, 3, 5, 6, 7, 10, 11] on key-value heads [1, 2, 3, 5], 0.588 of the energy; cap 6163104 bits
+[   144] saved 3 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.6)]
+[   144] block 3 done in 34 s; peak RSS 6.65 GB
+[   146] block 4 mlp: moments in 0.8 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.774 of the energy
+[   167] saved 4 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.5)]
+[   172] block 4 attn: moments in 5.7 s; heads [4, 10, 11, 12, 13, 14, 15] on key-value heads [2, 5, 6, 7], 0.667 of the energy; cap 6163104 bits
+[   179] saved 4 attn [(('product', 'float'), 1.6), (('product', 'coded'), 4.8)]
+[   179] block 4 done in 34 s; peak RSS 6.96 GB
+[   180] block 5 mlp: moments in 0.8 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.707 of the energy
+[   200] saved 5 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.0)]
+[   206] block 5 attn: moments in 5.5 s; heads [1, 4, 5, 8, 9, 14, 15] on key-value heads [0, 2, 4, 7], 0.676 of the energy; cap 6163104 bits
+[   212] saved 5 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.6)]
+[   212] block 5 done in 34 s; peak RSS 7.24 GB
+[   214] block 6 mlp: moments in 0.8 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.728 of the energy
+[   234] saved 6 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.2)]
+[   240] block 6 attn: moments in 5.6 s; heads [0, 1, 2, 3, 7, 14, 15] on key-value heads [0, 1, 3, 7], 0.642 of the energy; cap 6163104 bits
+[   246] saved 6 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.6)]
+[   246] block 6 done in 34 s; peak RSS 7.51 GB
+[   248] block 7 mlp: moments in 0.8 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.733 of the energy
+[   268] saved 7 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.2)]
+[   274] block 7 attn: moments in 5.5 s; heads [0, 1, 4, 10, 11, 12, 13] on key-value heads [0, 2, 5, 6], 0.566 of the energy; cap 6163104 bits
+[   280] saved 7 attn [(('product', 'float'), 1.6), (('product', 'coded'), 4.7)]
+[   280] block 7 done in 34 s; peak RSS 7.56 GB
+[   282] block 8 mlp: moments in 0.9 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.729 of the energy
+[   302] saved 8 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.2)]
+[   307] block 8 attn: moments in 5.6 s; heads [0, 1, 2, 3, 12, 14, 15] on key-value heads [0, 1, 6, 7], 0.746 of the energy; cap 6163104 bits
+[   314] saved 8 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.7)]
+[   314] block 8 done in 34 s; peak RSS 7.63 GB
+[   315] block 9 mlp: moments in 0.9 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.767 of the energy
+[   336] saved 9 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.3)]
+[   341] block 9 attn: moments in 5.6 s; heads [6, 7, 8, 9, 11, 12, 13] on key-value heads [3, 4, 5, 6], 0.766 of the energy; cap 6163104 bits
+[   348] saved 9 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.7)]
+[   348] block 9 done in 34 s; peak RSS 7.63 GB
+[   349] block 10 mlp: moments in 0.8 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.804 of the energy
+[   370] saved 10 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.3)]
+[   375] block 10 attn: moments in 5.6 s; heads [2, 3, 4, 5, 6, 10, 11] on key-value heads [1, 2, 3, 5], 0.571 of the energy; cap 6163104 bits
+[   381] saved 10 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.6)]
+[   381] block 10 done in 34 s; peak RSS 7.63 GB
+[   383] block 11 mlp: moments in 0.8 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.776 of the energy
+[   403] saved 11 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.2)]
+[   409] block 11 attn: moments in 5.6 s; heads [2, 4, 5, 8, 9, 12, 13] on key-value heads [1, 2, 4, 6], 0.788 of the energy; cap 6163104 bits
+[   415] saved 11 attn [(('product', 'float'), 1.6), (('product', 'coded'), 4.7)]
+[   415] block 11 done in 34 s; peak RSS 7.63 GB
+[   417] block 12 mlp: moments in 0.9 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.789 of the energy
+[   437] saved 12 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.2)]
+[   443] block 12 attn: moments in 5.5 s; heads [4, 5, 6, 7, 8, 9, 10] on key-value heads [2, 3, 4, 5], 0.648 of the energy; cap 6163104 bits
+[   449] saved 12 attn [(('product', 'float'), 1.6), (('product', 'coded'), 4.7)]
+[   449] block 12 done in 34 s; peak RSS 7.63 GB
+[   451] block 13 mlp: moments in 0.9 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.778 of the energy
+[   471] saved 13 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.2)]
+[   477] block 13 attn: moments in 5.5 s; heads [4, 5, 6, 7, 10, 11, 13] on key-value heads [2, 3, 5, 6], 0.722 of the energy; cap 6163104 bits
+[   483] saved 13 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.6)]
+[   483] block 13 done in 34 s; peak RSS 7.65 GB
+[   485] block 14 mlp: moments in 0.9 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.794 of the energy
+[   505] saved 14 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.2)]
+[   510] block 14 attn: moments in 5.6 s; heads [0, 1, 4, 8, 9, 12, 13] on key-value heads [0, 2, 4, 6], 0.770 of the energy; cap 6163104 bits
+[   517] saved 14 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.6)]
+[   517] block 14 done in 34 s; peak RSS 7.65 GB
+[   519] block 15 mlp: moments in 0.9 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.813 of the energy
+[   539] saved 15 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.3)]
+[   544] block 15 attn: moments in 5.6 s; heads [2, 3, 4, 5, 8, 12, 13] on key-value heads [1, 2, 4, 6], 0.643 of the energy; cap 6163104 bits
+[   550] saved 15 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.6)]
+[   550] block 15 done in 34 s; peak RSS 7.67 GB
+[   552] block 16 mlp: moments in 0.8 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.875 of the energy
+[   572] saved 16 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.2)]
+[   578] block 16 attn: moments in 5.6 s; heads [0, 1, 2, 8, 9, 12, 13] on key-value heads [0, 1, 4, 6], 0.733 of the energy; cap 6163104 bits
+[   584] saved 16 attn [(('product', 'float'), 1.6), (('product', 'coded'), 4.7)]
+[   584] block 16 done in 34 s; peak RSS 7.67 GB
+[   586] block 17 mlp: moments in 0.8 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.868 of the energy
+[   606] saved 17 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.1)]
+[   612] block 17 attn: moments in 5.5 s; heads [2, 3, 6, 12, 13, 14, 15] on key-value heads [1, 3, 6, 7], 0.738 of the energy; cap 6163104 bits
+[   618] saved 17 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.6)]
+[   618] block 17 done in 34 s; peak RSS 7.67 GB
+[   620] block 18 mlp: moments in 0.8 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.873 of the energy
+[   640] saved 18 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.2)]
+[   646] block 18 attn: moments in 5.5 s; heads [6, 7, 8, 9, 12, 14, 15] on key-value heads [3, 4, 6, 7], 0.650 of the energy; cap 6163104 bits
+[   652] saved 18 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.7)]
+[   652] block 18 done in 34 s; peak RSS 7.67 GB
+[   654] block 19 mlp: moments in 0.9 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.880 of the energy
+[   674] saved 19 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.2)]
+[   679] block 19 attn: moments in 5.6 s; heads [2, 6, 7, 10, 11, 12, 13] on key-value heads [1, 3, 5, 6], 0.716 of the energy; cap 6163104 bits
+[   686] saved 19 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.8)]
+[   686] block 19 done in 34 s; peak RSS 7.67 GB
+[   688] block 20 mlp: moments in 0.9 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.888 of the energy
+[   708] saved 20 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.2)]
+[   714] block 20 attn: moments in 5.6 s; heads [0, 1, 4, 5, 6, 7, 13] on key-value heads [0, 2, 3, 6], 0.708 of the energy; cap 6163104 bits
+[   720] saved 20 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.6)]
+[   720] block 20 done in 34 s; peak RSS 7.73 GB
+[   722] block 21 mlp: moments in 0.9 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.916 of the energy
+[   742] saved 21 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.2)]
+[   747] block 21 attn: moments in 5.6 s; heads [0, 1, 6, 7, 8, 9, 14] on key-value heads [0, 3, 4, 7], 0.643 of the energy; cap 6163104 bits
+[   754] saved 21 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.6)]
+[   754] block 21 done in 34 s; peak RSS 7.74 GB
+[   756] block 22 mlp: moments in 0.9 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.915 of the energy
+[   776] saved 22 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.2)]
+[   781] block 22 attn: moments in 5.7 s; heads [0, 1, 3, 6, 7, 14, 15] on key-value heads [0, 1, 3, 7], 0.716 of the energy; cap 6163104 bits
+[   788] saved 22 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.7)]
+[   788] block 22 done in 34 s; peak RSS 7.79 GB
+[   789] block 23 mlp: moments in 0.9 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.897 of the energy
+[   810] saved 23 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.3)]
+[   815] block 23 attn: moments in 5.6 s; heads [2, 3, 5, 6, 7, 12, 13] on key-value heads [1, 2, 3, 6], 0.721 of the energy; cap 6163104 bits
+[   822] saved 23 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.7)]
+[   822] block 23 done in 34 s; peak RSS 7.79 GB
+[   823] block 24 mlp: moments in 0.9 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.861 of the energy
+[   844] saved 24 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.2)]
+[   849] block 24 attn: moments in 5.5 s; heads [0, 1, 2, 6, 7, 8, 9] on key-value heads [0, 1, 3, 4], 0.719 of the energy; cap 6163104 bits
+[   855] saved 24 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.7)]
+[   855] block 24 done in 34 s; peak RSS 7.79 GB
+[   857] block 25 mlp: moments in 0.8 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.840 of the energy
+[   877] saved 25 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.3)]
+[   883] block 25 attn: moments in 5.6 s; heads [0, 1, 2, 3, 5, 8, 9] on key-value heads [0, 1, 2, 4], 0.644 of the energy; cap 6163104 bits
+[   889] saved 25 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.6)]
+[   889] block 25 done in 34 s; peak RSS 7.79 GB
+[   891] block 26 mlp: moments in 0.9 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.857 of the energy
+[   911] saved 26 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.1)]
+[   917] block 26 attn: moments in 5.6 s; heads [0, 9, 10, 12, 13, 15] on key-value heads [0, 4, 5, 6, 7], 0.759 of the energy; cap 6163104 bits
+[   923] saved 26 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.7)]
+[   923] block 26 done in 34 s; peak RSS 7.79 GB
+[   925] block 27 mlp: moments in 0.9 s; product r408 + 0 of 3072, mixed r96 + 1224 of 3072, neurons r0 + 1488 of 3072; cap 9337760 bits; the top half of the neurons has 0.985 of the energy
+[   945] saved 27 mlp [(('neurons', 'float'), 0.9), (('neurons', 'coded'), 19.1)]
+[   951] block 27 attn: moments in 5.5 s; heads [6, 7, 10, 11, 13, 14, 15] on key-value heads [3, 5, 6, 7], 0.676 of the energy; cap 6163104 bits
+[   957] saved 27 attn [(('product', 'float'), 1.5), (('product', 'coded'), 4.7)]
+[   957] block 27 done in 34 s; peak RSS 7.79 GB

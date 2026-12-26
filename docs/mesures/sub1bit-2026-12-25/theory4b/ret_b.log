@@ -1,0 +1,7 @@
+b context share of the state's energy 0.22182461619377136
+ t 0.25 all  sum lam 0.043 1-prod 0.042 joint 0.056 frozen 0.084 | energy: sum 0.043 joint 0.052 frozen 0.095 | 2lam/energy singles 1.98 joint 2.16
+ t 0.25 mlp  sum lam 0.028 1-prod 0.028 joint 0.031 frozen 0.043 | energy: sum 0.030 joint 0.032 frozen 0.048 | 2lam/energy singles 1.87 joint 1.95
+ t 0.25 attn sum lam 0.015 1-prod 0.015 joint 0.018 frozen 0.020 | energy: sum 0.014 joint 0.016 frozen 0.019 | 2lam/energy singles 2.21 joint 2.35
+ t 1.0 all  sum lam 0.749 1-prod 0.535 joint 0.567 frozen 0.866 | energy: sum 0.822 joint 0.549 frozen 1.209 | 2lam/energy singles 1.82 joint 2.07
+ t 1.0 mlp  sum lam 0.455 1-prod 0.370 joint 0.356 frozen 0.630 | energy: sum 0.544 joint 0.354 frozen 0.796 | 2lam/energy singles 1.67 joint 2.01
+ t 1.0 attn sum lam 0.294 1-prod 0.262 joint 0.386 frozen 0.504 | energy: sum 0.278 joint 0.361 frozen 0.548 | 2lam/energy singles 2.11 joint 2.13

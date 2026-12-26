@@ -1,0 +1,85 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1104.35it/s]
+[     4] original done
+[    15] J coded all KL val/train 1.9496 2.1533 CE excess 1.8984 2.11
+[    26] J float all KL val/train 0.9826 1.0735 CE excess 0.955 1.0278
+[    34] J coded blocks 0-0 KL val/train 0.3167 0.4044 CE excess 0.2956 0.3755
+[    41] J coded blocks 1-3 KL val/train 0.1667 0.2271 CE excess 0.131 0.2078
+[    49] J coded blocks 1-27 KL val/train 1.4568 1.5009 CE excess 1.4191 1.4556
+[    56] J coded blocks 4-11 KL val/train 0.3688 0.3289 CE excess 0.3469 0.3046
+[    61] J coded blocks 12-19 KL val/train 0.2884 0.2709 CE excess 0.2768 0.2458
+[    66] J coded blocks 20-27 KL val/train 0.5138 0.6376 CE excess 0.5164 0.6175
+[    73] J coded blocks 1-13 KL val/train 0.7243 0.7318 CE excess 0.6991 0.687
+[    78] J coded blocks 14-27 KL val/train 0.7996 0.9111 CE excess 0.7934 0.8784
+[    86] J coded mlp only KL val/train 0.861 0.8565 CE excess 0.8551 0.8305
+[    94] J coded attn only KL val/train 1.2187 1.4156 CE excess 1.1725 1.3807
+[   102] 1 0 mlp coded KL val/train 0.0485 0.0598 CE excess 0.0426 0.0586
+[   110] 1 0 mlp float KL val/train 0.038 0.0482 CE excess 0.0294 0.0443
+[   117] 1 0 attn coded KL val/train 0.2698 0.3608 CE excess 0.2545 0.3324
+[   125] 1 0 attn float KL val/train 0.1734 0.2277 CE excess 0.1602 0.1925
+[   132] 1 1 mlp coded KL val/train 0.035 0.0333 CE excess 0.026 0.0287
+[   139] 1 1 attn coded KL val/train 0.0097 0.0114 CE excess 0.0025 0.0113
+[   147] 1 2 mlp coded KL val/train 0.0586 0.0833 CE excess 0.0491 0.0787
+[   154] 1 2 attn coded KL val/train 0.0133 0.0121 CE excess 0.0087 0.0088
+[   161] 1 3 mlp coded KL val/train 0.044 0.0563 CE excess 0.0366 0.0491
+[   168] 1 3 mlp float KL val/train 0.0326 0.0433 CE excess 0.0332 0.0348
+[   175] 1 3 attn coded KL val/train 0.0121 0.0159 CE excess 0.0091 -0.0008
+[   182] 1 3 attn float KL val/train 0.0068 0.0091 CE excess 0.0089 0.0064
+[   189] 1 4 mlp coded KL val/train 0.0318 0.0264 CE excess 0.0193 0.0164
+[   197] 1 4 attn coded KL val/train 0.0188 0.0176 CE excess 0.0222 0.0134
+[   203] 1 5 mlp coded KL val/train 0.0267 0.0261 CE excess 0.0103 0.0134
+[   210] 1 5 attn coded KL val/train 0.0159 0.0151 CE excess 0.0097 0.014
+[   217] 1 6 mlp coded KL val/train 0.0215 0.0185 CE excess 0.017 0.0122
+[   223] 1 6 attn coded KL val/train 0.0131 0.0115 CE excess 0.0101 0.0039
+[   230] 1 7 mlp coded KL val/train 0.0188 0.0202 CE excess 0.0158 0.0192
+[   236] 1 7 attn coded KL val/train 0.0112 0.0126 CE excess 0.0071 0.013
+[   242] 1 8 mlp coded KL val/train 0.0162 0.0157 CE excess 0.0087 0.014
+[   248] 1 8 attn coded KL val/train 0.0087 0.0114 CE excess 0.0069 0.0059
+[   255] 1 9 mlp coded KL val/train 0.0155 0.0159 CE excess 0.0046 0.0081
+[   261] 1 9 mlp float KL val/train 0.0103 0.0106 CE excess 0.0022 0.0012
+[   267] 1 9 attn coded KL val/train 0.0131 0.013 CE excess 0.0077 0.0078
+[   273] 1 9 attn float KL val/train 0.0072 0.0076 CE excess 0.005 0.0028
+[   279] 1 10 mlp coded KL val/train 0.0132 0.0136 CE excess 0.0067 0.0086
+[   285] 1 10 attn coded KL val/train 0.0103 0.0131 CE excess 0.0037 0.0037
+[   291] 1 11 mlp coded KL val/train 0.0123 0.0129 CE excess 0.014 0.0093
+[   297] 1 11 attn coded KL val/train 0.0138 0.0139 CE excess 0.0136 0.0139
+[   302] 1 12 mlp coded KL val/train 0.0122 0.0123 CE excess 0.0125 0.0105
+[   308] 1 12 attn coded KL val/train 0.0087 0.0095 CE excess 0.0085 0.008
+[   314] 1 13 mlp coded KL val/train 0.0112 0.0115 CE excess 0.0134 0.0031
+[   319] 1 13 attn coded KL val/train 0.0083 0.0097 CE excess 0.0072 0.0089
+[   324] 1 14 mlp coded KL val/train 0.0107 0.0108 CE excess 0.0158 0.0053
+[   330] 1 14 attn coded KL val/train 0.0093 0.0097 CE excess 0.0059 0.0094
+[   335] 1 15 mlp coded KL val/train 0.0108 0.0109 CE excess 0.0099 0.0086
+[   340] 1 15 mlp float KL val/train 0.0078 0.0074 CE excess 0.0061 0.0071
+[   345] 1 15 attn coded KL val/train 0.0115 0.0121 CE excess 0.005 0.0075
+[   350] 1 15 attn float KL val/train 0.0055 0.0058 CE excess 0.0017 0.0017
+[   355] 1 16 mlp coded KL val/train 0.0147 0.015 CE excess 0.0174 0.0181
+[   360] 1 16 attn coded KL val/train 0.0117 0.0112 CE excess 0.0142 0.0064
+[   365] 1 17 mlp coded KL val/train 0.0126 0.014 CE excess 0.0133 0.0119
+[   370] 1 17 attn coded KL val/train 0.0156 0.0149 CE excess 0.02 0.0059
+[   375] 1 18 mlp coded KL val/train 0.0154 0.0149 CE excess 0.0126 0.0114
+[   379] 1 18 attn coded KL val/train 0.0116 0.0128 CE excess 0.0082 0.0079
+[   384] 1 19 mlp coded KL val/train 0.0202 0.0197 CE excess 0.0117 0.0133
+[   388] 1 19 attn coded KL val/train 0.0135 0.014 CE excess 0.008 0.0121
+[   393] 1 20 mlp coded KL val/train 0.0191 0.0216 CE excess 0.0235 0.0148
+[   397] 1 20 mlp float KL val/train 0.0109 0.012 CE excess 0.0136 0.0102
+[   401] 1 20 attn coded KL val/train 0.0156 0.0155 CE excess 0.0155 0.0099
+[   406] 1 20 attn float KL val/train 0.0066 0.0066 CE excess 0.0054 0.003
+[   410] 1 21 mlp coded KL val/train 0.0218 0.0222 CE excess 0.0153 0.0206
+[   414] 1 21 attn coded KL val/train 0.0147 0.0161 CE excess 0.0093 0.0131
+[   418] 1 22 mlp coded KL val/train 0.0249 0.0312 CE excess 0.0251 0.0326
+[   422] 1 22 attn coded KL val/train 0.0168 0.0162 CE excess 0.0218 0.0127
+[   426] 1 23 mlp coded KL val/train 0.0312 0.0409 CE excess 0.0312 0.0391
+[   430] 1 23 attn coded KL val/train 0.0097 0.0119 CE excess 0.0125 0.0101
+[   433] 1 24 mlp coded KL val/train 0.0374 0.0476 CE excess 0.0355 0.0454
+[   437] 1 24 mlp float KL val/train 0.0222 0.0347 CE excess 0.0212 0.0338
+[   441] 1 24 attn coded KL val/train 0.0144 0.0111 CE excess 0.0093 0.0066
+[   444] 1 24 attn float KL val/train 0.0073 0.0059 CE excess 0.0061 0.0021
+[   448] 1 25 mlp coded KL val/train 0.0402 0.0581 CE excess 0.0369 0.0621
+[   451] 1 25 attn coded KL val/train 0.0119 0.0156 CE excess 0.007 0.0129
+[   455] 1 26 mlp coded KL val/train 0.1061 0.0666 CE excess 0.1066 0.06
+[   458] 1 26 attn coded KL val/train 0.0229 0.0291 CE excess 0.0187 0.0377
+[   461] 1 27 mlp coded KL val/train 0.1406 0.118 CE excess 0.1416 0.1297
+[   464] 1 27 mlp float KL val/train 0.1189 0.0936 CE excess 0.1185 0.1026
+[   467] 1 27 attn coded KL val/train 0.022 0.0247 CE excess 0.0245 0.0238
+[   471] 1 27 attn float KL val/train 0.0159 0.0164 CE excess 0.0171 0.021
+[   471] done

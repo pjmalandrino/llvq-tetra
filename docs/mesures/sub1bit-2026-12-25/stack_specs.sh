@@ -1,0 +1,3 @@
+S_LR2='q=lr2:0.988:AB:tetrak10:44:tetrak10:44:rf,v=lr2:0.97:AB:tetrak10:44:tetrak10:44:rf,o=lr2:1.0:AB:tetrak7:35:tetra:48:rf,gate=lr2:0.995:AB:tetrak10:44:tetrak10:44:rf,up=lr2:0.995:BA:tetrak10:44:tetrak10:44:rf,down=lr2:0.96:AB:tetrak7:35:tetra:48:rf,k=lr2:0.97:AB:tetrak10:44:tetrak10:44:rf'
+S_QV='*=lr:1.0:mq:tetrak10:44,q=lr:0.57:mq:tetrak10:44,v=mq:tetrak10:pad'
+S_ALL='q=lr2:0.57:AB:tetrak10:44:tetrak10:44:rf,v=mq:tetrak10:pad,o=lr2:1.0:AB:tetrak7:35:tetra:48:rf,gate=lr2:0.995:AB:tetrak10:44:tetrak10:44:rf,up=lr2:0.995:BA:tetrak10:44:tetrak10:44:rf,down=lr2:0.96:AB:tetrak7:35:tetra:48:rf,k=lr2:0.97:AB:tetrak10:44:tetrak10:44:rf'

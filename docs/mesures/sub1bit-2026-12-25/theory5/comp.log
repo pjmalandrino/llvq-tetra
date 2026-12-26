@@ -1,0 +1,39 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 979.10it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3831.00it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   30] q start 1024 loading of the original 1.407
+[  348] singles
+[  378] joints
+q REAL  all  KL S 1.426 E0 1.772 ratio 1.24 | product -> joint: lamF 0.371 -> 0.511; lamT 0.299 -> 0.280; lamS 0.528 -> 0.513; error energy over context energy: sum 0.778 -> 0.481, lamS/energy 0.94 -> 1.07; loading sum 0.329 -> 0.117 | share of quad, singles -> joint: unigram 0.25 -> 0.66, temperature 0.19 -> 0.32
+q REAL  mlp  KL S 0.817 E0 0.773 ratio 0.95 | product -> joint: lamF 0.154 -> 0.152; lamT 0.126 -> 0.113; lamS 0.308 -> 0.266; error energy over context energy: sum 0.427 -> 0.271, lamS/energy 0.86 -> 0.98; loading sum 0.142 -> 0.113 | share of quad, singles -> joint: unigram 0.25 -> 0.35, temperature 0.20 -> 0.23
+q REAL  attn KL S 0.609 E0 1.128 ratio 1.85 | product -> joint: lamF 0.256 -> 0.386; lamT 0.198 -> 0.207; lamS 0.318 -> 0.400; error energy over context energy: sum 0.351 -> 0.371, lamS/energy 1.05 -> 1.08; loading sum 0.187 -> 0.099 | share of quad, singles -> joint: unigram 0.24 -> 0.58, temperature 0.19 -> 0.28
+q NOISE all  KL S 0.618 E0 1.126 ratio 1.82 | product -> joint: lamF 0.230 -> 0.306; lamT 0.185 -> 0.218; lamS 0.323 -> 0.419; error energy over context energy: sum 0.499 -> 0.500, lamS/energy 0.78 -> 0.84; loading sum -0.032 -> -0.005 | share of quad, singles -> joint: unigram 0.17 -> 0.45, temperature 0.14 -> 0.28
+q NOISE mlp  KL S 0.342 E0 0.447 ratio 1.31 | product -> joint: lamF 0.122 -> 0.147; lamT 0.099 -> 0.107; lamS 0.183 -> 0.196; error energy over context energy: sum 0.275 -> 0.266, lamS/energy 0.73 -> 0.74; loading sum -0.017 -> 0.007 | share of quad, singles -> joint: unigram 0.16 -> 0.31, temperature 0.13 -> 0.22
+q NOISE attn KL S 0.277 E0 0.345 ratio 1.25 | product -> joint: lamF 0.123 -> 0.131; lamT 0.095 -> 0.099; lamS 0.172 -> 0.181; error energy over context energy: sum 0.225 -> 0.211, lamS/energy 0.83 -> 0.86; loading sum -0.015 -> 0.001 | share of quad, singles -> joint: unigram 0.18 -> 0.32, temperature 0.16 -> 0.22
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1066.13it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 3653.12it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[   15] s start 1024 loading of the original 0.849
+[  207] singles
+[  225] joints
+s REAL  all  KL S 1.665 E0 1.993 ratio 1.20 | product -> joint: lamF 0.457 -> 0.523; lamT 0.377 -> 0.320; lamS 0.340 -> 0.361; error energy over context energy: sum 0.633 -> 0.495, lamS/energy 0.65 -> 0.73; loading sum 0.519 -> 0.349 | share of quad, singles -> joint: unigram 0.25 -> 0.67, temperature 0.20 -> 0.34
+s REAL  mlp  KL S 1.289 E0 1.306 ratio 1.01 | product -> joint: lamF 0.290 -> 0.307; lamT 0.237 -> 0.221; lamS 0.259 -> 0.265; error energy over context energy: sum 0.464 -> 0.379, lamS/energy 0.64 -> 0.70; loading sum 0.309 -> 0.244 | share of quad, singles -> joint: unigram 0.26 -> 0.49, temperature 0.21 -> 0.31
+s REAL  attn KL S 0.376 E0 0.798 ratio 2.12 | product -> joint: lamF 0.236 -> 0.305; lamT 0.184 -> 0.197; lamS 0.109 -> 0.183; error energy over context energy: sum 0.169 -> 0.248, lamS/energy 0.68 -> 0.74; loading sum 0.210 -> 0.216 | share of quad, singles -> joint: unigram 0.21 -> 0.53, temperature 0.18 -> 0.31
+s NOISE all  KL S 0.766 E0 1.981 ratio 2.59 | product -> joint: lamF 0.292 -> 0.436; lamT 0.245 -> 0.308; lamS 0.261 -> 0.407; error energy over context energy: sum 0.402 -> 0.530, lamS/energy 0.75 -> 0.77; loading sum 0.098 -> 0.108 | share of quad, singles -> joint: unigram 0.19 -> 0.53, temperature 0.16 -> 0.31
+s NOISE mlp  KL S 0.556 E0 1.101 ratio 1.98 | product -> joint: lamF 0.210 -> 0.284; lamT 0.173 -> 0.215; lamS 0.190 -> 0.253; error energy over context energy: sum 0.282 -> 0.335, lamS/energy 0.74 -> 0.75; loading sum 0.066 -> 0.076 | share of quad, singles -> joint: unigram 0.19 -> 0.44, temperature 0.16 -> 0.28
+s NOISE attn KL S 0.210 E0 0.297 ratio 1.41 | product -> joint: lamF 0.104 -> 0.119; lamT 0.087 -> 0.095; lamS 0.087 -> 0.101; error energy over context energy: sum 0.121 -> 0.135, lamS/energy 0.75 -> 0.75; loading sum 0.032 -> 0.038 | share of quad, singles -> joint: unigram 0.17 -> 0.33, temperature 0.15 -> 0.24
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1041.16it/s]
+Qwen/Qwen3-1.7B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 6.7e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3418.81it/s]
+Qwen/Qwen3-1.7B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 6.7e-07
+[   90] b start 1024 loading of the original 2.233
+[  635] singles
+[  683] joints
+b REAL  all  KL S 1.224 E0 1.721 ratio 1.41 | product -> joint: lamF 0.307 -> 0.477; lamT 0.272 -> 0.302; lamS 0.531 -> 0.546; error energy over context energy: sum 0.749 -> 0.524, lamS/energy 0.99 -> 1.04; loading sum 0.502 -> 0.391 | share of quad, singles -> joint: unigram 0.24 -> 0.64, temperature 0.20 -> 0.34
+b REAL  mlp  KL S 0.818 E0 0.937 ratio 1.15 | product -> joint: lamF 0.140 -> 0.146; lamT 0.124 -> 0.130; lamS 0.362 -> 0.340; error energy over context energy: sum 0.482 -> 0.324, lamS/energy 0.92 -> 1.05; loading sum 0.268 -> 0.257 | share of quad, singles -> joint: unigram 0.25 -> 0.32, temperature 0.20 -> 0.22
+b REAL  attn KL S 0.406 E0 0.823 ratio 2.03 | product -> joint: lamF 0.194 -> 0.302; lamT 0.169 -> 0.196; lamS 0.265 -> 0.360; error energy over context energy: sum 0.268 -> 0.332, lamS/energy 1.11 -> 1.08; loading sum 0.233 -> 0.270 | share of quad, singles -> joint: unigram 0.22 -> 0.53, temperature 0.19 -> 0.28
+b NOISE all  KL S 0.491 E0 0.935 ratio 1.90 | product -> joint: lamF 0.185 -> 0.271; lamT 0.150 -> 0.210; lamS 0.293 -> 0.396; error energy over context energy: sum 0.471 -> 0.462, lamS/energy 0.73 -> 0.86; loading sum 0.057 -> 0.114 | share of quad, singles -> joint: unigram 0.17 -> 0.43, temperature 0.15 -> 0.28
+b NOISE mlp  KL S 0.327 E0 0.465 ratio 1.42 | product -> joint: lamF 0.122 -> 0.148; lamT 0.088 -> 0.119; lamS 0.194 -> 0.238; error energy over context energy: sum 0.316 -> 0.306, lamS/energy 0.68 -> 0.78; loading sum 0.011 -> 0.049 | share of quad, singles -> joint: unigram 0.16 -> 0.30, temperature 0.15 -> 0.22
+b NOISE attn KL S 0.164 E0 0.187 ratio 1.14 | product -> joint: lamF 0.072 -> 0.074; lamT 0.068 -> 0.066; lamS 0.123 -> 0.118; error energy over context energy: sum 0.156 -> 0.139, lamS/energy 0.84 -> 0.85; loading sum 0.046 -> 0.045 | share of quad, singles -> joint: unigram 0.18 -> 0.28, temperature 0.15 -> 0.21

@@ -1,0 +1,18 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1049.32it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2961.38it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   28] neurons all joint 1.1693 over S' 1.097
+[   31] neurons mlp joint 0.7011 over S' 0.9337
+[   37] product all joint 1.9299 over S' 1.1509
+[   40] product mlp joint 1.3439 over S' 0.9868
+[   48] rdel all joint 1.5894 over S' 1.4912
+[   53] rdel mlp joint 1.0627 over S' 1.4154
+[   65] gaus all joint 1.8436 over S' 1.7298
+[   70] gaus mlp joint 1.0446 over S' 1.3914
+[   78] rdelr all joint 1.4428 over S' 1.3549
+[   83] rdelr mlp joint 0.8017 over S' 1.0691
+[   91] gausr all joint 1.2963 over S' 1.217
+[   96] gausr mlp joint 0.7541 over S' 1.0053
+[  103] mirror all joint 3.1188 over S' 2.9252
+[  108] mirror mlp joint 2.0118 over S' 2.6783

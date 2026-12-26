@@ -1,0 +1,37 @@
+n all 24 n outside CR 19
+
+fit on the five CR only, then read on the 19 others (percent, log error)
+form                             params | rms CR | rms others | worst | F(.1)/.1 F(4)
+constant ratio  aZ               [0.767] | 8.49 | 6.59 | +14.0 | 0.767 3.07
+MM  Z/(a+bZ)                     [1.116 0.176] | 0.94 | 3.35 | +7.2 | 0.882 2.20
+Riccati Z/(1+bZ)                 [0.264] | 4.96 | 4.70 | -13.4 | 0.974 1.95
+power  aZ^g                      [0.755 0.882] | 1.28 | 2.55 | +7.0 | 0.991 2.56
+linear ratio  Z(a-bZ)            [0.878 0.099] | 1.55 | 3.95 | -9.1 | 0.868 1.92
+log ratio  Z(a-b ln Z)           [0.757 0.093] | 0.98 | 2.56 | +6.9 | 0.972 2.51
+exponential  A(1-exp(-kZ))       [3.153 0.282] | 1.13 | 3.52 | -7.5 | 0.877 2.13
+log  a ln(1+bZ)                  [2.538 0.355] | 0.75 | 3.21 | +7.0 | 0.886 2.24
+affine  a+bZ                     [0.055 0.688] | 3.26 | 3.05 | +8.0 | 1.235 2.81
+ratio plateau  Z(a+b exp(-Z))    [0.652 0.292] | 0.67 | 2.48 | +6.5 | 0.916 2.63
+
+fit on all 24
+constant ratio  aZ               [0.735] | rms 5.67 | leave-group-out rms 5.92 worst -17.7 | F at .3 .7 1.4 2.5 4: [0.221 0.515 1.03  1.839 2.942]
+MM  Z/(a+bZ)                     [1.159 0.154] | rms 2.73 | leave-group-out rms 3.60 worst -9.1 | F at .3 .7 1.4 2.5 4: [0.249 0.553 1.018 1.619 2.253]
+Riccati Z/(1+bZ)                 [0.268] | rms 4.74 | leave-group-out rms 5.16 worst -15.9 | F at .3 .7 1.4 2.5 4: [0.278 0.59  1.018 1.498 1.931]
+power  aZ^g                      [0.754 0.878] | rms 2.32 | leave-group-out rms 2.39 worst +6.8 | F at .3 .7 1.4 2.5 4: [0.262 0.551 1.013 1.685 2.546]
+linear ratio  Z(a-bZ)            [0.837 0.077] | rms 3.01 | leave-group-out rms 4.17 worst -11.9 | F at .3 .7 1.4 2.5 4: [0.244 0.548 1.022 1.613 2.12 ]
+log ratio  Z(a-b ln Z)           [0.755 0.094] | rms 2.30 | leave-group-out rms 2.40 worst +6.7 | F at .3 .7 1.4 2.5 4: [0.26  0.552 1.013 1.674 2.502]
+exponential  A(1-exp(-kZ))       [3.645 0.234] | rms 2.82 | leave-group-out rms 3.78 worst -9.9 | F at .3 .7 1.4 2.5 4: [0.247 0.551 1.019 1.616 2.217]
+log  a ln(1+bZ)                  [2.871 0.304] | rms 2.65 | leave-group-out rms 3.44 worst -8.3 | F at .3 .7 1.4 2.5 4: [0.25  0.554 1.018 1.622 2.284]
+affine  a+bZ                     [0.062 0.679] | rms 3.04 | leave-group-out rms 5.47 worst +23.1 | F at .3 .7 1.4 2.5 4: [0.266 0.538 1.013 1.76  2.778]
+ratio plateau  Z(a+b exp(-Z))    [0.65  0.291] | rms 2.22 | leave-group-out rms 2.30 worst +6.4 | F at .3 .7 1.4 2.5 4: [0.26  0.556 1.011 1.685 2.622]
+
+MM 1.12, 0.18 on every point (percent):
+  CR 0.6B neurons, 5 rates (fitted by theory6)   ['Z 2.077 r 0.682 err -1.8', 'Z 1.440 r 0.725 err -0.0', 'Z 1.064 r 0.758 err +0.6', 'Z 0.604 r 0.814 err -0.1', 'Z 0.273 r 0.868 err -1.5']
+  0.6B other arms FL,N1                          ['Z 1.378 r 0.702 err +4.1', 'Z 1.098 r 0.736 err +3.2', 'Z 1.154 r 0.744 err +1.3', 'Z 1.268 r 0.746 err -0.5', 'Z 1.221 r 0.730 err +2.2', 'Z 1.179 r 0.743 err +1.1']
+  0.6B products SK,Z0GP                          ['Z 1.542 r 0.703 err +1.8', 'Z 1.487 r 0.712 err +1.3', 'Z 1.520 r 0.734 err -2.3']
+  0.6B Z0G                                       ['Z 1.105 r 0.772 err -1.8']
+  1.7B Z0G                                       ['Z 0.976 r 0.748 err +3.2']
+  Pleias Z0G, Z0GP                               ['Z 1.149 r 0.728 err +3.6', 'Z 1.549 r 0.704 err +1.5']
+  SmolLM2 4 rates (card)                         ['Z 2.539 r 0.685 err -7.4', 'Z 1.784 r 0.704 err -1.5', 'Z 1.360 r 0.730 err +0.4', 'Z 0.801 r 0.784 err +0.9']
+  Llama 2 routes (card)                          ['Z 1.391 r 0.762 err -4.2', 'Z 1.584 r 0.667 err +6.7']
+MM bootstrap over points: a [1.105 1.156 1.23 ] b [0.104 0.153 0.203]

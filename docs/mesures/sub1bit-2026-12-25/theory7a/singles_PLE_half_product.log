@@ -1,0 +1,4 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 935.74it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[   26] attention S' [0.32491634 0.1626139 ] A0 [0.00223765 0.0008555 ]
+[   48] PLE half_product   MLP S 2.1660 S' 2.4910 | joint(A0 orig) KL 2.0373 CE 1.9577 ratio 0.818 | all KL 2.0379 CE 1.9612 | mlp joint 1.7496 ratio 0.808

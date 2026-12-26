@@ -1,0 +1,61 @@
+A_global,Qwen/Qwen3-0.6B-Base,64,64,None,20,12.2725,2.3140,1.7563,0.7590,2.3058,1.8391
+incomplete B16_g512m/result.json None 62.335730477131115 35.29970224435852
+B4_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8171,2.0228,1.3242,0.6547,2.0848,1.4128
+incomplete B4_g512_mps/result.json None 89.33249331297071 44.423308814710076
+B4_s1_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8171,2.0216,1.3159,0.6509,2.3041,1.5963
+CM_s0_g2048,Qwen/Qwen3-0.6B-Base,2048,2048,validation,20,11.8176,1.3023,0.8674,0.6661,1.2887,0.9202
+CM_v0_g2048,Qwen/Qwen3-0.6B-Base,2048,2048,validation,20,11.8176,1.4319,0.8860,0.6188,1.4243,0.9463
+CN_s0_g2048,Qwen/Qwen3-0.6B-Base,2048,2048,validation,20,11.8176,0.9646,0.6585,0.6827,0.9503,0.7224
+CN_s1_g2048,Qwen/Qwen3-0.6B-Base,2048,2048,validation,20,11.8176,0.9299,0.6593,0.7091,1.0206,0.7506
+CR_b0.5_s0_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8176,2.0770,1.4164,0.6820,2.0905,1.4832
+CR_b0.75_s0_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8176,1.4396,1.0439,0.7251,1.5717,1.1674
+CR_b1.0_s0_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8176,1.0642,0.8064,0.7577,1.2114,0.9412
+CR_b1.5_s0_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8176,0.6043,0.4921,0.8144,0.7392,0.5987
+CR_b2.0_s0_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8176,0.2725,0.2366,0.8681,0.3526,0.3126
+FL_ALL1_s0_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8176,1.3778,0.9672,0.7020,1.4845,1.0890
+FL_MID_s0_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8176,1.0976,0.8075,0.7357,1.2317,0.9253
+FL_S2_s0_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8176,1.1543,0.8583,0.7436,1.2806,0.9751
+FL_S3_s0_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8176,1.2681,0.9457,0.7458,1.4196,1.0673
+G512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8171,2.3877,1.5552,0.6514,2.4601,1.6460
+L4_g64,Qwen/Qwen3-0.6B-Base,64,64,validation,20,11.8171,2.6636,1.9217,0.7215,2.5685,1.9179
+LS_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8171,1.7177,1.2310,0.7167,1.8402,1.3407
+MB4_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8176,1.9223,1.2394,0.6447,1.9982,1.3285
+MG1_s1_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8176,1.8542,1.3786,0.7435,1.9567,1.4134
+MG4_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8176,1.5388,1.0835,0.7041,1.6708,1.1929
+MLSD_mps_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8176,1.6328,1.1357,0.6955,1.7977,1.2544
+P3_g64,Qwen/Qwen3-0.6B-Base,64,64,validation,20,11.8171,2.3394,1.7986,0.7688,2.3599,1.8276
+ST_QV_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8176,1.6097,1.1134,0.6917,1.7551,1.2367
+Z0GP_PLE_b1.0_g512,PleIAs/Pleias-350m-Preview,512,512,validation,20,17.4252,1.5488,1.0906,0.7042,1.6175,1.2401
+Z0GP_Q06_b1.0_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8176,1.5203,1.1163,0.7343,1.6203,1.2330
+Z0G_Pleias-350m-Preview_b1.0_g512,PleIAs/Pleias-350m-Preview,512,512,validation,20,17.4252,1.1494,0.8365,0.7277,1.2437,0.9796
+Z0G_Q06_b1.0_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8176,1.1046,0.8525,0.7717,1.2581,0.9886
+Z0G_Q17_b1.0_g512,Qwen/Qwen3-1.7B-Base,512,512,validation,20,8.9339,0.9764,0.7304,0.7480,1.1912,0.9262
+Z0G_Q17_b1.0_g512k,Qwen/Qwen3-1.7B-Base,512,512,validation,20,8.9339,0.9764,0.7304,0.7480,1.1912,0.9262
+incomplete cuda_port/checks/any/sm_global/result.json None 10.715675712217031 10.399714193008345
+cuda_port/checks/g5_global,Qwen/Qwen3-0.6B-Base,2,64,validation,1,8.1081,0.3707,0.3661,0.9877,0.4959,0.4894
+cuda_port/smoke2/global,Qwen/Qwen3-0.6B-Base,32,64,validation,4,9.6406,0.3707,0.3535,0.9536,0.4786,0.4429
+incomplete explore2/moves/ceiling/a_scales/result.json None 44.423737287473195 43.17726945408537
+explore2/structure/runs/M1_g64,Qwen/Qwen3-0.6B-Base,64,64,validation,20,11.8171,2.1809,1.6169,0.7414,2.1104,1.6021
+explore2/structure/runs/M2_g64,Qwen/Qwen3-0.6B-Base,64,64,validation,20,11.8171,2.5690,2.0238,0.7878,2.9011,1.8609
+floor_trained/g_ALL1_global,Qwen/Qwen3-0.6B-Base,2,64,validation,1,8.1081,0.4533,0.4457,0.9832,0.7074,0.6948
+floor_trained/g_MID_global,Qwen/Qwen3-0.6B-Base,2,64,validation,1,8.1081,0.3739,0.3692,0.9873,0.5662,0.5598
+floor_trained/g_S3_global,Qwen/Qwen3-0.6B-Base,2,64,validation,1,8.1081,0.4944,0.4873,0.9856,0.6652,0.6551
+ideas/neurons/N1_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8176,1.2213,0.8919,0.7303,1.3116,0.9905
+ideas/neurons/N1_s1_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8176,1.1792,0.8757,0.7426,1.3280,0.9873
+ideas/sink/SK_s0_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8176,1.5423,1.0844,0.7031,1.6735,1.2058
+ideas/sink/SK_s1_g512,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8176,1.4867,1.0580,0.7116,1.8157,1.3585
+ideas/sink/late_G_g192,Qwen/Qwen3-0.6B-Base,192,512,validation,20,11.8176,1.2897,0.9773,0.7578,1.4011,1.0805
+ideas/sink/late_base_g192,Qwen/Qwen3-0.6B-Base,192,512,validation,20,11.8176,1.3023,0.9945,0.7636,1.4114,1.0846
+recipe/smoke_0.5_global,Qwen/Qwen3-0.6B-Base,2,64,validation,1,8.1081,1.0388,1.0211,0.9830,1.3802,1.3621
+incomplete recipe_any/g4_global/result.json None 15.339964200920658 14.68943412580226
+incomplete recipe_any/here_global/result.json None 10.715675712217031 10.399714193008345
+incomplete recipe_any/port_global/result.json None 10.715675712217031 10.399714193008345
+recipe_ch/g5_global,Qwen/Qwen3-0.6B-Base,2,64,validation,1,8.1081,0.3707,0.3661,0.9877,0.4959,0.4894
+incomplete stack/check_float/float_train/result.json None 12.480019667239828 12.407416902087773
+stack/check_float/global,Qwen/Qwen3-0.6B-Base,8,64,validation,2,8.7231,0.3659,0.3582,0.9788,0.5792,0.5611
+stack/check_float/global2,Qwen/Qwen3-0.6B-Base,8,64,validation,2,8.7231,0.3630,0.3595,0.9905,0.5785,0.5719
+stack/check_float/global2.old-20261224-174548,Qwen/Qwen3-0.6B-Base,8,64,validation,2,8.7231,0.3630,0.3595,0.9905,0.5785,0.5719
+stack/check_small/global,Qwen/Qwen3-0.6B-Base,8,64,validation,2,8.7231,0.3659,0.3581,0.9787,0.5881,0.5699
+stack/check_small/global.old-20261224-172344,Qwen/Qwen3-0.6B-Base,8,64,validation,2,8.7231,0.3659,0.3582,0.9788,0.5792,0.5611
+stack/check_small/global.old-20261224-174016,Qwen/Qwen3-0.6B-Base,8,64,validation,2,8.7231,0.3659,0.3582,0.9788,0.5792,0.5611
+tailkl/gt_tailkl_s0,Qwen/Qwen3-0.6B-Base,512,512,validation,20,11.8171,1.6427,1.3480,0.8206,1.6903,1.4225

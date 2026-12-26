@@ -1,0 +1,15 @@
+base400 moved sum 0.600 factor 1.26 (no rescale 0.86) energy 0.89 KL/energy 1.42 KL/quad joint 1.03 single 1.01 | iso phi ratio 0.99 | cov phi ratio 0.97
+base400 moved sum 0.101 factor 1.08 (no rescale 0.99) energy 1.01 KL/energy 1.07 KL/quad joint 1.01 single 1.00 | iso phi ratio 1.00 | cov phi ratio 0.99
+base400 place sum 0.600 factor 1.88 (no rescale 1.61) energy 1.21 KL/energy 1.56 KL/quad joint 0.94 single 1.01
+base400 C 0.84 entropy 3.99 impurity 0.920 bound 1.09 share pmax>.9 0.00
+  base400 N {'m': 0.5, 'r': 0.6, 'a': 0.75} S 0.015 raw 1.06 rep 0.86
+  base400 N {'m': 0.25, 'r': 0.35, 'a': 0.5} S 0.075 raw 1.07 rep 0.93 signs/S_even 1.02
+  base400 N {'m': 0.12, 'r': 0.2, 'a': 0.35} S 0.246 raw 1.09 rep 1.01
+  base400 N {'m': 0.05, 'r': 0.1, 'a': 0.2} S 0.559 raw 1.10 rep 1.03
+  base400 P {'m': 0.5, 'r': 0.6, 'a': 0.75} S 0.014 raw 1.04 rep 0.61
+  base400 P {'m': 0.25, 'r': 0.35, 'a': 0.5} S 0.067 raw 1.08 rep 0.60 signs/S_even 1.18
+  base400 P {'m': 0.12, 'r': 0.2, 'a': 0.35} S 0.235 raw 1.13 rep 0.76
+  base400 P {'m': 0.05, 'r': 0.1, 'a': 0.2} S 0.586 raw 1.15 rep 1.06
+  base400 order at S 0.02: raw N 1.06 P 1.04 rep N 0.86 P 0.61
+  base400 order at S 0.09: raw N 1.07 P 1.09 rep N 0.94 P 0.62
+  base400 order at S 0.56: raw N 1.10 P 1.15 rep N 1.03 P 1.04

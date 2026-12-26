@@ -1,0 +1,8 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 929.62it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   38] Q06 product sources at t 0.125, eta 0.0: F/t2 1.4861 sd 0.1697
+[   58] Q06 product sources at t 0.125, eta 1.0: F/t2 1.1197 sd 0.1541
+[   58]    gain ratio compressed/original 0.7624961769594174
+[   79] Q06 product sources at t 0.5, eta 0.0: F/t2 1.8592 sd 0.5570
+[  100] Q06 product sources at t 0.5, eta 1.0: F/t2 1.2420 sd 0.2746
+[  100]    gain ratio compressed/original 0.7049373022136909

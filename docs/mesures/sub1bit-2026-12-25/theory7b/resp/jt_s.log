@@ -1,0 +1,16 @@
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 666.73it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 2358.62it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[   25] neurons all joint 1.9362 over S' 1.0972
+[   27] neurons mlp joint 1.262 over S' 0.9267
+[   31] rdel all joint 3.5981 over S' 2.0395
+[   34] rdel mlp joint 2.823 over S' 2.0735
+[   40] gaus all joint 4.1532 over S' 2.3543
+[   43] gaus mlp joint 2.7352 over S' 2.0092
+[   48] rdelr all joint 2.4855 over S' 1.4086
+[   51] rdelr mlp joint 1.6138 over S' 1.1852
+[   56] gausr all joint 2.3795 over S' 1.3493
+[   58] gausr mlp joint 1.4721 over S' 1.0819
+[   63] mirror all joint 4.8315 over S' 2.739
+[   65] mirror mlp joint 4.7455 over S' 3.4863

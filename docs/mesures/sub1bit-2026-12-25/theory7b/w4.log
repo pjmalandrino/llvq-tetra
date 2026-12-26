@@ -1,0 +1,21 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 769.60it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1305.21it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   64] start
+[   73] ref       frozen A 4.6577 B 4.6282 | w1 A 1.7718 B 1.7919 | quad 1.385 | A windows [5.937, 4.185, 4.513, 3.995]
+[   83] allminus  frozen A 0.8756 B 0.9055 | w1 A 6.7051 B 6.2834 | quad 1.385 | A windows [0.873, 0.88, 0.942, 0.807]
+[   94] rand0     frozen A 2.1431 B 2.2723 | w1 A 2.4915 B 2.4187 | quad 0.971 | A windows [2.232, 2.229, 2.165, 1.947]
+[  108] rand1     frozen A 2.5572 B 2.5796 | w1 A 3.5268 B 3.3274 | quad 1.094 | A windows [3.25, 2.393, 2.604, 1.981]
+[  119] rand2     frozen A 2.2878 B 2.1543 | w1 A 3.1813 B 3.2183 | quad 1.006 | A windows [2.893, 2.315, 2.25, 1.692]
+[  134] rand3     frozen A 2.1588 B 2.0035 | w1 A 3.7883 B 3.5595 | quad 0.935 | A windows [2.735, 2.047, 2.24, 1.613]
+[  147] rand4     frozen A 1.9519 B 1.7977 | w1 A 3.0335 B 2.8748 | quad 1.002 | A windows [2.347, 1.763, 1.956, 1.742]
+[  160] rand5     frozen A 2.2953 B 2.2212 | w1 A 2.4594 B 2.4807 | quad 1.021 | A windows [2.75, 2.106, 2.237, 2.089]
+[  175] rand6     frozen A 1.6128 B 1.4672 | w1 A 6.0769 B 4.8987 | quad 0.960 | A windows [1.692, 1.639, 1.747, 1.373]
+[  191] rand7     frozen A 1.9482 B 1.7487 | w1 A 3.6165 B 3.2937 | quad 0.970 | A windows [2.152, 1.929, 2.127, 1.585]
+[  207] rand8     frozen A 2.2442 B 2.0937 | w1 A 2.7351 B 2.7313 | quad 0.988 | A windows [2.489, 2.138, 2.483, 1.866]
+[  226] rand9     frozen A 1.9341 B 1.8338 | w1 A 5.0940 B 5.5707 | quad 0.992 | A windows [2.282, 1.959, 1.924, 1.571]
+[  245] rand10    frozen A 2.0698 B 1.9758 | w1 A 2.4697 B 2.5586 | quad 0.922 | A windows [2.519, 1.94, 1.911, 1.909]
+[  267] rand11    frozen A 1.9239 B 1.7336 | w1 A 3.7286 B 3.7503 | quad 0.896 | A windows [2.148, 1.996, 1.964, 1.588]
+[  290] max       frozen A 1.1358 B 1.1465 | w1 A 5.9915 B 5.6794 | quad 1.569 | A windows [1.176, 1.153, 1.054, 1.161]
+[  313] min       frozen A 2.0234 B 2.0732 | w1 A 3.5321 B 3.4935 | quad 0.759 | A windows [2.513, 1.953, 2.045, 1.583]

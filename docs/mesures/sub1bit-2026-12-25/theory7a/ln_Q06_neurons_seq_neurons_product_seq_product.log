@@ -1,0 +1,20 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 978.15it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   14] Q06 neurons      joint KL 1.1429 lambda 0.3617 L 0.3888 N 0.7541
+[   17] Q06 neurons      mlp   KL 0.6987 lambda 0.1472 L 0.0570 N 0.6418
+[   20] Q06 neurons      attn  KL 0.4969 lambda 0.2101 L 0.1194 N 0.3775
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2799.62it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   34] Q06 seq_neurons  joint KL 1.1203 lambda 0.2915 L 0.2407 N 0.8796
+[   36] Q06 seq_neurons  mlp   KL 0.8396 lambda 0.1283 L 0.0429 N 0.7967
+[   38] Q06 seq_neurons  attn  KL 0.4969 lambda 0.2101 L 0.1194 N 0.3775
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3397.11it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   53] Q06 product      joint KL 1.8694 lambda 0.5259 L 0.9397 N 0.9298
+[   55] Q06 product      mlp   KL 1.3435 lambda 0.3384 L 0.3347 N 1.0088
+[   58] Q06 product      attn  KL 0.4969 lambda 0.2101 L 0.1194 N 0.3775
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2737.20it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   73] Q06 seq_product  joint KL 1.5682 lambda 0.3555 L 0.3740 N 1.1942
+[   75] Q06 seq_product  mlp   KL 1.2848 lambda 0.1978 L 0.1052 N 1.1796
+[   78] Q06 seq_product  attn  KL 0.4969 lambda 0.2101 L 0.1194 N 0.3775

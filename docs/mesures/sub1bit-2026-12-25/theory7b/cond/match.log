@@ -1,0 +1,19 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1144.16it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3649.34it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   19] start
+[   35] del share of L2 residual returned {'s0.25': 0.36, 's0.5': 0.466, 's0.75': 0.535, 's1.0': 0.586, 'shuf': 0.091, 'perm': -0.975}
+[   97] q del_s1.0       S' 1.0661 joint 1.4394 joint/S' 1.3502 | c1 -0.017 mean|c1| 0.064 (before match +0.076) |e|2/|f|2 0.178 rho 0.817 | amp med 0.81 match err 0.009 L2 returned 0.586
+[  162] q del_s0.25      S' 1.0658 joint 1.6020 joint/S' 1.5031 | c1 -0.125 mean|c1| 0.133 (before match +0.018) |e|2/|f|2 0.188 rho 0.731 | amp med 0.74 match err 0.008 L2 returned 0.360
+[  225] q del_s0.5       S' 1.0659 joint 1.5237 joint/S' 1.4295 | c1 -0.076 mean|c1| 0.090 (before match +0.043) |e|2/|f|2 0.181 rho 0.771 | amp med 0.77 match err 0.008 L2 returned 0.466
+[  352] q del_shuf       S' 1.0647 joint 1.9694 joint/S' 1.8497 | c1 -0.193 mean|c1| 0.199 (before match +0.037) |e|2/|f|2 0.206 rho 0.665 | amp med 0.66 match err 0.010 L2 returned 0.091
+[  476] q del_perm       S' 1.0655 joint 1.6320 joint/S' 1.5316 | c1 -0.013 mean|c1| 0.105 (before match +0.448) |e|2/|f|2 0.256 rho 0.757 | amp med 0.51 match err 0.010 L2 returned -0.975
+[  577] q del_s0.75      S' 1.0656 joint 1.4741 joint/S' 1.3833 | c1 -0.041 mean|c1| 0.074 (before match +0.061) |e|2/|f|2 0.181 rho 0.797 | amp med 0.79 match err 0.008 L2 returned 0.535
+[  622] noise share of L2 residual returned {'s0.25': 0.605, 's0.5': 0.756, 's0.75': 0.851, 's1.0': 0.917, 'shuf': 0.104, 'perm': -0.922}
+[  718] q noise_s1.0     S' 1.0664 joint 1.3148 joint/S' 1.2330 | c1 +0.132 mean|c1| 0.132 (before match +0.107) |e|2/|f|2 0.201 rho 0.916 | amp med 1.06 match err 0.010 L2 returned 0.917
+[  823] q noise_s0.25    S' 1.0657 joint 1.7085 joint/S' 1.6032 | c1 +0.385 mean|c1| 0.385 (before match +0.545) |e|2/|f|2 0.253 rho 1.184 | amp med 0.63 match err 0.007 L2 returned 0.605
+[  926] q noise_s0.5     S' 1.0656 joint 1.5418 joint/S' 1.4468 | c1 +0.330 mean|c1| 0.330 (before match +0.438) |e|2/|f|2 0.241 rho 1.113 | amp med 0.74 match err 0.009 L2 returned 0.756
+[ 1018] q noise_shuf     S' 1.0657 joint 1.7828 joint/S' 1.6729 | c1 +0.443 mean|c1| 0.443 (before match +0.698) |e|2/|f|2 0.282 rho 1.269 | amp med 0.46 match err 0.008 L2 returned 0.104
+[ 1139] q noise_perm     S' 1.0647 joint 1.9048 joint/S' 1.7890 | c1 +0.436 mean|c1| 0.436 (before match +0.818) |e|2/|f|2 0.303 rho 1.280 | amp med 0.31 match err 0.007 L2 returned -0.922
+[ 1230] q noise_s0.75    S' 1.0657 joint 1.3620 joint/S' 1.2781 | c1 +0.255 mean|c1| 0.255 (before match +0.306) |e|2/|f|2 0.224 rho 1.030 | amp med 0.86 match err 0.010 L2 returned 0.851

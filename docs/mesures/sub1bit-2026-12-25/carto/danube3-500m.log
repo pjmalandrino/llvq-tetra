@@ -1,0 +1,2 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 661.16it/s]
+h2oai/h2o-danube3-500m-base: the output head is not tied to the token table (tie_word_embeddings False, lm_head.weight present in the checkpoint). load_model would drop it and every KL would be wrong. Refused.

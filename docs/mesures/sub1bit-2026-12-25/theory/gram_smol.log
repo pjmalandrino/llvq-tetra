@@ -1,0 +1,11 @@
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1095.65it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+positions 384. S 1.757 | S quadratic 1.600 | quadratic of the sum 7.488 | KL of the summed final-state errors 12.599 | true joint KL 2.041 | quadratic of true joint 1.303
+cosines under the Fisher metric: mean 0.062 sd 0.081
+mean cosine of blocks 0 0 with [(0, 0, np.float64(0.21)), (1, 3, np.float64(0.228)), (4, 11, np.float64(0.145)), (12, 19, np.float64(0.052)), (20, 31, np.float64(0.054))]
+mean cosine of blocks 1 3 with [(0, 0, np.float64(0.228)), (1, 3, np.float64(0.312)), (4, 11, np.float64(0.182)), (12, 19, np.float64(0.064)), (20, 31, np.float64(0.038))]
+mean cosine of blocks 4 11 with [(0, 0, np.float64(0.145)), (1, 3, np.float64(0.182)), (4, 11, np.float64(0.118)), (12, 19, np.float64(0.056)), (20, 31, np.float64(0.03))]
+mean cosine of blocks 12 19 with [(0, 0, np.float64(0.052)), (1, 3, np.float64(0.064)), (4, 11, np.float64(0.056)), (12, 19, np.float64(0.095)), (20, 31, np.float64(0.043))]
+mean cosine of blocks 20 31 with [(0, 0, np.float64(0.054)), (1, 3, np.float64(0.038)), (4, 11, np.float64(0.03)), (12, 19, np.float64(0.043)), (20, 31, np.float64(0.044))]
+by octile of per-token S: S -> joint KL 0.04->1.03 0.25->1.29 0.47->1.39 0.86->1.45 1.32->2.04 1.85->2.40 2.68->2.79 6.57->3.95
+share of the joint KL in the top 10% tokens 0.321

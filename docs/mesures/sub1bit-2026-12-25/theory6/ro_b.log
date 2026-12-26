@@ -1,0 +1,7 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 969.30it/s]
+Qwen/Qwen3-1.7B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 6.7e-07
+[  506] b Z0 KL 1.068 lam 0.258 L 0.183 N 0.884
+[  536]    bias KL 1.105 lam 0.225 L 0.136 N 0.970 | KL taken back -0.038 = -0.04 of the loss
+[  567]    gain+bias KL 1.105 lam 0.270 L 0.201 N 0.904 | KL taken back -0.038 = -0.04 of the loss
+[  600]    linear KL 1.043 lam 0.278 L 0.212 N 0.831 | KL taken back 0.024 = 0.02 of the loss
+[  600] held-out R2 of the displacement, ridge [('linear', 3.0, 0.076), ('linear', 3.0, 0.067)]
