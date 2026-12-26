@@ -1,0 +1,4 @@
+# Deviation to PREDICT-2 and PREDICT-3, written before any joint was read (w1.py stopped in its second matching sweep; log kept as w1_void_weightflip.log)
+The coded splices are written in a free basis: v is multiplied and o divided by a change of basis (block 9: |v| = 96,620, |o| = 0.008), and MLP rows are rescaled. So W_hat - W_fp is not the error of the group and W_fp - (W_hat - W_fp) is a destroyed model
+(sum of singles 646 nat). A sign flip in weight space is therefore not defined for these files. The family becomes, for each group as a function of its input h: g_k(h) + a_k (g^_k(h) - g_k(h)). It is independent of the basis, linear in a_k, and is
+itself a network (original and compressed copy in parallel). Same for the amplitudes of PREDICT-3. For gaus and rdel the weights are perturbed first (noise norm 0.3), the amplitude acts on the output. Lines, bands, sets A and B: unchanged.

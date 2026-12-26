@@ -1,0 +1,54 @@
+[    0.0] spec *=bin:1.0:admm, model Qwen/Qwen3-0.6B-Base at da87bfb608c14b7cf20ba1ce41287e8de496c0cd; test split: 146 windows of 2048
+[    0.0] evaluation on 8 windows, 16384 tokens
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 629.46it/s]
+[    7.7] loaded, 28 blocks, shapes (out, in) {'q': [2048, 1024], 'k': [1024, 1024], 'v': [1024, 1024], 'o': [1024, 2048], 'gate': [3072, 1024], 'up': [3072, 1024], 'down': [1024, 3072]}, peak RSS 3.26 GB
+[    7.7] FP perplexity 11.006368
+[   98.6] block 0 q+k+v: q bin:1.0:admm E 0.0633 b/w 1.028 | k bin:1.0:admm E 0.0458 b/w 1.039 | v bin:1.0:admm E 0.3405 b/w 1.039 | 86.7 s
+[  117.9] block 0 phase q+k+v: train 0.24402 -> 0.19026 / 0.24398 -> 0.19022, held out 0.24106 -> 0.18802 / 0.24101 -> 0.18798 (all positions / without the first), 1.29 s a step; firsts train 0.246866 -> 0.157504, held out 0.240784 -> 0.169739
+[  199.2] block 0 o: o bin:1.0:admm E 0.1456 b/w 1.028 | 77.4 s
+[  233.9] block 0 phase o: train 0.31051 -> 0.28119 / 0.31041 -> 0.28111, held out 0.30790 -> 0.28087 / 0.30784 -> 0.28081 (all positions / without the first), 2.39 s a step; firsts train 0.370799 -> 0.291399, held out 0.377167 -> 0.309855
+[  436.4] block 0 gate+up: gate bin:1.0:admm E 0.0445 b/w 1.025 | up bin:1.0:admm E 0.2264 b/w 1.025 | 199.3 s
+[  471.3] block 0 phase gate+up: train 0.34754 -> 0.33201 / 0.34746 -> 0.33194, held out 0.34657 -> 0.33104 / 0.34652 -> 0.33099 (all positions / without the first), 2.35 s a step; firsts train 0.380579 -> 0.351574, held out 0.389239 -> 0.363975
+[  591.7] block 0 down: down bin:1.0:admm E 0.2279 b/w 1.025 | 112.2 s
+[  617.0] block 0 phase down: train 0.36345 -> 0.35818 / 0.36339 -> 0.35811, held out 0.36335 -> 0.35819 / 0.36331 -> 0.35814 (all positions / without the first), 1.73 s a step; firsts train 0.392115 -> 0.385416, held out 0.399869 -> 0.394254
+[  621.1] block 0 first-position stream, held out: entering 0.00000, leaving 0.39425
+[  621.1] block 0 done: |student - teacher|^2 / |teacher|^2 0.3543, clock {"teacher": 3.7, "capture": 18.2, "compress bin:1.0:admm": 475.7, "losses": 20.9, "train": 93.2}, peak RSS 3.87 GB
+[  657.4] block 1 phase 0 float: train 0.31812 -> 0.29128 / 0.31780 -> 0.29115, held out 0.32261 -> 0.29562 / 0.32211 -> 0.29558 (all positions / without the first), 2.99 s a step; firsts train 0.592237 -> 0.292226, held out 0.596425 -> 0.265112
+[  818.3] block 1 q+k+v: q bin:1.0:admm E 0.0448 b/w 1.028 | k bin:1.0:admm E 0.0309 b/w 1.039 | v bin:1.0:admm E 0.1998 b/w 1.039 | 160.1 s
+[  853.5] block 1 phase q+k+v: train 0.30574 -> 0.28256 / 0.30558 -> 0.28248, held out 0.31106 -> 0.28748 / 0.31102 -> 0.28753 (all positions / without the first), 2.32 s a step; firsts train 0.291976 -> 0.190284, held out 0.261123 -> 0.184368
+[  929.1] block 1 o: o bin:1.0:admm E 0.1390 b/w 1.028 | 70.4 s
+[  966.6] block 1 phase o: train 0.29088 -> 0.27397 / 0.29075 -> 0.27388, held out 0.29603 -> 0.28196 / 0.29599 -> 0.28200 (all positions / without the first), 2.57 s a step; firsts train 0.26514 -> 0.188703, held out 0.2711 -> 0.186764
+[ 1196.1] block 1 gate+up: gate bin:1.0:admm E 0.0148 b/w 1.025 | up bin:1.0:admm E 0.1806 b/w 1.025 | 225.3 s
+[ 1234.5] block 1 phase gate+up: train 0.32132 -> 0.31616 / 0.32121 -> 0.31610, held out 0.32710 -> 0.32125 / 0.32699 -> 0.32123 (all positions / without the first), 2.57 s a step; firsts train 0.358693 -> 0.276333, held out 0.372248 -> 0.286047
+[ 1360.5] block 1 down: down bin:1.0:admm E 0.1548 b/w 1.025 | 115.9 s
+[ 1390.5] block 1 phase down: train 0.33532 -> 0.33417 / 0.33521 -> 0.33408, held out 0.33878 -> 0.33765 / 0.33871 -> 0.33763 (all positions / without the first), 1.95 s a step; firsts train 0.359993 -> 0.331552, held out 0.367387 -> 0.334518
+[ 1396.1] block 1 first-position stream, held out: entering 0.39425, leaving 0.33452
+[ 1396.1] block 1 done: |student - teacher|^2 / |teacher|^2 0.3324, clock {"teacher": 9.2, "capture": 42.0, "compress bin:1.0:admm": 1047.5, "losses": 56.1, "train": 230.1}, peak RSS 4.02 GB
+[ 1430.1] block 2 phase 0 float: train 0.59573 -> 0.33308 / 75.46175 -> 38.15137, held out 0.00291 -> 0.00737 / 0.36337 -> 0.30132 (all positions / without the first), 2.72 s a step; firsts train 0.008518 -> 0.01316, held out 0.004174 -> 0.007163
+[ 1597.2] block 2 q+k+v: q bin:1.0:admm E 0.0444 b/w 1.028 | k bin:1.0:admm E 0.0294 b/w 1.039 | v bin:1.0:admm E 0.1982 b/w 1.039 | 166.3 s
+[ 1637.8] block 2 phase q+k+v: train 0.37731 -> 0.33806 / 44.86016 -> 39.28494, held out 0.00589 -> 0.00520 / 0.31261 -> 0.29364 (all positions / without the first), 2.76 s a step; firsts train 0.011928 -> 0.011495, held out 0.006117 -> 0.005637
+[ 1731.4] block 2 o: o bin:1.0:admm E 0.1466 b/w 1.028 | 88.1 s
+[ 1771.3] block 2 phase o: train 0.34452 -> 0.32204 / 40.09477 -> 36.42344, held out 0.00764 -> 0.00981 / 0.30127 -> 0.29030 (all positions / without the first), 2.71 s a step; firsts train 0.013019 -> 0.015021, held out 0.007419 -> 0.009207
+[ 2007.5] block 2 gate+up: gate bin:1.0:admm E 0.0216 b/w 1.025 | up bin:1.0:admm E 0.1787 b/w 1.025 | 230.8 s
+[ 2046.7] block 2 phase gate+up: train 0.31033 -> 0.28979 / 32.58045 -> 29.11843, held out 0.02095 -> 0.02451 / 0.32581 -> 0.31812 (all positions / without the first), 2.61 s a step; firsts train 0.025124 -> 0.02851, held out 0.019034 -> 0.022272
+[ 2154.7] block 2 down: down bin:1.0:admm E 0.0003 b/w 1.025 | 98.0 s
+[ 2173.3] block 2 phase down: train 0.29028 -> 0.27188 / 29.15069 -> 25.31057, held out 0.02483 -> 0.03145 / 0.34550 -> 0.34529 (all positions / without the first), 1.22 s a step; firsts train 0.028555 -> 0.034773, held out 0.022313 -> 0.028293
+[ 2176.8] block 2 first-position stream, held out: entering 0.33452, leaving 0.02829
+[ 2176.9] block 2 done: |student - teacher|^2 / |teacher|^2 0.0960, clock {"teacher": 15.0, "capture": 65.4, "compress bin:1.0:admm": 1630.7, "losses": 89.3, "train": 363.3}, peak RSS 4.02 GB
+[ 2202.3] block 3 phase 0 float: train 0.27173 -> 0.27130 / 16.18660 -> 16.15139, held out 0.03266 -> 0.03222 / 0.33860 -> 0.29952 (all positions / without the first), 2.06 s a step; firsts train 0.034776 -> 0.034777, held out 0.028296 -> 0.028297
+[ 2310.3] block 3 q+k+v: q bin:1.0:admm E 0.0387 b/w 1.028 | k bin:1.0:admm E 0.0582 b/w 1.039 | v bin:1.0:admm E 0.2432 b/w 1.039 | 107.5 s
+[ 2330.2] block 3 phase q+k+v: train 0.27153 -> 0.27121 / 16.17104 -> 16.14528, held out 0.03239 -> 0.03214 / 0.31527 -> 0.29340 (all positions / without the first), 1.34 s a step; firsts train 0.034769 -> 0.034769, held out 0.028289 -> 0.028289
+[ 2387.9] block 3 o: o bin:1.0:admm E 0.1374 b/w 1.028 | 55.1 s
+[ 2408.2] block 3 phase o: train 0.27132 -> 0.27111 / 16.15393 -> 16.13686, held out 0.03223 -> 0.03209 / 0.30156 -> 0.28877 (all positions / without the first), 1.37 s a step; firsts train 0.034769 -> 0.034769, held out 0.028289 -> 0.028289
+[ 2566.9] block 3 gate+up: gate bin:1.0:admm E 0.0272 b/w 1.025 | up bin:1.0:admm E 0.1996 b/w 1.025 | 155.4 s
+[ 2589.5] block 3 phase gate+up: train 0.27168 -> 0.27154 / 16.18400 -> 16.17210, held out 0.03261 -> 0.03251 / 0.33434 -> 0.32541 (all positions / without the first), 1.53 s a step; firsts train 0.034769 -> 0.03477, held out 0.028289 -> 0.028289
+[ 2691.2] block 3 down: down bin:1.0:admm E 0.2023 b/w 1.025 | 95.8 s
+[ 2711.8] block 3 phase down: train 0.27177 -> 0.27175 / 16.19074 -> 16.18937, held out 0.03271 -> 0.03268 / 0.34301 -> 0.34086 (all positions / without the first), 1.36 s a step; firsts train 0.03477 -> 0.03477, held out 0.02829 -> 0.02829
+[ 2715.9] block 3 first-position stream, held out: entering 0.02829, leaving 0.02829
+[ 2715.9] block 3 done: |student - teacher|^2 / |teacher|^2 0.0968, clock {"teacher": 18.9, "capture": 80.3, "compress bin:1.0:admm": 2044.5, "losses": 110.7, "train": 447.0}, peak RSS 4.02 GB
+[ 2791.7] compressed window 4/8: running ppl 78.6094, 19.0 s a window
+[ 2866.2] compressed window 8/8: running ppl 49.7551, 18.8 s a window
+[ 2866.2] perplexity 49.755060 on 8 windows (FP 11.006368)
+[ 2866.2] rates {"bpw_compressed": 1.0274, "bpw_compressed_code_only": 0.9997, "bpw_all_projections": 13.8611, "bpw_all_projections_code_only": 13.8571, "whole_model_bpp_embed16": 14.4196, "whole_model_bpp_embed4.5": 11.4178}
+[ 2866.2] E_fit {"q": 0.04779, "k": 0.04106, "v": 0.24543, "o": 0.14217, "gate": 0.02705, "up": 0.19632, "down": 0.1463}
+[ 2866.2] seconds {"teacher": 18.9, "capture": 80.3, "compress bin:1.0:admm": 2044.5, "losses": 110.7, "train": 447.0, "evaluation": 150.3, "total": 2866.2}, peak RSS 4.02 GB

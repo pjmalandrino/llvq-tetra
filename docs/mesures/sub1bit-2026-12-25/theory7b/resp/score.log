@@ -1,0 +1,17 @@
+neurons  measured 1.6425 over S' 1.398 | probe 1.8007 +9.6% | rival 1.2887 -21.5% | K0/S 4.94 K1/K0 0.283 quarter 1.128
+product  measured 2.4377 over S' 1.297 | probe 2.5230 +3.5% | rival 2.1630 -11.3% | K0/S 4.62 K1/K0 0.281 quarter 1.107
+rdel     measured 2.3933 over S' 2.035 | probe 3.0463 +27.3% | rival 1.7534 -26.7% | K0/S 10.45 K1/K0 0.195 quarter 1.118
+gaus     measured 2.2039 over S' 1.875 | probe 2.3743 +7.7% | rival 2.0337 -7.7% | K0/S 3.35 K1/K0 0.559 quarter 1.100
+rdelr    measured 1.9093 over S' 1.627 | probe 1.9505 +2.2% | rival 1.5899 -16.7% | K0/S 5.38 K1/K0 0.303 quarter 1.182
+gausr    measured 1.7101 over S' 1.454 | probe 2.2051 +28.9% | rival 1.4310 -16.3% | K0/S 4.64 K1/K0 0.314 quarter 1.133
+mirror   measured 4.8627 over S' 4.139 | probe 3.6756 -24.4% | rival 3.4370 -29.3% | K0/S 1.75 K1/K0 2.365 quarter 1.242
+brief measured order ['neurons', 'gaus', 'rdel', 'product'] | probe ['neurons', 'gaus', 'product', 'rdel'] False | rival False | outside 10%: probe 1 rival 3 | mean abs error probe 12.0% rival 16.8%
+blind measured order ['gausr', 'rdelr', 'gaus', 'rdel'] | probe ['rdelr', 'gausr', 'gaus', 'rdel'] False | rival False | outside 10%: probe 2 rival 3 | mean abs error probe 16.5% rival 16.9%
+all seven measured order ['neurons', 'gausr', 'rdelr', 'gaus', 'rdel', 'product', 'mirror'] | probe ['neurons', 'rdelr', 'gausr', 'gaus', 'product', 'rdel', 'mirror'] False | rival False | outside 10%: probe 3 rival 6 | mean abs error probe 14.8% rival 18.5%
+Spearman c1 0.25
+Spearman |c1| 0.75
+Spearman rho 0.357
+Spearman J 0.536
+Spearman quarter 0.321
+Spearman probe/S 0.964
+Spearman Q06 ratio 0.929

@@ -46,6 +46,18 @@ pub fn reconstruct_shape_gain(code: &BlockCode, centroids: &[f64], row_scale: f6
     }
 }
 
+/// The reconstruction of the Tetra-k members (`crate::tetra::narrow`), which
+/// carry no gain bit: `point · (constant · row_scale)`, one constant a matrix.
+/// The magnitude follows the point's own norm, where
+/// [`reconstruct_shape_gain`] puts every point on one of the coded spheres.
+pub fn reconstruct_scaled_point(point: &llvq_core::Point, constant: f64, row_scale: f64, out: &mut [f64]) {
+    assert_eq!(out.len(), DIM);
+    let scale = constant * row_scale;
+    for (o, &p) in out.iter_mut().zip(point) {
+        *o = p as f64 * scale;
+    }
+}
+
 /// Bits needed to index `Λ₂₄(cap) ∪ {0}` — `⌈log₂(N(cap) + 1)⌉`.
 ///
 /// 48 for the full ball, 47 for `cap = 12`. That one bit is what makes a

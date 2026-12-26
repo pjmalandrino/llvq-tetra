@@ -1,0 +1,9 @@
+# theory6 predictions, file 2 (2026-12-26, about 01:50 CET). The global stage.
+Seen before: every result.json of the runs with a global stage (0.6B and 1.7B), except anything named Pleias. Read there, on ONE code path (CR_b*, 0.6B, 512 steps): final over the model just before the stage = .682 .725 .758 .814 .868 at excess before = 2.077 1.440 1.064 .604 .273.
+So "always a third" is not true of the stage itself: the share taken back falls with the damage. A projection of the error on a fixed span of scales (R9) is amplitude-free and would give a constant; a shrinkage gives share = r/(1+r), r = noise over signal, which vanishes with the damage.
+Fit on these five points (fitted): final = Z / (1.12 + 0.18 Z), Z the excess just before the stage, 512 steps.
+
+K. The scales the stage learned on CN_s0 (before/after files on disk, not read yet): output gains of o and down have a mean log below 0 (shrinkage), under -0.02. Refuted if the mean log is above 0.
+L. Per channel, learned log gain of `o` and `down` against the closed-form least-squares gain of that channel (original group output on the original stream, given the compressed one on the compressed stream): Spearman, median over groups, 0.1 to 0.5. Shrinkage theory wants above 0.5.
+M. Those least-squares gains put in the model in closed form, block by block, no gradient (fit on train windows, read on validation): they take back 5 to 40 % of what the stage takes back on CN_s0. If above 60 %, the stage IS a channel shrinkage and its ratio is derived. If under 5 % or negative, shrinkage in L2 is dead as a mechanism.
+N. A model of the fourth family (nothing of it read): GIVEN its measured zero-step excess Z0, its final excess after 512 steps is Z0 / (1.12 + 0.18 Z0) within 6 %. (At Z0 = 0.8, 1.0, 1.3, 1.6: 0.633, 0.769, 0.960, 1.136.) No prediction of Z0 itself.

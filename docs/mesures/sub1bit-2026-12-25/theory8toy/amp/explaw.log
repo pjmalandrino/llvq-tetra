@@ -1,0 +1,10 @@
+q all  Z 1.146 S 0.623 | exp(Q_rebuilt)-1 = 1.102 ratio 0.96 | exp(Q_joint)-1 ratio 1.00 | exp(S)-1 ratio 0.75 | S ratio 0.54
+q mlp  Z 0.448 S 0.347 | exp(Q_rebuilt)-1 = 0.448 ratio 1.00 | exp(Q_joint)-1 ratio 0.94 | exp(S)-1 ratio 0.93 | S ratio 0.78
+q attn Z 0.333 S 0.275 | exp(Q_rebuilt)-1 = 0.350 ratio 1.05 | exp(Q_joint)-1 ratio 0.91 | exp(S)-1 ratio 0.95 | S ratio 0.83
+s all  Z 1.977 S 0.791 | exp(Q_rebuilt)-1 = 1.812 ratio 0.92 | exp(Q_joint)-1 ratio 1.08 | exp(S)-1 ratio 0.61 | S ratio 0.40
+s mlp  Z 1.073 S 0.577 | exp(Q_rebuilt)-1 = 0.974 ratio 0.91 | exp(Q_joint)-1 ratio 0.93 | exp(S)-1 ratio 0.73 | S ratio 0.54
+s attn Z 0.308 S 0.213 | exp(Q_rebuilt)-1 = 0.261 ratio 0.85 | exp(Q_joint)-1 ratio 0.88 | exp(S)-1 ratio 0.77 | S ratio 0.69
+b all  Z 0.942 S 0.504 | exp(Q_rebuilt)-1 = 0.800 ratio 0.85 | exp(Q_joint)-1 ratio 0.87 | exp(S)-1 ratio 0.70 | S ratio 0.53
+b mlp  Z 0.456 S 0.343 | exp(Q_rebuilt)-1 = 0.461 ratio 1.01 | exp(Q_joint)-1 ratio 0.94 | exp(S)-1 ratio 0.90 | S ratio 0.75
+b attn Z 0.191 S 0.162 | exp(Q_rebuilt)-1 = 0.183 ratio 0.96 | exp(Q_joint)-1 ratio 0.93 | exp(S)-1 ratio 0.92 | S ratio 0.85
+worst error: law 15 %, S 60 %

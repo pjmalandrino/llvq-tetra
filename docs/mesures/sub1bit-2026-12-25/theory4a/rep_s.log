@@ -1,0 +1,36 @@
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1036.11it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[    55] 0 dose 1.0 ridge 0.03 read share total 0.556 attn0 0.556 | rel err unrep 0.0685 rep 0.0662 | KL orig tail unrep 0.2226 rep 0.2159
+[    72] 1 dose 1.0 ridge 0.3 read share total 0.085 attn0 0.095 | rel err unrep 0.1018 rep 0.0959 | KL orig tail unrep 0.0000 rep 0.0000
+[    91] 2 dose 1.0 ridge 0.3 read share total 0.065 attn0 0.022 | rel err unrep 0.1585 rep 0.1433 | KL orig tail unrep 0.0000 rep 0.0000
+[   125] 3 dose 1.0 ridge 0.3 read share total 0.050 attn0 0.009 | rel err unrep 0.2185 rep 0.1953 | KL orig tail unrep 1.0171 rep 0.7031
+[   143] 4 dose 1.0 ridge 0.3 read share total 0.050 attn0 0.004 | rel err unrep 0.2636 rep 0.2416 | KL orig tail unrep 0.0000 rep 0.0000
+[   164] 5 dose 1.0 ridge 0.3 read share total 0.040 attn0 0.000 | rel err unrep 0.3183 rep 0.3024 | KL orig tail unrep 0.0000 rep 0.0000
+[   182] 6 dose 1.0 ridge 0.3 read share total 0.040 attn0 0.003 | rel err unrep 0.3337 rep 0.3222 | KL orig tail unrep 0.0000 rep 0.0000
+[   213] 7 dose 1.0 ridge 0.3 read share total 0.033 attn0 0.004 | rel err unrep 0.3323 rep 0.3297 | KL orig tail unrep 0.8129 rep 0.7382
+[   229] 8 dose 1.0 ridge 0.3 read share total 0.034 attn0 -0.002 | rel err unrep 0.3194 rep 0.3184 | KL orig tail unrep 0.0000 rep 0.0000
+[   247] 9 dose 1.0 ridge 0.3 read share total 0.024 attn0 -0.002 | rel err unrep 0.3295 rep 0.3313 | KL orig tail unrep 0.0000 rep 0.0000
+[   262] 10 dose 1.0 ridge 0.3 read share total 0.017 attn0 -0.003 | rel err unrep 0.3390 rep 0.3428 | KL orig tail unrep 0.0000 rep 0.0000
+[   292] 11 dose 1.0 ridge 0.3 read share total 0.015 attn0 -0.003 | rel err unrep 0.3490 rep 0.3551 | KL orig tail unrep 0.8342 rep 0.7716
+[   308] 12 dose 1.0 ridge 0.3 read share total 0.018 attn0 -0.003 | rel err unrep 0.3190 rep 0.3182 | KL orig tail unrep 0.0000 rep 0.0000
+[   324] 13 dose 1.0 ridge 0.1 read share total 0.036 attn0 0.001 | rel err unrep 0.3222 rep 0.3136 | KL orig tail unrep 0.0000 rep 0.0000
+[   339] 14 dose 1.0 ridge 0.3 read share total 0.019 attn0 -0.004 | rel err unrep 0.3233 rep 0.3087 | KL orig tail unrep 0.0000 rep 0.0000
+[   364] 15 dose 1.0 ridge 0.3 read share total 0.018 attn0 -0.004 | rel err unrep 0.3182 rep 0.3023 | KL orig tail unrep 0.8943 rep 0.7404
+[   379] 16 dose 1.0 ridge 0.3 read share total 0.015 attn0 -0.004 | rel err unrep 0.3319 rep 0.3130 | KL orig tail unrep 0.0000 rep 0.0000
+[   397] 17 dose 1.0 ridge 0.3 read share total 0.012 attn0 -0.004 | rel err unrep 0.3404 rep 0.3212 | KL orig tail unrep 0.0000 rep 0.0000
+[   414] 18 dose 0.5 ridge 0.3 read share total 0.011 attn0 -0.004 | rel err unrep 0.3240 rep 0.3036 | KL orig tail unrep 0.0000 rep 0.0000
+[   435] 19 dose 1.0 ridge 1 read share total 0.010 attn0 -0.001 | rel err unrep 0.3306 rep 0.3060 | KL orig tail unrep 0.9409 rep 0.7571
+[   450] 20 dose 1.0 ridge 0.3 read share total 0.009 attn0 -0.004 | rel err unrep 0.3434 rep 0.3173 | KL orig tail unrep 0.0000 rep 0.0000
+[   464] 21 dose 1.0 ridge 0.3 read share total 0.009 attn0 -0.003 | rel err unrep 0.3452 rep 0.3167 | KL orig tail unrep 0.0000 rep 0.0000
+[   481] 22 dose 1.0 ridge 0.3 read share total 0.012 attn0 -0.002 | rel err unrep 0.3254 rep 0.2932 | KL orig tail unrep 0.0000 rep 0.0000
+[   499] 23 dose 1.0 ridge 0.3 read share total 0.012 attn0 -0.003 | rel err unrep 0.3546 rep 0.3141 | KL orig tail unrep 1.0989 rep 0.8932
+[   517] 24 dose 1.0 ridge 1 read share total 0.009 attn0 -0.000 | rel err unrep 0.3254 rep 0.2811 | KL orig tail unrep 0.0000 rep 0.0000
+[   532] 25 dose 1.0 ridge 0.3 read share total 0.013 attn0 -0.003 | rel err unrep 0.3611 rep 0.3067 | KL orig tail unrep 0.0000 rep 0.0000
+[   546] 26 dose 1.0 ridge 0.3 read share total 0.012 attn0 -0.003 | rel err unrep 0.4031 rep 0.3384 | KL orig tail unrep 0.0000 rep 0.0000
+[   562] 27 dose 1.0 ridge 0.3 read share total 0.011 attn0 -0.004 | rel err unrep 0.4644 rep 0.3839 | KL orig tail unrep 1.5118 rep 1.2346
+[   575] 28 dose 1.0 ridge 0.3 read share total 0.011 attn0 -0.004 | rel err unrep 0.4733 rep 0.3866 | KL orig tail unrep 0.0000 rep 0.0000
+[   589] 29 dose 1.0 ridge 0.3 read share total 0.017 attn0 -0.004 | rel err unrep 0.4637 rep 0.3754 | KL orig tail unrep 0.0000 rep 0.0000
+[   605] 30 dose 1.0 ridge 0.3 read share total 0.015 attn0 -0.002 | rel err unrep 0.4863 rep 0.3929 | KL orig tail unrep 0.0000 rep 0.0000
+[   619] 31 dose 1.0 ridge 0.03 read share total 0.044 attn0 0.001 | rel err unrep 0.7181 rep 0.5569 | KL orig tail unrep 2.3604 rep 1.5378
+[   620] Fisher Gram (rest, attn0) unrepaired [[2.199, -0.0012], [-0.0012, 0.0019]] repaired [[1.779, 0.0084], [0.0084, 0.0022]]
+[   620] RESULT s first order: E0 KL 2.3604 quad 2.1985 | repaired KL 1.5378 quad 1.7980 | ratio KL 0.652 quad 0.818 | taken back rest 0.191 attn0 -0.131

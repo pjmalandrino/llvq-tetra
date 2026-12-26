@@ -1,0 +1,13 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 902.81it/s]
+Qwen/Qwen3-1.7B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 6.7e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2885.99it/s]
+Qwen/Qwen3-1.7B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 6.7e-07
+[   76] b start 1024
+[  114] 1
+[  385] 9
+[  594] 17
+[  719] 25
+[  839] 33
+[  915] 41
+[  974] 49
+[ 1008] singles

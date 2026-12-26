@@ -1,0 +1,21 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1056.15it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   20] q original ppl 11.817639697955252
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3649.34it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   49] q neurons none excess 1.1555 ppl 37.527 beta by block []
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2526.18it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   86] q neurons group excess 1.2032 ppl 39.363 beta by block [1.0, 0.99, 0.97, 0.98, 0.99, 0.98, 0.97, 0.97, 0.96, 0.98, 0.98, 0.95, 0.93, 0.93, 0.94, 0.92, 0.94, 0.98, 0.96, 0.95, 0.96, 0.96, 0.95, 0.95, 0.93, 0.91, 0.9, 0.93]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2855.86it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  122] q neurons row excess 1.2635 ppl 41.809 beta by block [1.0, 0.98, 0.97, 0.98, 0.99, 0.98, 0.98, 0.97, 0.96, 0.98, 0.97, 0.96, 0.95, 0.94, 0.94, 0.94, 0.95, 0.96, 0.95, 0.95, 0.96, 0.96, 0.95, 0.95, 0.93, 0.9, 0.87, 0.89]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3692.71it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  145] q product none excess 1.648 ppl 61.414 beta by block []
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3293.09it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  180] q product group excess 1.7023 ppl 64.837 beta by block [1.01, 1.0, 0.99, 1.0, 1.01, 1.0, 0.99, 0.99, 0.98, 1.0, 0.99, 0.98, 0.95, 0.96, 0.96, 0.95, 0.97, 0.99, 0.97, 0.97, 0.97, 0.97, 0.96, 0.95, 0.94, 0.92, 0.91, 0.94]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3183.13it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  226] q product row excess 1.7829 ppl 70.283 beta by block [1.0, 1.0, 0.99, 1.0, 1.01, 1.0, 0.99, 0.98, 0.98, 1.0, 0.98, 0.98, 0.97, 0.96, 0.96, 0.96, 0.97, 0.98, 0.97, 0.97, 0.98, 0.98, 0.97, 0.96, 0.95, 0.91, 0.89, 0.95]

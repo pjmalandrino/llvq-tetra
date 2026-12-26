@@ -1,0 +1,36 @@
+# The block and global stages of ops/sub1bit on one NVIDIA card, for HF Jobs.
+#
+# Separate from ops/Dockerfile.cuda. That image compiles the served kernels against candle and CUDA, targets one compute
+# capability and holds no Python. This job needs the reverse: PyTorch, whose wheels carry their own CUDA libraries, and
+# one CPU binary, `matquant`. The same image runs on the A100 and the L40S, and a change to it rebuilds no served image.
+#
+# Published by `ops/run.py publish --recipe Dockerfile.sub1bit Pier-Jean/llvq-runner-sub1bit`, from the repository root.
+
+FROM debian:bookworm-slim AS build
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      curl ca-certificates build-essential pkg-config libssl-dev \
+ && rm -rf /var/lib/apt/lists/*
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+ENV PATH=/root/.cargo/bin:$PATH
+WORKDIR /src
+COPY . .
+# No `cuda` feature: the coder is CPU code. The two profile settings are ops/Dockerfile.cuda's, against the Space
+# builder's memory limit.
+ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_BUILD_JOBS=3
+RUN cargo build --release --locked -p llvq-llm --features fast-linalg --bin matquant
+
+# Same Debian as the build stage, same Python as the environment of the Mac runs.
+FROM python:3.12.2-slim-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libssl3 \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=build /src/ops/sub1bit/requirements-cuda.txt /opt/sub1bit/
+RUN pip install --no-cache-dir --require-hashes -r /opt/sub1bit/requirements-cuda.txt
+# sandbox.py looks for target/release/matquant two directories above itself: the layout of the repository is kept.
+COPY --from=build /src/target/release/matquant /opt/sub1bit/target/release/
+COPY --from=build /src/ops/sub1bit/*.py /opt/sub1bit/ops/sub1bit/
+# The ephemeral disk, as the other images.
+ENV HF_HOME=/scratch/hf
+WORKDIR /scratch
+# The Space only builds the image; a Job overrides the command.
+CMD ["sleep", "infinity"]

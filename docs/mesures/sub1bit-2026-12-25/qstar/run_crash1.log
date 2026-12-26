@@ -1,0 +1,18 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 817.66it/s]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2428.20it/s]
+[    13] Qwen/Qwen3-0.6B-Base loaded, 28 blocks, hidden 1024, MLP 3072, heads 16/8 of 128; 32 windows for the moments, 16 train windows for the KL; peak RSS 3.10 GB, GPU 2.83 GB
+[    13] KL windows: 16 train (journal), then validation 0 to 15
+[    59] block 3: [1, 21] splices
+[   114] block 3 mlp  1.0:s3  coded  KL 0.0544 +- 0.0036  E 0.2761  0.9888 b/w  rank 0 kept 1006  3.5 + 52.2 s
+[   114] gate block 3 tetra    -0.10% of the journal
+Traceback (most recent call last):
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/qstar/qstar2.py", line 95, in <module>
+    try: go(m, [int(x) for x in sys.argv[1].split(",")], "extra" in sys.argv)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/qstar/qstar2.py", line 80, in go
+    if z == 0: gate(m, L)
+               ^^^^^^^^^^
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/qstar/qstar2.py", line 41, in gate
+    m.say(f"gate block {L} {c:8s} {d:+.2%} of the journal"); bad += [c] * (abs(d) > .03)
+                                                                    ~~~~^~~~~~~~~~~~~~~~
+TypeError: can't multiply sequence by non-int of type 'numpy.bool'

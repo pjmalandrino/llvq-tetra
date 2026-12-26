@@ -1,0 +1,10 @@
+q17 share of the block-0 input energy in its mean: 0.174
+  q: tail share dropped 0.0147; mean removed 0.0477; white input (weights only) 0.2779; random matrix on the true input 0.1181; W rotated against the input 0.0588
+  k: tail share dropped 0.0144; mean removed 0.0603; white input (weights only) 0.2777; random matrix on the true input 0.1227; W rotated against the input 0.0685
+  v: tail share dropped 0.1121; mean removed 0.1253; white input (weights only) 0.3924; random matrix on the true input 0.1227; W rotated against the input 0.0914
+  q: certificate from counts and one eigenvalue (error<=bound): val 0.016<=0.234 c4 0.029<=0.457 dclm 0.027<=0.438 gsm8k 0.017<=0.285 arc 0.029<=0.499 docs_en 0.040<=0.605 french 0.035<=0.554 python 0.041<=0.659 rust 0.046<=0.718 | occurrences in 98256 tokens that guarantee 10 % error on the median token: 71.0
+   worst case over all texts 0.201 median rel error by count 0/1-9/10-99/100+: [0.095, 0.067, 0.029, 0.0]
+  k: certificate from counts and one eigenvalue (error<=bound): val 0.015<=0.299 c4 0.024<=0.527 dclm 0.022<=0.504 gsm8k 0.015<=0.342 arc 0.023<=0.545 docs_en 0.031<=0.654 french 0.028<=0.613 python 0.030<=0.714 rust 0.034<=0.762 | occurrences in 98256 tokens that guarantee 10 % error on the median token: 89.6
+   worst case over all texts 0.249 median rel error by count 0/1-9/10-99/100+: [0.069, 0.048, 0.027, 0.001]
+  v: certificate from counts and one eigenvalue (error<=bound): val 0.118<=0.545 c4 0.192<=0.752 dclm 0.180<=0.727 gsm8k 0.136<=0.514 arc 0.195<=0.748 docs_en 0.265<=0.782 french 0.240<=0.748 python 0.281<=0.809 rust 0.309<=0.854 | occurrences in 98256 tokens that guarantee 10 % error on the median token: 366.9
+   worst case over all texts 0.631 median rel error by count 0/1-9/10-99/100+: [0.338, 0.275, 0.17, 0.008]

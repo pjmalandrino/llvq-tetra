@@ -1,0 +1,22 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2480.37it/s]
+[   13.1] 308 tensors of 28 blocks loaded from /Users/pjmalandrino/llvq-sub1bit-runs/L4/recon
+[   32.3] before window 4/20: running ppl 165.7848, 4.8 s a window
+[   60.2] before window 8/20: running ppl 133.3958, 5.9 s a window
+[   83.0] before window 12/20: running ppl 144.2550, 5.8 s a window
+[  106.0] before window 16/20: running ppl 162.1447, 5.8 s a window
+[  126.8] before window 20/20: running ppl 169.5527, 5.7 s a window
+[  126.8] perplexity before 169.552681
+[  126.8] 28 coded blocks, 544768 scale values, 64512 norm values
+[  144.9] step 0: held-out KL 2.56849
+[  296.0] step 16: train KL 1.99387 (mean of the last 16 steps), held-out KL 2.05060, 7.68 s a step, peak RSS 6.64 GB
+[  424.3] step 32: train KL 1.89907 (mean of the last 16 steps), held-out KL 1.94608, 7.07 s a step, peak RSS 6.64 GB
+[  537.0] step 48: train KL 1.91463 (mean of the last 16 steps), held-out KL 1.92126, 6.58 s a step, peak RSS 6.64 GB
+[  644.9] step 64: train KL 1.76435 (mean of the last 16 steps), held-out KL 1.91787, 6.27 s a step, peak RSS 6.64 GB
+[  673.4] after window 4/20: running ppl 76.0248, 6.7 s a window
+[  699.7] after window 8/20: running ppl 64.0225, 6.7 s a window
+[  725.4] after window 12/20: running ppl 68.7634, 6.6 s a window
+[  752.9] after window 16/20: running ppl 76.6887, 6.7 s a window
+[  780.3] after window 20/20: running ppl 80.7426, 6.7 s a window
+[  780.3] perplexity 169.552681 -> 80.742616 on 20 windows (FP 11.817099); held-out KL 2.56849 -> 1.91787
+[  780.3] rates {"source_spec": "*=lr:0.80:mq:tetrak10:44", "source_train": "comp", "scales_already_billed": true, "bits_added": 0, "convention": "s1: 0 where the compressor already charges a row scale or stores 16-bit entries, else 16 bits an output row; s2 of o: 16 bits an input column, 0 under bin, which charges it, and where the entries are 16-bit; s2 of q,k,v and of gate,up: 0, folded into the norm weight; s2 of down: 0, folded into the rows of up; norms: 16 bits, already in the whole-model count", "bpw_compressed": 0.953541492280506, "bpw_compressed_code_only": 0.9372488839285714, "bpw_all_projections": 0.953541492280506, "bpw_all_projections_code_only": 0.9372488839285714, "whole_model_bpp_embed16": 4.882660673790545, "whole_model_bpp_embed4.5": 1.8809014654343046}
+[  780.3] 6.275 s a step, total 780.3 s, peak RSS 6.64 GB

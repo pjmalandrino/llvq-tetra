@@ -59,6 +59,7 @@
 //! what makes a v5 fingerprint mean something.
 
 pub mod encoder;
+pub mod narrow;
 mod rank;
 mod trellis;
 mod word;

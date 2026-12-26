@@ -1,5 +1,5 @@
 //! `matquant`: externally supplied `(W, H)` pairs, one matrix at a time,
-//! through the per-matrix chain of [`crate::extq`] under one of four arms.
+//! through the per-matrix chain of [`crate::extq`] under one of the arms of [`Arm`].
 //!
 //! The model logic stays with the caller (prereg LEWM-G, §3): it captures
 //! `H = AᵀA/N` per linear, hands the pairs over in one safetensors file, and
@@ -22,10 +22,11 @@
 //! the same basis.
 
 use crate::calib::Codebook;
-use crate::extq::{encode_matrix, encode_matrix_field_scalar, factor_hessian, proxy_traces, Settings};
+use crate::extq::{encode_matrix, encode_matrix_field_scalar, encode_matrix_tetra_k, factor_hessian, proxy_traces, Settings};
 use anyhow::{bail, ensure, Context, Result};
 use candle_core::{DType, Device, Tensor};
 use llvq_quant::quantizer::TetraShapeGain;
+use llvq_search::tetra::narrow::{TetraK, PATH_BITS, SIGMA_SCALE};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -55,6 +56,10 @@ pub enum Arm {
     Scalar2g64Loop,
     /// The control: a lossless codebook through the block-loop chain.
     Identity,
+    /// `tetrak<k>`, exploratory: Tetra with each rank field narrowed to `k`
+    /// bits, `14 + 3k` bits a block, no gain bit, one constant a matrix
+    /// (`llvq_search::tetra::narrow`). Not a prereg arm; no file holds it.
+    TetraK(u8),
 }
 
 /// How an arm quantizes.
@@ -65,10 +70,13 @@ pub enum Method {
     Chain(Codebook),
     /// [`crate::extq::encode_matrix_field_scalar`].
     FieldScalar { bits: u32, group: usize },
+    /// [`crate::extq::encode_matrix_tetra_k`]. Outside [`Codebook`] on
+    /// purpose: the block loop and the artifact writer have no such member.
+    TetraK { k: u32 },
 }
 
 impl Arm {
-    pub const ALL: [Arm; 8] = [
+    pub const ALL: [Arm; 19] = [
         Arm::Tetra,
         Arm::Leech1c12,
         Arm::Gptq2g192,
@@ -77,6 +85,17 @@ impl Arm {
         Arm::Scalar2g192Loop,
         Arm::Scalar2g64Loop,
         Arm::Identity,
+        Arm::TetraK(0),
+        Arm::TetraK(1),
+        Arm::TetraK(2),
+        Arm::TetraK(3),
+        Arm::TetraK(4),
+        Arm::TetraK(5),
+        Arm::TetraK(6),
+        Arm::TetraK(7),
+        Arm::TetraK(8),
+        Arm::TetraK(9),
+        Arm::TetraK(10),
     ];
 
     pub fn parse(s: &str) -> Result<Self> {
@@ -98,6 +117,13 @@ impl Arm {
             Arm::Scalar2g192Loop => "scalar2g192loop",
             Arm::Scalar2g64Loop => "scalar2g64loop",
             Arm::Identity => "identity",
+            Arm::TetraK(k) => {
+                const NAMES: [&str; 11] = [
+                    "tetrak0", "tetrak1", "tetrak2", "tetrak3", "tetrak4", "tetrak5", "tetrak6", "tetrak7",
+                    "tetrak8", "tetrak9", "tetrak10",
+                ];
+                NAMES[k as usize]
+            }
         }
     }
 
@@ -121,19 +147,21 @@ impl Arm {
             Arm::Scalar2g192Loop => Codebook::ScalarGroup { bits: 2, group: 192 },
             Arm::Scalar2g64Loop => Codebook::ScalarGroup { bits: 2, group: 64 },
             Arm::Identity => Codebook::Identity,
+            Arm::TetraK(k) => return Method::TetraK { k: k as u32 },
         })
     }
 
-    /// The chain arm's codebook, `None` for a field-GPTQ arm.
+    /// The chain arm's codebook, `None` for a field-GPTQ or a Tetra-k arm.
     pub fn codebook(self) -> Option<Codebook> {
         match self.method() {
             Method::Chain(c) => Some(c),
-            Method::FieldScalar { .. } => None,
+            Method::FieldScalar { .. } | Method::TetraK { .. } => None,
         }
     }
 
     /// The sealed recipe with this arm's codebook in place of Tetra. For a
-    /// field-GPTQ arm, the sealed recipe itself: only its damping is read.
+    /// field-GPTQ arm, the sealed recipe itself: only its damping is read. The
+    /// same for a Tetra-k arm, which reads its damping and its GPTQ flags.
     ///
     /// `tail_f16` is set: matquant charges a tail weight 16 bits, so it
     /// stores it as an f16 (`extq::Settings::tail_f16`). The block loop
@@ -322,6 +350,22 @@ impl Rate {
         }
     }
 
+    /// Tetra-k: `14 + 3k` bits a block, one f16 per row scale, one f16 for the
+    /// matrix's constant, one f16 per tail weight.
+    pub fn tetra_k(d_out: usize, d_in: usize, k: u32) -> Self {
+        let (blocks, tail_cols) = (d_in / llvq_core::DIM, d_in % llvq_core::DIM);
+        Rate {
+            weights: (d_out * d_in) as u64,
+            coded_cols: blocks * llvq_core::DIM,
+            tail_cols,
+            code_bits: (d_out * blocks) as u64 * (PATH_BITS + 3 * k) as u64,
+            row_scale_bits: d_out as u64 * 16,
+            centroid_bits: 16,
+            tail_bits: (d_out * tail_cols) as u64 * 16,
+            archive_bits: None,
+        }
+    }
+
     pub fn total_bits(&self) -> u64 {
         self.code_bits + self.row_scale_bits + self.centroid_bits + self.tail_bits
     }
@@ -351,6 +395,13 @@ weight. identity: 16 per weight. tail stored f16, rounded: every tail weight is 
 quantized in (rotated), before the un-rotation, so the dense output holds f16 tails only in that basis. bpw_coded excludes the tail. archive_*: the shape-gain record as llvq_artifact writes it (f64 row scales, \
 f64 centroids, f32 tail), null for arms no file holds";
 
+/// The accounting and the reconstruction of a Tetra-k arm, which replaces
+/// [`RATE_CONVENTION`] in its sidecar.
+pub const TETRA_K_CONVENTION: &str = "tetrak arms: 14 + 3k code bits per block of 24 weights, no gain bit + one f16 row \
+scale per row + one f16 reconstruction constant per matrix (charged to centroids_f16) + one f16 per tail weight, \
+rounded to f16 in the rotated basis. Reconstruction: constant * row_scale * point. The point is the nearest codebook \
+point to block / (search_scale_sigma * row rms). archive_*: null, no file holds these codes";
+
 /// What one matrix gave.
 pub struct Outcome {
     pub name: String,
@@ -364,11 +415,13 @@ pub struct Outcome {
     pub proxy_rel: f64,
     pub nsamples: Option<f64>,
     pub recon: Vec<f32>,
+    /// Tetra-k only: the fitted constant, relative to the row scale.
+    pub constant: Option<f64>,
 }
 
 impl Outcome {
     pub fn json(&self) -> Value {
-        json!({
+        let mut doc = json!({
             "name": self.name,
             "d_out": self.d_out,
             "d_in": self.d_in,
@@ -389,7 +442,11 @@ impl Outcome {
             },
             "rel_fro": self.rel_fro,
             "proxy_rel": self.proxy_rel,
-        })
+        });
+        if let Some(c) = self.constant {
+            doc["constant"] = json!(c);
+        }
+        doc
     }
 }
 
@@ -405,6 +462,7 @@ pub fn quantize_one(
     let seed = rotation_seed_for(base_seed, &inp.name);
     let f = factor_hessian(inp.h.clone(), inp.d_in, Some(seed), s.damping, threads)
         .map_err(|e| anyhow::anyhow!("{}: {e}", inp.name))?;
+    let mut constant = None;
     let (e, rate) = match arm.method() {
         Method::Chain(c) => {
             let e = encode_matrix(&inp.w, inp.d_out, inp.d_in, &f, &s, enc).with_context(|| inp.name.clone())?;
@@ -416,6 +474,13 @@ pub fn quantize_one(
                 .with_context(|| inp.name.clone())?,
             Rate::field_scalar(inp.d_out, inp.d_in, bits, group),
         ),
+        Method::TetraK { k } => {
+            let member = std::sync::Arc::new(TetraK::new(k));
+            let e = encode_matrix_tetra_k(&inp.w, inp.d_out, inp.d_in, &f, &s, &member)
+                .with_context(|| inp.name.clone())?;
+            constant = Some(e.centroids[0]);
+            (e, Rate::tetra_k(inp.d_out, inp.d_in, k))
+        }
     };
     let (mut num, mut den) = (0.0f64, 0.0f64);
     for (a, b) in inp.w.iter().zip(&e.recon) {
@@ -435,6 +500,7 @@ pub fn quantize_one(
         proxy_rel,
         nsamples: inp.nsamples,
         recon: e.recon,
+        constant,
     })
 }
 
@@ -494,7 +560,7 @@ pub fn run(
         prox += o.proxy_rel;
     }
     let n = outs.len() as f64;
-    let doc = json!({
+    let mut doc = json!({
         "arm": arm.name(),
         "method": format!("{:?}", arm.method()),
         "base_seed": base_seed,
@@ -519,6 +585,10 @@ pub fn run(
             "mean_proxy_rel": prox / n,
         },
     });
+    if let Method::TetraK { k } = arm.method() {
+        doc["rate_convention"] = json!(TETRA_K_CONVENTION);
+        doc["search_scale_sigma"] = json!(SIGMA_SCALE[k as usize]);
+    }
     let side = sidecar_path(output);
     std::fs::write(&side, serde_json::to_string_pretty(&doc)?).with_context(|| format!("writing {}", side.display()))?;
     Ok(doc)

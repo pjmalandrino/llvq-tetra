@@ -763,6 +763,9 @@ UPLOAD_ALLOW = (
     "ops/data/spec-prompts-v1.jsonl",
     "ops/data/spec-gsm8k-200.jsonl",
     "ops/data/spec-long-8k-v1.jsonl",
+    # The training scripts and their pinned environment, copied by ops/Dockerfile.sub1bit.
+    "ops/sub1bit/*.py",
+    "ops/sub1bit/requirements-cuda.txt",
 )
 # `llvq-*/**` also matches `llvq-tetra/`, a Python package that no recipe
 # builds, with a 750 MB virtualenv inside. On 2026-10-06 a publish pushed its
@@ -855,7 +858,10 @@ def cmd_publish(args) -> int:
     # by *which file* we upload — `--build-arg` never reaches the Hub builder.
     # Resolved here rather than at the upload below because the recipe is part
     # of what has to be committed.
-    recipe = "Dockerfile.cuda" if args.cuda else "Dockerfile"
+    recipe = args.recipe or ("Dockerfile.cuda" if args.cuda else "Dockerfile")
+    if not (args.root / "ops" / recipe).is_file():
+        print(f"refused: no ops/{recipe}", file=sys.stderr)
+        return 1
     # The recipe ships as written — unless `--compute-cap` rewrites its one
     # ENV line at upload time. One canonical file in the repo, no sm80 twin to
     # drift (the two-Dockerfile-lists lesson of 2026-08-31, generalized): the
@@ -1671,6 +1677,8 @@ def main() -> int:
                     help="by default the Space is private")
     pu.add_argument("--cuda", action="store_true",
                     help="CUDA image (compute cap pinned, see ops/Dockerfile.cuda)")
+    pu.add_argument("--recipe", default=None, metavar="FILE",
+                    help="another recipe of ops/, instead of the one --cuda selects (Dockerfile.sub1bit)")
     pu.add_argument("--compute-cap", type=int, default=None, metavar="N",
                     help="rewrite ENV CUDA_COMPUTE_CAP=N in the uploaded recipe "
                          "(e.g. 80 for a100-large); the repository recipe stays intact, "

@@ -1,0 +1,9 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 998.56it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[   12] PLE product eta 1.0: source +1 2.4377, source -1 0.6383
+[   23]    random sources 1.3416 se 0.1077 sd 0.3047 min 0.868 max 1.810
+[   25] PLE product eta 0.0: source +1 8.6806, source -1 0.8930
+[   36]    random sources 2.9889 se 0.3439 sd 0.9726 min 1.108 max 4.585
+[   41] PLE product eta -1.0: source +1 27.4260, source -1 11.2345
+[   60]    random sources 22.6955 se 0.6829 sd 1.9317 min 18.024 max 23.911
+[   62] no source, eta 1 (compressed network fed nothing) 3.0580146415104537e-08

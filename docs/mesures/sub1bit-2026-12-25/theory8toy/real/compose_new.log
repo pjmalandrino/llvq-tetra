@@ -1,0 +1,6 @@
+x all  KL 2.539 | S/KL 0.84 | Q/sumQ 0.81 | singles only: L(sum lam)+h(sum Q - V/2 (sum lam)^2) ratio 1.36 | with the joint lambda 1.33
+x mlp  KL 2.051 | S/KL 0.86 | Q/sumQ 0.78 | singles only: L(sum lam)+h(sum Q - V/2 (sum lam)^2) ratio 1.24 | with the joint lambda 1.33
+x attn KL 0.580 | S/KL 0.62 | Q/sumQ 1.39 | singles only: L(sum lam)+h(sum Q - V/2 (sum lam)^2) ratio 0.73 | with the joint lambda 0.73
+l all  KL 1.743 | S/KL 0.75 | Q/sumQ 0.94 | singles only: L(sum lam)+h(sum Q - V/2 (sum lam)^2) ratio 1.01 | with the joint lambda 1.07
+l mlp  KL 1.078 | S/KL 0.93 | Q/sumQ 0.82 | singles only: L(sum lam)+h(sum Q - V/2 (sum lam)^2) ratio 1.25 | with the joint lambda 1.35
+l attn KL 0.666 | S/KL 0.46 | Q/sumQ 1.67 | singles only: L(sum lam)+h(sum Q - V/2 (sum lam)^2) ratio 0.53 | with the joint lambda 0.50

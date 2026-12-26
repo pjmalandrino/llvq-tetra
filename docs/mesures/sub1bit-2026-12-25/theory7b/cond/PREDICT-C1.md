@@ -1,0 +1,8 @@
+# Frozen before any run (theory7b/cond), Qwen3-0.6B, bench of ortho/olib.py. Known: raw deletion 1.491, refit 1.356; noise 0.5 raw 1.787, refit 1.217 (joint/S', matched).
+The refit here: down = raw + D, D by least squares of the residual on the chosen activations, 24 train windows, ridge 1e-2. Gain share = (raw - arm) / (raw - full) in joint/S'.
+A. Random subset of the kept activations. Saturating early, not linear: gain share at 1/4 over 0.35 and at 1/2 over 0.60, both kinds. Best guess 0.45, 0.70, 0.90 (deletion), 0.50, 0.75, 0.92 (noise). "Follows the share of conditions" (linear) is what is refuted if A holds.
+A2. The gain share follows the share of the L2 residual returned (train windows): Spearman at least 0.9 over the 8 arms. 
+B1. Activations shuffled across positions: gain share between -0.10 and 0.10, both kinds. WEAK control: such a fit returns almost no L2 and moves almost nothing, so it must fail to help.
+B2. Stronger control: the true correction D with its columns permuted (same size, same spectrum, no relation to the inputs): gain share under 0, both kinds.
+C. Natural knobs, amplitude 1, no match (20 % of the neurons deleted; noise 0.23): refit on the COMPRESSED stream gives a joint lower than the refit on the original stream by at least 5 %, both kinds.
+D. The recipe picks its dose block by block among 0, 0.5, 1 by the held-out KL of compressed prefix + original tail (read in Z0G_Q06_b1.0/log.txt). Coded neurons, closed form on the compressed stream (float, not recoded), one dose for all blocks: 0.5 and 0.75 do NOT beat 1 on the excess loss by over 1 % (20 validation windows). If one does, Pleias is run blind with the same sign expected.

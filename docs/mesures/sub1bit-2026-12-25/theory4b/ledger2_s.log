@@ -1,0 +1,7 @@
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 977.40it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 3482.40it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+s all KL 1.957 R 0.3790 | sum D 0.837 | transported by compressed gains, no cross 0.4711 | by original gains 1.1946 | mean cos(U,f) -0.0256 mean cos(G,f) 0.1374
+s mlp KL 1.262 R 0.3506 | sum D 0.592 | transported by compressed gains, no cross 0.5226 | by original gains 0.7151 | mean cos(U,f) -0.0301 mean cos(G,f) 0.0694
+s attn KL 0.787 R 0.1899 | sum D 0.245 | transported by compressed gains, no cross 0.1625 | by original gains 0.2609 | mean cos(U,f) 0.0074 mean cos(G,f) 0.0495

@@ -1,0 +1,9 @@
+0.6B products  1.52 | 0.6B products  1.542 | final gap at equal Z0 (slope .88 taken out) +4.2 %
+0.6B Z0G 1.105 | 0.6B other arm 1.098 | final gap at equal Z0 (slope .88 taken out) +4.9 %
+Pleias Z0G, Z0 1.149 | 0.6B other arm 1.154 | final gap at equal Z0 (slope .88 taken out) -2.2 %
+Pleias Z0G, Z0 1.549 | 0.6B products  1.542 | final gap at equal Z0 (slope .88 taken out) +0.2 %
+Pleias Z0G, Z0 1.549 | 0.6B products  1.52 | final gap at equal Z0 (slope .88 taken out) -4.0 %
+SmolLM2 4 rate 1.36 | 0.6B other arm 1.378 | final gap at equal Z0 (slope .88 taken out) +3.7 %
+Llama 2 routes 1.391 | 0.6B other arm 1.378 | final gap at equal Z0 (slope .88 taken out) +8.3 %
+pairs 7 rms gap 4.535357281619455 -> pure error sd 3.206981888936903 worst 8.281624646492117
+amplitude scan (theory/tscan.log): ratio K(rho x)/K(x), rho=1/1.12: [(np.float64(0.5), np.float64(0.884)), (np.float64(1.16), np.float64(0.888)), (np.float64(2.24), np.float64(0.878))] measured final/Z0 at 0.60 1.06 2.08: .814 .758 .682

@@ -1,0 +1,9 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1089.48it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   166] 0 KL {'LL': 2.084, 'LH': 0.957, 'FF': 5.937, 'FR': 2.197} quad {'LL': 1.707, 'LH': 0.701, 'FF': 4.921, 'FR': 1.696} gram joint 1.664 diag 0.987 diag KL 1.145
+[   318] 1 KL {'LL': 1.638, 'LH': 0.84, 'FF': 4.185, 'FR': 1.553} quad {'LL': 1.463, 'LH': 0.663, 'FF': 3.434, 'FR': 1.129} gram joint 1.42 diag 1.244 diag KL 1.198
+[   492] 2 KL {'LL': 2.372, 'LH': 1.21, 'FF': 5.469, 'FR': 2.217} quad {'LL': 1.675, 'LH': 0.858, 'FF': 4.189, 'FR': 1.603} gram joint 1.478 diag 1.462 diag KL 1.567
+[   639] 3 KL {'LL': 2.108, 'LH': 1.079, 'FF': 6.227, 'FR': 2.244} quad {'LL': 1.724, 'LH': 0.796, 'FF': 4.497, 'FR': 1.726} gram joint 1.921 diag 1.513 diag KL 1.626
+[   639] MEAN KL {'LL': np.float64(2.0501), 'LH': np.float64(1.0214), 'FF': np.float64(5.4545), 'FR': np.float64(2.0528)}
+[   639] MEAN quad {'LL': np.float64(1.6423), 'LH': np.float64(0.7542), 'FF': np.float64(4.2605), 'FR': np.float64(1.5386)}
+[   639] order-1 singles: half trace 1.301623257342726 half sum 1.620815553704503 ratio 1.24522633147583 singles through exact readout 1.3839117756579071

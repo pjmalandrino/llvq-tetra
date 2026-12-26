@@ -1,0 +1,26 @@
+merge    0.00 val 0.00007 c4 0.00037 dclm 0.00061 gsm8k 0.00057 arc 0.00244 docs_en 0.00095 french 0.00067 python 0.00110 rust 0.00136 merge 0.00076 [12 s]
+merge    0.05 val 0.00007 c4 0.00032 dclm 0.00054 gsm8k 0.00048 arc 0.00219 docs_en 0.00075 french 0.00055 python 0.00087 rust 0.00108 merge 0.00018 [14 s]
+merge    0.10 val 0.00007 c4 0.00029 dclm 0.00050 gsm8k 0.00043 arc 0.00200 docs_en 0.00064 french 0.00049 python 0.00074 rust 0.00089 merge 0.00014 [16 s]
+merge    0.15 val 0.00006 c4 0.00028 dclm 0.00046 gsm8k 0.00040 arc 0.00185 docs_en 0.00058 french 0.00045 python 0.00065 rust 0.00077 merge 0.00012 [18 s]
+merge    0.20 val 0.00006 c4 0.00026 dclm 0.00044 gsm8k 0.00037 arc 0.00172 docs_en 0.00053 french 0.00042 python 0.00058 rust 0.00069 merge 0.00011 [20 s]
+merge    0.30 val 0.00007 c4 0.00024 dclm 0.00039 gsm8k 0.00033 arc 0.00149 docs_en 0.00048 french 0.00038 python 0.00049 rust 0.00058 merge 0.00010 [22 s]
+merge    0.40 val 0.00007 c4 0.00021 dclm 0.00034 gsm8k 0.00030 arc 0.00124 docs_en 0.00043 french 0.00034 python 0.00043 rust 0.00052 merge 0.00009 [24 s]
+merge    0.50 val 0.00007 c4 0.00020 dclm 0.00030 gsm8k 0.00027 arc 0.00108 docs_en 0.00040 french 0.00032 python 0.00039 rust 0.00046 merge 0.00009 [26 s]
+merge    0.70 val 0.00007 c4 0.00018 dclm 0.00026 gsm8k 0.00025 arc 0.00087 docs_en 0.00035 french 0.00029 python 0.00033 rust 0.00039 merge 0.00008 [28 s]
+merge    1.00 val 0.00032 c4 0.00033 dclm 0.00040 gsm8k 0.00037 arc 0.00082 docs_en 0.00036 french 0.00030 python 0.00038 rust 0.00041 merge 0.00008 [31 s]
+uniform  0.10 val 0.00007 c4 0.00034 dclm 0.00056 gsm8k 0.00051 arc 0.00223 docs_en 0.00082 french 0.00060 python 0.00094 rust 0.00115 merge 0.00067 [32 s]
+uniform  0.20 val 0.00007 c4 0.00033 dclm 0.00054 gsm8k 0.00048 arc 0.00210 docs_en 0.00074 french 0.00056 python 0.00086 rust 0.00103 merge 0.00063 [34 s]
+uniform  0.30 val 0.00007 c4 0.00032 dclm 0.00051 gsm8k 0.00046 arc 0.00200 docs_en 0.00070 french 0.00054 python 0.00081 rust 0.00096 merge 0.00059 [36 s]
+uniform  0.50 val 0.00008 c4 0.00032 dclm 0.00049 gsm8k 0.00045 arc 0.00187 docs_en 0.00066 french 0.00051 python 0.00078 rust 0.00090 merge 0.00055 [38 s]
+uniform  1.00 val 0.00156 c4 0.00217 dclm 0.00237 gsm8k 0.00263 arc 0.00514 docs_en 0.00154 french 0.00137 python 0.00197 rust 0.00168 merge 0.00060 [40 s]
+identity 0.10 val 0.00015 c4 0.00032 dclm 0.00036 gsm8k 0.00042 arc 0.00084 docs_en 0.00069 french 0.00059 python 0.00088 rust 0.00100 merge 0.00073 [43 s]
+identity 0.20 val 0.00029 c4 0.00051 dclm 0.00056 gsm8k 0.00076 arc 0.00118 docs_en 0.00086 french 0.00082 python 0.00115 rust 0.00123 merge 0.00086 [45 s]
+identity 0.30 val 0.00046 c4 0.00074 dclm 0.00079 gsm8k 0.00116 arc 0.00157 docs_en 0.00108 french 0.00107 python 0.00148 rust 0.00151 merge 0.00098 [48 s]
+identity 0.50 val 0.00080 c4 0.00120 dclm 0.00126 gsm8k 0.00191 arc 0.00230 docs_en 0.00153 french 0.00155 python 0.00224 rust 0.00215 merge 0.00122 [51 s]
+identity 1.00 val 0.17743 c4 0.17608 dclm 0.17742 gsm8k 0.17879 arc 0.17435 docs_en 0.16266 french 0.16415 python 0.15933 rust 0.15704 merge 0.14736 [53 s]
+own      ---- val 0.00004 c4 0.00006 dclm 0.00005 gsm8k 0.00003 arc 0.00005 docs_en 0.00005 french 0.00006 python 0.00005 rust 0.00004
+held-out weights, likelihood of the target's counts:
+  prior merge    leave-one-out on the calibration a = 0.083 | val 0.16 (-7.42) c4 0.50 (-8.47) dclm 0.44 (-8.32) gsm8k 0.37 (-7.27) arc 0.57 (-8.09) docs_en 0.85 (-8.54) french 0.82 (-8.41) python 0.85 (-8.38) rust 0.87 (-8.58)
+  prior uniform  leave-one-out on the calibration a = 0.064 | val 0.13 (-7.36) c4 0.29 (-8.74) dclm 0.28 (-8.62) gsm8k 0.25 (-7.72) arc 0.34 (-8.83) docs_en 0.61 (-9.73) french 0.43 (-9.30) python 0.57 (-9.63) rust 0.62 (-9.85)
+minimax relative regret, merge prior, group error: a* = 0.607 regret 1.082 against 9.75 at a = 0
+argmin over a of the counts-only group error: val 0.20 c4 0.70 dclm 0.70 gsm8k 0.70 arc 1.00 docs_en 0.70 french 0.70 python 0.70 rust 0.70

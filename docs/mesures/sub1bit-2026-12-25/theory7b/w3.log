@@ -1,0 +1,7 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 586.00it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2948.20it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  179] ref   before repair A 1.7718 B 1.7919 | after A 1.2148 B 1.1471 | held L2 left a block [0.78, 0.91, 0.94, 0.94, 0.93, 0.93, 0.94, 0.94, 0.94, 0.94, 0.96, 0.95, 0.96, 0.97, 0.97, 0.97, 0.97, 0.97, 0.97, 0.97, 0.98, 0.97, 0.98, 0.98, 0.99, 0.99, 0.98, 0.95] | B windows [1.2, 1.096, 1.127, 1.165]
+[  421] max   before repair A 5.9915 B 5.6794 | after A 2.2140 B 1.6387 | held L2 left a block [0.79, 0.84, 0.02, 0.92, 0.95, 0.94, 0.94, 0.94, 0.94, 0.94, 0.93, 0.92, 0.93, 0.94, 0.95, 0.94, 0.91, 0.95, 0.96, 0.95, 0.96, 0.97, 0.98, 0.98, 0.98, 0.98, 0.97, 0.96] | B windows [1.859, 1.419, 1.544, 1.734]
+[  651] min   before repair A 3.5321 B 3.4935 | after A 1.4444 B 1.3570 | held L2 left a block [0.75, 0.84, 0.89, 0.94, 0.92, 0.95, 0.93, 0.94, 0.94, 0.94, 0.94, 0.94, 0.95, 0.94, 0.95, 0.95, 0.93, 0.97, 0.96, 0.96, 0.97, 0.98, 0.98, 0.99, 0.99, 0.98, 0.98, 0.97] | B windows [1.666, 1.464, 1.083, 1.216]

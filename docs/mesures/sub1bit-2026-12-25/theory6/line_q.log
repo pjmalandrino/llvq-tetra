@@ -1,0 +1,13 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 618.87it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2077.59it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2785.68it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   33] changed tensors 308 parameters 596049920
+[  110] s=0 KL 1.109 lam 0.235 L 0.162 N 0.947
+[  174] s=0.5 KL 0.801 lam 0.210 L 0.124 N 0.677
+[  243] s=1 KL 0.738 lam 0.213 L 0.128 N 0.610
+[  314] s=1.5 KL 0.781 lam 0.227 L 0.149 N 0.632
+[  360] s=-1 KL 4.451 lam 0.346 L 0.370 N 4.081
+[  409] permuted KL 13.290 lam 0.949 L 4.289 N 9.001

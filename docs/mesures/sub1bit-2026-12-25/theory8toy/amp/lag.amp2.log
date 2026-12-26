@@ -1,0 +1,14 @@
+lag moved sum 0.600 factor 1.14 (no rescale 0.87) energy 0.86 KL/energy 1.32 | chi joint 1.18 single 1.02 | E_joint 0.82 lam sum 0.429 joint 0.373 shrink/E 0.46 | Q joint 0.583 rebuilt 0.761 ratio 1.30 forgetting share of Q 0.25
+lag moved sum 1.200 factor 1.13 (no rescale 0.74) energy 0.72 KL/energy 1.56 | chi joint 1.28 single 1.04 | E_joint 1.32 lam sum 0.825 joint 0.606 shrink/E 0.46 | Q joint 1.058 rebuilt 1.797 ratio 1.70 forgetting share of Q 0.36
+lag place sum 0.600 factor 1.79 (no rescale 1.41) energy 1.28 KL/energy 1.40 | chi joint 1.17 single 1.01 | E_joint 1.21 lam sum 0.457 joint 0.572 shrink/E 0.48 | Q joint 0.921 rebuilt 0.790 ratio 0.86 forgetting share of Q 0.37
+lag C 1.64 V 2.07 entropy 3.10 impurity 0.839 bound 1.19 share pmax>.9 0.00
+  lag N {'m': 0.5, 'r': 0.6, 'a': 0.75} S 0.014 raw 1.01 rep 0.93
+  lag N {'m': 0.25, 'r': 0.35, 'a': 0.5} S 0.075 raw 1.06 rep 1.02 signs/S_even 1.08
+  lag N {'m': 0.12, 'r': 0.2, 'a': 0.35} S 0.297 raw 1.16 rep 1.12
+  lag N {'m': 0.05, 'r': 0.1, 'a': 0.2} S 1.158 raw 1.01 rep 0.96
+  lag R {'m': 0.5, 'r': 0.6, 'a': 0.75} S 0.002 raw 1.07 rep 0.97
+  lag R {'m': 0.25, 'r': 0.35, 'a': 0.5} S 0.015 raw 1.13 rep 0.95 signs/S_even 1.15
+  lag R {'m': 0.12, 'r': 0.2, 'a': 0.35} S 0.274 raw 0.95 rep 0.82
+  lag R {'m': 0.05, 'r': 0.1, 'a': 0.2} S 1.263 raw 0.88 rep 0.95
+  lag order at S 0.41 (S/C 0.25): raw N 1.14 R 0.94 | rep N 1.10 R 0.84 |
+  lag order at S 0.82 (S/C 0.50): raw N 1.07 R 0.91 | rep N 1.02 R 0.89 |

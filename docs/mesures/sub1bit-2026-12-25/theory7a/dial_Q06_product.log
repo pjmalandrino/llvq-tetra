@@ -1,0 +1,12 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 911.41it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  101] Q06 product t 0.125: lambda 0.0120 lambda/S 0.4888 L 0.0004 N 0.0363 L/S2 0.603 N/S 1.481
+[  101] Q06 product t 0.125: S 0.02451 S/t2 1.5686 (mlp 1.2519 attn 0.3167) Z 0.03665 Z/t2 2.3457 kappa 1.4954 | A0 0.00148 Z with A0 0.0396 | other units CE -0.130 KLrev 1.504 mean-lnBC 1.494 -lnmeanBC 1.471 1-BC 1.464 angle 0.189
+[  191] Q06 product t 0.25: lambda 0.0475 lambda/S 0.4798 L 0.0057 N 0.1375 L/S2 0.586 N/S 1.388
+[  191] Q06 product t 0.25: S 0.09903 S/t2 1.5845 (mlp 1.2669 attn 0.3177) Z 0.14321 Z/t2 2.2913 kappa 1.4461 | A0 0.00628 Z with A0 0.1604 | other units CE 4.812 KLrev 1.627 mean-lnBC 1.509 -lnmeanBC 1.424 1-BC 1.400 angle 0.187
+[  278] Q06 product t 0.5: lambda 0.1640 lambda/S 0.4043 L 0.0712 N 0.4512 L/S2 0.433 N/S 1.112
+[  278] Q06 product t 0.5: S 0.40574 S/t2 1.6230 (mlp 1.3022 attn 0.3208) Z 0.52240 Z/t2 2.0896 kappa 1.2875 | A0 0.03227 Z with A0 0.5933 | other units CE 1.853 KLrev 1.462 mean-lnBC 1.402 -lnmeanBC 1.178 1-BC 1.113 angle 0.176
+[  370] Q06 product t 0.75: lambda 0.3301 lambda/S 0.3490 L 0.3167 N 0.7435 L/S2 0.354 N/S 0.786
+[  370] Q06 product t 0.75: S 0.94580 S/t2 1.6814 (mlp 1.3564 attn 0.3250) Z 1.06017 Z/t2 1.8847 kappa 1.1209 | A0 0.10567 Z with A0 1.2527 | other units CE 1.441 KLrev 1.270 mean-lnBC 1.237 -lnmeanBC 1.029 1-BC 0.919 angle 0.170
+[  455] Q06 product t 1.0: lambda 0.5259 lambda/S 0.3032 L 0.9397 N 0.9298 L/S2 0.312 N/S 0.536
+[  455] Q06 product t 1.0: S 1.73432 S/t2 1.7343 (mlp 1.4034 attn 0.3309) Z 1.86942 Z/t2 1.8694 kappa 1.0779 | A0 0.23826 Z with A0 2.1852 | other units CE 1.336 KLrev 1.136 mean-lnBC 1.187 -lnmeanBC 0.982 1-BC 0.810 angle 0.167

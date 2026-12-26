@@ -1,0 +1,8 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 950.26it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3121.92it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   20] start
+[  119] q del_c1zero S' 1.0661 joint 1.5412 joint/S' 1.4456 | c1 -0.0000 max 0.0000 e2 0.208 rho 0.792 amp 0.61 beta 1.37 match err 0.007
+[  226] q noise_c1zero S' 1.0658 joint 1.9795 joint/S' 1.8573 | c1 -0.0000 max 0.0000 e2 0.251 rho 0.749 amp 0.59 beta 0.62 match err 0.010
+[  268] q neurons_c1zero S' 1.0656 joint 1.1697 joint/S' 1.0977 | c1 -0.0000 max 0.0000 e2 0.171 rho 0.829 amp 1.00 beta 0.97 match err 0.008

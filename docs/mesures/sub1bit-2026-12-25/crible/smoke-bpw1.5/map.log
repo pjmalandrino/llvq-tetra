@@ -1,0 +1,7 @@
+[     9] Qwen/Qwen3-0.6B-Base loaded, 28 blocks, hidden 1024, MLP 3072, heads 16/8 of 128; 8 windows for the moments, 4 train windows for the KL; peak RSS 3.19 GB
+[    60] block 9 mlp: moments in 1.1 s; product r624 + 0 of 3072, mixed r144 + 1992 of 3072, neurons r0 + 2280 of 3072; cap 14220512 bits; the top half of the neurons has 0.770 of the energy
+[   198] block 9 mlp  product coded  KL 0.0187 +- 0.0011  E 0.3029  1.5069 b/w  rank 624 kept 0  19.4 + 22.1 s
+[   198] block 9 mlp  neurons coded  KL 0.0090 +- 0.0009  E 0.1522  1.5045 b/w  rank 0 kept 2280  74.3 + 22.1 s
+[   214] block 9 attn: moments in 15.7 s; heads [1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13] on key-value heads [0, 1, 3, 4, 5, 6], 0.899 of the energy; cap 9430560 bits
+[   264] block 9 attn product coded  KL 0.0099 +- 0.0004  E 0.2334  1.4989 b/w  rank 552/408/408/552 kept 0  16.4 + 33.0 s
+[   264] block 9 done in 207 s; peak RSS 6.16 GB

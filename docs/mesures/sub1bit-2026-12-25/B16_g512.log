@@ -1,0 +1,14 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 147.63it/s]
+[   35.4] 308 tensors of 28 blocks loaded from /Users/pjmalandrino/llvq-sub1bit-runs/B16/recon
+[   95.0] before window 4/20: running ppl 58.8099, 14.9 s a window
+[  159.3] before window 8/20: running ppl 48.2846, 15.5 s a window
+[  221.9] before window 12/20: running ppl 52.6783, 15.5 s a window
+[  283.1] before window 16/20: running ppl 60.5561, 15.5 s a window
+[  334.8] before window 20/20: running ppl 62.3329, 15.0 s a window
+[  334.8] perplexity before 62.332909
+[  334.9] 28 coded blocks, 544768 scale values, 64512 norm values
+[  376.4] step 0: held-out KL 1.71813
+[  828.2] step 64: train KL 1.20171 (mean of the last 64 steps), held-out KL 1.26002, 6.23 s a step, peak RSS 6.92 GB
+[ 1262.5] step 128: train KL 1.11317 (mean of the last 64 steps), held-out KL 1.22354, 6.09 s a step, peak RSS 6.96 GB
+[ 1701.7] step 192: train KL 1.07285 (mean of the last 64 steps), held-out KL 1.19982, 6.07 s a step, peak RSS 6.96 GB
+[ 2192.5] step 256: train KL 1.04695 (mean of the last 64 steps), held-out KL 1.18520, 6.21 s a step, peak RSS 6.96 GB

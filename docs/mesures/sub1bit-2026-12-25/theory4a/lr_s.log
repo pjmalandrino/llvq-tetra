@@ -1,0 +1,9 @@
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 712.68it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[   156] 0 KL {'LL': 3.394, 'LH': 1.401, 'FF': 8.655, 'FR': 2.708} quad {'LL': 2.875, 'LH': 0.8, 'FF': 6.344, 'FR': 1.449} gram joint 3.417 diag 1.724 diag KL 1.868
+[   293] 1 KL {'LL': 1.942, 'LH': 0.969, 'FF': 5.663, 'FR': 1.691} quad {'LL': 1.509, 'LH': 0.562, 'FF': 3.231, 'FR': 0.831} gram joint 1.581 diag 1.193 diag KL 1.305
+[   419] 2 KL {'LL': 1.905, 'LH': 1.032, 'FF': 6.853, 'FR': 1.784} quad {'LL': 2.873, 'LH': 0.696, 'FF': 3.636, 'FR': 0.905} gram joint 4.603 diag 1.819 diag KL 1.62
+[   552] 3 KL {'LL': 2.848, 'LH': 1.403, 'FF': 7.631, 'FR': 2.464} quad {'LL': 2.652, 'LH': 0.828, 'FF': 5.206, 'FR': 1.227} gram joint 2.766 diag 1.742 diag KL 1.746
+[   552] MEAN KL {'LL': np.float64(2.5223), 'LH': np.float64(1.2012), 'FF': np.float64(7.2005), 'FR': np.float64(2.1616)}
+[   552] MEAN quad {'LL': np.float64(2.4775), 'LH': np.float64(0.7214), 'FF': np.float64(4.6044), 'FR': np.float64(1.1029)}
+[   552] order-1 singles: half trace 1.619632268731948 half sum 3.0917319278892137 ratio 1.9089098109349294 singles through exact readout 1.6345852258673403

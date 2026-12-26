@@ -1,0 +1,32 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1081.84it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3488.47it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   20] 0 KL U 0.3656 A 0.3656 B 0.2613 | rel err U 0.1937 A 0.1937 B 0.1545
+[   36] 1 KL U 0.4394 A 0.3136 B 0.2976 | rel err U 0.1816 A 0.1500 B 0.1377
+[   51] 2 KL U 0.5375 A 0.3710 B 0.3573 | rel err U 0.1958 A 0.1572 B 0.1488
+[   65] 3 KL U 0.6313 A 0.4266 B 0.4085 | rel err U 0.2150 A 0.1720 B 0.1625
+[   79] 4 KL U 0.7491 A 0.4775 B 0.4401 | rel err U 0.2138 A 0.1681 B 0.1575
+[   93] 5 KL U 0.9058 A 0.5315 B 0.5315 | rel err U 0.2327 A 0.1785 B 0.1785
+[  105] 6 KL U 1.0265 A 0.6167 B 0.5725 | rel err U 0.2598 A 0.2058 B 0.1876
+[  120] 7 KL U 1.1195 A 0.6012 B 0.5748 | rel err U 0.2890 A 0.2133 B 0.2009
+[  131] 8 KL U 1.1087 A 0.5776 B 0.5554 | rel err U 0.3093 A 0.2162 B 0.2047
+[  143] 9 KL U 1.1328 A 0.5874 B 0.5864 | rel err U 0.3094 A 0.2055 B 0.1974
+[  154] 10 KL U 1.1797 A 0.6251 B 0.6323 | rel err U 0.2951 A 0.1926 B 0.1829
+[  166] 11 KL U 1.3210 A 0.6789 B 0.6600 | rel err U 0.2801 A 0.1816 B 0.1731
+[  175] 12 KL U 1.3452 A 0.6855 B 0.6834 | rel err U 0.2919 A 0.1835 B 0.1763
+[  185] 13 KL U 1.3943 A 0.7078 B 0.7012 | rel err U 0.2949 A 0.1859 B 0.1795
+[  194] 14 KL U 1.4066 A 0.7234 B 0.7082 | rel err U 0.2926 A 0.1814 B 0.1760
+[  201] 15 KL U 1.3978 A 0.7480 B 0.7454 | rel err U 0.3259 A 0.1943 B 0.1904
+[  210] 16 KL U 1.3832 A 0.7880 B 0.7830 | rel err U 0.3274 A 0.1953 B 0.1916
+[  218] 17 KL U 1.4723 A 0.8207 B 0.8105 | rel err U 0.3255 A 0.1974 B 0.1892
+[  225] 18 KL U 1.5090 A 0.8572 B 0.8552 | rel err U 0.3311 A 0.1906 B 0.1882
+[  230] 19 KL U 1.5451 A 0.9132 B 0.9035 | rel err U 0.3587 A 0.2028 B 0.1946
+[  236] 20 KL U 1.6130 A 0.9605 B 0.9617 | rel err U 0.3569 A 0.2023 B 0.1998
+[  241] 21 KL U 1.6866 A 1.0241 B 1.0248 | rel err U 0.3591 A 0.2017 B 0.1980
+[  245] 22 KL U 1.7161 A 1.0781 B 1.0814 | rel err U 0.3347 A 0.1956 B 0.1893
+[  249] 23 KL U 1.7685 A 1.1358 B 1.1233 | rel err U 0.3362 A 0.1962 B 0.1926
+[  253] 24 KL U 1.8107 A 1.1731 B 1.1696 | rel err U 0.3089 A 0.1822 B 0.1802
+[  256] 25 KL U 1.8854 A 1.2393 B 1.2449 | rel err U 0.2818 A 0.1712 B 0.1695
+[  259] 26 KL U 1.9526 A 1.3558 B 1.3559 | rel err U 0.2622 A 0.1694 B 0.1658
+[  261] 27 KL U 2.0262 A 1.4555 B 1.4570 | rel err U 0.3721 A 0.2230 B 0.2234

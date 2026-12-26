@@ -1,0 +1,7 @@
+## 0. Verdict
+1. IMPOSSIBLE, proved: no function of the map gives the joint. True at second order in any smooth model (T1), exactly at any damage in a worst case (T2, factor G or more), and even if the map stored every output of every single-group model (T6).
+2. Shown on Qwen3-0.6B at 1.0 b/w, raw splices: 16 assemblies with the same map to 0.1 % cost 1.77 to 6.71 nat; two assemblies whose single-group models are identical output for output cost 1.77 and 4.66.
+3. Both messages, separated. Worst case and odd kinds of error: factor 1.5 to 3.8. Same container drawn again: 0.7 %. Neurons against products: 7 to 15 %. So a constant fitted per container is possible, and it cannot be deduced from the map or carried to another kind of error.
+4. The missing piece is not mainly the cross terms c_ij of the brief. It is the response of compressed groups to inherited error: 3.3 S if errors are only carried, 1.24 S with the response. The level is a cancellation of two large factors the map does not see.
+5. The cheapest single measurement that gives the joint is the assembly itself (T7, second order), one forward pass against about 28 for the map. The map is for choosing containers, not for the level.
+6. final = Z0/(1.12 + 0.18 Z0) is a fit. Six forms are level within the scatter of repeated runs, the natural derivations give the wrong sign or a constant, and final is not a function of Z0 at all.

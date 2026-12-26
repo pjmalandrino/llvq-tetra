@@ -1,0 +1,20 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1129.07it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[    7] PLE neurons      joint KL 1.6175 lambda 0.4751 L 0.7949 N 0.8226
+[    8] PLE neurons      mlp   KL 1.0173 lambda 0.2909 L 0.2533 N 0.7640
+[    9] PLE neurons      attn  KL 0.5389 lambda 0.2498 L 0.1811 N 0.3577
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2587.48it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[   17] PLE seq_neurons  joint KL 1.4602 lambda 0.3696 L 0.4367 N 1.0235
+[   18] PLE seq_neurons  mlp   KL 1.0913 lambda 0.1779 L 0.0875 N 1.0038
+[   19] PLE seq_neurons  attn  KL 0.5389 lambda 0.2498 L 0.1811 N 0.3577
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3113.81it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[   26] PLE product      joint KL 2.4156 lambda 0.5865 L 1.3470 N 1.0685
+[   27] PLE product      mlp   KL 1.9464 lambda 0.4668 L 0.7613 N 1.1850
+[   28] PLE product      attn  KL 0.5389 lambda 0.2498 L 0.1811 N 0.3577
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3454.47it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[   35] PLE seq_product  joint KL 1.8315 lambda 0.4098 L 0.5565 N 1.2750
+[   36] PLE seq_product  mlp   KL 1.5836 lambda 0.2511 L 0.1831 N 1.4005
+[   37] PLE seq_product  attn  KL 0.5389 lambda 0.2498 L 0.1811 N 0.3577

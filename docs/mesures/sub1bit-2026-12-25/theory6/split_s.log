@@ -1,0 +1,31 @@
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 881.53it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 3741.10it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[  104] s maps [0.47, 0.57, 0.44, 0.23, 0.28, 0.22, 0.31, 0.22, 0.29, 0.21, 0.32, 0.21, 0.36, 0.23, 0.31, 0.24, 0.38, 0.28, 0.36, 0.26, 0.31, 0.24, 0.26, 0.25, 0.35, 0.27, 0.37, 0.26, 0.37, 0.26, 0.37, 0.27, 0.4, 0.24, 0.38, 0.23, 0.39, 0.24, 0.39, 0.23, 0.34, 0.24, 0.36, 0.24, 0.42, 0.28, 0.41, 0.27, 0.36, 0.27, 0.32, 0.26, 0.3, 0.25, 0.23, 0.26, 0.22, 0.21, 0.32, 0.19, 0.43, 0.21, 0.37, 0.37]
+[  111] s start 1024
+[  145] 0
+[  263] 8
+[  381] 16
+[  480] 24
+[  555] 32
+[  635] 40
+[  696] 48
+[  732] 56
+[  757] singles
+s JOINT all  real  KL 1.993 lam 0.548 L 1.039 N 0.954 lamF 0.523 quad 1.230
+s JOINT all  flip  KL 2.414 lam 0.555 L 1.073 N 1.341 lamF 0.472 quad 1.461
+s JOINT all  moved KL 1.975 lam 0.506 L 0.834 N 1.141 lamF 0.425 quad 1.143
+s JOINT all  T     KL 1.311 lam 0.447 L 0.624 N 0.687 lamF 0.413 quad 0.800
+s JOINT all  R     KL 5.753 lam 0.695 L 1.927 N 3.826 lamF 0.671 quad 3.371
+s JOINT mlp  real  KL 1.306 lam 0.356 L 0.364 N 0.942 lamF 0.307 quad 0.851
+s JOINT mlp  flip  KL 1.570 lam 0.393 L 0.449 N 1.121 lamF 0.329 quad 1.001
+s JOINT mlp  moved KL 1.073 lam 0.328 L 0.301 N 0.772 lamF 0.285 quad 0.692
+s JOINT mlp  T     KL 0.810 lam 0.306 L 0.252 N 0.558 lamF 0.272 quad 0.530
+s JOINT mlp  R     KL 1.752 lam 0.241 L 0.156 N 1.596 lamF 0.208 quad 1.261
+s JOINT attn real  KL 0.798 lam 0.320 L 0.283 N 0.515 lamF 0.305 quad 0.586
+s JOINT attn flip  KL 0.447 lam 0.157 L 0.066 N 0.381 lamF 0.155 quad 0.359
+s JOINT attn moved KL 0.308 lam 0.115 L 0.034 N 0.274 lamF 0.118 quad 0.241
+s JOINT attn T     KL 0.243 lam 0.139 L 0.052 N 0.191 lamF 0.148 quad 0.192
+s JOINT attn R     KL 0.411 lam 0.143 L 0.056 N 0.355 lamF 0.155 quad 0.350
+[  876] joints

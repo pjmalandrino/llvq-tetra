@@ -1,0 +1,25 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1117.49it/s]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3783.20it/s]
+[    27] 0.5_s0 KL val/train 2.2879 2.5344 CE excess 2.1971 2.4373
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3610.07it/s]
+[    42] 0.5_s0_g512 KL val/train 1.6081 1.6339 CE excess 1.5511 1.5363
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3661.02it/s]
+[    58] 0.75_s0 KL val/train 1.6502 1.7865 CE excess 1.5712 1.7244
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3605.94it/s]
+[    73] 0.75_s0_g512 KL val/train 1.2409 1.2652 CE excess 1.1673 1.2066
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3472.11it/s]
+[    88] 1.0_s0 KL val/train 1.2235 1.3346 CE excess 1.1714 1.2687
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3715.06it/s]
+[   103] 1.0_s0_g512 KL val/train 0.9603 0.9901 CE excess 0.9204 0.9257
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3521.17it/s]
+[   118] 1.5_s0 KL val/train 0.7359 0.7902 CE excess 0.705 0.7524
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3856.24it/s]
+[   134] 1.5_s0_g512 KL val/train 0.6203 0.6498 CE excess 0.5862 0.6057
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3534.03it/s]
+[   149] 2.0_s0 KL val/train 0.3451 0.3504 CE excess 0.3165 0.2983
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3605.94it/s]
+[   165] 2.0_s0_g512 KL val/train 0.3115 0.3201 CE excess 0.2748 0.2628
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3719.45it/s]
+[   180] trained block 0 alone KL val/train 0.2614 0.317 CE excess 0.2574 0.3014
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3758.90it/s]
+[   196] trained block 1 alone KL val/train 0.0513 0.07 CE excess 0.0387 0.0542

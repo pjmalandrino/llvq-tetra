@@ -1,0 +1,4 @@
+D1 spearman |c1|, ten points 0.83 del alone 0.7 noise 1.0
+all 21 matched arms: spearman |c1| 0.334 e2 0.869
+del refit gain 0.1356 share group 0.185 row 0.411 d1.5 over d1 0.098 d.5 over d0 -0.103
+noise refit gain 0.5696 share group 0.16 row 0.233 d1.5 over d1 0.164 d.5 over d0 -0.118

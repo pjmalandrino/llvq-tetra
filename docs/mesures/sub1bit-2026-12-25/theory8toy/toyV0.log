@@ -1,0 +1,16 @@
+N {'m': 40, 'r': 10, 'ra': 18} from group 0 inplace sum 1.278 joint 2.786 ratio 2.181 F/S 0.866 lam 0.792 Z/lam 3.52 L/Z 0.37
+N {'m': 40, 'r': 10, 'ra': 18} from group 0 moved sum 1.042 joint 1.011 ratio 0.971 F/S 0.889 lam 0.209 Z/lam 4.84 L/Z 0.05
+N {'m': 40, 'r': 10, 'ra': 18} from group 2 inplace sum 0.106 joint 0.168 ratio 1.583 F/S 0.988 lam 0.159 Z/lam 1.05 L/Z 0.18
+N {'m': 40, 'r': 10, 'ra': 18} from group 2 moved sum 0.142 joint 0.140 ratio 0.985 F/S 0.984 lam 0.042 Z/lam 3.38 L/Z 0.01
+P {'m': 40, 'r': 10, 'ra': 18} from group 0 inplace sum 1.638 joint 4.568 ratio 2.789 F/S 0.833 lam 1.084 Z/lam 4.22 L/Z 0.48
+P {'m': 40, 'r': 10, 'ra': 18} from group 0 moved sum 1.299 joint 1.312 ratio 1.010 F/S 0.864 lam 0.248 Z/lam 5.28 L/Z 0.06
+P {'m': 40, 'r': 10, 'ra': 18} from group 2 inplace sum 0.111 joint 0.380 ratio 3.441 F/S 0.987 lam 0.309 Z/lam 1.23 L/Z 0.32
+P {'m': 40, 'r': 10, 'ra': 18} from group 2 moved sum 0.234 joint 0.231 ratio 0.987 F/S 0.974 lam 0.028 Z/lam 8.24 L/Z 0.00
+N {'m': 8, 'r': 3, 'ra': 6} from group 0 inplace sum 3.132 joint 6.229 ratio 1.989 F/S 0.713 lam 1.466 Z/lam 4.25 L/Z 0.72
+N {'m': 8, 'r': 3, 'ra': 6} from group 0 moved sum 2.085 joint 1.783 ratio 0.855 F/S 0.794 lam 0.395 Z/lam 4.51 L/Z 0.12
+N {'m': 8, 'r': 3, 'ra': 6} from group 2 inplace sum 0.210 joint 0.574 ratio 2.730 F/S 0.976 lam 0.354 Z/lam 1.62 L/Z 0.29
+N {'m': 8, 'r': 3, 'ra': 6} from group 2 moved sum 0.343 joint 0.327 ratio 0.951 F/S 0.962 lam 0.054 Z/lam 6.07 L/Z 0.01
+P {'m': 8, 'r': 3, 'ra': 6} from group 0 inplace sum 3.315 joint 6.871 ratio 2.073 F/S 0.700 lam 1.542 Z/lam 4.46 L/Z 0.73
+P {'m': 8, 'r': 3, 'ra': 6} from group 0 moved sum 2.230 joint 1.922 ratio 0.862 F/S 0.782 lam 0.385 Z/lam 4.99 L/Z 0.10
+P {'m': 8, 'r': 3, 'ra': 6} from group 2 inplace sum 0.253 joint 0.902 ratio 3.572 F/S 0.971 lam 0.512 Z/lam 1.76 L/Z 0.41
+P {'m': 8, 'r': 3, 'ra': 6} from group 2 moved sum 0.443 joint 0.402 ratio 0.907 F/S 0.951 lam 0.059 Z/lam 6.76 L/Z 0.01

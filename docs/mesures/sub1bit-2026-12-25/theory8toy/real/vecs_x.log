@@ -1,0 +1,5 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1090.33it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+x all  sum of vectors: E 5.274 (no cross terms 0.993) KL 16.706 lamF 0.854 Q 10.366 (sum of singles' Q 1.882) | real: E 0.478 KL 2.539 Q 1.525; Q(sum)/Q 6.80, sumQ/Q 1.23, cosine 0.62 | src: E 1.962 KL 8.922 Q 6.409; Q(sum)/Q 1.62, sumQ/Q 0.29, cosine 0.50
+x mlp  sum of vectors: E 3.493 (no cross terms 0.830) KL 11.121 lamF 0.568 Q 6.574 (sum of singles' Q 1.528) | real: E 0.427 KL 2.051 Q 1.191; Q(sum)/Q 5.52, sumQ/Q 1.28, cosine 0.63 | src: E 1.640 KL 6.905 Q 4.233; Q(sum)/Q 1.55, sumQ/Q 0.36, cosine 0.51
+x attn sum of vectors: E 0.393 (no cross terms 0.163) KL 1.267 lamF 0.286 Q 0.966 (sum of singles' Q 0.354) | real: E 0.181 KL 0.580 Q 0.491; Q(sum)/Q 1.97, sumQ/Q 0.72, cosine 0.79 | src: E 0.368 KL 1.311 Q 1.163; Q(sum)/Q 0.83, sumQ/Q 0.30, cosine 0.79

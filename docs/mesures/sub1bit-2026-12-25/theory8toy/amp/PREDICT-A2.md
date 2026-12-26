@@ -1,0 +1,7 @@
+# Frozen after base, sharp and copy were read with amp.py (factors .92, 1.17, 1.10: hypothesis H of A1 is REFUTED as a sufficient cause) and after realsplit2.log; before amp2.py ran on any net and before "rich" is trained.
+Found on theory6's files (post hoc there): for moved errors Q_joint = sum_i (Q_i - V lam_i^2/2) + (V/2) (sum_i lam_i)^2 within 14 % on 9 of 9 rows, Q = quadratic cost (half the Fisher variance of the logit error), lam = its coefficient towards the unigram. Then KL = chi x Q, chi the softmax excess (1.04 for singles, 1.5 to 1.73 for the joint).
+So factor = [1 + (V/2)(sum lam)^2 / sum Q] x chi_joint / chi_single. The first bracket needs a large V (context information) times S; toys have V about 2.2, real 4.5 to 4.8. The second needs confident positions.
+B1 the rebuilt Q is within 15 % of the joint's on every toy (moved errors, sum .6).
+B2 source "rich" (vocabulary 1,024, stronger context, V above 3.5, confident positions): factor above 1.3 at sum .6 and larger at sum 1.2. No other single ingredient of A1 passes 1.3 at .6.
+B3 "sharp" at sum 1.2 passes its value at .6.
+B4 container order after repair: at S/C = .25 kappa N above kappa P on every net where the N singles contain their refit; plain deletion (D, no refit in the single, same repaired model as N) has kappa lower than N by at least .10. If so the pair .94/.80 is an accounting effect: what the single already contains.

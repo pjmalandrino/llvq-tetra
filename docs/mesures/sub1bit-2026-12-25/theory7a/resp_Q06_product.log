@@ -1,0 +1,9 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 829.21it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   27] Q06 product eta 1.0: source +1 1.9299, source -1 0.8459
+[   51]    random sources 1.5309 se 0.0694 sd 0.1963 min 1.208 max 1.800
+[   56] Q06 product eta 0.0: source +1 6.2891, source -1 0.8204
+[   81]    random sources 2.0348 se 0.0608 sd 0.1719 min 1.709 max 2.212
+[   93] Q06 product eta -1.0: source +1 14.7920, source -1 5.4503
+[  133]    random sources 10.7641 se 0.2173 sd 0.6147 min 10.097 max 11.804
+[  135] no source, eta 1 (compressed network fed nothing) 2.508220831032304e-08
