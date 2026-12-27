@@ -1,0 +1,35 @@
+Sun Dec 27 04:12:16 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1072.16it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3307.81it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Traceback (most recent call last):
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/duel/ppl.py", line 11, in <module>
+    say(w,"original",round(ppl(b.org),3))
+                           ^^^^^^^^^^
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/duel/ppl.py", line 7, in ppl
+    for k in range(N): h=h+b.raw(M,k,h)
+                           ^^^^^^^^^^^^
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/duel/core.py", line 17, in raw
+    f=super().raw; return f(M,k,h) if len(h)<=8 else blib.torch.cat([f(M,k,h[i:i+8]) for i in range(0,len(h),8)])
+                          ^^^^^^^^
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/theory7b/resp/blib.py", line 13, in raw
+    b=M.layers[k//2]; return b.self_attn(hidden_states=b.input_layernorm(h),attention_mask=None,position_embeddings=s.P)[0] if k%2==0 else b.mlp(b.post_attention_layernorm(h))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1788, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1799, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/lib/python3.12/site-packages/kernels/_internals/layer/layer.py", line 616, in new_forward
+    return orig_forward(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/lib/python3.12/site-packages/transformers/utils/deprecation.py", line 178, in wrapped_func
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py", line 245, in forward
+    query_states = self.q_norm(self.q_proj(hidden_states).view(hidden_shape)).transpose(1, 2)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: cannot reshape tensor of 0 elements into shape [0, 1024, -1, 128] because the unspecified dimension size -1 can be any value and is ambiguous
+rc=1 Sun Dec 27 04:12:41 CET 2026

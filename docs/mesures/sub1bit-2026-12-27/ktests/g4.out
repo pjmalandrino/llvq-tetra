@@ -1,0 +1,5 @@
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 6527.97it/s]
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 6226.40it/s]
+ID: median R 4.1530 (quartiles 3.8399 to 4.7462), 54 cells
+ROT: median R 1.1808 (quartiles 1.0116 to 1.2869), 54 cells
+SIGc: median R 0.5802 (quartiles 0.4272 to 0.6906), 54 cells

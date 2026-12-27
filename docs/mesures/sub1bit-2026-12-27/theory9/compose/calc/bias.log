@@ -1,0 +1,12 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1088.96it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[    37] BIAS p:4 bias share, medians attention, MLP 0.521 0.099 | joint {'full': 0.5519, 'nobias': 0.7692, 'control': 0.2926} | nobias over full 1.394 by window [0.87, 0.81, 0.77, 2.96] control over full 0.53
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3651.45it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[    78] BIAS p:3 bias share, medians attention, MLP 0.646 0.098 | joint {'full': 4.4056, 'nobias': 2.1873, 'control': 1.9404} | nobias over full 0.496 by window [0.34, 0.47, 0.51, 0.78] control over full 0.44
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 3794.28it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[   129] BIAS s:4 bias share, medians attention, MLP 0.488 0.075 | joint {'full': 0.8484, 'nobias': 0.5902, 'control': 0.4275} | nobias over full 0.696 by window [0.71, 0.8, 0.73, 0.58] control over full 0.504
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3592.55it/s]
+Qwen/Qwen3-1.7B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 6.7e-07
+[   396] BIAS b:4 bias share, medians attention, MLP 0.415 0.115 | joint {'full': 0.8094, 'nobias': 0.5683, 'control': 0.4012} | nobias over full 0.702 by window [0.82, 0.65, 0.7, 0.63] control over full 0.496

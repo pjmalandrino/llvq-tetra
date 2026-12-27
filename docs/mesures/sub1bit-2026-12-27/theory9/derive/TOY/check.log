@@ -1,0 +1,56 @@
+rows {'rtn2': ((270, 15), [np.float64(0.0)], [np.float64(0.25), np.float64(0.5), np.float64(1.0), np.float64(2.0), np.float64(4.0)]), 'rtn3': ((270, 15), [np.float64(0.0)], [np.float64(0.25), np.float64(0.5), np.float64(1.0), np.float64(2.0), np.float64(4.0)]), 'rtn4': ((432, 15), [np.float64(0.0), np.float64(1.0), np.float64(2.0)], [np.float64(0.25), np.float64(0.5), np.float64(1.0), np.float64(2.0), np.float64(4.0)]), 'gptqh8': ((432, 15), [np.float64(0.0), np.float64(1.0), np.float64(2.0)], [np.float64(0.25), np.float64(0.5), np.float64(1.0), np.float64(2.0), np.float64(4.0)]), 'neurons': ((432, 15), [np.float64(0.0), np.float64(1.0), np.float64(2.0)], [np.float64(0.25), np.float64(0.5), np.float64(1.0), np.float64(2.0), np.float64(4.0)]), 'product': ((432, 15), [np.float64(0.0), np.float64(1.0), np.float64(2.0)], [np.float64(0.25), np.float64(0.5), np.float64(1.0), np.float64(2.0), np.float64(4.0)]), 'mirror': ((432, 15), [np.float64(0.0), np.float64(1.0), np.float64(2.0)], [np.float64(0.25), np.float64(0.5), np.float64(1.0), np.float64(2.0), np.float64(4.0)]), 'gaus': ((432, 15), [np.float64(0.0), np.float64(1.0), np.float64(2.0)], [np.float64(0.25), np.float64(0.5), np.float64(1.0), np.float64(2.0), np.float64(4.0)])}
+groups common 27 27
+P1 rms 0.008697990697608975 median 0.0018315067435596966
+P2 MLP six sd ln c, ln r, ln rho [0.064, 0.065, 0.097] ratios [1.012, 1.514]
+   MLP near-isotropic + GPTQ sd ln c, ln r, ln rho [0.015, 0.073, 0.077] ratios [4.92, 5.16]
+   attention rtn3 rtn4 neurons sd ln c, ln r, ln rho [0.134, 0.051, 0.118] ratios [0.381, 0.879]
+P3 MLP r2 over rounding {'rtn3': 1.0, 'rtn4': 1.01, 'gaus': 0.987, 'neurons': 1.092, 'product': 1.168, 'gptqh8': 1.396} attention {'rtn3': 1.0, 'rtn4': 1.072, 'gaus': 1.058, 'neurons': 1.058, 'product': 1.058, 'gptqh8': 1.0}
+   medians MLP c, r2, kappa {'rtn3': [0.178, 0.861, 0.843], 'rtn4': [0.191, 0.866, 0.858], 'gaus': [0.17, 0.865, 0.835], 'neurons': [0.138, 0.929, 0.877], 'product': [0.15, 1.055, 1.056], 'gptqh8': [0.181, 1.134, 1.189]} a 1.12
+P4 rtn2 rms kappa form, nu form | attention [0.293, 0.264] ratio 0.9 median ratio 0.88 | MLP [1.508, 0.39] ratio 0.26 median ratio 0.76
+P4 rtn3 rms kappa form, nu form | attention [0.142, 0.148] ratio 1.05 median ratio 0.97 | MLP [33.986, 0.912] ratio 0.03 median ratio 0.47
+P4 rtn4 rms kappa form, nu form | attention [0.382, 0.162] ratio 0.42 median ratio 0.49 | MLP [51.559, 0.21] ratio 0.0 median ratio 0.33
+P4 gptqh8 rms kappa form, nu form | attention [0.176, 0.198] ratio 1.13 median ratio 1.02 | MLP [12.722, 0.907] ratio 0.07 median ratio 0.35
+P4 neurons rms kappa form, nu form | attention [2.156, 0.754] ratio 0.35 median ratio 0.37 | MLP [2.115, 0.636] ratio 0.3 median ratio 0.39
+P4 product rms kappa form, nu form | attention [2.326, 0.931] ratio 0.4 median ratio 0.4 | MLP [3.355, 0.925] ratio 0.28 median ratio 0.34
+P4 mirror rms kappa form, nu form | attention [3.516, 0.992] ratio 0.28 median ratio 0.28 | MLP [3.066, 0.704] ratio 0.23 median ratio 0.28
+P4 gaus rms kappa form, nu form | attention [2.394, 0.893] ratio 0.37 median ratio 0.36 | MLP [1.547, 0.493] ratio 0.32 median ratio 0.34
+P4 arms passing: attention 0 MLP 0
+P5 rtn2 rms kappa form, nu form | attention [0.102, 0.267] ratio 2.62 median ratio 2.4 | MLP [0.114, 0.192] ratio 1.69 median ratio 2.02
+P5 rtn3 rms kappa form, nu form | attention [0.069, 0.102] ratio 1.47 median ratio 1.63 | MLP [2.428, 2.479] ratio 1.02 median ratio 1.28
+P5 rtn4 rms kappa form, nu form | attention [0.047, 0.098] ratio 2.08 median ratio 1.68 | MLP [0.88, 0.089] ratio 0.1 median ratio 1.42
+P5 gptqh8 rms kappa form, nu form | attention [0.086, 0.194] ratio 2.27 median ratio 2.08 | MLP [0.112, 0.115] ratio 1.03 median ratio 1.03
+P5 neurons rms kappa form, nu form | attention [0.047, 0.108] ratio 2.31 median ratio 1.91 | MLP [0.057, 0.111] ratio 1.96 median ratio 1.17
+P5 product rms kappa form, nu form | attention [0.044, 0.152] ratio 3.46 median ratio 2.23 | MLP [0.066, 0.153] ratio 2.31 median ratio 0.74
+P5 mirror rms kappa form, nu form | attention [0.349, 0.129] ratio 0.37 median ratio 0.52 | MLP [0.306, 0.242] ratio 0.79 median ratio 0.77
+P5 gaus rms kappa form, nu form | attention [0.162, 0.092] ratio 0.57 median ratio 0.73 | MLP [0.054, 0.079] ratio 1.48 median ratio 1.1
+P5 arms passing: attention 5 MLP 3
+P6a Spearman -0.09218559218559218 n 27
+P6b share 0.2962962962962963 medians 0.8609929619591595 1.0003461629995023 | attention share 0.37037037037037035
+P7 rtn4 {0.25: [0.022, 0.984, 1.012, 0.02, 0.97, 0.974], 0.5: [0.085, 0.943, 1.039, 0.08, 0.921, 0.987], 1.0: [0.317, 0.769, 1.157, 0.309, 0.78, 1.092], 2.0: [1.121, 0.389, 1.669, 0.949, 0.464, 1.51], 4.0: [3.648, 0.115, 2.512, 2.116, 0.146, 2.529]} (attention a c r2, MLP a c r2)
+P7 rtn3 {0.25: [0.144, 0.907, 0.996, 0.102, 0.839, 0.8], 0.5: [0.423, 0.662, 1.025, 0.408, 0.602, 0.7], 1.0: [1.516, 0.226, 1.061, 1.12, 0.178, 0.861], 2.0: [5.035, 0.059, 1.186, 2.152, 0.074, 1.776], 4.0: [7.234, 0.047, 1.259, 4.289, 0.121, 4.533]} (attention a c r2, MLP a c r2)
+P7 gptqh8 {0.25: [0.104, 0.951, 1.046, 0.085, 0.88, 0.894], 0.5: [0.34, 0.781, 1.168, 0.315, 0.715, 0.955], 1.0: [1.171, 0.396, 1.329, 0.916, 0.327, 1.423], 2.0: [4.485, 0.09, 1.492, 2.09, 0.051, 2.963], 4.0: [6.127, 0.058, 1.54, 2.959, 0.089, 6.834]} (attention a c r2, MLP a c r2)
+P7 rtn2 {0.25: [0.553, 0.867, 1.06, 0.343, 0.759, 0.802], 0.5: [2.084, 0.442, 0.689, 1.098, 0.367, 0.683], 1.0: [7.32, 0.055, 0.29, 2.063, 0.045, 0.82], 2.0: [9.925, 0.041, 0.404, 3.062, 0.09, 1.486], 4.0: [11.139, 0.041, 0.392, 5.109, 0.144, 1.967]} (attention a c r2, MLP a c r2)
+P7 neurons {0.25: [0.029, 0.882, 0.834, 0.038, 0.871, 0.803], 0.5: [0.114, 0.744, 0.748, 0.148, 0.718, 0.677], 1.0: [0.467, 0.453, 0.903, 0.499, 0.403, 0.741], 2.0: [1.495, 0.104, 2.012, 1.373, 0.072, 1.501], 4.0: [3.404, -0.015, 6.358, 4.254, 0.078, 4.382]} (attention a c r2, MLP a c r2)
+P8 rtn4 own n 27 rms cT 0.098 n12 0.144 n2 0.14 | bias cT, n12 [0.047, 0.113] | Spearman cT 0.775 n1 0.953 a 0.364 | medians n1 n2 c [0.917, 0.845, 0.78] | P10 ln c/ln n1 3.074
+P8 rtn4 common n 27 rms cT 0.187 n12 0.276 n2 0.259 | bias cT, n12 [0.107, 0.237] | Spearman cT 0.497 n1 0.835 a 0.316 | medians n1 n2 c [0.531, 0.368, 0.191] | P10 ln c/ln n1 2.644
+P8 rtn4 isotropic n 27 rms cT 0.041 n12 0.121 n2 0.055 | bias cT, n12 [-0.005, 0.11] | Spearman cT 0.866 n1 0.9 a 0.357 | medians n1 n2 c [0.814, 0.643, 0.606] | P10 ln c/ln n1 2.215
+P8 rtn3 own n 27 rms cT 0.191 n12 0.281 n2 0.263 | bias cT, n12 [0.112, 0.242] | Spearman cT 0.487 n1 0.839 a 0.3 | medians n1 n2 c [0.531, 0.368, 0.178] | P10 ln c/ln n1 2.747
+P8 rtn3 common no rows
+P8 rtn3 isotropic no rows
+P8 gaus own n 27 rms cT 0.196 n12 0.314 n2 0.237 | bias cT, n12 [0.17, 0.3] | Spearman cT 0.755 n1 0.821 a 0.512 | medians n1 n2 c [0.737, 0.54, 0.32] | P10 ln c/ln n1 3.743
+P8 gaus common n 27 rms cT 0.19 n12 0.281 n2 0.262 | bias cT, n12 [0.113, 0.244] | Spearman cT 0.475 n1 0.832 a 0.277 | medians n1 n2 c [0.531, 0.368, 0.17] | P10 ln c/ln n1 2.731
+P8 gaus isotropic n 27 rms cT 0.037 n12 0.117 n2 0.051 | bias cT, n12 [-0.007, 0.108] | Spearman cT 0.886 n1 0.917 a 0.359 | medians n1 n2 c [0.814, 0.643, 0.607] | P10 ln c/ln n1 2.214
+P8 cells [7, np.int64(4)]
+P9 arm rtn4 m 2.963157894736842 lam 1.7882762482613679 rms on common [0.062, 0.136] on isotropic: turn, a [0.078, 0.292] ratio 0.268
+P11 twin R rtn3: attention, MLP: r2 [[1.037, 1.045, 1.095], [1.033, 1.034, 1.041]] c [0.025, 0.033] lam-free c [0.053, 0.036] kappa [1.045, 1.035] a [1.906, 1.931] lam_arm 2.147 n 218
+P12 rtn2 true, single reading, 1+nu a | rms ln reading, rms ln formula, ratio: attention [0.856, 0.29, 0.584, 1.079, 0.544, 0.504] MLP [0.793, 0.82, 0.753, 0.308, 0.503, 1.634]
+P12 rtn3 true, single reading, 1+nu a | rms ln reading, rms ln formula, ratio: attention [1.138, 1.061, 0.982, 0.173, 0.315, 1.815] MLP [0.926, 0.861, 0.829, 0.091, 0.369, 4.077]
+P12 rtn4 true, single reading, 1+nu a | rms ln reading, rms ln formula, ratio: attention [1.142, 1.157, 1.042, 0.025, 0.152, 6.005] MLP [1.084, 1.092, 1.056, 0.027, 0.181, 6.693]
+P12 gptqh8 true, single reading, 1+nu a | rms ln reading, rms ln formula, ratio: attention [1.467, 1.329, 1.018, 0.115, 0.317, 2.762] MLP [1.451, 1.423, 1.332, 0.089, 0.101, 1.144]
+P12 neurons true, single reading, 1+nu a | rms ln reading, rms ln formula, ratio: attention [0.895, 0.903, 0.88, 0.051, 0.077, 1.503] MLP [0.649, 0.741, 0.72, 0.104, 0.147, 1.41]
+P12 product true, single reading, 1+nu a | rms ln reading, rms ln formula, ratio: attention [0.875, 0.84, 0.798, 0.121, 0.164, 1.356] MLP [0.683, 0.731, 0.71, 0.075, 0.197, 2.637]
+P12 mirror true, single reading, 1+nu a | rms ln reading, rms ln formula, ratio: attention [1.713, 1.547, 1.332, 0.147, 0.318, 2.165] MLP [1.346, 1.286, 1.322, 0.107, 0.25, 2.333]
+P12 gaus true, single reading, 1+nu a | rms ln reading, rms ln formula, ratio: attention [1.154, 1.134, 1.018, 0.071, 0.177, 2.486] MLP [0.709, 0.732, 0.741, 0.034, 0.063, 1.842]
+P12 arms 6
+P13 attention [2.282, 3.011, 4.347] 1-c at .25 0.016
+P13 MLP [2.315, 2.453, 2.624] 1-c at .25 0.03

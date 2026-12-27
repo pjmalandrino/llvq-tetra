@@ -1,0 +1,8 @@
+Sun Dec 27 00:05:23 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1041.85it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3342.52it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   20] net T J (KL between unrelated contexts) 11.8691 mean entropy 2.292
+[   50] CN T neurons own x1 n 54 {'n1': ('rank', 0.695, 'rms', 0.426, 'bias', 0.415), 'n2': ('rank', 0.65, 'rms', 0.29, 'bias', 0.271), 'n12': ('rank', 0.7, 'rms', 0.355, 'bias', 0.343), 'F': ('rank', 0.424, 'rms', 0.287, 'bias', 0.258), 'lam curve, fitted here': ('rank', 0.513, 'rms', 0.078, 'bias', -0.002)}
+rc=0 Sun Dec 27 00:06:19 CET 2026

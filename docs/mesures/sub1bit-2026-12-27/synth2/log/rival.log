@@ -1,0 +1,51 @@
+Sat Dec 26 22:14:46 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1114.22it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3470.67it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   20] net T J (KL between unrelated contexts) 11.8691 mean entropy 2.292
+[   39] T rtn4 relative weight error, median by matrix {'q': 0.0132, 'k': 0.0147, 'v': 0.0137, 'o': 0.0147, 'gate': 0.0131, 'up': 0.0129, 'down': 0.0151}
+[   52] RIVAL T rtn4 0.8601 
+rc=0 Sat Dec 26 22:15:44 CET 2026
+Sat Dec 26 22:18:00 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1078.92it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3627.24it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   19] net T J (KL between unrelated contexts) 11.8691 mean entropy 2.292
+[   35] T rtn2 relative weight error, median by matrix {'q': 0.1284, 'k': 0.1344, 'v': 0.1344, 'o': 0.1348, 'gate': 0.1272, 'up': 0.1267, 'down': 0.1348}
+[   46] RIVAL T rtn2 10.8003 post hoc
+[   52] T rtn3 relative weight error, median by matrix {'q': 0.0421, 'k': 0.0446, 'v': 0.0433, 'o': 0.0452, 'gate': 0.0413, 'up': 0.0409, 'down': 0.0453}
+[   63] RIVAL T rtn3 5.9743 post hoc
+rc=0 Sat Dec 26 22:19:09 CET 2026
+Sat Dec 26 22:41:59 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1040.60it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3754.41it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   20] net T J (KL between unrelated contexts) 11.8691 mean entropy 2.292
+[   34] T gptqh8 relative weight error, median by matrix {'q': 0.0421, 'k': 0.0446, 'v': 0.0433, 'o': 0.0452, 'gate': 0.063, 'up': 0.0608, 'down': 0.0733}
+[   46] RIVAL T gptqh8 2.5899 
+rc=0 Sat Dec 26 22:42:52 CET 2026
+Sat Dec 26 23:20:32 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1049.84it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3548.48it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   28] net R J (KL between unrelated contexts) 0.3421 mean entropy 11.726
+[   50] G rtn2 relative weight error, median by matrix {'q': 0.1185, 'k': 0.1186, 'v': 0.1186, 'o': 0.1187, 'gate': 0.1186, 'up': 0.1185, 'down': 0.1188}
+[   65] RIVAL G rtn2 0.2198 
+[   73] G rtn3 relative weight error, median by matrix {'q': 0.0372, 'k': 0.0372, 'v': 0.0372, 'o': 0.0373, 'gate': 0.0372, 'up': 0.0372, 'down': 0.0374}
+[   89] RIVAL G rtn3 0.0969 
+[   97] G rtn4 relative weight error, median by matrix {'q': 0.0113, 'k': 0.0113, 'v': 0.0113, 'o': 0.0114, 'gate': 0.0113, 'up': 0.0113, 'down': 0.0115}
+[  113] RIVAL G rtn4 0.0326 
+rc=0 Sat Dec 26 23:22:32 CET 2026
+Sun Dec 27 00:34:23 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1048.75it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3365.31it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   27] net R J (KL between unrelated contexts) 0.3421 mean entropy 11.726
+[   42] G neurons relative weight error, median by matrix {'q': 0.7255, 'k': 0.7336, 'v': 11435669.0, 'o': 0.9997, 'gate': 0.5708, 'up': 0.5709, 'down': 0.6646}
+[   56] RIVAL G neurons 0.2621 
+rc=0 Sun Dec 27 00:35:25 CET 2026

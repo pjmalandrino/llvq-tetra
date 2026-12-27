@@ -1,0 +1,9 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1041.63it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[    51] JOINT rtn3 6.9326 by window [7.873, 5.906, 6.735, 7.217] S' 1.6877 factor 4.108
+[    84] JOINT rtn3k 6.5065 by window [5.83, 4.917, 7.073, 8.206] S' 1.1 factor 5.915
+[   121] JOINT rtn4 1.0487 by window [1.147, 0.913, 1.067, 1.068] S' 0.436 factor 2.405
+[   153] JOINT rtn4k 0.772 by window [0.857, 0.737, 0.79, 0.704] S' 0.3469 factor 2.225
+[   160] JOINT gptqa8 2.2758 by window [2.772, 2.075, 2.182, 2.074] S' 1.4374 factor 1.583
+[   168] JOINT gptqa8k 1.0559 by window [1.311, 0.982, 1.018, 0.912] S' 0.7326 factor 1.441
+[   176] JOINT gptqw8 0.68 by window [0.786, 0.69, 0.664, 0.579] S' 0.5229 factor 1.3

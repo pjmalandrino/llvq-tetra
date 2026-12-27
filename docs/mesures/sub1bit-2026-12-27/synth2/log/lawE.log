@@ -1,0 +1,16 @@
+Sat Dec 26 23:50:16 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1029.87it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3359.47it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   22] net T J (KL between unrelated contexts) 11.8691 mean entropy 2.292
+[   31] T rtn2 relative weight error, median by matrix {'q': 0.1284, 'k': 0.1344, 'v': 0.1344, 'o': 0.1348, 'gate': 0.1272, 'up': 0.1267, 'down': 0.1348}
+[   51] LAWE T rtn2 v3 same draws [10.7095, 10.7419] -2.6 % | energy of the probe [10.7202, 10.7522] -2.5 %
+[   60] T rtn3 relative weight error, median by matrix {'q': 0.0421, 'k': 0.0446, 'v': 0.0433, 'o': 0.0452, 'gate': 0.0413, 'up': 0.0409, 'down': 0.0453}
+[   80] LAWE T rtn3 v3 same draws [6.3345, 6.2328] +9.0 % | energy of the probe [6.6754, 6.5969] +15.2 %
+[   88] T rtn4 relative weight error, median by matrix {'q': 0.0132, 'k': 0.0147, 'v': 0.0137, 'o': 0.0147, 'gate': 0.0131, 'up': 0.0129, 'down': 0.0151}
+[  109] LAWE T rtn4 v3 same draws [0.8219, 0.8463] -10.7 % | energy of the probe [0.8711, 0.8893] -5.8 %
+[  112] T gptqh8 relative weight error, median by matrix {'q': 0.0421, 'k': 0.0446, 'v': 0.0433, 'o': 0.0452, 'gate': 0.063, 'up': 0.0608, 'down': 0.0733}
+[  131] LAWE T gptqh8 v3 same draws [2.1219, 2.0911] -11.4 % | energy of the probe [2.2603, 2.2206] -5.8 %
+[  153] LAWE T neurons v3 same draws [1.4718, 1.4914] +26.7 % | energy of the probe [1.6084, 1.6401] +38.9 %
+rc=0 Sat Dec 26 23:52:56 CET 2026

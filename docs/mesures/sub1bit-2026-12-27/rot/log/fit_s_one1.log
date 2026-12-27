@@ -1,0 +1,13 @@
+Sun Dec 27 16:24:56 CET 2026
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 922.75it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[   10] group 1 R2 static 0.519 response 0.0 residual share of the error energy 0.505 eff. rank 283.7
+[   58] group 9 R2 static 0.538 response 0.545 residual share of the error energy 0.543 eff. rank 412.3
+[  100] group 17 R2 static 0.538 response 0.569 residual share of the error energy 0.512 eff. rank 359.3
+[  147] group 25 R2 static 0.539 response 0.579 residual share of the error energy 0.489 eff. rank 413.7
+[  191] group 33 R2 static 0.546 response 0.594 residual share of the error energy 0.459 eff. rank 321.7
+[  236] group 41 R2 static 0.534 response 0.612 residual share of the error energy 0.394 eff. rank 338.2
+[  284] group 49 R2 static 0.524 response 0.572 residual share of the error energy 0.527 eff. rank 374.0
+[  328] group 57 R2 static 0.533 response 0.54 residual share of the error energy 0.669 eff. rank 300.7
+[  365] DONE fit one1 358 s
+rc=0 Sun Dec 27 16:31:08 CET 2026

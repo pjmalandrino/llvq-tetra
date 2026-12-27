@@ -1,0 +1,13 @@
+train tokens 2518423
+piece&nt<0.1   tok 0.087 excess share +0.102 mean ex 1.01
+piece&nt<0.5   tok 0.110 excess share +0.149 mean ex 1.18
+nt<0.5         tok 0.312 excess share +0.338 mean ex 0.94
+excess>5       tok 0.036 excess share +0.275 mean ex 6.68
+excess>3       tok 0.106 excess share +0.584 mean ex 4.80
+excess>1       tok 0.324 excess share +1.038 mean ex 2.78
+excess<0       tok 0.269 excess share -0.196 mean ex -0.63
+top 0.01 of positions hold 0.1 of excess
+top 0.05 of positions hold 0.352 of excess
+top 0.1 of positions hold 0.564 of excess
+top 0.2 of positions hold 0.84 of excess
+top 0.3 of positions hold 1.008 of excess

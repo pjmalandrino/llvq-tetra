@@ -1,0 +1,18 @@
+Sun Dec 27 05:39:12 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1037.12it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3963.12it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   32] q_n0.5 set; weights sha256 8a48cc0c15190625 ceiling 11.322
+[  203] S' 1.9956 largest 0.167 55
+[  251] fit3
+[  319] fit4
+[  326] K0 [6.8372]
+[  345] added [2.4057, 2.4078]
+[  365] v1 [2.3543, 2.3546]
+[  387] F [2.2367, 2.2373]
+[  409] v3 [2.2193, 2.2245]
+[  443] v4 [2.2212, 2.2243]
+[  461] train assembly 2.4222
+[  574] JOINT q_n0.5 2.4024 J/2 5.661 SCORED {'Sp': '-16.9 %', 'K0': '+184.6 %', 'added': '+0.2 %', 'v1': '-2.0 %', 'F': '-6.9 %', 'v3': '-7.5 %', 'v4': '-7.5 %'} train +0.8 % peak MPS GB 28.3
+rc=0 Sun Dec 27 05:48:52 CET 2026

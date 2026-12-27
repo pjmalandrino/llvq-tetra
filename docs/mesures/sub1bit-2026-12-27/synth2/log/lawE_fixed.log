@@ -1,0 +1,8 @@
+Sat Dec 26 23:58:32 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 966.80it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3333.22it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   22] net T J (KL between unrelated contexts) 11.8691 mean entropy 2.292
+[   44] LAWE T neurons v3 same draws [1.0664, 1.0652] -8.9 % | energy of the probe [1.0687, 1.0702] -8.5 %
+rc=0 Sat Dec 26 23:59:23 CET 2026

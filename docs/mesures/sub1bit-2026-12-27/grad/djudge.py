@@ -1,0 +1,8 @@
+import torch,csv,numpy as np
+A={int(r["k"]):float(r["A_k"]) for r in csv.DictReader(open("AK.csv"))}; T={int(r["k"]):float(r["t"]) for r in csv.DictReader(open("AK.csv"))}; R=torch.load("blind2.pt",weights_only=False); rk=lambda a:np.argsort(np.argsort(a)); rng=np.random.default_rng(0)
+for z,n in((1,"MLP"),(0,"attention")):
+    ks=[k for k in A if k%2==z]; y=np.array([A[k] for k in ks]); print("==",n,"groups",len(ks),"twin: median t %.4f"%np.median([T[k] for k in ks]),"A_k by block",np.round(y,2))
+    for a in("round","gptq","third"):
+        Q=[r for r in R if r["arm"]==a and r["k"]%2==z]; assert [r["k"] for r in Q]==ks; e="r3"; x=np.array([-r["slope"][e]["even"]/r["t"] for r in Q]); t=np.median([r["t"] for r in Q]); sp=lambda u,v:np.corrcoef(rk(u),rk(v))[0,1]; b=[(lambda i:(sp(x[i],y[i]),np.median(x[i]/y[i])))(rng.integers(0,len(x),len(x))) for _ in range(5000)]
+        S,M=sp(x,y),np.median(x/y); C=sum(r["slope"][e]["C"] for r in Q)/sum(r["slope"][e]["even"] for r in Q)
+        print(f"{a:6s} median t {t:.4f}{' VOID' if t>.5 else ''} | Spearman {S:.3f} {'FAIL' if S<.7 else 'ok'} | median ratio {M:.3f} {'FAIL' if not .67<=M<=1.5 else 'ok'} | bootstrap over groups S {np.round(np.percentile([i[0] for i in b],(10,90)),2)} ratio {np.round(np.percentile([i[1] for i in b],(10,90)),2)} | curvature share {C:.2f} | even slope median {np.median([r['slope'][e]['even'] for r in Q]):+.3f} neg {sum(r['slope'][e]['even']<0 for r in Q)} | slope d {np.median([r['slope'][e]['d'] for r in Q]):+.3f} neg {sum(r['slope'][e]['d']<0 for r in Q)}, odd {np.median([r['slope'][e]['odd'] for r in Q]):+.3f}"); print("       by block",np.round(x,2))

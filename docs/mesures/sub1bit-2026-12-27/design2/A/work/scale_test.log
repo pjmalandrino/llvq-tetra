@@ -1,0 +1,10 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 90.07it/s]
+block 3 a 0.00: gate 0.0129 up 0.0190 down 0.0410 sum 0.0729
+block 3 a 0.25: gate 0.0123 up 0.0177 down 0.0435 sum 0.0735
+block 3 a 0.50: gate 0.0129 up 0.0174 down 0.0475 sum 0.0779
+block 3 a 0.75: gate 0.0157 up 0.0182 down 0.0538 sum 0.0877
+block 3 a 1.00: gate 0.0272 up 0.0213 down 0.0633 sum 0.1117
+block 20 a 0.00: gate 0.0089 up 0.0212 down 0.0392 sum 0.0693
+block 20 a 0.25: gate 0.0086 up 0.0202 down 0.0441 sum 0.0729
+block 20 a 0.50: gate 0.0092 up 0.0204 down 0.0530 sum 0.0826
+block 20 a 0.75: gate 0.0110 up 0.0226 down 0.0685 sum 0.1021

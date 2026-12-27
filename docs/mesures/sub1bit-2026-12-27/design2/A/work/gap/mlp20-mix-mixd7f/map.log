@@ -1,0 +1,7 @@
+[     8] Qwen/Qwen3-0.6B-Base loaded, 28 blocks, hidden 1024, MLP 3072, heads 16/8 of 128; 32 windows for the moments, 16 train windows for the KL; peak RSS 3.02 GB
+[   147] block 20: k 1488, cap 9337760
+[   169] mix: 1824 kept, 9322496 bits of 9337760 (estimate 9322528)
+[   180] mixd7: 2040 kept, 9292992 bits of 9337760 (estimate 9293040)
+[   243] block 20 mlp  mix     coded  KL 0.0206 +- 0.0021  E 0.1474  0.9878 b/w  rank 0 kept 1824  22.3 + 31.6 s
+[   243] block 20 mlp  mixd7   coded  KL 0.0238 +- 0.0026  E 0.1741  0.9847 b/w  rank 0 kept 2040  11.0 + 31.6 s
+[   243] block 20 done in 105 s; peak RSS 7.08 GB

@@ -1,0 +1,14 @@
+Sun Dec 27 15:28:23 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1028.81it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[    9] group 1
+[   14] group 9
+[   19] group 17
+[   23] group 25
+[   26] group 33
+[   30] group 41
+[   34] group 49
+[   38] one1 R0 all 1.169345 [1.525, 1.0995, 1.2632, 1.0542, 1.1434, 1.1647, 0.9902, 1.1147]
+[   38] one1 plain all 1.169345 [1.525, 1.0995, 1.2632, 1.0542, 1.1434, 1.1647, 0.9901, 1.1147]
+[   38] DONE rot one1 ['R0'] all 30 s
+rc=0 Sun Dec 27 15:29:08 CET 2026

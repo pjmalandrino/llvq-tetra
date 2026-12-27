@@ -1,0 +1,6 @@
+# PREDICT-N2: the pre-norm reading c_N on the random twin. Frozen before any memory reading on the twin, and before c_N is computed on any arm
+c_N = <x, x'>/|x|^2 (mean over positions), x the input of the matrix on the original stream, x' on the displaced one; primary read-out n12, the mean over the group of the pre-norm input and of the input of down or o. n1 (pre-norm alone) is reported beside it. Derivation by the main session: an isotropic weight error gives c = overlap of the inputs; the pre-norm rotates x instead of adding d to it.
+ T1 On the twin, all arms read there, own stream x1: rms of (measured c - c_N) at most .10. Main session .55, mine .60 (nearly linear random maps, isotropic errors: this is where the derivation should be best).
+ T2 The twin's lam at its own common displacement (law stream of R rtn3, x .5 and 1) inside or near the trained band: between 1.2 and 2.6. Main session .55, mine .30: I expect the twin near .5 to 1, as isotropic displacements on the trained network gave .7.
+ T3 On the trained network c_N ranks the groups no better than F (difference of Spearman under .05): mine .55.
+If T1 holds and the same rms on the trained network is over .15, the memory has an architectural part (the norm) and a learned part (what the displacement does to it).

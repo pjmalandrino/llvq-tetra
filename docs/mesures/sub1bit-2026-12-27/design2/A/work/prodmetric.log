@@ -1,0 +1,7 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 86.27it/s]
+block 3 rank 408 H only: float E 0.3145  (26 s)
+block 3 rank 408 G x H: float E 0.2936  (34 s)
+block 20 rank 408 H only: float E 0.2154  (67 s)
+block 20 rank 408 G x H: float E 0.1852  (74 s)
+block 26 rank 408 H only: float E 0.3525  (36 s)
+block 26 rank 408 G x H: float E 0.3238  (44 s)

@@ -1,0 +1,15 @@
+[     8] Qwen/Qwen3-0.6B-Base loaded, 28 blocks, hidden 1024, MLP 3072, heads 16/8 of 128; 32 windows for the moments, 16 train windows for the KL; peak RSS 2.99 GB
+[    90] block 3 attn: output-rank bound, share outside rank 360: 0.0613; rank 492 0.0316
+[   115] orac step 50: train 0.1170, held-out 0.1296 (start 0.1108), 10 s
+[   124] orac step 100: train 0.1092, held-out 0.1197 (start 0.1108), 19 s
+[   134] orac step 150: train 0.1273, held-out 0.1203 (start 0.1108), 29 s
+[   144] orac step 200: train 0.1098, held-out 0.1183 (start 0.1108), 39 s
+[   155] orac step 250: train 0.1176, held-out 0.1180 (start 0.1108), 50 s
+[   165] orac step 300: train 0.1207, held-out 0.1170 (start 0.1108), 60 s
+[   176] orac step 350: train 0.1183, held-out 0.1167 (start 0.1108), 71 s
+[   188] orac step 400: train 0.1025, held-out 0.1166 (start 0.1108), 83 s
+[   411] block 3 attn product float  KL 0.0065 +- 0.0004  E 0.1381  0.9796 b/w  rank 360/264/264/360 kept 0  3.9 + 53.3 s
+[   411] block 3 attn product coded  KL 0.0118 +- 0.0007  E 0.2413  0.9796 b/w  rank 360/264/264/360 kept 0  10.6 + 53.3 s
+[   411] block 3 attn orac    float  KL 0.0063 +- 0.0004  E 0.1361  0.9796 b/w  rank 360/264/264/360 kept 0  0.0 + 53.3 s
+[   411] block 3 attn orac    coded  KL 0.0119 +- 0.0007  E 0.2408  0.9796 b/w  rank 360/264/264/360 kept 0  10.3 + 53.3 s
+[   411] block 3 done in 345 s; peak RSS 7.94 GB

@@ -1,0 +1,143 @@
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 3487.03it/s]
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:  83%|████████▎ | 256/310 [00:00<00:00, 2549.93it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 2620.59it/s]
+16:07:36 block 0 streams 29 s, drift 0.1910
+16:08:38 block 0 coder 91 s; rows of my .01 call equal to the state's: gate 1.000 up 0.999; distortion over .01 {'gate': [1.0, 1.7997593006291188, 3.0689127150343647], 'up': [1.0, 1.800447548884928, 3.0141861881154637]}
+16:09:13 block 0 Gram 126 s
+16:09:44 block 0 sweeps 25 s, drift of the inverse 6.9e-11 1.4e-11
+16:10:12 block 0 differ 0.535; held-out A 0.34995 S 0.34986 D1 0.35166 D10 0.35456 Sr 0.35024 P 0.34992 R 0.35172; S3 0.509 of 793; 185 s
+16:10:47 block 1 streams 35 s, drift 0.1901
+16:11:48 block 1 coder 96 s; rows of my .01 call equal to the state's: gate 1.000 up 1.000; distortion over .01 {'gate': [1.0, 1.5505470996229584, 2.2787108200540294], 'up': [1.0, 1.5462445372731242, 2.260367804634119]}
+16:12:25 block 1 Gram 133 s
+16:12:55 block 1 sweeps 24 s, drift of the inverse 3.4e-12 1.4e-12
+16:13:26 block 1 differ 0.487; held-out A 0.23293 S 0.23291 D1 0.23462 D10 0.23642 Sr 0.23371 P 0.23237 R 0.23424; S3 0.492 of 721; 194 s
+16:13:47 block 2 streams 22 s, drift 0.0173
+16:14:47 block 2 coder 82 s; rows of my .01 call equal to the state's: gate 1.000 up 1.000; distortion over .01 {'gate': [1.0, 1.457071385917419, 2.145349506744167], 'up': [1.0, 1.4048976767097061, 1.9530440421601123]}
+16:15:25 block 2 Gram 119 s
+16:15:57 block 2 sweeps 26 s, drift of the inverse 8.9e-10 2.7e-09
+16:16:17 block 2 differ 0.542; held-out A 0.14378 S 0.14329 D1 0.14405 D10 0.14449 Sr 0.14365 P 0.14375 R 0.14412; S3 0.655 of 803; 171 s
+16:16:32 block 3 streams 15 s, drift 0.0178
+16:17:09 block 3 coder 53 s; rows of my .01 call equal to the state's: gate 1.000 up 1.000; distortion over .01 {'gate': [1.0, 1.3139168601541686, 1.7720631628093415], 'up': [1.0, 1.337816815802298, 1.8756379932106804]}
+16:17:28 block 3 Gram 71 s
+16:17:44 block 3 sweeps 14 s, drift of the inverse 1.7e-12 1.2e-12
+16:18:01 block 3 differ 0.486; held-out A 0.15226 S 0.15153 D1 0.15241 D10 0.15315 Sr 0.15153 P 0.15216 R 0.15267; S3 0.662 of 720; 104 s
+16:18:18 block 4 streams 17 s, drift 0.0181
+16:18:54 block 4 coder 53 s; rows of my .01 call equal to the state's: gate 1.000 up 1.000; distortion over .01 {'gate': [1.0, 1.262795107043311, 1.7338644174153668], 'up': [1.0, 1.2936044993195877, 1.8103183371633462]}
+16:19:12 block 4 Gram 71 s
+16:19:28 block 4 sweeps 13 s, drift of the inverse 1.1e-12 6.3e-13
+16:19:44 block 4 differ 0.516; held-out A 0.14584 S 0.14540 D1 0.14606 D10 0.14660 Sr 0.14547 P 0.14575 R 0.14620; S3 0.651 of 765; 103 s
+16:20:01 block 5 streams 18 s, drift 0.0196
+16:20:38 block 5 coder 54 s; rows of my .01 call equal to the state's: gate 1.000 up 1.000; distortion over .01 {'gate': [1.0, 1.3052079392014444, 1.8531747938476995], 'up': [1.0, 1.2983375127270085, 1.8505192762414329]}
+16:20:55 block 5 Gram 72 s
+16:21:10 block 5 sweeps 12 s, drift of the inverse 3.3e-13 1.6e-13
+16:21:25 block 5 differ 0.468; held-out A 0.15522 S 0.15500 D1 0.15543 D10 0.15583 Sr 0.15504 P 0.15523 R 0.15554; S3 0.624 of 694; 101 s
+16:21:43 block 6 streams 18 s, drift 0.0200
+16:22:18 block 6 coder 53 s; rows of my .01 call equal to the state's: gate 1.000 up 0.999; distortion over .01 {'gate': [1.0, 1.2763799010275048, 1.825024944615774], 'up': [1.0, 1.2809290427394742, 1.8107234822995135]}
+16:22:35 block 6 Gram 71 s
+16:22:51 block 6 sweeps 13 s, drift of the inverse 6.2e-13 4.6e-13
+16:23:09 block 6 differ 0.521; held-out A 0.17547 S 0.17509 D1 0.17565 D10 0.17612 Sr 0.17510 P 0.17547 R 0.17571; S3 0.658 of 772; 104 s
+16:23:25 block 7 streams 16 s, drift 0.0205
+16:24:01 block 7 coder 52 s; rows of my .01 call equal to the state's: gate 1.000 up 1.000; distortion over .01 {'gate': [1.0, 1.2571286112328426, 1.7479327260250044], 'up': [1.0, 1.2895888460216243, 1.830261035738549]}
+16:24:18 block 7 Gram 69 s
+16:24:33 block 7 sweeps 13 s, drift of the inverse 4.0e-13 1.3e-13
+16:24:47 block 7 differ 0.489; held-out A 0.18718 S 0.18691 D1 0.18740 D10 0.18776 Sr 0.18693 P 0.18719 R 0.18746; S3 0.670 of 725; 98 s
+16:25:01 block 8 streams 13 s, drift 0.0213
+16:25:35 block 8 coder 48 s; rows of my .01 call equal to the state's: gate 1.000 up 1.000; distortion over .01 {'gate': [1.0, 1.2818850804069233, 1.8050507765574324], 'up': [1.0, 1.260582226575685, 1.7712718809974484]}
+16:25:55 block 8 Gram 68 s
+16:26:10 block 8 sweeps 13 s, drift of the inverse 1.1e-12 5.9e-13
+16:26:25 block 8 differ 0.505; held-out A 0.18945 S 0.18922 D1 0.18959 D10 0.18991 Sr 0.18925 P 0.18944 R 0.18960; S3 0.612 of 748; 98 s
+16:26:43 block 9 streams 18 s, drift 0.0220
+16:27:21 block 9 coder 56 s; rows of my .01 call equal to the state's: gate 1.000 up 1.000; distortion over .01 {'gate': [1.0, 1.3328423415297441, 1.9504958772607108], 'up': [1.0, 1.3275191416319572, 1.9174201074713921]}
+16:27:38 block 9 Gram 73 s
+16:27:53 block 9 sweeps 13 s, drift of the inverse 4.4e-12 1.1e-12
+16:28:07 block 9 differ 0.448; held-out A 0.17857 S 0.17840 D1 0.17872 D10 0.17908 Sr 0.17845 P 0.17857 R 0.17882; S3 0.630 of 664; 102 s
+16:28:27 block 10 streams 20 s, drift 0.0236
+16:29:02 block 10 coder 55 s; rows of my .01 call equal to the state's: gate 0.999 up 1.000; distortion over .01 {'gate': [1.0, 1.3841420277624792, 2.090848958552433], 'up': [1.0, 1.3789615339385866, 2.056611645637957]}
+16:29:19 block 10 Gram 72 s
+16:29:34 block 10 sweeps 11 s, drift of the inverse 1.3e-12 2.9e-13
+16:29:51 block 10 differ 0.398; held-out A 0.16562 S 0.16555 D1 0.16580 D10 0.16615 Sr 0.16557 P 0.16563 R 0.16585; S3 0.585 of 590; 104 s
+16:30:08 block 11 streams 17 s, drift 0.0257
+16:30:43 block 11 coder 52 s; rows of my .01 call equal to the state's: gate 1.000 up 1.000; distortion over .01 {'gate': [1.0, 1.3645687710247867, 2.0228559608726813], 'up': [1.0, 1.3208989902484571, 1.9086925409023907]}
+16:31:01 block 11 Gram 69 s
+16:31:17 block 11 sweeps 12 s, drift of the inverse 6.4e-12 3.7e-13
+16:31:29 block 11 differ 0.437; held-out A 0.15729 S 0.15722 D1 0.15741 D10 0.15762 Sr 0.15724 P 0.15728 R 0.15744; S3 0.563 of 648; 97 s
+16:31:45 block 12 streams 16 s, drift 0.0264
+16:32:19 block 12 coder 50 s; rows of my .01 call equal to the state's: gate 0.999 up 1.000; distortion over .01 {'gate': [1.0, 1.3640573307592863, 2.060126760272003], 'up': [1.0, 1.3944581950325337, 2.138316285129992]}
+16:32:39 block 12 Gram 71 s
+16:32:54 block 12 sweeps 12 s, drift of the inverse 3.9e-13 2.4e-13
+16:33:08 block 12 differ 0.433; held-out A 0.16047 S 0.16042 D1 0.16055 D10 0.16072 Sr 0.16043 P 0.16047 R 0.16055; S3 0.542 of 642; 100 s
+16:33:25 block 13 streams 17 s, drift 0.0280
+16:34:04 block 13 coder 55 s; rows of my .01 call equal to the state's: gate 1.000 up 0.999; distortion over .01 {'gate': [1.0, 1.3606238535906523, 2.057047005599411], 'up': [1.0, 1.3974940032833865, 2.1228917449745808]}
+16:34:20 block 13 Gram 72 s
+16:34:35 block 13 sweeps 12 s, drift of the inverse 1.7e-13 5.1e-14
+16:34:44 block 13 differ 0.416; held-out A 0.16342 S 0.16339 D1 0.16350 D10 0.16365 Sr 0.16339 P 0.16342 R 0.16352; S3 0.528 of 617; 96 s
+16:35:02 block 14 streams 17 s, drift 0.0289
+16:35:39 block 14 coder 55 s; rows of my .01 call equal to the state's: gate 1.000 up 1.000; distortion over .01 {'gate': [1.0, 1.3430184006451367, 2.0409090760691995], 'up': [1.0, 1.340069855149387, 2.0199784500121893]}
+16:35:57 block 14 Gram 72 s
+16:36:11 block 14 sweeps 12 s, drift of the inverse 2.1e-13 8.2e-14
+16:36:28 block 14 differ 0.441; held-out A 0.16183 S 0.16180 D1 0.16190 D10 0.16205 Sr 0.16181 P 0.16183 R 0.16191; S3 0.558 of 654; 103 s
+16:36:45 block 15 streams 18 s, drift 0.0328
+16:37:19 block 15 coder 52 s; rows of my .01 call equal to the state's: gate 0.999 up 1.000; distortion over .01 {'gate': [1.0, 1.4049401936695292, 2.173597148230716], 'up': [1.0, 1.4362479672067925, 2.2711869405117753]}
+16:37:32 block 15 Gram 64 s
+16:37:47 block 15 sweeps 13 s, drift of the inverse 8.6e-13 2.1e-13
+16:38:02 block 15 differ 0.357; held-out A 0.17421 S 0.17419 D1 0.17436 D10 0.17456 Sr 0.17421 P 0.17421 R 0.17439; S3 0.539 of 529; 94 s
+16:38:19 block 16 streams 17 s, drift 0.0417
+16:38:54 block 16 coder 52 s; rows of my .01 call equal to the state's: gate 1.000 up 1.000; distortion over .01 {'gate': [1.0, 1.5157431028145865, 2.492394132147319], 'up': [1.0, 1.4814070804864994, 2.3956250985148757]}
+16:39:15 block 16 Gram 73 s
+16:39:28 block 16 sweeps 10 s, drift of the inverse 3.5e-13 7.1e-14
+16:39:41 block 16 differ 0.366; held-out A 0.17032 S 0.17027 D1 0.17050 D10 0.17075 Sr 0.17029 P 0.17032 R 0.17050; S3 0.542 of 542; 100 s
+16:40:01 block 17 streams 19 s, drift 0.0516
+16:40:38 block 17 coder 56 s; rows of my .01 call equal to the state's: gate 1.000 up 1.000; distortion over .01 {'gate': [1.0, 1.5086181963031648, 2.4635760677186345], 'up': [1.0, 1.5145194459260234, 2.444103017397675]}
+16:40:53 block 17 Gram 71 s
+16:41:06 block 17 sweeps 11 s, drift of the inverse 1.7e-12 4.4e-13
+16:41:21 block 17 differ 0.317; held-out A 0.17167 S 0.17161 D1 0.17190 D10 0.17221 Sr 0.17163 P 0.17167 R 0.17191; S3 0.564 of 470; 100 s
+16:41:39 block 18 streams 18 s, drift 0.0612
+16:42:19 block 18 coder 58 s; rows of my .01 call equal to the state's: gate 1.000 up 1.000; distortion over .01 {'gate': [1.0, 1.451002471062321, 2.3278412627726883], 'up': [1.0, 1.45169094396646, 2.3405859816143604]}
+16:42:38 block 18 Gram 77 s
+16:42:51 block 18 sweeps 10 s, drift of the inverse 1.1e-12 2.4e-13
+16:43:07 block 18 differ 0.317; held-out A 0.16697 S 0.16694 D1 0.16727 D10 0.16766 Sr 0.16697 P 0.16697 R 0.16731; S3 0.555 of 470; 106 s
+16:43:28 block 19 streams 21 s, drift 0.0779
+16:44:02 block 19 coder 54 s; rows of my .01 call equal to the state's: gate 1.000 up 1.000; distortion over .01 {'gate': [1.0, 1.4600223107609105, 2.365139868170907], 'up': [1.0, 1.4177892330223343, 2.236864158823425]}
+16:44:19 block 19 Gram 72 s
+16:44:36 block 19 sweeps 14 s, drift of the inverse 6.5e-13 7.1e-14
+16:44:50 block 19 differ 0.343; held-out A 0.17433 S 0.17431 D1 0.17465 D10 0.17506 Sr 0.17432 P 0.17433 R 0.17467; S3 0.523 of 509; 103 s
+16:45:08 block 20 streams 17 s, drift 0.0907
+16:45:43 block 20 coder 53 s; rows of my .01 call equal to the state's: gate 1.000 up 0.999; distortion over .01 {'gate': [1.0, 1.40777215310875, 2.2321052489019344], 'up': [1.0, 1.474387096962297, 2.3894840635572545]}
+16:46:04 block 20 Gram 74 s
+16:46:17 block 20 sweeps 10 s, drift of the inverse 3.6e-13 1.2e-13
+16:46:31 block 20 differ 0.325; held-out A 0.17287 S 0.17284 D1 0.17327 D10 0.17362 Sr 0.17287 P 0.17286 R 0.17326; S3 0.543 of 481; 101 s
+16:46:49 block 21 streams 18 s, drift 0.1001
+16:47:26 block 21 coder 54 s; rows of my .01 call equal to the state's: gate 0.999 up 1.000; distortion over .01 {'gate': [1.0, 1.4104963330204925, 2.2297213406185246], 'up': [1.0, 1.3567682756115331, 2.0707926641176018]}
+16:47:42 block 21 Gram 71 s
+16:47:56 block 21 sweeps 12 s, drift of the inverse 7.8e-13 3.9e-13
+16:48:10 block 21 differ 0.372; held-out A 0.17259 S 0.17255 D1 0.17304 D10 0.17328 Sr 0.17255 P 0.17259 R 0.17307; S3 0.515 of 551; 99 s
+16:48:29 block 22 streams 19 s, drift 0.0996
+16:49:03 block 22 coder 53 s; rows of my .01 call equal to the state's: gate 1.000 up 1.000; distortion over .01 {'gate': [1.0, 1.3684724514875206, 2.1274738654046588], 'up': [1.0, 1.4102864346599429, 2.203901498178774]}
+16:49:18 block 22 Gram 68 s
+16:49:32 block 22 sweeps 11 s, drift of the inverse 5.4e-13 1.7e-13
+16:49:48 block 22 differ 0.373; held-out A 0.16092 S 0.16089 D1 0.16116 D10 0.16143 Sr 0.16089 P 0.16092 R 0.16114; S3 0.524 of 553; 98 s
+16:50:05 block 23 streams 17 s, drift 0.1040
+16:50:39 block 23 coder 51 s; rows of my .01 call equal to the state's: gate 0.999 up 1.000; distortion over .01 {'gate': [1.0, 1.368751728930609, 2.1148739501957237], 'up': [1.0, 1.3456756273023383, 2.0157864893260657]}
+16:50:55 block 23 Gram 67 s
+16:51:12 block 23 sweeps 13 s, drift of the inverse 1.4e-13 2.7e-13
+16:51:21 block 23 differ 0.396; held-out A 0.16265 S 0.16259 D1 0.16282 D10 0.16318 Sr 0.16259 P 0.16264 R 0.16286; S3 0.501 of 587; 93 s
+16:51:36 block 24 streams 15 s, drift 0.0967
+16:52:10 block 24 coder 49 s; rows of my .01 call equal to the state's: gate 0.999 up 1.000; distortion over .01 {'gate': [1.0, 1.3294643913813045, 2.0233367910965074], 'up': [1.0, 1.344967130233248, 2.037884359196868]}
+16:52:29 block 24 Gram 69 s
+16:52:43 block 24 sweeps 11 s, drift of the inverse 4.1e-13 1.5e-13
+16:52:57 block 24 differ 0.424; held-out A 0.14755 S 0.14761 D1 0.14781 D10 0.14796 Sr 0.14759 P 0.14755 R 0.14771; S3 0.495 of 628; 96 s
+16:53:16 block 25 streams 19 s, drift 0.0984
+16:53:53 block 25 coder 56 s; rows of my .01 call equal to the state's: gate 1.000 up 1.000; distortion over .01 {'gate': [1.0, 1.3378771294687615, 2.031976416019827], 'up': [1.0, 1.3305207022970797, 2.002815330861171]}
+16:54:07 block 25 Gram 70 s
+16:54:19 block 25 sweeps 10 s, drift of the inverse 1.5e-13 6.0e-14
+16:54:35 block 25 differ 0.437; held-out A 0.13798 S 0.13790 D1 0.13801 D10 0.13813 Sr 0.13791 P 0.13800 R 0.13808; S3 0.519 of 648; 98 s
+16:54:52 block 26 streams 18 s, drift 0.0888
+16:55:27 block 26 coder 52 s; rows of my .01 call equal to the state's: gate 1.000 up 0.999; distortion over .01 {'gate': [1.0, 1.3856896066087605, 2.1753670261767537], 'up': [1.0, 1.314478977201519, 1.9828617874096863]}
+16:55:39 block 26 Gram 65 s
+16:55:51 block 26 sweeps 9 s, drift of the inverse 2.2e-13 4.7e-13
+16:56:00 block 26 differ 0.476; held-out A 0.12773 S 0.12773 D1 0.12776 D10 0.12787 Sr 0.12771 P 0.12771 R 0.12785; S3 0.492 of 706; 86 s
+16:56:21 block 27 streams 21 s, drift 0.1284
+16:56:57 block 27 coder 57 s; rows of my .01 call equal to the state's: gate 0.999 up 0.999; distortion over .01 {'gate': [1.0, 1.486136669835999, 2.476057728030662], 'up': [1.0, 1.4731271744051169, 2.470507381274051]}
+16:57:14 block 27 Gram 74 s
+16:57:34 block 27 sweeps 17 s, drift of the inverse 2.9e-12 4.1e-12
+16:57:49 block 27 differ 0.555; held-out A 0.16807 S 0.16816 D1 0.16832 D10 0.16826 Sr 0.16807 P 0.16810 R 0.16831; S3 0.511 of 822; 109 s
+16:57:49 done

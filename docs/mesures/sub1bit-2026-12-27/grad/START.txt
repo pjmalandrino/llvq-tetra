@@ -1,0 +1,2 @@
+Sun Dec 27 08:24:51 CET 2026
+coders.pt and coders1k.pt (7 GB) were deleted at the end; build.py and WT=1024 build1k.py rebuild them in 2 to 3 minutes.

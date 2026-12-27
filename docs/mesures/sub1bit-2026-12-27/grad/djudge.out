@@ -1,0 +1,22 @@
+== MLP groups 15 twin: median t 0.0317 A_k by block [1.16 0.55 0.8  0.67 0.72 0.62 0.57 0.49 0.44 0.2  0.28 0.63 0.66 0.7
+ 0.04]
+round  median t 0.2629 | Spearman 0.593 FAIL | median ratio 1.158 ok | bootstrap over groups S [0.29 0.86] ratio [1.07 1.21] | curvature share 1.19 | even slope median -0.168 neg 15 | slope d -0.115 neg 14, odd +0.046
+       by block [0.87 0.66 0.85 0.58 0.63 0.65 0.62 0.64 0.62 0.36 0.38 0.74 0.74 0.81
+ 0.67]
+gptq   median t 0.2598 | Spearman 0.300 FAIL | median ratio 1.152 ok | bootstrap over groups S [-0.1   0.74] ratio [0.89 1.2 ] | curvature share 1.35 | even slope median -0.143 neg 13 | slope d -0.092 neg 14, odd +0.050
+       by block [-1.27  0.74  0.6   0.49  0.55  0.55  0.55  0.56  0.54  0.34  0.42  0.8
+  0.79  0.8  -1.12]
+third  median t 0.1451 | Spearman 0.621 FAIL | median ratio 1.272 ok | bootstrap over groups S [0.34 0.82] ratio [1.17 1.58] | curvature share 1.17 | even slope median -0.111 neg 14 | slope d -0.103 neg 14, odd +0.012
+       by block [ 0.87  0.66  0.85  0.58  0.68  0.72  0.73  0.79  0.74  0.53  0.53  0.99
+  1.05  1.12 -0.47]
+== attention groups 15 twin: median t 0.0310 A_k by block [ 0.14  0.97  1.04  0.59  0.29  0.06  0.73  0.3   1.15  0.6   0.61  0.69
+  0.84  1.02 -0.11]
+round  median t 0.2766 | Spearman 0.886 ok | median ratio 1.212 ok | bootstrap over groups S [0.74 0.96] ratio [1.14 1.33] | curvature share 0.98 | even slope median -0.191 neg 14 | slope d -0.220 neg 14, odd +0.011
+       by block [-0.13  0.82  1.07  1.05  0.5   0.41  0.88  0.42  1.31  0.71  0.82  0.92
+  1.06  1.12  0.02]
+gptq   median t 0.2610 | Spearman 0.689 FAIL | median ratio 0.789 ok | bootstrap over groups S [0.41 0.9 ] ratio [0.7  1.01] | curvature share 1.05 | even slope median -0.129 neg 14 | slope d -0.108 neg 13, odd +0.019
+       by block [ 0.02  0.03  0.53  0.69  0.33  0.11  0.48  0.17  0.84  0.43  0.62  0.83
+  0.85  1.   -0.09]
+third  median t 0.1375 | Spearman 0.789 ok | median ratio 0.898 ok | bootstrap over groups S [0.59 0.91] ratio [0.84 1.17] | curvature share 0.99 | even slope median -0.105 neg 14 | slope d -0.107 neg 14, odd -0.005
+       by block [-0.13  0.82  1.07  1.05  0.5   0.36  0.65  0.19  0.84  0.43  0.54  0.88
+  0.98  1.4   0.17]

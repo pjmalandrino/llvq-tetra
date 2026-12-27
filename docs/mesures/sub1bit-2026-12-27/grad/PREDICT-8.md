@@ -1,0 +1,3 @@
+# PREDICT-8, frozen Sun Dec 27 09:24:45 CET 2026, before profile2_.py. A SECOND ATTEMPT at line Y1, declared as such
+Y1 failed as written: Spearman .37 and .44. The arm was badly built: its displacement is t = 9 to 13, nine times the stream's own energy, where no expansion in t can hold. Both results are reported. Here the same random factors, and a second draw of factors, times .1.
+Z1 (both draws, r3 energy, MLP and attention): t under .3; Spearman of A_k with the uniform arm over .75; median ratio between .6 and 1.6. P = .6. If Z1 fails, A_k is a constant of the clean group ONLY for errors spread evenly, and the statement loses its universality.

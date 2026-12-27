@@ -1,0 +1,6 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 72.22it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[    67] BIAS q:4 bias share, medians attention, MLP 0.392 0.148 | joint {'full': 1.0487, 'nobias': 0.4485, 'control': 0.4344} | nobias over full 0.428 by window [0.47, 0.49, 0.39, 0.37] control over full 0.414
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3460.17it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   141] BIAS q:3 bias share, medians attention, MLP 0.455 0.17 | joint {'full': 6.9326, 'nobias': 3.6095, 'control': 3.0935} | nobias over full 0.521 by window [0.57, 0.63, 0.42, 0.47] control over full 0.446

@@ -1,0 +1,13 @@
+Sun Dec 27 02:14:21 CET 2026
+Qwen/Qwen3-0.6B: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.7e-07
+[    8] i g3s0 calibration (128, 2048) seed 0 sequential
+[   15] 0 error in the Hessian metric, GPTQ over rounding: {'q': 0.332, 'k': 0.327, 'v': 0.36, 'o': 0.316, 'gate': 0.287, 'up': 0.343, 'down': 0.489}
+Traceback (most recent call last):
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/duel/gq.py", line 48, in <module>
+    H_=hess(B,f,h,ts[0]); F_=factor(H_.clone())
+                             ^^^^^^^^^^^^^^^^^^
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/duel/gq.py", line 18, in factor
+    L=torch.linalg.cholesky(H); return perm,dead,torch.linalg.cholesky(torch.cholesky_inverse(L),upper=True).float()
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch._C._LinAlgError: linalg.cholesky: The factorization could not be completed because the input is not positive-definite (the leading minor of order 2041 is not positive-definite).
+rc=1 Sun Dec 27 02:15:23 CET 2026

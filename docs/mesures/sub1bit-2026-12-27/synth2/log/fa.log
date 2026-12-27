@@ -1,0 +1,22 @@
+Sat Dec 26 23:52:56 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 908.81it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3128.52it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   22] net T J (KL between unrelated contexts) 11.8691 mean entropy 2.292
+[   26] T gptqh8 relative weight error, median by matrix {'q': 0.0421, 'k': 0.0446, 'v': 0.0433, 'o': 0.0452, 'gate': 0.063, 'up': 0.0608, 'down': 0.0733}
+[  114] FA gptqh8 path against the model (max relative to G) 3.9e-06
+[  114] FA gptqh8 all {'a as now': {'r': 1.153, 'rho': 0.34, 'c': 0.396, 'a': 0.948}, 'b pattern frozen': {'r': 1.035, 'rho': 0.655, 'c': 0.67, 'a': 0.675}, 'c value frozen': {'r': 1.144, 'rho': 0.547, 'c': 0.683, 'a': 0.465}}
+[  114] FA gptqh8 blocks 1-9 {'a as now': {'r': 1.153, 'rho': 0.624, 'c': 0.719, 'a': 0.558}, 'b pattern frozen': {'r': 1.035, 'rho': 0.87, 'c': 0.895, 'a': 0.407}, 'c value frozen': {'r': 1.074, 'rho': 0.745, 'c': 0.794, 'a': 0.21}}
+[  114] FA gptqh8 blocks 10-18 {'a as now': {'r': 1.218, 'rho': 0.255, 'c': 0.315, 'a': 1.563}, 'b pattern frozen': {'r': 1.081, 'rho': 0.592, 'c': 0.635, 'a': 1.101}, 'c value frozen': {'r': 1.222, 'rho': 0.45, 'c': 0.556, 'a': 0.496}}
+[  114] FA gptqh8 blocks 19-27 {'a as now': {'r': 1.104, 'rho': 0.33, 'c': 0.365, 'a': 0.877}, 'b pattern frozen': {'r': 0.969, 'rho': 0.628, 'c': 0.618, 'a': 0.587}, 'c value frozen': {'r': 1.125, 'rho': 0.542, 'c': 0.611, 'a': 0.483}}
+[  114] FA gptqh8 r lower under b on 26 of 27 groups; median paired difference b-a -0.107
+[  114] FA gptqh8 P = sum A'^2 / sum A^2 over sources s>0 (original's pattern): median 0.89 | Spearman of ln r2 free - ln r2 frozen with ln P -0.1 | median ln r2 free 0.284 frozen 0.068 | r2 frozen under free on 26 of 27 | c frozen over free on 27
+[  205] FA neurons path against the model (max relative to G) 2.0e-06
+[  205] FA neurons all {'a as now': {'r': 1.0, 'rho': 0.889, 'c': 0.895, 'a': 0.59}, 'b pattern frozen': {'r': 0.995, 'rho': 0.946, 'c': 0.939, 'a': 0.398}, 'c value frozen': {'r': 1.001, 'rho': 0.925, 'c': 0.929, 'a': 0.262}}
+[  205] FA neurons blocks 1-9 {'a as now': {'r': 1.014, 'rho': 0.912, 'c': 0.943, 'a': 0.557}, 'b pattern frozen': {'r': 0.999, 'rho': 0.957, 'c': 0.952, 'a': 0.398}, 'c value frozen': {'r': 1.014, 'rho': 0.947, 'c': 0.97, 'a': 0.233}}
+[  205] FA neurons blocks 10-18 {'a as now': {'r': 1.019, 'rho': 0.885, 'c': 0.911, 'a': 0.795}, 'b pattern frozen': {'r': 0.995, 'rho': 0.937, 'c': 0.932, 'a': 0.599}, 'c value frozen': {'r': 1.009, 'rho': 0.92, 'c': 0.921, 'a': 0.361}}
+[  205] FA neurons blocks 19-27 {'a as now': {'r': 0.959, 'rho': 0.875, 'c': 0.845, 'a': 0.448}, 'b pattern frozen': {'r': 0.972, 'rho': 0.946, 'c': 0.937, 'a': 0.255}, 'c value frozen': {'r': 0.976, 'rho': 0.919, 'c': 0.895, 'a': 0.246}}
+[  205] FA neurons r lower under b on 17 of 27 groups; median paired difference b-a -0.009
+[  205] FA neurons P = sum A'^2 / sum A^2 over sources s>0 (original's pattern): median 0.843 | Spearman of ln r2 free - ln r2 frozen with ln P -0.375 | median ln r2 free -0.0 frozen -0.011 | r2 frozen under free on 17 of 27 | c frozen over free on 27
+rc=0 Sat Dec 26 23:56:28 CET 2026

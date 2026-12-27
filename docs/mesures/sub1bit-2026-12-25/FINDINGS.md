@@ -1526,3 +1526,1377 @@ ShamAN-Q 22.96. Without any training the product reads about 550 and the direct 
      1.075 at 0.75, 1.069 at 0.5 (-3.3 %; "no gain over 1 %" REFUTED in our favour); Pleias blind 1.257 full, 1.194
      at 0.5 (-5.1 %, sign held, size just above its band). The gain over the recipe's own mixed choice is unknown
      and may be zero; `down` not recoded, no global stage, one seed.
+
+152. WHICH MATHEMATICAL LANGUAGES REPRESENT THE CIRCULATION OF AN ERROR (2026-12-26, 14:55; langs/NOTES.md, agent's
+     figures, not rerun; kill tests on CPU from saved arrays, expectations frozen in three files, langs/PREDICT.sha256).
+     Sixteen frameworks assessed, three kept, thirteen rejected. None predicts the assembled level from the map.
+     (1) PROJECTIONS (Galerkin orthogonality; Gao's bound for sequential projections, PRA 2015, short proof in
+     arXiv 2103.07827, quoted by the agent): orthogonal projections applied one after another, commuting or not,
+     lose at most 4 times the sum of the losses each causes alone, with no factor in the number of groups. Errors of
+     omission would not compound; errors of commission (noise, mirror) have no such guarantee. Held on saved arrays
+     (Pleias neurons, Pleias products, Llama): single-group errors behave like projections in the final state
+     (shrink over energy 1.07, 1.00, 0.76; 1 is a projection); joint energy loss over the sum of the singles' 0.60,
+     0.61, 0.72; each group's own error appears about once in the assembled error (medians 1.15, 1.14, 1.04, where
+     plain addition gives 3.7 to 5.3); the attention error adds an increment orthogonal to the MLP error on 6 pairs
+     of 6. Failed: rebuilding the assembled error from the singles gives 0.28 to 0.57 of the true KL. Weak: at our
+     damage the constant 4 makes the bound trivially true; it bounds final-state energy, not KL; attention breaks
+     the pattern (joint energy 1.11 to 1.21 times the sum, 0.51 to 0.65 for the MLP).
+     (2) ADJOINT ERROR BUDGET (dual-weighted residuals, Becker and Rannacher): the symmetric KL of the assembled
+     model is exactly a sum over groups of <adjoint, fresh error> (derived in its notes); one forward pass of each
+     model and one backward pass of the compressed one. Tested only as: KL within 15 % of half the symmetric KL on 5
+     pairs of 6. The per-group part is NOT tested.
+     (3) STABILITY OF A DISCRETISED EVOLUTION (consistency plus stability): the map measures local errors, the
+     assembly also needs the compressed flow to be stable; our impossibility theorem in the numerical analysts'
+     words. Held: over the last three quarters of depth the error energy is multiplied by 0.40, 0.27, 0.39 in the
+     compressed networks (0.6B, SmolLM2, 1.7B), by 1.38, 0.97, 1.35 by the original groups on the same path.
+     Failed: the rigorous bound is 70 to 87 times too high and does not order the kinds of error.
+     Rejected: backward error analysis in the strict sense (it hands back the map; its sqrt(n) law gives the right
+     exponent, 0.97 to 1.12, for the wrong reason); balanced truncation and the small-gain theorem (bounds 21 to 43
+     times too high); renormalisation, sheaves, Oseledets and shadowing (metaphors here); information geometry
+     (exact at the output only).
+     PRIOR WORK the agent found, read through a summarising tool and NOT checked line by line by anyone here:
+     "Why Does Post-Training Quantization Work?" (arXiv 2609.11716) reports at 4 bits on Qwen3 and OLMo that blocks
+     oppose the error they inherit, attributes 99.9 % of it to the response to that inherited error, finds almost
+     none at random initialisation, and leaves the cause open. If confirmed on reading, the damping of points 143
+     and 144 is not new at 4 bits; it must be read and cited before any claim.
+     Post hoc, not frozen: the energy left after MLP and attention errors multiplies within 4 to 13 % on six pairs;
+     only 42 to 47 % of the assembled error lies in the span of the single-group error vectors.
+
+153. ONE BACKWARD PASS RANKS THE GROUPS IN PLACE; THE MAP DOES NOT. PRIOR WORK READ (2026-12-26, 16:06; langs/exp/NOTES.md,
+     PRIOR.md, USE.md, agent's figures, hashes of PREDICT-E1/E2/E3 checked against PREDICT.sha256). Validation, 8 windows,
+     one coder seed, 1.0 b/w, assemblies before the global stage.
+     Ground truth D_k: fall of the assembled KL when group k alone is put back to the original (measured).
+     Indicator R_k: gradient of the assembled KL at the group's output times the group's error on the assembled stream,
+     one backward pass. It is a known attribution score; what is measured is its comparison with the map.
+     Rank correlation with D (measured): 0.6B neurons R .906, map -.008; 0.6B products .890, .222; Pleias neurons, blind,
+     .909, .357; Pleias products, blind, .921, .531; after one closed-form refit, 0.6B .799, .118; Pleias .891, .294.
+     Ranking by error energy without the gradient: -.22 to .62 (post hoc).
+     Where the map is wrong (0.6B neurons, raw): attention of blocks 1 to 7 costs 4 to 9 times more in the assembly
+     than alone; the last two MLPs cost 5 to 8 times less; seven groups have a negative fall.
+     Checks: gradient against finite differences within .25 %; six falls equal a second code path to 4 decimals.
+     Frozen lines: E3 (primary, R at least .80 and above the map) HELD; E4 HELD (4 of 4); E6 HELD (.910); F1 blind HELD;
+     F4 blind HELD (sum R / sum D 1.63, 1.61); F5 blind HELD (1.50, 1.58); F7 HELD. REFUTED: E1 (budget sums to the
+     symmetric KL within 20 %: 1.22, 1.35), E2 (.59, .63), E5 (level, one of two), F2 (map under .50: .357, .531),
+     F3 (.76, .63; the 0.6B agreement was luck), F6 (.7986 for .80). So R gives the order, not the level: it overstates
+     the falls by 1.6 to 2.0 in sum. The budget identity itself is right with Jacobians averaged over 8 points
+     (sum 1.002, post hoc, 2 windows); the end-point gradient is a poor quadrature.
+     Projection defect (rank 1 of point 152): REFUTED on all four lines (.32 on the 0.6B, .71 on Pleias, -.09 and .54
+     without the mirror, not above |c1|). Withdrawn as a predictor.
+     Prior work, arXiv 2609.11716v1 (Chen, Beyer, Zhu, Chen), read from the PDF text by the agent (body and appendices
+     A, D.3, E.2, E.3, E.6, E.7, E.9; proofs and figure-only pages not checked): 4 bits only, KL under about .1.
+     Theirs: a trained block's update opposes the error it inherits, this comes from the block's response, it is
+     absent at random initialisation, and reversing the update error raises KL from .045 to 7.86. Not theirs: singles
+     against an assembly, the impossibility theorem, the sign draws, the refit at equal single damage, MLP against
+     attention, the readout, anything under 4 bits. Correction to point 152: that the COMPRESSED network damps more
+     than the original (point 144, factor 3.1 to 3.6) is not in the paper; at 4 bits their appendix shows the two
+     respond almost alike. No number of theirs contradicts one of ours.
+     Use (computed, nothing run, USE.md): moving bits between groups by R read on the REFITTED state gives at most
+     -.11 nat before the global stage (the map's weights give +.02); guess after the stage -.04 (estimate), near
+     stack2's .03 threshold. Raw-state weights predict -.15 for arm B15, which measured +.021: never allocate from
+     the raw assembly. If run, a random-reallocation control must be frozen with it.
+     Limits: one seed; R, D and the map read on the same 8 windows; a full restoration is not the marginal value
+     of a bit; nothing here applies after the global stage (points 50, 51).
+
+154. A SUFFICIENT CONDITION OF ABSORBABILITY: PROVED, BUT NO REAL ERROR MEETS IT TIGHTLY (2026-12-26, 16:53;
+     absorb/NOTES.md, USE.md, PREDICT-1 to 5, agent's figures). Validation, 8 windows of 1,024, one seed, 1.0 b/w, raw
+     assemblies, no refit, no global stage.
+     Statement (derived, agent's proof, checked numerically by check.py, not refereed): at the readout, group i alone
+     displaces the final state with covariance Sigma_i. Ceiling = R2(Sigma_i)/2, R2 the squared radius of the smallest
+     ball holding the unembedding rows in the metric of Sigma_i. A_i = ceiling / single KL. Theorem 1: whatever the
+     other groups do, provided error i is centred and subgaussian given them, group i adds at most A_i times its
+     single KL, so joint <= sum of A_i s_i, with no small-error assumption. Theorem 2: for small errors the worst
+     factor tends to 1/phi, phi the softness of the intact prediction. Theorem 3: successive orthogonal projections
+     satisfy |x - y|^2 <= sum of the single losses, constant 1 (not checked against the literature).
+     Not proved: transport through the blocks, anything on coherent errors.
+     Why it is loose: the softest third of positions has phi .43, .31, .27 on the three models, so A is about 3
+     there. The ceiling holds on 10 moved arms of 10 and sits 2 to 5 times above the measured joint.
+     Test by construction (measured; each group's error confined to a third of the positions, rescaled to the same
+     single KL; joint / sum of singles, soft / random / confident): 0.6B moved 1.54 / 1.91 / 2.72, noise 2.08 / 2.93 /
+     4.33, neurons 1.28 / 2.03 / 4.06; Pleias, blind, 1.53 / 1.96 / 2.86, 1.75 / 2.64 / 4.07, 0.82 / 1.32 / 2.17;
+     SmolLM2, blind, 1.46 / 1.67 / 2.09, 4.26 / 4.87 / 5.34, 2.80 / 3.58 / 4.89.
+     HELD: order soft < random < confident on 9 of 9, 6 of 6 blind; blind ratios within their bands on 4 of 6 and
+     5 of 6. MISSED: soft/random on the 0.6B .80 for .75, soft factor 1.54 for 1.40, mirror .89 for .85.
+     REFUTED: raw noise on soft positions at 1.25 (measured 2.08, above its ungated 1.73); "no soft arm under 1.15"
+     (Pleias neurons .82, an absorption the theorem does not guarantee). The agent's own verdict rule on the 0.6B
+     was not met.
+     Blind by-product: single damages grow 3.4 to 4.6 times across softness sextiles while the joint stays within
+     1.2 to 1.5 (5 of 6): in company, a confident prediction protects almost nothing.
+     Candidate C2 dropped: on Llama the same MLP errors carried by the original network cost 3.25 nat for a sum of
+     1.00, against 1.08 with the compressed response. MLP sub-additivity is the network's response, not a property
+     of the error. Neither the ceiling nor A ranks the restoration falls of point 153 (.18, .27, .51 against the
+     single KL's .13, .35, .52), and A says nothing on the seven groups with a negative fall.
+     Use (not run): 0 to 2 % at most; a KL- or Fisher-weighted calibration is not advised.
+
+155. A CORRECTED PROPAGATION LAW BUILT FROM MEASURED GEOMETRY (2026-12-26, 17:23; randvs/NOTES.md, PREDICT-1 to 7,
+     DEVIATION-1, DEVIATION-2, score.log, agent's figures). Validation, 8 windows of 1,024, one coder seed, raw
+     splices at 1.0 b/w, no refit, no global stage. Hashes: the current law.py matches the hash recorded after the
+     repair of DEVIATION-2 (Cholesky replaced by an eigendecomposition after a crash at 15:11, before any Pleias
+     number); the two earlier entries for law.py no longer match, as that note says.
+     The law, nothing fitted on an assembled model: the ORIGINAL network carries the inherited error d_k through
+     G_k(d) = g_k(h_k + d) - g_k(h_k); the coded group's error alone, regressed on the group's own output, is
+     f_k = -Q_k g_k + b_k + eps_k; what the coded group deletes from its output it also deletes from its answer:
+     d_(k+1) = d_k + (1 - Q_k) G_k(d_k) + f_k + noise terms; KL read at the softmax.
+     Random limit (proved by the agent, Proposition 1): the toy's product law is the isotropic case. On a Gaussian
+     random twin the product law is off by 4 % (noise) and 2 % (deletion), the corrected law by 1.5 % and 0.2 %
+     (measured). The twin is in another regime (S/J .8 to 1.3 against .09 trained): it checks the law and the code.
+     Random twin against trained 0.6B (measured): a lone error grows 1.06 end over start in the twin and falls to
+     .22 in the trained network; energy of summed errors over sum of energies 1.41 twin, 2.02 trained with noise,
+     4.22 trained with our coding; share of the original's answer taken back by the coded group .10, .06, .33.
+     Three components carry the difference: ALIGNMENT (the error lies in what later groups read; cost x about 3),
+     the CODED GROUP'S ANSWER (same Q_k; cost / about 3; absent for plain noise), CONFIDENCE of the predictions
+     (1.5 to 1.8). Interventions on the 0.6B, joint / sum of singles: true errors with no answer from the coded
+     groups 3.43; rotated 1.50; moved 1.81; random signs 1.27; rotated and softened .84. With the answer kept,
+     rotated errors cost 1.88 for 1.50: the answer only protects aligned errors. Pleias, blind: 4 of 4 lines held.
+     REFUTED: "softening is not enough for the random-sign assembly" (1.85 falls to 1.14).
+     Level, mean absolute error, law against the rival "one ratio per kind read on the 0.6B": four kinds of the
+     earlier blind test, 0.6B (development) 5.7 against 11.5 %; Pleias 6.0 against 16.9 %; Pleias MLP groups only
+     3.9 against 23.6 %; SmolLM2 9.2 against 16.8 %. All seven kinds: 10.8 against 22.8, 12.1 against 18.5, and on
+     SmolLM2 (six kinds) 12.4 against 12.3, a tie. HOW BLIND: the law was frozen before any Pleias or SmolLM2 run,
+     but the agent had already read the full joints of both models in theory7b/resp; unread before: the Pleias
+     MLP-only joints and per-group falls. The rival orders the kinds as well as the law; the gain is in the level.
+     In-place rank with the falls of point 153: law .93 on 0.6B neurons (map -.01, adjoint .91), .89 on Pleias
+     neurons (map .36, adjoint .91), .87 Pleias products (no frozen line), .57 on the refitted 0.6B (adjoint .80).
+     It reproduces the early-attention excess and the cheap last MLPs; it gives 1 negative fall where 7 are measured.
+     What fails: errors that amplify (mirror 30 to 45 % too low on three models; sign draws at .63 of the measured
+     mean). Post hoc: the coding error is about twice as sensitive to inherited error as the law assumes, and
+     correcting it with probed responses made the level worse, so part of the good level is two offsetting errors.
+     Impossibility theorem: the law does NOT escape it (Proposition 2: it uses single-group outputs only, T6 applies);
+     exact only for codings affine in the group's own output (Proposition 3). Measuring the response on the single
+     coded group escapes T6 by one order (Proposition 5), but that linearised version was .65 to 5.7 times the
+     measured joint at our damage. No low-dimensional sketch: 256 leading output directions leave the law twice too
+     high. No saving: the law costs about four forward passes, the assembly one.
+     No novelty claim on the opposition to inherited error or its absence at random initialisation (arXiv 2609.11716).
+     Process note: at 15:10 the agent stopped its own queue with a name pattern (pkill -f q1.sh) that could match
+     another agent's script. Checked at 17:22: stack2's lanes.log shows every stage ended rc=0 and its queue (q3.sh)
+     is alive on arm C05.
+
+156. THE FINDINGS PUT BACK IN THE RECIPE: ONE LEVER OF FOUR, AND ONLY AT 0.5 B/W (2026-12-26, 17:38; stack2/NOTES.md,
+     table.md, PREDICT.md, one log per run; final perplexities read by me on the six *_g512.log files). Qwen3-0.6B,
+     validation, 20 windows, seed 0 only, 512 global steps. E = ln(ppl / 11.817640), dE against the reference at the
+     same budget. All measured.
+     Gate passed (48.715545 for 48.715545; the 1.0 b/w block stage rerun gives 34.254675, the reference).
+     0.5 b/w, reference 94.307 before the global stage, 48.716 after.
+       A, 1.46-bit lattice (1,012 neurons for 744, 0.499823 b/w): 90.401, then 46.974; dE -0.0364, -2.6 % of E.
+       D, down x 1.10: 90.671, then 48.855; dE +0.0029. Its gain before the stage (0.039) is absorbed by the stage.
+     1.0 b/w, reference 34.255 before, 26.470 after.
+       B, attention bits +15 % (0.997979 b/w): 34.993, then 26.666; dE +0.0074.
+       B, attention bits +31 %: 35.960, then 27.544; dE +0.0398, +4.9 %. Worse, and monotone with the shift.
+       C, refit dose 0.5 on every block (the reference chose 1 on 22 blocks, 0.5 on 4, 0 on 2): 35.062, then 26.471;
+       dE +0.0001. Nothing.
+       D, down x 1.10: 34.085, then 26.516; dE +0.0018. Nothing.
+     Reading: the single-block finding of point 148 carries over to the whole model at 0.5 b/w only (at 1.0 b/w the
+     same lattice was level, point 132). The dose finding of point 151 (0.5 beats a uniform full dose by 3.3 %) does
+     not beat the recipe's own mixed dose. The way errors add up in the raw assembly (point 150) does not say where
+     the next bit should go: the opposite shift (bits from attention to the MLP) was not run. Differences of up to
+     0.023 nat before the global stage shrink to under 0.008 after it at 1.0 b/w.
+     No stacked arm was run: only one lever passed the 1 % rule, at one budget.
+     Limits: A's gain is 1.4 to 2.3 times the usual seed gap (0.016 to 0.026) and is not repeated on a second seed.
+     The agent's bands were wide, so holding them is weak evidence. predict.sha256 is not in shasum -c format; the
+     agent reports the hashes re-verified.
+
+157. A DESIGN PASS FROM SCRATCH: NO NEW METHOD OF ANOTHER ORDER, AND WHY (2026-12-26, 18:10; design/PHASE1.md written
+     at 18:04 before any file was opened, design/DESIGN.md; nothing run but one CPU rerun of langs/exp/use.py; the
+     agent returned in about 6 minutes and read prior work from abstracts only, so this is a quick pass).
+     Phase 1, five designs from the facts alone: P1 a shared residual rotation with a dropped tail; P2 healing the
+     survivors in floats before coding; P3 an unequal neuron (cheaper gate); P4 amputation priced in place, in
+     stages; P5 folding deleted neurons into survivors. After reading the journal: P1 already measured, +13 % and
+     16.9 % of the input energy lost (points 89, 90); P2 already measured, 9.4 % less error before coding becomes
+     1 % after (point 58); P5 already measured (point 90 B). P4 survives as D1, P3 inverted as D3.
+     Ranked designs, all gains ESTIMATES:
+       D1, structure priced in place: per-group counts of kept units set by the adjoint price on the refitted
+       zero-step assembly, re-read once; -0.05 to -0.10 nat before training, -0.03 to -0.07 after (central -0.04).
+       Reads the served word as is. Not found in print: pricing on the compressed and refitted model under 1 bit.
+       Published: non-uniform per-layer pruning ratios (SlimGPT 2412.18110, ZipLM 2302.04089), the score itself.
+       D2, value channels trained (recipe_ch.py, ready since 2026-12-25, never trained): -0.02 to -0.07 after
+       training; the cut is published in floats and at 4 bits (MoDeGPT, FLAT-LLM).
+       D3, unequal neuron (down at 2 bits, gate and up at 1.46): 0 to -0.03; needs a narrow-word path in the kernel.
+     Agent's probabilities: D1 alone beats the recipe at equal steps by more than a seed gap, 0.35; D1 on D2, 0.5;
+     under 20 on test, 0.03 to 0.05.
+     The argument that matters (computed from points 137, 146, 122): under 20 on test is an excess of 0.457 nat,
+     which by the start-to-final law needs Z0 of about 0.56 at 1.0 b/w, today's assembly at 1.5 b/w. The campaign's
+     facts are about how errors COMBINE, and for our container the combination excess is about 10 % of the loss
+     (joint / S' = 1.10). The other 90 % is each group's own deletion cost.
+     First experiment proposed for D1, not run: arms U (gate, must reproduce 35.67), P1, P2, X (P2's rates permuted
+     at random within a kind), M (map weights); lines L1 Z0(P2) <= 1.055, L2 P2 at least 0.03 nat under X and M,
+     L3 final(P2) <= 0.823 and 0.03 under X after 512 global steps; about 4 hours of Mac GPU.
+
+158. WHAT THE FIELD KNOWS THAT THE CHANTIER DOES NOT USE (2026-12-26, 18:22; design2/C/READ.md, LADDER.md, MECHANISMS.md,
+     WHITESPACE.md, NOTES.md). A reading pass, nothing run. 24 papers read beyond the abstract by the agent's count
+     (method, main tables, ablations), 12 more by sections, one README. The agent returned in 9 minutes of clock
+     for 58 tool calls; some table rows were cut by the HTML conversion and are marked "not verified" in READ.md.
+     None of the published numbers below was checked by me against its source.
+     Ladder, WikiText-2 test, Qwen3-0.6B-Base (FP 12.66): ShamAN-Q 0.973 b/w 22.96 (ratio 1.81); this chantier
+     0.983 b/w 26.19 measured (2.07), 22.8 estimated at equal steps (1.80); NanoQuant 27.56 (2.18).
+     Under 20 is a ratio of 1.58. No post-training method read reaches it on a model under 2 B at about 1 b/w.
+     What reaches it is long training of all latent weights: LittleBit 1.39 on OPT-1.3B at 1 b/w with about 200 M
+     tokens; a public reimplementation of LittleBit on Qwen3-0.6B at 0.55 b/w, 1.74 after 107 M tokens and 1.46
+     after 1 B (a README with its own FP reference of 20.95, not a paper).
+     Imports proposed, all read by the 48-bit word as is, gains ESTIMATED by the agent:
+       1. more calibration windows in the block stage (512 to 1,024 for 128): -0.04 to -0.10 nat. Rests on point 63
+          (KL 0.755 on windows the block stage saw, 0.954 on windows it never saw) and on NanoQuant's -0.125 nat
+          for 4 times the windows. Not tried here at fixed steps (the stages of point 32 changed steps and windows
+          together).
+       2. allocation across blocks priced on the refitted assembly: -0.03 to -0.07. The baseline to beat is
+          ShamAN-Q's own allocator (probes times a depth prior, -2.5 ppl at 0.6B), not uniform counts.
+       3. a tempered (power 1/2) two-sided metric when coding the kept neurons: -0.02 to -0.05.
+       Stacked, with partial absorption by the global stage: -0.06 to -0.17 nat on 0.59, test 19.6 to 21.6.
+     Agent's probabilities of under 20 on test: imports alone 0.2; with a stage of about 10^8 tokens that moves the
+     kept floats or codes, 0.5 to 0.6 (one to two days of Mac GPU, estimate).
+     Corrections to our record. Point 157 says ShamAN-Q gives every block the same rate: false, its section 4.2
+     and appendix B redistribute ranks at equal bits. "Deleting beats coarse coding" and "an interior optimal
+     precision" are published as a principle and in numbers on SVD components (DBW, arXiv 2610.06026: about 3 bits
+     kept, nearly constant from 1.61 to 0.50 b/w; Kuzmin et al. 2307.02973; Half the Experts 2607.16721); new here
+     are neurons against products at equal coded bits, the 1-bit arm after training, and the 2-bit lattice word
+     under 1 b/w. The least-squares refit after deletion is published (ZipLM, OSSCAR, CORP). The loss that skips
+     the first position is in the public LittleBit reimplementation; the stored first-token state was not found.
+     Not found in print by this pass: the compressed network damping its errors more than the original; MLP errors
+     combining below their sum and attention errors above; the zero-step loss fixing the trained level for LLMs;
+     the price read in place on the compressed assembly (narrow).
+
+159. A METHOD OF ANOTHER KIND, DESIGNED FROM SCRATCH: NONE WITHOUT A LONG STAGE; TWO CANDIDATES KILLED BY MEASUREMENT
+     (2026-12-26, 18:33; design2/B/BLIND.md written at 18:14 before any reading, TRIED.md (ledger of 121 lines of what
+     the campaign already tried), PRIOR.md, ARITH.md, DESIGN.md, NOTES.md, calc/; the three EXPECT files match
+     their sha256; numbers below read by me in calc/skip.log, skipc.log, bigram3.log). CPU only, validation.
+     MEASURED tonight:
+       Block deletion to free bits. KL of skipping one whole block in the ORIGINAL 0.6B: 13.9, 9.4, 2.4 for blocks
+       0, 1, 2; .07 to .08 for blocks 12, 13, 14; .47 and .56 for the last two. Inside the trained 1.0 b/w model
+       (CR_b1.0_s0_g512, KL .9068) the same skips add .043, .054, .050; three blocks (12, 13, 14) add .149, four
+       add .239. The bits freed are worth about .049 nat for one block and .14 for three (computed): net 0 to -.03.
+       Killed.
+       Where the excess sits (saved arrays of an older products model, CM_s0_g2048): the 10 % worst positions hold
+       56 % of the excess, the 20 % worst 84 %; 27 % of positions have a negative excess. Positions the train
+       bigram predicts carry 1.3 % of the excess (expected .20, frozen: REFUTED). A lexical memory is killed.
+       The heavy positions are mostly multi-token words and names the teacher is sure of.
+     Verdict of the agent: no post-training design of another kind changes the order of magnitude; every new
+     mechanism stays under .05 nat once its bits are paid (ARITH.md). The loss is lost knowledge on few positions;
+     output corrections do not recover it (points 133, 135) and the scales-only stage is saturated (point 57).
+     Design A (reads the 48-bit word as is), all gains ESTIMATED: start from the repaired neuron container; move
+     float copies of every kept word under the KL to the teacher; every 100 steps re-code the words that moved
+     most to their nearest lattice word inside a 1 % trust subset (pattern of PV-Tuning, arXiv 2405.14852); draw
+     training windows in proportion to the student's KL. No bit added (.99988 b/w). -.05 to -.12 nat at 1e7
+     tokens, -.12 to -.25 at 1e8; test 17.8 to 20.2 from the equal-steps block stage. Design B: the same stage on
+     a scalar 2-bit or ternary grid with straight-through training; leaving the lattice buys 0 to .02 nat of loop
+     simplicity and costs .02 to .05 nat (point 132), a kernel path and the one-decoder property.
+     Agent's probabilities: A beats the equal-token scales-only control by more than .03 nat, .55; under 20 on
+     test, .07 at 1e7 tokens, .30 at 1e8, .03 with no long stage.
+     First experiment proposed, not run: four arms of 1e7 tokens (G scales only, A0, A1 with weighted windows, B
+     scalar), about 11 h of Mac GPU or about 6 dollars on four L4 (estimates); kill A if E(A0) > E(G) - .03.
+     Raised for the operator: training the tied token table would add 155.6 M parameters at zero billed bits,
+     an accounting question. Disclosure: the agent read deep/autopsy/analyse_tokens.txt, which also prints
+     test-split summary lines, and listed the keys of tokens.npz (test array shapes); it reports using no test
+     number. These are summaries of the unregistered test read of 2026-12-24, not a new read of the split.
+
+160. THE 90 %: NO SINGLE-GROUP CONTAINER REACHES UNDER 20 AT EQUAL TRAINING; THE CEILING IS ABOUT -10 % OF S'
+     (2026-12-26, 20:46; design2/A/BUDGET.md, BOUNDS.md, GAP.md, METHOD.md, NOTES.md, PREDICT-1 to 8 with sha256,
+     work/). Design agent A, CPU only, 2 h 32 of wall clock, one coder seed, untrained single-group splices on 16
+     train windows. Checked by the main session: the eight prediction hashes match; the rows of GAP.md were read in
+     work/gap3.log, work/q17_mlp20.log, work/bounds.log and work/scale_test.log.
+     Budget (*computed* from the map, 0.6B at 1.0 b/w): S' = 1.194 nat; MLP of blocks 3-27 0.698 (58 %, deletion
+     alone 0.497, coding 0.202), attention of blocks 3-27 0.346 (29 %, rank cut 0.178, coding 0.168), blocks 0-2
+     0.151 (13 %). By cause: deletion or cut 57 %, coding 31 %, blocks 0-2 13 %. Under 20 at equal steps asks S' to
+     fall by 22 to 49 % (two readings of the start-to-final law).
+     Gap (*measured*, single KL against the current container): float twin -28, -39, -22 % (MLP blocks 3, 20, 26)
+     and -45, -50, -47 % (attention blocks 3, 14, 26); greedy OBS subset coded -6.2 % (1.6 se), -1.0 %, +0.5 %;
+     float oracle then coded +1.7 %, -7.3 % (6.4 se), -3.8 %; widths per matrix (gate, up at 1.46 b, down at 2 b)
+     -2.7, -3.5, +1.1 % on the 0.6B and -12.9 % (10 se), -4.2 % on the 1.7B, mean -4.4 %; a second 2-bit word on the
+     top neurons or on down +12 to +21 % (worse); a free diagonal scaling before the coder 0 %. Value channels
+     (journal, untrained) -21, -23, -25 % on attention: the only measured container above 15 %.
+     Coding stage against references (*computed*, bounds.log): the coder sits 2.3 to 2.8 dB above iso water-filling;
+     1.34 dB is the word's own gap to Shannon (6 to 10 % of the single damage), 1.0 to 1.5 dB is rate allocation over
+     the metric's directions (4 to 9 %), which needs a per-block transform costing about 0.13 b/w, more than it buys.
+     Float rank-408 products lose to coded neurons in 24 blocks of 28. The format-free Gaussian surrogate sits 4 to
+     6 dB below the container but is not a floor (free side information, linearised deletion).
+     Ceiling (*computed*): about -10 % of S' with any container a one-word decoder reads, about -23 % with an ideal
+     water-filled Gaussian code and a free metric basis. Through the laws: -0.02 to -0.07 nat on the final against
+     -0.131 needed. Agent's probability that anything in the 90 % reaches under 20 at equal steps: 0.03.
+     The 48-bit word against a free code (*computed*, textbook values for scalar codes): at most 0.05 nat at the end
+     against an ideal code, 0.005 to 0.02 against a Leech ball; fixed-rate scalar 2-bit is 1.40 dB worse (+0.052 nat
+     trained, point 132); entropy-coded scalar ties. The lattice makes long latent training slower and coarser
+     (re-projection about 17.7 s a block, a word move is 1.81 times the word's error), not impossible.
+     Not run, specified (METHOD.md section 5): zero-step route with every coded error scaled by 0.857 (the noise of
+     an ideal code), kill line Z0 -0.05 nat, control scaling the deletion error; and the trained value-channel arm
+     of point 97.
+     Limits: the float oracle overfit under Adam and found nothing on attention, so B1 is an upper estimate; the
+     ideal-code floor linearises gate and up and read 26 % low on block 26; blocks 0-2 and 27 not studied; the size
+     bands of the frozen predictions failed about half the time, the direction calls all held.
+     Process note: the agent edited gap_mlp.py while it ran (already loaded by Python, no effect), then wrote copies.
+     Reading across the three deep passes (158, 159, 160): none finds a container or post-training mechanism that
+     passes under 20; all three end on a long stage that moves the kept weights (1e8 tokens, one to two days of Mac
+     GPU). What survives as cheap additions: value channels on attention, more calibration windows, widths per
+     matrix on larger models.
+
+161. ADVERSARIAL REFEREE ON THE THREE DESIGN PASSES: THE BASE WAS NOT DERIVED, THE WINDOWS WERE COUNTED TWICE, UNDER 20
+     IS AT 0.02 TO 0.15 (2026-12-26, 20:56; design2/R/REFEREE.md, STACK.md, KILLS.md, MISSED.md, calc/). Read-only
+     agent, 9 minutes, one CPU Monte Carlo on numbers already on disk (its spread is the referee's judgement made
+     explicit, not data). Checked by the main session: point 77 reads 23.6 / 22.2 / 20.8 from the product
+     container's two blocks; point 64 states "at least 512 calibration windows"; "22.8 (21.4 to 23.9)" appears only
+     in design2/COMMON.md line 15, written by the main session from a chat estimate, with no derivation on disk;
+     design2/B/PRIOR.md line 3 says B read design2/C first; point 48 says the recode chain never ran end to end;
+     rcompile.sh exists and no stacked run of it is on disk.
+     What held of the objections:
+     (a) The base. The nine-times estimate every "under 20" line starts from has no derivation; the referee's own
+     reading is test 23.4 to 23.7 central, 80 % range 22.3 to 25.1 (*estimated*). The run it scales (CN_s0) is not
+     the current recipe: no stored first-token state, 0.983 b/w. The current recipe at the stacked budget and at
+     0.973 b/w (ShamAN-Q's rate) has never run.
+     (b) The windows import of point 158 is the precondition of the base (point 64), not an addition to it. The
+     overfit gap survives the global stage on products (deep/budget/diag3.json: 0.755 / 0.730 seen against 0.954
+     unseen, difficulty control flat at 1.430 / 1.432 / 1.418); nothing is on disk for the neuron container.
+     (c) "Only a long stage" is one literature read repeated three times: B read C first, A quotes C. The two
+     published ratios under 1.58 are on another family and on a README protocol at 0.55 b/w whose float model reads
+     20.95, both from binary starts (reported by C, not checked).
+     (d) Against Design A (point 159): points 26, 31, 38, 47 and 58 (lattice moves duplicate a scale step; codes
+     stop changing after about 16 steps; one factor left in floats buys 0.092 to 0.096 nat with no projection; a
+     9.4 % float gain shrinks to 1 % after coding).
+     (e) Tempered metric and widths per matrix are each worth less than one seed gap after absorption (points 45,
+     66, 71; A's diagonal scaling 0 %).
+     What survived: C1 in its narrow form (no single-group container read by a one-word decoder takes 22 to 49 % of
+     S'; A's measurements of today), and B's two measured kills.
+     Referee's numbers (*estimated*): cheap additions after absorption -0.04 to -0.09 nat; P(test under 20) 0.02
+     (cheap additions at nine times the steps), 0.05 (plus 1e7 tokens of Design A), 0.15 (plus 1e8); P(test under
+     22.96 at 0.973 b/w) 0.6, 0.7, 0.75; median test 22.2, 21.9, 21.4. P(Design A beats the scales-only control by
+     more than 0.03 nat at 1e7 tokens) 0.35 against B's 0.55.
+     Experiments specified, none run (KILLS.md): K0 float-twin assembly (coded error set to zero, about 2 h of Mac
+     GPU, lines final -0.10 and -0.03); K1 value channels trained (35 to 50 min, line of point 97); K2 seen/unseen
+     read on the neuron container (10 min) then 128 against 512 windows with the current recipe at 0.973 b/w (about
+     3 h; the 128-window arm is the never-run current stacked recipe); K3 pilot of the long stage with a float
+     ceiling arm (2.1 h; if unprojected floats buy under 0.06 nat at 2.5e6 tokens the long-stage route is closed
+     for this container).
+     Not looked at by any pass (MISSED.md): choose the kept neurons by their cost to the assembled loss on the
+     positions that carry the excess, not by output energy on the calibration windows; prior weak (points 154, 71).
+     Could not be verified by the referee: any published number; whether diag3's unseen windows overlap the global
+     stage's training windows; whether the 0.096 nat float ceiling keeps rising with longer training.
+
+162. THE MEMORY LAW (v3): THE UNEXPLAINED ERROR OF A CODED GROUP IS REPLACED ALONG THE DAMAGED STREAM, NOT ADDED; HELD
+     BLIND ON A FIFTH FAMILY AT 6.0 %; NO CERTIFICATE; AN EXPLANATION, NOT A SHORTCUT (2026-12-26, 21:07; synth/NOTES.md,
+     PREDICT-A, V2, M, V3, D with PREDICT.sha256, v2.py, v3.py, tableA.md, scoreD.log, log/). Night synthesis agent,
+     3 h 24 on the Mac GPU, 0 dollar, one coder seed, raw splices at 1.0 b/w, 8 validation windows of 1,024, no
+     refit stage beyond the synthetic arms, no global stage. Checked by the main session: PREDICT-D.md hashes to
+     3bbbf9dfd01b... as recorded; it was written at 20:32:10 and log/meas_d.log (the first assembled passes on
+     Danube) at 20:35:03; measD.py refuses to run unless the hash matches; the rows below were read in scoreD.log,
+     log/meas_d.log, log/memcheck_d.log and log/trainrival_d.log.
+     Step A (*measured*). The exact ledger is a tool: per-group terms sum to the assembled KL within .03 % with 8
+     Gauss nodes (8 sums of 8), 1.2 % at worst with 4 (Danube). Correction to point 155's reading: the earlier sum
+     1.002 was to the symmetric KL. With the coded group's true sensitivity put in, the law's excess comes from the
+     noise it redraws at each group: .46 of .51 nat (0.6B neurons), .57 of .28 (0.6B products), .65 of .95 and .69
+     of .82 (Pleias), mostly in the MLPs of the last two thirds of depth.
+     Mechanism (*measured*, three models): the residual is 35 to 48 % of the energy of the coded group's answer;
+     setting it to zero moves the assembled KL by -5 to +20 %; rotating, moving or redrawing it at equal energy
+     costs 1.5 to 2.0 times the assembly; reversing it 2.1 to 2.3.
+     Law v3: d' = d + (1 - Q') G(d) + f + (c - 1) eps + sqrt(1 + nu a - c^2) |eps| z, a = |G|^2 / |g|^2,
+     c = 1 / (1 + lam a). Q', lam, nu are read on the coded group alone, on 32 train windows, at the stream
+     displaced by the error the law itself predicts; no constant is fitted on an assembly. The form was chosen on
+     the 0.6B and Pleias after v2 failed. Memory c read on the true assembly, post hoc: .17 to .45, law .16 to .40.
+     Proposition R (proof in NOTES.md section 1, second order): if the residual keeps its mean cost along the
+     damaged stream, its change opposes the error by exactly its own price; an independent redraw added on top
+     costs that price again. The hypothesis is measured, not implied.
+     Development (*measured*): mean error over seven kinds 5.3 % (0.6B) and 3.9 % (Pleias), against v1 10.6 and
+     12.2; nine cells frozen before reading 3.7 %. On the 0.6B's four criterion kinds v3 is worse than v1 (6.9
+     against 5.3 %). v2 (mean answer only) REFUTED on Pleias (14.6 %).
+     Blind test, h2oai/h2o-danube3-500m-base, frozen before any assembled pass (*measured*): error in percent,
+     v1 / v3 / rival: neurons +16.0 / +11.3 / +38.0; products +7.6 / +.8 / +18.8; deletion refit +8.4 / +6.5 /
+     +40.5; noise refit +13.8 / +9.7 / +22.0; raw deletion -7.7 / -5.4 / +17.5; raw noise -5.1 / +6.0 / +25.5;
+     mirror -36.0 / -2.2 / +10.9. Mean over four kinds 11.5 / 7.1 / 29.8, over seven 13.5 / 6.0 / 24.8.
+     Lines held: D0 to D7, D9, D10, D11 (the certificate was predicted to fail and failed), D13. Missed or refuted:
+     D8 in-place ranking (neurons .791 for .80, products .355 against the map's .743), D12 (.36 for .70).
+     Against the law's value: the plain sum of the singles reads 8.2 % on the four kinds (20.5 % on seven), so the
+     four kinds alone separate little; what separates v3 from v1 is mainly the mirror, which is not a compression.
+     And the assembly itself run on 32 train windows predicts the validation joint at 3.2 % (Danube), 6.5 % (0.6B),
+     .8 % (Pleias), post hoc: the law explains, it saves nothing.
+     Certificate: none. A first-order adjoint estimate ranks the law's error at .48 (v1) and .67 (v2) on 14 cells,
+     .14 blind; the absolute bound holds but is about 2,000 times too large.
+     Against T6: v3 reads each coded group on displaced streams, which T6's record lacks; it is right only if the
+     probe lands where the assembly goes.
+     Limits: one seed, one rate, no trained model, no ordinary 2 to 4 bit quantizer; one Danube group at 3 times its
+     target single KL, kept; novelty of the form not searched, no novelty claim.
+     Next experiment named by the agent, not run: read the memory c on single groups at 2, 3 and 4 bits with an
+     ordinary quantizer and in a random-weight twin, then one assembly each; one curve in a would make it a law of
+     LLMs, otherwise a fact about these containers.
+
+163. PRIOR ART ON THE MEMORY LAW, CLAIM BY CLAIM: THE RECURSION AND THE NON-ADDITIVITY ARE KNOWN; THE RETAINED FRACTION c,
+     ITS INDEPENDENCE FROM THE QUANTIZER AND ITS PREDICTIVE USE WERE NOT FOUND (2026-12-26, 23:06; theory9/prior/PRIOR.md,
+     READ.md with 66 lines, RISKS.md, IDEAS.md). Literature agent, 9 minutes, web reading only. Depth as declared by
+     the agent: page images for arXiv 2608.08188 (pp. 1 to 16), 2607.14630 (whole) and 2306.04879 (pp. 1 to 6);
+     nearly everything else through a reader tool, often cut before the end; some abstracts only. NOT verified by the
+     main session at the source: no number of this point may be printed before a check in the PDF.
+     C1 non-additivity of layer damages: known as a phenomenon (1911.07190, 2307.05657, 2607.12266). And 2607.12266
+     reports weight-only 4-bit damage as close to additive (sum over joint about 1.0), where our 4-bit plain rounding
+     gives a joint 2.5 times the sum. Our rounding uses one step per output row, no zero level, no calibration, and
+     its joint is near 1 nat: the effect may belong to the damage level, not to the bit width. Most urgent risk.
+     C2 replaced error: the object exists in print. 2608.08188 (August 2026, eq. 11) defines the change of a block's
+     error between clean and damaged input as an interaction error, finds its energy small and drops it. Not found:
+     a retained fraction c, read on one block alone, used to predict the assembly. The agent's own algebra: their
+     energy recursion fits for any c when the error keeps its energy and stays orthogonal to the propagated part, so
+     their fit does not refute replacement; interaction energy over source energy is 1 + e - 2c. By eye in their
+     figure it is sizeable at 0.6B and barely visible from 4B up: replacement may be weak in larger models.
+     C3 independence from the quantizer: distant neighbours only (2506.12044, 2411.17525).
+     C4 matrix identity c = x'E'Ex'/x'E'Ex: elementary, not to be claimed; for noise-like error the kernel of
+     1906.01930 covers it. Link between pre-norm and memory: not found, and unproved here.
+     C5 "composability": the word is taken with another meaning (2407.06483); the agent suggests "assembly factor",
+     compared at matched single-block damage.
+     C6 a block objective that improves while the model worsens: known (2609.34866: 4.6 times better objective, 32
+     times worse perplexity; 2610.11226; 2611.27155).
+     C7 error recursion d' = d + G(d) + E(h + d): known, exact and proved (2607.14630 lemma 1; 2608.08188). The two
+     closing terms (forgetting and redraw) were not found.
+     Defensible new part, narrow: c as a measured quantity, its near-independence from the quantizer at equal
+     displacement, its use to predict an assembly.
+     Referee risks and the experiments that answer them (none run): (1) "4-bit weight-only damage is additive":
+     singles and joint for rounding with groups of 128 and GPTQ at 4 and 3 bits, then a step sweep from about .02 to
+     2 nat, joint over sum against the sum; keep the saturated 2-bit arm out of any claim. (2) "your replaced error
+     is their interaction term and it is small": c and the four energies on a 0.6B and a 4B, per token, without the
+     first position, with their recursion and ours on the same runs. (3) "trivial identity plus a known kernel":
+     compare c with the prediction from iid weight noise through each real group; freeze the normalisation scale,
+     and separately the attention map.
+     Ideas from the literature, untested: the weight-noise kernel of a whole group as a predictor of c; two closed
+     nulls for isotropic error with t = |d|^2/|x|^2 (no normalisation: c = 1, energy 1 + t; with it: c =
+     1/sqrt(1 + t), energy constant; two such factors: 1/(1 + t)), so plot c against t rather than against a.
+     Not read: Ramchandran, Ortega and Vetterli 1994; the supplement of 2608.08188; the ends of several long papers;
+     HAWQ, BRECQ, YAQA and the attribution-patching papers. Search was arXiv in practice.
+
+164. THE NATURAL FORM OF THE LAW: MEAN AND TWO-POINT FUNCTION OF THE BLOCK'S ERROR FIELD; MEMORY IS GEOMETRY, ENERGY IS
+     PRICE (2026-12-26, 23:10; theory9/derive/DERIVE.md, FORM.md, PREDICTIONS.md, PREDICTIONS-2.md, PREDICTIONS-3.md with
+     PREDICTIONS.sha256, CHECK.md, NOTES.md, TOY/). Theory agent, 12 minutes, CPU toys and the data already on disk,
+     no model load. Checked by the main session: the three prediction files verify with shasum -c (hashed 23:02,
+     23:03, 23:07); FORM.md and two rows of CHECK.md read. The agent states it was not blind to the medians already
+     published in synth/ and synth2/. Nothing here is a new measurement on the model.
+     Form (FORM.md): d' = d + (1 - Q') G(d) + f + (c - 1) eps + sqrt(r2 - c^2) |eps| z, with c = K(h, h+d) / K(h, h)
+     (off-diagonal) and r2 = K(h+d, h+d) / K(h, h) (diagonal) of the kernel K of the unexplained error; to first order
+     in the weight error K is the block's tangent kernel weighted by the coder's covariance (*derived*). Q, b, Q' are
+     the mean and also need the cross moment with g. That the coefficients are functions of second moments is a
+     tautology; the Gaussian step is an assumption. v3's lam is a guess for the off-diagonal (with the wrong
+     abscissa, a in place of the turn t = |d|^2 / |h|^2) and nu a guess for the diagonal (wrong form).
+     Memory (*derived*, then checked on disk data): one normalised linear map gives c = 1 / sqrt(1 + t) with no coder
+     in it; a gated product gives 1 / (1 + t). On the trained 0.6B under an isotropic displacement the MLP exponent
+     is 1.06 to 1.12 (post hoc), the random toy 1.04 to 1.12. Under real inherited errors the MLP exponent is 2.2 to
+     3.3 (rounding, GPTQ), 4.0 (weight noise), 5.6 and 5.9 (1-bit containers): the direction of the inherited error,
+     NOT derived. On 27 MLPs at one displacement, GPTQ against rounding: c equal within rms .009, energy 1.40 times.
+     Energy (*derived* for one map): r2 = (1 + k t) / (1 + t) with the coder in k. On the hybrid arm's attention the
+     single-group probe reads 1.33, v3's formula 1.02, the truth 1.47: the miss is mostly the form 1 + nu a; the
+     energy should be read, not fitted. The agent's own one-constant replacement (kappa) is REFUTED across scales;
+     there is no one-constant form for the energy.
+     Attention (*derived* and seen in a toy, NOT checked on the model): memory is linear in the attention pattern and
+     blind to its unbiased fluctuation, energy is quadratic and sees it; with the pattern frozen r2 falls to the
+     content factor (toy with a sink: 1.58 to 1.01, 2.21 to 1.10).
+     Parametrisation: the pair the theory separates is (c, energy of eta), not (r, rho). Spread across rounding,
+     noise and GPTQ on MLPs: ln c .015, ln r .073, ln rho .077; with the 1-bit containers added c loses its advantage
+     (.064 against .065); attention unsettled.
+     Size and regime (*computed*): the interaction term of arXiv 2608.08188 is 1 + e - 2c, about 2pt at small t; on
+     the 0.6B at 4 bits it is .62 (attention) and .48 (MLP) of the source; under a tenth of the source it needs t
+     under .02 to .05. At a damage 100 times smaller 1 - c is .006 to .012: the law reduces to linear transport.
+     Random twin: energy growth 1.29 and 1.23 at 2 bits, so "energy growth is learned" is not established.
+     Score declared: 12 lines held, 8 refuted (mostly the energy claims), 2 mixed, 6 open (frozen pattern and the
+     redraw test, hashed before any such result).
+     Asked for, not run: (1) attention pattern frozen with the sum of squared weights outside position 0 recorded;
+     kills the attention account if frozen r2 is not under free r2 in 60 % of groups or Spearman under .3;
+     (2) swap of the coder's covariance (inverse Hessian, identity, Hessian) at one displacement; kills "memory is
+     geometry, energy is price" if c spreads over .06 rms or the order of r2 holds in under 60 % of groups;
+     (3) cheap: v3 rescored with the probe's r2 in place of 1 + nu a (conjecture: nearer on the hybrid and at 4 bits,
+     worse at 3 bits).
+
+165. THE PUBLISHED RECURSION READ IN FULL (arXiv 2608.08188): IT DESCRIBES A RUN, IT DOES NOT PREDICT ONE; ITS DROPPED
+     TERM IS OUR MODELLED TERM; AND THAT TERM IS NOT SMALL AT 4B (2026-12-26, 23:41; theory9/rival/THEIRS.md, MAP.md,
+     IMPLEMENT.md, rival.py, GATE.md, DUEL.md). Reading agent, web and CPU toys only; main text and supplement read
+     whole in the LaTeX source by the agent; NOT verified by the main session at the source. rival.py passed toy
+     checks only; its adapter to the bench has never run.
+     Their method (as read): unit = one whole block; R_l = |Hq - H|^2 / |H|^2; Q_l = |Fq(H) - F(H)|^2 / |F(H)|^2 on
+     the clean input; G_l = (|F(Hq) - F(H)|^2 / |F(H)|^2) / R_l read on the TRUE damaged state; Rhat_(l+1) =
+     G_l Rhat_l + Q_l. Output: a relative state energy, not a KL. Reported fit: log-R2 1.00 pooled over five models
+     on WikiText-2 (test split), .98 and .92 on two other sets; the 0.6B alone .977 with Rhat/R from .75 to 1.09
+     (agent's computation from their figure). Since G needs the assembled quantized run, the recursion describes;
+     it makes no prediction from blocks taken one at a time.
+     Corrections to point 163: (a) what they drop is D = |I|^2 + 2<P,C> + 2<P,I> + 2<C,I>, not I alone; (b) I is
+     small against the TOTAL error (.8 to 7.2 %), not against the source; read from the vector paths of their
+     figure 4, I/C in energy by thirds of depth is .25, .80, .66 (0.6B), .10, .44, .22 (4B), .06, .27, .35 (14B).
+     So "barely visible from 4B up" was wrong: the interaction term is a quarter to a half of the source in the
+     middle and late blocks of larger models.
+     Map: K0 (Q' = lam = nu = 0) is exactly their eq. 11 with I dropped, in vector form at our grain; it is not
+     their scalar recursion (K0 keeps 2<P,C>, reads the original block on its own stream, splits attention and MLP,
+     ends in a KL). In law v3, I = -Q' G + (c - 1) eps + sqrt(1 + nu a - c^2) |eps| z: the three local terms are a
+     model of I and nothing else. |I|^2 / |C|^2 = 1 + e - 2c holds, with c that of the whole source C.
+     Inclusion statement proposed: with I = 0 our law is their P + C in vector form; their scalar recursion follows
+     from ours in mean energy, with gains read on the damaged stream, when Q' = 0, the block's error keeps its
+     energy and is uncorrelated with the transported error; the memory may then take any value. Consequence: their
+     fit is no evidence against replacement (toy: with a fully replaced error their recursion still closes to .5 %).
+     Not to be written: "theirs is ours at lam = 0", or that we beat their prediction; they make none.
+     Gate: an exact reproduction is not possible (they use the WikiText-2 test split, closed here; GPTQ settings not
+     given; analysis code not released). Closest honest gate: validation split, all 28 blocks coded, position 0
+     included, grouped GPTQ set from their toolkit's example files; that coder is not written; the local GPTQ arms
+     must not serve as the gate. Caution: on the hybrid GPTQ arm K0 is at +.2 % and v3 at -11 %.
+
+166. THE GPTQ PARADOX EXPLAINED BY INTERVENTION: THE HESSIAN OF k AND v COUNTS TOKENS, NOT THE ATTENTION THEY RECEIVE; AND
+     "COMPOSABILITY" IS A DIAGNOSIS, NOT A PROPERTY OF A FORMAT (2026-12-27 00:08; theory9/compose/PARADOX.md, COMPOSE.md, NOTES.md,
+     DEVIATION.md, PREDICT-COMPOSE, PREDICT-KEY, PREDICT-BIAS, calc/PREDICT-A2 with their sha256, calc/). Theory agent,
+     71 minutes, CPU only, one coder seed, 4 WikiText-2 TRAIN windows of 1,024 tokens held out from 32 calibration
+     windows, 3 bits unless said. Checked by the main session: four prediction hashes match; the rows below were read
+     in PARADOX.md, calc/key_joint.log and calc/post.log (gptqa8: 1.437 / 2.276; gptqw8: .523 / .680, by window .786,
+     .690, .664, .579).
+     Paradox (*measured*). Position 0 receives .65, .64 and .43 of the attention mass (blocks 26, 3, 14) and counts
+     for 1 token in 1,024 in the Hessian of k. GPTQ halves the key error at the other positions and raises it at
+     position 0 (.39 against .21 for rounding, block 26). Single-group KL, blocks 26 / 3 / 14: rounding .0452 / .0664
+     / .0324; ordinary GPTQ .0915 / .0794 / .0115; GPTQ with the key of position 0 given back at run time .0289 /
+     .0150 / .0070; GPTQ with k weighted by position 0 x 1,024 .0298 / .0260 / .0077; GPTQ with k weighted by the
+     softmax variance of the attention each token receives and v fed the attention-averaged inputs .0097 / .0161 /
+     .0041 (4.7, 4.1 and 7.9 times under rounding). Block 3's gap between rounding and ordinary GPTQ is inside its
+     error bars on these windows; block 26's is not. Not causes: damping, output MSE against KL, overfitting;
+     recoding o after q, k, v moves the KL by -5 to +2 %.
+     Whole 0.6B, blocks 1 on, sum of singles / joint: rounding 3 bits 1.688 / 6.933; rounding 4 bits .436 / 1.049;
+     ordinary GPTQ 3 bits 1.437 / 2.276; GPTQ 3 bits with k and v coded with position 0 weighted 1,024 .523 / .680.
+     The assembly falls 3.3 times and passes under 4-bit rounding. The singles would have chosen 4-bit rounding
+     (.436) over the corrected 3-bit GPTQ (.523); the assembly reverses it.
+     Generality: the reversal does not appear on Pleias-350m (GPTQ about 3.6 times under rounding on three blocks);
+     there the repair gives .0111 to .0033 and .0095 to .0062 where position 0 holds .38 and .19 of the mass, and
+     nothing where it holds .03. All five lines of PREDICT-A2 held. Independent calibration only: sequential GPTQ as
+     practised was not run. Prior work not read by the agent (it names aespa and BoA from memory): no novelty claim.
+     Composition (*computed*, 298 factors in calc/table.csv): the factor joint / sum is not a property of a format:
+     4-bit rounding gives 2.4 to 2.5 on the 0.6B, .67 on Pleias, .95 on a random network; coded neurons 1.10 (0.6B),
+     1.40 (Pleias), 1.10 (SmolLM2), .80 (Danube). On 23 development arms factor = transport x response: lost
+     response raises transport (Spearman +.87) and lowers the coded groups' answer (-.92). Sequential refits give
+     .76 to .98. Making the key of position 0 exact lowered the 3-bit rounding joint (6.93 to 6.51) while the factor
+     rose from 4.11 to 5.91: the factor is not an objective.
+     Predictor of the factor from single-group features: REFUTED as a tool (held-out Qwen3-1.7B neurons 1.55 for
+     1.41; Pleias products sequential 1.68 for .82; Pleias rounding +229 and +58 %); it had been chosen after about
+     3,300 feature subsets on 30 arms.
+     Other: the constant part of the error is .15 of the MLP error in 4-bit rounding and .02 in GPTQ; removing it is
+     no better than scaling the error by the same energy. Not found: why rounding's attention and MLP errors together
+     cost 1.8 to 2.4 times their separate joints on the 0.6B.
+     Next experiment named, not run: whole-model GPTQ on Qwen3-1.7B and Llama-3.2-1B at 3 and 4 bits with three
+     Hessians (ordinary, position 0 weighted, softmax weight), each on the original and on the damaged stream, two
+     calibration seeds; kill line under 20 % gain over ordinary sequential GPTQ at 3 bits on either model.
+     Process note: synth2 deleted its T_gptqa8 files at 23:10; the agent recoded attention with the same coder.
+
+167. THE MEMORY ON ORDINARY QUANTIZERS AND ON RANDOM TWINS: NOT MADE BY OUR CONTAINERS, NOT ONE CURVE; IT BELONGS TO THE
+     LAYER AND TO THE ERROR THAT ARRIVES (2026-12-27 00:38; synth2/NOTES.md, VERDICT.md, tableJ.md, memory.csv, reread.md, 24
+     PREDICT, DEVIATION and RIVAL files with PREDICT.sha256). Night agent, 3 h 01 on the Mac GPU, 0 dollar. Trained
+     Qwen3-0.6B-Base (T), twin at random initialisation (G, one draw, ceiling .342 nat), twin with trained variances
+     (R, chaotic, no assembled pass). One coder seed, 8 validation windows of 1,024. Checked by the main session:
+     shasum -c passes on 24 of 24 files; tableJ.md read; the four intermediate arms were checked at the time against
+     log/meas.log, each PREDICT file written before its assembled pass.
+     Ordinary quantizers on T, plain rounding with one step per output row, no calibration (*measured* joint KL,
+     errors of each accounting in percent): 2 bits 11.015 (ceiling 11.87): S' -59.7, K0 +3.2, v1 -29.6, v3 -2.2;
+     3 bits 5.763: -75.5, -19.4, -12.2, +9.8; 4 bits .934: -60.4, -33.2, -34.4, -13.0; hybrid (GPTQ on the MLPs,
+     3-bit rounding on attention; the full GPTQ gate failed twice on attention, see point 166) 2.379: -52.9, +.2,
+     -2.4, -11.2. Mean absolute error over the four: S' 62.1, v1 19.6, K0 14.0, v3 9.1; the direct assembly on 32
+     train windows -2.0, +3.7, -7.9, +8.9. v3's own 10 % line holds twice and fails twice. On the 1-bit kinds of T
+     v3 gives -8.5, -9.2, -6.5, +.8 (neurons, products, mirror, weight noise) and K0 +213, +226, -38, +79.
+     One curve c = 1 / (1 + lam a): REFUTED (lam 1.09, 1.55, 1.09 at 2, 3, 4 bits; 2.97 and 3.76 on the 1-bit
+     neurons and products; ratio 3.4 for a frozen limit of 2).
+     What is shared (post hoc): at a common incoming displacement the memory is the same whatever the coder: MLPs,
+     six coders from 1 to 4 bits, spread of c .014 within a group against .25 across groups; with the best curve in
+     a removed the residuals still correlate .94 to .98 between coders. c and rho are coder-independent, r is not.
+     The memory read on single groups predicts the memory in the assembly (medians within .05 on every trained arm).
+     Swap of the coder's covariance (toward inverse Hessian, identity, Hessian) at one displacement: c moves by .028
+     rms, r2 is 1.32, .92, .70, the order holds on 48 of 54 groups: memory follows the layer, energy follows the
+     coder (the two confirm lines of point 164 hold).
+     Energy read in place of 1 + nu a (post hoc, same draws): the four errors become -2.5, +15.2, -5.8, -5.8; mean
+     8.4 to 7.3.
+     Frozen attention pattern (hybrid arm, 27 attention groups, *measured*): r falls from 1.15 to 1.04, rho rises
+     from .34 to .66, r falls on 26 of 27 groups; the extra energy comes from the pattern moving. The derivation's
+     quantitative account by the sum of squared weights is REFUTED (Spearman -.10 for a kill line of .30). On the
+     1-bit arm there is no energy excess and freezing changes nothing.
+     Random twin G: S' is too HIGH (+51.8, +17.7, +5.0 at 2, 3, 4 bits); c follows <g(h), g(h+d)> / |g(h)|^2 with no
+     fitted number (rms .024 to .045 with rounding, .065 with the container); lam at the common displacement .93,
+     1.03, 1.07 (trained 1.52 to 2.09). Correction by the agent of its own 23:24 reading: "training adds forgetting"
+     holds for the MLPs only: trained MLPs follow the curve under an isotropic error (rms .02) and leave it under the
+     error they really inherit; attention leaves it in the untrained twin R too, so its excess is not evidence of
+     learning. Main session's prediction "memory purely architectural" (PREDICT-N2, T2): FAILS.
+     Passive against active (PA): NOT SEPARATED by the frozen rule, no support for active. With the fresh part of the
+     residual read on a mismatched displacement of the same energy and memory the damage FALLS by 9.5 to 15.9 % on T
+     (active predicted a rise, passive zero); a blind Gaussian fresh part, which is what v3 draws, is 7 to 8 % too
+     cheap, about the size of v3's own shortfall on those arms.
+     Refuted along the way: law K's K4 and K5 (GPTQ does not forget faster than rounding: lam 1.78 against 1.82);
+     the pre-norm overlap c_N as a level (always too high).
+     Process incidents declared by the agent: a loading bug (a 1-bit kind run after a rounding kind kept the rounded
+     attention): F on the four 1-bit arms and c_N, A, FA on neurons were voided and rerun; own-stream c_N for
+     products and weight noise is void and not rerun, so the checkpoint "c_N ranks .77 to .89" included void rows;
+     predictions, joints, memory.csv and PA are reported untouched. Two script crashes fixed. One clock time written
+     from memory, corrected.
+     Limits: one trained model; no full GPTQ and no sequential GPTQ; no calibrated production quantizer; G's joint
+     says little about a language model. The experiment that would settle the rest is a second trained family.
+
+168. ADVERSARIAL STATISTICIAN ON POINTS 162 TO 167: THE CORE SURVIVES, THE FORM IS NOT SHOWN TO BE THE RIGHT ONE, THE
+     STRONGEST RESULT IS THE WEIGHTED HESSIAN (2026-12-27 00:47; theory9/referee/CLAIMS.md with 35 claims, FORKS.md, NOISE.md,
+     TAUTOLOGY.md, REPLICATION.md, NOTES.md, calc/). Read-only agent, 7 minutes, arithmetic on files on disk; no joint
+     rerun, no paper opened. Its counts and intervals are its own computations, not rechecked by the main session.
+     Survives: along a damaged stream a coded block's unexplained error is largely replaced, not added to (three
+     trained models with 1-bit containers; one with rounding and GPTQ on the MLPs). On the 24 cells frozen before
+     reading v3 errs by 6.0 % on average and 13.0 % at worst; v1 by 12.6 % and 44 % (34 % without the mirror).
+     Not shown: that v3's form is the right one. On the four ordinary arms it leads the lam-free law F by 2.0 points
+     (se 3.1) and K0 by 5.0 (se 6.6), and is best on 7 of the 15 subsets of those arms. The error grows with distance
+     from development: 3.6 %, 6.0 % (Danube), 9.1 % (ordinary quantizers; 11.3 % without the saturated 2-bit arm).
+     The assembly on 32 train windows beats v3 on all four ordinary arms.
+     "Same memory whatever the coder": holds on the MLPs of one model at 3 or 4 to 1, not 18 to 1: the .25 across
+     groups is mostly the ramp of damage over the first eight blocks; from block 9 on it is .015 between coders
+     against .055 between groups. NOT supported for attention (.041 against .050; three of the coders share the same
+     attention files). For near-isotropic coders the agreement is forced at first order; the real evidence is GPTQ
+     on the MLPs and the covariance swap. "Memory is geometry, energy is price" is a difference of degree (in logs,
+     c spreads .17 to .21, the energy .29 to .42).
+     The probe predicts the assembly's memory (rms .009 to .030; an isotropic error of the same norm would be off by
+     .29 to .37) because the law's stream lands near the true inherited error: that is the claim to state, and it has
+     not been measured directly.
+     Weighted Hessian (point 166): 3.34 times, 95 % interval over windows 2.94 to 3.79, 5 frozen lines of 5 held on
+     the mechanism; its risk is the unusual GPTQ baseline (independent calibration), not the statistics.
+     Reading the energy (v4's change) is not yet an improvement: 8.4 to 7.3 %, with the 3-bit arm from +9.0 to +15.2.
+     Noise: an 8-window joint is known to about 5 % (one standard error); the laws' paired errors by window were
+     never saved, so results near the 10 % line are neither clear passes nor clear failures. One coder seed
+     everywhere; one trained model behind every ordinary-quantizer claim; no file has an external timestamp.
+     Forks counted by the agent: 18 joint laws tried; 71 lines held, 45 failed, 7 mixed, 6 open.
+     Its probabilities: (a) replacement with a block-readable memory survives a second family and three seeds .85;
+     (b) coder-independence survives a production-grade calibrated quantizer, MLP and attention .40 (MLP alone .70);
+     (c) the weighted Hessian gains at least 20 % under sequential calibration on two other models .45 (some gain
+     on both .65); (d) the law with its energy read within 15 % on every arm of a set of six over two models .35
+     (one given arm .75).
+     To drop from any write-up today: coder-independence for attention; "v3 is the best law on ordinary
+     quantizers"; "the excess forgetting of trained MLPs is learned" (one model, one draw of each twin, unmatched
+     displacements). Also refuted or weak: the assembly factor as a predictable quantity; in-place ranking; any
+     certificate.
+     Corrections to texts: synth2/VERDICT.md calls K0 "no memory" where K0 has c = 1 (perfect memory, no forgetting);
+     the main session used the same wrong label in chat and in BILAN-NUIT.md ("calcul sans mémoire"). COMPOSE.md
+     line 84 overstates the effect of the exact key at 3-bit rounding (interval .79 to 1.48). The residual-redraw
+     experiment mostly restates c < 1 in units of KL. theory9/derive/FORM.md is in no hash file (its file time
+     precedes the run). The 1-bit container on twin G logs a relative weight error of 1.1e7 on v: do not use it.
+     Next, per the agent: the weighted Hessian under sequential GPTQ on two other models; then the memory with GPTQ
+     on attention in a second family; no new term.
+
+169. BASE RUN, current recipe at the stacked budget and ShamAN-Q's rate (2026-12-27 00:37 to 01:50, Mac GPU, 0 $;
+     `rcompile.sh 0`, outputs CR48_s0 and CR48_s0_g2048; Qwen3-0.6B-Base, seed 0, 20 validation windows; the test
+     split was not read). All *measured* unless said.
+     Validation perplexity 27.687 before the global stage and 22.106 after (FP 11.817640; E = ln(ppl / FP) = .851
+     and .626); held-out KL .908 -> .701. Rate printed .9699 b/w (.9544 code only). Total 3,555 s + 795 s.
+     Against the frozen prediction base/PREDICT-BASE.md (sha256 b525d32a..., rechecked before reading):
+       B1 final at most 23.5: HOLDS (22.11).
+       B2 final not under 21.9: HOLDS (22.11), .6 under the central 22.7.
+       B3 rate .973 within .002: FAILS by .001, on the low side (.9699; the recipe lands under the rate asked).
+       Before the global stage, predicted 29.0 to 32.0: MISSED, lower (27.69).
+     Against the older recipe at the same budget (CN_s0, point 77: .9834 b/w, 31.01 -> 22.83): -.72 of perplexity
+     and -.032 nat after the global stage, with .0135 b/w FEWER; -3.3 of perplexity before the global stage. The two
+     seeds of the older recipe differed by .02 on validation (point 84), so the gap is not a seed effect on this
+     split; this recipe has one seed. The referee's line R0 (0 to -.05 nat, central -.025) is met near its good end.
+     The global stage gains less on the better start (-.225 nat against -.306): most of the block-stage gain is
+     kept, not all.
+     *Estimated*, not measured: with the older recipe's gap between test and validation excess (+.068 nat, one
+     model, one seed), the test perplexity of this file would be about 25.4 against 26.19 measured for the older
+     one at .983 b/w. ShamAN-Q prints 22.96 at .973 b/w. The estimates of design2/R/STACK.md stand (P1 22.2,
+     20.9 to 23.7): the base they start from is now measured and sits at the favourable edge of what they assumed.
+     Held-out KL was still falling at step 2,048 (.7017 -> .7013 -> .7008 over the last three readings): slowly.
+
+170. UNIFIER THEORIST (2026-12-27 01:53 to 02:13, Opus agent, CPU only, 0 $; files in unify/, 238 lines plus TOY/;
+     its forecast of the duel was hashed at 01:56:26, sha256 26b2ab2b..., and an amendment at 02:04:41, e13982e4...,
+     both rechecked by the main session; it did not open duel/). Twenty minutes of work: short for the brief.
+     (a) CORRECTION to V4.md, checked on synth2/lawE4.py line 5: the four errors V4.md quotes are v3's fitted memory
+     with the energy read, not v4's. v4 had no score when frozen. Note written beside it (v4/NOTE-2026-12-27.md).
+     (b) IDENTITY (polarisation, checked by hand): with I2 = |eps' - eps|^2 / |eps|^2, 1 - c = I2 / 2 + (1 - r2) / 2.
+     Forgetting is half the interaction energy plus half the energy lost. c, r2 and I2 are two numbers, not three.
+     (c) *Derived* by the agent, not rechecked line by line: I2 starts at second order in the displacement and is
+     even; the loss (1 - r2) / 2 starts at first order and is odd; its slope vanishes in mean for any displacement
+     drawn independently of the token, whatever its covariance. So only the correlation of the inherited error with
+     the token can give an odd term, not its spectrum.
+     (d) EXPLORATORY, *measured* by the agent (numpy forward of the real Qwen3-0.6B-Base, 2 train windows of 256
+     tokens, one draw, raw coding error; its own frozen gate FAILED on one clause of two, so by its rule this is not
+     a test): exponent p in c = (1 + t)^-p, medians over 27 MLPs, at 3 / 4 / 5 bits of rounding: true inherited d
+     2.01 / 1.50 / 1.13; the d of another token 1.20 / 1.04 / .92; isotropic 1.07 / 1.16 / 1.24. Giving each token
+     another token's error takes back 82 to 84 % of the excess at 3 bits. With -d the block remembers better than
+     perfectly (c 1.018 at scale .25). The excess is inside the noise at 5 bits. I2 / t lies between 2.59 and 3.11
+     for four directions and three rates. Attention is different: no odd share (-.05), the excess is in I2 and
+     follows the spectrum (2.94, 2.77 for another token, 1.67 isotropic).
+     Post hoc on synth2's saved arrays: for MLPs (1 - c) / t runs 4.6 to 13.0 over seven coders; the interaction
+     part 2.05 to 3.80, the loss part 2.2 to 9.6, largest for the 1-bit containers. Random twin: interaction part
+     .98 to 1.03 for a derived value of 1, loss .03 to .13. One common kappa fails at t = .5 (1.33 against 2.53).
+     Killed by its own line: the account of the loss as a uniform shrink of past outputs (.18 of the odd loss).
+     (e) *Derived*, gap 1: with independent symmetric errors, at fourth order the expected KL holds a cross term
+     between the interaction of block k and the curvature of the blocks after it; v4's blind draw z sets it to zero
+     though it is of the order of the terms v4 keeps. v4 is a closure, not the first term of an expansion. The term
+     needs the downstream network, so no reading on one group gives it. Size not derived; the redraws of point 167
+     suggest 8 to 19 % of the joint.
+     (f) The object behind both pillars, per the agent: the coder's covariance against the network's reading metric
+     (Gauss-Newton form at order 2, known). The weighted Hessian is a wrong diagonal block of that metric for k and
+     v; the propagation law needs the same form at a displaced state. Novelty of the object: none; of its use at a
+     displaced state: to be checked.
+     (g) Statement it would bet on, P .50: damage is set by each block's error in the reading metric and by the
+     joint displacement t; small t gives a quadratic form; beyond, each block's error is replaced at a rate kappa t
+     proper to the block, plus a loss that exists only when the inherited error is correlated with the token, which
+     separates coders that delete from coders that add noise. P(v4 within 15 % on any unsaturated arm) .35.
+     (h) Its limits: no law of this type can be both cheaper and more accurate than the assembly on 32 windows;
+     joint over sum tends to 1 plus an offset proper to one draw of the coder, not to 1; under sequential
+     calibration the law describes a finished assembly. It calls a waste: any new joint law (18 tried), and the duel
+     against a predictor built from arXiv 2608.08188 (the gate was already running, time-boxed).
+     (i) Its path: 1 token shuffle on the bench then blind on a second family (singles, about 1 h a model; dead if
+     shuffling takes back under half the MLP excess at 3 bits on the second family); 2 weighted Hessian under
+     sequential grouped GPTQ on 1.7B and Llama (half a day; dead under 20 % at 3 bits); 3 unbiased rounding with 8
+     grid offsets at sums .02 and .1 (2 h). "If 1 and 2 both die, there is no finding by 2027-01-04."
+     Forecast of the duel (frozen): joint over sum 1.03 / 1.15 / 2.0 / 3.4 on Qwen at sums .02 / .1 / .5 / 2;
+     v4 off by -1, -3, -7, +8 %; P(V1) .45, P(V2) .80; sequential calibration lowers the joint 3 to 15 % while the
+     sum rises 2 to 12 %, so the sum and K0 rank the two calibrations the wrong way and v4 the right way (P .55).
+     No literature search was made for the shuffle test or the two-part split.
+
+171. REPRODUCTION GATE of arXiv 2608.08188 figure 4 (duel agent, 2026-12-27 02:00 to 02:54, Mac GPU, 0 $;
+     duel/GATE-RESULT.md, read by the main session). *Measured*: Qwen3-0.6B instruct, our grouped GPTQ (3 bits,
+     groups of 128, zero point, damping .01, true sequential), 128 blocks of 1,024 of the VALIDATION split (theirs:
+     test), one calibration seed; their values digitised from the figure, their GPTQ settings unpublished.
+     The method gate (T1 to T5, tolerances fixed in theory9/rival/GATE.md before any run) FAILS: T1 gain curve
+     passes (median gap .027, Spearman .99) and T5 passes; T2 log-R2 .847 for .95; T3 Rhat/R down to .63 for .65;
+     T4 I over C by thirds .09 .62 .59 for .25 .80 .66 (the early third alone misses). With C4 calibration T3 passes,
+     T2 and T4 still fail; on Base the same three fail. Without position 0, T2 T3 T4 pass and T1 T5 fail: no single
+     convention passes all five. *Computed* by the agent: the miss is one overlap 2<P,C> at block 2, carried by
+     position 0, inherited by every later block.
+     Consequence, as fixed beforehand: no table or figure sets their published numbers beside ours; their
+     quantities on our arms are "our implementation, not reproduced". Writing to the authors is the operator's call.
+     Coder check: perplexity 43.0 for GPTQ against 88.0 for rounding on the same grid (original 20.9, instruct, 32
+     windows). The bench reproduces synth2's joints on two SEEN arms (4 and 3 bits, one step a row). On the seen
+     3-bit arm v4 with its own probe reads +19.0 % (v3 +10.2, K0 -19.4, F +22.0): not a scored arm.
+
+172. DUEL, CHECKPOINT 2: EIGHT UNSEEN ARMS on Qwen3-0.6B-Base (duel agent, 2026-12-27 02:55 to 04:21, Mac GPU, 0 $;
+     duel/CHECKPOINT-2.md, figure.csv, PREDICT-q_*.md, clock.txt, read by the main session). Verified: the 22 hashes
+     of duel/PREDICT.sha256 check; every arm's prediction file is dated about 1 min 30 before its joint (clock.txt);
+     the eight means below recomputed from figure.csv. *Measured*, 32 validation windows, 2 draws, ONE model (the one
+     the law was built on), one calibration seed, coders never built here before (grouped rounding, grouped GPTQ).
+     Mean absolute error, percent: v4 4.1, train assembly 5.1, v3 6.1, v1 7.4, F 7.9, added 9.8, K0 14.0, plain
+     sum 15.2. v4 minus v3 -2.0 points [-2.5, -1.6] (windows bootstrap, the agent's). v4 against the train assembly:
+     not separated (the assembly's standard error is 2.4 to 4.3 points an arm).
+     Arm (plain sum, joint, joint over sum), signed errors S' / K0 / added / F / v3 / v4 / train:
+       r6x1.29  (.0204, .0201, .99)   +1.2 / +2.0 / +1.3 / +.6 / +.6 / +.6 / -2.7
+       r5x1.42  (.103, .109, 1.07)    -6.1 / -.3 / +2.3 / -.8 / -.8 / -.6 / -1.0
+       GPTQ4 seq (.129, .132, 1.03)   -2.8 / -7.0 / +4.6 / -4.6 / -3.9 / -2.1 / -8.5
+       GPTQ4 ind (.135, .143, 1.06)   -5.6 / -14.1 / +.9 / -7.9 / -6.6 / -4.2 / -6.4
+       GPTQ3 seq (.524, .545, 1.04)   -3.8 / -17.9 / +16.7 / -15.6 / -12.4 / -6.8 / -8.3
+       r4x1.53  (.453, .583, 1.29)    -22.3 / +1.3 / +14.6 / -2.8 / -1.9 / +.2 / -4.9
+       GPTQ3 ind (.593, .750, 1.26)   -20.9 / -34.6 / +6.5 / -25.9 / -19.3 / -11.3 / -6.1
+       r3x1.5   (1.887, 4.615, 2.45)  -59.1 / +34.8 / +31.3 / +4.9 / +3.2 / +6.7 / +2.6
+     v4 is first on 2 arms of 8, second on 3; it loses to K0 (r5x1.42), to "added" (both independent GPTQ arms), to
+     the plain sum (GPTQ3 seq), to v3, F and the assembly (r3x1.5). Every v4 miss on GPTQ is on the low side.
+     Lines so far: V1 holds on 6 of 6 arms with a joint in [.1, 4] (worst -11.3). V2 holds (4.1 for 6.1). V3 not
+     tested yet (no arm under 2 bits). V4: not separated from the assembly, so v4 stays "an explanation". V5 holds
+     8 of 8 (predicted over measured energy of I 1.07 to 1.24). V6 REFUTED as written, by one arm: sequential GPTQ
+     3 bits, joint 3.9 % above the sum (se 1.7, so 2.3 standard errors), v4 says below. D1 holds at .1 nat (joint
+     over sum 1.06 rounding, 1.03 and 1.06 GPTQ).
+     Two facts beside the lines. (a) K0 changes sign with the coder: within 2 % for rounding up to .58 nat, 18 and
+     35 % low for GPTQ at 3 bits. (b) *Computed* by the main session from the PREDICT files: sequential over
+     independent calibration at 3 bits, truth .726; plain sum .884, K0 .911, v3 .789, v4 .763, assembly .710. At
+     4 bits truth .923, v4 .943, plain sum .951, K0 1.000. Every contestant ranks the two calibrations the right
+     way; v4 is the law nearest to the size of the gap.
+     Against the unifier's blind forecast (unify/PREDICT-DUEL.md): v4's error by arm falls inside its range on all
+     six rows, and the assembly at 5 % too. It MISSES on: joint over sum at .5 nat (2.0, range 1.3 to 2.9; measured
+     1.29) ; "sequential calibration raises the plain sum by 2 to 12 %" (it falls by 11.7 %) ; "S' and K0 rank the
+     two calibrations the wrong way" (false) ; K0 "20 to 35 % low" on rounding at .5 nat (+1.3) and "5 to 25 % low"
+     at 2 nat (+34.8) ; "GPTQ under rounding by 1.2 to 1.6 at equal sum" for independent GPTQ (1.26 for 1.29).
+     Coder check: grouped GPTQ lowers the plain sum (.593, .524 for .916 at 3 bits) but is worse than rounding on 9
+     to 15 of 55 groups, all attention, mostly blocks 19 to 25. The agent's perplexity check on Base failed for its
+     own bug (window count) and is to be redone. P4 running on SmolLM2-360M, with an arm at .5 b/w for V3.
+
+173. DUEL, CHECKPOINT 3: NINE UNSEEN ARMS on SmolLM2-360M (duel agent, 2026-12-27 04:21 to 05:31, Mac GPU, 0 $;
+     duel/CHECKPOINT-3.md, figure.csv, clock.txt, read by the main session). Verified: 42 hashes of 42 check; every
+     prediction file is dated about 1 min before its joint; the means below recomputed from figure.csv (136 rows,
+     all scored, none seen before). *Measured*, 32 validation windows, 2 draws, one calibration seed.
+     Mean absolute error on SmolLM2, percent: v3 1.4, v4 2.8, F 3.6, train assembly 3.8, v1 6.4, added 12.3, plain
+     sum 18.4, K0 25.9. v3 beats v4 by 1.4 points [.4, 2.2] (windows bootstrap, the agent's).
+     Both models, 17 arms: v4 3.4, v3 3.6, train 4.4, F 5.6, v1 6.9, added 11.1, plain sum 16.9, K0 20.3. v4 and v3
+     are NOT separated (-.2 [-.7, +.2], the agent's).
+     Arm (plain sum, joint, joint over sum), signed errors K0 / v3 / v4 / train:
+       r6x1.5   (.0216, .0217, 1.00)   +1.2 / +.3 / +.4 / -2.0
+       r5x1.58  (.0956, .0983, 1.03)   +1.3 / +.2 / +.4 / +.1
+       GPTQ4 seq (.111, .122, 1.10)    +4.4 / +.7 / +1.2 / -4.6
+       GPTQ4 ind (.123, .143, 1.16)    -1.5 / -.8 / +.1 / +.6
+       r4x1.46  (.317, .401, 1.27)     +4.8 / -1.2 / +1.8 / -.6
+       GPTQ3 seq (.404, .499, 1.23)    +29.7 / +5.7 / +10.2 / -7.1
+       GPTQ3 ind (.413, .697, 1.69)    -13.7 / -1.2 / +5.2 / -4.6
+       n0.5, containers at .5 b/w (3.011, 3.212, 1.07)   +167.8 / -.2 / -1.5 / -.3
+       r3x1.14  (2.048, 4.444, 2.17)   -8.5 / -2.1 / -4.5 / -14.6   (the joint itself known to 8 %)
+     Lines over the 17 arms: V1 holds 12 of 12 (worst -11.3 on the 0.6B, +10.2 on SmolLM2). V2 holds over all arms
+     (3.4 for 3.6), but on SmolLM2 alone v4 is 1.4 points worse than v3. V3 holds on its one arm (.5 b/w: v4 -1.5,
+     K0 +168). V4: v4 3.4 for the assembly's 4.4, the assembly's own sampling error being 2.5 to 4 points an arm, so
+     no claim. V5 holds 17 of 17 (.79 to 1.24). V6 refuted (16 of 17). D1 holds near .1 nat (1.03 to 1.16).
+     What falls from point 172: "every v4 miss on GPTQ is on the low side" is the 0.6B only; on SmolLM2 the misses
+     are HIGH. No bias common to the two models. What v4 adds to v3 (reading the energy on the coded group in place
+     of a fitted curve) shows no gain on a second family.
+     Format, at large damage: the .5 b/w containers reach a plain sum of 3.0 nat with joint over sum 1.07; 3-bit
+     rounding at a sum of 2 gives 2.17 (SmolLM2) and 2.45 (0.6B). Independent GPTQ at 3 bits: 1.69 for 1.23
+     sequential on SmolLM2 (1.26 for 1.04 on the 0.6B).
+     Perplexity check, SmolLM2 (original 11.85, the agent's): GPTQ 3 bits 23.8 independent, 19.3 sequential,
+     rounding 144; 4 bits GPTQ 13.7, rounding 14.6.
+     Against the unifier's forecast: v4's mean on SmolLM2 was forecast at 9 % (2.8), V1 at P .45 (holds so far).
+     Running: .5 b/w on the 0.6B, second calibration seeds, Llama-3.2-1B as time allows before 07:30.
+
+174. LITERATURE ON TOKEN-WEIGHTED GPTQ AND ON COMPENSATING INHERITED ERROR: BOTH IDEAS ARE PUBLISHED AS SUCH
+     (reading agent, 2026-12-27 06:53 to 07:01, 8 minutes, web only, 0 $; lit-gptq/NOTE.md, 123 lines, read in full
+     by the main session). Status of every line below: the agent's reading of the papers, NOT rechecked by the main
+     session except where said. Spot check by a second fetch: arXiv 2503.01820 is "RSQ: Learning from Important
+     Tokens Leads to Better Quantized LLMs", H = 2 X R^2 X^T with the attention a token receives as its weight
+     (confirmed); the repository "sink-in-the-hessian" exists and studies the start token in GPTQ calibration, with
+     a random-row control listed (confirmed), but its dose-response numbers are not on its front page (unconfirmed).
+     Idea A, H_w = X diag(w) X^T: published as such. RSQ (2503.01820, March 2025): weights = attention received, all
+     linear layers, true sequential in its code, down to 2 bits, E8P lattice included. Up-weighting the first token
+     alone: a GPTQModel option merged 2026-12-16 and the public start-token study. For v, X A^T A X^T is in aespa
+     (2402.08958) and BoA (2406.13474). Gradient weights: GuidedQuant (2505.07004).
+     Idea B, matching the clean output from the damaged input: published as such. GPTAQ (2504.02692), QEP
+     (2504.09629, strength fixed at 1/2 a layer), Qronos (2505.11695, down to 1.58 bits). A and B together:
+     SalQ-VLM (2508.03351), with gradient weights.
+     Against our point 166: the public dose response (Llama-3.2-1B, 4 bits) reads 17.25 without the first row,
+     11.20 at weight 1, 10.74 at weights 2 and 4: most of the gain is HAVING the row, not weighting it. SalQ-VLM
+     found attention weights worse than uniform. Deleting the first row helps some Llama 3 models and hurts others.
+     arXiv 2609.11716 (already read at points 152 and 153, "Why Does PTQ Work?") has the exact recurrence with the cross
+     term and names "use it to improve PTQ" as open.
+     Left open, "not found" in a short search (absence of evidence): (1) the strength of the inherited-error
+     correction PREDICTED from measured gain and memory (QEP fixes 1/2, MARR 2605.17997 searches it, TurboBoA
+     tries three values: verified by reading); (2) token or layer weights from a propagation law without
+     gradients; (3) a cheap token-dependent Hessian for the KEY projection (aespa and BoA derive it, then drop it
+     for memory); our "softmax weight" of point 166, sum_i A_ij (1 - A_ij), is such a diagonal; (4) attention
+     weights under 2 bits; (5) token weights on top of idea B, as a 2 x 2; (6) a rule that predicts, model by
+     model, whether the first token must be kept, capped or up-weighted (public results conflict).
+     Consequence for wgptq/LINES.md (frozen at 06:56, before this note): arms c and d are published methods, so
+     line W2 decides alone whether anything new is claimed; the campaign as written can at best say "known
+     weightings work under our bench". The lines are not edited. A redesign toward gaps 1, 3 and 6 is the
+     operator's call. The token shuffle (M) is untouched by this note.
+
+175. DUEL, FINAL: 25 UNSEEN ARMS ON THREE FAMILIES; v4 = v3 = THE DIRECT ASSEMBLY IN ACCURACY; THE PUBLISHED
+     RECURSION, AS WE IMPLEMENT IT, DOES NOT CLOSE AT .5 B/W AND v4 DOES (duel agent, 2026-12-27 01:52 to 07:36, Mac
+     GPU, 0 $; duel/RESULTS.md, INCLUSION.md, figure.csv, d/inclusion.csv). Verified by the main session: 58 hashes
+     of 58 check (local, no external timestamp); the means below recomputed from figure.csv (200 rows, all scored,
+     none seen before). *Measured*, 32 validation windows, 2 draws.
+     Mean absolute error, percent (worst signed error):
+       Qwen3-0.6B-Base, 11 arms: plain sum 15.3 (-59), K0 31.9 (+185), added 9.4, v1 8.1, F 10.1, v3 8.0 (-19),
+         v4 5.3 (-11.5), train assembly 4.9 (-8.5)
+       SmolLM2-360M, 10 arms: plain sum 18.2, K0 26.4 (+168), added 15.7, v1 7.0, F 4.2, v3 2.1 (+8.6), v4 3.8
+         (+13.2), train 3.9 (-14.6)
+       Llama-3.2-1B, 4 arms: plain sum 19.0, K0 12.4, added 18.0, v1 8.4, F 2.9, v3 5.2 (-14.4), v4 9.1 (+18.5),
+         train 8.1 (-16.1)
+       all 25: plain sum 17.0, K0 26.6, added 13.3, v1 7.7, F 6.6, v3 5.2, v4 5.3, train 5.0.
+     The best law changes with the model: v4 on the 0.6B, v3 on SmolLM2, F on Llama. Lines (the agent's intervals):
+     V1 not decided (18 of 19 by the point value; outside: Llama GPTQ 3 independent +18.5, se 14.1). V2 not decided
+     (v4 minus v3 +.2 [-.9, +1.3]). V3 holds on 2 arms of 2 at .5 b/w (v4 -7.5 and -1.5; K0 +185 and +168), but
+     K0 is a weak rival there: v1, added, F, v3 are all within 8 %. V4: v4 does not beat the train assembly (+.3
+     [-3.3, +2.3]). V5 holds 25 of 25 (.79 to 1.27), biased high on 24. V6 refuted (24 of 25). D1 holds near .1 nat.
+     Care points: Llama's two GPTQ arms hang on one window of 32 (without it v4 reads +11.4 and +30.4); the sign of
+     v4's 3-bit GPTQ miss flips between the 0.6B (low) and SmolLM2 (high), and a second calibration seed repeats it.
+     INCLUSION (our implementation of 2608.08188's quantities, NOT reproduced, gate failed, point 171). Their
+     recursion with gains read on the ASSEMBLED run, Rhat/R after the last block: within 14 % on 22 arms of 25; it
+     does not close on the two .5 b/w arms (2.33 and 4.09) nor on SmolLM2's 3-bit rounding (.69). v4's own R over
+     the true R, WITHOUT any assembled pass: .87 to 1.20 on all 25, .99 and 1.00 at .5 b/w. The interaction term:
+     its energy is predicted (V5), its direction in part only (v4's mean part carries 20 to 37 % of the energy of I
+     on ordinary quantizers up to 1 nat, 72 and 83 % at .5 b/w); in the first third of the 0.6B the predicted
+     energy is 1.4 to 2.5 times too large. c, r2 and Q' are read, not derived.
+     Decisions, *computed* by the main session after the fact (not a line): on the 26 pairs of arms of one model
+     with joints within a factor 2, orders right: plain sum 20, K0 20, F 24, added 25, v3 25, v4 25, train
+     assembly 25, v1 26. The one pair every vector law misses is two calibration seeds of the same arm.
+     Not done: 4-bit GPTQ and perplexity on Llama; second seeds beyond 3 bits; 4-bit GPTQ perplexity on the 0.6B.
+
+176. TOKEN SHUFFLE, CHECKPOINT ON THE DEVELOPMENT MODEL (shuffle agent, 2026-12-27 07:41 to 08:12, Mac GPU, 0 $;
+     shuffle/PREDICT-M.md, groups_q.csv, clock.txt; lines M1, M2 of wgptq/LINES.md). Verified by the main session:
+     the six hashes of shuffle/PREDICT.sha256 check, and PREDICT-M.md is dated 08:12:27, before any number of the
+     second family (h2o-danube3-500m-base, declared not virgin: 1-bit containers were read on it by synth/).
+     The numbers below are the agent's message, on Qwen3-0.6B-Base, 8 train windows of 1,024, 27 MLPs, *measured*,
+     DEVELOPMENT (choices were made after seeing them; not a test).
+     The toy's effect holds at full scale: exponent p of the memory, toy's own coder at 3 bits, raw error: true d
+     1.92, another token's d 1.10, isotropic 1.08 (toy: 2.01 / 1.20 / 1.07). At scale .25 "another token" does NOT
+     reproduce: .79 for 1.27. Residual, share of the gap in ln p taken back by shuffling, MLPs, scale 1 [bootstrap
+     over groups]: GPTQ 3 bits .94 [.79, 1.10]; grouped rounding 3 bits 1.26 [1.17, 1.39] (over 1: the shuffled
+     error keeps an odd part of opposite sign; averaged with its opposite the share is 1.00 to 1.03, a reading
+     added after the fact). Scale .25: GPTQ .90 [.68, 1.07].
+     M2 (kappa, a replacement rate common to coders) already fails on the 0.6B: I2/t at scale .25 reads 4.36
+     (rounding 3), 4.85 (rounding 4), 7.24 (GPTQ 3), 6.48 (1 bit); spread 1.66 [1.53, 1.92] for a line of 1.25.
+     Frozen forecast for Danube: share .95 (GPTQ) and 1.15 (rounding) at scale 1; M1 survives, M2 dies.
+
+177. THE EXCESS FORGETTING IS AN ODD EFFECT ON THE RESIDUAL'S ENERGY, NOT A ROTATION (main session, 2026-12-27
+     08:15 to 08:22, *computed* from shuffle/groups_q.csv, Qwen3-0.6B-Base, DEVELOPMENT, 27 groups a cell, medians;
+     post hoc; lines O1 to O4 frozen for the second family in wgptq/PREDICT-ODD.md before reading it).
+     With c = sqrt(r2) * rho: at scale .25, 1 - rho under d / -d / other / iso, MLPs: rounding 3 bits .036 / .027 /
+     .037 / .042; GPTQ 3 bits .030 / .025 / .029 / .041; 1-bit container .029 / .020 / .031 / .039. r2 - 1 under
+     d / -d: rounding 3 -.085 / +.136; GPTQ 3 -.067 / +.135; rounding 4 -.013 / +.024; 1 bit -.203 / +.252.
+     r2(d) < 1 < r2(-d) on 26 or 27 groups of 27 in every cell (MLP and attention) except attention under GPTQ (13
+     of 27; on the raw error the sign is reversed there). First-order check: the odd part of c equals half the odd
+     part of r2 within 5 % in all 8 cells at scale .25 (ratios .97 to 1.05), as linear response requires. At scale
+     1 the pattern weakens for rounding (r2(d) < 1 on 6 of 27 MLPs) and stays for the 1-bit container (27 of 27).
+     Consequence for the second reader's proposal of a direction-dependent metric for rho (even in d): contradicted
+     on this model; replaced by a first-order term, g = grad log |eps|, with the claim g.d < 0 for the true
+     inherited error. Kernel form of v4 written in v4/GRAM.md (identities checked on 2,160 rows: Schur complement
+     never negative, polarisation exact to 1.4e-5). A CPU theorist is deriving and testing the gradient (grad/).
+     Operator's go received about 08:20: finish the shuffle, then K0 and K1 of design2/R/KILLS.md on the Mac, 0 $.
+
+178. TOKEN SHUFFLE, FINAL: M1 HOLDS ON A BLIND SECOND FAMILY, WITH A LIMIT; M2 DEAD; THE ODD ENERGY EFFECT KEEPS ITS
+     SIGN ON DANUBE BUT NOT ITS WEIGHT AT 3 BITS (shuffle agent, 2026-12-27 07:41 to 09:15, Mac GPU, 0 $;
+     shuffle/RESULTS.md, groups.csv 4,980 rows, clock.txt). Verified by the main session: all hashes check;
+     PREDICT-M.md (08:12) and wgptq/PREDICT-ODD.md (08:17) are both dated before the first Danube number (08:31);
+     the O lines and the shares below recomputed from groups.csv. *Measured*, h2o-danube3-500m-base, 8 train
+     windows of 1,024, 15 MLPs, residual, intervals = bootstrap over groups (the agent's). Danube was blind for
+     this test, not virgin (synth/ had read 1-bit memories on it). GPTQ is the independent version.
+     M1 (line .5), share of the gap in ln p taken back by another token's error: rounding 3 bits 2.65 [1.84, 4.07]
+     at scale .25 and 1.29 [1.15, 1.65] at scale 1; GPTQ 3 bits 3.67 [1.89, inf] and 1.69 [1.02, 1.94]. HOLDS by
+     its rule. LIMIT: a share over 1 means the shuffled error is not neutral, and the result depends on its sign:
+     with MINUS another token's error the share is .33 and .26 at scale .25 (under the line), .69 and .55 at scale
+     1. Both signs averaged: 1.02 to 1.05 (reading declared before Danube, added after the 0.6B). Post hoc extra
+     run: the inherited error has a part common to all tokens (4 to 17 % of its energy in MLPs) that a permutation
+     keeps; with the token mean removed the shuffled error behaves like an isotropic one for both signs and the
+     true d keeps its excess. A clean control must remove the token mean.
+     M2 DEAD: I2/t at scale .25 reads 3.13, 3.47, 4.64, 3.60 (rounding 3, rounding 4, GPTQ 3, 1 bit), spread 1.48
+     [1.39, 1.65] for a line of 1.25 (0.6B: 1.66).
+     Lines O1 to O4 of the main session (Danube MLPs, scale .25): O1 HOLDS (1 - rho under d over isotropic .90 and
+     .88). O2 HOLDS (r2 - 1 under d / -d: rounding -.034 / +.061 on 14 groups of 15; GPTQ -.013 / +.045 on 15 of
+     15). O3 FAILS (odd over even part of c 1.63 and 1.62 for a line of 2; the 0.6B read 3.0 and 5.6). O4 HOLDS
+     (1-bit container: r2 - 1 = -.21 / +.25, odd over even 5.12). At scale 1 the contraction is gone at 3 bits on
+     Danube (r2(d) > 1 on 15 groups of 15: +.11 rounding, +.15 GPTQ) and stays at 1 bit (-.43 / +.93, 15 of 15).
+     Reading: the sign of the odd energy effect and the isotropy of the rotation carry to a second family; the
+     effect dominates under 1 bit and is a minority share at 3 bits beyond small displacement.
+     Against the toy: true d 1.92 / 1.43 / 1.01 at 3 / 4 / 5 bits for 2.01 / 1.50 / 1.13; another token's d comes
+     out lower (1.10 / .91 / .69 for 1.20 / 1.04 / .92), cause not tested.
+     Not done: second calibration seed, sequential GPTQ, third family, interval over windows.
+
+179. TWO CONTROLS ASKED BY THE SECOND READER, DONE FROM DATA ON DISK (main session, 2026-12-27 09:19,
+     *computed*, post hoc, no new run).
+     (a) The contraction is NOT an artifact of the residual's definition. On the RAW error (nothing removed),
+     scale .25, r2 - 1 under d / -d, MLPs: 0.6B rounding 3 -.038 / +.062 (23 groups of 27), GPTQ 3 -.058 / +.132
+     (27 of 27), 1 bit -.225 / +.303 (27 of 27); Danube rounding 3 -.013 / +.023 (13 of 15), GPTQ 3 -.013 / +.035
+     (15 of 15), 1 bit -.262 / +.305 (15 of 15). About half the residual's effect for rounding, the same for GPTQ
+     MLPs and for 1 bit. Exception: attention under GPTQ, reversed on the 0.6B (+.034 / -.022, 4 of 27) and null on
+     Danube (8 of 15).
+     (b) Global index C = - sum over groups of (1/2) ln r2_true, r2_true the residual's energy ratio read in the
+     ASSEMBLED run at the full true displacement (duel/windows/truth_*.npz, 25 arms). Under 1 bit the residuals
+     shrink: .5 b/w, median r2 .68 (0.6B) and .44 (SmolLM2), r2 < 1 on 94 and 97 % of the groups, C = +13 and +26.
+     Ordinary quantizers at the full displacement GROW their residual: 3-bit rounding median r2 1.09 and 1.31,
+     independent GPTQ 3 bits 1.12 to 1.21, C = -2.9 to -10.9. Sequential GPTQ sits near 1 (1.00 to 1.06). Rank
+     correlation between joint over sum and C: -.75 (0.6B, 11 arms), -.64 (SmolLM2, 10), -1.0 (Llama, 4).
+     Reading: the first-order contraction of points 177 and 178 exists for every coder at small displacement, but
+     at the real displacement it wins only under 1 bit; at 3 bits the even (second-order) growth wins and
+     calibrating on the damaged stream brings the ratio back to 1. Limit: C uses the assembled run and r2 is itself
+     a piece of the interaction, so this is an accounting that agrees, not a prediction.
+
+180. WHERE THE CONTRACTION COMES FROM: UPSTREAM NOISE MAKES THE CLEAN BLOCKS ANSWER LESS, AND A CODED BLOCK'S ERROR
+     SHRINKS WITH THE ACTIVITY THAT CARRIES IT (CPU theorist, 2026-12-27 08:22 to 09:27, 65 minutes, 0 $; grad/
+     DERIVE.md, WHY.md, STATEMENT.md, PREDICT-1 to 8). Verified by the main session: the 8 prediction hashes check;
+     STATEMENT.md read and hashed by the main session at its return. Everything else below is the agent's report,
+     NOT recomputed: one model (Qwen3-0.6B-Base), train windows of 256 (and one check at 1,024), raw error, the
+     agent's own builds of the coders, and a law found after the fact.
+     Statement it bets on (P .60 to survive a second family): for upstream weight errors with no mean part, of
+     relative size t at group k, r2(s) = 1 - A_k t s + O(t s^2) + a random term of order sqrt(t) s with mean zero;
+     A_k belongs to the CLEAN block and to the shape of its own error, not to the upstream coder, its rate, or
+     where upstream the error was made.
+     Its three numbers: (1) with every upstream weight error mirrored and the two runs averaged, slope/t is -1.08
+     to -1.31 on MLPs for eight sources of d (rounding, GPTQ, halved errors, random twins of the errors), t from
+     .02 to .30; A_k by block agrees across sources with Spearman .93 to .99, also when the error sits only in
+     MLPs, only in attentions, only in blocks 0 to 8, or is scaled by a random factor a group (.85 to .96).
+     (2) 94 to 97 % of the MLP slope is curvature of the clean blocks; the interaction term carries about 0; the
+     clean internal activity (no coder in it) has the same slope as rounding's error (-.193 for both). (3) The
+     exception "attention under GPTQ" is a cancellation: the part of d common to all tokens has slope +.065, each
+     token's own part -.063 (negative on 24 groups of 27); absent at 256 tokens, back at 1,024.
+     Corrections it makes: g.h = 0 holds (largest cosine 6e-6). The single-matrix formula with S is exact but does
+     not explain rounding, whose S is nearly flat on real streams; it does explain GPTQ's stronger MLP contraction
+     and its large rise under an isotropic d (tr S / D about 7 times h'Sh / h'h). "g.d < 0" is NOT a law as
+     worded: the random part goes as sqrt(t), so under t of about .005 to .035 the sign is a coin toss; the last
+     MLP expands. Another token's d does not erase the effect: it leaves the common part, often with the opposite
+     sign. H4 (artifact of the residual) is dead: raw 23 of 27 negative, 27 of 27 with a map fixed on the clean
+     stream; removing the explained part doubles rounding's effect, so raw and residual must be quoted apart.
+     Its failed predictions: "noise fills the norm" explains 6 to 10 % of the slope only; "the clean weights read
+     less" is dead; the even part's share came out 1.38 for a frozen range of .8 to 1.2. WHY the activity falls is
+     not derived. Coders that delete have a mean part and fall outside the statement (larger slope: 2 to 6 times
+     rounding's per t).
+     Consequence for the second reader's hypothesis (covariance between directions lost upstream and directions
+     the next coder codes badly): not the mechanism for rounding on this model; the cause sits in the clean
+     blocks' curvature, common to every source of noise. Consequence for point 177: "g.d < 0" is withdrawn as a
+     law; what stands is a mean slope -A_k t.
+     Process: the agent edited glib.py while mirror.py had already imported it (rule broken, declared).
+     Not done: the blind test on a second family (specified in STATEMENT.md with its kill line, about 10 minutes
+     of CPU), the mirror on the residual and on the 1-bit container, any literature search.
+
+181. ODD AND EVEN PARTS OF THE ENERGY CHANGE AT BOTH SCALES: A TWO-TERM EXPANSION FITS, AND THE CROSSOVER READ AT
+     SMALL DISPLACEMENT NAMES THE REGIME AT THE REAL ONE (main session, 2026-12-27 09:30, *computed* from
+     shuffle/groups.csv, Qwen3-0.6B-Base 27 groups a cell and Danube 15, medians, POST HOC, after a proposal of the
+     second reader; no new run). L(s) = (r2(d) - r2(-d))/2, Q(s) = (r2(d) + r2(-d))/2 - 1, s the scale of d.
+     Scaling from s = .25 to 1: Q grows by 13.4 to 17.5 in 30 cells of 32 (16 if quadratic); L by 2.7 to 4.1 in
+     26 cells of 32 (4 if linear). Raw error, MLPs, L / Q in percent at s = .25 then s = 1:
+       0.6B  rounding 4 -.7 / +.2, -3.0 / +2.9 ; rounding 3 -5.1 / +.9, -16.8 / +15.6 ; GPTQ 3 -9.5 / +3.1,
+             -33.9 / +43.9 ; 1 bit -26.7 / +3.6, -93.7 / +49.4
+       Danube rounding 4 -.2 / +.1, -.8 / +2.1 ; rounding 3 -2.1 / +.5, -6.4 / +7.8 ; GPTQ 3 -2.4 / +1.2,
+             -8.1 / +19.8 ; 1 bit -28.9 / +2.3, -85.0 / +35.8
+     The odd part stays negative at the real displacement (MLPs: 23 to 27 groups of 27, 14 or 15 of 15); the even
+     part overtakes it for GPTQ, about balances it for rounding, and stays under it at 1 bit.
+     Crossover predicted from s = .25 alone, a_c = -.25 L(.25)/Q(.25) (median over groups), against the share of
+     groups whose net energy change is negative at s = 1, raw error: 1 bit 1.83 / 3.02 / 1.24 / 1.79 (27 of 27, 15
+     of 15, 24 of 27, 12 of 15); rounding 3 bits 1.30 / .78 / .97 / 1.25 (14 of 27, 5 of 15, 9 of 27, 9 of 15);
+     rounding 4 bits 1.08 / .36 / .92 / 1.12 (13, 5, 13, 10); GPTQ 3 bits .74 / .58 / -.17 / .41 (5, 0, 2, 1)
+     (order: 0.6B MLP, Danube MLP, 0.6B attention, Danube attention). a_c above about 1.2 goes with contraction,
+     under about .8 with growth, in the 16 cells. Rounding at 3 and 4 bits has close a_c although its t differs
+     about five times: both terms go as t, so the crossover belongs to the coder type more than to the level.
+     Together with point 180: L is -A_k t (clean blocks, plus a mean part for coders that delete), Q is the coded
+     group's own curvature along d. Status: one reading after the fact on two models; nothing frozen beforehand.
+
+182. BLIND TEST OF POINT 180'S STATEMENT ON A SECOND FAMILY: DEAD ON ITS OWN KILL LINE (CPU theorist, 2026-12-27
+     09:29 to 09:34, h2o-danube3-500m-base, 15 MLPs and 15 attentions, 8 train windows of 256, one draw, 0 $;
+     grad/BLIND.md, PREDICT-BLIND.md, AK.csv). Verified by the main session: STATEMENT.md unchanged since its
+     hash (c318e838...); PREDICT-BLIND.md hashed, and the table A_k hashed at 09:32:19, before the three sources
+     ran. Numbers below are the agent's.
+     Killed: "A_k belongs to the clean block and does not depend on the upstream coder". Rank correlation between
+     A_k read from random noise and the slope under a real source, MLPs: rounding 3 bits .59, GPTQ 3 bits .30,
+     rounding in blocks 0 to 4 only .62, for a line of .70 (forecast .88, .88, .75). Attention: .89, .69, .79.
+     With 15 groups the bootstrap intervals are wide and contain .70; the rule was on the point value.
+     Still seen, not promoted: the even part of the slope is negative on 84 group readings of 90, and the six
+     median ratios (real over predicted) are .79 to 1.27: the LEVEL of the mean contraction is given by random
+     noise within about 30 %, its block-by-block order on MLPs is not. Where it broke (post hoc): the MLP of block
+     1 under GPTQ and the last MLP, where the interaction and the block's own second-order error weigh as much as
+     the clean curvature.
+     Companion test, frozen in STATEMENT.md before the file was opened by the agent: HOLDS in 8 cells of 8. Odd
+     part of r2 under d minus odd part under another token's d negative on 14 or 15 groups of 15, every coder, MLP
+     and attention (line: 12). So the token's own part of the inherited error lowers the residual's energy on two
+     families and four coders. The 15 groups share one upstream error (not 15 independent trials).
+     Consequences: point 180's law for the slope does not generalise as worded; "the clean blocks do it all" is
+     false block by block. My advice that the upstream axis of the second reader's cross-coder matrix would be
+     nearly useless rested on that law and is withdrawn. Points 179 and 181 (two-term reading, crossover) do not
+     use A_k and stand as they were: post hoc on two models.
+
+183. K0, THE FLOAT-TWIN ASSEMBLY: BOTH LINES HOLD; THE CODING SIDE IS WORTH .29 NAT AT THE LIMIT AND .075 NAT FOR AN
+     IDEAL CODE AT THE SAME RATE (K agent, 2026-12-27 09:20 to 11:17, Mac GPU, 0 $; ktests/PREDICT-K0.md hashed at
+     09:19:53 before the first step, k0_U.out, k0_S0.out, k0_S.out; design2/R/KILLS.md section K0). Verified by the
+     main session: hashes check; the three perplexity lines read in the logs; E recomputed.
+     *Measured*, Qwen3-0.6B-Base, 1.0 b/w, zero block steps then 512 global steps, one seed, validation 20 windows.
+       U  (recipe as is, run through the new option at f = 1): 35.667167 then 27.717936, E .8525. GATES PASS: equal
+          to Z0_Q06_b1.0.log and Z0G_Q06_b1.0_g512.log in every line but timings.
+       S0 (every coded matrix replaced by its float target, f = 0, an ORACLE): 24.302254 then 20.786567, E .5647,
+          that is -.288 nat against U. Line L1 (at most -.10): HOLDS.
+       S  (coded error times .857, an ideal Gaussian code at the same rate, an ORACLE): 32.741320 then 25.708250,
+          E .7772, that is -.075 nat. Line L2 (at most -.03): HOLDS.
+     Both gains exceed the agent's 80 % forecast bands (-.15 [-.22, -.08] and -.035 [-.06, -.015]).
+     Reading fixed beforehand in KILLS.md: "Both hold: a better code is worth a decoder discussion". Limits: S0 and
+     S are oracles, no code at this rate is shown to reach either; the recipe is the older zero-step one (27.72),
+     not the base of point 169 (22.11); one seed (seed gap .016 to .026 nat). K1 (value channels) started 11:17.
+
+184. K1, VALUE CHANNELS: THE LINE HOLDS, -.120 NAT ON THE FINAL, WITH ONE CONFOUND (K agent, 2026-12-27 11:17 to
+     11:58, Mac GPU, 0 $; ktests/PREDICT-K1.md hashed 09:26:19 before the first step; ktests/RESULTS.md,
+     CH_b1.0_s0*.log). Verified by the main session: hashes check; the CH perplexity lines read in its logs.
+     *Measured*, Qwen3-0.6B-Base, 1.0 b/w, seed 0, one run an arm, validation 20 windows.
+       U  (on disk, CR_b1.0_s0_g512): 34.254675 then 26.469651, E 1.0642 then .8064.
+       CH (rcurve_ch.sh 1.0 0, unchanged copy): 27.785 then 23.467, E .8549 then .6860: -.209 nat before the global
+          stage, -.120 nat after. Frozen line (keep CH only if at most -.03): HOLDS. Share of the before-global
+          gain carried through the stage .575 (line .3 to .85): HOLDS. Account .999782 b/w for .999885 (U).
+     The agent had given the line a .25 chance; all four of its 80 % bands (K0 and K1) were missed on the low side.
+     CONFOUND, the agent's: the CH code also re-solves the kept columns of o in closed form before coding them, in
+     all 28 blocks; U has no such step. The .120 nat belongs to the arm as built; the share of the channels alone
+     is not measured. Audit by the agent on blocks 0, 3, 20, 27: kept channels, neurons and ranks match what is
+     billed; the global stage moved only row and column scales.
+     Branch of KILLS.md that applies: "run it stacked (rcompile_ch.sh against rcompile.sh, both at 0.973 b/w) as the
+     first stacked arm"; the rcompile.sh side is point 169 (27.69 then 22.11). Not run. One seed.
+
+185. THRESHOLD TEST ON A THIRD FAMILY, CHECKPOINT: THE TWO-TERM READING AND THE ORDER OF THE CROSSOVERS HOLD ON
+     SmolLM2-360M (shuffle agent resumed, 2026-12-27 12:01 to 12:32, Mac GPU, 0 $; threshold/PREDICT-T.md frozen
+     12:13:46 before any SmolLM2 number, groups.csv 5,952 rows; lines of wgptq/LINES-THRESHOLD.md, frozen 09:32).
+     Verified by the main session: hashes check; a_c, the counts and the ratios below recomputed from groups.csv.
+     *Measured*, 31 MLPs and 31 attentions, 8 train windows of 1,024, RAW error (the deciding version), one seed.
+     a_c, MLPs: 1-bit container 1.69, rounding 3 bits 1.16, rounding 4 bits 1.19, GPTQ 3 bits .63.
+     a_c, attention: 1.30, .74, 1.74, .17.
+     T1 scaling HOLDS: Q(1)/Q(.25) is 12.7 to 16.1 in the 8 cells; L(1)/L(.25) 3.1 to 3.9 in 6 cells (rounding 3
+        attention 2.2, GPTQ attention 8.4).
+     T2 order of a_c HOLDS, MLPs and attention (the agent: in 99 % of bootstrap draws).
+     T3 values HOLD on MLPs (1.69 over 1.2; .63 under .8; 1.16 inside .5 to 1.6).
+     T4 level against type: HOLDS on MLPs (ratio 1.03), FAILS by the point in attention (2.36 [.92, 3.45], line 2).
+     T5 the crossover names the regime: rank clause holds (.83 for .7); band clause FAILS on one cell (rounding 4
+        attention: a_c 1.74, net contraction on 19 groups of 31, .61 for 2/3). Not decided by the bootstrap.
+     T6 the odd part keeps its sign at the real displacement HOLDS: L(1) < 0 on 31, 27, 29, 31 MLPs of 31 (1 bit,
+        rounding 3, rounding 4, GPTQ 3). Net energy change negative at scale 1 on 31, 18, 23, 5 MLPs of 31.
+     T7 mapping to the assembly HOLDS (1 bit a_c over 1, assembled median r2 .44; GPTQ a_c under 1, assembled 1.16).
+     Read by the main session ahead of the agent's write-up: X5 additivity holds (median |L - L(common) - L(own)|
+     over |L| is .00 to .02 in all cells); X6: the token's own part contracts on 30 or 31 groups of 31 in 7 cells
+     and on 16 of 31 for attention under GPTQ, raw (31 of 31 on the residual): the exception is not removed by
+     taking the common part out, on this model. The cross-coder matrix and R are in the agent's write-up to come.
+     The GPU was freed at 12:31:52; the geometry arms (ID, ROT, SIGc, mlp form) were launched after it.
+
+186. THRESHOLD TEST, FINAL: THE SECONDARY LINES (shuffle agent, 2026-12-27 12:33; threshold/RESULTS.md, cross.csv,
+     matrices.csv; lines X1 to X9 of the three addenda, frozen 09:35, 09:37, 11:27). The X verdicts are the
+     agent's, on the RAW error, SmolLM2-360M, 31 MLPs; not recomputed by the main session except X5 and X6
+     (point 185). The agent counts T1 on 7 cells of 8, the main session on 6: the line (6) holds either way.
+     Cross-coder matrix (upstream coder of d, coder of the group; rounding 3, GPTQ 3, 1 bit), MLPs:
+     X1 HOLDS: the nine cells are negative. X2 HOLDS: the 1-bit upstream is the strongest in every column.
+     X3 holds (.9997) and X3b HOLDS: on the doubly centred matrix the interaction carries .037 [.022, .073] of the
+     centred sum of squares (line .20): upstream and downstream effects are almost additive. X4 FAILS: on MLPs the
+     upstream coder carries .546 and the coder of the group .417; in attention the group's own coder carries .92.
+     X5 HOLDS (additivity of common and own part under .01). X6 FAILS on one cell: GPTQ attention, 16 of 31.
+     X7 HOLDS: median R = lambda_d / lambda_h on gate and up is 6.94 (GPTQ 3), 2.47 (rounding 3), 2.24 (1 bit).
+     X8 FAILS: the 1-bit container has R 2.24, not under 1: at the level of one matrix a deletion does NOT read
+     the signal more than the displacement; every coder has R over 1. X9 holds (.98 [.59, .99]), mostly between
+     coders (8 distinct values); inside one coder the matrix a_c follows the group's only at .55 to .83 on MLPs.
+     Post hoc, the agent's: rounding 4 attention (the cell that breaks T4 and T5) mixes two populations (blocks 2
+     to 19 contract, block 1 and blocks from 20 on grow); group by group, a_c over 1 at scale .25 agrees with net
+     contraction at scale 1 on 227 groups of 241 (an extrapolation over a factor 4, same group and same d, not an
+     independent prediction); the part of d common to a window EXPANDS the error in attention for all four coders.
+     On the residual: T2, T4, T5 hold by the point, X6 holds (31 of 31).
+     Caveats, the agent's: T7's assembled 1-bit value is from a .5 b/w container while the probe's is 1.0 b/w; the
+     groups of one coder share one inherited error; one calibration seed; no interval over windows.
+     Consequence for LINES-GEOMETRY: its SIGc arm was motivated by "an error that reads the signal has R under 1";
+     X8 says the real deletion does not have that property. The geometry test still measures whether shape matters
+     at matched distortion; it no longer stands for "what a deletion does".
+
+187. GEOMETRY TEST: AT MATCHED DISTORTION ON THE CODER'S OWN YARDSTICK, RESHAPING THE MLP CODING ERROR LOWERS THE
+     LOSS BY .07 TO .09 NAT; THE CONTROLS SAY IT IS NEITHER GENERALISATION NOR, MAINLY, COMPOSITION (K agent,
+     2026-12-27 12:32 to 14:40, Mac GPU, 0 $; ktests/RESULTS-GEOM.md, geo_ID.out, geo_ROT.out, geo_SIGc.out;
+     lines of wgptq/LINES-GEOMETRY.md judged under DEVIATION-GEOMETRY-1.md; PREDICT-GEOM-2.md hashed 12:31:59).
+     Verified by the main session: hashes check; the three perplexity lines read in the logs. The control readings
+     are the agent's. *Measured*, Qwen3-0.6B-Base, 1.0 b/w, zero block steps then 512 global steps, seed 0, 20
+     validation windows; only gate, up, down are reshaped; ROT and SIGc are ORACLES (no file at this rate holds them).
+       ID (= U): 35.667167 then 27.717936; held-out KL 1.25807 then .98858. Gate PASSED.
+       ROT:      32.911696 then 25.879664; held-out KL 1.16901 then .91268 (-.089 before, -.076 after; E -.069).
+       SIGc:     32.910432 then 25.647799; held-out KL 1.19084 then .90879 (-.067 before, -.080 after; E -.078).
+     G1 (order SIGc < ROT < U before the global stage) FAILS: ROT is first. G2 HOLDS (-.067 for -.03). G3 HOLDS
+     (-.078 for -.015, three to five seed gaps, one seed). G4 HOLDS (median R .58 < 1.18 < 4.15), nearly built in.
+     NULL does not occur (spread .089).
+     Controls, gate and up, medians over 28 blocks. (1) Frobenius norm of the reshaped error over U's: ROT .35,
+     SIGc .13. (2) Distortion on the coder's H: matched to 4e-16. On the CLEAN teacher stream: ROT .58, SIGc .53 of
+     U's. (3) On the stream each student really sees, on windows the coder never saw: .99 of U's for both: the
+     match holds out of sample, so reading (G) of LINES-STACK-DAMP (overfitting the calibration windows) is not
+     supported on gate and up. r2 = E|e(h + d)|^2 / E|e h|^2: U .56, ROT .99, SIGc 1.05: the real coder's error is
+     much SMALLER on the damaged stream than on the clean one although its R = lambda_d / lambda_h is 4.15: the
+     cross term between h and d outweighs the energy on d, and R alone does not give the sign of the change.
+     (4) Single-group KL of the gate and up coding error alone, clean model: sum of 28 singles .1288 (U), .0648
+     (ROT), .0550 (SIGc); all 28 together .1401, .0665, .0547; joint over sum 1.087, 1.026, .995. Most of the gap is
+     already in the singles; the assembly factor moves by 6 to 8 %. (5) Each arm recomputes dose and neuron choice:
+     5 and 4 blocks change dose, 1,440 of 1,482 neurons shared in median. The refit of down does not serve SIGc
+     clearly better than U (no arm was run with the refit off).
+     Reading. Established: the quantity the coder minimises (error energy on the student's damaged stream) is a
+     poor stand-in for the final loss: at the same value of it, an error with 3 to 8 times less weight norm and
+     about half the error on the clean stream does better. Not established: that this is a better COMPOSITION of
+     errors; the single-matrix account by R is contradicted for the real coder (r2 under 1 with R over 4).
+     Open: why equal error energy on the stream the student really sees gives different losses. A real coder pays
+     3.7 to 6.4 times the distortion for ROT's shape (the agent's damping table), so the gain for a format is
+     unknown until part B. The coder's damping is .01, fixed in the Rust binary, not factor_duel.DAMP.
+
+188. A CORRECTION OF PERIMETER, AND A LIMIT OF POINT 187'S CONTROL 4 (main session, 2026-12-27 14:45, *computed*, on a
+     question of the second reader). The assembly factors 1.087 and 1.026 of control 4 belong to a small
+     sub-experiment: the coding error of gate and up ONLY, in an otherwise original model, on the clean stream (KL
+     about .14 nat). They cannot be applied to the global held-out KL of the whole sub-1-bit student (.989 and
+     .913), which is another object. Inside the sub-experiment's own perimeter the gain of ROT is .0736 nat, of
+     which .0640 (87 %) is in the sum of singles and .0096 (13 %) in the assembly overhead; SIGc: .0854, 86 % and
+     14 %. So the second reader's "72 % from assembly" does not follow.
+     But control 4 does not settle "local against propagation" either: it reads every arm on the CLEAN stream,
+     where U's error is 1.7 times larger for a reason (its coder was fitted to the student's damaged stream). In
+     the assembled student the local distortion of the arms is EQUAL (.99, unseen windows) and ROT still wins .089
+     nat of held-out KL. That difference is by definition not local amplitude on the stream really seen; whether it
+     is output-side geometry, interaction with the inherited error, or the nonlinearity after gate and up, is not
+     measured. My sentence "not mainly composition" in the bilan of 14:40 was too strong: the right statement is
+     "not decided by control 4".
+     What would decide: (a) a swap in context: in the assembled U student, replace the gate and up coding error of
+     one block at a time by its reshaped version at the same distortion on that stream, read the change of the final
+     KL, then all blocks together (singles in context against the joint); (b) the second reader's output-side
+     rotation of the residual, which keeps the Gram kernel, c, r2 and rho: v4 predicts no change only for maps
+     that also keep the residual's covariance shape, since v4's fresh draw uses that shape; the explained part
+     (lost response) must be left alone or the test destroys what v4 does model. Neither is run.
+
+189. B5 OF LINES-STACK-DAMP: ROT'S GAIN IS NOT GENERALISATION (K agent, 2026-12-27 14:47, CPU, saved weights of ID and
+     ROT, 8 train windows the coder never saw; the agent's reading, not recomputed). Distortion on held-out windows
+     over distortion on the calibration H, median over gate and up: U .996, ROT 1.006. The line asked U over 1.15
+     and ROT under 1.05 for "mostly generalisation": it does not hold; reading (G) is out for gate and up (down is
+     not covered, its target is not saved). The main session had given (G) .45. This does not prove reading (P):
+     U's error is also larger on the clean stream. The agent's recomputed distortion matches the coder's to 2e-7.
+     The agent confirms, independently, the perimeter of point 188: within the gate-and-up sub-experiment the drop
+     from U to ROT is .074 nat, .064 from the singles and .0095 from the assembly part.
+
+190. SWAP IN CONTEXT: THE RESHAPED ERROR, PUT INTO U'S OWN STATE WITH NOTHING RECOMPUTED, MAKES THE LOSS WORSE; THE
+     GAIN OF POINT 187 IS NOT A PROPERTY OF THE SHAPE ALONE (K agent, 2026-12-27 14:51 to 15:13, CPU, evaluation
+     only, 0 $; ktests/RESULTS-SWAP.md, PREDICT-SWAP.md hashed 14:51:49; lines C1 to C3 of wgptq/LINES-CONTEXT.md).
+     Verified by the main session: hashes check; verdicts and the first rows read in the report. Numbers are the
+     agent's. *Measured*, the ID arm before the global stage, 16 held-out windows, paired.
+     Gate: the state reads 1.25812 on the agent's CPU pass for 1.25807 in the GPU log; distortion match on U's H
+     exact to 1e-9 on the 56 matrices; at block 0 the scale equals the ROT arm's own.
+     C1 (D_all at most -.045) FAILS: with gate and up reshaped as ROT in all 28 blocks, and down, dose and neurons
+     left as U's, held-out KL RISES by .0677 (paired se .0073). C3 FAILS: D_k negative on 10 blocks of 28. C2 not
+     decided by its rule (D_all is not negative); the arithmetic is 89 % (sum of singles +.0604): the harm adds up
+     block by block. It sits in blocks 0 to 13 (+.064); blocks 14 to 27 are about neutral (-.003).
+     The main session had given C1 .55 and C3 .65: both wrong.
+     Reading, as fixed in the line: the ROT arm's -.089 came mostly from what each arm recomputes, not from the
+     shape. The agent's likely cause, NOT separated: down is solved in closed form on the damaged stream and offsets
+     the particular gate and up error it was fitted against; another error of equal distortion loses that offset
+     in U's state, and gets its own in the ROT arm. So what point 187 measured is "this shape TOGETHER with the
+     recipe's refit of down", not a better propagation of an error of that shape. Not done: the swap at block k
+     followed by down's refit at block k (needs the recipe's block solve).
+     Consequence: "the shape of the coding error matters at matched distortion" stands at the level of the whole
+     recipe (point 187, one seed, oracles); "isotropic errors compose better" is not supported; the damping arms
+     still test the only codable form, and must be read as recipe-level effects.
+
+191. THE CROSS-CODER TABLE IS MULTIPLICATIVE ON MLPs, NOT ADDITIVE (main session, 2026-12-27 15:46, *computed* from
+     threshold/cross.csv, SmolLM2-360M, medians over 31 groups, on a prediction of the second reader made without
+     the nine cells: a product C_ij = r_i s_j looks additive in a two-way split, and then the interaction must be
+     gamma_ij = a_i b_j / mu). C_ij = - median L(.25)/t, rows = coder of the inherited error, columns = coder of the
+     group (GPTQ 3, 1 bit, rounding 3). MLPs: [17.4, 18.3, 10.6], [31.0, 34.3, 19.1], [21.7, 23.1, 14.3]; mu 21.1.
+     Measured interaction against a_i b_j / mu: correlation .965; the product form explains 91 % of the interaction
+     sum of squares; residual sum of squares 1.38 for the rank-one fit against 17.1 for the additive one (total
+     4,462). So on MLPs the first-order contraction factorises: (how strongly the upstream coder contracts) x (how
+     much the coded group responds), row factors about 1 : 1.8 : 1.3 (GPTQ, 1 bit, rounding), column factors about
+     1.6 : 1.7 : 1. Attention: NOT multiplicative (correlation .28, 8 % explained); there the coded group carries
+     92 % and the table has no simple form. Status: nine cells, one model, checked after the fact on existing data;
+     the reader proposes to measure five cells on a new family and predict the four others with both forms.
+
+192. ROTATING THE RESIDUAL ON THE OUTPUT SIDE: ORIENTATION IS WORTH 6 TO 11 % OF THE JOINT ON TWO ARMS OF THREE, AND
+     THE REAL RESIDUAL COSTS LESS THAN A TRANSFORMED ONE OF THE SAME STATISTICS (shuffle agent, 2026-12-27 14:51 to
+     15:52, CPU, evaluation only, 0 $; rot/RESULTS.md, joints.csv; lines O1 to O3 of wgptq/LINES-CONTEXT.md part b;
+     PREDICT-R.md hashed 15:03:43, first transformed joint read 15:33). Verified by the main session: hashes check,
+     verdict table read. Numbers are the agent's. *Measured*, Qwen3-0.6B-Base, 8 validation windows of 1,024, 2
+     draws, paired; the explained part (and v4's response term -Q'G) kept, the residual transformed group after
+     group with the stream recomputed downstream. Gate: identity gives back the plain joint to 1.3e-7.
+     Change of the joint, percent (standard error over windows), R1 sign flips in the residual's covariance
+     eigenbasis / R2 dense rotation / R3 another token's residual / R4 as R1 on the windows read (added before any
+     transformed joint): rounding 3 bits (joint 1.4809) +11.2 (2.7) / +7.9 (2.0) / +6.6 (1.6) / +8.9 (2.7); GPTQ 3
+     bits (.7022) -2.2 (2.5) / +3.0 (1.9) / -8.5 (1.8) / -3.6 (3.2); 1-bit container (1.1693) +6.0 (2.5) / +7.6
+     (2.5) / +4.6 (1.4) / +6.5 (2.7).
+     O1 (R1 under 5 % on the three arms) FAILS. O2 (R2 over 5 % on two arms) holds by the point, not decided.
+     O3 (untying the residual LOWERS the joint) FAILS: it RAISES it on rounding and on the 1-bit arm, and lowers
+     it on GPTQ only. The dead clause (R1 over 10 % on two arms) does not fire: one arm, by .4 standard error.
+     The main session had O1 at .35 (right side), O2 at .65, O3 at .60 (wrong).
+     Where: on MLPs all nine changes are positive (clear on rounding, +6.6 to +9.2 %): the real MLP residual costs
+     less than a rotated, flipped or shuffled one of the same norm, Gram kernel and covariance. In attention the
+     changes are small except R3 under GPTQ, -9.3 % on 8 windows of 8: there the token's own residual costs more.
+     Reading: norm, c, r2, rho, Gram kernel and covariance shape do not fix the joint; orientation relative to the
+     token and the stream is worth about what v4's mean error is (5.3 %). It does NOT show that v4 mispredicts by
+     that much (v4 carries the vector eps itself; only its fresh part is blind), and it does not separate local
+     price from composition (singles under R1 not read). Consistent with the day's thread: real errors are
+     oriented in a way that costs less than their statistics say, GPTQ's attention being the exception again.
+     Deviations declared by the agent: covariance windows raised from 16 to 64 before any transformed joint; one
+     hashed file (check.py) broken by its last edit, a repaired copy run after the joints; 12 threads for a minute.
+
+193. PRIOR ART OF THE REFIT-AWARE CODE SELECTION: PUBLISHED IN A CLOSE FORM (reading agent, 2026-12-27 15:55 to
+     16:02, 7 minutes, web only, 0 $; lit-schur/NOTE.md). Status: the agent's reading, NOT rechecked by the main
+     session; about 25 searches, no patents, no citation lists; "not found" is absence of evidence.
+     The exact instance was not found (codes of gate and up scored by the loss left after a closed-form refit of
+     ANOTHER matrix, down). The formula G(z) = |z^T M Y|^2 / (z^T M z) is textbook (orthogonal least squares,
+     forward selection). Nearest: SchurQuant (arXiv 2608.15567, Aug 2026), which picks discrete codes by the loss
+     left after the still-free weights respond, with a Schur complement, but inside ONE matrix. Others: EEM-ELM
+     (ESANN 2010) draws candidate hidden neurons, re-solves the output layer for each and keeps the best (same
+     denominator, real-valued random neurons); OSSCAR (2403.12983) and ZipLM (2302.04089) score down-projection
+     neurons by the loss after the refit, to keep or delete; Beacon (2508.20293) picks integer codes by
+     |<y,z>|^2/|z|^2 after eliminating the scale (G with M = I). The three names given by the second reader exist:
+     LPCD (2512.01546, alternates up and down, no anticipation), SPAP (2505.03373, refits down, selects by a
+     norm score), SchurQuant. Not read: GRAIL, LatentLLM (2505.18413).
+     What a reviewer says first, the agent's: "this is orthogonal least squares on a dictionary of quantized
+     neurons"; "is the gain from the Schur term or only from scoring after the activation?" (by its algebra, with
+     the other neurons original, G reduces to a cosine between z and z0 with the others projected out); "where
+     are LPCD, SchurQuant and OSSCAR at equal bits?". Least crowded: the version that anticipates the STORAGE of
+     down at a low rate; the same idea for v scored after a refit of o; lattice or binary codes at or below 1 bit.
+     Consequence: claimable at most as a new application of a known criterion; controls P (post-activation cosine
+     without M) and R (random pick) added to the diagnostic by wgptq/LINES-SCHUR-ADDENDUM-1.md, with line S4.
+     The private artifact "Coder en sachant qu'un recalage suit" carries this verdict in its prior-work block.
+
+194. STACKED RUN: THE BASE PLUS VALUE CHANNELS READS 20.28 ON VALIDATION AT .970 B/W (K agent's launch of
+     rcompile_ch.sh 0, unchanged; 2026-12-27 14:40 to 16:16, Mac GPU, 0 $; CH48_s0.log, CH48_s0_g2048.log;
+     ktests/PREDICT-STACK.md hashed 14:17:20 before the run; lines A0 to A3 of wgptq/LINES-STACK-DAMP.md). The
+     agent's own report of this run was not delivered (its response was stopped before it was written); the lines
+     below are read and judged by the main session in the two logs. *Measured*, Qwen3-0.6B-Base, seed 0, one run,
+     20 validation windows; the test split not read.
+       validation perplexity 23.786767 before the global stage, 20.277031 after (original 11.817640);
+       held-out KL .77036 then .60976; printed rate .970019 b/w (.957178 code only); the rate line names value
+       channels in v and o.
+       Base at the same budget and seed (point 169): 27.687292 then 22.106464; held-out KL .90759 then .70078.
+     A0 HOLDS (rate at most .975, channels named). A1 HOLDS: E(stacked) - E(base) = -.0864 nat after the global
+     stage (line -.03). A2 HOLDS (20.28 for 21.0). A3 FAILS (not under 20.0). Forecast of the main session: 20.9,
+     80 % range 20.1 to 21.8: inside, on the good side; before the global stage 24.5 forecast, 23.79 read.
+     Gain before the global stage -.152 nat, after -.086: .57 of it is kept, as in K1 (.575).
+     Variant rule of the final run (frozen in LINES-STACK-DAMP A1 and in the prereg draft): V = 20.277031 is at most
+     21.45 and the rate at most .975, so the variant is CHANNELS. The K1 confound stands (the arm also re-solves
+     the kept columns of o). *Estimated*, not measured: with the old recipe's test over validation gap (.137
+     nat), about 23.3 on test at this budget.
+     The damping arm at 1 started on the GPU at 16:16:16; damping 10 is queued behind it.
+
+195. ODD AND EVEN PARTS OF THE FINAL DAMAGE, PART 1 (0.6B): THE REAL MLP RESIDUAL IS CHEAPER THAN A ROTATED ONE
+     BECAUSE IT OFFSETS DAMAGE ALREADY THERE, NOT BECAUSE IT POINTS WHERE THE NETWORK IS LESS SENSITIVE (shuffle
+     agent, 2026-12-27 about 16:00 to 16:20, CPU, evaluation only, 0 $; rot/, PREDICT-E.md; lines E1 to E3 of
+     wgptq/LINES-CONTEXT-ADDENDUM-1.md, frozen 15:58). Checkpoint message of the agent; hashes of rot/ checked by
+     the main session; numbers not recomputed. *Measured*, Qwen3-0.6B-Base, only the MLP groups' residual changed,
+     8 validation windows, paired, in percent of F(e) (standard error over windows).
+     L(e), the odd part: rounding 3 bits -10.6 (1.7), 1-bit container -8.0 (1.8), GPTQ 3 bits -4.9 (1.0).
+     E2 (L(e) < 0 on two arms of three) HOLDS on three of three: the real residual lowers the damage at first
+     order; its opposite costs more than either rotation, on every arm.
+     Q(R1 e) - Q(e), the even parts: -2.9 (.8), -4.0 (.7), -2.3 (.6): the real residual is MORE costly than the
+     rotated one in its even part, on 8 windows of 8 for each arm. E1 (the second reader's bet: the real residual
+     sits in less sensitive directions) FAILS on this model, whatever SmolLM2 gives.
+     Exact split of the gap F(R1 e) - F(e): +9.2 = +12.1 (odd) - 2.9 (even); +3.2 = +7.2 - 4.0; +3.5 = +5.8 - 2.3.
+     L(R1 e) is small (-.8 to +1.6). R2 gives the same signs. R1 e reproduces point 192's MLP-only joints to 1e-6.
+     Reading, as fixed in the addendum: "less sensitive directions" falls, "compensation" stays. Not known: WHAT is
+     offset (attention errors, the explained part, other MLP residuals). Neighbour to cite: arXiv 2609.11716
+     reports that a block's update opposes the error it inherits; this is the same family of fact, read here on
+     the residual of the coding error and on the final KL. SmolLM2 (line E3 and the second family for E1) running.
+
+196. THE FINAL RUN IS SUBMITTED: TWO SEEDS, NINE TIMES THE BLOCK STEPS, VALUE CHANNELS, ON TWO A100 CARDS (main
+     session, 2026-12-27 16:53). Prereg `proofs/preregistration-sub1bit-nine-2026-12-27.md` in the sub1bit
+     worktree, sha256 b2f41c62e03f012e883f6c9ab5debb66cc75af31006183dabf1d200a0f478524, OpenTimestamps stamp
+     taken at 16:53 (three calendars; .ots beside the file), committed as 384d6e05 on the worktree branch, NOT
+     pushed. Operator's words: "Ok c'est parfait" (two seeds, cap 15 $), "Go" (commit without push, 128
+     calibration windows), "Go a100" (after being told the A100 costs about twice an L4 and that its worst case
+     can pass the cap).
+     Variant by the frozen rule: channels (stacked run V = 20.277031, at most 21.45; point 194).
+     Card: no L4 was free (smoke 6b312c23b24e6835cb6ff7fe queued 24 minutes in SCHEDULING, cancelled, never
+     billed). Smoke of the channels on a100-large: job 6b31320ade475a52db2d3d42, COMPLETED, `job rc 0`, 481 s of
+     running time, cost 0.33 $ (*computed*: 481 s at 2.50 $ an hour); value channels named in v and o of blocks 0
+     to 3; account .970019 b/w. From its clock (`cuda_port/estimate.py --smoke`): nine times the steps takes about
+     109 min and 4.56 $ a seed plus start-up (*estimated*).
+     Jobs, submitted 16:53:15 and 16:53:17, timeout 3 h each (worst 7.50 $ each):
+       seed 0: 6b31346bb24e6835cb7004f1   sub1bit-nine-channels-a100-large-c128-s0
+       seed 1: 6b31346db24e6835cb7004f5   sub1bit-nine-channels-a100-large-c128-s1
+     Money: spent 0.33 $ (smoke); committed at worst 15.00 $ more; expected about 9.5 $ for the two seeds.
+     Running total of sub-1-bit paid jobs: about 10.06 $ on 2026-12-25 (13 jobs, *computed* by the prep agent)
+     plus today's. The rows for docs/data/jobs.csv are in final/LAUNCH.md section 9 and are NOT yet written.
+     Next: validation perplexity by the jobs, reload on the Mac (within 0.1 %), then the test split read ONCE for
+     both seeds with `sink_global.py --steps 0` (final/LAUNCH.md sections 6 to 8). Lines L1 to L4 of the prereg.
+
+197. ODD AND EVEN PARTS OF THE FINAL DAMAGE, PART 2 (SmolLM2, second family) AND SINGLE SITES (shuffle agent,
+     2026-12-27 16:56, CPU, 0 $; rot/RESULTS-E.md; the agent's numbers, not recomputed).
+     E1 FAILS: Q(R1 e) - Q(e) is negative on 4 arms of 5, each at 3.8 standard errors or more (0.6B -2.9, -4.0,
+     -2.3 %; SmolLM2 1-bit container -6.1 %): the real residual sits in slightly MORE costly directions.
+     E2 HOLDS on 3 arms of 3 on the 0.6B (point 195). The SmolLM2 1-bit arm repeats it: L(e) = -15.9 % (2.5),
+     gap F(R1 e) - F(e) = +8.8 = +14.9 (odd) - 6.1 (even).
+     E3 (R1 raises the joint by over 5 % on both SmolLM2 arms): +8.8 % (1.6) on the 1-bit arm; rounding 3 bits on
+     SmolLM2 CANNOT BE READ: single draws of R1 fall near 1.6 to 2.4 or near 3.4 to 3.8, the gap going from -25 %
+     (the 2 declared draws) to +18 % (8 draws, post hoc). Fails by the point, not decided.
+     One MLP at a time (extra): L(e) negative on 18 sites of 25, significantly on 6 only, significantly positive on
+     2: the compensation is a net effect of many groups, not a rule for each group.
+     Part 3 (what is offset; frozen against recomputed residual; scale) hashed and running.
+
+198. THE REFIT-AWARE CODE SELECTOR (the second reader's lead A), STAGE 1: THE ALGEBRA WORKS AND THERE IS ALMOST
+     NOTHING FOR IT TO WIN (Schur agent, 2026-12-27 15:56 to 17:00, CPU, no training, 0 $; schur/RESULTS.md,
+     per_block.csv; lines of wgptq/LINES-SCHUR.md and its addendum 1; PREDICT-S.md hashed 16:06:54 before any
+     number of S, P, R or the controls). Verified by the main session: hashes check, verdict table read; numbers
+     are the agent's. *Measured*, the ID arm's state before the global stage, 28 blocks, three candidate codes a
+     neuron (the coder at damping .01, 1, 10), 122,820 tokens to fit for 1,482 neurons, judged on 32,752 tokens
+     the recipe never read, down refitted in floating point.
+     Gate: held-out KL 1.25812 for 1.25807; the pipeline reproduces the recipe's logged solve of down to five
+     decimals at blocks 0, 1, 3; the algebra matches brute force under 1e-8.
+     S1 HOLDS: the Schur selection differs from the coder's on 43.7 % of the kept neurons.
+     S2 FAILS: held-out block loss after refit lower by .026 % (median; best block .48 %), for a line of 5 %.
+     S3 FAILS: one switch lowers the held-out loss in 56.6 % of 18,052 cases (Wilson 55.9 to 57.4), line 60 %.
+     S4 FAILS: S beats the post-activation cosine without M by .03 %, line 2 %. S5 HOLDS (both beat a random pick,
+     by .19 and .14 %, in 28 blocks of 28). DEAD is not met to the letter (S3 over 50 %, mean gain .08 %).
+     Why: after the refit the block is almost blind to these codes. Damping 10 everywhere doubles the coding
+     distortion and costs .31 % of block loss; damping 1 costs .11 %; a random pick .14 %. No selector among these
+     candidates can reach 5 %. About a third of S's gain on the fitting windows survives on new ones.
+     The main session had S2 at .45 and S3 at .50; the agent S2 at .09 and S3 at .92.
+     Decision: stage 2 (a real recoding arm) is not run. Limits: one block's loss, not the final KL; three
+     candidates from one coder; the version that anticipates the storage of down untested (the reader's note never
+     reached the disk). Tension to keep in mind: the same block loss differs by about 4 % between the reshaped arms
+     of point 187 while their final KL differs by .07 to .09 nat: the block's own loss after refit is a weak
+     stand-in for the final damage, which is the day's recurring fact.
+     The private artifact "Coder en sachant qu'un recalage suit" now carries this result.
+
+199. DAMPING OF THE REAL CODER: MORE DAMPING LOSES; A REAL CODER TAKES NOTHING OF THE RESHAPED ARMS' GAIN THIS WAY
+     (K agent, 2026-12-27 16:16 to 17:00, Mac GPU, 0 $; ktests/RESULTS-DAMP.md; lines of wgptq/LINES-STACK-DAMP.md
+     part B under DEVIATION-STACK-DAMP-1.md; PREDICT-DAMP-2.md hashed 14:56:16). The agent's numbers; the
+     perplexity line checked by the main session where the log was found. *Measured*, K0's recipe and budget, one
+     seed. Damping .01 (U): 35.667 then 27.718, held-out KL 1.2581 then .9886. Damping 1: 38.239 then 28.550,
+     held-out KL 1.3233 then 1.0109: E +.070 nat before the global stage, +.030 after.
+     B2' (damping 1 better than .01 before the global stage) FAILS. Damping 10 was cancelled by the rule given
+     (its queue stopped by PID at 17:00:28): B3' not decided, B6 not run, B4 holds by default.
+     At damping 1 the distortion on the coder's H is 1.36 times U's (1.33 on held-out H) and the Frobenius norm of
+     the error .84 of U's (ROT: .35). The main session had B2' at .50, the agent at .20.
+     Reading: the reshaped oracles of point 187 are not reachable by damping; the coder pays 36 % more distortion
+     for a slightly rounder error and loses. With point 198 this closes, for today, both routes from the geometry
+     result to a codable gain. Doubt declared by the agent: its "t by group" readings (also in b5.out for ID, ROT,
+     SIGc) are not to be used.
+
+200. WHAT THE MLP RESIDUAL OFFSETS (part 3 of the output-side tests; shuffle agent, 2026-12-27 16:55 to 17:14, CPU,
+     evaluation only, 0 $; rot/RESULTS-F.md, PREDICT-F.md hashed 16:55 before its numbers; lines F1 to F4 of
+     wgptq/LINES-CONTEXT-ADDENDUM-2.md). Hashes checked by the main session; numbers are the agent's. *Measured*,
+     Qwen3-0.6B-Base, arms rounding 3 bits / 1-bit container / GPTQ 3 bits, 8 validation windows, paired.
+     F1 (no first-order term when nothing else is damaged, under 2 %) FAILS by the point, not decided: +1.5 % (2.0)
+        on rounding, +8.0 % (4.5) on 1 bit; L is within 2 standard errors of zero in 8 readings of 9.
+     F2 (the offsetting is the residual's RESPONSE to the inherited error) FAILS as a general statement: share of L
+        left when the residual is frozen at its clean-stream value: .07 on rounding (the response carries it),
+        1.56 on 1 bit and .96 on GPTQ (the clean residual already offsets as much or more). The main session's
+        "one mechanism for the morning's contraction and this compensation" stays open for rounding ONLY.
+     F3 neither context alone: against the MLPs' explained part only, L = -4.0, -3.5, -2.7 % (.38, .43, .55 of the
+        full L); against the attention error only, -.10, -.36, +.06 of it, never significantly negative. Much of L
+        on rounding and 1 bit appears only when both kinds of damage are present.
+     F4 scale: Q quarters at half size (ratio .24, .23), L does NOT halve on rounding and 1 bit (.36, .34; line .4
+        to .6): about 60 % of L is first order there (the agent's computation, post hoc); GPTQ passes both.
+     The main session's odds: F1 .70, F2 .55, F3 "explained part" .40 / "neither alone" .25, F4 .55.
+     Reading: the real MLP residual is cheaper than a rotated one by its SIGN; what it offsets is, in part, the
+     MLPs' own lost response, not the attention error; the sign needs damage around it. Limits declared by the
+     agent: the three arms share model and windows; in the partial contexts the split uses maps fitted on the full
+     assembled stream; PREDICT-F.md understated what the agent had already read (all single sites and the extra
+     SmolLM2 draws). Not done: sequential GPTQ, inherited errors permuted between tokens, part 3 on SmolLM2.

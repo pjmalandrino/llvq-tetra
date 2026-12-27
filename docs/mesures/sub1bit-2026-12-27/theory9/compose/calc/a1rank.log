@@ -1,0 +1,6 @@
+block 26 mixtures 22 rank of KL with the group's output error 0.98 with the sum of the four matrix errors 0.56 | the 10 fully coded ones: 1.0 -0.02
+   effect of switching one matrix rounding -> GPTQ, mean over the available pairs, % of KL: {'q': -26, 'k': 159, 'v': -12, 'o': 14}
+block 14 mixtures 22 rank of KL with the group's output error 0.97 with the sum of the four matrix errors 0.86 | the 10 fully coded ones: 0.93 0.81
+   effect of switching one matrix rounding -> GPTQ, mean over the available pairs, % of KL: {'q': -26, 'k': -10, 'v': -40, 'o': -6}
+block 3 mixtures 22 rank of KL with the group's output error 0.93 with the sum of the four matrix errors 0.37 | the 10 fully coded ones: 0.83 -0.33
+   effect of switching one matrix rounding -> GPTQ, mean over the available pairs, % of KL: {'q': -19, 'k': 61, 'v': -2, 'o': -2}

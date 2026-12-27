@@ -1,0 +1,9 @@
+Sun Dec 27 04:12:42 CET 2026
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1162.96it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 3777.19it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[   44] s r3x1.0 8 windows: S' 1.4017 attention 0.2138 MLP 1.1879 largest 0.7389 group 1
+[   77] s r4x1.0 8 windows: S' 0.1789 attention 0.0583 MLP 0.1207 largest 0.0588 group 63
+[  109] s r5x1.0 8 windows: S' 0.0378 attention 0.016 MLP 0.0218 largest 0.0077 group 63
+rc=0 Sun Dec 27 04:14:37 CET 2026

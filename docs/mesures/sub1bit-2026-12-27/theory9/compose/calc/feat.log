@@ -1,0 +1,19 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1078.37it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[    70] q:rtn3 medians q, e2, delta | attention [-0.123, 0.805, 0.985] MLP [0.149, 0.147, 0.014]
+[   130] q:rtn4 medians q, e2, delta | attention [-0.048, 0.174, 0.223] MLP [0.055, 0.051, -0.001]
+[   140] q:gptqh8 medians q, e2, delta | attention [-0.123, 0.805, 0.985] MLP [0.081, 0.077, -0.007]
+[   152] q:neurons medians q, e2, delta | attention [0.233, 0.237, 0.003] MLP [0.195, 0.224, 0.028]
+[   165] q:coded medians q, e2, delta | attention [0.257, 0.276, 0.023] MLP [0.2, 0.248, 0.048]
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 3424.32it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[   181] s:coded medians q, e2, delta | attention [0.316, 0.331, 0.022] MLP [0.283, 0.339, 0.056]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3322.22it/s]
+Qwen/Qwen3-1.7B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 6.7e-07
+[   237] b:coded medians q, e2, delta | attention [0.264, 0.316, 0.044] MLP [0.234, 0.34, 0.091]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3151.64it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[   250] p:neurons medians q, e2, delta | attention [0.174, 0.18, 0.003] MLP [0.229, 0.254, 0.026]
+[   258] p:half_product medians q, e2, delta | attention [0.174, 0.18, 0.003] MLP [0.4, 0.516, 0.114]
+[   295] p:rtn4 medians q, e2, delta | attention [-0.056, 0.169, 0.205] MLP [0.066, 0.038, -0.025]
+[   329] p:rtn3 medians q, e2, delta | attention [-0.066, 0.52, 0.591] MLP [0.152, 0.116, -0.038]

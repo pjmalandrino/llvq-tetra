@@ -1,0 +1,12 @@
+Sat Dec 26 22:39:06 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1059.52it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3414.63it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   20] net T J (KL between unrelated contexts) 11.8691 mean entropy 2.292
+[   23] T gptqh8 relative weight error, median by matrix {'q': 0.0421, 'k': 0.0446, 'v': 0.0433, 'o': 0.0452, 'gate': 0.063, 'up': 0.0608, 'down': 0.0733}
+[   48] T gptqh8K relative weight error, median by matrix {'q': 0.0421, 'k': 0.0446, 'v': 0.0433, 'o': 0.0452, 'gate': 0.0955, 'up': 0.0869, 'down': 0.1705}
+[  121] stream check, a of the real coder against here (max abs rel) 0.00018543035049267687
+[  124] T gptqh8 relative weight error, median by matrix {'q': 0.0421, 'k': 0.0446, 'v': 0.0433, 'o': 0.0452, 'gate': 0.063, 'up': 0.0608, 'down': 0.0733}
+[  132] LAWK T gptqh8 joint [2.1212, 2.0901] | c single groups, real [0.327] surrogate [0.276] lam-free [0.473] | Spearman real/surrogate 0.927 rms 0.048 real/lam-free: Spearman 0.756 | lam real [1.666] surrogate [1.666]
+rc=0 Sat Dec 26 22:41:24 CET 2026

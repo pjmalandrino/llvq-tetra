@@ -1,0 +1,19 @@
+Sat Dec 26 21:50:45 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1073.67it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3389.79it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   19] net T J (KL between unrelated contexts) 11.8691 mean entropy 2.292
+[   19] T neurons S' 1.0659 largest single 0.1004 group 55
+[   48] v1 {'K0': 3.6578930020332336, 'PN': 1.2200986221432686}
+[  248] PRED T neurons S' 1.0659 K0 3.6579 v1 1.2201 v3 [1.0722, 1.0687] J 11.869 | own displacement, medians attn, mlp: {'a_med': (0.354, 0.412), 'c': (0.453, 0.403), 'c_held': (0.486, 0.413), 'c_null': (0.814, 0.62), 'ratio': (0.903, 0.741), 'ratio_null': (1.027, 0.819), 'lam': (3.289, 2.341), 'r2': (0.623, 0.469)} static r2 0.469 e2 0.2148
+[  249] T product S' 1.6768 largest single 0.1769 group 55
+[  278] v1 {'K0': 6.2890264093875885, 'PN': 1.9876952096819878}
+[  500] PRED T product S' 1.6768 K0 6.289 v1 1.9877 v3 [1.7574, 1.747] J 11.869 | own displacement, medians attn, mlp: {'a_med': (0.467, 0.57), 'c': (0.269, 0.267), 'c_held': (0.289, 0.278), 'c_null': (0.71, 0.529), 'ratio': (0.84, 0.731), 'ratio_null': (0.963, 0.749), 'lam': (4.622, 3.289), 'r2': (0.654, 0.711)} static r2 0.669 e2 0.2848
+[  501] T mirror S' 1.0662 largest single 0.1004 group 55
+[  536] v1 {'K0': 1.9375792890787125, 'PN': 1.7442845553159714}
+[  788] PRED T mirror S' 1.0662 K0 1.9376 v1 1.7443 v3 [2.9417, 2.8886] J 11.869 | own displacement, medians attn, mlp: {'a_med': (0.925, 0.848), 'c': (0.282, 0.251), 'c_held': (0.271, 0.249), 'c_null': (0.613, 0.41), 'ratio': (1.547, 1.286), 'ratio_null': (1.156, 0.933), 'lam': (3.289, 3.289), 'r2': (0.647, 0.481)} static r2 0.469 e2 0.2227
+[  790] T gaus S' 1.0658 largest single 0.1004 group 55
+[  823] v1 {'K0': 3.300858497619629, 'PN': 1.7314334213733673}
+[ 1067] PRED T gaus S' 1.0658 K0 3.3009 v1 1.7314 v3 [1.8629, 1.8548] J 11.869 | own displacement, medians attn, mlp: {'a_med': (0.891, 0.738), 'c': (0.331, 0.32), 'c_held': (0.339, 0.32), 'c_null': (0.704, 0.48), 'ratio': (1.134, 0.732), 'ratio_null': (1.23, 0.847), 'lam': (2.341, 3.289), 'r2': (0.723, 0.372)} static r2 0.572 e2 0.2435
+rc=0 Sat Dec 26 22:08:38 CET 2026

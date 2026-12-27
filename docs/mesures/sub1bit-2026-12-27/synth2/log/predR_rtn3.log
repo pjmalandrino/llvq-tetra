@@ -1,0 +1,11 @@
+Sat Dec 26 22:47:46 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1088.16it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3465.89it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   28] net R J (KL between unrelated contexts) 12.6877 mean entropy 5.548
+[   38] R rtn3 relative weight error, median by matrix {'q': 0.0372, 'k': 0.0372, 'v': 0.0372, 'o': 0.0373, 'gate': 0.0372, 'up': 0.0372, 'down': 0.0374}
+[  100] R rtn3 S' 315.4268 largest single 9.7483 group 1
+[  130] v1 {'K0': 14.3983553647995, 'PN': 11.3154017329216}
+[  288] PRED R rtn3 S' 315.4268 K0 14.3984 v1 11.3154 v3 [11.305, 11.3441] J 12.688 | own displacement, medians attn, mlp: {'a_med': (1.873, 1.922), 'c': (0.025, 0.033), 'c_held': (0.031, 0.038), 'c_null': (0.053, 0.036), 'ratio': (1.045, 1.034), 'ratio_null': (1.015, 1.006), 'lam': (25.322, 12.824), 'r2': (0.142, 0.187)} static r2 0.188 e2 0.11
+rc=0 Sat Dec 26 22:52:40 CET 2026

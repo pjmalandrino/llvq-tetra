@@ -1,0 +1,12 @@
+Sun Dec 27 02:15:23 CET 2026
+Qwen/Qwen3-0.6B: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.7e-07
+Qwen/Qwen3-0.6B: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.7e-07
+Traceback (most recent call last):
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/duel/gate.py", line 7, in <module>
+    x=load_file(str(Path(src)/f"{l:02d}.safetensors")) if src[:3]!="rtn" else {t:rtng(o.layers[l].get_submodule(p).weight.data,int(src[3])) for t,p in ch.PATHS.items() if t in "q k v o gate up down".split()}; assert len(x)==7
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/lib/python3.12/site-packages/safetensors/torch.py", line 359, in load_file
+    with safe_open(filename, framework="pt", device=device, backend=backend) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: No such file or directory: w/i_g3s0_c4/06.safetensors
+rc=1 Sun Dec 27 02:15:45 CET 2026

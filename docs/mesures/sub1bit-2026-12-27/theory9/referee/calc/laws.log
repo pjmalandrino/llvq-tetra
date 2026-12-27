@@ -1,0 +1,38 @@
+development, seen                  n  5 | v1: mean 13.6 max 35.0 | v2: mean 15.8 max 28.0 | v3: mean 6.2 max 9.0 | v3 nearer than v1 on 4
+nine frozen cells                  n  9 | v1: mean 10.1 max 44.0 | v2: mean 8.3 max 22.0 | v3: mean 3.6 max 9.0 | v3 nearer than v1 on 6
+Danube blind, seven                n  7 | S: mean 20.5 max 62.1 | K0: mean 208.6 max 369.1 | v1: mean 13.5 max 36.0 | v2: mean 13.1 max 30.0 | v3: mean 6.0 max 11.3 | v3 nearer than v1 on 6
+Danube blind, four                 n  4 | S: mean 8.2 max 25.8 | K0: mean 242.2 max 287.9 | v1: mean 11.5 max 16.0 | v2: mean 17.1 max 30.0 | v3: mean 7.1 max 11.3 | v3 nearer than v1 on 4
+ordinary, four                     n  4 | S: mean 62.1 max 75.5 | K0: mean 14.0 max 33.2 | v1: mean 19.7 max 34.4 | F: mean 11.1 max 20.5 | v3: mean 9.1 max 13.0 | v3 nearer than v1 on 3
+ordinary without 2 bits            n  3 | S: mean 62.9 max 75.5 | K0: mean 17.6 max 33.2 | v1: mean 16.3 max 34.4 | F: mean 13.3 max 20.5 | v3: mean 11.3 max 13.0 | v3 nearer than v1 on 2
+T one-bit (known joints)           n  4 | S: mean 32.5 max 65.8 | K0: mean 138.9 max 225.9 | v1: mean 14.4 max 44.1 | F: mean 10.4 max 23.2 | v3: mean 6.3 max 9.2 | v3 nearer than v1 on 2
+twin G                             n  4 | S: mean 70.5 max 207.4 | K0: mean 70.0 max 120.2 | v1: mean 9.4 max 22.3 | F: mean 5.3 max 10.7 | v3: mean 8.2 max 12.7 | v3 nearer than v1 on 2
+ALL cells frozen before reading    n 24 | v1: mean 12.6 max 44.0 | v3: mean 6.0 max 13.0 | v3 nearer than v1 on 17
+  same without the mirror          n 22 | v1: mean 10.1 max 34.4 | v3: mean 6.1 max 13.0 | v3 nearer than v1 on 15
+  trained only, without mirror     n 18 | v1: mean 10.2 max 34.4 | v3: mean 5.6 max 13.0 | v3 nearer than v1 on 13
+ALL cells, 14+7+4+4                n 29 | v1: mean 12.8 max 44.0 | v3: mean 6.0 max 13.0 | v3 nearer than v1 on 21
+v3 signed: mean 0.5 sd 7.3 by model {'q': -5.3, 'p': 1.1, 'D': 3.8, 'T': -4.2, 'G': 8.2}
+== subsets of the four ordinary arms: how often v3 is best on the mean
+1 ['rtn2'] {'S': np.float64(59.7), 'K0': np.float64(3.2), 'v1': np.float64(29.6), 'F': np.float64(4.4), 'v3': np.float64(2.2)} best v3
+1 ['rtn3'] {'S': np.float64(75.5), 'K0': np.float64(19.4), 'v1': np.float64(12.2), 'F': np.float64(20.5), 'v3': np.float64(9.8)} best v3
+1 ['rtn4'] {'S': np.float64(60.4), 'K0': np.float64(33.2), 'v1': np.float64(34.4), 'F': np.float64(9.9), 'v3': np.float64(13.0)} best F
+1 ['gptqh8'] {'S': np.float64(52.9), 'K0': np.float64(0.2), 'v1': np.float64(2.4), 'F': np.float64(9.4), 'v3': np.float64(11.2)} best K0
+2 ['rtn2', 'rtn3'] {'S': np.float64(67.6), 'K0': np.float64(11.3), 'v1': np.float64(20.9), 'F': np.float64(12.5), 'v3': np.float64(6.0)} best v3
+2 ['rtn2', 'rtn4'] {'S': np.float64(60.0), 'K0': np.float64(18.2), 'v1': np.float64(32.0), 'F': np.float64(7.2), 'v3': np.float64(7.6)} best F
+2 ['rtn2', 'gptqh8'] {'S': np.float64(56.3), 'K0': np.float64(1.7), 'v1': np.float64(16.0), 'F': np.float64(6.9), 'v3': np.float64(6.7)} best K0
+2 ['rtn3', 'rtn4'] {'S': np.float64(68.0), 'K0': np.float64(26.3), 'v1': np.float64(23.3), 'F': np.float64(15.2), 'v3': np.float64(11.4)} best v3
+2 ['rtn3', 'gptqh8'] {'S': np.float64(64.2), 'K0': np.float64(9.8), 'v1': np.float64(7.3), 'F': np.float64(15.0), 'v3': np.float64(10.5)} best v1
+2 ['rtn4', 'gptqh8'] {'S': np.float64(56.7), 'K0': np.float64(16.7), 'v1': np.float64(18.4), 'F': np.float64(9.7), 'v3': np.float64(12.1)} best F
+3 ['rtn2', 'rtn3', 'rtn4'] {'S': np.float64(65.2), 'K0': np.float64(18.6), 'v1': np.float64(25.4), 'F': np.float64(11.6), 'v3': np.float64(8.3)} best v3
+3 ['rtn2', 'rtn3', 'gptqh8'] {'S': np.float64(62.7), 'K0': np.float64(7.6), 'v1': np.float64(14.7), 'F': np.float64(11.4), 'v3': np.float64(7.8)} best K0
+3 ['rtn2', 'rtn4', 'gptqh8'] {'S': np.float64(57.7), 'K0': np.float64(12.2), 'v1': np.float64(22.1), 'F': np.float64(7.9), 'v3': np.float64(8.8)} best F
+3 ['rtn3', 'rtn4', 'gptqh8'] {'S': np.float64(62.9), 'K0': np.float64(17.6), 'v1': np.float64(16.3), 'F': np.float64(13.3), 'v3': np.float64(11.3)} best v3
+4 ['rtn2', 'rtn3', 'rtn4', 'gptqh8'] {'S': np.float64(62.1), 'K0': np.float64(14.0), 'v1': np.float64(19.7), 'F': np.float64(11.1), 'v3': np.float64(9.1)} best v3
+== signed scale: v3 biased low? ordinary [-2.2, 9.8, -13.0, -11.2]
+== dumb rivals on T, leave one arm out: joint = J(1-exp(-A S^p)) not used; ln joint = a + b ln S
+ordinary only LOO power law in S': errors [ 56.8 -42.1  22.4  38.7] mean abs 40.0
+all eight LOO power law in S': errors [-39.8 -54.2 -34.5  -2.4 108.9 100.3 -32.5  23.7] mean abs 49.5
+geometric mean of K0 and v3 etc, ordinary: {'K0': [3.2, -19.4, -33.2, 0.2], 'v1': [-29.6, -12.2, -34.4, -2.4], 'F': [-4.4, 20.5, -9.9, -9.4], 'v3': [-2.2, 9.8, -13.0, -11.2]}
+== added redraw against replaced (memcheck), law over measured
+v3 mean abs 6.3 add 22.3 nearer on 7 of 7
+== Danube rival with the mean ratio of three models instead of the 0.6B's
+{'neurons': [1.56, 1.93, 1.42], 'product': [1.42, 1.57], 'rdelr': [1.92, 2.25, 1.83], 'gausr': [1.73, 2.01, 1.75], 'rdel': [2.12, 2.81, 2.64], 'gaus': [2.46, 2.59, 3.05], 'mirror': [4.15, 5.72, 3.55]}

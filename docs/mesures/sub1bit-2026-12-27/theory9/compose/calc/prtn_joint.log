@@ -1,0 +1,5 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 75.26it/s]
+PleIAs/Pleias-350m-Preview: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 26 blocks, largest relative difference 4.6e-07
+[     8] net
+[    29] JOINT rtn4 0.5519 by window [0.59, 0.479, 0.546, 0.593] S' 0.8275 factor 0.667
+[    50] JOINT rtn3 4.4056 by window [6.473, 3.614, 3.946, 3.589] S' 2.9121 factor 1.513

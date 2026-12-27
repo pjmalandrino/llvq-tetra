@@ -1,0 +1,41 @@
+== attention rows: neurons vs product vs gaus identical? {'neurons': np.float64(0.0), 'gaus': np.float64(0.0), 'gptqh8': np.float64(0.15233)} ; gptqh8 vs rtn3 attention 0.0
+MLP residuals after monotone curve in t, corr between coders: min 0.95 median 0.99 residual sd 0.047
+ln c on ln(1+t), slope by coder [-3.79 -3.66 -4.33 -4.18 -3.81 -3.75]
+blocks 9 on, corr of c between coders min/median 0.91 0.98
+blocks 9 to 24: within 0.015 across 0.053
+== noise of c itself: c on held-out quarter of tokens minus c, rms {'rtn3': 0.008, 'rtn4': 0.011, 'neurons': 0.015, 'product': 0.012, 'gaus': 0.011, 'gptqh8': 0.008}
+== sensitivity of c to the displacement (own stream), rms over groups of c(scale)-c(1)
+rtn3 {0.5: 0.375, 2.0: 0.217} isotropic against common x1: 
+rtn4 {0.5: 0.15, 2.0: 0.315} isotropic against common x1: 0.295
+gptqh8 {0.5: 0.338, 2.0: 0.287} isotropic against common x1: 0.287
+neurons {0.5: 0.288, 2.0: 0.337} isotropic against common x1: 0.369
+product {0.5: 0.351, 2.0: 0.305} isotropic against common x1: 0.368
+== swap
+attention rms spread c 0.03 ln c 0.17 ln r2 0.29 | blocks 9 on: c 0.029 mean c 0.157 across groups 0.041 | median c/c(I) [0.98 1.   0.87] max range of c in a group 0.108
+MLP rms spread c 0.026 ln c 0.21 ln r2 0.42 | blocks 9 on: c 0.024 mean c 0.151 across groups 0.057 | median c/c(I) [0.89 1.   1.07] max range of c in a group 0.076
+== mech: quadratic check. s0 + (s1+s-1-2 s0)/2 against the Gaussian redraw; slope at 0
+q neurons redraw predicted 1.814 measured rot/moved/gauss 1.761 1.729 1.746 err % 3.9 | s.5 predicted 1.034 measured 1.079 | slope/curv 1.06
+q gaus redraw predicted 2.929 measured rot/moved/gauss 2.936 3.003 2.933 err % -0.1 | s.5 predicted 1.573 measured 1.628 | slope/curv 1.0
+q mirror redraw predicted 4.462 measured rot/moved/gauss 4.872 5.019 5.095 err % -12.4 | s.5 predicted 2.258 measured 2.049 | slope/curv 0.66
+p neurons redraw predicted 2.656 measured rot/moved/gauss 2.689 2.75 2.688 err % -1.2 | s.5 predicted 1.637 measured 1.676 | slope/curv 1.48
+p gaus redraw predicted 3.653 measured rot/moved/gauss 3.683 3.754 3.646 err % 0.2 | s.5 predicted 1.764 measured 1.822 | slope/curv 0.93
+p mirror redraw predicted 5.908 measured rot/moved/gauss 6.268 6.299 6.23 err % -5.2 | s.5 predicted 3.581 measured 3.418 | slope/curv 0.43
+d neurons redraw predicted 2.762 measured rot/moved/gauss 2.796 2.799 2.767 err % -0.2 | s.5 predicted 1.642 measured 1.663 | slope/curv 1.34
+d gaus redraw predicted 4.807 measured rot/moved/gauss 5.632 5.949 5.545 err % -13.3 | s.5 predicted 2.796 measured 2.653 | slope/curv 1.28
+d mirror redraw predicted 6.624 measured rot/moved/gauss 7.208 7.369 7.34 err % -9.8 | s.5 predicted 5.194 measured 4.663 | slope/curv 0.78
+== PA effects over windows, all negative?
+T_neurons match_roll [ -9.3 -13.2 -13.2  -7.8  -6.8  -7.8  -8.3  -9. ] t -10.8
+T_neurons match_window [-10.6 -10.9 -15.3  -7.9  -6.8 -11.3  -6.6 -13.1] t -9.5
+T_neurons gauss [ -7.6  -7.6 -11.3  -7.6  -2.9  -5.8  -6.   -7.9] t -8.4
+T_gptqh8 match_roll [-21.9 -13.4 -13.9  -5.3 -18.2 -15.4  -2.7  -9.1] t -5.5
+T_gptqh8 match_window [-23.1 -13.1 -20.8  -5.6 -25.5 -18.1 -10.  -11.3] t -6.4
+T_gptqh8 gauss [-11.2 -10.2  -4.3  -5.4 -14.2  -7.5  -3.3  -5.7] t -5.8
+G_rtn2 match_roll [ 1.3  7.3 -4.2 -3.9 -2.1 -0.4  6.4  0.6] t 0.4
+G_rtn2 match_window [15.7 17.9  8.   9.1 14.9 12.2  7.5 14.1] t 9.1
+G_rtn2 gauss [ 8.4  4.7  6.7 -1.5  3.9  7.7  4.9  4.9] t 4.6
+binomial P(X>=17|24) 0.03195732831954956 P(>=15|22) 0.06690025329589844
+== energy read vs v3 on same draws
+rtn2 -2.6 -2.5
+rtn3 9.0 15.2
+rtn4 -10.7 -5.8
+gptqh8 -11.4 -5.8

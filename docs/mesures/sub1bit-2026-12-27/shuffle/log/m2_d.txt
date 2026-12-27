@@ -1,0 +1,10 @@
+d MLP       d      n 15 {'r3': 3.13, 'r4': 3.47, 'g3i0': 4.64, 'one1': 3.6} max/min 1.48 [1.39, 1.65] | per group, median 1.48
+d MLP       -d     n 15 {'r3': 2.94, 'r4': 3.38, 'g3i0': 4.35, 'one1': 2.85} max/min 1.53 [1.48, 1.73] | per group, median 1.59
+d MLP       other  n 15 {'r3': 3.59, 'r4': 3.75, 'g3i0': 4.71, 'one1': 3.57} max/min 1.32 [1.26, 1.54] | per group, median 1.46
+d MLP       -other n 15 {'r3': 3.48, 'r4': 3.71, 'g3i0': 4.53, 'one1': 3.5} max/min 1.30 [1.26, 1.45] | per group, median 1.40
+d MLP       iso    n 15 {'r3': 3.84, 'r4': 4.07, 'g3i0': 5.34, 'one1': 3.98} max/min 1.39 [1.33, 1.53] | per group, median 1.47
+d attention d      n 15 {'r3': 4.12, 'r4': 4.1, 'g3i0': 5.22, 'one1': 4.14} max/min 1.27 [1.22, 1.43] | per group, median 1.38
+d attention -d     n 15 {'r3': 3.96, 'r4': 4.03, 'g3i0': 5.22, 'one1': 4.35} max/min 1.32 [1.17, 1.57] | per group, median 1.38
+d attention other  n 15 {'r3': 4.07, 'r4': 4.18, 'g3i0': 5.61, 'one1': 4.43} max/min 1.38 [1.12, 1.61] | per group, median 1.30
+d attention -other n 15 {'r3': 3.98, 'r4': 4.11, 'g3i0': 4.97, 'one1': 3.92} max/min 1.27 [1.15, 1.55] | per group, median 1.25
+d attention iso    n 15 {'r3': 3.74, 'r4': 3.87, 'g3i0': 5.5, 'one1': 3.67} max/min 1.50 [1.38, 1.62] | per group, median 1.51

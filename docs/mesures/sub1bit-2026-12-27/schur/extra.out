@@ -1,0 +1,9 @@
+S3 rate by quarter of the fit gain within a block, largest first: [0.65, 0.575, 0.54, 0.501]
+sum of the single held-out changes / A: median -0.0002807004568316411 ; the joint selection: -0.0002620566382376399
+straight line of the held-out loss against distortion (A, D1, D10), read at distortion 0, change against A: median -0.003044345983440302 range -0.010505600374969268 -0.0006067828649848014
+distortion D1, D10 over A, median of gate and up: [np.float64(1.3686120902090648), np.float64(2.0654597121948024)]
+block 0 token term only, change against A: {'S': -0.00247, 'P': 1e-05, 'D1': 0.006, 'D10': 0.01231, 'R': 0.00602} A 0.16571149653670958
+block 1 token term only, change against A: {'S': -0.00039, 'P': -0.00023, 'D1': 0.00632, 'D10': 0.01339, 'R': 0.00598} A 0.14091958985657124
+S3 without blocks 0 and 1: 0.5724392308622567 | recipe ridge by block, A: [0.1, 0.01, 0.001, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 1.0, 1.0, 1.0, 0.01]
+share of S's fit gain seen held out, medians: 0.3051330126467573
+rows of my .01 call equal to the state's, min gate, up: 0.9993252361673415 0.9993252361673415 | largest sweep drift 8.947922503271931e-10 | cond 2371.0910185686585 1465403.324649853

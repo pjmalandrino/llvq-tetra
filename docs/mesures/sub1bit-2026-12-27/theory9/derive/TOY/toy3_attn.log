@@ -1,0 +1,85 @@
+random, sigma 1 tau2 0.1 | cos in 0.953 | non-sink mass 0.989 -> 0.989 | pattern r2 (sum A'^2/sum A^2, non-sink) 1.00 pattern c 0.927 | a 0.22 |g'|2/|g|2 1.01
+    q    free: centred 0.823/1.01 residual 0.827/1.02 kappa 1.07   | frozen: centred 0.953/0.99 residual 0.955/0.99 kappa 0.92
+    k    free: centred 0.818/0.99 residual 0.821/1.01 kappa 1.03   | frozen: centred 0.953/0.99 residual 0.956/0.99 kappa 0.93
+    v    free: centred 0.890/1.00 residual 0.877/1.03 kappa 1.11   | frozen: centred 0.952/0.99 residual 0.959/1.00 kappa 1.00
+    o    free: centred 0.895/1.01 residual 0.876/1.00 kappa 1.00   | frozen: centred 0.957/1.00 residual 0.957/1.00 kappa 0.94
+    all  free: centred 0.858/1.00 residual 0.838/1.02 kappa 1.06   | frozen: centred 0.955/0.99 residual 0.958/1.00 kappa 0.97
+    rtn3 free: centred 0.862/1.01 residual 0.843/1.02 kappa 1.07   | frozen: centred 0.955/0.99 residual 0.957/1.00 kappa 0.95
+random, sigma 1 tau2 0.4 | cos in 0.845 | non-sink mass 0.989 -> 0.989 | pattern r2 (sum A'^2/sum A^2, non-sink) 1.00 pattern c 0.788 | a 0.63 |g'|2/|g|2 1.00
+    q    free: centred 0.523/1.00 residual 0.533/1.04 kappa 1.05   | frozen: centred 0.845/0.96 residual 0.852/0.98 kappa 0.91
+    k    free: centred 0.521/0.99 residual 0.526/1.03 kappa 1.04   | frozen: centred 0.845/0.96 residual 0.852/0.98 kappa 0.93
+    v    free: centred 0.693/1.01 residual 0.654/1.07 kappa 1.13   | frozen: centred 0.848/0.97 residual 0.866/1.00 kappa 1.02
+    o    free: centred 0.687/1.00 residual 0.658/1.03 kappa 1.05   | frozen: centred 0.844/0.97 residual 0.862/1.00 kappa 0.99
+    all  free: centred 0.610/1.00 residual 0.564/1.04 kappa 1.06   | frozen: centred 0.845/0.96 residual 0.856/0.99 kappa 0.95
+    rtn3 free: centred 0.612/1.00 residual 0.568/1.04 kappa 1.06   | frozen: centred 0.846/0.97 residual 0.856/0.99 kappa 0.95
+random, sigma 1 tau2 1.0 | cos in 0.707 | non-sink mass 0.989 -> 0.989 | pattern r2 (sum A'^2/sum A^2, non-sink) 1.00 pattern c 0.658 | a 1.01 |g'|2/|g|2 1.02
+    q    free: centred 0.299/1.00 residual 0.312/1.05 kappa 1.05   | frozen: centred 0.712/0.93 residual 0.722/0.96 kappa 0.92
+    k    free: centred 0.301/1.00 residual 0.306/1.05 kappa 1.06   | frozen: centred 0.713/0.94 residual 0.725/0.98 kappa 0.96
+    v    free: centred 0.496/1.00 residual 0.452/1.10 kappa 1.13   | frozen: centred 0.711/0.95 residual 0.747/1.01 kappa 1.02
+    o    free: centred 0.498/1.02 residual 0.454/1.04 kappa 1.05   | frozen: centred 0.717/0.96 residual 0.728/0.98 kappa 0.95
+    all  free: centred 0.403/1.01 residual 0.345/1.06 kappa 1.07   | frozen: centred 0.714/0.95 residual 0.729/0.98 kappa 0.95
+    rtn3 free: centred 0.410/1.01 residual 0.354/1.07 kappa 1.08   | frozen: centred 0.717/0.95 residual 0.732/0.98 kappa 0.96
+random, sigma 2 tau2 0.1 | cos in 0.953 | non-sink mass 0.989 -> 0.989 | pattern r2 (sum A'^2/sum A^2, non-sink) 1.00 pattern c 0.825 | a 0.40 |g'|2/|g|2 1.01
+    q    free: centred 0.721/1.01 residual 0.728/1.02 kappa 1.05   | frozen: centred 0.953/1.00 residual 0.955/1.00 kappa 1.01
+    k    free: centred 0.718/0.99 residual 0.726/1.01 kappa 1.02   | frozen: centred 0.954/1.00 residual 0.956/1.00 kappa 1.02
+    v    free: centred 0.803/1.00 residual 0.803/1.02 kappa 1.05   | frozen: centred 0.952/0.99 residual 0.956/1.00 kappa 0.98
+    o    free: centred 0.804/1.01 residual 0.804/1.02 kappa 1.04   | frozen: centred 0.955/1.00 residual 0.956/1.00 kappa 0.98
+    all  free: centred 0.746/1.00 residual 0.739/1.02 kappa 1.04   | frozen: centred 0.954/1.00 residual 0.956/1.00 kappa 1.03
+    rtn3 free: centred 0.754/1.01 residual 0.750/1.02 kappa 1.05   | frozen: centred 0.954/1.00 residual 0.956/1.00 kappa 1.01
+random, sigma 2 tau2 0.4 | cos in 0.845 | non-sink mass 0.989 -> 0.988 | pattern r2 (sum A'^2/sum A^2, non-sink) 1.01 pattern c 0.551 | a 1.00 |g'|2/|g|2 1.00
+    q    free: centred 0.355/1.00 residual 0.370/1.04 kappa 1.04   | frozen: centred 0.845/0.99 residual 0.851/1.00 kappa 1.00
+    k    free: centred 0.355/0.99 residual 0.368/1.03 kappa 1.03   | frozen: centred 0.845/0.99 residual 0.850/1.00 kappa 1.00
+    v    free: centred 0.507/1.01 residual 0.503/1.05 kappa 1.06   | frozen: centred 0.847/0.98 residual 0.856/1.00 kappa 1.00
+    o    free: centred 0.505/1.01 residual 0.506/1.03 kappa 1.04   | frozen: centred 0.846/0.98 residual 0.857/1.00 kappa 1.00
+    all  free: centred 0.403/0.99 residual 0.391/1.03 kappa 1.03   | frozen: centred 0.846/0.99 residual 0.852/1.00 kappa 1.00
+    rtn3 free: centred 0.410/1.00 residual 0.402/1.03 kappa 1.04   | frozen: centred 0.845/0.98 residual 0.851/1.00 kappa 1.00
+random, sigma 2 tau2 1.0 | cos in 0.707 | non-sink mass 0.989 -> 0.989 | pattern r2 (sum A'^2/sum A^2, non-sink) 1.01 pattern c 0.348 | a 1.42 |g'|2/|g|2 1.01
+    q    free: centred 0.157/1.00 residual 0.174/1.04 kappa 1.04   | frozen: centred 0.712/0.98 residual 0.721/1.00 kappa 1.01
+    k    free: centred 0.156/1.00 residual 0.171/1.04 kappa 1.04   | frozen: centred 0.711/0.99 residual 0.721/1.01 kappa 1.02
+    v    free: centred 0.293/1.01 residual 0.290/1.06 kappa 1.07   | frozen: centred 0.713/0.97 residual 0.730/1.00 kappa 1.00
+    o    free: centred 0.291/1.01 residual 0.297/1.05 kappa 1.06   | frozen: centred 0.712/0.96 residual 0.718/0.98 kappa 0.96
+    all  free: centred 0.199/1.00 residual 0.191/1.04 kappa 1.04   | frozen: centred 0.712/0.98 residual 0.722/1.00 kappa 1.01
+    rtn3 free: centred 0.205/1.01 residual 0.198/1.04 kappa 1.04   | frozen: centred 0.712/0.98 residual 0.723/1.00 kappa 1.01
+sink tau2 0.1 | cos in 0.953 | non-sink mass 0.250 -> 0.278 | pattern r2 (sum A'^2/sum A^2, non-sink) 1.27 pattern c 0.927 | a 0.07 |g'|2/|g|2 1.09
+    q    free: centred 0.878/1.19 residual 0.897/1.21 kappa 2.10   | frozen: centred 0.951/0.97 residual 0.951/0.95 kappa 0.47
+    k    free: centred 0.794/1.19 residual 0.884/1.47 kappa 3.14   | frozen: centred 0.948/1.01 residual 0.971/1.05 kappa 1.93
+    v    free: centred 0.993/1.18 residual 0.940/1.60 kappa 6.19   | frozen: centred 0.982/0.99 residual 0.983/1.12 kappa 4.70
+    o    free: centred 0.932/1.18 residual 0.890/1.36 kappa 2.70   | frozen: centred 0.952/0.99 residual 0.971/1.06 kappa 2.09
+    all  free: centred 0.965/1.19 residual 0.905/1.45 kappa 3.46   | frozen: centred 0.972/1.00 residual 0.970/1.06 kappa 2.04
+    rtn3 free: centred 0.902/1.20 residual 0.963/1.33 kappa 5.58   | frozen: centred 0.949/1.00 residual 0.962/0.96 kappa 0.47
+sink tau2 0.4 | cos in 0.845 | non-sink mass 0.250 -> 0.333 | pattern r2 (sum A'^2/sum A^2, non-sink) 1.54 pattern c 0.691 | a 0.24 |g'|2/|g|2 1.20
+    q    free: centred 0.633/1.74 residual 0.679/1.78 kappa 2.44   | frozen: centred 0.841/0.92 residual 0.847/0.86 kappa 0.50
+    k    free: centred 0.415/1.37 residual 0.666/2.25 kappa 3.25   | frozen: centred 0.835/1.12 residual 0.910/1.18 kappa 2.07
+    v    free: centred 0.909/1.80 residual 0.785/3.06 kappa 6.37   | frozen: centred 0.918/1.02 residual 0.939/1.40 kappa 4.35
+    o    free: centred 0.760/1.54 residual 0.694/2.49 kappa 3.88   | frozen: centred 0.841/1.01 residual 0.890/1.22 kappa 2.08
+    all  free: centred 0.835/1.58 residual 0.705/2.55 kappa 4.09   | frozen: centred 0.898/1.01 residual 0.903/1.20 kappa 2.09
+    rtn3 free: centred 0.645/1.49 residual 0.904/2.59 kappa 9.67   | frozen: centred 0.848/1.06 residual 0.873/0.88 kappa 0.49
+sink tau2 1.0 | cos in 0.707 | non-sink mass 0.250 -> 0.385 | pattern r2 (sum A'^2/sum A^2, non-sink) 2.15 pattern c 0.576 | a 0.41 |g'|2/|g|2 1.27
+    q    free: centred 0.402/3.00 residual 0.465/3.28 kappa 3.91   | frozen: centred 0.704/0.92 residual 0.714/0.78 kappa 0.55
+    k    free: centred 0.250/2.76 residual 0.530/4.08 kappa 5.28   | frozen: centred 0.704/1.33 residual 0.804/1.33 kappa 1.94
+    v    free: centred 0.926/2.19 residual 0.629/5.79 kappa 8.93   | frozen: centred 0.866/1.05 residual 0.849/1.68 kappa 3.45
+    o    free: centred 0.632/2.19 residual 0.612/4.93 kappa 7.29   | frozen: centred 0.705/1.20 residual 0.776/1.45 kappa 2.13
+    all  free: centred 0.775/2.21 residual 0.567/4.41 kappa 6.02   | frozen: centred 0.805/1.10 residual 0.813/1.39 kappa 2.15
+    rtn3 free: centred 0.538/2.19 residual 0.816/6.52 kappa 17.54   | frozen: centred 0.716/1.22 residual 0.768/0.82 kappa 0.55
+weak sink tau2 0.1 | cos in 0.953 | non-sink mass 0.258 -> 0.289 | pattern r2 (sum A'^2/sum A^2, non-sink) 1.27 pattern c 0.928 | a 0.07 |g'|2/|g|2 1.10
+    q    free: centred 0.879/1.20 residual 0.898/1.22 kappa 2.16   | frozen: centred 0.951/0.97 residual 0.951/0.95 kappa 0.48
+    k    free: centred 0.803/1.19 residual 0.879/1.37 kappa 2.63   | frozen: centred 0.948/1.01 residual 0.963/1.01 kappa 1.19
+    v    free: centred 0.994/1.18 residual 0.926/1.62 kappa 5.33   | frozen: centred 0.982/0.99 residual 0.980/1.11 kappa 3.82
+    o    free: centred 0.933/1.19 residual 0.895/1.38 kappa 2.90   | frozen: centred 0.952/0.98 residual 0.972/1.06 kappa 2.15
+    all  free: centred 0.965/1.20 residual 0.895/1.38 kappa 2.89   | frozen: centred 0.972/1.00 residual 0.963/1.02 kappa 1.35
+    rtn3 free: centred 0.903/1.24 residual 0.975/1.40 kappa 9.10   | frozen: centred 0.952/1.00 residual 0.961/0.96 kappa 0.43
+weak sink tau2 0.4 | cos in 0.845 | non-sink mass 0.258 -> 0.349 | pattern r2 (sum A'^2/sum A^2, non-sink) 1.59 pattern c 0.699 | a 0.24 |g'|2/|g|2 1.23
+    q    free: centred 0.634/1.77 residual 0.680/1.83 kappa 2.54   | frozen: centred 0.841/0.92 residual 0.849/0.86 kappa 0.51
+    k    free: centred 0.424/1.43 residual 0.643/2.18 kappa 3.01   | frozen: centred 0.835/1.11 residual 0.886/1.08 kappa 1.38
+    v    free: centred 0.912/1.87 residual 0.758/3.30 kappa 6.40   | frozen: centred 0.918/1.02 residual 0.929/1.38 kappa 3.77
+    o    free: centred 0.764/1.58 residual 0.709/2.61 kappa 4.24   | frozen: centred 0.841/1.01 residual 0.897/1.23 kappa 2.20
+    all  free: centred 0.833/1.63 residual 0.681/2.40 kappa 3.60   | frozen: centred 0.898/1.00 residual 0.880/1.08 kappa 1.37
+    rtn3 free: centred 0.646/1.67 residual 0.885/2.85 kappa 9.49   | frozen: centred 0.855/1.05 residual 0.868/0.87 kappa 0.45
+weak sink tau2 1.0 | cos in 0.707 | non-sink mass 0.258 -> 0.412 | pattern r2 (sum A'^2/sum A^2, non-sink) 2.26 pattern c 0.588 | a 0.44 |g'|2/|g|2 1.34
+    q    free: centred 0.401/3.12 residual 0.463/3.46 kappa 4.13   | frozen: centred 0.703/0.91 residual 0.717/0.79 kappa 0.57
+    k    free: centred 0.270/2.91 residual 0.486/4.20 kappa 5.19   | frozen: centred 0.705/1.28 residual 0.768/1.14 kappa 1.34
+    v    free: centred 0.921/2.37 residual 0.594/7.10 kappa 10.43   | frozen: centred 0.866/1.04 residual 0.837/1.66 kappa 3.19
+    o    free: centred 0.634/2.30 residual 0.638/5.22 kappa 8.13   | frozen: centred 0.705/1.19 residual 0.788/1.46 kappa 2.22
+    all  free: centred 0.773/2.39 residual 0.511/4.60 kappa 5.87   | frozen: centred 0.805/1.09 residual 0.778/1.20 kappa 1.50
+    rtn3 free: centred 0.529/2.92 residual 0.767/7.09 kappa 15.76   | frozen: centred 0.729/1.18 residual 0.761/0.80 kappa 0.51
+OMP_NUM_THREADS=2 nice -n 10 $PY $t.py  24.15s user 9.79s system 143% cpu 23.726 total

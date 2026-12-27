@@ -1,0 +1,299 @@
+model,arm,groups,n,S,J,kappa,source,klass,held
+Qwen3-0.6B,coded neurons 1b,all,55,1.065935129969148,1.1693201661109924,1.0969899886354593,theory7b/resp,seven kinds,False
+Qwen3-0.6B,coded neurons 1b,MLP,28,0.7509224333625752,0.7011193409562111,0.9336774476381674,theory7b/resp,"seven kinds, MLP",False
+Qwen3-0.6B,coded products 1b,all,55,1.6768074206192978,1.9299065917730331,1.1509411087054098,theory7b/resp,seven kinds,False
+Qwen3-0.6B,coded products 1b,MLP,28,1.361794724012725,1.3438779339194298,0.9868432519399833,theory7b/resp,"seven kinds, MLP",False
+Qwen3-0.6B,"half deleted, refit",all,55,1.064910330605926,1.4427972249686718,1.3548532524308698,theory7b/resp,seven kinds,False
+Qwen3-0.6B,"half deleted, refit",MLP,28,0.7498976339993533,0.8017114028334618,1.0690944556762705,theory7b/resp,"seven kinds, MLP",False
+Qwen3-0.6B,"weight noise, refit",all,55,1.0651486022106837,1.29633554443717,1.217046655975199,theory7b/resp,seven kinds,False
+Qwen3-0.6B,"weight noise, refit",MLP,28,0.750135905604111,0.7541229370981455,1.0053150788600413,theory7b/resp,"seven kinds, MLP",False
+Qwen3-0.6B,half deleted,all,55,1.0658704158850014,1.5893993973731995,1.4911750750240191,theory7b/resp,seven kinds,False
+Qwen3-0.6B,half deleted,MLP,28,0.7508577192784287,1.0627375319600105,1.4153647284618678,theory7b/resp,"seven kinds, MLP",False
+Qwen3-0.6B,weight noise,all,55,1.0657771911355667,1.8435974940657616,1.729815114640839,theory7b/resp,seven kinds,False
+Qwen3-0.6B,weight noise,MLP,28,0.750764494528994,1.0446048863232136,1.391388236837926,theory7b/resp,"seven kinds, MLP",False
+Qwen3-0.6B,mirror,all,55,1.066170443838928,3.1187980622053146,2.925234028224936,theory7b/resp,seven kinds,False
+Qwen3-0.6B,mirror,MLP,28,0.7511577472323552,2.0118031352758408,2.678269834383444,theory7b/resp,"seven kinds, MLP",False
+Qwen3-0.6B,coded neurons 1b,"1 block in 4, #0",14,0.21241970555274747,0.23112177941948175,1.088043026978447,theory7b/resp pb,quarters,False
+Qwen3-0.6B,coded neurons 1b,"1 block in 4, #1",14,0.23310872551519424,0.24512551352381706,1.0515501424584794,theory7b/resp pb,quarters,False
+Qwen3-0.6B,coded neurons 1b,"1 block in 4, #2",14,0.29945417333510704,0.2995698153972626,1.0003861761579997,theory7b/resp pb,quarters,False
+Qwen3-0.6B,coded neurons 1b,"1 block in 4, #3",14,0.3209525255660992,0.32895371969789267,1.0249295253797455,theory7b/resp pb,quarters,False
+Qwen3-0.6B,coded products 1b,"1 block in 4, #0",14,0.36213052421226166,0.4061443507671356,1.1215413327849584,theory7b/resp pb,quarters,False
+Qwen3-0.6B,coded products 1b,"1 block in 4, #1",14,0.3758385185501538,0.38314187712967396,1.0194321715818107,theory7b/resp pb,quarters,False
+Qwen3-0.6B,coded products 1b,"1 block in 4, #2",14,0.44052580001880415,0.4292435720562935,0.9743891777461636,theory7b/resp pb,quarters,False
+Qwen3-0.6B,coded products 1b,"1 block in 4, #3",14,0.49831257783807814,0.4695661962032318,0.9423125505690383,theory7b/resp pb,quarters,False
+Qwen3-0.6B,"half deleted, refit","1 block in 4, #0",14,0.21208239111001603,0.23736161086708307,1.1191952788949537,theory7b/resp pb,quarters,False
+Qwen3-0.6B,"half deleted, refit","1 block in 4, #1",14,0.23306616794434376,0.25174613390117884,1.0801487668570406,theory7b/resp pb,quarters,False
+Qwen3-0.6B,"half deleted, refit","1 block in 4, #2",14,0.2991032973804977,0.30548090767115355,1.0213224339099904,theory7b/resp pb,quarters,False
+Qwen3-0.6B,"half deleted, refit","1 block in 4, #3",14,0.3206584741710685,0.31819695234298706,0.9923235403821942,theory7b/resp pb,quarters,False
+Qwen3-0.6B,"weight noise, refit","1 block in 4, #0",14,0.21221662260359153,0.2355476338416338,1.1099396029953,theory7b/resp pb,quarters,False
+Qwen3-0.6B,"weight noise, refit","1 block in 4, #1",14,0.23278984584612772,0.25742502696812153,1.1058258406093773,theory7b/resp pb,quarters,False
+Qwen3-0.6B,"weight noise, refit","1 block in 4, #2",14,0.29940865602111444,0.30808785930275917,1.0289878168419841,theory7b/resp pb,quarters,False
+Qwen3-0.6B,"weight noise, refit","1 block in 4, #3",14,0.32073347773985006,0.3198168249800801,0.9971420109736302,theory7b/resp pb,quarters,False
+Qwen3-0.6B,half deleted,"1 block in 4, #0",14,0.2121859064209275,0.22156547661870718,1.0442044919758846,theory7b/resp pb,quarters,False
+Qwen3-0.6B,half deleted,"1 block in 4, #1",14,0.2332081424538046,0.25522117502987385,1.0943922126579682,theory7b/resp pb,quarters,False
+Qwen3-0.6B,half deleted,"1 block in 4, #2",14,0.2997717772668693,0.31247987877577543,1.0423925882041685,theory7b/resp pb,quarters,False
+Qwen3-0.6B,half deleted,"1 block in 4, #3",14,0.3207045897434,0.3394859842956066,1.058562911641626,theory7b/resp pb,quarters,False
+Qwen3-0.6B,weight noise,"1 block in 4, #0",14,0.21199234196683392,0.24370698537677526,1.1496027786461414,theory7b/resp pb,quarters,False
+Qwen3-0.6B,weight noise,"1 block in 4, #1",14,0.2328546963399276,0.28167747519910336,1.2096705783760655,theory7b/resp pb,quarters,False
+Qwen3-0.6B,weight noise,"1 block in 4, #2",14,0.3001630025974009,0.34043566044420004,1.1341692930118226,theory7b/resp pb,quarters,False
+Qwen3-0.6B,weight noise,"1 block in 4, #3",14,0.32076715023140423,0.36868674866855145,1.1493906043763447,theory7b/resp pb,quarters,False
+Qwen3-0.6B,mirror,"1 block in 4, #0",14,0.21262410125928,0.24062501080334187,1.131692077136245,theory7b/resp pb,quarters,False
+Qwen3-0.6B,mirror,"1 block in 4, #1",14,0.23348470963537693,0.2747570248320699,1.1767666724778088,theory7b/resp pb,quarters,False
+Qwen3-0.6B,mirror,"1 block in 4, #2",14,0.2992518440296408,0.3131736069917679,1.0465218953195428,theory7b/resp pb,quarters,False
+Qwen3-0.6B,mirror,"1 block in 4, #3",14,0.3208097889146302,0.35122596472501755,1.094810622560153,theory7b/resp pb,quarters,False
+Pleias-350m,coded neurons 1b,all,51,1.174772756479797,1.6425066590309143,1.3981484078271278,theory7b/resp,seven kinds,False
+Pleias-350m,coded neurons 1b,MLP,26,0.8498324475367554,1.0438609197735786,1.2283137962067887,theory7b/resp,"seven kinds, MLP",False
+Pleias-350m,coded products 1b,all,51,1.8793332670029486,2.4377425611019135,1.2971315965632235,theory7b/resp,seven kinds,False
+Pleias-350m,coded products 1b,MLP,26,1.554392958059907,1.9495600163936615,1.2542259705209786,theory7b/resp,"seven kinds, MLP",False
+Pleias-350m,"half deleted, refit",all,51,1.1735160033713328,1.909275084733963,1.6269697892903943,theory7b/resp,seven kinds,False
+Pleias-350m,"half deleted, refit",MLP,26,0.8485756944282912,1.1998436786234379,1.413950088956773,theory7b/resp,"seven kinds, MLP",False
+Pleias-350m,"weight noise, refit",all,51,1.1757764416543068,1.7100736126303673,1.4544207147272905,theory7b/resp,seven kinds,False
+Pleias-350m,"weight noise, refit",MLP,26,0.8508361327112652,1.0892841331660748,1.280251380127656,theory7b/resp,"seven kinds, MLP",False
+Pleias-350m,half deleted,all,51,1.1758666585228639,2.3932841792702675,2.035336372473335,theory7b/resp,seven kinds,False
+Pleias-350m,half deleted,MLP,26,0.8509263495798223,1.756588414311409,2.0643248562919605,theory7b/resp,"seven kinds, MLP",False
+Pleias-350m,weight noise,all,51,1.1756987511907937,2.203856498003006,1.8745078156890562,theory7b/resp,seven kinds,False
+Pleias-350m,weight noise,MLP,26,0.8507584422477521,1.4260417222976685,1.6762004953250718,theory7b/resp,"seven kinds, MLP",False
+Pleias-350m,mirror,all,51,1.1749531451641815,4.862749740481377,4.138675453140629,theory7b/resp,seven kinds,False
+Pleias-350m,mirror,MLP,26,0.8500128362211399,4.752466842532158,5.591053028869499,theory7b/resp,"seven kinds, MLP",False
+Pleias-350m,coded neurons 1b,"1 block in 4, #0",13,0.36528187166550197,0.4077839693054557,1.1163542484223634,theory7b/resp pb,quarters,False
+Pleias-350m,coded neurons 1b,"1 block in 4, #1",13,0.3029555309913121,0.3443545950576663,1.1366506296514567,theory7b/resp pb,quarters,False
+Pleias-350m,coded neurons 1b,"1 block in 4, #2",13,0.23701118085591588,0.2697540894150734,1.1381492149058683,theory7b/resp pb,quarters,False
+Pleias-350m,coded neurons 1b,"1 block in 4, #3",13,0.269524172967067,0.30351484194397926,1.1261136194305865,theory7b/resp pb,quarters,False
+Pleias-350m,coded products 1b,"1 block in 4, #0",13,0.67932815340464,0.7171180602163076,1.0556283537231206,theory7b/resp pb,quarters,False
+Pleias-350m,coded products 1b,"1 block in 4, #1",13,0.4681354687199928,0.5223150327801704,1.1157347983230559,theory7b/resp pb,quarters,False
+Pleias-350m,coded products 1b,"1 block in 4, #2",13,0.34140808596566785,0.3906667660921812,1.144280941639639,theory7b/resp pb,quarters,False
+Pleias-350m,coded products 1b,"1 block in 4, #3",13,0.3904615589126479,0.4496661350131035,1.1516271570121466,theory7b/resp pb,quarters,False
+Pleias-350m,"half deleted, refit","1 block in 4, #0",13,0.36506599475978874,0.4256572462618351,1.165973419523544,theory7b/resp pb,quarters,False
+Pleias-350m,"half deleted, refit","1 block in 4, #1",13,0.302620101661887,0.38354451581835747,1.2674125536012346,theory7b/resp pb,quarters,False
+Pleias-350m,"half deleted, refit","1 block in 4, #2",13,0.2365525547793368,0.27112958673387766,1.1461706130664933,theory7b/resp pb,quarters,False
+Pleias-350m,"half deleted, refit","1 block in 4, #3",13,0.2692773521703202,0.30708801466971636,1.1404153085829534,theory7b/resp pb,quarters,False
+Pleias-350m,"weight noise, refit","1 block in 4, #0",13,0.365850181580754,0.40721421502530575,1.113062765927373,theory7b/resp pb,quarters,False
+Pleias-350m,"weight noise, refit","1 block in 4, #1",13,0.30314689787337556,0.3202438913285732,1.0563983783938937,theory7b/resp pb,quarters,False
+Pleias-350m,"weight noise, refit","1 block in 4, #2",13,0.23708986341080163,0.28273448534309864,1.1925203434497296,theory7b/resp pb,quarters,False
+Pleias-350m,"weight noise, refit","1 block in 4, #3",13,0.26968949878937565,0.3219162914901972,1.1936552699873941,theory7b/resp pb,quarters,False
+Pleias-350m,half deleted,"1 block in 4, #0",13,0.36574007270974107,0.44579396583139896,1.2188819303516416,theory7b/resp pb,quarters,False
+Pleias-350m,half deleted,"1 block in 4, #1",13,0.3033710559247993,0.3253699652850628,1.072514859050089,theory7b/resp pb,quarters,False
+Pleias-350m,half deleted,"1 block in 4, #2",13,0.2372033433202887,0.24919985327869654,1.0505747928780638,theory7b/resp pb,quarters,False
+Pleias-350m,half deleted,"1 block in 4, #3",13,0.2695521865680348,0.29441400431096554,1.092233782480023,theory7b/resp pb,quarters,False
+Pleias-350m,weight noise,"1 block in 4, #0",13,0.3653737593849655,0.3968045096844435,1.0860235566790166,theory7b/resp pb,quarters,False
+Pleias-350m,weight noise,"1 block in 4, #1",13,0.3028713843668811,0.3351341728121042,1.1065230659299983,theory7b/resp pb,quarters,False
+Pleias-350m,weight noise,"1 block in 4, #2",13,0.23765068345528562,0.2611027043312788,1.0986827411350817,theory7b/resp pb,quarters,False
+Pleias-350m,weight noise,"1 block in 4, #3",13,0.26980292398366146,0.30052661150693893,1.11387455358022,theory7b/resp pb,quarters,False
+Pleias-350m,mirror,"1 block in 4, #0",13,0.3653314327530097,0.46742547675967216,1.2794559538370884,theory7b/resp pb,quarters,False
+Pleias-350m,mirror,"1 block in 4, #1",13,0.30292246281169355,0.37103171832859516,1.2248405578269728,theory7b/resp pb,quarters,False
+Pleias-350m,mirror,"1 block in 4, #2",13,0.23719352869375143,0.28251903038471937,1.1910908022684263,theory7b/resp pb,quarters,False
+Pleias-350m,mirror,"1 block in 4, #3",13,0.2695057209057268,0.338093725964427,1.2544955440210945,theory7b/resp pb,quarters,False
+SmolLM2-360M,coded neurons 1b,all,63,1.7646206623321632,1.9362128302454948,1.0972402576803966,theory7b/resp,seven kinds,False
+SmolLM2-360M,coded neurons 1b,MLP,32,1.3618421214341652,1.2620256207883358,0.9267047926666331,theory7b/resp,"seven kinds, MLP",False
+SmolLM2-360M,"half deleted, refit",all,63,1.764457212688285,2.485476553440094,1.4086352083614888,theory7b/resp,seven kinds,False
+SmolLM2-360M,"half deleted, refit",MLP,32,1.361678671790287,1.6138494312763214,1.185191091488926,theory7b/resp,"seven kinds, MLP",False
+SmolLM2-360M,"weight noise, refit",all,63,1.7635306044685422,2.3794978111982346,1.3492807015477457,theory7b/resp,seven kinds,False
+SmolLM2-360M,"weight noise, refit",MLP,32,1.3607520635705441,1.4721328355371952,1.0818523630781007,theory7b/resp,"seven kinds, MLP",False
+SmolLM2-360M,half deleted,all,63,1.764202089732862,3.5981091260910034,2.0395107493812312,theory7b/resp,seven kinds,False
+SmolLM2-360M,half deleted,MLP,32,1.361423548834864,2.8229551911354065,2.073531924397336,theory7b/resp,"seven kinds, MLP",False
+SmolLM2-360M,weight noise,all,63,1.7640874393255217,4.153241574764252,2.35432863597294,theory7b/resp,seven kinds,False
+SmolLM2-360M,weight noise,MLP,32,1.3613088984275237,2.735198900103569,2.0092419165577,theory7b/resp,"seven kinds, MLP",False
+SmolLM2-360M,mirror,all,63,1.7639736597921,4.831458568572998,2.7389629894714123,theory7b/resp,seven kinds,False
+SmolLM2-360M,mirror,MLP,32,1.361195118894102,4.745529592037201,3.4862963627820593,theory7b/resp,"seven kinds, MLP",False
+SmolLM2-360M,coded neurons 1b,"1 block in 4, #0",16,0.4747774257994024,0.5442299470305443,1.1462843797052942,theory7b/resp pb,quarters,False
+SmolLM2-360M,coded neurons 1b,"1 block in 4, #1",16,0.41803874730248936,0.4473390765488148,1.070089984326558,theory7b/resp pb,quarters,False
+SmolLM2-360M,coded neurons 1b,"1 block in 4, #2",16,0.40429238257638644,0.39373514242470264,0.9738871158432248,theory7b/resp pb,quarters,False
+SmolLM2-360M,coded neurons 1b,"1 block in 4, #3",16,0.467512106653885,0.45571987703442574,0.9747766326227153,theory7b/resp pb,quarters,False
+SmolLM2-360M,"half deleted, refit","1 block in 4, #0",16,0.4748423054552404,0.5514296237379313,1.1612900059721198,theory7b/resp pb,quarters,False
+SmolLM2-360M,"half deleted, refit","1 block in 4, #1",16,0.4177699425199535,0.4439200321212411,1.0625944735122697,theory7b/resp pb,quarters,False
+SmolLM2-360M,"half deleted, refit","1 block in 4, #2",16,0.4041604787489632,0.4202059656381607,1.0397007815778143,theory7b/resp pb,quarters,False
+SmolLM2-360M,"half deleted, refit","1 block in 4, #3",16,0.4676844859641278,0.4964038096368313,1.061407475626434,theory7b/resp pb,quarters,False
+SmolLM2-360M,"weight noise, refit","1 block in 4, #0",16,0.4744358321040636,0.559546697884798,1.1793938400547834,theory7b/resp pb,quarters,False
+SmolLM2-360M,"weight noise, refit","1 block in 4, #1",16,0.41795633078436367,0.425105944275856,1.0171061256042586,theory7b/resp pb,quarters,False
+SmolLM2-360M,"weight noise, refit","1 block in 4, #2",16,0.40402460082259495,0.4256539158523083,1.053534648597328,theory7b/resp pb,quarters,False
+SmolLM2-360M,"weight noise, refit","1 block in 4, #3",16,0.46711384075751994,0.4605978997424245,0.9860506359551913,theory7b/resp pb,quarters,False
+SmolLM2-360M,half deleted,"1 block in 4, #0",16,0.474138368255808,0.5861832331866026,1.2363125881226804,theory7b/resp pb,quarters,False
+SmolLM2-360M,half deleted,"1 block in 4, #1",16,0.4177178463723976,0.42744238674640656,1.023280164968914,theory7b/resp pb,quarters,False
+SmolLM2-360M,half deleted,"1 block in 4, #2",16,0.4040291338606039,0.4452676512300968,1.1020681775481092,theory7b/resp pb,quarters,False
+SmolLM2-360M,half deleted,"1 block in 4, #3",16,0.46831674124405254,0.511566000059247,1.0923504436341644,theory7b/resp pb,quarters,False
+SmolLM2-360M,weight noise,"1 block in 4, #0",16,0.4745815740170656,0.5373900756239891,1.1323450067293699,theory7b/resp pb,quarters,False
+SmolLM2-360M,weight noise,"1 block in 4, #1",16,0.41809235178516246,0.47167917527258396,1.1281698248212806,theory7b/resp pb,quarters,False
+SmolLM2-360M,weight noise,"1 block in 4, #2",16,0.40434112279035617,0.4464365169405937,1.104108614675988,theory7b/resp pb,quarters,False
+SmolLM2-360M,weight noise,"1 block in 4, #3",16,0.4670723907329375,0.5480321627110243,1.173334527119112,theory7b/resp pb,quarters,False
+SmolLM2-360M,mirror,"1 block in 4, #0",16,0.4741563601855887,0.5376645606011152,1.1339393620928524,theory7b/resp pb,quarters,False
+SmolLM2-360M,mirror,"1 block in 4, #1",16,0.418240219441941,0.48494741786271334,1.1594949393192742,theory7b/resp pb,quarters,False
+SmolLM2-360M,mirror,"1 block in 4, #2",16,0.404402906409814,0.458644462749362,1.134127513625188,theory7b/resp pb,quarters,False
+SmolLM2-360M,mirror,"1 block in 4, #3",16,0.46717417375475634,0.4921312164515257,1.0534212807531407,theory7b/resp pb,quarters,False
+Danube3-500m,coded neurons 1b,all,31,2.1426154281944036,1.7034076899290085,0.7950132662698511,synth/d,seven kinds,False
+Danube3-500m,coded products 1b,all,31,2.8370451980736107,2.7484659403562546,0.968777636049823,synth/d,seven kinds,False
+Danube3-500m,"half deleted, refit",all,31,2.3534091769251972,2.268713429570198,0.9640114655005906,synth/d,seven kinds,False
+Danube3-500m,"weight noise, refit",all,31,2.143129679025151,2.1376094669103622,0.9974242286088355,synth/d,seven kinds,False
+Danube3-500m,half deleted,all,31,2.1420962455449626,2.7180403023958206,1.2688693647863307,synth/d,seven kinds,False
+Danube3-500m,weight noise,all,31,2.1422536713071167,2.9536788165569305,1.37877173750143,synth/d,seven kinds,False
+Danube3-500m,mirror,all,31,2.1408431434538215,5.645268738269806,2.6369371130863404,synth/d,seven kinds,False
+Qwen3-0.6B,rounding 2 bits,all,55,4.443712739390321,11.015296220779419,2.4788497517260133,synth2/d,ordinary,False
+Qwen3-0.6B,rounding 3 bits,all,55,1.4099380939005641,5.762695133686066,4.087197273848876,synth2/d,ordinary,False
+Qwen3-0.6B,rounding 4 bits,all,55,0.3699905481735186,0.9341658614575863,2.524837096701941,synth2/d,ordinary,False
+Qwen3-0.6B,GPTQ 3b MLP + rounding 3b attention,all,55,1.1200329892599257,2.378675825893879,2.123755147127957,synth2/d,ordinary,False
+Qwen3-0.6B,"sequential refit (damaged stream), neurons",all,55,1.2985020857304335,1.1354702711105347,0.8744462435513224,theory7a,refit,False
+Qwen3-0.6B,"sequential refit (damaged stream), product",all,55,1.994342215359211,1.5907039642333984,0.7976083301966753,theory7a,refit,False
+Qwen3-0.6B,"refit on the original stream, neurons",all,55,1.0648386888206005,1.1583583354949951,1.087825177330827,theory7a,refit,False
+Qwen3-0.6B,"refit on the original stream, product",all,55,1.6775156054645777,1.9307360649108887,1.1509496893032976,theory7a,refit,False
+Qwen3-0.6B,"sequential refit, half the columns, product",all,55,2.0004876665771008,1.734513759613037,0.8670454652594016,theory7a,refit,False
+Pleias-350m,"sequential refit (damaged stream), neurons",all,51,1.4965824340470135,1.4678871631622314,0.9808261341093085,theory7a,refit,False
+Pleias-350m,"sequential refit (damaged stream), product",all,51,2.4420112264342606,1.8450384140014648,0.7555405126845077,theory7a,refit,False
+Pleias-350m,"sequential refit, half the columns, product",all,51,2.4909606841392815,2.0373194217681885,0.8178850171102389,theory7a,refit,True
+Qwen3-0.6B,coded neurons 1b,"all, block 0 attention included",56,1.426338649354875,1.772,1.2423417123286014,theory6/split_q_0,"4 windows, real",False
+Qwen3-0.6B,coded neurons 1b,MLP,28,0.8174790150369518,0.773,0.945590022228349,theory6/split_q_0,"4 windows, real",False
+Qwen3-0.6B,coded neurons 1b,"attention, block 0 included",28,0.6088596343179233,1.128,1.8526437563292317,theory6/split_q_0,"4 windows, real",False
+Qwen3-0.6B,"coded neurons 1b, signs drawn","all, block 0 attention included",56,1.1151508850161918,1.856,1.6643487665555243,theory6/split_q_0,"4 windows, flip",False
+Qwen3-0.6B,"coded neurons 1b, signs drawn",MLP,28,0.6825276427553035,0.901,1.3200930534662934,theory6/split_q_0,"4 windows, flip",False
+Qwen3-0.6B,"coded neurons 1b, signs drawn","attention, block 0 included",28,0.4326232422608882,0.578,1.3360354773806722,theory6/split_q_0,"4 windows, flip",False
+Qwen3-0.6B,"coded neurons 1b, moved","all, block 0 attention included",56,0.6225662685174029,1.145,1.8391616409394227,theory6/split_q_0,"4 windows, moved",False
+Qwen3-0.6B,"coded neurons 1b, moved",MLP,28,0.3474049673532136,0.447,1.2866828111456627,theory6/split_q_0,"4 windows, moved",False
+Qwen3-0.6B,"coded neurons 1b, moved","attention, block 0 included",28,0.27516130116418935,0.332,1.2065650169385371,theory6/split_q_0,"4 windows, moved",False
+SmolLM2-360M,coded neurons 1b,"all, block 0 attention included",64,1.6651822282292414,1.993,1.1968660043407746,theory6/split_s_0,"4 windows, real",False
+SmolLM2-360M,coded neurons 1b,MLP,32,1.289123410882894,1.306,1.0130915232588535,theory6/split_s_0,"4 windows, real",False
+SmolLM2-360M,coded neurons 1b,"attention, block 0 included",32,0.3760588173463475,0.798,2.1220084816281486,theory6/split_s_0,"4 windows, real",False
+SmolLM2-360M,"coded neurons 1b, signs drawn","all, block 0 attention included",64,1.3563191814901074,2.414,1.7798170467130616,theory6/split_s_0,"4 windows, flip",False
+SmolLM2-360M,"coded neurons 1b, signs drawn",MLP,32,1.0453507461352274,1.57,1.50188824737004,theory6/split_s_0,"4 windows, flip",False
+SmolLM2-360M,"coded neurons 1b, signs drawn","attention, block 0 included",32,0.31096843535488006,0.447,1.4374449274566388,theory6/split_s_0,"4 windows, flip",False
+SmolLM2-360M,"coded neurons 1b, moved","all, block 0 attention included",64,0.7907437206959003,1.975,2.4976486670825357,theory6/split_s_0,"4 windows, moved",False
+SmolLM2-360M,"coded neurons 1b, moved",MLP,32,0.5782781507004984,1.073,1.8555084585164066,theory6/split_s_0,"4 windows, moved",False
+SmolLM2-360M,"coded neurons 1b, moved","attention, block 0 included",32,0.2124655699954019,0.308,1.4496466416025224,theory6/split_s_0,"4 windows, moved",False
+Qwen3-1.7B,coded neurons 1b,"all, block 0 attention included",56,1.2243088060349692,1.721,1.4056911062933612,theory6/split_b_0,"4 windows, real",True
+Qwen3-1.7B,coded neurons 1b,MLP,28,0.8183995461440645,0.937,1.1449175459770575,theory6/split_b_0,"4 windows, real",True
+Qwen3-1.7B,coded neurons 1b,"attention, block 0 included",28,0.40590925989090465,0.823,2.02754674830822,theory6/split_b_0,"4 windows, real",True
+Qwen3-1.7B,"coded neurons 1b, signs drawn","all, block 0 attention included",56,0.9517658264667261,1.527,1.6043862445332124,theory6/split_b_0,"4 windows, flip",True
+Qwen3-1.7B,"coded neurons 1b, signs drawn",MLP,28,0.6927261129021645,0.945,1.3641755123694388,theory6/split_b_0,"4 windows, flip",True
+Qwen3-1.7B,"coded neurons 1b, signs drawn","attention, block 0 included",28,0.2590397135645617,0.308,1.1890068737403685,theory6/split_b_0,"4 windows, flip",True
+Qwen3-1.7B,"coded neurons 1b, moved","all, block 0 attention included",56,0.5054976217506919,0.943,1.8654884996968024,theory6/split_b_0,"4 windows, moved",True
+Qwen3-1.7B,"coded neurons 1b, moved",MLP,28,0.343938489764696,0.457,1.3287259600187655,theory6/split_b_0,"4 windows, moved",True
+Qwen3-1.7B,"coded neurons 1b, moved","attention, block 0 included",28,0.16155913198599592,0.19,1.1760399902152814,theory6/split_b_0,"4 windows, moved",True
+Pleias-350m,coded neurons 1b,"all, block 0 attention included",52,1.3067963633911859,1.657,1.2679863874888835,theory8toy/real/split_p_0,"4 windows, real",False
+Pleias-350m,coded neurons 1b,MLP,26,0.9497871497878805,1.064,1.1202509954336897,theory8toy/real/split_p_0,"4 windows, real",False
+Pleias-350m,coded neurons 1b,"attention, block 0 included",26,0.3570092136033054,0.58,1.6246079313921382,theory8toy/real/split_p_0,"4 windows, real",False
+Pleias-350m,"coded neurons 1b, signs drawn","all, block 0 attention included",52,1.1067033355575404,1.904,1.7204249222225336,theory8toy/real/split_p_0,"4 windows, flip",False
+Pleias-350m,"coded neurons 1b, signs drawn",MLP,26,0.8161153667606413,1.225,1.5010132756871377,theory8toy/real/split_p_0,"4 windows, flip",False
+Pleias-350m,"coded neurons 1b, signs drawn","attention, block 0 included",26,0.2905879687968991,0.345,1.1872480523828264,theory8toy/real/split_p_0,"4 windows, flip",False
+Pleias-350m,"coded neurons 1b, moved","all, block 0 attention included",52,0.8356306433379359,1.786,2.1373079293332315,theory8toy/real/split_p_0,"4 windows, moved",False
+Pleias-350m,"coded neurons 1b, moved",MLP,26,0.6309042978100479,1.035,1.6405023766562086,theory8toy/real/split_p_0,"4 windows, moved",False
+Pleias-350m,"coded neurons 1b, moved","attention, block 0 included",26,0.20472634552788804,0.261,1.2748725589127772,theory8toy/real/split_p_0,"4 windows, moved",False
+Pleias-350m,coded products 1b,"all, block 0 attention included",52,2.122004104730877,2.539,1.1965104093528645,theory8toy/real/split_x_0,"4 windows, real",False
+Pleias-350m,coded products 1b,MLP,26,1.7649948911275715,2.051,1.1620430236428128,theory8toy/real/split_x_0,"4 windows, real",False
+Pleias-350m,coded products 1b,"attention, block 0 included",26,0.3570092136033054,0.58,1.6246079313921382,theory8toy/real/split_x_0,"4 windows, real",False
+Pleias-350m,"coded products 1b, signs drawn","all, block 0 attention included",52,1.7011056586852646,2.952,1.7353419435930366,theory8toy/real/split_x_0,"4 windows, flip",False
+Pleias-350m,"coded products 1b, signs drawn",MLP,26,1.4105176898883656,2.35,1.6660549646746998,theory8toy/real/split_x_0,"4 windows, flip",False
+Pleias-350m,"coded products 1b, signs drawn","attention, block 0 included",26,0.2905879687968991,0.345,1.1872480523828264,theory8toy/real/split_x_0,"4 windows, flip",False
+Pleias-350m,"coded products 1b, moved","all, block 0 attention included",52,1.2605771728958644,2.91,2.308466361734121,theory8toy/real/split_x_0,"4 windows, moved",False
+Pleias-350m,"coded products 1b, moved",MLP,26,1.0558508273679763,2.191,2.0751037392864693,theory8toy/real/split_x_0,"4 windows, moved",False
+Pleias-350m,"coded products 1b, moved","attention, block 0 included",26,0.20472634552788804,0.261,1.2748725589127772,theory8toy/real/split_x_0,"4 windows, moved",False
+Llama-3.2-1B,coded neurons 1b,"all, block 0 attention included",32,1.3058088811230846,1.743,1.3348048287900305,theory8toy/real/split_l_0,"4 windows, real",False
+Llama-3.2-1B,coded neurons 1b,MLP,16,1.0022048805840313,1.078,1.0756283678959928,theory8toy/real/split_l_0,"4 windows, real",False
+Llama-3.2-1B,coded neurons 1b,"attention, block 0 included",16,0.30360400053905323,0.666,2.1936469836283696,theory8toy/real/split_l_0,"4 windows, real",False
+Llama-3.2-1B,"coded neurons 1b, signs drawn","all, block 0 attention included",32,1.0018453859956935,2.387,2.382603177463015,theory8toy/real/split_l_0,"4 windows, flip",False
+Llama-3.2-1B,"coded neurons 1b, signs drawn",MLP,16,0.7556568469153717,1.274,1.6859504485409356,theory8toy/real/split_l_0,"4 windows, flip",False
+Llama-3.2-1B,"coded neurons 1b, signs drawn","attention, block 0 included",16,0.2461885390803218,0.309,1.2551356011710408,theory8toy/real/split_l_0,"4 windows, flip",False
+Llama-3.2-1B,"coded neurons 1b, moved","all, block 0 attention included",32,0.6320602412160952,1.727,2.7323344950114588,theory8toy/real/split_l_0,"4 windows, moved",False
+Llama-3.2-1B,"coded neurons 1b, moved",MLP,16,0.4509528361959383,0.775,1.7185832703428519,theory8toy/real/split_l_0,"4 windows, moved",False
+Llama-3.2-1B,"coded neurons 1b, moved","attention, block 0 included",16,0.18110740502015688,0.224,1.2368351254056633,theory8toy/real/split_l_0,"4 windows, moved",False
+Qwen3-0.6B,"moved, none positions",all,0,1.069636344909668,2.481748580932617,2.32017974402525,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"moved, none positions",MLP,0,0.7528880834579468,1.274705410003662,1.6930875093002609,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"moved, none positions",attention,0,0.3167482614517212,0.4506176710128784,1.4226366040577672,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"moved, soft positions",all,0,1.0675362348556519,1.6392712593078613,1.5355649820443962,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"moved, soft positions",MLP,0,0.7514898777008057,1.0361692905426025,1.3788200231156509,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"moved, soft positions",attention,0,0.3160463571548462,0.39961013197898865,1.2644035374316958,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"moved, rand positions",all,0,1.0678739547729492,2.0414230823516846,1.911670448771017,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"moved, rand positions",MLP,0,0.7526148557662964,1.2619292736053467,1.676726500861423,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"moved, rand positions",attention,0,0.31525909900665283,0.536693811416626,1.7023895998805105,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"moved, conf positions",all,0,1.0656852722167969,2.8946332931518555,2.7162177883255834,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"moved, conf positions",MLP,0,0.7513363361358643,1.9734675884246826,2.626610072626409,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"moved, conf positions",attention,0,0.3143489360809326,1.0467805862426758,3.329995638901003,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"gaus, soft positions",all,0,1.0652308464050293,2.2174293994903564,2.0816421219623886,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"gaus, soft positions",MLP,0,0.7499372363090515,0.8639650344848633,1.1520497885089953,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"gaus, soft positions",attention,0,0.3152936100959778,0.5190798044204712,1.6463378508129591,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"gaus, rand positions",all,0,1.0673344135284424,3.1270506381988525,2.9297758964421536,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"gaus, rand positions",MLP,0,0.7527767419815063,1.0915322303771973,1.4500079100531154,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"gaus, rand positions",attention,0,0.31455767154693604,0.7414801120758057,2.357215160035184,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"gaus, conf positions",all,0,1.065004587173462,4.6088714599609375,4.327560195954603,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"gaus, conf positions",MLP,0,0.7501388192176819,1.9239203929901123,2.5647524747440276,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"gaus, conf positions",attention,0,0.31486576795578003,1.375878095626831,4.3697290580666115,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"neurons, soft positions",all,0,1.067244052886963,1.3623571395874023,1.2765188392496916,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"neurons, soft positions",MLP,0,0.7519506216049194,0.619072437286377,0.8232886834577847,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"neurons, soft positions",attention,0,0.31529343128204346,0.5190798044204712,1.6463387845087458,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"neurons, rand positions",all,0,1.0642876625061035,2.16055965423584,2.0300523348624737,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"neurons, rand positions",MLP,0,0.7497299909591675,0.696147084236145,0.928530394449779,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"neurons, rand positions",attention,0,0.31455767154693604,0.7414801120758057,2.357215160035184,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"neurons, conf positions",all,0,1.0686984062194824,4.3400492668151855,4.061060858290317,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"neurons, conf positions",MLP,0,0.7538325190544128,1.1905436515808105,1.5793211641681315,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"neurons, conf positions",attention,0,0.3148658871650696,1.375878095626831,4.369727403672415,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"mirror, soft positions",all,0,1.0640697479248047,4.3265509605407715,4.066040754357128,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"mirror, soft positions",MLP,0,0.7487761974334717,2.453807830810547,3.2770911244525323,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"mirror, soft positions",attention,0,0.315293550491333,0.5190798044204712,1.6463381620447703,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"mirror, rand positions",all,0,1.064854621887207,4.876533508300781,4.5795298325871565,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"mirror, rand positions",MLP,0,0.750296950340271,3.0349273681640625,4.0449682846074175,absorb/res_q_a,position-gated,False
+Qwen3-0.6B,"mirror, rand positions",attention,0,0.31455767154693604,0.7414801120758057,2.357215160035184,absorb/res_q_a,position-gated,False
+Pleias-350m,"neurons, rand positions",all,0,1.179396152496338,1.5506088733673096,1.3147481192687072,absorb/res_p_bl,position-gated,False
+Pleias-350m,"neurons, rand positions",MLP,0,0.8547198176383972,0.9419825077056885,1.1020950822322095,absorb/res_p_bl,position-gated,False
+Pleias-350m,"neurons, rand positions",attention,0,0.3246763348579407,0.6826667189598083,2.1026069524238755,absorb/res_p_bl,position-gated,False
+Pleias-350m,"neurons, soft positions",all,0,1.175324559211731,0.969028115272522,0.8244770414075511,absorb/res_p_bl,position-gated,False
+Pleias-350m,"neurons, soft positions",MLP,0,0.8499138355255127,0.6224989891052246,0.7324259978899219,absorb/res_p_bl,position-gated,False
+Pleias-350m,"neurons, soft positions",attention,0,0.32541072368621826,0.4463021159172058,1.3715040207081766,absorb/res_p_bl,position-gated,False
+Pleias-350m,"neurons, conf positions",all,0,1.1734105348587036,2.540308713912964,2.164893392762027,absorb/res_p_bl,position-gated,False
+Pleias-350m,"neurons, conf positions",MLP,0,0.8497314453125,1.4543676376342773,1.7115615123545467,absorb/res_p_bl,position-gated,False
+Pleias-350m,"neurons, conf positions",attention,0,0.3236790895462036,1.0999243259429932,3.398193956505134,absorb/res_p_bl,position-gated,False
+Pleias-350m,"moved, rand positions",all,0,1.1754100322723389,2.30049467086792,1.957184818663265,absorb/res_p_bl,position-gated,False
+Pleias-350m,"moved, rand positions",MLP,0,0.8504621982574463,1.6309682130813599,1.917743335827425,absorb/res_p_bl,position-gated,False
+Pleias-350m,"moved, rand positions",attention,0,0.3249478340148926,0.5407443046569824,1.664095734924024,absorb/res_p_bl,position-gated,False
+Pleias-350m,"moved, soft positions",all,0,1.174959421157837,1.800667643547058,1.532536027306059,absorb/res_p_bl,position-gated,False
+Pleias-350m,"moved, soft positions",MLP,0,0.8500416874885559,1.2518706321716309,1.4727167509516816,absorb/res_p_bl,position-gated,False
+Pleias-350m,"moved, soft positions",attention,0,0.324917733669281,0.38952046632766724,1.198827967709951,absorb/res_p_bl,position-gated,False
+Pleias-350m,"moved, conf positions",all,0,1.1765947341918945,3.360286235809326,2.855941929841483,absorb/res_p_bl,position-gated,False
+Pleias-350m,"moved, conf positions",MLP,0,0.850719153881073,2.5504817962646484,2.998030295461286,absorb/res_p_bl,position-gated,False
+Pleias-350m,"moved, conf positions",attention,0,0.32587558031082153,1.0715248584747314,3.288141006002065,absorb/res_p_bl,position-gated,False
+Pleias-350m,"gaus, rand positions",all,0,1.1748372316360474,3.099595308303833,2.6383189303486905,absorb/res_p_bl,position-gated,False
+Pleias-350m,"gaus, rand positions",MLP,0,0.8501608967781067,2.130105972290039,2.505532753108968,absorb/res_p_bl,position-gated,False
+Pleias-350m,"gaus, rand positions",attention,0,0.3246763348579407,0.6826667189598083,2.1026069524238755,absorb/res_p_bl,position-gated,False
+Pleias-350m,"gaus, soft positions",all,0,1.1760213375091553,2.0566563606262207,1.7488257185726528,absorb/res_p_bl,position-gated,False
+Pleias-350m,"gaus, soft positions",MLP,0,0.8506106734275818,1.4047092199325562,1.6514126424868434,absorb/res_p_bl,position-gated,False
+Pleias-350m,"gaus, soft positions",attention,0,0.3254106640815735,0.4463021159172058,1.3715042719230843,absorb/res_p_bl,position-gated,False
+Pleias-350m,"gaus, conf positions",all,0,1.1731884479522705,4.771848678588867,4.067418739860455,absorb/res_p_bl,position-gated,False
+Pleias-350m,"gaus, conf positions",MLP,0,0.8495094776153564,3.274393081665039,3.85445150165544,absorb/res_p_bl,position-gated,False
+Pleias-350m,"gaus, conf positions",attention,0,0.32367897033691406,1.0999243259429932,3.3981952080423805,absorb/res_p_bl,position-gated,False
+SmolLM2-360M,"neurons, rand positions",all,0,1.7652570009231567,6.313375473022461,3.576462503601926,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"neurons, rand positions",MLP,0,1.3622772693634033,7.186899185180664,5.275650814124738,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"neurons, rand positions",attention,0,0.4029797315597534,1.0105946063995361,2.507805051355756,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"neurons, soft positions",all,0,1.7684071063995361,4.951141357421875,2.7997746330608013,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"neurons, soft positions",MLP,0,1.3647739887237549,6.299112319946289,4.615498516231831,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"neurons, soft positions",attention,0,0.40363311767578125,0.7649260759353638,1.895102365088366,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"neurons, conf positions",all,0,1.7662206888198853,8.631508827209473,4.88699338754586,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"neurons, conf positions",MLP,0,1.364040732383728,8.023672103881836,5.882281894808284,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"neurons, conf positions",attention,0,0.4021799564361572,1.3605493307113647,3.3829366902508498,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"moved, rand positions",all,0,1.766317367553711,2.9416229724884033,1.6653988838724099,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"moved, rand positions",MLP,0,1.36436128616333,2.478785991668701,1.816810559495721,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"moved, rand positions",attention,0,0.40195608139038086,0.7680050134658813,1.910668973608569,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"moved, soft positions",all,0,1.7676547765731812,2.5876965522766113,1.463915118818157,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"moved, soft positions",MLP,0,1.3648394346237183,2.188725709915161,1.6036506964781434,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"moved, soft positions",attention,0,0.4028153419494629,0.6008861064910889,1.4917160393718962,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"moved, conf positions",all,0,1.7655439376831055,3.6922316551208496,2.0912714638901058,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"moved, conf positions",MLP,0,1.3632454872131348,3.250796318054199,2.3846008283509965,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"moved, conf positions",attention,0,0.4022984504699707,1.4246368408203125,3.541243669111904,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"gaus, rand positions",all,0,1.7650395631790161,8.589859008789062,4.8666665541014,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"gaus, rand positions",MLP,0,1.3620600700378418,4.299629211425781,3.156710416822017,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"gaus, rand positions",attention,0,0.4029794931411743,1.0105946063995361,2.5078065350722407,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"gaus, soft positions",all,0,1.7607951164245605,7.504732131958008,4.262126843693765,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"gaus, soft positions",MLP,0,1.3571619987487793,3.153224468231201,2.323395785571864,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"gaus, soft positions",attention,0,0.40363311767578125,0.7649260759353638,1.895102365088366,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"gaus, conf positions",all,0,1.7657339572906494,9.420682907104492,5.335278776401646,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"gaus, conf positions",MLP,0,1.3635540008544922,5.344310760498047,3.9193979535456256,absorb/res_s_bl,position-gated,False
+SmolLM2-360M,"gaus, conf positions",attention,0,0.4021799564361572,1.3605493307113647,3.3829366902508498,absorb/res_s_bl,position-gated,False
+0.6B random twin G,deletion,all,55,0.42641978611209197,0.251177036203444,0.5890370109078796,randvs,random twin,False
+0.6B random twin G,noise,all,55,0.26094975420892297,0.17705107759684324,0.6784872364933966,randvs,random twin,False
+0.6B random twin S,noise,all,55,148.63611107775796,7.963097155094147,0.053574444980791426,randvs,random twin,False
+0.6B random twin G,rounding 2 bits,all,55,0.33497967511175375,0.22060489654541016,0.6585620350602268,synth2/d,random twin,False
+0.6B random twin G,rounding 3 bits,all,55,0.10948577817453042,0.09300412656739354,0.8494630820373436,synth2/d,random twin,False
+0.6B random twin G,rounding 4 bits,all,55,0.034452646850922974,0.032827424933202565,0.9528273712973995,synth2/d,random twin,False
+Pleias-350m,"rounding 4 bits (this note, 4 train windows)",all,51,0.8275492055108771,0.5518783852458,0.6668828651767056,theory9/compose,ordinary,False
+Pleias-350m,"rounding 3 bits (this note, 4 train windows)",all,51,2.9121321777347475,4.405561089515686,1.512830057371444,theory9/compose,ordinary,False
+Qwen3-0.6B,"rounding 3 bits (this note, 4 train windows)",all,55,1.6877014817437157,6.932630777359009,4.107735196271966,theory9/compose,ordinary,False
+Qwen3-0.6B,"rounding 3 bits, key of 0 exact (this note, 4 train windows)",all,55,1.099998543446418,6.506468772888184,5.914979443975164,theory9/compose,ordinary,False
+Qwen3-0.6B,"rounding 4 bits (this note, 4 train windows)",all,55,0.43599858944071457,1.0486790090799332,2.405234866528229,theory9/compose,ordinary,False
+Qwen3-0.6B,"rounding 4 bits, key of 0 exact (this note, 4 train windows)",all,55,0.3469476365717128,0.771994024515152,2.2251024164437094,theory9/compose,ordinary,False
+Qwen3-0.6B,"GPTQ 3 bits everywhere (this note, 4 train windows)",all,55,1.4374200152524281,2.2758252024650574,1.5832708452062254,theory9/compose,ordinary,False
+Qwen3-0.6B,"GPTQ 3 bits, key of 0 exact (this note, 4 train windows)",all,55,0.7325520202866755,1.0558534115552902,1.4413357445142183,theory9/compose,ordinary,False
+Qwen3-0.6B,"GPTQ 3 bits, k and v weighted at 0 (this note, 4 train windows)",all,55,0.5229307520203292,0.6800067871809006,1.3003763587314614,theory9/compose,ordinary,False

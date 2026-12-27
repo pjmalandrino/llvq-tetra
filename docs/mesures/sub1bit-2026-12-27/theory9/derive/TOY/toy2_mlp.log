@@ -1,0 +1,73 @@
+random, isotropic stream tau2 0.1 | n1 0.953 n2 0.907 (2n2+n1^2 k0)/3 0.878 own output 0.907 a 0.187 lam(all) 0.60
+    gate raw 0.886/1.00 centred 0.885/1.00 residual 0.888/1.00 k 1.02
+    up raw 0.906/1.00 centred 0.906/1.00 residual 0.906/1.00 k 1.02
+    down raw 0.906/1.00 centred 0.906/1.00 residual 0.906/1.00 k 1.02
+    all raw 0.900/1.00 centred 0.899/1.00 residual 0.899/1.00 k 1.02
+    rtn3 raw 0.900/1.00 centred 0.899/1.00 residual 0.899/1.00 k 1.02
+random, isotropic stream tau2 0.5 | n1 0.816 n2 0.664 (2n2+n1^2 k0)/3 0.621 own output 0.665 a 0.673 lam(all) 0.82
+    gate raw 0.603/1.00 centred 0.602/1.00 residual 0.609/1.01 k 1.02
+    up raw 0.664/1.00 centred 0.663/1.00 residual 0.663/1.01 k 1.02
+    down raw 0.664/1.00 centred 0.663/1.00 residual 0.662/1.01 k 1.03
+    all raw 0.643/1.00 centred 0.643/1.00 residual 0.642/1.01 k 1.02
+    rtn3 raw 0.645/1.00 centred 0.644/1.00 residual 0.643/1.01 k 1.02
+random, isotropic stream tau2 1.5 | n1 0.632 n2 0.408 (2n2+n1^2 k0)/3 0.368 own output 0.408 a 1.186 lam(all) 1.37
+    gate raw 0.331/1.00 centred 0.329/1.00 residual 0.339/1.02 k 1.03
+    up raw 0.408/1.00 centred 0.407/1.00 residual 0.406/1.02 k 1.02
+    down raw 0.407/1.00 centred 0.406/1.00 residual 0.405/1.02 k 1.02
+    all raw 0.381/1.00 centred 0.380/1.00 residual 0.380/1.02 k 1.02
+    rtn3 raw 0.383/1.00 centred 0.381/1.00 residual 0.381/1.02 k 1.02
+random, power-law stream, iso d tau2 0.1 | n1 0.951 n2 0.902 (2n2+n1^2 k0)/3 0.872 own output 0.902 a 0.199 lam(all) 0.60
+    gate raw 0.880/1.00 centred 0.880/1.00 residual 0.878/1.03 k 1.11
+    up raw 0.902/1.00 centred 0.902/1.01 residual 0.897/1.03 k 1.17
+    down raw 0.902/1.00 centred 0.902/1.01 residual 0.897/1.04 k 1.19
+    all raw 0.894/1.00 centred 0.894/1.00 residual 0.889/1.03 k 1.15
+    rtn3 raw 0.895/1.00 centred 0.895/1.01 residual 0.890/1.03 k 1.16
+random, power-law stream, iso d tau2 0.5 | n1 0.810 n2 0.655 (2n2+n1^2 k0)/3 0.612 own output 0.654 a 0.698 lam(all) 0.83
+    gate raw 0.595/1.00 centred 0.593/1.01 residual 0.591/1.09 k 1.14
+    up raw 0.653/1.00 centred 0.652/1.01 residual 0.639/1.11 k 1.19
+    down raw 0.653/1.01 centred 0.652/1.02 residual 0.638/1.13 k 1.21
+    all raw 0.634/1.01 centred 0.632/1.02 residual 0.619/1.11 k 1.18
+    rtn3 raw 0.636/1.00 centred 0.634/1.02 residual 0.620/1.11 k 1.18
+random, power-law stream, iso d tau2 1.5 | n1 0.625 n2 0.403 (2n2+n1^2 k0)/3 0.362 own output 0.402 a 1.212 lam(all) 1.36
+    gate raw 0.326/1.01 centred 0.323/1.03 residual 0.323/1.16 k 1.17
+    up raw 0.402/1.00 centred 0.400/1.02 residual 0.382/1.19 k 1.22
+    down raw 0.402/1.02 centred 0.400/1.04 residual 0.382/1.22 k 1.26
+    all raw 0.376/1.01 centred 0.373/1.03 residual 0.358/1.18 k 1.21
+    rtn3 raw 0.378/1.01 centred 0.375/1.03 residual 0.358/1.19 k 1.22
+read-aligned, power-law stream, iso d tau2 0.1 | n1 0.951 n2 0.903 (2n2+n1^2 k0)/3 0.873 own output 0.922 a 0.018 lam(all) 4.88
+    gate raw 0.906/0.92 centred 0.905/0.92 residual 0.896/0.98 k 0.88
+    up raw 0.912/0.92 centred 0.912/0.92 residual 0.905/1.00 k 0.97
+    down raw 0.922/0.86 centred 0.922/0.86 residual 0.903/0.90 k 0.49
+    all raw 0.920/0.87 centred 0.920/0.87 residual 0.901/0.95 k 0.75
+    rtn3 raw 0.923/0.86 centred 0.924/0.87 residual 0.895/0.92 k 0.60
+read-aligned, power-law stream, iso d tau2 0.5 | n1 0.809 n2 0.655 (2n2+n1^2 k0)/3 0.611 own output 0.705 a 0.122 lam(all) 3.53
+    gate raw 0.662/0.71 centred 0.660/0.73 residual 0.632/0.88 k 0.80
+    up raw 0.678/0.71 centred 0.676/0.72 residual 0.657/0.93 k 0.88
+    down raw 0.704/0.53 centred 0.704/0.55 residual 0.647/0.67 k 0.44
+    all raw 0.698/0.56 centred 0.698/0.58 residual 0.645/0.81 k 0.68
+    rtn3 raw 0.710/0.53 centred 0.711/0.56 residual 0.627/0.72 k 0.54
+read-aligned, power-law stream, iso d tau2 1.5 | n1 0.624 n2 0.392 (2n2+n1^2 k0)/3 0.354 own output 0.449 a 0.346 lam(all) 3.65
+    gate raw 0.393/0.48 centred 0.390/0.51 residual 0.358/0.69 k 0.65
+    up raw 0.417/0.47 centred 0.415/0.50 residual 0.389/0.75 k 0.71
+    down raw 0.449/0.24 centred 0.448/0.30 residual 0.373/0.44 k 0.35
+    all raw 0.444/0.27 centred 0.443/0.33 residual 0.372/0.60 k 0.54
+    rtn3 raw 0.455/0.24 centred 0.456/0.31 residual 0.350/0.51 k 0.45
+random, common mean half energy tau2 0.1 | n1 0.953 n2 0.907 (2n2+n1^2 k0)/3 0.878 own output 0.908 a 0.187 lam(all) 0.59
+    gate raw 0.887/1.00 centred 0.884/1.05 residual 0.879/1.10 k 1.43
+    up raw 0.907/1.00 centred 0.902/1.06 residual 0.899/1.10 k 1.53
+    down raw 0.907/1.01 centred 0.902/1.06 residual 0.901/1.14 k 1.74
+    all raw 0.899/1.00 centred 0.895/1.05 residual 0.890/1.11 k 1.51
+    rtn3 raw 0.901/1.00 centred 0.896/1.05 residual 0.891/1.11 k 1.51
+random, common mean half energy tau2 0.5 | n1 0.816 n2 0.663 (2n2+n1^2 k0)/3 0.620 own output 0.665 a 0.672 lam(all) 0.82
+    gate raw 0.606/0.93 centred 0.593/1.17 residual 0.584/1.34 k 1.52
+    up raw 0.663/1.01 centred 0.649/1.21 residual 0.639/1.37 k 1.63
+    down raw 0.659/1.02 centred 0.647/1.21 residual 0.641/1.54 k 1.91
+    all raw 0.643/1.00 centred 0.628/1.19 residual 0.615/1.39 k 1.62
+    rtn3 raw 0.644/1.00 centred 0.631/1.19 residual 0.618/1.39 k 1.63
+random, common mean half energy tau2 1.5 | n1 0.632 n2 0.407 (2n2+n1^2 k0)/3 0.367 own output 0.411 a 1.180 lam(all) 1.37
+    gate raw 0.331/1.00 centred 0.321/1.30 residual 0.315/1.63 k 1.70
+    up raw 0.414/0.95 centred 0.387/1.37 residual 0.377/1.65 k 1.75
+    down raw 0.402/1.04 centred 0.386/1.37 residual 0.380/2.06 k 2.24
+    all raw 0.378/1.02 centred 0.361/1.34 residual 0.350/1.71 k 1.81
+    rtn3 raw 0.383/0.99 centred 0.366/1.33 residual 0.353/1.71 k 1.81
+OMP_NUM_THREADS=2 nice -n 10 $PY $t.py  14.36s user 3.66s system 149% cpu 12.075 total

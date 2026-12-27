@@ -1,0 +1,101 @@
+groups: 31 MLP and 31 attention
+raw      r4   MLP       t 0.0266 | a_c 1.19 [1.07, 1.3] (Q>0 on 30) | net<0 at 1: 23/31 | Q1/Q.25 15.9 [15.8, 16] L1/L.25 3.89 [3.84, 3.93] | ratios of medians 16.1 3.90 | L pct -1.04 -2.08 -4.15 -8.12 | Q pct 0.11 0.44 1.78 7.12 | L(1)<0 29/31, L(.25)<0 29/31
+raw      r4   attention t 0.0247 | a_c 1.74 [0.725, 2.04] (Q>0 on 31) | net<0 at 1: 19/31 | Q1/Q.25 16.1 [15.9, 16.2] L1/L.25 3.94 [3.89, 3.98] | ratios of medians 15.8 3.89 | L pct -0.66 -1.32 -2.63 -5.14 | Q pct 0.07 0.28 1.12 4.44 | L(1)<0 24/31, L(.25)<0 25/31
+raw      r3   MLP       t 0.2303 | a_c 1.16 [0.806, 1.31] (Q>0 on 31) | net<0 at 1: 18/31 | Q1/Q.25 13.4 [12.9, 14.1] L1/L.25 3.31 [2.7, 3.43] | ratios of medians 13.3 3.14 | L pct -10.43 -20.62 -38.05 -64.66 | Q pct 1.11 3.96 14.74 52.82 | L(1)<0 27/31, L(.25)<0 30/31
+raw      r3   attention t 0.2165 | a_c 0.74 [0.517, 1.03] (Q>0 on 31) | net<0 at 1: 10/31 | Q1/Q.25 16.1 [14.9, 17.9] L1/L.25 2.49 [2.04, 3.24] | ratios of medians 12.7 2.16 | L pct -7.59 -15.13 -26.12 -32.75 | Q pct 0.98 4.83 19.56 61.35 | L(1)<0 28/31, L(.25)<0 30/31
+raw      g3i0 MLP       t 0.0910 | a_c 0.63 [0.615, 0.678] (Q>0 on 31) | net<0 at 1: 5/31 | Q1/Q.25 16.0 [15.6, 16.1] L1/L.25 3.79 [3.48, 3.94] | ratios of medians 14.8 3.55 | L pct -5.03 -9.98 -19.05 -35.44 | Q pct 0.84 3.35 13.16 49.55 | L(1)<0 31/31, L(.25)<0 31/31
+raw      g3i0 attention t 0.0825 | a_c 0.17 [-0.394, 0.275] (Q>0 on 25) | net<0 at 1: 3/31 | Q1/Q.25 16.1 [15.4, 17.4] L1/L.25 3.07 [2.37, 3.84] | ratios of medians 15.5 8.34 | L pct -0.08 -0.17 -0.34 -1.39 | Q pct 0.12 0.53 2.08 8.18 | L(1)<0 20/31, L(.25)<0 16/31
+raw      one1 MLP       t 0.1823 | a_c 1.69 [1.5, 1.89] (Q>0 on 31) | net<0 at 1: 31/31 | Q1/Q.25 14.5 [13.9, 15.1] L1/L.25 3.55 [3.47, 3.67] | ratios of medians 14.7 3.50 | L pct -18.87 -37.35 -72.29 -130.53 | Q pct 1.26 4.86 18.89 71.41 | L(1)<0 31/31, L(.25)<0 31/31
+raw      one1 attention t 0.1724 | a_c 1.30 [1.19, 1.41] (Q>0 on 31) | net<0 at 1: 20/31 | Q1/Q.25 16.7 [15.4, 17.4] L1/L.25 3.44 [3.32, 3.6] | ratios of medians 15.7 3.44 | L pct -12.88 -25.13 -49.92 -86.51 | Q pct 1.37 5.52 21.97 86.58 | L(1)<0 30/31, L(.25)<0 30/31
+--- lines, read on raw (the frozen reading)
+T1             HOLDS | bootstrap share holding 1.00 | 7 cells of 8
+T2 MLP         HOLDS | bootstrap share holding 0.99 | 1 bit 1.69, r3 1.16, g3i0 0.63
+T2 attention   HOLDS | bootstrap share holding 0.99 | 1 bit 1.30, r3 0.74, g3i0 0.17
+T2             HOLDS | bootstrap share holding 0.99 | 
+T3             HOLDS | bootstrap share holding 1.00 | 1 bit 1.69 (>1.2) 1.00; g3i0 0.63 (<.8) 1.00; r3 1.16 (.5 to 1.6) 1.00
+T4             NOT DECIDED (point: fails) | bootstrap share holding 0.26 | MLP 1.03 [0.855, 1.59], attention 2.36 [0.915, 3.45]
+T5 rank        HOLDS | bootstrap share holding 0.96 | rho 0.83 [0.683, 0.97]
+T5 bands       NOT DECIDED (point: fails) | bootstrap share holding 0.43 | r4 MLP 1.19 -> 0.74; r4 attention 1.74 -> 0.61; r3 MLP 1.16 -> 0.58; r3 attention 0.74 -> 0.32; g3i0 MLP 0.63 -> 0.16; g3i0 attention 0.17 -> 0.10; one1 MLP 1.69 -> 1.00; one1 attention 1.30 -> 0.65
+T5             NOT DECIDED (point: fails) | bootstrap share holding 0.43 | 
+T6             HOLDS | bootstrap share holding 1.00 | r4 29/31, r3 27/31, g3i0 31/31, one1 31/31
+T7             HOLDS | bootstrap share holding 1.00 | all groups: 1 bit a_c 1.47 [1.35, 1.64] (assembled r2 .44, a .5 b/w container), g3i0 0.55 [0.392, 0.627] (assembled 1.16)
+residual r4   MLP       t 0.0266 | a_c 0.91 [0.776, 0.962] (Q>0 on 31) | net<0 at 1: 8/31 | Q1/Q.25 16.0 [15.7, 16] L1/L.25 3.88 [3.85, 3.96] | ratios of medians 16.0 3.95 | L pct -1.18 -2.36 -4.70 -9.33 | Q pct 0.15 0.61 2.44 9.75 | L(1)<0 30/31, L(.25)<0 30/31
+residual r4   attention t 0.0247 | a_c 1.13 [0.946, 1.27] (Q>0 on 31) | net<0 at 1: 19/31 | Q1/Q.25 15.9 [15.8, 16.1] L1/L.25 4.05 [3.99, 4.1] | ratios of medians 16.6 3.96 | L pct -1.38 -2.75 -5.47 -10.90 | Q pct 0.16 0.65 2.62 10.86 | L(1)<0 28/31, L(.25)<0 28/31
+residual r3   MLP       t 0.2303 | a_c 1.01 [0.739, 1.13] (Q>0 on 31) | net<0 at 1: 16/31 | Q1/Q.25 12.8 [12.2, 13.4] L1/L.25 3.36 [2.86, 3.48] | ratios of medians 12.5 3.26 | L pct -12.02 -23.64 -45.19 -77.00 | Q pct 1.64 5.85 22.10 73.38 | L(1)<0 31/31, L(.25)<0 31/31
+residual r3   attention t 0.2165 | a_c 0.61 [0.452, 0.875] (Q>0 on 31) | net<0 at 1: 10/31 | Q1/Q.25 13.1 [12.4, 14.3] L1/L.25 3.29 [2.4, 3.85] | ratios of medians 12.7 3.04 | L pct -10.08 -20.05 -41.15 -60.92 | Q pct 2.14 7.92 30.10 100.68 | L(1)<0 29/31, L(.25)<0 30/31
+residual g3i0 MLP       t 0.0910 | a_c 0.70 [0.623, 0.784] (Q>0 on 31) | net<0 at 1: 5/31 | Q1/Q.25 15.9 [15.3, 16.1] L1/L.25 3.81 [3.56, 3.98] | ratios of medians 15.3 3.56 | L pct -5.36 -10.53 -19.71 -37.53 | Q pct 0.74 2.95 11.62 45.01 | L(1)<0 31/31, L(.25)<0 31/31
+residual g3i0 attention t 0.0825 | a_c 0.60 [0.524, 0.671] (Q>0 on 31) | net<0 at 1: 1/31 | Q1/Q.25 15.4 [15.2, 15.7] L1/L.25 4.01 [3.75, 4.2] | ratios of medians 14.8 4.01 | L pct -3.88 -7.72 -15.40 -30.96 | Q pct 0.77 3.13 12.06 46.30 | L(1)<0 31/31, L(.25)<0 31/31
+residual one1 MLP       t 0.1823 | a_c 1.86 [1.68, 2.13] (Q>0 on 31) | net<0 at 1: 31/31 | Q1/Q.25 14.8 [14.5, 15.1] L1/L.25 3.45 [3.41, 3.54] | ratios of medians 15.2 3.36 | L pct -16.20 -32.08 -61.79 -107.73 | Q pct 0.96 3.68 14.57 55.97 | L(1)<0 31/31, L(.25)<0 31/31
+residual one1 attention t 0.1724 | a_c 1.37 [1.16, 1.53] (Q>0 on 31) | net<0 at 1: 25/31 | Q1/Q.25 16.2 [15, 16.5] L1/L.25 3.68 [3.65, 3.85] | ratios of medians 14.9 3.73 | L pct -11.28 -22.58 -44.51 -84.31 | Q pct 1.20 4.75 18.68 70.79 | L(1)<0 30/31, L(.25)<0 30/31
+--- lines, read on residual (beside)
+T1             HOLDS | bootstrap share holding 1.00 | 8 cells of 8
+T2 MLP         HOLDS | bootstrap share holding 0.98 | 1 bit 1.86, r3 1.01, g3i0 0.70
+T2 attention   NOT DECIDED (point: holds) | bootstrap share holding 0.57 | 1 bit 1.37, r3 0.61, g3i0 0.60
+T2             NOT DECIDED (point: holds) | bootstrap share holding 0.56 | 
+T3             HOLDS | bootstrap share holding 0.98 | 1 bit 1.86 (>1.2) 1.00; g3i0 0.70 (<.8) 0.98; r3 1.01 (.5 to 1.6) 1.00
+T4             NOT DECIDED (point: holds) | bootstrap share holding 0.76 | MLP 0.90 [0.709, 1.3], attention 1.84 [1.23, 2.53]
+T5 rank        HOLDS | bootstrap share holding 1.00 | rho 0.93 [0.79, 0.976]
+T5 bands       NOT DECIDED (point: holds) | bootstrap share holding 0.67 | r4 MLP 0.91 -> 0.26; r4 attention 1.13 -> 0.61; r3 MLP 1.01 -> 0.52; r3 attention 0.61 -> 0.32; g3i0 MLP 0.70 -> 0.16; g3i0 attention 0.60 -> 0.03; one1 MLP 1.86 -> 1.00; one1 attention 1.37 -> 0.81
+T5             NOT DECIDED (point: holds) | bootstrap share holding 0.67 | 
+T6             HOLDS | bootstrap share holding 1.00 | r4 30/31, r3 31/31, g3i0 31/31, one1 31/31
+T7             HOLDS | bootstrap share holding 1.00 | all groups: 1 bit a_c 1.62 [1.55, 1.71] (assembled r2 .44, a .5 b/w container), g3i0 0.64 [0.565, 0.694] (assembled 1.16)
+--- X5, X6: common and own part of d, scale .25
+raw r4 MLP energy of the common part 0.136 | L pct d -2.084 common 0.034 own -1.979 | additivity gap 0.001 [0.00086, 0.00169] | own<0 30/31 common<0 15/31 d<0 29/31
+raw r4 attention energy of the common part 0.116 | L pct d -1.321 common 0.861 own -2.625 | additivity gap 0.001 [0.000403, 0.0012] | own<0 30/31 common<0 6/31 d<0 25/31
+raw r3 MLP energy of the common part 0.275 | L pct d -20.624 common -2.020 own -18.672 | additivity gap 0.008 [0.00613, 0.0142] | own<0 30/31 common<0 27/31 d<0 30/31
+raw r3 attention energy of the common part 0.258 | L pct d -15.133 common 3.967 own -21.034 | additivity gap 0.019 [0.00904, 0.0346] | own<0 30/31 common<0 10/31 d<0 30/31
+raw g3i0 MLP energy of the common part 0.194 | L pct d -9.981 common -0.265 own -9.775 | additivity gap 0.003 [0.00163, 0.00489] | own<0 31/31 common<0 18/31 d<0 31/31
+raw g3i0 attention energy of the common part 0.163 | L pct d -0.167 common 0.415 own -0.003 | additivity gap 0.011 [0.00833, 0.0154] | own<0 16/31 common<0 9/31 d<0 16/31
+raw one1 MLP energy of the common part 0.129 | L pct d -37.346 common -0.356 own -34.202 | additivity gap 0.006 [0.00526, 0.0079] | own<0 31/31 common<0 18/31 d<0 31/31
+raw one1 attention energy of the common part 0.123 | L pct d -25.133 common 7.822 own -36.220 | additivity gap 0.004 [0.00236, 0.00916] | own<0 30/31 common<0 3/31 d<0 30/31
+X5 raw         HOLDS | bootstrap share holding 1.00 | {'r4': True, 'r3': True, 'g3i0': True, 'one1': True}
+X6 raw         FAILS | bootstrap share holding 0.05 | 
+residual r4 MLP energy of the common part 0.136 | L pct d -2.363 common 0.299 own -2.424 | additivity gap 0.018 [0.00874, 0.0269] | own<0 31/31 common<0 7/31 d<0 30/31
+residual r4 attention energy of the common part 0.116 | L pct d -2.753 common 0.793 own -3.504 | additivity gap 0.028 [0.0204, 0.0363] | own<0 31/31 common<0 7/31 d<0 28/31
+residual r3 MLP energy of the common part 0.275 | L pct d -23.639 common -1.220 own -21.815 | additivity gap 0.011 [0.00539, 0.0143] | own<0 31/31 common<0 26/31 d<0 31/31
+residual r3 attention energy of the common part 0.258 | L pct d -20.055 common 4.440 own -28.195 | additivity gap 0.027 [0.0193, 0.0407] | own<0 30/31 common<0 9/31 d<0 30/31
+residual g3i0 MLP energy of the common part 0.194 | L pct d -10.533 common -0.203 own -10.128 | additivity gap 0.013 [0.00789, 0.0176] | own<0 31/31 common<0 18/31 d<0 31/31
+residual g3i0 attention energy of the common part 0.163 | L pct d -7.725 common -0.101 own -6.785 | additivity gap 0.019 [0.0095, 0.0281] | own<0 31/31 common<0 16/31 d<0 31/31
+residual one1 MLP energy of the common part 0.129 | L pct d -32.079 common 0.057 own -30.707 | additivity gap 0.013 [0.0102, 0.0184] | own<0 31/31 common<0 15/31 d<0 31/31
+residual one1 attention energy of the common part 0.123 | L pct d -22.575 common 5.874 own -33.545 | additivity gap 0.025 [0.0205, 0.0289] | own<0 30/31 common<0 3/31 d<0 30/31
+X5 residual    HOLDS | bootstrap share holding 1.00 | {'r4': True, 'r3': True, 'g3i0': True, 'one1': True}
+X6 residual    HOLDS | bootstrap share holding 1.00 | 
+--- cross-coder, scale .25, raw; C = -L/t, rows upstream, columns coded
+MLP median matrix {'r3': [14.32, 21.73, 23.07], 'g3i0': [10.55, 17.44, 18.3], 'one1': [19.08, 31.02, 34.29]} negative L groups [[30, 31, 31], [30, 31, 31], [30, 31, 31]]
+  shares mu a b gamma [0.8971, 0.0562, 0.0429, 0.0038] centred a b gamma [0.546, 0.417, 0.037] | by block, centred, median [0.604, 0.319, 0.044] range [0.18, 0.04, 0.03] [0.93, 0.75, 0.2] mu share by block 0.886
+X1             HOLDS | bootstrap share holding 1.00 | 
+X2             HOLDS | bootstrap share holding 1.00 | 
+X3             HOLDS | bootstrap share holding 1.00 | 0.9997
+X3b            HOLDS | bootstrap share holding 1.00 | 0.037 [0.0218, 0.0727]
+X4             FAILS | bootstrap share holding 0.06 | a 0.546 b 0.417
+attention median matrix {'r3': [12.01, 3.43, 20.65], 'g3i0': [11.31, 0.6, 20.75], 'one1': [7.82, 5.56, 27.27]} negative L groups [[30, 20, 30], [30, 16, 30], [30, 28, 30]]
+  shares mu a b gamma [0.6727, 0.0054, 0.3014, 0.0205] centred a b gamma [0.017, 0.921, 0.063] | by block, centred, median [0.088, 0.811, 0.072] range [0.0, 0.03, 0.02] [0.71, 0.97, 0.31] mu share by block 0.599
+X1 attention   NOT DECIDED (point: holds) | bootstrap share holding 0.56 | 
+X2 attention   FAILS | bootstrap share holding 0.01 | 
+X3 attention   HOLDS | bootstrap share holding 1.00 | 0.9821
+X3b attention  HOLDS | bootstrap share holding 1.00 | 0.063 [0.0285, 0.0929]
+X4 attention   HOLDS | bootstrap share holding 1.00 | a 0.017 b 0.921
+--- matrices
+r4 q: median R 1.18 [1.13, 1.27] | matrix a_c 3.17 (even term > 0 on 24), token median a_c 1.57 | group a_c 1.74
+r4 k: median R 1.19 [1.09, 1.26] | matrix a_c 3.88 (even term > 0 on 23), token median a_c 1.30 | group a_c 1.74
+r4 v: median R 1.40 [1.26, 1.51] | matrix a_c 2.68 (even term > 0 on 29), token median a_c 2.20 | group a_c 1.74
+r4 gate: median R 2.75 [2.41, 2.89] | matrix a_c 1.01 (even term > 0 on 31), token median a_c 1.04 | group a_c 1.19
+r4 up: median R 2.74 [2.41, 2.86] | matrix a_c 1.05 (even term > 0 on 31), token median a_c 1.06 | group a_c 1.19
+r3 q: median R 1.25 [1.12, 1.33] | matrix a_c 0.82 (even term > 0 on 17), token median a_c 0.76 | group a_c 0.74
+r3 k: median R 1.27 [1.14, 1.33] | matrix a_c 0.88 (even term > 0 on 18), token median a_c 0.67 | group a_c 0.74
+r3 v: median R 1.89 [1.75, 2.11] | matrix a_c 0.85 (even term > 0 on 21), token median a_c 0.95 | group a_c 0.74
+r3 gate: median R 2.46 [2.4, 2.58] | matrix a_c 0.98 (even term > 0 on 31), token median a_c 1.05 | group a_c 1.16
+r3 up: median R 2.48 [2.44, 2.64] | matrix a_c 0.99 (even term > 0 on 31), token median a_c 1.04 | group a_c 1.16
+g3i0 q: median R 7.53 [7.05, 8.05] | matrix a_c 0.43 (even term > 0 on 31), token median a_c 0.41 | group a_c 0.17
+g3i0 k: median R 7.63 [6.96, 8.01] | matrix a_c 0.42 (even term > 0 on 31), token median a_c 0.39 | group a_c 0.17
+g3i0 v: median R 7.32 [6.53, 7.81] | matrix a_c 0.43 (even term > 0 on 31), token median a_c 0.41 | group a_c 0.17
+g3i0 gate: median R 6.98 [6.4, 7.2] | matrix a_c 0.46 (even term > 0 on 31), token median a_c 0.42 | group a_c 0.63
+g3i0 up: median R 6.92 [6.33, 7.16] | matrix a_c 0.46 (even term > 0 on 31), token median a_c 0.42 | group a_c 0.63
+one1 q: median R 4.65 [4.56, 5.06] | matrix a_c 1.24 (even term > 0 on 31), token median a_c 1.26 | group a_c 1.30
+one1 k: median R 4.00 [3.83, 4.27] | matrix a_c 1.47 (even term > 0 on 31), token median a_c 1.33 | group a_c 1.30
+one1 v: median R 2.45 [2.05, 2.59] | matrix a_c 1.73 (even term > 0 on 30), token median a_c 1.46 | group a_c 1.30
+one1 gate: median R 1.91 [1.74, 2.08] | matrix a_c 2.77 (even term > 0 on 31), token median a_c 2.09 | group a_c 1.69
+one1 up: median R 3.27 [2.95, 3.45] | matrix a_c 1.57 (even term > 0 on 31), token median a_c 1.54 | group a_c 1.69
+X7             HOLDS | bootstrap share holding 0.97 | r4 2.75 [2.41, 2.88], r3 2.47 [2.4, 2.63], g3i0 6.94 [6.36, 7.18], one1 2.24 [2.14, 2.57]
+X8             FAILS | bootstrap share holding 0.00 | 
+X9             HOLDS | bootstrap share holding 0.97 | rho 0.98 [0.592, 0.989] over 20 cells

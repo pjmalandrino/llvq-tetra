@@ -1,0 +1,24 @@
+Sun Dec 27 02:12:28 CET 2026
+Qwen/Qwen3-0.6B: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.7e-07
+Qwen/Qwen3-0.6B: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.7e-07
+[  107] i_rtn3 perplexity, 32 windows of 1,024: original 20.907 coded 87.977
+[  107] SCORE i_rtn3 all tokens T1 PASS median gap on G 0.011 (max .06), Spearman 0.98 (min .8), G_2 0.089 (under .25); G_1 0.81, G_27 2.15
+[  107] SCORE i_rtn3 all tokens T2 FAIL log-R2 0.919 (min .95)
+[  107] SCORE i_rtn3 all tokens T3 PASS Rhat/R 0.70 to 1.00 (.65 to 1.20), last 0.92
+[  107] SCORE i_rtn3 all tokens T4 FAIL I/C by thirds [0.16, 0.88, 0.83] for .25 .80 .66 (factor 1.5)
+[  107] SCORE i_rtn3 all tokens T5 FAIL share of P [0.881, 0.922, 0.899] for .91 .91 .82 (.05)
+[  107] SCORE i_rtn3 all tokens T6 FAIL median ratio of the channel median of R 1.57 (.8 to 1.25)
+[  107] SCORE i_rtn3 all tokens T7 FAIL median ratio of the channel median of Q 1.35 (.75 to 1.33)
+[  107] G all tokens [0.812, 0.089, 1.005, 1.002, 1.011, 1.01, 1.015, 1.017, 1.022, 1.052, 1.057, 1.033, 1.055, 1.018, 1.148, 1.244, 1.182, 1.183, 1.238, 1.148, 1.064, 0.988, 1.019, 0.913, 0.951, 0.905, 2.146]
+[  107] I/C by block all tokens [0.0, 0.22, 0.02, 0.44, 0.49, 0.52, 0.6, 0.69, 0.74, 0.78, 0.77, 0.71, 0.88, 0.99, 1.08, 1.03, 0.93, 0.86, 0.79, 0.88, 0.9, 0.95, 0.84, 0.9, 0.95, 0.99, 0.84, 0.48]
+[  107] SCORE i_rtn3 without position 0 T1 FAIL median gap on G 0.073 (max .06), Spearman 0.46 (min .8), G_2 0.196 (under .25); G_1 0.81, G_27 1.83
+[  107] SCORE i_rtn3 without position 0 T2 PASS log-R2 0.981 (min .95)
+[  107] SCORE i_rtn3 without position 0 T3 PASS Rhat/R 0.81 to 1.12 (.65 to 1.20), last 1.07
+[  107] SCORE i_rtn3 without position 0 T4 FAIL I/C by thirds [0.44, 0.87, 0.87] for .25 .80 .66 (factor 1.5)
+[  107] SCORE i_rtn3 without position 0 T5 FAIL share of P [0.746, 0.851, 0.898] for .91 .91 .82 (.05)
+[  107] SCORE i_rtn3 without position 0 T6 FAIL median ratio of the channel median of R 1.56 (.8 to 1.25)
+[  107] SCORE i_rtn3 without position 0 T7 FAIL median ratio of the channel median of Q 1.41 (.75 to 1.33)
+[  107] G without position 0 [0.812, 0.196, 1.112, 0.996, 1.116, 1.061, 1.105, 1.057, 1.02, 1.051, 0.982, 1.042, 1.029, 0.97, 1.168, 1.021, 0.925, 0.939, 0.975, 0.884, 0.865, 0.844, 0.924, 0.831, 0.901, 0.872, 1.827]
+[  107] I/C by block without position 0 [0.0, 0.22, 0.28, 0.44, 0.49, 0.52, 0.6, 0.69, 0.74, 0.78, 0.77, 0.71, 0.88, 0.99, 1.08, 1.03, 0.93, 0.86, 0.79, 0.88, 0.9, 0.95, 0.84, 0.9, 0.95, 0.99, 0.84, 0.59]
+[  107] block 27, G before the final norm 2.146 after it 1.848 (theirs 1.78)
+rc=0 Sun Dec 27 02:14:21 CET 2026

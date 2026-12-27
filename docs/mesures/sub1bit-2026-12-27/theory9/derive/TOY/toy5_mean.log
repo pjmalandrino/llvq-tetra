@@ -1,0 +1,12 @@
+m 0 tau2 0.1 measured c r2 0.953 1.0 formula 0.953 1.0
+m 0 tau2 0.5 measured c r2 0.817 1.0 formula 0.816 1.0
+m 0 tau2 1.5 measured c r2 0.631 0.999 formula 0.632 1.0
+m 0.3 tau2 0.1 measured c r2 0.953 1.039 formula 0.953 1.04
+m 0.3 tau2 0.5 measured c r2 0.817 1.156 formula 0.816 1.157
+m 0.3 tau2 1.5 measured c r2 0.632 1.312 formula 0.632 1.315
+m 0.6 tau2 0.1 measured c r2 0.953 1.139 formula 0.953 1.14
+m 0.6 tau2 0.5 measured c r2 0.815 1.547 formula 0.816 1.551
+m 0.6 tau2 1.5 measured c r2 0.632 2.127 formula 0.632 2.103
+m 0.9 tau2 0.1 measured c r2 0.953 1.837 formula 0.953 1.838
+m 0.9 tau2 0.5 measured c r2 0.813 4.303 formula 0.816 4.303
+m 0.9 tau2 1.5 measured c r2 0.634 7.662 formula 0.632 7.616

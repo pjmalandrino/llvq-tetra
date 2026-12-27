@@ -1,0 +1,8 @@
+replaced 1 1 0.8 measured c 0.821 r2 1.002 | formula 0.819 1.0
+added, var .44 1 1.2 0.833 measured c 0.996 r2 1.533 | formula 1.0 1.553
+replaced 1.5 1.5 0.8 measured c 0.676 r2 1.045 | formula 0.638 1.0
+added, var .64 1.5 1.7 0.882 measured c 0.967 r2 1.642 | formula 1.0 1.896
+flattened 1.5 1.2 0.9 measured c 0.56 r2 0.472 | formula 0.533 0.445
+replaced, beyond s^2=ln n/2 2.5 2.5 0.8 measured c 0.506 r2 0.943 | formula 0.287 1.0
+added, beyond 2.5 2.8 0.893 measured c 0.852 r2 1.551 | formula 1.0 4.904
+OMP_NUM_THREADS=2 nice -n 10 $PY $t.py  2.12s user 0.15s system 100% cpu 2.261 total

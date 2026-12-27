@@ -1,0 +1,238 @@
+Qwen3-0.6B             coded neurons 1b                               all                              n  55 S   1.066 joint   1.169 factor 1.10  theory7b/resp
+Qwen3-0.6B             coded neurons 1b                               MLP                              n  28 S   0.751 joint   0.701 factor 0.93  theory7b/resp
+Qwen3-0.6B             coded products 1b                              all                              n  55 S   1.677 joint   1.930 factor 1.15  theory7b/resp
+Qwen3-0.6B             coded products 1b                              MLP                              n  28 S   1.362 joint   1.344 factor 0.99  theory7b/resp
+Qwen3-0.6B             half deleted, refit                            all                              n  55 S   1.065 joint   1.443 factor 1.35  theory7b/resp
+Qwen3-0.6B             half deleted, refit                            MLP                              n  28 S   0.750 joint   0.802 factor 1.07  theory7b/resp
+Qwen3-0.6B             weight noise, refit                            all                              n  55 S   1.065 joint   1.296 factor 1.22  theory7b/resp
+Qwen3-0.6B             weight noise, refit                            MLP                              n  28 S   0.750 joint   0.754 factor 1.01  theory7b/resp
+Qwen3-0.6B             half deleted                                   all                              n  55 S   1.066 joint   1.589 factor 1.49  theory7b/resp
+Qwen3-0.6B             half deleted                                   MLP                              n  28 S   0.751 joint   1.063 factor 1.42  theory7b/resp
+Qwen3-0.6B             weight noise                                   all                              n  55 S   1.066 joint   1.844 factor 1.73  theory7b/resp
+Qwen3-0.6B             weight noise                                   MLP                              n  28 S   0.751 joint   1.045 factor 1.39  theory7b/resp
+Qwen3-0.6B             mirror                                         all                              n  55 S   1.066 joint   3.119 factor 2.93  theory7b/resp
+Qwen3-0.6B             mirror                                         MLP                              n  28 S   0.751 joint   2.012 factor 2.68  theory7b/resp
+Pleias-350m            coded neurons 1b                               all                              n  51 S   1.175 joint   1.643 factor 1.40  theory7b/resp
+Pleias-350m            coded neurons 1b                               MLP                              n  26 S   0.850 joint   1.044 factor 1.23  theory7b/resp
+Pleias-350m            coded products 1b                              all                              n  51 S   1.879 joint   2.438 factor 1.30  theory7b/resp
+Pleias-350m            coded products 1b                              MLP                              n  26 S   1.554 joint   1.950 factor 1.25  theory7b/resp
+Pleias-350m            half deleted, refit                            all                              n  51 S   1.174 joint   1.909 factor 1.63  theory7b/resp
+Pleias-350m            half deleted, refit                            MLP                              n  26 S   0.849 joint   1.200 factor 1.41  theory7b/resp
+Pleias-350m            weight noise, refit                            all                              n  51 S   1.176 joint   1.710 factor 1.45  theory7b/resp
+Pleias-350m            weight noise, refit                            MLP                              n  26 S   0.851 joint   1.089 factor 1.28  theory7b/resp
+Pleias-350m            half deleted                                   all                              n  51 S   1.176 joint   2.393 factor 2.04  theory7b/resp
+Pleias-350m            half deleted                                   MLP                              n  26 S   0.851 joint   1.757 factor 2.06  theory7b/resp
+Pleias-350m            weight noise                                   all                              n  51 S   1.176 joint   2.204 factor 1.87  theory7b/resp
+Pleias-350m            weight noise                                   MLP                              n  26 S   0.851 joint   1.426 factor 1.68  theory7b/resp
+Pleias-350m            mirror                                         all                              n  51 S   1.175 joint   4.863 factor 4.14  theory7b/resp
+Pleias-350m            mirror                                         MLP                              n  26 S   0.850 joint   4.752 factor 5.59  theory7b/resp
+SmolLM2-360M           coded neurons 1b                               all                              n  63 S   1.765 joint   1.936 factor 1.10  theory7b/resp
+SmolLM2-360M           coded neurons 1b                               MLP                              n  32 S   1.362 joint   1.262 factor 0.93  theory7b/resp
+SmolLM2-360M           half deleted, refit                            all                              n  63 S   1.764 joint   2.485 factor 1.41  theory7b/resp
+SmolLM2-360M           half deleted, refit                            MLP                              n  32 S   1.362 joint   1.614 factor 1.19  theory7b/resp
+SmolLM2-360M           weight noise, refit                            all                              n  63 S   1.764 joint   2.379 factor 1.35  theory7b/resp
+SmolLM2-360M           weight noise, refit                            MLP                              n  32 S   1.361 joint   1.472 factor 1.08  theory7b/resp
+SmolLM2-360M           half deleted                                   all                              n  63 S   1.764 joint   3.598 factor 2.04  theory7b/resp
+SmolLM2-360M           half deleted                                   MLP                              n  32 S   1.361 joint   2.823 factor 2.07  theory7b/resp
+SmolLM2-360M           weight noise                                   all                              n  63 S   1.764 joint   4.153 factor 2.35  theory7b/resp
+SmolLM2-360M           weight noise                                   MLP                              n  32 S   1.361 joint   2.735 factor 2.01  theory7b/resp
+SmolLM2-360M           mirror                                         all                              n  63 S   1.764 joint   4.831 factor 2.74  theory7b/resp
+SmolLM2-360M           mirror                                         MLP                              n  32 S   1.361 joint   4.746 factor 3.49  theory7b/resp
+Danube3-500m           coded neurons 1b                               all                              n  31 S   2.143 joint   1.703 factor 0.80  synth/d
+Danube3-500m           coded products 1b                              all                              n  31 S   2.837 joint   2.748 factor 0.97  synth/d
+Danube3-500m           half deleted, refit                            all                              n  31 S   2.353 joint   2.269 factor 0.96  synth/d
+Danube3-500m           weight noise, refit                            all                              n  31 S   2.143 joint   2.138 factor 1.00  synth/d
+Danube3-500m           half deleted                                   all                              n  31 S   2.142 joint   2.718 factor 1.27  synth/d
+Danube3-500m           weight noise                                   all                              n  31 S   2.142 joint   2.954 factor 1.38  synth/d
+Danube3-500m           mirror                                         all                              n  31 S   2.141 joint   5.645 factor 2.64  synth/d
+Qwen3-0.6B             rounding 2 bits                                all                              n  55 S   4.444 joint  11.015 factor 2.48  synth2/d
+Qwen3-0.6B             rounding 3 bits                                all                              n  55 S   1.410 joint   5.763 factor 4.09  synth2/d
+Qwen3-0.6B             rounding 4 bits                                all                              n  55 S   0.370 joint   0.934 factor 2.52  synth2/d
+Qwen3-0.6B             GPTQ 3b MLP + rounding 3b attention            all                              n  55 S   1.120 joint   2.379 factor 2.12  synth2/d
+Qwen3-0.6B             sequential refit (damaged stream), neurons     all                              n  55 S   1.299 joint   1.135 factor 0.87  theory7a
+Qwen3-0.6B             sequential refit (damaged stream), product     all                              n  55 S   1.994 joint   1.591 factor 0.80  theory7a
+Qwen3-0.6B             refit on the original stream, neurons          all                              n  55 S   1.065 joint   1.158 factor 1.09  theory7a
+Qwen3-0.6B             refit on the original stream, product          all                              n  55 S   1.678 joint   1.931 factor 1.15  theory7a
+Qwen3-0.6B             sequential refit, half the columns, product    all                              n  55 S   2.000 joint   1.735 factor 0.87  theory7a
+Pleias-350m            sequential refit (damaged stream), neurons     all                              n  51 S   1.497 joint   1.468 factor 0.98  theory7a
+Pleias-350m            sequential refit (damaged stream), product     all                              n  51 S   2.442 joint   1.845 factor 0.76  theory7a
+Pleias-350m            sequential refit, half the columns, product    all                              n  51 S   2.491 joint   2.037 factor 0.82  theory7a
+Qwen3-0.6B             coded neurons 1b                               all, block 0 attention included  n  56 S   1.426 joint   1.772 factor 1.24  theory6/split_q_0
+Qwen3-0.6B             coded neurons 1b                               MLP                              n  28 S   0.817 joint   0.773 factor 0.95  theory6/split_q_0
+Qwen3-0.6B             coded neurons 1b                               attention, block 0 included      n  28 S   0.609 joint   1.128 factor 1.85  theory6/split_q_0
+Qwen3-0.6B             coded neurons 1b, signs drawn                  all, block 0 attention included  n  56 S   1.115 joint   1.856 factor 1.66  theory6/split_q_0
+Qwen3-0.6B             coded neurons 1b, signs drawn                  MLP                              n  28 S   0.683 joint   0.901 factor 1.32  theory6/split_q_0
+Qwen3-0.6B             coded neurons 1b, signs drawn                  attention, block 0 included      n  28 S   0.433 joint   0.578 factor 1.34  theory6/split_q_0
+Qwen3-0.6B             coded neurons 1b, moved                        all, block 0 attention included  n  56 S   0.623 joint   1.145 factor 1.84  theory6/split_q_0
+Qwen3-0.6B             coded neurons 1b, moved                        MLP                              n  28 S   0.347 joint   0.447 factor 1.29  theory6/split_q_0
+Qwen3-0.6B             coded neurons 1b, moved                        attention, block 0 included      n  28 S   0.275 joint   0.332 factor 1.21  theory6/split_q_0
+SmolLM2-360M           coded neurons 1b                               all, block 0 attention included  n  64 S   1.665 joint   1.993 factor 1.20  theory6/split_s_0
+SmolLM2-360M           coded neurons 1b                               MLP                              n  32 S   1.289 joint   1.306 factor 1.01  theory6/split_s_0
+SmolLM2-360M           coded neurons 1b                               attention, block 0 included      n  32 S   0.376 joint   0.798 factor 2.12  theory6/split_s_0
+SmolLM2-360M           coded neurons 1b, signs drawn                  all, block 0 attention included  n  64 S   1.356 joint   2.414 factor 1.78  theory6/split_s_0
+SmolLM2-360M           coded neurons 1b, signs drawn                  MLP                              n  32 S   1.045 joint   1.570 factor 1.50  theory6/split_s_0
+SmolLM2-360M           coded neurons 1b, signs drawn                  attention, block 0 included      n  32 S   0.311 joint   0.447 factor 1.44  theory6/split_s_0
+SmolLM2-360M           coded neurons 1b, moved                        all, block 0 attention included  n  64 S   0.791 joint   1.975 factor 2.50  theory6/split_s_0
+SmolLM2-360M           coded neurons 1b, moved                        MLP                              n  32 S   0.578 joint   1.073 factor 1.86  theory6/split_s_0
+SmolLM2-360M           coded neurons 1b, moved                        attention, block 0 included      n  32 S   0.212 joint   0.308 factor 1.45  theory6/split_s_0
+Qwen3-1.7B             coded neurons 1b                               all, block 0 attention included  n  56 S   1.224 joint   1.721 factor 1.41  theory6/split_b_0
+Qwen3-1.7B             coded neurons 1b                               MLP                              n  28 S   0.818 joint   0.937 factor 1.14  theory6/split_b_0
+Qwen3-1.7B             coded neurons 1b                               attention, block 0 included      n  28 S   0.406 joint   0.823 factor 2.03  theory6/split_b_0
+Qwen3-1.7B             coded neurons 1b, signs drawn                  all, block 0 attention included  n  56 S   0.952 joint   1.527 factor 1.60  theory6/split_b_0
+Qwen3-1.7B             coded neurons 1b, signs drawn                  MLP                              n  28 S   0.693 joint   0.945 factor 1.36  theory6/split_b_0
+Qwen3-1.7B             coded neurons 1b, signs drawn                  attention, block 0 included      n  28 S   0.259 joint   0.308 factor 1.19  theory6/split_b_0
+Qwen3-1.7B             coded neurons 1b, moved                        all, block 0 attention included  n  56 S   0.505 joint   0.943 factor 1.87  theory6/split_b_0
+Qwen3-1.7B             coded neurons 1b, moved                        MLP                              n  28 S   0.344 joint   0.457 factor 1.33  theory6/split_b_0
+Qwen3-1.7B             coded neurons 1b, moved                        attention, block 0 included      n  28 S   0.162 joint   0.190 factor 1.18  theory6/split_b_0
+Pleias-350m            coded neurons 1b                               all, block 0 attention included  n  52 S   1.307 joint   1.657 factor 1.27  theory8toy/real/split_p_0
+Pleias-350m            coded neurons 1b                               MLP                              n  26 S   0.950 joint   1.064 factor 1.12  theory8toy/real/split_p_0
+Pleias-350m            coded neurons 1b                               attention, block 0 included      n  26 S   0.357 joint   0.580 factor 1.62  theory8toy/real/split_p_0
+Pleias-350m            coded neurons 1b, signs drawn                  all, block 0 attention included  n  52 S   1.107 joint   1.904 factor 1.72  theory8toy/real/split_p_0
+Pleias-350m            coded neurons 1b, signs drawn                  MLP                              n  26 S   0.816 joint   1.225 factor 1.50  theory8toy/real/split_p_0
+Pleias-350m            coded neurons 1b, signs drawn                  attention, block 0 included      n  26 S   0.291 joint   0.345 factor 1.19  theory8toy/real/split_p_0
+Pleias-350m            coded neurons 1b, moved                        all, block 0 attention included  n  52 S   0.836 joint   1.786 factor 2.14  theory8toy/real/split_p_0
+Pleias-350m            coded neurons 1b, moved                        MLP                              n  26 S   0.631 joint   1.035 factor 1.64  theory8toy/real/split_p_0
+Pleias-350m            coded neurons 1b, moved                        attention, block 0 included      n  26 S   0.205 joint   0.261 factor 1.27  theory8toy/real/split_p_0
+Pleias-350m            coded products 1b                              all, block 0 attention included  n  52 S   2.122 joint   2.539 factor 1.20  theory8toy/real/split_x_0
+Pleias-350m            coded products 1b                              MLP                              n  26 S   1.765 joint   2.051 factor 1.16  theory8toy/real/split_x_0
+Pleias-350m            coded products 1b                              attention, block 0 included      n  26 S   0.357 joint   0.580 factor 1.62  theory8toy/real/split_x_0
+Pleias-350m            coded products 1b, signs drawn                 all, block 0 attention included  n  52 S   1.701 joint   2.952 factor 1.74  theory8toy/real/split_x_0
+Pleias-350m            coded products 1b, signs drawn                 MLP                              n  26 S   1.411 joint   2.350 factor 1.67  theory8toy/real/split_x_0
+Pleias-350m            coded products 1b, signs drawn                 attention, block 0 included      n  26 S   0.291 joint   0.345 factor 1.19  theory8toy/real/split_x_0
+Pleias-350m            coded products 1b, moved                       all, block 0 attention included  n  52 S   1.261 joint   2.910 factor 2.31  theory8toy/real/split_x_0
+Pleias-350m            coded products 1b, moved                       MLP                              n  26 S   1.056 joint   2.191 factor 2.08  theory8toy/real/split_x_0
+Pleias-350m            coded products 1b, moved                       attention, block 0 included      n  26 S   0.205 joint   0.261 factor 1.27  theory8toy/real/split_x_0
+Llama-3.2-1B           coded neurons 1b                               all, block 0 attention included  n  32 S   1.306 joint   1.743 factor 1.33  theory8toy/real/split_l_0
+Llama-3.2-1B           coded neurons 1b                               MLP                              n  16 S   1.002 joint   1.078 factor 1.08  theory8toy/real/split_l_0
+Llama-3.2-1B           coded neurons 1b                               attention, block 0 included      n  16 S   0.304 joint   0.666 factor 2.19  theory8toy/real/split_l_0
+Llama-3.2-1B           coded neurons 1b, signs drawn                  all, block 0 attention included  n  32 S   1.002 joint   2.387 factor 2.38  theory8toy/real/split_l_0
+Llama-3.2-1B           coded neurons 1b, signs drawn                  MLP                              n  16 S   0.756 joint   1.274 factor 1.69  theory8toy/real/split_l_0
+Llama-3.2-1B           coded neurons 1b, signs drawn                  attention, block 0 included      n  16 S   0.246 joint   0.309 factor 1.26  theory8toy/real/split_l_0
+Llama-3.2-1B           coded neurons 1b, moved                        all, block 0 attention included  n  32 S   0.632 joint   1.727 factor 2.73  theory8toy/real/split_l_0
+Llama-3.2-1B           coded neurons 1b, moved                        MLP                              n  16 S   0.451 joint   0.775 factor 1.72  theory8toy/real/split_l_0
+Llama-3.2-1B           coded neurons 1b, moved                        attention, block 0 included      n  16 S   0.181 joint   0.224 factor 1.24  theory8toy/real/split_l_0
+Qwen3-0.6B             moved, none positions                          all                              n   0 S   1.070 joint   2.482 factor 2.32  absorb/res_q_a
+Qwen3-0.6B             moved, none positions                          MLP                              n   0 S   0.753 joint   1.275 factor 1.69  absorb/res_q_a
+Qwen3-0.6B             moved, none positions                          attention                        n   0 S   0.317 joint   0.451 factor 1.42  absorb/res_q_a
+Qwen3-0.6B             moved, soft positions                          all                              n   0 S   1.068 joint   1.639 factor 1.54  absorb/res_q_a
+Qwen3-0.6B             moved, soft positions                          MLP                              n   0 S   0.751 joint   1.036 factor 1.38  absorb/res_q_a
+Qwen3-0.6B             moved, soft positions                          attention                        n   0 S   0.316 joint   0.400 factor 1.26  absorb/res_q_a
+Qwen3-0.6B             moved, rand positions                          all                              n   0 S   1.068 joint   2.041 factor 1.91  absorb/res_q_a
+Qwen3-0.6B             moved, rand positions                          MLP                              n   0 S   0.753 joint   1.262 factor 1.68  absorb/res_q_a
+Qwen3-0.6B             moved, rand positions                          attention                        n   0 S   0.315 joint   0.537 factor 1.70  absorb/res_q_a
+Qwen3-0.6B             moved, conf positions                          all                              n   0 S   1.066 joint   2.895 factor 2.72  absorb/res_q_a
+Qwen3-0.6B             moved, conf positions                          MLP                              n   0 S   0.751 joint   1.973 factor 2.63  absorb/res_q_a
+Qwen3-0.6B             moved, conf positions                          attention                        n   0 S   0.314 joint   1.047 factor 3.33  absorb/res_q_a
+Qwen3-0.6B             gaus, soft positions                           all                              n   0 S   1.065 joint   2.217 factor 2.08  absorb/res_q_a
+Qwen3-0.6B             gaus, soft positions                           MLP                              n   0 S   0.750 joint   0.864 factor 1.15  absorb/res_q_a
+Qwen3-0.6B             gaus, soft positions                           attention                        n   0 S   0.315 joint   0.519 factor 1.65  absorb/res_q_a
+Qwen3-0.6B             gaus, rand positions                           all                              n   0 S   1.067 joint   3.127 factor 2.93  absorb/res_q_a
+Qwen3-0.6B             gaus, rand positions                           MLP                              n   0 S   0.753 joint   1.092 factor 1.45  absorb/res_q_a
+Qwen3-0.6B             gaus, rand positions                           attention                        n   0 S   0.315 joint   0.741 factor 2.36  absorb/res_q_a
+Qwen3-0.6B             gaus, conf positions                           all                              n   0 S   1.065 joint   4.609 factor 4.33  absorb/res_q_a
+Qwen3-0.6B             gaus, conf positions                           MLP                              n   0 S   0.750 joint   1.924 factor 2.56  absorb/res_q_a
+Qwen3-0.6B             gaus, conf positions                           attention                        n   0 S   0.315 joint   1.376 factor 4.37  absorb/res_q_a
+Qwen3-0.6B             neurons, soft positions                        all                              n   0 S   1.067 joint   1.362 factor 1.28  absorb/res_q_a
+Qwen3-0.6B             neurons, soft positions                        MLP                              n   0 S   0.752 joint   0.619 factor 0.82  absorb/res_q_a
+Qwen3-0.6B             neurons, soft positions                        attention                        n   0 S   0.315 joint   0.519 factor 1.65  absorb/res_q_a
+Qwen3-0.6B             neurons, rand positions                        all                              n   0 S   1.064 joint   2.161 factor 2.03  absorb/res_q_a
+Qwen3-0.6B             neurons, rand positions                        MLP                              n   0 S   0.750 joint   0.696 factor 0.93  absorb/res_q_a
+Qwen3-0.6B             neurons, rand positions                        attention                        n   0 S   0.315 joint   0.741 factor 2.36  absorb/res_q_a
+Qwen3-0.6B             neurons, conf positions                        all                              n   0 S   1.069 joint   4.340 factor 4.06  absorb/res_q_a
+Qwen3-0.6B             neurons, conf positions                        MLP                              n   0 S   0.754 joint   1.191 factor 1.58  absorb/res_q_a
+Qwen3-0.6B             neurons, conf positions                        attention                        n   0 S   0.315 joint   1.376 factor 4.37  absorb/res_q_a
+Qwen3-0.6B             mirror, soft positions                         all                              n   0 S   1.064 joint   4.327 factor 4.07  absorb/res_q_a
+Qwen3-0.6B             mirror, soft positions                         MLP                              n   0 S   0.749 joint   2.454 factor 3.28  absorb/res_q_a
+Qwen3-0.6B             mirror, soft positions                         attention                        n   0 S   0.315 joint   0.519 factor 1.65  absorb/res_q_a
+Qwen3-0.6B             mirror, rand positions                         all                              n   0 S   1.065 joint   4.877 factor 4.58  absorb/res_q_a
+Qwen3-0.6B             mirror, rand positions                         MLP                              n   0 S   0.750 joint   3.035 factor 4.04  absorb/res_q_a
+Qwen3-0.6B             mirror, rand positions                         attention                        n   0 S   0.315 joint   0.741 factor 2.36  absorb/res_q_a
+Pleias-350m            neurons, rand positions                        all                              n   0 S   1.179 joint   1.551 factor 1.31  absorb/res_p_bl
+Pleias-350m            neurons, rand positions                        MLP                              n   0 S   0.855 joint   0.942 factor 1.10  absorb/res_p_bl
+Pleias-350m            neurons, rand positions                        attention                        n   0 S   0.325 joint   0.683 factor 2.10  absorb/res_p_bl
+Pleias-350m            neurons, soft positions                        all                              n   0 S   1.175 joint   0.969 factor 0.82  absorb/res_p_bl
+Pleias-350m            neurons, soft positions                        MLP                              n   0 S   0.850 joint   0.622 factor 0.73  absorb/res_p_bl
+Pleias-350m            neurons, soft positions                        attention                        n   0 S   0.325 joint   0.446 factor 1.37  absorb/res_p_bl
+Pleias-350m            neurons, conf positions                        all                              n   0 S   1.173 joint   2.540 factor 2.16  absorb/res_p_bl
+Pleias-350m            neurons, conf positions                        MLP                              n   0 S   0.850 joint   1.454 factor 1.71  absorb/res_p_bl
+Pleias-350m            neurons, conf positions                        attention                        n   0 S   0.324 joint   1.100 factor 3.40  absorb/res_p_bl
+Pleias-350m            moved, rand positions                          all                              n   0 S   1.175 joint   2.300 factor 1.96  absorb/res_p_bl
+Pleias-350m            moved, rand positions                          MLP                              n   0 S   0.850 joint   1.631 factor 1.92  absorb/res_p_bl
+Pleias-350m            moved, rand positions                          attention                        n   0 S   0.325 joint   0.541 factor 1.66  absorb/res_p_bl
+Pleias-350m            moved, soft positions                          all                              n   0 S   1.175 joint   1.801 factor 1.53  absorb/res_p_bl
+Pleias-350m            moved, soft positions                          MLP                              n   0 S   0.850 joint   1.252 factor 1.47  absorb/res_p_bl
+Pleias-350m            moved, soft positions                          attention                        n   0 S   0.325 joint   0.390 factor 1.20  absorb/res_p_bl
+Pleias-350m            moved, conf positions                          all                              n   0 S   1.177 joint   3.360 factor 2.86  absorb/res_p_bl
+Pleias-350m            moved, conf positions                          MLP                              n   0 S   0.851 joint   2.550 factor 3.00  absorb/res_p_bl
+Pleias-350m            moved, conf positions                          attention                        n   0 S   0.326 joint   1.072 factor 3.29  absorb/res_p_bl
+Pleias-350m            gaus, rand positions                           all                              n   0 S   1.175 joint   3.100 factor 2.64  absorb/res_p_bl
+Pleias-350m            gaus, rand positions                           MLP                              n   0 S   0.850 joint   2.130 factor 2.51  absorb/res_p_bl
+Pleias-350m            gaus, rand positions                           attention                        n   0 S   0.325 joint   0.683 factor 2.10  absorb/res_p_bl
+Pleias-350m            gaus, soft positions                           all                              n   0 S   1.176 joint   2.057 factor 1.75  absorb/res_p_bl
+Pleias-350m            gaus, soft positions                           MLP                              n   0 S   0.851 joint   1.405 factor 1.65  absorb/res_p_bl
+Pleias-350m            gaus, soft positions                           attention                        n   0 S   0.325 joint   0.446 factor 1.37  absorb/res_p_bl
+Pleias-350m            gaus, conf positions                           all                              n   0 S   1.173 joint   4.772 factor 4.07  absorb/res_p_bl
+Pleias-350m            gaus, conf positions                           MLP                              n   0 S   0.850 joint   3.274 factor 3.85  absorb/res_p_bl
+Pleias-350m            gaus, conf positions                           attention                        n   0 S   0.324 joint   1.100 factor 3.40  absorb/res_p_bl
+SmolLM2-360M           neurons, rand positions                        all                              n   0 S   1.765 joint   6.313 factor 3.58  absorb/res_s_bl
+SmolLM2-360M           neurons, rand positions                        MLP                              n   0 S   1.362 joint   7.187 factor 5.28  absorb/res_s_bl
+SmolLM2-360M           neurons, rand positions                        attention                        n   0 S   0.403 joint   1.011 factor 2.51  absorb/res_s_bl
+SmolLM2-360M           neurons, soft positions                        all                              n   0 S   1.768 joint   4.951 factor 2.80  absorb/res_s_bl
+SmolLM2-360M           neurons, soft positions                        MLP                              n   0 S   1.365 joint   6.299 factor 4.62  absorb/res_s_bl
+SmolLM2-360M           neurons, soft positions                        attention                        n   0 S   0.404 joint   0.765 factor 1.90  absorb/res_s_bl
+SmolLM2-360M           neurons, conf positions                        all                              n   0 S   1.766 joint   8.632 factor 4.89  absorb/res_s_bl
+SmolLM2-360M           neurons, conf positions                        MLP                              n   0 S   1.364 joint   8.024 factor 5.88  absorb/res_s_bl
+SmolLM2-360M           neurons, conf positions                        attention                        n   0 S   0.402 joint   1.361 factor 3.38  absorb/res_s_bl
+SmolLM2-360M           moved, rand positions                          all                              n   0 S   1.766 joint   2.942 factor 1.67  absorb/res_s_bl
+SmolLM2-360M           moved, rand positions                          MLP                              n   0 S   1.364 joint   2.479 factor 1.82  absorb/res_s_bl
+SmolLM2-360M           moved, rand positions                          attention                        n   0 S   0.402 joint   0.768 factor 1.91  absorb/res_s_bl
+SmolLM2-360M           moved, soft positions                          all                              n   0 S   1.768 joint   2.588 factor 1.46  absorb/res_s_bl
+SmolLM2-360M           moved, soft positions                          MLP                              n   0 S   1.365 joint   2.189 factor 1.60  absorb/res_s_bl
+SmolLM2-360M           moved, soft positions                          attention                        n   0 S   0.403 joint   0.601 factor 1.49  absorb/res_s_bl
+SmolLM2-360M           moved, conf positions                          all                              n   0 S   1.766 joint   3.692 factor 2.09  absorb/res_s_bl
+SmolLM2-360M           moved, conf positions                          MLP                              n   0 S   1.363 joint   3.251 factor 2.38  absorb/res_s_bl
+SmolLM2-360M           moved, conf positions                          attention                        n   0 S   0.402 joint   1.425 factor 3.54  absorb/res_s_bl
+SmolLM2-360M           gaus, rand positions                           all                              n   0 S   1.765 joint   8.590 factor 4.87  absorb/res_s_bl
+SmolLM2-360M           gaus, rand positions                           MLP                              n   0 S   1.362 joint   4.300 factor 3.16  absorb/res_s_bl
+SmolLM2-360M           gaus, rand positions                           attention                        n   0 S   0.403 joint   1.011 factor 2.51  absorb/res_s_bl
+SmolLM2-360M           gaus, soft positions                           all                              n   0 S   1.761 joint   7.505 factor 4.26  absorb/res_s_bl
+SmolLM2-360M           gaus, soft positions                           MLP                              n   0 S   1.357 joint   3.153 factor 2.32  absorb/res_s_bl
+SmolLM2-360M           gaus, soft positions                           attention                        n   0 S   0.404 joint   0.765 factor 1.90  absorb/res_s_bl
+SmolLM2-360M           gaus, conf positions                           all                              n   0 S   1.766 joint   9.421 factor 5.34  absorb/res_s_bl
+SmolLM2-360M           gaus, conf positions                           MLP                              n   0 S   1.364 joint   5.344 factor 3.92  absorb/res_s_bl
+SmolLM2-360M           gaus, conf positions                           attention                        n   0 S   0.402 joint   1.361 factor 3.38  absorb/res_s_bl
+0.6B random twin G     deletion                                       all                              n  55 S   0.426 joint   0.251 factor 0.59  randvs
+0.6B random twin G     noise                                          all                              n  55 S   0.261 joint   0.177 factor 0.68  randvs
+0.6B random twin S     noise                                          all                              n  55 S 148.636 joint   7.963 factor 0.05  randvs
+0.6B random twin G     rounding 2 bits                                all                              n  55 S   0.335 joint   0.221 factor 0.66  synth2/d
+0.6B random twin G     rounding 3 bits                                all                              n  55 S   0.109 joint   0.093 factor 0.85  synth2/d
+0.6B random twin G     rounding 4 bits                                all                              n  55 S   0.034 joint   0.033 factor 0.95  synth2/d
+Pleias-350m            rounding 4 bits (this note, 4 train windows)   all                              n  51 S   0.828 joint   0.552 factor 0.67  theory9/compose
+Pleias-350m            rounding 3 bits (this note, 4 train windows)   all                              n  51 S   2.912 joint   4.406 factor 1.51  theory9/compose
+Qwen3-0.6B             rounding 3 bits (this note, 4 train windows)   all                              n  55 S   1.688 joint   6.933 factor 4.11  theory9/compose
+Qwen3-0.6B             rounding 3 bits, key of 0 exact (this note, 4 train windows) all                              n  55 S   1.100 joint   6.506 factor 5.91  theory9/compose
+Qwen3-0.6B             rounding 4 bits (this note, 4 train windows)   all                              n  55 S   0.436 joint   1.049 factor 2.41  theory9/compose
+Qwen3-0.6B             rounding 4 bits, key of 0 exact (this note, 4 train windows) all                              n  55 S   0.347 joint   0.772 factor 2.23  theory9/compose
+Qwen3-0.6B             GPTQ 3 bits everywhere (this note, 4 train windows) all                              n  55 S   1.437 joint   2.276 factor 1.58  theory9/compose
+Qwen3-0.6B             GPTQ 3 bits, key of 0 exact (this note, 4 train windows) all                              n  55 S   0.733 joint   1.056 factor 1.44  theory9/compose
+Qwen3-0.6B             GPTQ 3 bits, k and v weighted at 0 (this note, 4 train windows) all                              n  55 S   0.523 joint   0.680 factor 1.30  theory9/compose
+quarters Qwen3-0.6B coded neurons 1b mean S 0.266 factor 1.04 range 1.0 1.09
+quarters Qwen3-0.6B coded products 1b mean S 0.419 factor 1.01 range 0.94 1.12
+quarters Qwen3-0.6B half deleted, refit mean S 0.266 factor 1.05 range 0.99 1.12
+quarters Qwen3-0.6B weight noise, refit mean S 0.266 factor 1.06 range 1.0 1.11
+quarters Qwen3-0.6B half deleted mean S 0.266 factor 1.06 range 1.04 1.09
+quarters Qwen3-0.6B weight noise mean S 0.266 factor 1.16 range 1.13 1.21
+quarters Qwen3-0.6B mirror mean S 0.267 factor 1.11 range 1.05 1.18
+quarters Pleias-350m coded neurons 1b mean S 0.294 factor 1.13 range 1.12 1.14
+quarters Pleias-350m coded products 1b mean S 0.47 factor 1.12 range 1.06 1.15
+quarters Pleias-350m half deleted, refit mean S 0.293 factor 1.18 range 1.14 1.27
+quarters Pleias-350m weight noise, refit mean S 0.294 factor 1.14 range 1.06 1.19
+quarters Pleias-350m half deleted mean S 0.294 factor 1.11 range 1.05 1.22
+quarters Pleias-350m weight noise mean S 0.294 factor 1.1 range 1.09 1.11
+quarters Pleias-350m mirror mean S 0.294 factor 1.24 range 1.19 1.28
+quarters SmolLM2-360M coded neurons 1b mean S 0.441 factor 1.04 range 0.97 1.15
+quarters SmolLM2-360M half deleted, refit mean S 0.441 factor 1.08 range 1.04 1.16
+quarters SmolLM2-360M weight noise, refit mean S 0.441 factor 1.06 range 0.99 1.18
+quarters SmolLM2-360M half deleted mean S 0.441 factor 1.11 range 1.02 1.24
+quarters SmolLM2-360M weight noise mean S 0.441 factor 1.13 range 1.1 1.17
+quarters SmolLM2-360M mirror mean S 0.441 factor 1.12 range 1.05 1.16

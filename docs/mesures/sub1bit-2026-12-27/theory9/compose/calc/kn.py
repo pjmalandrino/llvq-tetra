@@ -1,0 +1,7 @@
+"""Why the error lands on the key of position 0. Per block: energy of k(x_0) over the mean energy of k(x_j); attention mass read at position 0 over its weight 1/T in the Hessian; Rayleigh quotient of x_0 in H over the mean eigenvalue; energy of the error along x_0 per unit |x|^2, GPTQ over rounding; relative key error at 0. 0.6B, 8 calibration windows."""
+from bench import *
+X=train("q",0,8); n=Net("q",X)
+for L in range(1,28):
+    b=n.m.layers[L]; x=b.input_layernorm(n.H[2*L]); W=n.mod(2*L,"k").weight.data; G=load_file(str(HERE/f"w/{2*L:02d}.attn.safetensors"))["k"].float(); Rr=rtn(W,8); y=x.reshape(-1,x.shape[-1]); H_=y.T@y/len(y); ev=torch.linalg.eigvalsh(H_.double()); u=x[:,0].mean(0); same=float(torch.nn.functional.cosine_similarity(x[:,0],u[None],-1).mean()); u=u/u.norm()
+    e=lambda Q:float(((x[:,0]@(Q-W).T).square().sum())/((x[:,0]@W.T).square().sum())); d=lambda Q:float(((Q-W)@u).square().sum()/(Q-W).square().sum()*len(u))
+    say(L,"key energy at 0 over mean",round(float((x[:,0]@W.T).square().sum(-1).mean()/(y@W.T).square().sum(-1).mean()),3),"| x_0 alike across windows, cosine",round(same,3),"| u'Hu over mean eigenvalue",round(float(u@H_@u)/float(ev.mean()),2),"median eigenvalue over mean",round(float(ev.median()/ev.mean()),3),"| share of weight error along x_0, 1 = isotropic: rounding",round(d(Rr),2),"GPTQ",round(d(G),2),"| relative key error at 0: rounding",round(e(Rr),3),"GPTQ",round(e(G),3))

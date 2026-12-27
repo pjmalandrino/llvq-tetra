@@ -1,0 +1,21 @@
+Sun Dec 27 00:08:45 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1404.73it/s]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1088.35it/s]
+/Users/pjmalandrino/llvq-sub1bit-runs/synth2/w/G_neurons/tmp_77126: another carto.py is writing this map
+Traceback (most recent call last):
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/synth2/build_g.py", line 19, in <module>
+    m=B(a)
+      ^^^^
+  File "/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/sub1bit/ops/sub1bit/carto.py", line 424, in __init__
+    cal = sb.grid(sb.split_ids(a.model, a.revision, "train", a.cache), T)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq/.claude/worktrees/sub1bit/ops/sub1bit/sandbox.py", line 187, in split_ids
+    ids = pool.submit(_split_ids, model_id, revision, split).result()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Caskroom/miniconda/base/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Caskroom/miniconda/base/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+concurrent.futures.process.BrokenProcessPool: A process in the process pool was terminated abruptly while the future was running or pending.
+rc=1 Sun Dec 27 00:08:57 CET 2026

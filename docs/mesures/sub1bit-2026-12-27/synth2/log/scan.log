@@ -1,0 +1,24 @@
+Sat Dec 26 22:52:50 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1004.22it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3348.30it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   27] net R J (KL between unrelated contexts) 12.6877 mean entropy 5.548
+[   27] |g|/|h| by group, first 8 and last 4 [6.104, 1.127, 0.47, 2.255, 0.216, 0.731, 0.484, 0.706, 0.616, 0.372, 0.514, 1.54]
+[   34] R rtn4 relative weight error, median by matrix {'q': 0.0113, 'k': 0.0113, 'v': 0.0113, 'o': 0.0114, 'gate': 0.0113, 'up': 0.0113, 'down': 0.0115}
+[   83] SCAN rtn4 S' 278.8399 largest 9.5143 group 1 median 6.28435
+[   90] R rtn6 relative weight error, median by matrix {'q': 0.0009, 'k': 0.0009, 'v': 0.0009, 'o': 0.001, 'gate': 0.0009, 'up': 0.0009, 'down': 0.001}
+[  137] SCAN rtn6 S' 209.3079 largest 8.6647 group 1 median 4.15544
+[  144] R rtn8 relative weight error, median by matrix {'q': 0.0001, 'k': 0.0001, 'v': 0.0001, 'o': 0.0001, 'gate': 0.0001, 'up': 0.0001, 'down': 0.0001}
+[  190] SCAN rtn8 S' 142.5386 largest 8.1969 group 1 median 1.24449
+rc=0 Sat Dec 26 22:56:06 CET 2026
+Sat Dec 26 22:58:24 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1089.71it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3645.11it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   26] net R J (KL between unrelated contexts) 0.3421 mean entropy 11.726
+[   26] |g|/|h| by group, first 8 and last 4 [5.098, 2.375, 1.073, 0.641, 0.881, 0.395, 0.696, 0.306, 0.186, 0.084, 0.188, 0.082]
+[   32] G rtn4 relative weight error, median by matrix {'q': 0.0113, 'k': 0.0113, 'v': 0.0113, 'o': 0.0114, 'gate': 0.0113, 'up': 0.0113, 'down': 0.0115}
+[   78] SCAN rtn4 S' 0.0345 largest 0.0059 group 2 median 0.00023
+[   85] G rtn3 relative weight error, median by matrix {'q': 0.0372, 'k': 0.0372, 'v': 0.0372, 'o': 0.0373, 'gate': 0.0372, 'up': 0.0372, 'down': 0.0374}

@@ -1,0 +1,5 @@
+Sun Dec 27 14:59:49 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 688.14it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   23] group 1 R2 static 0.206 response 0.0 residual share of the error energy 0.844 eff. rank 620.5
+[   69] group 9 R2 static 0.217 response 0.2 residual share of the error energy 0.853 eff. rank 561.0

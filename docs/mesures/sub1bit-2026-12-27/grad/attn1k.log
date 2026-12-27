@@ -1,0 +1,9 @@
+MLP g3 raw t med 0.103 slope -0.387 neg 27 | common part -0.000 neg 14 | token part -0.347 neg 27
+MLP g3 act t med 0.103 slope -0.154 neg 25 | common part -0.006 neg 15 | token part -0.116 neg 26
+MLP r3 raw t med 0.241 slope -0.218 neg 23 | common part +0.090 neg 3 | token part -0.333 neg 26
+MLP r3 act t med 0.241 slope -0.235 neg 24 | common part +0.105 neg 2 | token part -0.294 neg 26
+ATT g3 raw t med 0.101 slope +0.001 neg 13 | common part +0.065 neg 5 | token part -0.063 neg 24
+ATT g3 act t med 0.101 slope -0.261 neg 27 | common part -0.037 neg 22 | token part -0.210 neg 27
+ATT r3 raw t med 0.243 slope -0.268 neg 27 | common part +0.112 neg 5 | token part -0.533 neg 26
+ATT r3 act t med 0.243 slope -0.408 neg 27 | common part +0.245 neg 6 | token part -0.845 neg 25
+FIN

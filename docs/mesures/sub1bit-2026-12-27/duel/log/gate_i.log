@@ -1,0 +1,24 @@
+Sun Dec 27 02:10:20 CET 2026
+Qwen/Qwen3-0.6B: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.7e-07
+Qwen/Qwen3-0.6B: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.7e-07
+[  105] i_seq_wt2 perplexity, 32 windows of 1,024: original 20.907 coded 43.005
+[  105] SCORE i_seq_wt2 all tokens T1 PASS median gap on G 0.027 (max .06), Spearman 0.99 (min .8), G_2 0.080 (under .25); G_1 0.78, G_27 1.91
+[  105] SCORE i_seq_wt2 all tokens T2 FAIL log-R2 0.847 (min .95)
+[  105] SCORE i_seq_wt2 all tokens T3 FAIL Rhat/R 0.63 to 1.00 (.65 to 1.20), last 0.95
+[  105] SCORE i_seq_wt2 all tokens T4 FAIL I/C by thirds [0.09, 0.62, 0.59] for .25 .80 .66 (factor 1.5)
+[  105] SCORE i_seq_wt2 all tokens T5 PASS share of P [0.872, 0.929, 0.822] for .91 .91 .82 (.05)
+[  105] SCORE i_seq_wt2 all tokens T6 FAIL median ratio of the channel median of R 0.70 (.8 to 1.25)
+[  105] SCORE i_seq_wt2 all tokens T7 FAIL median ratio of the channel median of Q 0.71 (.75 to 1.33)
+[  105] G all tokens [0.777, 0.08, 1.003, 1.0, 1.007, 1.008, 1.008, 1.01, 1.01, 1.04, 1.042, 1.017, 1.044, 1.0, 1.09, 1.195, 1.188, 1.13, 1.125, 1.083, 1.017, 0.928, 0.977, 0.879, 0.917, 0.904, 1.912]
+[  105] I/C by block all tokens [0.0, 0.18, 0.0, 0.26, 0.32, 0.33, 0.43, 0.47, 0.49, 0.51, 0.56, 0.54, 0.66, 0.71, 0.69, 0.68, 0.57, 0.68, 0.61, 0.58, 0.56, 0.56, 0.59, 0.63, 0.73, 0.78, 0.68, 0.26]
+[  105] SCORE i_seq_wt2 without position 0 T1 FAIL median gap on G 0.075 (max .06), Spearman 0.45 (min .8), G_2 0.197 (under .25); G_1 0.78, G_27 1.68
+[  105] SCORE i_seq_wt2 without position 0 T2 PASS log-R2 0.986 (min .95)
+[  105] SCORE i_seq_wt2 without position 0 T3 PASS Rhat/R 0.78 to 1.02 (.65 to 1.20), last 1.01
+[  105] SCORE i_seq_wt2 without position 0 T4 PASS I/C by thirds [0.27, 0.62, 0.61] for .25 .80 .66 (factor 1.5)
+[  105] SCORE i_seq_wt2 without position 0 T5 FAIL share of P [0.744, 0.854, 0.817] for .91 .91 .82 (.05)
+[  105] SCORE i_seq_wt2 without position 0 T6 FAIL median ratio of the channel median of R 0.70 (.8 to 1.25)
+[  105] SCORE i_seq_wt2 without position 0 T7 FAIL median ratio of the channel median of Q 0.72 (.75 to 1.33)
+[  105] G without position 0 [0.777, 0.197, 1.058, 0.973, 1.089, 1.063, 1.047, 1.021, 0.957, 1.038, 0.967, 1.005, 1.022, 0.929, 1.082, 1.002, 0.947, 0.895, 0.882, 0.834, 0.825, 0.79, 0.884, 0.799, 0.868, 0.867, 1.68]
+[  105] I/C by block without position 0 [0.0, 0.18, 0.08, 0.26, 0.32, 0.33, 0.43, 0.47, 0.49, 0.51, 0.56, 0.54, 0.66, 0.71, 0.69, 0.68, 0.57, 0.68, 0.61, 0.58, 0.56, 0.56, 0.59, 0.63, 0.73, 0.78, 0.68, 0.46]
+[  105] block 27, G before the final norm 1.912 after it 1.68 (theirs 1.78)
+rc=0 Sun Dec 27 02:12:11 CET 2026

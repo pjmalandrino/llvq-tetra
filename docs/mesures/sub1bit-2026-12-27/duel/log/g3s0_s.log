@@ -1,0 +1,12 @@
+Sun Dec 27 04:19:08 CET 2026
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1158.42it/s]
+HuggingFaceTB/SmolLM2-360M: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 32 blocks, largest relative difference 4.2e-07
+[    5] s g3s0 calibration (64, 2048) seed 0 sequential
+[    7] 0 error in the Hessian metric, GPTQ over rounding: {'gate': 0.035, 'up': 0.1, 'down': 0.361}
+[   26] 7 error in the Hessian metric, GPTQ over rounding: {'q': 0.231, 'k': 0.235, 'v': 0.448, 'o': 0.304, 'gate': 0.54, 'up': 0.548, 'down': 0.668}
+[   45] 14 error in the Hessian metric, GPTQ over rounding: {'q': 0.144, 'k': 0.14, 'v': 0.249, 'o': 0.31, 'gate': 0.458, 'up': 0.464, 'down': 0.621}
+[   63] 21 error in the Hessian metric, GPTQ over rounding: {'q': 0.187, 'k': 0.188, 'v': 0.318, 'o': 0.245, 'gate': 0.375, 'up': 0.379, 'down': 0.546}
+[   82] 28 error in the Hessian metric, GPTQ over rounding: {'q': 0.298, 'k': 0.283, 'v': 0.391, 'o': 0.277, 'gate': 0.473, 'up': 0.469, 'down': 0.569}
+[   90] 31 error in the Hessian metric, GPTQ over rounding: {'q': 0.292, 'k': 0.293, 'v': 0.393, 'o': 0.303, 'gate': 0.199, 'up': 0.207, 'down': 0.07}
+[   90] DONE s g3s0 GPTQ under rounding on 220 of 220 matrices, median ratio 0.336
+rc=0 Sun Dec 27 04:20:44 CET 2026

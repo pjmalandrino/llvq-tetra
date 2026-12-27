@@ -1,0 +1,11 @@
+Sun Dec 27 01:59:50 CET 2026
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (2518423 > 131072). Running this sequence through the model will result in indexing errors
+Qwen/Qwen3-0.6B: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.7e-07
+[   17] i g3s0 calibration (128, 2048) seed 0 sequential
+[   24] 0 error in the Hessian metric, GPTQ over rounding: {'q': 0.293, 'k': 0.293, 'v': 0.322, 'o': 0.288, 'gate': 0.265, 'up': 0.315, 'down': 0.451}
+[   74] 7 error in the Hessian metric, GPTQ over rounding: {'q': 0.265, 'k': 0.253, 'v': 0.408, 'o': 0.361, 'gate': 0.325, 'up': 0.392, 'down': 0.57}
+[  131] 14 error in the Hessian metric, GPTQ over rounding: {'q': 0.179, 'k': 0.18, 'v': 0.29, 'o': 0.166, 'gate': 0.271, 'up': 0.307, 'down': 0.431}
+[  189] 21 error in the Hessian metric, GPTQ over rounding: {'q': 0.237, 'k': 0.214, 'v': 0.297, 'o': 0.225, 'gate': 0.263, 'up': 0.296, 'down': 0.458}
+[  247] 27 error in the Hessian metric, GPTQ over rounding: {'q': 0.196, 'k': 0.195, 'v': 0.267, 'o': 0.253, 'gate': 0.146, 'up': 0.174, 'down': 0.07}
+[  247] DONE i g3s0 GPTQ under rounding on 196 of 196 matrices, median ratio 0.27
+rc=0 Sun Dec 27 02:04:04 CET 2026

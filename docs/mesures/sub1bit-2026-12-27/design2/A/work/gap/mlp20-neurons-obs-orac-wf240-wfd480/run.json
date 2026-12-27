@@ -1,0 +1,15 @@
+{
+ "model": "Qwen/Qwen3-0.6B-Base",
+ "revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+ "bpw": 1.0,
+ "calib": 32,
+ "seq_len": 2048,
+ "kl_split": "train",
+ "kl_windows": 16,
+ "seed": 0,
+ "select": "energy",
+ "mlp_rank": null,
+ "keep": null,
+ "device": "cpu",
+ "matquant_sha256": "9cd44618900b0c3344e80d0246fdc38465c1ecb6ab221d5d42b70b7318dbc72b"
+}

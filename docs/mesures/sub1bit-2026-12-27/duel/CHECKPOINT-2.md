@@ -1,0 +1,11 @@
+# CHECKPOINT-2 (Sun Dec 27 04:21:43 CET 2026), after P3: eight unseen arms on Qwen3-0.6B-Base, 32 validation windows
+- Mean absolute error: v4 4.1 %, train assembly 5.1, v3 6.1, v1 7.4, F 7.9, added 9.8, K0 14.0, plain sum 15.2. All eight arms scored (largest joint 4.62 for a line at 5.66).
+- v4 minus v3 -2.0 points [-2.5, -1.6], minus K0 -9.9, minus F -3.8 (windows bootstrap; the arms are eight, one model).
+- V1 so far: 6 of 6 arms in [.1, 4] within 15 %. Worst v4: -11.3 (GPTQ 3 bits, independent).
+- Where v4 LOSES: K0 on r5x1.42 (-.3 against -.6); "added" on both independent GPTQ arms (+.9 against -4.2, +6.5 against -11.3); the PLAIN SUM on sequential GPTQ at 3 bits (-3.8 against -6.8); v3, F and the train assembly on r3x1.5 (+3.2, +4.9, +2.6 against +6.7).
+- Every v4 miss on GPTQ is on the low side.
+- V6 is broken by one arm: sequential GPTQ 3 bits, joint 3.9 % ABOVE the sum (se 1.7), v4 says below.
+- V5 so far: predicted over measured energy of I 1.07 to 1.24, 8 of 8 inside the factor 1.5.
+- D1: joint over sum at a sum of .1: rounding 1.06. GPTQ starts at .129 (1.03) and .135 (1.06). At a sum near .5: rounding 1.29, GPTQ independent 1.26, sequential 1.04.
+- Coder check, single groups: GPTQ lowers the sum (.593, .524 against .916 at 3 bits; .135, .129 against .213 at 4) but is WORSE than rounding on 15, 9, 14, 10 of 55 groups, all of them attention, mostly blocks 19 to 25. Kept as built.
+- The perplexity check on Base failed for a bug of mine (window count); the weights were deleted. It will be redone with the second calibration seed.

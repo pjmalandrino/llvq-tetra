@@ -1,0 +1,24 @@
+/private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/lib/python3.12/site-packages/torch/_decomp/decompositions_for_jvp.py:93: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  graph = torch.jit._script.script(decomp_fn).graph
+/private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/lib/python3.12/site-packages/torch/jit/_recursive.py:991: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  return torch.jit._script.script(fn, _rcb=rcb)
+1 1
+10 21
+19 41
+28 63
+37 85
+46 107
+55 129
+DONE
+MLP r3 all A med 1.18 neg slope 25/27 | spearman with all 1.00, median |ln ratio| 0.00, median ratio 1.00 t med 0.291
+MLP r3 rand A med 1.25 neg slope 25/27 | spearman with all 0.85, median |ln ratio| 0.17, median ratio 1.17 t med 0.014
+MLP r3 rnd2 A med 1.15 neg slope 24/27 | spearman with all 0.87, median |ln ratio| 0.14, median ratio 1.02 t med 0.006
+MLP act all A med 1.17 neg slope 25/27 | spearman with all 1.00, median |ln ratio| 0.00, median ratio 1.00 t med 0.291
+MLP act rand A med 1.30 neg slope 25/27 | spearman with all 0.82, median |ln ratio| 0.19, median ratio 1.05 t med 0.014
+MLP act rnd2 A med 1.20 neg slope 22/27 | spearman with all 0.84, median |ln ratio| 0.15, median ratio 0.93 t med 0.006
+ATT r3 all A med 1.12 neg slope 26/26 | spearman with all 1.00, median |ln ratio| 0.00, median ratio 1.00 t med 0.297
+ATT r3 rand A med 1.11 neg slope 26/26 | spearman with all 0.95, median |ln ratio| 0.16, median ratio 0.93 t med 0.014
+ATT r3 rnd2 A med 0.94 neg slope 26/26 | spearman with all 0.90, median |ln ratio| 0.23, median ratio 0.82 t med 0.006
+ATT act all A med 1.86 neg slope 26/26 | spearman with all 1.00, median |ln ratio| 0.00, median ratio 1.00 t med 0.297
+ATT act rand A med 1.62 neg slope 26/26 | spearman with all 0.86, median |ln ratio| 0.29, median ratio 0.81 t med 0.014
+ATT act rnd2 A med 1.43 neg slope 26/26 | spearman with all 0.87, median |ln ratio| 0.27, median ratio 0.77 t med 0.006

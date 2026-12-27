@@ -1,0 +1,8 @@
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 5161.15it/s]
+block 3 damping 0.01: effective added diagonal / mu, min 0.010000 max 0.010000; tr(eHe^T) over the .01 call 1.0000; Fro2 over .01 1.0000
+block 3 damping 0.1: effective added diagonal / mu, min 0.100000 max 0.100000; tr(eHe^T) over the .01 call 1.0242; Fro2 over .01 0.8343
+block 3 damping 0.3: effective added diagonal / mu, min 0.300000 max 0.300000; tr(eHe^T) over the .01 call 1.1144; Fro2 over .01 0.7620
+block 20 damping 0.01: effective added diagonal / mu, min 0.010000 max 0.010000; tr(eHe^T) over the .01 call 1.0000; Fro2 over .01 1.0000
+block 20 damping 0.1: effective added diagonal / mu, min 0.100000 max 0.100000; tr(eHe^T) over the .01 call 1.0422; Fro2 over .01 0.8203
+block 20 damping 0.3: effective added diagonal / mu, min 0.300000 max 0.300000; tr(eHe^T) over the .01 call 1.1332; Fro2 over .01 0.7391
+1. at .01 the call is the plain one, bit for bit

@@ -1,0 +1,13 @@
+Sun Dec 27 07:55:31 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1039.65it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[    8] q g3i0 windows (32, 1024) measured on 8 overlap with the container's calibration windows 0
+[    8] group 1 of 56 t med 0 MPS GB 4.6
+[   56] group 9 of 56 t med 0.0513 MPS GB 6.6
+[  103] group 17 of 56 t med 0.1096 MPS GB 6.6
+[  151] group 25 of 56 t med 0.1075 MPS GB 6.6
+[  200] group 33 of 56 t med 0.1729 MPS GB 6.6
+[  249] group 41 of 56 t med 0.1984 MPS GB 6.6
+[  297] group 49 of 56 t med 0.1734 MPS GB 6.6
+[  333] DONE q g3i0 325 s
+rc=0 Sun Dec 27 08:01:10 CET 2026

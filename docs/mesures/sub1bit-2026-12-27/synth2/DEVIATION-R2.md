@@ -1,0 +1,2 @@
+# DEVIATION-R2: rates of twin G. Written after S' of G rtn4 (.0345 nat, singles only), before any memory reading or assembled pass on G
+G is mild where R was chaotic: at 4 bits the damage is negligible. Arms become: rounding at 2 bits (its law stream is the twin's common displacement), 3 and 4 bits, and the 1-bit container (theory7a's coder run on G: whole neurons, products in attention). 5 bits is dropped. Lines G1, G2, G3 and T1, T2 unchanged, read on these arms.

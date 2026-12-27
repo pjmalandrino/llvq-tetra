@@ -1,0 +1,10 @@
+Sun Dec 27 08:22:57 CET 2026
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1141.10it/s]
+h2oai/h2o-danube3-500m-base: read as llama, q and k norms absent (identity); formula against the model's own forward pass on 16 blocks, largest relative difference 6.2e-07
+[    6] d g3i0 calibration (64, 2048) seed 0 independent
+[   11] 0 error in the Hessian metric, GPTQ over rounding: {'gate': 0.219, 'up': 0.362, 'down': 0.544}
+[   58] 7 error in the Hessian metric, GPTQ over rounding: {'q': 0.297, 'k': 0.292, 'v': 0.345, 'o': 0.285, 'gate': 0.51, 'up': 0.513, 'down': 0.572}
+[  104] 14 error in the Hessian metric, GPTQ over rounding: {'q': 0.376, 'k': 0.383, 'v': 0.455, 'o': 0.333, 'gate': 0.515, 'up': 0.518, 'down': 0.535}
+[  112] 15 error in the Hessian metric, GPTQ over rounding: {'q': 0.427, 'k': 0.425, 'v': 0.492, 'o': 0.258, 'gate': 0.509, 'up': 0.509, 'down': 0.309}
+[  112] DONE d g3i0 GPTQ under rounding on 108 of 108 matrices, median ratio 0.382
+rc=0 Sun Dec 27 08:24:55 CET 2026

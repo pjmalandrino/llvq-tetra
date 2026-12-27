@@ -1,0 +1,49 @@
+train tokens 2518423
+near-certain new: input count quantiles [7.00000e+00 2.20000e+01 1.21500e+02 6.81000e+02 1.74256e+04]
+pb among them quantiles [0.00000000e+00 8.89205051e-05 3.14477848e-02 2.14285714e-01
+ 6.25000000e-01]
+share that are word-internal pieces 0.6455576559546313
+' is a highly unenthusi' -> 'astic' ex 14.43 cin 1041 pb 0.00
+' who won the Miss America beauty page' -> 'ant' ex 13.01 cin 73 pb 0.18
+'9 greatest hits album . An upt' -> 'empo' ex 12.43 cin 5 pb 0.80
+'u Nara ( 奈' -> '良' ex 12.15 cin 6 pb 0.00
+' football running back for the Edmonton Esk' -> 'imos' ex 11.88 cin 1 pb 0.00
+' a team in order to retrieve Sas' -> 'uke' ex 11.64 cin 2 pb 0.00
+' , General William Tecumseh' -> ' Sherman' ex 11.35 cin 500 pb 0.00
+' From this bond , the Wechs' -> 'ler' ex 11.33 cin 2 pb 0.00
+' , General William Tecumseh' -> ' Sherman' ex 11.19 cin 500 pb 0.00
+' the anime or manga . Naruto Sh' -> 'ipp' ex 11.17 cin 620 pb 0.00
+' island life . \n\n\n Numerous shipw' -> 're' ex 10.68 cin 319 pb 0.01
+' \n\n\n\n\n\n\n = = = Edmonton Esk' -> 'imos' ex 10.64 cin 1 pb 0.00
+' second in command in the Schutz' -> 'staff' ex 10.50 cin 59 pb 0.00
+'890 , the Wechs' -> 'ler' ex 10.41 cin 2 pb 0.00
+' the tenth edition of his Systema' -> ' Natur' ex 10.35 cin 909 pb 0.00
+' in command in the Schutzstaff' -> 'el' ex 10.16 cin 10 pb 0.00
+' parts of the television show Pimp' -> ' My' ex 10.12 cin 5 pb 0.00
+' Programming , Producer \n\n\n Paul Oaken' -> 'fold' ex 10.11 cin 13 pb 0.00
+' the opening track on the American thr' -> 'ash' ex 10.10 cin 26 pb 0.23
+' with a performance from Itzhak' -> ' Perl' ex 10.03 cin 353 pb 0.00
+' against the Humboldt State Lumber' -> 'j' ex 10.02 cin 13 pb 0.08
+' , and live in holes or cre' -> 'v' ex 10.02 cin 58 pb 0.07
+' throughout the year , and the wet' -> 'test' ex 10.01 cin 59 pb 0.10
+' 13 against the Montreal Al' -> 'ou' ex 9.96 cin 523 pb 0.01
+' order to retrieve Sasuke Uchi' -> 'ha' ex 9.85 cin 16 pb 0.00
+'ed him against Sasuke Uchi' -> 'ha' ex 9.77 cin 16 pb 0.00
+'-@ winning novel To Kill a' -> ' Mock' ex 9.72 cin 34370 pb 0.00
+' winning novel To Kill a Mocking' -> 'bird' ex 9.72 cin 1613 pb 0.00
+' crew in a British Airways Sikors' -> 'ky' ex 9.68 cin 210 pb 0.00
+' starfish and polychaete' -> ' worms' ex 9.67 cin 28 pb 0.14
+' , a businessman in Tuscalo' -> 'osa' ex 9.66 cin 681 pb 0.00
+'@ row stationary Dentzel menager' -> 'ie' ex 9.57 cin 21 pb 0.19
+' surface where they drift with the ocean' -> ' currents' ex 9.57 cin 70 pb 0.04
+' " , and sampled by KMF' -> 'DM' ex 9.42 cin 0 pb 0.00
+' utters the words " talk is' -> ' cheap' ex 9.41 cin 11675 pb 0.00
+' served as an Extra Gentleman U' -> 'sher' ex 9.31 cin 1135 pb 0.04
+' after Hurricane Pauline . Several lands' -> 'l' ex 9.25 cin 105 pb 0.08
+' currents , preying on zoopl' -> 'ank' ex 9.21 cin 11 pb 0.09
+' Course , run by Flight Lieuten' -> 'ants' ex 9.19 cin 16 pb 0.31
+' wearing her " Sorry " video le' -> 'ot' ex 9.19 cin 114 pb 0.02
+input count 0 5 tok 0.020981924767953103 excess share 0.0357281692239016
+input count 5 100 tok 0.19164631167562285 excess share 0.2726794201302647
+input count 100 1000000000 tok 0.787371763556424 excess share 0.6915924106458338
+word-internal targets: excess share 0.2130284126334996  near-certain among them 0.4590586718246292
