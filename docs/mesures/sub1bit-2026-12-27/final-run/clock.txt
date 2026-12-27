@@ -1,0 +1,2 @@
+Sun Dec 27 18:42:35 CET 2026 test read starts: both seeds valid (rc 0, SHA256SUMS, rate .970019, reload 19.243004 and 19.156826)
+Sun Dec 27 18:47:23 CET 2026 test read done

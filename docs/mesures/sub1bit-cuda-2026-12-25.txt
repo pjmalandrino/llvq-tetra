@@ -234,3 +234,91 @@ global/sink/sink_03.npz: FAILED open or read
 sha256sum: WARNING: 2 listed files could not be read
 job rc 1
 Fri Dec 25 14:19:12 UTC 2026
+
+===== added 2026-12-27: the eleven jobs of 2026-12-25 that this file lacked (hf jobs inspect, selected columns; then the key lines of hf jobs logs) =====
+
+--- 6b2e83f8b24e6835cb689644
+id=6b2e83f8b24e6835cb689644 | created_at=2026-12-25T14:55:52.335000+00:00 | flavor=l4x1 | status={'stage': 'COMPLETED'} | durations={'scheduling_secs': 39, 'running_secs': 2852, 'total_secs': 2891}
+job rc 0
+
+--- 6b2e84c0b24e6835cb689845
+id=6b2e84c0b24e6835cb689845 | created_at=2026-12-25T14:59:12.804000+00:00 | flavor=l4x1 | status={'stage': 'COMPLETED'} | durations={'scheduling_secs': 39, 'running_secs': 11231, 'total_secs': 11270}
+job rc 0
+
+--- 6b2e8faab24e6835cb68b717
+id=6b2e8faab24e6835cb68b717 | created_at=2026-12-25T15:45:46.014000+00:00 | flavor=l4x1 | status={'stage': 'COMPLETED'} | durations={'scheduling_secs': 4, 'running_secs': 1332, 'total_secs': 1336}
+[    9.6] FP perplexity 10.744003
+[  111.1] S = 4
+[  111.1]     sum                                152371200         3104768           11264          239616          302080       156028928  0.496003
+[ 1105.7] perplexity 136.131011 on 20 windows (FP 10.744003)
+[ 1105.7] rates {"bpw_compressed": 0.496, "bpw_compressed_code_only": 0.4844, "bpw_all_projections": 0.496, "bpw_all_projections_code_only": 0.4844, "whole_model_bpp_embed16": 2.5213, "whole_model_bpp_embed4.5": 1.0216}
+[   36.9] perplexity before 136.131011
+[  134.4] perplexity 136.131011 -> 61.150671 on 20 windows (FP 10.744003); held-out KL 2.33237 -> 1.70632
+job rc 0
+
+--- 6b2e8fab1ba84414f293309e
+id=6b2e8fab1ba84414f293309e | created_at=2026-12-25T15:45:47.540000+00:00 | flavor=l4x1 | status={'stage': 'COMPLETED'} | durations={'scheduling_secs': 41, 'running_secs': 1608, 'total_secs': 1649}
+[    9.6] FP perplexity 10.744003
+[  145.0] S = 4
+[  145.0]     sum                                231014400         3522560           11264          350208          302080       235200512  0.747682
+[ 1371.9] perplexity 63.955956 on 20 windows (FP 10.744003)
+[ 1371.9] rates {"bpw_compressed": 0.7477, "bpw_compressed_code_only": 0.7344, "bpw_all_projections": 0.7477, "bpw_all_projections_code_only": 0.7344, "whole_model_bpp_embed16": 2.7401, "whole_model_bpp_embed4.5": 1.2404}
+[   37.1] perplexity before 63.955956
+[  136.5] perplexity 63.955956 -> 37.739786 on 20 windows (FP 10.744003); held-out KL 1.75369 -> 1.29285
+job rc 0
+
+--- 6b2e8fadb24e6835cb68b719
+id=6b2e8fadb24e6835cb68b719 | created_at=2026-12-25T15:45:49.038000+00:00 | flavor=l4x1 | status={'stage': 'COMPLETED'} | durations={'scheduling_secs': 40, 'running_secs': 1877, 'total_secs': 1918}
+[    9.8] FP perplexity 10.744003
+[  165.0] S = 4
+[  165.0]     sum                                308674560         3940352           11264          479232          302080       313407488  0.996296
+[ 1639.5] perplexity 41.851476 on 20 windows (FP 10.744003)
+[ 1639.5] rates {"bpw_compressed": 0.9963, "bpw_compressed_code_only": 0.9812, "bpw_all_projections": 0.9963, "bpw_all_projections_code_only": 0.9812, "whole_model_bpp_embed16": 2.9562, "whole_model_bpp_embed4.5": 1.4565}
+[   37.4] perplexity before 41.851476
+[  138.3] perplexity 41.851476 -> 28.979245 on 20 windows (FP 10.744003); held-out KL 1.39989 -> 1.06159
+job rc 0
+
+--- 6b2e8fae1ba84414f29330a6
+id=6b2e8fae1ba84414f29330a6 | created_at=2026-12-25T15:45:50.511000+00:00 | flavor=l4x1 | status={'stage': 'COMPLETED'} | durations={'scheduling_secs': 41, 'running_secs': 2452, 'total_secs': 2493}
+[    9.9] FP perplexity 10.744003
+[  216.2] S = 4
+[  216.2]     sum                                464977920         4775936           11264          718848          302080       470786048  1.496589
+[ 2213.2] perplexity 23.942622 on 20 windows (FP 10.744003)
+[ 2213.2] rates {"bpw_compressed": 1.4966, "bpw_compressed_code_only": 1.4781, "bpw_all_projections": 1.4966, "bpw_all_projections_code_only": 1.4781, "whole_model_bpp_embed16": 3.3911, "whole_model_bpp_embed4.5": 1.8915}
+[   37.9] perplexity before 23.942622
+[  139.8] perplexity 23.942622 -> 20.141496 on 20 windows (FP 10.744003); held-out KL 0.85501 -> 0.68194
+job rc 0
+
+--- 6b2e8fbcb24e6835cb68b734
+id=6b2e8fbcb24e6835cb68b734 | created_at=2026-12-25T15:46:04.822000+00:00 | flavor=l4x1 | status={'stage': 'COMPLETED'} | durations={'scheduling_secs': 258, 'running_secs': 2270, 'total_secs': 2529}
+job rc 0
+
+--- 6b2e8fbe1ba84414f29330b8
+id=6b2e8fbe1ba84414f29330b8 | created_at=2026-12-25T15:46:06.329000+00:00 | flavor=l4x1 | status={'stage': 'COMPLETED'} | durations={'scheduling_secs': 305, 'running_secs': 2617, 'total_secs': 2922}
+job rc 0
+
+--- 6b2e8fbfb24e6835cb68b748
+id=6b2e8fbfb24e6835cb68b748 | created_at=2026-12-25T15:46:07.786000+00:00 | flavor=l4x1 | status={'stage': 'COMPLETED'} | durations={'scheduling_secs': 271, 'running_secs': 3650, 'total_secs': 3922}
+job rc 0
+
+--- 6b2eb81e1ba84414f293c244
+id=6b2eb81e1ba84414f293c244 | created_at=2026-12-25T18:38:22.635000+00:00 | flavor=l4x1 | status={'stage': 'COMPLETED'} | durations={'scheduling_secs': 448, 'running_secs': 7418, 'total_secs': 7866}
+[   33.0] FP perplexity 9.306792
+[  375.9] S = 2
+[  376.0]     sum                                967068672         4793856            5632          839280          262144       972969584  0.999888
+[ 6874.4] perplexity 45.382479 on 20 windows (FP 9.306792)
+[ 6874.4] rates {"bpw_compressed": 0.9999, "bpw_compressed_code_only": 0.9938, "bpw_all_projections": 0.9999, "bpw_all_projections_code_only": 0.9938, "whole_model_bpp_embed16": 4.1891, "whole_model_bpp_embed4.5": 1.7448}
+[  105.3] perplexity before 45.382479
+[  381.7] perplexity 45.382479 -> 26.769331 on 20 windows (FP 9.306792); held-out KL 1.70183 -> 1.17168
+job rc 0
+
+--- 6b2eb820b24e6835cb694faf
+id=6b2eb820b24e6835cb694faf | created_at=2026-12-25T18:38:24.469000+00:00 | flavor=l4x1 | status={'stage': 'COMPLETED'} | durations={'scheduling_secs': 388, 'running_secs': 7287, 'total_secs': 7676}
+[   27.9] FP perplexity 9.306792
+[  372.5] S = 2
+[  372.5]     sum                                967068672         4793856            5632          839280          262144       972969584  0.999888
+[ 6755.5] perplexity 37.399804 on 20 windows (FP 9.306792)
+[ 6755.5] rates {"bpw_compressed": 0.9999, "bpw_compressed_code_only": 0.9938, "bpw_all_projections": 0.9999, "bpw_all_projections_code_only": 0.9938, "whole_model_bpp_embed16": 4.1891, "whole_model_bpp_embed4.5": 1.7448}
+[  105.6] perplexity before 37.399804
+[  371.1] perplexity 37.399804 -> 26.854339 on 20 windows (FP 9.306792); held-out KL 1.51940 -> 1.17130
+job rc 0

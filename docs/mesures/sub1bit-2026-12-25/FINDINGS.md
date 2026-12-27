@@ -2900,3 +2900,43 @@ ShamAN-Q 22.96. Without any training the product reads about 550 and the direct 
      agent: the three arms share model and windows; in the partial contexts the split uses maps fitted on the full
      assembled stream; PREDICT-F.md understated what the agent had already read (all single sites and the extra
      SmolLM2 draws). Not done: sequential GPTQ, inherited errors permuted between tokens, part 3 on SmolLM2.
+
+201. THE FINAL RUN HAS ENDED: VALIDATION 19.24 AND 19.16 AT .970 B/W, BOTH SEEDS (jobs of point 196, a100-large,
+     2026-12-27 16:54 to 18:40; read by the main session in the jobs' logs at 18:40; prereg
+     proofs/preregistration-sub1bit-nine-2026-12-27.md, sha256 b2f41c62...). *Measured* by the jobs, 20 validation
+     windows, original 11.817644; the TEST split is NOT read yet.
+       seed 0 (6b31346bb24e6835cb7004f1): 21.765551 before the global stage, 19.243014 after; held-out KL .69110
+              then .56820; account .970019 b/w; `job rc 0`; 6,275 s of running time.
+       seed 1 (6b31346db24e6835cb7004f5): 21.798786 then 19.156835; held-out KL .68173 then .55732; .970019 b/w;
+              `job rc 0`; 6,321 s.
+     Against the Mac's stacked run at one ninth of the block steps, seed 0 (point 194: 23.786767 then 20.277031):
+     -.089 nat before the global stage, -.052 nat after. The two seeds differ by .0045 nat.
+     Cost, *computed* from the running times at 2.50 $ an hour: 4.36 $ + 4.39 $ = 8.75 $, plus the smoke .33 $:
+     9.08 $ for the final run (estimate before launch: about 9.5 $; ceiling 15.33 $).
+     Next, by the prereg: fetch, SHA256SUMS, reload on the Mac within .1 %, then the test split ONCE.
+
+202. THE TEST SPLIT, READ ONCE: 21.86 AND 21.68 AT .970 B/W; THE MEDIAN 21.77 IS UNDER ShamAN-Q's 22.96 (main
+     session, 2026-12-27 18:42 to 18:47, Mac GPU; prereg proofs/preregistration-sub1bit-nine-2026-12-27.md, sha256
+     b2f41c62..., stamped 16:53, committed 384d6e05 before the jobs; final/clock.txt; logs N9_channels_s0_test.log
+     and N9_channels_s1_test.log). *Measured*. Validity of both seeds by section 7 of the prereg, checked before the
+     read: `job rc 0`; the 56 global files of each seed match SHA256SUMS; rate .970019 b/w, under .975; reload on
+     the Mac 19.243004 and 19.156826 for the jobs' 19.243014 and 19.156835 (under .0001 %, line .1 %), the two
+     numbers of each command equal.
+     Test protocol of the prereg, unchanged: WikiText-2 raw test, 146 consecutive windows of 2,048 tokens, no
+     context carried over, float32; the original reads 12.660088 in both logs, as expected.
+       seed 0: 21.857807          seed 1: 21.684664          T (median of two = mean) = 21.771236
+     The two numbers of each test command are equal. The seeds differ by .0080 nat.
+     Lines of the prereg, judged on T:
+       L1 beats NanoQuant (27.56): HOLDS.            L2 within 1.0 of ShamAN-Q (at most 23.96): HOLDS.
+       L3 beats ShamAN-Q (22.96): HOLDS, by 1.19 of perplexity, .053 nat, on both seeds (21.86 and 21.68); the
+          distance is over the .026 nat the prereg sets for "not separated from seed noise".
+       L4 under 22.0: HOLDS by the point on both seeds, but the distance to the line is .010 nat, under .026: by
+          the prereg's own rule it is "not separated from seed noise".
+     Forecasts of the prereg (the referee's estimates): L3 .60, L4 .27.
+     Against our older recipe on the same protocol (26.19 at .983 b/w, point 77): -.185 nat with .013 b/w fewer.
+     NOT claimed, as written in section 9 of the prereg before the run: nothing beyond one 0.6B model, one rate,
+     two seeds; no error bar; not that value channels alone bring the gain (the arm also re-solves o); not an
+     equal training budget (our global stage reads 2,048 windows of 512 tokens, four times the tokens of their
+     128 windows of 2,048); the rivals' figures are read in their papers, not rerun; nothing outside WikiText-2;
+     no speed or memory figure (dense reconstructed weights).
+     Cost of the final run: 9.08 $ (point 201). The test split is not to be read again on these files.

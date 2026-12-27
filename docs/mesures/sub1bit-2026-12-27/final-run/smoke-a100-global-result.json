@@ -1,0 +1,99 @@
+{
+ "args": {
+  "recon": "/scratch/runs/sub1bit-smoke-channels-a100-large-c16-s0/blocks/recon",
+  "out": "/scratch/runs/sub1bit-smoke-channels-a100-large-c16-s0/global",
+  "cache": "/scratch/runs/sub1bit-smoke-channels-a100-large-c16-s0/cache",
+  "model": "Qwen/Qwen3-0.6B-Base",
+  "seed": 0,
+  "calib_len": 2048,
+  "seq_len": 512,
+  "windows": 64,
+  "holdout": 8,
+  "steps": 32,
+  "lr": 0.001,
+  "hidden_weight": 0.0,
+  "log_every": 8,
+  "eval_ctx": 2048,
+  "eval_windows": "4",
+  "eval_split": "validation",
+  "save_recon": true,
+  "threads": 12,
+  "device": "cuda",
+  "revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd"
+ },
+ "revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+ "coded_blocks": [
+  0,
+  1,
+  2,
+  3
+ ],
+ "fp": {
+  "ppl": 9.640584970878495,
+  "windows": 4,
+  "tokens": 8192,
+  "predicted_tokens": 8188,
+  "seconds": 1.0
+ },
+ "before": {
+  "ppl": 12.523862065104177,
+  "windows": 4,
+  "tokens": 8192,
+  "predicted_tokens": 8188,
+  "seconds": 0.7
+ },
+ "curve": [
+  {
+   "step": 0,
+   "held_kl": 0.3430678833203471,
+   "train_kl": null
+  },
+  {
+   "step": 8,
+   "held_kl": 0.33546248699056047,
+   "train_kl": 0.14014522413584674
+  },
+  {
+   "step": 16,
+   "held_kl": 0.3321067943175615,
+   "train_kl": 0.14735731318124956
+  },
+  {
+   "step": 24,
+   "held_kl": 0.330810912301013,
+   "train_kl": 0.16894240068898891
+  },
+  {
+   "step": 32,
+   "held_kl": 0.33058371723424873,
+   "train_kl": 0.1552840921779206
+  }
+ ],
+ "held_kl_before": 0.3430678833203471,
+ "held_kl_after": 0.33058371723424873,
+ "scale_values": 77824,
+ "norm_values": 11264,
+ "seconds_per_step": 0.128,
+ "rates": {
+  "source_spec": "*=products,gate=whole-neurons,up=whole-neurons,down=whole-neurons,v=value-channels,o=value-channels",
+  "source_train": "comp",
+  "scales_already_billed": true,
+  "bits_added": 0,
+  "convention": "s1: 0 where the compressor already charges a row scale or stores 16-bit entries, else 16 bits an output row; s2 of o: 16 bits an input column, 0 under bin, which charges it, and where the entries are 16-bit; s2 of q,k,v and of gate,up: 0, folded into the norm weight; s2 of down: 0, folded into the rows of up; norms: 16 bits, already in the whole-model count",
+  "bpw_compressed": 0.9689982096354167,
+  "bpw_compressed_code_only": 0.957177734375,
+  "bpw_all_projections": 13.852714029947917,
+  "bpw_all_projections_code_only": 13.851025390625,
+  "whole_model_bpp_embed16": 14.413445614191815,
+  "whole_model_bpp_embed4.5": 11.411696719706159
+ },
+ "after": {
+  "ppl": 12.412450948695081,
+  "windows": 4,
+  "tokens": 8192,
+  "predicted_tokens": 8188,
+  "seconds": 0.7
+ },
+ "seconds_total": 19.8,
+ "peak_rss_gb": 3.25
+}
