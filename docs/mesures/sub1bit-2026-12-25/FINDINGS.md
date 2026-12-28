@@ -2940,3 +2940,1513 @@ ShamAN-Q 22.96. Without any training the product reads about 550 and the direct 
      128 windows of 2,048); the rivals' figures are read in their papers, not rerun; nothing outside WikiText-2;
      no speed or memory figure (dense reconstructed weights).
      Cost of the final run: 9.08 $ (point 201). The test split is not to be read again on these files.
+
+203. THE BORDER WITH THE LITERATURE, AND WHERE THE MAIN SESSION'S SUMMARIES SAID MORE THAN THE RECORD (reading
+     agent, 2026-12-27 20:36 to 20:45, 9 minutes, web only, 0 $; theory10/lit/BORDER.md, 131 lines, sections 5 and
+     7 read by the main session). Status: the agent's reading, not rechecked; it says it read the full HTML text of
+     arXiv 2609.11716, 2608.08188 and 2607.14630 (proofs included, no figures) and the neighbours in part; about
+     fifteen searches; the index lags for November and December 2026.
+     Published as such: a block's update opposes the error it inherits, from the block's RESPONSE, learned in
+     pretraining (2609.11716: weights at 4 bits everywhere; cancellation share 50.2 % and 63.4 % on Qwen3-32B by two
+     definitions, 50.4 % on a five-model average; interventions that remove or invert it; it finds the block's own
+     WEIGHT error neutral toward the inherited error at 4 bits); the exact split into response, source and
+     interaction (2608.08188, 2607.14630); that single-block damages do not add up; that a lower local loss is a
+     weak guide to the final damage.
+     Published in a close form: perturbation size deciding between absorption and amplification, in the OPPOSITE
+     order to ours (2606.15161, another object at much smaller sizes); why calibrated coders amplify (2610.11226,
+     theorem 3.1); swap controls on clean writes with almost nothing token-specific (2610.39068); a cancellation
+     through a Gram kernel (2607.17568).
+     Elementary, not to be claimed: the odd/even split and its scale laws (a Taylor expansion); the identity
+     behind RMSNorm (a difference of two Rayleigh quotients) and its invariance.
+     Not found: the energy of a coded block's own weight error as a function of the scale and sign of the true
+     inherited error; the crossover and its order by coder type; the assembled energy ratios of point 179; a frozen
+     prediction of the assembled KL below 1 bit; the multiplicative table (thin: nine cells, one model, post hoc).
+     Corrections to the main session's own wording, from the lab's files: "within about 5 %" is a MEAN over 25
+     arms, worst arms -19 and +19 %, two arms only at .5 bit, and the direct assembly does as well; "off by a
+     factor 2 to 4" is 2.33 and 4.09 on the ENERGY of the final state, on those two arms, in an implementation that
+     failed its reproduction gate, while the recursion closes within 14 % on 22 arms of 25 and its authors show it
+     for GPTQ at 3 bits only; "rounding about 1" covers .36 to 1.74 and "3 and 4 bits share it" fails in
+     attention; the deletion probe of the threshold test was at 1.0 bit, not under 1; another token's error leaves
+     a common part, the effect vanishing only with the token mean removed or both signs averaged.
+     Positioning sentence the note allows: "Chen et al. show that, at 4 bits, a block's response to the error it
+     inherits opposes that error, while its own weight error is neutral toward it. We measure what they leave
+     aside, the size of that weight error once the block's input is displaced: on small models it changes by a
+     term odd in the inherited error, which lowers it, and an even term, which raises it, and in MLPs their balance
+     differs between deletion codes, rounding and independently calibrated codes."
+     Sentences not to use are listed in its section 7 (among them: "we discover compensation", "we confirm Chen et
+     al.", "first regime change", "the published recursion fails below 1 bit", "a new identity").
+     Three cheap readings it asks for: their cosine and T_inter on our arms from 4 bits to .5; their split with
+     the norm of the weight part on both inputs at 4 bits; our contraction and shuffle results without position
+     0, the five largest dimensions and the token mean.
+
+204. THEORY WEEK, STEP 1 AND THE FREEZE OF LAW v5 (theory agent, 2026-12-27 20:36 to 21:00, CPU; theory10/derive/
+     STEP1.md; theory10/v5/V5.md, sha256 46b319b7..., and PREDICT-V5.md hashed 20:53:23, PREDICT-SWEEP.md 20:55:51,
+     before any v5 number). Verified by the main session: V5.sha256 checks. The numbers are the agent's checkpoint.
+     Plan and lines: theory10/PLAN.md (frozen 20:35), theory10/ADDENDUM-SWEEP.md, theory10/chen/LINES.md.
+     (a) What a group adds to one matrix: the single-matrix formula has only the part where the error matrices READ
+     the displacement; it misses the GAIN part (under d the multipliers of the coder's error move: the gate's slope,
+     the other branch, the activity in front of down), which is 55 to 71 % of the MLPs' first-order term; reading
+     plus gain give the group's slope back within .004 to .008 on rounding and GPTQ, .16 on the 1-bit container
+     (SmolLM2, 31 MLPs, a light pass; expansions elementary, none claimed as new).
+     (b) The row factor of the multiplicative cross-coder table is NOT the upstream coder's lost response (the main
+     session's guess falls). With no constant, the slope is the plain derivative along the true d (median gap 1 %);
+     along the stream of the recursion without interaction it is within 15 % on rounding and GPTQ and 1.7 times too
+     large on 1 bit.
+     (c) The telescoping identity for the assembled KL is exact and splits joint over sum into a local and a cross
+     part; the per-group crossover predicts joint over sum poorly (rank .43 on six cells).
+     Law v5, as frozen: Q', c and the fresh energy computed from first and second derivatives of the coded group
+     at the CLEAN train stream along the displacement the law predicts, the norm in front taken exactly (on disk
+     data the error on c at full scale is .027 for .102 with plain powers); no coded group is read on a displaced
+     stream any more; still read: eps, Q, b and the covariance shape on the clean stream, and the ORIGINAL model
+     at its own displaced stream. Deviation declared: the main session's literal form (norm differentiated too)
+     runs beside as v5r, not scored. The arms are rebuilt once the scale check frees the GPU.
+
+205. QUICK SCALE CHECK ON Qwen3-1.7B-Base (declared NOT a test of the theory; scale agent, 2026-12-27 20:38 to
+     21:33, Mac GPU, 0 $; theory10/scale/RESULTS.md, groups.csv; PREDICT-SC.md hashed 20:38:39 before any number of
+     this run). Hashes checked by the main session; numbers are the agent's. *Measured*, 27 MLPs and 27 attentions
+     (blocks 1 to 27), 8 train windows, raw error, one seed; same family as the 0.6B (size and family not
+     separated); the model had been read before for other quantities.
+     Crossover a_c, MLPs [95 % bootstrap over blocks], and the 0.6B / SmolLM2 / Danube beside: 1-bit container 2.17
+     [1.67, 2.51] (1.83 / 1.69 / 3.02); rounding 3 bits 1.07 [.88, 1.34] (1.30 / 1.16 / .78); rounding 4 bits .43
+     [-.49, .90] (1.08 / 1.19 / .36); GPTQ 3 bits .90 [.81, .95] (.74 / .63 / .58). Attention: 1.36, .70, .56, .47.
+     SC2 HOLDS (Q ratio 15.0 to 16.3, L ratio 3.33 to 3.87, four coders). SC3 HOLDS (2.17 > 1.07 > .90; rounding 3
+     over GPTQ thin, 92 % of draws). SC5 HOLDS (.92, 1.44, 1.28 times SmolLM2's). SC1 FAILS on one coder: L(.25) < 0
+     on 27 (1 bit), 27 (GPTQ 3), 22 (rounding 3) and 14 (rounding 4) MLPs of 27, line 18. SC4 FAILS by the point,
+     not decided (.40 [-.47, .86], floor .5). The agent had SC1 at .92 and SC4 at .87.
+     What differs at this size (post hoc): the odd term of ROUNDING changes sign with depth: rounding 4 bits,
+     L(.25) < 0 on 13 MLPs of 13 in the first half (median -.98 %), on 1 of 14 in the second (+.58 %); weaker at 3
+     bits (9 of 14 late MLPs still negative); most of the reversal sits in the part of the error explained by the
+     block's own output (on the residual 24 MLPs of 27 are negative); the 1-bit container has no reversal. GPTQ
+     attention is more regular here (L < 0 on 22 groups of 27, for 8 of 27 on the 0.6B). a_c over 1 agrees with net
+     contraction at scale 1 on 190 groups of 209 (same group, same d: not an independent prediction).
+     For the theory: "a first-order term always negative and set by the coder's type" is wrong for 4-bit rounding
+     on this model; a computed law must give the SIGN of L block by block. Rounding 4 against GPTQ 3 on the late
+     MLPs would have been a sharp contrast, but it is now read and cannot be a blind test.
+
+206. THE QUANTITIES OF arXiv 2609.11716 ON OUR ARMS, 6 BITS TO .5 BIT: THEIR PICTURE AT 4 BITS IS FOUND IN SIGN; THE
+     WEIGHT PART LEAVES NEUTRALITY BY CODER TYPE, NOT BY DAMAGE LEVEL (chen agent, 2026-12-27 20:56 to 21:40, CPU,
+     evaluation only, 0 $; theory10/chen/RESULTS.md, table.csv; lines H1 to H4 of chen/LINES.md, frozen 20:53;
+     PREDICT-C.md hashed 20:56:05 before any number). "Our implementation of their quantities, not reproduced on
+     their models". The agent's numbers. *Measured*, Qwen3-0.6B-Base, 8 validation windows, medians over blocks 1 to
+     27, the block as they define it (update only).
+     arm: cos(e, du) / cos(e, response) / cos(e, weight part at the damaged input) / share def. 2 / r2 of the
+     weight part / KL:
+       rounding 6  -.126 / -.214 / -.002 / .475 / .997 / .010      rounding 5  -.123 / -.201 / -.003 / .475 / 1.006 / .044
+       rounding 4  -.119 / -.204 / +.005 / .455 / 1.008 / .203     GPTQ 4      -.122 / -.199 / +.002 / .398 / 1.031 / .136
+       rounding 3  -.106 / -.133 / +.008 / .308 / 1.016 / 1.481    GPTQ 3      -.119 / -.181 / +.016 / .334 / 1.140 / .705
+       1.0 b/w container -.111 / -.150 / +.041 / .304 / .740 / 1.169      .5 b/w container -.068 / -.120 / +.057 / .160 / .655 / 2.397
+     H1 HOLDS (at 4 bits the response opposes, the weight part's cosine is at most .034 in any block). H2 HOLDS by
+     the point, 4 steps of 4 on both quantities (two steps not resolved by the bootstrap). H3 not decided (their
+     definition 2 is inside .30 to .70 at 4 bits, definition 1 about zero; their 50.2 % is NOT found). H4 holds by
+     the point, intervals contain zero.
+     What it forbids, the agent's: "small-damage limit". Rounding 3 bits does MORE damage than the 1.0 b/w container
+     (KL 1.48 for 1.17) and its weight part stays neutral (cosine +.008, r2 1.016); the weight part moves under
+     GPTQ 3 (energy up, r2 1.14) and in the deletion containers (energy down, .74 and .66). So the departure from
+     their picture goes with the TYPE of coder, rate and type changing together across these arms.
+     What it adds: the opposition sits in the MLPs (response about -.24; attention -.03 to -.05) and in the first
+     two thirds of depth; at low rate the weight part's DIRECTION leans toward the inherited error and takes back
+     part of the response's cancellation (computed, cumulative: 2 to 3 % at 4 bits, 15 % under GPTQ 3, 31 % at 1.0
+     b/w, 57 % at .5 b/w) while its ENERGY shrinks in the containers. Its sign depends on which input it is read at.
+     Correction to lit/BORDER.md, the agent's: the paper's "within .02 at every block" is for the weight error at
+     the CLEAN input; at the damaged input it gives only a cumulative +.0013.
+     DATA FLAG raised by the agent: window 13 of the duel's 32 validation windows holds a second massive position
+     (squared norm about 260,000 times the median), which distorts the duel's POOLED BLOCK ENERGIES from block 2 on
+     (R, Q, I/C; at .5 b/w r2 in block 2 reads .26 there for .87 here). Checked at once by the main session from
+     duel/windows/*.npz: the KL-based scores do not move (mean absolute error over 25 arms, all windows then
+     without window 13: v4 5.34 then 5.23 %, v3 5.17 then 5.19, F 6.56 then 6.48, plain sum 17.05 then 17.03, K0
+     26.58 then 26.43). In doubt until quantified: the numbers of duel/INCLUSION.md built on pooled energies (I over
+     C by thirds, Rhat/R of 2.33 at q_n0.5), the "interaction over source" table given to the operator at about
+     20:55, and possibly the cause of the reproduction gate's failure (point 171). The medians over groups of point
+     179 agree with this run (.655 here for .68). The agent has been asked to quantify.
+
+207. A SIDE-STUDY ON THE DIRECTION OF THE CODING ERROR IS FROZEN AND LAUNCHED (main session, 2026-12-27 22:01;
+     theory10/direction/LINES.md hashed at 22:00, NOTE-READER2.md the second reader's proposal as received). It
+     leaves law v5 and its prereg untouched. Objects: A(s) the coding error's own energy change; the alignment with
+     the inherited error split exactly into "already there" 2 s <d, e> and "induced" 2 <s d, I_s>; T(s) =
+     |u_s + e_s|^2 - |u_s + e|^2 = A(s) + 2 <u_s, I_s>; prediction of the gap by two Jacobian-vector products at
+     the clean stream, T(s) - A(s) = 2 s^2 <v, j> + O(s^3); the orthogonal part w_s = e_s - c_E e, whose
+     reflection keeps memory and energy and changes the output energy by exactly 4 <u_s, w_s>. All elementary
+     (checked by the main session). Lines D0 to D4; Llama-3.2-1B and Pleias-350m reserved for a later confirmation.
+     Why it matters for the law: v4 and v5 replace the fresh part of the residual by a blind draw; if the
+     orthogonal part carries a systematic sign that a derivative predicts, that is the term the laws lose (the
+     output-side rotations of point 192 put its size at 6 to 11 % of the joint).
+     Correction to the main session's report of point 205, from the second reader: the order "1 bit > rounding >
+     GPTQ" holds on the 1.7B for rounding at 3 bits only; rounding at 4 bits (.43) is below GPTQ 3 bits (.90).
+     Across the four models read so far, on MLPs: the 1-bit container is always over 1 (1.69 to 3.02), GPTQ 3 bits
+     always under 1 (.58 to .90), rounding 3 bits between (.78 to 1.30), rounding 4 bits scattered (.36 to 1.19).
+
+208. THE "260,000 TIMES" POSITION IS A GENUINE MASSIVE ACTIVATION, A COPY OF POSITION 0, AND IT MADE TWO SENTENCES OF
+     THE JOURNAL (chen agent, theory10/chen/massive/RESULTS.md, RULE.md and RULE-2.md hashed before the numbers,
+     2026-12-28 00:06; rechecked by the main session at 00:08 from d/arm_n0.5.npz with the report's definition:
+     Rhat/R 2.333 and 3.298, first-third interaction over source .63 and .81, R entering block 3 .903 and .169).
+     All measured, Qwen3-0.6B-Base, 32 validation windows, CPU, nothing deleted.
+     WHAT IT IS. Window 13 opens inside "200 feet": its first two tokens are both "0", so position 1 attends to two
+     identical values and equals position 0 (257,763 times the window's median squared norm after block 2). The
+     original model has it with the library's own forward pass; float64, float32 and bfloat16 agree. Doubling the
+     first token of three other windows makes the same thing. The bench restores position 0 after every group and
+     not its copy: in the .5 b/w container the copy loses its activation and then holds 98 % of the error energy of
+     ALL 32 windows after block 2 (main session's recount) and 66 % after block 12. A gap of the bench, not a bug.
+     WHAT MOVES (five arms rerun; forms: pooled over all tokens / that position masked / mean of per-token ratios /
+     median of per-token ratios):
+       - the reduced recursion's miss of the final energy at .5 b/w: 2.33 / 3.30 / 3.34 / 2.84. The number of points
+         175 and 206 was too SMALL. On the four other arms it moves by under 2 % (3 to 8 % as a median).
+       - "v4 predicts 1.4 to 2.5 times too much energy in the first third" (INCLUSION.md): made by that one token of
+         32,736. 1.5 to 2.0 with it, 1.05 to 1.11 without, 1.04 to 1.13 per token. The bias from block 9 on stands,
+         smaller: 1.03 1.07 1.08 1.18 1.24 become 1.02 1.04 1.04 1.13 1.14.
+       - interaction over source, first third: .63 becomes .81 at .5 b/w, .74 becomes .79 for rounding 3 bits.
+         Middle and late thirds do not move.
+       Count on 40 pooled numbers: 8 wrong (over 10 %), 7 changed (2 to 10 %), 25 unchanged.
+     WHAT DOES NOT MOVE: the laws' KL scores (point 206: v4 5.34 to 5.23 % without window 13), line V5, the final
+     R, the median r2 of the residual.
+     THE GATE OF 2608.08188 STILL FAILS, and the report says why it cannot pass in our implementation: with position
+     0 in the sums T1 and T5 pass and T2, T3, T4 fail; with all 131 massive positions out it is the reverse. The dip
+     of the gain at block 2 goes away with them (G_2 = .93): in our implementation that dip is the sink and nothing
+     else. The sentence of GATE-RESULT.md that said it "does not go" is wrong.
+     NOT DONE: six other 0.6B arms share the window (estimated: same first-third defect); no SmolLM2 arm (55 weaker
+     positions in 30 windows, at most 364 times) nor Llama arm (30, at most 1,221 times, after block 0 only) was
+     rerun: the 4.09 of SmolLM2 stands unchecked. EXPOSED AND NOT YET CHECKED: every reading of the lab that pools
+     energies over tokens with only position 0 out, the crossovers a_c of points 185, 186 and 205 first
+     (threshold/probe3.py sums over x[:, 1:]).
+     READING (main session). Two populations of tokens with energies five orders of magnitude apart cannot share a
+     pooled sum. From now on every energy statistic is given per token (mean and median of ratios) beside the
+     pooled one, and the massive positions get their own line. Lead: a coder that destroys a massive activation
+     pays for it in the whole window; our recipe stores position 0 only, and SmolLM2 and Llama carry such positions
+     elsewhere.
+
+209. THE CROSSOVERS DO NOT MOVE WITH THE MASSIVE POSITIONS, BUT THEIR VALUES BELONG TO ONE AVERAGING FORM (audit
+     agent, theory10/audit/RESULTS.md, table.csv; LINES.md hashed 00:09, PREDICT-A.md 00:12:05 before any number,
+     done 00:55; hashes and clock checked by the main session at 00:56). All measured, CPU, 8 train windows, raw
+     error, one seed. Gate passed: the pooled form gives back the 24 stored values within .17 %.
+     A1 to A5 all hold. Masking moves no published a_c by more than .6 %: 0 wrong, 0 changed, 24 unchanged
+     (SmolLM2, 0.6B, 1.7B; MLPs and attention). The sentence of point 207 stands; the "exposed and not yet checked"
+     of point 208 is answered for the crossovers.
+     TWO PREMISES OF THE MAIN SESSION'S LINES WERE WRONG, seen in the code by the agent and written before any
+     number. (1) The probes divide each token's error by its own clean norm before summing: a massive position is
+     made lighter, not heavier. (2) The 55 positions of SmolLM2 and the one of the 0.6B sit in the duel's 32
+     VALIDATION windows; the probes read 8 TRAIN windows, which hold 14 such positions on SmolLM2 and none on the
+     0.6B or the 1.7B. So masking tests something on SmolLM2 only; elsewhere only the per-token forms do. My odds
+     of .40 on A3 came from premise (1).
+     WHAT IS NEW: THE VALUE OF a_c DEPENDS ON HOW TOKENS ARE AVERAGED. On MLPs, pooled (as published) then mean of
+     per-token ratios:
+         SmolLM2   1 bit 1.69 / 1.32   rounding 3 1.16 / 1.07   rounding 4 1.19 / 1.10   GPTQ 3 .63 / .58
+         0.6B      1 bit 1.83 / 1.31   rounding 3 1.30 / 1.10   rounding 4 1.08 /  .97   GPTQ 3 .74 / .58
+         1.7B      1 bit 2.17 / 1.49   rounding 3 1.07 /  .86   rounding 4  .43 /  .17   GPTQ 3 .90 / .72
+         Danube    1 bit 3.02 / 2.01   rounding 3  .78 /  .68   rounding 4  .36 /  .30   GPTQ 3 .58 / .51
+     (Danube beside, declared before any number, no line.) The mean form is 7 to 33 % lower (59 % for the 1.7B's
+     rounding 4 bits). Cause, post hoc: the pooled form weights each token by its own coding error, and the tokens
+     with a large error grow less in relative terms. It is not a few outliers. In both forms and on four models:
+     1 bit over 1 (1.31 to 2.01 as a mean), GPTQ 3 bits under 1 (.51 to .72), rounding 3 bits between, rounding 4
+     bits scattered. A4: the sign change with depth on the 1.7B (13 of 13 then 1 of 14) is the same in the four
+     forms.
+     LIMITS. In the median form, which no line reads, one order breaks: SmolLM2's rounding 3 bits (1.51) passes the
+     1-bit container (1.46). One group moves a lot under masking (SmolLM2, MLP of block 3, rounding 4: .44 to 1.45).
+     This audits the aggregation on the same windows and seed; it is not a replication on new windows.
+     NEW EXPOSURE: the 1.7B has the same "0 0" copy in the duel's validation windows (window 13, position 1,
+     158,727 times the median). NOT COVERED: SmolLM2's 4.09, the probes at scale 1, the cross table and the
+     per-matrix a_c of point 186, the readings of point 204.
+     RULE FROM NOW ON: every a_c is printed with its form. Points 181, 185, 205 and 207 are "pooled, each token's
+     error over its own clean norm, median over groups".
+
+210. THE DIRECTION OF THE CODING ERROR, READ WITH DERIVATIVES: THE SIGNS ARE RIGHT, THE SIZES OVERSHOOT, AND THE
+     SYSTEMATIC DIRECTION IS MOSTLY THE LOST RESPONSE THE LAW ALREADY CARRIES (direction agent,
+     theory10/direction/RESULTS.md, by_block.csv; LINES.md hashed 22:00, PREDICT-D.md 22:24 after D0 and before
+     any reading of an arm, done 02:10; hashes checked and the counts of D2, D3 and D4 recounted from by_block.csv
+     by the main session at 02:12). Measured, CPU, 0.6B on 32 validation windows, 1.7B on 32 train windows, real
+     inherited error (a diagnosis). Llama and Pleias not opened.
+       D0 passes (48 of 48, float64).
+       D1 holds (hardly blind, said by the agent): in the containers the lean of the weight part toward the
+          inherited error is MADE by the displacement. The "31 and 57 % taken back" of point 206 become, on 32
+          windows, 32 % = -12 already there + 43 induced, and 59 % = -25 + 84. At the clean point the weight part
+          leans the other way.
+       D2 FAILS on size: 2 <v, j> has the right sign on 24, 27, 27 MLPs of 27 (rounding 3, GPTQ 3, 1.0 b/w) but the
+          median error is 53 % and 38 % (line: 30 %). At a quarter of the displacement it is right to 1 to 3 % on
+          every arm; at the real one it is a third too large. The excess is in the even part: fourth order and
+          beyond, saturation. GPTQ 3 on attention (0.6B) is no better than predicting zero.
+       D3 holds: on the 1.7B, rounding 4 bits, the slope computed at the clean stream has the measured sign on 13
+          of 13 and 14 of 14 MLPs, median error .5 % or less. The late inversion of point 205 sits in the ANGLE of
+          the slope: cos(e, j) goes from -.064 to +.045, the size of j does not move. Why is not known.
+       D4 holds: the orthogonal part is negative on 20, 27, 27 MLPs and the derivative gives its sign on 24, 27, 27.
+     WHAT THE LINES HIDE. A constant answer "negative" does as well on GPTQ and the containers; the derivative
+     beats it only on rounding (24 against 20; 25 against 18 on the 1.7B). And the common sign has a plain cause:
+     j = -kappa f + rest with kappa > 0, the coded MLP answers a displacement LESS than the original, by 1 %
+     (rounding 3, GPTQ 3), 32 to 33 % (1.0 b/w) and 50 % (.5 b/w). Laws v4 and v5 hold that in Q'.
+     ON THE LAW'S OWN RESIDUAL (added reading, hashed before its numbers but after one arm of D4 was seen; 0.6B, 16
+     windows): the term a blind draw drops is negative on 27, 27, 26 MLPs of 27, medians -.57, -.32, -.82 % of the
+     output error energy: the blind draw injects about a quarter too much fresh energy on rounding and the
+     container, a sixth on GPTQ. NOT SEPARATED from an imperfect Q' (24 train windows). By the second reader's own
+     rule ("if only the first question is settled, leave v5 unchanged"), v5 stays as frozen.
+     WHAT FALLS: "derivatives at the clean point give the interaction with no constant" as a statement of SIZE at
+     3 bits and below; "the lean toward the inherited error is a property of the coded weights"; D4 as evidence
+     against a blind draw; and the main session's "the per-token form needs no rule" (in the containers one token
+     with a tiny |e| has a ratio of 2.0 million: the MEAN over tokens is ruined, the median, the masked mean and
+     the sums over |h|^2 agree).
+     WARNING FOR v5, written before its verdict: v5 is an expansion at the clean stream too; this study says such
+     an expansion overshoots by about a third at the real displacement where the coder is far from the model.
+     NEXT (LINES-ADDENDUM-1.md, hashed at 02:12, post hoc): K, is the lost response of a container the share of the
+     response carried by the neurons it removed, computable in the original model; S, is the sign of the slope
+     under rounding the sign of the change of the hidden activations' energy. NEXT-LINES-DRAFT.md (not frozen)
+     holds the agent's lines for a confirmation on Llama and Pleias and for the practical decision test; its
+     advice is to hold the decision test until v5 is judged.
+
+211. LAW v5 FAILS AS FROZEN: THE PROBES CANNOT BE REPLACED BY SECOND-ORDER DERIVATIVES AT THE CLEAN POINT. THE
+     MEMORY IS COMPUTED, THE ENERGY IS NOT (v5 agent, theory10/v5/RESULTS.md, table.csv, d_cvr.csv; V5.md
+     46b319b7... and PREDICT-V5.md frozen 2026-12-27 20:53, run 21:33 to 02:48; hashes checked and the scores
+     recounted from table.csv by the main session at 02:53). A test against 25 KNOWN joints, not a blind one.
+     Measured, Mac GPU, 32 validation windows, 2 draws.
+       V5-1 FAILS: mean absolute error 8.91 % [8.2, 10.9] for a limit of 7.3. V5-2 FAILS: F (6.56) and v1 (7.70)
+       are nearer. V5-3 holds (-7.6 and -7.3 % on the two .5 b/w arms). V5-4 holds (positive on 15 of 25).
+       The DEAD line fires. The agent's odds were wrong on three lines of five.
+       Beside: v4 5.34, v3 5.17, plain sum 17.05, K0 26.58, fits leaving one model out 13.7 and 14.4. v5r, the
+       brief's literal form (norm differentiated too), 7.92: the exact-norm addition did not help, not decided.
+     WHERE IT BREAKS (post hoc cuts, t = |d|^2/|h|^2): 1.6 % on the 10 arms with t under .075, where every vector
+     law stands; 10.9 % from .075 to .2; 19.6 % on the 5 arms over .2. Worst: the two 3-bit roundings (+29.5 and
+     +26.0 %) and Llama's GPTQ 3 bits (+27.5).
+     WHAT IS COMPUTED AND NOT READ: the memory c of an MLP (median gap at most .018 on 23 arms of 25, up to large
+     displacements); the sign of the slope (at least 25 MLPs of 27, 26 of 31, 13 of 15); the order of the coders in
+     c, L and Q (95 to 100 % of pairs). WHAT IS NOT: the energy r2 once the damage is large (at .5 b/w the right
+     side of 1 on 3 MLPs of 27 and 5 of 31, so V5-3 holds on the KL without the coefficients being right), and
+     the crossover (42 to 87 % of pairs). Cause of each arm's KL miss: not attributed (the r2 gap does not rank
+     the arms, rank -.04).
+     AMPLITUDE. On the final damage: coefficients read at .25 predict it within 3 % at s = .5 on three arms and at
+     s = 1 on none (+7 % rounding, -12 % GPTQ, -74 % 1-bit container). At a fixed coder (ADDENDUM-SWEEP): A1, A3,
+     A4 hold, A2 fails by the point (15.5 for 15). A second-order expansion is safe to 5 % up to s = 2 (rounding
+     4), 1.5 (GPTQ 3), 1 (rounding 3), .5 (1 bit). At equal t = .05, r2 - 1 on MLPs is -36 % (1 bit), -5.3 %
+     (rounding 3), -1.3 % (GPTQ 3): not amplitude only, the coder's shape counts (each coder with its own
+     inherited error here). Same finding as point 210 by another road: the derivative is right, the extrapolation
+     is not, and what is missing is saturation.
+     STEP 1 confirmed as in point 204. Deviations: arm5b.py for arm5.py (one missing import, before any number);
+     no masked reading (arrays do not keep positions; c and r2 divide each token by its own norm).
+     POST HOC, MAIN SESSION (theory10/sat/FORMS.md, written before the per-group computation, three cell medians
+     seen before): the zero-parameter form r2 = c^2 + 1 - exp(-x), x the computed fresh energy, cuts the median
+     error of r2 on MLPs from .149 to .055 (t .075 to .2) and from .98 to .30 (t over .2), bias -.03 to -.05, and
+     puts the .5 b/w arms on the right side of 1 (27 of 27, 31 of 31, partly by construction). In attention it
+     does not help. The read fresh energy does saturate: its median is .55 for x between .5 and 1, .64 between 1
+     and 2. NEXT, frozen in sat/LINES-SAT.md at 02:52: law v5s (that one change) on the 25 known arms, then six
+     BLIND arms never assembled, predictions hashed before each joint.
+
+212. TWO TERMS OF THE CODED BLOCK COMPUTED FROM THE ORIGINAL MODEL: THE LOST RESPONSE OF A CONTAINER, AND THE SIGN
+     OF THE SLOPE UNDER ROUNDING (direction agent, theory10/direction/RESULTS-ADDENDUM-1.md, by_block_k.csv;
+     LINES-ADDENDUM-1.md hashed 02:12, PREDICT-K.md 02:14, done 03:00; hashes checked and K1, S1, S2 recounted
+     from by_block_k.csv by the main session at 03:02). Measured, CPU, 32 windows, 27 MLPs, real inherited error.
+     Post hoc with respect to point 210, known models.
+       K1 HOLDS: in a container, kappa (how much less the coded MLP answers a displacement) is the share of the
+          response carried by the neurons it removed, computed from the mask and one product in the original
+          model. 0.6B: median error .042 at 1.0 b/w (rank .95 over MLPs), .011 at .5 b/w (rank .98). The rank is
+          the real test; at 1.0 b/w the prediction is too small on 27 MLPs of 27 (.27 for .32): the refit of down
+          and the coding of the kept gate and up are left out and partly cancel. Beside, on the 1.7B's 1-bit
+          container (main session's recount): .28 for .33, rank .86.
+       K2 fails and was not a test (the plain share of removed neurons is .52 and .77 for .32 and .50).
+       S1 HOLDS, the one real test of the four: on the 1.7B, rounding 4 bits, the slope L has the sign of the
+          first-order change of the hidden activations' energy on 13 of 13 early and 14 of 14 late MLPs. The late
+          inversion of point 205 is in how the ORIGINAL model's activations answer d, not in the coder.
+       S2 holds, weak (25 of 27 on the 0.6B, a constant "negative" gives 23). S3: GPTQ is worse (23 and 21 of 27),
+          as expected: its error is not white.
+     WHERE THE DERIVATIONS ARE INCOMPLETE. The main session's claim that gate and up give no slope is false: their
+     errors are multiplied by quantities that move with d (the gain part of point 204) and carry .62 and .52 of
+     the slope. So rho times the energy change gets the sign and the ranking (.91, .97) but is short by half
+     (median error 64 and 51 %). The agent's full white count (declared before, needs only the row and column
+     norms of the coder's error) gets all 27 signs on both rounding arms, median error 16 % (0.6B, rounding 3) and
+     30 % (1.7B, rounding 4), rank .97.
+     NOT EXPLAINED: why d lowers the activations' energy in early blocks and raises it in late blocks of the 1.7B.
+     The question has moved from the coder to the model, not closed. All first order with the real d; the
+     overshoot of point 210 is untouched; attention not done.
+     STATE OF "WHAT IS COMPUTED WITHOUT A PROBE" after points 210 to 212: the memory c (MLPs); the slope with the
+     coded weights (exact to .5 %); under rounding the slope from the original model and the coder's error norms
+     (16 to 30 %); the lost response of a container from its mask (rank .95 and more). Not yet: the energy at a
+     large displacement (saturation, under test in sat/), attention, GPTQ's shape.
+
+213. SIX BLIND ARMS: THE PROBE LAW v4 HOLDS, THE SATURATING REPAIR v5s IS DROPPED, NO DERIVATIVE LAW BY THE RULE
+     WRITTEN BEFORE (v5 agent, theory10/sat/table.csv, PREDICT-<arm>.md, BLIND.sha256, clock.txt, log/; lines
+     LINES-SAT.md d1fb7ec6 frozen 02:52, BLIND-ARMS.md and PREDICT-SAT.md hashed 02:55:02; six joints read from
+     03:39 to 04:52; hashes checked, the six PREDICT files compared with table.csv and every mean recounted by
+     the main session at 04:54). Measured, Mac GPU, 0 dollar, 32 validation windows, test split never read.
+     Each arm's predictions were hashed 5 to 8 seconds before its assembled model was run (clock.txt).
+       error of the prediction against the joint, per cent (q = Qwen3-0.6B, s = SmolLM2-360M):
+         arm          joint nat   v4      v5      v5s     F       plain sum   K0
+         q r3x1.25    3.069       +0.1    +15.9   -0.6    +1.9    -53.8       +21.1
+         q g3i2       0.678       -9.0    -13.4   -26.1   -24.2   -16.5       -31.3
+         q n0.75      1.694       -5.0    +1.3    -10.9   -4.6    -15.7       +193
+         s r3x1.07    4.603       +5.7    -8.0    -15.9   -7.8    -67.5       +11.4
+         s g3i2       0.643       +4.1    +4.8    -7.0    -5.3    -38.6       -11.8
+         s n0.75      2.357       +0.5    +2.2    -7.8    +1.0    -16.0       +193
+         mean abs                 4.1     7.6     11.4    7.5     34.7        76.9
+       B4 HOLDS: v4 within 15 % on 6 of 6, worst -9.0. First blind test of v4 since the duel.
+       B1 FAILS: v5s within 15 % on 4 of 6 (s r3x1.07 at -15.9 with a standard error of 7.2: not decided).
+       B2 FAILS: 11.4 against 4.1 + 3.
+       B3 holds: v5s nearer than the plain sum on 5 of 6 (not q g3i2).
+     By LINES-SAT.md a derivative law needed SAT-2, B1 and B2 together: THE PROBES ARE STILL NEEDED FOR THE
+     ENERGY. v5s is dropped. It is too low on 6 of 6: the saturating form, right for r2 on MLPs (point 211's post
+     hoc check), removes energy the KL needed everywhere but under 3-bit rounding of the 0.6B (+15.9 to -0.6
+     blind, +26.0 to +3.2 known). The idea was the main session's.
+     NOT ASKED BY ANY LINE, SO BESIDE: v5 as frozen on 2026-12-27, no probe, is within 15 % on 5 of 6 (the sixth
+     at +15.9), mean 7.6, level with F (7.5), which reads probes. On these six arms the cost of not probing is
+     3.5 points of mean error, not a broken law.
+     SHARED MISS: independent GPTQ on the 0.6B is predicted too low by every law, blind (v4 -9.0, v5 -13.4,
+     F -24.2) as known (g3i0: -11.3, -15.8, -25.9). SmolLM2's independent GPTQ is not (+4.1, +4.8).
+     LIMITS. (1) Containers at .75 b/w had been assembled on both models on another bench (points 122, 123):
+     blind for the object and bench, not for the rate. (2) s r3x1.07 came out at 4.60 nat, above the x1.14 arm
+     (4.44), not between the 4-bit and 3-bit arms as the line asked; its standard error is 7 to 9 % for every
+     law. (3) Two models, both seen by every law in the duel: not an unknown family.
+     PART 1 NOT SCORED YET: 6 of 25 known arms; SAT-3 fails by the point (+3.2 and +23.5 %, the second not
+     decided); on those six v5s 10.9 against v5 13.9. The 19 others end near 07:15.
+
+214. PART 1 OF THE SATURATING LAW ON THE 25 KNOWN ARMS: A HALF-POINT GAIN, MODEL BY MODEL IN OPPOSITE DIRECTIONS
+     (v5 agent, theory10/sat/RESULTS.md, table.csv, GPU-FREE written 06:45:22; hashes checked and every mean
+     recounted from table.csv by the main session at 06:46). Measured, Mac GPU, 0 dollar, post hoc repair on known
+     joints, 32 validation windows, test split never read.
+       SAT-1 FAILS: v5s 8.42 % of mean absolute error [7.7, 9.8] for a limit of 7.3.
+       SAT-2 HOLDS, thin: 8.42 under v5's 8.91; difference -.48 [-1.81, +.36], .93 of the bootstrap draws.
+       SAT-3 FAILS by the point, not decided: +3.2 (0.6B) and +23.5 % (SmolLM2, standard error 8.1).
+     With B1 and B2 failed (point 213) the rule of LINES-SAT.md gives no derivative law. Unchanged.
+     WHAT THE 25 ARMS ADD. v5s is below v5 on 25 arms of 25 (main session's recount): the saturation only
+     removes energy. Mean absolute error v5s / v5 / v4 by model: 0.6B 11.9 / 8.3 / 5.3; SmolLM2 5.4 / 9.0 / 3.8;
+     Llama 6.6 / 10.4 / 9.1. So it helps where v5 was too high (SmolLM2's sequential GPTQ +18.2 to +3.4 and
+     +21.6 to +6.8; Llama's independent GPTQ +27.5 to +7.4; the 0.6B's rounding at 3 bits +26.0 to +3.2) and
+     hurts where v5 was too low (the 0.6B's four GPTQ arms at 3 bits, -6 to -17 becoming -19 to -30; both .5 b/w
+     containers, -7 becoming -12 to -14). Within 15 %: v5s 20 arms of 25, v5 18, v4 24.
+     READING, NOT A RESCUE: the 0.6B's GPTQ deficit is shared by every law, v4 included (point 213), so it is
+     not an effect of the fresh energy; it weighs on v5s's score without saying anything about the saturation.
+     Whether the saturation is right once that deficit is explained is not known and is not claimed.
+     Massive positions on the train windows (0 on the 0.6B, 61 on SmolLM2, 31 on Llama) change c by at most
+     .0007 and the fresh energy by at most .0011 (agent's number, not recounted).
+     NEXT, FROZEN BEFORE: theory10/swap/LINES-SWAP.md (6940944c, 04:54:46) and PREDICT-SWAP.md (526b052f,
+     04:56:28): v5 with one family of coefficients (Q', c, f) replaced by its probe reading, eight arms, and a
+     depth diagnostic of the 0.6B's GPTQ deficit. Started when sat/ ended; estimate 2 h 20.
+
+215. WHICH FAMILY COSTS THE LAW WITHOUT PROBES ITS POINTS: THE RESPONSE MAP, NOT THE FRESH ENERGY (v5 agent,
+     theory10/swap/windows/<arm>_<hybrid>.npz, log/, judge1.txt; LINES-SWAP.md 6940944c frozen 04:54:46,
+     PREDICT-SWAP.md 526b052f hashed 04:56:28, code check passed 06:50 at 0.000 point on both ends; hashes
+     checked and every number below recounted from the npz files by the main session at 08:38). Measured, Mac GPU,
+     0 dollar, 32 validation windows, 2 draws, test split never read. NOT blind: the eight joints were known.
+     Hybrid H_X = v5 with family X alone replaced at every group by v4's probe reading at the hybrid's stream.
+       signed error against the joint, per cent:
+         arm          v5      H_Q     H_c     H_f     H_c-mlp   v4
+         q r3x1.25    +15.9   +11.5   +15.0   +3.4    +15.6     +0.1
+         q r3x1.5     +26.0   +23.3   +24.9   +17.9   +25.3     +6.7
+         s r3x1.14    +29.5   -0.2    +25.3   +20.3   +28.7     -4.5
+         s r3x1.07    -8.0    +9.5    -9.5    -4.4    -8.0      +5.7
+         q g3i0       -15.8   -5.6    -14.0   -22.9   -15.3     -11.3
+         s g3i0       +7.3    +11.8   +7.7    +0.6    +7.4      +5.2
+         q n0.5       -7.6    +2.6    -7.5    -16.4   -7.6      -7.5
+         s n0.5       -7.3    +6.5    -7.5    -14.9   -7.4      -1.5
+         mean abs     14.7    8.9     13.9    12.6    14.4      5.3
+       W1 FAILS: H_f is 3.3 and 11.1 points from v4 on the 0.6B's roundings (line: 5 on both). Main session's
+          odds were .65.
+       W2 FAILS: H_f recovers .22 of the gap between v5 and v4 (line .5). H_Q recovers .62 [.29, .75 by the
+          agent's bootstrap], H_c .08, H_c-mlp .03.
+       W3 FAILS: H_Q moves seven arms of eight by more than 3 points, up to -29.8 (s r3x1.14).
+       W4 HOLDS: H_c-mlp moves no arm by more than .8 point. The memory on MLPs is computed.
+       W5 HOLDS, not decided: on q g3i0 the best single hybrid is H_Q at -5.6 % (.75 of the draws keep all
+          three over 5 %).
+     BY CODER FAMILY (share of the v5 to v4 gap recovered): rounding, H_Q .56 and H_f .54; GPTQ, H_Q .87 and
+     H_f -.07; containers, H_Q .97 while H_f doubles the error (7.4 to 15.7). The main session expected the
+     fresh energy to be the lever (points 211, 213) and was wrong outside the 0.6B's roundings.
+     DEPTH DIAGNOSTIC, 0.6B independent GPTQ (train windows, law's stream against the assembled model's): both
+     laws follow the true error's energy to block 7, then lose it steadily, with no jump: after the last group
+     v4 is at .88 of the true energy (median over tokens; .88 by the sums over |h|^2) and v5 at .81 (.83).
+     No massive position in these windows. The shared deficit of point 213 is a slow leak along depth, not a
+     block.
+     CAUTION, WRITTEN BEFORE THE PAIRS (addenda 1 and 2, frozen 07:49:58 and 08:22:41): in swap.py the probe's
+     c and f are moments of the residual taken against the probe's own map, so a single swap mixes two
+     residuals; and a table that does not add up may be the KL reading or the propagation (second reader's
+     sealed note, reader2/). "The response is the lever" is a statement about these columns until the
+     two-object table and the KL split are read.
+     LEAD, NOT RUN: v5's map is the regression of the first derivatives only (E1 on G1), while its c and f use
+     the second; point 210 found the first-order size a third too large at the real displacement. A map
+     regressed on the second-order expansions (E1 + E2/2 on G1 + G2/2 at the law's own displacement) is the
+     same order as the rest of v5 and needs no probe. To be frozen only after the two-object table.
+
+216. A RATIONAL (PADE [1/1]) CONTINUATION OF THE SCALAR COEFFICIENTS, QUICK CHECK ON DISK: NO GAIN ON THE MEMORY,
+     WRONG ON THE ENERGY (main session, 09:22, theory10/v5/d_cvr.csv, unclamped rows, CPU, post hoc on the 25
+     known arms; an idea of the operator and of the second reader; no line was frozen, so this is a note, not
+     a verdict).
+     Memory c = 1 + a s + w s^2/2 against 1 + a s/(1 - (w/2a) s), median |c - c_read| on MLPs by damage t:
+     .0002 for .0002 (t under .03), .0010 for .0008, .0038 for .0046, .0130 for .0377 (t over .2). In
+     attention the rational form is worse at every damage (.0015 for .0062, .0121 for .0288, .0453 for .1136)
+     and 31 to 43 % of the groups sit near its pole.
+     Energy r2 - 1 = L s + Q s^2 against L^2 s/(L - Q s): the rational form is above 1 on 0 to 3 % of the
+     groups where the read value is above 1 on 65 to 86 % of them (damage under .2). Median error of r2 - 1 on
+     MLPs, second order for rational: .004 for .049, .026 for .135, .173 for .326, and 1.153 for .338 at a damage
+     over .2, the one place where it is nearer (the read value is then under 1 on two groups of three). L and Q have opposite signs because they are two
+     mechanisms (contraction along the clean residual, fresh orthogonal energy), not the first terms of one
+     saturating function; a single rational function erases the crossover of point 203.
+     WHAT IS LEFT OF THE IDEA: a continuation by mechanism (the fresh energy alone needs its third-order term),
+     and above all the response map at the real displacement, which point 215 names as the lever. The exact
+     norm in front of the group, proposed by the second reader, is already in v5 (V5.md, point 1).
+
+217. THE LAW ON THE SEALED 4B: QUESTION AND LINES FROZEN, PREPARATION STARTED, NOTHING PAID YET (main session,
+     09:58). Operator's go, his words: "Ok tu pourrais lancer en parallèle ? Ça donnerais des infos interessantes
+     en plus. Fait bien les relevés", then "Le 4B", after an estimate of 3 to 5 dollars on a card (*estimated*
+     from docs/data/jobs.csv: MMLU census of a 4B arm 23 min and 0.69 dollar, perplexity pair 6 min, L40S at
+     1.80 dollar an hour; the law's map on a 4B has never run and is the uncertain row). Ceiling set by the
+     main session: 5 dollars by job timeouts, smokes included; GSM8K not included.
+     tetra4b/LINES.md, sha256 03aa614f, frozen 09:57:21: a blind test of v4 on the sealed Qwen3-4B (Tetra with
+     row scales on 168 matrices, int4 g128 on 84), then one decision at the sealed byte budget (the law's pick
+     of int4 matrices against the sealed set and against the plain sum's pick), measured by the joint KL on
+     validation and the top-1 agreement with the original; MMLU census only if the law's pick wins by 3 % of KL.
+     Lines T1 to T7 with odds. A preparation agent works in tetra4b/ (plan, code, CPU dry run on a small model,
+     prereg draft); it submits nothing paid before a costed checkpoint the main session approves.
+     Said to the operator before the go: a gain in KL or top-1 may not be a gain in MMLU (six such
+     dissociations in the job registry). NOT said before the go, said in the message that follows this point:
+     at this scale the KL of an allocation can also be measured directly in seconds, so the law's value here is
+     the blind test on a new size and coder, and the search in a space too large to enumerate.
+
+218. THE PAIRS: THE MEMORY NEEDS NO PROBE; THE COMPUTED RESPONSE AND THE COMPUTED ENERGY ERR IN OPPOSITE
+     DIRECTIONS AND HID EACH OTHER IN v5; THE SECOND READER WINS HIS BET (v5 agent, theory10/swap/windows/
+     <arm>_{Qc,Qf,cf}.npz, logs rev_* and pair_* written 08:46 to 10:01; LINES-SWAP-ADDENDUM-1.md e0a99699
+     frozen 07:49:58, PREDICT-X.md 0fa1a908 hashed 07:50:51, reader2/prediction-paires-20261228-v1.md
+     bd427dfb sealed 08:08 by its author and on this disk before any pair; hashes checked and every number
+     recounted from the npz files by the main session at 10:02). Measured, Mac GPU, 0 dollar, 32 validation
+     windows, 2 draws, known joints, test split never read. Letters = families READ; the rest is computed.
+       signed error against the joint, per cent (O = v5, T = v4):
+         arm          O       Q       c       f       Qc      Qf      cf      T
+         q r3x1.5     +26.0   +23.3   +24.9   +17.9   +22.1   +7.9    +16.3   +6.7
+         q r3x1.25    +15.9   +11.5   +15.0   +3.4    +10.7   +1.1    +2.5    +0.1
+         s r3x1.14    +29.5   -0.2    +25.3   +20.3   -1.8    -5.3    +16.8   -4.5
+         s r3x1.07    -8.0    +9.5    -9.5    -4.4    +5.6    +7.2    -6.1    +5.7
+         q g3i0       -15.8   -5.6    -14.0   -22.9   -4.0    -13.1   -21.0   -11.3
+         s g3i0       +7.3    +11.8   +7.7    +0.6    +12.2   +4.7    +1.1    +5.2
+         q n0.5       -7.6    +2.6    -7.5    -16.4   +2.6    -7.5    -16.3   -7.5
+         s n0.5       -7.3    +6.5    -7.5    -14.9   +6.5    -1.5    -15.1   -1.5
+         mean abs     14.7    8.9     13.9    12.6    8.2     6.1     11.9    5.3
+       X1 HOLDS, 8 of 8: with Q' and f read and c computed the law is within 1.8 points of v4 on every arm
+          (mean absolute error 6.1 for 5.3). The memory needs no probe on these arms.
+       X2 HOLDS by the point, not decided: the Q' x f contrast (Qf - Q - f + O) is -7.3, +2.1, +4.1, -5.9 on
+          the four roundings, over 5 on 2 of 4 (.81 of the agent's bootstrap draws).
+       X3 HOLDS: on q g3i0, Q' and c read with f computed is at -4.0 % against v4's -11.3.
+     THE LAW WITH PROBES, ONE FAMILY COMPUTED (the operator's rule of this morning: a part is judged alone
+     inside the probe law): response computed, 11.9 (costs 6.6 points); fresh energy computed, 8.2 (costs 2.9);
+     memory computed, 6.1 (costs .8). Two terms are open, in that order.
+     MAIN EFFECT OF READING A FAMILY, points of signed error, arms in the table's order: Q' -6.2, -3.3, -25.9,
+     +14.0, +9.9, +4.3, +9.5, +13.7; f -11.9, -11.5, -6.4, +1.2, -7.2, -6.8, -9.5, -7.8; c at most 2.1.
+     On GPTQ and the containers the computed response puts the prediction too low and the computed energy too
+     high: v5's score there (7.3 to 15.8) held by compensation, and repairing the energy alone (v5s, points
+     213 and 214) removed one side of it. Off the roundings the pair interactions are at most .7 point (half
+     differences): the table is close to additive there; on the roundings Q' x f reaches -3.5.
+     THE SECOND READER'S SEALED BET, scored as he wrote it, unrounded: the pair energy + response is nearer the
+     all-probe value than his additive value on the three arms: +7.93 (threshold +10.95), -5.31 (-6.95), +7.17
+     (+9.40). HE WINS, 3 of 3; the first on all draws, the two SmolLM2 arms on .65 and .59 of the agent's
+     draws. His strict additivity of the response (range of its four effects under .20 point) is rejected on
+     the eight arms (ranges .42 to 8.46), as his section 4 allowed for the code's convention.
+     STILL TO COME (addendum 2, frozen 08:22:41; PREDICT-Y.md 118aa756 hashed 08:24:08): the two-object table
+     with one definition of the residual, and the split of what does not add up into KL reading, head and
+     trajectory.
+
+219. THE LAW ON THE SEALED 4B: TWO SMOKES, PREREG STAMPED, FULL JOB APPROVED (11:20, main session). Raw files in
+     tetra4b/raw/ (submit, inspect and log of each job), plan tetra4b/PLAN.md, code tetra4b/code/.
+     Smoke 1, job 6b32308716600d2fc6ecad7b, a100-large: stopped in setup after 84 s billed (about .06 dollar
+     *computed* at 2.50 dollars an hour) by the agent's own assertion on a byte constant (24 bytes a record
+     left out); all gates before it passed (204 untouched records equal, dense 42 of 42 and int4 16 of 16 bit
+     for bit); no KL computed. Smoke 2, job 6b32317916600d2fc6ecae79: rc 0, 590 s billed, about .41 dollar;
+     six blocks (10 to 15), never the object; memory peak 20.8 GiB; clock 13 s a pass of 32 windows in plain
+     f32, which puts the full job at about 85 min (*estimated*). Spent: about .47 dollar.
+     Decisions frozen before any KL of the 4B, tetra4b/LINES-ADDENDUM-1 to -4.md (hashes in LINES.sha256):
+     candidates o_proj and down_proj, EIGHT count pairs at the sealed budget within .1 %; lines scored in the
+     duel's form, "served projections" beside, the operator's before and after given in both; T7 (MMLU) only
+     if the law's pick wins by 3 % of KL in both forms; TF32 products inside the groups with three guards
+     (floor under 1e-4 nat on the real 4B, a clock guard that stops the job before any prediction if the
+     projected whole passes 62 min, f32 repeats of the three main allocations); ceiling raised to 6 dollars
+     after the operator's words "Osef go a100 affiche nouvelle Cible De coût", counted as ended jobs at their
+     bill and the others at their timeout; f32 fallback of 100 min named in advance.
+     Prereg proofs/preregistration-law-4b-2026-12-28.md, sha256 de107cb8, OpenTimestamps stamp taken (pending),
+     committed alone with its .ots as a2b4c685 on the sub1bit worktree branch, not pushed. Checked by the main
+     session before approving: the commit, the hashes of law4b.py (f9be2f2d) and readq.py (4ece9470) named in
+     the prereg, job.sh (1e0af6ae), the port check (joint, K0 and singles equal to the duel's code within 1e-4
+     nat per window on a known arm), the mutants (int4 truncated, row scales moved by 2^-20, joint before the
+     predictions, prediction file edited, pass time forced high: all stop).
+     Seen before the full job and listed in the prereg, none of it the object: on the six-block network v4
+     +3.8 to +4.6 %, F -.7 to -1.6 %, plain sum -6.3 to +2.4 %, and the two picks were the same set; on the
+     0.6B dry run (28 blocks, 8 windows of 512, 3-bit rounding against int4, invented budget) v4 +7 to +12 %,
+     plain sum -41 to -46 %, the law's pick under the plain sum's by .078 nat (standard error .022).
+     Approved at 11:20: MODE=full, a100-large, 70 min, 2.92 dollars at the timeout; total 3.39 of 6.
+     An interrupt of the session at about 11:17 stopped the two agents; no job had been submitted; both were
+     resumed. Operator's request at that time: a mathematician agent on putting the law inside the Tetra
+     encoder (K nearest admissible lattice points re-ranked with the law, top-1 beside the KL): launched,
+     paper first, no GPU, encoder-law/NOTE.md.
+
+220. TWO OBJECTS ADD UP WORSE THAN THREE COLUMNS; THE KL READING IS LARGE BUT OF THE OPPOSITE SIGN; THE MAP AND
+     THE ERROR CHANGE MUST COME FROM THE SAME SOURCE (v5 agent, theory10/swap/RESULTS.md, table.csv,
+     windows/<arm>_{xQ,xcf,...}.npz, log/judge2.txt; LINES-SWAP-ADDENDUM-2.md 6c6fc6dc frozen 08:22:41,
+     PREDICT-Y.md 118aa756 hashed 08:24:08; GPU-FREE-3 written 12:02:04; hashes checked, the two-object table
+     and Y1, Y2, Y4 recounted from the npz files, the KL split read in judge2.txt, by the main session at 12:04).
+     Measured, Mac GPU, 0 dollar, 32 validation windows, 2 draws, known joints, test split never read.
+     One definition of the residual: O = v5, A = map read and error change computed, B = map computed and error
+     change read, T = v4. Signed error, per cent:
+         arm          O       A       B       T       |T - A - B + O|
+         q r3x1.5     +26.0   +41.5   +39.8   +6.7    48.5
+         q r3x1.25    +15.9   +22.4   +17.8   +0.1    24.1
+         s r3x1.14    +29.5   +8.4    +41.4   -4.5    24.8
+         s r3x1.07    -8.0    +16.0   +14.6   +5.7    32.8
+         q g3i0       -15.8   -0.9    -17.6   -11.3   8.6
+         s g3i0       +7.3    +15.5   +5.5    +5.2    8.5
+         q n0.5       -7.6    +6.3    -13.7   -7.5    7.6
+         s n0.5       -7.3    +10.0   -11.8   -1.5    6.9
+         mean abs     14.7    15.1    20.3    5.3
+       Y1 FAILS (main session's odds .40): what does not add up is 6.9 to 48.5 points, on eight arms of eight,
+          against a line of 3 on five. The main session's reading of 08:22 ("two objects, not three
+          coefficients") is refuted as a better split: one object read alone makes the law no better than v5.
+       Y2 FAILS, not decided: B is nearer T than A on the 0.6B's two roundings, A nearer on s r3x1.14, but not
+          on s r3x1.07 (8.9 for 10.3).
+       Y3 FAILS: |C_KL| is under half of the non-additive part on 2 roundings of 4.
+       Y4 HOLDS: on q g3i0 the map read alone is at -.9 % against v4's -11.3 (one arm; the agent reads it as
+          a cancellation, not a law).
+     ONE DEFINITION ON q r3x1.5, all six hybrids: the Q' x f contrast grows from -7.3 points (two residuals
+     mixed) to -49.9. Mixing two residuals did NOT explain the non-additivity; it was hiding part of it. That
+     hypothesis was the agent's and the main session's.
+     THE SPLIT OF WHAT DOES NOT ADD UP (second reader's identity; points of the joint, agent's intervals):
+         arm, columns             C_KL     C_head   C_traj   total
+         q r3x1.5, two objects    +20.0    -10.6    -57.9    -48.5
+         q r3x1.25, two objects   +2.8     -.8      -26.2    -24.1
+         s r3x1.14, two objects   +50.1    -21.9    -53.0    -24.8
+         s r3x1.07, two objects   +33.7    -14.0    -52.5    -32.8
+         q r3x1.5, old columns    +10.2    -4.2     -13.3    -7.3
+     The second reader was right that the KL reading is not small (up to 50 points) and must be taken out
+     before reading an interaction. Its sign is opposite to the total on the five rows: the trajectory term
+     (each hybrid runs its own stream; v4 refits its map at each probe scale) is what makes the total negative.
+     WHAT STANDS FOR THE NEXT STEP. The measurement of point 218 is untouched: inside the probe law the computed
+     response costs 6.6 points, the computed fresh energy 2.9, the computed memory .8. New: the map and the
+     error change are a matched pair; a map from one source with moments from the other is worse than either
+     law. v5 itself mixes orders (map from first derivatives, moments from second).
+     NOT CHECKED (agent's list): why the computed Q' is off (first order, the exact norm, or the ridge); which
+     blocks make the trajectory term; the one-definition table on other arms; noise between draws (two draws).
+
+221. THE LAW INSIDE THE ENCODER, FIRST MATHEMATICIAN'S CHECKPOINTS (encoder-law/, NOTE.md not finished; main
+     session, 12:11; an interim note: the agent's numbers below are NOT recounted by the main session, except the
+     completion of the square, redone by hand, and the existence of encoder-law/PREDICT-ETA.md, hashed 11:33:15).
+     Question (operator's idea of this morning): keep the K nearest admissible lattice points of each 24-vector
+     and let the memory law choose among them, inherited error included; top-1 beside the KL.
+       a. For any objective quadratic in the output error, the inherited-error term moves the target: one
+          nearest-point call at w - s replaces the K candidates (elementary; the second reader reached the
+          same formula on his own). It is what GPTAQ, QEP and Qronos do. A margin objective is not quadratic.
+       b. The main session's claim that Leech offers nearly free directions is refuted. On the TRUE Tetra set
+          (repository encoder, 3,000 synthetic targets with the real radii), the second reader's quantity
+          (largest compensation along a wanted direction at a local surcharge of 1, 5, 20 %) is .038, .100,
+          .310 against .046, .179, .499 for a 4-level scalar grid. A shift keeps 92 to 95 % of its gain on
+          Tetra, 85 to 89 % on the grid.
+       c. The compensable share eta (the second reader's |X X^+ D|^2 / |D|^2, held out): the law's prediction
+          of eta and of its depth profile, hashed before the assembled pass, is at a median gap of .007 and
+          rank .99 over 52 groups (0.6B, independent GPTQ 3 bits, 32 validation windows). eta is about .27 at
+          the start of depth and .36 to .41 at the end. ONE arm, NO rival compared yet. By component: the part
+          of a group's error linear in its output is compensable (.80 attention, .29 MLP), the residual hardly
+          (.07, .06), the response between (.25, .19).
+       d. The dose: "small ceiling" (the agent's first checkpoint) is WITHDRAWN by the agent. On the part a
+          layer can remove, lambda* is .17 to .27 on MLPs of the first two thirds: a fixed .5 (QEP) gains
+          nothing or loses there, and a dose of 1 adds 4 to 5 % of stream energy a group. One arm, group grain.
+       e. Prior art, agent's reading, identifiers not checked by the main session: the second reader's August
+          paper exists (arXiv 2608.06564); candidate lists plus inherited error is published for scalar
+          rounding (arXiv 2602.05902, beam search on a shifted target with a closed-form strength).
+     Allowed at 12:11: the float ceiling (each writer corrected toward the clean stream by a ridge from train
+     windows, no grid, three doses: the law's, .5, 1), with the expected KL ratios hashed before, 0.6B, about 5
+     min of GPU, named "no grid" everywhere. A second, independent mathematician works in encoder-law/B/.
+     Incident: near 11:39 the second mathematician suspended the first one's process for about a minute by a
+     match on a file name; resumed, nothing lost; a lock file now orders their heavy jobs.
+
+222. THE LAW ON THE SEALED 4B, MEASURED: THE BLIND PREDICTION IS 14 % HIGH, THE LAW'S PICK BEATS THE SEALED SET,
+     AND MOST OF THAT GAIN IS THE EXCHANGE OF o_proj FOR down_proj, NOT THE LAW (4B agent; job
+     6b3237e616600d2fc6ecb498, a100-large, rc 0; files tetra4b/full/ (SHA256SUMS all match), raw/full-log.txt,
+     raw/full-inspect.txt, full-reading.txt; prereg proofs/preregistration-law-4b-2026-12-28.md de107cb8,
+     commit a2b4c685; checked by the main session at 12:12: the three prediction files' sha256 equal the FROZEN
+     lines of the log (PRED-A at 662.7 s, PICKS at 2,031.7 s, PRED-B at 2,750.2 s) and all come before the
+     first JOINT line (2,765.2 s); every number below recounted from joints.npz and table.csv).
+     Measured, Qwen3-4B, 32 validation windows of 1,024, KL on positions 1::4, TF32 products in the groups
+     (floor measured on the card: mean 9e-7, largest 1.4e-5 nat, limit 1e-4; the f32 repeats of three sets move
+     no KL by more than 2e-5 nat and no top-1 by more than .025 point). Embedding and head original in both
+     forms. Test split never read.
+       set       o, down   joint KL   v4 (error)      F        K0       plain sum   top-1    served KL  top-1
+       sealed    36, 12    .3266      .3734 (+14.3)   +15.4    +51.5    +62.1       78.48    .3252      78.45
+       law       11, 22    .2760      .3052 (+10.6)   +14.6    +48.5    +61.5       80.10    .2990      79.03
+       sum       11, 22    .2811      .3069 (+9.2)    +14.5    +47.5    +57.7       79.91    .3039      79.08
+       random0   1, 26     .3010      .3387 (+12.5)   +13.1    +44.0    +57.7       79.41    .2991      79.46
+       random1   1, 26     .3061      .3452 (+12.8)   +13.8    +47.6    +57.6       79.26    .3277      78.70
+       random2   6, 24     .2867      .3250 (+13.4)   +16.8    +54.1    +65.4       79.24    .3105      78.44
+       random3   11, 22    .3093      .3474 (+12.3)   +13.6    +50.5    +61.4       78.82    .3067      78.99
+       mean absolute error: v4 12.2 %, F 14.5, K0 49.1, plain sum 60.5.
+       T1 HOLDS, NOT RESOLVED: v4 +14.3 % on the sealed set (agent's standard error 2.0), line 15.
+       T2 HOLDS: plain sum +62.1 %.
+       T3 HOLDS: law's pick under the sealed set by .0506 nat (se .0054), -15.5 %, 31 windows of 32.
+       T4 HOLDS, SMALL: law's pick under the plain sum's by .0051 nat (se .0019), -1.8 %, 20 windows of 32;
+          top-1 +.20 point (se .22), not separated.
+       T5 HOLDS by one inversion: Spearman over the seven sets 1.00 for v4, .964 for the plain sum.
+       T6 HOLDS: top-1 +1.62 points (se .41).
+       T7 OPENS by addendum 1: -15.5 % and -8.1 % of KL in the two forms.
+     THE FOUR LIMITS, first in the agent's report and kept first here.
+       1. The four random sets, which also move int4 from o_proj to down_proj, beat the sealed set in the
+          duel's form (-5 to -12 %). The exchange was already seen on the 8B in September (down_proj over
+          o_proj at equal bytes) and never tried on the 4B.
+       2. The law adds 1.8 % of KL over the plain sum, and no separated top-1.
+       3. In the served projections form random0 (1 o_proj, 26 down_proj) ties with the law's pick: +.0002 nat
+          (se .0051), and its top-1 is .43 point higher (se .32, not separated). v4's ranking is poor in that
+          form: Spearman .68 (plain sum .61, K0 .79); the law's bench leaves block 0's attention original and
+          restores position 0, the served object does neither.
+       4. v4 is too high on all seven sets, by 9 to 14 %: it ranks, its level is biased on this object.
+     BEFORE AND AFTER FOR THE OPERATOR (sealed set, then the law's pick): duel's form KL .3266 to .2760, top-1
+     78.48 to 80.10 (+1.62, se .41); served projections KL .3252 to .2990 (-.0262, se .0063), top-1 78.45 to
+     79.03 (+.57, se .39, not separated from zero).
+     DEVIATIONS (ECARTS-DRAFT.md, not stamped): the search ran 1,190 s for a cap of 900 (the limit was read
+     between rounds only; none of the 40 exchanges was tried, the pick is the best set after three rounds);
+     the clock guard projected 33.6 min for 48.9. Not checked: MMLU, perplexity; the 48 Tetra versions of the
+     grafted matrices have no reference digest; two gates not mutated.
+     BESIDE, main session, post hoc on the seven sets: the top-1 disagreement of a set, predicted from the
+     sealed set's by the square root of the KL ratio, is within .1 to .3 point on five sets of six in the
+     duel's form (19.78 for 19.90, 19.97 for 20.09, 20.66 for 20.59, 20.83 for 20.74, 20.94 for 21.18) and
+     off by .6 on random2 (20.16 for 20.76); in the served form within .1 to .5. Rank of KL against
+     disagreement: .89 and .75. One model, seven points, no line: a lead for the top-1 study.
+     COST: 2,961 s billed (started 10:20:30 UTC, ended 11:09:52 UTC), 2.06 dollars *computed*; the three jobs
+     3,635 s, 2.52 dollars of 6. jobs.csv rows prepared in tetra4b/jobs-rows.csv, not committed.
+
+223. T7 FAILS: THE LAW'S PICK DOES NOT RAISE MMLU ON THE 4B, AND THE DUMPS SAY WHY: ON MMLU'S OWN PROMPTS IT IS NO
+     NEARER THE ORIGINAL THAN THE SEALED FILE (4B agent; job 6b324591de475a52db2ed819, l40sx1, 2,619 s billed,
+     1.31 dollars *computed*; files tetra4b/t7/ (mmlupair.txt, control-check.txt, the two dumps), raw/t7b-*;
+     deviations files da557c09 and f474d530, stamped and committed before the runs, not pushed; checked by the
+     main session at 13:05: mmlupair's output, the control, the billing times).
+     Measured, full census, 14,042 questions, dense f16 reconstruction of real files.
+       law's pick (file e4c79537, 307,320 B under the sealed file)   63.1178 micro, 64.8131 macro
+       sealed file (886391a8), control in the same job               63.3742 micro, 64.9025 macro
+     Control: all 14,042 picks and the four logits of every question equal the committed dump, so the image
+     change altered nothing and the frozen pairing stands. Paired difference -0.26 point, CI95 [-0.89 ; +0.36],
+     se .32; McNemar 994 against 1,030, p = .44; 14.4 % of the questions change side.
+     T7: not lower beyond the interval (first half holds), not higher with p under .05 (second half FAILS).
+     There is no reason to replace the sealed file. Seventh case in this repository of a perplexity-family
+     gain (KL -15.5 % and -8.1 %, top-1 +1.6 and +.6 on WikiText-2 validation) without an MMLU gain.
+     WHY, main session, post hoc, from dumps already on disk (docs/data/mmlu-dumps/mmlu-4b-f16-FULL.csv and the
+     two new dumps), four logits a question, no run, 0 dollar:
+       agreement of the answer with the original's: sealed 72.48 %, pick 72.45 % (difference -.02, se .34);
+       KL over the four answer letters, original against coded: sealed .4378, pick .4373 (-0.1 %, se of the
+       difference .0052). Where the original is right the pick agrees slightly less (80.29 for 80.70), where
+       it is wrong slightly more (54.04 for 53.16); neither is separated.
+     So the pick is not closer to the original ON MMLU'S PROMPTS. The gain measured on WikiText windows did not
+     transfer to the positions where MMLU reads; it is not that a closer model answered worse.
+     THE CURVE ON EXISTING POINTS (the operator's idea of this noon: plot the measures, look for the curve).
+     Seven 4B arms with a full dump, same 14,042 questions:
+       arm              accuracy   agreement with f16   KL over 4 letters   disagreement / sqrt(KL)
+       law's pick       63.12      72.45                .4373               41.7
+       (sealed          63.37      72.48                .4378               41.6)
+       dclm-ft          61.11      70.61                .4624               43.2
+       tetranu-ft       58.94      67.04                .5764               43.4
+       dclm-v4          56.76      64.52                .5928               46.1
+       dclm-down1223    59.33      66.96                .6062               42.4
+       dclm             57.95      65.59                .6524               42.6
+       tetra            54.64      62.67                .7630               42.7
+     Rank of accuracy against agreement .96, against the four-letter KL -.82. The disagreement with the
+     original is the square root of that KL times 42 to 43 on six arms of seven (46 on one). On MMLU itself the
+     three quantities move together; what parts ways is a KL read on another text.
+     LEADS: (1) read the divergence where the decision is taken: a bench on MMLU-format prompts from a split
+     the census does not use, then the same choice of int4 sets; (2) the square-root link between a KL and a
+     disagreement, to derive (margins) and to test on other families; (3) the calibration text: the product's
+     own corpus moved MMLU by +1.58 point at zero bit in September, WikiText is not it.
+     COST OF THE WHOLE 4B EXPERIMENT: 3.83 dollars of 6 (a100-large 3,635 s, cpu-upgrade 73 s, l40sx1 2,619 s).
+     Waiting for the operator's word: commit of the journal docs/mesures/law-4b-2026-12-28.txt and of five
+     jobs.csv rows in the worktree; the pick's file on the bucket (1.42 GB), to keep or delete; the code,
+     which is only in tetra4b/code/ and on the bucket.
+
+224. THE LAW INSIDE THE ENCODER, SECOND (INDEPENDENT) MATHEMATICIAN'S CHECKPOINT (encoder-law/B/, sections s1 to
+     s6 on disk, note not finished; main session, 13:28; an interim note: the agent's numbers are NOT recounted,
+     except that B/PREDICT-ETA-B.md is hashed at 12:14:30 and the walk logs exist). He has read none of the
+     first mathematician's files; the first one saw his prior-art section by a process listing (declared,
+     encoder-law/INDEPENDENCE.md). Where the two agree independently is marked (=).
+       (=) For a quadratic objective one nearest-point search at a moved target replaces any K-list, for any
+           code (proved by both).
+       (=) The better code has LESS directional freedom at equal relative extra error. On the true Tetra set
+           (exact list decoding, 1,500 real rotated blocks) the second reader's constrained maximum at +10 and
+           +20 % is .040 and .075 against .073 and .115 for 24 scalars of 4 levels. The operator's hypothesis
+           (the directional richness of 24 dimensions) is refuted twice, by two computations.
+       (=) The law predicts the compensable share eta held out: median gap .014 (3-bit rounding) and .009
+           (GPTQ 3 bits), Spearman over depth .93 to 1.00; eta's median 36 % and 27 %. The first mathematician
+           had .007 and rank .99 on the GPTQ arm. A control without the memory terms is still queued in both.
+       The best dose of a local correction is predicted to .006 and .010 (median gap); its median on early
+       MLPs is .65 and .41.
+     SIZE, measured by him, 0.6B, 3-bit ROUNDING grid, moved target on o and down only, 12 validation windows,
+     one seed, CPU: joint KL 1.609 with no correction; .721 and .693 for a local target at dose .5 and 1; .664
+     at the law's dose (top-1 58.8 % for 43.2 %); .537 for a stream target at dose .5 (top-1 63.6 %). Law's
+     dose against dose 1: -.029 nat, se .009. NOT a result on GPTQ or Tetra (the baseline is plain rounding),
+     and the stream target is published (LoaQ, arXiv 2509.06297, doses by grid).
+     ON THE MAIN SESSION'S SQUARE-ROOT LINK (point 223): the constant is NOT computable from the original
+     alone. Pure noise on the f16 letter logits gives the square root with a constant of 35.5 at small noise and
+     31 at the KL of our arms, a quarter too low. It works where the amplitude is kept (AWQ 8B and 14B: 28.3
+     predicted for 26.8 and 25.7). Tetra arms keep only .44 to .62 of the letters' amplitude; with that one
+     number READ on the coded arm the constant is 38 to 42 for 41.5 to 46 measured. At equal KL the sealed 4B
+     is 2.1 MMLU points under what pure noise would give. Main session's remark: an amplitude lost at the
+     output is what the law calls the response, and the row scales, which restore amplitudes, gave this
+     repository's largest MMLU gains (+1.67 to +3.29); a lead, not checked.
+     He confirms point 223's reading of the pick (agreement +.11 point, se .34; four-letter KL -.1 %, se 1.2:
+     an 8 % cut is excluded on MMLU's prompts) and adds, over 29 census dumps: accuracy lost goes as the flips
+     to the power 1.90 [1.80, 2.04], 2 being proved for a calibrated original and small noise.
+
+225. CORRECTION TO POINTS 221 AND 224: THE COMPENSABLE SHARE IS PREDICTED BY PLAIN TRANSPORT ALREADY, AND THE
+     LAW'S DOSE ADDS NOTHING ON THE STREAM TARGET (second mathematician's first control and missing cell, 14:04;
+     his numbers, not recounted; B/PREDICT-WALK3.md hashed at 13:41 before the runs, by his report).
+     0.6B, 3-bit rounding, 54 groups, median |predicted - measured|, nothing assembled:
+                                          law v4     transport only (d + G(d) + clean error)
+       eta, inherited stream error        .014       .027
+       eta, stream target                 .012       .030
+       best local dose                    .006       .020
+       Spearman over depth (eta)          1.00       .97
+       final KL (measured 1.609)          1.653      1.797
+     So the depth profile of eta comes from the transport, which is the published recursion with its
+     interaction term dropped; the memory terms halve an already small error. "The memory law predicts the
+     compensable share" (written to the operator at 12:11 and 13:28, and in a notification) is withdrawn in
+     that form. The other controls are still to come.
+     The missing cell (the second reader's request): stream target at the law's dose, 12 validation windows,
+     KL .4844, top-1 66.3 %; dose 1 gives .4789, dose .5 gives .5365. The law's stream dose is about .98 and
+     ties with dose 1, as he had forecast (.481 [.472, .492]). The law's dose helps the LOCAL target only
+     (.664 against .693 at dose 1). The large lever is the stream target itself at dose 1 (LoaQ's target):
+     KL 1.609 to .479, top-1 43.2 to about 66 %, on plain rounding, one seed.
+
+226. WHICH TERM IS INDISPENSABLE WHERE: THE TABLE BY REGIME, FROM FILES ALREADY ON DISK (main session, 14:09,
+     *computed* from theory10/sat/table.csv: the 25 known arms of the duel and the 6 blind arms of point 213,
+     three models; no run, 0 dollar; asked by the second reader: "what does the law predict that existing
+     theories are structurally unable to predict?").
+     Mean absolute error of the predicted joint KL, per cent (number of arms):
+       regime                     plain sum   K0      v1          F      v3          v4
+       4 bits and more (12)       8.6         3.9     2.0         1.9    1.7         1.4
+       3 bits (15)                31.7        22.7    14.8 (11)   11.5   9.2 (11)    8.4
+       under 1 bit, containers (4) 13.7       184.6   3.0 (2)     3.1    3.9 (2)     3.6
+     K0 is the recursion with the interaction term dropped (transport of each group's clean error by the
+     original network; point 172's map: their eq. 11 with I dropped, in vector form, NOT their scalar recursion,
+     which reads its gains on the assembled model). v1, F, v3, v4 all model the interaction; F has no memory
+     parameter, v3 and v4 have the memory and the energy.
+     READING. (1) Under 1 bit the transport alone is wrong by a factor 2.7 to 2.9 on the four arms (+168 to
+     +193 %), and every version that carries the lost response is within 8 %. The term that is indispensable
+     there is the RESPONSE (the mean of the interaction along G), not the memory. (2) The memory and energy
+     terms are worth about 3 points at 3 bits (F 11.5 to v4 8.4) and nothing under 1 bit or at 4 bits. (3) At
+     4 bits and more every recursion is within 4 %: no law is needed there. So the law's name points at its
+     smallest term; its structural content is the lost response of a coded group under an inherited error.
+     LIMITS: four arms under 1 bit, two models, two rates, one builder; K0 is our implementation; BORDER.md
+     section 7 still forbids "the published recursion fails below 1 bit" (theirs is not a prediction from
+     groups taken alone). Today's control of point 225 (transport already predicts the compensable share) was
+     on 3-bit rounding, where K0 is only 20 % off; the same control on a container is not done.
+
+227. WHY THE COMPUTED RESPONSE COSTS 6.6 POINTS: NONE OF THE THREE CAUSES TESTED (v5 agent, theory10/resp/
+     RESULTS.md, table.csv, log/judge.txt; LINES-RESP.md a7b01c17 frozen 12:05:43, PREDICT-RESP.md hashed
+     12:07:30; GPU-FREE 14:32:03; hash checked and the table recounted from table.csv by the main session at
+     14:42). Measured, Mac GPU, 0 dollar, 32 validation windows, 2 draws, known joints, test split never read.
+     The "cf" column (c and f read by the probes, the map computed), with the map from: R1 first derivatives
+     (the reference), R2 second order, R3 the norm differentiated too, R4 v4's own ridge penalty; V2 = the law
+     WITHOUT probes with R2's map. Mean absolute error, per cent:
+                      v4     R1     R2     R3     R4     V2     v5
+       eight arms     5.3    11.9   10.8   17.5   12.8   12.5   14.7
+       roundings      4.3    10.4   8.8    20.7   12.2   19.5   19.9
+       GPTQ           8.2    11.0   11.1   11.2   10.9   10.4   11.5
+       containers     4.5    15.7   14.6   17.5   15.6   .7     7.4
+       Z1 FAILS (main session's odds .40): R2 at 10.8 for a limit of 8.6; it recovers .16 of the 6.6 points
+          [-.37, .60 by the agent's bootstrap].
+       Z2 FAILS: R2 nearer v4 than R1 on 4 arms of 8. Z3 FAILS: containers at -7.3 and -12.9 points from v4.
+       Z4 FAILS: the norm is NOT neutral; differentiating it moves the four roundings by 10 to 33 points.
+          Keeping it exact, as v5 does, saves 5.6 points in mean.
+       Z5 HOLDS: the ridge is not the cause (6 of 8). Z6 HOLDS: R2's map is nearer the probe's on 226 MLP
+          groups of 232 (distance .36 to .11-.16 on GPTQ, .22 to .11-.13 on the containers), but not in
+          attention (farther on 61 groups of 62 on SmolLM2's roundings).
+     So the second order repairs the MLP map and the KL does not follow.
+     MAIN SESSION'S READING OF THE TABLE, post hoc, not a line. On GPTQ and the containers the cf column gives
+     the same error whatever the computed map (q g3i0: -21.0, -21.9, -19.7, -20.7; q n0.5: -16.3, -14.8, -18.1,
+     -16.3; s n0.5: -15.1, -14.3, -16.9, -15.0), though R2's map is two to three times nearer the probe's than
+     R1's. A loss that does not depend on how good the map is cannot measure the map: it is what point 220
+     found, a map from one source with moments from another. The "6.6 points of the response" of point 218 is
+     then, off the roundings, largely a cost of the mismatch, not of the map. Consistent with it: V2, where the
+     map and the moments are both computed at second order, reads -.5 and -1.0 % on the two containers (v4:
+     -7.5, -1.5) and -7.4 on q g3i0 (v4 -11.3); on the four arms off the roundings V2 is at 5.6 % for v4's 6.4.
+     The agent's caution stands beside: the same map inside the probe law gives -14.8 and -14.3 on the
+     containers, so he reads V2's containers as a cancellation; four arms, not blind.
+     On the four 3-bit roundings V2 fails (+41.3, +27.6, +5.6, -3.6): the place where the computed fresh energy
+     overshoots at a large displacement (points 211, 214).
+     WHAT THIS LEAVES OF THE OPERATOR'S STEP 2 ("remove the probe part by part, each judged alone in the probe
+     law"): the rule holds for the memory (point 218), not for the response, whose moments belong to it. The
+     open unit is the PAIR (map and moments), and the open regime is the 3-bit rounding.
+     NOT CHECKED (agent): the map replaced in attention only, then in MLPs only; third order or the exact
+     softmax; noise between draws. The run took 2 h 21 for 1 h 50 announced.
+
+228. SECOND MATHEMATICIAN: ONE RETRACTION AND THREE NEW FACTS (encoder-law/B/, interim, 15:19; his numbers, not
+     recounted by the main session).
+     RETRACTED by him: "the law's local dose beats dose 1" (point 224: -.029 nat, se .009; repeated to the
+     operator at 13:28 as separated from the noise). On a second calibration draw, same 32 validation windows,
+     dose 1 gives .676 and the law's dose .763: the sign flips. His standard error covered validation windows
+     only, not the calibration draw, which moves these KLs by several hundredths; the solver's rounding alone
+     moves one arm from .479 (CPU) to .490 and .505 (MPS). Nothing under about .03 to .05 between two doses is
+     decided by one draw; that covers stream at the law's dose (.484) against dose 1 (.479) too. Still standing:
+     the dose predicted as a quantity (median gap .006), and the large steps (none 1.61, local about .7, stream
+     about .5), being replicated on two more calibration draws.
+     NEW. (1) Independent GPTQ 3 bits, writers re-solved by GPTQ, 32 windows, one draw: KL .696 with no
+     correction, .310 with the stream target; top-1 61.5 to 73.2 %. The gain is not only the flattery of plain
+     rounding. True sequential GPTQ is queued.
+     (2) The main session's suspicion that compensation and amplitude restoration are one mechanism is NOT
+     supported: on rounding the stream correction raises the amplitude kept at the output from .69 to .90 and
+     lowers the noise from 1.85 to 1.19; on GPTQ the amplitude hardly moves (.90 to .91) and the noise falls
+     from 1.39 to .95 while the KL is more than halved. Two mechanisms.
+     (3) The amplitude and the noise at the output computed FROM THE LAW, nothing read on the assembled model:
+     .684 and 1.81, for .687 and 1.85 measured on the coded model (3-bit rounding; windows differ, 12 for the
+     law and 32 measured; the matched run is in progress).
+
+229. THE COMPENSABLE SHARE WITH ITS RIVALS, FIRST MATHEMATICIAN: WHAT THE LAW ADDS IS THE LOST RESPONSE, NOT THE
+     MEMORY; AND POINT 225 WAS TOO BROAD (encoder-law/, interim, 15:38; his numbers, not recounted).
+     eta of the inherited stream error, 0.6B, groups 4 to 55, median absolute gap and rank against the
+     assembled stream, held out:
+       law v4                                  .007, rank .99 (GPTQ 3 bits); .006, rank .97 (rounding 3 bits)
+       law without its memory terms            .005, rank .99 (GPTQ)
+       plain recursion, interaction dropped    .043, rank .94, always low (GPTQ)
+       a constant, the arm's own mean          .046 and .048
+       the other coder's true profile          .169, rank -.17
+     On GPTQ the plain recursion is no better than a constant (.043 for .046); the law is six times nearer, and
+     it is so without its memory terms. Point 225 (second mathematician, 3-bit rounding: .027 for the
+     transport against .014 for the law) had led the main session to write that the transport already predicts
+     the compensable share: true of the depth profile's rank, not of its level on GPTQ. Stated now: the profile
+     belongs to the coder, the lost response is what predicts it, the memory adds nothing here. Same reading as
+     point 226 on the KL.
+     The float ceiling (no grid, the writer's own coding error left in): KL times .45 on GPTQ and .30 on
+     rounding; the three doses agree within .03 and .01 of the uncorrected KL; no winner claimed.
+     Correction of the main session's message of 15:36: the first mathematician's lock was released after each
+     job; the 42 minutes were mostly waiting, and the second mathematician held the lock at 15:21 and 15:26.
+
+230. SECOND MATHEMATICIAN'S FINAL NOTE: WHAT THE LAW EARNS IS THE LOST RESPONSE UNDER 1 BIT, ON FOUR QUANTITIES;
+     THE DECISION MODEL ADDS NOTHING OVER THE KL ON RUNNING TEXT (encoder-law/B/NOTE.md, 490 lines, sha256
+     e25fa848, written 16:17; B/LINES-LADDER.md hashed 15:29:44, B/PREDICT-LADDER.sha256 16:06:46, before the
+     first assembled run by his report; the ladder table below read by the main session in B/d/ladread.txt at
+     16:18 and found equal to his report; the rest is his, not recounted). 0.6B only, WikiText-2 train and
+     validation, 0 dollar, no Tetra-coded model run, no second family. Not blind on the KL: the joints of these
+     arms were known from other windows.
+     LADDER OF LAWS, eight arms (rounding 4 bits x1.0 and x1.5, 3 bits x1.0 and x1.25, independent GPTQ 4 and 3
+     bits, containers at 1.0 and .5 b/w), matched windows, mean absolute error (worst):
+                                 transport only     + lost response    full law
+       amplitude kept alpha      .078 (-.30)        .006 (-.016)       .008 (-.033)
+       noise                     24 % (+66)         3.3 % (-8.1)       3.2 % (-8.1)
+       KL                        55 % (+181)        5.2 % (-16)        5.1 % (-12)
+       top-1 changed, points     7.1 (+21)          1.4 (-4.2)         1.3 (-3.4)
+     On the two containers the true alpha is .718 and .537; the transport gives .486 and .235, the lost
+     response .723 and .540; the transport misses the top-1 by 20 points, the lost response by 2. On the six
+     other arms the transport is within .04 on alpha (9 points off on top-1 for GPTQ 3 bits). The memory and the
+     fresh energy earn nothing on average: they help the 3-bit roundings and hurt the containers. Same verdict
+     as points 226 and 229, now on alpha, noise and top-1.
+     CONTROL 3 (top-1 with nothing read on the coded model): the law's own walked logits are within 3 points
+     on 6 arms of 8; the decision model fed by the law's alpha and noise and the original's margins is .8 to
+     3.7 points too high with a noise size by token, 4.4 to 7.4 with one size.
+     CONTROL 4 FAILS (his line P1): at matched KL, on the .5 b/w container, the only arm with a gap of 2
+     points, the pair (alpha, noise) predicts more flips than the KL alone and fewer are measured (-2.2 points
+     [-3.2, -1.0]). Under his 3-point rule the pair is not declared dead, but on this bench the KL alone gives
+     the top-1 of any arm in range within 2.2 points: the large amplitude effect seen on the MMLU dumps (point
+     224) does not appear on running text.
+     ENCODER, re-encoding o and down at a moved target, KL with none, local target, stream target: rounding
+     1.67, .70, .48; independent GPTQ .70, not run, .31; TRUE SEQUENTIAL GPTQ .45, .29, .27. Under sequential
+     GPTQ the published local target takes most of the gain and the stream target's extra is below what one
+     calibration draw resolves (.03 to .05). All of it is others' (LoaQ, GPTAQ, QEP).
+     PROVED by him (theorems in the note): the moved target; the gain of compensation is the same for every
+     lattice at equal absolute extra error; flips are first order and lost accuracy second order for a
+     calibrated original and small noise (measured exponent 1.90 [1.80, 2.04] over 29 census dumps).
+     WOULD BE OURS if it holds on other families, "not found in a short search": alpha, noise and flips
+     computed before assembly through the lost response; the codebook-blindness statement with its finite-set
+     correction. OPEN: Tetra itself, row-scale training (it may already do the compensation's work), a second
+     family, the lost response without a probe.
+     HIS TWO NEXT EXPERIMENTS, designed, not run: (theory) containers at .5, .75 and 1 b/w on two new families
+     with the lost response computed from the mask, no probe (his odds .50 on alpha, .45 on top-1); (encoder)
+     the stream target on real Tetra with and without row-scale training, three calibration draws (.40 that 5 %
+     of KL is left after row scales).
+
+231. THE TWO MATHEMATICIANS' NOTES CONFRONTED (encoder-law/NOTE.md, 314 lines, sha256 ef2ac1d5, first
+     mathematician; encoder-law/B/NOTE.md, 490 lines, sha256 e25fa848, second, independent; main session, 16:52;
+     the first one's eta table read by the main session in his note, lines 222 to 225; the rest of each note is
+     its author's, not recounted). Independence: the second read none of the first's files; the first saw the
+     second's prior-art section by a process listing (encoder-law/INDEPENDENCE.md), so LoaQ counts once.
+     One model (0.6B), no Tetra-coded model run, no second family, one or two calibration draws.
+     AGREED BY BOTH, independently:
+       1. A moved target replaces any K-list for a quadratic objective (both prove it); the first adds that a
+          margin objective is also quadratic at the scale of one 24-vector, so a list would only survive for
+          much larger units or a metric far from round.
+       2. Leech gives no extra freedom of direction on the true Tetra set (two computations; the first notes
+          that at 1 % of extra cost the order is not secure on two bounded sets).
+       3. The law predicts the compensable share before any assembled pass, and what it adds is the LOST
+          RESPONSE; the memory terms add almost nothing. First mathematician's audit, median absolute gap /
+          rank, GPTQ 3 bits, rounding 3 bits, .5 b/w container:
+            law v4                              .007/.99    .006/.97    .007/.85
+            law without memory terms            .005/.99    .012/.98    .010/.86
+            plain recursion (our version)       .043/.94    .073/.83    .314/.21
+            groups' own linear share            .047/.66    .046/.01    .413/-.06
+            constant read on the assembled arm  .046        .048        .015
+          Under 1 bit the plain recursion fails here too (.314, rank .21): the control missing in point 226 is
+          done. May be said: "predicted before any assembled pass"; not "from the original" nor "independent"
+          (every coded group is run alone on the same tokens).
+       4. The law gives the amplitude kept and the noise at the output (first: within .023 on rounding, .007 on
+          the container; second: point 230's ladder) and the top-1 with no fitted constant (first: 64.4 for
+          60.5 on GPTQ, 25.0 for 25.2 on rounding, 34.8 for 32.7 on the container).
+       5. No winner among doses; a label-free margin term can at best tie; on MMLU's prompts the 4B pick is no
+          nearer the original (first: agreement +.11 point [-.56, +.78]); "42 to 43" is not a constant (arms
+          read 31.5 to 52.2; the original alone gives 37 to 38 by the first, 31 to 35.5 by the second).
+       6. Prior art: LoaQ 2509.06297 (stream target, doses by grid), 2602.05902 (K-best on a shifted target
+          with a closed-form strength, scalar grids), 2608.06564 (margin model fitted on the coded model,
+          mechanism left open; it also tried rounding by margin gradients, with no gain in flips). Both read
+          through a summarising tool.
+     NOT AGREED, left as it is:
+       a. The clean-OUTPUT target at full strength: the first finds it harmful on independent GPTQ in a
+          real-valued bound (KL times .91 at best, 1.56 at full strength); the second finds it helpful on the
+          grid, on rounding (.70 for 1.67) and on sequential GPTQ (.29 for .45). Not the same arm, not the same
+          method; unresolved.
+       b. Whether compensability is a third object: the first says no (it is a reading of propagation; the
+          stream correction restores amplitude where it was lost, .61 to .94 on rounding); the second says
+          amplitude and noise are two mechanisms (on GPTQ the amplitude does not move and the noise falls).
+          Compatible: compensation acts on both, and its size is read from the propagation.
+       c. The next encoder experiment: the first gives .60 that the stream target cuts Tetra's KL by 25 % or
+          more on the 0.6B (kill under 10 %); the second gives .40 that 5 % is left once row scales are
+          trained. Neither has run Tetra.
+     WITHDRAWN by their authors: "the dose has a small ceiling", "the law's dose beats dose 1", "the removable
+     response is the part that opposes the inherited error".
+     WHAT THE DAY LEAVES. The operator's idea as stated (K nearest lattice points re-ranked by the law, the
+     directional richness of 24 dimensions) is closed. Kept: under 1 bit and under 3 bits the lost response
+     alone predicts, before assembly, the KL, the amplitude, the noise, the top-1 and the compensable share;
+     the published compensation has never been tried in Tetra.
+
+232. FOUR BLIND CONTAINERS AT .6 AND .9 B/W: THE LAW WITH PROBES HOLDS, THE LOST RESPONSE ALONE DOES AS WELL, THE
+     LAW WITHOUT PROBES DRIFTS WITH THE RATE (v5 agent, theory10/ladder/table.csv, PREDICT-<arm>.md,
+     BLIND.sha256, clock.txt; LINES-LADDER.md e924ce12 frozen 14:43:31, PREDICT-LADDER.md 539a0a43 hashed
+     14:45:17; part A only, parts B and the two .75 b/w arms still running; checked by the main session at 17:35:
+     the lines' hash, each arm's predictions hashed 4 to 9 s before its joint (clock.txt), every number below
+     read in table.csv). Measured, Mac GPU, 0 dollar, 32 validation windows, test split never read. No
+     container at these rates had been assembled on any bench.
+       KL error against the joint, per cent (joints 2.015, 1.389, 2.800, 2.098 nat):
+         arm        plain sum   K0      V2 (no probe)   F (one probe)   v4 (three probes)
+         q n0.6     -15.6       +190    +7.7            -6.0            -6.5
+         q n0.9     -9.7        +204    +18.0           -5.2            -5.9
+         s n0.6     -12.2       +176    +5.8            -0.2            -0.8
+         s n0.9     -22.7       +193    +22.0           +0.8            +1.7
+         mean abs   15.0        190.7   13.4            3.1             3.7
+       L2 HOLDS (main session's odds .70): v4 within 6.5 % on 4 of 4.
+       L3 FAILS (.45; the agent had .70): V2 within 15 % on 2 of 4. Its error rises with the rate (-.5 and -1.0
+          at .5 b/w, +6 to +8 at .6, +18 to +22 at .9): the two hits of point 227 were a crossing. The agent's
+          reading (a cancellation) was right and the main session's (a matched pair is enough) was wrong.
+       L1, L5 wait for the two .75 b/w arms, L4 for part B.
+     Top-1 agreement with the original, measured, then F, v4, V2, K0, per cent: q n0.6 37.9, then 38.9, 39.6,
+     36.2, 15.4; q n0.9 47.9, then 49.1, 49.3, 44.8, 23.8; s n0.6 32.0, then 33.3, 33.3, 31.9, 11.1; s n0.9
+     38.0, then 38.5, 37.8, 34.3, 16.4. F and v4 are within 1.7 points with no constant. Excess cross-entropy:
+     F 3.2 % off in mean, v4 3.9, V2 14.4, K0 197.
+     READING. Blind arms of v4 so far: ten (six of point 213, four here), all within 15 %. Under 1 bit the law
+     with the lost response alone (F: one probe pass a group) is as near as the full law; the memory and the
+     energy add nothing visible. What is still read is that one response. The route by derivatives at the clean
+     point (V2) does not give it; the route by the mask (point 212: the lost response of a container from the
+     neurons it removed, rank .95 and more) has not been put in the law.
+     A RIVAL TO KEEP IN VIEW (agent): the assembled model run on 32 TRAIN windows is within .9 % of the
+     validation joint on the four arms, nearer than any law. A law earns its place only where assembling is
+     what one wants to avoid.
+
+233. NEXT STEPS LAUNCHED AFTER THE SECOND READER'S ARBITRATION (17:52, main session; the operator pasted it with no
+     word of his own after being asked to choose; read as his answer). His order: (1) the lost response from
+     the mask, (2) a prior-art audit in parallel, (3) a family never opened once the formula is frozen, (4)
+     compensation in Tetra; with one control asked: the true mask against a random mask of the same count.
+     Done: theory10/mask/LINES-MASK.md frozen at 17:51:14 (sha256 6be5e60e), lines M1 to M5, the random-mask
+     control included, on containers whose joints are known (NOT blind); the v5 agent starts it when ladder/
+     ends; Llama-3.2-1B and Pleias stay unopened. Three readers launched on the literature, web only, full
+     reading asked, files priorart/A-propagation.md, B-compensation.md, C-decisions.md. No orchestrated
+     workflow was used: the operator has not asked for one in his own words.
+     On his remark that the four top-1 errors of point 232 average 1.0 point and not 1.7: 1.7 is the largest
+     gap of F or v4 on any arm (v4 on q n0.6: 39.6 for 37.9); F alone is at +1.0, +1.2, +1.3, +0.5, all four
+     too high. The bias is noted.
+
+234. PRIOR ART ON PROPAGATION, FIRST READER (priorart/A-propagation.md, 183 lines; web only; five papers read in
+     full as arXiv HTML text without the figures, HIGGS's main text in full, seven others partly; 22 searches;
+     the reader's own account, nothing recounted by the main session; 17:56).
+     PUBLISHED, cannot be claimed: (1) the exact recursion (arXiv 2607.14630 lemma 1; 2608.08188 eq. 11, the
+     three-term split WITH the interaction; the recursion that omits it is its eq. 2, formally eq. 18: point
+     172's "eq. 11 with I dropped" names the wrong equation). (2) The lost-response object as an unnamed
+     remainder: 2607.14630 appendix B writes the difference of the two responses, calls it second order, never
+     measures or models it. (3) Predicting an assembled model's damage from pieces measured one at a time:
+     HIGGS 2411.17525 (additive, holds above about 3 bits), Puzzle 2411.19146 (sum of one-block KL, for
+     ranking), and 2611.12634 (KL, preregistered, an unseen family, measured over predicted 1.03 to 1.12, at 4
+     to 8 bits): "blind" is not new for the KL at 4 to 8 bits. (4) A per-block retention factor multiplied
+     through a residual network, for pruning (2502.15790), on the signal's variance, not on the response to an
+     inherited error.
+     NOT FOUND in 22 searches (absence in a search, not proof): the model I = -Q' G(d) with Q' read on each
+     compressed block alone; a named or measured lost response to an inherited error; the factor near 3 without
+     it; a blind KL and top-1 prediction under 1 bit by a propagation recursion.
+     CLOSEST: 2608.08188 (same three terms, same grain, Qwen3 0.6B to 14B): its gains are read on the assembled
+     quantized run, it closes in scalar energy, it drops the interaction on purpose, it stops at the hidden
+     state (no KL, no top-1), at 3 bits. TENSION TO ANSWER: it reports that the recursion reconstructs the
+     3-bit error without the interaction term. Our statement must be a regime statement (the interaction is
+     small at 3 to 4 bits and essential under 1 bit), with the crossover shown: point 226's table.
+     THE WEAK POINT (reader's line 9; the two mathematicians said the same in other words, points 230 and 231):
+     by corollary 1 of 2607.14630 the exact recursion IS the assembled forward pass. A Q' probed on the coded
+     block at the recursively computed displacement makes the prediction the assembled run in disguise; and
+     point 232's rival (the assembled model on 32 train windows, within .9 %) is cheaper to state. Novelty needs
+     the response obtained independently of the assembled trajectory. This is exactly what mask/LINES-MASK.md
+     tests (MA: the coded MLP is never run; MB: no coded group is run at all): that test now carries the claim.
+     Safe wording proposed by the reader: we model the interaction term that prior exact decompositions leave
+     out or set aside, and predict from it.
+     His corrections of the brief: 2609.11716 is "Why Does Post-Training Quantization Work?"; its cross term is
+     the inner product of the inherited error and the update error, not the interaction. From its appendix
+     E.6 he computes a lost response of about 1 % at 4 bits on one model (his computation), which agrees with
+     point 210's 1 % at 3 bits for rounding and GPTQ. Not done: a forward-citation search on the three papers.
+
+235. PRIOR ART ON COMPENSATION, SECOND READER (priorart/B-compensation.md; web only; 14 searches, 20 papers
+     opened as arXiv HTML, 12 read through their main text or method, no figure viewed; the reader's account,
+     nothing recounted; 17:57).
+     THE MAIN COLLISION: the share of the inherited error a layer can compensate is PUBLISHED for the local
+     target. CoreQ (arXiv 2602.05902, v2 of 8 May 2026, NeurIPS 2026): its coefficient is the fraction of the
+     inherited mismatch energy that the layer's weights can reproduce (a regression R2), computed per layer
+     before that layer is rounded, plotted by layer type and depth (near 1 in the first blocks, lower plateaus
+     after); it sets the strength from it in closed form. The second reader's eta of this noon, and points 221,
+     224, 229, 231's "compensable share", are that quantity. What CoreQ needs: the ACTUAL perturbed activations
+     of the quantized prefix.
+     Published too: targets (local: GPTAQ, QEP, Qronos, CoreQ, OJBKQ, ResComp, MARR; stream through the skip
+     path: LoaQ, restated by LPCD 2512.01546 and OneComp 2603.28845); strengths (fixed: GPTAQ .25 in its code,
+     QEP 1/2; grid: LoaQ, LPCD, TurboBoA; feedback loop: MARR; closed form by layer: CoreQ); candidate lists
+     scored on the inherited-error target for scalar grids (K-CoreQ, OJBKQ 2602.08376); why full strength hurts
+     (overfitting of the calibration set: QEP, CoreQ with a theorem on an idealized case; bias of the local MSE:
+     MARR; limited reach of a layer: LoaQ).
+     NOT FOUND (in 2 to 5 queries each; absence in a search): the strength or the share predicted from the clean
+     model and the compression choice alone, before running the quantized prefix; a closed-form strength or
+     share for the STREAM target; a list of vector or lattice points re-ranked with the inherited error; a rule
+     for when the local target is too strong because the skip path carries the error past the layer.
+     Two papers to know: arXiv 2607.14630 has the recursion "error at layer l+1 = A times error at layer l plus
+     fresh error" at 1.125 bits, trains through it, declares a pending patent application, and does not predict
+     A or a lost share; OneComp finds the stream correction helpful at 4 bits and at 3 bits by group, harmful
+     at 3 bits per channel (perplexity 17.93 to 22.40).
+     His corrections: CoreQ's accuracy-against-strength table exists only in its v1 (65.8, 70.5, 55.5 at
+     strengths 0, .5, 1); MARR uses a feedback loop, not a grid; Qronos resets the input at each block and so
+     does not correct inherited error. Not done: the papers citing CoreQ.
+     CONSEQUENCE. Of today's encoder study nothing is ours as a method. What may remain is the same one thing
+     as in point 234: obtaining these quantities (response, share, strength) BEFORE running the quantized
+     prefix, which again rests on the mask test.
+
+236. WHAT EACH LAW COSTS AGAINST ASSEMBLING (v5 agent, theory10/mask/ACCOUNTING.md; PREDICT-MASK.md hashed
+     17:53:19 before any number; 17:57). Passes of a coded group, for 1 pass of the assembled model: K0 1 (clean
+     validation); V2 2 clean plus a second-order derivative on the clean train stream; F 3, one displaced
+     (train, every group); v4 5, three displaced; MA and MR 3 for attention (one displaced, train) and 2 for
+     MLPs (none displaced); MB 2, none displaced. No law runs a coded group on a displaced VALIDATION stream;
+     all run the original model there.
+     Stated plainly by the agent and adopted: (1) the reviewer's objection of point 234 holds for F and v4,
+     whose probes sit at a displacement computed by the recursion; the difference with the assembled pass is one
+     of degree (train windows, a map or a few numbers a group). It does not apply to MB. (2) NO LAW HERE IS
+     CHEAPER THAN ASSEMBLING THE MODEL: they explain, they do not save passes. (3) MA does not carry a
+     probe-free claim (its attention is still probed); only MB would. His odds on MB (line M4): .10; the main
+     session's were .35.
+     Main session's note: a law could save passes only in a form that needs no forward pass per candidate, that
+     is a closure in a few numbers a group (the published recursion closes in scalar energy, with gains read on
+     the assembled run). Not attempted here.
+
+237. PRIOR ART ON DECISIONS AND MARGINS, THIRD READER (priorart/C-decisions.md; web only; 26 queries; six
+     papers read in full, five through their main text, the rest in part or as abstracts, each marked in the
+     file; the reader's account, nothing recounted; 17:58).
+     PUBLISHED: (1) the model "margin' = c margin + b + noise" with a Gaussian flip probability (Wu et al.,
+     arXiv 2608.06564, 16 models, 1,082 held-out conditions): the three constants are FITTED on paired outputs
+     of the compressed model, one fit a condition; at 3 bits constants borrowed from another model miss by 26.8
+     points (median). Rivals: noise only with c = 1 (Shewale et al., 2611.27155; adding c and b wins 17 of 30
+     held-out settings at 4 bits); a sigma from weight error times a sensitivity (flip rates too low by 3.5 to
+     337 times). (2) The amplitude loss is OBSERVED by several groups; Wu states its cause is unknown; the
+     closest formula (2609.11716, eq. 6) uses an angle measured on the quantized model. (3) THE SQUARE ROOT:
+     Felicio (2610.00694, 802 configurations): flips go as the KL to a power near 1/2, flips over total
+     variation has median 1.05 with no fit, and the KL coefficient moves fourfold across models and corpora.
+     Points 222 and 223's "square-root link" is this, published. An equal-KL example too (Gemma-3-4B at .10 nat
+     on GSM8K: magnitude pruning loses 33.3 points, Wanda gains 4.8). (4) Running text against the benchmark's
+     prompts can disagree in scale and in damage (Felicio; 2609.23125), and calibrating or selecting on the
+     target is recommended (Yang et al., 2608.21019, 8 models, 9 benchmarks; argued in 2608.08188). Point 223's
+     lesson of the 4B is published advice. (5) Margin objectives at quantization time: Decision-Aware Rounding
+     (two affinity-event posters: harmful flips 26.72 to 19.31 %, accuracy flat), MarginTune (helps rounding,
+     nothing on GPTQ), and Wu's own margin-gradient rounding (no better than its control).
+     NOT FOUND (8 queries on the key question, 26 in all; absence in a search): the amplitude AND the noise of
+     the outputs predicted from blocks taken alone before assembly; a cause for c under 1 derived from layer
+     quantities; "lost accuracy is second order in the noise" as a stated law; the regime of 3 bits and below,
+     where the fitted law matters most. SaturQ (2607.12266) predicts the KL only and reports that summing units
+     measured in isolation errs by 7 to 21 %.
+     THE THREE AUDITS TOGETHER (points 234, 235, 237). Published: the exact recursion, the interaction written
+     as a remainder, compensation with both targets and a closed-form strength, the compensable share, the
+     margin model, the square root, the advice to measure on the target. Not found by any of the three: the
+     interaction modelled as a lost response read block by block; the factor near 3 without it under 1 bit; a
+     blind KL and top-1 under 1 bit; the amplitude, the noise, the share or the strength obtained BEFORE running
+     the compressed model. The first three we have measured (with probes: the objection of point 234 stands);
+     the last one is what mask/LINES-MASK.md tests.
+
+238. THE UNIFICATION STUDY IS OPEN (19:04, main session). Operator's request, through his second reader's text and
+     then in his own words: restart from his top-down statement f(targets, existing model, KL, top-1) = optimum
+     and look for the most general, minimal and elegant formalism that links the results; do not force it;
+     label identity, theorem, approximation, observation, conjecture; "Envoie du sérieux sur ça. Des agents
+     fable 5.2 avec le niveau nécessaire pour poser un truc élégant et cohérent".
+     Withdrawn by the main session before launching, on the second reader's objections: "if the mask fails we
+     stop looking for a prediction before assembly" (too radical: it would refute one construction) and "the
+     law becomes the explanation of the 21.77" (not shown: the law has not predicted the advantage of one
+     recipe over another at equal budget). The unseen families stay closed until new predictions are sealed.
+     unify2/DOSSIER.md (99 lines, sha256 396da88f): the common facts, statuses, notation, prior art, arrays
+     that may be read, rules. Five agents, model Fable 5.2, launched together, independent of one another,
+     theory first (no new experiment, no GPU, no model loaded; small CPU scripts on existing arrays):
+       M1, the operator: is the interaction's decomposition into lost response, memory and fresh energy one
+           object; the structure of the lost-response operator by class of compression; bounds.
+       M2, the dynamics: stability and the crossover, the regimes as a phase diagram, the closure in a few
+           numbers a group (or the proof that there is none).
+       M3, from the top down: the four levels in one notation, alpha, offset and noise derived from the
+           propagation, what holds for any perturbation of the parameters, what a predictor must give to be
+           worth using, the test that would explain one recipe against another.
+       CRIT, the referee: tautologies, redundancy, counterexamples on toys, the count of the evidence, the
+           strongest honest claim and what would refute it.
+       BIB: papers citing the key ones, and theoretical neighbours (mean-field propagation, linear response,
+           pruning theory, closures in moments).
+     Each mathematician owes at least two falsifiable predictions, hashed before any array that could decide
+     them is read. Notes due by 06:30 on 2026-12-29; confrontation by the main session after that.
+     Second reader's calendar adopted: 28 to 29, mask test and independent theory; 30, confrontation and the
+     equal-budget control; 31, unified statement and sealed predictions; 1 to 2 January, discriminating
+     experiments on configurations never seen; 3 to 4, synthesis and the document for an outside reader.
+
+239. THE LADDER OF LAWS, FINAL: WHICH LAW IS NEEDED IN WHICH REGIME (v5 agent, theory10/ladder/RESULTS.md,
+     table.csv, GPU-FREE 19:18:16; 2 h 57 of GPU; every rerun KL equal to the stored one; recounted from
+     table.csv by the main session at 19:20). Fourteen arms: six containers (four of them blind, point 232), three
+     GPTQ at 3 bits, two GPTQ at 4 bits, three roundings at 4 bits. Measured, 0 dollar, validation only.
+       L1 HOLDS: K0 is 2.76 to 3.03 times the joint on the six containers.
+       L2 HOLDS: v4 within 6.5 % on the four blind containers.
+       L3 FAILS: V2 within 15 % on 2 of 4 blind containers.
+       L4 FAILS: off the 3-bit roundings V2 is at 12.2 % for v4's 5.2 (3 points allowed).
+       L5 HOLDS: under 1 bit F is at 3.0 % and v4 at 3.4 (K0 191.5, V2 13.9).
+     V2 climbs with the rate on both models: 0.6B -.5, +7.7, +15.2, +18.0 and SmolLM2 -1.0, +5.8, +14.4, +22.0
+     at .5, .6, .75, .9 b/w. Its two hits at .5 b/w were a crossing (written in RESULTS.md's first line).
+     FIRST LAW OF THE LADDER WITHIN 15 % ON EVERY ARM OF A REGIME (order: plain sum, K0, V2, F, v4):
+       containers, .5 to .9 b/w, 8 arms      F: one probe pass, for the lost response
+       4 bits (GPTQ and rounding), 5 arms    K0: no probe (worst -14.1 %)
+       3-bit rounding, 4 arms from disk      v4 (F misses one by .7 point)
+       GPTQ 3 bits, 3 arms run here          none: v4 misses Llama (+18.5, se 12), F misses the 0.6B (-15.6)
+     Top-1 agreement, mean absolute gap in points: containers F .8, v4 1.1, V2 2.4, K0 22.3; GPTQ 3 bits F 1.7,
+     v4 1.7; 4 bits v4 .4, F .5, K0 .9. F reads the top-1 too high on 11 arms of 14: a bias to explain. The
+     cross-entropy ranks the laws as the KL does.
+     NOT CHECKED: why V2 drifts; attention's and the MLPs' lost response apart (mask/, started 19:18); more
+     than two models under 1 bit.
+
+240. THE REFEREE'S FIRST TWO ATTACKS: THE SUB-1-BIT HEADLINE IS NOT SEPARATED FROM THREE TRIVIAL RIVALS, AND TWO
+     OF THE LAW'S THREE TERMS ARE NOT SEPARATED FROM ZERO (unify2/CRIT/NOTE.md, 186 lines so far, toys in
+     unify2/CRIT/toys/; referee agent's checkpoint, 19:28; items 3 and 5 recounted by the main session on the
+     tables, the rest is his, not recounted).
+       1. Tautology, quantified from duel/windows/truth_*.npz: on validation the law's own displacement has the
+          assembled model's energy (median over groups .99 to 1.08 by arm) and a cosine of .93 with it under 1
+          bit. Q' is a D x D ridge regression of the true interaction on G along that trajectory, about 3.1
+          million fitted numbers a group. What can fail is the transfer from train to validation windows and
+          the closure of the unexplained part (6 to 12 % of the interaction's energy under 1 bit, 56 to 78 %
+          for GPTQ).
+       2. A random matrix gives the "lost response". Theorem with proof (his): for a random deletion of a
+          share p of n hidden units with D outputs, the matrix law carries R2 = p + (1 - p) D/n of the
+          interaction (.847 at p = .77, D/n = 1/3; journal 175 measured 72 and 83 %). A numpy stack of gated
+          MLPs with RANDOM weights reproduces the regime table: deletion makes K0 1.7 to 2.3 times too high
+          and a linear map of G repairs it to 1 to 4 %. So the headline is a property of deletion, not of
+          trained networks.
+       3. v1 (duel/figure.csv), which never runs a coded group on a displaced stream, reads -2.0 and +4.1 % on
+          the two .5 b/w arms (F -6.9, -.1; confirmed in theory10/sat/table.csv). It is missing from
+          mask/ACCOUNTING.md and was not run on the six other containers. F is not separated from v1 on the 25
+          arms (-1.1 points, CI95 [-3.3, +.9]). The main session looked all day for a law with no displaced
+          coded pass and did not look at the one already in its own table.
+       4. Memory and fresh energy: v4 minus F at 3 bits is -3.1 points, CI95 [-7.3, +1.2], on 15 arms, driven
+          by one model (0.6B 7.5 for 16.2; SmolLM2 7.1 for 8.5; Llama 15.4 for 4.6). The memory drops out of
+          the residual's energy identically.
+       5. A ONE-CONSTANT RIVAL: joint = 1.135 x plain sum, the constant read on the two known .5 b/w arms, is at
+          4.7 % of mean absolute error on the six containers at .6, .75, .9 b/w (recounted by hand from
+          ladder/table.csv: -4.2, +2.5, -.3, -12.3, -4.3, -4.7), for F 3.0 and v4 3.4; difference to F +1.7
+          [-1.5, +5.9], not separated. The "ten blind arms" do not separate the law from it under 1 bit.
+       6. MB does not escape the objection of point 234: for a deletion, the removed neurons' answer in the
+          original at the displaced stream is G minus the coded group's answer there.
+       7. Llama-3.2-1B and Pleias-350m are NOT unseen families: Llama is one of the duel's three families,
+          and Pleias has a 1.0 b/w container assembled on 2026-12-26 (points 144, 150; joint 1.643 nat). The
+          main session told the operator several times today that both were "never opened": wrong. They were
+          reserved for the direction study only (point 210's plan). No unseen family is on disk.
+     DONE AT ONCE: theory10/mask/LINES-MASK-ADDENDUM-1.md, hashed 19:27:30 before any number of mask/: V1 and
+     the one-constant rival C1 added on every container arm, lines M6 to M8.
+
+241. UNIFICATION, DYNAMICS (M2), CHECKPOINT: THE RELATIVE GAP IS A LEAKY INTEGRATOR NEAR MARGINAL STABILITY
+     (unify2/M2/, note in progress; PREDICTIONS.md sha256 f9ab0803 hashed 19:17:25 before any decisive array;
+     his numbers, *computed* from duel/windows/truth_*.npz and pred_*.npz, 21 arms of the 0.6B and SmolLM2,
+     pooled energies; not recounted by the main session; 19:28).
+     1. Block form, exact: R' = gamma R + e Q + X, with R the gap's energy relative to the stream's, gamma the
+        ORIGINAL block's gain, e the coded block's actual over clean error energy, X the cross term.
+        gamma = (1 + 2 chi + rho)/(1 + eta): the response has half the gap's energy (rho .50 on the 0.6B, .31
+        to .39 on SmolLM2), its restoring projection is chi -.14, the clean stream grows by eta .2 to .27 a
+        block. Net gamma .953 and .923: a leak of 5 to 8 % a block made of terms five to ten times larger.
+        gamma is a property of the original block (median .966 to 1.033 across 11 coders on the 0.6B).
+     2. The regimes in one number, iota = A/(1 - gamma), A the interaction's net energy per unit of gap and per
+        block: at 4 bits and more |A| is under .009 (iota under .2); at 3 bits A is +.011 to +.015 for
+        independent GPTQ, -.018 for sequential GPTQ on SmolLM2, about 0 for rounding; under 1 bit A is -.14 and
+        -.23, three to four times the leak. The factor near 3 of K0 under 1 bit is a ratio of leaks: K0's final
+        gap energy is 3.31 and 2.99 times the true one, and K0's KL error equals its final-energy error within
+        2 % (median over 21 arms).
+     3. The closure exists in form and earns nothing by itself: transport with reference gains, clean sources
+        and one constant gives 23.4 % of mean absolute error on the joint KL (plain sum 16.7, K0 29.3, v4 4.6).
+        It needs A from groups taken alone. Near marginal stability a gain known to 1 % gives the level to 15
+        to 20 %: his structural reason why the probes are hard to remove.
+     4. Fell, by his own sealed predictions: amplitude and noise as one angle after the final norm (refuted on
+        the MMLU dumps, holds on running text); the norm's arc explaining the sub-linear odd part (rank holds,
+        size is half). The amplitude kept is not the cosine of the stream's angle.
+
+242. UNIFICATION, FROM THE TOP DOWN (M3), CHECKPOINT: ONE VECTOR FOR THE THREE TERMS, A THEOREM FOR "TYPE, NOT
+     LEVEL", AND THE DECISION LINK DOES NOT CLOSE (unify2/M3/NOTE.md, sections 0 to 6 drafted; PREDICTIONS.md
+     sha256 64d09614 hashed 19:18:28 before any array; his numbers, *computed* on arrays on disk, not recounted
+     by the main session; 19:30).
+     THE OPERATOR'S QUESTION. The lost response, the memory and the fresh energy are the three Gram-Schmidt
+     coordinates of ONE vector: the Jacobian defect of the coded group applied to the gap (an identity). A real
+     reduction exists only for an idealised gap and a linear writer: kappa = (D + 1 - E)/2, half the distortion
+     plus half the energy lost. It gives "the type of coder, not its level" as a theorem: additive noise 0, a
+     norm-preserving coder D/2, least squares or deletion D.
+     alpha IS NOT the accumulated lost response: three causes (static loss, starvation, the final norm), of
+     which the lost response reduces the second. The transport gives .40 and .09 on the two containers for .66
+     and .44 true.
+     THE FOURTH LINK (outputs to decision) DOES NOT CLOSE AS WRITTEN: a Gaussian noise of the measured
+     covariance is off by 4 to 6 points of four-token top-1 on running text (too many flips) and by 2 to 7
+     points on MMLU (too few); the letters' KL comes out 14 to 58 % too low.
+     HIS SEALED PREDICTIONS. P2 HOLDS: the size of a token's noise is common to coder families (rank .20 to
+     .55), and taken from the OTHER families it brings the four-token top-1 error from 4.9 to 1.2 points and
+     the four-token KL error from 15.5 to 6.8 % (0.6B, eight arms). Disclosed by him: a first run of that line
+     had a scale error and failed (7.8 against 4.1); corrected it holds; both are in his note. P1 REFUTED: the
+     shape of the letters' noise covariance is not the original's. P3 half (killed on running text, held on
+     the 2-bit 4B letters).
+     A FACT THAT KILLS A LEAD OF THE MAIN SESSION (point 224): on the dumps, trained row scales LOWER the
+     letters' amplitude (.535 to .515, .608 to .571, .702 to .662) and cut the noise by 12 to 21 %. Row scales
+     do not restore amplitude; they remove noise.
+
+243. UNIFICATION, THE OPERATOR (M1), CHECKPOINT: ONE OPERATOR ONLY FOR CODERS THAT DELETE; THE MASK THEOREM IS
+     EXACT AT EVERY DISPLACEMENT (unify2/M1/NOTE.md, sections 1 and 2 drafted; PREDICTIONS sha256 b9205b15
+     frozen 19:22, then read; his numbers, not recounted; 19:32).
+     MASK, THEOREM, exact at every displacement: for a deletion the error field is E(x) = -W_d Pi a(x), so the
+     interaction is, with a minus sign, the removed neurons' part of the ORIGINAL response. The lost-response
+     operator is the compression T of the mask's projector, of mean T and unexplained covariance T - T^2 (a
+     Bernoulli law). His sealed prediction P1 HOLDS: chi_Pi = 1.037, 1.026, 1.053 on the three containers (27,
+     27 and 26 MLPs of 27 within [.85, 1.15]).
+     Point 212's ".27 computed for .32 read" is an exact identity: .266 from the mask + .046 from the kept
+     neurons' own coder (they answer 6.3 % less) - .002 from the shipped down matrix; at .5 b/w +.027 and -.027
+     cancel.
+     ADDITIVE CODERS, THEOREM at first order in the weight error, any displacement: an unbiased coder has NO
+     lost response; measured kappa .007, .010, .002, .009 (his P2b holds). Found on disk, not frozen: the
+     interaction's energy over the response's is proportional to the squared step within 2 % from 3 to 6 bits
+     on the 0.6B (8.39, 8.30, 8.30, 8.24).
+     THE "MATCHED PAIR" of points 220 and 227 is a theorem: the map and the moments are coordinates of one
+     vector; the piece (A - P) G changes account, 4 % of the interaction's energy on containers, a third to
+     two thirds of the fresh energy.
+     His P2a fails by the point on one arm (real containers .798, .884, .692 for a floor of .70); P2c holds.
+     Deviation accepted by the main session: he read theory10/direction/d/*.npz; allowed next, with an
+     expectation hashed before: the spectra of the full maps in rot/fit/*.pt, one file at a time.
+     THE FOUR CHECKPOINTS TOGETHER (points 240 to 243), before any confrontation: the lost response is fixed
+     by the TYPE of coder (none for an unbiased additive coder, all of the distortion for a deletion: M1's two
+     theorems, M3's kappa = (D + 1 - E)/2); the original network sits near marginal stability (M2: a leak of 5
+     to 8 % a block), so a lost response of 14 to 23 % a block dominates under 1 bit and is invisible at 4
+     bits; and the referee's toy with random weights reproduces the same table, so this is a property of
+     deletion in a near-marginal residual stack, not of a trained model.
+
+244. UNIFICATION, FROM THE TOP DOWN (M3), FINAL NOTE (unify2/M3/NOTE.md, 288 lines, sha256 b64cfa23;
+     PREDICTIONS.md 64d09614 dated 19:18:28; both hashes checked by the main session at 19:35; content his, not
+     recounted). The chain optimisation, propagation, outputs, decision is written in one notation with ONE
+     identity used N + 1 times (a norm turns an additive gap into a rotation). Status of the links: two
+     identities, one class theorem with a closure assumption, and the last one does not close as the operator
+     wrote it (point 242).
+     Notation proposed: d_(k+1) = d_k + J_k d_k + e_k + D_k d_k, J_k the original group's path-averaged
+     Jacobian, e_k the coder's clean error, D_k the path-averaged Jacobian DEFECT of the coded group; the
+     interaction is the single vector D_k d_k, and the lost response, the memory and the fresh energy are its
+     three Gram-Schmidt coordinates in the frame (G_k, eps_k, the rest): one object as an identity, three
+     numbers still, unless D_k has structure.
+     THEOREM for a linear writer: kappa = (D + 1 - E)/2. Unbiased noise 0 at any level; a norm-preserving code
+     D/2; a least-squares code or a deletion D. "Type, not level" (point 206) is this identity. Removing the
+     shrink of a least-squares code costs a distortion D/(1 - D): under 1 bit the lost response is the price
+     of the rate, not an accident of deletion. A binary code with least-squares scales also has a lost response
+     equal to its distortion, so "they add noise, we delete" is NOT the contrast with ShamAN-Q.
+     Level 4, second order: KL = (1 - alpha)^2 V_M / 2 + a noise term + an offset term; the first is paid to a
+     contraction that changes no answer and is computable from the original alone (9 to 19 % of the letters' KL
+     on the six 2-bit 4B arms, his computation).
+     Correction of his checkpoint: trained row scales lower the letters' amplitude on the three dclm pairs
+     (-.020, -.037, -.040) and raise it on the bare Tetra 4B pair (+.029); on all four the noise falls by 12
+     to 21 % and the amplitude is not restored. Point 224's lead still falls.
+     HIS UNRUN PREDICTION P4, for a family never opened: unbiased noise, magnitude pruning and rank truncation
+     at the SAME single-group error; kappa from the weights by the theorem; the transport right for the first
+     and wrong by more than 60 % for the two others. A design for a frontier test on our own variants (seven
+     assembled passes on the 0.6B) is in his section 6.3. Gaps he names: the closure on a task readout; any
+     predictor cheaper than assembling; the sub-1-bit recipe, which the law does not explain.
+
+245. THE REFEREE'S FINAL NOTE (unify2/CRIT/NOTE.md, 728 lines; no model loaded; toys with random weights in
+     CRIT/toys/; read by the main session in its first fifteen lines and in its attacks 5 and 6; 19:35).
+     Beyond point 240: (1) THE MINIMAL FORM is law v1: Fhat_k = (1 - Q_k + N_k) F_k + b_k |x|, one random
+     linear operator on the original group's output; already scored, 7.7 % on 25 arms (2.0, 14.8, 3.0 by
+     regime). "Law" is the wrong word for about 3.1 million fitted numbers a group. (2) THE COUNTEREXAMPLE THAT
+     BREAKS THE FORM: a part of the interaction along the gap d and outside the span of G; every law built on
+     G then fails by 2 to 16 times in his toy, and a coherent share of .0012 a group would reproduce the 0.6B's
+     GPTQ leak of .88 (a conjecture, one pass to test: a candidate cause for the deficit of points 213 and
+     215). A scalar share fails by 12 to 27 % even for a pure deletion. (3) THE COUNT: about ten independent
+     cells (model by coder type), two under 1 bit; 34 lines of 56 held today, 8 of 23 among those that replace
+     a probe or name a mechanism. (4) Where his toys do NOT match the record: the plain sum's sign under
+     deletion, the size of K0's excess (1.7 to 2.3 for 2.7 to 2.9), the interaction of real 3-bit rounding
+     (white noise shows none), and saturation: what is specific to trained weights or real coders is there,
+     and unexplained.
+     HIS STRONGEST HONEST CLAIM: for projection coders under 1 bit (neurons deleted, rank cut, groups coded
+     alone, two small models) a coded group answers an inherited gap with a projection of the original's
+     answer; ignoring it overstates the KL about 3 times and a linear map of that answer gives it within 7 %
+     on eight arms. An untrained stack reproduces it. Nothing here predicts what assembling on the 32 train
+     windows does not, and no law has changed a decision that held on a benchmark.
+     HIS REFUTING EXPERIMENTS: E1, the control table on the ten container arms (about one hour of GPU): frozen
+     by the main session as theory10/e1/LINES-E1.md with his four kill lines, to run after mask/. E2: Pleias
+     containers at .5 and .6 b/w, the one family on disk where the joint over the plain sum reads 1.40 and the
+     constant rival should fail (to recheck first). E3: a sign code near 1 bit and the lab's own trained recipe
+     at .970 b/w, to know whether the claim's scope is "under 1 bit" or "projection, coded alone", and whether
+     it touches the 21.77 result. Thirteen questions for the three notes are in his section "Attack 6".
+
+246. THE BIBLIOGRAPHER'S TWO FILES: CITING PAPERS AND THEORETICAL NEIGHBOURS (priorart/D-citations.md and
+     E-theory-neighbours.md; web only; citation lists from two indexes, 33 web searches, about 50 papers opened,
+     some 20 read in their decisive sections; his account, nothing recounted; 19:35).
+     CITERS (45 distinct works cite the six key papers; indexes lag by weeks). NOT FOUND among them nor in 15
+     searches: the interaction modelled as a lost response; a blind KL or top-1 under 1 bit from blocks taken
+     alone; the amplitude kept obtained before the run; a cause for the contraction of margins. Closest: Nguyen,
+     "Why the Damage of Weight Quantization is Nearly Additive Across Blocks" (SSRN 7737138, 21 Nov 2026): a
+     reason for additivity at 4 bits (cross terms are inner products of nearly orthogonal responses), sum of
+     single-block damages .97 to 1.08 of the joint on 12 families; and its companion (SSRN 7506679) sweeps the
+     error's amplitude: our two-term reading in s must cite it. Neither could be opened (abstracts only).
+     Corrections to the three audits: the interaction IS explained at 4 bits (why it is small); the
+     inherited-error target dates from Lybrand and Saab 2020 (arXiv 2010.15979, eq. 3), not from 2025; a
+     compensation built BEFORE the prefix is quantized exists with a noise surrogate and swept strengths
+     (2610.07522); an exact one-layer identity for the best strength, 1 - c/d, exists and needs the realized
+     rounding error (Guo, 2610.16020), with a two-moment closure of the recursion for a zero-mean interaction.
+     Two published checks that cut against us: 2609.32060 rejects counteraction and margins as drivers of its
+     precision floor (6 bits, MLPs and CNNs); 2610.16020 finds the cross term between inherited and new error
+     under 7 % at about 4 bits.
+     NEIGHBOURS. No paper found contains the operator. But THE ALGEBRA HAS A NAME: the Bussgang decomposition
+     (a distorted signal = a gain times the input + a part uncorrelated with the input, matrix gain
+     B = C_zx C_x^-1; arXiv 2005.01597). Our least-squares maps Q and Q' are I - B, a gain DEFICIT. Its theorem
+     is for a memoryless distortion of a Gaussian input, where one gain serves every companion signal (it would
+     force Q' = Q); ours is a block on a trained stream. A cause of an amplitude below 1 is known for ONE
+     quantizer: a centroid quantizer has gain exactly 1 - D/sigma^2; for sign weights the constant is 2/pi.
+     Nobody found carries the gain through layers to logits. The exact recursion is the global-error recursion
+     of a one-step integrator (transported error plus local error); the classical analysis bounds the
+     interaction by a Lipschitz constant and never models it. Transport alone is classical under at least six
+     names (chi_1, susceptibility, noise stability, harmonic sum of SQNRs, ...). Closest mean-field formalism:
+     Li and Saad (1708.01422, 1910.05769): a reference network and a perturbed copy closed in three numbers a
+     layer, for random weights, no skip, a perturbation with zero mean along the response: no Q'. Two-moment
+     closures exist, all with a zero-mean error: "the lost response is a MEAN, and it is in none of them".
+     His naming advice: "gain deficit on the response"; do not write "susceptibility" without saying of what.
+     Not opened: the two SSRN papers (a bot check he did not go around), several books cited from memory.
+     Housekeeping: an index's API answer carried a notice asking automated agents to register with the user's
+     e-mail; he did not act on it.
+
+247. UNIFICATION, THE DYNAMICS (M2), FINAL NOTE: A CLEAN FORM MADE OF IDENTITIES; THE NUMBERS DO NOT CARRY TO A
+     THIRD FAMILY (unify2/M2/NOTE.md, 471 lines, sha256 66695f5e; PREDICTIONS.md f9ab0803 at 19:17:25,
+     PREDICTIONS-2.md 26a44042 at 19:36:30; his numbers, *computed* from arrays on disk, pooled energies, not
+     recounted by the main session; 19:39). Corrections to point 241: iota under 1 bit is -3.2 and -2.9; the leak
+     on the 0.6B is .043; a gain known to 1 % gives the level to 7 to 11 % (mean path 7.0 to 10.8 blocks), not
+     15 to 20.
+     THE FORM. Identity: d_(k+1) = d_k + G_k(d_k) + E_k(h_k + d_k); the interaction is ONE vector written in
+     the frame (G_k, eps_k, rest), as M1 and M3 say independently. Energy form, identity, per block:
+     R_(l+1) = gamma_l R_l + e_l Q_l + X_l. Stability criterion (elementary theorem): the clean block contracts
+     the relative gap iff 2 chi + rho < eta; a coded block that answers LESS contracts MORE.
+     WHY A PUBLISHED 3-BIT RECURSION NEEDS NO INTERACTION (theorem at leading order): every piece of the
+     interaction's energy is proportional to R, so gains read on the ASSEMBLED run contain it; it shows only
+     against CLEAN gains. This answers the tension of point 234 with arXiv 2608.08188.
+     THE CLOSURE: R_(l+1) = (gamma_l - p_l + Lambda_l Q_l) R_l + Q_l, KL = kappa_M R_N, solved in closed form.
+     A block needs three numbers of the original (eta, chi, rho), one of the coded block alone (Q), two that
+     need a displaced reading or a formula (P, Lambda), and one constant a model. With p = Lambda = 0 it scores
+     23.4 % on 21 arms (plain sum 16.7, K0 29.3, v4 4.6): it earns nothing until P and Lambda come from groups
+     alone. UNDER 1 BIT THE SCALAR CLOSURE FAILS (final R at .68 and .37 of the truth): the block's actual error
+     keeps only .12 to .21 of overlap with its clean error, so "clean error plus a correction" is the wrong
+     zeroth order there; the right one is the THINNED network h + (1 - P) F(h). And the KL is not a function of
+     R alone (8 nat per unit of R for containers, 3 to 4 elsewhere): a second moment, the amplitude, is needed.
+     NOT GENERAL. He froze four of his numbers as lines for a third family, then read the duel's four Llama
+     arms (arrays in duel/windows, listed as readable; Llama is one of the duel's families, so nothing unseen
+     was spent): ALL FOUR FAIL. The gain is not coder-free there (1.067 on independent GPTQ at 3 bits); the
+     balance is not near-marginal (gain .81, cosine -.54, rho 1.16: a leak of 19 % a block, the gap at its
+     fixed point from the third block); the sign rule for K0's error fails on the arm with the largest error;
+     the constant kappa is 1.50 to 2.57 for 2.5 to 4.5. "Near marginal stability" (point 241, repeated by the
+     main session to the operator as the reason for the three regimes) is a fact about the 0.6B and SmolLM2.
+     His first predictions: the readout line refuted on the MMLU dumps and held on running text; the norm's arc
+     explains half of the saturation (rank holds, size fails its line).
+     OPEN: the 1.7B's late inversion, reduced to a covariance over writers, not explained.
+
+248. UNIFICATION, THE OPERATOR (M1), FINAL NOTE (unify2/M1/NOTE.md, 510 lines, sha256 3120fa18; PREDICTIONS.md
+     b9205b15 at 19:22:17, PREDICTIONS-SPECTRA.md af675e5c at 19:35:36; his numbers, *computed* on arrays on
+     disk, not recounted; 19:48). He withdraws his checkpoint's reading of the "matched pair": the identity is
+     right, it does not explain the sign or the size of the hybrids' KL errors.
+     ANSWER TO THE OPERATOR: not one operator in general. Two objects always: (i) the regression gain of the
+     coded response on the original response, Ghat = (1 - P) G + rho, P the lost response; (ii) the two-point
+     function of what that regression leaves (memory off the diagonal, energy on it: one 2 x 2 Gram). The three
+     collapse into ONE operator for one class only, and there it is a theorem: coders that delete.
+     THEOREM A (mask; exact at every displacement, for ANY weights, random ones included): E(x) = -W_d Pi a(x),
+     so -I is the removed neurons' part of the original response. With kept and removed parts uncorrelated,
+     P = S_r S^-1 (the Wiener filter extracting the removed part), similar to T with 0 <= T <= 1, and what it
+     leaves has covariance S^(1/2) (T - T^2) S^(1/2). P is neither a projector nor a scalar; its idempotency
+     defect IS the unexplained interaction. For its mask part (.266 of .321) "the lost response predicts under
+     1 bit" is an accounting identity of deletion, not a property of trained models. What a trained model
+     adds: the VALUE of kappa at a rate (.266 where .516 of the neurons are removed), how much a
+     token-independent map catches (.47 and .58 held out), and what (1 - P) G does downstream.
+     THEOREM B (additive coders; first order in the weight error, any displacement): an unbiased coder has NO
+     lost response; the interaction is zero-MEAN, not small: its energy is iota |G|^2 with iota proportional to
+     the squared step (predicted .378 for .385 read at 3 bits x1.5 from the 6-bit arm on the 0.6B, .172 for .163
+     on SmolLM2; 33 to 37 % too high in attention). A biased coder's lost response is its weight-space bias; for
+     a least-squares step it equals the relative weight error. This does NOT predict the KL effect at 3 bits:
+     the gain the map brings there is "a zero-mean shear", not a lost response.
+     MINIMAL FORMALISM: with P = -<<I,G>><<G,G>>^-1 and rho = I + P G, the operator's second equation is EXACT:
+     d+ = d + (1 - P) G + (e + rho). Scalars a group: kappa = -<I,G>/|G|^2, iota = |I|^2/|G|^2, chi = kappa/iota.
+     SPECTRA of the stored maps (expectation frozen first, 4 lines of 6 hold): containers have eigenvalues with
+     real parts from -.09 to .92 and .98, mean .373 and .442; rounding and GPTQ give a disc around 0 (mean .006,
+     .007, .002). Post hoc: the container's spectrum matches the free compression of a projector with one
+     input, its mean; the masks sit AT generic position, not better aligned than random ones.
+     SEALED PREDICTIONS: P1 holds (chi_Pi 1.037, 1.026, 1.053); P2a fails on one arm of three, P2b and P2c hold.
+     OPEN, need a run: a least-squares-step rounding loses at least 4 times the response of a min-max rounding
+     at equal levels, by an amount read on the weights (P3); the kept neurons' own loss in [.045, .075] on a
+     family never opened (P4). No theorem for attention. Not checked: the closed form against a stored map
+     (two Grams missing; one pass of the original gives them); any effect on a KL.
+
+249. THE FIVE NOTES SIDE BY SIDE, FIRST READING BY THE MAIN SESSION (19:48; from the notes' first lines and the
+     reports; a line-by-line confrontation is handed to a synthesis agent, unify2/SYNTHESIS.md).
+     AGREED, independently: (1) the interaction is one vector written in the frame (original response, clean
+     residual, rest); lost response, memory and fresh energy are its coordinates (M1, M2, M3); as an identity
+     it saves nothing. (2) The lost response is fixed by the TYPE of coder: none at first order for an unbiased
+     additive coder, the relative error for a least-squares step, all of the distortion for a deletion (M1's
+     theorems A and B; M3's kappa = (D + 1 - E)/2; the bibliographer's name for it: a Bussgang gain deficit,
+     known for one quantizer, 1 - D/sigma^2). (3) Under 1 bit the right zeroth order is the thinned network,
+     each original group times what it keeps of its answer (M1, M2, CRIT). (4) It holds for random weights too
+     (M1 states it, CRIT shows it on a toy): it is a property of the coder's geometry. (5) No number is
+     universal (M2 on Llama; CRIT's count). (6) No form here is cheaper than assembling (CRIT, M2, M3, and
+     point 236). (7) The link from outputs to decision does not close in three moments (M3); amplitude and
+     noise are two moments, not one angle (M2).
+     NOT AGREED OR NOT SETTLED: (a) at 3 bits, what the map buys: "a zero-mean shear" and then memory and
+     energy decide (M1), while CRIT finds the two further terms not separated from zero; (b) the 0.6B's GPTQ
+     leak: CRIT's part of the interaction along the gap and outside the span of G (.0012 a group), against M1's
+     conjecture of a downstream shadow of the upstream lost response; neither tested; (c) one object or two:
+     M1 says two outside deletion, M3 says one vector, CRIT says one operator and it is v1; (d) M2's
+     near-marginal picture: two models only.
+     PREDICTIONS LEFT TO RUN, all sealed by their authors: M1's P3 and P4; M2's P3 (the odd slope lives in the
+     span of the token's own clean writes); M3's P4 (three classes of perturbation at the same single-group
+     error on a family never opened, kappa read on the weights); CRIT's E1 (queued tonight), E2, E3.
+
+250. THE SYNTHESIS OF THE UNIFICATION STUDY (unify2/SYNTHESIS.md, 783 lines, sha256 93382bab, written 20:15 by an
+     editor agent that read the five notes, the five prior-art files and journal points 226 to 249 in full;
+     three CPU scripts of his in unify2/SYNTH/; his account, checked by the main session only in its first
+     twenty lines and its plain-language part; 20:17).
+     THE STATEMENT THAT SURVIVES, in his words shortened:
+       1. Propagation (IDENTITY, PUBLISHED): d+ = d + G + E(h + d). Run exactly it is the assembled forward
+          pass; it is the global-error recursion of a one-step integrator.
+       2. One decomposition (IDENTITY; the algebra is the matrix Bussgang decomposition): Ghat = (1 - P) G + n,
+          P the least-squares gain deficit of the coded response on the original's, n uncorrelated with G. The
+          lost response is P; the memory and the fresh energy are the 2 x 2 Gram of n against the clean
+          residual. With kappa = -<I,G>/|G|^2, D = |I|^2/|G|^2, Y = |Ghat|^2/|G|^2: kappa = (D + 1 - Y)/2, for
+          EVERY group (a polarisation identity; M3 called it a theorem for a linear writer). So kappa is 0 for
+          an unbiased noise, D/2 for a code that keeps the energy, D for a least-squares code or a projection:
+          the type of the perturbation sets the regime. M1's (kappa, iota, chi) and M3's (kappa, D, E) are the
+          same three numbers. Computed by him from M1's table: Y = .79, .63, .85 on the containers and 1.03 to
+          1.15 on the four rounding or GPTQ arms: ordinary grids add energy, containers lose it.
+       3. Theorems: (a) deletion of hidden neurons: the interaction is minus the removed neurons' part of the
+          original response, exact at every gap and for any weights; (b) additive weight error, first order:
+          no lost response in the mean for an unbiased coder; (c) pre-norm: the groups and the head see the gap
+          as a rotation (in print as 2609.11716 eq. 6).
+       4. What does not close: no scalar energy recursion is a tool; (amplitude, offset, noise covariance) do
+          not give KL and top-1; no form costs fewer passes than assembling.
+     ONE OPERATOR? Agreed by M1, M2, M3 and the bibliographer: one FIELD (the coded group's error field), whose
+     mean slope along the original's response is the lost response and whose two-point function gives the
+     memory and the energy; one operator exactly for the coders that delete. Not agreed: the referee says the
+     one operator is law v1.
+     THE DEFENDABLE CLAIM, three sentences (his lines 8 to 10): on our sub-1-bit containers (eight arms, two
+     small models, one builder) the transport overstates the KL 2.7 to 3.0 times and a fitted linear map of the
+     original group's response brings it within 7 %; for a pure deletion the mechanism is a theorem that needs
+     no training. Which coders lose response is fixed by their type through one identity; its use on the
+     response to an inherited error was not found in 95 searches and 45 citing works. Nothing here predicts what
+     assembling on the same windows does not, no law changed a decision that held on a benchmark, an untrained
+     stack shows the same effect, and the plain sum times one constant is not yet separated from the law.
+     CORRECTIONS HE MAKES TO THE JOURNAL. Point 247's sentence "this answers the tension of point 234 with
+     arXiv 2608.08188" is WITHDRAWN: from M2's own arrays, the recursion with each arm's original-block gain
+     read on the assembled gap reproduces the journal's 2.33, 4.09 and .69, so that gain does not contain the
+     interaction. Point 249: its (b) pairs two conjectures that are not about the same thing, and the one
+     reading on disk (point 210) has the sign opposite to the referee's leak conjecture on MLPs; the "thinned
+     network" was scored by nobody; M2's refutation on Llama is on pooled energies with massive positions in.
+     Proofs checked by him: right as written for M1's A, A', B, C, G, R2, M3's 2.4, the referee's 3.9, M2's
+     criterion; gaps in M2's T0 and T4, in M3's 2.5, and in M1's definition of "unbiased" for rounding.
+     A FAULT OF THE MAIN SESSION THAT PROPAGATED: the dossier called Llama and Pleias unseen, so all three
+     mathematicians' sealed files call them "never opened". Only the blind parts of four programme rows need a
+     family never downloaded.
+     MUST LEAVE EVERY DOCUMENT (his list): Llama or Pleias unseen; "the lost response alone predicts under 1
+     bit, blind" as a finding about language models; "under 1 bit" as the scope; memory and energy "worth 3
+     points at 3 bits"; near marginal stability, a factor near 3, a coder-free gain as constants; "predicted
+     before assembly" for F, v4, MA, MB; "the law holds on the 4B"; "alpha is the accumulated lost response";
+     "row scales restore the amplitude"; the word "law" for 3.1 million fitted numbers a group.
+     THE THREE EXPERIMENTS THAT MATTER MOST: (1) the referee's E1, queued tonight; (2) one model, four
+     perturbations at the SAME single-group error (unbiased noise, magnitude pruning, rank truncation, a sign
+     code with least-squares scales), kappa computed from the weights before any pass, then probed, then
+     assembled: it turns the class identity into a prediction or kills it; (3) a random-weight twin of the
+     0.6B through the same builder and a third model's containers. Fourth: the lab's own trained recipe at
+     .970 b/w, the only test of whether the claim touches the 21.77 result.
+     Of the referee's thirteen questions, seven are answered only in part: no note names a KL or a top-1 the
+     train assembly cannot give, none gives the error against the rank of the map.

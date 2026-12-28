@@ -1,0 +1,181 @@
+THE MEMORY LAW ON THE SEALED QWEN3-4B: A BLIND TEST AND ONE ALLOCATION DECISION, ONE A100, 2026-12-28
+=====================================================================================================
+The law v4 predicts the sealed set's joint KL 14.3 % too high (.3734 for .3266 nat), a miss that does not resolve against the 15 % line. The int4 set it picks
+within the same byte budget lowers the KL by 15.5 % on the bench and 8.1 % in the served projections form, and it does NOT raise MMLU: 63.12 against 63.37 on the full
+split, -0.26 pp [-0.89 ; +0.36], p = 0.44 (*measured*). T7 fails. Four limits on the KL gain:
+  1. Most of the gain is in the counts (more down_proj, fewer o_proj): the four random sets, which share that move, beat the sealed set on the bench by 5 to 12 %.
+  2. The law's pick beats the plain sum's by 1.8 % of KL (se .0019 on -.0051 nat); top-1 does not separate them.
+  3. In the served projections form one random set ties with the law's pick (.29914 and .29897).
+  4. T1 holds by the point only: +14.3 %, standard error 2.0.
+Two forms. "Duel's form": block 0's attention original, position 0 restored. "Served projections": all 252 projections coded, position 0 free. In both, embedding
+and head are the original's, so neither is the served file. KL and top-1 agreement are against the original, WikiText-2 validation, 32 windows of 1,024.
+
+Prereg : proofs/preregistration-law-4b-2026-12-28.md, sha256 de107cb8, stamped and committed (a2b4c685) before the job. Deviations: the -ECARTS (da557c09) and -ECARTS-2 (f474d530) files.
+Code   : ~/llvq-sub1bit-runs/tetra4b/code/, NOT in git; law4b.py f9be2f2d and readq.py 4ece9470 are pinned in the prereg. Raw files: tetra4b/full/, tetra4b/raw/.
+Jobs   : 6b32308716600d2fc6ecad7b (smoke, stopped in setup, 84 s), 6b32317916600d2fc6ecae79 (smoke, six blocks, 590 s), 6b3237e616600d2fc6ecb498 (full, 2,961 s).
+         a100-large, seconds *measured*; 3,635 s in all, 2.52 dollars *computed* at 2.50 an hour.
+         T7: 6b324475de475a52db2ed5b1 (the file, cpu-upgrade, 73 s, under .001 dollar), 6b324591de475a52db2ed819 (census and control, l40sx1, 2,619 s, 1.31 dollars).
+         The whole experiment: 3.83 dollars *computed*.
+
+T7, MMLU CENSUS (14,042 questions, dense f16 reconstruction of the real files, int4 embedding included; *measured*)
+  law's pick   63.1178 micro (8,863), 64.8131 macro ; file sha256 e4c79537, 1,417,917,365 B
+  sealed file  63.3742 micro (8,899), 64.9025 macro ; control on the same image and card
+  Control against the committed dump: 14,042 picks of 14,042 equal, the four logits equal on 14,042. The frozen pairing stands; the same-image pair is the same.
+  Pick minus sealed: -0.26 pp, 95 % [-0.89 ; +0.36], standard error 0.32 (bootstrap by subject, no finite population correction). McNemar 994 against 1,030, p = 0.44.
+  14.4 % of the questions change side, about as many each way. T7 asked for a higher score with p under .05: it fails. The score is not resolved as lower either.
+  This is one more case where a quantity of the perplexity family falls clearly and MMLU does not follow.
+
+READING OF THE JOB'S FILES (full-reading.txt; joints and standard errors *measured*, percentages *computed*)
+SHA256SUMS: all match
+PRED-A.json hash True arrays True written 2026-12-28 10:31:51 UTC
+PICKS.json hash True arrays True written 2026-12-28 10:54:40 UTC
+PRED-B.json hash True arrays True written 2026-12-28 11:06:38 UTC
+three files frozen before the first joint: True
+
+| allocation | o, down | joint KL | v4 (error %, se) | F (error %, se) | K0 (error %, se) | sum (error %, se) | top-1 % | served projections KL | top-1 % |
+| sealed | 36, 12 | 0.32663 | 0.37338 (+14.3, 2.0) | 0.37704 (+15.4, 2.1) | 0.49485 (+51.5, 2.5) | 0.52948 (+62.1, 5.6) | 78.479 | 0.32517 | 78.455 |
+| law | 11, 22 | 0.27599 | 0.30522 (+10.6, 2.9) | 0.31615 (+14.6, 3.4) | 0.40989 (+48.5, 3.7) | 0.44560 (+61.5, 5.6) | 80.103 | 0.29897 | 79.028 |
+| sum | 11, 22 | 0.28111 | 0.30690 (+9.2, 2.7) | 0.32186 (+14.5, 3.4) | 0.41463 (+47.5, 3.4) | 0.44338 (+57.7, 5.5) | 79.907 | 0.30394 | 79.077 |
+| random0 | 1, 26 | 0.30097 | 0.33873 (+12.5, 2.6) | 0.34032 (+13.1, 2.7) | 0.43341 (+44.0, 2.9) | 0.47460 (+57.7, 5.1) | 79.407 | 0.29914 | 79.456 |
+| random1 | 1, 26 | 0.30605 | 0.34515 (+12.8, 2.5) | 0.34836 (+13.8, 2.8) | 0.45179 (+47.6, 3.3) | 0.48220 (+57.6, 4.9) | 79.260 | 0.32765 | 78.699 |
+| random2 | 6, 24 | 0.28669 | 0.32501 (+13.4, 2.5) | 0.33493 (+16.8, 3.5) | 0.44176 (+54.1, 3.5) | 0.47418 (+65.4, 5.7) | 79.236 | 0.31045 | 78.442 |
+| random3 | 11, 22 | 0.30928 | 0.34743 (+12.3, 2.3) | 0.35134 (+13.6, 2.9) | 0.46545 (+50.5, 3.1) | 0.49905 (+61.4, 6.0) | 78.821 | 0.30669 | 78.992 |
+v4 Spearman duel's form 1.0 served 0.6786 mean absolute error % 12.16
+F Spearman duel's form 1.0 served 0.6786 mean absolute error % 14.54
+K0 Spearman duel's form 0.9643 served 0.7857 mean absolute error % 49.1
+sum Spearman duel's form 0.9643 served 0.6071 mean absolute error % 60.47
+duel's form, law minus sealed: KL -0.05064 se 0.00542, 31 of 32 windows negative (-15.50 %) | top-1 points +1.62354 se 0.40988, 7 of 32 windows negative
+duel's form, law minus sum: KL -0.00512 se 0.00189, 20 of 32 windows negative (-1.82 %) | top-1 points +0.19531 se 0.21907, 12 of 32 windows negative
+  f32 sealed KL 0.326635 for 0.326628, top-1 78.479 for 78.479
+  f32 law KL 0.275997 for 0.275991, top-1 80.090 for 80.103
+  f32 sum KL 0.281119 for 0.281111, top-1 79.919 for 79.907
+served projections, law minus sealed: KL -0.02620 se 0.00631, 27 of 32 windows negative (-8.06 %) | top-1 points +0.57373 se 0.38666, 10 of 32 windows negative
+served projections, law minus sum: KL -0.00497 se 0.00196, 22 of 32 windows negative (-1.64 %) | top-1 points -0.04883 se 0.19669, 18 of 32 windows negative
+  f32 sealed KL 0.325158 for 0.325167, top-1 78.430 for 78.455
+  f32 law KL 0.298987 for 0.298970, top-1 79.053 for 79.028
+  f32 sum KL 0.303928 for 0.303944, top-1 79.053 for 79.077
+law's pick {'o': [0, 10, 14, 16, 22, 27, 28, 30, 32, 33, 34], 'down': [0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34], 'bytes_under_sealed': 307320} 
+sum's pick {'o': [0, 4, 5, 6, 10, 12, 14, 16, 24, 30, 34], 'down': [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34], 'bytes_under_sealed': 307320} 
+shared: o_proj 6 down_proj 21
+kl random0 minus sealed -0.02566 se 0.00370
+kl random0 minus law +0.02498 se 0.00435
+kl random1 minus sealed -0.02058 se 0.00512
+kl random1 minus law +0.03006 se 0.00400
+kl random2 minus sealed -0.03993 se 0.00594
+kl random2 minus law +0.01070 se 0.00257
+kl random3 minus sealed -0.01735 se 0.00419
+kl random3 minus law +0.03329 se 0.00432
+served_kl random0 minus sealed -0.02602 se 0.00336
+served_kl random0 minus law +0.00017 se 0.00514
+served_kl random1 minus sealed +0.00248 se 0.00527
+served_kl random1 minus law +0.02868 se 0.00479
+served_kl random2 minus sealed -0.01472 se 0.00657
+served_kl random2 minus law +0.01148 se 0.00292
+served_kl random3 minus sealed -0.01847 se 0.00425
+served_kl random3 minus law +0.00772 se 0.00449
+train KL {'sealed': 0.29799, 'law': 0.26301, 'sum': 0.26549, 'random0': 0.27787, 'random1': 0.28284, 'random2': 0.2687, 'random3': 0.28199}
+sealed windows KL min max 0.18071194174753646 0.5805863365534112 v4 over joint, windows above: 30
+
+RAW LINES OF THE FULL JOB (run.log, group-by-group progress left out)
+[    0.3] code {'law4b.py': 'f9be2f2d20bbf826', 'readq.py': '4ece9470f2a132a1', 'tetra.py': '92833673495c8135', 'tetra-tables.safetensors': 'fe78a720185faa2d', 'rot_small.npz': 'd4e5126d6ff14b29', 'windows.npz': '609f339c310ba782'}
+[    0.3] args {'setup': '4b', 'out': '/tmp/r', 'device': 'cuda', 'sealed': '/tmp/sealed.bin', 'source': '/tmp/source.bin', 'digest': '/tmp/w/llvq-dense-digest.json', 'model_dir': None, 'layers': '', 'windows': 32, 'ctx': 1024, 'val_windows': 0, 'search_windows': 16, 'rounds': 3, 'full_evals': 40, 'search_seconds': 900.0, 'products': 'tf32', 'per_walk': 3, 'mirror': '/out/law-4b-full-2026-12-28', 'mutant': '', 'limit_min': 62.0, 'stop': ''}
+[    0.3] torch 2.5.1+cu124 cuda NVIDIA A100-SXM4-80GB 2026-12-28 10:20:48 UTC
+[   23.5] five files at their pinned sha256
+[   25.9] original loaded, blocks 0 to 35
+[   26.5] records: 84 int4 in the sealed file, 48 of them grafted; 204 of 204 others equal byte for byte in the file it was grafted on
+[   82.6] GATE dense: 252 of 252 records equal the reference digest bit for bit. GATE int4: 84 of 84 int4 records equal the torch int4 bit for bit
+[   82.6] median relative error of the two versions {'o0': 0.3796, 'o1': 0.1008, 'down0': 0.3635, 'down1': 0.1036}
+[   82.6] bytes a graft adds, whole records, read in the two files {1: 6906888, 0: 2775048}
+[   82.6] budget: grafted bytes 182784384 file 1418224685 tolerance .1 % = 1418224 | allowed (o_proj, down_proj) counts: [(36, 12), (31, 14), (26, 16), (21, 18), (16, 20), (11, 22), (6, 24), (1, 26)]
+[   89.4] clean validation stream; KL of the original against itself 0.0
+[  103.9] GATE products: KL between the original's two arithmetics, f32 states read against tf32's, per window: mean 8.97e-07 largest 1.42e-05 limit 1e-4
+[  139.2] CLOCK one pass of 32 windows 2.99 s (tf32), 13.73 s in f32; one KL 0.72 s; one fit 0.12 s | projected minutes {'singles, validation': 5.4, 'walk of the sealed set': 2.3, 'singles, train': 2.7, 'walks of the six others': 7.8, 'search': 7.2, 'joints': 3.0} | whole, 10 % added: 33.6 min, limit 62
+[  460.8] singles on validation done: sum over groups, all version 0 0.56735 all version 1 0.4193
+[  662.7] sealed set, predictions:
+[  662.7]   sealed     {'v4': 0.37338, 'F': 0.37704, 'K0': 0.49485, 'sum': 0.52948} draws of v4 [0.37646, 0.3703] clamped groups []
+[  662.7] ridge penalties chosen {1e-05: 0, 0.0001: 0, 0.001: 10, 0.01: 63, 0.1: 223, 1.0: 336} Cholesky refused 5
+[  662.7] FROZEN PRED-A.json da0b25dad3f215aca25c0468d5092d00746d2bfe5a22e237accc6964dd09de84
+[  841.8] plain sum's pick (train singles) {'o': [0, 4, 5, 6, 10, 12, 14, 16, 24, 30, 34], 'down': [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34], 'bytes_under_sealed': 307320}
+[  861.0] law's KL on the search windows: sealed 0.29219 plain sum's pick 0.23869
+[ 1255.6] search round {'round': 0, 'base': 0.23868996113081825, 'best': 0.2322193799556945, 'evals': 79, 'seconds': 413.78694915771484} {'o': [0, 10, 16, 22, 26, 27, 28, 30, 32, 33, 34], 'down': [0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 22, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34], 'bytes_under_sealed': 307320}
+[ 1642.7] search round {'round': 1, 'base': 0.2322193799556945, 'best': 0.23216559016355953, 'evals': 156, 'seconds': 800.9049615859985} {'o': [0, 10, 14, 16, 22, 27, 28, 30, 32, 33, 34], 'down': [0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34], 'bytes_under_sealed': 307320}
+[ 2031.7] search round {'round': 2, 'base': 0.23216559016355953, 'best': 0.2322094888691397, 'evals': 233, 'seconds': 1189.8493475914001} {'o': [0, 10, 16, 22, 24, 27, 28, 30, 32, 33, 34], 'down': [0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 22, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34], 'bytes_under_sealed': 307320}
+[ 2031.7] law's pick {'o': [0, 10, 14, 16, 22, 27, 28, 30, 32, 33, 34], 'down': [0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34], 'bytes_under_sealed': 307320} law's KL on the search windows 0.23217 | evaluations 233 exchanges tried 0 seconds 1190
+[ 2031.7] identical allocations []
+[ 2031.7]   sealed {'o': [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35], 'down': [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23], 'bytes_under_sealed': 0}
+[ 2031.7]   law {'o': [0, 10, 14, 16, 22, 27, 28, 30, 32, 33, 34], 'down': [0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34], 'bytes_under_sealed': 307320}
+[ 2031.7]   sum {'o': [0, 4, 5, 6, 10, 12, 14, 16, 24, 30, 34], 'down': [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34], 'bytes_under_sealed': 307320}
+[ 2031.7]   random0 {'o': [0], 'down': [2, 4, 5, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 25, 28, 29, 30, 31, 32, 33, 34, 35], 'bytes_under_sealed': 430248}
+[ 2031.7]   random1 {'o': [0], 'down': [0, 1, 2, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 22, 23, 25, 26, 28, 29, 33, 34, 35], 'bytes_under_sealed': 430248}
+[ 2031.7]   random2 {'o': [0, 6, 13, 31, 33, 34], 'down': [1, 2, 3, 4, 5, 6, 8, 10, 14, 15, 17, 18, 19, 21, 22, 23, 24, 26, 27, 29, 30, 31, 33, 34], 'bytes_under_sealed': 368784}
+[ 2031.7]   random3 {'o': [0, 12, 14, 16, 18, 21, 25, 29, 32, 33, 34], 'down': [1, 2, 4, 5, 8, 10, 12, 13, 15, 16, 17, 18, 19, 20, 21, 23, 26, 27, 29, 32, 34, 35], 'bytes_under_sealed': 307320}
+[ 2031.7] FROZEN PICKS.json dca0f3018a2107ad7013a4a0306bc1e5b35ada5493f6aa6720e636a55a94794e
+[ 2390.6]   law        {'v4': 0.30522, 'F': 0.31615, 'K0': 0.40989, 'sum': 0.4456} draws of v4 [0.30691, 0.30352] clamped groups []
+[ 2390.6]   sum        {'v4': 0.3069, 'F': 0.32186, 'K0': 0.41463, 'sum': 0.44338} draws of v4 [0.3079, 0.3059] clamped groups []
+[ 2390.6]   random0    {'v4': 0.33873, 'F': 0.34032, 'K0': 0.43341, 'sum': 0.4746} draws of v4 [0.33849, 0.33896] clamped groups []
+[ 2750.2]   random1    {'v4': 0.34515, 'F': 0.34836, 'K0': 0.45179, 'sum': 0.4822} draws of v4 [0.34796, 0.34233] clamped groups []
+[ 2750.2]   random2    {'v4': 0.32501, 'F': 0.33493, 'K0': 0.44176, 'sum': 0.47418} draws of v4 [0.32904, 0.32098] clamped groups []
+[ 2750.2]   random3    {'v4': 0.34743, 'F': 0.35134, 'K0': 0.46545, 'sum': 0.49905} draws of v4 [0.35044, 0.34442] clamped groups []
+[ 2750.2] FROZEN PRED-B.json 541dce2c9e72defbee049309f0cd758be2b752532cdaf275c8b4cee5ba3e5090
+[ 2765.2] JOINT sealed KL 0.32663 top-1 78.479 | served projections KL 0.32517 top-1 78.455 | train windows 0.29799
+[ 2776.4] JOINT law KL 0.27599 top-1 80.103 | served projections KL 0.29897 top-1 79.028 | train windows 0.26301
+[ 2787.7] JOINT sum KL 0.28111 top-1 79.907 | served projections KL 0.30394 top-1 79.077 | train windows 0.26549
+[ 2798.8] JOINT random0 KL 0.30097 top-1 79.407 | served projections KL 0.29914 top-1 79.456 | train windows 0.27787
+[ 2810.0] JOINT random1 KL 0.30605 top-1 79.260 | served projections KL 0.32765 top-1 78.699 | train windows 0.28284
+[ 2821.2] JOINT random2 KL 0.28669 top-1 79.236 | served projections KL 0.31045 top-1 78.442 | train windows 0.26870
+[ 2832.3] JOINT random3 KL 0.30928 top-1 78.821 | served projections KL 0.30669 top-1 78.992 | train windows 0.28199
+[ 2860.5] JOINT again in f32 sealed duel's form KL 0.326635 against 0.326628, top-1 78.479 against 78.479
+[ 2875.1] JOINT again in f32 sealed served projections KL 0.325158 against 0.325167, top-1 78.430 against 78.455
+[ 2889.6] JOINT again in f32 law duel's form KL 0.275997 against 0.275991, top-1 80.090 against 80.103
+[ 2904.1] JOINT again in f32 law served projections KL 0.298987 against 0.298970, top-1 79.053 against 79.028
+[ 2918.7] JOINT again in f32 sum duel's form KL 0.281119 against 0.281111, top-1 79.919 against 79.907
+[ 2933.2] JOINT again in f32 sum served projections KL 0.303928 against 0.303944, top-1 79.053 against 79.077
+[ 2933.2] allocation,o_proj,down_proj,joint_kl,top1,v4,F,K0,sum,v4_err_pct,F_err_pct,K0_err_pct,sum_err_pct,served_kl,served_top1,train_kl
+[ 2933.2] sealed,36,12,0.326628,78.4790,0.373382,0.377042,0.494850,0.529482,14.31,15.43,51.50,62.11,0.325167,78.4546,0.297994
+[ 2933.2] law,11,22,0.275991,80.1025,0.305217,0.316150,0.409894,0.445604,10.59,14.55,48.52,61.46,0.298970,79.0283,0.263013
+[ 2933.2] sum,11,22,0.281111,79.9072,0.306902,0.321860,0.414631,0.443380,9.17,14.50,47.50,57.72,0.303944,79.0771,0.265492
+[ 2933.2] random0,1,26,0.300971,79.4067,0.338726,0.340324,0.433406,0.474603,12.54,13.08,44.00,57.69,0.299142,79.4556,0.277870
+[ 2933.2] random1,1,26,0.306047,79.2603,0.345146,0.348356,0.451787,0.482198,12.78,13.82,47.62,57.56,0.327645,78.6987,0.282843
+[ 2933.2] random2,6,24,0.286693,79.2358,0.325014,0.334930,0.441758,0.474176,13.37,16.83,54.09,65.39,0.310449,78.4424,0.268695
+[ 2933.2] random3,11,22,0.309282,78.8208,0.347431,0.351335,0.465455,0.499045,12.34,13.60,50.50,61.36,0.306692,78.9917,0.281991
+[ 2933.3] LINES read again in f32 {'T1': True, 'T2': True, 'T3': True, 'T4': True, 'T6': True, 'T7_opens': True} | change of side: []
+[ 2933.3] LINES {'T1': True, 'T2': True, 'T3': True, 'T4': True, 'T5': True, 'T6': True, 'T7_opens': True}
+[ 2933.3] spearman {'v4': 1.0, 'F': 1.0, 'K0': 0.9643, 'sum': 0.9643}
+[ 2933.3] paired over windows, mean and standard error: law - sealed KL (-0.05063658226651839, 0.005421347569709985) law - sum KL (-0.005119766948756868, 0.001893478759010223) law - sealed top-1 (0.0162353515625, 0.004098821565051898)
+[ 2933.3] BEFORE AND AFTER, duel's form: KL 0.32663 -> 0.27599, difference and standard error (-0.05063658226651839, 0.005421347569709985) | top-1 78.479 -> 80.103 (0.0162353515625, 0.004098821565051898)
+[ 2933.3] BEFORE AND AFTER, served projections: KL 0.32517 -> 0.29897, difference and standard error (-0.026197215210167338, 0.006309659271755173) | top-1 78.455 -> 79.028 (0.0057373046875, 0.0038666098204526355)
+[ 2933.3] peak memory 41.9 GiB
+[ 2934.1] DONE 2026-12-28 11:09:42 UTC
+
+PAIRING OF T7 (mmlupair --no-fpc, pick against the committed sealed dump)
+
+A = /tmp/pick.bin [LLVQ 2-bit, sealed]
+    t7/mmlu-4b-t7b-pick-FULL.csv
+    config=none, arithmetic=dense reconstruction, kv=f16
+B = /out/sealed-4b-2026-09-23/qwen3-4b-sealed.bin [LLVQ 2-bit, sealed]
+    docs/data/mmlu-dumps/mmlu-4b-abl-control-FULL.csv
+    config=none, arithmetic=dense reconstruction, kv=f16
+14042 paired questions, 57 subjects · dtype f16 / f16 · limit census / census
+sampling plan: flat, 100..1534 per subject, 14042 questions / flat, 100..1534 per subject, 14042 questions
+run fingerprint: a74a6d6213602979 / a74a6d6213602979 (identical)
+
+rates (Δ = A − B, in percentage points)
+  stratified micro    A  63.12 %   B  63.37 %   Δ = -0.26 pp   ← the published number
+  unweighted (pooled) A  63.12 %   B  63.37 %   Δ = -0.26 pp   ← what McNemar tests
+
+McNemar exact (unweighted)
+  A✓B✗ = 994   A✗B✓ = 1030   concordant = 12018   (14.4 % of the questions are discordant)
+  p = 0.4366   (z normal = -0.80)
+
+paired bootstrap stratified by subject (10000 draws, seed 0xb0075eed, WITHOUT finite population correction)
+  Δ stratified micro = -0.26 pp   CI95 [-0.89 ; +0.36]   SE 0.32 pp
+  unweighted control = -0.26 pp   CI95 [-0.89 ; +0.36]   SE 0.32 pp
+  → the CI contains zero: the gap is not resolved by this protocol.
+
+subjects carrying the gap (contribution to the stratified Δ)
+  miscellaneous                             +2.3 pp × weight  5.6 % = +0.128 pp
+  moral scenarios                           -1.7 pp × weight  6.4 % = -0.107 pp
+  medical genetics                         +12.0 pp × weight  0.7 % = +0.085 pp
+  professional accounting                   -3.9 pp × weight  2.0 % = -0.078 pp
+  professional law                          -0.7 pp × weight 10.9 % = -0.078 pp
+
