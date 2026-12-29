@@ -1,0 +1,16 @@
+Tue Dec 29 11:47:10 CET 2026 SEAL
+a1f59885d63f9d79  LINES.md
+47f896d047ffd8c9  PREDICT.md
+334386ec743d461f  lots.json
+70806b2cb72947d8  choice3s.py
+11eebe1ccc00c224  run3.sh
+Tue Dec 29 11:51:37 CET 2026 code check: anchor 3.21235 stored 3.21235, weights identical True
+Tue Dec 29 11:51:50 CET 2026 CODE CHECK PASS; choice3s.py 70806b2cb72947d8
+Tue Dec 29 12:38:02 CET 2026 fit done; typeconst.json bc3feb14fbd7ee74
+Tue Dec 29 12:43:09 CET 2026 prices.npz written f7e764d54c2a0c8d
+Tue Dec 29 12:44:09 CET 2026 DECISIONS-A.json written 7c91c3eb355ebf9b
+Tue Dec 29 12:45:25 CET 2026 DECISIONS.json written 4f3322834fcfdb6f
+Tue Dec 29 12:45:42 CET 2026 EVALUATE opened
+Tue Dec 29 12:51:50 CET 2026 eval.npz written 3cd426038350911a
+Tue Dec 29 12:53:01 CET 2026 RESULTS.md written
+Tue Dec 29 12:53:09 CET 2026 RESULTS.md three counts corrected before the report

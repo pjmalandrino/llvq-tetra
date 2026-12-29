@@ -1,0 +1,14 @@
+Mon Dec 28 22:39:33 CET 2026 LINES-CLASS.md hashed e3ad432df96d37f9
+Mon Dec 28 23:08:33 CET 2026 LINES-CLASS-ADDENDUM-1.md hashed 9e1bc7d491c73d64
+Mon Dec 28 23:29:24 CET 2026 LINES-CLASS-ADDENDUM-2.md hashed 2b953ae7deca1ea1
+Tue Dec 29 00:02:25 CET 2026 shared venv found emptied at 00:00; rebuilt offline from the uv cache into class/venv (same pinned versions, venv-requirements.txt)
+Tue Dec 29 00:16:52 CET 2026 stats/*.npy hashed into stats.sha256 then deleted to free 2.8 GB (disk at 3.8 GB free); regenerable by stats.py in 61 s of GPU
+Tue Dec 29 00:58:33 CET 2026 PREDICT-CLASS_e0.15.md hashed d596003d952a7fbc
+Tue Dec 29 01:06:57 CET 2026 PREDICT-CLASS.md hashed cc2ae02cb7fab487
+Tue Dec 29 01:07:32 CET 2026 measure.py (sealed 2f35ade8) aborted at group 29 of the level 2 assembly on its own restore check: it compared the module's answer with g = H[k+1] - H at a tolerance of 1e-6 |g|, and g carries the float32 rounding of the stream (2.0e-4 absolute). No readout had been produced: no measured number exists or was seen. measure2.py = measure.py with that one tolerance set to 1e-5 max|H| (85497d9e4a9ad877); measure.py is left untouched so both seals still verify.
+Tue Dec 29 01:34:55 CET 2026 RESULTS.md written
+Tue Dec 29 01:35:38 CET 2026 RESULTS.md final ee94f65bf7520cab, table.csv 89bdc73125f7d511
+Tue Dec 29 04:01:58 CET 2026 LINES-CLASS-ADDENDUM-3.md hashed 38183e9a454f0c22
+Tue Dec 29 04:28:20 CET 2026 PREDICT-CLASS_e0.05.md hashed 3be680296921d449
+Tue Dec 29 04:46:58 CET 2026 level 3 done; Grams, candidate matrices and fits of the three levels deleted (hashes: stats.sha256, weights_manifest*.json, fits.sha256); RESULTS.md 8f508d2781bde995, table.csv 499e4e1e8121b9b7
+Tue Dec 29 04:47:04 CET 2026 RESULTS.md final with level 3 fb1f8870dc65c28c

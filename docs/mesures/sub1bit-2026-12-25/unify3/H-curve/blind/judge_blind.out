@@ -1,0 +1,27 @@
+q_n0.7: measured joint KL 1.7617 nat (median over windows 1.7758; without the largest window 1.7430), top-1 40.87 %, cross-entropy 4.3054
+interpolation of the neighbours: 1.795 nat, error +1.89 %
+| law | KL, nat | error %, mean (PRIMARY) | error %, window median | error %, without the largest window | top-1 gap, points | cross-entropy gap, nat |
+|---|---|---|---|---|---|---|
+| MA | 2.1835 | +23.94 | +23.55 | +24.43 | -1.51 | +0.4282 |
+| MC0 | 2.0724 | +17.64 | +16.35 | +17.89 | -0.44 | +0.3110 |
+| MC | 1.7552 | -0.37 | -0.72 | -0.40 | +0.59 | -0.0045 |
+| MCv | 1.7992 | +2.13 | +2.03 | +2.10 | -0.29 | +0.0327 |
+| F | 1.6639 | -5.55 | -5.18 | -5.55 | +1.77 | -0.0894 |
+| V1 | 1.7896 | +1.58 | -0.60 | +1.55 | -0.21 | +0.0284 |
+| C1 | 1.7110 | -2.88 | -4.52 | -2.95 | +nan | +nan |
+
+BL1 (MC within 10 %, kill above 15 %; top-1 within 2 points): MC -0.37 %, top-1 gap +0.59 -> HOLDS
+BL2 (MCv within 12 %, kill above 20 %): +2.13 % -> HOLDS
+BL3: MLP share, median: MC 0.347, MC0 0.308, MA 0.309 (expected for MC .33 to .38; F's probe not computed here: not judged); neurons removed 0.656
+BL4 (does MC beat the interpolation?): |MC| 0.37 against |interpolation| 1.89 -> MC BEATS it; difference -1.52 points, 95 % over windows [-6.15, +0.64] (the interpolation is a constant: its interval is the joint's own)
+BL5 (MC0 between +5 and +28 %, MA above MC0): MC0 +17.64, MA +23.94 -> HOLDS
+paired differences of absolute errors over windows, points:
+  MC - F: -5.18 [-5.96, -3.42]
+  MC - V1: -1.21 [-3.72, +1.05]
+  MC - C1: -2.51 [-6.83, +0.36]
+  MCv - V1: +0.54 [-1.34, +1.71]
+  MCv - F: -3.43 [-5.96, -0.82]
+  MC - MCv: -1.76 [-2.77, +0.34]
+  MC - MC0: -17.27 [-19.75, -14.29]
+my numbers for the record against the readings: joint 1.80 (1.762); MC +1 (-0.4); MCv +3 (+2.1); MC0 +18 (+17.6); MA +24 (+23.9); F -5 (-5.6); V1 +2 (+1.6); C1 -4 (-2.9)
+kept part, medians over MLPs: scalar clean loss 0.053, clean error energy over the kept output's 0.261, held-out r2 of its map 0.817

@@ -1,0 +1,12 @@
+remaining KL r                   median midpoints [0.532, 0.65, 0.347, 0.389] max/min 1.88 range 0.304 | interpolated [0.416, 0.638, 0.351, 0.458] max/min 1.82 range 0.287
+remaining KL r                   mean   midpoints [0.532, 0.65, 0.347, 0.389] max/min 1.88 range 0.304 | interpolated [0.423, 0.616, 0.353, 0.467] max/min 1.74 range 0.262
+groups LEFT coded                median midpoints [0.645, 0.857, 0.645, 0.645] max/min 1.33 range 0.212 | interpolated [0.53, 0.843, 0.65, 0.726] max/min 1.59 range 0.313
+groups LEFT coded                mean   midpoints [0.645, 0.857, 0.645, 0.645] max/min 1.33 range 0.212 | interpolated [0.537, 0.817, 0.654, 0.737] max/min 1.52 range 0.280
+weights LEFT coded (G's set)     median midpoints [0.67, 0.906, 0.699, 0.638] max/min 1.42 range 0.268 | interpolated [0.55, 0.896, 0.704, 0.715] max/min 1.63 range 0.346
+weights LEFT coded (G's set)     mean   midpoints [0.67, 0.906, 0.699, 0.638] max/min 1.42 range 0.268 | interpolated [0.558, 0.879, 0.707, 0.725] max/min 1.58 range 0.321
+weights LEFT coded (PS's set)    median midpoints [0.591, 0.803, 0.685, 0.601] max/min 1.36 range 0.213 | interpolated [0.464, 0.781, 0.69, 0.691] max/min 1.68 range 0.317
+weights LEFT coded (PS's set)    mean   midpoints [0.591, 0.803, 0.685, 0.601] max/min 1.36 range 0.213 | interpolated [0.472, 0.743, 0.693, 0.704] max/min 1.57 range 0.271
+best single threshold on remaining KL r                : 1 of 18 points on the wrong side (1.4 % of the summed |difference|), threshold in [0.425, 0.425]
+best single threshold on groups left coded             : 1 of 18 points on the wrong side (1.4 % of the summed |difference|), threshold in [0.645, 0.645]
+best single threshold on weights left coded, G's set   : 1 of 18 points on the wrong side (1.4 % of the summed |difference|), threshold in [0.691, 0.691]
+best single threshold on weights left coded, PS's set  : 0 of 18 points on the wrong side (0.0 % of the summed |difference|), threshold in [0.736, 0.736]

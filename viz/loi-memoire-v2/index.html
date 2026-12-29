@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<title>La loi de propagation de l’erreur : état au 29 décembre 2026</title>
+<meta name="claude:search" content="Page explicative en français sur une loi de propagation de l’erreur dans les modèles de langage compressés : état de la recherche au 29 décembre 2026. On y lit des schémas, des formules et des graphiques à barres qui comparent les prédictions de la loi à des rivaux simples, par régime de compression, puis ce qui a échoué et les essais à venir. Mise en page claire, une seule colonne, lisible sur téléphone. Autres noms : note de synthèse, explainer, loi à mémoire.">
+<style>
+:root{color-scheme:only light;--bg:#faf9f6;--card:#ffffff;--ink:#1b1d22;--mut:#5c606a;--line:#e4e1da;--wash:#f4f2ec;--law:#257de0;--pub:#e0611f;--riv:#8a8f98;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--serif);overflow-wrap:break-word}
+.wrap{max-width:1220px;margin:0 auto;padding:0 14px}
+h1,h2,h3,h4{margin:0;font-weight:600;line-height:1.2;text-wrap:balance}
+h1{font-size:clamp(29px,5.2vw,46px);letter-spacing:-.01em;max-width:20ch}
+h2{font-size:clamp(24px,3.4vw,32px)}
+h3{font-size:20px;margin:4px 0 9px}
+h4{font:600 14px/1.35 var(--sans);margin:18px 0 6px}
+p,ul,ol,dl{margin:0 0 12px;max-width:68ch}
+ul,ol{padding-left:1.2em}
+li{margin-bottom:7px}
+i.v{font-style:italic}
+sub,sup{line-height:0;font-size:.7em}
+.k{font:600 12.5px/1.3 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:0 0 8px}
+.small{font-size:15px;line-height:1.5;color:var(--mut)}
+header{padding:34px 0 26px}
+.lede{font-size:19px;line-height:1.5;margin-top:14px;max-width:60ch}
+.top{display:grid;gap:16px;margin-top:22px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.verdict{border-left:5px solid var(--ink)}
+.verdict .big{font-size:clamp(21px,2.9vw,27px);line-height:1.3;font-weight:600;max-width:26ch;margin-bottom:12px}
+.eq{font:400 clamp(18px,2.6vw,22px)/1.5 var(--serif);background:var(--wash);border-radius:8px;padding:10px 14px;margin:10px 0 12px;max-width:none;overflow-x:auto;white-space:nowrap}
+.eq.wrapok{white-space:normal}.nw{white-space:nowrap}
+.eq i,.eq .v{font-style:italic}
+.compass dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;font-size:15.5px;line-height:1.45;margin:0 0 10px}
+.compass dt{font:600 14px/1.6 var(--sans)}
+.compass dd{margin:0}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-block:1px solid var(--line)}
+nav .wrap{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;font:500 14px/1 var(--sans);color:var(--ink);text-decoration:none;padding:14px 0}
+nav a:hover,nav a:focus-visible{text-decoration:underline}
+section{padding:38px 0 8px}
+.sh{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+.sh span{flex:none;font:600 13px/26px var(--sans);width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;text-align:center;transform:translateY(-3px)}
+.chips{display:grid;gap:7px;font:400 14.5px/1.45 var(--sans);margin:14px 0 4px;max-width:78ch;padding:0;list-style:none}
+.chips li{margin:0}
+.chip{display:inline-block;font:600 12.5px/1.5 var(--sans);border:1px solid #a9a69d;border-radius:999px;padding:0 9px;white-space:nowrap;background:#fff;color:var(--ink);vertical-align:1px}
+.chip::before{margin-right:5px;font-weight:400}
+.c-bl::before{content:"●"}.c-nb::before{content:"○"}.c-sc::before{content:"◆"}.c-ed::before{content:"∑"}.c-nr::before{content:"◌"}
+.status{font:400 14.5px/1.5 var(--sans);border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+.status p{margin-bottom:7px;max-width:none}
+figure{margin:0 0 14px}
+figure svg,.dia svg{display:block;width:100%;height:auto;max-width:430px;font-family:var(--sans);overflow:visible}.dia svg{max-width:500px}
+svg text{fill:var(--ink);font-size:12px}
+svg .lbb{font-weight:600;font-size:12.5px}
+svg .vl{font-weight:600;font-variant-numeric:tabular-nums}
+svg .tk{fill:var(--mut);font-size:10.5px}
+svg .nd{font-size:14px;font-weight:600;font-family:var(--serif)}
+svg.defs{position:absolute}
+.ct{font:600 14.5px/1.35 var(--sans);margin:16px 0 2px;max-width:none}
+.cs{font:400 13px/1.4 var(--sans);color:var(--mut);margin:0 0 4px;max-width:none}
+figcaption,.cap{font:400 14px/1.5 var(--sans);color:var(--ink);margin-top:8px;max-width:64ch}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font:400 13px/1.4 var(--sans);margin:8px 0 2px;max-width:none}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;flex:none}
+.two{display:grid;gap:22px}
+.terms{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px;max-width:none}
+.terms li{margin:0;border-left:3px solid var(--ink);padding:1px 0 1px 12px}
+.terms b{display:block;font:400 18px/1.4 var(--serif)}
+.terms b em{font:600 13px/1 var(--sans);font-style:normal;letter-spacing:.02em;margin-left:8px}
+.terms span{display:block;font-size:15.5px;line-height:1.45}
+.note{background:var(--wash);border-radius:10px;padding:13px 16px;font-size:15.5px;line-height:1.5;max-width:74ch}
+.note p:last-child{margin-bottom:0}
+.regimes{display:grid;gap:18px;margin-top:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 12px 14px;min-width:0}
+.card>p,.card li{font-size:15.5px;line-height:1.5}
+.card .rk{font:600 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:8px}
+.res{border-top:2px solid var(--ink);margin-top:18px;padding-top:12px}
+.res .wk{font:700 11.5px/1 var(--sans);letter-spacing:.09em;text-transform:uppercase;margin:0 0 4px;display:flex;align-items:center;gap:7px}
+.res .wk::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ink)}
+.res .st{font:400 14.5px/1.5 var(--sans);margin:10px 0 8px;max-width:none}
+.chip.done::before{content:"✓"}
+.tblw{overflow-x:auto;margin:6px 0 10px}
+table{border-collapse:collapse;width:100%;font:400 13.5px/1.35 var(--sans)}
+th,td{text-align:left;padding:6px 6px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:12.5px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-right:0;padding-left:6px}
+.duo{display:grid;gap:18px;margin-top:16px}
+.tile{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;max-width:560px;margin:14px 0}
+.tile b{font:600 44px/1 var(--sans)}
+.tile span{font:400 14.5px/1.45 var(--sans)}
+.trio{display:grid;gap:8px 22px;margin-top:8px}
+.plain{max-width:76ch}
+.plain li{margin-bottom:10px}
+.steps{list-style:none;padding:0;counter-reset:s;max-width:none;display:grid;gap:10px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin:0;font-size:15.5px;line-height:1.5}
+.steps li::before{content:counter(s);font:600 20px/1.25 var(--sans)}
+.steps li.ask{border:2px solid var(--ink)}
+.steps b{font-weight:600}
+.steps .chip{margin-top:6px}.chip.ask{background:var(--ink);color:#fff;border-color:var(--ink)}
+.gl{display:grid;gap:10px 28px;max-width:none;font-size:15.5px;line-height:1.5}
+.gl div{border-top:1px solid var(--line);padding-top:8px}
+.gl dt{font:600 14.5px/1.4 var(--sans)}
+.gl dd{margin:2px 0 0}.gl.mini{font:400 14.5px/1.45 var(--sans);gap:8px 28px}.gl.mini dt{font-size:14px}
+footer{margin-top:44px;border-top:1px solid var(--line);padding:20px 0 44px;font:400 13.5px/1.55 var(--sans);color:var(--mut)}
+footer p{max-width:86ch}
+:focus-visible{outline:2px solid var(--law);outline-offset:2px}
+@media(min-width:700px){.wrap{padding:0 28px}.box,.card{padding:20px}.gl{grid-template-columns:repeat(2,minmax(0,1fr))}.trio{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:900px){.top{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}.duo{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1120px){.regimes{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}.gl{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media print{nav{position:static}}
+</style>
+</head>
+<body>
+<svg viewBox="0 0 1 1" width="0" height="0" class="defs" aria-hidden="true" focusable="false"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1b1d22"/></marker><marker id="ahm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5c606a"/></marker></defs></svg>
+<header id="verdict"><div class="wrap">
+<p class="k">État de la recherche, matin du 29 décembre 2026</p>
+<h1>Prédire le dégât d’un modèle compressé : où en est la loi</h1>
+<p class="lede">Quand on compresse un modèle de langage, chaque bloc du réseau fait une erreur. Il reçoit aussi les erreurs des blocs d’avant. La loi de propagation suit cette erreur de bloc en bloc. Son but : dire si une compression sera bonne avant de la mesurer, ou sans la mesurer.</p>
+<div class="top">
+<div class="box verdict">
+<p class="k">Le verdict en une phrase</p>
+<p class="big">La loi s’est améliorée cette nuit sur son coût et sur son terrain, pas encore sur le critère.</p>
+<p>Le critère : choisir mieux que les rivaux simples, pour moins cher qu’une mesure directe, sur un modèle qui n’a pas servi à construire la loi.</p>
+<p>Réponse ce matin : non pour la loi. Dans les deux essais de décision de la nuit, ce qui choisit n’est pas la loi. Et les deux essais ne désignent pas le même gagnant.</p>
+<p class="small">Aucun résultat de la nuit n’est sur une famille de modèles jamais ouverte.</p>
+</div>
+<div class="box compass">
+<p class="k">La boussole, à garder devant nous</p>
+<p class="eq wrapok"><span class="nw"><i>f</i>(cibles, existant, KL, top-1)</span> <span class="nw">= optimum</span></p>
+<dl>
+<dt>cibles</dt><dd>Les textes sur lesquels le modèle compressé doit rester fidèle, et le budget à tenir.</dd>
+<dt>existant</dt><dd>Le point de départ : le modèle d’origine, ou un modèle déjà compressé.</dd>
+<dt>KL</dt><dd>La divergence KL : l’écart entre les prédictions du modèle d’origine et celles du modèle compressé. C’est ce qu’on veut rendre le plus petit possible.</dd>
+<dt>top-1</dt><dd>Un plancher à respecter : le modèle compressé doit garder assez souvent le même premier choix que l’original.</dd>
+<dt>optimum</dt><dd>Parmi les transformations permises, celle qui gagne.</dd>
+</dl>
+<p class="small">La loi de propagation est une entrée de <i>f</i>. La lecture des décisions sert à noter le résultat. L’optimisation est l’usage.</p>
+</div>
+</div>
+<p class="k" style="margin-top:22px">Comment lire les étiquettes de preuve</p>
+<ul class="chips">
+<li><span class="chip c-bl">à l’aveugle</span> La prédiction a été écrite et scellée avant que le modèle compressé du bras existe.</li>
+<li><span class="chip c-nb">pas à l’aveugle</span> Les mesures étaient connues quand la loi a été choisie ou réglée.</li>
+<li><span class="chip c-sc">scellé avant mesure</span> Le plan et les prédictions ont reçu une empreinte horodatée avant la mesure. Le modèle, lui, était déjà connu.</li>
+<li><span class="chip c-ed">calcul de l’éditeur</span> Refait ce matin par l’auteur de la synthèse, à partir des tableaux, après coup.</li>
+<li><span class="chip c-nr">non recompté</span> Chiffre donné par un seul agent, que personne n’a encore refait.</li>
+</ul>
+</div></header>
+
+<nav aria-label="Sections"><div class="wrap">
+<a href="#idee">L’idée</a><a href="#regimes">Ce que la loi sait faire</a><a href="#choix">Ce qui choisit</a><a href="#poids">Dans les poids</a><a href="#tombe">Ce qui est tombé</a><a href="#suite">La suite</a><a href="#glossaire">Glossaire</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="idee">
+<div class="sh"><span>1</span><h2>L’idée en une image</h2></div>
+<div class="two">
+<div>
+<p>Un modèle de langage est une pile de blocs. Un vecteur, qu’on appelle ici le flux, passe de bloc en bloc. Chaque bloc y ajoute sa sortie. Un bloc contient deux groupes : une attention, qui relie les mots du texte entre eux, et un MLP, qui est un petit réseau de calcul.</p>
+<p>On fait lire le même texte au modèle d’origine et au modèle compressé. Le flux du modèle d’origine se note <i class="v">h</i> : c’est le flux propre. Le flux du modèle compressé s’en écarte. Cet écart se note <i class="v">d</i>. Il est nul à l’entrée, puis il grandit.</p>
+<figure class="dia"><svg viewBox="0 0 360 214" role="img" aria-label="Deux flux partent du même point. Le flux du modèle compressé s’écarte un peu plus du flux d’origine à chaque bloc. L’écart final se lit comme une divergence KL."><path d="M2 12H26" stroke="#1b1d22" stroke-width="2.5"/><text x="32" y="16" class="lb">flux d’origine <tspan font-style="italic">h</tspan></text><path d="M172 12H196" stroke="#5c606a" stroke-width="2.5"/><text x="202" y="16" class="lb">flux compressé <tspan font-style="italic">h</tspan> + <tspan font-style="italic">d</tspan></text><rect x="44" y="34" width="44" height="150" rx="6" fill="#f4f2ec" stroke="#bdbab1"/><text x="66" y="50" class="tk" text-anchor="middle">bloc 1</text><rect x="116" y="34" width="44" height="150" rx="6" fill="#f4f2ec" stroke="#bdbab1"/><text x="138" y="50" class="tk" text-anchor="middle">bloc 2</text><rect x="188" y="34" width="44" height="150" rx="6" fill="#f4f2ec" stroke="#bdbab1"/><text x="210" y="50" class="tk" text-anchor="middle">bloc 3</text><rect x="276" y="34" width="44" height="150" rx="6" fill="#f4f2ec" stroke="#bdbab1"/><text x="298" y="50" class="tk" text-anchor="middle">bloc N</text><text x="254" y="72" class="lb" text-anchor="middle">…</text><path d="M8 84H44C66 84 66 94 88 94H116C138 94 138 112 160 112H188C210 112 210 134 232 134H276C298 134 298 168 320 168H344V84H8Z" fill="#efe7cf" fill-opacity=".75"/><path d="M8 84H346" fill="none" stroke="#1b1d22" stroke-width="2.5" marker-end="url(#ah)"/><path d="M8 84H44C66 84 66 94 88 94H116C138 94 138 112 160 112H188C210 112 210 134 232 134H276C298 134 298 168 320 168H344" fill="none" stroke="#5c606a" stroke-width="2.5" marker-end="url(#ahm)"/><circle cx="8" cy="84" r="3.5" fill="#1b1d22"/><path d="M102 85V93" stroke="#1b1d22" stroke-width="1.2"/><path d="M174 87V109" stroke="#1b1d22" stroke-width="1.2" marker-start="url(#ah)" marker-end="url(#ah)"/><path d="M254 87V131" stroke="#1b1d22" stroke-width="1.2" marker-start="url(#ah)" marker-end="url(#ah)"/><path d="M334 87V165" stroke="#1b1d22" stroke-width="1.2" marker-start="url(#ah)" marker-end="url(#ah)"/><text x="98" y="108" class="lb"><tspan font-style="italic">d</tspan><tspan dy="3" font-size="9">1</tspan></text><text x="164" y="128" class="lb"><tspan font-style="italic">d</tspan><tspan dy="3" font-size="9">2</tspan></text><text x="240" y="150" class="lb"><tspan font-style="italic">d</tspan><tspan dy="3" font-size="9">3</tspan></text><text x="341" y="130" class="lb"><tspan font-style="italic">d</tspan><tspan dy="3" font-size="9">N</tspan></text><text x="4" y="104" class="tk">même entrée :</text><text x="4" y="117" class="tk"><tspan font-style="italic">d</tspan> = 0</text><text x="358" y="206" class="lb" text-anchor="end">écart final, lu comme une divergence KL</text></svg><figcaption><b>Schéma.</b> Le même texte entre dans les deux modèles. Chaque bloc change l’écart <i class="v">d</i>. À la sortie, on le lit comme une divergence KL : c’est le dégât du modèle compressé.</figcaption></figure>
+</div>
+<div>
+<h3>Ce qu’un bloc fait à l’écart</h3>
+<p class="eq"><i>d</i><sup>+</sup> = <i>d</i> + <i>G</i> + <i>e</i> + <i>I</i></p>
+<p>À la sortie d’un bloc, l’écart vaut l’écart reçu, plus trois morceaux. On note <i class="v">F</i> le bloc d’origine, <i class="v">F̂</i> le bloc compressé, et <i class="v">E</i> = <i class="v">F̂</i> − <i class="v">F</i> la différence entre les deux.</p>
+<ul class="terms">
+<li><b><i>d</i> <em>l’écart hérité</em></b><span>Ce que les blocs d’avant ont déjà abîmé. Il traverse le bloc tel quel.</span></li>
+<li><b><i>G</i> = <i>F</i>(<i>h</i> + <i>d</i>) − <i>F</i>(<i>h</i>) <em>la réponse</em></b><span>Ce que le bloc d’origine change à sa sortie parce que son entrée est déjà abîmée.</span></li>
+<li><b><i>e</i> = <i>E</i>(<i>h</i>) <em>l’erreur propre</em></b><span>L’erreur que le bloc compressé fait même sur le flux propre.</span></li>
+<li><b><i>I</i> = <i>E</i>(<i>h</i> + <i>d</i>) − <i>E</i>(<i>h</i>) <em>l’interaction</em></b><span>De combien cette erreur change parce que l’entrée est déjà abîmée.</span></li>
+</ul>
+<figure class="dia"><svg viewBox="0 0 360 250" role="img" aria-label="Un carré à quatre coins : le bloc d’origine et le bloc compressé, chacun lu sur le flux propre et sur le flux abîmé. Le côté du haut est la réponse G. Le côté gauche est l’erreur propre e. Le côté droit est l’erreur relue sur le flux abîmé, e plus I."><text x="58" y="18" class="tk" text-anchor="middle">sur le flux propre <tspan font-style="italic">h</tspan></text><text x="228" y="18" class="tk" text-anchor="middle">sur le flux abîmé <tspan font-style="italic">h</tspan> + <tspan font-style="italic">d</tspan></text><rect x="10" y="30" width="96" height="46" rx="6" fill="#f4f2ec" stroke="#bdbab1"/><text x="58" y="50" class="nd" text-anchor="middle"><tspan font-style="italic">F</tspan>(<tspan font-style="italic">h</tspan>)</text><text x="58" y="66" class="tk" text-anchor="middle">bloc d’origine</text><rect x="180" y="30" width="96" height="46" rx="6" fill="#f4f2ec" stroke="#bdbab1"/><text x="228" y="50" class="nd" text-anchor="middle"><tspan font-style="italic">F</tspan>(<tspan font-style="italic">h</tspan> + <tspan font-style="italic">d</tspan>)</text><text x="228" y="66" class="tk" text-anchor="middle">bloc d’origine</text><rect x="10" y="160" width="96" height="46" rx="6" fill="#f4f2ec" stroke="#bdbab1"/><text x="58" y="180" class="nd" text-anchor="middle"><tspan font-style="italic">F̂</tspan>(<tspan font-style="italic">h</tspan>)</text><text x="58" y="196" class="tk" text-anchor="middle">bloc compressé</text><rect x="180" y="160" width="96" height="46" rx="6" fill="#f4f2ec" stroke="#bdbab1"/><text x="228" y="180" class="nd" text-anchor="middle"><tspan font-style="italic">F̂</tspan>(<tspan font-style="italic">h</tspan> + <tspan font-style="italic">d</tspan>)</text><text x="228" y="196" class="tk" text-anchor="middle">bloc compressé</text><path d="M110 53H176" stroke="#1b1d22" stroke-width="2" marker-end="url(#ah)"/><text x="143" y="45" class="nd" text-anchor="middle"><tspan font-style="italic">G</tspan></text><text x="143" y="69" class="tk" text-anchor="middle">la réponse</text><path d="M58 80V156" stroke="#1b1d22" stroke-width="2" marker-end="url(#ah)"/><text x="68" y="114" class="nd"><tspan font-style="italic">e</tspan></text><text x="68" y="130" class="tk">l’erreur propre</text><path d="M228 80V156" stroke="#1b1d22" stroke-width="2" marker-end="url(#ah)"/><text x="238" y="114" class="nd"><tspan font-style="italic">e</tspan> + <tspan font-style="italic">I</tspan></text><text x="238" y="130" class="tk">l’erreur relue sur</text><text x="238" y="143" class="tk">le flux abîmé</text><text x="0" y="230" class="lb"><tspan font-style="italic">F̂</tspan>(<tspan font-style="italic">h</tspan> + <tspan font-style="italic">d</tspan>) − <tspan font-style="italic">F</tspan>(<tspan font-style="italic">h</tspan>) = <tspan font-style="italic">G</tspan> + <tspan font-style="italic">e</tspan> + <tspan font-style="italic">I</tspan></text><text x="0" y="245" class="tk">ce que le bloc ajoute à l’écart, d’un coin à l’autre du carré</text></svg><figcaption><b>Schéma.</b> Les quatre lectures d’un bloc. En haut le bloc d’origine, en bas le bloc compressé. À gauche sur le flux propre, à droite sur le flux abîmé.</figcaption></figure>
+</div>
+</div>
+<div class="note">
+<p><b>Cette récursion n’est pas du labo.</b> Elle est publiée, avec son partage en morceaux (arXiv 2607.14630, lemme 1, et arXiv 2608.08188, équation 11). Appliquée exactement, elle refait le passage du modèle assemblé. Elle ne prédit donc rien tant qu’on mesure tout.</p>
+<p>Le travail du labo porte sur le dernier terme. Une loi, ici, est une façon peu chère d’estimer l’interaction <i class="v">I</i> sans assembler le modèle compressé.</p>
+</div>
+</section>
+
+<section id="regimes">
+<div class="sh"><span>2</span><h2>Ce que la loi sait faire ce matin</h2></div>
+<p>La bonne forme de la loi dépend de la force de la compression. Il y a trois régimes. Pour chacun : la forme, les erreurs mesurées face aux rivaux, le coût, et la solidité de la preuve.</p>
+<p class="k" style="margin-top:18px">Dix mots pour lire les cartes</p>
+<dl class="gl mini">
+<div><dt>Bras</dt><dd>Un cas d’essai : un modèle et un réglage de compression.</dd></div>
+<div><dt>Débit</dt><dd>Le nombre de bits gardés par poids.</dd></div>
+<div><dt>Candidat</dt><dd>Une compression qu’on envisage, et dont on veut connaître le dégât.</dd></div>
+<div><dt>Fenêtre</dt><dd>Un extrait de texte de longueur fixe, lu par le modèle.</dd></div>
+<div><dt>Passage</dt><dd>Une lecture de texte par le réseau entier, ou par un seul groupe. C’est l’unité de coût.</dd></div>
+<div><dt>Perte finale</dt><dd>La divergence KL du modèle compressé entier, une fois assemblé. Elle se compte en nats.</dd></div>
+<div><dt>Mesure directe</dt><dd>Assembler le modèle compressé et lui faire lire du texte.</dd></div>
+<div><dt>Erreur d’une loi</dt><dd>L’écart, en pourcentage, entre la perte finale qu’elle prédit et celle qu’on mesure.</dd></div>
+<div><dt>Somme simple</dt><dd>La somme des dégâts mesurés en compressant un seul groupe à la fois. C’est le rival le plus simple.</dd></div>
+<div><dt>Non séparé</dt><dd>Se dit de deux résultats dont l’écart est plus petit que le bruit de la mesure.</dd></div>
+</dl>
+<p class="k" style="margin-top:18px">Les couleurs des barres</p>
+<p class="leg"><span><i class="sw" style="background:#257de0"></i>forme de la loi du labo</span><span><i class="sw" style="background:#e0611f"></i>méthode publiée ou connue</span><span><i class="sw" style="background:#8a8f98"></i>rival simple, mesure directe ou hasard</span></p>
+
+<div class="regimes">
+
+<article class="card">
+<p class="rk">Régime 1</p>
+<h3>Sous 1 bit par poids : les conteneurs du labo</h3>
+<p>Sous 1 bit par poids, on ne peut plus garder tous les poids. On garde une forme réduite de chaque groupe, le conteneur. Par exemple, 1 056 neurones sur 3 072 dans un MLP pour le bras à 0,7 bit.</p>
+<h4>La forme de la loi</h4>
+<p class="eq"><i>I</i> ≈ −<i>Q</i> <i>G</i> &nbsp; donc &nbsp; <i>d</i><sup>+</sup> ≈ <i>d</i> + (1 − <i>Q</i>) <i>G</i> + <i>e</i></p>
+<p>Le groupe compressé ne rend qu’une partie de la réponse du groupe d’origine. <i class="v">Q</i> est la carte de ce qui manque : une matrice par groupe. Dans la forme V1, elle se lit sur du texte propre, sans sonde déplacée. Une sonde est un passage d’essai d’un seul groupe compressé. Elle est dite déplacée quand le groupe tourne sur un flux déjà abîmé.</p>
+<p>Cette écriture est une décomposition connue sous un autre nom (Bussgang). Ce qui est du labo, c’est de l’appliquer à la réponse à un écart hérité.</p>
+<p>La loi du masque corrigée, MC, arrive au même niveau par une autre route. Elle lit sur le modèle d’origine la part de réponse des neurones retirés.</p>
+<p class="ct">Dix bras connus</p>
+<p class="cs">Qwen3-0.6B-Base et SmolLM2-360M, de 0,5 à 1,0 bit par poids, 32 fenêtres de validation</p>
+<figure><svg viewBox="0 0 324 288" role="img" aria-label="Erreur moyenne sur la perte finale, dix bras connus sous 1 bit. Mesure directe sur d’autres fenêtres 0,83 %. MC 3,09. F 3,30. V1 3,34. Constante fois somme simple 4,17. v4 4,18. MCv 4,22."><path d="M4.0 20V259" stroke="#bdbab1" stroke-width="1"/><text x="4.0" y="272" class="tk" text-anchor="middle">0</text><path d="M57.6 20V259" stroke="#e9e6df" stroke-width="1"/><text x="57.6" y="272" class="tk" text-anchor="middle">1</text><path d="M111.2 20V259" stroke="#e9e6df" stroke-width="1"/><text x="111.2" y="272" class="tk" text-anchor="middle">2</text><path d="M164.8 20V259" stroke="#e9e6df" stroke-width="1"/><text x="164.8" y="272" class="tk" text-anchor="middle">3</text><path d="M218.4 20V259" stroke="#e9e6df" stroke-width="1"/><text x="218.4" y="272" class="tk" text-anchor="middle">4</text><path d="M272.0 20V259" stroke="#e9e6df" stroke-width="1"/><text x="272.0" y="272" class="tk" text-anchor="middle">5</text><text x="0" y="285" class="tk">erreur moyenne sur la perte finale, en %</text><text x="0" y="18" class="lb">Mesure directe sur 32 autres fenêtres</text><g><title>Le modèle assemblé, lu sur 32 autres fenêtres : 0,83 %</title><g fill="#8a8f98"><path d="M4.0 23.0H44.5Q48.5 23.0 48.5 27.0V29.0Q48.5 33.0 44.5 33.0H4.0Z"/></g><text x="54.5" y="32" class="vl">0,83</text></g><text x="0" y="55" class="lb">MC : loi du masque corrigée</text><g><title>MC : 3,09 %</title><g fill="#257de0"><path d="M4.0 60.0H165.6Q169.6 60.0 169.6 64.0V66.0Q169.6 70.0 165.6 70.0H4.0Z"/></g><text x="175.6" y="69" class="vl">3,09</text></g><text x="0" y="92" class="lb">F : V1 plus une sonde déplacée</text><g><title>F : 3,30 %</title><g fill="#257de0"><path d="M4.0 97.0H176.9Q180.9 97.0 180.9 101.0V103.0Q180.9 107.0 176.9 107.0H4.0Z"/></g><text x="186.9" y="106" class="vl">3,30</text></g><text x="0" y="129" class="lb">V1 : carte propre, aucune sonde déplacée</text><g><title>V1 : 3,34 %</title><g fill="#257de0"><path d="M4.0 134.0H179.0Q183.0 134.0 183.0 138.0V140.0Q183.0 144.0 179.0 144.0H4.0Z"/></g><text x="189.0" y="143" class="vl">3,34</text></g><text x="0" y="166" class="lb">Constante de l’autre modèle × somme simple</text><g><title>Une constante lue sur l’autre modèle, fois la somme simple : 4,17 %</title><g fill="#8a8f98"><path d="M4.0 171.0H223.5Q227.5 171.0 227.5 175.0V177.0Q227.5 181.0 223.5 181.0H4.0Z"/></g><text x="233.5" y="180" class="vl">4,17</text></g><text x="0" y="203" class="lb">v4 : cinq passages par groupe</text><g><title>v4 : 4,18 %</title><g fill="#257de0"><path d="M4.0 208.0H224.0Q228.0 208.0 228.0 212.0V214.0Q228.0 218.0 224.0 218.0H4.0Z"/></g><text x="234.0" y="217" class="vl">4,18</text></g><text x="0" y="240" class="lb">MCv : MC sans passage déplacé</text><g><title>MCv : 4,22 %</title><g fill="#257de0"><path d="M4.0 245.0H226.2Q230.2 245.0 230.2 249.0V251.0Q230.2 255.0 226.2 255.0H4.0Z"/></g><text x="236.2" y="254" class="vl">4,22</text></g></svg></figure>
+<p class="cap">Rien ne sépare V1, F, MC et la constante pour la KL. La mesure directe sur d’autres fenêtres reste quatre fois plus près. Il faut la carte entière : réduite à un seul nombre par groupe, elle donne 6,98 % d’erreur.</p>
+<p class="ct">Le premier bras jamais assemblé, toutes les formes</p>
+<p class="cs">Qwen3-0.6B-Base à 0,7 bit par poids, perte finale mesurée de 1,7617 nat</p>
+<figure><svg viewBox="0 0 324 251" role="img" aria-label="Un bras à l’aveugle, erreur signée. MC −0,37 %. V1 +1,58. Interpolation +1,89. MCv +2,13. 1,135 fois la somme simple −2,88. F −5,55."><path d="M54.6 20V222" stroke="#e9e6df" stroke-width="1"/><text x="54.6" y="235" class="tk" text-anchor="middle">−6</text><path d="M105.2 20V222" stroke="#e9e6df" stroke-width="1"/><text x="105.2" y="235" class="tk" text-anchor="middle">−4</text><path d="M155.7 20V222" stroke="#e9e6df" stroke-width="1"/><text x="155.7" y="235" class="tk" text-anchor="middle">−2</text><path d="M206.2 20V222" stroke="#bdbab1" stroke-width="1"/><text x="206.2" y="235" class="tk" text-anchor="middle">0</text><path d="M256.7 20V222" stroke="#e9e6df" stroke-width="1"/><text x="256.7" y="235" class="tk" text-anchor="middle">+2</text><text x="0" y="248" class="tk">erreur signée sur la perte finale, en %</text><text x="0" y="18" class="lb">MC : loi du masque corrigée</text><g><title>MC : −0,37 %</title><g fill="#257de0"><path d="M206.2 23.0H200.9Q196.9 23.0 196.9 27.0V29.0Q196.9 33.0 200.9 33.0H206.2Z"/></g><text x="190.9" y="32" class="vl" text-anchor="end">−0,37</text></g><text x="0" y="55" class="lb">V1 : carte propre, aucune sonde déplacée</text><g><title>V1 : +1,58 %</title><g fill="#257de0"><path d="M206.2 60.0H242.1Q246.1 60.0 246.1 64.0V66.0Q246.1 70.0 242.1 70.0H206.2Z"/></g><text x="252.1" y="69" class="vl">+1,58</text></g><text x="0" y="92" class="lb">Interpolation entre les deux débits voisins</text><g><title>Interpolation entre les deux débits voisins : +1,89 %</title><g fill="#8a8f98"><path d="M206.2 97.0H250.0Q254.0 97.0 254.0 101.0V103.0Q254.0 107.0 250.0 107.0H206.2Z"/></g><text x="260.0" y="106" class="vl">+1,89</text></g><text x="0" y="129" class="lb">MCv : MC sans passage déplacé</text><g><title>MCv : +2,13 %</title><g fill="#257de0"><path d="M206.2 134.0H256.0Q260.0 134.0 260.0 138.0V140.0Q260.0 144.0 256.0 144.0H206.2Z"/></g><text x="266.0" y="143" class="vl">+2,13</text></g><text x="0" y="166" class="lb">1,135 × la somme simple</text><g><title>1,135 fois la somme simple : −2,88 %</title><g fill="#8a8f98"><path d="M206.2 171.0H137.5Q133.5 171.0 133.5 175.0V177.0Q133.5 181.0 137.5 181.0H206.2Z"/></g><text x="127.5" y="180" class="vl" text-anchor="end">−2,88</text></g><text x="0" y="203" class="lb">F : V1 plus une sonde déplacée</text><g><title>F : −5,55 %</title><g fill="#257de0"><path d="M206.2 208.0H70.0Q66.0 208.0 66.0 212.0V214.0Q66.0 218.0 70.0 218.0H206.2Z"/></g><text x="60.0" y="217" class="vl" text-anchor="end">−5,55</text></g></svg></figure>
+<p class="cap">L’interpolation relie simplement les pertes finales de deux modèles déjà construits, aux deux débits voisins. Elle ne coûte rien. MC n’est séparée ni de V1 ni de cette interpolation. Sur six bras connus situés entre deux voisins, l’interpolation fait 1,94 %, contre 2,84 % pour V1, 2,88 % pour MC et 2,97 % pour F. <span class="chip c-ed">calcul de l’éditeur</span> <span class="chip c-nb">pas à l’aveugle</span></p>
+<h4>Le coût</h4>
+<p>En passages du groupe compressé, par groupe : assembler 1, V1 2, MCv 2, MC 2,5, F 3, v4 5. Aucune de ces formes n’est moins chère que la mesure directe.</p>
+<div class="status">
+<p><span class="chip c-nb">pas à l’aveugle</span> pour les dix bras. V1 a été choisie après les avoir vus. MC est une loi figée, jugée sur des mesures connues.</p>
+<p><span class="chip c-bl">à l’aveugle</span> pour quatre bras, sur deux modèles, dont un débit hors de la plage connue. Même programme de construction.</p>
+<p>Écart sur le top-1, dix bras : MC 0,66 point, V1 0,91, F 0,95, mesure directe sur d’autres fenêtres 0,89. Une constante ne donne pas le top-1.</p>
+</div>
+<div class="res"><p class="wk">Arrivé ce matin</p>
+<p class="ct">Quatre bras à l’aveugle : la loi face au rival gratuit</p>
+<p class="cs">Qwen3-0.6B-Base et SmolLM2-360M, trois bras de plus que cette nuit</p>
+<figure><svg viewBox="0 0 324 393" role="img" aria-label="Quatre bras à l’aveugle sous 1 bit, erreur signée de la loi du masque corrigée MC et du rival gratuit. 0.6B à 0,7 bit : MC −0,37 %, rival +1,89. 0.6B à 0,4 bit, hors de la plage connue : MC −3,12, rival +0,93. SmolLM2 à 0,65 bit : MC +3,12, rival −1,54. SmolLM2 à 0,7 bit : MC +4,24, rival −0,59."><path d="M54.0 34V364" stroke="#e9e6df" stroke-width="1"/><text x="54.0" y="377" class="tk" text-anchor="middle">−4</text><path d="M102.0 34V364" stroke="#e9e6df" stroke-width="1"/><text x="102.0" y="377" class="tk" text-anchor="middle">−2</text><path d="M150.0 34V364" stroke="#bdbab1" stroke-width="1"/><text x="150.0" y="377" class="tk" text-anchor="middle">0</text><path d="M198.0 34V364" stroke="#e9e6df" stroke-width="1"/><text x="198.0" y="377" class="tk" text-anchor="middle">+2</text><path d="M246.0 34V364" stroke="#e9e6df" stroke-width="1"/><text x="246.0" y="377" class="tk" text-anchor="middle">+4</text><text x="0" y="390" class="tk">erreur signée sur la perte finale, en %</text><text x="0" y="18" class="lbb">0.6B à 0,7 bit : entre deux débits connus</text><text x="0" y="32" class="lb">MC</text><g><title>0.6B à 0,7 bit, MC : −0,37 %</title><g fill="#257de0"><path d="M150.0 37.0H145.1Q141.1 37.0 141.1 41.0V43.0Q141.1 47.0 145.1 47.0H150.0Z"/></g><text x="135.1" y="46" class="vl" text-anchor="end">−0,37</text></g><text x="0" y="69" class="lb">Rival gratuit : interpolation</text><g><title>0.6B à 0,7 bit, interpolation : +1,89 %</title><g fill="#8a8f98"><path d="M150.0 74.0H191.4Q195.4 74.0 195.4 78.0V80.0Q195.4 84.0 191.4 84.0H150.0Z"/></g><text x="201.4" y="83" class="vl">+1,89</text></g><text x="0" y="110" class="lbb">0.6B à 0,4 bit : hors de la plage connue</text><text x="0" y="124" class="lb">MC</text><g><title>0.6B à 0,4 bit, MC : −3,12 %</title><g fill="#257de0"><path d="M150.0 129.0H79.1Q75.1 129.0 75.1 133.0V135.0Q75.1 139.0 79.1 139.0H150.0Z"/></g><text x="69.1" y="138" class="vl" text-anchor="end">−3,12</text></g><text x="0" y="161" class="lb">Rival gratuit : extrapolation</text><g><title>0.6B à 0,4 bit, extrapolation : +0,93 %</title><g fill="#8a8f98"><path d="M150.0 166.0H168.3Q172.3 166.0 172.3 170.0V172.0Q172.3 176.0 168.3 176.0H150.0Z"/></g><text x="178.3" y="175" class="vl">+0,93</text></g><text x="0" y="202" class="lbb">SmolLM2 à 0,65 bit : second modèle</text><text x="0" y="216" class="lb">MC</text><g><title>SmolLM2 à 0,65 bit, MC : +3,12 %</title><g fill="#257de0"><path d="M150.0 221.0H220.9Q224.9 221.0 224.9 225.0V227.0Q224.9 231.0 220.9 231.0H150.0Z"/></g><text x="230.9" y="230" class="vl">+3,12</text></g><text x="0" y="253" class="lb">Rival gratuit : interpolation</text><g><title>SmolLM2 à 0,65 bit, interpolation : −1,54 %</title><g fill="#8a8f98"><path d="M150.0 258.0H117.0Q113.0 258.0 113.0 262.0V264.0Q113.0 268.0 117.0 268.0H150.0Z"/></g><text x="107.0" y="267" class="vl" text-anchor="end">−1,54</text></g><text x="0" y="294" class="lbb">SmolLM2 à 0,7 bit : seule l’attention change</text><text x="0" y="308" class="lb">MC</text><g><title>SmolLM2 à 0,7 bit, MC : +4,24 %</title><g fill="#257de0"><path d="M150.0 313.0H247.8Q251.8 313.0 251.8 317.0V319.0Q251.8 323.0 247.8 323.0H150.0Z"/></g><text x="257.8" y="322" class="vl">+4,24</text></g><text x="0" y="345" class="lb">Rival gratuit : interpolation</text><g><title>SmolLM2 à 0,7 bit, interpolation : −0,59 %</title><g fill="#8a8f98"><path d="M150.0 350.0H139.8Q135.8 350.0 135.8 354.0V356.0Q135.8 360.0 139.8 360.0H150.0Z"/></g><text x="129.8" y="359" class="vl" text-anchor="end">−0,59</text></g></svg></figure>
+<p class="leg"><span><i class="sw" style="background:#257de0"></i>MC, la loi du masque corrigée</span><span><i class="sw" style="background:#8a8f98"></i>le rival gratuit : relier ou prolonger deux débits voisins</span></p>
+<p class="cap">MC, MCv et V1 tiennent à 4,3 % près sur quatre bras à l’aveugle de deux modèles. Le rival gratuit est plus près sur trois bras sur quatre, y compris sur le bras hors de la plage connue. Rien n’est séparé.</p>
+<p class="cap">Sur cette famille de conteneurs, la perte finale varie assez régulièrement avec le débit : deux voisins mesurés donnent un troisième débit à moins de 2 % près, pour rien. Ce que la loi donne encore, et pas le rival : un nombre quand aucun voisin n’a été construit, et le top-1.</p>
+<p class="st"><span class="chip c-sc">scellé avant mesure</span> Lignes figées avant chaque construction, prédictions scellées avant chaque mesure. MC est recompté. Pour les trois nouveaux bras, les chiffres du rival gratuit sont ceux de l’agent. <span class="chip c-nr">non recompté</span></p>
+</div>
+</article>
+
+<article class="card">
+<p class="rk">Régime 2</p>
+<h3>Un changement de la matrice d’écriture, de n’importe quelle classe</h3>
+<p>La matrice d’écriture d’un groupe est sa dernière matrice : celle qui écrit la sortie du groupe dans le flux. On la note <i class="v">W</i>. On la change en <i class="v">W</i> + <i class="v">L</i>. Six classes de changement ont été essayées : du bruit, un élagage (les plus petits poids mis à zéro), deux coupes de rang (la matrice est remplacée par une version de rang réduit), une suppression de neurones, et un code de signe (on ne garde que le signe de chaque poids, avec des échelles).</p>
+<h4>La forme de la loi</h4>
+<p class="eq"><i>e</i> = <i>L</i> <i>a</i>(<i>h</i>) &nbsp;&nbsp; <i>G</i> = <i>W</i> Δ<i>a</i> &nbsp;&nbsp; <i>I</i> = <i>L</i> Δ<i>a</i></p>
+<p><i class="v">a</i> désigne les activations internes du groupe d’origine, et Δ<i class="v">a</i> = <i class="v">a</i>(<i class="v">h</i> + <i class="v">d</i>) − <i class="v">a</i>(<i class="v">h</i>) leur changement sous l’écart. C’est le théorème W, exact pour tout changement de la matrice d’écriture, et redémontré ce matin par l’éditeur. Il ne vaut plus si l’on change aussi les autres matrices du groupe.</p>
+<p>Conséquence : la carte se calcule, <i class="v">Q</i> = −<i class="v">L</i> <i class="v">C</i> <i class="v">W</i><sup>T</sup> (<i class="v">W</i> <i class="v">C</i> <i class="v">W</i><sup>T</sup>)<sup>−1</sup>. <i class="v">C</i> est une statistique du modèle d’origine : les produits moyens de ses activations sur du texte propre. Tout ce que la loi lisait par sonde sur le flux propre devient de l’algèbre sur les poids. Cette forme s’appelle LW. Elle ne fait tourner aucun groupe compressé.</p>
+<p class="ct">Niveau principal : cinq classes de même erreur propre</p>
+<p class="cs">Qwen3-0.6B-Base, MLP des blocs 1 à 26, erreur propre de 0,15 par MLP, 32 fenêtres</p>
+<figure><svg viewBox="0 0 324 140" role="img" aria-label="Essai des classes, niveau principal. LW 1,64 %. Meilleure constante fois somme simple 24,6. 1,135 fois somme simple 25,4."><path d="M4.0 20V111" stroke="#bdbab1" stroke-width="1"/><text x="4.0" y="124" class="tk" text-anchor="middle">0</text><path d="M71.0 20V111" stroke="#e9e6df" stroke-width="1"/><text x="71.0" y="124" class="tk" text-anchor="middle">10</text><path d="M138.0 20V111" stroke="#e9e6df" stroke-width="1"/><text x="138.0" y="124" class="tk" text-anchor="middle">20</text><path d="M205.0 20V111" stroke="#e9e6df" stroke-width="1"/><text x="205.0" y="124" class="tk" text-anchor="middle">30</text><path d="M272.0 20V111" stroke="#e9e6df" stroke-width="1"/><text x="272.0" y="124" class="tk" text-anchor="middle">40</text><text x="0" y="137" class="tk">erreur moyenne sur la perte finale, en %</text><text x="0" y="18" class="lb">LW : la loi nourrie par les poids</text><g><title>LW : 1,64 %</title><g fill="#257de0"><path d="M4.0 23.0H11.0Q15.0 23.0 15.0 27.0V29.0Q15.0 33.0 11.0 33.0H4.0Z"/></g><text x="21.0" y="32" class="vl">1,64</text></g><text x="0" y="55" class="lb">La meilleure constante × la somme simple</text><g><title>La meilleure constante fois la somme simple : 24,6 %</title><g fill="#8a8f98"><path d="M4.0 60.0H164.8Q168.8 60.0 168.8 64.0V66.0Q168.8 70.0 164.8 70.0H4.0Z"/></g><text x="174.8" y="69" class="vl">24,6</text></g><text x="0" y="92" class="lb">1,135 × la somme simple</text><g><title>1,135 fois la somme simple : 25,4 %</title><g fill="#8a8f98"><path d="M4.0 97.0H170.2Q174.2 97.0 174.2 101.0V103.0Q174.2 107.0 170.2 107.0H4.0Z"/></g><text x="180.2" y="106" class="vl">25,4</text></g></svg></figure>
+<p class="ct">Niveau dur : six classes</p>
+<p class="cs">Même modèle, erreur propre d’environ 0,43 par MLP, code de signe compris</p>
+<figure><svg viewBox="0 0 324 140" role="img" aria-label="Essai des classes, niveau dur. LW 1,73 %. Meilleure constante fois somme simple 30,8. 1,135 fois somme simple 39,5."><path d="M4.0 20V111" stroke="#bdbab1" stroke-width="1"/><text x="4.0" y="124" class="tk" text-anchor="middle">0</text><path d="M71.0 20V111" stroke="#e9e6df" stroke-width="1"/><text x="71.0" y="124" class="tk" text-anchor="middle">10</text><path d="M138.0 20V111" stroke="#e9e6df" stroke-width="1"/><text x="138.0" y="124" class="tk" text-anchor="middle">20</text><path d="M205.0 20V111" stroke="#e9e6df" stroke-width="1"/><text x="205.0" y="124" class="tk" text-anchor="middle">30</text><path d="M272.0 20V111" stroke="#e9e6df" stroke-width="1"/><text x="272.0" y="124" class="tk" text-anchor="middle">40</text><text x="0" y="137" class="tk">erreur moyenne sur la perte finale, en %</text><text x="0" y="18" class="lb">LW : la loi nourrie par les poids</text><g><title>LW : 1,73 %</title><g fill="#257de0"><path d="M4.0 23.0H11.6Q15.6 23.0 15.6 27.0V29.0Q15.6 33.0 11.6 33.0H4.0Z"/></g><text x="21.6" y="32" class="vl">1,73</text></g><text x="0" y="55" class="lb">La meilleure constante × la somme simple</text><g><title>La meilleure constante fois la somme simple : 30,8 %</title><g fill="#8a8f98"><path d="M4.0 60.0H206.4Q210.4 60.0 210.4 64.0V66.0Q210.4 70.0 206.4 70.0H4.0Z"/></g><text x="216.4" y="69" class="vl">30,8</text></g><text x="0" y="92" class="lb">1,135 × la somme simple</text><g><title>1,135 fois la somme simple : 39,5 %</title><g fill="#8a8f98"><path d="M4.0 97.0H264.7Q268.7 97.0 268.7 101.0V103.0Q268.7 107.0 264.7 107.0H4.0Z"/></g><text x="274.7" y="106" class="vl">39,5</text></g></svg></figure>
+<p class="cap">La meilleure constante est ajustée sur ces mêmes mesures : c’est le rival dans sa forme la plus favorable. Cet ajustement est celui de l’agent. <span class="chip c-nr">non recompté</span></p>
+<p class="cap">Pire cas de la loi : +8,0 %, sur la suppression de neurones. Sur les deux coupes de rang la loi est une identité. Sans elles : 2,73 % et 2,59 % pour la loi, 12,65 % et 28,07 % pour la constante.</p>
+<p class="ct">Pourquoi une constante échoue</p>
+<p class="cs">Niveau principal : perte finale divisée par la somme simple, classe par classe</p>
+<figure><svg viewBox="0 0 324 214" role="img" aria-label="Perte finale divisée par la somme simple, cinq classes au niveau principal. Coupe guidée 1,14. Bruit 1,15. Suppression 1,43. Élagage 1,66. Coupe SVD 4,12."><path d="M4.0 20V185" stroke="#bdbab1" stroke-width="1"/><text x="4.0" y="198" class="tk" text-anchor="middle">0</text><path d="M63.6 20V185" stroke="#e9e6df" stroke-width="1"/><text x="63.6" y="198" class="tk" text-anchor="middle">1</text><path d="M123.1 20V185" stroke="#e9e6df" stroke-width="1"/><text x="123.1" y="198" class="tk" text-anchor="middle">2</text><path d="M182.7 20V185" stroke="#e9e6df" stroke-width="1"/><text x="182.7" y="198" class="tk" text-anchor="middle">3</text><path d="M242.2 20V185" stroke="#e9e6df" stroke-width="1"/><text x="242.2" y="198" class="tk" text-anchor="middle">4</text><text x="0" y="211" class="tk">perte finale divisée par la somme simple</text><text x="0" y="18" class="lb">Coupe de rang guidée par les activations</text><g><title>Coupe de rang guidée par les activations : 1,14</title><g fill="#8a8f98"><path d="M4.0 23.0H67.9Q71.9 23.0 71.9 27.0V29.0Q71.9 33.0 67.9 33.0H4.0Z"/></g><text x="77.9" y="32" class="vl">1,14</text></g><text x="0" y="55" class="lb">Bruit</text><g><title>Bruit : 1,15</title><g fill="#8a8f98"><path d="M4.0 60.0H68.5Q72.5 60.0 72.5 64.0V66.0Q72.5 70.0 68.5 70.0H4.0Z"/></g><text x="78.5" y="69" class="vl">1,15</text></g><text x="0" y="92" class="lb">Suppression de neurones</text><g><title>Suppression de neurones : 1,43</title><g fill="#8a8f98"><path d="M4.0 97.0H85.2Q89.2 97.0 89.2 101.0V103.0Q89.2 107.0 85.2 107.0H4.0Z"/></g><text x="95.2" y="106" class="vl">1,43</text></g><text x="0" y="129" class="lb">Élagage</text><g><title>Élagage : 1,66</title><g fill="#8a8f98"><path d="M4.0 134.0H98.9Q102.9 134.0 102.9 138.0V140.0Q102.9 144.0 98.9 144.0H4.0Z"/></g><text x="108.9" y="143" class="vl">1,66</text></g><text x="0" y="166" class="lb">Coupe de rang SVD</text><g><title>Coupe de rang SVD : 4,12</title><g fill="#8a8f98"><path d="M4.0 171.0H245.4Q249.4 171.0 249.4 175.0V177.0Q249.4 181.0 245.4 181.0H4.0Z"/></g><text x="255.4" y="180" class="vl">4,12</text></g></svg></figure>
+<p class="cap">Si une constante suffisait, ces cinq barres auraient la même longueur. C’est la première fois que ce rival simple échoue sous scellé.</p>
+<p class="ct">Le détail du niveau principal</p>
+<p class="cs">Perte finale mesurée et perte prédite par LW, en nats</p>
+<div class="tblw"><table>
+<thead><tr><th>Classe</th><th class="n">Mesuré</th><th class="n">Prédit</th><th class="n">Écart</th></tr></thead>
+<tbody>
+<tr><td>Bruit</td><td class="n">0,3943</td><td class="n">0,3945</td><td class="n">+0,0 %</td></tr>
+<tr><td>Élagage</td><td class="n">0,6623</td><td class="n">0,6614</td><td class="n">−0,1 %</td></tr>
+<tr><td>Suppression de neurones</td><td class="n">0,8456</td><td class="n">0,9134</td><td class="n">+8,0 %</td></tr>
+<tr><td>Coupe de rang guidée</td><td class="n">0,6276</td><td class="n">0,6276</td><td class="n">identité</td></tr>
+<tr><td>Coupe de rang SVD</td><td class="n">1,8925</td><td class="n">1,8924</td><td class="n">identité</td></tr>
+</tbody></table></div>
+<h4>Le coût</h4>
+<p>Un passage du modèle d’origine par candidat, plus environ 55 secondes d’algèbre, et aucun passage du modèle compressé. Assembler le candidat coûte aussi un passage. La somme simple en coûte 12,5. Il n’y a donc pas d’économie sur la mesure directe.</p>
+<div class="status">
+<p><span class="chip c-sc">scellé avant mesure</span> Les prédictions des onze bras ont été scellées avant tout passage du modèle abîmé. Les bras sont donc à l’aveugle, pas le modèle, qui était connu.</p>
+<p>Limites : un seul modèle, un seul corpus, les MLP seulement. Ces deux niveaux sont à des dégâts gros (de 0,39 à 6,0 nat). La plage de nos produits est mesurée par le troisième niveau, plus bas.</p>
+<p>Classement des bras : la corrélation de rang avec la mesure est de 1,00 et 1,00 pour la loi, de 0,50 et 0,09 pour la somme simple. Une corrélation de rang de 1 veut dire le même classement, et 0 le hasard. Top-1 à 1,4 point près sur chaque bras.</p>
+</div>
+<div class="res"><p class="wk">Arrivé ce matin</p>
+<p class="ct">Troisième niveau : au niveau de dégât de nos produits</p>
+<p class="cs">Erreur propre de 0,05 par MLP, pertes finales de 0,12 à 0,59 nat, accord top-1 de 83 à 66 %</p>
+<figure><svg viewBox="0 0 324 103" role="img" aria-label="Essai des classes, niveau des produits, trois candidats où la loi n’est pas une identité. LW 0,82 %. Meilleure constante fois somme simple 10,9 %."><path d="M4.0 20V74" stroke="#bdbab1" stroke-width="1"/><text x="4.0" y="87" class="tk" text-anchor="middle">0</text><path d="M71.0 20V74" stroke="#e9e6df" stroke-width="1"/><text x="71.0" y="87" class="tk" text-anchor="middle">10</text><path d="M138.0 20V74" stroke="#e9e6df" stroke-width="1"/><text x="138.0" y="87" class="tk" text-anchor="middle">20</text><path d="M205.0 20V74" stroke="#e9e6df" stroke-width="1"/><text x="205.0" y="87" class="tk" text-anchor="middle">30</text><path d="M272.0 20V74" stroke="#e9e6df" stroke-width="1"/><text x="272.0" y="87" class="tk" text-anchor="middle">40</text><text x="0" y="100" class="tk">erreur moyenne sur la perte finale, en %</text><text x="0" y="18" class="lb">LW : la loi nourrie par les poids</text><g><title>LW : 0,82 %</title><g fill="#257de0"><path d="M4.0 23.0H5.5Q9.5 23.0 9.5 27.0V29.0Q9.5 33.0 5.5 33.0H4.0Z"/></g><text x="15.5" y="32" class="vl">0,82</text></g><text x="0" y="55" class="lb">La meilleure constante × la somme simple</text><g><title>La meilleure constante fois la somme simple : 10,9 %</title><g fill="#8a8f98"><path d="M4.0 60.0H73.0Q77.0 60.0 77.0 64.0V66.0Q77.0 70.0 73.0 70.0H4.0Z"/></g><text x="83.0" y="69" class="vl">10,9</text></g></svg></figure>
+<p class="cap">Sur les trois candidats où la loi n’est pas une identité : 0,82 % pour la loi, 10,9 % pour la meilleure constante. Une constante échoue donc encore sur le niveau, aux dégâts de nos produits.</p>
+<p class="cap"><b>Mais aucun choix ne change.</b> À ce niveau, la somme simple classe les classes comme la perte mesurée : corrélation de rang de 1,00. La loi donne le niveau de chaque classe 13 à 44 fois mieux qu’une constante, et ne change aucun choix entre elles. Son prix reste un passage du modèle d’origine par candidat.</p>
+<div class="tblw"><table>
+<thead><tr><th>Classe</th><th class="n">Mesuré</th><th class="n">Prédit</th><th class="n">Écart</th><th class="n">÷ somme</th></tr></thead>
+<tbody>
+<tr><td>Bruit</td><td class="n">0,1232</td><td class="n">0,1226</td><td class="n">−0,4 %</td><td class="n">1,09</td></tr>
+<tr><td>Élagage</td><td class="n">0,1634</td><td class="n">0,1642</td><td class="n">−0,0 %</td><td class="n">1,32</td></tr>
+<tr><td>Suppression de neurones</td><td class="n">0,2695</td><td class="n">0,2779</td><td class="n">+2,0 %</td><td class="n">1,46</td></tr>
+<tr><td>Coupe de rang guidée</td><td class="n">0,2027</td><td class="n">0,2027</td><td class="n">identité</td><td class="n">1,11</td></tr>
+<tr><td>Coupe de rang SVD</td><td class="n">0,5876</td><td class="n">0,5876</td><td class="n">identité</td><td class="n">3,06</td></tr>
+</tbody></table></div>
+<p class="cap">Pertes en nats. L’écart est la médiane par fenêtre, la statistique nommée d’avance. La dernière colonne est la perte mesurée divisée par la somme simple. Top-1 mesuré puis prédit : 82,9 et 83,0 pour le bruit, 79,9 et 79,6 pour l’élagage, 75,8 et 75,9 pour la suppression.</p>
+<p class="cap">Le rapport bouge aussi avec le niveau. Pour l’élagage : 1,32, puis 1,66, puis 2,34 quand l’erreur propre monte.</p>
+<p class="st"><span class="chip c-sc">scellé avant mesure</span> Lignes et prédictions scellées avant tout passage du modèle abîmé. Recompté par la session principale. L’ajustement de la meilleure constante est celui de l’agent. <span class="chip c-nr">non recompté</span></p>
+</div>
+</article>
+
+<article class="card">
+<p class="rk">Régime 3</p>
+<h3>De 2 à 4 bits : arrondi et GPTQ</h3>
+<p>À ces débits, chaque poids est arrondi sur une grille. GPTQ est une méthode publiée qui arrondit les poids un par un, en compensant au fur et à mesure l’erreur déjà faite.</p>
+<h4>La forme de la loi</h4>
+<p class="eq"><i>d</i><sup>+</sup> = <i>d</i> + <i>G</i> + <i>e</i> + <i>Î</i></p>
+<p>Ici on traite l’erreur de poids comme un bruit. Un théorème, que l’éditeur n’a pas redémontré, dit que pour une matrice d’écriture et au premier ordre (pour une petite erreur), un bruit de moyenne nulle et indépendant de l’écart ne fait perdre aucune réponse en moyenne. Ce qui reste est plus fin. Quatre formes donnent chacune leur estimation <i class="v">Î</i> de l’interaction :</p>
+<ul>
+<li><b>K0</b>, la référence, met l’interaction à zéro. Chaque erreur propre est portée par le modèle d’origine. Aucune sonde.</li>
+<li><b>K0s</b> fait de même, mais remet chaque erreur propre à l’échelle, à partir de l’erreur de poids stockée. Aucune sonde.</li>
+<li><b>v4</b> lit l’interaction par des sondes : cinq passages par groupe.</li>
+<li><b>v4b</b> ajoute à v4 deux coefficients par groupe, lus sur ses propres sondes. Aucun passage de plus.</li>
+</ul>
+<p class="ct">Cinq bras prédits à l’aveugle</p>
+<p class="cs">Trois familles : Qwen3-0.6B, SmolLM2, Llama-3.2-1B. Médianes par fenêtre</p>
+<figure><svg viewBox="0 0 324 214" role="img" aria-label="Cinq bras prédits à l’aveugle à 3 et 4 bits, médianes par fenêtre. K0 16,8 %. K0s 10,2. v4 6,4. v4c 5,6. v4b 2,4."><path d="M4.0 20V185" stroke="#bdbab1" stroke-width="1"/><text x="4.0" y="198" class="tk" text-anchor="middle">0</text><path d="M64.9 20V185" stroke="#e9e6df" stroke-width="1"/><text x="64.9" y="198" class="tk" text-anchor="middle">5</text><path d="M125.8 20V185" stroke="#e9e6df" stroke-width="1"/><text x="125.8" y="198" class="tk" text-anchor="middle">10</text><path d="M186.7 20V185" stroke="#e9e6df" stroke-width="1"/><text x="186.7" y="198" class="tk" text-anchor="middle">15</text><path d="M247.6 20V185" stroke="#e9e6df" stroke-width="1"/><text x="247.6" y="198" class="tk" text-anchor="middle">20</text><text x="0" y="211" class="tk">erreur moyenne, médianes par fenêtre, en %</text><text x="0" y="18" class="lb">K0 : la référence, interaction mise à zéro</text><g><title>K0 : 16,8 %</title><g fill="#8a8f98"><path d="M4.0 23.0H204.7Q208.7 23.0 208.7 27.0V29.0Q208.7 33.0 204.7 33.0H4.0Z"/></g><text x="214.7" y="32" class="vl">16,8</text></g><text x="0" y="55" class="lb">K0s : aucune sonde, erreur remise à l’échelle</text><g><title>K0s : 10,2 %</title><g fill="#257de0"><path d="M4.0 60.0H124.3Q128.3 60.0 128.3 64.0V66.0Q128.3 70.0 124.3 70.0H4.0Z"/></g><text x="134.3" y="69" class="vl">10,2</text></g><text x="0" y="92" class="lb">v4 : cinq passages par groupe</text><g><title>v4 : 6,4 %</title><g fill="#257de0"><path d="M4.0 97.0H78.0Q82.0 97.0 82.0 101.0V103.0Q82.0 107.0 78.0 107.0H4.0Z"/></g><text x="88.0" y="106" class="vl">6,4</text></g><text x="0" y="129" class="lb">v4c : la candidate scellée, tuée</text><g><title>v4c : 5,6 %</title><g fill="#257de0"><path d="M4.0 134.0H68.2Q72.2 134.0 72.2 138.0V140.0Q72.2 144.0 68.2 144.0H4.0Z"/></g><text x="78.2" y="143" class="vl">5,6</text></g><text x="0" y="166" class="lb">v4b : v4 plus deux coefficients</text><g><title>v4b : 2,4 %</title><g fill="#257de0"><path d="M4.0 171.0H29.2Q33.2 171.0 33.2 175.0V177.0Q33.2 181.0 29.2 181.0H4.0Z"/></g><text x="39.2" y="180" class="vl">2,4</text></g></svg></figure>
+<p class="cap">Sur treize bras, dont huit connus, donc pas tous à l’aveugle : K0 19,1 %, K0s 12,3 %, v4 8,1 %, v4b 3,5 %.</p>
+<p class="cap">Le rival simple, la somme simple multipliée par une constante, n’est chiffré que sur le modèle 4B : voir plus bas.</p>
+<p class="cap"><b>Réserve.</b> La variante gagnante, v4b, a été choisie après coup. La médiane par fenêtre aussi, et un bras a été écarté après coup. Avec des moyennes simples sur les quatorze bras, plus rien n’est séparé : sur certains bras, une seule fenêtre domine la moyenne. La candidate scellée par son auteur, v4c, a été écartée par le seuil d’échec qu’il avait lui-même scellé : elle est plus loin que v4 sur 4 bras à l’aveugle sur 6. Depuis, la confirmation désignée d’avance est passée : voir « Arrivé ce matin », plus bas.</p>
+<h4>Le coût</h4>
+<p>v4 et v4b : cinq passages par groupe, donc plus cher qu’assembler. K0s : un passage du modèle d’origine par candidat, plus l’erreur de poids stockée.</p>
+<div class="status">
+<p><span class="chip c-sc">scellé avant mesure</span> Chaque prédiction a été scellée avant la mesure de son bras. Six bras sur quatorze n’avaient jamais été assemblés.</p>
+<p>K0s est moins bonne que K0 sur un cas du 0.6B, et neutre sur Llama. Sur les bras d’arrondi de SmolLM2, aucune loi ne tient : ce n’est pas compris.</p>
+<p>Sur le modèle 4B (sept façons de répartir les bits), chaque prédicteur multiplié par sa propre constante laisse un écart résiduel de 0,0050 nat pour la somme simple, 0,0042 pour v4, 0,0030 pour F et 0,0047 pour la mesure directe sur d’autres fenêtres. Rien n’y est séparé.</p>
+</div>
+<div class="res"><p class="wk">Arrivé ce matin</p>
+<p class="ct">La confirmation : quatre nouveaux bras à l’aveugle</p>
+<p class="cs">GPTQ à 3 bits sur SmolLM2, Qwen3-0.6B et Llama. Médianes par fenêtre</p>
+<figure><svg viewBox="0 0 324 177" role="img" aria-label="Confirmation désignée d’avance, quatre bras à l’aveugle à 3 bits, médianes par fenêtre. K0 18,5 %. K0s 11,8. v4 7,9. v4b 4,0."><path d="M4.0 20V148" stroke="#bdbab1" stroke-width="1"/><text x="4.0" y="161" class="tk" text-anchor="middle">0</text><path d="M64.9 20V148" stroke="#e9e6df" stroke-width="1"/><text x="64.9" y="161" class="tk" text-anchor="middle">5</text><path d="M125.8 20V148" stroke="#e9e6df" stroke-width="1"/><text x="125.8" y="161" class="tk" text-anchor="middle">10</text><path d="M186.7 20V148" stroke="#e9e6df" stroke-width="1"/><text x="186.7" y="161" class="tk" text-anchor="middle">15</text><path d="M247.6 20V148" stroke="#e9e6df" stroke-width="1"/><text x="247.6" y="161" class="tk" text-anchor="middle">20</text><text x="0" y="174" class="tk">erreur moyenne, médianes par fenêtre, en %</text><text x="0" y="18" class="lb">K0 : la référence, interaction mise à zéro</text><g><title>K0 : 18,5 %</title><g fill="#8a8f98"><path d="M4.0 23.0H225.4Q229.4 23.0 229.4 27.0V29.0Q229.4 33.0 225.4 33.0H4.0Z"/></g><text x="235.4" y="32" class="vl">18,5</text></g><text x="0" y="55" class="lb">K0s : aucune sonde, erreur remise à l’échelle</text><g><title>K0s : 11,8 %</title><g fill="#257de0"><path d="M4.0 60.0H143.7Q147.7 60.0 147.7 64.0V66.0Q147.7 70.0 143.7 70.0H4.0Z"/></g><text x="153.7" y="69" class="vl">11,8</text></g><text x="0" y="92" class="lb">v4 : cinq passages par groupe</text><g><title>v4 : 7,9 %</title><g fill="#257de0"><path d="M4.0 97.0H96.2Q100.2 97.0 100.2 101.0V103.0Q100.2 107.0 96.2 107.0H4.0Z"/></g><text x="106.2" y="106" class="vl">7,9</text></g><text x="0" y="129" class="lb">v4b : v4 plus deux coefficients</text><g><title>v4b : 4,0 %</title><g fill="#257de0"><path d="M4.0 134.0H48.7Q52.7 134.0 52.7 138.0V140.0Q52.7 144.0 48.7 144.0H4.0Z"/></g><text x="58.7" y="143" class="vl">4,0</text></g></svg></figure>
+<p class="cap">Candidat, statistique et seuils d’échec écrits d’avance : aucun seuil d’échec ne se déclenche. v4b est plus près que v4 sur les quatre bras à l’aveugle. À 4 bits, sur cinq bras connus : 1,0 % pour v4b contre 2,3 % pour v4.</p>
+<p class="cap">Avec les cinq bras à l’aveugle de la nuit, cela fait neuf bras à l’aveugle : 3,1 % contre 7,1 %, selon le calcul de la session principale. K0s améliore K0 (11,8 % contre 18,5 %) et reste derrière les formes à sondes.</p>
+<p class="cap"><b>Ce qui ne tient pas.</b> K0s sur le 0.6B : elle y est pire que K0 sur le bras dit séquentiel et sur l’arrondi à 4 bits. En moyennes simples, v4b est plus loin que v4 sur le bras à l’aveugle de Llama, où une seule fenêtre domine. Et les trois familles avaient toutes déjà été ouvertes : il n’y a pas de quatrième famille.</p>
+<p class="st"><span class="chip c-sc">scellé avant mesure</span> Candidats, statistique, règle qui écarte un bras et seuils d’échec scellés à 03 h 38. Aucun bras écarté. <span class="chip c-bl">à l’aveugle</span> pour les quatre bras. Recompté par la session principale.</p>
+</div>
+</article>
+
+</div>
+
+<div class="note" style="margin-top:18px">
+<p><b>Le point dur, commun aux trois régimes.</b> Aucune forme qui donne un niveau n’est moins chère qu’assembler le modèle. Toute loi qui lit les poids du candidat, ou ses groupes compressés, paie aussi l’encodage, c’est-à-dire le calcul qui produit les poids compressés, comme la mesure directe. La loi a gagné en coût et en terrain. Elle n’a pas encore de case où elle fait économiser une mesure.</p>
+</div>
+</section>
+
+<section id="choix">
+<div class="sh"><span>3</span><h2>Ce qui choisit vraiment</h2></div>
+<p>Prédire un niveau n’est pas choisir. Deux essais de décision ont tourné cette nuit sur Qwen3-0.6B-Base. Ils ne donnent pas le même gagnant. Dans les deux, l’ancre désigne le modèle compressé d’où l’on part.</p>
+<p class="leg"><span><i class="sw" style="background:#257de0"></i>forme de la loi du labo</span><span><i class="sw" style="background:#e0611f"></i>méthode publiée ou connue</span><span><i class="sw" style="background:#8a8f98"></i>rival simple, mesure directe ou hasard</span></p>
+<div class="duo">
+<article class="card">
+<p class="rk">Essai 1</p>
+<h3>Un petit changement à la fois</h3>
+<p>L’ancre est le modèle d’origine dont on a supprimé des neurones dans les MLP, selon le masque d’un conteneur. Sa KL est de 1,166 nat et son accord top-1 de 52,6 %. Sur six sites, c’est-à-dire six MLP à des profondeurs différentes, on change un seul MLP à la fois : quels neurones retirés remettre, à la place de quels neurones gardés. Chaque méthode a le même budget : 16 passages équivalents par site.</p>
+<p>Le regret est ce qu’on perd par rapport au meilleur choix possible.</p>
+<p class="ct">Regret de chaque méthode</p>
+<p class="cs">Moyenne sur six sites, évaluation sur 32 fenêtres lues une seule fois</p>
+<figure><svg viewBox="0 0 324 325" role="img" aria-label="Essai de décision 1, regret moyen en millièmes de nat par site. Gradient 0,56. Règle R 0,75. Douze mesures directes guidées 5,05. Carte propre 12,24. Reconstruction locale 50,19. Cible sur le flux 50,61. Seize mesures au hasard 54,52. Somme simple 58,32."><path d="M4.0 20V296" stroke="#bdbab1" stroke-width="1"/><text x="4.0" y="309" class="tk" text-anchor="middle">0</text><path d="M93.3 20V296" stroke="#e9e6df" stroke-width="1"/><text x="93.3" y="309" class="tk" text-anchor="middle">20</text><path d="M182.7 20V296" stroke="#e9e6df" stroke-width="1"/><text x="182.7" y="309" class="tk" text-anchor="middle">40</text><path d="M272.0 20V296" stroke="#e9e6df" stroke-width="1"/><text x="272.0" y="309" class="tk" text-anchor="middle">60</text><text x="0" y="322" class="tk">regret moyen, en millièmes de nat par site</text><text x="0" y="18" class="lb">Gradient pris sur l’ancre</text><g><title>Gradient pris sur l’ancre : regret 0,56</title><g fill="#e0611f"><rect x="4.0" y="23.0" width="3.0" height="10"/></g><text x="12.5" y="32" class="vl">0,56</text></g><text x="0" y="55" class="lb">Règle R : gradient, rétrécissement, vérification</text><g><title>Règle R : regret 0,75</title><g fill="#e0611f"><rect x="4.0" y="60.0" width="3.3" height="10"/></g><text x="13.3" y="69" class="vl">0,75</text></g><text x="0" y="92" class="lb">12 mesures directes guidées</text><g><title>12 mesures directes guidées : regret 5,05</title><g fill="#8a8f98"><path d="M4.0 97.0H22.6Q26.6 97.0 26.6 101.0V103.0Q26.6 107.0 22.6 107.0H4.0Z"/></g><text x="32.6" y="106" class="vl">5,05</text></g><text x="0" y="129" class="lb">Carte propre, sans modèle assemblé</text><g><title>Carte propre : regret 12,24</title><g fill="#257de0"><path d="M4.0 134.0H54.7Q58.7 134.0 58.7 138.0V140.0Q58.7 144.0 54.7 144.0H4.0Z"/></g><text x="64.7" y="143" class="vl">12,24</text></g><text x="0" y="166" class="lb">Reconstruction locale</text><g><title>Reconstruction locale : regret 50,19</title><g fill="#8a8f98"><path d="M4.0 171.0H224.2Q228.2 171.0 228.2 175.0V177.0Q228.2 181.0 224.2 181.0H4.0Z"/></g><text x="234.2" y="180" class="vl">50,19</text></g><text x="0" y="203" class="lb">Cible sur le flux</text><g><title>Cible sur le flux : regret 50,61</title><g fill="#8a8f98"><path d="M4.0 208.0H226.1Q230.1 208.0 230.1 212.0V214.0Q230.1 218.0 226.1 218.0H4.0Z"/></g><text x="236.1" y="217" class="vl">50,61</text></g><text x="0" y="240" class="lb">16 mesures directes au hasard</text><g><title>16 mesures directes au hasard : regret 54,52</title><g fill="#8a8f98"><path d="M4.0 245.0H243.5Q247.5 245.0 247.5 249.0V251.0Q247.5 255.0 243.5 255.0H4.0Z"/></g><text x="253.5" y="254" class="vl">54,52</text></g><text x="0" y="277" class="lb">Somme simple</text><g><title>Somme simple : regret 58,32</title><g fill="#8a8f98"><path d="M4.0 282.0H260.5Q264.5 282.0 264.5 286.0V288.0Q264.5 292.0 260.5 292.0H4.0Z"/></g><text x="270.5" y="291" class="vl">58,32</text></g></svg></figure>
+<p class="cap">Le gradient pris sur l’ancre gagne. La règle R du labo n’en est pas séparée. La carte propre (la carte <i class="v">Q</i> du régime 1, lue sur du texte propre) est de la famille de la loi et n’a pas besoin du modèle assemblé. Elle obtient 80 % du gain du gradient, sans aucun choix nuisible sur les 6 sites. La somme simple nuit sur 3 sites sur 6.</p>
+<p class="cap">Deux rivaux à définir. La reconstruction locale choisit ce qui refait le mieux la sortie du MLP lui-même. La cible sur le flux choisit ce qui rapproche le plus le flux de celui du modèle d’origine.</p>
+<div class="status">
+<p><span class="chip c-sc">scellé avant mesure</span> Plan scellé, quatre lots de texte séparés, décisions scellées avant d’ouvrir le lot d’évaluation.</p>
+<p><span class="chip c-nb">pas à l’aveugle</span> sur le modèle : il était connu.</p>
+<p>Limites : un modèle, une ancre, une suppression pure, un MLP à la fois.</p>
+<p>À côté, sur deux modèles : le gradient classe 55 et 63 restaurations d’un groupe (remettre ce groupe à sa version d’origine) avec une corrélation de rang de 0,92 et 0,95. Le dégât du groupe seul fait −0,10 et +0,02, donc le hasard. Le gradient et la vérité sont lus sur les mêmes fenêtres. <span class="chip c-nb">pas à l’aveugle</span></p>
+</div>
+</article>
+<article class="card">
+<p class="rk">Essai 2</p>
+<h3>La moitié d’un menu, pour une tâche cible</h3>
+<p>L’ancre est le modèle entier à 3 bits. Le menu a 21 classes de matrices : 7 types, sur 3 tiers de la profondeur. Il faut choisir lesquelles laisser d’origine, avec au plus la moitié des poids. La tâche est ARC-Challenge, un jeu de questions à quatre réponses. La note est la KL sur les quatre lettres de réponse, sur 594 questions tenues à l’écart. Sans rien restaurer, l’ancre est à 0,779.</p>
+<p>Un prix est la valeur qu’une méthode donne à chaque classe avant de choisir. Il se lit soit du côté de l’original, soit à l’ancre. Et il se lit soit sur du texte courant (du texte ordinaire), soit sur la tâche.</p>
+<ul>
+<li>Le dégât d’une classe seule : ce qu’on perd en compressant cette classe seule, tout le reste d’origine.</li>
+<li>Une restauration : ce qu’on gagne en remettant cette classe à sa version d’origine dans l’ancre.</li>
+<li>Le gradient moins un terme de coût : la forme de prix qui avait été scellée pour l’ancre. Le gradient est la pente de la KL prise sur l’ancre. Le terme de coût est une correction de courbure qu’on lui retire.</li>
+<li>Le prix du second ordre : une estimation par la courbure, lue sur le modèle d’origine seul. C’est une méthode connue.</li>
+</ul>
+<p class="ct">KL obtenue sur la tâche, selon le prix qui a servi à choisir</p>
+<p class="cs">Plus c’est court, mieux c’est. Entre parenthèses : où le prix est lu</p>
+<figure><svg viewBox="0 0 324 390" role="img" aria-label="Essai de décision 2, KL sur la tâche selon le prix qui a servi à choisir. Dégâts d’une classe seule sur texte courant 0,207. Mesure directe sur la tâche 0,214. Second ordre à l’original sur texte courant 0,225. Dégâts d’une classe seule sur la tâche 0,304. Gradient moins un terme de coût, à l’ancre, sur la tâche 0,365. Le même sur texte courant 0,368. Second ordre à l’original sur la tâche 0,373. Restaurations mesurées sur texte courant 0,386. Hasard 0,387 en moyenne."><path d="M4.0 20V361" stroke="#bdbab1" stroke-width="1"/><text x="4.0" y="374" class="tk" text-anchor="middle">0</text><path d="M93.3 20V361" stroke="#e9e6df" stroke-width="1"/><text x="93.3" y="374" class="tk" text-anchor="middle">0,2</text><path d="M182.7 20V361" stroke="#e9e6df" stroke-width="1"/><text x="182.7" y="374" class="tk" text-anchor="middle">0,4</text><path d="M272.0 20V361" stroke="#e9e6df" stroke-width="1"/><text x="272.0" y="374" class="tk" text-anchor="middle">0,6</text><text x="0" y="387" class="tk">KL sur les quatre lettres de réponse, en nat</text><text x="0" y="18" class="lb">Dégât d’une classe seule (original, texte courant)</text><g><title>Dégâts d’une classe seule, lus sur du texte courant : 0,207</title><g fill="#8a8f98"><path d="M4.0 23.0H92.5Q96.5 23.0 96.5 27.0V29.0Q96.5 33.0 92.5 33.0H4.0Z"/></g><text x="102.5" y="32" class="vl">0,207</text></g><text x="0" y="55" class="lb">Mesure directe : restaurations (ancre, tâche)</text><g><title>Mesure directe sur la tâche : 0,214</title><g fill="#8a8f98"><path d="M4.0 60.0H95.5Q99.5 60.0 99.5 64.0V66.0Q99.5 70.0 95.5 70.0H4.0Z"/></g><text x="105.5" y="69" class="vl">0,214</text></g><text x="0" y="92" class="lb">Prix du second ordre (original, texte courant)</text><g><title>Prix du second ordre lu sur l’original, texte courant : 0,225</title><g fill="#e0611f"><path d="M4.0 97.0H100.3Q104.3 97.0 104.3 101.0V103.0Q104.3 107.0 100.3 107.0H4.0Z"/></g><text x="110.3" y="106" class="vl">0,225</text></g><text x="0" y="129" class="lb">Dégât d’une classe seule (original, tâche)</text><g><title>Dégâts d’une classe seule, lus sur la tâche : 0,304</title><g fill="#8a8f98"><path d="M4.0 134.0H135.9Q139.9 134.0 139.9 138.0V140.0Q139.9 144.0 135.9 144.0H4.0Z"/></g><text x="145.9" y="143" class="vl">0,304</text></g><text x="0" y="166" class="lb">Gradient moins un terme de coût, forme scellée</text><text x="0" y="180" class="lb">(ancre, tâche)</text><g><title>Gradient moins un terme de coût, forme scellée, à l’ancre, sur la tâche : 0,365</title><g fill="#e0611f"><path d="M4.0 185.0H163.2Q167.2 185.0 167.2 189.0V191.0Q167.2 195.0 163.2 195.0H4.0Z"/></g><text x="173.2" y="194" class="vl">0,365</text></g><text x="0" y="217" class="lb">Gradient moins un terme de coût, forme scellée</text><text x="0" y="231" class="lb">(ancre, texte courant)</text><g><title>Gradient moins un terme de coût, forme scellée, à l’ancre, sur du texte courant : 0,368</title><g fill="#e0611f"><path d="M4.0 236.0H164.4Q168.4 236.0 168.4 240.0V242.0Q168.4 246.0 164.4 246.0H4.0Z"/></g><text x="174.4" y="245" class="vl">0,368</text></g><text x="0" y="268" class="lb">Prix du second ordre (original, tâche)</text><g><title>Prix du second ordre lu sur l’original, sur la tâche : 0,373</title><g fill="#e0611f"><path d="M4.0 273.0H166.6Q170.6 273.0 170.6 277.0V279.0Q170.6 283.0 166.6 283.0H4.0Z"/></g><text x="176.6" y="282" class="vl">0,373</text></g><text x="0" y="305" class="lb">Restaurations mesurées (ancre, texte courant)</text><g><title>Restaurations mesurées à l’ancre, texte courant : 0,386</title><g fill="#8a8f98"><path d="M4.0 310.0H172.5Q176.5 310.0 176.5 314.0V316.0Q176.5 320.0 172.5 320.0H4.0Z"/></g><text x="182.5" y="319" class="vl">0,386</text></g><text x="0" y="342" class="lb">Huit tirages au hasard : moyenne et étendue</text><g><title>Huit tirages au hasard : moyenne 0,387, de 0,238 à 0,522</title><path d="M110.3 352H237.2M110.3 348v8M237.2 348v8" fill="none" stroke="#5c606a" stroke-width="1.2"/><g fill="#8a8f98"><path d="M4.0 347.0H172.6Q176.6 347.0 176.6 351.0V353.0Q176.6 357.0 172.6 357.0H4.0Z"/></g><text x="243.2" y="356" class="vl">0,387</text></g></svg></figure>
+<p class="cap">Les prix lus sur du texte courant, du côté de l’original, choisissent aussi bien que la mesure directe sur la tâche (écart de 0,007, non séparé). Le prix du second ordre, lu sur l’original seul sans rien compresser, obtient 90 % de l’écart entre le hasard et le meilleur choix, pour 56 passages contre 12 650. Lu sur la tâche, ce même prix du second ordre échoue.</p>
+<p class="cap"><b>Correction arrivée après la synthèse.</b> Les deux barres « gradient moins un terme de coût » finissent au niveau du hasard (0,365 et 0,368). Ce n’est pas un verdict sur le gradient. Le terme de coût retiré était trop gros : 0,80 du gradient en médiane. Le gradient seul, pris sur ce même modèle à 3 bits, classe les 21 restaurations mesurées sur du texte courant avec une corrélation de rang de 0,93 (0,91 par poids), recomptée. Son choix n’avait pas été essayé dans ce premier passage. Il l’a été ce matin : voir le balayage, plus bas.</p>
+<p class="cap">Le 0,386 des restaurations mesurées sur du texte courant dépendait de la règle de budget. En comptant les classes au lieu des poids, le même prix donne 0,188 à 11 classes.</p>
+<div class="status">
+<p><span class="chip c-sc">scellé avant mesure</span> Choix scellés avant la lecture du lot d’évaluation.</p>
+<p><span class="chip c-nb">pas à l’aveugle</span> sur le modèle : il était connu.</p>
+<p>Rapport de l’agent reçu. Le classement du gradient seul est recompté. Le reste est non recompté. Un modèle, une tâche, un menu.</p>
+<p>Aucune barre bleue : la loi de propagation n’est pas dans cet essai. Le prix du second ordre est une méthode connue, et le gagnant est le rival le plus simple.</p>
+</div>
+</article>
+</div>
+
+<div class="two" style="margin-top:20px">
+<div>
+<h3>La tension, en trois phrases</h3>
+<ol>
+<li>Pour un ou quelques changements, ce sont les prix lus sur le modèle existant qui choisissent le mieux. Le gradient pris sur ce modèle gagne l’essai 1, et il gagne le balayage sur du texte courant à 1 et 3 changements. C’est une famille de méthodes publiée, pas la nôtre.</li>
+<li>Pour beaucoup de changements d’un coup, ce sont les prix lus du côté de l’original qui choisissent le mieux : à partir de 6 classes sur du texte courant. Les gains ne s’additionnent plus. Additionnés, les gains exacts mesurés ne classent les seize allocations assemblées qu’à 0,35.</li>
+<li>La taille du changement décide donc, mais sur un seul modèle, un seul codeur et un seul menu, avec des fenêtres déjà lues. Sur la tâche cible, le gradient ne montre pas ce renversement, alors que les restaurations mesurées sur la tâche le montrent. Dans aucun essai le gagnant n’est la loi de propagation.</li>
+</ol>
+<p class="small">Cela donne à la boussole une règle à essayer ailleurs : des prix lus sur le modèle existant pour peu de changements, des prix lus à l’original pour beaucoup.</p>
+</div>
+<div>
+<figure class="dia"><svg viewBox="0 0 360 150" role="img" aria-label="Un axe du nombre de classes changées d’un coup, sur du texte courant : 1, 3, 6, 11 et 16. Pour 1 et 3 changements, les prix lus au modèle existant choisissent le mieux. À partir de 6, ce sont les prix lus du côté de l’original. Le croisement est entre 3 et 6."><rect x="20" y="6" width="130" height="78" fill="#f4f2ec"/><path d="M150 6V96" stroke="#5c606a" stroke-width="1.2" stroke-dasharray="5 4"/><path d="M20 84H346" stroke="#1b1d22" stroke-width="1.5" marker-end="url(#ah)"/><circle cx="50" cy="84" r="4.5" fill="#1b1d22" stroke="#fff" stroke-width="2"/><text x="50" y="104" class="tk" text-anchor="middle">1</text><circle cx="110" cy="84" r="4.5" fill="#1b1d22" stroke="#fff" stroke-width="2"/><text x="110" y="104" class="tk" text-anchor="middle">3</text><circle cx="190" cy="84" r="4.5" fill="#1b1d22" stroke="#fff" stroke-width="2"/><text x="190" y="104" class="tk" text-anchor="middle">6</text><circle cx="260" cy="84" r="4.5" fill="#1b1d22" stroke="#fff" stroke-width="2"/><text x="260" y="104" class="tk" text-anchor="middle">11</text><circle cx="320" cy="84" r="4.5" fill="#1b1d22" stroke="#fff" stroke-width="2"/><text x="320" y="104" class="tk" text-anchor="middle">16</text><text x="26" y="24" class="lbb">1 et 3 changements</text><text x="26" y="42" class="lb">gagnent : les prix lus</text><text x="26" y="57" class="lb">au modèle existant</text><text x="340" y="24" class="lbb" text-anchor="end">6 changements et plus</text><text x="340" y="42" class="lb" text-anchor="end">gagnent : les prix lus</text><text x="340" y="57" class="lb" text-anchor="end">du côté de l’original</text><text x="150" y="122" class="lb" text-anchor="middle">croisement entre 3 et 6</text><text x="180" y="144" class="tk" text-anchor="middle">nombre de classes changées d’un coup, sur du texte courant</text></svg></figure>
+<div class="res"><p class="wk">Arrivé ce matin</p>
+<p class="ct">Le balayage du budget, sur du texte courant</p>
+<p class="cs">KL du choix fait avec le gradient seul, moins KL du choix fait avec les dégâts d’une classe seule</p>
+<figure><svg viewBox="0 0 324 214" role="img" aria-label="Balayage du budget sur du texte courant : KL du choix par le gradient seul moins KL du choix par les dégâts d’une classe seule. 1 classe −0,116. 3 classes −0,235. 6 classes +0,045. 11 classes +0,047. 16 classes +0,018."><path d="M101.2 20V185" stroke="#e9e6df" stroke-width="1"/><text x="101.2" y="198" class="tk" text-anchor="middle">−0,2</text><path d="M156.5 20V185" stroke="#e9e6df" stroke-width="1"/><text x="156.5" y="198" class="tk" text-anchor="middle">−0,1</text><path d="M211.7 20V185" stroke="#bdbab1" stroke-width="1"/><text x="211.7" y="198" class="tk" text-anchor="middle">0</text><path d="M267.0 20V185" stroke="#e9e6df" stroke-width="1"/><text x="267.0" y="198" class="tk" text-anchor="middle">+0,1</text><text x="0" y="211" class="tk">écart de KL, en nat (négatif : gradient seul meilleur)</text><text x="0" y="18" class="lb">1 classe laissée d’origine</text><g><title>1 classe : −0,116 nat</title><g fill="#e0611f"><path d="M211.7 23.0H151.6Q147.6 23.0 147.6 27.0V29.0Q147.6 33.0 151.6 33.0H211.7Z"/></g><text x="141.6" y="32" class="vl" text-anchor="end">−0,116</text></g><text x="0" y="55" class="lb">3 classes</text><g><title>3 classes : −0,235 nat</title><g fill="#e0611f"><path d="M211.7 60.0H85.9Q81.9 60.0 81.9 64.0V66.0Q81.9 70.0 85.9 70.0H211.7Z"/></g><text x="75.9" y="69" class="vl" text-anchor="end">−0,235</text></g><text x="0" y="92" class="lb">6 classes</text><g><title>6 classes : +0,045 nat</title><g fill="#8a8f98"><path d="M211.7 97.0H232.6Q236.6 97.0 236.6 101.0V103.0Q236.6 107.0 232.6 107.0H211.7Z"/></g><text x="242.6" y="106" class="vl">+0,045</text></g><text x="0" y="129" class="lb">11 classes</text><g><title>11 classes : +0,047 nat</title><g fill="#8a8f98"><path d="M211.7 134.0H233.7Q237.7 134.0 237.7 138.0V140.0Q237.7 144.0 233.7 144.0H211.7Z"/></g><text x="243.7" y="143" class="vl">+0,047</text></g><text x="0" y="166" class="lb">16 classes</text><g><title>16 classes : +0,018 nat</title><g fill="#8a8f98"><path d="M211.7 171.0H217.7Q221.7 171.0 221.7 175.0V177.0Q221.7 181.0 217.7 181.0H211.7Z"/></g><text x="227.7" y="180" class="vl">+0,018</text></g></svg></figure>
+<p class="leg"><span><i class="sw" style="background:#e0611f"></i>le gradient seul, lu au modèle existant, choisit mieux</span><span><i class="sw" style="background:#8a8f98"></i>les dégâts d’une classe seule, lus à l’original, choisissent mieux</span></p>
+<p class="cap">Sur du texte courant, les prix lus au modèle existant (le gradient, ou les restaurations mesurées) choisissent le mieux pour 1 et 3 changements. Les prix lus à l’original (dégâts d’une classe seule, second ordre) choisissent le mieux à partir de 6. Le croisement est entre 3 et 6 classes.</p>
+<p class="cap">Sur la tâche (350 nouvelles questions), la ligne scellée est tuée à tous les budgets. Le gradient seul n’y bat jamais les dégâts seuls lus sur du texte courant : écarts de +0,032, +0,164, +0,100, +0,081 et +0,107, sans renversement. Ces dégâts seuls sont les meilleurs, ou à égalité, à tous les budgets.</p>
+<p class="cap">Les restaurations mesurées sur la tâche elle-même ont la forme du texte courant : meilleures ou à égalité à 1, 3 et 6 changements, derrière à 11 et 16.</p>
+<p class="st"><span class="chip c-sc">scellé avant mesure</span> Lignes et choix scellés avant tout nouveau passage. Recompté par la session principale aux budgets 3, 6, 11 et 16. <span class="chip c-nb">pas à l’aveugle</span> pour le texte courant : ces fenêtres avaient déjà été lues une fois. Un modèle, un codeur, un menu.</p>
+</div>
+</div>
+</div>
+
+<div class="note" style="margin-top:18px">
+<p><b>Et le top-1 de la boussole ?</b> Sur une tâche à quatre réponses, la part de réponses changées se relie à la variation totale, c’est-à-dire l’écart moyen entre les deux distributions de réponses. La première moitié de ce lien est publiée (arXiv 2610.00694). Sur MMLU, un autre jeu de questions à quatre réponses, avec trois tailles de modèle, le rapport reste entre 0,96 et 1,10 sur 14 relevés (pas à l’aveugle). Sur ARC avec le 0.6B, il va de 1,17 à 1,76, mesuré cette nuit. Ce n’est donc pas une règle générale.</p>
+</div>
+</section>
+
+<section id="poids">
+<div class="sh"><span>4</span><h2>Ce qu’on lit dans les poids, et ce qu’on n’y lit pas</h2></div>
+<h3>Ce qu’on y lit : la part de réponse perdue</h3>
+<div class="two">
+<div>
+<p class="eq">κ = −⟨<i>I</i>, <i>G</i>⟩ / |<i>G</i>|<sup>2</sup></p>
+<p>La part de réponse perdue, notée κ, dit quelle fraction de la réponse <i class="v">G</i> du groupe d’origine est annulée par l’interaction. Avec le théorème W, elle se calcule à partir des poids, avant tout passage du modèle abîmé.</p>
+</div>
+<div>
+<div class="tile"><b>0,03</b><span>Écart au plus entre κ lue dans les poids et κ lue par sonde, sur 11 bras sur 11. <span class="chip c-sc">scellé avant mesure</span></span></div>
+<p>Pour une suppression de neurones, c’est encore plus direct : κ est la somme des parts de réponse des neurones retirés. Avec le vrai masque, elle se lit sur le modèle d’origine à 0,014 et 0,015 près. <span class="chip c-nr">non recompté</span></p>
+</div>
+</div>
+<h3 style="margin-top:22px">Ce qu’on n’y lit pas : la perte finale</h3>
+<p>Deux dégâts peuvent avoir la même erreur propre et la même part de réponse perdue, et ne pas abîmer le modèle autant. Exemple mesuré sur le niveau principal de l’essai des classes : l’élagage et la coupe de rang SVD.</p>
+<div class="trio">
+<div><p class="ct">Erreur propre : la même</p><figure><svg viewBox="0 0 324 103" role="img" aria-label="Erreur propre : élagage 0,149, coupe de rang SVD 0,149."><path d="M4.0 20V74" stroke="#bdbab1" stroke-width="1"/><text x="4.0" y="87" class="tk" text-anchor="middle">0</text><path d="M138.0 20V74" stroke="#e9e6df" stroke-width="1"/><text x="138.0" y="87" class="tk" text-anchor="middle">0,1</text><path d="M272.0 20V74" stroke="#e9e6df" stroke-width="1"/><text x="272.0" y="87" class="tk" text-anchor="middle">0,2</text><text x="0" y="100" class="tk">erreur propre par MLP</text><text x="0" y="18" class="lb">Élagage</text><g><title>Élagage : 0,149</title><g fill="#8a8f98"><path d="M4.0 23.0H199.7Q203.7 23.0 203.7 27.0V29.0Q203.7 33.0 199.7 33.0H4.0Z"/></g><text x="209.7" y="32" class="vl">0,149</text></g><text x="0" y="55" class="lb">Coupe de rang SVD</text><g><title>Coupe de rang SVD : 0,149</title><g fill="#8a8f98"><path d="M4.0 60.0H199.7Q203.7 60.0 203.7 64.0V66.0Q203.7 70.0 199.7 70.0H4.0Z"/></g><text x="209.7" y="69" class="vl">0,149</text></g></svg></figure></div>
+<div><p class="ct">Part de réponse perdue κ : la même</p><figure><svg viewBox="0 0 324 103" role="img" aria-label="Part de réponse perdue : élagage 0,149, coupe de rang SVD 0,149."><path d="M4.0 20V74" stroke="#bdbab1" stroke-width="1"/><text x="4.0" y="87" class="tk" text-anchor="middle">0</text><path d="M138.0 20V74" stroke="#e9e6df" stroke-width="1"/><text x="138.0" y="87" class="tk" text-anchor="middle">0,1</text><path d="M272.0 20V74" stroke="#e9e6df" stroke-width="1"/><text x="272.0" y="87" class="tk" text-anchor="middle">0,2</text><text x="0" y="100" class="tk">part de réponse perdue</text><text x="0" y="18" class="lb">Élagage</text><g><title>Élagage : 0,149</title><g fill="#8a8f98"><path d="M4.0 23.0H199.7Q203.7 23.0 203.7 27.0V29.0Q203.7 33.0 199.7 33.0H4.0Z"/></g><text x="209.7" y="32" class="vl">0,149</text></g><text x="0" y="55" class="lb">Coupe de rang SVD</text><g><title>Coupe de rang SVD : 0,149</title><g fill="#8a8f98"><path d="M4.0 60.0H199.7Q203.7 60.0 203.7 64.0V66.0Q203.7 70.0 199.7 70.0H4.0Z"/></g><text x="209.7" y="69" class="vl">0,149</text></g></svg></figure></div>
+<div><p class="ct">Perte finale : très différente</p><figure><svg viewBox="0 0 324 103" role="img" aria-label="Perte finale mesurée : élagage 0,66 nat, coupe de rang SVD 1,89 nat."><path d="M4.0 20V74" stroke="#bdbab1" stroke-width="1"/><text x="4.0" y="87" class="tk" text-anchor="middle">0</text><path d="M125.8 20V74" stroke="#e9e6df" stroke-width="1"/><text x="125.8" y="87" class="tk" text-anchor="middle">1</text><path d="M247.6 20V74" stroke="#e9e6df" stroke-width="1"/><text x="247.6" y="87" class="tk" text-anchor="middle">2</text><text x="0" y="100" class="tk">perte finale mesurée, en nat</text><text x="0" y="18" class="lb">Élagage</text><g><title>Élagage : 0,66 nat</title><g fill="#8a8f98"><path d="M4.0 23.0H80.7Q84.7 23.0 84.7 27.0V29.0Q84.7 33.0 80.7 33.0H4.0Z"/></g><text x="90.7" y="32" class="vl">0,66</text></g><text x="0" y="55" class="lb">Coupe de rang SVD</text><g><title>Coupe de rang SVD : 1,89 nat</title><g fill="#8a8f98"><path d="M4.0 60.0H230.5Q234.5 60.0 234.5 64.0V66.0Q234.5 70.0 230.5 70.0H4.0Z"/></g><text x="240.5" y="69" class="vl">1,89</text></g></svg></figure></div>
+</div>
+<p class="cap">Mêmes nombres lus dans les poids, pertes finales de 0,66 et 1,89 nat. <span class="chip c-sc">scellé avant mesure</span></p>
+<ul class="plain" style="margin-top:14px">
+<li>Mis à la place de la carte, les quelques nombres par groupe (dont κ) lisent la perte 28 à 125 % trop haut. Il faut la carte entière et un passage du modèle d’origine. <span class="chip c-nr">non recompté</span></li>
+<li>La perte finale lue sur le modèle d’origine seul, sans rien construire : 9,2 % d’erreur sur un modèle, 35,3 % sur l’autre. <span class="chip c-nb">pas à l’aveugle</span> <span class="chip c-nr">non recompté</span></li>
+<li>Pas expliqué : quand le modèle d’origine porte ensemble les erreurs propres de tous les blocs, le résultat vaut 1,2 fois leur somme simple pour le bruit, et 16,7 fois pour la coupe de rang SVD. Personne ne sait encore pourquoi.</li>
+</ul>
+</section>
+
+<section id="tombe">
+<div class="sh"><span>5</span><h2>Ce qui est tombé cette nuit</h2></div>
+<ul class="plain">
+<li><b>La loi du masque d’hier.</b> Elle calculait la réponse à partir des seuls neurones retirés : 26,75 % d’erreur. Sa version corrigée, MC, est à 3,09 %.</li>
+<li><b>Toutes les versions de la loi réduites à quelques nombres par groupe.</b> Exemple : une restauration de bloc prédite à 11 % de son dégât seul, mesurée à 133 %.</li>
+<li><b>Le réseau aminci comme point de départ sous 1 bit.</b> Le réseau aminci est le modèle d’origine dont chaque groupe rend sa sortie diminuée de la part perdue. Il ne donne que 0,19 et 0,18 de la perte finale du conteneur. <span class="chip c-nr">non recompté</span></li>
+<li><b>La perte finale lue sur le modèle d’origine seul.</b> 9,2 % sur un modèle, puis 35,3 % sur le second.</li>
+<li><b>La part de réponse perdue comme prédicteur du dégât.</b> Elle se lit dans les poids, mais la perte finale n’en est pas une fonction.</li>
+<li><b>« Un facteur proche de 3 ».</b> C’est le produit de deux facteurs, et aucun n’est constant. À erreur propre égale, l’un va de 1,2 à 16,7 selon la classe, l’autre de 0,25 à 0,94.</li>
+<li><b>La variante v4c, de 2 à 4 bits.</b> C’était la candidate scellée par son auteur. Elle est écartée par son propre seuil d’échec.</li>
+<li><b>Le prix du second ordre lu sur la tâche elle-même.</b> Écarté par le seuil d’échec de son auteur. Dans l’essai 2, son choix finit à 0,373, au niveau des tirages au hasard.</li>
+<li><b>« Les réponses changées valent la variation totale à 10 % près », comme règle générale.</b> C’est un fait de MMLU sur trois tailles de modèle. Sur ARC, le rapport va de 1,17 à 1,76.</li>
+<li><b>« Un choix fait sur un autre texte garde du gain la part que dit leur corrélation ».</b> Dans l’essai 2, un prix corrélé à 0,35 avec les gains mesurés sur la tâche obtient tout l’écart, et un prix corrélé à 0,94 avec les gains du texte courant n’en obtient rien. L’hypothèse du théorème, des valeurs qui s’additionnent, ne tient pas pour la moitié d’un menu.</li>
+<li><b>Une forte corrélation entre les deux textes de l’essai 2.</b> La ligne scellée demandait au moins 0,60. Mesuré : +0,29. Le signe opposé vu sur le 4B (−0,80) n’est pas retrouvé et reste sans explication.</li>
+<li><b>Des tailles annoncées par un théoricien.</b> Élagage annoncé à 0,93 fois la somme simple : mesuré 1,66 et 2,34. Coupe de rang annoncée à 0,85 : mesuré 4,12 et 4,05.</li>
+</ul>
+<ul class="plain">
+<li><b>Tombé ce matin : l’attente qu’une loi batte le rival gratuit hors de la plage connue.</b> Sur le bras à 0,4 bit, l’extrapolation est à +0,93 % et MC à −3,12 %. Le rival gratuit est plus près sur trois bras à l’aveugle sur quatre.</li>
+<li><b>Tombé ce matin : la ligne scellée du balayage sur la tâche.</b> Elle est tuée à tous les budgets.</li>
+<li><b>Tombé ce matin : « les prix pris à l’ancre choisissent comme le hasard à la moitié du menu », comme énoncé général.</b> Cela dépendait de la règle de budget : 0,188 en comptant les classes, là où le budget en poids donnait 0,386.</li>
+</ul>
+<p><b>Phrases dites cette nuit, puis retirées :</b> « une loi sans sonde est la meilleure du tableau » ; « la classe de dégât fixe le facteur et son signe » ; et, dite à 03 h 55, « à 3 bits le gradient au modèle existant choisit mal ». Pour cette dernière, le prix qui avait mal choisi portait un terme de coût trop gros.</p>
+</section>
+
+<section id="suite">
+<div class="sh"><span>6</span><h2>La suite</h2></div>
+<p>Les six essais de la synthèse, dans l’ordre de ce qu’ils décident pour la boussole. Tous tournent sur le Mac. Un seul demande un téléchargement. Trois ont avancé ce matin.</p>
+<ol class="steps">
+<li><div><b>L’essai de décision sur un vrai modèle compressé, en faisant varier le nombre de groupes changés.</b> Le conteneur à 0,5 bit du 0.6B, attention comprise. Il dit si le gradient choisit encore quand plusieurs groupes changent d’un coup, et si la famille de la loi garde ses 80 %. Environ 20 minutes de processeur et 30 minutes de carte graphique. Laissé pour la journée.</div></li>
+<li><div><b>L’essai des classes aux dégâts de nos produits.</b> Ce niveau est fait : une constante y échoue encore sur le niveau, mais aucun choix ne change. Restent la matrice d’écriture de l’attention, puis SmolLM2. Environ 30 minutes par niveau.<br><span class="chip done">fait ce matin pour le niveau des produits</span></div></li>
+<li><div><b>Une prédiction avant encodage, pour les codeurs chers.</b> Nourrir K0s avec les seules statistiques du texte de calibration, celui qui sert à régler le codeur, sans lancer GPTQ. C’est la seule case où une loi de niveau peut coûter moins que mesurer. Moins de 30 minutes. Laissé pour la journée.</div></li>
+<li><div><b>Des bras de débit à l’aveugle plus durs : hors de la plage connue, et sur le second modèle.</b> Trois bras de plus sont faits. Le rival gratuit reste plus près sur trois bras sur quatre.<br><span class="chip done">fait ce matin</span></div></li>
+<li><div><b>L’essai du texte cible, refait là où il peut échouer.</b> Le rapport de son agent et le balayage du budget sont faits. Restent le recomptage complet, une seconde tâche et SmolLM2. Environ 20 minutes par couple modèle et tâche.<br><span class="chip done">balayage fait ce matin</span></div></li>
+<li class="ask"><div><b>Une famille de modèles jamais ouverte.</b> C’est la dernière clause du critère, et rien de la nuit ne la remplit. Il faut un téléchargement et quelques heures.<br><span class="chip ask">attend ton accord</span></div></li>
+</ol>
+<p class="small" style="margin-top:12px">Hors classement : la confirmation de v4b et de K0s est passée ce matin. Aucun seuil d’échec ne s’est déclenché.</p>
+</section>
+
+<section id="glossaire">
+<div class="sh"><span>7</span><h2>Glossaire</h2></div>
+<dl class="gl">
+<div><dt>Divergence KL</dt><dd>Mesure de l’écart entre deux distributions de probabilité. Ici : entre les mots que prédit le modèle d’origine et ceux que prédit le modèle compressé. Zéro veut dire aucun écart.</dd></div>
+<div><dt>Top-1</dt><dd>Le mot que le modèle juge le plus probable. L’accord top-1 est la part des positions où le modèle compressé garde le même premier choix que l’original.</dd></div>
+<div><dt>Nat</dt><dd>L’unité de la divergence KL quand on la calcule avec le logarithme naturel.</dd></div>
+<div><dt>Conteneur</dt><dd>Sous 1 bit par poids, la forme réduite qu’on garde d’un groupe. Par exemple une partie des neurones d’un MLP. Les poids gardés sont ensuite codés.</dd></div>
+<div><dt>Sonde</dt><dd>Un passage d’essai d’un seul groupe compressé, pour lire son comportement. Sonde propre : sur le flux du modèle d’origine. Sonde déplacée : sur un flux déjà abîmé.</dd></div>
+<div><dt>Somme simple</dt><dd>La somme des dégâts mesurés en compressant un seul groupe à la fois. C’est le rival le plus simple de la loi.</dd></div>
+<div><dt>À l’aveugle</dt><dd>Se dit d’une prédiction écrite et scellée avant que la mesure existe. Scellé : le fichier a reçu une empreinte horodatée, et on ne peut plus le changer sans que cela se voie.</dd></div>
+<div><dt>Bras</dt><dd>Un cas d’essai : un modèle et un réglage de compression.</dd></div>
+<div><dt>Ancre</dt><dd>Le modèle compressé existant d’où part un choix.</dd></div>
+<div><dt>Matrice d’écriture</dt><dd>La dernière matrice d’un groupe, celle qui écrit sa sortie dans le flux.</dd></div>
+<div><dt>Part de réponse perdue</dt><dd>La fraction de la réponse du groupe d’origine que le groupe compressé ne rend plus. Notée κ.</dd></div>
+<div><dt>Regret</dt><dd>Ce qu’un choix perd par rapport au meilleur choix possible.</dd></div>
+</dl>
+</section>
+
+</main>
+
+<footer><div class="wrap">
+<p>Recherche menée avec SCUB. Travail exploratoire, sur des modèles connus du labo.</p>
+<p>Sources : la synthèse du matin (unify3/SYNTHESIS-2.md, close à 03 h 57) et le journal des mesures (FINDINGS.md, points 293 à 307). Chaque chiffre de cette page vient de ces deux fichiers. Page écrite le 29 décembre 2026.</p>
+</div></footer>
+</body>
+</html>

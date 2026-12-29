@@ -1,0 +1,2 @@
+- Mon Dec 28 17:57:21 CET 2026 ACCOUNTING.md written on the coordinator's request (journal 234), after the hash; goes into RESULTS.md. No frozen file touched.
+- Mon Dec 28 19:35:21 CET 2026 E1 queued after mask/ (coordinator).

@@ -1,0 +1,44 @@
+== window-median KL error, %, [standard error over windows]
+N   joint median 0.1209 mean 0.1232 max 0.1953 | LW -0.4 [0.4] | K0 +2.8 [0.7] | PS -6.7 [1.3] | C-best +4.0 [3.3] | C-ext1.135 +5.9 [1.5] | C-ext.623 -41.9 [0.8] | SUP +23.0 [2.5] | SUPpre +16.8 [1.7] | LS +9.5 [1.1]
+P   joint median 0.1615 mean 0.1634 max 0.2327 | LW -0.0 [0.4] | K0 +20.0 [1.0] | PS -23.6 [1.4] | C-best -14.8 [3.2] | C-ext1.135 -13.2 [1.6] | C-ext.623 -52.4 [0.9] | SUP +22.2 [2.0] | SUPpre +8.3 [0.8] | LS +7.5 [0.6]
+R   joint median 0.5727 mean 0.5876 max 0.9121 | LW -0.0 [0.0] | K0 +25.0 [3.0] | PS -67.7 [0.8] | C-best -64.0 [1.5] | C-ext1.135 -63.4 [0.9] | C-ext.623 -79.9 [0.5] | SUP -39.9 [1.7] | SUPpre -13.5 [2.5] | LS +11.0 [2.8]
+RA  joint median 0.2069 mean 0.2027 max 0.2923 | LW +0.0 [0.0] | K0 +70.0 [6.0] | PS -10.3 [1.9] | C-best -0.0 [2.2] | C-ext1.135 +1.8 [2.2] | C-ext.623 -44.1 [1.2] | SUP +77.1 [6.5] | SUPpre +76.5 [5.1] | LS +25.6 [4.7]
+M   joint median 0.2688 mean 0.2695 max 0.3865 | LW +2.0 [1.3] | K0 +36.1 [2.8] | PS -31.6 [1.6] | C-best -23.8 [3.3] | C-ext1.135 -22.4 [1.8] | C-ext.623 -57.4 [1.0] | SUP +30.1 [4.4] | SUPpre +39.7 [2.9] | LS +10.9 [3.2]
+== mean absolute, %: {'LW': 0.49, 'K0': 30.79, 'PS': 27.96, 'C-best': 21.32, 'C-ext1.135': 21.34, 'C-ext.623': 55.12, 'SUP': 38.43, 'SUPpre': 30.96, 'LS': 12.93} | without the two identities: {'LW': 0.82, 'K0': 19.62, 'PS': 20.61, 'C-best(NI)': 10.86, 'C-ext1.135': 13.84, 'LS': 9.34} | C-best constant 1.1144 on ['N', 'P', 'M'] 1.3083
+L1: HOLDS | LW within 15 % on 5 of 5
+L1s: HOLDS | on 3 of 3 of ['N', 'P', 'M']
+L2: HOLDS | Spearman LW 1.00 (PS 0.90, K0 1.00); order joint ['N', 'P', 'RA', 'M', 'R'] LW ['N', 'P', 'RA', 'M', 'R'] PS ['N', 'P', 'RA', 'R', 'M'] K0 ['N', 'P', 'RA', 'M', 'R']
+L2s: HOLDS | order of ['N', 'P', 'M']: joint ['N', 'P', 'M'] LW ['N', 'P', 'M'] PS ['N', 'P', 'M']
+L3: HOLDS | top-1 gap of LW by window median, points {'N': 0.2, 'P': -0.29, 'R': 0.0, 'RA': 0.0, 'M': 0.1}: 5 of 5
+L3s: HOLDS | 3 of 3
+L4: HOLDS | kappa probed / iso / Q(law) / median abs diff pinned: N 0.000 / 0.000 / 0.000 / 0.000; P 0.049 / 0.050 / 0.048 / 0.001; R 0.048 / 0.046 / 0.048 / 0.002; RA 0.128 / 0.139 / 0.128 / 0.000; M 0.085 / 0.076 / 0.064 / 0.022
+L4r: FAILS | the same difference within 15 % of the probed kappa itself on 3 of the 4 candidates with a lost response: P 1.2 %, R 3.5 %, RA 0.0 %, M 26.0 %
+L5: HOLDS | 8 of 10 pairs with k_a - k_b separated at 1 - .05/10
+L5b: HOLDS | [('N', 'P'), ('N', 'R'), ('P', 'R'), ('R', 'RA'), ('R', 'M'), ('RA', 'M')]
+L5c: HOLDS | [('R', 'M')]
+L5s: HOLDS | 3 of 3 pairs with k_a - k_b separated at 1 - .05/3
+L5bs: HOLDS | [('N', 'P')]
+L5cs: FAILS | []
+== k: {'N': '+0.069 [0.014]', 'P': '+0.269 [0.019]', 'R': '+1.131 [0.024]', 'RA': '+0.108 [0.021]', 'M': '+0.380 [0.023]'} J/PS {'N': 1.072, 'P': 1.308, 'R': 3.097, 'RA': 1.114, 'M': 1.462}
+   u: {'N': '-2.192 [0.035]', 'P': '-2.101 [0.038]', 'R': '-1.704 [0.052]', 'RA': '-1.740 [0.035]', 'M': '-1.686 [0.045]'}
+   N  -P   dk -0.200 [-0.267, -0.136]* du -0.091 dJ -25.1 % [-0.0498, -0.0340]* PS right LW right
+   N  -R   dk -1.061 [-1.126, -0.978]* du -0.488 dJ -78.9 % [-0.5180, -0.4077]* PS right LW right
+   N  -RA  dk -0.039 [-0.091, +0.028]  du -0.452 dJ -41.6 % [-0.1033, -0.0649]* PS right LW right
+   N  -M   dk -0.311 [-0.375, -0.213]* du -0.505 dJ -55.0 % [-0.1790, -0.1158]* PS right LW right
+   P  -R   dk -0.862 [-0.924, -0.768]* du -0.397 dJ -71.8 % [-0.4769, -0.3685]* PS right LW right
+   P  -RA  dk +0.160 [+0.099, +0.230]* du -0.361 dJ -21.9 % [-0.0639, -0.0230]* PS right LW right
+   P  -M   dk -0.111 [-0.177, +0.011]  du -0.415 dJ -39.9 % [-0.1397, -0.0749]* PS right LW right
+   R  -RA  dk +1.022 [+0.924, +1.086]* du +0.036 dJ +176.8 % [+0.3166, +0.4321]* PS right LW right
+   R  -M   dk +0.751 [+0.653, +0.845]* du -0.018 dJ +113.1 % [+0.2493, +0.3640]* PS WRONG LW right
+   RA -M   dk -0.271 [-0.346, -0.171]* du -0.053 dJ -23.0 % [-0.0874, -0.0394]* PS right LW right
+L6: HOLDS | MAE LW 0.49 % against C-best 21.32 %: -20.83 points [-22.06, -19.06]
+L6s: HOLDS | MAE LW 0.82 % against C-best 10.86 %: -10.04 points [-11.75, -7.52]
+L7: HOLDS | range of k 1.061 (largest over smallest joint / PS 2.891) against 2.5 sqrt(2) x max(window se of a k 0.021, the law's differential error 0.010) = 0.073; sd of k 0.432
+L7s: HOLDS | range of k 0.311 (largest over smallest joint / PS 1.364) against 2.5 sqrt(2) x max(window se of a k 0.019, the law's differential error 0.013) = 0.067; sd of k 0.157
+== factors by window median [se]
+N   J_over_PS 1.072 [0.015] | K0_over_PS 1.111 [0.012] | J_over_K0 0.973 [0.007] | LW_over_K0 0.967 [0.006] | SUP_over_K0 1.204 [0.026] | J_over_SUP 0.813 [0.016] | SUPpre_over_K0 1.137 [0.017] | J_over_SUPpre 0.856 [0.012]
+P   J_over_PS 1.308 [0.025] | K0_over_PS 1.561 [0.028] | J_over_K0 0.833 [0.007] | LW_over_K0 0.831 [0.006] | SUP_over_K0 1.015 [0.011] | J_over_SUP 0.819 [0.013] | SUPpre_over_K0 0.903 [0.007] | J_over_SUPpre 0.923 [0.007]
+R   J_over_PS 3.097 [0.073] | K0_over_PS 3.829 [0.091] | J_over_K0 0.800 [0.020] | LW_over_K0 0.800 [0.020] | SUP_over_K0 0.477 [0.012] | J_over_SUP 1.663 [0.048] | SUPpre_over_K0 0.697 [0.015] | J_over_SUPpre 1.156 [0.034]
+RA  J_over_PS 1.114 [0.024] | K0_over_PS 1.985 [0.104] | J_over_K0 0.588 [0.020] | LW_over_K0 0.588 [0.020] | SUP_over_K0 1.072 [0.035] | J_over_SUP 0.565 [0.020] | SUPpre_over_K0 1.035 [0.022] | J_over_SUPpre 0.567 [0.016]
+M   J_over_PS 1.462 [0.034] | K0_over_PS 2.003 [0.050] | J_over_K0 0.735 [0.015] | LW_over_K0 0.753 [0.014] | SUP_over_K0 0.959 [0.041] | J_over_SUP 0.769 [0.025] | SUPpre_over_K0 0.985 [0.026] | J_over_SUPpre 0.716 [0.015]
+== top-1 agreement % (mean over windows) measured, LW, K0: {'N': [82.86, 82.95, 82.9], 'P': [79.91, 79.64, 78.32], 'R': [65.6, 65.6, 62.38], 'RA': [79.36, 79.36, 74.71], 'M': [75.79, 75.93, 73.11]}

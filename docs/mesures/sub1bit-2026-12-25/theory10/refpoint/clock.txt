@@ -1,0 +1,18 @@
+Tue Dec 29 14:54:02 CET 2026 SEAL
+504b1c248c39ae189344baa8862b7bd6b9e9be1d64ec41d1c70a499d1116426a  SEAL.sha256
+N1 Tue Dec 29 14:54:24 CET 2026 anchor on the bench's 32 validation windows 0.69660, stored 0.69660, largest gap of a window 2.9e-05
+N1 Tue Dec 29 14:54:27 CET 2026 slope of four gates -0.13429, finite difference -0.13430; gates at 1 0.70693, the same four restored 0.70693, anchor 0.78682; peak driver GB 12.4
+N1 Tue Dec 29 14:54:27 CET 2026 CODE CHECK PASS
+N2 Tue Dec 29 14:55:05 CET 2026 anchor on the bench's 32 validation windows 1.39599, stored 1.24341, largest gap of a window 3.4e-01
+Tue Dec 29 14:56:27 CET 2026 ADDENDUM-1 sealed
+N1 Tue Dec 29 14:58:33 CET 2026 prices.npz 552d75bb7f8e0361; DECISIONS.json written dabc77bf2ebb1d3d
+N1 Tue Dec 29 14:58:49 CET 2026 EVALUATE opened
+N1 Tue Dec 29 15:06:33 CET 2026 eval.npz written ad5e41d94cb796ae
+N2 Tue Dec 29 15:07:03 CET 2026 weights identical to the stored run: True
+N2 Tue Dec 29 15:07:21 CET 2026 anchor on the bench's 32 validation windows 1.24341, stored 1.24341, largest gap of a window 3.9e-05
+N2 Tue Dec 29 15:07:27 CET 2026 slope of four gates -0.20273, finite difference -0.20270; gates at 1 0.95437, the same four restored 0.95437, anchor 1.05115; peak driver GB 18.4
+N2 Tue Dec 29 15:07:27 CET 2026 N2 code check pass
+N2 Tue Dec 29 15:11:34 CET 2026 prices.npz 0457d3548eef1d32; DECISIONS.json written 76fc4f380fac82e0
+N2 Tue Dec 29 15:11:57 CET 2026 EVALUATE opened
+N2 Tue Dec 29 15:25:46 CET 2026 eval.npz written 5e95478aa6a4a20e
+Tue Dec 29 15:27:15 CET 2026 RESULTS.md written

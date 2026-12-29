@@ -1,0 +1,147 @@
+
+## N1: anchor 0.6756
+| k | groups | weights G / PS / random | KL G | KL PS | KL random | r (G) | r (PS) | PS - G mean [CI95] | window median | windows PS lower | attention groups G / PS | shared | summed single benefits G / PS |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.016 | 0.008 / 0.008 / 0.016 | 0.5687 | 0.5687 | 0.6508 | 0.842 | 0.842 | +0.0000 [+0.0000, +0.0000] | +0.0000 | 0 of 32 | 1 / 1 | 1 | 0.107 / 0.107 |
+| 3 | 0.048 | 0.024 / 0.039 / 0.051 | 0.4949 | 0.5010 | 0.6281 | 0.732 | 0.742 | +0.0061 [+0.0015, +0.0107] | +0.0060 | 11 of 32 | 3 / 2 | 2 | 0.204 / 0.188 |
+| 6 | 0.095 | 0.063 / 0.063 / 0.087 | 0.4088 | 0.4194 | 0.5769 | 0.605 | 0.621 | +0.0106 [+0.0072, +0.0139] | +0.0107 | 3 of 32 | 5 / 5 | 5 | 0.328 / 0.304 |
+| 10 | 0.159 | 0.110 / 0.110 / 0.161 | 0.3361 | 0.3404 | 0.5295 | 0.497 | 0.504 | +0.0043 [-0.0011, +0.0097] | +0.0052 | 12 of 32 | 8 / 8 | 8 | 0.444 / 0.424 |
+| 14 | 0.222 | 0.157 / 0.173 / 0.217 | 0.2889 | 0.2905 | 0.4516 | 0.428 | 0.430 | +0.0016 [-0.0029, +0.0061] | +0.0035 | 14 of 32 | 11 / 10 | 10 | 0.537 / 0.500 |
+| 19 | 0.302 | 0.197 / 0.260 / 0.295 | 0.2326 | 0.2416 | 0.3955 | 0.344 | 0.358 | +0.0090 [+0.0025, +0.0155] | +0.0139 | 12 of 32 | 16 / 12 | 14 | 0.627 / 0.581 |
+| 22 | 0.349 | 0.236 / 0.299 / 0.346 | 0.2051 | 0.1997 | 0.3691 | 0.304 | 0.296 | -0.0054 [-0.0106, -0.0002] | -0.0019 | 17 of 32 | 18 / 14 | 17 | 0.675 / 0.640 |
+| 25 | 0.397 | 0.291 / 0.354 / 0.406 | 0.1790 | 0.1701 | 0.3108 | 0.265 | 0.252 | -0.0090 [-0.0148, -0.0031] | -0.0026 | 20 of 32 | 19 / 15 | 20 | 0.729 / 0.682 |
+| 28 | 0.444 | 0.362 / 0.409 / 0.465 | 0.1585 | 0.1492 | 0.2891 | 0.235 | 0.221 | -0.0093 [-0.0148, -0.0038] | -0.0053 | 20 of 32 | 19 / 16 | 23 | 0.776 / 0.736 |
+| 31 | 0.492 | 0.417 / 0.465 / 0.488 | 0.1340 | 0.1290 | 0.2672 | 0.198 | 0.191 | -0.0050 [-0.0098, -0.0002] | -0.0029 | 18 of 32 | 20 / 17 | 26 | 0.820 / 0.779 |
+| 34 | 0.540 | 0.488 / 0.504 / 0.528 | 0.1164 | 0.1049 | 0.2219 | 0.172 | 0.155 | -0.0115 [-0.0158, -0.0072] | -0.0104 | 26 of 32 | 20 / 19 | 29 | 0.857 / 0.832 |
+| 38 | 0.603 | 0.583 / 0.583 / 0.591 | 0.0923 | 0.0851 | 0.1954 | 0.137 | 0.126 | -0.0072 [-0.0110, -0.0034] | -0.0062 | 23 of 32 | 20 / 20 | 33 | 0.904 / 0.904 |
+| 42 | 0.667 | 0.661 / 0.661 / 0.677 | 0.0730 | 0.0651 | 0.1646 | 0.108 | 0.096 | -0.0079 [-0.0103, -0.0055] | -0.0070 | 29 of 32 | 21 / 21 | 38 | 0.957 / 0.943 |
+| 47 | 0.746 | 0.748 / 0.748 / 0.748 | 0.0468 | 0.0432 | 0.1032 | 0.069 | 0.064 | -0.0036 [-0.0045, -0.0027] | -0.0034 | 29 of 32 | 23 / 23 | 45 | 1.007 / 0.997 |
+| 53 | 0.841 | 0.890 / 0.858 / 0.831 | 0.0256 | 0.0240 | 0.0671 | 0.038 | 0.036 | -0.0016 [-0.0023, -0.0008] | -0.0014 | 24 of 32 | 23 / 25 | 50 | 1.069 / 1.050 |
+- crossing in r (median): between k 19 and 22, bracket [0.304, 0.344], midpoint 0.324, interpolated 0.308, windows bootstrap [0.232, 0.508] (100 % of draws cross); sign changes 1
+- crossing in r (mean): between k 19 and 22, bracket [0.304, 0.344], midpoint 0.324, interpolated 0.319, windows bootstrap [0.298, 0.514] (100 % of draws cross); sign changes 1
+- crossing in groups (median): between k 19 and 22, bracket [0.302, 0.349], midpoint 0.325, interpolated 0.344, windows bootstrap [0.157, 0.442] (100 % of draws cross); sign changes 1
+- crossing in groups (mean): between k 19 and 22, bracket [0.302, 0.349], midpoint 0.325, interpolated 0.331, windows bootstrap [0.153, 0.346] (100 % of draws cross); sign changes 1
+- crossing in weights (median): between k 19 and 22, bracket [0.197, 0.236], midpoint 0.217, interpolated 0.232, windows bootstrap [0.109, 0.358] (100 % of draws cross); sign changes 1
+- crossing in weights (mean): between k 19 and 22, bracket [0.197, 0.236], midpoint 0.217, interpolated 0.221, windows bootstrap [0.106, 0.234] (100 % of draws cross); sign changes 1
+- crossing in weights PS (median): between k 19 and 22, bracket [0.260, 0.299], midpoint 0.280, interpolated 0.295, windows bootstrap [0.109, 0.406] (100 % of draws cross); sign changes 1
+- crossing in weights PS (mean): between k 19 and 22, bracket [0.260, 0.299], midpoint 0.280, interpolated 0.284, windows bootstrap [0.106, 0.297] (100 % of draws cross); sign changes 1
+
+best single threshold inside N1:
+best single threshold on remaining KL r                : 0 of 14 points on the wrong side (0.0 % of the summed |difference|), threshold in [0.324, 0.324]
+best single threshold on groups left coded             : 0 of 14 points on the wrong side (0.0 % of the summed |difference|), threshold in [0.675, 0.675]
+best single threshold on weights left coded, G's set   : 0 of 14 points on the wrong side (0.0 % of the summed |difference|), threshold in [0.783, 0.783]
+best single threshold on weights left coded, PS's set  : 0 of 14 points on the wrong side (0.0 % of the summed |difference|), threshold in [0.720, 0.720]
+
+N1 PRIMARY (window median): {'changes': 1, 'first': 'G', 'last': 'PS', 'br': [np.float64(0.3035618742065044), np.float64(0.34432711645577635)], 'mid': np.float64(0.32394449533114034), 'sizes': (19, 22), 'after': [22, 25, 28, 31, 34, 38, 42, 47, 53]}
+N1: sizes where the paired interval of the mean excludes 0, and who is lower: [(3, 'G'), (6, 'G'), (19, 'G'), (22, 'PS'), (25, 'PS'), (28, 'PS'), (31, 'PS'), (34, 'PS'), (38, 'PS'), (42, 'PS'), (47, 'PS'), (53, 'PS')]
+
+| N1 k | G set to PS's type count: KL | PS - G [CI95] | PS - GMIX [CI95], median | single benefits, PS less G |
+|---|---|---|---|---|
+| 1 | 0.5687 | +0.0000 [+0.0000, +0.0000] | +0.0000 [+0.0000, +0.0000], +0.0000 | +0.000 |
+| 3 | 0.4954 | +0.0061 [+0.0015, +0.0107] | +0.0056 [-0.0012, +0.0124], +0.0055 | -0.017 |
+| 6 | 0.4088 | +0.0106 [+0.0072, +0.0139] | +0.0106 [+0.0072, +0.0139], +0.0107 | -0.025 |
+| 10 | 0.3361 | +0.0043 [-0.0011, +0.0097] | +0.0043 [-0.0011, +0.0097], +0.0052 | -0.020 |
+| 14 | 0.2934 | +0.0016 [-0.0029, +0.0061] | -0.0030 [-0.0077, +0.0017], -0.0018 | -0.037 |
+| 19 | 0.2430 | +0.0090 [+0.0025, +0.0155] | -0.0013 [-0.0086, +0.0060], +0.0003 | -0.046 |
+| 22 | 0.2122 | -0.0054 [-0.0106, -0.0002] | -0.0125 [-0.0207, -0.0044], -0.0096 | -0.035 |
+| 25 | 0.1859 | -0.0090 [-0.0148, -0.0031] | -0.0158 [-0.0228, -0.0088], -0.0124 | -0.046 |
+| 28 | 0.1550 | -0.0093 [-0.0148, -0.0038] | -0.0059 [-0.0107, -0.0010], -0.0033 | -0.041 |
+| 31 | 0.1351 | -0.0050 [-0.0098, -0.0002] | -0.0062 [-0.0115, -0.0008], -0.0029 | -0.041 |
+| 34 | 0.1133 | -0.0115 [-0.0158, -0.0072] | -0.0084 [-0.0123, -0.0045], -0.0077 | -0.025 |
+| 38 | 0.0923 | -0.0072 [-0.0110, -0.0034] | -0.0072 [-0.0110, -0.0034], -0.0062 | +0.000 |
+| 42 | 0.0730 | -0.0079 [-0.0103, -0.0055] | -0.0079 [-0.0103, -0.0055], -0.0070 | -0.013 |
+| 47 | 0.0468 | -0.0036 [-0.0045, -0.0027] | -0.0036 [-0.0045, -0.0027], -0.0034 | -0.010 |
+| 53 | 0.0246 | -0.0016 [-0.0023, -0.0008] | -0.0006 [-0.0019, +0.0007], -0.0007 | -0.019 |
+N1 (d): share of PS's lead after the switch (sizes [22, 25, 28, 31, 34, 38, 42, 47, 53]) that disappears when G is given PS's count of attention and MLP groups: -0.125; sizes there where PS's set has the larger summed single benefits: 1 of 9
+
+## N2: anchor 1.2151
+| k | groups | weights G / PS / random | KL G | KL PS | KL random | r (G) | r (PS) | PS - G mean [CI95] | window median | windows PS lower | attention groups G / PS | shared | summed single benefits G / PS |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.018 | 0.022 / 0.022 / 0.022 | 1.1746 | 1.1986 | 1.1911 | 0.967 | 0.986 | +0.0240 [+0.0106, +0.0374] | +0.0238 | 4 of 32 | 0 / 0 | 0 | 0.041 / 0.017 |
+| 3 | 0.055 | 0.051 / 0.065 / 0.051 | 1.1028 | 1.1459 | 1.1329 | 0.908 | 0.943 | +0.0432 [+0.0329, +0.0535] | +0.0400 | 2 of 32 | 2 / 0 | 0 | 0.126 / 0.069 |
+| 6 | 0.109 | 0.101 / 0.130 / 0.112 | 0.9949 | 1.0346 | 1.0885 | 0.819 | 0.851 | +0.0397 [+0.0257, +0.0537] | +0.0413 | 3 of 32 | 4 / 0 | 2 | 0.244 / 0.162 |
+| 9 | 0.164 | 0.152 / 0.196 / 0.165 | 0.9128 | 0.9558 | 1.0064 | 0.751 | 0.787 | +0.0430 [+0.0288, +0.0573] | +0.0410 | 4 of 32 | 6 / 0 | 3 | 0.360 / 0.221 |
+| 13 | 0.236 | 0.225 / 0.275 / 0.234 | 0.8206 | 0.8269 | 0.9176 | 0.675 | 0.680 | +0.0063 [-0.0121, +0.0248] | +0.0165 | 14 of 32 | 8 / 1 | 6 | 0.490 / 0.340 |
+| 17 | 0.309 | 0.290 / 0.355 / 0.313 | 0.7179 | 0.7006 | 0.8118 | 0.591 | 0.577 | -0.0173 [-0.0377, +0.0032] | -0.0026 | 19 of 32 | 11 / 2 | 8 | 0.628 / 0.453 |
+| 20 | 0.364 | 0.341 / 0.413 / 0.353 | 0.6777 | 0.6314 | 0.7509 | 0.558 | 0.520 | -0.0463 [-0.0694, -0.0232] | -0.0372 | 24 of 32 | 13 / 3 | 9 | 0.719 / 0.523 |
+| 22 | 0.400 | 0.377 / 0.449 / 0.400 | 0.6171 | 0.5676 | 0.7113 | 0.508 | 0.467 | -0.0495 [-0.0748, -0.0242] | -0.0321 | 25 of 32 | 14 / 4 | 11 | 0.751 / 0.594 |
+| 25 | 0.455 | 0.435 / 0.507 / 0.460 | 0.5277 | 0.4895 | 0.6143 | 0.434 | 0.403 | -0.0382 [-0.0587, -0.0177] | -0.0300 | 26 of 32 | 15 / 5 | 14 | 0.824 / 0.685 |
+| 27 | 0.491 | 0.464 / 0.543 / 0.482 | 0.4845 | 0.4448 | 0.5872 | 0.399 | 0.366 | -0.0397 [-0.0594, -0.0200] | -0.0308 | 27 of 32 | 17 / 6 | 16 | 0.873 / 0.746 |
+| 30 | 0.545 | 0.522 / 0.587 / 0.553 | 0.4177 | 0.3766 | 0.4980 | 0.344 | 0.310 | -0.0412 [-0.0594, -0.0230] | -0.0215 | 28 of 32 | 18 / 9 | 20 | 0.933 / 0.835 |
+| 33 | 0.600 | 0.587 / 0.645 / 0.603 | 0.3602 | 0.3147 | 0.4320 | 0.296 | 0.259 | -0.0454 [-0.0622, -0.0286] | -0.0367 | 27 of 32 | 18 / 10 | 24 | 0.997 / 0.912 |
+| 37 | 0.673 | 0.667 / 0.703 / 0.674 | 0.2765 | 0.2359 | 0.3610 | 0.228 | 0.194 | -0.0406 [-0.0510, -0.0303] | -0.0343 | 31 of 32 | 19 / 14 | 30 | 1.065 / 1.001 |
+| 41 | 0.745 | 0.754 / 0.775 / 0.746 | 0.1838 | 0.1726 | 0.2619 | 0.151 | 0.142 | -0.0113 [-0.0143, -0.0082] | -0.0110 | 30 of 32 | 19 / 16 | 36 | 1.146 / 1.088 |
+| 47 | 0.855 | 0.855 / 0.877 / 0.850 | 0.0977 | 0.0845 | 0.1474 | 0.080 | 0.070 | -0.0132 [-0.0169, -0.0095] | -0.0133 | 29 of 32 | 23 / 20 | 42 | 1.224 / 1.194 |
+- crossing in r (median): between k 13 and 17, bracket [0.591, 0.675], midpoint 0.633, interpolated 0.602, windows bootstrap [0.577, 0.692] (100 % of draws cross); sign changes 1
+- crossing in r (mean): between k 13 and 17, bracket [0.591, 0.675], midpoint 0.633, interpolated 0.653, windows bootstrap [0.581, 0.705] (100 % of draws cross); sign changes 1
+- crossing in groups (median): between k 13 and 17, bracket [0.236, 0.309], midpoint 0.273, interpolated 0.299, windows bootstrap [0.232, 0.316] (100 % of draws cross); sign changes 1
+- crossing in groups (mean): between k 13 and 17, bracket [0.236, 0.309], midpoint 0.273, interpolated 0.256, windows bootstrap [0.218, 0.311] (100 % of draws cross); sign changes 1
+- crossing in weights (median): between k 13 and 17, bracket [0.225, 0.290], midpoint 0.257, interpolated 0.281, windows bootstrap [0.221, 0.297] (100 % of draws cross); sign changes 1
+- crossing in weights (mean): between k 13 and 17, bracket [0.225, 0.290], midpoint 0.257, interpolated 0.242, windows bootstrap [0.206, 0.292] (100 % of draws cross); sign changes 1
+- crossing in weights PS (median): between k 13 and 17, bracket [0.275, 0.355], midpoint 0.315, interpolated 0.344, windows bootstrap [0.271, 0.363] (100 % of draws cross); sign changes 1
+- crossing in weights PS (mean): between k 13 and 17, bracket [0.275, 0.355], midpoint 0.315, interpolated 0.297, windows bootstrap [0.255, 0.357] (100 % of draws cross); sign changes 1
+
+best single threshold inside N2:
+best single threshold on remaining KL r                : 0 of 15 points on the wrong side (0.0 % of the summed |difference|), threshold in [0.633, 0.633]
+best single threshold on groups left coded             : 0 of 15 points on the wrong side (0.0 % of the summed |difference|), threshold in [0.727, 0.727]
+best single threshold on weights left coded, G's set   : 0 of 15 points on the wrong side (0.0 % of the summed |difference|), threshold in [0.743, 0.743]
+best single threshold on weights left coded, PS's set  : 0 of 15 points on the wrong side (0.0 % of the summed |difference|), threshold in [0.685, 0.685]
+
+N2 PRIMARY (window median): {'changes': 1, 'first': 'G', 'last': 'PS', 'br': [np.float64(0.5907524796006121), np.float64(0.6753032286937172)], 'mid': np.float64(0.6330278541471646), 'sizes': (13, 17), 'after': [17, 20, 22, 25, 27, 30, 33, 37, 41, 47]}
+N2: sizes where the paired interval of the mean excludes 0, and who is lower: [(1, 'G'), (3, 'G'), (6, 'G'), (9, 'G'), (20, 'PS'), (22, 'PS'), (25, 'PS'), (27, 'PS'), (30, 'PS'), (33, 'PS'), (37, 'PS'), (41, 'PS'), (47, 'PS')]
+
+| N2 k | G set to PS's type count: KL | PS - G [CI95] | PS - GMIX [CI95], median | single benefits, PS less G |
+|---|---|---|---|---|
+| 1 | 1.1746 | +0.0240 [+0.0106, +0.0374] | +0.0240 [+0.0106, +0.0374], +0.0238 | -0.024 |
+| 3 | 1.1036 | +0.0432 [+0.0329, +0.0535] | +0.0424 [+0.0261, +0.0586], +0.0367 | -0.057 |
+| 6 | 1.0205 | +0.0397 [+0.0257, +0.0537] | +0.0141 [+0.0005, +0.0277], +0.0202 | -0.082 |
+| 9 | 0.9347 | +0.0430 [+0.0288, +0.0573] | +0.0212 [+0.0081, +0.0342], +0.0229 | -0.139 |
+| 13 | 0.8355 | +0.0063 [-0.0121, +0.0248] | -0.0086 [-0.0203, +0.0032], -0.0118 | -0.150 |
+| 17 | 0.7290 | -0.0173 [-0.0377, +0.0032] | -0.0284 [-0.0400, -0.0168], -0.0273 | -0.174 |
+| 20 | 0.6592 | -0.0463 [-0.0694, -0.0232] | -0.0278 [-0.0411, -0.0144], -0.0253 | -0.196 |
+| 22 | 0.5938 | -0.0495 [-0.0748, -0.0242] | -0.0262 [-0.0384, -0.0139], -0.0242 | -0.157 |
+| 25 | 0.5098 | -0.0382 [-0.0587, -0.0177] | -0.0203 [-0.0270, -0.0136], -0.0245 | -0.139 |
+| 27 | 0.4572 | -0.0397 [-0.0594, -0.0200] | -0.0124 [-0.0176, -0.0072], -0.0123 | -0.126 |
+| 30 | 0.3863 | -0.0412 [-0.0594, -0.0230] | -0.0098 [-0.0157, -0.0039], -0.0066 | -0.099 |
+| 33 | 0.3177 | -0.0454 [-0.0622, -0.0286] | -0.0030 [-0.0080, +0.0021], -0.0031 | -0.085 |
+| 37 | 0.2551 | -0.0406 [-0.0510, -0.0303] | -0.0193 [-0.0249, -0.0137], -0.0211 | -0.064 |
+| 41 | 0.1834 | -0.0113 [-0.0143, -0.0082] | -0.0109 [-0.0150, -0.0067], -0.0126 | -0.059 |
+| 47 | 0.0954 | -0.0132 [-0.0169, -0.0095] | -0.0110 [-0.0140, -0.0079], -0.0117 | -0.030 |
+N2 (d): share of PS's lead after the switch (sizes [17, 20, 22, 25, 27, 30, 33, 37, 41, 47]) that disappears when G is given PS's count of attention and MLP groups: 0.507; sizes there where PS's set has the larger summed single benefits: 0 of 10
+
+## VERDICTS
+(a) {'N1': (1, 'G', 'PS'), 'N2': (1, 'G', 'PS')} -> HOLDS
+(b) {'N1': [np.float64(0.3035618742065044), np.float64(0.34432711645577635)], 'N2': [np.float64(0.5907524796006121), np.float64(0.6753032286937172)]} -> FAILS
+(c) midpoints, largest over smallest:
+   r             0.532 0.650 0.347 0.389 0.324 0.633 | ratio 2.007 | sd of the logs 0.308
+   groups        0.355 0.143 0.355 0.355 0.325 0.273 | ratio 2.482 | sd of the logs 0.358
+   weights       0.330 0.094 0.301 0.362 0.217 0.257 | ratio 3.835 | sd of the logs 0.491
+   groups left   0.645 0.857 0.645 0.645 0.675 0.727 | ratio 1.328 | sd of the logs 0.113
+   weights left  0.670 0.906 0.699 0.638 0.783 0.743 | ratio 1.420 | sd of the logs 0.126
+   -> HOLDS
+(d) {'N1': np.float64(-0.12508554403511374), 'N2': np.float64(0.5072562912801872)} -> type mix explains the switch where the share is at least .5
+
+BESIDE, neutral to the scale, 6 anchors:
+best single threshold on remaining KL r                : 6 of 47 points on the wrong side (6.1 % of the summed |difference|), threshold in [0.413, 0.618]
+best single threshold on groups left coded             : 1 of 47 points on the wrong side (0.9 % of the summed |difference|), threshold in [0.695, 0.695]
+best single threshold on weights left coded, G's set   : 1 of 47 points on the wrong side (0.9 % of the summed |difference|), threshold in [0.766, 0.766]
+best single threshold on weights left coded, PS's set  : 1 of 47 points on the wrong side (0.9 % of the summed |difference|), threshold in [0.713, 0.736]
+remaining KL r                   median midpoints [0.532, 0.65, 0.347, 0.389, 0.324, 0.633] max/min 2.01 range 0.326 | interpolated [0.416, 0.638, 0.351, 0.458, 0.308, 0.602] max/min 2.07 range 0.329
+remaining KL r                   mean   midpoints [0.532, 0.65, 0.347, 0.389, 0.324, 0.633] max/min 2.01 range 0.326 | interpolated [0.423, 0.616, 0.353, 0.467, 0.319, 0.653] max/min 2.05 range 0.334
+groups LEFT coded                median midpoints [0.645, 0.857, 0.645, 0.645, 0.675, 0.727] max/min 1.33 range 0.212 | interpolated [0.53, 0.843, 0.65, 0.726, 0.656, 0.701] max/min 1.59 range 0.313
+groups LEFT coded                mean   midpoints [0.645, 0.857, 0.645, 0.645, 0.675, 0.727] max/min 1.33 range 0.212 | interpolated [0.537, 0.817, 0.654, 0.737, 0.669, 0.744] max/min 1.52 range 0.280
+weights LEFT coded (G's set)     median midpoints [0.67, 0.906, 0.699, 0.638, 0.783, 0.743] max/min 1.42 range 0.268 | interpolated [0.55, 0.896, 0.704, 0.715, 0.768, 0.719] max/min 1.63 range 0.346
+weights LEFT coded (G's set)     mean   midpoints [0.67, 0.906, 0.699, 0.638, 0.783, 0.743] max/min 1.42 range 0.268 | interpolated [0.558, 0.879, 0.707, 0.725, 0.779, 0.758] max/min 1.58 range 0.321
+weights LEFT coded (PS's set)    median midpoints [0.591, 0.803, 0.685, 0.601, 0.72, 0.685] max/min 1.36 range 0.213 | interpolated [0.464, 0.781, 0.69, 0.691, 0.705, 0.656] max/min 1.68 range 0.317
+weights LEFT coded (PS's set)    mean   midpoints [0.591, 0.803, 0.685, 0.601, 0.72, 0.685] max/min 1.36 range 0.213 | interpolated [0.472, 0.743, 0.693, 0.704, 0.716, 0.703] max/min 1.57 range 0.271
+
+| variable | statistic | Q .5 b/w | S .5 b/w | Q GPTQ3 | Q round3 | N1 | N2 | max / min of midpoints | max / min of interpolated | sd of log midpoints |
+|---|---|---|---|---|---|---|---|---|---|---|
+| r | median | [0.396, 0.668] 0.532 / 0.416 | [0.610, 0.691] 0.650 / 0.638 | [0.239, 0.454] 0.347 / 0.351 | [0.273, 0.505] 0.389 / 0.458 | [0.304, 0.344] 0.324 / 0.308 | [0.591, 0.675] 0.633 / 0.602 | 2.01 | 2.07 | 0.308 |
+| r | mean | [0.396, 0.668] 0.532 / 0.423 | [0.610, 0.691] 0.650 / 0.616 | [0.239, 0.454] 0.347 / 0.353 | [0.273, 0.505] 0.389 / 0.467 | [0.304, 0.344] 0.324 / 0.319 | [0.591, 0.675] 0.633 / 0.653 | 2.01 | 2.05 | 0.308 |
+| groups | median | [0.218, 0.491] 0.355 / 0.470 | [0.095, 0.190] 0.143 / 0.157 | [0.218, 0.491] 0.355 / 0.350 | [0.218, 0.491] 0.355 / 0.274 | [0.302, 0.349] 0.325 / 0.344 | [0.236, 0.309] 0.273 / 0.299 | 2.48 | 2.99 | 0.358 |
+| groups | mean | [0.218, 0.491] 0.355 / 0.463 | [0.095, 0.190] 0.143 / 0.183 | [0.218, 0.491] 0.355 / 0.346 | [0.218, 0.491] 0.355 / 0.263 | [0.302, 0.349] 0.325 / 0.331 | [0.236, 0.309] 0.273 / 0.256 | 2.48 | 2.53 | 0.358 |
+| weights | median | [0.188, 0.471] 0.330 / 0.450 | [0.063, 0.126] 0.094 / 0.104 | [0.174, 0.428] 0.301 / 0.296 | [0.232, 0.493] 0.362 / 0.285 | [0.197, 0.236] 0.217 / 0.232 | [0.225, 0.290] 0.257 / 0.281 | 3.83 | 4.32 | 0.491 |
+| weights | mean | [0.188, 0.471] 0.330 / 0.442 | [0.063, 0.126] 0.094 / 0.121 | [0.174, 0.428] 0.301 / 0.293 | [0.232, 0.493] 0.362 / 0.275 | [0.197, 0.236] 0.217 / 0.221 | [0.225, 0.290] 0.257 / 0.242 | 3.83 | 3.65 | 0.491 |
+| weights PS | median | [0.261, 0.558] 0.409 / 0.536 | [0.126, 0.268] 0.197 / 0.219 | [0.181, 0.449] 0.315 / 0.310 | [0.246, 0.551] 0.399 / 0.309 | [0.260, 0.299] 0.280 / 0.295 | [0.275, 0.355] 0.315 / 0.344 | 2.08 | 2.45 | 0.268 |
+| weights PS | mean | [0.261, 0.558] 0.409 / 0.528 | [0.126, 0.268] 0.197 / 0.257 | [0.181, 0.449] 0.315 / 0.307 | [0.246, 0.551] 0.399 / 0.296 | [0.260, 0.299] 0.280 / 0.284 | [0.275, 0.355] 0.315 / 0.297 | 2.08 | 2.05 | 0.268 |

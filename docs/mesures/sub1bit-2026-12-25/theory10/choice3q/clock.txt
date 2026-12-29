@@ -1,0 +1,22 @@
+Tue Dec 29 11:46:35 CET 2026
+d995a6a379412c754a7c71713cfb8340d6a7055d9bd910b78100d8c08550833f  LINES.md
+b91be15acadf07fc778bb639e2a43c6a4fb43c69470a2b847627cb5199d3c7b9  PREDICT.md
+94d732618ca645802d10288dd9adc47340e8f37907550f10c38475de73790855  choice3q.py
+9764d00e57404038327285a7787a27f3ecb01a511b8177ba3b41bb19adbf79b8  run3q.sh
+daae67af4176d22073e010a2717d21f89e8f6f406e9a2725d4ad5f5cdbcd956a  gq.py
+45b7f58b4c232615ec3569a93902d41e0400a46de033fac2be091ad9cbe823b1  lots.json
+both Tue Dec 29 11:53:43 CET 2026 code checks passed on A and B; seal re-verified; measured stages launched
+A Tue Dec 29 11:55:03 CET 2026 fit done; typeconst.json 0f7af4b26f7124c6
+A Tue Dec 29 12:03:01 CET 2026 prices.npz written 5dea3aa2b799d170
+A Tue Dec 29 12:03:01 CET 2026 DECISIONS-A.json written 3899b87158269eef
+A Tue Dec 29 12:04:47 CET 2026 DECISIONS.json written df523f20236cab28
+B Tue Dec 29 12:06:10 CET 2026 fit done; typeconst.json 46d0348ab8fe6381
+B Tue Dec 29 12:14:05 CET 2026 prices.npz written 6abda1dd6ee7e602
+B Tue Dec 29 12:14:05 CET 2026 DECISIONS-A.json written f8295bab860bdf97
+B Tue Dec 29 12:15:47 CET 2026 DECISIONS.json written 6cfc7b8840ab476c
+A Tue Dec 29 12:16:11 CET 2026 EVALUATE opened
+A Tue Dec 29 12:26:02 CET 2026 eval.npz written 7f38a160a4a04d26
+B Tue Dec 29 12:26:25 CET 2026 EVALUATE opened
+B Tue Dec 29 12:37:04 CET 2026 eval.npz written b4e6666530f0dd4d
+both Tue Dec 29 12:38:22 CET 2026 211a8c5050bd54bfc63440d22ee79a1f8fd0cb4d55cfe5a25e4a05990af879e2  RESULTS.md
+both Tue Dec 29 12:38:32 CET 2026 76857e334c157191e3b85d0f187339d0c583963312c3bf6576f13bd12974c1ca  RESULTS.md
