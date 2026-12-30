@@ -1,0 +1,24 @@
+
+  ── /Users/pjmalandrino/q06b-tetra-2026-11-07/v2/qwen3-0p6b-sealed.bin — format v5, kinds Tetra+Int4G128 ──
+  140 lattice matrices, 352321536 weights at 1.9766 b/weight of stream
+  the stream above is the file's; on the card, Tetra rows at the tetra48 stride: 704643072 bits, 2.0000 b/weight, 8257536 pad bits the file does not store
+  56 int4 matrices,    88080384 weights at 4.2500 b/weight, side data included
+  tail 4128768 weights, 286720 row scales — the side data every arm uploads
+INTEGER lattice_stream_bits 696385536 card_stream_bits 704643072 tail_weights 4128768 rows 286720 int4_bits 374341632 int4_weights 88080384 lattice_weights 352321536 carried_embed 155582464 carried_params 155648000 kernel_bits_f16tail 1145962496
+
+  kernel b/weight, over 440401920 projection weights
+    tail at f32 (the accounting of published kernel b/weight) ... 2.7521
+    tail at f16 (the width the card has held since 2026-08-09) .. 2.6021
+    tail at f16, Tetra rows at the card's tetra48 stride ........ 2.6208
+
+  b/param WHOLE MODEL over 596049920 parameters (155582464 embedding, 65536 norms)
+  tail width                 embed f16      embed q8      embed q4
+  f32                           6.2115        4.2539        3.2098
+  f16 (served)                  6.1007        4.1430        3.0990
+  f16 + tetra48 stride          6.1146        4.1569        3.1128
+  carried MEASURED in the file: 4.5048 b/param
+
+  NO CLASS STATISTIC IS PRINTED. Every accumulator of this tool keys on a v1
+           class — masks, level histograms, slot strides, the Planes14 and E1c projections —
+           and a Tetra word names none. A plausible-looking histogram here would be worse
+           than its absence.

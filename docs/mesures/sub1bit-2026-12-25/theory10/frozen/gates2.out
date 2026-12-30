@@ -1,0 +1,1 @@
+./run.sh: line 7: 96455 Terminated: 15          PYTHONDONTWRITEBYTECODE=1 nice -n 10 $PY $S $st >> log/$st.log 2>&1

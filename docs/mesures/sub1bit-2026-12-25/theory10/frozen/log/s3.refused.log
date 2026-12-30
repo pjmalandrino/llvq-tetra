@@ -1,0 +1,11 @@
+Wed Dec 30 14:37:04 CET 2026
+14:37  up 41 days,  7:58, 1 user, load averages: 1.37 1.24 1.22
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1119.03it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3205.02it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Traceback (most recent call last):
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/theory10/frozen/main.py", line 8, in <module>
+    assert sum(int(l.split()[0]) for l in (TOP / "gpu_seconds.txt").read_text().splitlines()) < dict(s1=2600, s2=3700, s3=4980)[st], "lock budget"
+AssertionError: lock budget
+rc=1 Wed Dec 30 14:37:24 CET 2026

@@ -1,0 +1,13 @@
+115 s of GPU lock, Wed Dec 30 10:38:16 CET 2026, dev rc=0
+2144 s of GPU lock, Wed Dec 30 11:14:27 CET 2026, price 0 rc=0
+1606 s of GPU lock, Wed Dec 30 11:41:17 CET 2026, decide 0 rc=0
+2 s of GPU lock, Wed Dec 30 11:41:23 CET 2026, hand 0 rc=0
+2252 s of GPU lock, Wed Dec 30 12:18:59 CET 2026, pilot 0 rc=0
+46 s of GPU lock, Wed Dec 30 12:28:11 CET 2026, peak.py S1 rc=0
+5 s of GPU lock, Wed Dec 30 12:28:20 CET 2026, peak.py S2 rc=0
+11 s of GPU lock, Wed Dec 30 12:28:35 CET 2026, peak.py S3 rc=0
+8 s of GPU lock, Wed Dec 30 12:28:47 CET 2026, peak.py law rc=0
+3 s of GPU lock, Wed Dec 30 12:28:54 CET 2026, peak.py direct rc=0
+139 s of GPU lock, Wed Dec 30 12:31:17 CET 2026, mixwriter.py rc=0
+442 s of GPU lock, Wed Dec 30 12:38:44 CET 2026, posthoc.py rc=0
+447 s of GPU lock, Wed Dec 30 12:46:20 CET 2026, post2.py rc=0

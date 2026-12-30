@@ -1,0 +1,6 @@
+Wed Dec 30 13:23:32 CET 2026 s1 opened
+Wed Dec 30 13:59:54 CET 2026 s1.npz written 094c1ad4e67c5c2e, 2182 s
+Wed Dec 30 14:00:16 CET 2026 s2 opened
+Wed Dec 30 14:37:02 CET 2026 s2.npz written 87b526414091daca, 2205 s
+Wed Dec 30 14:37:45 CET 2026 s3 opened
+Wed Dec 30 14:42:58 CET 2026 s3.npz written 43a670c512dad7d5, 313 s

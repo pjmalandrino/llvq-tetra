@@ -1,0 +1,56 @@
+Wed Dec 30 13:23:12 CET 2026
+13:23  up 41 days,  6:44, 1 user, load averages: 0.99 1.19 1.36
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1038.07it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3370.72it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   56] s1 q08s windows 4 largest node-window gap of NL to curv's array 4.7e-09
+[   79] s1 q04h windows 4 largest node-window gap of NL to curv's array 1.8e-09
+[  126] s1 q07s windows 4 largest node-window gap of NL to curv's array 2.7e-09
+[  171] s1 q09h windows 4 largest node-window gap of NL to curv's array 4.8e-09
+[  192] s1 q12s windows 4 largest node-window gap of NL to curv's array 2.5e-09
+[  240] s1 q15h windows 4 largest node-window gap of NL to curv's array 5.0e-09
+[  298] s1 q15s windows 4 largest node-window gap of NL to curv's array 4.5e-09
+[  345] s1 q11s windows 4 largest node-window gap of NL to curv's array 1.9e-09
+[  391] s1 q14s windows 4 largest node-window gap of NL to curv's array 3.0e-09
+[  450] s1 q13s windows 4 largest node-window gap of NL to curv's array 9.3e-09
+[  508] s1 q07h windows 4 largest node-window gap of NL to curv's array 3.8e-09
+[  548] s1 q03s windows 4 largest node-window gap of NL to curv's array 3.9e-09
+[  593] s1 q08s windows 8 largest node-window gap of NL to curv's array 4.8e-09
+[  619] s1 q04h windows 8 largest node-window gap of NL to curv's array 2.4e-09
+[  674] s1 q07s windows 8 largest node-window gap of NL to curv's array 1.6e-09
+[  726] s1 q09h windows 8 largest node-window gap of NL to curv's array 5.3e-09
+[  750] s1 q12s windows 8 largest node-window gap of NL to curv's array 5.9e-09
+[  803] s1 q15h windows 8 largest node-window gap of NL to curv's array 3.3e-09
+[  858] s1 q15s windows 8 largest node-window gap of NL to curv's array 2.7e-09
+[  898] s1 q11s windows 8 largest node-window gap of NL to curv's array 1.7e-09
+[  937] s1 q14s windows 8 largest node-window gap of NL to curv's array 4.1e-09
+[  993] s1 q13s windows 8 largest node-window gap of NL to curv's array 1.2e-08
+[ 1051] s1 q07h windows 8 largest node-window gap of NL to curv's array 3.6e-09
+[ 1091] s1 q03s windows 8 largest node-window gap of NL to curv's array 3.4e-09
+[ 1138] s1 q08s windows 12 largest node-window gap of NL to curv's array 2.9e-09
+[ 1165] s1 q04h windows 12 largest node-window gap of NL to curv's array 2.4e-09
+[ 1222] s1 q07s windows 12 largest node-window gap of NL to curv's array 3.0e-09
+[ 1277] s1 q09h windows 12 largest node-window gap of NL to curv's array 2.2e-09
+[ 1302] s1 q12s windows 12 largest node-window gap of NL to curv's array 2.3e-09
+[ 1356] s1 q15h windows 12 largest node-window gap of NL to curv's array 3.5e-09
+[ 1412] s1 q15s windows 12 largest node-window gap of NL to curv's array 2.9e-09
+[ 1452] s1 q11s windows 12 largest node-window gap of NL to curv's array 2.1e-09
+[ 1491] s1 q14s windows 12 largest node-window gap of NL to curv's array 3.9e-09
+[ 1545] s1 q13s windows 12 largest node-window gap of NL to curv's array 8.5e-09
+[ 1602] s1 q07h windows 12 largest node-window gap of NL to curv's array 2.4e-09
+[ 1642] s1 q03s windows 12 largest node-window gap of NL to curv's array 4.7e-09
+[ 1688] s1 q08s windows 16 largest node-window gap of NL to curv's array 9.2e-09
+[ 1716] s1 q04h windows 16 largest node-window gap of NL to curv's array 1.9e-09
+[ 1774] s1 q07s windows 16 largest node-window gap of NL to curv's array 4.2e-09
+[ 1829] s1 q09h windows 16 largest node-window gap of NL to curv's array 2.1e-09
+[ 1855] s1 q12s windows 16 largest node-window gap of NL to curv's array 4.5e-09
+[ 1911] s1 q15h windows 16 largest node-window gap of NL to curv's array 1.2e-08
+[ 1968] s1 q15s windows 16 largest node-window gap of NL to curv's array 6.4e-09
+[ 2008] s1 q11s windows 16 largest node-window gap of NL to curv's array 3.9e-09
+[ 2046] s1 q14s windows 16 largest node-window gap of NL to curv's array 2.2e-09
+[ 2100] s1 q13s windows 16 largest node-window gap of NL to curv's array 1.0e-08
+[ 2157] s1 q07h windows 16 largest node-window gap of NL to curv's array 3.4e-09
+[ 2198] s1 q03s windows 16 largest node-window gap of NL to curv's array 3.6e-09
+[ 2198] DONE s1
+rc=0 Wed Dec 30 13:59:54 CET 2026

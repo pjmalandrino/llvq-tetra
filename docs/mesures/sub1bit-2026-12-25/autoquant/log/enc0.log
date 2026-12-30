@@ -1,0 +1,30 @@
+[   67.0] block 0 {'tetra': 65.4, 'int4_round': 0.0, 'int4_gptq': 1.3}
+[  136.5] block 1 {'tetra': 133.1, 'int4_round': 0.1, 'int4_gptq': 2.7}
+[  221.4] block 2 {'tetra': 216.1, 'int4_round': 0.2, 'int4_gptq': 4.5}
+[  303.5] block 3 {'tetra': 296.2, 'int4_round': 0.2, 'int4_gptq': 6.1}
+[  376.2] block 4 {'tetra': 367.2, 'int4_round': 0.3, 'int4_gptq': 7.5}
+[  438.5] block 5 {'tetra': 428.0, 'int4_round': 0.3, 'int4_gptq': 8.8}
+[  507.3] block 6 {'tetra': 494.9, 'int4_round': 0.4, 'int4_gptq': 10.3}
+[  578.9] block 7 {'tetra': 564.9, 'int4_round': 0.5, 'int4_gptq': 11.7}
+[  649.5] block 8 {'tetra': 633.7, 'int4_round': 0.5, 'int4_gptq': 13.1}
+[  721.0] block 9 {'tetra': 703.4, 'int4_round': 0.6, 'int4_gptq': 14.7}
+[  793.8] block 10 {'tetra': 774.6, 'int4_round': 0.6, 'int4_gptq': 16.1}
+[  860.2] block 11 {'tetra': 839.3, 'int4_round': 0.7, 'int4_gptq': 17.5}
+[  930.0] block 12 {'tetra': 907.4, 'int4_round': 0.8, 'int4_gptq': 18.9}
+[ 1001.4] block 13 {'tetra': 977.3, 'int4_round': 0.8, 'int4_gptq': 20.2}
+[ 1067.1] block 14 {'tetra': 1041.2, 'int4_round': 0.9, 'int4_gptq': 21.7}
+[ 1135.0] block 15 {'tetra': 1107.4, 'int4_round': 0.9, 'int4_gptq': 23.1}
+[ 1206.6] block 16 {'tetra': 1177.3, 'int4_round': 1.0, 'int4_gptq': 24.5}
+[ 1271.3] block 17 {'tetra': 1240.5, 'int4_round': 1.0, 'int4_gptq': 25.7}
+[ 1340.1] block 18 {'tetra': 1307.8, 'int4_round': 1.1, 'int4_gptq': 27.0}
+[ 1411.6] block 19 {'tetra': 1377.4, 'int4_round': 1.2, 'int4_gptq': 28.5}
+[ 1476.7] block 20 {'tetra': 1441.0, 'int4_round': 1.2, 'int4_gptq': 29.7}
+[ 1546.3] block 21 {'tetra': 1508.9, 'int4_round': 1.3, 'int4_gptq': 31.1}
+[ 1615.6] block 22 {'tetra': 1576.4, 'int4_round': 1.3, 'int4_gptq': 32.7}
+[ 1681.5] block 23 {'tetra': 1640.5, 'int4_round': 1.4, 'int4_gptq': 34.1}
+[ 1749.1] block 24 {'tetra': 1706.6, 'int4_round': 1.4, 'int4_gptq': 35.4}
+[ 1818.3] block 25 {'tetra': 1774.3, 'int4_round': 1.5, 'int4_gptq': 36.6}
+[ 1883.7] block 26 {'tetra': 1838.0, 'int4_round': 1.6, 'int4_gptq': 38.0}
+[ 1952.9] block 27 {'tetra': 1905.5, 'int4_round': 1.6, 'int4_gptq': 39.4}
+[ 1952.9] DONE {'tetra': 1905.460265159607, 'int4_round': 1.6133735179901123, 'int4_gptq': 39.38367033004761, 'peak_rss_GB': 4.122656768, 'date': 'Wed Dec 30 10:11:06 CET 2026', 'threads': 6}
+rc=0 Wed Dec 30 10:11:06 CET 2026

@@ -1,0 +1,25 @@
+Wed Dec 30 11:14:31 CET 2026
+11:14  up 41 days,  4:36, 1 user, load averages: 1.18 1.24 1.40
+[    0.4] decide device mps
+[    1.2] load_options_decide {'seconds': 0.8205978330224752, 'peak_GB': 8.33036288, 'date': 'Wed Dec 30 11:14:33 CET 2026'}
+[    1.4] solve_free_low_r {'seconds': 0.09129454102367163, 'peak_GB': 8.33036288, 'date': 'Wed Dec 30 11:14:33 CET 2026'}
+[    1.5] solve_free_low_g {'seconds': 0.09174870885908604, 'peak_GB': 8.33036288, 'date': 'Wed Dec 30 11:14:33 CET 2026'}
+[    1.7] solve_free_mid_r {'seconds': 0.1648297910578549, 'peak_GB': 8.33036288, 'date': 'Wed Dec 30 11:14:33 CET 2026'}
+[    1.9] solve_free_mid_g {'seconds': 0.18949379213154316, 'peak_GB': 8.33036288, 'date': 'Wed Dec 30 11:14:33 CET 2026'}
+[    2.3] solve_free_high_r {'seconds': 0.4588522082194686, 'peak_GB': 8.33036288, 'date': 'Wed Dec 30 11:14:34 CET 2026'}
+[    2.7] solve_free_high_g {'seconds': 0.3821791666559875, 'peak_GB': 8.33036288, 'date': 'Wed Dec 30 11:14:34 CET 2026'}
+[  214.8] hybrid_free_A_law {'seconds': 212.0845476249233, 'peak_GB': 14.370422784, 'date': 'Wed Dec 30 11:18:06 CET 2026'}
+[  403.9] hybrid_free_A_measured {'seconds': 189.0410812916234, 'peak_GB': 14.370422784, 'date': 'Wed Dec 30 11:21:15 CET 2026'}
+[  623.8] hybrid_free_B_law {'seconds': 219.86112333415076, 'peak_GB': 14.370422784, 'date': 'Wed Dec 30 11:24:55 CET 2026'}
+[  807.0] hybrid_free_B_measured {'seconds': 183.2327766669914, 'peak_GB': 14.370422784, 'date': 'Wed Dec 30 11:27:59 CET 2026'}
+[  807.1] solve_prod_low_r {'seconds': 0.03436741745099425, 'peak_GB': 14.370422784, 'date': 'Wed Dec 30 11:27:59 CET 2026'}
+[  807.1] solve_prod_low_g {'seconds': 0.0333272498100996, 'peak_GB': 14.370422784, 'date': 'Wed Dec 30 11:27:59 CET 2026'}
+[  807.2] solve_prod_mid_r {'seconds': 0.0527371671050787, 'peak_GB': 14.370422784, 'date': 'Wed Dec 30 11:27:59 CET 2026'}
+[  807.2] solve_prod_mid_g {'seconds': 0.05817320803180337, 'peak_GB': 14.370422784, 'date': 'Wed Dec 30 11:27:59 CET 2026'}
+[  807.3] solve_prod_high_r {'seconds': 0.09377704188227654, 'peak_GB': 14.370422784, 'date': 'Wed Dec 30 11:27:59 CET 2026'}
+[  807.4] solve_prod_high_g {'seconds': 0.09487962489947677, 'peak_GB': 14.370422784, 'date': 'Wed Dec 30 11:27:59 CET 2026'}
+[ 1022.3] hybrid_prod_A_law {'seconds': 214.86440208321437, 'peak_GB': 14.370422784, 'date': 'Wed Dec 30 11:31:34 CET 2026'}
+[ 1197.4] hybrid_prod_A_measured {'seconds': 175.05160366604105, 'peak_GB': 14.370422784, 'date': 'Wed Dec 30 11:34:29 CET 2026'}
+[ 1423.1] hybrid_prod_B_law {'seconds': 225.6750965001993, 'peak_GB': 14.370422784, 'date': 'Wed Dec 30 11:38:15 CET 2026'}
+[ 1604.9] hybrid_prod_B_measured {'seconds': 181.81509462511167, 'peak_GB': 14.370422784, 'date': 'Wed Dec 30 11:41:17 CET 2026'}
+[ 1604.9] decisions hashed 143

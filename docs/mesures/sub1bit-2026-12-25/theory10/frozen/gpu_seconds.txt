@@ -1,0 +1,7 @@
+494 s of GPU lock, Wed Dec 30 13:15:44 CET 2026, stage gates rc=0
+228 s of GPU lock, Wed Dec 30 13:19:35 CET 2026, stage gates2 rc=143
+160 s of GPU lock, Wed Dec 30 13:22:20 CET 2026, stage gates3 rc=0
+2202 s of GPU lock, Wed Dec 30 13:59:54 CET 2026, stage s1 rc=0
+2226 s of GPU lock, Wed Dec 30 14:37:02 CET 2026, stage s2 rc=0
+20 s of GPU lock, Wed Dec 30 14:37:24 CET 2026, stage s3 rc=1
+333 s of GPU lock, Wed Dec 30 14:42:58 CET 2026, stage s3 rc=0

@@ -1,0 +1,42 @@
+shapes {'s1': (12, 4, 16, 256, 5), 's2': (12, 4, 16, 256, 5), 's3': (12, 4, 8, 256, 4)}
+RECOUNT b1 +9.000 [+5.000, +10.000] | no q07 +8.000 [+4.000, +8.000]
+RECOUNT m7 R1 +0.609 [+0.428, +0.686] | no q07 +0.614 [+0.416, +0.708]
+RECOUNT m7 sign +11.000 [+8.000, +12.000] | no q07 +9.000 [+7.000, +10.000]
+RECOUNT x1 +0.923 [+0.796, +0.963] | no q07 +0.974 [+0.927, +0.978]
+POST HOC real rms of orig+transport +1.505 [+1.081, +2.430] | no q07 +0.961 [+0.858, +1.674] ; rms direct +5.782 [+4.595, +7.338] | no q07 +6.116 [+4.827, +7.704]
+POST HOC real panels |direct| > |orig+transport| +12.000 [+10.000, +12.000] | no q07 +10.000 [+9.000, +10.000]
+    q08s orig+transport +0.27 (SE 1.01) direct +11.48 share of direct 0.98
+    q04h orig+transport +1.24 (SE 0.62) direct -5.71 share of direct 0.82
+    q07s orig+transport +2.68 (SE 1.04) direct -3.16 share of direct 0.54
+    q09h orig+transport +0.14 (SE 0.80) direct -5.64 share of direct 0.98
+    q12s orig+transport -0.18 (SE 0.33) direct +6.53 share of direct 0.97
+    q15h orig+transport +1.49 (SE 0.72) direct -5.59 share of direct 0.79
+    q15s orig+transport +0.86 (SE 0.92) direct -5.11 share of direct 0.86
+    q11s orig+transport -1.12 (SE 0.52) direct -2.89 share of direct 0.72
+    q14s orig+transport +1.27 (SE 0.43) direct -5.62 share of direct 0.82
+    q13s orig+transport +1.30 (SE 0.93) direct +5.47 share of direct 0.81
+    q07h orig+transport +3.28 (SE 1.30) direct -4.14 share of direct 0.56
+    q03s orig+transport -0.23 (SE 0.81) direct +2.82 share of direct 0.92
+POST HOC map rms of orig+transport +1.348 [+0.994, +2.068] | no q07 +0.706 [+0.556, +1.373] ; rms direct +3.221 [+2.553, +4.234] | no q07 +3.448 [+2.717, +4.481]
+POST HOC map panels |direct| > |orig+transport| +7.000 [+6.000, +11.000] | no q07 +7.000 [+6.000, +10.000]
+    q08s orig+transport -0.10 (SE 0.53) direct +4.48 share of direct 0.98
+    q04h orig+transport -0.15 (SE 0.67) direct -2.29 share of direct 0.94
+    q07s orig+transport +2.45 (SE 0.67) direct -2.25 share of direct 0.48
+    q09h orig+transport -1.24 (SE 0.61) direct -7.07 share of direct 0.85
+    q12s orig+transport +0.53 (SE 0.37) direct +3.85 share of direct 0.88
+    q15h orig+transport +1.13 (SE 0.83) direct -3.25 share of direct 0.74
+    q15s orig+transport +0.37 (SE 0.47) direct -0.28 share of direct 0.43
+    q11s orig+transport -0.54 (SE 0.37) direct -0.26 share of direct 0.33
+    q14s orig+transport -0.19 (SE 0.50) direct -3.96 share of direct 0.95
+    q13s orig+transport +1.17 (SE 0.74) direct -0.38 share of direct 0.25
+    q07h orig+transport +3.29 (SE 1.34) direct -0.74 share of direct 0.18
+    q03s orig+transport -0.17 (SE 0.60) direct +1.50 share of direct 0.90
+POST HOC map orig+transport against real, R1 +0.729 [-0.406, +0.758] | no q07 +0.207 [-0.780, +0.525]
+POST HOC map direct against real NL, R1 +0.567 [+0.307, +0.693] | no q07 +0.575 [+0.348, +0.699]
+beside: map NL against real NL, R1 +0.567 [+0.309, +0.661] | no q07 +0.600 [+0.345, +0.708]
+POST HOC panels whose real direct is over 2 window SE from 0: ['q08s', 'q04h', 'q09h', 'q12s', 'q15h', 'q15s', 'q11s', 'q14s', 'q13s', 'q07h']
+RECOUNT cross identity gap 0.0
+RECOUNT m8 +0.750 [+0.625, +0.893] | no q07 +0.754 [+0.621, +0.914]
+POST HOC rms curvature minus rms output +2.557 [+0.498, +8.509] | no q07 +2.809 [+0.209, +9.323]
+POST HOC panels |curvature| > |output| +6.000 [+5.000, +10.000] | no q07 +4.000 [+4.000, +8.000]
+POST HOC R1 against real NL, <q_0-p,Z_A> minus <q_A-p,Z_0> -0.014 [-1.154, +1.045] | no q07 -0.049 [-1.238, +1.134]
