@@ -6272,3 +6272,115 @@ ShamAN-Q 22.96. Without any training the product reads about 550 and the direct 
      the harness (sandbox.py and smoke read it by default). Estimated cost: first experiment 55 min GPU + 35 min CPU
      after 1 h 30 of code; whole 0.6B mission about 12 h GPU and 20 h CPU. NOT SEALED: eight questions wait for the
      operator.
+     PUSHED at 09:00 on 2026-12-30, on the operator's order: commit 33fef635 on PR 73 (journal 322 to 328, theory10/interact with its result, theory10/curv sealed lines only, autoquant/ design draft), for the second reader.
+
+329. AutoQuant: GO at 09:29 on 2026-12-30, from the operator, relayed with the second reader's review of commit
+     33fef635. Answers to the eight questions: 4B target = U (scientific) and F (ambitious); encoder included,
+     allocation / int4 writer / compensation as three independent switches; 0.6B Base with the hand-made pattern
+     transposed; WikiText first, ARC beside from the first pilot (local cache); cost bars .8 total and .5 selection, plus
+     an amortized cost; two categories, free and production compatible (4E), each at feasible budgets; seal before the
+     pilot; no Rust change before the 0.6B verdict. FIVE CORRECTIONS before the seal: (A) ambiguous decisions defined
+     by forced re-optimization, Delta(i,o) = V*(option o forced on matrix i) - V*, the multiplier rule kept as a cheap
+     approximation and compared; (B) recovery as a non-inferiority test, margin 3 % of relative KL on the 95 % bound,
+     three verdicts; (C) two ways to win: lower KL at comparable cost, or non-inferior KL at a selection cost under .5
+     times S1's; (D) accountant = rtbits to the byte stays a blocking gate (gap of .573 MB on record, .248 % against a .1 %
+     tolerance), budgets recomputed in exact bytes and proven feasible per category (B50 looks unreachable under 4E);
+     (E) lots fixed: validation 0-127 used, 128-191 pilot, 192-255 final confirmation on three draws after the
+     combinations are hashed, test split forbidden by a failing test. The design agent resumed as the builder; it sends
+     the final lines to the main session before hashing. Budget 3 h of Mac GPU at most, 0 dollar, hard stop 15:30. The
+     curvature protocol already sealed is not modified.
+     KEPT FOR THE UNIFICATION (second reader): can the propagation law be written so that it is invariant under
+     weight transformations that preserve the function (the v / o gauge found at point 326)? Main session's remark,
+     to be checked, not measured: K0 and the clean map are written on group outputs and streams, so they do not see an
+     intra-group gauge; anything read in weight space (Hessians, the weight path, perhaps LW fed from the weights) does.
+
+330. AutoQuant lines REVIEWED by the main session at 09:40 and approved for sealing with three additions (no threshold,
+     no odds changed): the 64-window confirmation stays primary with the 40 unread windows beside and the same sign
+     required; recovery (A7) reported beside for S3, S5 and S5m; every arm's row carries KL, top-1, perplexity, ARC KL,
+     served bytes, three times and peak memory.
+     LOTS, corrected twice by the agent (checked: 262,337 validation tokens = 128 chunks of 2,048, interact.py reads the
+     grid that way): chunks 128-255 do not exist; pilot = SECOND 1,024 tokens of chunks 0-63, confirmation = second
+     halves of chunks 64-127. Limits sealed: same articles as the first halves; all 64 pilot windows read whole by
+     duel/gate.py; 24 of the 64 confirmation windows read by exploratory benches on other coders (list in
+     autoquant/confirm_audit.json), 40 show no reader; no unread validation text remains, so no second confirmation.
+     BYTES (agent, measured): accountant = rtbits to the byte, 143,245,312 B of projections and 230,891,520 B for the
+     model on the sealed 0.6B file; the .573 MB gap was f32 against f16 row scales. Budgets in exact bytes: free
+     218,958,233 / 230,891,520 / 264,581,120; production compatible (v int4; o, down either; q, k, gate, up Tetra, read
+     from persist4e_cuda.rs, no kernel run) 220,991,078 / 230,891,520 / 243,352,371, maximum 255,549,440.
+     LINES: A1 S5 wins over S1 by lower KL or by non-inferior KL under .5 of the selection cost; A1b S5 must beat its own
+     first stage S3; A2 S5 non-inferior to its measured twin; A4b the clean map S3 wins by the cheap way (sealed
+     prediction 3.5 min against 27); A7 recovery by non-inferiority, margin .03; R1 the two ambiguity rules overlap at
+     80 %; W1 the GPTQ int4 writer gains 3 %. Odds: A1 .45 (.20 by KL alone), A1b .10, A2 .70, A4 .40, A4b .40, A5 .75,
+     A7 .85, A8 .65, A9 .45, R1 .60, W1 .60. NOT in this first experiment: compensation (C1, C2) and sequential encoding
+     (A6); second experiment, own seal. The pilot uses one calibration draw: readings provisional, no KILL final.
+
+331. Curvature decomposition RESULT (theory10/curv/RESULTS.md c6e41a15, 10:38 on 2026-12-30; seals 08:05:45, addendum 1
+     08:19:20, addendum 2 09:29:55; all four hash files checked by the main session: 34 + 3 + 2 + 16 entries OK).
+     RECOUNTED by the main session at 10:45 from ra12-A.npz: C equals yesterday's within 2e-7; the R-A table, the signs,
+     R1 and the closure gap reproduce to the printed digit; split halves by even/odd windows: NL has the sign of C on
+     11 of 12 both ways. The C of these panels was known: R-A explains it, it does not predict it.
+     IDENTITY: C = C_GN + C_NL exactly, on the output-gate path (group output = (1-t) orig(h) + t coded(h)); GN =
+     E z_u' F(q) z_v; NL = E (q - p)' z_uv, exactly zero at the intact model. Closure: mean abs gap .00013 nat, 5 % of C
+     rms; one panel (q07h, .0011) over the sealed .0006.
+     .5 b/w CONTAINER, 12 panels beyond noise, 32 windows: NL has the sign of C on 11 of 12, r .88, R1 .74; median
+     |NL|/|C| .92, median |GN|/|C| .17. The intact-model Gram A0: sign 3 of 12, r -.13, R1 -.13, and beyond 2 SE on only
+     2 panels: UNINFORMATIVE at the container rather than wrong in sign (corrects point 324's wording). Single
+     corrections of A0: + metric 6 signs, R1 -.25; + Jacobian 9, +.12; + curvature 11, +.86. Median shares metric .10,
+     Jacobian .21, curvature .70. Exception: quadruplet q07 (four MLPs), carried by GN.
+     PATH: on the gauge-fixed weight path (8 panels, 8 windows, closure 17 % of C) NL alone still has the sign on 8 of
+     8 (R1 .89), but the Jacobian effect is the largest term there and mostly cancels a large wrong A0. So "NL carries
+     the sign" held on both paths tried; "NL is the largest of three mechanisms" holds on the gate only. Sealed line
+     (i) FAILS as sealed on 8 windows (a near tie), fragile.
+     REGIME: along the gate path mean |NL| / mean GN = .28 (GPTQ 3 bits), .50 (1.0 b/w), .65 (.5 b/w). Errors of the
+     .5 b/w container scaled by s: at s = .125, C/s^2 is within 2 SE of A0 on 12 of 12 (r .93); A0's R1 = .81 at s =
+     .25, .69 at .5, -.43 at 1: the Gram is right near the original and fails between D of about .5 and 1.7 nat. On
+     GPTQ 3 bits no term is beyond 2 SE on any panel: a direction only.
+     TRUE CURVATURE (R-B): on the gate the .5 b/w path is convex to s = .5, then nearly linear, D'' = -1.09 (SE .53) at
+     s = 1 only, not significant after correction over 17 levels. On weights D'' is clearly negative mid-path (9 of 17
+     levels) and positive at the container. "Concave near a saturated container" is NOT confirmed as a property of the
+     container. NL < 0 at every s > 0 on all anchors and both paths.
+     CONTEXT AT EQUAL BYTES (R-E): no sign change with both values beyond noise (0 of 8); the SIZE changes on 6 of 8
+     quadruplets, up to 6.8 SE. CE follows the KL (r .97); top-1 contrasts are noise.
+     THE LAB'S OPERATOR (R-F): the sealed P3 against C - A0: r .82, R1 .59 (shuffled 95th percentile .28; A0 -.27). The
+     map model's own split against the real one: GN r .97, R1 .92 (partly built in: A0 is common); NL r .77, R1 .57,
+     sign 9 of 12; most of P3's residual is in NL (3.6e-3 of 3.7e-3 nat rms, post hoc); P3's amplitude about a third
+     too small. Derivation (agent, not checked line by line): the mixed derivative of two gates contains E'(x), the
+     coded group's response to the inherited change; the clean map replaces it by A F'(x), so the operator is a direct
+     factor of the vanishing term. NOT TESTED: that A itself gives P3 its NL (K0 ablation, addendum 2, stopped by the
+     main session's lock cap).
+     Lines: (a) holds, not killed [.70]; (b) curvature [.50]; (c) holds, weak on the gate [.75, .85]; (d) holds [.45];
+     (e) fails as sealed, 9 signs for 10 [.60]; (f) fails, 0 of 8 [.40]; (g) holds [.70]; (h) holds [.50]; (i) fails as
+     sealed [.50]. Limits: one model, one container builder, two paths, panels selected on the same windows; nothing
+     here changes a choice. Cost 10,516 s of Mac GPU lock, 0 dollar.
+     LAUNCHED at 10:47: the K0 ablation of addendum 2, unchanged, about 500 s, queued behind the AutoQuant pilot on the
+     GPU lock (the cap lifted for this single stage by the main session).
+332. AutoQuant SEALED at 10:38:43 (autoquant/SEAL.sha256 75336aa3, 58 entries, checked by the main session: all OK);
+     gates green per the agent (accountant = rtbits to the byte; Python int4 = served record bit for bit on 56
+     matrices; assembled mix = direct build; blindness and lots tests pass and their mutants fail). Read before the
+     seal on 4 train windows only: all Tetra 1.117 nat, all int4 rounded .294, a random half .773; the clean-map law
+     reads all Tetra at 1.71 against 1.12 measured (map fitted on 8 windows). Pilot running on the GPU since 10:38.
+     CLOCK CORRECTION (read with `date` at 10:40): in point 331 the recount was done at about 10:39 and the K0 ablation was ordered at about 10:40, not 10:45 and 10:47.
+333. K0 ABLATION (addendum 2, rk-A), read at 12:28 on 2026-12-30, recounted by the main session from ra12-A, rm-A
+     and rk-A with its own code and its own bootstrap seed: every figure below reproduces. UNDETERMINED by the sealed
+     criterion: (k1) holds, (k2) fails. *Measured*, output gate, .5 b/w container, 12 panels, first 8 EVAL windows,
+     each model's term against the real term on the same windows (r, R1, sign):
+       NL  full map .78, .61, 10 of 12   | map set to zero .56, -1.13, 6 of 12
+       GN  full map .92, .83, 10 of 12   | map set to zero .41, -.83, 8 of 12
+       C   full map .86, .70, 10 of 12   | map set to zero .73, .10, 8 of 12
+     Paired window bootstrap, map minus K0: NL R1 [.33, 6.86] (mine [.39, 7.06]), NL r [-.00, .53] (mine [.00, .55]),
+     GN r [.17, .86]. K0's NL r has the interval [.08, .71]; half the draws fall under .50, so (k2) is a coin flip at
+     8 windows. What is separated: without the map the model loses the Gauss-Newton term and the sign of the
+     nonlinear term (6 of 12). What is not: the pattern of the nonlinear term over panels.
+     CONFOUND: with the map at zero the model sits at 5.20 nat of mean KL against 1.89 real and 2.07 for the map, so the
+     ablation moves the damage level as well as removing A from the mixed derivative. It does not isolate the direct
+     factor of the derivation. K0's closure is poor (rms gap 35 % of its rms C; the real model reads 14 % on these 8
+     windows and 5 % on 32). Size: least-squares scale .28; in rms K0's NL is 1.6 times the real one (.0087 against
+     .0054), so "3.6 times too large" in the agent's file is the inverse of the scale, not an rms ratio.
+     DEVIATION, already announced in point 331: the addendum's sealed start condition (under 10,200 s of lock) was not
+     met (10,516 s); the main session lifted that budget cap for this stage. main_c.py is the sealed file (dce774fa);
+     run_rk.py (1171e539) executes it with that single assert off and was hashed before the run (10:40:16). Criteria
+     and readout unchanged. Seven hash files checked, all entries OK.
+     READING: the sentence "the lost-response operator is a direct factor of the term that vanishes at the intact
+     model" stays a derivation supported in sign and size, not an established result. A clean test must hold the
+     damage level fixed while removing A (not designed, not launched).
+     Cost: 488 s of lock (12:19 to 12:27), 11,004 s for the whole curvature test, 0 dollar.

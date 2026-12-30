@@ -1,0 +1,13 @@
+== split halves, 12 panels: sign agreement and r of each term on one half of the windows with C on the other half
+   {'NL': (11, 0.58), 'GN': (7, 0.39), 'A0': (7, 0.36), 'C': (11, 0.77)}
+   {'NL': (11, 0.85), 'GN': (7, 0.14), 'A0': (2, -0.54), 'C': (11, 0.77)}
+== A0 against C, 32 windows: r -0.13 interval over windows [-0.46  0.19] | NL [0.83 0.92] | R1 NL [0.63 0.82] | R1 A0+NL [0.64 0.94]
+== dominant mechanism on the output gate, the 8 weight-path panels, by windows used: pooled |x| 1e-3
+   8 {'met': 14.3, 'jac': 36.8, 'NL': 35.3}
+   16 {'met': 8.7, 'jac': 26.3, 'NL': 36.1}
+   32 {'met': 8.4, 'jac': 19.2, 'NL': 47.0}
+== the two-term split on the two paths, 8 panels, 8 windows: r of NL 0.96 GN 0.99
+== closure gaps over the sealed tolerance .0006: gate [('q07h', 0.00113)] weights [('q07s', -0.0016), ('q07h', -0.00296), ('q03s', -0.00155), ('q09h', 0.00089)]
+== residual C - (map C), 12 panels, 16 windows (1e-3): total rms 3.67 GN part 0.94 NL part 3.57
+== R-E, 24 new contexts beyond 2 SE: KL, top-1, CE [12  0 12] r of KL with top-1, CE -0.28 0.97
+[[-0.3, -2.2, -1.35], [3.8, -4.52, 2.4], [-0.05, -3.42, 1.26], [-5.07, -0.61, -5.5], [-0.49, 3.66, 0.04], [0.18, -2.93, 0.29], [-0.54, -1.95, -0.17], [-0.57, -0.85, 1.13], [-2.42, 1.22, -0.6], [-6.23, 1.34, -6.31], [-15.19, 1.46, -15.5], [-4.46, -2.44, -5.65], [5.24, -0.37, 5.82], [3.23, 0.49, 2.21], [5.07, -1.71, 5.01], [-1.74, -2.44, -3.35], [-0.91, -0.12, -1.6], [-6.95, 0.61, -8.35], [-2.92, -0.85, -4.48], [-0.31, 0.73, 0.22], [1.22, 2.44, 1.29], [-0.36, 2.2, -2.67], [-6.68, -0.24, -6.22], [-3.16, 0.24, -3.86]]

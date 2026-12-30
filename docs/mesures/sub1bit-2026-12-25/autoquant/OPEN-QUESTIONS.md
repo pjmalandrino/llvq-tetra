@@ -1,5 +1,8 @@
 # OPEN QUESTIONS for the operator
 
+**Superseded on lots, budgets and tests by `LINES.md` (2026-12-30).** Lots there: pilot = second halves of validation chunks 0 to 63; confirmation = second halves of chunks 64 to 127; no test split.
+
+
 1. **What does "recover the 4B's 63.37 without training" mean?** The published file carries trained row scales, and its untrained twin was never scored.
    *Recommendation: take reading U (match the untrained twin at equal bytes) as the pass line and 63.37 untrained as the stretch goal.*
 

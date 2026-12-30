@@ -1,0 +1,6 @@
+refusals {'test': True, 'confirm': True, 'unknown': True}
+{'FIT': (16, 1024), 'SELECT': (32, 1024), 'CHECK': (32, 1024), 'DEV': (4, 1024), 'PILOT': (64, 1024)}
+PILOT holds no first half and no confirmation window
+the five lots are disjoint
+mutant refusals {'test': False, 'confirm': False}
+GATE lots PASS: the mutant that opens both texts is caught

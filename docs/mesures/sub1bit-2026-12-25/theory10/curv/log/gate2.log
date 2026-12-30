@@ -1,0 +1,22 @@
+Wed Dec 30 07:46:15 CET 2026
+ 7:46  up 41 days,  1:07, 1 user, load averages: 1.40 1.59 1.77
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1057.43it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3546.48it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   20] q16s A0 against yesterday's Gram, same PRED windows [0.007334, -0.002861, -0.0024, 0.000847] [0.007341, -0.002857, -0.0024, 0.000855] gap 7.5008138082921505e-06
+[   22] q17s A0 against yesterday's Gram, same PRED windows [-0.002742, -0.00366, 0.006335, -0.003618] [-0.002741, -0.003658, 0.006333, -0.00362] gap 1.998545485548675e-06
+[   25] map model against yesterday's P3 on PRED (public), panel q00s largest window gap 3.0994415283203125e-06
+[   29] readout float32 on the GPU [0.009530460461974144, 0.014295128174126148, 1.9970356225967407] float64 on the CPU [0.009530465728890353, 0.01429414606721676, 1.9970349422148224]
+[  406] q16s h 0.1: C -0.001264 GN +0.000325 NL -0.001434 closure gap mean +0.000155 SE 0.000088 rms window 0.000332
+[  406] q16s h 0.2: C -0.001264 GN +0.000288 NL -0.001497 closure gap mean +0.000055 SE 0.000039 rms window 0.000140
+[  406] q16h h 0.1: C -0.000879 GN -0.000585 NL -0.000252 closure gap mean +0.000042 SE 0.000031 rms window 0.000110
+[  406] q16h h 0.2: C -0.000879 GN -0.000583 NL -0.000266 closure gap mean +0.000030 SE 0.000040 rms window 0.000136
+[  406] q17s h 0.1: C +0.001134 GN -0.001168 NL +0.001721 closure gap mean -0.000580 SE 0.000300 rms window 0.001151
+[  406] q17s h 0.2: C +0.001134 GN -0.001149 NL +0.002067 closure gap mean -0.000215 SE 0.000224 rms window 0.000772
+[  406] q17h h 0.1: C +0.008171 GN +0.004237 NL +0.004415 closure gap mean +0.000480 SE 0.000493 rms window 0.001705
+[  406] q17h h 0.2: C +0.008171 GN +0.004286 NL +0.004254 closure gap mean +0.000369 SE 0.000444 rms window 0.001518
+[  420] synthetic direction (the four groups of q16 alone) o 14.0s; max |GN+NL - direct D''| 0.003736647466816123 max |NL 4th - 2nd order| 0.008260339498519897 GN [0.5853, 0.8854, 1.6536, 2.6554, 1.9524] NL [0.0, -0.0279, -0.3017, -0.9788, -1.8258]
+[  432] synthetic direction (the four groups of q16 alone) w 12.6s; max |GN+NL - direct D''| 0.25437893470128436 max |NL 4th - 2nd order| 0.06239807605743408 GN [5.1817, 5.7757, 1.5058, 0.4191, 0.3675] NL [0.0, -3.6065, -3.5674, -1.704, -0.2376]
+[  432] GATE2 DONE peak GB 8.297561645507812
+rc=0 Wed Dec 30 07:53:32 CET 2026

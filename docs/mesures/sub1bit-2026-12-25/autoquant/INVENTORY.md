@@ -1,5 +1,8 @@
 # INVENTORY: what exists for a per-matrix automatic allocation
 
+**Superseded on lots, budgets and tests by `LINES.md` (2026-12-30).** Lots there: pilot = second halves of validation chunks 0 to 63; confirmation = second halves of chunks 64 to 127; no test split.
+
+
 Read on 2026-12-30, 08:00 to 08:50. Nothing was run on a model. Product code and documents were read on `main`; the checkout sits on the older branch `debit-trims`.
 Labels: *measured* (a log), *computed* (arithmetic on shapes or on logs), *estimated* (an extrapolation).
 Path short names: `R` = `/Users/pjmalandrino/Documents/Pro/workspace/poc/llvq`, `S` = `R/.claude/worktrees/sub1bit`, `L` = `/Users/pjmalandrino/llvq-sub1bit-runs`.
@@ -89,7 +92,7 @@ The KL bench is `L/theory10/choice2/choice2.py`: 55 groups (block 0's attention 
 |---|---|---|
 | 0.6B instruct, hand-made sealed file | `/Users/pjmalandrino/q06b-tetra-2026-11-07/` | target only, never an optimizer input |
 | 0.6B-Base, 0.6B, 1.7B-Base checkpoints | Hugging Face cache | yes |
-| Token ids and teacher caches, 0.6B-Base; ids of 1.7B-Base | `L/cache/` | yes; 2,459 train chunks and 256 validation chunks of 1,024 (*computed*) |
+| Token ids and teacher caches, 0.6B-Base; ids of 1.7B-Base | `L/cache/` | yes; 1,229 train and 128 validation chunks of 2,048 (*computed*); every first half of the validation chunks is already read |
 | 0.6B-Base GPTQ 3 bits, independent, 28 blocks | `L/shuffle/w/q_g3i0` | a rival option at 3 bits |
 | 0.6B-Base containers at 1.0 and .5 b/w | `L/theory7a/w/Q06`, `L/theory10/e1/keep/q_n0.5.tar.gz` | later, sub-1-bit levers |
 | 1.7B-Base containers at 1.0 b/w | `L/Z0G_Q17_b1.0`, `L/Z0G_Q17_b1.0_g512k` | later |

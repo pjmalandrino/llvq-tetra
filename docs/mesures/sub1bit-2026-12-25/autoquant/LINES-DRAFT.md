@@ -1,5 +1,8 @@
 # LINES, DRAFT, NOT SEALED
 
+**Superseded on lots, budgets and tests by `LINES.md` (2026-12-30).** Lots there: pilot = second halves of validation chunks 0 to 63; confirmation = second halves of chunks 64 to 127; no test split.
+
+
 **Draft of 2026-12-30. The operator approves before anything is hashed. No measurement may start on these lines before that.**
 
 ## Object and lots

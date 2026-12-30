@@ -1,5 +1,8 @@
 # COST: what the 0.6B mission takes
 
+**Superseded on lots, budgets and tests by `LINES.md` (2026-12-30).** Lots there: pilot = second halves of validation chunks 0 to 63; confirmation = second halves of chunks 64 to 127; no test split.
+
+
 Draft of 2026-12-30. All totals are *computed* or *estimated* from cited logs. Nothing was measured for this file.
 Machine: Mac, 16 cores, 64 GB. Price: 0 dollar. **No paid job is authorized and none is needed at 0.6B or 1.7B.**
 

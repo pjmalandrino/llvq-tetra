@@ -1,0 +1,6 @@
+int4 rounding = served record, packed codes, scales and biases bit for bit, on 56 matrices of the sealed instruct file
+block 5 encoded again: the three options of 7 matrices equal the cache bit for bit
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 3738.51it/s]
+assembled mix, functional against transformers: max |log p difference| 0.0
+mixed model bytes 264224768
+GATE build PASS Wed Dec 30 10:12:30 CET 2026

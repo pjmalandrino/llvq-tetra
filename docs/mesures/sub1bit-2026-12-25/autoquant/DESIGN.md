@@ -1,6 +1,6 @@
 # DESIGN: Tetra AutoQuant, version 0
 
-Draft of 2026-12-30. Nothing here has been run. Path short names are those of `INVENTORY.md`.
+Draft of 2026-12-30, amended by `DESIGN-AMENDMENT-1.md` and `LINES.md`, which win on lots, budgets, ambiguity and tests. Nothing here has been run. Path short names are those of `INVENTORY.md`.
 
 ## 1. The problem
 

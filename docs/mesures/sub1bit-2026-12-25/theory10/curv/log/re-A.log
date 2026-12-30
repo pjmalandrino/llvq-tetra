@@ -1,0 +1,16 @@
+Wed Dec 30 09:29:33 CET 2026
+ 9:29  up 41 days,  2:51, 1 user, load averages: 1.39 1.17 1.11
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1067.62it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3569.62it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   82] re-A o s 1.0 windows 4 of 32
+[  146] re-A o s 1.0 windows 8 of 32
+[  208] re-A o s 1.0 windows 12 of 32
+[  270] re-A o s 1.0 windows 16 of 32
+[  341] re-A o s 1.0 windows 20 of 32
+[  422] re-A o s 1.0 windows 24 of 32
+[  506] re-A o s 1.0 windows 28 of 32
+[  584] re-A o s 1.0 windows 32 of 32
+[  584] DONE re-A
+rc=0 Wed Dec 30 09:39:21 CET 2026

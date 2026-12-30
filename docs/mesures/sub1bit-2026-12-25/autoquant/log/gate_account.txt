@@ -1,0 +1,12 @@
+projections: mine 143245312 B, rtbits 143245312 B
+projections: counted on the file's arrays (tail at f16, row scales at f32) 143245312 B
+whole model 230891520 B, 3.099 b/param (rtbits prints 3.0990)
+free min 207552512 max 321609728 range 114057216
+prod min 214892544 max 255549440 range 40656896
+free low 218958233 B 2.9388 b/param, share of range 0.1
+free mid 230891520 B 3.099 b/param, share of range 0.205
+free high 264581120 B 3.5511 b/param, share of range 0.5
+prod low 220991078 B 2.9661 b/param, share of range 0.15
+prod mid 230891520 B 3.099 b/param, share of range 0.394
+prod high 243352371 B 3.2662 b/param, share of range 0.7
+GATE accountant PASS Wed Dec 30 09:34:47 CET 2026
