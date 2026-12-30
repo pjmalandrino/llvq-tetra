@@ -1,0 +1,10 @@
+48 s of GPU lock, Tue Dec 29 21:28:59 CET 2026, stage check-A rc=0
+50 s of GPU lock, Tue Dec 29 21:29:52 CET 2026, stage check-B rc=0
+27 s of GPU lock, Tue Dec 29 21:30:57 CET 2026, stage fit-A rc=0
+26 s of GPU lock, Tue Dec 29 21:31:26 CET 2026, stage fit-B rc=0
+66 s of GPU lock, Tue Dec 29 21:32:35 CET 2026, stage noise-A rc=0
+65 s of GPU lock, Tue Dec 29 21:33:43 CET 2026, stage noise-B rc=0
+1573 s of GPU lock, Tue Dec 29 21:59:59 CET 2026, stage predict-A rc=0
+1613 s of GPU lock, Tue Dec 29 22:26:55 CET 2026, stage predict-B rc=0
+768 s of GPU lock, Tue Dec 29 22:44:37 CET 2026, stage evaluate-A rc=0
+815 s of GPU lock, Tue Dec 29 22:58:15 CET 2026, stage evaluate-B rc=0

@@ -6120,3 +6120,155 @@ ShamAN-Q 22.96. Without any training the product reads about 550 and the direct 
      restored (share of damage removed, random / G / plain sum: 60 / 80 / 81 % and 52 / 60 / 63 %).
      Deviation caused by the main session's order: a path and a reference number that belonged to two files;
      caught by the sealed check, corrected by a hashed addendum.
+
+322. THE SECOND READER'S REPORT OF 2026-12-29 (Lost-Response-Claude.md; his code not run here): TWO CORRECTIONS OF THE
+     MAIN SESSION, BOTH CHECKED, AND A REORIENTATION TOWARD INTERACTIONS (main session, 21:10).
+     CORRECTION 1, recounted: the clean map keeps 90 % or more of the gradient's gain "everywhere" (said by the main
+     session at the close of point 320) is FALSE. On independent GPTQ 3 bits at one group it keeps (.7759 - .7415)
+     / (.7759 - .7139) = 55.5 %, and 61.6 % at three. Median over the 20 budgets: 100 %. It beats the mean of eight
+     random sets at all 20.
+     CORRECTION 2, recounted from theory10/refpoint/table.csv with the main session's own script: comparing at
+     equal NUMBER OF GROUPS is unfair when the plain sum's sets restore more weights. A PS set that wins at fixed k
+     is dominated by a G set with fewer or equal restored weights and lower KL on 6 cases (his 6) plus one more
+     (N2 k = 30 against G at 33, equal weights .587). So part of "the plain sum wins at large k" (points 320, 321)
+     is a comparison at unequal bytes; the brief written by the main session counted groups, not bytes.
+     HIS THEORY: at a fixed budget k, D(S) = mu_k - sum b_i(k) + r_k(S) (the functional-ANOVA split; b the best
+     additive prices). A four-group counterexample (checked by hand) has the same gradient, the same singles and
+     the same level at every size and opposite optimal pairs: no individual price can see r. Known in kind
+     (pairwise interaction models for mixed-precision allocation: CLADO 2307.05657, which he cites).
+     HIS SYNTHETIC RESULT (96 small nets, exhaustive subsets; not recounted): propagating the clean map per
+     combination predicts the interaction contrast at .885 and .866 against .889 and .871 for a direct measure on
+     another lot, and finds 61 to 72 % of real preference inversions, like the direct measure. But for CHOOSING,
+     the full Gram at the intact model (the CLADO-like object) has the lowest regret (.085 and .094 points) and
+     per-combination propagation costs a pass a subset. Interactions are small there (5.6 to 8.4 % of comparisons
+     reversed).
+     HIS PROPOSED TEST (page 12): four allocations at equal served bytes, C = [D(ab) - D(ac)] - [D(bd) - D(cd)],
+     which cancels the level and every individual price and isolates the interaction; predicted by zero, the
+     original transport, a scalar, the clean map, map-predicted pairs and the Gram.
+     CORRECTION of the main session's reading of point 322, by the second reader (21:17): in his synthetic second lot
+     the clean map evaluated COMBINATION BY COMBINATION has a LOWER regret than the full Gram (.050 and .059
+     against .085 and .094; direct measure .044 and .063); the .231 and .553 the main session compared with the
+     Gram were the map cut to a slope. Its cost stays the problem; its lead over the Gram is uncertain on B.
+     LAUNCHED at 21:17 (theory10/interact/, an Opus agent, sealed first, hard stop 19:30): his four-allocation test on
+     the 0.6B container and GPTQ 3 bits, with his four precisions: six predictors (zero, original transport, scalar
+     map, full map propagation, Gram, map-predicted pairs), four readings kept apart (amplitude, sign, inversions,
+     regret at equal served bytes), each quadruplet in two contexts (a pairwise model predicts a contrast that
+     does not change with context; full propagation can), and the noise of the contrast measured first.
+     SCHEDULE (21:18): the 19:30 stop above was written from a wrong reading of the clock (it was 21:17); replaced by
+     01:00 on 2026-12-30 before the seal. Schedule change only, no change to the design.
+
+323. Four-allocation interaction test SEALED at 22:31:42 (theory10/interact/SEAL.sha256, 17 entries, checked by the
+     main session at 22:32: every entry OK). Code hashed at 21:30:30 (interact.py a748ce7b, panels.json 30ab421a, run.sh
+     fd41a021) before the maps were written (21:30:56 and 21:31:26); lines and odds hashed at 21:31:34 (LINES.md
+     fb637ca3, PREDICT.md c5d96a76, report.py 3d0d5174) before the noise files (21:32:34, 21:33:42). Predictions
+     PREDICTIONS-A.csv 68c2de81 and -B.csv 871247da sealed before any panel allocation was measured. Agent's checks
+     (not recounted yet): joint KL 2.4024 and .7500 against stored; four allocations of every panel equal in served
+     bytes on both anchors; Gram by central difference within .13 % of t^2 J_ii. Design: 16 quadruplets (8 four-MLP,
+     8 attention plus MLP), each in a 3-group and a nested 27-group context, 32 panels and 128 allocations an anchor.
+     Odds held: (a) .20 with KILL .45, (b) .40, (c) .65, (d) .55, (e) .75. Noise of C (agent, before the seal): window
+     bootstrap SE .0003 to .0019 nat on 32 windows; real C of four non-panel quadruplets from -.0036 to +.0078; P3's
+     own prediction noise about .0012, so R1 has a ceiling well under 1. EVAL on validation windows 64-95 launched at
+     22:31 (PID 24803), about 35 min. Cost so far 3,410 s of Mac GPU lock, 0 dollar.
+
+324. Four-allocation interaction test RESULT (theory10/interact/RESULTS.md 995743fb, 23:01; measured on EVAL,
+     validation chunks 64-95, opened 22:32:08 and 22:45:00, after the 22:31:42 seal). RECOUNTED by the main session at
+     23:10 from table.csv and eval-A/B.npz: table D = window mean of the KL column of eval-*.npz, exact; C rebuilt
+     from the four D, exact; the predictions in table.csv equal the sealed PREDICTIONS-*.csv within 5e-8; R1, sign and
+     R5 below reproduce to the third decimal. The sealed lines name no window statistic for D; the mean is used (C is
+     linear in D).
+     CONTAINER .5 b/w (anchor KL 2.267): median |C| .0024 nat, median SE .0013, 12 of 32 panels beyond 2 SE. The full
+     clean-map propagation P3 is the only predictor with a positive amplitude score: R1 .49 (interval -.41 to .67),
+     r .70 with the real C, least-squares scale .99, sign right on 11 of the 12 panels beyond noise; change with
+     context R5 .35. Rivals: zero 0, original transport K0 -1.82, scalar map -.02, Gram at the original -.93, map pairs
+     -1.19. Paired: P3 - pairs +1.68 [+.47, +3.18], P3 - Gram +1.42 [+.28, +4.99]. The two predictors read at the
+     ORIGINAL anticorrelate with the real C (Gram r -.23, pairs -.37): their second-order sign is wrong at the container.
+     GPTQ 3 bits (anchor KL .698): median |C| .0005 against SE .0005, 27 of 32 inside noise; P3 first only nominally
+     (R1 .13, interval -1.60 to .40); R5 -.20. No answer readable.
+     STAKES: the interactions are about ten times smaller than the individual brackets (median .026 and .0023 nat);
+     no real preference inversion on the container (0 of 32), two on GPTQ; with the real main effects every predictor's
+     regret is at most .05 mK on average. Knowing the interaction changes no choice here. P3 per combination costs about
+     .20 s a window against .18 s to measure the allocation: no saving in passes.
+     OTHER MEASURES, same positions (main session, from eval-*.npz, computed post hoc): CE interaction follows the KL one
+     (r .97 container, .83 GPTQ; 11 and 5 panels beyond 2 SE); top-1 interaction is noise (3 and 2 panels beyond 2 SE,
+     r -.02 and +.04 with the KL one).
+     Lines: (a) holds, not killed [.20]; (b) holds on the container, fails on GPTQ [.40]; (c) fails, 8 of 32 change with
+     context beyond noise [.65]; (d) holds narrowly, 5 of 8 [.55]; (e) holds on both [.75].
+     POST HOC, not tested: KL convex in the damage near the original, concave near a saturated container (would explain
+     the wrong sign of every second-order term read at the original). POST HOC, unexplained: on GPTQ dC > 0 on 14 of 16
+     quadruplets (sign test p about .004), mostly inside noise.
+     Departures: the Gram was computed on PRED, not FIT; report.py dry-run on fake eval files before the seal (deleted).
+     Cost: 5,051 s of Mac GPU lock, 0 dollar. GPU lock released; directory 441 MB (sealed maps kept).
+
+325. LAUNCHED at 07:35 on 2026-12-30 (theory10/curv/, an Opus agent, sealed first, hard stop 13:00, clock read at
+     07:29): the curvature decomposition, on the operator's go with the second reader's amendment. Identity used:
+     grad^2 D = J' F(q) J + sum_i (q_i - p_i) grad^2 z_i; the second term is exactly zero at the intact model. Three
+     mechanisms measured apart for the wrong sign of the intact-model Gram: change of output metric F(q) for F(p),
+     change of the Jacobian under compression, intrinsic logit curvature weighted by q - p. Design by the main session:
+     with g(u,v) the KL on the square t_a = u, t_d = 1-u, t_b = v, t_c = 1-v, the contrast C is EXACTLY the integral of
+     d^2 g/du dv over the unit square, so C = C_GN + C_NL with forward passes only, and a closure gate. Readings: R-A
+     decomposition of C on yesterday's panels (.5 b/w container; an explanation of a known number, not blind); R-B true
+     directional curvature D''(s) = GN(s) + NL(s) along the coding path (the reader's caution: a cross-term sign change
+     does not prove a curvature inversion); R-C the same on three anchors (GPTQ 3 bits, 1.0 b/w, .5 b/w); R-D
+     intermediate levels s of the coding error; R-E sign change of C between contexts of equal served bytes; R-F does
+     the clean-map propagation P3 track C - A0, the part that vanishes at the intact model. Budget 3 h of Mac GPU lock at
+     most, 0 dollar, no new coded weights, never the test split.
+     PRE-SEAL CHANGE (agent, about 08:20, accepted by the main session): the weight path (weights = original + t (coded -
+     original)) fails the closure gate on a non-panel attention quadruplet (miss up to .16 nat a window against a C of
+     .0008; 3x3 nodes do not repair it; its intact-model A0 is +.54, unlike yesterday's Gram). The output gate
+     ((1-t) orig(h) + t coded(h)) closes within 1e-4 to 7e-4 a window and its A0 is yesterday's Gram by construction.
+     C is path independent; its split is NOT. Output gate primary; weight path secondary on all-MLP panels and for
+     R-B; odds to be sealed on whether the two paths agree on the dominant mechanism. Any verdict on "a term that
+     vanishes at the intact model" is a statement about a path. Correction of the main session's brief: the 1.0 b/w
+     anchor is theory7a/w/Q06 (1.243 nat, the one refpoint measured), not theory/untrained/b1.0 (1.396 nat).
+     CLOCK CORRECTION (07:42, read with `date`): the agent was launched at about 07:31, not 07:35 (its first file is
+     stamped 07:32:04), and the pre-seal change above was reported and accepted at 07:41, not "about 08:20".
+
+326. Curvature test SEALED at 08:05:45 (theory10/curv/SEAL.sha256 5326a993, 35 entries, checked by the main session at
+     08:06: every entry OK; LINES.md ab98fa89, PREDICT.md fe6657ac, curv.py 3b287522, main.py 0ee6c9ee, analyze.py
+     5d51b41f, sets.json 3bd5cfe5). Sealed stages launched right after (PID 47722), end expected about 11:00.
+     WHY THE WEIGHT PATH FAILED (measured by the agent, gate3/gate4 logs, not recounted): a gauge between v and o in
+     the container's attention. The container stores v at about 2,300 to 4,000 times the original's norm and o
+     correspondingly small; halfway along the raw weight path the group's output is 1,400 to 2,000 times the original's,
+     and g jumps from 1.68 to 10.8 nat in the first 1/32 of the diagonal. One scalar a k/v head (function unchanged,
+     corners within 3e-6) brings the closure of q17s from .16 to .0014 nat a window. The gauge-fixed weight path is a
+     secondary reading (8 panels, and R-B); its split depends on the gauge.
+     GATES (agent, non-panel quadruplets): corners 3e-6 against yesterday's function; A0 = yesterday's Gram within 7.5e-6
+     a window; map model = P3 within 3e-6; closure on the output gate, 2 x 2 nodes, mean gap .00003 to .00037 a panel
+     (sealed tolerance .0006). float32 on the GPU instead of the float64 the brief asked (gap 1e-6, sealed).
+     SEALED MEANING: on the output gate the parameters are the 55 gates, not the weights; the NL term is how one
+     group's gate changes the effect of another's on the logits; it is NOT weight-space curvature. Sealed caution: GN >= 0,
+     so D'' < 0 implies NL < 0 by identity; R-B measures whether, where and how much.
+     ODDS: (a) NL has the sign of C on 9 of 12 or more .70, KILL (median |NL|/|C| under .50) .20; (b) largest mechanism:
+     curvature .50, Jacobian .47, metric .03; (c) D'' < 0 on the .5 b/w path .75 gate, .85 weights; (d) NL share rises
+     with damage and under .50 on GPTQ .45; (e) C(s)/s^2 tends to A0 .60; (f) 2 of 8 quadruplets change sign between
+     equal-byte contexts .40; (g) P3 tracks C - A0 .70 (partly known); (h) the map model's own NL tracks the real NL .50;
+     (i) the two paths disagree on the dominant mechanism .50.
+     Cuts sealed for budget: no split at s = .75, no decomposition in R-E, the 20 panels inside noise on 16 windows.
+     Budget: 1,518 s of lock used by gates, 8,000 to 9,000 s sealed, 0 dollar.
+
+327. NEW WORKSTREAM opened at 08:41 on 2026-12-30, on the operator's message (second reader's proposal): Tetra
+     AutoQuant, in `autoquant/`, beside the fundamental research (effort split proposed 60 / 40). Goal: an automatic
+     quantization optimizer from four inputs only (original model, available encoders, served-byte budget, calibration
+     corpus), no historical recipe given, that first recovers the lab's hand-found Tetra recipes and then tries to beat
+     them. First mission on the 0.6B, CPU or Mac only: format allocation and inherited-error compensation; arms =
+     isolated sensitivities, clean map, pairwise interactions, hybrid. PHASE 0 LAUNCHED (an Opus agent, design and
+     inventory only: no measurement, no GPU, no model loaded; deliverables INVENTORY, HISTORICAL, DESIGN, LINES-DRAFT,
+     COST, OPEN-QUESTIONS by 10:15). No measurement starts before the operator approves the lines to seal. The GPU lock
+     stays with theory10/curv until it ends.
+
+328. AutoQuant PHASE 0 returned at 08:49 (autoquant/: INVENTORY, HISTORICAL, DESIGN, LINES-DRAFT, COST, OPEN-QUESTIONS;
+     nothing run on a model, no GPU). Four cited numbers checked by the main session against their sources: 4B chain
+     57.95 -> 61.11 (trained row scales) -> 63.37 (docs/data/paper2-chain.csv); calibration draw = 2.92 pp of MMLU, one
+     standard deviation (docs/ETAT.md on main, line 180); the law's pick of the 4B's int4 matrices, -15.5 % KL without an
+     MMLU gain (this journal, 219 to 223); 0.6B at 4 bits, rounding .234 nat against GPTQ .143 (origin/bias/RESULTS.md,
+     unify3/F-threebits/gpu/table.csv g4i0).
+     AGENT'S VERDICT (design, not measured): AutoQuant can start on the 0.6B in Python for 0 dollar with no Rust change;
+     draft odds .20 that the hybrid beats isolated sensitivities on any budget and .05 that it beats its measured twin;
+     the larger levers on record are in the encoder (the served int4 record is plain rounding: 39 % less KL with GPTQ on
+     the same grid, computed; inherited-error compensation cut KL by 36 to 40 % on sequential GPTQ at 3 bits and was
+     never tried on Tetra). "Recover the 4B's 63.37 without training" is not defined as stated: 63.37 carries trained
+     row scales and the untrained twin was never scored (estimated 60 to 61). Draft lines A1 to A9, C1, C2, W1, X1 with
+     KILL lines; evaluation on validation chunks 128 to 191 (never read), reserve 192 to 255; the test split forbidden in
+     the harness (sandbox.py and smoke read it by default). Estimated cost: first experiment 55 min GPU + 35 min CPU
+     after 1 h 30 of code; whole 0.6B mission about 12 h GPU and 20 h CPU. NOT SEALED: eight questions wait for the
+     operator.
