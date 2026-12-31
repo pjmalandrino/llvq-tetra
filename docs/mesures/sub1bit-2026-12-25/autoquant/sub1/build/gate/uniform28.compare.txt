@@ -1,0 +1,1 @@
+518 of 518 tensors bit-identical over blocks 0 to 27, {'recon': 358, 'sink': 76, 'channels': 56, 'gauge': 28}; largest relative difference 0.000e+00

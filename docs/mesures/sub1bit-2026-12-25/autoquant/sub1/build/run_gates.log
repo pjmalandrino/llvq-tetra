@@ -1,0 +1,13 @@
+2026-12-30 19:00:12 load 5.74
+2026-12-30 19:00:12 waiting on PID 16175
+2026-12-30 19:21:35 lock taken by 18993
+2026-12-30 19:21:35 START /private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/bin/python /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/eval_lots.py HAND_s0=/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/hand/Z0_hand_s0
+2026-12-30 19:23:43 END rc=0 wall 128 s, log /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/eval/HAND_s0.log
+2026-12-30 19:23:43 eval rc 0
+2026-12-30 19:23:43 START /private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/bin/python /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/recipe_alloc.py --alloc /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/tables/uniform.json --channels --model Qwen/Qwen3-0.6B-Base --revision da87bfb608c14b7cf20ba1ce41287e8de496c0cd --device mps --threads 4 --cache /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/cache --eval-split validation --save-recon --bpw 0.973 --product-word 48 --metric --ls-down --dose --fp-ppl --loss-windows 2 --firsts 2048 --firsts-batch 64 --firsts-weight 1.0 --calib 128 --holdout 4 --steps0 0 --steps 0 --eval-windows 20 --seed 0 --out /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/gate/uniform4 --blocks 4
+2026-12-30 19:29:35 END rc=0 wall 352 s, log /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/gate/uniform4.log
+62 of 62 tensors bit-identical over blocks 0 to 3, {'recon': 46, 'sink': 4, 'channels': 8, 'gauge': 4}; largest relative difference 0.000e+00
+2026-12-30 19:29:36 START /private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/bin/python /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/recipe_alloc.py --alloc /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/tables/nu_draw1.json --channels --model Qwen/Qwen3-0.6B-Base --revision da87bfb608c14b7cf20ba1ce41287e8de496c0cd --device mps --threads 4 --cache /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/cache --eval-split validation --save-recon --bpw 0.973 --product-word 48 --metric --ls-down --dose --fp-ppl --loss-windows 2 --firsts 2048 --firsts-batch 64 --firsts-weight 1.0 --calib 128 --holdout 4 --steps0 0 --steps 0 --eval-windows 20 --seed 0 --out /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/gate/smoke_nu --blocks 4 --calib 8 --eval-windows 1
+2026-12-30 19:33:27 END rc=0 wall 231 s, log /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/gate/smoke_nu.log
+2026-12-30 19:33:27 smoke rc 0
+2026-12-30 19:33:27 lock released after 712 s

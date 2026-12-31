@@ -1,0 +1,15 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 908.81it/s]
+[   66.0] mlp KL(original || original with the stored first position) 0.0011950750272726966 matquant 9cd44618900b0c33
+[  555.7] mlp block 16 {'mlp0': 0.02188, 'mlp1': 0.01657, 'mlp2': 0.01251, 'mlp3': 0.00904} 371 s, peak RSS 3.10 GB, GPU 8.24 GB
+[  865.4] mlp block 17 {'mlp0': 0.01969, 'mlp1': 0.01529, 'mlp2': 0.01113, 'mlp3': 0.00794} 309 s, peak RSS 3.10 GB, GPU 8.37 GB
+[ 1188.9] mlp block 18 {'mlp0': 0.02193, 'mlp1': 0.01619, 'mlp2': 0.01198, 'mlp3': 0.00869} 323 s, peak RSS 3.10 GB, GPU 8.24 GB
+[ 1532.7] mlp block 19 {'mlp0': 0.0307, 'mlp1': 0.0226, 'mlp2': 0.01583, 'mlp3': 0.01075} 343 s, peak RSS 3.10 GB, GPU 8.37 GB
+[ 1853.4] mlp block 20 {'mlp0': 0.03168, 'mlp1': 0.02208, 'mlp2': 0.01502, 'mlp3': 0.01056} 319 s, peak RSS 3.10 GB, GPU 8.37 GB
+[ 2180.1] mlp block 21 {'mlp0': 0.03231, 'mlp1': 0.02305, 'mlp2': 0.01675, 'mlp3': 0.01208} 326 s, peak RSS 3.10 GB, GPU 8.37 GB
+[ 2492.0] mlp block 22 {'mlp0': 0.03542, 'mlp1': 0.02574, 'mlp2': 0.01884, 'mlp3': 0.01374} 311 s, peak RSS 3.10 GB, GPU 8.37 GB
+[ 2830.6] mlp block 23 {'mlp0': 0.03808, 'mlp1': 0.02899, 'mlp2': 0.02145, 'mlp3': 0.01624} 338 s, peak RSS 3.10 GB, GPU 8.37 GB
+[ 3165.1] mlp block 24 {'mlp0': 0.04114, 'mlp1': 0.03204, 'mlp2': 0.02407, 'mlp3': 0.01757} 334 s, peak RSS 3.10 GB, GPU 8.37 GB
+[ 3455.9] mlp block 25 {'mlp0': 0.04625, 'mlp1': 0.03581, 'mlp2': 0.02679, 'mlp3': 0.01969} 290 s, peak RSS 3.10 GB, GPU 8.37 GB
+[ 3765.5] mlp block 26 {'mlp0': 0.08722, 'mlp1': 0.07102, 'mlp2': 0.04721, 'mlp3': 0.03356} 309 s, peak RSS 3.10 GB, GPU 8.37 GB
+[ 4082.0] mlp block 27 {'mlp0': 0.12478, 'mlp1': 0.10516, 'mlp2': 0.07772, 'mlp3': 0.04987} 316 s, peak RSS 3.10 GB, GPU 8.37 GB
+[ 4082.3] mlp DONE

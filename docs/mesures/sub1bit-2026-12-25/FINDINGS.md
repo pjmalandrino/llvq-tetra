@@ -6525,3 +6525,612 @@ ShamAN-Q 22.96. Without any training the product reads about 550 and the direct 
      (4) Raw log autoquant/log/rtbits_int.txt is the unedited output of the repository's rtbits binary.
      (5) The repository normalises line endings: the committed autoquant/d/run0/table.csv has LF endings and sha256
      3bbf97627a833308..., while the file on the Mac has CRLF and the sealed 3c0e5b83. Same rows.
+     PUSHED at 16:12 on 2026-12-30: commit 8346c55a on the branch of PR 73 (92 files: journal to 340, theory10/frozen/
+     without its arrays, the AutoQuant pilot result with its decisions and post hoc scripts, the main session's
+     recounts, and NOTE-FOR-AGENT-2-2026-12-30.md). No raw array. The confirmation lot is still closed.
+341. AGENT 2's REVIEW of commit 8346c55a, read at 16:22 on 2026-12-30 (pasted by the operator); its recounts were
+     made on the rounded tables. Redone by the main session on the raw arrays (mainsession-2026-12-30/
+     recount_agent2_c.py, .txt; no GPU, no new window). EXPLORATORY, post hoc, same 16 windows and 12 panels.
+     (1) ALL ITS FIGURES REPRODUCE. Against C: map whole .649 [.41, .72]; map GN + map direct .711 [.46, .78];
+     real GN + map direct .693 [.47, .79]; map GN + real direct .974 [.85, .98], and .974 [.83, .98] without q07.
+     The candidate (map GN + map direct) against the map whole: +.061 [-.03, +.15], 91 % of draws above zero on 12
+     panels; -.014 [-.09, +.10] without q07. Not separated. Scale of the map's direct part left one quadruplet out:
+     R1 .550 against .609 raw and .681 fit on all; scales 1.27 (without q08) to 1.94 (without q09).
+     AutoQuant rows at free mid: top-1 66.96 against 61.55 %, perplexity 22.30 against 26.60; totals 3,492 s (S1)
+     against 2,157 s (S2).
+     (2) ADDED BY THE MAIN SESSION. (a) "The map's geometry is good" rests on q07 alone: map GN against real GN
+     reads R1 .92 [.73, .95] on 12 panels and .54 [-.62, .83] without q07, because GN is small on the other ten.
+     On q07 the map does get it (-5.91 and -6.62 against -6.71 and -8.82) where the intact Gram does not (-2.59).
+     So .974 without q07 says that the direct part carries those panels, not that the geometry is predicted there.
+     (b) Brackets that resample the 10 quadruplets and the windows together are much wider: x1 .92 [.56, .98];
+     m7 .61 [.28, .78], sign share [.58, 1.00]; map whole against C [.25, .78]; and the best scale 1.48 [.83, 2.30],
+     which contains 1. "The map's direct part is too small" is separated by windows and NOT by quadruplets.
+     (c) Consequence for the next test: its uncertainty is set by the number of quadruplets, not of windows.
+     NOT CHECKED: agent 2's remark that text KL and a task reading already parted on the 4B with MMLU.
+     Agent 2 advises to prepare and seal the prospective test. The operator has not given a go.
+342. DERIVATION FIRST (operator's relay of agent 2's second note, 16:30 on 2026-12-30: "derivation d'abord, puis
+     test prospectif"; agent 2 withdraws its general conclusion on the map's geometry). No GPU, nothing sealed.
+     MAIN SESSION'S ALGEBRA, by hand, read against frozen.py (theory10/derive2/DERIVATION.md, 16:34): with
+     M_k = I + J_F_k + g_k J_E_k and x^u, x^v the first-order responses, the mixed derivative obeys
+     y_{k+1} = M_k y_k + [D2F_k + g_k D2E_k](x^u, x^v) + gu_k J_E_k x^v + gv_k J_E_k x^u. Variant T has the same
+     state, the same M_k and the same sources, and lacks exactly the last two terms: Z_T = FIXED, Z - Z_T = DIRECT,
+     no remainder, no telescoping order (Z_F is not used). PAIR FORM: DIRECT is the sum over ordered pairs
+     (j upstream, k downstream, on different gates) of T_{k->out} J_E_k(h_k) T_{j->k} E_j(h_j): the downstream
+     group's error Jacobian applied to the upstream group's transported error; the upstream Jacobian never enters.
+     In the map J_E_k = A_k o J_F_k exactly (A on the output side). For another path the direct part is the
+     Jacobian of the gate's velocity field dP/dg: same form, other value beyond the leading order in the error.
+     NOT a size statement. Not yet checked by a second party.
+     LAUNCHED at 16:36, three Opus agents, CPU toys only, rules in theory10/derive2/RULES.md: A checks the
+     algebra line by line against the code, on a stronger toy, and the path dependence; B works Proposition 2
+     (when J_E is A o J_F along the transported-error directions, how A is fitted against how it is used);
+     C works Proposition 3 (a computable criterion for DIRECT above FIXED, or a clean negative).
+343. AGENT A's CHECK OF THE TWO-WAY CUT, read at 16:45 on 2026-12-30 (theory10/derive2/A/RESULT.md; check_exact.py
+     and real_paths.py rerun by the main session: same outputs). CPU toys, no GPU, no window.
+     (1) THE CUT STANDS. With exact derivatives Z_T = FIXED and Z - Z_T = DIRECT with no remainder: 24 toy nets
+     (9 groups, attention and gated MLP, pre-norm, position-0 reset, final norm, softmax; the 24 depth orders of
+     a, b, c, d), gate path and weight path, gaps at most 1.2e-15. The pair form with signs + - - + holds to 9e-16.
+     (2) FOUR STATEMENTS OF THE MAIN SESSION'S DERIVATION CORRECTED (appended to DERIVATION.md): the source is
+     P0 E_j (4.2 % median miss without it); "the upstream Jacobian never enters" holds inside one pair only, the
+     gated and context J_E sit in every transport; the weight path needs a gauge (regauging two factors makes the
+     paths disagree at leading order; the real container stored v at 2,300 to 4,000 times the original's norm);
+     with a coded context held fixed GN and both NL parts are all of order eps^2 in the gated errors.
+     (3) The stencil at h = .2 leaves an h^2 error on DIRECT (toy 4 % median, 25 % max; real 1.5 % on one noise
+     panel): "the step does not affect the two-way cut" in frozen/RESULTS.md is too strong.
+     (4) NO DOMINANCE FROM THE ALGEBRA: in random toy nets with random dense errors |DIRECT| / |FIXED| is about 1
+     (1.3 at eps .01, .5 at eps 1). The real 5.78 against 1.51 is a property of the trained model or of the kind
+     of error. This sharpens Proposition 3.
+     (5) PATH, toy: the two parts agree across paths at leading order; the relative gap passes 10 % between
+     |E|/|F| .34 and .86. PATH, real, *computed* post hoc from curv/rw-A and ra12-A (8 panels, 8 windows, total NL
+     only): r .96 [.89, .99], slope 1.16 [1.04, 1.30], sign 7 of 8, rms gap 43 % of the gate's, 11 % without
+     q07h. The FIXED / DIRECT cut was never measured on the weight path; a T variant for any path now exists
+     (P(h, g*) + P(h*, g) - P(h*, g*)). Asked by A, NOT run: that cut on the 8 weight-path panels, about 800 s
+     of GPU (*estimated*).
+     ALSO at 16:44: operator asks for the perplexity of the AutoQuant allocations against ShamAN-Q and the best
+     sub-1-bit recipe. Launched: one Opus agent, Mac GPU, 0 dollar, autoquant/ppl/: the final run's validation
+     protocol (20 windows of 2,048) for the allocations and both N9 seeds, and N9 on the pilot lot. The test
+     split is NOT read (ShamAN-Q's 22.96 exists on test only); the confirmation lot stays closed.
+344. AGENT B ON PROPOSITION 2 (when the error's Jacobian is A o J_F), read at 16:47 on 2026-12-30
+     (theory10/derive2/B/RESULT.md; posthoc.py and posthoc2.py rerun by the main session: same outputs; the fit
+     read in interact.py, fitmaps). CPU only; the figures from s1.npz and s2.npz are POST HOC, same 16 windows.
+     (1) HOW A IS FITTED, checked in the code: A = (G'G + .01 tr(G'G)/D I)^-1 G'E with G = F_k(H_k) and
+     E = coded_k(H_k) - F_k(H_k) on the ORIGINAL stream, tokens 1 on, 16 FIT windows, no intercept. It is a
+     regression of VALUES over clean tokens. No displacement enters the fit. The map then uses A as a relation
+     between JACOBIANS: no least-squares guarantee carries over to the direct part.
+     (2) PROVEN by B (algebra, not rechecked line by line): the exact error of the direct part is the signed first
+     moment of r'[J_E - A J_F]d over the transported-error directions d and the readout r; with W the writer
+     matrix and a the hidden activations, J_E - A J_F = (dW - A W) J_a + W^ dJ_a. "Only the output matrix coded"
+     is NOT sufficient; dW = A W is. The form exact for any writer error is hidden-side: J_E = dW J_a.
+     (3) THE DEFICIT IS NOT WHERE WE LOOKED. Position-level rms, map over real: DIRECT .65 [.62, .68], GN .70
+     [.65, .79], so the map is short on the Gauss-Newton term as well. And it moves with the CONTEXT while the
+     gated groups' A are the same matrices: small context over half context .65 [.56, .75] on q15 and .69
+     [.59, .80] on q07. The map's KL at the nodes is 1.07 times the real one, so a smaller damage is not the cause.
+     Position by position the map's direct part has a cosine of .23 (median over panels) with the real one: it
+     works through the means, not token by token.
+     (4) So m7's R1 .61 does not isolate Proposition 2: it mixes the downstream J_E with A in every transport and
+     with the map's own node state, sources and readout. B's figure from an earlier text table (unify3, NOT
+     recounted): along the response the MLPs' operator is 4 % short (.423 against .441), too little for the
+     deficit. Candidate, toy only: accumulation through the coded groups crossed.
+     (5) ASKED, NOT RUN: swap 1 (everything real, only the downstream J_E replaced by A J_F; *estimated* 25 min of
+     GPU for 12 panels, 16 windows) and swap 2 (also in every transport, map anchored at the real node; twice
+     that). Reading rule: swap 1 good and swap 2 bad = failure by accumulation; both good = the deficit is in the
+     map's node state. One idea: the hidden-side operator for MLPs (no fit), as one more column of swap 1.
+     Departures of B: a post hoc script overlapped a toy; two arrays opened outside the list (shapes and one mean
+     KL, no result uses them).
+345. AGENT C ON PROPOSITION 3 (when DIRECT dominates FIXED), read at 16:51 on 2026-12-30 (theory10/derive2/C/
+     RESULT.md; posthoc.py rerun by the main session: same output; extra.txt read). CPU toys; the figures from
+     s1.npz and s2.npz are POST HOC, same 16 windows, 12 panels from 10 quadruplets.
+     (1) NO GENERAL CRITERION, PROVEN by C (algebra, not rechecked line by line): both parts have the same order in
+     the error in both regimes (toy slopes 2.98 and 2.99 with all errors scaled; 2.04 and 2.03 with a coded
+     context held), and a counter-example keeps the state, p, q, KL, GN and every first-order response while
+     DIRECT takes any value. A valid criterion must contain J_E applied to the inherited error.
+     (2) ON THE REAL PANELS THE DOMINANCE IS MOSTLY COHERENCE, NOT SIZE (*computed*, post hoc): per position the two
+     parts are close, rms 67.9 direct against 46.0 fixed (1e-3 nat), ratio 1.48; averaged over positions the
+     direct part keeps 8.5 % of its size and the fixed part 3.3 % (floor for independent zero-mean positions
+     1.6 %), ratio 2.58; 1.48 x 2.58 = 3.83, the ratio of the panel rms (5.78 against 1.51). The map has the fixed
+     size right (45.9) and the direct size 35 % short (43.9); its coherences are close (.029 and .073).
+     (3) TOYS, direction only: in a trained toy the ratio of means leaves 1 with STRUCTURED errors AND a coded
+     context (sign code 1.52 [1.44, 1.71], low rank 1.38, mask 1.29; dense noise .89; clean context .81 to .98).
+     The best toy reaches 1.52 against the real 3.83: the amount is not explained. The dimension-factor mechanism
+     the main session put in the brief is REFUTED (the size ratio flattens near .8 with width).
+     (4) PROVEN by C: a radial identity (groups read a normalised stream, so DIRECT never sees the radial part of an
+     inherited error; FIXED turns it into lost response; toy 3e-16) and a parity statement (independent
+     sign-symmetric errors, clean context: both eps^3 means vanish).
+     (5) A criterion X (|J_E x| at the gated downstream groups against |J_G x| |x| / |h| over the later groups,
+     first-order passes only) ranks the SIZE ratio in the trained toy (Spearman .82 to .95) and NOT the ratio of
+     means (-.02 to .36). Post hoc on the 12 panels: the depth of the earliest gated group ranks the size ratio at
+     +.80 [+.74, +.83] leaving one quadruplet out; the ratio of means agrees with itself across half the windows
+     at .34 only, so panels must not be ranked on it.
+     (6) WHERE THE MAP SHOULD FAIL, by C, each tied to a term: block 0 upstream (FIXED large); noise-like errors at
+     3 to 4 bits (DIRECT loses its coherent part); J_E not A J_F along inherited errors (amplitude); clean context
+     or many later groups (FIXED accumulates); DIRECT and FIXED opposite (q07).
+     ASKED, NOT RUN: 24 new quadruplets in four depth strata, 16 fresh windows, FULL and T only, with first-order
+     norms logged (*estimated* 2,300 s of GPU), and a NOISE ARM on 8 quadruplets (gated errors replaced by noise of
+     equal size, 780 s): the only test of the coherence conjecture.
+     MAIN SESSION'S SYNTHESIS of A, B, C. Proposition 1 holds (exact cut). Proposition 3 has no general form; what
+     the data show is narrower and sharper: the interaction a Gram matrix misses is, IN THE MEAN, a systematic
+     lost response applied to an inherited error; its fixed-direction rival is as large token by token and
+     averages out. Proposition 2 is not yet tested by any number we hold. Three measurements separate the three:
+     the noise arm (coherence), swap 1 (the operator at the downstream group), the two-way cut on new quadruplets.
+346. PERPLEXITY OF THE AUTOQUANT ALLOCATIONS AGAINST THE SUB-1-BIT RECIPE, ON ONE SCALE, read at 16:59 on 2026-12-30
+     (asked by the operator at 16:44; autoquant/ppl/RESULT.md, Opus agent; Mac GPU, 538 s of lock, 0 dollar).
+     EXPLORATORY, post hoc. Checked by the main session: RESULTS.sha256 OK; gates G1 original 11.817640 for
+     11.817644, G2 N9 19.243004 and 19.156826, G3 three rows of table.csv to 1e-6; the script slices validation
+     chunks 0 to 19 (whole) and the pilot lot only, by an assert; the test split and the confirmation lot are not
+     read; the lock is released; no existing file edited. Recounted from per_window.npz with my own bootstrap
+     (mainsession-2026-12-30/recount_ppl.txt): every figure reproduces.
+     Protocol of the final run's prereg: first 20 validation windows of 2,048 tokens, float32. *Measured*
+     perplexity, KL to the original (nats), top-1 agreement; sizes *computed* for the whole model under the
+     AutoQuant accounting (embedding int4 g64, norms f16), with the b/w of the 196 coded matrices beside.
+       original                      16.000 b/param                 11.82
+       N9 seed 0 / seed 1   141.0 MB  1.893 b/param   .970 b/w      19.24 / 19.16   KL .538 / .535  top-1 66.7 / 66.6
+       all Tetra            207.6 MB  2.786           2.178         35.42           1.108           53.6
+       free low  S1 / S2    218.9 MB  2.938           2.38          20.68 / 20.39   .575 / .567     65.1 / 65.6
+       hand recipe (mid)    230.9 MB  3.099           2.60          23.06           .685            61.7
+       prod mid  S1 / S2    230.8 MB  3.097           2.60          22.29 / 22.00   .647 / .637     62.3 / 63.0
+       free mid  S1 / S2    230.8 MB  3.098           2.60          19.00 / 19.19   .488 / .506     67.6 / 67.0
+       prod high S1 / S2    243.3 MB  3.265           2.83          20.84 / 20.90   .586 / .589     64.0 / 64.1
+       free high S1 / S2    264.6 MB  3.551           3.21          16.35 / 17.24   .335 / .397     71.9 / 70.5
+       all int4 rounded / GPTQ 321.6 MB 4.317         4.25          15.91 / 14.41   .303 / .217     73.0 / 77.5
+     Paired, windows resampled, against the mean of the two N9 seeds: free mid S1 log-perplexity -.010
+     [-.042, +.026] (a tie) and KL -.049 [-.073, -.020] (ahead); free mid S2 -.001 [-.031, +.035]; hand recipe
+     +.183 [+.148, +.223]; best production allocation (prod high S1) +.082 [+.048, +.119]; free high S1 -.161
+     [-.190, -.128]. On the pilot lot N9 reads 22.62 and 22.37 for 22.30 (free mid S1): same order.
+     READING: the trained sub-1-bit recipe at 1.89 b/param ties the best calibration-only allocation at 3.10
+     b/param, with 61 % of its bytes, and beats the hand recipe and every production-compatible allocation
+     measured; AutoQuant is ahead from 3.55 b/param.
+     NOT A FORMAT COMPARISON: N9 is trained end to end on WikiText-2 train, the corpus family of this reading, and
+     its variant was chosen on these same 20 windows; AutoQuant trains no weight and calibrates on dclm-edu. Both
+     were evaluated with the ORIGINAL float embedding while the accounting charges int4. N9's bytes are an account,
+     not a packed file, and no kernel serves it. N9 was not read on ARC.
+     ShamAN-Q: its 22.96 at .973 b/w exists on the TEST split only; N9 reads 21.77 there (point 202); AutoQuant has
+     no test reading and gets none without a preregistered run. So AutoQuant against ShamAN-Q is not answered.
+     Departure of the agent: the two 3-option rows come from MIXWRITER.json (solved after the pilot), not from
+     DECISIONS.json; they are left out of the table above (18.58 free mid, 21.21 prod mid).
+
+347. AutoQuant under 1 bit, opened on the operator's brief of 2026-12-30 (18:25): compare, at zero gradient steps and
+     strictly the same bits, the uniform historical recipe (HAND) with automatic allocations S1, S2, S3 that set the
+     recipe's own knobs per block. What the records hold: the final run's recipe is uniform in depth (1,464 neurons of
+     3,072, 480 value channels of 1,024, ranks q 336 and k 240, S = 3; 427,198,208 bits, 0.970019 b/w; job.log of
+     N9_channels_s0, *measured*); its zero-step state at this budget was never measured; the nearest is 35.67 at 1.0
+     b/w with the earlier container (point 113) and 27.72 after the global stage alone (point 125). Criteria sealed
+     before any measurement: `autoquant/sub1/PREREG-SUB1.md`, sha256 80382e17..., 18:34:07. Primary lot F = validation
+     windows 20 to 63; chunks 64 to 127 and the test split stay closed. Launched at 18:35, two Opus agents: the
+     zero-step build of HAND on the Mac GPU, seeds 0 and 1 (`autoquant/sub1/hand/`), and the design of the option
+     table and prices, read-only (`autoquant/sub1/design/`). No automatic arm is built before an addendum seals the
+     option table. 0 dollar.
+
+348. Design of AutoQuant under 1 bit returned (18:43; Opus agent, read-only, no GPU; `autoquant/sub1/design/`).
+     Checked by the main session: `check_account.py` rerun, HAND's account reproduces at 427,198,208 bits, each kind
+     equal to job.log (*computed*); the recipe's `--bpw` is 0.973 (line 49 of sub1bit-cuda.sh), HAND leaves 1,312,860
+     bits unused; point 153 does read .799 (in-place gradient) against .118 (isolated price) after one closed-form
+     refit on the 0.6B. `lots.py` slices validation chunks 0 to 63 only (tokenizer, no model).
+     Proposal: 84 groups (28 blocks x {q+k, v+o, MLP}), 308 cells, HAND's level in every ladder; no drop to zero, no
+     dense Tetra. Per-block values are not accepted by the code today: a copy of recipe_ch.py with a table, gate =
+     a uniform table reproduces HAND bit for bit. Prices: S1 isolated; S2 = S1's curve scaled by the in-place
+     gradient at the assembled HAND; S3 = the same scaled by the gradient at the state Lost Response predicts. This
+     departs from the pilot's S2 and S3 (a weight-space gradient has no meaning for deleted neurons). Control arm X
+     (S2's levels permuted among blocks). Cost about 9.7 h of Mac GPU for two seeds (*estimated*), 0 dollar.
+     Agent's own odds of passing the 5 % bar: S1 .15, S2 .35, S3 .20 (*estimated*). Prior records it recalls:
+     attention given 15 % more bits read worse (point 156); trained redistributions kept 26 to 37 % of the predicted
+     gain (point 56). Not checked by me: the costs of the v+o and q+k cells (no direct timing), the evaluator's
+     parameter count. Draft addendum written, NOT sealed: `autoquant/sub1/ADDENDUM-DRAFT.md`, waiting for the
+     operator's reading. HAND seed 0 running since 18:37 (gates on the account pass in its log).
+
+349. Operator, 18:50: one seed of the winning recipe against AutoQuant without training, as fast as possible; hold
+     the other seed. Done: HAND seed 1 held by a guard directory (the launcher's own "exists" check stops it after
+     seed 0; nothing edited, nothing killed). Addendum 1 sealed at 18:52:56 (sha256 5e9efafa...): option table of
+     308 cells, prices S1, S2, S3 as in point 348, control X, lots, and section 0, the one-seed first pass (order of
+     builds S2, S1, S3, X; a one-seed reading is not criterion C1). Departures in `autoquant/sub1/DEPARTURE-1.md`
+     (fast 4-block form of the uniform gate first, full form after). Launched at 18:55, two Opus agents: the
+     per-block builder with its gates and the evaluator (`build/`), and the prices and allocations of seed 0
+     (`prices/`). The main session checks the allocations before any arm is built. 0 dollar.
+
+350. THE HISTORICAL RECIPE BEFORE ANY TRAINING, seed 0, 0.970019 b/w: perplexity 28.131171 on the 20 validation
+     windows (original 11.817640), excess 0.8673 nat (19:21; `autoquant/sub1/hand/Z0_hand_s0.log`, *measured*, Mac
+     GPU, 2,631 s under the lock, 0 dollar). Checked by the main session on the log: gates A1 and A2 pass (account
+     427,198,208 bits, 1,464 neurons, 480 channels, ranks 336 and 240, S = 3, spec line equal to the final run's),
+     train clock 0.0, no global stage, RESULTS.sha256 OK. The sealed prediction (1.00 to 1.25 nat, perplexity 32 to
+     41, *estimated*) is MISSED on the low side by 0.13 nat; no cause is claimed. Same recipe and seed, trained
+     (A100, *measured*): 21.765551 after the nine-times block stage (0.6107 nat), 19.243014 after the global stage
+     (0.4876 nat). So on this seed the whole training removes 0.380 nat of the 0.867 the closed forms leave
+     (final over Z0 = 0.562 in excess, *computed*), of which the block stage 0.257 and the global stage 0.123.
+     Caveats: one seed (seed 1 held by the operator); the coder binary is the Mac build here and the Linux build
+     in the trained run; V20 is the lot the final variant was chosen on. Unrelated coincidence noted: the trained
+     compile of 2026-12-24 (CM_s0, 0.9876 b/w, earlier container) read 28.134708 on the same windows.
+
+351. Per-block builder, evaluator and gates ready (19:33; Opus agent; `autoquant/sub1/build/`). Checked by the main
+     session on the logs and by a recount of `eval/HAND_s0.npz`. Gates: uniform table, blocks 0 to 3, 62 of 62
+     tensors bit-identical to HAND seed 0 (gate/uniform4.compare.txt); account of the full uniform table
+     427,198,208; three non-uniform tables equal options.json; three mutants turn the account gate red; evaluator
+     reads 11.817640 for the original and 28.131171 for HAND on V20, as the logs. The evaluator asserts the three
+     lot hashes, refuses chunks 64 and after and any path of the WikiText-2 test split.
+     HAND seed 0, zero steps, the four lots (*measured*, recounted): F KL .94391, top-1 56.85 %, perplexity 31.519
+     (original 12.582); V20 KL .91848, top-1 57.66 %, 28.131 (11.818); C4 KL 1.78158, top-1 39.00 %, 122.24 (21.06);
+     ARC letter KL .52898, accuracy 23.3 % for 62.0 % (300 questions; chance 25 %). So before training the model
+     keeps WikiText (ratio 2.5) and loses C4 (ratio 5.8) and ARC. The 5 % bar of C1 on F is .0472 nat (*computed*).
+     Not checked: blocks 4 to 27 of the uniform gate (the full form runs after the arms), a full non-uniform build,
+     `run_arm.sh` end to end. Lock held 712 s. The prices agent took the lock at 19:33:34.
+
+352. Agent 2's reply to my review (pasted by the operator, 20:50). Conceded by me: two predictions were mixed (the
+     global degradation, v4b at 4.0 % mean absolute on four blind arms at 2 to 4 bits, point 306, is not touched by
+     the R1 .65 of the interaction panels); "non-Gaussian" was the wrong word for the residual beyond Gauss-Newton.
+     Agreed by agent 2: with a coded context all three terms are O(t^2), so the order hierarchy does not explain
+     the dominance of the direct response. Its request for the noise arm: keep norms per layer and per token, and
+     destroy the alignment progressively (a dose). Launched at 20:57, one Opus agent, CPU only, NOT a run on the
+     model: spec, toy check and script of the dose arm (`theory10/derive2/N/`). My caution recorded: a bilinear
+     term rotated at its source follows cos by construction; the lines that can fail are the size of the random
+     part against the real one, the departure from the bilinear line at the real working point, whether FIXED
+     moves, whether the KL contrast follows. The three experiments wait for the operator's own go; the GPU is
+     held by the AutoQuant prices (45 of 56 block cells written at 20:56).
+
+353. Operator's order of the night (21:00): AutoQuant S2 then S1 on seed 0, to see roughly where the automatic
+     allocation stands against the recipe; the full comparison (S3, control X, second seed) is postponed, "when we
+     get to the paper". After S2 and S1 the GPU goes to the theory: the three experiments (dose arm, Jacobian swap,
+     new quadruplets) may run tonight, with math agents to challenge and fit the theory. This is the operator's go
+     for those three, each to be sealed before it runs.
+
+354. Operator, 21:10, correcting point 353: the arm he wants beside S2 is S3 (Lost Response), not S1. Order of the
+     night: S2, then S3, then the theory. S1's build is postponed with X and the second seed (its allocation is
+     still solved and reported, since S2 and S3 use its curves).
+
+355. Prices and allocations of seed 0 (21:21; Opus agent; `autoquant/sub1/prices/`; lock held 6,477 s: S1 6,054 s,
+     R 97 s, L 326 s; only WikiText-2 train read). Checked by the main session: ALLOCATIONS.sha256 OK; moves
+     recounted from the four tables (S1 65 groups of 84, S2 65, S3 73, X 65 and a permutation of S2 within each
+     kind); S2 and S3 differ on 34 groups; rank correlations recounted from R.npz and L.npz (window means).
+     Where the bits go (*computed*): all three take rank from q+k (336 to 240 in 25 to 27 blocks of 28) and take
+     neurons from blocks 8 to 15, and give to block 0 and to the last blocks. S2 gives mainly value channels
+     (+16.4 Mbit to v+o, +5.4 to MLP), S1 mainly neurons (+26.3 to MLP), S3 between (+6.0, +14.0).
+     Lost Response against the in-place gradient, 84 groups (*measured*): rank correlation .849 [.81, .86 over
+     the 16 price windows], but inside a kind .70 (q+k), .43 (v+o), .48 (MLP): most of the overall figure is the
+     difference between kinds. Level: Lost Response predicts a KL of 1.410 for the assembled recipe, 1.029
+     measured on the same windows (+37 %). Six L prices at or below zero, all q+k, floored (one for R).
+     Warnings of the agent, not rechecked by me: R against the true fall is 1.72 and 1.85 on two groups and has
+     the WRONG SIGN on block 5 q+k (-2.53; finite differences agree with R within .2 %, so curvature); resampling
+     the 16 windows moves 8 groups in the median (up to 18 for S2); its two readings of the seal (MLP cells without
+     the dose search, q+k cells with `o` solved but uncoded). The summed prices (-15 to -17 %) add single-group
+     prices while 65 to 73 groups move: not a forecast.
+     Launched by the main session at 21:24:58: build of S2 (account 427,140,608 bits, 57,600 unused), S3 queued
+     behind it on the lock. S1 and X are not built (points 353, 354).
+
+356. Dose arm specified, dry-checked and SEALED, not yet run (Opus agent returned 21:38; `theory10/derive2/N/`;
+     seal 21:39:29, SEAL.sha256 with dose.py, read_dose.py, run_dose.sh, lot.json, LINES.md, frozen.py, curv.py,
+     panels.json). Dial: the error's RESPONSE J_E d of each gated group is multiplied by R(t) = cos t I + sin t S,
+     S a fixed random skew orthogonal matrix, so norms per layer and per token stay exact and only the angle moves;
+     node state, GN, FIXED, sources and transports are unchanged. The request's frozen random direction per token
+     is refused by the agent: it would kill J_E by construction. Lines (LINES.md): P9a primary, mean of DIRECT at
+     90 degrees over the real one at most .5, kill at .7 or more; P9b size ratio at least .67; P9c the same for a
+     rotation inside bands of the error's spectrum; P9d the KL contrast under a finite dial follows the line with
+     no fitted scale (R1 at least .4, slope in [.5, 2]). True by construction and never a finding: the cos curve,
+     FIXED flat under the dial, "coherence predicts the ratio". Toy (*measured*, 10 trained nets x 8 quadruplets,
+     checked by me in read_toy.txt): mean of DIRECT at 90 degrees .23, .21, .31 of the real one for sign, low-rank
+     and mask errors, .78 for noise; size .82 to .90. Windows: 16 train chunks; 7 old panels + q07s apart. Cost
+     about 3,300 s of GPU for gate, tan, fin (*estimated*). Queued by the main session behind S2 and S3.
+     Launched at 21:40, three Opus agents, CPU only: P (script, quadruplets, lots and lines of the two-way cut on
+     24 new quadruplets and of swap 1), M1 (derivation of why the direct term is coherent: the conjecture "coding
+     errors are contractions", E ~ -S F with S of positive symmetric part, tested on toys and post hoc on saved
+     operators), M2 (adversarial reading of tonight's L against R arrays: where Lost Response fails, the
+     closed-form repair, the curvature of R, one change with a held-out test).
+
+357. Agent 2's note on the night's direction (pasted by the operator, 21:44). Two points acted on. (1) Dimension:
+     a random rotation shrinks projections by construction. Worked out on the sealed dial, written BEFORE the run
+     in `theory10/derive2/N/NOTE-BEFORE-RUN.md` (sha256 1b043fad...): a skew rotation removes the part of the
+     adjoint along the response exactly, so P9a (mean at 90 degrees under half) is near a restatement of the
+     coherence already measured post hoc; the informative lines are P9b (per-token size against the chance
+     reference), P9c (bands) and P9d with the KL level under the finite dial. Lines not edited. (2) Contraction
+     alone does not fix the sign of < lambda_{j+1} , J_F_j U F_i >: a property of the original network is missing.
+     Sent to math agent M1 with my formulation to check or refute: at the original the adjoint is zero, so lambda
+     is linear in the perturbation, and under pure gains the direct term is part of the third-order gain tensor
+     < d_m z , G d_ij z > of the ORIGINAL network, measurable with forward passes and no coder; its sign says
+     whether block j amplifies or damps what block i wrote. Nothing of this is measured.
+
+358. Two-way cut on 24 new quadruplets and swap 1: prepared, dry-checked, SEALED, not run (Opus agent returned
+     22:02; `theory10/derive2/P/`; seal 22:03:39, 16 hashes). Lines in P/LINES.md: P1, P2 (central: map DIRECT on
+     real DIRECT, R1 above 0 and same sign on two thirds), P3, P5 (six block-0 quadruplets apart), P6; SW1 to SW3
+     for the swap, SW3 (full operator against one scalar a group) added by the agent and the one I regard as
+     deciding "the operator carries the mechanism". Thresholds from the 7 old small-context panels, nothing fitted
+     on the new ones. Cost about 5,500 s of GPU for the cut and 900 to 960 s for the swap (*estimated*).
+     The agent found a defect in the sibling N: `dose.py` points curv.TOP at N, so load_anchor needs
+     `N/w/q_n0.5`, absent (N's dry run stubbed it). Checked by me in dose.py line 29 and curv.py line 42; the
+     container was unpacked there (58 files, 1.6 GB), no sealed file changed. Second defect, in the sealed
+     `run_dose.sh`: it passes the whole lock line to kill -0, so it must be launched only when the lock is free or
+     held in the PID-only format: the main session launches N after S3 releases the lock, and P after N ends.
+
+359. AUTOQUANT S2 AGAINST THE RECIPE, ZERO GRADIENT STEPS, SEED 0, SAME BITS (22:12; `autoquant/sub1/build/arms/
+     S2_s0`, `eval/S2_s0.npz`; 2,679 s of build; 427,140,608 bits billed for 427,198,208). *Measured*, paired by
+     window, brackets by my own resampling of windows (5,000 draws), computed from the two npz files:
+       lot F (44 windows, primary)  KL .9439 -> .8538, -.0901 [-.0998, -.0809], 44 windows of 44 gain;
+                                    top-1 56.85 -> 58.72 %, +1.88 points [1.51, 2.25]; perplexity 31.52 -> 28.68
+       V20 (20 windows, historical) KL .9185 -> .8304, -.0881 [-.1000, -.0772], 20 of 20; top-1 57.66 -> 59.47;
+                                    perplexity 28.131 -> 25.891 (the script's own line reads 25.891325)
+       C4 (44 windows)              KL 1.7816 -> 1.5607, -.2209 [-.2439, -.2003], 44 of 44; perplexity 122.2 -> 98.1
+       ARC (300)                    letter KL .5290 -> .5167, -.012 [-.034, +.010], not separated; accuracy 23.3
+                                    and 23.0 %, both at chance
+     The gain on F is 9.5 % of the recipe's KL, about twice the 5 % bar (.0472). On V20 the cross-entropy falls by
+     .083 nat, against .257 for the nine-times block stage and .380 for the whole training of the recipe (point
+     350): about a third of the block stage, a fifth of the whole (*computed*).
+     NOT the sealed criterion C1: one seed, no control arm X (so "informed allocation" is not separated from "any
+     non-uniform allocation"), the full 28-block uniform gate not yet run, the allocation moved 18 groups at most
+     when the price windows were resampled (point 355). Nothing says the gain survives training (point 56: 26 to
+     37 % kept in the past). S3 took the lock after S2.
+
+360. Math agent M1 on the coherence of the direct term (22:36; `theory10/derive2/M1/RESULT.md`; CPU, toys and
+     post hoc on saved operators; written after the seals of N and P; toy tables read by me in read_pairs.txt,
+     real_maps.txt). PROVEN (agent's algebra, toy checks to 1e-14, not re-derived line by line by me):
+     (a) a contraction with a positive semi-definite operator is NOT enough to fix the sign of a pair term
+     (width-1 counter-example): agent 2's objection is right; (b) split the adjoint at the downstream group k into
+     own (k's own damage), up (the upstream group j's damage) and rest (context): for J_E_k = -a J_F_k,
+     UP = -a g_j [ |J_F x|^2 + <x, J_F x> ] in the pulled-back Fisher metric: a square, of fixed sign, plus an
+     alignment term with none; (c) sum rule: with normalised readers the direct gain tensor sums to zero over the
+     upstream sources, so no global sign bias can exist: my statement "trained networks have a sign-biased gain
+     tensor" is WRONG as written, and a finite difference of the KL in the gains does not give DIRECT.
+     TOY (*measured*, 320 pairs a kind): UP negative in 93 to 96 % of pairs for sign, low-rank, mask, projector
+     errors, 48 % for noise and a skew operator; reversing only the downstream error moves the share of negative
+     pairs from about .75 to .25, reversing only the upstream one leaves it at .79 to .85; UNTRAINED nets show the
+     sign at least as strongly (UP negative in 100 % of pairs), so it is not acquired by training.
+     REAL, premise only (*computed*, post hoc): the 55 fitted operators at .5 b/w all contract, the contracting
+     half holds .76 to .92 of the operator's energy against .25 for a random matrix; the AutoQuant pilot's maps
+     contract much less (medians .29 and .42). The sign itself is untested on the real model: no saved array holds
+     DIRECT by pair. Objections kept: the gate signs make same-sign pairs partly cancel in a quadruplet, so the
+     3.83 ratio over FIXED is not explained; scalar gains do not predict DIRECT of real coders (R1 -.48 to .22).
+     Predictions written before any run of P: of the 32 bare pairs of the swap, at least 21 with a negative direct
+     term (16 or fewer kills), UP negative in at least 26 (20 or fewer kills the mechanism). The UP column does
+     not exist in P/swap.py: agent P resumed at 22:37 to add E_own, E_up, E_rest with a closure gate; the main
+     session re-seals P before it runs.
+
+361. P re-sealed at 22:48:59 with the adjoint split (agent P returned 22:47): `swap.py` and `read_p.py` are the
+     only sealed files whose hash changed (checked with shasum against the first seal, kept as
+     SEAL-1-superseded.sha256); LINES.md unchanged; `P/DEPARTURE-1.md` carries the reason, M1's thresholds as
+     secondary readings and the caveat that under an exact contraction only the square part of E_up has a fixed
+     sign. Stage `one` of the swap is now about 2,400 s (*estimated*). Order set: N (dose), then swap gate and
+     one, then cut24.
+
+362. AUTOQUANT S3 (LOST RESPONSE) AGAINST THE RECIPE AND AGAINST S2, ZERO STEPS, SEED 0, SAME BITS (23:00;
+     `autoquant/sub1/build/arms/S3_s0`, `eval/S3_s0.npz`; build 2,716 s; 427,124,672 bits billed). *Measured*,
+     paired by window, my resampling (5,000 draws) from the npz files:
+       lot F    recipe KL .9439, perplexity 31.52, top-1 56.85 %
+                S2 .8538, 28.68, 58.72 %: -.0901 [-.0998, -.0809], 44 windows of 44
+                S3 .8775, 29.37, 57.96 %: -.0664 [-.0779, -.0561], 42 of 44 (7.0 % of the recipe's KL, bar 5 %)
+                S3 minus S2 +.0237 [+.0169, +.0301]: S2 ahead, S3 better in 5 windows of 44
+       V20      recipe 28.131; S2 25.891; S3 26.820 (the script's own line 26.819887); S3 minus S2 KL +.035
+                [+.027, +.043], S3 better in 0 of 20
+       C4       recipe KL 1.7816 (122.2); S2 1.5607 (98.1); S3 1.5569 (97.9); S3 minus S2 -.004 [-.017, +.009],
+                not separated; top-1 39.00, 41.02, 41.67 %
+       ARC      letter KL .5290; S2 .5167 (not separated from the recipe); S3 .5871, +.058 [+.035, +.082] WORSE
+                than the recipe; accuracy 23.3, 23.0, 19.7 %, all at or under chance
+     Reading: the allocation priced by Lost Response, with no assembled model, keeps about three quarters of S2's
+     gain on WikiText (.066 of .090 on F), all of it on C4, and loses on the ARC letter distribution. Both pass the
+     5 % bar on F on this seed. Same limits as point 359: one seed, no control X, full uniform gate not run.
+     Time under the lock (*measured*): deciding the allocation S1 curves 6,054 s (shared), plus for S2 the assembled
+     recipe 2,631 s and R 97 s (8,782 s), for S3 L 326 s (6,380 s); builds 2,631 (recipe), 2,679 (S2), 2,716 (S3);
+     each reading about 130 to 160 s. Totals: recipe 2,631 s, S2 11,461 s, S3 9,096 s.
+     The dose arm N took the lock at 23:00 (launched by the main session; stages gate, tan, fin).
+
+363. Adversarial agent M2 on Lost Response against tonight's arrays (23:05; `theory10/derive2/M2/RESULT.md`; CPU
+     passes on train price windows 0 to 7 and 16 calibration windows, no GPU lock; its HAND run reproduces R.npz).
+     Figures read by me in RESULT.md, NOT recounted from its arrays. (1) The saved L was computed on ANOTHER
+     OBJECT than R: isolated cells whose last matrix is solved on the clean stream, against the recipe, solved on
+     the damaged stream. The level error 1.375 splits into 1.154 [1.09, 1.21] for Lost Response on its own object
+     times 1.191 [1.14, 1.24] for the object swap; on the recipe's own codes it is still 1.326 too high; the
+     excess sits in block 0 (+.280 of +.478) and blocks 1 to 3 (+.136). The within-kind rank loss is not window
+     noise (split-half .83 to .97). (2) Closed-form repair: exact identity e_out = (I - Pi) rho; a no-assembly
+     version lowers the predicted level (1.41 to 1.28) but its codes, really assembled, read 1.838 for 1.305
+     predicted: not recommended. (3) Curvature of R: sum R is 2.17 times the sum of the true falls (84 falls
+     measured on 4 windows), 11 falls are negative (7 q+k, 4 v+o); R minus half the group's own Gauss-Newton term
+     gives the falls on blocks 3 to 27 with no fitted number (relative rms .14 against 1.00, rank in kind .99,
+     .94, .96); the full second order explains the wrong sign on q+k; it breaks at block 0. (4) One change: run
+     Lost Response on the recipe's own codes; chosen on windows 0 to 3, scored on 4 to 7: rank in kind .87, .87,
+     .80 for .70, .41, .53, relative rms .37 for .69; part of the gain is mechanical (shared codes) and it needs
+     the sequential build, so "without assembling" is lost for that use. (5) Claims to stop: that Lost Response
+     predicts the KL of a recipe that repairs as it goes; rank .85 quoted without saying it is mostly the gap
+     between kinds; that the saved L ranks what restoring a group gives (MLP: -.09 [-.50, .32]); that R or its sum
+     is the damage. Consequence for point 362: S3 was built from an L read on the wrong object and still passes
+     the bar; a price made of the true second-order fall (R minus half GN) is the obvious next arm, not built.
+364. Agent 2 on the hidden square (pasted by the operator, 23:05). Its polarisation form checked by me by hand:
+     UP = -a (|Jx|^2 + <x, Jx>) = -(a/2) (|x + Jx|^2 - |x|^2 + |Jx|^2), so UP < 0 iff |x + Jx|^2 + |Jx|^2 > |x|^2,
+     that is UP > 0 only if Jx lies in the ball of diameter [0, -x]: the group erases part of the incoming
+     perturbation without overshooting. With rho = -<x, Jx>/|Jx|^2, UP < 0 iff rho < 1. For a real coder the same
+     split reads UP = <x, J_E x> + <J_F x, J_E x>, and -<J_F x, J_E x>/|J_F x|^2 is the contraction applied on the
+     relevant direction in the downstream metric (agent 2's point 4). Two resumptions at 23:10, CPU only: agent P
+     writes a NEW script `P/energy.py` saving those five energies per pair (nothing sealed changes; its own seal
+     later); M1 reads rho on its saved toy arrays, untrained against trained. My guess recorded before any
+     reading: untrained nets have rho near 0 (Jx nearly orthogonal to x), training creates damping, which works
+     against the square.
+
+365. M1 on the polarisation form (23:08; `theory10/derive2/M1/POLAR.md`, `polar.txt` read by me for the init and
+     100-step rows; post hoc on saved toy arrays). The reviewer's rewriting is exact for a scalar contraction and
+     the ball reading is right (a gate factor g_j was missing, sign unchanged; norms pooled over tokens). For an
+     operator error the sign of the linearised UP needs two numbers: UP < 0 iff FE + XE < 0, with a_eff = -FE/FF
+     the contraction on the relevant direction and rho_E = -XE/FE. rho in the original toy net (*measured*, 280
+     pairs a row): init median .00, none above 1; 100 steps -.01, none above 1; trained +.14, 8 % above 1. So my
+     guess holds for untrained nets (rho near 0) and only in part for trained ones: the damping is present at the
+     end, absent at 100 steps, and sits where ATTENTION is downstream (median .65 to .86, against .07 to .09 with
+     an MLP downstream). New caution of the agent: what protects the sign is |Jx|/|x|; in a 56-group network each
+     group may move the stream little, so its confidence in "26 of 32" is lowered; it predicts failures of the
+     sign concentrated on attention downstream (15 of the 32 pairs). Kill line kept: UP negative in 20 or fewer
+     while FE < 0 nearly everywhere means damping beats the square on the real model. Precisions sent to agent P
+     for `energy.py`.
+
+366. Energy stage prepared and SEALED, not run (agent P returned 23:16; `P/energy.py`, `read_energy.py`; seal
+     23:17, ENERGY-SEAL.sha256, before any output of the swap exists). It saves, per pair, node and window, the
+     products of x, J_F x, J_E x and A J_F x in the pulled-back Fisher metric, by central differences, no backward
+     pass. Lines (ENERGY-LINES.md): EN1 FE < 0 in at least 26 of 32 pairs (contraction on the relevant direction;
+     a low bar); EN2, the line that decides, XE + FE < 0 in at least 26, killed at 20 or fewer (EN1 holding with
+     EN2 killed = damping beats the square); EN3, the linearised UP agrees in sign with the finite E_up in at
+     least 26 pairs with R1 at least .5, otherwise EN1 and EN2 say nothing about E_up. Cost about 1,930 s of GPU
+     (*estimated*). Order: after the swap (it rewrites the launcher's pid files).
+
+367. Operator, 23:20: "Ok pour la nuit" (the queue N, swap, energy, cut24 is approved), with agent 2's return.
+     (a) Its exact split for a real coder, e = -alpha y + r with <y, r>_M = 0: XE + FE = -alpha |y|^2 (1 - rho) +
+     <x, r>_M. Checked by hand. Both terms follow from the five saved energies (C = FE (1 - rho), N = XE - FE XF /
+     FF); declared as descriptive readings BEFORE energy.npz exists in `P/ENERGY-DERIVED.md` (sha256 694ef92e...).
+     (b) Its exact identity KL(p||q) - KL(p||q') = (q - p)' delta - KL(q||q'), checked by hand from the
+     log-partition; M2's "R minus half GN" is this identity with delta linearised and the KL to second order. M2
+     resumed at 23:21, CPU only, to split the gap between R and the true falls into logit linearisation and
+     quadratic approximation of the KL, block 0 to 3 apart. (c) Clarification asked: read in M2's table, the 15 %
+     (1.154) is the saved L against the model really assembled from the isolated-cell codes; the 33 % (1.326) is
+     Lost Response run on the recipe's own codes against the recipe: two objects. (d) "The witness is needed":
+     the control arm X (S2's levels permuted) and the full uniform gate are added by the main session at the END
+     of the night queue, after cut24, since the card would be idle; nothing is delayed by them.
+
+368. THE DOSE ARM (P9), real model, .5 b/w, 7 small-context panels + q07s apart, 16 train windows, two seeds of the
+     rotation (00:08; `theory10/derive2/N/tan.npz`, `fin.npz`; lock 105 + 2,057 + 1,879 s; sealed reader
+     `read_dose.py`, output read by me; the rms of the panel means recomputed by hand from its table). *Measured*.
+       P9a (primary; mean of DIRECT at 90 degrees over the real one at most .5, kill at .7): .259 [.000, .648].
+            Below .5 in the point estimate, NOT separated from .5, not killed.
+       P9b (size ratio at least .67): .910 [.812, .994]. HOLDS.
+       P9c (band rotation, mean at most .5): .000 [.000, .339]. HOLDS; size .820 [.733, .887].
+       P9d (finite dial, the KL contrast against the line (cos t - 1) D(0) + sin t D_r, no fitted scale, R1 at
+            least .4, slope in [.5, 2]): R1 .91 to .99, slope .92 to 1.01, sign kept on 7 panels of 7, at 45, 90,
+            135 and 180 degrees and for both seeds; with the response removed R1 .99, slope 1.00. HOLDS.
+     Coherence (mean over size across positions): real DIRECT .141 [.051, .220], rotated .040 [.000, .076], FIXED
+     .007 [.000, .046]. Mean of FIXED .33e-3 [.00, 1.86], inside its noise: on these panels the non-Gauss-Newton
+     contrast IS the direct term. Closure of the four corners against GN + F + D holds on every panel.
+     Reading, with the note written before the run (N/NOTE-BEFORE-RUN.md): outcome A of the sealed reading, under
+     the reserve of P9a's bracket. The real response is aligned with the adjoint token by token no more than a
+     rotated one in SIZE (.91); what is special is the SIGN shared across positions. A rotation inside bands of
+     the error's spectrum removes the mean as well: it is the direction, not the subspace. And at finite size the
+     KL contrast follows the direct term with slope 1 and no fitted number.
+     Limits: the pooled ratio rests on three panels with a large direct term (q08s 22.7, q14s -11.4, q12s 11.9,
+     in 1e-3 nat); on q03s and q11s one rotated seed is larger than the real term. The KL LEVEL of the model does
+     not move under the response dial (ratio 1.00 at every angle): the alignment steers the interaction contrast
+     (about 1e-2 nat), not the level; the whole-error dial at 90 degrees lowers the level by 2 % and the contrast
+     to a quarter. Seven panels, chosen earlier on a large contrast, one model, one rate.
+     Swap (gate, one) launched by the main session at 00:08.
+
+369. M2 on the exact KL identity (00:20; `theory10/derive2/M2/IDENTITY.md`; all 84 groups, train price windows 0 to
+     3, CPU; figures read in the file, not recounted). The identity KL(p||q) - KL(p||q') = (q - p)' delta -
+     KL(q||q') closes to 5.7e-15. At blocks 0 to 3 it is the LINEARISATION OF THE LOGITS that fails, not the
+     quadratic form of the KL: of the +.236 gap between the fall and R - GN/2, +.164 comes from the linearised
+     move used inside the quadratic term (block 0 v+o alone .129: GN/2 .197 for an exact KL(q, q') of .076), +.083
+     from the linearisation in the first-order term, -.012 from the quadratic form itself. From block 4 on the
+     three pieces are small. CORRECTION of point 363 by the agent: R - GN/2 is not a free price, exactly it needs
+     a tangent pass a group; GN/2 can be estimated for all groups at once by random backward probes (8.5 s a probe
+     on CPU against about 245 s for the 84 falls of a window). Rank with the true fall, blocks 4 to 27: R .94,
+     R - GN/2 by probes .98, exact .99; blocks 0 to 3: R .90, corrected .10 and .02 (wrong there). Recommended
+     price: the true fall for the 12 groups of blocks 0 to 3, R - GN/2 by probes elsewhere (the cut at block 4 is
+     post hoc). Limit: the 28 dearest groups by R already hold 96.9 % of the best possible sum of falls, 97.3 %
+     with the probes, so a knapsack may barely feel the correction. The 15 % and 33 % are confirmed as two objects.
+
+370. THE JACOBIAN SWAP AND THE SPLIT OF THE ADJOINT, real model, .5 b/w, the 7 old small-context panels + q07s
+     apart, 16 train windows, 32 bare pairs (00:42; `theory10/derive2/P/one.npz`; lock 124 + 1,893 s; sealed
+     reader, output read by me; closure of own + up + rest 5.5e-6 of rms). *Measured*.
+     Sealed lines of the swap (7 panels): SW1 R1 of swap 1 (downstream J_E replaced by A J_F) on the real direct
+     term .92 [.78, .96] (threshold .80, not separated), same sign on 7 of 7, uncentred cosine .99, but slope of
+     the real on the swap 1.30 [1.01, 1.51], outside the sealed [.8, 1.25]: PARTIAL. SW2 against the matched-norm
+     nulls: +.84 [.54, .92], HOLDS (nulls read -.02 to .08). SW3, the full operator against one scalar a group:
+     .92 against .66, difference .26 [.14, .58], HOLDS: the matrix adds to a gain. So the fitted operator carries
+     the mechanism in sign and shape and is about 30 % short in size.
+     M1's predictions, written before the run (secondary readings): direct term negative in 26 of the 32 bare
+     pairs [21, 30], signed mean over rms -.50 [-.67, -.29] (predicted at least 21 and at most -.30: HOLDS).
+     E_up NEGATIVE IN 32 OF 32 [32, 32], mean over rms -.84 [-.90, -.77] (predicted at least 26, dead at 20:
+     HOLDS, every pair, attention downstream 15 of 15, MLP 17 of 17; M1's fear of failures on attention did not
+     happen). BUT the up part carries only .10 [.06, .14] of the direct term; own .04; REST, the part of the
+     adjoint that comes from the coded context, carries .86 [.79, .91], and its sign is negative in 24 of 32
+     [17, 28], mean over rms -.40 [-.61, -.08]. So the square fixes the sign of the tenth of the term it governs,
+     everywhere; the bulk of the term comes from the context's damage read through the pair's response, and its
+     sign bias is weaker and NOT explained by the square. MLP against attention downstream: not separated.
+     My conjecture, to test, nothing measured: the rest part inherits the sign of the up part when the context's
+     damage and the upstream group's damage overlap positively in the Fisher metric (all coders contract).
+     Unexplained by me: the cross-check with N on the same panels and windows agrees on panel means to 1 % but
+     shows a largest single-window gap of 4.5e-3 for an rms of 14.0e-3.
+     Energy stage launched at 00:42.
+
+371. THE ENERGIES OF THE UP PART, real model, same 8 panels, 32 bare pairs, 16 train windows (01:10;
+     `theory10/derive2/P/energy.npz`; lock 125 + 1,545 s; sealed reader; lines sealed at 23:17 before the swap's
+     output existed). *Measured*.
+       EN1  FE < 0 (the coder contracts on the relevant direction, downstream metric): 32 of 32. HOLDS.
+            Pooled a_eff .48 [.40, .57]; MLP downstream .41 [.35, .50], attention .65 [.59, .70]; the fitted
+            operator gives .44 [.38, .53].
+       EN2  (the line that decides) XE + FE < 0: 32 of 32 [32, 32]. HOLDS. |FE| > |XE| in 31 of 32.
+       EN3  linearised UP against the finite E_up of the swap: same sign in 32 of 32, R1 .97 [.90, .99], slope
+            .90 [.81, .98]. HOLDS: the linearised reading may be interpreted.
+     Reported without verdict: rho of the ORIGINAL groups, pooled -.25 [-.46, -.02], below 1 in 32 of 32; MLP
+     downstream -.27, attention -.20 [-.71, .01]. So on the real model the original groups do NOT damp the
+     incoming perturbation, they are on average aligned with it, which adds to the square. The toy's damping
+     where attention is downstream (median rho .65 to .86, point 365) is NOT seen on the real model, and my guess
+     "training creates damping" is not supported here. |Jx|/|x| pooled .31 [.27, .37]: the groups move the stream
+     enough for the square to hold. XE alone has no sign (18 of 32). Scalar cut of the same a_eff: R1 .74 on the
+     linearised UP; the fitted operator: R1 .97.
+     Derived split declared before the data (P/ENERGY-DERIVED.md; my script `mainsession-2026-12-31/
+     derived_split.py`, identity closes to 3e-18): contraction term C = FE (1 - rho) negative in 32 of 32 and of
+     the sign of UP in 32 of 32; residual N smaller than C in 32 of 32, AGAINST C in 27 of 32; pooled |N| share
+     .21 [.15, .27]; sum N over sum UP -.31 [-.55, -.14]. The contraction picture sets the sign of the up part
+     everywhere; the non-scalar part of the coder takes back about a third of it.
+     Scope, unchanged from point 370: the up part is a tenth of the direct term on these panels.
+     cut24 launched at 01:10.
+
+372. THE TWO-WAY CUT ON 24 NEW QUADRUPLETS, real model, .5 b/w, 16 train windows, no screening on C (02:47;
+     `theory10/derive2/P/real.npz`, `map.npz`, `step.npz`; lock 85 + 2,665 + 2,589 + 423 s; sealed reader, seal
+     checked before reading; point values recounted by me with separate code,
+     `mainsession-2026-12-31/recount_cut24.py`, same figures). *Measured*. Closure GN + NL - C: 4.7 % of rms C.
+     PRIMARY set, the 18 quadruplets without group 1:
+       P1  R1 of real DIRECT alone on real NL .95 [.76, .98], FIXED alone .20. HOLDS, separated from .5.
+           "The direct part carries the non-linear part" was not a property of panels selected on |C|.
+       P2  (central) R1 of the map's DIRECT on the real DIRECT .39 [-.01, .73], same sign on 11 of 18 (61 %,
+           bar 2/3). MIXED. Slope 1.16 [.48, 2.18].
+       P3  R1 of map GN + map DIRECT on the real contrast -.20 [-.88, .38]; map GN alone -.62. KILLED. Adding
+           the map's DIRECT improves by .42 [-.14, .87], not separated. The map's own C: -.19.
+       P6  Spearman of depth with the size ratio DIRECT over FIXED: .82 [.54, .93] on the 24, HOLDS; .78
+           [.36, .97] on the 18 (point above .5, bracket not): the line is not only about block 0.
+     STRATUM S0, the 6 quadruplets with group 1:
+       P5  debiased rms GN above debiased rms NL by 5.49e-3 [-2.08, 13.75] and R1 of DIRECT on NL .17. HOLDS
+           by the point values (neither separated): block 0 is another regime. FIXED and DIRECT have opposite
+           signs on 4 of 6. There the map does better (R1 of its own C .86), because GN dominates.
+     Recounted beside, primary set, rms over panels in 1e-3 nat: C 5.48, GN 2.22, FIXED 1.40, DIRECT 5.43. R1
+     on the real contrast C: GN alone -.19, NL .83, DIRECT alone .77, GN + NL .999. So on unselected
+     quadruplets outside block 0 the Gauss-Newton term does not even give the sign of the interaction, and the
+     DIRECT term is 2.4 times its size. DIRECT is negative on 9 of 18: no sign bias at the level of a
+     quadruplet's contrast (the bias of point 370 is on bare pairs). R1 of the map's GN on the real GN: .24
+     on the 18, .82 on the 6 of S0. |C| is beyond 2 window SE on 9 of 18; on those 9, P1 .98 [.87, 1.00], P2
+     .41, P3 -.13: the verdicts do not come from the noisy panels. Step check h = .1 against .2: DIRECT stable
+     on 4 panels (largest move -21.5 to -20.4 on n00); FIXED moves 19.4 to 16.5 on n00 (group 1).
+     Reading. The exact decomposition generalises: the interaction between coded groups is the DIRECT term, not
+     Gauss-Newton, outside block 0. The END-TO-END map does not predict it on new quadruplets (P2 weak, P3
+     dead). With point 370 (the operator alone, everything else real: R1 .92) the deficit is not the operator
+     J_E = A J_F in place but the rest of the map: node state, sources, transports, and its GN (R1 .24).
+     Control arm X launched at 02:48.
+
+373. THE WINDOW GAP BETWEEN THE DOSE RUN AND THE SWAP RUN IS LOCATED (02:55; CPU only, files already written;
+     `mainsession-2026-12-31/ncheck.py`, `ncheck.txt`). *Measured*. Same 8 panels, same 16 windows (N/lot.json),
+     real DIRECT read by N's tangent form and by P's pair form (central difference, eta .1). The gap left
+     unexplained in point 370 sits on three panels only: q07s (group 1), q13s (groups 5 and 7), q15s (group 2),
+     gap rms .53, 1.13, 1.53e-3 a window, correlation .991 to .998. On the five panels whose shallowest group
+     is 14 or deeper the gap is .04 to .12e-3 (correlation 1.000). Panel means agree to 2 % everywhere.
+     So the gap is tied to a gated group in blocks 0 to 3. A finite-step effect of the pair form where the
+     response is less linear would give this pattern; that cause is NOT tested (no run at another eta on these
+     panels). No verdict of points 368 to 371 rests on single windows of those three panels.
+
+374. THE CONTROL ARM X, S2's levels permuted among blocks, seed 0, zero gradient steps (03:27;
+     `autoquant/sub1/build/arms/X_s0`, `eval/X_s0.npz`; lock 2,380 s, build and four lots; evaluator's gates
+     green, V20 perplexity 30.555270 from both paths; table and paired brackets by my script
+     `mainsession-2026-12-31/arms.py`, 5,000 draws, which reproduces the S2 and S3 figures of points 359 and
+     362). *Measured*. X is a permutation of S2 (multisets of q, k, c, n equal; q and k unchanged on 24 blocks
+     of 28 because most blocks hold the same low rank; c moved on 21 blocks, n on 17). Bits billed 427,144,448
+     (S2: 427,140,608; the 3,840 bits are the first-position row of the account).
+                       HAND      S2        S3        X
+       F KL            .9439     .8538     .8775     1.0286
+       F perplexity    31.52     28.68     29.37     34.37
+       F top-1         56.85 %   58.72 %   57.96 %   55.84 %
+       V20 perplexity  28.131    25.891    26.820    30.555
+       C4 KL           1.7816    1.5607    1.5569    1.8831
+       ARC letter KL   .5290     .5167     .5871     .6156
+       ARC accuracy    23.3 %    23.0 %    19.7 %    23.3 %
+     X minus HAND on F: +.0847 [.0771, .0922], worse on 44 of 44 windows. X minus S2: +.1747 [.1630, .1863],
+     44 of 44. X minus S3: +.1511 [.1383, .1632]. Same order on V20 and C4, all separated. ARC letter KL: X
+     worse than HAND by .087 [.060, .114].
+     Reading. The same stock of levels placed without the prices loses 9 % of KL against the uniform recipe;
+     placed by the prices it gains 9.5 %. The gain of S2 is the PLACEMENT, not the mix of levels. This is the
+     "below X" clause of the sealed criterion C1, on one seed; C1 itself asks two seeds and is not claimed.
+     Full 28-block uniform gate launched at 03:28.
+
+375. THE FULL UNIFORM GATE IS GREEN (04:04; `autoquant/sub1/build/gate/uniform28`, `uniform28.compare.txt`; lock
+     2,232 s). *Measured*. The new builder `recipe_alloc.py`, fed the uniform table, against the historical
+     recipe's output `hand/Z0_hand_s0`: 518 of 518 tensors bit-identical over blocks 0 to 27 (358 recon, 76
+     sink, 56 channels, 28 gauge), largest relative difference 0; V20 perplexity 28.131171 on both. The
+     departure of DEPARTURE-1 (fast 4-block gate first, full gate after) is closed: the arms S2, S3 and X were
+     built by a builder that reproduces the historical recipe exactly when given its own levels.
+     The night queue approved at point 367 is finished. GPU lock time of the night, theory: dose 4,041 s, swap
+     2,017 s, energies 1,670 s, cut 5,762 s, 13,490 s in all. AutoQuant under 1 bit: HAND 2,631 s, prices
+     6,477 s (S1 curves 6,054, R 97, L 326), S2 2,679 s, S3 2,716 s, X 2,380 s, gate 2,232 s. 0 dollar.
+     `P/w` removed (its archive is `theory10/e1/keep/q_n0.5.tar.gz`); `N/w` and `gate/uniform28` (a bit-equal
+     copy of HAND, 1.8 GB) kept. Nothing pushed since 8346c55a; points 341 to 375 are local.

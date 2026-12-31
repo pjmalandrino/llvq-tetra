@@ -1,0 +1,6 @@
+== all coded groups scaled together; 30 x 30 Gauss, 24 nets. Medians of absolute values over nets; gap = (w - o); pooled = rms over nets of the gap / rms over nets of the part on path o
+   eps  |E|/|F|  KL(1,1)    |GN|     |NLfix|   |NLdir|  dir/fix(o) dir/fix(w) | pooled gap: GN    NLfix   NLdir   NL   | median rel gap: NLfix NLdir | sign kept fix dir NL | closure o, w (max / rms C)
+   0.5    0.860  4.50e-01  1.79e-01  3.10e-02  2.83e-02     0.91      0.84    |       0.0803  0.2049  0.1301  0.0862 |        0.2323  0.2481       |   21  19  22     | 3e-06 9e-07
+   1.0    2.279  2.09e+00  9.34e-01  5.54e-01  2.39e-01     0.46      0.50    |       0.5579  0.7594  0.5259  0.4891 |        0.3198  0.5443       |   22  21  20     | 3e-01 3e-01
+   local order in eps between successive rows (GN, NLfix, NLdir, NL) and of the gaps (same four)
+     0.5 to  1.0:   2.38  4.16  3.08  3.13   |   3.85  4.12  3.80  3.85

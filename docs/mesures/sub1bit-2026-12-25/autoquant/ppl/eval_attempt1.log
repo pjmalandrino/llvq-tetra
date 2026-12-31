@@ -1,0 +1,42 @@
+Wed Dec 30 16:46:42 CET 2026
+16:46  up 41 days, 10:08, 1 user, load averages: 2.37 2.84 2.51
+The system has 68719476736 (4194304 pages with a page size of 16384).
+System-wide memory free percentage: 93%
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 916.59it/s]
+[  26.3] N9    original                     kl 0.00000 top1 100.000 ppl 11.817640
+[  26.3] GATE G1 original, N9 lot {'got': 11.817639905125596, 'want': 11.817644, 'rel_gap': -3.4650514124656695e-07, 'tol': 0.0001, 'ok': True}
+[  49.7] PILOT original                     kl 0.00000 top1 100.000 ppl 13.876399
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3181.52it/s]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3176.30it/s]
+[  82.1] N9    N9/s0                        kl 0.53757 top1 66.693 ppl 19.243004
+[  82.1] GATE G2 N9 seed 0 {'got': 19.243004051991026, 'want': 19.243004, 'rel_gap': 2.701814549865844e-09, 'tol': 0.001, 'ok': True}
+[  94.1] N9    N9/s1                        kl 0.53506 top1 66.597 ppl 19.156826
+[  94.1] GATE G2 N9 seed 1 {'got': 19.156825803495064, 'want': 19.156826, 'rel_gap': -1.0257697913296226e-08, 'tol': 0.001, 'ok': True}
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3682.98it/s]
+[ 115.3] PILOT free/mid/r/S1                kl 0.49731 top1 66.956 ppl 22.304151
+[ 115.3] GATE G3 free/mid/r/S1 kl {'got': np.float64(0.49731252135606985), 'want': 0.49731299420818686, 'rel_gap': np.float64(-9.508139190428366e-07), 'tol': 0.002, 'ok': np.True_}
+Traceback (most recent call last):
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/ppl/eval_ppl.py", line 65, in <module>
+    a, b = run(n, allocate(Q, Y[n]), "PILOT"); gate(f"G3 {n} kl", a, kl, 2e-3); gate(f"G3 {n} ppl", b, ppl, 2e-3)
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/ppl/eval_ppl.py", line 52, in gate
+    def gate(k, got, want, tol): g = got / want - 1; GATE[k] = dict(got=got, want=want, rel_gap=g, tol=tol, ok=abs(g) < tol); say("GATE", k, GATE[k]); (OUT / "gates.json").write_text(json.dumps(GATE, indent=1)); assert abs(g) < tol, f"{k} FAILED"
+                                                                                                                                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Caskroom/miniconda/base/lib/python3.12/json/__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "/opt/homebrew/Caskroom/miniconda/base/lib/python3.12/json/encoder.py", line 202, in encode
+    chunks = list(chunks)
+             ^^^^^^^^^^^^
+  File "/opt/homebrew/Caskroom/miniconda/base/lib/python3.12/json/encoder.py", line 432, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "/opt/homebrew/Caskroom/miniconda/base/lib/python3.12/json/encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "/opt/homebrew/Caskroom/miniconda/base/lib/python3.12/json/encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "/opt/homebrew/Caskroom/miniconda/base/lib/python3.12/json/encoder.py", line 439, in _iterencode
+    o = _default(o)
+        ^^^^^^^^^^^
+  File "/opt/homebrew/Caskroom/miniconda/base/lib/python3.12/json/encoder.py", line 180, in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+TypeError: Object of type bool is not JSON serializable

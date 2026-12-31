@@ -1,0 +1,88 @@
+quadruplets [np.str_('q03'), np.str_('q04'), np.str_('q07'), np.str_('q08'), np.str_('q09'), np.str_('q11'), np.str_('q12'), np.str_('q13'), np.str_('q14'), np.str_('q15')] 10
+-- 12 panels against C of this morning's arrays, 16 windows
+map whole (GN + NL of the map)                       +0.649 [+0.41, +0.72]
+map GN + map direct (a prediction)                   +0.711 [+0.46, +0.78]
+real GN + map direct (diagnostic)                    +0.693 [+0.47, +0.79]
+map GN + real direct (diagnostic)                    +0.974 [+0.85, +0.98]
+real GN + real direct (diagnostic)                   +0.959 [+0.89, +0.98]
+map GN against real GN                               +0.921 [+0.73, +0.95]
+map rest against real rest                           +0.729 [-0.38, +0.75]
+paired: (map GN + map direct) minus map whole        +0.061 [-0.03, +0.15] share > 0: 0.91
+-- 10 without q07 against C of this morning's arrays, 16 windows
+map whole (GN + NL of the map)                       +0.624 [+0.30, +0.73]
+map GN + map direct (a prediction)                   +0.610 [+0.31, +0.73]
+real GN + map direct (diagnostic)                    +0.555 [+0.30, +0.69]
+map GN + real direct (diagnostic)                    +0.974 [+0.83, +0.98]
+real GN + real direct (diagnostic)                   +0.970 [+0.92, +0.98]
+map GN against real GN                               +0.535 [-0.62, +0.83]
+map rest against real rest                           +0.207 [-0.71, +0.50]
+paired: (map GN + map direct) minus map whole        -0.014 [-0.09, +0.10] share > 0: 0.44
+-- scale of the map's direct part
+raw R1 0.609 | scale fit on all 1.482 -> R1 0.681
+leave one quadruplet out: R1 0.550 | scales {np.str_('q03'): 1.47, np.str_('q04'): 1.44, np.str_('q07'): 1.47, np.str_('q08'): 1.27, np.str_('q09'): 1.94, np.str_('q11'): 1.48, np.str_('q12'): 1.45, np.str_('q13'): 1.5, np.str_('q14'): 1.49, np.str_('q15'): 1.45} | range 1.27 to 1.94
+-- brackets resampling quadruplets AND windows (10 clusters)
+x1 real direct against NL                            +0.923 [+0.56, +0.98]
+m7 map direct against real direct                    +0.609 [+0.28, +0.78]
+m7 sign share                                        +0.917 [+0.58, +1.00]
+map whole against C                                  +0.649 [+0.25, +0.78]
+map GN + map direct against C                        +0.711 [+0.29, +0.86]
+map GN + real direct against C                       +0.974 [+0.79, +0.99]
+best scale                                           +1.482 [+0.83, +2.30]
+-- AutoQuant table, names holding 'mid'
+ref/allT                           MB   207.6 kl 1.1432 top1 51.98 ppl 42.14 sel 0
+ref/all4                           MB   321.6 kl 0.3066 top1 72.16 ppl 18.48 sel 0
+ref/all4g                          MB   321.6 kl 0.2233 top1 76.81 ppl 16.88 sel 0
+free/mid/r/S1                      MB   230.8 kl 0.4973 top1 66.96 ppl 22.30 sel 1362
+free/mid/r/S2                      MB   230.9 kl 0.5162 top1 65.80 ppl 22.50 sel 26
+free/mid/r/S3                      MB   230.9 kl 0.7216 top1 60.00 ppl 27.65 sel 71
+free/mid/r/S5A                     MB   230.9 kl 0.5833 top1 63.77 ppl 24.14 sel 284
+free/mid/r/S5mA                    MB   230.9 kl 0.5921 top1 63.63 ppl 24.30 sel 253
+free/mid/r/S5B                     MB   230.8 kl 0.5880 top1 63.79 ppl 24.26 sel 294
+free/mid/r/S5mB                    MB   230.9 kl 0.5860 top1 64.00 ppl 24.08 sel 253
+hand/mid/r                         MB   230.9 kl 0.6879 top1 61.55 ppl 26.60 sel 0
+free/mid/r/random0                 MB   230.7 kl 0.9155 top1 56.90 ppl 33.57 sel 0
+free/mid/r/random1                 MB   230.9 kl 0.9130 top1 56.95 ppl 33.70 sel 0
+free/mid/r/random2                 MB   230.7 kl 1.1728 top1 51.79 ppl 43.84 sel 0
+free/mid/r/random3                 MB   230.8 kl 0.9331 top1 56.84 ppl 34.19 sel 0
+free/mid/r/random4                 MB   230.7 kl 0.8323 top1 58.54 ppl 30.86 sel 0
+free/mid/r/random5                 MB   230.8 kl 0.8170 top1 58.59 ppl 30.50 sel 0
+free/mid/r/random6                 MB   230.7 kl 1.0475 top1 54.47 ppl 38.87 sel 0
+free/mid/r/random7                 MB   230.7 kl 0.8740 top1 56.51 ppl 32.10 sel 0
+free/mid/g/S1                      MB   230.8 kl 0.6094 top1 63.58 ppl 24.88 sel 1364
+free/mid/g/S2                      MB   230.9 kl 0.5930 top1 63.94 ppl 24.28 sel 26
+free/mid/g/S3                      MB   230.9 kl 0.6020 top1 63.89 ppl 24.58 sel 71
+hand/mid/g                         MB   230.9 kl 0.7117 top1 60.72 ppl 27.48 sel 0
+free/mid/g/random0                 MB   230.7 kl 0.9555 top1 56.21 ppl 35.07 sel 0
+free/mid/g/random1                 MB   230.9 kl 0.9172 top1 56.98 ppl 34.04 sel 0
+free/mid/g/random2                 MB   230.7 kl 0.9211 top1 56.59 ppl 33.73 sel 0
+free/mid/g/random3                 MB   230.8 kl 0.8758 top1 57.64 ppl 32.26 sel 0
+free/mid/g/random4                 MB   230.7 kl 0.8629 top1 57.62 ppl 31.78 sel 0
+free/mid/g/random5                 MB   230.8 kl 0.8827 top1 57.38 ppl 32.74 sel 0
+free/mid/g/random6                 MB   230.7 kl 1.0100 top1 55.58 ppl 37.04 sel 0
+free/mid/g/random7                 MB   230.7 kl 0.8370 top1 58.11 ppl 30.86 sel 0
+prod/mid/r/S1                      MB   230.7 kl 0.6550 top1 61.76 ppl 25.98 sel 1362
+prod/mid/r/S2                      MB   230.8 kl 0.6429 top1 62.66 ppl 25.65 sel 26
+prod/mid/r/S3                      MB   230.9 kl 0.7735 top1 59.06 ppl 29.25 sel 71
+prod/mid/r/S5A                     MB   230.9 kl 0.6425 top1 62.63 ppl 25.72 sel 284
+prod/mid/r/S5mA                    MB   230.9 kl 0.6411 top1 62.23 ppl 25.68 sel 253
+prod/mid/r/S5B                     MB   230.9 kl 0.6395 top1 62.65 ppl 25.65 sel 294
+prod/mid/r/S5mB                    MB   230.9 kl 0.6418 top1 62.12 ppl 25.71 sel 253
+prod/mid/r/random0                 MB   230.9 kl 0.6708 top1 61.64 ppl 26.33 sel 0
+prod/mid/r/random1                 MB   230.9 kl 0.6880 top1 61.70 ppl 26.48 sel 0
+prod/mid/r/random2                 MB   230.8 kl 0.6946 top1 61.34 ppl 26.83 sel 0
+prod/mid/r/random3                 MB   230.9 kl 0.8213 top1 58.08 ppl 30.50 sel 0
+prod/mid/r/random4                 MB   230.8 kl 0.7157 top1 59.98 ppl 27.31 sel 0
+prod/mid/r/random5                 MB   230.9 kl 0.6937 top1 61.25 ppl 26.89 sel 0
+prod/mid/r/random6                 MB   230.9 kl 0.8240 top1 57.90 ppl 30.53 sel 0
+prod/mid/r/random7                 MB   230.8 kl 0.7074 top1 60.72 ppl 27.26 sel 0
+prod/mid/g/S1                      MB   230.7 kl 0.6700 top1 61.13 ppl 26.53 sel 1364
+prod/mid/g/S2                      MB   230.9 kl 0.6691 top1 62.21 ppl 26.35 sel 26
+prod/mid/g/S3                      MB   230.9 kl 0.6714 top1 61.74 ppl 26.51 sel 71
+prod/mid/g/random0                 MB   230.9 kl 0.6853 top1 61.44 ppl 26.85 sel 0
+prod/mid/g/random1                 MB   230.9 kl 0.6977 top1 61.58 ppl 26.98 sel 0
+prod/mid/g/random2                 MB   230.8 kl 0.7057 top1 61.21 ppl 27.35 sel 0
+prod/mid/g/random3                 MB   230.9 kl 0.7098 top1 60.65 ppl 27.17 sel 0
+prod/mid/g/random4                 MB   230.8 kl 0.7098 top1 60.69 ppl 27.30 sel 0
+prod/mid/g/random5                 MB   230.9 kl 0.6938 top1 61.39 ppl 26.98 sel 0
+prod/mid/g/random6                 MB   230.9 kl 0.7080 top1 60.70 ppl 27.36 sel 0
+prod/mid/g/random7                 MB   230.8 kl 0.7034 top1 61.47 ppl 27.29 sel 0

@@ -1,0 +1,19 @@
+sign code, context coded at eps 1 and held, gated errors scaled by e; 12 nets x 8 quadruplets, N 16, D 64
+0.01 GN 5.09e-06 fixed 4.39e-06 direct 2.96e-06 R 0.67
+0.03 GN 4.59e-05 fixed 3.99e-05 direct 2.68e-05 R 0.67
+0.1 GN 5.08e-04 fixed 4.62e-04 direct 3.02e-04 R 0.65
+0.3 GN 4.49e-03 fixed 4.61e-03 direct 2.92e-03 R 0.63
+1.0 GN 5.71e-02 fixed 6.14e-02 direct 3.64e-02 R 0.59
+slopes .01 to .3 (GN, fixed, direct): [1.99 2.04 2.03]
+
+POST HOC real s1 node-mean per position, 1e-3 nat
+fixed   rms over panels: per position   46.0  mean  1.51  coherence mean/rms 0.033 (independent positions of zero mean: 0.016)  median |x| 8.09  excess of window rms over independence 1.27
+        share of sum |x| on the top 1 % of positions, median panel: 0.14; trimmed mean without those, rms over panels: 1.30
+direct  rms over panels: per position   67.9  mean  5.78  coherence mean/rms 0.085 (independent positions of zero mean: 0.016)  median |x| 17.52  excess of window rms over independence 2.05
+        share of sum |x| on the top 1 % of positions, median panel: 0.12; trimmed mean without those, rms over panels: 5.29
+
+POST HOC map s2 node-mean per position, 1e-3 nat
+fixed   rms over panels: per position   45.9  mean  1.35  coherence mean/rms 0.029 (independent positions of zero mean: 0.016)  median |x| 6.75  excess of window rms over independence 1.07
+        share of sum |x| on the top 1 % of positions, median panel: 0.13; trimmed mean without those, rms over panels: 0.98
+direct  rms over panels: per position   43.9  mean  3.22  coherence mean/rms 0.073 (independent positions of zero mean: 0.016)  median |x| 11.82  excess of window rms over independence 1.91
+        share of sum |x| on the top 1 % of positions, median panel: 0.11; trimmed mean without those, rms over panels: 2.90

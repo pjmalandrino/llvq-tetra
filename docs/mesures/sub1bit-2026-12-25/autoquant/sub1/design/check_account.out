@@ -1,0 +1,22 @@
+q     x28 codes    57953280 scales     1068032 constants        1792 indices           0  sum    59023104
+k     x28 codes    27632640 scales      566272 constants        1792 indices           0  sum    28200704
+v     x28 codes    27740160 scales      215040 constants         896 indices       28672  sum    27984768
+o     x28 codes    55050240 scales      888832 constants         896 indices           0  sum    55939968
+gate  x28 codes    84607488 scales      655872 constants         896 indices           0  sum    85264256
+up    x28 codes    84607488 scales      655872 constants         896 indices           0  sum    85264256
+down  x28 codes    83951616 scales      458752 constants         896 indices      491904  sum    84903168
+first position 617984
+HAND total 427198208 b/w 0.970019
+budget at --bpw 0.973 428511068 left unused by HAND 1312860
+qk  (240, 168)  blocks 0-2   2225024  blocks 3-27   2225024  against HAND   -890112
+qk  (336, 240)  blocks 0-2   3115136  blocks 3-27   3115136  against HAND        +0
+qk  (480, 336)  blocks 0-2   4400768  blocks 3-27   4400768  against HAND  +1285632
+vo  360         blocks 0-2   2252352  blocks 3-27   2258112  against HAND   -746880
+vo  480         blocks 0-2   2997312  blocks 3-27   3004992  against HAND        +0
+vo  600         blocks 0-2   3742272  blocks 3-27   3751872  against HAND   +746880
+vo  720         blocks 0-2   4487232  blocks 3-27   4498752  against HAND  +1493760
+mlp 1128        blocks 0-2   7032640  blocks 3-27   7032640  against HAND  -2089920
+mlp 1464        blocks 0-2   9122560  blocks 3-27   9122560  against HAND        +0
+mlp 1848        blocks 0-2  11511040  blocks 3-27  11511040  against HAND  +2388480
+mlp 2280        blocks 0-2  14198080  blocks 3-27  14198080  against HAND  +5075520
+all lowest 322850432 all highest 647124224 gcd of increments 192 DP states 543479 groups 84 cells 308

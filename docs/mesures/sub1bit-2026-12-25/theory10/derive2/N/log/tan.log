@@ -1,0 +1,40 @@
+Wed Dec 30 23:02:35 CET 2026
+23:02  up 41 days, 16:24, 1 user, load averages: 3.04 3.91 5.05
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1048.27it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3344.74it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  103] tan q07s windows 4 84 s
+[  175] tan q13s windows 4 156 s
+[  240] tan q15s windows 4 222 s
+[  297] tan q08s windows 4 278 s
+[  350] tan q14s windows 4 331 s
+[  406] tan q03s windows 4 388 s
+[  461] tan q11s windows 4 442 s
+[  495] tan q12s windows 4 477 s
+[  568] tan q07s windows 8 550 s
+[  641] tan q13s windows 8 622 s
+[  724] tan q15s windows 8 705 s
+[  790] tan q08s windows 8 771 s
+[  840] tan q14s windows 8 821 s
+[  890] tan q03s windows 8 871 s
+[  942] tan q11s windows 8 923 s
+[  976] tan q12s windows 8 957 s
+[ 1049] tan q07s windows 12 1030 s
+[ 1116] tan q13s windows 12 1097 s
+[ 1196] tan q15s windows 12 1177 s
+[ 1266] tan q08s windows 12 1247 s
+[ 1325] tan q14s windows 12 1306 s
+[ 1389] tan q03s windows 12 1370 s
+[ 1453] tan q11s windows 12 1434 s
+[ 1494] tan q12s windows 12 1476 s
+[ 1584] tan q07s windows 16 1566 s
+[ 1668] tan q13s windows 16 1649 s
+[ 1755] tan q15s windows 16 1737 s
+[ 1826] tan q08s windows 16 1807 s
+[ 1885] tan q14s windows 16 1866 s
+[ 1947] tan q03s windows 16 1928 s
+[ 2010] tan q11s windows 16 1991 s
+[ 2052] tan q12s windows 16 2033 s
+[ 2052] DONE tan
+rc=0 Wed Dec 30 23:36:52 CET 2026

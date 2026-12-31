@@ -1,0 +1,104 @@
+Thu Dec 31 01:57:00 CET 2026
+ 1:57  up 41 days, 19:18, 1 user, load averages: 0.67 0.29 0.27
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1077.95it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3234.27it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   51] map n00 windows 4 36 s
+[   84] map n01 windows 4 68 s
+[  116] map n02 windows 4 100 s
+[  147] map n03 windows 4 132 s
+[  179] map n04 windows 4 163 s
+[  210] map n05 windows 4 194 s
+[  239] map n06 windows 4 223 s
+[  270] map n07 windows 4 254 s
+[  301] map n08 windows 4 285 s
+[  331] map n09 windows 4 315 s
+[  362] map n10 windows 4 347 s
+[  397] map n11 windows 4 381 s
+[  422] map n12 windows 4 406 s
+[  449] map n13 windows 4 433 s
+[  479] map n14 windows 4 463 s
+[  507] map n15 windows 4 491 s
+[  534] map n16 windows 4 518 s
+[  559] map n17 windows 4 543 s
+[  580] map n18 windows 4 564 s
+[  597] map n19 windows 4 581 s
+[  617] map n20 windows 4 601 s
+[  634] map n21 windows 4 618 s
+[  644] map n22 windows 4 628 s
+[  654] map n23 windows 4 638 s
+[  690] map n00 windows 8 674 s
+[  725] map n01 windows 8 709 s
+[  759] map n02 windows 8 743 s
+[  794] map n03 windows 8 778 s
+[  828] map n04 windows 8 812 s
+[  862] map n05 windows 8 846 s
+[  893] map n06 windows 8 878 s
+[  926] map n07 windows 8 910 s
+[  958] map n08 windows 8 943 s
+[  988] map n09 windows 8 973 s
+[ 1019] map n10 windows 8 1003 s
+[ 1052] map n11 windows 8 1036 s
+[ 1075] map n12 windows 8 1059 s
+[ 1100] map n13 windows 8 1084 s
+[ 1128] map n14 windows 8 1112 s
+[ 1155] map n15 windows 8 1139 s
+[ 1181] map n16 windows 8 1165 s
+[ 1205] map n17 windows 8 1189 s
+[ 1225] map n18 windows 8 1209 s
+[ 1242] map n19 windows 8 1226 s
+[ 1262] map n20 windows 8 1246 s
+[ 1278] map n21 windows 8 1262 s
+[ 1288] map n22 windows 8 1272 s
+[ 1297] map n23 windows 8 1282 s
+[ 1333] map n00 windows 12 1317 s
+[ 1367] map n01 windows 12 1351 s
+[ 1401] map n02 windows 12 1385 s
+[ 1435] map n03 windows 12 1419 s
+[ 1469] map n04 windows 12 1453 s
+[ 1503] map n05 windows 12 1487 s
+[ 1535] map n06 windows 12 1519 s
+[ 1568] map n07 windows 12 1552 s
+[ 1601] map n08 windows 12 1585 s
+[ 1631] map n09 windows 12 1615 s
+[ 1662] map n10 windows 12 1646 s
+[ 1695] map n11 windows 12 1679 s
+[ 1719] map n12 windows 12 1703 s
+[ 1744] map n13 windows 12 1728 s
+[ 1771] map n14 windows 12 1756 s
+[ 1798] map n15 windows 12 1782 s
+[ 1824] map n16 windows 12 1809 s
+[ 1848] map n17 windows 12 1832 s
+[ 1868] map n18 windows 12 1853 s
+[ 1885] map n19 windows 12 1870 s
+[ 1905] map n20 windows 12 1890 s
+[ 1922] map n21 windows 12 1906 s
+[ 1931] map n22 windows 12 1916 s
+[ 1941] map n23 windows 12 1926 s
+[ 1977] map n00 windows 16 1961 s
+[ 2011] map n01 windows 16 1995 s
+[ 2045] map n02 windows 16 2029 s
+[ 2079] map n03 windows 16 2063 s
+[ 2113] map n04 windows 16 2098 s
+[ 2147] map n05 windows 16 2132 s
+[ 2179] map n06 windows 16 2163 s
+[ 2212] map n07 windows 16 2196 s
+[ 2244] map n08 windows 16 2229 s
+[ 2275] map n09 windows 16 2259 s
+[ 2305] map n10 windows 16 2289 s
+[ 2338] map n11 windows 16 2322 s
+[ 2362] map n12 windows 16 2346 s
+[ 2387] map n13 windows 16 2371 s
+[ 2415] map n14 windows 16 2399 s
+[ 2442] map n15 windows 16 2426 s
+[ 2468] map n16 windows 16 2452 s
+[ 2491] map n17 windows 16 2476 s
+[ 2512] map n18 windows 16 2496 s
+[ 2529] map n19 windows 16 2513 s
+[ 2549] map n20 windows 16 2533 s
+[ 2565] map n21 windows 16 2549 s
+[ 2575] map n22 windows 16 2559 s
+[ 2585] map n23 windows 16 2569 s
+[ 2585] DONE map
+rc=0 Thu Dec 31 02:40:09 CET 2026

@@ -1,0 +1,8 @@
+2026-12-31 03:27:43 load 2.84
+2026-12-31 03:27:43 lock taken by 51865
+2026-12-31 03:27:43 START /private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/bin/python /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/recipe_alloc.py --alloc /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/tables/uniform.json --channels --model Qwen/Qwen3-0.6B-Base --revision da87bfb608c14b7cf20ba1ce41287e8de496c0cd --device mps --threads 4 --cache /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/cache --eval-split validation --save-recon --bpw 0.973 --product-word 48 --metric --ls-down --dose --fp-ppl --loss-windows 2 --firsts 2048 --firsts-batch 64 --firsts-weight 1.0 --calib 128 --holdout 4 --steps0 0 --steps 0 --eval-windows 20 --seed 0 --out /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/gate/uniform28
+2026-12-31 04:04:55 END rc=0 wall 2232 s, log /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/gate/uniform28.log
+2026-12-31 04:04:55 lock released after 2232 s
+518 of 518 tensors bit-identical over blocks 0 to 27, {'recon': 358, 'sink': 76, 'channels': 56, 'gauge': 28}; largest relative difference 0.000e+00
+[ 2227.3] perplexity 28.131171 on 20 windows (FP 11.817640)
+[ 2626.0] perplexity 28.131171 on 20 windows (FP 11.817640)

@@ -1,0 +1,29 @@
+rms ratio map/real at position level, by panel
+  q08s DIR 0.58 [0.50, 0.67] GN 0.54 [0.35, 0.99] FIX 0.63 [0.55, 0.69]
+  q04h DIR 0.79 [0.73, 0.87] GN 1.00 [0.86, 1.16] FIX 1.27 [0.93, 1.69]
+  q07s DIR 0.53 [0.46, 0.60] GN 0.59 [0.41, 0.85] FIX 0.60 [0.44, 0.82]
+  q09h DIR 0.85 [0.67, 1.07] GN 0.66 [0.57, 0.84] FIX 1.04 [0.68, 1.35]
+  q12s DIR 0.83 [0.76, 0.90] GN 0.98 [0.80, 1.25] FIX 1.30 [1.07, 1.52]
+  q15h DIR 0.70 [0.61, 0.79] GN 0.70 [0.61, 0.81] FIX 0.98 [0.83, 1.15]
+  q15s DIR 0.45 [0.41, 0.50] GN 0.55 [0.45, 0.66] FIX 0.47 [0.36, 0.61]
+  q11s DIR 0.65 [0.58, 0.73] GN 0.69 [0.51, 1.07] FIX 0.74 [0.65, 0.85]
+  q14s DIR 0.68 [0.63, 0.73] GN 0.79 [0.71, 0.89] FIX 0.94 [0.78, 1.13]
+  q13s DIR 0.53 [0.49, 0.58] GN 0.50 [0.38, 0.69] FIX 0.54 [0.50, 0.60]
+  q07h DIR 0.77 [0.69, 0.82] GN 0.88 [0.75, 1.06] FIX 1.56 [0.95, 1.71]
+  q03s DIR 0.61 [0.55, 0.68] GN 0.72 [0.63, 0.82] FIX 0.82 [0.74, 0.90]
+q15 DIR small 0.45 half 0.7 small/half 0.65 [0.56, 0.75]
+q15 GN small 0.55 half 0.7 small/half 0.79 [0.58, 1.00]
+q15 FIX small 0.47 half 0.98 small/half 0.48 [0.36, 0.65]
+q07 DIR small 0.53 half 0.77 small/half 0.69 [0.59, 0.80]
+q07 GN small 0.59 half 0.88 small/half 0.68 [0.46, 1.05]
+q07 FIX small 0.6 half 1.56 small/half 0.39 [0.28, 0.69]
+DIR geometric mean small (8) 0.6 [0.57, 0.63] half (4) 0.78 [0.70, 0.85] all 0.65 [0.62, 0.68]
+GN geometric mean small (8) 0.65 [0.58, 0.79] half (4) 0.8 [0.74, 0.88] all 0.7 [0.65, 0.79]
+FIX geometric mean small (8) 0.72 [0.65, 0.79] half (4) 1.19 [0.91, 1.41] all 0.85 [0.76, 0.93]
+DIR ratio over GN ratio, geometric mean 0.94 [0.81, 1.01] correlation of log ratios over panels 0.79
+
+ridge arithmetic, estimated: clean output spectrum i^-a with participation ratio PR, D = 1024, penalty .01 of the mean; response spectrum aligned, i^-b with PR_r = 45
+  PR 5: exponent 1.54, share of the aligned response kept by the ridge 0.931, of an isotropic response 0.751
+  PR 14: exponent 1.19, share of the aligned response kept by the ridge 0.980, of an isotropic response 0.931
+  PR 45: exponent 0.95, share of the aligned response kept by the ridge 0.990, of an isotropic response 0.969
+  PR 100: exponent 0.81, share of the aligned response kept by the ridge 0.993, of an isotropic response 0.978

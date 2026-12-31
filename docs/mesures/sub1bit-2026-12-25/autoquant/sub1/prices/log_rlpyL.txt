@@ -1,0 +1,3 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 853.34it/s]
+[  240.9] maps fitted on 128 calibration windows
+[  320.2] L done; predicted KL of the assembled model 1.4097381815021 sum L 2.2888645324230454 by kind [0.24423718 0.74389336 1.30073399]

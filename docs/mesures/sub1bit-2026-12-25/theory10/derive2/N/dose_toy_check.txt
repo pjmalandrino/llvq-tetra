@@ -1,0 +1,13 @@
+skew, square = -I: 2.7755575615628914e-16 6.661338147750939e-16
+norm kept 2.220446049250313e-16 e . S e 4.440892098500626e-15
+real D_uv autodiff - (GN + F + D) 0.0 D 0.12339450116925527
+FJ 60 D_uv autodiff - (GN + F + D) 4.163336342344337e-17 D 0.1429068656076976
+FW 60 D_uv autodiff - (GN + F + D) 1.3877787807814457e-17 D 0.046653819324016986
+TJ linearity at 40 deg, largest token gap 6.661338147750939e-16 scale 2.172588916527752
+TS: F(45) + F(135) = F(0) + F(90) (quadratic form) 4.163336342344337e-16 0.2693848293689629
+TS at 180 = -DIRECT 4.440892098500626e-16
+real stencil against exact, relative rms gap: GN 7.9e-04 FIXED 5.3e-04 DIRECT ['5.9e-04', '2.8e-04']
+TS 90 stencil against exact, relative rms gap: GN 5.5e-04 FIXED 5.4e-04 DIRECT ['3.5e-04']
+FJ 60 stencil against exact, relative rms gap: GN 8.9e-04 FIXED 6.9e-04 DIRECT ['5.0e-04']
+FW 60 stencil against exact, relative rms gap: GN 4.5e-04 FIXED 5.3e-04 DIRECT ['4.6e-04']
+finite FJ at 0 deg = real 0.0 | mutant (rotation forgotten on the response) gap 1.6645511067174805

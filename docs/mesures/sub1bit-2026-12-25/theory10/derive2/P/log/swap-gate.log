@@ -1,0 +1,16 @@
+Thu Dec 31 00:08:28 CET 2026
+ 0:08  up 41 days, 17:30, 1 user, load averages: 3.04 3.03 3.00
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 865.43it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2474.52it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   97] q17s one node x 4 windows by pairs 20.0 s; DIRECT, swap 1 a window (1e-3): pairs, eta 0.1 [[-9.829, -0.113], [-2.525, -3.448], [-9.449, -3.883], [5.265, 1.015]] | frozen.py's stencil {0.2: [[-9.289, 0.139], [-1.944, -3.309], [-8.656, -3.057], [5.301, 0.881]], 0.1: [[-9.744, -0.1], [-2.432, -3.412], [-9.478, -3.864], [5.235, 0.935]], 0.05: [[-9.886, -0.122], [-2.5, -3.555], [-9.562, -3.94], [5.241, 0.892]]}
+[  102] swap 2 (1e-3) [-1.061, -5.139, 2.115, -6.468]
+[  118] mutant, A transposed, moves swap 1 by 4.39 of rms DIRECT (must be above .10)
+[  118] gate halving eta, over rms DIRECT 0.018
+[  118] gate pairs against forwards, both extrapolated, over rms DIRECT 0.018
+[  118] gate state with two groups off against frozen.py's Panel.run, relative 0.000
+[  118] gate adjoint split, own + up + rest against E and A, over rms (limit .02 at every node) 0.000
+[  118] gate swap 2 is finite 0.000
+[  118] GATE PASS [] peak GB 13.352249145507812
+rc=0 Thu Dec 31 00:10:32 CET 2026

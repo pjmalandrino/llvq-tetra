@@ -1,0 +1,2 @@
+[    5] SAME q13s 28 old columns bit-identical True norms True closure 1.4994647932438937e-07
+[    8] SAME q07s 28 old columns bit-identical True norms True closure 1.5584706732118702e-07

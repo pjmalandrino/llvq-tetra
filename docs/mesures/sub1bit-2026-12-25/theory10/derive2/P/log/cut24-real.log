@@ -1,0 +1,104 @@
+Thu Dec 31 01:12:25 CET 2026
+ 1:12  up 41 days, 18:34, 1 user, load averages: 0.98 0.59 0.65
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1050.41it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3831.58it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   48] real n00 windows 4 32 s
+[   78] real n01 windows 4 62 s
+[  108] real n02 windows 4 92 s
+[  138] real n03 windows 4 122 s
+[  169] real n04 windows 4 153 s
+[  199] real n05 windows 4 184 s
+[  230] real n06 windows 4 214 s
+[  263] real n07 windows 4 247 s
+[  299] real n08 windows 4 283 s
+[  335] real n09 windows 4 319 s
+[  371] real n10 windows 4 355 s
+[  409] real n11 windows 4 393 s
+[  435] real n12 windows 4 419 s
+[  462] real n13 windows 4 446 s
+[  492] real n14 windows 4 476 s
+[  520] real n15 windows 4 504 s
+[  547] real n16 windows 4 531 s
+[  571] real n17 windows 4 555 s
+[  592] real n18 windows 4 576 s
+[  609] real n19 windows 4 593 s
+[  630] real n20 windows 4 614 s
+[  647] real n21 windows 4 631 s
+[  658] real n22 windows 4 642 s
+[  669] real n23 windows 4 653 s
+[  703] real n00 windows 8 687 s
+[  737] real n01 windows 8 721 s
+[  771] real n02 windows 8 755 s
+[  805] real n03 windows 8 789 s
+[  840] real n04 windows 8 824 s
+[  875] real n05 windows 8 859 s
+[  908] real n06 windows 8 892 s
+[  942] real n07 windows 8 927 s
+[  977] real n08 windows 8 961 s
+[ 1009] real n09 windows 8 993 s
+[ 1041] real n10 windows 8 1025 s
+[ 1075] real n11 windows 8 1059 s
+[ 1100] real n12 windows 8 1084 s
+[ 1125] real n13 windows 8 1110 s
+[ 1154] real n14 windows 8 1138 s
+[ 1182] real n15 windows 8 1166 s
+[ 1209] real n16 windows 8 1193 s
+[ 1233] real n17 windows 8 1218 s
+[ 1255] real n18 windows 8 1239 s
+[ 1272] real n19 windows 8 1257 s
+[ 1293] real n20 windows 8 1278 s
+[ 1311] real n21 windows 8 1295 s
+[ 1322] real n22 windows 8 1306 s
+[ 1333] real n23 windows 8 1318 s
+[ 1369] real n00 windows 12 1353 s
+[ 1404] real n01 windows 12 1388 s
+[ 1439] real n02 windows 12 1423 s
+[ 1474] real n03 windows 12 1458 s
+[ 1509] real n04 windows 12 1493 s
+[ 1543] real n05 windows 12 1527 s
+[ 1576] real n06 windows 12 1560 s
+[ 1609] real n07 windows 12 1594 s
+[ 1643] real n08 windows 12 1627 s
+[ 1674] real n09 windows 12 1658 s
+[ 1705] real n10 windows 12 1690 s
+[ 1739] real n11 windows 12 1724 s
+[ 1764] real n12 windows 12 1748 s
+[ 1790] real n13 windows 12 1774 s
+[ 1819] real n14 windows 12 1803 s
+[ 1847] real n15 windows 12 1831 s
+[ 1873] real n16 windows 12 1858 s
+[ 1898] real n17 windows 12 1882 s
+[ 1919] real n18 windows 12 1903 s
+[ 1937] real n19 windows 12 1921 s
+[ 1958] real n20 windows 12 1943 s
+[ 1976] real n21 windows 12 1960 s
+[ 1987] real n22 windows 12 1972 s
+[ 1999] real n23 windows 12 1983 s
+[ 2034] real n00 windows 16 2018 s
+[ 2069] real n01 windows 16 2053 s
+[ 2104] real n02 windows 16 2088 s
+[ 2139] real n03 windows 16 2123 s
+[ 2174] real n04 windows 16 2158 s
+[ 2208] real n05 windows 16 2192 s
+[ 2241] real n06 windows 16 2225 s
+[ 2274] real n07 windows 16 2258 s
+[ 2307] real n08 windows 16 2291 s
+[ 2338] real n09 windows 16 2322 s
+[ 2369] real n10 windows 16 2353 s
+[ 2403] real n11 windows 16 2387 s
+[ 2427] real n12 windows 16 2412 s
+[ 2453] real n13 windows 16 2437 s
+[ 2482] real n14 windows 16 2466 s
+[ 2509] real n15 windows 16 2494 s
+[ 2536] real n16 windows 16 2520 s
+[ 2561] real n17 windows 16 2545 s
+[ 2582] real n18 windows 16 2566 s
+[ 2600] real n19 windows 16 2584 s
+[ 2621] real n20 windows 16 2605 s
+[ 2638] real n21 windows 16 2622 s
+[ 2649] real n22 windows 16 2633 s
+[ 2660] real n23 windows 16 2645 s
+[ 2661] DONE real
+rc=0 Thu Dec 31 01:56:50 CET 2026

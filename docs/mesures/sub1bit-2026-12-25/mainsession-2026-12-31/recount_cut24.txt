@@ -1,0 +1,6 @@
+18 without group 1 | P1 R1(DIRECT, NL) 0.947  R1(FIXED, NL) 0.202 | P2 R1(map D, real D) 0.391 signs 11/18 | P3 R1(map GN+D, C) -0.197  R1(map GN, C) -0.619 | R1(map GN, real GN) 0.241 | rms 1e-3: C 5.48 GN 2.22 NL 6.08 FIXED 1.40 DIRECT 5.43
+6 with group 1 | P1 R1(DIRECT, NL) 0.169  R1(FIXED, NL) 0.368 | P2 R1(map D, real D) 0.293 signs 4/6 | P3 R1(map GN+D, C) 0.727  R1(map GN, C) 0.505 | R1(map GN, real GN) 0.824 | rms 1e-3: C 30.03 GN 17.96 NL 12.73 FIXED 11.60 DIRECT 10.12
+all 24 | P1 R1(DIRECT, NL) 0.485  R1(FIXED, NL) 0.301 | P2 R1(map D, real D) 0.338 signs 15/24 | P3 R1(map GN+D, C) 0.643  R1(map GN, C) 0.403 | R1(map GN, real GN) 0.798 | rms 1e-3: C 15.75 GN 9.18 NL 8.26 FIXED 5.93 DIRECT 6.91
+real: R1(GN + NL, C) primary 0.999 ; R1(GN, C) -0.185 ; R1(NL, C) 0.827 ; R1(DIRECT, C) 0.770
+primary: |C| over its window SE, sorted: [0.1 0.1 0.4 0.7 0.7 1.4 1.5 1.6 1.8 2.1 2.1 2.3 3.  3.1 3.5 4.  4.2 7. ]
+primary: DIRECT negative in 9 of 18 ; sum DIRECT 9.34, sum FIXED -1.02, sum GN -16.95, sum C -9.31 (1e-3)

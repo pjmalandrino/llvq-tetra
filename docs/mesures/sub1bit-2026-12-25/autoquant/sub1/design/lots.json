@@ -1,0 +1,11 @@
+{
+ "V20": "0c12ac7db688f4e2d8e1874cf6458cb5b5077cd5e655aaf1b1a8532a4171f995",
+ "F": "72b430790a0f164a1bdd06327c2cd005d98d75b574d9e4e4a6d1c7c5e36e773c",
+ "C4": "60f7bccd27d53d53583397d1adb17952aa6286faf0b20c7355108d8508b0c534",
+ "c4_docs_already_read": 453,
+ "c4_first_document": 453,
+ "c4_documents_joined": 400,
+ "c4_tokens": 167520,
+ "old_stream_reproduced": true,
+ "definition": "2,048-token windows, positions 0..2046 scored; V20 validation chunks 0-19, F chunks 20-63, C4 shard en/c4-validation.00001-of-00008 (snapshot 1588ec45), documents after those of deep/domain/ids_c4.npy, joined by a blank line, no special token"
+}

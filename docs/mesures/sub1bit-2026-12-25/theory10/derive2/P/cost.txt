@@ -1,0 +1,7 @@
+seconds a window-pass = 0.0195 + 0.00341 x groups run; largest residual 10.4 s of 46
+cut24 real: 24 panels x 16 windows x 40 passes = 15360 window-forwards, 2507 s
+cut24 map: 24 panels x 16 windows x 40 passes = 15360 window-forwards, 2507 s
+cut24 step: 4 panels x 16 windows x 36 passes = 2304 window-forwards, 394 s
+cut24 gate: q17h, 4 windows, 2 kinds x 44 passes = 352 window-forwards, 63 s
+swap one: group evaluations a window and node, a panel (forward, backward, partial) [[55, 78, 120], [51, 111, 192], [54, 102, 146], [42, 114, 154], [35, 69, 70], [37, 102, 100], [37, 81, 102], [22, 60, 54]] = 2272 full-forward equivalents, 512 forwards and as many backwards; 522 s, about 843 s with the operators' products and draws (factor 1.5, a guess). two: 1018 s (1.3 for the stored node)
+adjoint split, a panel (states off, graph, backwards in group evaluations; states; cotangents) [[221, 26, 388, 7, 11], [240, 37, 380, 6, 10], [252, 34, 466, 7, 11], [186, 38, 298, 7, 11], [160, 23, 332, 7, 11], [221, 34, 496, 7, 11], [161, 27, 288, 7, 11], [120, 20, 262, 7, 11]] = 5383 full-forward equivalents, 3520 partial forwards, 5568 partial backwards: 1237 s; logits 642 T flop, 321 s at a guessed 2 T flop/s; total extra 1558 s

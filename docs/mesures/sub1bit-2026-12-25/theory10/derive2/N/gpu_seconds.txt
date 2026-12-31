@@ -1,0 +1,3 @@
+105 s of GPU lock, Wed Dec 30 23:02:33 CET 2026, stage gate rc=0
+2057 s of GPU lock, Wed Dec 30 23:36:52 CET 2026, stage tan rc=0
+1879 s of GPU lock, Thu Dec 31 00:08:13 CET 2026, stage fin rc=0

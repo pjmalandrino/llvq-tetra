@@ -1,0 +1,398 @@
+
+#### SYNTHETIC: contraction, weak damping
+bare pairs: panel (j, k) kind of k | XE + FE = linearised UP (1e-3 nat), UP of the fitted operator, E_up | |Jx|/|x|, rho, a_eff, rho_E, a of the fitted operator, -s_k, cos(F, E)
+  q07s ( 1,29) MLP |   +0.028   -0.285 =   -0.256,   -0.256,   -0.255 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q07s (29,33) MLP |   +0.024   -0.239 =   -0.215,   -0.215,   -0.214 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q07s ( 1,45) MLP |   +0.042   -0.416 =   -0.374,   -0.374,   -0.372 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q07s (33,45) MLP |   +0.056   -0.556 =   -0.500,   -0.500,   -0.502 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q13s ( 5,54) att |   +0.078   -0.775 =   -0.698,   -0.698,   -0.702 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q13s ( 7,54) att |   +0.047   -0.469 =   -0.422,   -0.422,   -0.417 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q13s ( 5,18) att |   +0.034   -0.341 =   -0.307,   -0.307,   -0.305 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q13s ( 7,18) att |   +0.032   -0.320 =   -0.288,   -0.288,   -0.290 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q15s (21,48) att |   +0.066   -0.662 =   -0.596,   -0.596,   -0.597 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q15s (23,48) att |   +0.108   -1.076 =   -0.969,   -0.969,   -0.977 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q15s ( 2,21) MLP |   +0.049   -0.495 =   -0.445,   -0.445,   -0.447 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q15s ( 2,23) MLP |   +0.025   -0.248 =   -0.224,   -0.224,   -0.225 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q08s (14,45) MLP |   +0.029   -0.292 =   -0.263,   -0.263,   -0.266 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q08s (14,17) MLP |   +0.106   -1.056 =   -0.950,   -0.950,   -0.948 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q08s (45,54) att |   +0.052   -0.523 =   -0.471,   -0.471,   -0.471 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q08s (17,54) att |   +0.018   -0.182 =   -0.164,   -0.164,   -0.165 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q14s (21,32) att |   +0.046   -0.461 =   -0.415,   -0.415,   -0.413 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q14s (32,41) MLP |   +0.026   -0.259 =   -0.233,   -0.233,   -0.234 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q14s (21,44) att |   +0.032   -0.320 =   -0.288,   -0.288,   -0.288 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q14s (41,44) att |   +0.035   -0.354 =   -0.319,   -0.319,   -0.317 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q03s (21,45) MLP |   +0.032   -0.320 =   -0.288,   -0.288,   -0.293 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q03s (23,45) MLP |   +0.059   -0.587 =   -0.528,   -0.528,   -0.530 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q03s (19,21) MLP |   +0.044   -0.445 =   -0.400,   -0.400,   -0.400 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q03s (19,23) MLP |   +0.034   -0.344 =   -0.309,   -0.309,   -0.312 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q11s (28,49) MLP |   +0.058   -0.582 =   -0.524,   -0.524,   -0.531 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q11s (19,28) att |   +0.069   -0.693 =   -0.624,   -0.624,   -0.626 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q11s (44,49) MLP |   +0.020   -0.201 =   -0.181,   -0.181,   -0.181 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q11s (19,44) att |   +0.040   -0.402 =   -0.362,   -0.362,   -0.361 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q12s (34,43) MLP |   +0.027   -0.270 =   -0.243,   -0.243,   -0.242 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q12s (34,35) MLP |   +0.041   -0.412 =   -0.371,   -0.371,   -0.373 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q12s (43,48) att |   +0.025   -0.250 =   -0.225,   -0.225,   -0.224 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q12s (35,48) att |   +0.049   -0.491 =   -0.442,   -0.442,   -0.445 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  medians, downstream MLP (17 pairs): {'move': '+0.50', 'rho': '+0.10', 'a_eff': '+0.35', 'rho_E': '+0.10', 'a_fit': '+0.35', 'cos': '-1.00'}
+  medians, downstream attention (15 pairs): {'move': '+0.50', 'rho': '+0.10', 'a_eff': '+0.35', 'rho_E': '+0.10', 'a_fit': '+0.35', 'cos': '-1.00'}
+  share of pair-windows with FE < 0: 1.0 | largest share of one window in a pair's FF: 0.09
+all 8 panels: counts over 32 pairs, then shares by kind of the downstream group (17 MLP, 15 attention)
+  FE < 0, contraction on the relevant direction         32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  rho < 1, original group                               32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  XE < 0                                                 0 of 32 [0, 0] | MLP   0 % [0, 0], attention   0 % [0, 0]
+  XE + FE < 0, linearised UP                            32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  |FE| > |XE|, the square leads                         32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  sign of UP = that of a scalar cut of the same a_eff   32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  AFE < 0, fitted operator                              32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  E_up < 0 (swap.py)                                    32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  linearised UP and E_up, same sign                     32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  pooled rho, downstream all                                   0.10 [0.10, 0.10]  threshold 1.00: separated
+  pooled a_eff, downstream all                                 0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled a of the fitted operator, downstream all              0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled |Jx| / |x|, downstream all                            0.50 [0.50, 0.50]
+  pooled XE / FF, downstream all                               0.03 [0.03, 0.04]  threshold 0.00: separated
+  pooled rho, downstream MLP                                   0.10 [0.10, 0.10]  threshold 1.00: separated
+  pooled a_eff, downstream MLP                                 0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled a of the fitted operator, downstream MLP              0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled |Jx| / |x|, downstream MLP                            0.50 [0.50, 0.50]
+  pooled XE / FF, downstream MLP                               0.03 [0.03, 0.04]  threshold 0.00: separated
+  pooled rho, downstream attention                             0.10 [0.10, 0.10]  threshold 1.00: separated
+  pooled a_eff, downstream attention                           0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled a of the fitted operator, downstream attention        0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled |Jx| / |x|, downstream attention                      0.50 [0.50, 0.50]
+  pooled XE / FF, downstream attention                         0.03 [0.03, 0.04]  threshold 0.00: separated
+  R1, UP of the fitted operator on linearised UP               1.00 [1.00, 1.00]  threshold 0.00: separated
+  R1, scalar cut of the same a_eff on linearised UP            1.00 [1.00, 1.00]  threshold 0.00: separated
+  R1, linearised UP on E_up                                    1.00 [1.00, 1.00]  threshold 0.00: separated
+  slope of E_up on linearised UP                               1.00 [1.00, 1.01]  threshold 1.00: not separated
+without q07s: counts over 28 pairs, then shares by kind of the downstream group (13 MLP, 15 attention)
+  FE < 0, contraction on the relevant direction         28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  rho < 1, original group                               28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  XE < 0                                                 0 of 28 [0, 0] | MLP   0 % [0, 0], attention   0 % [0, 0]
+  XE + FE < 0, linearised UP                            28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  |FE| > |XE|, the square leads                         28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  sign of UP = that of a scalar cut of the same a_eff   28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  AFE < 0, fitted operator                              28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  E_up < 0 (swap.py)                                    28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  linearised UP and E_up, same sign                     28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  pooled rho, downstream all                                   0.10 [0.10, 0.10]  threshold 1.00: separated
+  pooled a_eff, downstream all                                 0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled a of the fitted operator, downstream all              0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled |Jx| / |x|, downstream all                            0.50 [0.50, 0.50]
+  pooled XE / FF, downstream all                               0.03 [0.03, 0.04]  threshold 0.00: separated
+  pooled rho, downstream MLP                                   0.10 [0.10, 0.10]  threshold 1.00: separated
+  pooled a_eff, downstream MLP                                 0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled a of the fitted operator, downstream MLP              0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled |Jx| / |x|, downstream MLP                            0.50 [0.50, 0.50]
+  pooled XE / FF, downstream MLP                               0.04 [0.03, 0.04]  threshold 0.00: separated
+  pooled rho, downstream attention                             0.10 [0.10, 0.10]  threshold 1.00: separated
+  pooled a_eff, downstream attention                           0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled a of the fitted operator, downstream attention        0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled |Jx| / |x|, downstream attention                      0.50 [0.50, 0.50]
+  pooled XE / FF, downstream attention                         0.03 [0.03, 0.04]  threshold 0.00: separated
+  R1, UP of the fitted operator on linearised UP               1.00 [1.00, 1.00]  threshold 0.00: separated
+  R1, scalar cut of the same a_eff on linearised UP            1.00 [1.00, 1.00]  threshold 0.00: separated
+  R1, linearised UP on E_up                                    1.00 [1.00, 1.00]  threshold 0.00: separated
+  slope of E_up on linearised UP                               1.00 [1.00, 1.01]  threshold 1.00: not separated
+failures of the sign (E_up >= 0): 0, of which attention downstream 0: []
+LINES, thresholds as proposed (26 and 20 of 32; EN3 also R1 .5 and 0): {'EN1': 'HOLDS', 'EN2': 'HOLDS', 'EN3': 'HOLDS'}
+#### planted {'EN1': 'HOLDS', 'EN2': 'HOLDS', 'EN3': 'HOLDS'} -> RIGHT
+
+#### SYNTHETIC: no contraction, random sign
+bare pairs: panel (j, k) kind of k | XE + FE = linearised UP (1e-3 nat), UP of the fitted operator, E_up | |Jx|/|x|, rho, a_eff, rho_E, a of the fitted operator, -s_k, cos(F, E)
+  q07s ( 1,29) MLP |   +0.078   -0.776 =   -0.698,   -0.698,   -0.695 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q07s (29,33) MLP |   -0.112   +1.116 =   +1.005,   +1.005,   +1.010 |  0.50  +0.10  -0.35   +nan  -0.35  -0.35 +1.00
+  q07s ( 1,45) MLP |   +0.064   -0.642 =   -0.578,   -0.578,   -0.576 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q07s (33,45) MLP |   -0.080   +0.804 =   +0.723,   +0.723,   +0.721 |  0.50  +0.10  -0.35   +nan  -0.35  -0.35 +1.00
+  q13s ( 5,54) att |   +0.050   -0.496 =   -0.446,   -0.446,   -0.445 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q13s ( 7,54) att |   -0.071   +0.709 =   +0.638,   +0.638,   +0.640 |  0.50  +0.10  -0.35   +nan  -0.35  -0.35 +1.00
+  q13s ( 5,18) att |   +0.095   -0.952 =   -0.857,   -0.857,   -0.859 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q13s ( 7,18) att |   -0.049   +0.490 =   +0.441,   +0.441,   +0.439 |  0.50  +0.10  -0.35   +nan  -0.35  -0.35 +1.00
+  q15s (21,48) att |   +0.090   -0.899 =   -0.809,   -0.809,   -0.812 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q15s (23,48) att |   -0.050   +0.504 =   +0.454,   +0.454,   +0.450 |  0.50  +0.10  -0.35   +nan  -0.35  -0.35 +1.00
+  q15s ( 2,21) MLP |   +0.028   -0.279 =   -0.251,   -0.251,   -0.250 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q15s ( 2,23) MLP |   -0.057   +0.570 =   +0.513,   +0.513,   +0.513 |  0.50  +0.10  -0.35   +nan  -0.35  -0.35 +1.00
+  q08s (14,45) MLP |   +0.043   -0.429 =   -0.386,   -0.386,   -0.385 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q08s (14,17) MLP |   -0.063   +0.629 =   +0.566,   +0.566,   +0.570 |  0.50  +0.10  -0.35   +nan  -0.35  -0.35 +1.00
+  q08s (45,54) att |   +0.065   -0.646 =   -0.581,   -0.581,   -0.583 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q08s (17,54) att |   -0.042   +0.417 =   +0.375,   +0.375,   +0.377 |  0.50  +0.10  -0.35   +nan  -0.35  -0.35 +1.00
+  q14s (21,32) att |   +0.059   -0.592 =   -0.533,   -0.533,   -0.532 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q14s (32,41) MLP |   -0.038   +0.380 =   +0.342,   +0.342,   +0.342 |  0.50  +0.10  -0.35   +nan  -0.35  -0.35 +1.00
+  q14s (21,44) att |   +0.066   -0.656 =   -0.591,   -0.591,   -0.596 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q14s (41,44) att |   -0.028   +0.279 =   +0.251,   +0.251,   +0.254 |  0.50  +0.10  -0.35   +nan  -0.35  -0.35 +1.00
+  q03s (21,45) MLP |   +0.025   -0.246 =   -0.221,   -0.221,   -0.223 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q03s (23,45) MLP |   -0.079   +0.789 =   +0.711,   +0.711,   +0.712 |  0.50  +0.10  -0.35   +nan  -0.35  -0.35 +1.00
+  q03s (19,21) MLP |   +0.018   -0.179 =   -0.161,   -0.161,   -0.161 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q03s (19,23) MLP |   -0.040   +0.402 =   +0.362,   +0.362,   +0.362 |  0.50  +0.10  -0.35   +nan  -0.35  -0.35 +1.00
+  q11s (28,49) MLP |   +0.041   -0.409 =   -0.368,   -0.368,   -0.371 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q11s (19,28) att |   -0.075   +0.747 =   +0.673,   +0.673,   +0.679 |  0.50  +0.10  -0.35   +nan  -0.35  -0.35 +1.00
+  q11s (44,49) MLP |   +0.042   -0.421 =   -0.379,   -0.379,   -0.379 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q11s (19,44) att |   -0.038   +0.384 =   +0.345,   +0.345,   +0.349 |  0.50  +0.10  -0.35   +nan  -0.35  -0.35 +1.00
+  q12s (34,43) MLP |   +0.019   -0.188 =   -0.170,   -0.170,   -0.169 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q12s (34,35) MLP |   -0.073   +0.733 =   +0.660,   +0.660,   +0.659 |  0.50  +0.10  -0.35   +nan  -0.35  -0.35 +1.00
+  q12s (43,48) att |   +0.028   -0.276 =   -0.248,   -0.248,   -0.250 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q12s (35,48) att |   -0.047   +0.474 =   +0.427,   +0.427,   +0.422 |  0.50  +0.10  -0.35   +nan  -0.35  -0.35 +1.00
+  medians, downstream MLP (17 pairs): {'move': '+0.50', 'rho': '+0.10', 'a_eff': '+0.35', 'rho_E': '+0.10', 'a_fit': '+0.35', 'cos': '-1.00'}
+  medians, downstream attention (15 pairs): {'move': '+0.50', 'rho': '+0.10', 'a_eff': '-0.35', 'rho_E': '+0.10', 'a_fit': '-0.35', 'cos': '+1.00'}
+  share of pair-windows with FE < 0: 0.5 | largest share of one window in a pair's FF: 0.1
+all 8 panels: counts over 32 pairs, then shares by kind of the downstream group (17 MLP, 15 attention)
+  FE < 0, contraction on the relevant direction         16 of 32 [16, 16] | MLP  53 % [40, 67], attention  47 % [29, 59]
+  rho < 1, original group                               32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  XE < 0                                                16 of 32 [16, 16] | MLP  47 % [33, 60], attention  53 % [41, 71]
+  XE + FE < 0, linearised UP                            16 of 32 [16, 16] | MLP  53 % [40, 67], attention  47 % [29, 59]
+  |FE| > |XE|, the square leads                         32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  sign of UP = that of a scalar cut of the same a_eff   32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  AFE < 0, fitted operator                              16 of 32 [16, 16] | MLP  53 % [40, 67], attention  47 % [29, 59]
+  E_up < 0 (swap.py)                                    16 of 32 [16, 16] | MLP  53 % [40, 67], attention  47 % [29, 59]
+  linearised UP and E_up, same sign                     32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  pooled rho, downstream all                                   0.10 [0.10, 0.10]  threshold 1.00: separated
+  pooled a_eff, downstream all                                -0.03 [-0.08, 0.03]  threshold 0.00: not separated
+  pooled a of the fitted operator, downstream all             -0.03 [-0.08, 0.03]  threshold 0.00: not separated
+  pooled |Jx| / |x|, downstream all                            0.50 [0.50, 0.50]
+  pooled XE / FF, downstream all                              -0.00 [-0.01, 0.00]  threshold 0.00: not separated
+  pooled rho, downstream MLP                                   0.10 [0.10, 0.10]  threshold 1.00: separated
+  pooled a_eff, downstream MLP                                -0.07 [-0.18, 0.04]  threshold 0.00: not separated
+  pooled a of the fitted operator, downstream MLP             -0.07 [-0.18, 0.04]  threshold 0.00: not separated
+  pooled |Jx| / |x|, downstream MLP                            0.50 [0.50, 0.50]
+  pooled XE / FF, downstream MLP                              -0.01 [-0.02, 0.00]  threshold 0.00: not separated
+  pooled rho, downstream attention                             0.10 [0.10, 0.10]  threshold 1.00: separated
+  pooled a_eff, downstream attention                           0.02 [-0.14, 0.14]  threshold 0.00: not separated
+  pooled a of the fitted operator, downstream attention        0.02 [-0.14, 0.14]  threshold 0.00: not separated
+  pooled |Jx| / |x|, downstream attention                      0.50 [0.50, 0.50]
+  pooled XE / FF, downstream attention                         0.00 [-0.01, 0.01]  threshold 0.00: not separated
+  R1, UP of the fitted operator on linearised UP               1.00 [1.00, 1.00]  threshold 0.00: separated
+  R1, scalar cut of the same a_eff on linearised UP            1.00 [1.00, 1.00]  threshold 0.00: separated
+  R1, linearised UP on E_up                                    1.00 [1.00, 1.00]  threshold 0.00: separated
+  slope of E_up on linearised UP                               1.00 [1.00, 1.01]  threshold 1.00: not separated
+without q07s: counts over 28 pairs, then shares by kind of the downstream group (13 MLP, 15 attention)
+  FE < 0, contraction on the relevant direction         14 of 28 [14, 14] | MLP  54 % [36, 73], attention  47 % [27, 59]
+  rho < 1, original group                               28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  XE < 0                                                14 of 28 [14, 14] | MLP  46 % [27, 64], attention  53 % [41, 73]
+  XE + FE < 0, linearised UP                            14 of 28 [14, 14] | MLP  54 % [36, 73], attention  47 % [27, 59]
+  |FE| > |XE|, the square leads                         28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  sign of UP = that of a scalar cut of the same a_eff   28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  AFE < 0, fitted operator                              14 of 28 [14, 14] | MLP  54 % [36, 73], attention  47 % [27, 59]
+  E_up < 0 (swap.py)                                    14 of 28 [14, 14] | MLP  54 % [36, 73], attention  47 % [27, 59]
+  linearised UP and E_up, same sign                     28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  pooled rho, downstream all                                   0.10 [0.10, 0.10]  threshold 1.00: separated
+  pooled a_eff, downstream all                                -0.02 [-0.09, 0.04]  threshold 0.00: not separated
+  pooled a of the fitted operator, downstream all             -0.02 [-0.09, 0.04]  threshold 0.00: not separated
+  pooled |Jx| / |x|, downstream all                            0.50 [0.50, 0.50]
+  pooled XE / FF, downstream all                              -0.00 [-0.01, 0.00]  threshold 0.00: not separated
+  pooled rho, downstream MLP                                   0.10 [0.10, 0.10]  threshold 1.00: separated
+  pooled a_eff, downstream MLP                                -0.08 [-0.20, 0.10]  threshold 0.00: not separated
+  pooled a of the fitted operator, downstream MLP             -0.08 [-0.20, 0.10]  threshold 0.00: not separated
+  pooled |Jx| / |x|, downstream MLP                            0.50 [0.50, 0.50]
+  pooled XE / FF, downstream MLP                              -0.01 [-0.02, 0.01]  threshold 0.00: not separated
+  pooled rho, downstream attention                             0.10 [0.10, 0.10]  threshold 1.00: separated
+  pooled a_eff, downstream attention                           0.02 [-0.14, 0.14]  threshold 0.00: not separated
+  pooled a of the fitted operator, downstream attention        0.02 [-0.14, 0.14]  threshold 0.00: not separated
+  pooled |Jx| / |x|, downstream attention                      0.50 [0.50, 0.50]
+  pooled XE / FF, downstream attention                         0.00 [-0.01, 0.01]  threshold 0.00: not separated
+  R1, UP of the fitted operator on linearised UP               1.00 [1.00, 1.00]  threshold 0.00: separated
+  R1, scalar cut of the same a_eff on linearised UP            1.00 [1.00, 1.00]  threshold 0.00: separated
+  R1, linearised UP on E_up                                    1.00 [1.00, 1.00]  threshold 0.00: separated
+  slope of E_up on linearised UP                               1.00 [1.00, 1.01]  threshold 1.00: not separated
+failures of the sign (E_up >= 0): 16, of which attention downstream 8: [('q07s', 29, 33, 'MLP', 'FE >= 0'), ('q07s', 33, 45, 'MLP', 'FE >= 0'), ('q13s', 7, 54, 'att', 'FE >= 0'), ('q13s', 7, 18, 'att', 'FE >= 0'), ('q15s', 23, 48, 'att', 'FE >= 0'), ('q15s', 2, 23, 'MLP', 'FE >= 0'), ('q08s', 14, 17, 'MLP', 'FE >= 0'), ('q08s', 17, 54, 'att', 'FE >= 0'), ('q14s', 32, 41, 'MLP', 'FE >= 0'), ('q14s', 41, 44, 'att', 'FE >= 0'), ('q03s', 23, 45, 'MLP', 'FE >= 0'), ('q03s', 19, 23, 'MLP', 'FE >= 0'), ('q11s', 19, 28, 'att', 'FE >= 0'), ('q11s', 19, 44, 'att', 'FE >= 0'), ('q12s', 34, 35, 'MLP', 'FE >= 0'), ('q12s', 35, 48, 'att', 'FE >= 0')]
+LINES, thresholds as proposed (26 and 20 of 32; EN3 also R1 .5 and 0): {'EN1': 'KILLED', 'EN2': 'KILLED', 'EN3': 'HOLDS'}
+#### planted {'EN1': 'KILLED', 'EN2': 'KILLED', 'EN3': 'HOLDS'} -> RIGHT
+
+#### SYNTHETIC: contraction, damping beats the square
+bare pairs: panel (j, k) kind of k | XE + FE = linearised UP (1e-3 nat), UP of the fitted operator, E_up | |Jx|/|x|, rho, a_eff, rho_E, a of the fitted operator, -s_k, cos(F, E)
+  q07s ( 1,29) MLP |   +0.860   -0.478 =   +0.382,   +0.382,   +0.379 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q07s (29,33) MLP |   +0.601   -0.334 =   +0.267,   +0.267,   +0.269 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q07s ( 1,45) MLP |   +0.941   -0.523 =   +0.418,   +0.418,   +0.423 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q07s (33,45) MLP |   +2.365   -1.314 =   +1.051,   +1.051,   +1.045 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q13s ( 5,54) att |   +0.384   -0.214 =   +0.171,   +0.171,   +0.170 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q13s ( 7,54) att |   +0.799   -0.444 =   +0.355,   +0.355,   +0.356 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q13s ( 5,18) att |   +0.990   -0.550 =   +0.440,   +0.440,   +0.438 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q13s ( 7,18) att |   +0.487   -0.270 =   +0.216,   +0.216,   +0.216 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q15s (21,48) att |   +0.435   -0.242 =   +0.193,   +0.193,   +0.193 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q15s (23,48) att |   +1.220   -0.678 =   +0.542,   +0.542,   +0.543 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q15s ( 2,21) MLP |   +1.638   -0.910 =   +0.728,   +0.728,   +0.730 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q15s ( 2,23) MLP |   +1.664   -0.925 =   +0.740,   +0.740,   +0.737 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q08s (14,45) MLP |   +0.328   -0.182 =   +0.146,   +0.146,   +0.145 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q08s (14,17) MLP |   +3.018   -1.677 =   +1.342,   +1.342,   +1.322 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q08s (45,54) att |   +0.601   -0.334 =   +0.267,   +0.267,   +0.266 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q08s (17,54) att |   +0.816   -0.453 =   +0.363,   +0.363,   +0.367 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q14s (21,32) att |   +2.834   -1.574 =   +1.260,   +1.260,   +1.263 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q14s (32,41) MLP |   +0.549   -0.305 =   +0.244,   +0.244,   +0.246 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q14s (21,44) att |   +3.007   -1.670 =   +1.336,   +1.336,   +1.335 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q14s (41,44) att |   +0.844   -0.469 =   +0.375,   +0.375,   +0.371 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q03s (21,45) MLP |   +0.349   -0.194 =   +0.155,   +0.155,   +0.156 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q03s (23,45) MLP |   +2.308   -1.282 =   +1.026,   +1.026,   +1.022 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q03s (19,21) MLP |   +0.672   -0.373 =   +0.299,   +0.299,   +0.298 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q03s (19,23) MLP |   +0.459   -0.255 =   +0.204,   +0.204,   +0.205 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q11s (28,49) MLP |   +0.862   -0.479 =   +0.383,   +0.383,   +0.382 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q11s (19,28) att |   +1.649   -0.916 =   +0.733,   +0.733,   +0.727 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q11s (44,49) MLP |   +1.072   -0.595 =   +0.476,   +0.476,   +0.479 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q11s (19,44) att |   +1.221   -0.678 =   +0.543,   +0.543,   +0.543 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q12s (34,43) MLP |   +0.471   -0.262 =   +0.209,   +0.209,   +0.210 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q12s (34,35) MLP |   +0.632   -0.351 =   +0.281,   +0.281,   +0.282 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q12s (43,48) att |   +0.691   -0.384 =   +0.307,   +0.307,   +0.310 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  q12s (35,48) att |   +1.755   -0.975 =   +0.780,   +0.780,   +0.775 |  0.50  +1.80  +0.35  +1.80  +0.35  +0.35 -1.00
+  medians, downstream MLP (17 pairs): {'move': '+0.50', 'rho': '+1.80', 'a_eff': '+0.35', 'rho_E': '+1.80', 'a_fit': '+0.35', 'cos': '-1.00'}
+  medians, downstream attention (15 pairs): {'move': '+0.50', 'rho': '+1.80', 'a_eff': '+0.35', 'rho_E': '+1.80', 'a_fit': '+0.35', 'cos': '-1.00'}
+  share of pair-windows with FE < 0: 1.0 | largest share of one window in a pair's FF: 0.1
+all 8 panels: counts over 32 pairs, then shares by kind of the downstream group (17 MLP, 15 attention)
+  FE < 0, contraction on the relevant direction         32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  rho < 1, original group                                0 of 32 [0, 0] | MLP   0 % [0, 0], attention   0 % [0, 0]
+  XE < 0                                                 0 of 32 [0, 0] | MLP   0 % [0, 0], attention   0 % [0, 0]
+  XE + FE < 0, linearised UP                             0 of 32 [0, 0] | MLP   0 % [0, 0], attention   0 % [0, 0]
+  |FE| > |XE|, the square leads                          0 of 32 [0, 0] | MLP   0 % [0, 0], attention   0 % [0, 0]
+  sign of UP = that of a scalar cut of the same a_eff   32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  AFE < 0, fitted operator                              32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  E_up < 0 (swap.py)                                     0 of 32 [0, 0] | MLP   0 % [0, 0], attention   0 % [0, 0]
+  linearised UP and E_up, same sign                     32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  pooled rho, downstream all                                   1.80 [1.80, 1.80]  threshold 1.00: separated
+  pooled a_eff, downstream all                                 0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled a of the fitted operator, downstream all              0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled |Jx| / |x|, downstream all                            0.50 [0.50, 0.50]
+  pooled XE / FF, downstream all                               0.63 [0.63, 0.63]  threshold 0.00: separated
+  pooled rho, downstream MLP                                   1.80 [1.80, 1.80]  threshold 1.00: separated
+  pooled a_eff, downstream MLP                                 0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled a of the fitted operator, downstream MLP              0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled |Jx| / |x|, downstream MLP                            0.50 [0.50, 0.50]
+  pooled XE / FF, downstream MLP                               0.63 [0.63, 0.63]  threshold 0.00: separated
+  pooled rho, downstream attention                             1.80 [1.80, 1.80]  threshold 1.00: separated
+  pooled a_eff, downstream attention                           0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled a of the fitted operator, downstream attention        0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled |Jx| / |x|, downstream attention                      0.50 [0.50, 0.50]
+  pooled XE / FF, downstream attention                         0.63 [0.63, 0.63]  threshold 0.00: separated
+  R1, UP of the fitted operator on linearised UP               1.00 [1.00, 1.00]  threshold 0.00: separated
+  R1, scalar cut of the same a_eff on linearised UP            1.00 [1.00, 1.00]  threshold 0.00: separated
+  R1, linearised UP on E_up                                    1.00 [1.00, 1.00]  threshold 0.00: separated
+  slope of E_up on linearised UP                               1.00 [0.99, 1.00]  threshold 1.00: not separated
+without q07s: counts over 28 pairs, then shares by kind of the downstream group (13 MLP, 15 attention)
+  FE < 0, contraction on the relevant direction         28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  rho < 1, original group                                0 of 28 [0, 0] | MLP   0 % [0, 0], attention   0 % [0, 0]
+  XE < 0                                                 0 of 28 [0, 0] | MLP   0 % [0, 0], attention   0 % [0, 0]
+  XE + FE < 0, linearised UP                             0 of 28 [0, 0] | MLP   0 % [0, 0], attention   0 % [0, 0]
+  |FE| > |XE|, the square leads                          0 of 28 [0, 0] | MLP   0 % [0, 0], attention   0 % [0, 0]
+  sign of UP = that of a scalar cut of the same a_eff   28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  AFE < 0, fitted operator                              28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  E_up < 0 (swap.py)                                     0 of 28 [0, 0] | MLP   0 % [0, 0], attention   0 % [0, 0]
+  linearised UP and E_up, same sign                     28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  pooled rho, downstream all                                   1.80 [1.80, 1.80]  threshold 1.00: separated
+  pooled a_eff, downstream all                                 0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled a of the fitted operator, downstream all              0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled |Jx| / |x|, downstream all                            0.50 [0.50, 0.50]
+  pooled XE / FF, downstream all                               0.63 [0.63, 0.63]  threshold 0.00: separated
+  pooled rho, downstream MLP                                   1.80 [1.80, 1.80]  threshold 1.00: separated
+  pooled a_eff, downstream MLP                                 0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled a of the fitted operator, downstream MLP              0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled |Jx| / |x|, downstream MLP                            0.50 [0.50, 0.50]
+  pooled XE / FF, downstream MLP                               0.63 [0.63, 0.63]  threshold 0.00: separated
+  pooled rho, downstream attention                             1.80 [1.80, 1.80]  threshold 1.00: separated
+  pooled a_eff, downstream attention                           0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled a of the fitted operator, downstream attention        0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled |Jx| / |x|, downstream attention                      0.50 [0.50, 0.50]
+  pooled XE / FF, downstream attention                         0.63 [0.63, 0.63]  threshold 0.00: separated
+  R1, UP of the fitted operator on linearised UP               1.00 [1.00, 1.00]  threshold 0.00: separated
+  R1, scalar cut of the same a_eff on linearised UP            1.00 [1.00, 1.00]  threshold 0.00: separated
+  R1, linearised UP on E_up                                    1.00 [1.00, 1.00]  threshold 0.00: separated
+  slope of E_up on linearised UP                               1.00 [0.99, 1.00]  threshold 1.00: not separated
+failures of the sign (E_up >= 0): 32, of which attention downstream 15: [('q07s', 1, 29, 'MLP', 'rho_E > 1'), ('q07s', 29, 33, 'MLP', 'rho_E > 1'), ('q07s', 1, 45, 'MLP', 'rho_E > 1'), ('q07s', 33, 45, 'MLP', 'rho_E > 1'), ('q13s', 5, 54, 'att', 'rho_E > 1'), ('q13s', 7, 54, 'att', 'rho_E > 1'), ('q13s', 5, 18, 'att', 'rho_E > 1'), ('q13s', 7, 18, 'att', 'rho_E > 1'), ('q15s', 21, 48, 'att', 'rho_E > 1'), ('q15s', 23, 48, 'att', 'rho_E > 1'), ('q15s', 2, 21, 'MLP', 'rho_E > 1'), ('q15s', 2, 23, 'MLP', 'rho_E > 1'), ('q08s', 14, 45, 'MLP', 'rho_E > 1'), ('q08s', 14, 17, 'MLP', 'rho_E > 1'), ('q08s', 45, 54, 'att', 'rho_E > 1'), ('q08s', 17, 54, 'att', 'rho_E > 1'), ('q14s', 21, 32, 'att', 'rho_E > 1'), ('q14s', 32, 41, 'MLP', 'rho_E > 1'), ('q14s', 21, 44, 'att', 'rho_E > 1'), ('q14s', 41, 44, 'att', 'rho_E > 1'), ('q03s', 21, 45, 'MLP', 'rho_E > 1'), ('q03s', 23, 45, 'MLP', 'rho_E > 1'), ('q03s', 19, 21, 'MLP', 'rho_E > 1'), ('q03s', 19, 23, 'MLP', 'rho_E > 1'), ('q11s', 28, 49, 'MLP', 'rho_E > 1'), ('q11s', 19, 28, 'att', 'rho_E > 1'), ('q11s', 44, 49, 'MLP', 'rho_E > 1'), ('q11s', 19, 44, 'att', 'rho_E > 1'), ('q12s', 34, 43, 'MLP', 'rho_E > 1'), ('q12s', 34, 35, 'MLP', 'rho_E > 1'), ('q12s', 43, 48, 'att', 'rho_E > 1'), ('q12s', 35, 48, 'att', 'rho_E > 1')]
+LINES, thresholds as proposed (26 and 20 of 32; EN3 also R1 .5 and 0): {'EN1': 'HOLDS', 'EN2': 'KILLED', 'EN3': 'HOLDS'}
+#### planted {'EN1': 'HOLDS', 'EN2': 'KILLED', 'EN3': 'HOLDS'} -> RIGHT
+
+#### SYNTHETIC: linearisation wrong
+bare pairs: panel (j, k) kind of k | XE + FE = linearised UP (1e-3 nat), UP of the fitted operator, E_up | |Jx|/|x|, rho, a_eff, rho_E, a of the fitted operator, -s_k, cos(F, E)
+  q07s ( 1,29) MLP |   +0.043   -0.429 =   -0.386,   -0.386,   +0.386 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q07s (29,33) MLP |   +0.018   -0.184 =   -0.166,   -0.166,   +0.166 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q07s ( 1,45) MLP |   +0.055   -0.553 =   -0.498,   -0.498,   +0.498 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q07s (33,45) MLP |   +0.090   -0.897 =   -0.807,   -0.807,   +0.807 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q13s ( 5,54) att |   +0.072   -0.716 =   -0.645,   -0.645,   +0.645 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q13s ( 7,54) att |   +0.016   -0.155 =   -0.140,   -0.140,   +0.140 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q13s ( 5,18) att |   +0.035   -0.355 =   -0.319,   -0.319,   +0.319 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q13s ( 7,18) att |   +0.052   -0.515 =   -0.464,   -0.464,   +0.464 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q15s (21,48) att |   +0.049   -0.485 =   -0.437,   -0.437,   +0.437 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q15s (23,48) att |   +0.043   -0.429 =   -0.386,   -0.386,   +0.386 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q15s ( 2,21) MLP |   +0.059   -0.589 =   -0.531,   -0.531,   +0.531 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q15s ( 2,23) MLP |   +0.032   -0.318 =   -0.286,   -0.286,   +0.286 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q08s (14,45) MLP |   +0.107   -1.066 =   -0.959,   -0.959,   +0.959 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q08s (14,17) MLP |   +0.043   -0.428 =   -0.385,   -0.385,   +0.385 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q08s (45,54) att |   +0.034   -0.342 =   -0.308,   -0.308,   +0.308 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q08s (17,54) att |   +0.030   -0.295 =   -0.266,   -0.266,   +0.266 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q14s (21,32) att |   +0.020   -0.199 =   -0.179,   -0.179,   +0.179 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q14s (32,41) MLP |   +0.043   -0.432 =   -0.389,   -0.389,   +0.389 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q14s (21,44) att |   +0.066   -0.658 =   -0.592,   -0.592,   +0.592 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q14s (41,44) att |   +0.123   -1.228 =   -1.106,   -1.106,   +1.106 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q03s (21,45) MLP |   +0.037   -0.371 =   -0.334,   -0.334,   +0.334 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q03s (23,45) MLP |   +0.025   -0.246 =   -0.221,   -0.221,   +0.221 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q03s (19,21) MLP |   +0.077   -0.772 =   -0.695,   -0.695,   +0.695 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q03s (19,23) MLP |   +0.082   -0.823 =   -0.741,   -0.741,   +0.741 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q11s (28,49) MLP |   +0.035   -0.345 =   -0.311,   -0.311,   +0.311 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q11s (19,28) att |   +0.038   -0.376 =   -0.339,   -0.339,   +0.339 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q11s (44,49) MLP |   +0.107   -1.069 =   -0.962,   -0.962,   +0.962 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q11s (19,44) att |   +0.069   -0.692 =   -0.623,   -0.623,   +0.623 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q12s (34,43) MLP |   +0.082   -0.820 =   -0.738,   -0.738,   +0.738 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q12s (34,35) MLP |   +0.053   -0.526 =   -0.473,   -0.473,   +0.473 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q12s (43,48) att |   +0.070   -0.701 =   -0.631,   -0.631,   +0.631 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  q12s (35,48) att |   +0.053   -0.530 =   -0.477,   -0.477,   +0.477 |  0.50  +0.10  +0.35  +0.10  +0.35  +0.35 -1.00
+  medians, downstream MLP (17 pairs): {'move': '+0.50', 'rho': '+0.10', 'a_eff': '+0.35', 'rho_E': '+0.10', 'a_fit': '+0.35', 'cos': '-1.00'}
+  medians, downstream attention (15 pairs): {'move': '+0.50', 'rho': '+0.10', 'a_eff': '+0.35', 'rho_E': '+0.10', 'a_fit': '+0.35', 'cos': '-1.00'}
+  share of pair-windows with FE < 0: 1.0 | largest share of one window in a pair's FF: 0.1
+all 8 panels: counts over 32 pairs, then shares by kind of the downstream group (17 MLP, 15 attention)
+  FE < 0, contraction on the relevant direction         32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  rho < 1, original group                               32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  XE < 0                                                 0 of 32 [0, 0] | MLP   0 % [0, 0], attention   0 % [0, 0]
+  XE + FE < 0, linearised UP                            32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  |FE| > |XE|, the square leads                         32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  sign of UP = that of a scalar cut of the same a_eff   32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  AFE < 0, fitted operator                              32 of 32 [32, 32] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  E_up < 0 (swap.py)                                     0 of 32 [0, 0] | MLP   0 % [0, 0], attention   0 % [0, 0]
+  linearised UP and E_up, same sign                      0 of 32 [0, 0] | MLP   0 % [0, 0], attention   0 % [0, 0]
+  pooled rho, downstream all                                   0.10 [0.10, 0.10]  threshold 1.00: separated
+  pooled a_eff, downstream all                                 0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled a of the fitted operator, downstream all              0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled |Jx| / |x|, downstream all                            0.50 [0.50, 0.50]
+  pooled XE / FF, downstream all                               0.03 [0.03, 0.04]  threshold 0.00: separated
+  pooled rho, downstream MLP                                   0.10 [0.10, 0.10]  threshold 1.00: separated
+  pooled a_eff, downstream MLP                                 0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled a of the fitted operator, downstream MLP              0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled |Jx| / |x|, downstream MLP                            0.50 [0.50, 0.50]
+  pooled XE / FF, downstream MLP                               0.03 [0.03, 0.04]  threshold 0.00: separated
+  pooled rho, downstream attention                             0.10 [0.10, 0.10]  threshold 1.00: separated
+  pooled a_eff, downstream attention                           0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled a of the fitted operator, downstream attention        0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled |Jx| / |x|, downstream attention                      0.50 [0.50, 0.50]
+  pooled XE / FF, downstream attention                         0.03 [0.03, 0.04]  threshold 0.00: separated
+  R1, UP of the fitted operator on linearised UP               1.00 [1.00, 1.00]  threshold 0.00: separated
+  R1, scalar cut of the same a_eff on linearised UP            1.00 [1.00, 1.00]  threshold 0.00: separated
+  R1, linearised UP on E_up                                   -3.00 [-3.00, -3.00]  threshold 0.00: separated
+  slope of E_up on linearised UP                              -1.00 [-1.00, -1.00]  threshold 1.00: separated
+without q07s: counts over 28 pairs, then shares by kind of the downstream group (13 MLP, 15 attention)
+  FE < 0, contraction on the relevant direction         28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  rho < 1, original group                               28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  XE < 0                                                 0 of 28 [0, 0] | MLP   0 % [0, 0], attention   0 % [0, 0]
+  XE + FE < 0, linearised UP                            28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  |FE| > |XE|, the square leads                         28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  sign of UP = that of a scalar cut of the same a_eff   28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  AFE < 0, fitted operator                              28 of 28 [28, 28] | MLP 100 % [100, 100], attention 100 % [100, 100]
+  E_up < 0 (swap.py)                                     0 of 28 [0, 0] | MLP   0 % [0, 0], attention   0 % [0, 0]
+  linearised UP and E_up, same sign                      0 of 28 [0, 0] | MLP   0 % [0, 0], attention   0 % [0, 0]
+  pooled rho, downstream all                                   0.10 [0.10, 0.10]  threshold 1.00: separated
+  pooled a_eff, downstream all                                 0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled a of the fitted operator, downstream all              0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled |Jx| / |x|, downstream all                            0.50 [0.50, 0.50]
+  pooled XE / FF, downstream all                               0.04 [0.03, 0.04]  threshold 0.00: separated
+  pooled rho, downstream MLP                                   0.10 [0.10, 0.10]  threshold 1.00: separated
+  pooled a_eff, downstream MLP                                 0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled a of the fitted operator, downstream MLP              0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled |Jx| / |x|, downstream MLP                            0.50 [0.50, 0.50]
+  pooled XE / FF, downstream MLP                               0.03 [0.03, 0.04]  threshold 0.00: separated
+  pooled rho, downstream attention                             0.10 [0.10, 0.10]  threshold 1.00: separated
+  pooled a_eff, downstream attention                           0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled a of the fitted operator, downstream attention        0.35 [0.35, 0.35]  threshold 0.00: separated
+  pooled |Jx| / |x|, downstream attention                      0.50 [0.50, 0.50]
+  pooled XE / FF, downstream attention                         0.03 [0.03, 0.04]  threshold 0.00: separated
+  R1, UP of the fitted operator on linearised UP               1.00 [1.00, 1.00]  threshold 0.00: separated
+  R1, scalar cut of the same a_eff on linearised UP            1.00 [1.00, 1.00]  threshold 0.00: separated
+  R1, linearised UP on E_up                                   -3.00 [-3.00, -3.00]  threshold 0.00: separated
+  slope of E_up on linearised UP                              -1.00 [-1.00, -1.00]  threshold 1.00: separated
+failures of the sign (E_up >= 0): 32, of which attention downstream 15: [('q07s', 1, 29, 'MLP', 'neither: the linearisation'), ('q07s', 29, 33, 'MLP', 'neither: the linearisation'), ('q07s', 1, 45, 'MLP', 'neither: the linearisation'), ('q07s', 33, 45, 'MLP', 'neither: the linearisation'), ('q13s', 5, 54, 'att', 'neither: the linearisation'), ('q13s', 7, 54, 'att', 'neither: the linearisation'), ('q13s', 5, 18, 'att', 'neither: the linearisation'), ('q13s', 7, 18, 'att', 'neither: the linearisation'), ('q15s', 21, 48, 'att', 'neither: the linearisation'), ('q15s', 23, 48, 'att', 'neither: the linearisation'), ('q15s', 2, 21, 'MLP', 'neither: the linearisation'), ('q15s', 2, 23, 'MLP', 'neither: the linearisation'), ('q08s', 14, 45, 'MLP', 'neither: the linearisation'), ('q08s', 14, 17, 'MLP', 'neither: the linearisation'), ('q08s', 45, 54, 'att', 'neither: the linearisation'), ('q08s', 17, 54, 'att', 'neither: the linearisation'), ('q14s', 21, 32, 'att', 'neither: the linearisation'), ('q14s', 32, 41, 'MLP', 'neither: the linearisation'), ('q14s', 21, 44, 'att', 'neither: the linearisation'), ('q14s', 41, 44, 'att', 'neither: the linearisation'), ('q03s', 21, 45, 'MLP', 'neither: the linearisation'), ('q03s', 23, 45, 'MLP', 'neither: the linearisation'), ('q03s', 19, 21, 'MLP', 'neither: the linearisation'), ('q03s', 19, 23, 'MLP', 'neither: the linearisation'), ('q11s', 28, 49, 'MLP', 'neither: the linearisation'), ('q11s', 19, 28, 'att', 'neither: the linearisation'), ('q11s', 44, 49, 'MLP', 'neither: the linearisation'), ('q11s', 19, 44, 'att', 'neither: the linearisation'), ('q12s', 34, 43, 'MLP', 'neither: the linearisation'), ('q12s', 34, 35, 'MLP', 'neither: the linearisation'), ('q12s', 43, 48, 'att', 'neither: the linearisation'), ('q12s', 35, 48, 'att', 'neither: the linearisation')]
+LINES, thresholds as proposed (26 and 20 of 32; EN3 also R1 .5 and 0): {'EN1': 'HOLDS', 'EN2': 'HOLDS', 'EN3': 'KILLED'}
+#### planted {'EN1': 'HOLDS', 'EN2': 'HOLDS', 'EN3': 'KILLED'} -> RIGHT
+
+ALL PLANTED VERDICTS RIGHT

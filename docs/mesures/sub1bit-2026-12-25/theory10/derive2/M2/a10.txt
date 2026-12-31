@@ -1,0 +1,4 @@
+blocks 0 0 R 0.134 fall 0.044 | R-D 0.090 = 2nd order 0.304 (GN 0.356 NL -0.052) + rest -0.214 ; S1 0.211
+blocks 1 2 R 0.107 fall 0.037 | R-D 0.071 = 2nd order 0.059 (GN 0.137 NL -0.078) + rest 0.012 ; S1 0.098
+blocks 3 27 R 1.862 fall 0.891 | R-D 0.971 = 2nd order 0.885 (GN 1.073 NL -0.187) + rest 0.086 ; S1 0.992
+NL/2 negative in 75 of 84; q+k, windows 0-1: negative falls 6 predicted by R-(GN+NL)/2 6

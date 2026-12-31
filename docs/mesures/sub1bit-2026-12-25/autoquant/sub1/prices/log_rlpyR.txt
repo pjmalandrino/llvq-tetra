@@ -1,0 +1,9 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1068.57it/s]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3240.10it/s]
+[   20.9] HAND parameters loaded 358
+[   21.0] every parameter outside the projections is the original's
+[   29.6] HAND, KL to the original on the 16 price windows 1.0286574533757897
+[   63.2] R done; sum 1.811169955876879 by kind [0.1495821  0.57993026 1.08165759]
+[   73.1] check block 5 qk R 0.0023172014242351935 true fall -0.0009158758285515087 ratio R / fall -2.530038845877102
+[   82.5] check block 12 vo R 0.012291330106743104 true fall 0.007146094098112107 ratio R / fall 1.7200067530583303
+[   92.0] check block 20 mlp R 0.04362745130952628 true fall 0.02352583134646056 ratio R / fall 1.854448868013754

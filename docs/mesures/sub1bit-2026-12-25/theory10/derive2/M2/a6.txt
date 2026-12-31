@@ -1,0 +1,35 @@
+4 windows
+sums: fall 0.917 R 1.986 L 2.344 S1 1.331 KL 1.124 ; by kind fall [0.066 0.253 0.598] R [0.167 0.595 1.224] S1 [0.171 0.331 0.828]
+negative falls by kind [7 4 0] R<0 [2 0 0] R-S1<0 [16  4  4] sign agreement of R-S1 with fall [0.68, 0.93, 0.86] of R [0.82, 0.86, 1.0]
+against the true fall, blocks 0 to 27
+  R                            sum 1.986 rel rms 1.11 rank all 0.93 in kind [0.9, 0.89, 0.71]
+  R - S1 (no fit)              sum 0.655 rel rms 0.57 rank all 0.81 in kind [0.95, 0.75, 0.84]
+  S1                           sum 1.331 rel rms 0.93 rank all 0.66 in kind [-0.13, -0.02, 0.06]
+  L                            sum 2.344 rel rms 2.39 rank all 0.72 in kind [0.75, 0.31, -0.09]
+  L - S1 (no fit)              sum 1.013 rel rms 1.67 rank all 0.53 in kind [0.76, 0.31, -0.29]
+against the true fall, blocks 3 to 27
+  R                            sum 1.709 rel rms 0.99 rank all 0.94 in kind [0.86, 0.88, 0.73]
+  R - S1 (no fit)              sum 0.682 rel rms 0.38 rank all 0.94 in kind [0.93, 0.95, 0.85]
+  S1                           sum 1.027 rel rms 0.55 rank all 0.70 in kind [-0.31, -0.09, 0.19]
+  L                            sum 1.663 rel rms 1.14 rank all 0.76 in kind [0.72, 0.3, 0.08]
+  L - S1 (no fit)              sum 0.636 rel rms 1.20 rank all 0.55 in kind [0.72, 0.3, -0.24]
+least squares c in R - D = c S1: 0.69 ; by kind [0.6  0.66 0.71] ; medians (R-D)/S1 by kind [0.54 1.15 0.78]
+held-out half of the blocks, rel rms (median [5,95]): aR 0.28 [0.23,0.40] ; R-S1 0.51 [0.33,0.79] ; R-cS1 0.38 [0.25,0.49] ; aR-cS1 0.23 [0.19,0.29]
+own curvature on 2 windows: slope by differences against R rel rms 0.086; sums: R 2.104 fall 0.972 half total 1.248 half GN 1.566 half NL -0.317 S1 1.301
+by kind: R-D [0.092 0.329 0.711] half GN [0.121 0.598 0.846] half NL [-0.033 -0.074 -0.21 ] S1 [0.141 0.317 0.844]
+blocks 0 to 27
+  R                            sum 2.104 rel rms 1.07 rank all 0.91 in kind [0.93, 0.82, 0.69]
+  R - GN/2                     sum 0.538 rel rms 1.20 rank all 0.86 in kind [0.81, 0.78, 0.93]
+  R - (GN+NL)/2                sum 0.855 rel rms 1.16 rank all 0.93 in kind [0.99, 0.85, 0.87]
+  R - S1                       sum 0.802 rel rms 0.59 rank all 0.82 in kind [0.9, 0.76, 0.86]
+blocks 3 to 27
+  R                            sum 1.862 rel rms 1.00 rank all 0.92 in kind [0.91, 0.83, 0.71]
+  R - GN/2                     sum 0.790 rel rms 0.14 rank all 0.97 in kind [0.99, 0.94, 0.96]
+  R - (GN+NL)/2                sum 0.977 rel rms 0.18 rank all 0.99 in kind [1.0, 0.99, 0.91]
+  R - S1                       sum 0.870 rel rms 0.31 rank all 0.93 in kind [0.94, 0.91, 0.89]
+signs by kind: R-GN/2 [0.96, 0.86, 0.93] R-(GN+NL)/2 [1.0, 0.96, 0.96]
+rank GN/2 vs S1 in kind [0.65, 0.31, 0.95]
+  block 5 qk R 0.00095 fall -0.00220 GN/2 0.00300 NL/2 0.00009 S1 0.00406
+  block 12 vo R 0.01183 fall 0.00708 GN/2 0.00581 NL/2 -0.00141 S1 0.00519
+  block 20 mlp R 0.04589 fall 0.02593 GN/2 0.02327 NL/2 -0.00290 S1 0.02639
+  block 9 qk R 0.00044 fall -0.00074 GN/2 0.00130 NL/2 -0.00010 S1 0.00381

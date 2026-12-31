@@ -1,0 +1,12 @@
+2026-12-30 19:06:07 waiting on PID 16175
+2026-12-30 19:21:51 waiting on PID 18993
+2026-12-30 19:33:34 lock taken by 19542
+2026-12-30 19:33:34 START rl.py R
+2026-12-30 19:35:11 END rc=0 rl.py R
+2026-12-30 19:35:11 attention cells 22618, MLP cells 22619
+2026-12-30 21:16:05 attention cells rc=0
+2026-12-30 21:16:05 MLP cells rc=0
+2026-12-30 21:16:05 START rl.py L
+2026-12-30 21:21:31 END rc=0 rl.py L
+2026-12-30 21:21:31 all done
+2026-12-30 21:21:31 lock released after 6477 s

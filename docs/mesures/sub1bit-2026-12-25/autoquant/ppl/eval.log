@@ -1,0 +1,46 @@
+Wed Dec 30 16:48:50 CET 2026
+16:48  up 41 days, 10:10, 1 user, load averages: 2.18 2.66 2.48
+The system has 68719476736 (4194304 pages with a page size of 16384).
+System-wide memory free percentage: 94%
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1029.66it/s]
+[  26.7] N9    original                     kl 0.00000 top1 100.000 ppl 11.817640
+[  26.7] GATE G1 original, N9 lot {'got': 11.817639905125596, 'want': 11.817644, 'rel_gap': -3.4650514124656695e-07, 'tol': 0.0001, 'ok': True}
+[  51.6] PILOT original                     kl 0.00000 top1 100.000 ppl 13.876399
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3510.37it/s]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3467.80it/s]
+[  81.5] N9    N9/s0                        kl 0.53757 top1 66.693 ppl 19.243004
+[  81.5] GATE G2 N9 seed 0 {'got': 19.243004051991026, 'want': 19.243004, 'rel_gap': 2.701814549865844e-09, 'tol': 0.001, 'ok': True}
+[  96.9] N9    N9/s1                        kl 0.53506 top1 66.597 ppl 19.156826
+[  96.9] GATE G2 N9 seed 1 {'got': 19.156825803495064, 'want': 19.156826, 'rel_gap': -1.0257697913296226e-08, 'tol': 0.001, 'ok': True}
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3452.10it/s]
+[ 118.6] PILOT free/mid/r/S1                kl 0.49731 top1 66.956 ppl 22.304151
+[ 118.6] GATE G3 free/mid/r/S1 kl {'got': 0.49731252135606985, 'want': 0.49731299420818686, 'rel_gap': -9.508139190428366e-07, 'tol': 0.002, 'ok': True}
+[ 118.6] GATE G3 free/mid/r/S1 ppl {'got': 22.304151492416977, 'want': 22.30413350217892, 'rel_gap': 8.065876244689463e-07, 'tol': 0.002, 'ok': True}
+[ 132.0] PILOT ref/allT                     kl 1.14320 top1 51.978 ppl 42.139792
+[ 132.0] GATE G3 ref/allT kl {'got': 1.1431978642891387, 'want': 1.143198985606432, 'rel_gap': -9.808592443816266e-07, 'tol': 0.002, 'ok': True}
+[ 132.0] GATE G3 ref/allT ppl {'got': 42.13979183103301, 'want': 42.139760881134364, 'rel_gap': 7.344583357049572e-07, 'tol': 0.002, 'ok': True}
+[ 145.5] PILOT hand/mid/r                   kl 0.68788 top1 61.554 ppl 26.603489
+[ 145.5] GATE G3 hand/mid/r kl {'got': 0.6878784762022598, 'want': 0.6878791442140937, 'rel_gap': -9.711180218863191e-07, 'tol': 0.002, 'ok': True}
+[ 145.5] GATE G3 hand/mid/r ppl {'got': 26.60348865848724, 'want': 26.60347478386934, 'rel_gap': 5.215340481701247e-07, 'tol': 0.002, 'ok': True}
+[ 145.5] all gates pass
+[ 158.9] PILOT N9/s0                        kl 0.55920 top1 66.040 ppl 22.622113
+[ 172.1] PILOT N9/s1                        kl 0.54546 top1 66.229 ppl 22.369508
+[ 185.7] N9    ref/allT                     kl 1.10814 top1 53.564 ppl 35.418119
+[ 199.1] N9    ref/all4                     kl 0.30293 top1 73.034 ppl 15.908169
+[ 212.4] N9    ref/all4g                    kl 0.21662 top1 77.509 ppl 14.410724
+[ 225.7] N9    hand/mid/r                   kl 0.68515 top1 61.695 ppl 23.055764
+[ 238.9] N9    free/low/r/S1                kl 0.57474 top1 65.142 ppl 20.684887
+[ 252.1] N9    free/low/r/S2                kl 0.56744 top1 65.635 ppl 20.388686
+[ 265.3] N9    free/mid/r/S1                kl 0.48757 top1 67.626 ppl 19.003059
+[ 278.5] N9    free/mid/r/S2                kl 0.50581 top1 67.044 ppl 19.185853
+[ 291.7] N9    free/high/r/S1               kl 0.33491 top1 71.917 ppl 16.350651
+[ 304.9] N9    free/high/r/S2               kl 0.39689 top1 70.464 ppl 17.240782
+[ 318.2] N9    prod/low/r/S1                kl 0.70731 top1 61.187 ppl 23.650369
+[ 331.5] N9    prod/low/r/S2                kl 0.68924 top1 61.519 ppl 23.198354
+[ 344.8] N9    prod/mid/r/S1                kl 0.64717 top1 62.335 ppl 22.292747
+[ 358.1] N9    prod/mid/r/S2                kl 0.63707 top1 63.039 ppl 21.997991
+[ 371.6] N9    prod/high/r/S1               kl 0.58567 top1 64.021 ppl 20.844529
+[ 385.3] N9    prod/high/r/S2               kl 0.58888 top1 64.082 ppl 20.898866
+[ 399.1] N9    free/mid/3-option S1         kl 0.46795 top1 68.723 ppl 18.578875
+[ 413.1] N9    prod/mid/3-option S1         kl 0.59649 top1 63.942 ppl 21.212040
+[ 413.1] done 17.36515584 GB

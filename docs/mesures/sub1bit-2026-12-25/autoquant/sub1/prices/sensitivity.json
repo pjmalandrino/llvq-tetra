@@ -1,0 +1,37 @@
+{
+ "S1": {
+  "groups_changed": 0,
+  "own_score_of_sealed_under_other": 0.900505373115539,
+  "own_score_of_other": 0.900505373115539,
+  "hand": 1.10777968940922
+ },
+ "S2": {
+  "groups_changed": 4,
+  "own_score_of_sealed_under_other": 1.5284125433481524,
+  "own_score_of_other": 1.5270625034677912,
+  "hand": 1.8141640911367272
+ },
+ "S3": {
+  "groups_changed": 12,
+  "own_score_of_sealed_under_other": 1.9173821178523343,
+  "own_score_of_other": 1.9111335468484172,
+  "hand": 2.326113113066429
+ },
+ "groups_changed_by_resampling_the_16_windows": {
+  "S1": [
+   4,
+   8.0,
+   14
+  ],
+  "S2": [
+   2,
+   8.0,
+   18
+  ],
+  "S3": [
+   2,
+   8.0,
+   16
+  ]
+ }
+}

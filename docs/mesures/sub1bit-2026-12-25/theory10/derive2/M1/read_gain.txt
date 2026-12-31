@@ -1,0 +1,124 @@
+index 0 = embedding, odd = attention, even = MLP. T_{m;ij} = mean_tokens <z_m, G z_ij>, i < j. cosine = T / sqrt(<|z_m|^2> <|z_ij|^2>)
+
+==== init  |F_k|/|h_k| median [0.93 1.07 0.55 0.62 0.44 0.5  0.38 0.41]
+  DIRECT  m = j (downstream block)       neg share 0.50 [nets 0.39, 0.57] mean cos +0.013  rms cos 0.108  net sign bias sum/sum|.| +0.28 [+0.18, +0.42]
+  DIRECT  m = i (upstream block)         neg share 0.00 [nets 0.00, 0.00] mean cos +0.503  rms cos 0.512  net sign bias sum/sum|.| +1.00 [+1.00, +1.00]
+  DIRECT  m other block                  neg share 0.78 [nets 0.73, 0.83] mean cos -0.051  rms cos 0.083  net sign bias sum/sum|.| -0.88 [-0.95, -0.78]
+  DIRECT  m other, m < i                 neg share 0.91 [nets 0.86, 0.96] mean cos -0.076  rms cos 0.099  net sign bias sum/sum|.| -0.97 [-1.00, -0.93]
+  DIRECT  m other, i < m < j             neg share 0.90 [nets 0.86, 0.95] mean cos -0.077  rms cos 0.100  net sign bias sum/sum|.| -0.96 [-0.99, -0.93]
+  DIRECT  m other, m > j                 neg share 0.53 [nets 0.43, 0.62] mean cos +0.000  rms cos 0.030  net sign bias sum/sum|.| +0.03 [-0.37, +0.11]
+  DIRECT  m = embedding                  neg share 0.93 [nets 0.82, 1.00] mean cos -0.142  rms cos 0.215  net sign bias sum/sum|.| -0.99 [-1.00, -0.99]
+  DIRECT  i = embedding, m = j           neg share 0.72 [nets 0.50, 0.88] mean cos -0.052  rms cos 0.091  net sign bias sum/sum|.| -0.80 [-1.00, -0.59]
+  DIRECT  i = embedding, m other block   neg share 0.66 [nets 0.55, 0.71] mean cos -0.073  rms cos 0.162  net sign bias sum/sum|.| -0.94 [-0.97, -0.92]
+  FIXED   m = j (downstream block)       neg share 1.00 [nets 1.00, 1.00] mean cos -0.251  rms cos 0.269  net sign bias sum/sum|.| -1.00 [-1.00, -1.00]
+  FIXED   m = i (upstream block)         neg share 1.00 [nets 1.00, 1.00] mean cos -0.475  rms cos 0.495  net sign bias sum/sum|.| -1.00 [-1.00, -1.00]
+  FIXED   m other block                  neg share 0.08 [nets 0.02, 0.12] mean cos +0.076  rms cos 0.093  net sign bias sum/sum|.| +0.98 [+0.96, +1.00]
+  FIXED   m other, m < i                 neg share 0.08 [nets 0.02, 0.12] mean cos +0.077  rms cos 0.095  net sign bias sum/sum|.| +0.99 [+0.94, +1.00]
+  FIXED   m other, i < m < j             neg share 0.06 [nets 0.00, 0.09] mean cos +0.082  rms cos 0.098  net sign bias sum/sum|.| +0.99 [+0.96, +1.00]
+  FIXED   m other, m > j                 neg share 0.09 [nets 0.04, 0.16] mean cos +0.067  rms cos 0.086  net sign bias sum/sum|.| +0.97 [+0.93, +0.99]
+  FIXED   m = embedding                  neg share 0.00 [nets 0.00, 0.00] mean cos +0.157  rms cos 0.189  net sign bias sum/sum|.| +1.00 [+1.00, +1.00]
+  FIXED   i = embedding, m = j           neg share 0.84 [nets 0.25, 1.00] mean cos -0.056  rms cos 0.076  net sign bias sum/sum|.| -1.00 [-1.00, -0.34]
+  FIXED   i = embedding, m other block   neg share 0.04 [nets 0.00, 0.09] mean cos +0.098  rms cos 0.137  net sign bias sum/sum|.| +0.98 [+0.94, +1.00]
+  DIRECT m = j by distance j - i: {1: (-0.04, 0.66), 2: (0.09, 0.28), 3: (-0.05, 0.72), 4: (0.08, 0.33), 5: (-0.05, 0.6), 6: (0.05, 0.35), 7: (0.01, 0.3)}
+  DIRECT m = i by distance     : {1: (0.52, 0.0), 2: (0.52, 0.0), 3: (0.5, 0.0), 4: (0.48, 0.0), 5: (0.48, 0.0), 6: (0.45, 0.0), 7: (0.53, 0.0)}
+  DIRECT m = j by downstream j : {2: (0.02, 0.5), 3: (0.05, 0.45), 4: (0.0, 0.47), 5: (0.02, 0.5), 6: (-0.0, 0.54), 7: (0.02, 0.48), 8: (0.0, 0.51)} | i, j kinds: {'AA': 0.17, 'AM': 0.01, 'MA': -0.11, 'MM': -0.01}
+  square rule for m = i: T_{i;ij} = <|zD_ij|^2> + <<z_i - zD_ij, G zD_ij>> ; share of the alignment part in the sum over pairs [-0.02, 0.01, -0.04, 0.0, -0.01, -0.03, -0.01, 0.0, -0.06, 0.01] alignment part positive in 0.46 of pairs
+
+==== 100 steps  |F_k|/|h_k| median [1.   1.62 0.5  0.79 0.36 0.48 0.28 0.32]
+  DIRECT  m = j (downstream block)       neg share 0.53 [nets 0.46, 0.57] mean cos +0.005  rms cos 0.215  net sign bias sum/sum|.| -0.02 [-0.11, +0.04]
+  DIRECT  m = i (upstream block)         neg share 0.00 [nets 0.00, 0.00] mean cos +0.404  rms cos 0.439  net sign bias sum/sum|.| +1.00 [+1.00, +1.00]
+  DIRECT  m other block                  neg share 0.61 [nets 0.58, 0.65] mean cos -0.041  rms cos 0.117  net sign bias sum/sum|.| -0.57 [-0.65, -0.45]
+  DIRECT  m other, m < i                 neg share 0.69 [nets 0.64, 0.73] mean cos -0.064  rms cos 0.130  net sign bias sum/sum|.| -0.69 [-0.81, -0.62]
+  DIRECT  m other, i < m < j             neg share 0.68 [nets 0.62, 0.77] mean cos -0.065  rms cos 0.137  net sign bias sum/sum|.| -0.72 [-0.78, -0.58]
+  DIRECT  m other, m > j                 neg share 0.48 [nets 0.45, 0.55] mean cos +0.005  rms cos 0.072  net sign bias sum/sum|.| +0.11 [-0.07, +0.20]
+  DIRECT  m = embedding                  neg share 0.74 [nets 0.61, 0.82] mean cos -0.118  rms cos 0.228  net sign bias sum/sum|.| -0.92 [-0.95, -0.88]
+  DIRECT  i = embedding, m = j           neg share 0.47 [nets 0.38, 0.62] mean cos -0.031  rms cos 0.133  net sign bias sum/sum|.| +0.07 [-0.18, +0.49]
+  DIRECT  i = embedding, m other block   neg share 0.64 [nets 0.57, 0.68] mean cos -0.063  rms cos 0.169  net sign bias sum/sum|.| -0.79 [-0.84, -0.71]
+  FIXED   m = j (downstream block)       neg share 0.99 [nets 0.96, 1.00] mean cos -0.309  rms cos 0.350  net sign bias sum/sum|.| -1.00 [-1.00, -0.95]
+  FIXED   m = i (upstream block)         neg share 1.00 [nets 1.00, 1.00] mean cos -0.523  rms cos 0.550  net sign bias sum/sum|.| -1.00 [-1.00, -1.00]
+  FIXED   m other block                  neg share 0.34 [nets 0.29, 0.39] mean cos +0.084  rms cos 0.166  net sign bias sum/sum|.| +0.62 [+0.52, +0.71]
+  FIXED   m other, m < i                 neg share 0.36 [nets 0.30, 0.41] mean cos +0.084  rms cos 0.177  net sign bias sum/sum|.| +0.52 [+0.43, +0.67]
+  FIXED   m other, i < m < j             neg share 0.26 [nets 0.21, 0.30] mean cos +0.100  rms cos 0.163  net sign bias sum/sum|.| +0.79 [+0.68, +0.85]
+  FIXED   m other, m > j                 neg share 0.41 [nets 0.34, 0.46] mean cos +0.068  rms cos 0.159  net sign bias sum/sum|.| +0.54 [+0.46, +0.70]
+  FIXED   m = embedding                  neg share 0.06 [nets 0.00, 0.11] mean cos +0.183  rms cos 0.242  net sign bias sum/sum|.| +0.99 [+0.95, +1.00]
+  FIXED   i = embedding, m = j           neg share 0.91 [nets 0.38, 1.00] mean cos -0.160  rms cos 0.200  net sign bias sum/sum|.| -1.00 [-1.00, -0.84]
+  FIXED   i = embedding, m other block   neg share 0.19 [nets 0.12, 0.39] mean cos +0.103  rms cos 0.187  net sign bias sum/sum|.| +0.71 [+0.62, +0.80]
+  DIRECT m = j by distance j - i: {1: (-0.1, 0.67), 2: (0.12, 0.42), 3: (-0.11, 0.66), 4: (0.13, 0.35), 5: (-0.08, 0.7), 6: (0.17, 0.2), 7: (-0.0, 0.4)}
+  DIRECT m = i by distance     : {1: (0.48, 0.0), 2: (0.38, 0.0), 3: (0.42, 0.0), 4: (0.35, 0.0), 5: (0.39, 0.0), 6: (0.3, 0.0), 7: (0.43, 0.0)}
+  DIRECT m = j by downstream j : {2: (-0.05, 0.7), 3: (0.06, 0.5), 4: (-0.02, 0.63), 5: (0.03, 0.47), 6: (-0.01, 0.44), 7: (0.01, 0.55), 8: (-0.01, 0.54)} | i, j kinds: {'AA': 0.31, 'AM': 0.0, 'MA': -0.25, 'MM': -0.04}
+  square rule for m = i: T_{i;ij} = <|zD_ij|^2> + <<z_i - zD_ij, G zD_ij>> ; share of the alignment part in the sum over pairs [0.02, 0.03, 0.04, 0.06, 0.04, 0.04, 0.03, 0.07, -0.06, 0.07] alignment part positive in 0.53 of pairs
+
+==== trained  |F_k|/|h_k| median [1.06 2.21 0.12 0.95 0.11 0.82 0.1  0.75]
+  DIRECT  m = j (downstream block)       neg share 0.64 [nets 0.57, 0.71] mean cos -0.021  rms cos 0.063  net sign bias sum/sum|.| -0.66 [-0.86, -0.56]
+  DIRECT  m = i (upstream block)         neg share 0.08 [nets 0.04, 0.14] mean cos +0.369  rms cos 0.479  net sign bias sum/sum|.| +1.00 [+0.99, +1.00]
+  DIRECT  m other block                  neg share 0.59 [nets 0.53, 0.64] mean cos -0.025  rms cos 0.076  net sign bias sum/sum|.| -0.70 [-0.76, -0.66]
+  DIRECT  m other, m < i                 neg share 0.65 [nets 0.57, 0.73] mean cos -0.038  rms cos 0.091  net sign bias sum/sum|.| -0.87 [-0.94, -0.83]
+  DIRECT  m other, i < m < j             neg share 0.69 [nets 0.59, 0.75] mean cos -0.042  rms cos 0.090  net sign bias sum/sum|.| -0.88 [-0.95, -0.82]
+  DIRECT  m other, m > j                 neg share 0.44 [nets 0.39, 0.52] mean cos +0.004  rms cos 0.030  net sign bias sum/sum|.| +0.56 [+0.27, +0.73]
+  DIRECT  m = embedding                  neg share 0.72 [nets 0.64, 0.79] mean cos -0.111  rms cos 0.259  net sign bias sum/sum|.| -0.98 [-0.98, -0.95]
+  DIRECT  i = embedding, m = j           neg share 0.16 [nets 0.00, 0.38] mean cos +0.050  rms cos 0.074  net sign bias sum/sum|.| +1.00 [+0.86, +1.00]
+  DIRECT  i = embedding, m other block   neg share 0.70 [nets 0.59, 0.80] mean cos -0.060  rms cos 0.186  net sign bias sum/sum|.| -0.96 [-0.98, -0.96]
+  FIXED   m = j (downstream block)       neg share 0.56 [nets 0.43, 0.68] mean cos -0.131  rms cos 0.278  net sign bias sum/sum|.| -0.23 [-0.36, -0.17]
+  FIXED   m = i (upstream block)         neg share 0.71 [nets 0.61, 0.79] mean cos -0.353  rms cos 0.488  net sign bias sum/sum|.| -0.99 [-0.99, -0.98]
+  FIXED   m other block                  neg share 0.36 [nets 0.32, 0.42] mean cos +0.037  rms cos 0.094  net sign bias sum/sum|.| +0.82 [+0.76, +0.87]
+  FIXED   m other, m < i                 neg share 0.34 [nets 0.27, 0.43] mean cos +0.044  rms cos 0.100  net sign bias sum/sum|.| +0.89 [+0.84, +0.92]
+  FIXED   m other, i < m < j             neg share 0.38 [nets 0.30, 0.46] mean cos +0.033  rms cos 0.091  net sign bias sum/sum|.| +0.81 [+0.77, +0.87]
+  FIXED   m other, m > j                 neg share 0.36 [nets 0.30, 0.43] mean cos +0.035  rms cos 0.091  net sign bias sum/sum|.| +0.80 [+0.63, +0.84]
+  FIXED   m = embedding                  neg share 0.29 [nets 0.18, 0.43] mean cos +0.091  rms cos 0.214  net sign bias sum/sum|.| +0.96 [+0.92, +0.99]
+  FIXED   i = embedding, m = j           neg share 1.00 [nets 1.00, 1.00] mean cos -0.160  rms cos 0.172  net sign bias sum/sum|.| -1.00 [-1.00, -1.00]
+  FIXED   i = embedding, m other block   neg share 0.27 [nets 0.20, 0.39] mean cos +0.061  rms cos 0.162  net sign bias sum/sum|.| +0.94 [+0.90, +0.97]
+  DIRECT m = j by distance j - i: {1: (-0.06, 0.69), 2: (-0.01, 0.65), 3: (-0.01, 0.68), 4: (-0.01, 0.7), 5: (0.02, 0.43), 6: (0.01, 0.4), 7: (-0.05, 1.0)}
+  DIRECT m = i by distance     : {1: (0.44, 0.01), 2: (0.26, 0.18), 3: (0.4, 0.12), 4: (0.3, 0.1), 5: (0.43, 0.0), 6: (0.31, 0.0), 7: (0.61, 0.0)}
+  DIRECT m = j by downstream j : {2: (-0.12, 1.0), 3: (-0.06, 0.65), 4: (-0.02, 0.7), 5: (-0.01, 0.6), 6: (-0.01, 0.52), 7: (-0.02, 0.6), 8: (-0.01, 0.71)} | i, j kinds: {'AA': -0.01, 'AM': -0.02, 'MA': -0.04, 'MM': -0.01}
+  square rule for m = i: T_{i;ij} = <|zD_ij|^2> + <<z_i - zD_ij, G zD_ij>> ; share of the alignment part in the sum over pairs [-0.09, -0.08, -0.09, -0.12, -0.11, -0.15, -0.12, -0.11, -0.08, -0.06] alignment part positive in 0.05 of pairs
+
+PREDICTING THE MEASURED DIRECT (80 quadruplets, centre node). R1 = 1 - sum (y - x)^2 / sum y^2, no fitted scale; best scale; corr; same sign; then R1 leaving one net out. rms y in 1e-3 nat
+ Tt, Tc: leading order, tensor of the ORIGINAL net, gains from trace(A) / from the energy-weighted cut; Gt, Gc: pure gain errors at finite size; O: full operator F A at finite size; Osym: its symmetric part; Onot: operator without its trace part
+sign     rms 36.33
+   Tt    R1  +0.05 [+0.04, +0.06] scale  4.80 corr +0.37 sign 0.53 rms/real 0.08
+   Tc    R1  +0.11 [+0.09, +0.13] scale  3.08 corr +0.44 sign 0.51 rms/real 0.14
+   Gt    R1  +0.06 [+0.05, +0.09] scale  1.98 corr +0.28 sign 0.53 rms/real 0.14   pairs: neg share 0.43, corr 0.42
+   Gc    R1  +0.14 [+0.10, +0.18] scale  1.19 corr +0.37 sign 0.53 rms/real 0.31   pairs: neg share 0.42, corr 0.53
+   O     R1  +0.92 [+0.91, +0.93] scale  1.11 corr +0.96 sign 0.81 rms/real 0.87   pairs: neg share 0.74, corr 0.98
+   Osym  R1  +0.69 [+0.64, +0.73] scale  0.82 corr +0.85 sign 0.68 rms/real 1.04   pairs: neg share 0.79, corr 0.92
+   Onot  R1  +0.04 [+0.03, +0.05] scale  8.41 corr +0.44 sign 0.69 rms/real 0.05   pairs: neg share 0.63, corr 0.65
+lowrank  rms 32.20
+   Tt    R1  -0.48 [-0.57, -0.42] scale -0.14 corr -0.09 sign 0.55 rms/real 0.61
+   Tc    R1  -0.01 [-0.02, -0.01] scale -3.48 corr -0.14 sign 0.60 rms/real 0.04
+   Gt    R1  -9.84 [-10.64, -8.45] scale -0.06 corr -0.19 sign 0.54 rms/real 2.96   pairs: neg share 0.42, corr 0.12
+   Gc    R1  -0.03 [-0.04, -0.02] scale -2.99 corr -0.20 sign 0.57 rms/real 0.07   pairs: neg share 0.43, corr -0.01
+   O     R1  +0.99 [+0.99, +0.99] scale  1.11 corr +1.00 sign 0.97 rms/real 0.90   pairs: neg share 0.72, corr 1.00
+   Osym  R1  +0.99 [+0.99, +0.99] scale  1.12 corr +1.00 sign 0.96 rms/real 0.90   pairs: neg share 0.72, corr 1.00
+   Onot  R1  -0.44 [-0.65, -0.38] scale -0.90 corr -0.36 sign 0.31 rms/real 0.40   pairs: neg share 0.23, corr -0.69
+mask     rms 40.49
+   Tt    R1  +0.05 [+0.04, +0.06] scale  5.79 corr +0.38 sign 0.61 rms/real 0.07
+   Tc    R1  +0.09 [+0.08, +0.12] scale  3.52 corr +0.43 sign 0.60 rms/real 0.12
+   Gt    R1  +0.06 [+0.05, +0.09] scale  2.38 corr +0.29 sign 0.55 rms/real 0.12   pairs: neg share 0.42, corr 0.41
+   Gc    R1  +0.13 [+0.10, +0.19] scale  1.31 corr +0.36 sign 0.54 rms/real 0.28   pairs: neg share 0.44, corr 0.49
+   O     R1  +0.89 [+0.87, +0.91] scale  1.03 corr +0.94 sign 0.86 rms/real 0.92   pairs: neg share 0.74, corr 0.97
+   Osym  R1  -4.29 [-5.37, -3.44] scale  0.25 corr +0.75 sign 0.70 rms/real 2.95   pairs: neg share 0.76, corr 0.87
+   Onot  R1  +0.06 [+0.06, +0.07] scale  5.74 corr +0.43 sign 0.66 rms/real 0.08   pairs: neg share 0.58, corr 0.58
+shrink   rms 128.06
+   Tt    R1  +0.19 [+0.18, +0.19] scale  9.40 corr +0.96 sign 0.84 rms/real 0.10
+   Tc    R1  +0.33 [+0.32, +0.34] scale  5.04 corr +0.96 sign 0.85 rms/real 0.19
+   Gt    R1  +0.63 [+0.61, +0.64] scale  2.33 corr +0.97 sign 0.91 rms/real 0.42   pairs: neg share 0.42, corr 0.96
+   Gc    R1  +1.00 [+1.00, +1.00] scale  1.00 corr +1.00 sign 1.00 rms/real 1.00   pairs: neg share 0.45, corr 1.00
+   O     R1  +1.00 [+1.00, +1.00] scale  1.04 corr +1.00 sign 0.99 rms/real 0.96   pairs: neg share 0.44, corr 1.00
+   Osym  R1  +1.00 [+1.00, +1.00] scale  1.04 corr +1.00 sign 0.99 rms/real 0.96   pairs: neg share 0.44, corr 1.00
+   Onot  R1  +0.00 [+0.00, +0.00] scale 1670.67 corr +0.89 sign 0.78 rms/real 0.00   pairs: neg share 0.56, corr 0.91
+proj     rms 49.76
+   Tt    R1  +0.05 [+0.05, +0.06] scale 10.11 corr +0.54 sign 0.60 rms/real 0.05
+   Tc    R1  +0.12 [+0.10, +0.13] scale  5.87 corr +0.61 sign 0.57 rms/real 0.10
+   Gt    R1  +0.09 [+0.07, +0.10] scale  4.97 corr +0.49 sign 0.60 rms/real 0.10   pairs: neg share 0.42, corr 0.49
+   Gc    R1  +0.22 [+0.18, +0.25] scale  2.51 corr +0.59 sign 0.54 rms/real 0.23   pairs: neg share 0.42, corr 0.62
+   O     R1  +1.00 [+1.00, +1.00] scale  1.02 corr +1.00 sign 0.99 rms/real 0.98   pairs: neg share 0.69, corr 1.00
+   Osym  R1  +0.95 [+0.95, +0.96] scale  1.18 corr +0.99 sign 0.90 rms/real 0.84   pairs: neg share 0.69, corr 0.99
+   Onot  R1  +0.09 [+0.06, +0.14] scale  2.30 corr +0.36 sign 0.64 rms/real 0.16   pairs: neg share 0.63, corr 0.56
+noise    rms 7.69
+   Tt    R1  -0.00 [-0.00, +0.00] scale -338.88 corr -0.07 sign 0.57 rms/real 0.00
+   Tc    R1  -0.00 [-0.00, +0.00] scale -97.55 corr -0.01 sign 0.57 rms/real 0.00
+   Gt    R1  -0.00 [-0.00, +0.00] scale -350.98 corr -0.07 sign 0.57 rms/real 0.00   pairs: neg share 0.45, corr -0.10
+   Gc    R1  -0.00 [-0.00, +0.00] scale -97.49 corr -0.01 sign 0.59 rms/real 0.00   pairs: neg share 0.49, corr 0.18
+   O     R1  +0.61 [+0.57, +0.66] scale  1.16 corr +0.79 sign 0.76 rms/real 0.68   pairs: neg share 0.57, corr 0.81
+   Osym  R1  +0.08 [+0.01, +0.15] scale  0.66 corr +0.35 sign 0.50 rms/real 0.51   pairs: neg share 0.60, corr 0.54
+   Onot  R1  +0.58 [+0.51, +0.65] scale  1.07 corr +0.76 sign 0.72 rms/real 0.72   pairs: neg share 0.59, corr 0.78

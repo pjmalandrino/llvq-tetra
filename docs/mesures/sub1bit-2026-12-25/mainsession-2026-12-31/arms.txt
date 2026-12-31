@@ -1,0 +1,85 @@
+== F
+F KL            HAND 0.9439  S2 0.8538  S3 0.8775  X 1.0286
+      S2 - HAND: -0.0901 [-0.0995, -0.0808]  better on 44/44  SEPARATED
+      S3 - HAND: -0.0664 [-0.0771, -0.0562]  better on 42/44  SEPARATED
+      S3 - S2: +0.0237 [+0.0168, +0.0303]  better on 5/44  SEPARATED
+      X - HAND: +0.0847 [+0.0771, +0.0922]  better on 0/44  SEPARATED
+      X - S2: +0.1747 [+0.1630, +0.1863]  better on 0/44  SEPARATED
+      X - S3: +0.1511 [+0.1383, +0.1632]  better on 0/44  SEPARATED
+F ppl           HAND 31.519  S2 28.677  S3 29.371  X 34.366
+      S2 - HAND: -0.0945 [-0.1061, -0.0837]  better on 44/44  SEPARATED
+      S3 - HAND: -0.0706 [-0.0827, -0.0596]  better on 44/44  SEPARATED
+      S3 - S2: +0.0239 [+0.0154, +0.0321]  better on 9/44  SEPARATED
+      X - HAND: +0.0865 [+0.0785, +0.0950]  better on 0/44  SEPARATED
+      X - S2: +0.1810 [+0.1675, +0.1936]  better on 0/44  SEPARATED
+      X - S3: +0.1571 [+0.1442, +0.1697]  better on 0/44  SEPARATED
+F top-1 %       HAND 56.85  S2 58.72  S3 57.96  X 55.84
+      S2 - HAND: +0.0188 [+0.0152, +0.0224]  better on 4/44  SEPARATED
+      S3 - HAND: +0.0111 [+0.0071, +0.0153]  better on 9/44  SEPARATED
+      S3 - S2: -0.0077 [-0.0109, -0.0045]  better on 30/44  SEPARATED
+      X - HAND: -0.0101 [-0.0129, -0.0073]  better on 39/44  SEPARATED
+      X - S2: -0.0288 [-0.0317, -0.0258]  better on 44/44  SEPARATED
+      X - S3: -0.0211 [-0.0247, -0.0177]  better on 43/44  SEPARATED
+== V20
+V20 KL          HAND 0.9185  S2 0.8304  S3 0.8653  X 0.9981
+      S2 - HAND: -0.0881 [-0.1000, -0.0770]  better on 20/20  SEPARATED
+      S3 - HAND: -0.0531 [-0.0684, -0.0393]  better on 19/20  SEPARATED
+      S3 - S2: +0.0350 [+0.0272, +0.0431]  better on 0/20  SEPARATED
+      X - HAND: +0.0796 [+0.0674, +0.0919]  better on 0/20  SEPARATED
+      X - S2: +0.1678 [+0.1531, +0.1838]  better on 0/20  SEPARATED
+      X - S3: +0.1328 [+0.1164, +0.1520]  better on 0/20  SEPARATED
+V20 ppl         HAND 28.131  S2 25.891  S3 26.820  X 30.555
+      S2 - HAND: -0.0830 [-0.0971, -0.0682]  better on 20/20  SEPARATED
+      S3 - HAND: -0.0477 [-0.0634, -0.0325]  better on 19/20  SEPARATED
+      S3 - S2: +0.0352 [+0.0262, +0.0451]  better on 0/20  SEPARATED
+      X - HAND: +0.0827 [+0.0671, +0.0984]  better on 0/20  SEPARATED
+      X - S2: +0.1656 [+0.1518, +0.1813]  better on 0/20  SEPARATED
+      X - S3: +0.1304 [+0.1121, +0.1509]  better on 0/20  SEPARATED
+V20 top-1 %     HAND 57.66  S2 59.47  S3 58.74  X 56.60
+      S2 - HAND: +0.0181 [+0.0137, +0.0223]  better on 1/20  SEPARATED
+      S3 - HAND: +0.0108 [+0.0062, +0.0157]  better on 2/20  SEPARATED
+      S3 - S2: -0.0073 [-0.0106, -0.0043]  better on 18/20  SEPARATED
+      X - HAND: -0.0106 [-0.0154, -0.0060]  better on 18/20  SEPARATED
+      X - S2: -0.0287 [-0.0322, -0.0250]  better on 20/20  SEPARATED
+      X - S3: -0.0214 [-0.0254, -0.0173]  better on 20/20  SEPARATED
+== C4
+C4 KL           HAND 1.7816  S2 1.5607  S3 1.5569  X 1.8831
+      S2 - HAND: -0.2209 [-0.2443, -0.1993]  better on 44/44  SEPARATED
+      S3 - HAND: -0.2247 [-0.2454, -0.2064]  better on 44/44  SEPARATED
+      S3 - S2: -0.0038 [-0.0170, +0.0092]  better on 22/44
+      X - HAND: +0.1016 [+0.0839, +0.1239]  better on 1/44  SEPARATED
+      X - S2: +0.3224 [+0.2939, +0.3639]  better on 0/44  SEPARATED
+      X - S3: +0.3262 [+0.3002, +0.3605]  better on 0/44  SEPARATED
+C4 ppl          HAND 122.239  S2 98.051  S3 97.882  X 135.099
+      S2 - HAND: -0.2205 [-0.2462, -0.1982]  better on 44/44  SEPARATED
+      S3 - HAND: -0.2222 [-0.2455, -0.2012]  better on 44/44  SEPARATED
+      S3 - S2: -0.0017 [-0.0163, +0.0128]  better on 22/44
+      X - HAND: +0.1000 [+0.0816, +0.1235]  better on 1/44  SEPARATED
+      X - S2: +0.3205 [+0.2892, +0.3630]  better on 0/44  SEPARATED
+      X - S3: +0.3222 [+0.2940, +0.3593]  better on 0/44  SEPARATED
+C4 top-1 %      HAND 39.00  S2 41.02  S3 41.67  X 37.70
+      S2 - HAND: +0.0202 [+0.0175, +0.0228]  better on 0/44  SEPARATED
+      S3 - HAND: +0.0267 [+0.0232, +0.0301]  better on 0/44  SEPARATED
+      S3 - S2: +0.0065 [+0.0037, +0.0093]  better on 11/44  SEPARATED
+      X - HAND: -0.0130 [-0.0154, -0.0106]  better on 43/44  SEPARATED
+      X - S2: -0.0332 [-0.0365, -0.0301]  better on 44/44  SEPARATED
+      X - S3: -0.0397 [-0.0437, -0.0357]  better on 44/44  SEPARATED
+== ARC
+ARC letter KL   HAND 0.5290  S2 0.5167  S3 0.5871  X 0.6156
+      S2 - HAND: -0.0123 [-0.0344, +0.0102]  better on 149/300
+      S3 - HAND: +0.0581 [+0.0349, +0.0820]  better on 117/300  SEPARATED
+      S3 - S2: +0.0704 [+0.0468, +0.0930]  better on 118/300  SEPARATED
+      X - HAND: +0.0866 [+0.0600, +0.1135]  better on 110/300  SEPARATED
+      X - S2: +0.0989 [+0.0723, +0.1261]  better on 116/300  SEPARATED
+      X - S3: +0.0285 [+0.0054, +0.0517]  better on 140/300  SEPARATED
+ARC acc %       HAND 23.3  S2 23.0  S3 19.7  X 23.3
+      S2 - HAND: -0.0033 [-0.0467, +0.0400]  better on 22/300
+      S3 - HAND: -0.0367 [-0.0800, +0.0067]  better on 27/300
+      S3 - S2: -0.0333 [-0.0667, +0.0000]  better on 18/300
+      X - HAND: +0.0000 [-0.0433, +0.0467]  better on 24/300
+      X - S2: +0.0033 [-0.0300, +0.0400]  better on 14/300
+      X - S3: +0.0367 [+0.0100, +0.0667]  better on 5/300  SEPARATED
+HAND {}
+S2 {}
+S3 {}
+X {}

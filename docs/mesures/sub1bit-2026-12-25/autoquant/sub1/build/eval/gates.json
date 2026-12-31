@@ -1,0 +1,38 @@
+{
+ "original, V20 perplexity": {
+  "observed": 11.817639905125596,
+  "wanted": 11.8176,
+  "tolerance": 0.001,
+  "ok": true
+ },
+ "original, ARC letters, largest gap to the pilot's log-probabilities": {
+  "observed": 3.8623809814453125e-05,
+  "wanted": 0.0,
+  "tolerance": 0.01,
+  "ok": true
+ },
+ "HAND_s0, V20 perplexity against Z0_hand_s0.log": {
+  "observed": 28.13117090103432,
+  "wanted": 28.131171,
+  "tolerance": 0.028131171,
+  "ok": true
+ },
+ "S2_s0, V20 perplexity against S2_s0.log": {
+  "observed": 25.891325359886455,
+  "wanted": 25.891325,
+  "tolerance": 0.025891325,
+  "ok": true
+ },
+ "S3_s0, V20 perplexity against S3_s0.log": {
+  "observed": 26.819887037607764,
+  "wanted": 26.819887,
+  "tolerance": 0.026819887,
+  "ok": true
+ },
+ "X_s0, V20 perplexity against X_s0.log": {
+  "observed": 30.55526967324079,
+  "wanted": 30.55527,
+  "tolerance": 0.030555270000000002,
+  "ok": true
+ }
+}

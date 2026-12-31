@@ -1,0 +1,22 @@
+fit on 14 blocks, score on 14
+  L as is                    rel rms 0.63 [0.45, 1.22] sum/R 1.25 rank in kind [0.69 0.45 0.47]
+  one scale                  rel rms 0.68 [0.46, 1.11] sum/R 0.66 rank in kind [0.69 0.45 0.47]
+  scale a kind               rel rms 0.64 [0.44, 1.17] sum/R 0.84 rank in kind [0.69 0.45 0.47]
+  a L + b S1                 rel rms 0.43 [0.31, 0.62] sum/R 0.86 rank in kind [0.05 0.27 0.49]
+  a S1 (no Lost Response)    rel rms 0.36 [0.29, 0.45] sum/R 0.82 rank in kind [-0.07  0.32  0.5 ]
+  scale with depth trend     rel rms 0.46 [0.34, 0.55] sum/R 0.95 rank in kind [0.71 0.31 0.61]
+fit on 8 windows, score on 8 (same groups)
+  L as is                    rel rms 0.87 [0.78, 0.98] sum/R 1.26 rank in kind [0.69 0.42 0.43]
+  one scale                  rel rms 0.58 [0.53, 0.65] sum/R 0.70 rank in kind [0.69 0.42 0.43]
+  scale a kind               rel rms 0.53 [0.50, 0.60] sum/R 0.76 rank in kind [0.69 0.42 0.43]
+  a L + b S1                 rel rms 0.36 [0.33, 0.41] sum/R 0.83 rank in kind [0.02 0.31 0.48]
+  a S1 (no Lost Response)    rel rms 0.35 [0.33, 0.38] sum/R 0.83 rank in kind [-0.04  0.3   0.48]
+  scale with depth trend     rel rms 0.41 [0.37, 0.46] sum/R 0.91 rank in kind [0.68 0.31 0.6 ]
+blocks, block 0 left out of both
+  L as is                    rel rms 0.53 [0.40, 0.62] sum/R 1.12 rank in kind [0.65 0.36 0.48]
+  one scale                  rel rms 0.55 [0.36, 0.60] sum/R 0.92 rank in kind [0.65 0.36 0.48]
+  scale a kind               rel rms 0.55 [0.34, 0.60] sum/R 0.89 rank in kind [0.65 0.36 0.48]
+  a L + b S1                 rel rms 0.35 [0.30, 0.44] sum/R 0.90 rank in kind [0.6  0.36 0.51]
+  a S1 (no Lost Response)    rel rms 0.35 [0.28, 0.44] sum/R 0.85 rank in kind [-0.14  0.21  0.49]
+  scale with depth trend     rel rms 0.48 [0.35, 0.53] sum/R 0.93 rank in kind [0.68 0.27 0.6 ]
+KL level, one scale fitted on 8 windows, error on 8: median 0.040 (window transfer only, one recipe: says nothing on another)

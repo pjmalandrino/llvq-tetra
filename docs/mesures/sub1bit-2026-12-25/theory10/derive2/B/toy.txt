@@ -1,0 +1,90 @@
+
+=== a0 writer, rank cut | KL real 1.37 map 1.38
+median over groups or pairs                                    |map|/|real|  slope(real on map)  R1
+  fit tokens, clean values                                         0.98         1.02           1.00
+  new tokens, clean values                                         0.98         1.02           1.00
+  kappa real / lab map / neuron                                    0.22         0.21           0.22
+  J_E d along transported errors: lab                              0.97         1.03           1.00
+  J_E d along transported errors: no ridge                         1.00         1.00           1.00
+  J_E d along transported errors: centred                          0.97         1.03           1.00
+  J_E d along transported errors: neuron                           1.00         1.00           1.00
+    the same read through r = R'(q-p), token by token              0.97         1.03           1.00
+    oracle: A refitted on these very directions                    1.00         1.00           1.00
+  DIRECT, 32 quadruplets: map model end to end   |map|/|real| 1.00 scale +1.00 R1 +1.00 sign 31/32
+                          one swap, J_E only     |map|/|real| 0.98 scale +1.02 R1 +1.00 sign 32/32
+                          one swap, neuron space |map|/|real| 1.00 scale +1.00 R1 +1.00 sign 32/32
+
+=== a1 writer, sign code | KL real 2.05 map 2.07
+median over groups or pairs                                    |map|/|real|  slope(real on map)  R1
+  fit tokens, clean values                                         0.88         1.01           0.79
+  new tokens, clean values                                         0.88         0.99           0.76
+  kappa real / lab map / neuron                                    0.43         0.42           0.43
+  J_E d along transported errors: lab                              0.86         0.91           0.61
+  J_E d along transported errors: no ridge                         0.88         0.89           0.61
+  J_E d along transported errors: centred                          0.86         0.92           0.62
+  J_E d along transported errors: neuron                           1.00         1.00           1.00
+    the same read through r = R'(q-p), token by token              0.86         0.90           0.59
+    oracle: A refitted on these very directions                    0.85         1.00           0.72
+  DIRECT, 32 quadruplets: map model end to end   |map|/|real| 0.90 scale +0.98 R1 +0.77 sign 24/32
+                          one swap, J_E only     |map|/|real| 0.84 scale +1.12 R1 +0.86 sign 25/32
+                          one swap, neuron space |map|/|real| 1.00 scale +1.00 R1 +1.00 sign 32/32
+
+=== a2 writer, noise | KL real 1.39 map 1.40
+median over groups or pairs                                    |map|/|real|  slope(real on map)  R1
+  fit tokens, clean values                                         0.80         1.02           0.65
+  new tokens, clean values                                         0.80         0.97           0.58
+  kappa real / lab map / neuron                                    0.01         0.01           0.01
+  J_E d along transported errors: lab                              0.75         0.80           0.34
+  J_E d along transported errors: no ridge                         0.77         0.78           0.34
+  J_E d along transported errors: centred                          0.75         0.81           0.35
+  J_E d along transported errors: neuron                           1.00         1.00           1.00
+    the same read through r = R'(q-p), token by token              0.75         0.77           0.31
+    oracle: A refitted on these very directions                    0.71         1.00           0.51
+  DIRECT, 32 quadruplets: map model end to end   |map|/|real| 0.66 scale +0.79 R1 +0.25 sign 22/32
+                          one swap, J_E only     |map|/|real| 0.75 scale +0.83 R1 +0.37 sign 21/32
+                          one swap, neuron space |map|/|real| 1.00 scale +1.00 R1 +1.00 sign 32/32
+
+=== b all, sign code | KL real 2.78 map 2.84
+median over groups or pairs                                    |map|/|real|  slope(real on map)  R1
+  fit tokens, clean values                                         0.93         1.01           0.88
+  new tokens, clean values                                         0.93         1.00           0.86
+  kappa real / lab map / neuron                                    0.78         0.77           0.43
+  J_E d along transported errors: lab                              0.91         0.96           0.77
+  J_E d along transported errors: no ridge                         0.93         0.95           0.77
+  J_E d along transported errors: centred                          0.91         0.97           0.77
+  J_E d along transported errors: neuron                           0.74         1.00           0.55
+    the same read through r = R'(q-p), token by token              0.91         0.96           0.77
+    oracle: A refitted on these very directions                    0.92         1.00           0.84
+  DIRECT, 32 quadruplets: map model end to end   |map|/|real| 0.88 scale +0.62 R1 +0.19 sign 22/32
+                          one swap, J_E only     |map|/|real| 0.94 scale +0.89 R1 +0.68 sign 27/32
+                          one swap, neuron space |map|/|real| 0.63 scale +1.13 R1 +0.50 sign 23/32
+
+=== c mask, refit | KL real 1.42 map 1.59
+median over groups or pairs                                    |map|/|real|  slope(real on map)  R1
+  fit tokens, clean values                                         0.80         1.03           0.69
+  new tokens, clean values                                         0.79         1.04           0.67
+  kappa real / lab map / neuron                                    0.44         0.36           0.44
+  J_E d along transported errors: lab                              0.76         1.07           0.66
+  J_E d along transported errors: no ridge                         0.79         1.03           0.66
+  J_E d along transported errors: centred                          0.77         1.06           0.66
+  J_E d along transported errors: neuron                           1.00         1.00           1.00
+    the same read through r = R'(q-p), token by token              0.75         1.10           0.66
+    oracle: A refitted on these very directions                    0.87         1.00           0.75
+  DIRECT, 32 quadruplets: map model end to end   |map|/|real| 0.69 scale +0.82 R1 +0.30 sign 21/32
+                          one swap, J_E only     |map|/|real| 0.82 scale +1.10 R1 +0.80 sign 30/32
+                          one swap, neuron space |map|/|real| 1.00 scale +1.00 R1 +1.00 sign 32/32
+
+=== c mask, refit, kept coded | KL real 1.62 map 1.83
+median over groups or pairs                                    |map|/|real|  slope(real on map)  R1
+  fit tokens, clean values                                         0.79         1.03           0.66
+  new tokens, clean values                                         0.77         1.03           0.62
+  kappa real / lab map / neuron                                    0.51         0.44           0.52
+  J_E d along transported errors: lab                              0.74         1.06           0.61
+  J_E d along transported errors: no ridge                         0.77         1.02           0.61
+  J_E d along transported errors: centred                          0.75         1.05           0.62
+  J_E d along transported errors: neuron                           0.93         0.96           0.81
+    the same read through r = R'(q-p), token by token              0.73         1.08           0.63
+    oracle: A refitted on these very directions                    0.84         1.00           0.70
+  DIRECT, 32 quadruplets: map model end to end   |map|/|real| 1.10 scale +0.66 R1 +0.38 sign 25/32
+                          one swap, J_E only     |map|/|real| 0.91 scale +0.99 R1 +0.80 sign 26/32
+                          one swap, neuron space |map|/|real| 1.05 scale +0.92 R1 +0.91 sign 29/32

@@ -1,0 +1,41 @@
+Thu Dec 31 00:10:42 CET 2026
+ 0:10  up 41 days, 17:32, 1 user, load averages: 3.42 3.28 3.11
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 964.47it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2700.20it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   33] operators drawn 16 s
+[   93] one q07s windows 4 76 s | worst closure of the adjoint split so far 3.1e-06
+[  156] one q13s windows 4 139 s | worst closure of the adjoint split so far 3.7e-06
+[  223] one q15s windows 4 206 s | worst closure of the adjoint split so far 3.7e-06
+[  280] one q08s windows 4 263 s | worst closure of the adjoint split so far 4.4e-06
+[  333] one q14s windows 4 316 s | worst closure of the adjoint split so far 4.4e-06
+[  406] one q03s windows 4 389 s | worst closure of the adjoint split so far 4.4e-06
+[  462] one q11s windows 4 444 s | worst closure of the adjoint split so far 4.4e-06
+[  507] one q12s windows 4 490 s | worst closure of the adjoint split so far 4.4e-06
+[  574] one q07s windows 8 556 s | worst closure of the adjoint split so far 4.4e-06
+[  645] one q13s windows 8 628 s | worst closure of the adjoint split so far 4.4e-06
+[  718] one q15s windows 8 701 s | worst closure of the adjoint split so far 4.4e-06
+[  778] one q08s windows 8 761 s | worst closure of the adjoint split so far 4.4e-06
+[  829] one q14s windows 8 812 s | worst closure of the adjoint split so far 4.4e-06
+[  897] one q03s windows 8 880 s | worst closure of the adjoint split so far 4.4e-06
+[  949] one q11s windows 8 932 s | worst closure of the adjoint split so far 4.4e-06
+[  992] one q12s windows 8 975 s | worst closure of the adjoint split so far 4.4e-06
+[ 1056] one q07s windows 12 1038 s | worst closure of the adjoint split so far 4.4e-06
+[ 1126] one q13s windows 12 1109 s | worst closure of the adjoint split so far 5.5e-06
+[ 1201] one q15s windows 12 1184 s | worst closure of the adjoint split so far 5.5e-06
+[ 1263] one q08s windows 12 1246 s | worst closure of the adjoint split so far 5.5e-06
+[ 1316] one q14s windows 12 1299 s | worst closure of the adjoint split so far 5.5e-06
+[ 1387] one q03s windows 12 1370 s | worst closure of the adjoint split so far 5.5e-06
+[ 1441] one q11s windows 12 1424 s | worst closure of the adjoint split so far 5.5e-06
+[ 1486] one q12s windows 12 1468 s | worst closure of the adjoint split so far 5.5e-06
+[ 1536] one q07s windows 16 1519 s | worst closure of the adjoint split so far 5.5e-06
+[ 1593] one q13s windows 16 1576 s | worst closure of the adjoint split so far 5.5e-06
+[ 1654] one q15s windows 16 1637 s | worst closure of the adjoint split so far 5.5e-06
+[ 1706] one q08s windows 16 1689 s | worst closure of the adjoint split so far 5.5e-06
+[ 1750] one q14s windows 16 1733 s | worst closure of the adjoint split so far 5.5e-06
+[ 1808] one q03s windows 16 1791 s | worst closure of the adjoint split so far 5.5e-06
+[ 1852] one q11s windows 16 1835 s | worst closure of the adjoint split so far 5.5e-06
+[ 1888] one q12s windows 16 1871 s | worst closure of the adjoint split so far 5.5e-06
+[ 1888] DONE one
+rc=0 Thu Dec 31 00:42:15 CET 2026

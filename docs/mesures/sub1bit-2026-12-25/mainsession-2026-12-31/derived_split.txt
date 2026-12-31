@@ -1,0 +1,10 @@
+['XX', 'XF', 'XE', 'AXE', 'FF', 'FE', 'AFE', 'EE', 'AEE', 'AA']
+identity gap 3.469446951953614e-18
+all 32: pairs 32 | C<0 32 | N<0 5 | sign(U)=sign(C) 32 | |N|<|C| 32 | N against C 27 | median |N|/(|C|+|N|) 0.163 | sum C -468.127 sum N 113.817 (1e-3 nat)
+MLP downstream: pairs 17 | C<0 17 | N<0 3 | sign(U)=sign(C) 17 | |N|<|C| 17 | N against C 14 | median |N|/(|C|+|N|) 0.259 | sum C -287.932 sum N 87.847 (1e-3 nat)
+attention downstream: pairs 15 | C<0 15 | N<0 2 | sign(U)=sign(C) 15 | |N|<|C| 15 | N against C 13 | median |N|/(|C|+|N|) 0.113 | sum C -180.195 sum N 25.969 (1e-3 nat)
+without q07s: pairs 28 | C<0 28 | N<0 5 | sign(U)=sign(C) 28 | |N|<|C| 28 | N against C 23 | median |N|/(|C|+|N|) 0.147 | sum C -366.980 sum N 69.093 (1e-3 nat)
+share |N|<|C| [1. 1. 1.]
+share sign set by C [1. 1. 1.]
+pooled |N| share [0.146 0.211 0.27 ]
+sum N / sum UP [-0.547 -0.31  -0.137]

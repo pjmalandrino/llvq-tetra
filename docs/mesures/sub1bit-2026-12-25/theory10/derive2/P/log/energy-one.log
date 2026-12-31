@@ -1,0 +1,40 @@
+Thu Dec 31 00:44:48 CET 2026
+ 0:44  up 41 days, 18:06, 1 user, load averages: 0.65 0.89 1.89
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1034.14it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3437.95it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   61] energy q07s windows 4 45 s
+[  110] energy q13s windows 4 94 s
+[  158] energy q15s windows 4 143 s
+[  197] energy q08s windows 4 182 s
+[  238] energy q14s windows 4 222 s
+[  296] energy q03s windows 4 280 s
+[  342] energy q11s windows 4 326 s
+[  385] energy q12s windows 4 369 s
+[  438] energy q07s windows 8 422 s
+[  496] energy q13s windows 8 480 s
+[  552] energy q15s windows 8 536 s
+[  595] energy q08s windows 8 579 s
+[  638] energy q14s windows 8 622 s
+[  693] energy q03s windows 8 677 s
+[  734] energy q11s windows 8 718 s
+[  770] energy q12s windows 8 755 s
+[  820] energy q07s windows 12 804 s
+[  876] energy q13s windows 12 861 s
+[  933] energy q15s windows 12 918 s
+[  978] energy q08s windows 12 962 s
+[ 1022] energy q14s windows 12 1006 s
+[ 1079] energy q03s windows 12 1063 s
+[ 1120] energy q11s windows 12 1104 s
+[ 1157] energy q12s windows 12 1142 s
+[ 1207] energy q07s windows 16 1191 s
+[ 1263] energy q13s windows 16 1248 s
+[ 1319] energy q15s windows 16 1303 s
+[ 1363] energy q08s windows 16 1347 s
+[ 1406] energy q14s windows 16 1391 s
+[ 1462] energy q03s windows 16 1446 s
+[ 1504] energy q11s windows 16 1488 s
+[ 1541] energy q12s windows 16 1525 s
+[ 1541] DONE
+rc=0 Thu Dec 31 01:10:33 CET 2026

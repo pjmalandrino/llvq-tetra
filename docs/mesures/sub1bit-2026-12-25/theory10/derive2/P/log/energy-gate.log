@@ -1,0 +1,20 @@
+Thu Dec 31 00:42:33 CET 2026
+ 0:42  up 41 days, 18:04, 1 user, load averages: 0.48 1.04 2.10
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1032.02it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3674.38it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   84] q17s one node, seconds a step of the ladder 13.7
+[   84]   push step 0.04 against 0.01 {'XX': '0.109', 'XF': '0.051', 'XE': '0.075', 'AXE': '0.049', 'FF': '0.013', 'FE': '0.016', 'AFE': '0.013', 'EE': '0.016', 'AEE': '0.018', 'AA': '0.015'}
+[   84]   push step 0.02 against 0.01 {'XX': '0.024', 'XF': '0.009', 'XE': '0.017', 'AXE': '0.009', 'FF': '0.003', 'FE': '0.003', 'AFE': '0.003', 'EE': '0.003', 'AEE': '0.004', 'AA': '0.003'}
+[   84]   push step 0.01 against 0.01 {'XX': '0.000', 'XF': '0.000', 'XE': '0.000', 'AXE': '0.000', 'FF': '0.000', 'FE': '0.000', 'AFE': '0.000', 'EE': '0.000', 'AEE': '0.000', 'AA': '0.000'}
+[   84]   push step 0.005 against 0.01 {'XX': '0.006', 'XF': '0.004', 'XE': '0.004', 'AXE': '0.003', 'FF': '0.001', 'FE': '0.001', 'AFE': '0.001', 'EE': '0.001', 'AEE': '0.001', 'AA': '0.001'}
+[   84]   push step 0.0025 against 0.01 {'XX': '0.008', 'XF': '0.005', 'XE': '0.005', 'AXE': '0.004', 'FF': '0.001', 'FE': '0.001', 'AFE': '0.001', 'EE': '0.001', 'AEE': '0.001', 'AA': '0.001'}
+[  120] REPORTED, not a gate: linearised UP against E_up, a pair, mean of windows (1e-6) [-3079.3, -149.34, -1492.33, -617.53] [-2064.97, -144.3, -1164.34, -533.68] rms gap 0.524, same sign 1.00 of pair-windows
+[  120] gate push step halved 0.0063
+[  120] gate push step doubled 0.0244
+[  120] gate ETA halved 0.0722
+[  120] gate J_F x and J_E x against swap.py's responses 0.0000
+[  120] gate XE and FE by the backward road 0.0058
+[  120] GATE PASS []
+rc=0 Thu Dec 31 00:44:38 CET 2026

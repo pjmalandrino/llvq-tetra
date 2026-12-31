@@ -1,0 +1,1 @@
+62 of 62 tensors bit-identical over blocks 0 to 3, {'recon': 46, 'sink': 4, 'channels': 8, 'gauge': 4}; largest relative difference 0.000e+00

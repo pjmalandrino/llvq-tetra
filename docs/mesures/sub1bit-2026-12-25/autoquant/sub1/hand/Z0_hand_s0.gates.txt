@@ -1,0 +1,11 @@
+PASS A1 FP perplexity: observed 11.817640 | wanted 11.8176 to 1e-3
+PASS A2 spec line: observed spec *=products,gate=whole-neurons,up=whole-neurons,down=whole-neurons,v=value-channels,o=value-channels, model Qwen/Qwen3-0.6B-Base at da87bfb608c14b7cf20ba1ce41287e8de496c0cd; validation split: 128 windows of 2048 | wanted same as final run
+PASS A2 S: observed S = 3 | wanted same as final run
+PASS A2 MLP: observed each MLP: 1464 neurons of 3072 kept | wanted same as final run
+PASS A2 attention: observed each attention: 480 value channels of 1024 kept; ranks q 336, k 240, products in 48-bit words | wanted same as final run
+PASS A2 account sum: observed sum                                421542912         4508672            8064          520576          617984       427198208  0.970019 | wanted same as final run
+PASS A2 total and rate: observed ['427198208', '0.970019'] | wanted 427198208 0.970019
+PASS no step: train clock: observed 0.0 | wanted 0.0
+PASS no global stage: lines 'held-out KL a -> b' or 'perplexity before': observed 0 | wanted 0
+PASS 28 blocks done: observed 28 | wanted 28
+ALL GATES PASS

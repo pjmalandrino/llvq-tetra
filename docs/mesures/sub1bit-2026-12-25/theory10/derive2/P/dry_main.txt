@@ -1,0 +1,41 @@
+[    0] seal check, folder without LINES.md:
+[    0] REFUSED: NOT SEALED: /var/folders/rz/c9mm7q_96vz5lt21c943wbf40000gn/T/tmpa87v_x0e/LINES.md is missing
+[    1] complete seal: accepted
+[    1] lot.json changed: REFUSED: NOT SEALED: lot.json is absent from SEAL.sha256 or changed
+[   28] real 6.3 s; GN, NL, FIXED (1e-3) [[0.451, 0.388, 0.315], [-7.729, 1.526, 0.971], [-2.285, -0.16, -0.315], [-0.353, 0.314, -0.032]] C (1e-3) [0.837, -6.207, -2.447, -0.039] closure rms 0.003; mutant, b and c exchanged, closure rms 6.722
+[   34] map 5.4 s; GN, NL, FIXED (1e-3) [[0.48, 0.784, 0.385], [-6.235, 1.315, 0.915], [-2.254, -0.149, -0.283], [-0.155, 0.14, -0.035]] C (1e-3) [1.263, -4.924, -2.405, -0.015] closure rms 0.002; mutant, b and c exchanged, closure rms 5.622
+[   34] gate real: NL, DIRECT against the reference 0.00e+00
+[   34] gate real: C against interact/noise-A.npz 0.00e+00
+[   34] gate map: NL, DIRECT against the reference 0.00e+00
+[   34] GATE PASS []
+[   46] real n00 windows 4 12 s
+[   52] real n21 windows 4 18 s
+[   52] DONE real
+[   61] map n00 windows 4 10 s
+[   64] map n21 windows 4 13 s
+[   65] DONE map
+[   68] step n21 windows 4 4 s
+[   68] DONE step
+[   85] q17s one node x 4 windows by pairs 4.3 s; DIRECT, swap 1 a window (1e-3): pairs, eta 0.1 [[0.344, 0.671], [0.392, -0.071], [0.245, 0.254], [-0.118, -0.419]] | frozen.py's stencil {0.2: [[0.344, 0.671], [0.392, -0.07], [0.245, 0.254], [-0.118, -0.418]], 0.1: [[0.346, 0.672], [0.39, -0.072], [0.245, 0.254], [-0.118, -0.418]], 0.05: [[0.344, 0.676], [0.389, -0.071], [0.241, 0.254], [-0.121, -0.423]]}
+[   86] swap 2 (1e-3) [0.741, -0.092, 0.31, -0.407]
+[   89] mutant, A transposed, moves swap 1 by 2.57 of rms DIRECT (must be above .10)
+[   89] gate halving eta, over rms DIRECT 0.001
+[   89] gate pairs against forwards, both extrapolated, over rms DIRECT 0.022
+[   89] gate state with two groups off against frozen.py's Panel.run, relative 0.000
+[   89] gate adjoint split, own + up + rest against E and A, over rms (limit .02 at every node) 0.000
+[   89] gate swap 2 is finite 0.000
+[   89] GATE PASS [] peak GB 
+[   89] operators drawn 0 s
+[   96] one q12s windows 4 8 s | worst closure of the adjoint split so far 1.9e-07
+[  110] one q08s windows 4 21 s | worst closure of the adjoint split so far 2.2e-07
+[  110] DONE one
+[  110] operators drawn 0 s
+[  113] two q12s windows 4 3 s | worst closure of the adjoint split so far 2.2e-07
+[  119] two q08s windows 4 8 s | worst closure of the adjoint split so far 2.2e-07
+[  119] DONE two
+[  119] real {'ids': (2,), 'O': (2, 4, 4, 256, 3), 'K': (2, 4, 4), 'h': ()} NaN left {'O': 0, 'K': 0, 'h': 0}
+[  119] map {'ids': (2,), 'O': (2, 4, 4, 256, 3), 'K': (2, 4, 4), 'h': ()} NaN left {'O': 0, 'K': 0, 'h': 0}
+[  119] step {'ids': (1,), 'O': (1, 4, 4, 256, 3), 'K': (1, 4, 4), 'h': ()} NaN left {'O': 0, 'K': 16, 'h': 0}
+[  119] one {'ids': (2,), 'cols': (34,), 'norms': (4,), 'sign': (4,), 'Y': (2, 4, 4, 4, 34), 'M': (2, 4, 4, 4, 4), 'eta': (), 'split_closure': ()} NaN left {'sign': 0, 'Y': 0, 'M': 0, 'eta': 0, 'split_closure': 0}
+[  119] two {'ids': (2,), 'cols': (34,), 'norms': (4,), 'sign': (4,), 'Y': (2, 4, 4, 4, 34), 'M': (2, 4, 4, 4, 4), 'eta': (), 'split_closure': ()} NaN left {'sign': 0, 'Y': 0, 'M': 0, 'eta': 0, 'split_closure': 0}
+[  119] real: C of the corners against GN + NL (1e-6) [-14851.49, -686.53] [-14566.05, -686.45]
