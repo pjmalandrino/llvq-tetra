@@ -766,6 +766,7 @@ UPLOAD_ALLOW = (
     # The training scripts and their pinned environment, copied by ops/Dockerfile.sub1bit.
     "ops/sub1bit/*.py",
     "ops/sub1bit/requirements-cuda.txt",
+    "ops/sub1bit/tables/*.json",
 )
 # `llvq-*/**` also matches `llvq-tetra/`, a Python package that no recipe
 # builds, with a 750 MB virtualenv inside. On 2026-10-06 a publish pushed its

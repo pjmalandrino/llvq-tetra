@@ -5,6 +5,7 @@
 #             MODE=smoke|stacked|nine   FLAVOR=l4x1|l40sx1|a100-large   VARIANT=products|channels   SEED=0   CALIB=128
 #   DRY_RUN=1 MODE=point MODEL=<id> REV=<commit sha> BPW=0.75 FLAVOR=l4x1 SEED=0 IMAGE_SHA=<sha> ops/jobs/sub1bit-cuda.sh
 #             MODE=map   MODEL=<id> REV=<commit sha> BPW=1.0 [FIRST=0-4]
+#             ALLOC=ops/sub1bit/tables/alloc_S2.json   with VARIANT=channels and MODE=smoke|stacked|nine: block stage from that table
 #
 # smoke, stacked and nine are Qwen3-0.6B-Base at 0.973 b/w. point and map take any model recipe_any.py reads.
 #
@@ -43,6 +44,21 @@ case $VARIANT in
   channels) SCRIPT="recipe_ch.py --channels" ;;
   *) echo "refused: VARIANT=$VARIANT" >&2; exit 1 ;;
 esac
+# ALLOC=ops/sub1bit/tables/<table>.json: the block stage built from that allocation table (recipe_alloc.py --alloc) instead
+# of the uniform sizes, every other option unchanged. The image holds ops/sub1bit/tables/ (ops/Dockerfile.sub1bit); the table
+# and recipe_alloc.py are pinned here by sha256 and checked on the card before the block stage.
+APP=/opt/sub1bit/ops/sub1bit
+ALLOC=${ALLOC:-} TABLE_SHA= ALLOC_SHA= ARM=
+if [ -n "$ALLOC" ]; then
+  [ "$VARIANT" = channels ] || { echo "refused: ALLOC wants VARIANT=channels" >&2; exit 1; }
+  case $MODE in smoke | stacked | nine) ;; *) echo "refused: ALLOC with MODE=$MODE" >&2; exit 1 ;; esac
+  case $ALLOC in ops/sub1bit/tables/*.json) ;; *) echo "refused: ALLOC=$ALLOC is not under ops/sub1bit/tables/, which the image copies" >&2; exit 1 ;; esac
+  [ -f "$ALLOC" ] && [ -f ops/sub1bit/recipe_alloc.py ] || { echo "refused: $ALLOC or ops/sub1bit/recipe_alloc.py missing" >&2; exit 1; }
+  TABLE_SHA=$(card_sha "$ALLOC") ALLOC_SHA=$(card_sha ops/sub1bit/recipe_alloc.py)
+  ARM=$(basename "$ALLOC" .json); ARM=${ARM#alloc_}; ARM=$(tr '[:upper:]' '[:lower:]' <<< "$ARM" | tr -c 'a-z0-9\n' '-')
+  SCRIPT="recipe_alloc.py --channels --alloc $APP/tables/$(basename "$ALLOC")"
+  echo "allocation table $ALLOC, sha256 $TABLE_SHA; recipe_alloc.py sha256 $ALLOC_SHA" >&2
+fi
 # The model. TRAIN_IDS and VAL_IDS: sha256 of the Mac's token id files, empty when the Mac never tokenized for that model.
 case $MODE in
   point | map) MODEL=${MODEL:?MODEL=<Hugging Face id>}; REV=${REV:?REV=<commit sha of MODEL>}; BPW=${BPW:?BPW=<bits a weight>} ;;
@@ -97,7 +113,7 @@ esac
 TIMEOUT=${TIMEOUT_OVERRIDE:-$TIMEOUT}
 case $MODE in
   point | map) SHORT=${MODEL##*/}; SHORT=${SHORT%-Base}; NAME=sub1bit-$MODE-$(tr '[:upper:].' '[:lower:]p' <<< "$SHORT")-b${BPW//./p}-$FLAVOR-s$SEED ;;     # a job label takes letters, digits, - and _ only
-  *) NAME=sub1bit-$MODE-$VARIANT-$FLAVOR-c$CALIB-s$SEED ;;
+  *) NAME=sub1bit-$MODE-$VARIANT-$FLAVOR-c$CALIB-s$SEED${ARM:+-alloc-$ARM} ;;
 esac
 NAME=$NAME${TRY:+-$TRY}        # TRY=2 for a second attempt: an output directory is never reused
 
@@ -109,7 +125,7 @@ if [ "${DRY_RUN:-0}" != 1 ]; then
   card_out_is_new "$BUCKET" "$NAME"
 fi
 
-PRE=$(printf '%s=%q\n' APP /opt/sub1bit/ops/sub1bit R "/scratch/runs/$NAME" O "/out/$NAME" DEVICE cuda \
+PRE=$(printf '%s=%q\n' APP "$APP" ALLOC_TABLE "${ALLOC:+$APP/tables/$(basename "$ALLOC")}" TABLE_SHA "$TABLE_SHA" ALLOC_SHA "$ALLOC_SHA" R "/scratch/runs/$NAME" O "/out/$NAME" DEVICE cuda \
   CARD "$CARD" ARCH "$ARCH" THREADS "$THREADS" SEED "$SEED" CALIB "$CALIB" SCRIPT "$SCRIPT" BLOCK "$BLOCK" GLOBAL "$GLOBAL" \
   IMAGE "$SPACE@$IMAGE_SHA" MODEL "$MODEL" REV "$REV" MODE "$MODE" BPW "$BPW" FIRST "$FIRST" TRAIN_IDS "$TRAIN_IDS" VAL_IDS "$VAL_IDS")
 
@@ -197,6 +213,14 @@ case $MODE in
     python "$APP/recipe_any.py" global $COMMON --out "$R/global" --recon "$R/blocks/recon" $GLOBAL ;;
   *)
     KEPT="blocks global"
+    if [ -n "$ALLOC_TABLE" ]; then
+      echo '== the allocation table and recipe_alloc.py, against their pins =='
+      got=$(sha256sum "$ALLOC_TABLE" | cut -d' ' -f1); echo "allocation table $ALLOC_TABLE sha256 $got"
+      [ "$got" = "$TABLE_SHA" ] || { echo "STOP: the table is at $got, its pin is $TABLE_SHA"; exit 1; }
+      got=$(sha256sum "$APP/recipe_alloc.py" | cut -d' ' -f1); echo "recipe_alloc.py sha256 $got"
+      [ "$got" = "$ALLOC_SHA" ] || { echo "STOP: recipe_alloc.py is at $got, its pin is $ALLOC_SHA"; exit 1; }
+      cp "$ALLOC_TABLE" "$R/alloc.json"        # beside the outputs, not in blocks/: the recipe makes its --out itself
+    fi
     echo '== block stage =='; date -u
     python "$APP"/$SCRIPT $COMMON --out "$R/blocks" $RULES --calib "$CALIB" $BLOCK
     echo '== global stage =='; date -u

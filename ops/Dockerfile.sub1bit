@@ -29,6 +29,8 @@ RUN pip install --no-cache-dir --require-hashes -r /opt/sub1bit/requirements-cud
 # sandbox.py looks for target/release/matquant two directories above itself: the layout of the repository is kept.
 COPY --from=build /src/target/release/matquant /opt/sub1bit/target/release/
 COPY --from=build /src/ops/sub1bit/*.py /opt/sub1bit/ops/sub1bit/
+# The allocation tables of recipe_alloc.py --alloc (ALLOC= of ops/jobs/sub1bit-cuda.sh), pinned by sha256 in the job.
+COPY --from=build /src/ops/sub1bit/tables/*.json /opt/sub1bit/ops/sub1bit/tables/
 # The ephemeral disk, as the other images.
 ENV HF_HOME=/scratch/hf
 WORKDIR /scratch
