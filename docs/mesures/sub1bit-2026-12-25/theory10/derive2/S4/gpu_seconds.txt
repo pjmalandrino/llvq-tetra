@@ -1,0 +1,6 @@
+109 s of GPU lock, Thu Dec 31 07:53:31 CET 2026, gate rc=1
+57 s of GPU lock, Thu Dec 31 07:54:56 CET 2026, eta rc=0
+113 s of GPU lock, Thu Dec 31 07:57:35 CET 2026, gate rc=0
+1776 s of GPU lock, Thu Dec 31 08:33:26 CET 2026, old rc=0
+5417 s of GPU lock, Thu Dec 31 12:08:26 CET 2026, new rc=0
+711 s of GPU lock, Thu Dec 31 12:21:28 CET 2026, step rc=0

@@ -1,0 +1,190 @@
+[    1] identities 1 s
+[    1] time, clean pass and 55 sources 0.168 s
+[    2] time, REAL with the sums of the fit 0.130 s
+[    2] time, FS 0.055 s
+[    2] time, LIN 0.702 s
+[    2] time, G_one 0.065 s
+[    2] time, G_kind 0.066 s
+[    3] time, G_scalar 0.064 s
+[    3] time, G_chan 0.066 s
+[    3] time, G_scalar_shuf 0.072 s
+[    3] MPS memory, GB n/a
+[    3] gate ok   sources against fixed.source, worst relative 0.00e+00 (tolerance 1e-07)
+[    3] gate ok   REAL: loss against F/fixed.py, nat 0.00e+00 (tolerance 1e-06)
+[    3] gate ok   REAL: final state, relative 0.00e+00 (tolerance 1e-06)
+[    3] gate ok   FS: loss against F/fixed.py, nat 0.00e+00 (tolerance 1e-06)
+[    3] gate ok   FS: final state, relative 0.00e+00 (tolerance 1e-06)
+[    3] gate ok   metrics: KL column against fixed.metrics, worst position, nat 0.00e+00 (tolerance 1e-06)
+[    3] gate ok   all gains 0 against FS, loss, nat 0.00e+00 (tolerance 1e-06)
+[    3] gate ok   all channel gains 0 against FS, loss, nat 0.00e+00 (tolerance 1e-06)
+[    3] gate ok   C = exact dE against REAL, loss, nat 1.29e-08 (tolerance 1e-06)
+[    3] gate ok   the same, final state, relative 2.98e-07 (tolerance 1e-04)
+[    3] gate ok   group 1: dE and dF on the real trajectory (clean input), sum of squares 0.00e+00 (tolerance 1e-12)
+[    3] gate ok   float64 copies of group 21 against the real groups, value, relative 2.27e-07 (tolerance 1e-04)
+[    3] gate ok   LIN: J_E dh of group 21 against float64 central differences on the CPU, relative 1.53e-06 (tolerance 1e-03)
+[    3] gate ok      step control of that difference, 1e-4 against 5e-5, group 21 8.05e-10 (tolerance 1e-05)
+[    3] gate ok   float64 copies of group 36 against the real groups, value, relative 3.43e-07 (tolerance 1e-04)
+[    3] gate ok   LIN: J_E dh of group 36 against float64 central differences on the CPU, relative 3.34e-06 (tolerance 1e-03)
+[    3] gate ok      step control of that difference, 1e-4 against 5e-5, group 36 4.95e-10 (tolerance 1e-05)
+[    3] gate ok   planted gains on the original weights: worst error of the 54 fitted gains 5.37e-08 (tolerance 1e-03)
+[    3] gate ok   planted gains: G_scalar with the fitted gains against its REAL, loss, nat 1.15e-08 (tolerance 1e-04)
+[    3] gate ok   fit on this window: gains finite, group 1 at 0 (0 = yes) 0.00e+00 (tolerance 5e-01)
+[    3] gate ok   the permutation keeps the kind and the gains (0 = yes) 0.00e+00 (tolerance 5e-01)
+[    3] gate ok   FS runs to the end, output finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[    3] gate ok   LIN runs to the end, output finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[    3] gate ok   G_one runs to the end, output finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[    3] gate ok   G_kind runs to the end, output finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[    3] gate ok   G_scalar runs to the end, output finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[    3] gate ok   G_chan runs to the end, output finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[    3] gate ok   G_scalar_shuf runs to the end, output finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[    4] identities 1 s
+[    4] time, clean pass and 55 sources 0.200 s
+[    5] time, REAL with the sums of the fit 0.152 s
+[    5] time, FS 0.071 s
+[    5] time, LIN 0.769 s
+[    5] time, G_one 0.067 s
+[    6] time, G_kind 0.071 s
+[    6] time, G_scalar 0.067 s
+[    6] time, G_chan 0.065 s
+[    6] time, G_scalar_shuf 0.072 s
+[    6] MPS memory, GB n/a
+[    6] gate ok   sources against fixed.source, worst relative 0.00e+00 (tolerance 1e-07)
+[    6] gate ok   REAL: loss against F/fixed.py, nat 0.00e+00 (tolerance 1e-06)
+[    6] gate ok   REAL: final state, relative 0.00e+00 (tolerance 1e-06)
+[    6] gate ok   FS: loss against F/fixed.py, nat 0.00e+00 (tolerance 1e-06)
+[    6] gate ok   FS: final state, relative 0.00e+00 (tolerance 1e-06)
+[    6] gate ok   metrics: KL column against fixed.metrics, worst position, nat 0.00e+00 (tolerance 1e-06)
+[    6] gate ok   all gains 0 against FS, loss, nat 0.00e+00 (tolerance 1e-06)
+[    6] gate ok   all channel gains 0 against FS, loss, nat 0.00e+00 (tolerance 1e-06)
+[    6] gate ok   C = exact dE against REAL, loss, nat 1.29e-08 (tolerance 1e-06)
+[    6] gate ok   the same, final state, relative 2.98e-07 (tolerance 1e-04)
+[    6] gate ok   group 1: dE and dF on the real trajectory (clean input), sum of squares 0.00e+00 (tolerance 1e-12)
+[    6] gate ok   float64 copies of group 21 against the real groups, value, relative 2.27e-07 (tolerance 1e-04)
+[    6] gate FAIL LIN: J_E dh of group 21 against float64 central differences on the CPU, relative 4.52e-02 (tolerance 1e-03)
+[    6] gate ok      step control of that difference, 1e-4 against 5e-5, group 21 8.05e-10 (tolerance 1e-05)
+[    6] gate ok   float64 copies of group 36 against the real groups, value, relative 3.43e-07 (tolerance 1e-04)
+[    6] gate FAIL LIN: J_E dh of group 36 against float64 central differences on the CPU, relative 6.42e-02 (tolerance 1e-03)
+[    6] gate ok      step control of that difference, 1e-4 against 5e-5, group 36 4.95e-10 (tolerance 1e-05)
+[    6] gate ok   planted gains on the original weights: worst error of the 54 fitted gains 5.37e-08 (tolerance 1e-03)
+[    6] gate ok   planted gains: G_scalar with the fitted gains against its REAL, loss, nat 1.15e-08 (tolerance 1e-04)
+[    6] gate ok   fit on this window: gains finite, group 1 at 0 (0 = yes) 0.00e+00 (tolerance 5e-01)
+[    6] gate ok   the permutation keeps the kind and the gains (0 = yes) 0.00e+00 (tolerance 5e-01)
+[    6] gate ok   FS runs to the end, output finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[    6] gate ok   LIN runs to the end, output finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[    6] gate ok   G_one runs to the end, output finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[    6] gate ok   G_kind runs to the end, output finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[    6] gate ok   G_scalar runs to the end, output finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[    6] gate ok   G_chan runs to the end, output finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[    6] gate ok   G_scalar_shuf runs to the end, output finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[    6] planted fault, coded tangent 1 % too large: the gate must fail -> FAIL
+[    7] fit window 0 0 s
+[    8] fit window 1 1 s
+[    8] DONE fit
+[    9] window 0 2 s, largest identity gap 1.0e-08 nat, finite True
+[   11] window 1 3 s, largest identity gap 7.0e-08 nat, finite True
+[   12] window 2 5 s, largest identity gap 3.8e-08 nat, finite True
+[   12] DONE run
+V0 windows 3. REAL and FS against F/fixed.npz, worst window 0.0e+00 and 0.0e+00 nat; REAL - F/fixed.npz: 0.0e+00; FS - F/fixed.npz: 0.0e+00; all gains 0 - FS: 0.0e+00; exact dE - REAL: 7.0e-08; arrays finite: True: HOLDS
+window |          REAL            FS         G_one        G_kind      G_scalar        G_chan           LIN G_scalar_shuf   (loss, nat)
+     0 |        0.0693        0.1391        0.0739        0.0731        0.0720        0.0670        0.0764        0.0728
+     1 |        0.2184        0.3558        0.2265        0.2285        0.2253        0.2342        0.2402        0.2224
+     2 |        0.1113        0.2166        0.1325        0.1342        0.1340        0.1391        0.1235        0.1315
+L_FS - L_REAL +0.1042 [+0.0699, +0.1374] nat
+means over windows. L, D = mean KL(REAL || X): nat. phi = (L_FS - L_X) / (L_FS - L_REAL). near: windows where |L_X - L_REAL| < |L_FS - L_REAL| / 4
+  REAL           L 0.1330 [0.0693, 0.2184]  top-1 with the original 0.7227  cross-entropy 7.5316
+  FS             L 0.2372 [0.1391, 0.3558]  top-1 with the original 0.6654  cross-entropy 7.5753
+                 D 0.0271 [0.0198, 0.0364]  D / D_FS 1.0000 [1.0000, 1.0000]  top-1 with REAL 0.8958
+  G_one          L 0.1443 [0.0739, 0.2265]  top-1 with the original 0.7174  cross-entropy 7.5528
+                 D 0.0053 [0.0031, 0.0065]  D / D_FS 0.1942 [0.1556, 0.2455]  top-1 with REAL 0.9362
+                 phi +0.8914 [+0.7988, +0.9409]  near 3 of 3
+  G_kind         L 0.1453 [0.0731, 0.2285]  top-1 with the original 0.7148  cross-entropy 7.5552
+                 D 0.0056 [0.0030, 0.0071]  D / D_FS 0.2056 [0.1532, 0.2611]  top-1 with REAL 0.9362
+                 phi +0.8819 [+0.7825, +0.9454]  near 3 of 3
+  G_scalar       L 0.1438 [0.0720, 0.2253]  top-1 with the original 0.7188  cross-entropy 7.5514
+                 D 0.0050 [0.0032, 0.0068]  D / D_FS 0.1863 [0.1616, 0.2054]  top-1 with REAL 0.9401
+                 phi +0.8964 [+0.7845, +0.9601]  near 3 of 3
+  G_chan         L 0.1467 [0.0670, 0.2342]  top-1 with the original 0.7240  cross-entropy 7.5476
+                 D 0.0059 [0.0026, 0.0095]  D / D_FS 0.2173 [0.1298, 0.2611]  top-1 with REAL 0.9375
+                 phi +0.8679 [+0.7362, +1.0327]  near 2 of 3
+  LIN            L 0.1467 [0.0764, 0.2402]  top-1 with the original 0.7070  cross-entropy 7.5381
+                 D 0.0005 [0.0003, 0.0007]  D / D_FS 0.0202 [0.0153, 0.0263]  top-1 with REAL 0.9779
+                 phi +0.8684 [+0.8413, +0.8973]  near 3 of 3
+  G_scalar_shuf  L 0.1423 [0.0728, 0.2224]  top-1 with the original 0.7201  cross-entropy 7.5516
+                 D 0.0057 [0.0029, 0.0077]  D / D_FS 0.2096 [0.1448, 0.3068]  top-1 with REAL 0.9349
+                 phi +0.9110 [+0.8086, +0.9702]  near 3 of 3
+VERDICTS
+  G_scalar  at the level of the loss: HOLDS; outputs of REAL: PARTIAL
+  LIN       at the level of the loss: HOLDS; outputs of REAL: REPRODUCES
+  control, L of G_scalar_shuf minus L of G_scalar -0.0015 [-0.0028, +0.0008] nat, positive on 1 of 3: placement NOT SEPARATED
+GAINS, reported, no verdict. R2: share of the sum of squares of dE, not centred; in = the 8 fit windows, out = the lot, both along the real trajectory. Group 1 reads the clean stream: no gain
+group block kind |     a_k  shuffled | R2 in  R2 out | channel in  out | one out  kind out | cos(dE, dF) in  out
+    2     1 att  | -0.1170   -0.0978 | 0.403  +0.417 |      0.439  +0.441 |  +0.417   +0.414 |         -0.635  -0.646
+    3     1 mlp  | -0.1664   -0.1332 | 0.692  +0.691 |      0.696  +0.693 |  +0.623   +0.687 |         -0.832  -0.831
+    4     2 att  | -0.0978   -0.1248 | 0.375  +0.396 |      0.431  +0.404 |  +0.406   +0.403 |         -0.612  -0.637
+    5     2 mlp  | -0.1682   -0.1687 | 0.680  +0.665 |      0.684  +0.668 |  +0.599   +0.661 |         -0.825  -0.815
+    6     3 att  | -0.1067   -0.0948 | 0.505  +0.486 |      0.559  +0.505 |  +0.485   +0.486 |         -0.711  -0.698
+    7     3 mlp  | -0.1571   -0.1295 | 0.656  +0.662 |      0.659  +0.664 |  +0.612   +0.661 |         -0.810  -0.813
+    8     4 att  | -0.1179   -0.1080 | 0.671  +0.225 |      0.765  +0.102 |  +0.239   +0.265 |         -0.819  -0.548
+    9     4 mlp  | -0.1576   -0.1484 | 0.658  +0.661 |      0.664  +0.666 |  +0.610   +0.661 |         -0.811  -0.813
+   10     5 att  | -0.0871   -0.0980 | 0.443  +0.465 |      0.698  +0.277 |  +0.472   +0.476 |         -0.665  -0.690
+   11     5 mlp  | -0.1608   -0.1388 | 0.651  +0.670 |      0.659  +0.672 |  +0.613   +0.669 |         -0.807  -0.819
+   12     6 att  | -0.0473   -0.1295 | 0.197  +0.375 |      0.594  +0.306 |  +0.493   +0.505 |         -0.444  -0.713
+   13     6 mlp  | -0.1837   -0.1576 | 0.668  +0.678 |      0.691  +0.663 |  +0.609   +0.677 |         -0.817  -0.826
+   14     7 att  | -0.1241   -0.0871 | 0.591  +0.625 |      0.803  +0.413 |  +0.627   +0.621 |         -0.769  -0.792
+   15     7 mlp  | -0.1677   -0.1626 | 0.681  +0.669 |      0.695  +0.665 |  +0.614   +0.669 |         -0.825  -0.819
+   16     8 att  | -0.1049   -0.1049 | 0.393  +0.466 |      0.741  +0.290 |  +0.459   +0.466 |         -0.627  -0.683
+   17     8 mlp  | -0.1676   -0.1677 | 0.656  +0.692 |      0.670  +0.686 |  +0.614   +0.685 |         -0.810  -0.832
+   18     9 att  | -0.1248   -0.1135 | 0.688  +0.717 |      0.813  +0.612 |  +0.705   +0.689 |         -0.829  -0.849
+   19     9 mlp  | -0.1565   -0.1695 | 0.675  +0.607 |      0.695  +0.610 |  +0.585   +0.609 |         -0.821  -0.782
+   20    10 att  | -0.0948   -0.1402 | 0.581  +0.647 |      0.801  +0.640 |  +0.665   +0.661 |         -0.762  -0.815
+   21    10 mlp  | -0.1630   -0.1482 | 0.653  +0.623 |      0.701  +0.607 |  +0.576   +0.623 |         -0.808  -0.790
+   22    11 att  | -0.1075   -0.0791 | 0.539  +0.561 |      0.820  +0.435 |  +0.571   +0.557 |         -0.734  -0.764
+   23    11 mlp  | -0.1434   -0.1630 | 0.605  +0.603 |      0.656  +0.582 |  +0.582   +0.599 |         -0.778  -0.777
+   24    12 att  | -0.1080   -0.1213 | 0.498  +0.440 |      0.683  -0.673 |  +0.435   +0.442 |         -0.705  -0.665
+   25    12 mlp  | -0.1526   -0.1682 | 0.606  +0.659 |      0.648  +0.649 |  +0.612   +0.659 |         -0.779  -0.812
+   26    13 att  | -0.1113   -0.0872 | 0.443  +0.522 |      0.772  +0.349 |  +0.523   +0.518 |         -0.666  -0.723
+   27    13 mlp  | -0.1648   -0.1526 | 0.727  +0.747 |      0.766  +0.715 |  +0.686   +0.746 |         -0.853  -0.864
+   28    14 att  | -0.0966   -0.1067 | 0.462  +0.471 |      0.692  +0.215 |  +0.479   +0.478 |         -0.680  -0.692
+   29    14 mlp  | -0.1708   -0.1561 | 0.685  +0.669 |      0.708  +0.666 |  +0.596   +0.663 |         -0.828  -0.818
+   30    15 att  | -0.0791   -0.0879 | 0.535  +0.568 |      0.713  +0.436 |  +0.541   +0.563 |         -0.732  -0.760
+   31    15 mlp  | -0.1626   -0.1837 | 0.635  +0.652 |      0.664  +0.647 |  +0.581   +0.647 |         -0.797  -0.808
+   32    16 att  | -0.1052   -0.1515 | 0.655  +0.574 |      0.824  +0.490 |  +0.569   +0.574 |         -0.809  -0.757
+   33    16 mlp  | -0.1566   -0.1664 | 0.681  +0.734 |      0.735  +0.735 |  +0.650   +0.731 |         -0.826  -0.862
+   34    17 att  | -0.0879   -0.1241 | 0.403  +0.512 |      0.681  +0.401 |  +0.528   +0.530 |         -0.635  -0.728
+   35    17 mlp  | -0.1561   -0.1676 | 0.560  +0.584 |      0.607  +0.576 |  +0.550   +0.584 |         -0.748  -0.765
+   36    18 att  | -0.1402   -0.1052 | 0.687  +0.528 |      0.795  +0.367 |  +0.520   +0.509 |         -0.829  -0.728
+   37    18 mlp  | -0.1617   -0.1708 | 0.641  +0.681 |      0.687  +0.646 |  +0.639   +0.683 |         -0.801  -0.827
+   38    19 att  | -0.1135   -0.0473 | 0.520  +0.572 |      0.696  +0.453 |  +0.572   +0.567 |         -0.721  -0.757
+   39    19 mlp  | -0.1398   -0.1648 | 0.673  +0.634 |      0.736  +0.587 |  +0.597   +0.639 |         -0.821  -0.799
+   40    20 att  | -0.0947   -0.1113 | 0.410  +0.488 |      0.737  +0.264 |  +0.464   +0.480 |         -0.640  -0.698
+   41    20 mlp  | -0.1295   -0.1434 | 0.565  +0.566 |      0.644  +0.513 |  +0.545   +0.573 |         -0.752  -0.758
+   42    21 att  | -0.1515   -0.1002 | 0.580  +0.356 |      0.681  +0.233 |  +0.437   +0.440 |         -0.762  -0.663
+   43    21 mlp  | -0.1687   -0.1566 | 0.644  +0.642 |      0.697  +0.592 |  +0.584   +0.640 |         -0.802  -0.802
+   44    22 att  | -0.0872   -0.1170 | 0.577  +0.680 |      0.851  +0.505 |  +0.690   +0.697 |         -0.759  -0.835
+   45    22 mlp  | -0.1695   -0.1469 | 0.630  +0.640 |      0.719  +0.577 |  +0.563   +0.631 |         -0.794  -0.800
+   46    23 att  | -0.1002   -0.0947 | 0.439  +0.499 |      0.739  +0.379 |  +0.519   +0.508 |         -0.663  -0.726
+   47    23 mlp  | -0.1388   -0.1571 | 0.625  +0.658 |      0.669  +0.603 |  +0.643   +0.646 |         -0.790  -0.812
+   48    24 att  | -0.1295   -0.1056 | 0.486  +0.417 |      0.584  +0.200 |  +0.425   +0.423 |         -0.697  -0.652
+   49    24 mlp  | -0.1484   -0.1617 | 0.597  +0.656 |      0.655  +0.600 |  +0.621   +0.655 |         -0.772  -0.810
+   50    25 att  | -0.0980   -0.0966 | 0.489  +0.460 |      0.617  +0.514 |  +0.427   +0.448 |         -0.699  -0.682
+   51    25 mlp  | -0.1469   -0.1565 | 0.636  +0.626 |      0.681  +0.617 |  +0.562   +0.633 |         -0.798  -0.804
+   52    26 att  | -0.1213   -0.1179 | 0.532  +0.560 |      0.702  +0.555 |  +0.558   +0.550 |         -0.729  -0.749
+   53    26 mlp  | -0.1482   -0.1608 | 0.611  +0.648 |      0.692  +0.605 |  +0.594   +0.651 |         -0.782  -0.808
+   54    27 att  | -0.1056   -0.1075 | 0.427  +0.461 |      0.649  +0.357 |  +0.466   +0.461 |         -0.654  -0.683
+   55    27 mlp  | -0.1332   -0.1398 | 0.460  +0.629 |      0.586  +0.520 |  +0.598   +0.640 |         -0.678  -0.800
+means over groups | groups |  mean a_k  smallest  largest | R2 in  R2 out  channel in  out
+  attention, blocks 1-13    13 |  -0.1038  -0.1248  -0.0473 | 0.487  +0.488  0.686  +0.315
+  attention, blocks 14-27   14 |  -0.1079  -0.1515  -0.0791 | 0.515  +0.510  0.711  +0.384
+  MLP, blocks 1-13          13 |  -0.1623  -0.1837  -0.1434 | 0.662  +0.664  0.683  +0.657
+  MLP, blocks 14-27         14 |  -0.1522  -0.1708  -0.1295 | 0.617  +0.644  0.677  +0.606
+  attention                 27 |  -0.1059  -0.1515  -0.0473 | 0.501  +0.500  0.699  +0.351
+  MLP                       27 |  -0.1571  -0.1837  -0.1295 | 0.639  +0.653  0.680  +0.630
+  blocks 1-13               26 |  -0.1330  -0.1837  -0.0473 | 0.574  +0.576  0.685  +0.486
+  blocks 14-27              28 |  -0.1301  -0.1708  -0.0791 | 0.566  +0.577  0.694  +0.495
+  all                       54 |  -0.1315  -0.1837  -0.0473 | 0.570  +0.577  0.690  +0.491
+  one gain -0.1140; attention -0.1055, MLP -0.1536; gains in [-1, 0]: 54 of 54
+  R2 pooled over groups, sums of squares added, in: G_one +0.528, G_kind +0.541, G_scalar +0.556, G_chan +0.718
+  R2 pooled over groups, sums of squares added, out: G_one +0.554, G_kind +0.568, G_scalar +0.564, G_chan +0.444
+[   14] window 0 2 s, largest identity gap 1.0e-08 nat, finite True
+[   14] fixed.npz moved by .001 nat on window 1: window 1: REAL is 1.00e-03 nat off F/fixed.npz. Nothing is written
+ALL OK

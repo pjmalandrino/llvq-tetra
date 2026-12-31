@@ -1,0 +1,24 @@
+Thu Dec 31 09:35:38 CET 2026
+ 9:35  up 42 days,  2:57, 1 user, load averages: 1.45 1.98 2.31
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1054.46it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3592.55it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[  146] diag window 0 131 s, points 77 error estimate 0.01939260410440428
+[  248] diag window 1 232 s, points 53 error estimate 0.016941163081009816
+[  509] diag window 2 493 s, points 81 error estimate 0.14646010024792372
+[  694] diag window 3 678 s, points 81 error estimate 0.5800540530077143
+[  766] diag window 4 750 s, points 33 error estimate 0.019820196835316564
+[  945] diag window 5 930 s, points 81 error estimate 0.2786416023666361
+[ 1124] diag window 6 1108 s, points 81 error estimate 0.05038900365512206
+[ 1256] diag window 7 1241 s, points 65 error estimate 0.01619981830852506
+[ 1421] diag window 8 1405 s, points 81 error estimate 0.053761932775246685
+[ 1588] diag window 9 1572 s, points 81 error estimate 0.06224015852994092
+[ 1753] diag window 10 1738 s, points 81 error estimate 0.10744582753091578
+[ 1919] diag window 11 1903 s, points 81 error estimate 0.03567731668005787
+[ 2083] diag window 12 2067 s, points 81 error estimate 0.022284746072133526
+[ 2247] diag window 13 2231 s, points 81 error estimate 0.1867654871710856
+[ 2412] diag window 14 2396 s, points 81 error estimate 0.2449624525830961
+[ 2577] diag window 15 2562 s, points 81 error estimate 0.07039482110118568
+[ 2577] DONE diag
+rc=0 Thu Dec 31 10:18:40 CET 2026

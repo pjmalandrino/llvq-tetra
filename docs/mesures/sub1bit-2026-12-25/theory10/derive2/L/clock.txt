@@ -1,0 +1,12 @@
+Thu Dec 31 07:57:59 CET 2026 dry opened
+Thu Dec 31 08:33:47 CET 2026 gate opened
+Thu Dec 31 09:01:07 CET 2026 gate opened
+Thu Dec 31 09:09:42 CET 2026 gate opened
+Thu Dec 31 09:15:39 CET 2026 gate opened
+Thu Dec 31 09:32:12 CET 2026 gate opened
+Thu Dec 31 09:33:43 CET 2026 solo opened
+Thu Dec 31 09:35:32 CET 2026 solo.npz written 059f730fb2bef186, 110 s
+Thu Dec 31 09:35:58 CET 2026 diag opened
+Thu Dec 31 10:18:39 CET 2026 diag.npz written cde2d992bf6e865a, 2562 s
+Thu Dec 31 10:20:32 CET 2026 step opened
+Thu Dec 31 10:30:29 CET 2026 step.npz written ecf204f05586ac56, 598 s

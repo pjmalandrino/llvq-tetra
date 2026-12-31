@@ -1,0 +1,171 @@
+V0 windows 16. full: REAL and FS against F/fixed.npz, TRAJ against G/gain.npz, worst window 0.0e+00, 0.0e+00, 0.0e+00 nat; full REAL - F/fixed.npz: 0.0e+00; full FS - F/fixed.npz: 0.0e+00; full TRAJ - G/gain.npz: 0.0e+00; full: gains 0 - FS: 0.0e+00; attn: gains 0 - FS: 0.0e+00; mlp: gains 0 - FS: 0.0e+00; early: gains 0 - FS: 0.0e+00; late: gains 0 - FS: 0.0e+00; full: exact dE - REAL: 5.4e-07; attn: exact dE - REAL: 5.8e-07; mlp: exact dE - REAL: 7.3e-07; early: exact dE - REAL: 5.5e-07; late: exact dE - REAL: 8.1e-07; arrays finite: True: HOLDS
+H0, reported, no verdict. L = mean KL(original || network), nat
+  set   |              L_REAL |                L_FS |           L_FS - L_REAL |     L_FS / L_REAL
+  full  | 2.556 [2.417, 2.700] | 7.249 [6.788, 7.734] | +4.693 [+4.342, +5.062] | 2.836 [2.747, 2.929]
+  attn  | 1.323 [1.244, 1.404] | 2.781 [2.614, 2.965] | +1.458 [+1.349, +1.580] | 2.102 [2.031, 2.171]
+  mlp   | 1.470 [1.358, 1.580] | 3.946 [3.612, 4.310] | +2.476 [+2.242, +2.740] | 2.684 [2.586, 2.791]
+  early | 1.538 [1.435, 1.639] | 2.797 [2.641, 2.963] | +1.259 [+1.163, +1.357] | 1.819 [1.755, 1.898]
+  late  | 1.548 [1.449, 1.646] | 4.723 [4.360, 5.111] | +3.175 [+2.892, +3.484] | 3.051 [2.937, 3.173]
+rel = (L_X - L_REAL) / L_REAL. phi = (L_FS - L_X) / (L_FS - L_REAL). D = mean KL(REAL || X). PREDICTS: bracket of rel inside [-.15, +.15]; FAILS: wholly outside [-.30, +.30]; else PARTIAL
+full
+  REAL     L 2.556 [2.417, 2.700]  top-1 with the original 0.303  cross-entropy 5.319
+  FS       L 7.249 [6.788, 7.734]  top-1 with the original 0.115  cross-entropy 9.978  rel  +1.836 [+1.747, +1.929]  (FAILS)    D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.296
+  TRAJ     L 2.503 [2.294, 2.719]  top-1 with the original 0.376  cross-entropy 5.239  rel  -0.021 [-0.060, +0.015]  PREDICTS   D / D_FS 0.398 [0.374, 0.419]  top-1 with REAL 0.511  phi +1.011 [+0.992, +1.033]
+  SHR      L 3.536 [3.258, 3.834]  top-1 with the original 0.298  cross-entropy 6.258  rel  +0.383 [+0.334, +0.431]  FAILS      D / D_FS 0.348 [0.330, 0.365]  top-1 with REAL 0.531  phi +0.791 [+0.769, +0.816]
+  ISO_0.25 L 1.877 [1.711, 2.047]  top-1 with the original 0.453  cross-entropy 4.622  rel  -0.266 [-0.299, -0.237]  PARTIAL    D / D_FS 0.525 [0.497, 0.551]  top-1 with REAL 0.459  phi +1.145 [+1.128, +1.165]
+  ISO_0.5  L 1.886 [1.734, 2.043]  top-1 with the original 0.420  cross-entropy 4.633  rel  -0.262 [-0.292, -0.236]  PARTIAL    D / D_FS 0.510 [0.482, 0.535]  top-1 with REAL 0.472  phi +1.143 [+1.127, +1.160]
+  ISO_1    L 1.909 [1.772, 2.054]  top-1 with the original 0.384  cross-entropy 4.658  rel  -0.253 [-0.280, -0.227]  PARTIAL    D / D_FS 0.534 [0.505, 0.561]  top-1 with REAL 0.469  phi +1.138 [+1.122, +1.154]
+  NAT_0.25 L 2.519 [2.307, 2.741]  top-1 with the original 0.379  cross-entropy 5.253  rel  -0.014 [-0.055, +0.022]  PREDICTS   D / D_FS 0.390 [0.367, 0.412]  top-1 with REAL 0.509  phi +1.008 [+0.988, +1.030]
+  NAT_0.5  L 2.764 [2.533, 3.005]  top-1 with the original 0.359  cross-entropy 5.494  rel  +0.081 [+0.038, +0.122]  PREDICTS   D / D_FS 0.364 [0.342, 0.384]  top-1 with REAL 0.520  phi +0.956 [+0.935, +0.979]
+  NAT_1    L 2.991 [2.752, 3.243]  top-1 with the original 0.330  cross-entropy 5.719  rel  +0.170 [+0.126, +0.212]  PARTIAL    D / D_FS 0.338 [0.319, 0.356]  top-1 with REAL 0.529  phi +0.907 [+0.886, +0.931]
+attn
+  REAL     L 1.323 [1.244, 1.404]  top-1 with the original 0.472  cross-entropy 4.066
+  FS       L 2.781 [2.614, 2.965]  top-1 with the original 0.313  cross-entropy 5.518  rel  +1.102 [+1.031, +1.171]  (FAILS)    D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.563
+  TRAJ     L 1.180 [1.102, 1.260]  top-1 with the original 0.512  cross-entropy 3.909  rel  -0.109 [-0.134, -0.081]  PREDICTS   D / D_FS 0.321 [0.298, 0.343]  top-1 with REAL 0.739  phi +1.099 [+1.071, +1.126]
+  SHR      L 1.567 [1.463, 1.678]  top-1 with the original 0.451  cross-entropy 4.291  rel  +0.184 [+0.148, +0.220]  PARTIAL    D / D_FS 0.358 [0.343, 0.374]  top-1 with REAL 0.720  phi +0.833 [+0.807, +0.859]
+  ISO_0.25 L 0.903 [0.843, 0.963]  top-1 with the original 0.564  cross-entropy 3.638  rel  -0.318 [-0.338, -0.297]  PARTIAL    D / D_FS 0.450 [0.414, 0.484]  top-1 with REAL 0.704  phi +1.289 [+1.263, +1.315]
+  ISO_0.5  L 0.902 [0.843, 0.962]  top-1 with the original 0.563  cross-entropy 3.639  rel  -0.318 [-0.338, -0.298]  PARTIAL    D / D_FS 0.448 [0.412, 0.482]  top-1 with REAL 0.705  phi +1.289 [+1.263, +1.315]
+  ISO_1    L 0.890 [0.831, 0.949]  top-1 with the original 0.566  cross-entropy 3.627  rel  -0.328 [-0.347, -0.308]  FAILS      D / D_FS 0.459 [0.422, 0.494]  top-1 with REAL 0.701  phi +1.298 [+1.272, +1.323]
+  NAT_0.25 L 1.170 [1.091, 1.252]  top-1 with the original 0.516  cross-entropy 3.898  rel  -0.116 [-0.141, -0.088]  PREDICTS   D / D_FS 0.330 [0.306, 0.352]  top-1 with REAL 0.734  phi +1.105 [+1.077, +1.134]
+  NAT_0.5  L 1.227 [1.143, 1.314]  top-1 with the original 0.504  cross-entropy 3.954  rel  -0.073 [-0.101, -0.042]  PREDICTS   D / D_FS 0.322 [0.300, 0.343]  top-1 with REAL 0.738  phi +1.066 [+1.038, +1.095]
+  NAT_1    L 1.306 [1.221, 1.397]  top-1 with the original 0.490  cross-entropy 4.034  rel  -0.013 [-0.041, +0.018]  PREDICTS   D / D_FS 0.315 [0.296, 0.334]  top-1 with REAL 0.740  phi +1.012 [+0.985, +1.039]
+mlp
+  REAL     L 1.470 [1.358, 1.580]  top-1 with the original 0.462  cross-entropy 4.217
+  FS       L 3.946 [3.612, 4.310]  top-1 with the original 0.271  cross-entropy 6.686  rel  +1.684 [+1.586, +1.791]  (FAILS)    D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.452
+  TRAJ     L 1.716 [1.526, 1.908]  top-1 with the original 0.469  cross-entropy 4.461  rel  +0.167 [+0.117, +0.217]  PARTIAL    D / D_FS 0.388 [0.353, 0.426]  top-1 with REAL 0.632  phi +0.901 [+0.876, +0.929]
+  SHR      L 2.160 [1.929, 2.401]  top-1 with the original 0.434  cross-entropy 4.897  rel  +0.469 [+0.408, +0.535]  FAILS      D / D_FS 0.386 [0.362, 0.413]  top-1 with REAL 0.624  phi +0.721 [+0.693, +0.752]
+  ISO_0.25 L 1.432 [1.271, 1.592]  top-1 with the original 0.502  cross-entropy 4.185  rel  -0.026 [-0.069, +0.015]  PREDICTS   D / D_FS 0.442 [0.399, 0.489]  top-1 with REAL 0.614  phi +1.016 [+0.991, +1.042]
+  ISO_0.5  L 1.470 [1.311, 1.629]  top-1 with the original 0.468  cross-entropy 4.227  rel  -0.000 [-0.040, +0.039]  PREDICTS   D / D_FS 0.460 [0.414, 0.511]  top-1 with REAL 0.608  phi +1.000 [+0.977, +1.024]
+  ISO_1    L 1.543 [1.388, 1.699]  top-1 with the original 0.432  cross-entropy 4.302  rel  +0.049 [+0.009, +0.090]  PREDICTS   D / D_FS 0.552 [0.498, 0.613]  top-1 with REAL 0.579  phi +0.971 [+0.948, +0.994]
+  NAT_0.25 L 1.725 [1.533, 1.922]  top-1 with the original 0.471  cross-entropy 4.472  rel  +0.173 [+0.121, +0.227]  PARTIAL    D / D_FS 0.375 [0.343, 0.411]  top-1 with REAL 0.633  phi +0.897 [+0.870, +0.927]
+  NAT_0.5  L 1.891 [1.683, 2.104]  top-1 with the original 0.452  cross-entropy 4.633  rel  +0.286 [+0.230, +0.344]  PARTIAL    D / D_FS 0.368 [0.340, 0.400]  top-1 with REAL 0.632  phi +0.830 [+0.803, +0.860]
+  NAT_1    L 2.024 [1.808, 2.248]  top-1 with the original 0.435  cross-entropy 4.764  rel  +0.377 [+0.320, +0.437]  FAILS      D / D_FS 0.365 [0.338, 0.394]  top-1 with REAL 0.629  phi +0.776 [+0.749, +0.806]
+early
+  REAL     L 1.538 [1.435, 1.639]  top-1 with the original 0.450  cross-entropy 4.306
+  FS       L 2.797 [2.641, 2.963]  top-1 with the original 0.303  cross-entropy 5.544  rel  +0.819 [+0.755, +0.898]  (FAILS)    D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.512
+  TRAJ     L 1.047 [0.947, 1.153]  top-1 with the original 0.542  cross-entropy 3.785  rel  -0.319 [-0.347, -0.294]  PARTIAL    D / D_FS 0.448 [0.391, 0.506]  top-1 with REAL 0.688  phi +1.390 [+1.351, +1.434]
+  SHR      L 1.450 [1.333, 1.575]  top-1 with the original 0.474  cross-entropy 4.189  rel  -0.057 [-0.081, -0.035]  PREDICTS   D / D_FS 0.319 [0.288, 0.352]  top-1 with REAL 0.712  phi +1.070 [+1.042, +1.101]
+  ISO_0.25 L 0.838 [0.748, 0.932]  top-1 with the original 0.586  cross-entropy 3.573  rel  -0.455 [-0.484, -0.429]  FAILS      D / D_FS 0.605 [0.532, 0.681]  top-1 with REAL 0.653  phi +1.556 [+1.508, +1.608]
+  ISO_0.5  L 0.818 [0.729, 0.910]  top-1 with the original 0.593  cross-entropy 3.553  rel  -0.468 [-0.497, -0.442]  FAILS      D / D_FS 0.623 [0.549, 0.700]  top-1 with REAL 0.649  phi +1.572 [+1.523, +1.624]
+  ISO_1    L 0.759 [0.675, 0.846]  top-1 with the original 0.604  cross-entropy 3.493  rel  -0.507 [-0.535, -0.481]  FAILS      D / D_FS 0.682 [0.604, 0.762]  top-1 with REAL 0.635  phi +1.618 [+1.568, +1.672]
+  NAT_0.25 L 1.151 [1.043, 1.265]  top-1 with the original 0.520  cross-entropy 3.891  rel  -0.251 [-0.279, -0.225]  PARTIAL    D / D_FS 0.382 [0.333, 0.432]  top-1 with REAL 0.704  phi +1.307 [+1.270, +1.348]
+  NAT_0.5  L 1.247 [1.134, 1.368]  top-1 with the original 0.500  cross-entropy 3.988  rel  -0.189 [-0.216, -0.164]  PARTIAL    D / D_FS 0.345 [0.303, 0.388]  top-1 with REAL 0.716  phi +1.231 [+1.196, +1.269]
+  NAT_1    L 1.368 [1.252, 1.491]  top-1 with the original 0.485  cross-entropy 4.108  rel  -0.111 [-0.136, -0.087]  PREDICTS   D / D_FS 0.320 [0.285, 0.355]  top-1 with REAL 0.713  phi +1.135 [+1.105, +1.170]
+late
+  REAL     L 1.548 [1.449, 1.646]  top-1 with the original 0.441  cross-entropy 4.305
+  FS       L 4.723 [4.360, 5.111]  top-1 with the original 0.259  cross-entropy 7.452  rel  +2.051 [+1.937, +2.173]  (FAILS)    D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.472
+  TRAJ     L 2.077 [1.892, 2.269]  top-1 with the original 0.434  cross-entropy 4.823  rel  +0.342 [+0.295, +0.390]  PARTIAL    D / D_FS 0.335 [0.319, 0.356]  top-1 with REAL 0.653  phi +0.833 [+0.817, +0.852]
+  SHR      L 2.791 [2.535, 3.057]  top-1 with the original 0.387  cross-entropy 5.527  rel  +0.803 [+0.731, +0.879]  FAILS      D / D_FS 0.447 [0.428, 0.466]  top-1 with REAL 0.629  phi +0.609 [+0.590, +0.630]
+  ISO_0.25 L 1.660 [1.511, 1.813]  top-1 with the original 0.475  cross-entropy 4.412  rel  +0.072 [+0.037, +0.108]  PREDICTS   D / D_FS 0.343 [0.325, 0.366]  top-1 with REAL 0.637  phi +0.965 [+0.949, +0.982]
+  ISO_0.5  L 1.659 [1.525, 1.796]  top-1 with the original 0.450  cross-entropy 4.412  rel  +0.072 [+0.045, +0.097]  PREDICTS   D / D_FS 0.314 [0.295, 0.336]  top-1 with REAL 0.643  phi +0.965 [+0.954, +0.978]
+  ISO_1    L 1.687 [1.565, 1.810]  top-1 with the original 0.420  cross-entropy 4.440  rel  +0.090 [+0.064, +0.114]  PREDICTS   D / D_FS 0.340 [0.317, 0.364]  top-1 with REAL 0.629  phi +0.956 [+0.945, +0.969]
+  NAT_0.25 L 2.097 [1.906, 2.295]  top-1 with the original 0.435  cross-entropy 4.842  rel  +0.355 [+0.305, +0.405]  FAILS      D / D_FS 0.344 [0.327, 0.365]  top-1 with REAL 0.649  phi +0.827 [+0.810, +0.847]
+  NAT_0.5  L 2.257 [2.047, 2.473]  top-1 with the original 0.421  cross-entropy 5.000  rel  +0.458 [+0.403, +0.515]  FAILS      D / D_FS 0.362 [0.344, 0.383]  top-1 with REAL 0.646  phi +0.777 [+0.758, +0.797]
+  NAT_1    L 2.381 [2.165, 2.603]  top-1 with the original 0.410  cross-entropy 5.122  rel  +0.538 [+0.481, +0.597]  FAILS      D / D_FS 0.368 [0.351, 0.388]  top-1 with REAL 0.647  phi +0.738 [+0.720, +0.758]
+VERDICTS
+  H1  SHR on full: FAILS
+  H2  ISO_0.25 on full: PARTIAL
+  H2  ISO_0.5  on full: PARTIAL
+  H2  ISO_1    on full: PARTIAL
+  H2  NAT_0.25 on full: PREDICTS THE LOSS
+  H2  NAT_0.5  on full: PREDICTS THE LOSS
+  H2  NAT_1    on full: PARTIAL
+      six probes were tried (2 predict). The best of six is not a result
+  H3  SHR      DOES NOT COMPOSE (1 of 5: full FAILS, attn PARTIAL, mlp FAILS, early PREDICTS, late FAILS)
+  H3  ISO_0.25 DOES NOT COMPOSE (2 of 5: full PARTIAL, attn PARTIAL, mlp PREDICTS, early FAILS, late PREDICTS)
+  H3  ISO_0.5  DOES NOT COMPOSE (2 of 5: full PARTIAL, attn PARTIAL, mlp PREDICTS, early FAILS, late PREDICTS)
+  H3  ISO_1    DOES NOT COMPOSE (2 of 5: full PARTIAL, attn FAILS, mlp PREDICTS, early FAILS, late PREDICTS)
+  H3  NAT_0.25 DOES NOT COMPOSE (2 of 5: full PREDICTS, attn PREDICTS, mlp PARTIAL, early PARTIAL, late FAILS)
+  H3  NAT_0.5  DOES NOT COMPOSE (2 of 5: full PREDICTS, attn PREDICTS, mlp PARTIAL, early PARTIAL, late FAILS)
+  H3  NAT_1    DOES NOT COMPOSE (2 of 5: full PARTIAL, attn PREDICTS, mlp FAILS, early PREDICTS, late FAILS)
+  H3  TRAJ     DOES NOT COMPOSE (2 of 5: full PREDICTS, attn PREDICTS, mlp PARTIAL, early PARTIAL, late PARTIAL)   reference, not block-local
+EXPLORATORY, no verdict. Each block-local gain set against TRAJ over the 54 groups 2 to 55 (slope through the origin: set = slope x TRAJ)
+  set       groups | Pearson    slope | mean set  mean TRAJ  difference  rms difference | in [-1, 0]
+  SHR      all       |  +0.746   +0.645 |   -0.346     -0.531      +0.184           0.201 | 54 of 54
+  SHR      attention |  +0.541   +0.612 |   -0.374     -0.604      +0.231           0.243 | 27 of 27
+  SHR      MLP       |  +0.844   +0.700 |   -0.319     -0.457      +0.138           0.148 | 27 of 27
+  ISO_0.25 all       |  +0.821   +1.250 |   -0.672     -0.531      -0.141           0.162 | 54 of 54
+  ISO_0.25 attention |  +0.303   +1.271 |   -0.783     -0.604      -0.179           0.200 | 27 of 27
+  ISO_0.25 MLP       |  +0.921   +1.213 |   -0.560     -0.457      -0.103           0.111 | 27 of 27
+  ISO_0.5  all       |  +0.785   +1.265 |   -0.685     -0.531      -0.154           0.173 | 54 of 54
+  ISO_0.5  attention |  +0.295   +1.277 |   -0.787     -0.604      -0.183           0.203 | 27 of 27
+  ISO_0.5  MLP       |  +0.881   +1.245 |   -0.583     -0.457      -0.126           0.137 | 27 of 27
+  ISO_1    all       |  +0.552   +1.308 |   -0.717     -0.531      -0.186           0.215 | 54 of 54
+  ISO_1    attention |  +0.108   +1.295 |   -0.799     -0.604      -0.195           0.220 | 27 of 27
+  ISO_1    MLP       |  +0.181   +1.331 |   -0.635     -0.457      -0.178           0.210 | 27 of 27
+  NAT_0.25 all       |  +0.826   +0.927 |   -0.500     -0.531      +0.031           0.075 | 54 of 54
+  NAT_0.25 attention |  +0.354   +0.927 |   -0.570     -0.604      +0.034           0.092 | 27 of 27
+  NAT_0.25 MLP       |  +0.908   +0.928 |   -0.429     -0.457      +0.028           0.053 | 27 of 27
+  NAT_0.5  all       |  +0.813   +0.853 |   -0.458     -0.531      +0.073           0.101 | 54 of 54
+  NAT_0.5  attention |  +0.326   +0.863 |   -0.531     -0.604      +0.074           0.116 | 27 of 27
+  NAT_0.5  MLP       |  +0.912   +0.837 |   -0.385     -0.457      +0.071           0.084 | 27 of 27
+  NAT_1    all       |  +0.762   +0.767 |   -0.412     -0.531      +0.118           0.142 | 54 of 54
+  NAT_1    attention |  +0.313   +0.769 |   -0.472     -0.604      +0.132           0.162 | 27 of 27
+  NAT_1    MLP       |  +0.843   +0.765 |   -0.353     -0.457      +0.104           0.118 | 27 of 27
+gains by group. Group 1 is measured and never used: its input is clean in every network. damage: median over positions and fit windows of |h - h*| / |h*| on the REAL trajectory
+group block kind | damage |    TRAJ      SHR ISO_0.25  ISO_0.5    ISO_1 NAT_0.25  NAT_0.5    NAT_1
+    1     0 mlp  |  0.000 |       -   -0.320   -0.704   -0.684   -0.652   -0.459   -0.420   -0.345
+    2     1 att  |  0.269 |  -0.715   -0.281   -0.751   -0.719   -0.622   -0.491   -0.423   -0.342
+    3     1 mlp  |  0.301 |  -0.590   -0.278   -0.592   -0.605   -0.639   -0.429   -0.383   -0.322
+    4     2 att  |  0.321 |  -0.657   -0.319   -0.747   -0.722   -0.673   -0.509   -0.437   -0.366
+    5     2 mlp  |  0.344 |  -0.593   -0.417   -0.683   -0.684   -0.680   -0.579   -0.529   -0.451
+    6     3 att  |  0.369 |  -0.693   -0.371   -0.794   -0.799   -0.833   -0.553   -0.513   -0.430
+    7     3 mlp  |  0.394 |  -0.632   -0.389   -0.665   -0.667   -0.679   -0.512   -0.470   -0.421
+    8     4 att  |  0.400 |  -0.785   -0.481   -0.849   -0.852   -0.857   -0.617   -0.588   -0.516
+    9     4 mlp  |  0.415 |  -0.573   -0.366   -0.654   -0.654   -0.666   -0.466   -0.418   -0.381
+   10     5 att  |  0.423 |  -0.745   -0.465   -0.847   -0.850   -0.860   -0.616   -0.573   -0.504
+   11     5 mlp  |  0.447 |  -0.582   -0.428   -0.684   -0.684   -0.696   -0.514   -0.478   -0.440
+   12     6 att  |  0.472 |  -0.648   -0.405   -0.790   -0.791   -0.818   -0.594   -0.550   -0.462
+   13     6 mlp  |  0.484 |  -0.553   -0.439   -0.646   -0.650   -0.674   -0.491   -0.469   -0.443
+   14     7 att  |  0.510 |  -0.700   -0.503   -0.844   -0.850   -0.858   -0.617   -0.588   -0.525
+   15     7 mlp  |  0.518 |  -0.535   -0.428   -0.657   -0.663   -0.691   -0.498   -0.463   -0.438
+   16     8 att  |  0.547 |  -0.637   -0.469   -0.764   -0.769   -0.799   -0.607   -0.585   -0.521
+   17     8 mlp  |  0.541 |  -0.551   -0.431   -0.657   -0.665   -0.698   -0.503   -0.467   -0.439
+   18     9 att  |  0.565 |  -0.660   -0.426   -0.791   -0.796   -0.815   -0.603   -0.552   -0.475
+   19     9 mlp  |  0.543 |  -0.529   -0.386   -0.624   -0.637   -0.680   -0.479   -0.436   -0.402
+   20    10 att  |  0.558 |  -0.606   -0.384   -0.819   -0.818   -0.824   -0.607   -0.564   -0.490
+   21    10 mlp  |  0.546 |  -0.469   -0.311   -0.574   -0.588   -0.636   -0.441   -0.394   -0.352
+   22    11 att  |  0.541 |  -0.592   -0.310   -0.717   -0.736   -0.783   -0.547   -0.466   -0.366
+   23    11 mlp  |  0.525 |  -0.443   -0.365   -0.569   -0.600   -0.677   -0.441   -0.405   -0.380
+   24    12 att  |  0.537 |  -0.615   -0.376   -0.811   -0.823   -0.848   -0.600   -0.583   -0.503
+   25    12 mlp  |  0.525 |  -0.427   -0.334   -0.544   -0.580   -0.667   -0.386   -0.369   -0.367
+   26    13 att  |  0.545 |  -0.494   -0.352   -0.817   -0.835   -0.863   -0.617   -0.588   -0.465
+   27    13 mlp  |  0.537 |  -0.457   -0.388   -0.591   -0.626   -0.704   -0.440   -0.419   -0.406
+   28    14 att  |  0.552 |  -0.467   -0.394   -0.782   -0.800   -0.835   -0.625   -0.552   -0.450
+   29    14 mlp  |  0.547 |  -0.435   -0.357   -0.582   -0.624   -0.708   -0.436   -0.399   -0.371
+   30    15 att  |  0.554 |  -0.471   -0.334   -0.800   -0.803   -0.821   -0.530   -0.474   -0.411
+   31    15 mlp  |  0.569 |  -0.359   -0.332   -0.558   -0.587   -0.655   -0.387   -0.364   -0.352
+   32    16 att  |  0.582 |  -0.452   -0.332   -0.769   -0.754   -0.767   -0.501   -0.484   -0.445
+   33    16 mlp  |  0.587 |  -0.350   -0.234   -0.471   -0.483   -0.518   -0.349   -0.291   -0.242
+   34    17 att  |  0.580 |  -0.482   -0.348   -0.808   -0.814   -0.834   -0.569   -0.525   -0.460
+   35    17 mlp  |  0.586 |  -0.429   -0.267   -0.552   -0.563   -0.598   -0.390   -0.332   -0.282
+   36    18 att  |  0.580 |  -0.505   -0.309   -0.797   -0.784   -0.780   -0.551   -0.504   -0.439
+   37    18 mlp  |  0.587 |  -0.405   -0.274   -0.519   -0.534   -0.573   -0.406   -0.344   -0.288
+   38    19 att  |  0.577 |  -0.562   -0.367   -0.793   -0.785   -0.788   -0.547   -0.509   -0.454
+   39    19 mlp  |  0.588 |  -0.390   -0.265   -0.495   -0.502   -0.528   -0.408   -0.341   -0.282
+   40    20 att  |  0.594 |  -0.515   -0.315   -0.760   -0.754   -0.760   -0.522   -0.465   -0.400
+   41    20 mlp  |  0.593 |  -0.410   -0.268   -0.515   -0.519   -0.542   -0.421   -0.356   -0.300
+   42    21 att  |  0.586 |  -0.581   -0.398   -0.749   -0.747   -0.763   -0.535   -0.536   -0.530
+   43    21 mlp  |  0.583 |  -0.381   -0.252   -0.474   -0.482   -0.516   -0.399   -0.340   -0.296
+   44    22 att  |  0.578 |  -0.594   -0.342   -0.782   -0.774   -0.774   -0.551   -0.511   -0.474
+   45    22 mlp  |  0.566 |  -0.377   -0.235   -0.511   -0.515   -0.544   -0.396   -0.338   -0.298
+   46    23 att  |  0.545 |  -0.605   -0.389   -0.804   -0.809   -0.838   -0.574   -0.530   -0.501
+   47    23 mlp  |  0.551 |  -0.414   -0.276   -0.547   -0.553   -0.586   -0.425   -0.366   -0.328
+   48    24 att  |  0.537 |  -0.612   -0.302   -0.742   -0.750   -0.761   -0.574   -0.556   -0.538
+   49    24 mlp  |  0.518 |  -0.437   -0.283   -0.567   -0.570   -0.593   -0.437   -0.394   -0.379
+   50    25 att  |  0.494 |  -0.599   -0.357   -0.705   -0.733   -0.767   -0.573   -0.585   -0.584
+   51    25 mlp  |  0.490 |  -0.440   -0.314   -0.550   -0.560   -0.594   -0.423   -0.375   -0.375
+   52    26 att  |  0.471 |  -0.575   -0.302   -0.607   -0.667   -0.716   -0.503   -0.434   -0.442
+   53    26 mlp  |  0.457 |  -0.430   -0.282   -0.497   -0.521   -0.586   -0.393   -0.352   -0.367
+   54    27 att  |  0.433 |  -0.750   -0.452   -0.900   -0.912   -0.917   -0.666   -0.649   -0.647
+   55    27 mlp  |  0.431 |  -0.143   -0.024   -0.144   -0.428   -0.804   -0.139   -0.112   -0.123
+damage over the 54 groups: smallest 0.269, median 0.541, largest 0.594; nearest probe size, count of groups: 0.25: 5, 0.5: 49, 1: 0
+R2 of the one-number fit (= cos^2, in sample, not centred), for SHR the share of |E|^2 along F at the clean point
+  set       | mean  smallest  largest | attention    MLP | mean cos
+  SHR       | 0.329     0.016    0.498 |     0.366  0.293 | -0.568
+  ISO_0.25  | 0.576     0.085    0.828 |     0.686  0.466 | -0.752
+  ISO_0.5   | 0.596     0.360    0.851 |     0.697  0.494 | -0.768
+  ISO_1     | 0.635     0.438    0.843 |     0.711  0.560 | -0.794
+  NAT_0.25  | 0.458     0.113    0.644 |     0.535  0.381 | -0.672
+  NAT_0.5   | 0.428     0.091    0.633 |     0.511  0.344 | -0.648
+  NAT_1     | 0.389     0.102    0.604 |     0.456  0.321 | -0.618

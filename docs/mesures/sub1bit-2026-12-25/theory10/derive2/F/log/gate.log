@@ -1,0 +1,26 @@
+Thu Dec 31 10:37:37 CET 2026
+10:37  up 42 days,  3:59, 1 user, load averages: 0.48 0.75 0.99
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1003.66it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3749.94it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   22] time, REAL 0.355 s
+[   22] time, FS 0.171 s
+[   22] time, FS_early 0.253 s
+[   22] time, FS_late 0.252 s
+[   23] time, FS_attn 0.249 s
+[   23] time, FS_mlp 0.260 s
+[   24] time, clean pass and 55 sources 0.561 s
+[   24] gate ok   REAL: loss against level.py's own L(1), nat 2.88e-08 (tolerance 1e-06)
+[   24] gate ok   REAL: final state against curv.stream, relative 8.29e-07 (tolerance 1e-04)
+[   24] gate ok   nothing coded: loss, nat 0.00e+00 (tolerance 1e-06)
+[   24] gate ok   one group alone, groups (1, 5, 21, 36, 55): fixed source against live, worst loss difference, nat 0.00e+00 (tolerance 1e-04)
+[   24] gate ok   the same, final state, relative 0.00e+00 (tolerance 1e-03)
+[   24] gate ok   the same, fixed source against level.py's solo route, nat 6.64e-09 (tolerance 1e-04)
+[   24] gate ok   group 1 fixed, 54 live, against REAL (its input is clean), nat 0.00e+00 (tolerance 1e-03)
+[   24] gate ok   all 55 fixed: final state against frozen.py, mode F on clean jumps, relative 0.00e+00 (tolerance 1e-03)
+[   24] gate ok   the same, loss, nat 5.60e-08 (tolerance 1e-03)
+[   24] gate ok   first position untouched after 55 fixed sources 0.00e+00 (tolerance 1e-07)
+[   24] gate ok   sources at the first position are erased by the reset, not used: largest effect on the loss, nat 0.00e+00 (tolerance 1e-06)
+[   24] GATE PASS on mps
+rc=0 Thu Dec 31 10:38:05 CET 2026

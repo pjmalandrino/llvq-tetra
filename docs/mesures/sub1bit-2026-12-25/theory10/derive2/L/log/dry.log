@@ -1,0 +1,15 @@
+Thu Dec 31 07:57:35 CET 2026
+ 7:57  up 42 days,  1:19, 1 user, load averages: 3.01 2.78 2.47
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 841.86it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2593.08it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   75] diag node 4.753 s a window
+[   75] path loss 0.472 s a window
+[   75] ray node from 1 2.435 s a window
+[   75] ray node from 28 1.243 s a window
+[   75] ray node from 50 0.273 s a window
+[   75] solo loss from 28 0.138 s a window
+[   75] peak MPS memory, GB 17.5
+[   75] estimated GPU seconds, loading not included {'solo': 129, 'diag': 913, 'step': 660, 'axes': 6590, 'axstep': 1065}
+rc=0 Thu Dec 31 07:58:56 CET 2026

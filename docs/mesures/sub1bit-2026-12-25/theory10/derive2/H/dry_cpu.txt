@@ -1,0 +1,287 @@
+[    1] fit window 0 0 s
+[    1] fit window 1 0 s
+[    1] DONE fit
+[    2] window 0 1 s, largest identity gap 7.0e-08 nat, finite True
+[    3] window 1 2 s, largest identity gap 3.8e-08 nat, finite True
+[    4] window 2 3 s, largest identity gap 1.9e-08 nat, finite True
+[    4] DONE run
+[    5] sizes of the sets {'full': 55, 'attn': 27, 'mlp': 28, 'early': 27, 'late': 28}
+[   10] time, SHR and six probes on 55 groups 0.55 s
+[   12] time, the 50 networks 2.2 s
+[   12] MPS memory, GB n/a
+[   12] gate ok   the sets are 55, 27, 28, 27, 28 groups; attn + mlp = early + late = full (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   12] gate ok   (i) full REAL against G/gain.py, loss, nat 0.00e+00 (tolerance 1e-06)
+[   12] gate ok   (i) the same, final state, relative 0.00e+00 (tolerance 1e-06)
+[   12] gate ok   (ii) REAL of a set given as 55 separate groups against F/fixed.py, nat 0.00e+00 (tolerance 1e-06)
+[   12] gate ok   (i) full FS against G/gain.py, loss, nat 0.00e+00 (tolerance 1e-06)
+[   12] gate ok   (i) full FS, final state, relative 0.00e+00 (tolerance 1e-06)
+[   12] gate ok   (i) full TRAJ against G/gain.py, loss, nat 0.00e+00 (tolerance 1e-06)
+[   12] gate ok   (i) full TRAJ, final state, relative 0.00e+00 (tolerance 1e-06)
+[   12] gate ok   (ii) no group coded, REAL, loss, nat 0.00e+00 (tolerance 1e-06)
+[   12] gate ok   (ii) no group coded, gain network, loss, nat 0.00e+00 (tolerance 1e-06)
+[   12] gate ok   (ii) full: gains 0 against FS, nat 0.00e+00 (tolerance 1e-06)
+[   12] gate ok   (ii) full: exact dE against REAL, nat 1.29e-08 (tolerance 1e-06)
+[   12] gate ok   (ii) attn: gains 0 against FS, nat 0.00e+00 (tolerance 1e-06)
+[   12] gate ok   (ii) attn: exact dE against REAL, nat 3.31e-08 (tolerance 1e-06)
+[   12] gate ok   (ii) mlp: gains 0 against FS, nat 0.00e+00 (tolerance 1e-06)
+[   12] gate ok   (ii) mlp: exact dE against REAL, nat 9.57e-09 (tolerance 1e-06)
+[   12] gate ok   (ii) early: gains 0 against FS, nat 0.00e+00 (tolerance 1e-06)
+[   12] gate ok   (ii) early: exact dE against REAL, nat 1.93e-08 (tolerance 1e-06)
+[   12] gate ok   (ii) late: gains 0 against FS, nat 0.00e+00 (tolerance 1e-06)
+[   12] gate ok   (ii) late: exact dE against REAL, nat 3.64e-11 (tolerance 1e-06)
+[   12] gate ok   (ii) attn: REAL and FS against the modes of F/fixed.py, worst, nat 0.00e+00 (tolerance 1e-06)
+[   12] gate ok   (ii) mlp: REAL and FS against the modes of F/fixed.py, worst, nat 0.00e+00 (tolerance 1e-06)
+[   12] gate ok   (ii) early: REAL and FS against the modes of F/fixed.py, worst, nat 0.00e+00 (tolerance 1e-06)
+[   12] gate ok   (ii) late: REAL and FS against the modes of F/fixed.py, worst, nat 0.00e+00 (tolerance 1e-06)
+[   12] gate ok   probe size: |d| / |h*| - eps, worst position 5.96e-08 (tolerance 1e-05)
+[   12] gate ok   probe at the first position 0.00e+00 (tolerance 1e-30)
+[   12] gate ok   (iii) planted gains, SHR: worst error of the 55 measured gains 5.45e-08 (tolerance 1e-03)
+[   12] gate ok   (iii) planted gains, ISO_0.25: worst error of the 55 measured gains 5.24e-08 (tolerance 1e-03)
+[   12] gate ok   (iii) planted gains, ISO_0.5: worst error of the 55 measured gains 5.42e-08 (tolerance 1e-03)
+[   12] gate ok   (iii) planted gains, ISO_1: worst error of the 55 measured gains 5.46e-08 (tolerance 1e-03)
+[   12] gate ok   (iii) planted gains, NAT_0.25: worst error of the 55 measured gains 5.48e-08 (tolerance 1e-03)
+[   12] gate ok   (iii) planted gains, NAT_0.5: worst error of the 55 measured gains 5.45e-08 (tolerance 1e-03)
+[   12] gate ok   (iii) planted gains, NAT_1: worst error of the 55 measured gains 5.45e-08 (tolerance 1e-03)
+[   12] gate ok   (iii) planted gains, full: worst of the seven networks against its REAL, nat 7.72e-08 (tolerance 1e-04)
+[   12] gate ok   (iii) planted gains, attn: worst of the seven networks against its REAL, nat 8.57e-08 (tolerance 1e-04)
+[   12] gate ok   (iii) planted gains, mlp: worst of the seven networks against its REAL, nat 1.51e-08 (tolerance 1e-04)
+[   12] gate ok   (iii) planted gains, early: worst of the seven networks against its REAL, nat 5.95e-08 (tolerance 1e-04)
+[   12] gate ok   (iii) planted gains, late: worst of the seven networks against its REAL, nat 9.17e-10 (tolerance 1e-04)
+[   12] gate ok   (iv) the measured gains and the damage are finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   12] gate ok   (iv) full: the ten networks run to the end, outputs finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   12] gate ok   (iv) attn: the ten networks run to the end, outputs finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   12] gate ok   (iv) mlp: the ten networks run to the end, outputs finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   12] gate ok   (iv) early: the ten networks run to the end, outputs finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   12] gate ok   (iv) late: the ten networks run to the end, outputs finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   12] sizes of the sets {'full': 55, 'attn': 27, 'mlp': 28, 'early': 27, 'late': 28}
+[   18] time, SHR and six probes on 55 groups 0.54 s
+[   20] time, the 50 networks 2.2 s
+[   20] MPS memory, GB n/a
+[   20] gate ok   the sets are 55, 27, 28, 27, 28 groups; attn + mlp = early + late = full (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   20] gate ok   (i) full REAL against G/gain.py, loss, nat 0.00e+00 (tolerance 1e-06)
+[   20] gate ok   (i) the same, final state, relative 0.00e+00 (tolerance 1e-06)
+[   20] gate ok   (ii) REAL of a set given as 55 separate groups against F/fixed.py, nat 0.00e+00 (tolerance 1e-06)
+[   20] gate FAIL (i) full FS against G/gain.py, loss, nat 6.24e-03 (tolerance 1e-06)
+[   20] gate FAIL (i) full FS, final state, relative 1.37e-02 (tolerance 1e-06)
+[   20] gate FAIL (i) full TRAJ against G/gain.py, loss, nat 3.05e-03 (tolerance 1e-06)
+[   20] gate FAIL (i) full TRAJ, final state, relative 1.26e-02 (tolerance 1e-06)
+[   20] gate ok   (ii) no group coded, REAL, loss, nat 0.00e+00 (tolerance 1e-06)
+[   20] gate ok   (ii) no group coded, gain network, loss, nat 0.00e+00 (tolerance 1e-06)
+[   20] gate ok   (ii) full: gains 0 against FS, nat 0.00e+00 (tolerance 1e-06)
+[   20] gate FAIL (ii) full: exact dE against REAL, nat 4.09e-03 (tolerance 1e-06)
+[   20] gate ok   (ii) attn: gains 0 against FS, nat 0.00e+00 (tolerance 1e-06)
+[   20] gate FAIL (ii) attn: exact dE against REAL, nat 4.05e-03 (tolerance 1e-06)
+[   20] gate ok   (ii) mlp: gains 0 against FS, nat 0.00e+00 (tolerance 1e-06)
+[   20] gate FAIL (ii) mlp: exact dE against REAL, nat 3.72e-04 (tolerance 1e-06)
+[   20] gate ok   (ii) early: gains 0 against FS, nat 0.00e+00 (tolerance 1e-06)
+[   20] gate FAIL (ii) early: exact dE against REAL, nat 8.55e-03 (tolerance 1e-06)
+[   20] gate ok   (ii) late: gains 0 against FS, nat 0.00e+00 (tolerance 1e-06)
+[   20] gate FAIL (ii) late: exact dE against REAL, nat 1.19e-03 (tolerance 1e-06)
+[   20] gate FAIL (ii) attn: REAL and FS against the modes of F/fixed.py, worst, nat 6.74e-03 (tolerance 1e-06)
+[   20] gate FAIL (ii) mlp: REAL and FS against the modes of F/fixed.py, worst, nat 5.01e-04 (tolerance 1e-06)
+[   20] gate FAIL (ii) early: REAL and FS against the modes of F/fixed.py, worst, nat 3.57e-03 (tolerance 1e-06)
+[   20] gate FAIL (ii) late: REAL and FS against the modes of F/fixed.py, worst, nat 1.24e-03 (tolerance 1e-06)
+[   20] gate ok   probe size: |d| / |h*| - eps, worst position 5.96e-08 (tolerance 1e-05)
+[   20] gate ok   probe at the first position 0.00e+00 (tolerance 1e-30)
+[   20] gate ok   (iii) planted gains, SHR: worst error of the 55 measured gains 5.45e-08 (tolerance 1e-03)
+[   20] gate ok   (iii) planted gains, ISO_0.25: worst error of the 55 measured gains 5.24e-08 (tolerance 1e-03)
+[   20] gate ok   (iii) planted gains, ISO_0.5: worst error of the 55 measured gains 5.42e-08 (tolerance 1e-03)
+[   20] gate ok   (iii) planted gains, ISO_1: worst error of the 55 measured gains 5.46e-08 (tolerance 1e-03)
+[   20] gate ok   (iii) planted gains, NAT_0.25: worst error of the 55 measured gains 5.48e-08 (tolerance 1e-03)
+[   20] gate ok   (iii) planted gains, NAT_0.5: worst error of the 55 measured gains 5.45e-08 (tolerance 1e-03)
+[   20] gate ok   (iii) planted gains, NAT_1: worst error of the 55 measured gains 5.45e-08 (tolerance 1e-03)
+[   20] gate FAIL (iii) planted gains, full: worst of the seven networks against its REAL, nat 9.57e-04 (tolerance 1e-04)
+[   20] gate FAIL (iii) planted gains, attn: worst of the seven networks against its REAL, nat 8.20e-03 (tolerance 1e-04)
+[   20] gate FAIL (iii) planted gains, mlp: worst of the seven networks against its REAL, nat 6.41e-04 (tolerance 1e-04)
+[   20] gate FAIL (iii) planted gains, early: worst of the seven networks against its REAL, nat 1.22e-03 (tolerance 1e-04)
+[   20] gate FAIL (iii) planted gains, late: worst of the seven networks against its REAL, nat 3.34e-03 (tolerance 1e-04)
+[   20] gate ok   (iv) the measured gains and the damage are finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   20] gate ok   (iv) full: the ten networks run to the end, outputs finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   20] gate ok   (iv) attn: the ten networks run to the end, outputs finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   20] gate ok   (iv) mlp: the ten networks run to the end, outputs finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   20] gate ok   (iv) early: the ten networks run to the end, outputs finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   20] gate ok   (iv) late: the ten networks run to the end, outputs finite (0 = yes) 0.00e+00 (tolerance 5e-01)
+[   20] planted fault, the last group of the set forgotten: the gate must fail -> FAIL
+[   21] fit window 0 1 s
+[   22] fit window 1 2 s
+[   22] fit window 2 2 s
+[   22] DONE fit
+[   25] window 0 3 s, largest identity gap 7.0e-08 nat, finite True
+[   28] window 1 6 s, largest identity gap 4.4e-08 nat, finite True
+[   31] window 2 9 s, largest identity gap 1.9e-08 nat, finite True
+[   31] DONE run
+V0 windows 3. full: REAL and FS against F/fixed.npz, TRAJ against G/gain.npz, worst window 0.0e+00, 0.0e+00, 0.0e+00 nat; full REAL - F/fixed.npz: 0.0e+00; full FS - F/fixed.npz: 0.0e+00; full TRAJ - G/gain.npz: 0.0e+00; full: gains 0 - FS: 0.0e+00; attn: gains 0 - FS: 0.0e+00; mlp: gains 0 - FS: 0.0e+00; early: gains 0 - FS: 0.0e+00; late: gains 0 - FS: 0.0e+00; full: exact dE - REAL: 7.0e-08; attn: exact dE - REAL: 4.4e-08; mlp: exact dE - REAL: 1.3e-08; early: exact dE - REAL: 5.7e-08; late: exact dE - REAL: 1.1e-08; arrays finite: True: HOLDS
+H0, reported, no verdict. L = mean KL(original || network), nat
+  set   |              L_REAL |                L_FS |           L_FS - L_REAL |     L_FS / L_REAL
+  full  | 0.179 [0.111, 0.218] | 0.357 [0.217, 0.500] | +0.178 [+0.105, +0.291] | 1.991 [1.629, 2.395]
+  attn  | 0.145 [0.132, 0.160] | 0.261 [0.212, 0.325] | +0.116 [+0.079, +0.165] | 1.799 [1.598, 2.032]
+  mlp   | 0.025 [0.014, 0.038] | 0.027 [0.016, 0.042] | +0.002 [+0.002, +0.004] | 1.099 [1.074, 1.126]
+  early | 0.143 [0.102, 0.194] | 0.254 [0.141, 0.414] | +0.111 [+0.039, +0.220] | 1.778 [1.383, 2.139]
+  late  | 0.035 [0.023, 0.052] | 0.041 [0.028, 0.061] | +0.006 [+0.005, +0.009] | 1.180 [1.164, 1.219]
+rel = (L_X - L_REAL) / L_REAL. phi = (L_FS - L_X) / (L_FS - L_REAL). D = mean KL(REAL || X). PREDICTS: bracket of rel inside [-.15, +.15]; FAILS: wholly outside [-.30, +.30]; else PARTIAL
+full
+  REAL     L 0.179 [0.111, 0.218]  top-1 with the original 0.615  cross-entropy 7.423
+  FS       L 0.357 [0.217, 0.500]  top-1 with the original 0.534  cross-entropy 7.460  rel  +0.991 [+0.629, +1.395]  (FAILS)    D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.818
+  TRAJ     L 0.188 [0.133, 0.225]  top-1 with the original 0.616  cross-entropy 7.430  rel  +0.046 [-0.015, +0.192]  PARTIAL    D / D_FS 0.135 [0.090, 0.221]  top-1 with REAL 0.926  phi not defined
+  SHR      L 0.192 [0.136, 0.234]  top-1 with the original 0.613  cross-entropy 7.435  rel  +0.067 [-0.018, +0.218]  PARTIAL    D / D_FS 0.160 [0.096, 0.294]  top-1 with REAL 0.919  phi not defined
+  ISO_0.25 L 0.187 [0.133, 0.227]  top-1 with the original 0.615  cross-entropy 7.433  rel  +0.041 [-0.037, +0.193]  PARTIAL    D / D_FS 0.153 [0.096, 0.277]  top-1 with REAL 0.919  phi not defined
+  ISO_0.5  L 0.189 [0.134, 0.230]  top-1 with the original 0.613  cross-entropy 7.433  rel  +0.051 [-0.029, +0.201]  PARTIAL    D / D_FS 0.155 [0.095, 0.286]  top-1 with REAL 0.919  phi not defined
+  ISO_1    L 0.190 [0.134, 0.232]  top-1 with the original 0.613  cross-entropy 7.434  rel  +0.059 [-0.022, +0.207]  PARTIAL    D / D_FS 0.157 [0.094, 0.290]  top-1 with REAL 0.919  phi not defined
+  NAT_0.25 L 0.191 [0.135, 0.231]  top-1 with the original 0.616  cross-entropy 7.434  rel  +0.063 [-0.013, +0.214]  PARTIAL    D / D_FS 0.150 [0.092, 0.269]  top-1 with REAL 0.922  phi not defined
+  NAT_0.5  L 0.190 [0.135, 0.230]  top-1 with the original 0.615  cross-entropy 7.434  rel  +0.060 [-0.011, +0.209]  PARTIAL    D / D_FS 0.145 [0.089, 0.263]  top-1 with REAL 0.924  phi not defined
+  NAT_1    L 0.190 [0.134, 0.228]  top-1 with the original 0.612  cross-entropy 7.433  rel  +0.060 [+0.001, +0.204]  PARTIAL    D / D_FS 0.138 [0.083, 0.257]  top-1 with REAL 0.924  phi not defined
+attn
+  REAL     L 0.145 [0.132, 0.160]  top-1 with the original 0.647  cross-entropy 7.408
+  FS       L 0.261 [0.212, 0.325]  top-1 with the original 0.585  cross-entropy 7.434  rel  +0.799 [+0.598, +1.032]  (FAILS)    D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.849
+  TRAJ     L 0.158 [0.146, 0.164]  top-1 with the original 0.637  cross-entropy 7.417  rel  +0.088 [+0.029, +0.138]  PREDICTS   D / D_FS 0.160 [0.134, 0.253]  top-1 with REAL 0.927  phi not defined
+  SHR      L 0.162 [0.152, 0.168]  top-1 with the original 0.635  cross-entropy 7.421  rel  +0.114 [+0.028, +0.179]  PARTIAL    D / D_FS 0.192 [0.137, 0.341]  top-1 with REAL 0.919  phi not defined
+  ISO_0.25 L 0.157 [0.148, 0.164]  top-1 with the original 0.641  cross-entropy 7.419  rel  +0.085 [-0.001, +0.153]  PARTIAL    D / D_FS 0.182 [0.141, 0.312]  top-1 with REAL 0.921  phi not defined
+  ISO_0.5  L 0.159 [0.149, 0.166]  top-1 with the original 0.639  cross-entropy 7.420  rel  +0.096 [+0.009, +0.163]  PARTIAL    D / D_FS 0.187 [0.137, 0.328]  top-1 with REAL 0.921  phi not defined
+  ISO_1    L 0.160 [0.151, 0.167]  top-1 with the original 0.637  cross-entropy 7.420  rel  +0.104 [+0.018, +0.169]  PARTIAL    D / D_FS 0.189 [0.136, 0.336]  top-1 with REAL 0.921  phi not defined
+  NAT_0.25 L 0.161 [0.150, 0.167]  top-1 with the original 0.637  cross-entropy 7.421  rel  +0.107 [+0.028, +0.170]  PARTIAL    D / D_FS 0.180 [0.135, 0.306]  top-1 with REAL 0.922  phi not defined
+  NAT_0.5  L 0.160 [0.150, 0.166]  top-1 with the original 0.635  cross-entropy 7.421  rel  +0.106 [+0.031, +0.164]  PARTIAL    D / D_FS 0.173 [0.131, 0.297]  top-1 with REAL 0.927  phi not defined
+  NAT_1    L 0.160 [0.149, 0.167]  top-1 with the original 0.635  cross-entropy 7.420  rel  +0.107 [+0.046, +0.157]  PARTIAL    D / D_FS 0.164 [0.127, 0.281]  top-1 with REAL 0.931  phi not defined
+mlp   NOTE: FS, with no gain at all, already PREDICTS here: this set does not test the gains
+  REAL     L 0.025 [0.014, 0.038]  top-1 with the original 0.833  cross-entropy 7.264
+  FS       L 0.027 [0.016, 0.042]  top-1 with the original 0.823  cross-entropy 7.264  rel  +0.099 [+0.074, +0.126]  (PREDICTS) D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.980
+  TRAJ     L 0.024 [0.014, 0.038]  top-1 with the original 0.837  cross-entropy 7.264  rel  -0.022 [-0.061, -0.004]  PREDICTS   D / D_FS 0.334 [0.299, 0.432]  top-1 with REAL 0.987  phi not defined
+  SHR      L 0.024 [0.014, 0.038]  top-1 with the original 0.837  cross-entropy 7.264  rel  -0.023 [-0.063, -0.003]  PREDICTS   D / D_FS 0.322 [0.280, 0.435]  top-1 with REAL 0.987  phi not defined
+  ISO_0.25 L 0.024 [0.014, 0.038]  top-1 with the original 0.837  cross-entropy 7.264  rel  -0.023 [-0.064, -0.003]  PREDICTS   D / D_FS 0.323 [0.283, 0.435]  top-1 with REAL 0.987  phi not defined
+  ISO_0.5  L 0.024 [0.014, 0.038]  top-1 with the original 0.837  cross-entropy 7.264  rel  -0.023 [-0.064, -0.003]  PREDICTS   D / D_FS 0.323 [0.283, 0.435]  top-1 with REAL 0.987  phi not defined
+  ISO_1    L 0.024 [0.014, 0.038]  top-1 with the original 0.837  cross-entropy 7.264  rel  -0.024 [-0.064, -0.004]  PREDICTS   D / D_FS 0.323 [0.282, 0.436]  top-1 with REAL 0.987  phi not defined
+  NAT_0.25 L 0.024 [0.014, 0.038]  top-1 with the original 0.837  cross-entropy 7.264  rel  -0.023 [-0.063, -0.004]  PREDICTS   D / D_FS 0.327 [0.287, 0.439]  top-1 with REAL 0.987  phi not defined
+  NAT_0.5  L 0.024 [0.014, 0.038]  top-1 with the original 0.837  cross-entropy 7.264  rel  -0.023 [-0.064, -0.004]  PREDICTS   D / D_FS 0.327 [0.286, 0.442]  top-1 with REAL 0.987  phi not defined
+  NAT_1    L 0.024 [0.014, 0.038]  top-1 with the original 0.837  cross-entropy 7.264  rel  -0.024 [-0.063, -0.004]  PREDICTS   D / D_FS 0.328 [0.286, 0.444]  top-1 with REAL 0.987  phi not defined
+early
+  REAL     L 0.143 [0.102, 0.194]  top-1 with the original 0.622  cross-entropy 7.386
+  FS       L 0.254 [0.141, 0.414]  top-1 with the original 0.555  cross-entropy 7.419  rel  +0.778 [+0.383, +1.139]  (FAILS)    D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.840
+  TRAJ     L 0.144 [0.111, 0.184]  top-1 with the original 0.615  cross-entropy 7.386  rel  +0.012 [-0.051, +0.085]  PREDICTS   D / D_FS 0.141 [0.072, 0.344]  top-1 with REAL 0.945  phi not defined
+  SHR      L 0.145 [0.111, 0.181]  top-1 with the original 0.615  cross-entropy 7.389  rel  +0.015 [-0.065, +0.089]  PREDICTS   D / D_FS 0.177 [0.081, 0.507]  top-1 with REAL 0.934  phi not defined
+  ISO_0.25 L 0.143 [0.110, 0.179]  top-1 with the original 0.616  cross-entropy 7.389  rel  +0.004 [-0.076, +0.082]  PREDICTS   D / D_FS 0.174 [0.083, 0.477]  top-1 with REAL 0.938  phi not defined
+  ISO_0.5  L 0.144 [0.111, 0.179]  top-1 with the original 0.615  cross-entropy 7.389  rel  +0.007 [-0.073, +0.084]  PREDICTS   D / D_FS 0.176 [0.082, 0.491]  top-1 with REAL 0.934  phi not defined
+  ISO_1    L 0.144 [0.111, 0.180]  top-1 with the original 0.615  cross-entropy 7.389  rel  +0.011 [-0.068, +0.086]  PREDICTS   D / D_FS 0.175 [0.081, 0.497]  top-1 with REAL 0.934  phi not defined
+  NAT_0.25 L 0.145 [0.111, 0.183]  top-1 with the original 0.615  cross-entropy 7.389  rel  +0.015 [-0.057, +0.085]  PREDICTS   D / D_FS 0.167 [0.076, 0.477]  top-1 with REAL 0.936  phi not defined
+  NAT_0.5  L 0.145 [0.110, 0.183]  top-1 with the original 0.615  cross-entropy 7.389  rel  +0.015 [-0.052, +0.082]  PREDICTS   D / D_FS 0.158 [0.072, 0.452]  top-1 with REAL 0.939  phi not defined
+  NAT_1    L 0.146 [0.110, 0.187]  top-1 with the original 0.612  cross-entropy 7.388  rel  +0.022 [-0.034, +0.082]  PREDICTS   D / D_FS 0.146 [0.067, 0.415]  top-1 with REAL 0.940  phi not defined
+late
+  REAL     L 0.035 [0.023, 0.052]  top-1 with the original 0.820  cross-entropy 7.308
+  FS       L 0.041 [0.028, 0.061]  top-1 with the original 0.807  cross-entropy 7.310  rel  +0.180 [+0.164, +0.219]  (PARTIAL)  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.974
+  TRAJ     L 0.034 [0.023, 0.048]  top-1 with the original 0.824  cross-entropy 7.307  rel  -0.037 [-0.069, +0.003]  PREDICTS   D / D_FS 0.332 [0.253, 0.424]  top-1 with REAL 0.983  phi not defined
+  SHR      L 0.035 [0.024, 0.050]  top-1 with the original 0.819  cross-entropy 7.308  rel  -0.013 [-0.046, +0.031]  PREDICTS   D / D_FS 0.329 [0.266, 0.432]  top-1 with REAL 0.980  phi not defined
+  ISO_0.25 L 0.034 [0.023, 0.049]  top-1 with the original 0.822  cross-entropy 7.307  rel  -0.024 [-0.060, +0.020]  PREDICTS   D / D_FS 0.346 [0.263, 0.446]  top-1 with REAL 0.983  phi not defined
+  ISO_0.5  L 0.035 [0.024, 0.049]  top-1 with the original 0.819  cross-entropy 7.307  rel  -0.015 [-0.049, +0.028]  PREDICTS   D / D_FS 0.341 [0.271, 0.443]  top-1 with REAL 0.980  phi not defined
+  ISO_1    L 0.035 [0.024, 0.050]  top-1 with the original 0.819  cross-entropy 7.308  rel  -0.012 [-0.045, +0.031]  PREDICTS   D / D_FS 0.336 [0.272, 0.437]  top-1 with REAL 0.980  phi not defined
+  NAT_0.25 L 0.034 [0.023, 0.049]  top-1 with the original 0.819  cross-entropy 7.308  rel  -0.023 [-0.056, +0.021]  PREDICTS   D / D_FS 0.330 [0.271, 0.430]  top-1 with REAL 0.980  phi not defined
+  NAT_0.5  L 0.034 [0.023, 0.049]  top-1 with the original 0.819  cross-entropy 7.308  rel  -0.023 [-0.056, +0.020]  PREDICTS   D / D_FS 0.332 [0.274, 0.431]  top-1 with REAL 0.980  phi not defined
+  NAT_1    L 0.034 [0.023, 0.049]  top-1 with the original 0.819  cross-entropy 7.308  rel  -0.024 [-0.057, +0.020]  PREDICTS   D / D_FS 0.333 [0.271, 0.430]  top-1 with REAL 0.980  phi not defined
+VERDICTS
+  H1  SHR on full: PARTIAL
+  H2  ISO_0.25 on full: PARTIAL
+  H2  ISO_0.5  on full: PARTIAL
+  H2  ISO_1    on full: PARTIAL
+  H2  NAT_0.25 on full: PARTIAL
+  H2  NAT_0.5  on full: PARTIAL
+  H2  NAT_1    on full: PARTIAL
+      six probes were tried (0 predict). The best of six is not a result
+  H3  SHR      DOES NOT COMPOSE (3 of 5: full PARTIAL, attn PARTIAL, mlp PREDICTS, early PREDICTS, late PREDICTS)
+  H3  ISO_0.25 DOES NOT COMPOSE (3 of 5: full PARTIAL, attn PARTIAL, mlp PREDICTS, early PREDICTS, late PREDICTS)
+  H3  ISO_0.5  DOES NOT COMPOSE (3 of 5: full PARTIAL, attn PARTIAL, mlp PREDICTS, early PREDICTS, late PREDICTS)
+  H3  ISO_1    DOES NOT COMPOSE (3 of 5: full PARTIAL, attn PARTIAL, mlp PREDICTS, early PREDICTS, late PREDICTS)
+  H3  NAT_0.25 DOES NOT COMPOSE (3 of 5: full PARTIAL, attn PARTIAL, mlp PREDICTS, early PREDICTS, late PREDICTS)
+  H3  NAT_0.5  DOES NOT COMPOSE (3 of 5: full PARTIAL, attn PARTIAL, mlp PREDICTS, early PREDICTS, late PREDICTS)
+  H3  NAT_1    DOES NOT COMPOSE (3 of 5: full PARTIAL, attn PARTIAL, mlp PREDICTS, early PREDICTS, late PREDICTS)
+  H3  TRAJ     DOES NOT COMPOSE (4 of 5: full PARTIAL, attn PREDICTS, mlp PREDICTS, early PREDICTS, late PREDICTS)   reference, not block-local
+EXPLORATORY, no verdict. Each block-local gain set against TRAJ over the 54 groups 2 to 55 (slope through the origin: set = slope x TRAJ)
+  set       groups | Pearson    slope | mean set  mean TRAJ  difference  rms difference | in [-1, 0]
+  SHR      all       |  +0.837   +0.977 |   -0.130     -0.132      +0.002           0.018 | 54 of 54
+  SHR      attention |  +0.364   +0.936 |   -0.101     -0.106      +0.005           0.019 | 27 of 27
+  SHR      MLP       |  +0.308   +0.996 |   -0.158     -0.157      -0.001           0.016 | 27 of 27
+  ISO_0.25 all       |  +0.835   +0.994 |   -0.133     -0.132      -0.001           0.017 | 54 of 54
+  ISO_0.25 attention |  +0.093   +0.982 |   -0.107     -0.106      -0.001           0.019 | 27 of 27
+  ISO_0.25 MLP       |  +0.527   +1.000 |   -0.158     -0.157      -0.001           0.014 | 27 of 27
+  ISO_0.5  all       |  +0.835   +0.987 |   -0.131     -0.132      +0.000           0.017 | 54 of 54
+  ISO_0.5  attention |  +0.215   +0.959 |   -0.104     -0.106      +0.002           0.020 | 27 of 27
+  ISO_0.5  MLP       |  +0.513   +1.000 |   -0.159     -0.157      -0.001           0.014 | 27 of 27
+  ISO_1    all       |  +0.839   +0.983 |   -0.131     -0.132      +0.001           0.017 | 54 of 54
+  ISO_1    attention |  +0.294   +0.946 |   -0.103     -0.106      +0.004           0.020 | 27 of 27
+  ISO_1    MLP       |  +0.463   +1.001 |   -0.159     -0.157      -0.002           0.014 | 27 of 27
+  NAT_0.25 all       |  +0.867   +0.980 |   -0.130     -0.132      +0.002           0.016 | 54 of 54
+  NAT_0.25 attention |  +0.419   +0.946 |   -0.103     -0.106      +0.004           0.017 | 27 of 27
+  NAT_0.25 MLP       |  +0.500   +0.995 |   -0.157     -0.157      -0.000           0.014 | 27 of 27
+  NAT_0.5  all       |  +0.860   +0.979 |   -0.130     -0.132      +0.002           0.016 | 54 of 54
+  NAT_0.5  attention |  +0.372   +0.941 |   -0.102     -0.106      +0.004           0.017 | 27 of 27
+  NAT_0.5  MLP       |  +0.476   +0.996 |   -0.158     -0.157      -0.001           0.015 | 27 of 27
+  NAT_1    all       |  +0.837   +0.976 |   -0.129     -0.132      +0.002           0.018 | 54 of 54
+  NAT_1    attention |  +0.292   +0.929 |   -0.101     -0.106      +0.006           0.019 | 27 of 27
+  NAT_1    MLP       |  +0.353   +0.998 |   -0.158     -0.157      -0.001           0.016 | 27 of 27
+gains by group. Group 1 is measured and never used: its input is clean in every network. damage: median over positions and fit windows of |h - h*| / |h*| on the REAL trajectory
+group block kind | damage |    TRAJ      SHR ISO_0.25  ISO_0.5    ISO_1 NAT_0.25  NAT_0.5    NAT_1
+    1     0 mlp  |  0.000 |       -   -0.159   -0.161   -0.161   -0.160   -0.162   -0.161   -0.159
+    2     1 att  |  0.054 |  -0.120   -0.109   -0.117   -0.116   -0.115   -0.115   -0.113   -0.107
+    3     1 mlp  |  0.063 |  -0.167   -0.162   -0.163   -0.163   -0.162   -0.163   -0.163   -0.163
+    4     2 att  |  0.083 |  -0.095   -0.104   -0.107   -0.105   -0.103   -0.107   -0.105   -0.098
+    5     2 mlp  |  0.092 |  -0.168   -0.162   -0.162   -0.162   -0.162   -0.163   -0.163   -0.162
+    6     3 att  |  0.107 |  -0.114   -0.119   -0.113   -0.112   -0.113   -0.115   -0.113   -0.110
+    7     3 mlp  |  0.120 |  -0.155   -0.151   -0.154   -0.154   -0.153   -0.156   -0.155   -0.152
+    8     4 att  |  0.128 |  -0.113   -0.098   -0.115   -0.111   -0.106   -0.104   -0.106   -0.111
+    9     4 mlp  |  0.144 |  -0.158   -0.157   -0.157   -0.157   -0.157   -0.156   -0.156   -0.157
+   10     5 att  |  0.152 |  -0.097   -0.120   -0.116   -0.117   -0.118   -0.109   -0.099   -0.078
+   11     5 mlp  |  0.174 |  -0.159   -0.164   -0.161   -0.161   -0.161   -0.161   -0.163   -0.164
+   12     6 att  |  0.183 |  -0.049   -0.096   -0.115   -0.110   -0.104   -0.100   -0.104   -0.107
+   13     6 mlp  |  0.199 |  -0.184   -0.168   -0.166   -0.166   -0.166   -0.171   -0.171   -0.170
+   14     7 att  |  0.201 |  -0.114   -0.096   -0.112   -0.105   -0.100   -0.098   -0.099   -0.101
+   15     7 mlp  |  0.210 |  -0.171   -0.167   -0.167   -0.168   -0.168   -0.170   -0.172   -0.172
+   16     8 att  |  0.215 |  -0.116   -0.112   -0.112   -0.114   -0.114   -0.114   -0.110   -0.105
+   17     8 mlp  |  0.231 |  -0.180   -0.173   -0.161   -0.162   -0.163   -0.163   -0.165   -0.175
+   18     9 att  |  0.235 |  -0.133   -0.123   -0.116   -0.119   -0.122   -0.116   -0.118   -0.121
+   19     9 mlp  |  0.242 |  -0.158   -0.142   -0.149   -0.149   -0.148   -0.143   -0.140   -0.136
+   20    10 att  |  0.246 |  -0.109   -0.106   -0.108   -0.108   -0.108   -0.105   -0.114   -0.119
+   21    10 mlp  |  0.274 |  -0.167   -0.154   -0.157   -0.157   -0.156   -0.163   -0.160   -0.152
+   22    11 att  |  0.274 |  -0.124   -0.118   -0.120   -0.121   -0.121   -0.119   -0.117   -0.111
+   23    11 mlp  |  0.272 |  -0.136   -0.149   -0.157   -0.157   -0.156   -0.146   -0.148   -0.150
+   24    12 att  |  0.275 |  -0.095   -0.081   -0.097   -0.085   -0.081   -0.091   -0.090   -0.089
+   25    12 mlp  |  0.278 |  -0.139   -0.166   -0.165   -0.164   -0.163   -0.173   -0.169   -0.164
+   26    13 att  |  0.280 |  -0.118   -0.124   -0.117   -0.122   -0.124   -0.120   -0.118   -0.115
+   27    13 mlp  |  0.290 |  -0.159   -0.162   -0.160   -0.160   -0.160   -0.162   -0.166   -0.168
+   28    14 att  |  0.296 |  -0.104   -0.119   -0.103   -0.105   -0.109   -0.111   -0.108   -0.105
+   29    14 mlp  |  0.270 |  -0.186   -0.158   -0.163   -0.162   -0.161   -0.169   -0.165   -0.154
+   30    15 att  |  0.265 |  -0.084   -0.104   -0.116   -0.113   -0.110   -0.101   -0.102   -0.107
+   31    15 mlp  |  0.271 |  -0.169   -0.156   -0.158   -0.158   -0.159   -0.167   -0.164   -0.157
+   32    16 att  |  0.268 |  -0.107   -0.096   -0.104   -0.100   -0.097   -0.100   -0.101   -0.104
+   33    16 mlp  |  0.276 |  -0.163   -0.177   -0.164   -0.165   -0.168   -0.165   -0.161   -0.160
+   34    17 att  |  0.276 |  -0.112   -0.084   -0.099   -0.092   -0.087   -0.080   -0.076   -0.074
+   35    17 mlp  |  0.288 |  -0.154   -0.151   -0.157   -0.157   -0.156   -0.138   -0.138   -0.145
+   36    18 att  |  0.285 |  -0.140   -0.112   -0.109   -0.110   -0.111   -0.109   -0.107   -0.104
+   37    18 mlp  |  0.298 |  -0.144   -0.152   -0.157   -0.157   -0.157   -0.141   -0.147   -0.158
+   38    19 att  |  0.298 |  -0.111   -0.090   -0.111   -0.104   -0.097   -0.099   -0.098   -0.095
+   39    19 mlp  |  0.286 |  -0.145   -0.148   -0.156   -0.156   -0.156   -0.161   -0.158   -0.147
+   40    20 att  |  0.287 |  -0.090   -0.069   -0.097   -0.084   -0.075   -0.073   -0.071   -0.069
+   41    20 mlp  |  0.282 |  -0.113   -0.164   -0.154   -0.154   -0.156   -0.145   -0.147   -0.152
+   42    21 att  |  0.283 |  -0.109   -0.086   -0.088   -0.082   -0.082   -0.095   -0.096   -0.099
+   43    21 mlp  |  0.290 |  -0.152   -0.137   -0.150   -0.150   -0.150   -0.142   -0.140   -0.139
+   44    22 att  |  0.290 |  -0.084   -0.092   -0.106   -0.097   -0.093   -0.091   -0.092   -0.095
+   45    22 mlp  |  0.288 |  -0.169   -0.156   -0.161   -0.161   -0.160   -0.143   -0.150   -0.164
+   46    23 att  |  0.288 |  -0.103   -0.098   -0.102   -0.097   -0.097   -0.113   -0.114   -0.115
+   47    23 mlp  |  0.285 |  -0.139   -0.166   -0.156   -0.157   -0.160   -0.165   -0.167   -0.172
+   48    24 att  |  0.283 |  -0.119   -0.093   -0.097   -0.093   -0.092   -0.096   -0.098   -0.099
+   49    24 mlp  |  0.288 |  -0.157   -0.158   -0.162   -0.163   -0.163   -0.165   -0.173   -0.182
+   50    25 att  |  0.291 |  -0.096   -0.082   -0.097   -0.094   -0.091   -0.081   -0.082   -0.084
+   51    25 mlp  |  0.301 |  -0.160   -0.165   -0.161   -0.161   -0.160   -0.173   -0.171   -0.170
+   52    26 att  |  0.302 |  -0.108   -0.078   -0.080   -0.071   -0.070   -0.104   -0.105   -0.105
+   53    26 mlp  |  0.304 |  -0.159   -0.157   -0.151   -0.152   -0.154   -0.155   -0.152   -0.146
+   54    27 att  |  0.301 |  -0.108   -0.127   -0.119   -0.126   -0.129   -0.104   -0.099   -0.095
+   55    27 mlp  |  0.300 |  -0.133   -0.140   -0.149   -0.149   -0.149   -0.130   -0.132   -0.137
+damage over the 54 groups: smallest 0.054, median 0.275, largest 0.304; nearest probe size, count of groups: 0.25: 54, 0.5: 0, 1: 0
+R2 of the one-number fit (= cos^2, in sample, not centred), for SHR the share of |E|^2 along F at the clean point
+  set       | mean  smallest  largest | attention    MLP | mean cos
+  SHR       | 0.581     0.286    0.758 |     0.504  0.659 | -0.759
+  ISO_0.25  | 0.525     0.253    0.684 |     0.393  0.657 | -0.718
+  ISO_0.5   | 0.544     0.252    0.688 |     0.431  0.657 | -0.732
+  ISO_1     | 0.563     0.281    0.696 |     0.467  0.658 | -0.746
+  NAT_0.25  | 0.576     0.291    0.743 |     0.500  0.652 | -0.756
+  NAT_0.5   | 0.581     0.283    0.760 |     0.506  0.657 | -0.759
+  NAT_1     | 0.589     0.271    0.749 |     0.515  0.664 | -0.764
+[   34] window 0 3 s, largest identity gap 7.0e-08 nat, finite True
+[   34] G/gain.npz moved by .001 nat on window 1: window 1: full TRAJ is 1.00e-03 nat off its stored value. Nothing is written
+[   34] no seal: NOT SEALED: LINES.md is missing
+ALL OK

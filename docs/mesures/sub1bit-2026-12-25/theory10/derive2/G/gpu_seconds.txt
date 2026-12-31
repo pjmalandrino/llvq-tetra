@@ -1,0 +1,3 @@
+30 s of GPU lock, Thu Dec 31 12:21:59 CET 2026, gate rc=0
+29 s of GPU lock, Thu Dec 31 12:23:57 CET 2026, fit rc=0
+78 s of GPU lock, Thu Dec 31 12:25:20 CET 2026, run rc=0

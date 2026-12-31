@@ -1,0 +1,13 @@
+No files have been modified since last commit. Skipping to prevent empty commit.
+perimeter: 882 files
+space Pier-Jean/llvq-runner-sub1bit (private)
+commit 741e776f2d7f  (uploaded perimeter clean)
+
+image: hf.co/spaces/Pier-Jean/llvq-runner-sub1bit
+build: https://huggingface.co/spaces/Pier-Jean/llvq-runner-sub1bit  (follow the logs)
+
+Wait for the build to leave BUILDING before launching a Job. The Space then
+sits at APP_STARTING and STAYS there: it is an image, nothing is served, and
+RUNNING never arrives. Poll for the stage to stop being BUILDING, and treat
+BUILD_ERROR / CONFIG_ERROR as the failures.
+rc=0

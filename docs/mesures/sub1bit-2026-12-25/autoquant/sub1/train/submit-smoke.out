@@ -1,0 +1,7 @@
+allocation table ops/sub1bit/tables/alloc_S2.json, sha256 9308fc6909868354f34b07d2f7a563674f0b09c0a5fd9a7be2e88b58120ebcea; recipe_alloc.py sha256 8936fd5a8a013992b083fd105de088c12acd8da03fc64291dd6b03695aaf5b6a
+sub1bit-smoke-channels-l4x1-c16-s0-alloc-s2: job script of 15423 bytes
+  bucket: Pier-Jean/jobs-artifacts → /out
+l4x1 at 0.80 $/h = 0.0133 $/min; ceiling 45m → at worst 0.60 $
+sub1bit-smoke-channels-l4x1-c16-s0-alloc-s2 on l4x1: https://huggingface.co/jobs/Pier-Jean/6b35fb1d96fdc27e8a62d2c0
+  id 6b35fb1d96fdc27e8a62d2c0
+follow: uv run ops/run.py monitor 6b35fb1d96fdc27e8a62d2c0 --flavor l4x1

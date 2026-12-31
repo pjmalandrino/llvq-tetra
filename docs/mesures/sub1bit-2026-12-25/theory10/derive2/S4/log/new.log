@@ -1,0 +1,104 @@
+Thu Dec 31 10:38:09 CET 2026
+10:38  up 42 days,  3:59, 1 user, load averages: 0.75 0.79 1.00
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1046.61it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3284.50it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   83] new n00 windows 4 67 s 
+[  156] new n01 windows 4 140 s 
+[  226] new n02 windows 4 210 s 
+[  283] new n03 windows 4 267 s 
+[  351] new n04 windows 4 335 s 
+[  422] new n05 windows 4 406 s 
+[  494] new n06 windows 4 478 s 
+[  574] new n07 windows 4 558 s 
+[  622] new n08 windows 4 606 s 
+[  686] new n09 windows 4 670 s 
+[  750] new n10 windows 4 734 s 
+[  817] new n11 windows 4 801 s 
+[  857] new n12 windows 4 841 s 
+[  921] new n13 windows 4 905 s 
+[  986] new n14 windows 4 970 s 
+[ 1038] new n15 windows 4 1022 s 
+[ 1094] new n16 windows 4 1078 s 
+[ 1145] new n17 windows 4 1128 s 
+[ 1193] new n18 windows 4 1177 s 
+[ 1229] new n19 windows 4 1213 s 
+[ 1268] new n20 windows 4 1252 s 
+[ 1306] new n21 windows 4 1290 s 
+[ 1332] new n22 windows 4 1316 s 
+[ 1353] new n23 windows 4 1337 s 
+[ 1424] new n00 windows 8 1408 s 
+[ 1505] new n01 windows 8 1489 s 
+[ 1585] new n02 windows 8 1569 s 
+[ 1646] new n03 windows 8 1630 s 
+[ 1713] new n04 windows 8 1697 s 
+[ 1777] new n05 windows 8 1761 s 
+[ 1844] new n06 windows 8 1828 s 
+[ 1923] new n07 windows 8 1907 s 
+[ 1971] new n08 windows 8 1955 s 
+[ 2036] new n09 windows 8 2020 s 
+[ 2102] new n10 windows 8 2086 s 
+[ 2171] new n11 windows 8 2155 s 
+[ 2211] new n12 windows 8 2195 s 
+[ 2275] new n13 windows 8 2259 s 
+[ 2339] new n14 windows 8 2323 s 
+[ 2391] new n15 windows 8 2375 s 
+[ 2447] new n16 windows 8 2431 s 
+[ 2498] new n17 windows 8 2482 s 
+[ 2547] new n18 windows 8 2531 s 
+[ 2583] new n19 windows 8 2567 s 
+[ 2622] new n20 windows 8 2606 s 
+[ 2661] new n21 windows 8 2645 s 
+[ 2686] new n22 windows 8 2670 s 
+[ 2708] new n23 windows 8 2692 s 
+[ 2778] new n00 windows 12 2762 s 
+[ 2858] new n01 windows 12 2842 s 
+[ 2937] new n02 windows 12 2921 s 
+[ 2997] new n03 windows 12 2981 s 
+[ 3064] new n04 windows 12 3048 s 
+[ 3128] new n05 windows 12 3112 s 
+[ 3194] new n06 windows 12 3178 s 
+[ 3272] new n07 windows 12 3256 s 
+[ 3321] new n08 windows 12 3305 s 
+[ 3385] new n09 windows 12 3369 s 
+[ 3451] new n10 windows 12 3435 s 
+[ 3519] new n11 windows 12 3503 s 
+[ 3560] new n12 windows 12 3544 s 
+[ 3624] new n13 windows 12 3608 s 
+[ 3689] new n14 windows 12 3673 s 
+[ 3744] new n15 windows 12 3728 s 
+[ 3801] new n16 windows 12 3785 s 
+[ 3853] new n17 windows 12 3837 s 
+[ 3902] new n18 windows 12 3886 s 
+[ 3938] new n19 windows 12 3922 s 
+[ 3976] new n20 windows 12 3960 s 
+[ 4015] new n21 windows 12 3999 s 
+[ 4040] new n22 windows 12 4024 s 
+[ 4062] new n23 windows 12 4046 s 
+[ 4131] new n00 windows 16 4115 s 
+[ 4212] new n01 windows 16 4196 s 
+[ 4290] new n02 windows 16 4274 s 
+[ 4351] new n03 windows 16 4335 s 
+[ 4418] new n04 windows 16 4402 s 
+[ 4482] new n05 windows 16 4466 s 
+[ 4549] new n06 windows 16 4533 s 
+[ 4627] new n07 windows 16 4611 s 
+[ 4675] new n08 windows 16 4659 s 
+[ 4740] new n09 windows 16 4724 s 
+[ 4806] new n10 windows 16 4790 s 
+[ 4875] new n11 windows 16 4859 s 
+[ 4915] new n12 windows 16 4899 s 
+[ 4979] new n13 windows 16 4963 s 
+[ 5043] new n14 windows 16 5027 s 
+[ 5095] new n15 windows 16 5079 s 
+[ 5151] new n16 windows 16 5135 s 
+[ 5202] new n17 windows 16 5186 s 
+[ 5251] new n18 windows 16 5235 s 
+[ 5288] new n19 windows 16 5272 s 
+[ 5326] new n20 windows 16 5310 s 
+[ 5365] new n21 windows 16 5349 s 
+[ 5391] new n22 windows 16 5375 s 
+[ 5413] new n23 windows 16 5397 s 
+[ 5413] DONE new
+rc=0 Thu Dec 31 12:08:26 CET 2026

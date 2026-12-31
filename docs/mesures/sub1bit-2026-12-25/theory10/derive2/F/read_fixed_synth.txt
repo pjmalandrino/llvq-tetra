@@ -1,0 +1,48 @@
+ok   fixed loses 1.5 nat more | {'V0': 'HOLDS', 'F1': 'HOLDS', 'F2': 'HOLDS', 'role': 'COUNTERBALANCES'} 
+  full print of this case:
+    V0 windows 16. REAL against L/solo.npz, worst window 4.4e-16 nat; a: 0.0e+00; b: 0.0e+00; c: 0.0e+00; d: 0.0e+00: HOLDS
+    window |      REAL        FS  FS_early   FS_late   FS_attn    FS_mlp | sum solo  gap REAL    gap FS  FS - REAL
+         0 |    2.3570    3.8380    2.5936    3.1350    2.7400    3.0131 |   1.8193   +0.5376   +2.0187    +1.4810
+         1 |    1.7963    3.1163    2.4766    2.7969    1.9981    2.7779 |   1.6365   +0.1598   +1.4798    +1.3200
+         2 |    2.3598    3.9083    2.8147    2.8193    2.9144    3.2358 |   2.0131   +0.3467   +1.8952    +1.5485
+         3 |    2.6433    3.9489    3.2371    3.2808    3.1784    3.4024 |   2.2472   +0.3961   +1.7017    +1.3056
+         4 |    2.8149    4.4704    3.7475    3.8006    3.5852    3.9102 |   2.4976   +0.3173   +1.9728    +1.6556
+         5 |    2.8990    4.4269    3.6153    3.6770    3.5381    3.8219 |   2.1384   +0.7606   +2.2885    +1.5279
+         6 |    2.4514    3.9204    2.8672    3.3572    3.0734    3.2056 |   1.9066   +0.5448   +2.0138    +1.4689
+         7 |    2.1860    3.4682    2.3920    2.7867    2.9807    3.0410 |   1.8253   +0.3606   +1.6428    +1.2822
+         8 |    3.0724    4.3871    3.6028    3.7187    3.4193    4.1223 |   2.3621   +0.7103   +2.0250    +1.3147
+         9 |    3.5296    5.0070    3.9744    4.2978    4.1201    4.7245 |   2.6722   +0.8574   +2.3348    +1.4774
+        10 |    2.1873    3.4774    2.2662    3.0037    2.7182    3.1675 |   2.1955   -0.0081   +1.2819    +1.2901
+        11 |    2.1454    3.5916    2.4474    2.8987    2.7788    2.9965 |   1.6683   +0.4771   +1.9233    +1.4462
+        12 |    1.9883    3.9104    2.5303    2.5303    2.9363    2.9850 |   1.7646   +0.2237   +2.1458    +1.9222
+        13 |    3.1663    4.8897    3.6161    3.9006    3.6410    3.8948 |   2.6600   +0.5063   +2.2296    +1.7233
+        14 |    2.2866    4.0423    2.6679    3.2281    3.2631    2.9709 |   2.1710   +0.1156   +1.8713    +1.7557
+        15 |    2.0679    3.5485    2.3023    2.7200    2.6662    3.0819 |   1.4938   +0.5742   +2.0548    +1.4806
+    means over windows, nat
+      sum of the solo losses +2.0670 [+1.9002, +2.2395]
+      L_REAL     +2.4970 [+2.2844, +2.7282]   gap to the solo sum +0.4300 [+0.3206, +0.5429]   top-1 agreement 0.5000   cross-entropy 4.0000
+      L_FS       +3.9970 [+3.7566, +4.2425]   gap to the solo sum +1.9300 [+1.7862, +2.0581]   top-1 agreement 0.5000   cross-entropy 4.0000
+      L_FS_early +2.9470 [+2.6818, +3.2215]   gap to the solo sum +0.8800 [+0.7114, +1.0373]   top-1 agreement 0.5000   cross-entropy 4.0000
+      L_FS_late  +3.2470 [+3.0179, +3.4870]   gap to the solo sum +1.1800 [+1.0545, +1.2986]   top-1 agreement 0.5000   cross-entropy 4.0000
+      L_FS_attn  +3.0970 [+2.8663, +3.3245]   gap to the solo sum +1.0300 [+0.8957, +1.1544]   top-1 agreement 0.5000   cross-entropy 4.0000
+      L_FS_mlp   +3.3970 [+3.1622, +3.6620]   gap to the solo sum +1.3300 [+1.1930, +1.4798]   top-1 agreement 0.5000   cross-entropy 4.0000
+    F1 L_FS - L_REAL +1.5000 [+1.4152, +1.5920] nat, positive on 16 of 16 windows, leaving one window out +1.4719 to +1.5145; L_FS / L_REAL +1.6007 [+1.5422, +1.6703]: HOLDS
+       where it sits by position: positive at 0.564 of 4096 positions; the 40 largest and 40 smallest differences carry +0.4372 and -0.2792 nat of the mean
+    F2 gap of the fixed-source model +1.9300 [+1.7862, +2.0581] nat, of the real one +0.4300 [+0.3206, +0.5429]: HOLDS
+       gap FS / gap REAL +4.4884 [+3.7337, +5.7707]
+       role of the response in the real gap: COUNTERBALANCES
+    F3 where it sits (reported, no verdict): L of the variant minus L_REAL, nat
+       FS_early +0.4500 [+0.3492, +0.5537], positive on 16 of 16
+       FS_late  +0.7500 [+0.6747, +0.8215], positive on 16 of 16
+       FS_attn  +0.6000 [+0.5041, +0.6937], positive on 16 of 16
+       FS_mlp   +0.9000 [+0.8248, +0.9737], positive on 16 of 16
+       FS_early minus FS_late -0.3000 [-0.4105, -0.1971];  FS minus the sum of the two +0.3000 [+0.1466, +0.4467]
+       FS_attn minus FS_mlp -0.3000 [-0.4198, -0.1780];  FS minus the sum of the two -0.0000 [-0.1113, +0.1247]
+ok   fixed loses .25 less, gap stays positive | {'V0': 'HOLDS', 'F1': 'KILLED', 'F2': 'HOLDS', 'role': 'ADDS'} 
+ok   fixed loses 1.0 less: its gap is negative | {'V0': 'HOLDS', 'F1': 'KILLED', 'F2': 'KILLED', 'role': 'ADDS'} 
+ok   no difference | {'V0': 'HOLDS', 'F1': 'UNRESOLVED', 'F2': 'HOLDS', 'role': 'NOT SEPARATED'} 
+ok   the mean rests on one window | {'V0': 'HOLDS', 'F1': 'UNRESOLVED', 'F2': 'HOLDS', 'role': 'NOT SEPARATED'} 
+ok   the real gap is null: ratio and role refused | {'V0': 'HOLDS', 'F1': 'HOLDS', 'F2': 'HOLDS', 'role': 'NOT READ'} 
+ok   planted fault: REAL .01 nat off solo.npz | {'V0': 'FAILS'} 
+rate at which a bracket of 16 windows excludes 0, Gaussian differences of spread .35 nat a window, true mean -> rate: 0.0 -> 0.08, 0.1 -> 0.27, 0.2 -> 0.66, 0.3 -> 0.91
+ALL OK

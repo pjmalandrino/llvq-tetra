@@ -1,0 +1,33 @@
+Thu Dec 31 09:31:52 CET 2026
+ 9:31  up 42 days,  2:53, 1 user, load averages: 2.26 2.56 2.57
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1037.68it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3710.13it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   22] losses 6 s
+[   36] node checks 20 s
+[   38] norms 22 s
+[   53] solo paths 37 s
+[   55] diag node 1.839 s
+[   55] path loss 0.359 s
+[   56] solo path from 1, a node 0.946 s
+[   57] solo path from 1, a node, lite 0.554 s
+[   57] solo path from 28, a node 0.509 s
+[   57] solo path from 28, a node, lite 0.299 s
+[   58] solo path from 50, a node 0.129 s
+[   58] solo path from 50, a node, lite 0.094 s
+[   58] MPS memory, GB 23.2
+[   58] gate ok   explicit group against the lab's forward, relative, worst of 111 7.05e-07 (tolerance 1e-04)
+[   58] gate ok   L(1) against curv.stream, over the gap 5.83e-07 (tolerance 1e-03)
+[   58] gate ok   L(0), 55 times, over the gap 0.00e+00 (tolerance 5e-03)
+[   58] gate ok   forward recursion against adjoint, D and K types, over the gap 1.31e-06 (tolerance 5e-03)
+[   58] gate ok   fast pass against the channel pass, all terms and sites, over the gap 4.80e-06 (tolerance 5e-03)
+[   58] gate ok   dL/dt from the tangent against the first difference of L, relative 2.96e-05 (tolerance 2e-02)
+[   58] gate ok   K_head formula against the second difference of the last norm alone, over the gap 2.36e-04 (tolerance 5e-02)
+[   58] gate ok   K against FIXED of frozen.py (variant T on 55 gates), over the gap 2.10e-03 (tolerance 1e-01)
+[   58] gate ok   D against DIRECT of frozen.py, over the gap 4.77e-03 (tolerance 1e-01)
+[   58] gate ok   K_norm against FULL minus norms linearised, over the gap 6.03e-03 (tolerance 1e-01)
+[   58] gate ok   solo path of group 5: closure against its true loss, 17 points, over the gap 4.52e-04 (tolerance 1e-02)
+[   58] gate ok   solo path of group 21: closure against its true loss, 5 points, over the gap 1.31e-04 (tolerance 1e-02)
+[   58] GATE PASS []
+rc=0 Thu Dec 31 09:32:55 CET 2026

@@ -1,0 +1,16 @@
+Thu Dec 31 13:17:53 CET 2026
+13:17  up 42 days,  6:39, 1 user, load averages: 1.20 1.35 1.38
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1053.36it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3210.34it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   21] fit window 0 4 s, coded gains against H/fit.npz, worst 4.2e-09
+[   25] fit window 1 8 s, coded gains against H/fit.npz, worst 2.9e-10
+[   29] fit window 2 13 s, coded gains against H/fit.npz, worst 1.4e-09
+[   33] fit window 3 17 s, coded gains against H/fit.npz, worst 3.4e-09
+[   37] fit window 4 21 s, coded gains against H/fit.npz, worst 4.1e-09
+[   42] fit window 5 25 s, coded gains against H/fit.npz, worst 2.0e-09
+[   46] fit window 6 29 s, coded gains against H/fit.npz, worst 1.1e-09
+[   50] fit window 7 33 s, coded gains against H/fit.npz, worst 6.6e-10
+[   50] DONE fit
+rc=0 Thu Dec 31 13:18:47 CET 2026

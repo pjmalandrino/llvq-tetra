@@ -1,0 +1,22 @@
+== F
+  zero (Mac)   ppl HAND  31.519 S2  28.677 | g = NLL(HAND) - NLL(S2) +0.0945 [+0.0837, +0.1053], S2 better on 44/44 | KL 0.9439 / 0.8538, gain +0.0901 [+0.0809, +0.0998] | top-1 56.85 / 58.72 %, +1.88 [+1.49, +2.24]
+  block (L4)   ppl HAND  26.136 S2  24.511 | g = NLL(HAND) - NLL(S2) +0.0642 [+0.0552, +0.0729], S2 better on 44/44 | KL 0.7603 / 0.6941, gain +0.0662 [+0.0583, +0.0741] | top-1 61.49 / 62.88 %, +1.38 [+1.07, +1.68]
+  global (L4)  ppl HAND  22.169 S2  21.329 | g = NLL(HAND) - NLL(S2) +0.0387 [+0.0324, +0.0451], S2 better on 42/44 | KL 0.6040 / 0.5618, gain +0.0422 [+0.0369, +0.0474] | top-1 64.62 / 65.36 %, +0.74 [+0.49, +0.99]
+== V20
+  zero (Mac)   ppl HAND  28.131 S2  25.891 | g = NLL(HAND) - NLL(S2) +0.0830 [+0.0682, +0.0970], S2 better on 20/20 | KL 0.9185 / 0.8304, gain +0.0881 [+0.0772, +0.0996] | top-1 57.66 / 59.47 %, +1.81 [+1.36, +2.24]
+  block (L4)   ppl HAND  23.726 S2  22.388 | g = NLL(HAND) - NLL(S2) +0.0580 [+0.0469, +0.0712], S2 better on 20/20 | KL 0.7416 / 0.6825, gain +0.0591 [+0.0499, +0.0689] | top-1 61.96 / 62.86 %, +0.90 [+0.54, +1.28]
+  global (L4)  ppl HAND  20.309 S2  19.498 | g = NLL(HAND) - NLL(S2) +0.0408 [+0.0300, +0.0523], S2 better on 20/20 | KL 0.5919 / 0.5504, gain +0.0415 [+0.0344, +0.0490] | top-1 65.20 / 65.71 %, +0.51 [+0.08, +0.94]
+== C4
+  zero (Mac)   ppl HAND 122.239 S2  98.051 | g = NLL(HAND) - NLL(S2) +0.2205 [+0.1975, +0.2478], S2 better on 44/44 | KL 1.7816 / 1.5607, gain +0.2209 [+0.2000, +0.2451] | top-1 39.00 / 41.02 %, +2.02 [+1.75, +2.28]
+  block (L4)   ppl HAND  90.076 S2  79.044 | g = NLL(HAND) - NLL(S2) +0.1306 [+0.1180, +0.1439], S2 better on 44/44 | KL 1.4759 / 1.3429, gain +0.1330 [+0.1206, +0.1460] | top-1 43.00 / 44.55 %, +1.55 [+1.23, +1.86]
+  global (L4)  ppl HAND  71.719 S2  65.652 | g = NLL(HAND) - NLL(S2) +0.0884 [+0.0794, +0.0975], S2 better on 44/44 | KL 1.2496 / 1.1570, gain +0.0926 [+0.0853, +0.1004] | top-1 46.25 / 47.17 %, +0.92 [+0.59, +1.23]
+T3 fraction kept on F, block (L4): 0.679 [0.584, 0.772] with g_0 = 0.0945 fixed (Mac)
+T3 fraction kept on F, global (L4): 0.409 [0.343, 0.477] with g_0 = 0.0945 fixed (Mac)
+excess loss on F, zero (Mac): HAND 0.9183 S2 0.8238
+excess loss on F, block (L4): HAND 0.7310 S2 0.6668
+excess loss on F, global (L4): HAND 0.5664 S2 0.5277
+HAND's own ratio final / zero-step excess on F: 0.617 (the proportional law's fraction)
+== ARC
+  zero (Mac)   letter KL HAND 0.5290 S2 0.5167, S2 - HAND -0.0123 [-0.0338, +0.0095] | accuracy 23.3 / 23.0 %
+  block (L4)   letter KL HAND 0.6944 S2 0.6236, S2 - HAND -0.0708 [-0.0958, -0.0455] | accuracy 21.3 / 19.7 %
+  global (L4)  letter KL HAND 0.7722 S2 0.7964, S2 - HAND +0.0242 [-0.0020, +0.0511] | accuracy 20.7 / 21.3 %

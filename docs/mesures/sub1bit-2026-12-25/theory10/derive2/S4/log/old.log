@@ -1,0 +1,36 @@
+Thu Dec 31 08:03:50 CET 2026
+ 8:03  up 42 days,  1:25, 1 user, load averages: 3.25 3.53 3.03
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 776.08it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2986.69it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   90] old q13s windows 4 72 s | worst gap to P/one.npz 0.0e+00
+[  153] old q15s windows 4 135 s | worst gap to P/one.npz 0.0e+00
+[  219] old q08s windows 4 202 s | worst gap to P/one.npz 0.0e+00
+[  259] old q14s windows 4 242 s | worst gap to P/one.npz 0.0e+00
+[  318] old q03s windows 4 300 s | worst gap to P/one.npz 0.0e+00
+[  388] old q11s windows 4 370 s | worst gap to P/one.npz 0.0e+00
+[  446] old q12s windows 4 429 s | worst gap to P/one.npz 0.0e+00
+[  544] old q13s windows 8 526 s | worst gap to P/one.npz 0.0e+00
+[  629] old q15s windows 8 612 s | worst gap to P/one.npz 0.0e+00
+[  712] old q08s windows 8 694 s | worst gap to P/one.npz 0.0e+00
+[  760] old q14s windows 8 743 s | worst gap to P/one.npz 0.0e+00
+[  823] old q03s windows 8 805 s | worst gap to P/one.npz 0.0e+00
+[  882] old q11s windows 8 865 s | worst gap to P/one.npz 0.0e+00
+[  923] old q12s windows 8 906 s | worst gap to P/one.npz 0.0e+00
+[ 1022] old q13s windows 12 1004 s | worst gap to P/one.npz 0.0e+00
+[ 1106] old q15s windows 12 1089 s | worst gap to P/one.npz 0.0e+00
+[ 1197] old q08s windows 12 1180 s | worst gap to P/one.npz 0.0e+00
+[ 1241] old q14s windows 12 1223 s | worst gap to P/one.npz 0.0e+00
+[ 1294] old q03s windows 12 1276 s | worst gap to P/one.npz 0.0e+00
+[ 1344] old q11s windows 12 1326 s | worst gap to P/one.npz 0.0e+00
+[ 1378] old q12s windows 12 1360 s | worst gap to P/one.npz 0.0e+00
+[ 1456] old q13s windows 16 1439 s | worst gap to P/one.npz 0.0e+00
+[ 1522] old q15s windows 16 1504 s | worst gap to P/one.npz 0.0e+00
+[ 1590] old q08s windows 16 1572 s | worst gap to P/one.npz 0.0e+00
+[ 1630] old q14s windows 16 1613 s | worst gap to P/one.npz 0.0e+00
+[ 1684] old q03s windows 16 1667 s | worst gap to P/one.npz 0.0e+00
+[ 1735] old q11s windows 16 1717 s | worst gap to P/one.npz 0.0e+00
+[ 1770] old q12s windows 16 1752 s | worst gap to P/one.npz 0.0e+00
+[ 1770] DONE old
+rc=0 Thu Dec 31 08:33:26 CET 2026

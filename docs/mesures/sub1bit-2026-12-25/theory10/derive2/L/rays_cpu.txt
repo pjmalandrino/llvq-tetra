@@ -1,0 +1,15 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1060.28it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3462.08it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   17] RTOL 0.002 RMAX 17
+[  141] group 1: points 17, estimate 4.3e-03, |closure| 2.0e-04 nat
+[  171] group 2: points 5, estimate 1.5e-03, |closure| 2.5e-04 nat
+[  260] group 3: points 13, estimate 1.3e-03, |closure| 5.8e-04 nat
+[  376] group 5: points 17, estimate 4.7e-03, |closure| 9.3e-05 nat
+[  402] group 8: points 5, estimate 6.7e-04, |closure| 2.1e-04 nat
+[  437] group 11: points 9, estimate 3.2e-04, |closure| 4.8e-05 nat
+[  452] group 15: points 5, estimate 6.4e-04, |closure| 2.9e-05 nat
+[  463] group 28: points 5, estimate 2.0e-05, |closure| 2.2e-06 nat
+[  465] group 53: points 5, estimate 1.4e-03, |closure| 4.2e-04 nat
+[  467] group 55: points 9, estimate 1.5e-03, |closure| 3.0e-05 nat

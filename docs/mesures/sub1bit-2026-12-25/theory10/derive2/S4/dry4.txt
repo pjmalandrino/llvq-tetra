@@ -1,0 +1,38 @@
+quadruplet {'a': 10, 'd': 12, 'b': 30, 'c': 32} restored [15, 33, 40]
+spoiled: nothing                  largest gap to E over rms E: RR 4.4e-06 PR 8.1e-06 RP 4.4e-06 PP 8.1e-06 SS 6.4e-06 MM 5.0e-04 | moved: none | as planted
+spoiled: between, group 20        largest gap to E over rms E: RR 3.1e-06 PR 2.0e-01 RP 3.1e-06 PP 2.0e-01 SS 2.0e-01 MM 2.0e-01 | moved: PR PP SS MM | as planted
+spoiled: after both, group 45     largest gap to E over rms E: RR 4.5e-06 PR 8.2e-06 RP 6.3e-02 PP 6.3e-02 SS 6.3e-02 MM 8.8e-02 | moved: RP PP SS MM | as planted
+spoiled: a downstream group, 32   largest gap to E over rms E: RR 8.1e-01 PR 8.1e-01 RP 8.1e-01 PP 8.1e-01 SS 8.1e-01 MM 8.1e-01 | among the four versions, pairs with k = 32: 7.2e-06 | moved: RR PR RP PP SS MM | as planted
+spoiled: the first source, group 10 largest gap to E over rms E: RR 2.9e-06 PR 6.0e-06 RP 2.9e-06 PP 6.0e-06 SS 4.3e-01 MM 4.1e-01 | moved: SS MM | as planted
+spoiled: before all, group 5      largest gap to E over rms E: RR 6.3e-06 PR 7.7e-06 RP 6.3e-06 PP 7.8e-06 SS 7.4e-06 MM 2.9e-01 | moved: MM | as planted
+spoiled 20 and 45: PR + RP - RR against PP, over rms 5.6e-03 (the interaction, need not be 0)
+k = 55, nothing downstream: RP equals RR bit for bit True
+backward against forward, node {'real': '5.7e-06', 'predicted': '1.9e-06'}
+backward against forward, map node {'map': '1.3e-05'}
+MM by pairs against frozen.py's stencil of the map model, extrapolated, over rms 1.6e-03
+[   51] operators drawn 0 s
+[   70] one q08s windows 4 19 s | worst closure of the adjoint split so far 3.5e-07
+[   76] one q12s windows 4 25 s | worst closure of the adjoint split so far 3.5e-07
+[   86] one q08s windows 8 35 s | worst closure of the adjoint split so far 3.5e-07
+[   92] one q12s windows 8 41 s | worst closure of the adjoint split so far 3.5e-07
+[   92] DONE one
+[   99] old q12s windows 4 7 s | worst gap to P/one.npz 0.0e+00
+[  112] old q08s windows 4 20 s | worst gap to P/one.npz 0.0e+00
+[  119] old q12s windows 8 27 s | worst gap to P/one.npz 0.0e+00
+[  131] old q08s windows 8 39 s | worst gap to P/one.npz 0.0e+00
+[  131] DONE old
+[  146] new n01 windows 4 15 s 
+[  151] new n22 windows 4 19 s 
+[  166] new n01 windows 8 34 s 
+[  170] new n22 windows 8 38 s 
+[  170] DONE new
+[  176] step q12s windows 4 6 s 
+[  180] step n22 windows 4 10 s 
+[  186] step q12s windows 8 16 s 
+[  190] step n22 windows 8 20 s 
+[  190] DONE step
+stages run; gap of E and RR to swap.py's own one.npz 0.0e+00 | step, q12s, eta .05 against .1, over rms E 5.4e-04
+[  201] old q08s windows 4 12 s | worst gap to P/one.npz 0.0e+00
+one altered number in one.npz: VOID: E or RR leaves P/one.npz by 9.4e-02 of its rms, q08s, node 2, window 4
+unsealed: NOT SEALED: /var/folders/rz/c9mm7q_96vz5lt21c943wbf40000gn/T/tmphlq5r6w5/LINES.md is missing
+DRY PASS

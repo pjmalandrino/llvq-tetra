@@ -1,0 +1,5 @@
+Thu Dec 31 13:07:01 CET 2026 gate opened on cpu
+Thu Dec 31 13:10:46 CET 2026 gate opened on cpu
+Thu Dec 31 13:16:18 CET 2026 gate opened on mps
+Thu Dec 31 13:19:12 CET 2026 run opened on mps
+Thu Dec 31 13:20:32 CET 2026 dose.npz written 3fe9494b2ac87560, 80 s

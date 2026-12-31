@@ -1,0 +1,6 @@
+L(1) 1.9284 nat, |gap| 0.2046 nat
+points 17: closure 0.0638 nat (0.312 of |gap|), estimate 0.4501, largest term move from 81 points 0.2368 nat (1.158); smallest panel 0.2500
+points 33: closure 0.0066 nat (0.032 of |gap|), estimate 0.2047, largest term move from 81 points 0.0353 nat (0.172); smallest panel 0.0625
+points 49: closure 0.0165 nat (0.081 of |gap|), estimate 0.1210, largest term move from 81 points 0.0391 nat (0.191); smallest panel 0.0312
+points 65: closure 0.0073 nat (0.036 of |gap|), estimate 0.0790, largest term move from 81 points 0.0020 nat (0.010); smallest panel 0.0156
+points 81: closure 0.0051 nat (0.025 of |gap|), estimate 0.0326, largest term move from 81 points 0.0000 nat (0.000); smallest panel 0.0078

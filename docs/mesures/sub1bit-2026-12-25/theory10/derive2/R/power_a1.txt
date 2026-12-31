@@ -1,0 +1,8 @@
+old 28: negative 0.75 resolved 13 negative among resolved 0.9230769230769231 weighted share negative 0.866439516803793
+perfect                  1 0 diff [0.26 0.08 0.14 0.26] sep>0 [0.03 0.25 0.98 1.  ] sep<0 [0. 0. 0. 0.] (count, resolved, weighted, count quad-only)
+                         1 0.1 diff [0.14 0.08 0.13 0.14] sep>0 [0.   0.32 0.67 0.68] sep<0 [0. 0. 0. 0.] (count, resolved, weighted, count quad-only)
+                         1 0.2 diff [0.09 0.06 0.12 0.09] sep>0 [0.   0.18 0.52 0.25] sep<0 [0. 0. 0. 0.] (count, resolved, weighted, count quad-only)
+                         1 0.35 diff [0.03 0.01 0.09 0.03] sep>0 [0.   0.03 0.2  0.12] sep<0 [0.   0.02 0.   0.  ] (count, resolved, weighted, count quad-only)
+                         1 0.5 diff [-0.01 -0.04  0.06 -0.01] sep>0 [0.   0.03 0.1  0.05] sep<0 [0.   0.08 0.   0.  ] (count, resolved, weighted, count quad-only)
+null: const-like noise   0 1 diff [-0.24 -0.42 -0.35 -0.24] sep>0 [0. 0. 0. 0.] sep<0 [0.43 0.97 0.77 0.78] (count, resolved, weighted, count quad-only)
+null: 75% negative       -1 0 diff [-0.13 -0.23 -0.18 -0.13] sep>0 [0. 0. 0. 0.] sep<0 [0.37 0.77 0.58 0.62] (count, resolved, weighted, count quad-only)

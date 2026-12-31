@@ -1,0 +1,8 @@
+18 quadruplets drawn from the 7 old ones. error = rms of the predictor's error over rms R | signs right, constant right | A1 holds, killed by the point value | R1 mean | A2 holds | B1 holds
+  predictor = 1.0 R + 0.10 | 0.91 0.75 | 0.80 0.00 | +0.99 | 1.00 | 1.00
+  predictor = 1.0 R + 0.20 | 0.84 0.76 | 0.28 0.12 | +0.96 | 1.00 | 1.00
+  predictor = 1.0 R + 0.35 | 0.76 0.74 | 0.03 0.43 | +0.88 | 1.00 | 1.00
+  predictor = 1.0 R + 0.50 | 0.73 0.75 | 0.02 0.67 | +0.75 | 0.93 | 1.00
+  predictor = 1.0 R + 0.80 | 0.68 0.75 | 0.00 0.87 | +0.37 | 0.00 | 0.03
+  predictor = 0.4 R + 0.10 | 0.81 0.75 | 0.13 0.25 | +0.63 | 0.00 | 1.00
+  predictor = 0.0 R + 1.00 | 0.50 0.74 | 0.00 0.98 | -0.98 | 0.00 | 0.00

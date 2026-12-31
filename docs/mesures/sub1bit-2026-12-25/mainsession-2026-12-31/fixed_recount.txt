@@ -1,0 +1,25 @@
+windows 16 positions a window 256 finite True
+REAL vs solo L1, worst window 2.2942913346923888e-07
+sum solo +2.1284 [+1.9465, +2.3197]
+L_REAL      +2.5557 [+2.4164, +2.6966]  gap +0.4273 [+0.2480, +0.5972]  top1 0.3035 ce 5.3194
+L_FS        +7.2489 [+6.7883, +7.7267]  gap +5.1205 [+4.6804, +5.5869]  top1 0.1155 ce 9.9784
+L_FS_early  +3.4501 [+3.2604, +3.6441]  gap +1.3218 [+1.1001, +1.5420]  top1 0.2234 ce 6.1975
+L_FS_late   +5.8812 [+5.5128, +6.2705]  gap +3.7528 [+3.3899, +4.1230]  top1 0.1631 ce 8.6140
+L_FS_attn   +4.4881 [+4.2324, +4.7502]  gap +2.3597 [+2.0733, +2.6667]  top1 0.1912 ce 7.2112
+L_FS_mlp    +5.2476 [+4.8946, +5.6410]  gap +3.1193 [+2.7896, +3.4592]  top1 0.1816 ce 7.9886
+F1 FS-REAL +4.6932 [+4.3430, +5.0547] positive windows 16 min/max window 3.424 5.762
+ratio FS/REAL +2.8364 [+2.7437, +2.9276]
+gap FS / gap REAL +11.9832 [+9.0609, +19.4104]
+FS / sum solo +3.4058 [+3.1079, +3.7466]  REAL / sum solo +1.2008 [+1.1103, +1.3001]
+FS_early  - REAL +0.8945 [+0.8229, +0.9709]
+FS_late   - REAL +3.3255 [+3.0769, +3.5881]
+FS_attn   - REAL +1.9324 [+1.7874, +2.0991]
+FS_mlp    - REAL +2.6919 [+2.4644, +2.9579]
+early - late -2.4310 [-2.6441, -2.2307]
+attn - mlp -0.7596 [-0.9995, -0.5404]
+FS - REAL - (early-REAL) - (late-REAL) +0.4733 [+0.3945, +0.5538]
+FS - REAL - (attn-REAL) - (mlp-REAL) +0.0689 [-0.0468, +0.1888]
+positions 4096 share positive 0.9927 median 3.684 q05 0.860 q95 12.271
+position 0 mean KL REAL 2.08e+00 FS 1.25e+01
+corr over windows (FS-REAL, REAL) 0.753 ; (FS-REAL, sum solo) 0.186
+corr over positions (KL_FS, KL_REAL) 0.845 ; slope through origin 2.461

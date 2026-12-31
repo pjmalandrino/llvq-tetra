@@ -1,0 +1,13 @@
+b  L  iso  gap  integrated_G   integrated_D   D/L  D/gap
+0.03000000 0.11553278 0.12022700 -0.00469422 0.11962165 -0.00408887 -0.03539142 0.87104271
+0.07000000 0.12477488 0.12072688 0.00404800 0.12901846 -0.00424358 -0.03400987 -1.04831507
+positive overlap, opposite signs (counterexample): {'up': -0.010000000000000007, 'rest': 0.01000000000000001, 'gamma': 0.49746192893401014, 'overlap': -0.004974619289340105, 'perp': 0.014974619289340116, 'bound': 0.014974619289340114, 'predicted_negative': False}
+mask median L, gap, Ggap, D, Kgap: 0.2080165 0.0579013 0.0328775 -0.0145185 0.0428522
+count D<0 ; gap>0 ; both ; |D|/L<5% : 12 12 12 3
+median |D|/L: 0.077506 max abs closure: 5.723810314606226e-12 max quadrature shift: 4.4943198254654426e-07
+round median L, gap, Ggap, D, Kgap: 0.0146967 0.0001316 0.000221 4.1e-05 -0.0001064
+count D<0 ; gap>0 ; both ; |D|/L<5% : 3 6 2 12
+median |D|/L: 0.003534 max abs closure: 5.0306980803327406e-17 max quadrature shift: 1.8340884366807586e-13
+gain median L, gap, Ggap, D, Kgap: 0.0865403 0.0149909 0.0015232 -0.0067903 0.020491
+count D<0 ; gap>0 ; both ; |D|/L<5% : 12 12 12 1
+median |D|/L: 0.077002 max abs closure: 2.0816681711721685e-16 max quadrature shift: 6.422663692551289e-09

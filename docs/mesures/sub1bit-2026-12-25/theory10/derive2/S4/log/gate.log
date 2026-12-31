@@ -1,0 +1,23 @@
+Thu Dec 31 07:55:42 CET 2026
+ 7:55  up 42 days,  1:17, 1 user, load averages: 2.83 2.64 2.38
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1020.22it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3519.20it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   40] one node x 4 windows, 7 columns: 10.7 s, again 11.9 s
+[   40] noise quadruplet q17s, node 1, FIT windows (1e-3 nat) ['E', 'RR', 'PR', 'RP', 'PP', 'SS', 'MM'] [[-9.829, -0.113, -4.063, 2.945, -1.061, -4.479, -1.604], [-2.525, -3.448, -3.008, -11.058, -5.139, -10.91, -12.912], [-9.449, -3.883, 1.873, -2.255, 2.115, -1.042, -0.964], [5.265, 1.015, -6.879, -4.452, -6.468, -8.727, -1.592]]
+[   82] bilinear identity PP - PR - RP + RR = <r_P - r_R, A J_F (d_P - d_R)>
+[   98] q17h, MM by pairs, mean of 4 nodes (1e-3) [0.446, -7.326, 8.469, 4.33] frozen.py's stencil h = .2 [0.487, -7.5, 8.4, 4.51]
+[  103] q15s E and RR only, one node: 5.8 s
+[  107] q11s E and RR only, one node: 4.0 s
+[  107] gate ok   E, RR, PP against P/log/swap-gate.log, nat (limit 1e-5) 4.49e-07
+[  107] gate ok   halving eta, any column over rms E (limit .10) 1.88e-02
+[  107] gate ok   backward against forward transport, real (limit .02) 1.58e-03
+[  107] gate ok   backward against forward transport, predicted (limit .02) 8.30e-05
+[  107] gate ok   backward against forward transport, map (limit .02) 5.84e-03
+[  107] gate ok   bilinear identity, over rms RR (limit .001) 1.83e-07
+[  107] gate ok   MM against the map's DIRECT of q17h, over rms (limit .15, two different steps) 2.96e-02
+[  107] gate ok   E and RR of q15s, node 0, 4 pairs x 4 windows, against P/one.npz, over rms (limit 0.001) 0.00e+00
+[  107] gate ok   E and RR of q11s, node 3, 4 pairs x 4 windows, against P/one.npz, over rms (limit 0.001) 0.00e+00
+[  107] GATE PASS [] peak GB 10.3
+rc=0 Thu Dec 31 07:57:35 CET 2026

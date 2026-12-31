@@ -1,0 +1,25 @@
+Thu Dec 31 10:18:41 CET 2026
+10:18  up 42 days,  3:40, 1 user, load averages: 0.65 0.95 1.29
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1023.96it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3512.82it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   37] q15s node 0: 20.4 s, gap over rms to P/one.npz {'E': '2.2e-05', 'E_own': '4.1e-05', 'E_up': '3.4e-05', 'E_rest': '2.1e-05'}
+[   37] q15s |a| / |b| in the mu metric, a pair [0.024, 0.076, 0.118, 0.117]
+[   56] q11s node 3: 14.7 s, gap over rms to P/one.npz {'E': '8.0e-06', 'E_own': '8.0e-05', 'E_up': '3.6e-05', 'E_rest': '9.8e-06'}
+[   56] q11s |a| / |b| in the mu metric, a pair [0.072, 0.024, 0.027, 0.025]
+[   62] q11s one push 1.25 s, one gain network of 4 pairs 2.03 s
+[   85] n00 node 1 (group 1 in it, new windows): 23.0 s. REPORTED, DIRECT in pair form (eta .1) against P/real.npz (stencil h = .2), 1e-3 nat [-28.43, -10.83, -16.53, -4.31] [-29.03, -10.19, -17.02, -3.96]
+[   85] gate ok   q15s E against P/one.npz, 4 pairs x 4 windows (limit 0.001) 2.24e-05
+[   85] gate ok   q15s E_up against P/one.npz, 4 pairs x 4 windows (limit 0.001) 3.37e-05
+[   85] gate ok   q15s E_rest against P/one.npz, 4 pairs x 4 windows (limit 0.001) 2.06e-05
+[   85] gate ok   q15s own + up + rest against E, over rms (limit 0.001) 3.86e-06
+[   85] gate ok   q15s numerical noise of q(j and k off), two codes, over |a| (limit .01) 0.00e+00
+[   85] gate ok   q11s E against P/one.npz, 4 pairs x 4 windows (limit 0.001) 7.96e-06
+[   85] gate ok   q11s E_up against P/one.npz, 4 pairs x 4 windows (limit 0.001) 3.63e-05
+[   85] gate ok   q11s E_rest against P/one.npz, 4 pairs x 4 windows (limit 0.001) 9.77e-06
+[   85] gate ok   q11s own + up + rest against E, over rms (limit 0.001) 5.76e-06
+[   85] gate ok   q11s numerical noise of q(j and k off), two codes, over |a| (limit .01) 0.00e+00
+[   85] gate ok   gain network with every s = 0 against the clean final state, relative (limit 1e-5) 0.00e+00
+[   85] GATE PASS [] peak GB 15.3
+rc=0 Thu Dec 31 10:20:12 CET 2026

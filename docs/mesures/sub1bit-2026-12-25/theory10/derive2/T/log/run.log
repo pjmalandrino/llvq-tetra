@@ -1,0 +1,24 @@
+Thu Dec 31 13:18:52 CET 2026
+13:18  up 42 days,  6:40, 1 user, load averages: 1.18 1.30 1.35
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 977.66it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3163.13it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   21] window 0 5 s, REAL and FS within 0.0e+00 nat, a = -1 identity within 1.1e-07, networks not finite 0
+[   26] window 1 10 s, REAL and FS within 0.0e+00 nat, a = -1 identity within 1.1e-07, networks not finite 0
+[   31] window 2 15 s, REAL and FS within 0.0e+00 nat, a = -1 identity within 1.0e-07, networks not finite 0
+[   36] window 3 20 s, REAL and FS within 0.0e+00 nat, a = -1 identity within 9.9e-08, networks not finite 0
+[   41] window 4 25 s, REAL and FS within 0.0e+00 nat, a = -1 identity within 1.2e-07, networks not finite 0
+[   46] window 5 30 s, REAL and FS within 0.0e+00 nat, a = -1 identity within 1.1e-07, networks not finite 0
+[   51] window 6 35 s, REAL and FS within 0.0e+00 nat, a = -1 identity within 1.1e-07, networks not finite 0
+[   56] window 7 40 s, REAL and FS within 0.0e+00 nat, a = -1 identity within 1.1e-07, networks not finite 0
+[   61] window 8 45 s, REAL and FS within 0.0e+00 nat, a = -1 identity within 1.1e-07, networks not finite 0
+[   66] window 9 50 s, REAL and FS within 0.0e+00 nat, a = -1 identity within 1.1e-07, networks not finite 0
+[   71] window 10 55 s, REAL and FS within 0.0e+00 nat, a = -1 identity within 1.2e-07, networks not finite 0
+[   76] window 11 60 s, REAL and FS within 0.0e+00 nat, a = -1 identity within 1.2e-07, networks not finite 0
+[   81] window 12 65 s, REAL and FS within 0.0e+00 nat, a = -1 identity within 1.1e-07, networks not finite 0
+[   86] window 13 70 s, REAL and FS within 0.0e+00 nat, a = -1 identity within 1.1e-07, networks not finite 0
+[   91] window 14 75 s, REAL and FS within 0.0e+00 nat, a = -1 identity within 1.3e-07, networks not finite 0
+[   96] window 15 80 s, REAL and FS within 0.0e+00 nat, a = -1 identity within 1.1e-07, networks not finite 0
+[   96] DONE run
+rc=0 Thu Dec 31 13:20:33 CET 2026

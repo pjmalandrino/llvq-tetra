@@ -1,0 +1,24 @@
+Thu Dec 31 12:36:56 CET 2026
+12:36  up 42 days,  5:58, 1 user, load averages: 1.72 1.66 1.31
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1046.22it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3494.28it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   26] window 0 11 s, largest identity gap 2.1e-07 nat, finite True
+[   38] window 1 22 s, largest identity gap 3.6e-07 nat, finite True
+[   51] window 2 35 s, largest identity gap 4.0e-07 nat, finite True
+[   64] window 3 48 s, largest identity gap 7.3e-07 nat, finite True
+[   76] window 4 61 s, largest identity gap 4.6e-07 nat, finite True
+[   89] window 5 73 s, largest identity gap 6.4e-07 nat, finite True
+[  102] window 6 86 s, largest identity gap 5.8e-07 nat, finite True
+[  114] window 7 98 s, largest identity gap 2.9e-07 nat, finite True
+[  127] window 8 111 s, largest identity gap 4.8e-07 nat, finite True
+[  140] window 9 124 s, largest identity gap 2.8e-07 nat, finite True
+[  154] window 10 138 s, largest identity gap 4.6e-07 nat, finite True
+[  169] window 11 153 s, largest identity gap 3.8e-07 nat, finite True
+[  185] window 12 169 s, largest identity gap 5.0e-07 nat, finite True
+[  203] window 13 187 s, largest identity gap 4.6e-07 nat, finite True
+[  223] window 14 207 s, largest identity gap 8.1e-07 nat, finite True
+[  245] window 15 229 s, largest identity gap 4.2e-07 nat, finite True
+[  245] DONE run
+rc=0 Thu Dec 31 12:41:06 CET 2026

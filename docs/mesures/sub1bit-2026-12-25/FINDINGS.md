@@ -7134,3 +7134,687 @@ ShamAN-Q 22.96. Without any training the product reads about 550 and the direct 
      6,477 s (S1 curves 6,054, R 97, L 326), S2 2,679 s, S3 2,716 s, X 2,380 s, gate 2,232 s. 0 dollar.
      `P/w` removed (its archive is `theory10/e1/keep/q_n0.5.tar.gz`); `N/w` and `gate/uniform28` (a bit-equal
      copy of HAND, 1.8 GB) kept. Nothing pushed since 8346c55a; points 341 to 375 are local.
+
+376. OPERATOR'S ORDERS OF THE MORNING, PUSH, AND STEP 2 (2026-12-31, 07:05 to 07:19). Asked the cost of the Mac
+     recipe (one ninth of the block steps) on a card. Answer given: A100 about 2.0 dollars and 48 min
+     (*computed*: 6,275 s of the nine-times job minus eight ninths of its 3,805 s of training steps, at 2.50
+     dollars an hour); L4 about 1.2 dollars and 1 h 30 (*estimated* from the L4 smoke clock); Mac 1 h 36,
+     0 dollar (*measured*, point 194). Operator's words, in order: "Non !" (to the Mac run I was preparing),
+     "Go l4", then "Tu vas push déjà pour agent 2. Ensuite on part sur la théorie, fais un plan que je valide".
+     Done: pushed a526f410 on PR 73 (journal to point 375, `NOTE-FOR-AGENT-2-2026-12-31.md`, the small files
+     of `theory10/derive2`, `autoquant/sub1`, `autoquant/ppl`, `mainsession-2026-12-31`; 402 files, no raw
+     array over 700 KB). The Mac training run was NOT started. One short check ran on the Mac before the
+     "Non" reached me (39 s of lock): the global stage loads the S2 arm's non-uniform layers and runs 4 steps
+     (`autoquant/sub1/train/dry_global.log`). Launchers written and unused: `train/run_train.sh`, `run_ref.sh`.
+     L4: nothing submitted. Two facts found while preparing, to put to the operator before any spend: the
+     builder `recipe_alloc.py` is not in the job image (an Opus agent prepares the change, dry runs only), and
+     no reference of the hand recipe at one ninth of the steps exists on a card (the 20.28 is the Mac's), so a
+     same-device comparison needs two arms, about 2.6 dollars with a smoke (*estimated*) against 1.2 announced.
+
+377. THE L4 JOB OF STEP 2 IS PREPARED, NOTHING SUBMITTED (Opus agent, report `autoquant/sub1/train/L4-PREP.md`;
+     checked by me in the worktree at the time above). Uncommitted in the sub1bit worktree:
+     `ops/jobs/sub1bit-cuda.sh` takes `ALLOC=<table>` with VARIANT=channels; `ops/sub1bit/recipe_alloc.py` is
+     the Mac builder with ONE line changed (SOURCE reads its own directory; the rest diffs empty against
+     `build/recipe_alloc.py`); `ops/sub1bit/tables/alloc_S2.json` has the sealed hash 9308fc69...; the
+     Dockerfile COPY and UPLOAD_ALLOW each got their line. Three dry runs pass (agent's word; I did not rerun
+     them). Costs on l4x1, 0.80 dollar an hour: smoke about .13 dollar (.60 at its timeout); each stacked arm
+     about 1.15 dollars, 80 to 100 min (*estimated* from the L4 products smoke, no stacked channels job ever
+     ran on an L4), 2.40 at its 3 h timeout. Two arms and the smoke: about 2.4 dollars expected, 5.40 at worst.
+     Before any submission: commit the six files, rebuild the Space (0 dollar, about 12 min), smoke.
+     Two departures from PREREG-SUB1.md to write in the step's own prereg: it names "the same training as the
+     final run" (nine times the block steps) where this step uses the Mac budget, one ninth; and it runs step 2
+     on the arm that passes C1 and C3, where C1 (two seeds) is not stated. Waiting on the operator.
+
+378. AGENT 2's PLAN AND CPU CONTROLS OF 2026-12-31, read and rerun (pasted by the operator with an archive, kept
+     in `agent2-2026-12-31/`: `Plan-PR73-31-decembre.md`, `kit/`, my rerun in `reproduction/`). Its hashes check.
+     Its scripts are numpy and scipy only. Rerun by me on the Mac CPU: the table of means is identical, and the
+     612 numbers of `level.csv` and `heads.csv` agree to 5e-16. *Measured* on toys only (12 residual MLP
+     networks, width 32, no attention).
+     What it establishes, and what I checked by hand:
+     (a) My kill line "direct term under 5 % of the level: a detail" is WRONG as a line on the mechanism. Its
+         two-branch example (z = g1 + b g2 - .05 g1 g2, L = log cosh(z/2)) has the direct part at 3.54 % of
+         the level and 87.1 % of the gap to additivity; I recomputed L, the isolated sum and I_D by hand. The
+         line is withdrawn before any seal.
+     (b) The identity to use: with one site a gate, I_D(e_i) = 0 on a solo path, so
+         gap = L(1) - sum_i L(e_i) = gap_G + I_D(1) + gap_K, the same I_D entering the level and the gap. A
+         negative direct term and a positive gap are compatible. This answers the reserve of my plan.
+     (c) New lead, the last RMSNorm: K_head = (q - p)' [(beta^2 - m) z - 2 beta zdot], beta = h'u / s^2,
+         m = |u|^2 / s^2. I rederived the formula. On its masked toys the head's share of the gap is .0336
+         against .0083 for the internal curvature and .0345 for gap_G (12 of 12 networks). Nothing on Qwen.
+         My reading, NOT measured: the last normalisation turns the summed error energy into a rescale of the
+         logits, and that loss is quadratic in the summed energy, hence above the sum. My addition for Qwen:
+         every block reads the stream through its own RMSNorm, so the same curvature exists at 56 internal
+         sites and should be read apart from the head's.
+     (d) Its 2 x 2 form of swap 2 (real or predicted upstream tangent, real or predicted downstream adjoint)
+         replaces the coded swap 2. Its projection test of the rest part (gamma U against R, with the constant
+         "negative" baseline that already scores 24 of 32) replaces my looser wording.
+     (e) L4: both arms, three reading points (before, after the block stage, after the global stage), one
+         survival target g = NLL(HAND) - NLL(S2) on validation chunks 20 to 63, status exploratory written
+         before reading. Agreed.
+     Nothing launched: the plan waits for the operator's validation.
+
+379. THE OPERATOR'S GO AND THE START OF BOTH CHAINS (2026-12-31, 07:40 to 07:46). Operator's words: "1. Go", in
+     answer to the option "on the L4: commit of the six files, rebuild of the image, prereg, smoke, then the two
+     arms, about 2.4 dollars expected and 5.40 at worst; on the Mac, the amended theory plan". Then: "Donne les
+     heures des résultats".
+     L4 chain: six files committed as 741e776f (not pushed); Space rebuild started 07:44, upload perimeter
+     clean, new sha aa88cf1769b569055f05ca1f577b55412b12ef4c, BUILDING; prereg
+     `proofs/preregistration-sub1bit-step2-2026-12-31.md`, sha256
+     43566fd6f104a9b7825832a422880f7a693ec86273dd49fb0000cc78d40629dc, OpenTimestamps stamp taken 07:45:02
+     (three calendars), committed as b066e121 (not pushed). Status written in it: exploratory, one seed, two
+     departures from PREREG-SUB1 (stacked budget, C1 not stated). Lines T1 to T4: the target is
+     g = NLL(HAND) - NLL(S2) on F after the global stage, survives at .010 nat or more with a bracket excluding
+     0; my forecast of the fraction kept .26 to .37 against the proportional law (HAND's own ratio, about .62).
+     Money: nothing spent yet; committed at worst 5.40 dollars (smoke .60, two arms 2.40 each).
+     Theory chain: two Opus agents write, without running the real stages, the level and gap decomposition
+     with the normalisation curvatures (`theory10/derive2/L/`) and swap 2 in four combinations
+     (`theory10/derive2/S4/`). The kill line "direct under 5 % of the level" is not in their brief.
+
+380. THE SMOKE IS GREEN AND THE TWO ARMS ARE SUBMITTED ON L4 (2026-12-31, 07:57). Image
+     `Pier-Jean/llvq-runner-sub1bit@aa88cf1769b569055f05ca1f577b55412b12ef4c`, built from 741e776f.
+     Smoke, job 6b35fb1d96fdc27e8a62d2c0, l4x1, `sub1bit-smoke-channels-l4x1-c16-s0-alloc-s2`: COMPLETED,
+     `job rc 0`, 40 s of scheduling, 336 s running, .075 dollar (*computed*: 336 s at .80 dollar an hour).
+     Its log shows the two pins equal (table 9308fc69..., recipe_alloc.py 8936fd5a...), `S = 3`, "sink stored
+     from block 3", account 427,140,608 bits and `cap 427198208 bits, unused 57600` (the Mac's account of S2),
+     and the global stage ran (12.016083 to 11.935636 on 4 windows, 4 blocks, not a result).
+     Arms, submitted 07:57:19 and 07:57:21 with PREREG=proofs/preregistration-sub1bit-step2-2026-12-31.md,
+     MODE=stacked VARIANT=channels FLAVOR=l4x1 SEED=0, timeout 3 h each (2.40 dollars at worst each):
+       HAND  6b35fcd196fdc27e8a62d4e3   sub1bit-stacked-channels-l4x1-c128-s0
+       S2    6b35fcd38ed4b5948f9fc1c2   sub1bit-stacked-channels-l4x1-c128-s0-alloc-s2
+     Money: spent .075 dollar; committed at worst 4.80 more; expected about 2.3 for the two arms.
+
+381. SWAP 2 IN FOUR COMBINATIONS: SEALED, STAGE `old` STARTED (2026-12-31, 08:03:50; `theory10/derive2/S4/`,
+     Opus agent's spec, code and gates; `LINES.md` and `SEAL.sha256` by me). Columns, against the real DIRECT
+     in pair form: RR (= swap 1), PR (upstream tangent predicted), RP (downstream adjoint predicted), PP,
+     plus SS (PP with the map's source) and MM (the map itself). Lines B0 (RR at least .8 on the 18 new
+     quadruplets), D1 (which transport loses more; no derived direction; my bet written in the seal: the
+     adjoint, 55 %), D2, D3 (compensation), D4. Checked by me before sealing: the gated code's hash equals
+     `swap4.pass`; the final gate log shows E and RR equal to `P/one.npz` bit for bit on two panels (one
+     node, 4 windows each); the launcher takes the lock with its own PID first. Agent's word, not rerun by
+     me: toy checks, reader's 6 planted verdicts, power (an error twice as large on one side is separated in
+     60 to 80 % of draws). Departure kept in the seal: the first gate failed on the step of MM alone; MM is
+     read at eta .025, the others at .1, no limit changed. GPU used by the agent's gates: 279 s.
+     Estimated lock: old 1,400 to 1,800 s, new 4,500 to 5,900 s, step 570 to 750 s (longer than the hour I
+     announced). Stage `old` holds the card (PID 69990); `new` and `step` go after the level decomposition.
+
+382. LEVEL AND GAP DECOMPOSITION: GATE GREEN ON THE CARD, SEALED, STAGES solo AND diag STARTED (2026-12-31,
+     09:33:22; `theory10/derive2/L/`, Opus agent; `LINES.md`, `SEAL.sha256` by me). Stage `old` of swap 2
+     ended at 08:33 (1,776 s of lock; E and RR equal `P/one.npz` on every old panel, worst gap 0); nothing of
+     it is read before stage `new`. The card then stood idle from 08:33 to 09:31 while the level agent
+     finished (its two GPU gates failed, one on Gauss nodes, one on its own time cap): my scheduling loss.
+     Object: the whole .5 b/w container, 55 groups coded, none restored, diagonal path g = t 1, 16 train
+     windows of N/lot.json. All curvature terms analytic (K_head, K_norm at 55 sites, K_other), none by
+     subtraction, so the closure on L(1) is an independent check. Agent's finding, one FIT window outside the
+     lot: the KL is rough along the diagonal (one position of 256 holds 67 % of G near t = .47); adaptive
+     Simpson replaces 12 Gauss nodes, which missed the closure by .96 of |gap|. Seen on that window only:
+     L(1) = 1.928 nat, |gap| = .205 nat, sign not printed. Gate run by me on the GPU at 09:32, 63 s: PASS, 12
+     checks, among them K against FIXED and D against DIRECT of the unmodified frozen.py (.002 and .005 of
+     |gap|) and the K_head formula against a second difference (2.4e-4). Lines C0 (closure), D1 to D3 (direct
+     term: sign, size against the gap, role a window), H1 to H3 (last norm, head against inside, the 55
+     stream norms). My forecasts sealed as odds: gap positive 85 %, D1 75 %, D2 60 %, D3 "counterbalances"
+     70 %, H1 35 %, H3 40 %. The shares belong to the diagonal path and are not compared with points 368 to
+     372. Estimated lock: solo 220 s, diag about 2,500 s (1.84 s a node measured), step 750 s, axes 3,200 s.
+
+383. BOTH L4 ARMS OF STEP 2 HAVE ENDED (2026-12-31, read at 09:52 in the jobs' logs; prereg
+     proofs/preregistration-sub1bit-step2-2026-12-31.md, sha256 43566fd6...). *Measured* by the jobs on V20,
+     20 validation windows, original 11.817644. The sealed target (F, read on the Mac) is NOT read yet.
+                 after the block stage   after the global stage   held-out KL        bits billed
+       HAND      23.725880               20.309184                .77036 -> .61144   427,198,208
+       S2        22.387992               19.497979                .69854 -> .57180   427,140,608
+     On V20, in log perplexity: S2 ahead by .0580 nat after the block stage and .0408 nat after the global
+     stage (*computed* from the four figures), for .0830 at zero steps on the Mac. This lot is not the
+     primary one and these gaps have no bracket; they are not a verdict.
+     Jobs: HAND 6b35fcd196fdc27e8a62d4e3, 413 s of scheduling, 4,563 s running, 1.014 dollars; S2
+     6b35fcd38ed4b5948f9fc1c2, 2,529 s of scheduling (42 min in the queue), 4,328 s running, .962 dollar; both
+     `job rc 0`. With the smoke (.075): 2.05 dollars spent in all (*computed* at .80 dollar an hour), for
+     about 2.4 expected and 5.40 at worst. Both arms fetched (3.3 GB each, `train/card/`); `eval_l4.sh` waits
+     for the card behind the level decomposition's diag stage.
+     Unexplained: before the global stage the L4 HAND and the Mac HAND (point 194) print the same held-out KL
+     to five digits (.77036) and different V20 perplexities (23.725880 against 23.786767).
+     Level decomposition, in passing: window 5 of the diag stage reached the cap of 81 points with an error
+     estimate of .279; C0 will say whether that window closes.
+
+384. THE LEVEL AND GAP DECOMPOSITION IS READ: C0 FAILS ON ONE CONTROL, AND THE DIRECT TERM IS AS LARGE AS THE KL
+     (2026-12-31, 10:30; `theory10/derive2/L/solo.npz`, `diag.npz`, `step.npz`; lock: gate 63 s, solo 131 s,
+     diag 2,582 s, step 613 s; sealed reader, seal checked; recounted by me with separate code,
+     `mainsession-2026-12-31/level_recount.py`, same figures). *Measured*: the whole .5 b/w container, 55 groups
+     coded together, diagonal path g = t 1, 16 train windows; brackets resample windows, 4,000 draws.
+     SEALED VERDICT: C0 FAILS, so by the seal no line below it is read. Three parts pass (closure on L(1):
+     mean .003 of |gap|, rms a window .063; partial closures .001, .001, .004; halving for G, D, K_head, K_norm,
+     K_act: .001, .001, .000, .012, .013). The halving fails on K_qk (.139) and K_att (.142), limit .05: on one
+     control window they move by +.232 and -.261 nat; their sum moves by .003. `L/DEPARTURE-1.md`, written
+     after the table was seen, sha256 in the file's folder: what follows is an UNSEALED, post hoc reading.
+     Amounts, in nat, means over 16 windows:
+       L(1) = 2.556 [2.417, 2.700]; sum of the 55 solo losses 2.128 [1.946, 2.322];
+       GAP = +.427 [.253, .598], positive on 15 windows of 16 (17 % of the level).
+       L(1) = I_G + I_D + I_K = 5.101 - 3.270 + .724.
+       I_G = 5.101 [4.660, 5.572]: 2.00 times the level, 2.40 times the sum of the solo losses.
+       I_D = -3.270 [-3.624, -2.951]: negative on 16 of 16; -1.28 of the level; D keeps ONE sign along the path
+             (|I_D| over the integral of (1 - t)|D| = 1.00); 52 of 54 source groups negative; by depth:
+             blocks 0 to 3 -.20, blocks 4 to 13 -.89, blocks 14 to 27 -2.18; attention -1.39, MLP -1.88.
+       -I_D / I_G = .641 [.597, .683]: along the diagonal the direct term takes back 64 % of Gauss-Newton.
+       Curvatures: last norm -.348 [-.567, -.198]; the 55 stream norms +1.105 [.936, 1.288]; attention
+             (q/k norms and attention together) +.513; activations -.546.
+     Against the sealed thresholds, unsealed: D1 (I_D negative) would hold; D2 (|I_D| at least a quarter of
+     |gap|) would hold, the ratio is 7.65; D3 reads "counterbalances" on 16 of 16 windows: taking I_D off
+     enlarges the gap from .43 to 3.70 everywhere. My four forecasts on these lines fall on the right side.
+     So the gap to additivity (+.43) is the small residue of two large opposite amounts: gap_G + gap_K = +3.70
+     and I_D = -3.27. This is the case agent 2 warned of (a small net error hiding two large opposite terms),
+     and his two-branch example in large: there the direct part was 3.5 % of the level; here it is 128 %.
+     NOT READ: the split of the +3.70 between G and the curvatures, and every share of the gap of a norm (H1
+     to H3): they need the solo-path stage, not run. The level amounts say only: the last norm's curvature is
+     negative along the diagonal, the stream norms' is positive and three times larger in size.
+     LIMIT THAT GOVERNS ANY SENTENCE: the split between G and D belongs to the diagonal path. On a path that
+     codes one group at a time, I_D is zero by construction and its content moves into G through the coded
+     transports. What does not depend on the path is L(1), the solo losses and the gap. A path-free check
+     exists and is cheap (forward passes only): the "fixed source" model, where each group injects the error
+     it makes on the CLEAN stream and the network is otherwise original; its KL against the real 2.556 says
+     how much the coded groups' response to upstream damage removes. Not run.
+     Also: the object is the whole container, not the context of points 368 to 372; no size is compared.
+     Card: `eval_l4.sh` took the lock at 10:30:50; swap 2's stages new and step are queued behind it.
+
+385. STEP 2 IS READ: THE ADVANTAGE OF S2 SURVIVES THE TRAINING, ABOUT 41 % OF IT (2026-12-31, 10:37; prereg
+     proofs/preregistration-sub1bit-step2-2026-12-31.md, sha256 43566fd6..., stamped 07:45; both arms trained
+     on one L4 each, seed 0, stacked budget; read on the Mac by `train/eval_l4.sh`, lock 406 s; outputs
+     `train/eval-l4/`; lines computed by my script `mainsession-2026-12-31/step2.py`, 5,000 paired draws).
+     *Measured*. Gates: the Mac's V20 perplexity equals each card log to 1e-6 relative on the four models.
+     Target g = NLL(HAND) - NLL(S2) on F (validation chunks 20 to 63, 44 windows):
+                       zero steps (Mac)        after the block stage (L4)   after the global stage (L4)
+       g               .0945 [.0837, .1053]    .0642 [.0552, .0729]         .0387 [.0324, .0451]
+       perplexity F    31.52 / 28.68           26.14 / 24.51                22.17 / 21.33
+       KL on F         .9439 / .8538           .7603 / .6941                .6040 / .5618
+       top-1 on F      56.85 / 58.72 %         61.49 / 62.88 %              64.62 / 65.36 %
+       V20 perplexity  28.131 / 25.891         23.726 / 22.388              20.309 / 19.498
+       KL on C4        1.7816 / 1.5607         1.4759 / 1.3429              1.2496 / 1.1570
+       ARC letter KL   .5290 / .5167           .6944 / .6236                .7722 / .7964
+     (HAND / S2.)
+     T1 SURVIVES: g_final = .0387, at least .010, bracket excluding 0; S2 better on 42 windows of 44.
+     T2 SURVIVES: g_block = .0642, 44 of 44.
+     T3, fraction kept with g_0 = .0945 fixed (Mac, another device): .409 [.343, .477] after the global stage
+        (.679 [.584, .772] after the block stage). My sealed forecast [.26, .37] is MISSED on the low side:
+        more is kept than in past runs. The proportional law (HAND's own ratio of excess loss, final over
+        zero-step, .617 on F) is not reached either. Neither forecast holds; the fraction sits between them.
+     T4: top-1 +.74 point [.49, .99]; C4's KL better by .0926 [.0853, .1004], 44 of 44: not specialised;
+        ARC letter KL: S2 worse by .024 [-.002, .051], not separated; accuracy 20.7 against 21.3 %. Reported:
+        the ARC letter KL of BOTH arms rises with training (.53 to .77 for HAND).
+     Status as sealed: exploratory, one seed, one allocation, the Mac's budget (one ninth of the block steps).
+     It does not confirm the selector (prices redone on a second draw), says nothing of the nine-times recipe
+     nor of the test split. Money: 2.05 dollars in all (point 383).
+     Swap 2's stage `new` took the card at 10:37.
+
+386. THE FIXED-SOURCE CHECK IS SEALED AND QUEUED (2026-12-31, 10:40:25; `theory10/derive2/F/`, Opus agent;
+     `LINES.md`, `SEAL.sha256` by me). Object: the same 55 groups and 16 train windows as `L/`. FS: every
+     group adds the error it makes on the CLEAN stream, E_k(h*_k), and the network that carries it is the
+     original one; no coded group responds to upstream damage. Its loss is exact at all orders and belongs to
+     no path. Lines: V0 (REAL equals L(1) of `L/solo.npz` within 1e-4 nat a window, else nothing is read), F1
+     (L_FS - L_REAL above 0, bracket), F2 (gap of FS; not a second result: gap_FS = gap_REAL + L_FS - L_REAL),
+     F3 (early against late half, attention against MLP, reported). Agent's gate on the GPU, one FIT window
+     outside the lot, 28 s: one group alone gives the real solo model (difference 0); all 55 against an
+     independent program on the unmodified frozen.py, loss difference 6e-8 nat; L_FS never printed nor saved.
+     Its toy: on agent 2's two-branch example FS drops exactly the cross term (4e-17). Its warning, kept in
+     the seal: L_FS - L_REAL is not -I_D of any path (toy: +.0116 against -.0041 on the diagonal).
+     My forecasts in the seal: F1 holds 85 %; L_FS over L_REAL in [1.3, 2.5] 60 %, above 2.5 25 %; the late
+     half carries more 65 %. About 80 s of lock (*estimated*); it waits behind swap 2's stage `new`.
+
+387. THE FIXED-SOURCE CHECK IS READ: F1 HOLDS, AND THE SIZE IS LARGE (2026-12-31, 12:11; `theory10/derive2/F/`,
+     `read_fixed.txt`; recount by me in `mainsession-2026-12-31/fixed_recount.py/.txt`, same figures, brackets
+     equal to the third digit under another seed). Stage `run`: 69 s of lock, rc 0, in the gap between swap
+     2's stages `new` (5,417 s, ended 12:08:26) and `step`. Seal verified before the reader, 14 files OK.
+     All *measured*, 55 coded groups, .5 b/w container, 16 train windows, 256 positions a window, nat.
+     V0 HOLDS: REAL against `L/solo.npz` 2.3e-7 nat on the worst window; group 1 fixed and the rest live
+     equals REAL (0); one group alone fixed equals its solo loss (8e-9, 3e-9).
+     F1 HOLDS: L_FS 7.249 [6.788, 7.734] against L_REAL 2.556 [2.417, 2.700]; L_FS - L_REAL = +4.693
+     [4.342, 5.062], positive on 16 of 16 windows (3.42 to 5.76), on .993 of the 4,096 positions; one window
+     left out, 4.62 to 4.78. Ratio L_FS / L_REAL 2.836 [2.747, 2.929]. Top-1 agreement with the original:
+     30.4 % for REAL, 11.6 % for FS; cross-entropy 5.32 against 9.98.
+     F2 HOLDS and is not a second result: gap of FS to the solo sum +5.121 [4.685, 5.588] against +.427
+     [.253, .598] for REAL; ratio of the gaps 12.0 [9.1, 19.3]. Sentence allowed by the seal: the response
+     of the coding errors to upstream damage COUNTERBALANCES, without it the gap would be larger. In ratio
+     to the sum of the solo losses (2.128): FS 3.41 [3.11, 3.75], REAL 1.20 [1.11, 1.30] (*computed* by me).
+     F3, reported, no verdict (variant minus REAL): fixing the early half (blocks 0 to 13) +.894 [.824,
+     .972]; the late half (blocks 14 to 27) +3.326 [3.076, 3.591]; the attentions +1.932 [1.791, 2.101];
+     the MLPs +2.692 [2.459, 2.958]. Attention and MLP add up: FS minus the sum of the two +.069 [-.047,
+     +.189], not separated from 0. Early and late do not: +.473 [.394, .554] more together.
+     My sealed forecasts: F1 holds, yes; ratio in [1.3, 2.5] at 60 %, MISSED on the high side (2.84, the
+     25 % case); late half carries more, yes; MLP more than attention, yes.
+     What it says, in the seal's own limits. Two networks are compared, no expansion and no path. In both,
+     the original blocks respond to the damaged stream. They differ by one thing: FS adds the error each
+     coded group makes on the clean stream, REAL the error it makes on the stream it actually reads. So the
+     near additivity of the real model (1.20 times the solo sum) is not an absence of interaction. Errors
+     injected as fixed sources into the original network cost 3.41 times the solo sum; the way each coded
+     group's error moves with its damaged input takes back 4.69 nat of the 7.25.
+     What it does not say (seal): no mechanism; nothing on why the errors respond that way; not a
+     decomposition; L_FS - L_REAL is not compared with -I_D of point 384 and does not repair C0 of `L/`;
+     one rate, one coder, one model, train text.
+     My reading, a HYPOTHESIS, not measured: REAL minus FS at group k is [Q_k(h) - Q_k(h*)] - [F_k(h) -
+     F_k(h*)], the coded block's response to upstream damage minus the original block's. A coded block that
+     has lost gain (Lost Response, J_E about A J_F with A negative) passes upstream damage on less than the
+     original block does. If that is the whole story, one number a group (its lost gain) turns FS into REAL.
+     Test proposed, cheap (about 100 s of card a network): GAIN network, h_{k+1} = h_k + F_k(h_k) +
+     E_k(h*_k) + a_k [F_k(h_k) - F_k(h*_k)], a_k fitted on text outside the lot; and LIN network, each
+     error replaced by its first-order response at the clean point. Decided by the share of the 4.69 nat
+     recovered and by the KL between each network and REAL.
+
+388. THE GAIN NETWORKS ARE COMMISSIONED (2026-12-31, 12:13; `theory10/derive2/G/`, Opus agent, nothing run).
+     Follows point 387 inside the theory plan the operator validated (point 379). Networks on the same 16
+     windows, all of the form h_{k+1} = h_k + F_k(h_k) + E_k(h*_k) + C_k: REAL and FS again; C_k = a dF_k
+     with one scalar in all (G_one), two (G_kind), one a group (G_scalar, the hypothesis), one a channel a
+     group (G_chan); LIN, the first-order response of the error at the clean point, no fitted number; and
+     G_scalar with its gains permuted inside a kind (control of placement). Gains fitted along the real
+     trajectory on 8 train windows OUTSIDE the lot. Read by phi = (L_FS - L_X) / (L_FS - L_REAL) and by
+     KL(REAL || X) between outputs over KL(REAL || FS). Thresholds fixed by me in the brief, before any
+     number: holds at the level of the loss if the bracket of phi lies in [.7, 1.3], killed if its upper end
+     is under .3; reproduces REAL if the bracket of the output ratio lies under .10, does not if its lower
+     end is above .50. The agent's gate runs on one FIT window and prints no loss of a new network.
+     Order on the card: swap 2's `step` (running), then this gate and, once sealed, its stages `fit` and
+     `run` (minutes), then the rest test `R` (about 6,300 s). `R` waits because its single lock would block
+     the gate for 1 h 45; if the gate is not ready when the card frees for long, `R` goes first.
+
+389. SWAP 2 IN FOUR COMBINATIONS IS READ: IT DOES NOT LOCATE THE DEFICIT (2026-12-31, 12:24;
+     `theory10/derive2/S4/`, `read_s4_all.txt`; recount of every R1 point value by me in
+     `mainsession-2026-12-31/s4_recount.py/.txt`, identical). Lock: old 1,776 s, new 5,417 s, step 711 s,
+     all rc 0, no STOP; seal verified (12 files OK, the 13th line of the file is its date). *Measured*.
+     Not void: E against `P/real.npz` R1 .997, MM against `P/map.npz` .998; step control, largest move
+     .019 of rms E (limit .10).
+     Primary set, 18 new quadruplets without group 1, 16 windows, rms of real DIRECT 5.66e-3 nat. R1 on
+     real DIRECT: RR .54 [.30, .91], PR .55 [.31, .83], RP .61 [.12, .88], PP .43 [.09, .79], SS .35
+     [-.37, .70], MM .40 [.00, .73]. Signs: RR 14 of 18, MM 11 of 18.
+     Sealed verdicts. B0 PARTIAL: the operator in place, with the real tangent and the real adjoint,
+     carries DIRECT at .54 on quadruplets never used for it (.92 on the 7 old panels). D1 NOT SEPARATED:
+     +.06 [-.40, .36]; my bet (the adjoint loses more, 55 %) is not decided. D2 NOT SEPARATED on the 18:
+     .11 [-.06, .51] (separated on the 7 old, .35 [.05, .58], and on all 24, .17 [.01, .61]). D3 KILLED:
+     no compensation, PP minus the better of PR and RP is -.18 [-.44, .01]. D4 NOT SEPARATED: .03 [-.22,
+     .51]. On the 7 old panels the order is RR .92, PR .81, RP .64, PP .57, MM .52: there the adjoint
+     predicted costs .28 [-.02, .47], the tangent .12 [.00, .51], their difference is not separated.
+     What is established: the fall of the end-to-end map on new quadruplets (.39 at point 372, .40 here)
+     is mostly ALREADY in RR (.54): the transports and the source take .14 more, not separated. So the
+     question "tangent or adjoint" was not the right one for the new quadruplets; the base is.
+     Exploratory, NOT sealed, by me after the reading: one panel, n07, carries 81 % of RR's squared
+     residual on the 18 (real 17.7e-3, RR 3.1e-3); without it R1(RR) is .81, without the two worst .88.
+     8 of the 18 panels have |E| under 2 standard errors; the standard errors of E carry .10 of its mean
+     square. The primary set has half the rms of the old one: a difference of .1 in R1 is under what 18
+     panels and 16 windows resolve.
+     Reading for the plan: the pair form at the scale of 1e-3 nat has reached what this lot can separate.
+     The fixed-source amount of point 387 is 4.69 nat on the same windows, with no path and no panel
+     draw. The weight of the theory moves there (point 388). The rest test `R` stays sealed and will run
+     when the card is free of the gain stages; its expected information is lower than this morning.
+     The gain gate of `G/` took the card at 12:21:29 and passed (30 s, rc 0).
+
+390. THE GAIN NETWORKS ARE SEALED AND STARTED (2026-12-31, 12:23:22 seal, 12:23:28 start; `theory10/derive2/G/`,
+     Opus agent; `LINES.md`, `SEAL.sha256` by me). Agent's gate on the GPU, one train window outside the lot
+     and outside the 8 fit windows, 30 s, first try: REAL and FS equal those of `F/fixed.py` (0); all gains
+     0 gives FS (0); exact dE gives REAL (2e-7 nat); LIN's J_E dh against float64 central differences on
+     two groups 2e-6 and 4e-6 relative; planted gains recovered within 5e-8. No loss of a new network, no
+     gain, no R2 printed or saved. 54 live gains: group 1 reads the clean stream in every network.
+     Lines: V0; G1 (phi of G_scalar inside [.7, 1.3]) and G2 (KL(REAL || G_scalar) over KL(REAL || FS)
+     under .10); J1 and J2, the same for LIN; S, the permuted gains. One rule added by me: if V0 fails
+     only because LIN is not finite, J1 and J2 read KILLED and the G lines are read by my own code.
+     My forecasts in the seal: G1 holds 45 %, overshoots above 1.3 15 %, partial 30 %, killed 10 %; G2
+     holds 10 %; J1 holds 25 %, killed or not finite 40 %; mean gain negative in both kinds 90 %.
+     Fit windows: train chunks 140, 562, 918, 1013, 599, 593, 1043, 814, outside ten lot files.
+     Estimates: fit 35 s, run 100 s of lock. The rest test `R` starts when these stages have ended.
+
+391. THE GAIN NETWORKS ARE READ: ONE GAIN A GROUP GIVES THE LOSS OF THE REAL MODEL, THE FIRST-ORDER
+     RESPONSE DOES NOT (2026-12-31, 12:27; `theory10/derive2/G/`, `read_gain.txt`; recount by me in
+     `mainsession-2026-12-31/gain_recount.py/.txt`, same figures). Lock: gate 30 s, fit 29 s, run 78 s, rc
+     0, no STOP; seal verified before the reader (no failure). *Measured*, 16 lot windows, nat; gains
+     fitted on 8 other train windows along the real trajectory.
+     V0 HOLDS: REAL and FS equal `F/fixed.npz` (0); gains 0 give FS (0); exact dE gives REAL (5e-7).
+     | network | numbers fitted | L | phi | KL(REAL to it) over that of FS |
+     | REAL | | 2.556 | 1 | 0 |
+     | FS | 0 | 7.249 | 0 | 1 (2.005 nat) |
+     | G_one | 1 | 3.077 | .889 [.867, .911] | .348 |
+     | G_kind | 2 | 2.806 | .947 [.925, .970] | .372 |
+     | G_scalar | 54 | 2.503 | 1.011 [.992, 1.033] | .398 [.374, .419] |
+     | G_chan | 54 x 1,024 | 2.474 | 1.017 [.998, 1.039] | .374 |
+     | LIN | 0 | 15.125 | -1.68 [-1.83, -1.54] | 6.40 |
+     | G_scalar, gains permuted | 54 | 2.384 | 1.037 [1.018, 1.056] | .404 |
+     Sealed verdicts. G1 HOLDS: 54 gains recover the 4.69 nat that FS adds, within 16 of 16 windows.
+     G2 PARTIAL: the outputs are not those of REAL, .797 nat between them (.40 of FS's distance); top-1
+     agreement with REAL 51 %. By the seal this is A LEVEL, NOT A DESCRIPTION OF REAL, and I do not call
+     it a law. J1 KILLED and J2 DOES NOT: the first-order response of the error at the clean point ends at
+     15.1 nat, twice FS, finite on every window. S: placement MATTERS, the permuted gains end .119 [.080,
+     .158] nat LOWER (15 of 16 windows), so further from REAL (phi 1.037, bracket above 1) than the
+     fitted ones (bracket contains 1).
+     Gains, exploratory, no line: all 54 in [-1, 0]. Attention -.604 (-.785 to -.452), MLP -.457 (-.632 to
+     -.143); blocks 1 to 13 -.595, blocks 14 to 27 -.470. One gain for all: -.397. cos(dE, dF) from -.86
+     to -.34. Share of |dE|^2 carried: .42 in the fit windows, .39 on the lot (pooled); a channel a
+     group adds .05. One outlier out of sample: group 5 (MLP of block 2), R2 -10.8 on the lot.
+     In plain words: along the real trajectory a coded group answers upstream damage with about half of
+     what the original group answers (attention keeps 40 %, MLP 54 %). The original network fed with the
+     clean-stream errors, each coded group's answer to damage cut by that one number, has the loss of the
+     real coded model (2.50 against 2.56). One number for the whole model already gives 3.08 against the
+     7.25 of fixed sources. The part of dE a gain does not carry (.6 of its squares) moves the outputs by
+     .8 nat and the loss by nothing measurable.
+     The first-order network fails by a wide margin: at this size of damage the answer of a block is not
+     its tangent at the clean point. The gain acts on the original block's NONLINEAR answer.
+     My sealed forecasts: G1 holds (my 45 % case), yes; G2 partial, yes; J1 killed, yes; S not separated
+     at 50 %, MISSED; G_one at least .8 of G_scalar, yes (.879); mean gain negative in both kinds and
+     between -.8 and -.2, yes (-.53).
+     Limits (seal): the gains are fitted on the real trajectory, so they already know the damage: this is
+     not a prediction from the original network. Same split, one rate, one coder, one model. Not
+     deployable. The form "gain plus uncorrelated rest" is the classical Bussgang decomposition of a
+     nonlinearity; what is ours is its use on the composition of coded blocks and the sizes above.
+     What decides next: whether the gains can be had WITHOUT the damaged trajectory, from each block
+     alone on the clean stream. Then 54 solo measurements would predict the joint loss.
+     Card: the rest test `R` was started by me at 12:25:48 and stopped by me at 12:26:55 (python child
+     stopped by its PID, 67 s of lock, nothing written), to let that next check pass first. Its STOP file
+     is renamed `STOP-by-main-session-1227.txt`. `R` stays sealed and unread.
+
+392. THE DERIVED GAINS ARE COMMISSIONED (2026-12-31, 12:29; `theory10/derive2/H/`, Opus agent, nothing run).
+     Question: can the gains of point 391 be had from each coded block ALONE on the clean stream, and do
+     such gains predict the loss of other sets of coded groups. Gain sets, one number a group, all
+     block-local: SHR (the shrinkage of the block's output at the clean point, <E, F> / <F, F>, no
+     probe); six probes (isotropic or the direction of another window's clean stream, sizes .25, .5 and
+     1 of the stream's norm); TRAJ, the fitted gains of `G/`, as the reference that is not block-local.
+     Five configurations of coded groups, the others ORIGINAL: full, attention only, MLP only, blocks 0
+     to 13, blocks 14 to 27; in each, REAL, FS and the 8 gain networks. Thresholds fixed by me in the
+     brief, before any number: a gain set predicts the loss of a configuration if the bracket of
+     (L_X - L_REAL) / L_REAL lies inside [-.15, +.15], fails if wholly outside [-.30, +.30]; it composes
+     if it predicts all five. Reference on full: FS +1.84, one fitted gain +.20, TRAJ -.02.
+     Order on the card: this gate, then its stages once sealed, then the rest test `R`.
+
+393. THE DERIVED GAINS ARE SEALED AND STARTED (2026-12-31, 12:35:56; `theory10/derive2/H/`, Opus agent;
+     `LINES.md`, `SEAL.sha256` by me). Agent's gate on the GPU, 52 s, first try, 44 checks: `full` REAL,
+     FS and TRAJ equal G's code (0); gains 0 give FS and exact dE gives REAL in the five sets (3e-7 nat);
+     planted gains recovered by SHR and the six probes (5e-8). No gain of the real coder, no loss of a new
+     network, no loss of a partial set printed or saved. Its warning, kept: SHR returns the gain only if
+     the part of the error that does not move with the input is orthogonal to F at the clean point; a
+     failed H1 does not kill the gain model.
+     Lines: V0; H1 (SHR predicts `full` within 15 %); H2, six probes, each on its own, best of six is not
+     a result; H3, a gain set composes if it predicts the five sets. My rule for values that are not
+     finite, as in G. My forecasts in the seal: H1 predicts 30 %; at least one probe predicts 55 %; TRAJ
+     composes 35 %; a block-local set composes 20 %; FS over REAL above 1.5 in the four partial sets 70 %.
+     Estimates: fit 60 s, run 210 s of lock.
+
+394. THE DERIVED GAINS ARE READ: BLOCK-LOCAL GAINS DO NOT COMPOSE, AND THE MATCH OF POINT 391 ON THE FULL
+     MODEL WAS PARTLY A CANCELLATION (2026-12-31, 12:43; `theory10/derive2/H/`, `read_derived.txt`; recount
+     by me in `mainsession-2026-12-31/derived_recount.py/.txt`, same figures and the same 40 verdicts).
+     Lock: gate 52 s, fit 55 s, run 250 s, rc 0, no STOP; seal verified before the reader. *Measured*, 16
+     lot windows, nat. V0 HOLDS (worst identity gap 8e-7 nat; `full` equals F and G exactly).
+     H0, reported. In every set of coded groups (the others original) fixed sources cost far more than the
+     real coded set: full 7.25 against 2.56 (2.84); attention only 2.78 against 1.32 (2.10 [2.03, 2.17]);
+     MLP only 3.95 against 1.47 (2.68); blocks 0 to 13 2.80 against 1.54 (1.82 [1.76, 1.90]); blocks 14 to
+     27 4.72 against 1.55 (3.05 [2.94, 3.17]). This part is solid: five sets, same sign, brackets far from 1.
+     rel = (L_X - L_REAL) / L_REAL, by set:
+     | gains | full | attn | mlp | early | late |
+     | FS (none) | +1.84 | +1.10 | +1.68 | +.82 | +2.05 |
+     | TRAJ (fitted on the full trajectory) | -.02 | -.11 | +.17 | -.32 | +.34 |
+     | SHR (clean point, no probe) | +.38 | +.18 | +.47 | -.06 | +.80 |
+     | ISO .25 / .5 / 1 | -.27 / -.26 / -.25 | -.32 / -.32 / -.33 | -.03 / .00 / +.05 | -.46 / -.47 / -.51 | +.07 / +.07 / +.09 |
+     | NAT .25 / .5 / 1 | -.01 / +.08 / +.17 | -.12 / -.07 / -.01 | +.17 / +.29 / +.38 | -.25 / -.19 / -.11 | +.36 / +.46 / +.54 |
+     Sealed verdicts. H1 FAILS: the shrinkage at the clean point leaves `full` at 3.54 (rel +.38 [.33,
+     .43]); it still recovers .79 of the 4.69 nat. H2: NAT_0.25 and NAT_0.5 PREDICT `full` (-.014 [-.055,
+     +.022] and +.081 [.038, .122]); NAT_1 and the three ISO are PARTIAL; six were tried, the best of six
+     is not a result. H3: NO gain set composes; each predicts 2 of 5 sets at most (SHR 1), TRAJ included
+     (2 of 5).
+     What kills the simple reading. In `full` and in `early` the stream through blocks 0 to 13 is the
+     same, so the gains fitted on the full trajectory are the least-squares gains of `early` too. Yet the
+     TRAJ network is .32 UNDER the real loss on `early` and .34 OVER it on `late`. Its -.02 on `full` is
+     the sum of two errors of opposite sign. Point 391's G1 stands as sealed (a level), and the seal's
+     caveat was the right one: one gain a group is not the mechanism at the precision of 15 %.
+     What stays. (a) Fixed sources against real, five sets. (b) Every gain set, from any source, removes
+     most of the excess of FS in every set: phi between .61 and 1.62 over the 40 cases, when FS is 0.
+     (c) LIN fails (point 391). (d) Exploratory: the gain depends on the DIRECTION of the perturbation
+     much more than on its size. Means over groups: SHR -.35; NAT -.50, -.46, -.41 at sizes .25, .5, 1;
+     TRAJ -.53; ISO -.67, -.69, -.72. A coded block keeps about half of the original answer to a
+     perturbation shaped like the text's own variation, and about a third of its answer to an isotropic
+     one. The real damage is large: its median size is .51 of the stream's norm (.27 at group 2, .59 at
+     mid depth). The sets split by the kind of probe that fits them: ISO gains predict `mlp` and `late`,
+     NAT gains predict `full` and `attn`, the weakest gains (SHR, NAT_1) predict `early`.
+     My sealed forecasts: H1 fails, my 30 % case; at least one probe predicts, yes, and it is a NAT one,
+     yes; TRAJ composes at 35 %, no; a block-local set composes at 20 %, no; FS over REAL above 1.5 in
+     the four partial sets, yes; larger for `late` than for `early`, yes.
+     Reading, a HYPOTHESIS: the coder keeps a block's answer along the directions its calibration saw
+     (the text's own variation) and loses it elsewhere. Then the gain is not a number a block but a
+     function of where the damage points, and the damage made by late and MLP errors points away from
+     the text's directions. Not tested.
+     Only the .5 b/w container exists on disk (`N/w/q_n0.5`); 19 GB free.
+     Card: the rest test `R` was started again at 12:41:22 (PID 95782, about 6,300 s).
+
+395. THE STRUCTURE-ONLY NETWORKS ARE COMMISSIONED (2026-12-31, 12:45; `theory10/derive2/S/`, Opus agent, CPU
+     only, nothing run). The container `N/w/q_n0.5` codes an MLP as a subset of neurons and an attention
+     as a product: the coder is structural. Hypothesis, after point 394: the answer a coded block loses
+     is the answer of what the coder removed. Networks, five sets as in `H/`: the coded group's answer to
+     damage replaced by that of CUT, the ORIGINAL weights restricted to the structure the coder kept (no
+     quantization, no fitted number); REFIT if the builder's unquantized re-fit can be recomputed
+     cheaply; CUT with one shrinkage a group, reported. Thresholds as in `H/`, fixed before any number:
+     predicts a set if the bracket of rel lies inside [-.15, +.15]; composes if it predicts the five;
+     reproduces the outputs if the bracket of D / D_FS lies under .10. The agent first establishes from
+     the builder's code what a coded group is. Its GPU gate is run by me after the rest test.
+
+396. AGENT 2'S RETURN ON THE MORNING, CHECKED, AND WHAT IS TAKEN (2026-12-31, 12:55; pasted by the operator;
+     his text is his, recorded as his). (a) His counterfactual identity, checked by me on the sealed
+     figures: 2.556 = 2.128 (sum of the solo losses) + 5.121 (gap of FS to that sum) - 4.693 (FS minus
+     REAL); it is exact by definition, and the change of the errors with their input takes back .917 of
+     the excess of FS (he writes 92 %). His caution is right and kept: this split belongs to the chosen
+     counterfactual, it is not the direct term of the differential decomposition. (b) His AutoQuant table
+     against mine on the lot F: perplexity -9.0 % before training and -3.8 % after (he writes -8.9 and
+     -4.1), top-1 +1.88 and +.74 point, loss -.094 and -.039 nat. (c) His exact statement for an MLP
+     reduced to a subset S of its neurons with unchanged weights: the lost answer is the answer of the
+     removed neurons, at any size of damage. True by linearity of the sum over neurons; it is the CUT
+     network of point 395 for the MLP. (d) His addition, TAKEN: split the lost answer into R_structure =
+     dF - dCUT and R_reconstruction = dCUT - dQ, measure both, their alignment, with the same clean-stream
+     error in every variant (already the case in `S/`). Sent to the agent of `S/` at 12:54 as three
+     additions: a network RECON (the complement of CUT, reported); the sums of squares and cross sums of
+     the two parts along each real trajectory; and a record of the size and norm of the stream along FS
+     against REAL, for his question whether FS drifts to abnormal streams. (e) NOT done now: the two
+     parts against the rate. Only the .5 b/w container exists; the cost of other rates is asked from the
+     reading of the builder that `S/` starts with. (f) His reserve on originality is shared: a prior-art
+     search is started (Opus agent, web only, report in `mainsession-2026-12-31/prior-art-lost-response.md`).
+     Where I am more careful than he is: point 394 showed that no one-number gain composes, so the
+     mechanism is not yet held; what is held is the fact FS against REAL on five sets.
+
+397. PRIOR ART: THE SPLIT IS PUBLISHED AT 4 BITS, THE FIXED-SOURCE COUNTERFACTUAL WAS NOT FOUND (2026-12-31,
+     13:01; `mainsession-2026-12-31/prior-art-lost-response.md`, Opus agent, web only, 73 tool uses; the
+     closest paper read again at the source by a second agent on my questions). A search does not prove
+     novelty. Not checked: GPFQ, dynamical isometry.
+     Closest: Chen, Beyer, Zhu, Chen, "Why Does Post-Training Quantization Work?", arXiv:2609.11716, 10
+     September 2026. Read verbatim: sections 1 to 5.4 and 6, appendices C.4 to D.3; appendix E only
+     through an extracted summary, UNVERIFIED. What it does: 4-bit only (NVFP4 rounding, GPTQ, AWQ;
+     weights, activations, both), Qwen3 4B to 32B and five other models. It splits a block's update error
+     F^(h^) - F(h) into a weight effect at the clean input, F^(h) - F(h), which is our E_k(h*), and the
+     QUANTIZED block's response to the input error, F^(h^) - F^(h). The response carries the negative
+     interaction ("counteraction"). Interventions on Qwen3-32B, blocks 17 to 48: replacing the update
+     error by a part orthogonal to the input error with the same norm multiplies the final relative
+     hidden error by 2.94; reversing it by 8.41. Metric of the interventions: relative hidden error.
+     NOT found in it: a network with the errors frozen at their clean-input value; the final loss or KL
+     of a counterfactual network; the joint loss against the sum of the blocks alone; a rate under 3
+     bits, pruning or low rank; the quantized block answering less than the original.
+     Others to cite whatever happens: Xu 2026 (arXiv:2601.11663, the clean term plus weight error times
+     drift, algebra, not measured); Guo 2026 (arXiv:2610.16020, when correcting inherited error helps);
+     QEP and GPTAQ (calibration on damaged activations); Zhou et al. 2018 (arXiv:1712.01048, additivity
+     of output errors holds for small noise and fails for large); Su et al. 2026 (arXiv:2610.30552,
+     layer removal in LLMs, interactions 21 to 50 % of the loss); Arora et al. 2018 (injected noise fades
+     downstream). Against a general claim "compression lowers the gain": arXiv:2207.04227 finds higher
+     Lipschitz estimates for most pruned ResNet18s.
+     What this changes. (a) Our clean-error-plus-response split is NOT new; say so and cite. (b) Their
+     response is F^(h^) - F^(h); at 4 bits it is close to the original block's own response, which our
+     FS network KEEPS. So FS against REAL does not measure their counteraction: it measures the CHANGE
+     of the response between the original and the coded block, about zero at 4 bits by their account
+     (weight effect at the damaged input +.0013, appendix E, unverified) and worth 4.69 nat here.
+     (c) A tension to settle by measurement: they find the block's response reduces the error at 4 bits;
+     here the network that keeps the whole original response (FS) loses far MORE than the one whose
+     blocks answer by half (REAL), and the stronger the damping the lower the loss (point 394, ISO gains
+     1.88 against 2.56 on `full`). Either the sign of the response's effect changes with the size of the
+     damage, or the two counterfactuals do not measure the same thing.
+     Next, cheap: the same networks with the clean-stream errors scaled by t and the response by a
+     common gain, from no response at all (a = -1) to the full original response (a = 0), to see whether
+     the original response helps at small damage and hurts at large damage.
+
+398. THE DOSE-BY-RESPONSE NETWORKS ARE COMMISSIONED (2026-12-31, 13:02; `theory10/derive2/T/`, Opus agent, CPU
+     only, nothing run). Family on the original network: h_{k+1} = h_k + F_k(h_k) + t E_k(h*_k) + a [F_k(h_k)
+     - F_k(h*_k)], doses t in {.03, .1, .3, 1}, common gains a in {-1, -.75, -.5, -.25, 0, +.25}; a = 0 at
+     t = 1 is FS, a = -1 is no response at all (the stream is h* plus t times the running sum of the
+     errors). Read in KL and in relative hidden error at the last state, the metric of arXiv:2609.11716.
+     Lines fixed by me in the brief, before any number: T1, at full dose the original response hurts
+     (L(a = 0) - L(a = -1) above 0); T2, at the smallest dose it helps (the same difference under 0);
+     T3, monotone in a at full dose; T1h and T2h, the same on the hidden error. Limit written in the
+     brief: scaling the errors is a counterfactual, not a coder at another rate, and the published
+     intervention is another one, so equal or opposite signs are not a replication.
+     Order on the card after the rest test: gates of `S/` and `T/`, seals, then their stages.
+
+399. THE STRUCTURE EXPERIMENT IS WRITTEN; WHAT A CODED GROUP IS; ORDER ON THE CARD (2026-12-31, 13:07;
+     `theory10/derive2/S/SPEC.md`, Opus agent, CPU only, no loss computed on real weights). Read by the
+     agent in the builder's code (`mask/build_sub1.py`, `ops/sub1bit/carto.py`), *computed* on the files:
+     the container `q_n0.5` keeps 696 whole neurons of 3,072 in every MLP, chosen by output energy;
+     kept `gate` and `up` are the original's, `down` is re-fitted in closed form, then 48-bit Tetra
+     words. Every attention keeps its 16 heads; q, k, v, o are cut to ranks 168, 120, 120, 168 in the
+     coder's metric, o re-fitted before its cut, then 44-bit factors. No training. Calibration: 32 train
+     windows. Stand-ins for the answer to damage: CUT (original weights on the kept neurons; original
+     q, k, v, o cut by the coder's own projection), REFIT (the builder's float twin, `down` and `o`
+     re-fitted), RECON (the complement of CUT), CUT with one shrinkage a group.
+     Already known and written in the seal: on 28 December the response from the removed neurons, used
+     as a law, failed over ten containers (within 15 % on 3 of 10) and was close on this one.
+     Card: the rest test `R` saves a checkpoint after each batch of 4 windows and resumes from it (read
+     in `rest.py`, lines 106 to 118). A waiter stops it at its first checkpoint (my process, by its PID),
+     then runs the stages build and gate of `S/`; `R` is resumed after the stages of `S/` and `T/`.
+
+400. `S/` AND `T/` ARE SEALED AND STARTED; `R` IS PAUSED AT A CHECKPOINT (2026-12-31, 13:18; seals at 13:17:53
+     by me, both). `R`: stopped by me at its first checkpoint, 13:12:21 (python child by its PID, 1,859 s of
+     lock, `new.partial.npz` readable, 4 windows of 16 done); it will resume from there.
+     `S/`: build 212 s (the builder's float pass; 15 checks, among them: kept neurons equal to the
+     container's in every block, 0 difference; block 1 coded again equals the container, 0; the attention
+     cut equals P P^T W by a direct SVD, 5e-8), gate 64 s, 36 checks, REAL and FS equal to H's code, the
+     six networks finite in the five sets; nothing printed but gaps. My forecasts in the seal: CUT
+     predicts `full` 25 %, and if not it ends UNDER the real loss 70 % (the coder re-fits `down` and `o`,
+     CUT does not); REFIT predicts `full` 50 %; CUT composes 10 %, REFIT 25 %; outputs reproduced by
+     REFIT 20 %; structure carries more than half of the lost answer's squares in the MLPs 80 %.
+     `T/`: CPU gate by the agent on the gate window, GPU gate 30 s, 16 checks (a = -1 identity 1e-7,
+     t = 0 gives 0, the 24 networks finite). My forecasts in the seal: T1 holds 85 %; T3 holds 55 %; T2
+     holds 35 %, killed 45 %; T1h holds 75 %; T2h holds 40 %; L at a = -1 under REAL 70 %.
+     Estimates: `S/` fit 70 s and run 300 s; `T/` run 130 s.
+
+401. THE STRUCTURE EXPERIMENT IS READ: THE ANSWER OF WHAT THE CODER KEPT, WITH NO FITTED NUMBER, GIVES THE
+     LOSS IN 4 SETS OF 5 (2026-12-31, 13:26; `theory10/derive2/S/`, `read_struct.txt`; recount by me in
+     `mainsession-2026-12-31/struct_recount.py/.txt`, same figures and verdicts). Lock: build 212 s, gate
+     64, fit 54, run 239, rc 0, no STOP; seal verified. *Measured*, 16 lot windows, nat. V0 HOLDS (REAL and
+     FS equal H's in the five sets, 0; R = Q gives REAL within 1e-6).
+     rel = (L_X - L_REAL) / L_REAL, then KL(REAL to X) over that of FS:
+     | set | REAL | FS | CUT | REFIT | CUT_g | RECON |
+     | full | 2.556 | 7.249 | 2.776, +.086 [.059, .112], .19 | 3.318, +.298 [.279, .317], .13 | 2.294, -.103, .19 | 8.692, +2.40 |
+     | attn | 1.323 | 2.781 | 1.493, +.128 [.106, .149], .18 | 1.565, +.182, .15 | 1.291, -.025, .15 | 2.730, +1.06 |
+     | mlp | 1.470 | 3.946 | 1.430, -.028 [-.045, -.007], .22 | 1.714, +.166, .11 | 1.298, -.117, .22 | 4.738, +2.22 |
+     | early | 1.538 | 2.797 | 1.870, +.216 [.154, .283], .35 | 1.751, +.139, .13 | 1.534, -.002 [-.040, .038], .22 | 2.951, +.92 |
+     | late | 1.548 | 4.723 | 1.706, +.102 [.087, .121], .14 | 1.829, +.182, .11 | 1.609, +.040, .13 | 4.872, +2.15 |
+     Sealed verdicts. S1 HOLDS: CUT (the original weights on the 696 kept neurons; the original q, k, v, o
+     cut by the coder's own projection; no quantization, no fitted number) predicts the loss of `full`,
+     +8.6 %. S2 DOES NOT COMPOSE as sealed: 4 of 5, `early` is PARTIAL at +21.6 % [15.4, 28.3]. S3
+     PARTIAL: the outputs are at .19 of FS's distance (.39 nat), against .40 for the fitted gains of
+     point 391. R1 PARTIAL (+29.8 %), R2 0 of 5 (all PARTIAL, +14 to +30 %), R3 PARTIAL (.13). Two
+     stand-ins were tried; CUT is the one that predicts.
+     Reported, no verdict. CUT_g (CUT times one shrinkage a group read on the clean stream, block-local)
+     is inside 15 % in the five sets. RECON, which loses only what is lost inside the kept structure,
+     stays at FS or above in the five sets (on `full` 8.69 against 7.25). FS - CUT is 4.47 of the 4.69
+     nat on `full`, 1.29 of 1.46 on `attn`, 2.52 of 2.48 on `mlp`, .93 of 1.26 on `early`, 3.02 of 3.18
+     on `late`. Agent 2's split along the real trajectory of `full`: structure carries .85 of the squares
+     of the lost answer and reconstruction .33 (not orthogonal, cosine -.17); as gains against dF,
+     structure -.485 and reconstruction -.029 of a total of -.513. His question on FS: its stream keeps
+     a normal norm (|h| / |h*| from .89 to 1.00) while its damage reaches 1.0 of the stream's norm (REAL
+     .57): no drift of the norm, a larger displacement.
+     A tension inside the result, stated: REFIT is CLOSER to the real outputs than CUT in every set (.11
+     to .15 against .14 to .35) and to the coded gains block by block (Pearson .96 to .98), yet its loss
+     is 14 to 30 % too high; CUT has the better loss with the worse outputs. So part of CUT's level is
+     compensation: the quantizer of the kept part lowers the loss by about .76 nat from REFIT on `full`
+     in a way neither stand-in describes.
+     My sealed forecasts: S1 at 25 %, it HOLDS; I expected CUT under the real loss, it is OVER: missed.
+     R1 at 50 %: missed. S2 at 10 %: no, by one set. Outputs of REFIT under .25: yes. Structure above
+     half of the squares in the MLPs: yes (.88 to .90). RECON close to FS: yes.
+     What it says, inside the seal. With the clean-stream errors given, the level of the joint loss
+     follows within 13 % in four sets from the original weights and the coder's choice of what to keep:
+     the answer a coded block loses is, for the most part, the answer of the neurons and directions the
+     coder removed. No number is fitted to a damaged stream. What it does not say: the coder's choice was
+     made on calibration text; the errors themselves are measured, not derived; one rate, one coder, one
+     model; and on 28 December the same idea used as a law failed at higher rates (point 399).
+
+402. THE DOSE-BY-RESPONSE FAMILY IS READ: THE ORIGINAL NETWORK AMPLIFIES THE INJECTED ERRORS AT EVERY DOSE,
+     NO CHANGE OF SIGN (2026-12-31, 13:26; `theory10/derive2/T/`, `read_dose.txt`; recount by me in
+     `mainsession-2026-12-31/dose_recount.py/.txt`, same figures). Lock: gate 30 s, run 101 s, rc 0; seal
+     verified. *Measured*, 16 lot windows. V0 HOLDS (REAL and FS equal F's, 0; a = -1 identity 1.3e-7).
+     Loss, nat, rows = dose t of the clean-stream errors, columns = common gain a on the original response:
+     | t | a = -1 | -.75 | -.5 | -.25 | 0 | +.25 |
+     | .03 | .00078 | .00069 | .00078 | .00119 | .00288 | .0240 |
+     | .1 | .0089 | .0080 | .0092 | .0147 | .0408 | .372 |
+     | .3 | .0861 | .0828 | .1051 | .2037 | .731 | 3.39 |
+     | 1 | 1.259 | 1.621 | 2.503 | 4.193 | 7.249 | 11.78 |
+     Sealed verdicts. T1 HOLDS: at full dose the whole original response costs 5.99 nat [5.58, 6.43] more
+     than no response. T2 KILLED: at dose .03 it also costs more, +.0021 [.0018, .0024], 16 windows of
+     16; the loss with the response is 3.7 times the loss without. T3 HOLDS: at full dose the loss rises
+     at each of the five steps of a. T1h HOLDS and T2h KILLED: the relative hidden error at the last state
+     is .96 against .33 at full dose and .024 against .010 at dose .03. Sentence allowed: the original
+     response hurts at both ends, no change of sign in this family.
+     Reported. Without any response the relative hidden error FALLS along depth (last state over block 6:
+     .72 at every dose); with the whole original response it RISES (1.31 at dose .03, 1.57 at .3). The
+     loss is quadratic in the dose without response (L / t^2 .87, .89, .96, 1.26) and faster than
+     quadratic with it (3.2, 4.1, 8.1, 7.2). At the three small doses the lowest loss is at a = -.75, at
+     full dose at a = -1. REAL (2.556, hidden error .512) sits at the uniform a = -.5 (2.503, .486).
+     No response at all gives 1.259, under REAL and under the sum of the solo losses (2.128).
+     My sealed forecasts: T1 yes; T3 yes (55 %); T2 killed, my 45 % case; T1h yes; T2h killed (I gave 40 %
+     to "holds"); L at a = -1 under REAL, yes; L / t^2 equal within 20 % between .03 and .1 at a = 0:
+     MISSED (ratio 1.28).
+     What it says. On this model, along the errors of the half-bit coder, the original blocks AMPLIFY an
+     injected error, down to errors of 1 % of the stream. A coded block that has lost half of its answer
+     amplifies less; that is the 4.69 nat of point 387. What it does not say: this is not a coder at
+     another rate; the errors' directions are the half-bit coder's; and arXiv:2609.11716 reads another
+     intervention at 4 bits on other models, so the opposite sign is neither a replication nor a
+     refutation. A candidate to reconcile the two, NOT tested: a network damps isotropic noise and
+     amplifies errors shaped like its own activations; rounding at 4 bits would be of the first kind,
+     the removal of neurons of the second.
+     Card: `R` resumed at 13:24:54 from its checkpoint (PID 1064), 12 windows left, about 4,700 s.
+
+403. THE ERROR-SHAPE FAMILY IS COMMISSIONED (2026-12-31, 13:27; `theory10/derive2/U/`, Opus agent, CPU only,
+     nothing run). Same family as `T/`, the source of each group replaced, always at the norm of the real
+     clean-stream error: the coder's error (COD, must equal `T/`); an isotropic direction (ISO); the
+     coder's error of another window (PERM); the text's own variation (NAT); minus the group's clean
+     output (OUT). Doses .03, .3, 1; gains -1 and 0. Lines fixed by me in the brief, before any number,
+     with A = value with the whole original response over value with none: U1 and U1L, for ISO at dose
+     .03 the response helps (A under 1) on the hidden error and on the loss; U2 and U2h, A is larger for
+     COD than for ISO at dose .03; U3, the same at full dose. Also stored: the cosine between the error a
+     block reads and its response, by group, the statistic of the published analysis.
+
+404. THE ERROR-SHAPE FAMILY IS READ: THE ORIGINAL NETWORK AMPLIFIES EVERY SHAPE TRIED, ISOTROPIC INCLUDED; THE
+     SHAPE SETS THE SIZE, NOT THE SIGN (2026-12-31, 13:57; `theory10/derive2/U/`, `read_shape.txt`; recount
+     by me in `mainsession-2026-12-31/shape_recount.py/.txt`, same figures). `R` paused by me at its second
+     checkpoint (13:52:57, 8 windows of 16 kept, 1,683 s of lock), gate of `U/` 36 s (28 checks), seal
+     13:53:49, run 150 s, rc 0; `R` resumed at 13:56:25 (PID 3300). *Measured*, 16 lot windows. V0 HOLDS
+     (COD equals `T/`, 0; a = -1 identity 3e-7; norms equal 3e-7; no position replaced).
+     A = value with the whole original response over value with none, sources of equal norm:
+     | source | A loss, t = .03 | A hidden error, t = .03 | A loss, t = 1 | A hidden error, t = 1 |
+     | COD, the coder's error | 3.69 [3.38, 4.03] | 2.42 | 5.76 | 2.88 |
+     | ISO, isotropic | 3.08 [2.91, 3.27] | 1.74 [1.71, 1.76] | 6.35 | 2.20 |
+     | PERM, the coder's error of another window | 3.28 | 1.87 | 5.93 | 2.14 |
+     | NAT, the text's own variation | 2.41 | 2.57 | 1.35 | 1.72 |
+     | OUT, minus the clean output | 1.26 | 1.07 | 9.84 | 5.95 |
+     Sealed verdicts. U1 KILLED and U1L KILLED: an isotropic error at 3 % of the coder's dose is amplified
+     too, 1.74 in hidden error and 3.08 in loss. U2 HOLDS (A of COD over A of ISO 1.20 [1.11, 1.30]) and
+     U2h HOLDS (1.40 [1.37, 1.43]): the coder's errors are amplified somewhat more at small dose. U3
+     KILLED: at full dose the ratio is .91 [.85, .97]. Sentence allowed: the response amplifies both, the
+     shape sets the size, not the sign. My candidate of point 402 (a network damps isotropic noise and
+     amplifies activation-like errors) is DEAD in this family.
+     Reported. Without any response, at equal norm and dose .03, the coder's error costs .00078 nat, an
+     isotropic one .00035, the coder's error of another window .00041, the text's own variation .0134:
+     what makes the coder's error costly at equal norm is its tie to THIS text, not its kind. The coder's
+     error has a cosine of -.47 to -.61 with the group's clean output: half of it is a shrinkage.
+     The statistic of arXiv:2609.11716, read on this family (a = 0, by quarter of depth): the cosine
+     between the error a block reads and the block's response is NEGATIVE in the first half of the model
+     for every source (COD at dose .03: -.20, -.19, -.06, +.03; at full dose -.19, -.15, -.01, +.06), and
+     yet |error + response| / |error| is above 1 in every quarter (1.02 to 1.07 a group); the response
+     shrinks the error it reads in 6 of 54 groups (COD, dose .03) to 13 of 54 (ISO). So on this model a
+     negative alignment and a net growth hold together: the response is partly opposed to the error and
+     large enough to enlarge it. That is a way the published "counteraction" (measured against an update
+     of the same norm made orthogonal) and the amplification measured here (against no response) can
+     both be true. It is a reading of two different baselines, not a replication: other models, 4 bits,
+     another intervention.
+     My sealed forecasts: U1 killed (my 60 % case), U1L killed, U2 and U2h hold, yes; U3 holds at 65 %,
+     MISSED; the largest A at dose .03 belongs to NAT or OUT at 55 %, MISSED in loss (COD is first) and
+     right in hidden error (NAT first); PERM within 25 % of COD, yes (3.28 against 3.69).
+
+405. PUSH FOR AGENT 2, ASKED BY THE OPERATOR ("Bilan complet matinée puis push pr", 2026-12-31, 14:01). Pushed
+     on the branch of PR 73: this journal to this point; `NOTE-FOR-AGENT-2-2026-12-31-B.md` (the whole
+     morning, sealed verdicts apart from unsealed readings, the prior art, what I ask him to attack);
+     mirrors of `theory10/derive2/{S4,L,F,G,H,S,T,U,R}`, `mainsession-2026-12-31`, `autoquant/sub1/train`
+     and `agent2-2026-12-31`, files of 700 KB at most, no weights; the three rows of `docs/data/jobs.csv`;
+     and the two commits of the morning that were local (741e776f, the job's allocation table; b066e121,
+     the prereg of step 2). Arrays above 700 KB stay on the Mac; `mainsession-2026-12-31/window_means.csv`
+     gives every network's loss by window for F, G, H, S, T, U (2,384 rows). `R` is pushed as it stands,
+     sealed, paused twice, running, unread. Nothing was changed in CERVEAU.md, ETAT.md or HISTORIQUE.md.

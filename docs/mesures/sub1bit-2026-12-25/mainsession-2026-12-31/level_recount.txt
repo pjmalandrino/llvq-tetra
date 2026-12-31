@@ -1,0 +1,17 @@
+cols ['G', 'D', 'K_head', 'K_norm', 'K_qk', 'K_att', 'K_act'] | windows 16 | level 2.5557 sum solo 2.1284 gap +0.4273 | gap positive on 15 of 16
+halving control, 4 windows, change a window (nat):
+  G       [ 0.0003 -0.0002  0.0025 -0.0036] mean -0.0002 = 0.001 of |gap|
+  D       [-0.0002  0.      0.0006  0.0004] mean +0.0002 = 0.001 of |gap|
+  K_head  [ 0.0001 -0.      0.0004 -0.0003] mean +0.0000 = 0.000 of |gap|
+  K_norm  [ 0.0011  0.      0.0067 -0.0288] mean -0.0052 = 0.012 of |gap|
+  K_qk    [-0.0023 -0.0009  0.0091  0.2319] mean +0.0595 = 0.139 of |gap|
+  K_att   [ 0.0095  0.0013  0.0077 -0.2607] mean -0.0605 = 0.142 of |gap|
+  K_act   [ 0.0021  0.0009  0.0284 -0.0099] mean +0.0054 = 0.013 of |gap|
+  K_qk + K_att [ 0.0072  0.0004  0.0168 -0.0287] mean -0.0011 = 0.003 of |gap|
+  sum of all 7 [ 0.0107  0.0012  0.0554 -0.071 ] = 0.002 of |gap|
+I_D mean -3.2703 [-3.624 -2.951] ; negative on 16 of 16 ; I_D / level -1.280 ; I_D / gap -7.65 [-13.44  -5.4 ]
+windows where |gap - I_D| < |gap|: 0 of 16
+level = G +5.101 + D -3.270 + K +0.724 ; I_G / sum solo 2.40 ; -I_D / I_G 0.641 [0.597 0.683]
+gap - I_D (= gap_G + gap_K) 3.698 ; solo losses: largest five groups [0.088 0.089 0.094 0.11  0.146] at [ 1  7  5 53 55]
+I_D by source group, shape (56,) sum -3.270
+  depth: groups 0-7 (blocks 0-3) -0.201 | 8-27 -0.887 | 28-55 -2.183 ; attention (even) -1.392 | MLP (odd) -1.879 ; negative groups 52 of 54

@@ -1,0 +1,42 @@
+Thu Dec 31 13:52:59 CET 2026
+13:52  up 42 days,  7:14, 1 user, load averages: 0.77 0.51 0.64
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 936.75it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3860.97it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   18] time, five sources 0.60 s
+[   18] positions without a partner direction, PERM and NAT [0, 0] of 56265
+[   24] identities 9 s
+[   30] time, the 30 networks 6.06 s
+[   30] not finite on the gate window (recorded, not a failure): none
+[   31] MPS memory, GB 8.9
+[   31] gate ok   COD, t = 0.03, a = -1 against T/dose.py: loss, worst position, nat: 0.00e+00 (tolerance 1e-06)
+[   31] gate ok   COD, t = 0.03, a = -1 against T/dose.py: stream, worst of the four places, relative: 0.00e+00 (tolerance 1e-06)
+[   31] gate ok   COD, t = 0.03, a = 0 against T/dose.py: loss, worst position, nat: 0.00e+00 (tolerance 1e-06)
+[   31] gate ok   COD, t = 0.03, a = 0 against T/dose.py: stream, worst of the four places, relative: 0.00e+00 (tolerance 1e-06)
+[   31] gate ok   COD, t = 0.3, a = -1 against T/dose.py: loss, worst position, nat: 0.00e+00 (tolerance 1e-06)
+[   31] gate ok   COD, t = 0.3, a = -1 against T/dose.py: stream, worst of the four places, relative: 0.00e+00 (tolerance 1e-06)
+[   31] gate ok   COD, t = 0.3, a = 0 against T/dose.py: loss, worst position, nat: 0.00e+00 (tolerance 1e-06)
+[   31] gate ok   COD, t = 0.3, a = 0 against T/dose.py: stream, worst of the four places, relative: 0.00e+00 (tolerance 1e-06)
+[   31] gate ok   COD, t = 1, a = -1 against T/dose.py: loss, worst position, nat: 0.00e+00 (tolerance 1e-06)
+[   31] gate ok   COD, t = 1, a = -1 against T/dose.py: stream, worst of the four places, relative: 0.00e+00 (tolerance 1e-06)
+[   31] gate ok   COD, t = 1, a = 0 against T/dose.py: loss, worst position, nat: 0.00e+00 (tolerance 1e-06)
+[   31] gate ok   COD, t = 1, a = 0 against T/dose.py: stream, worst of the four places, relative: 0.00e+00 (tolerance 1e-06)
+[   31] gate ok   COD: norm against the coder's error, worst group and position, relative: 0.00e+00 (tolerance 1e-05)
+[   31] gate ok   ISO: norm against the coder's error, worst group and position, relative: 2.22e-07 (tolerance 1e-05)
+[   31] gate ok   PERM: norm against the coder's error, worst group and position, relative: 2.06e-07 (tolerance 1e-05)
+[   31] gate ok   NAT: norm against the coder's error, worst group and position, relative: 2.03e-07 (tolerance 1e-05)
+[   31] gate ok   OUT: norm against the coder's error, worst group and position, relative: 2.08e-07 (tolerance 1e-05)
+[   31] gate ok   ISO: 1 - cosine with its defining direction, worst position outside the replaced ones: 8.88e-16 (tolerance 1e-05)
+[   31] gate ok   PERM: 1 - cosine with its defining direction, worst position outside the replaced ones: 8.88e-16 (tolerance 1e-05)
+[   31] gate ok   NAT: 1 - cosine with its defining direction, worst position outside the replaced ones: 7.77e-16 (tolerance 1e-05)
+[   31] gate ok   OUT: 1 - cosine with its defining direction, worst position outside the replaced ones: 9.99e-16 (tolerance 1e-05)
+[   31] gate ok   ISO: two groups do not share a draw (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   31] gate ok   COD: a = -1, stream against h* + t x running sum, worst of three doses and four places, relative: 1.22e-07 (tolerance 1e-05)
+[   31] gate ok   ISO: a = -1, stream against h* + t x running sum, worst of three doses and four places, relative: 1.15e-07 (tolerance 1e-05)
+[   31] gate ok   PERM: a = -1, stream against h* + t x running sum, worst of three doses and four places, relative: 1.16e-07 (tolerance 1e-05)
+[   31] gate ok   NAT: a = -1, stream against h* + t x running sum, worst of three doses and four places, relative: 1.26e-07 (tolerance 1e-05)
+[   31] gate ok   OUT: a = -1, stream against h* + t x running sum, worst of three doses and four places, relative: 1.86e-07 (tolerance 1e-05)
+[   31] gate ok   looks and coherence of the five sources are finite (0 = yes): 0.00e+00 (tolerance 5e-01)
+[   31] GATE PASS on mps
+rc=0 Thu Dec 31 13:53:35 CET 2026

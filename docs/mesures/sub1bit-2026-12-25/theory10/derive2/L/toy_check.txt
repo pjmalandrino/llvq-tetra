@@ -1,0 +1,55 @@
+A. two scalar branches, h0 = 1, F1 = -1, F2 = h - 10b, E1 = 1/2, E2 = -(h - 10b)/10
+  b = 0.03: L, sum of solo, gap_G, I_D, gap = ['0.115533', '0.120227', '-0.000605', '-0.004089', '-0.004694'] solo I_D 0.0 0.0
+  ok   largest gap to the table of the plan: 3.5e-07 (tolerance 6e-07)
+  ok   closure of the level: 1.4e-17 (tolerance 1e-12)
+  b = 0.07: L, sum of solo, gap_G, I_D, gap = ['0.124775', '0.120727', '0.008292', '-0.004244', '0.004048'] solo I_D 0.0 0.0
+  ok   largest gap to the table of the plan: 4.3e-07 (tolerance 6e-07)
+  ok   closure of the level: 2.8e-17 (tolerance 1e-12)
+B. agent 2's Game (8 SiLU MLPs, width 32, RMSNorm 1e-5), against Game.split
+  ok   mask: G, D, K, D a site, and forward against adjoint, 3 nodes: 1.1e-16 (tolerance 1e-12)
+  ok   mask: closure of the level, 12 nodes, L = 0.1908: 1.5e-12 (tolerance 1e-10)
+  ok   gain: G, D, K, D a site, and forward against adjoint, 3 nodes: 5.6e-17 (tolerance 1e-12)
+  ok   gain: closure of the level, 12 nodes, L = 0.0870: 1.9e-16 (tolerance 1e-10)
+  ok   round: G, D, K, D a site, and forward against adjoint, 3 nodes: 1.0e-17 (tolerance 1e-12)
+  ok   round: closure of the level, 12 nodes, L = 0.0135: 1.0e-17 (tolerance 1e-10)
+C. tiny random Qwen3 (28 layers, width 32, 4 heads, 2 k/v heads), 2 windows of 48 random tokens, float64
+  ok   explicit group against transformers' own forward, float32, 112 groups: 1.5e-07 (tolerance 1e-05)
+  L(1) a window [1.2534560627484508, 0.3662068795402498]  L(0) 0.0
+  ok   G + D + K against the second difference of L, over the largest term: 1.1e-08 (tolerance 1e-06)
+  ok   forward recursion against adjoint, D and the 4 K types: 2.2e-16 (tolerance 1e-12)
+  ok   K_head, agent 2's formula with the learned weight, against the second difference of the last norm alone: 7.4e-10 (tolerance 1e-07)
+  ok   D + K against <q - p, z''>: 7.8e-08 (tolerance 1e-05)
+  ok   K_norm against FULL minus norms linearised at the node: 2.5e-08 (tolerance 1e-05)
+  ok   D against FULL minus variant T (lab: DIRECT), K = FIXED: 3.8e-08 (tolerance 1e-05)
+  ok   fast pass (adjoint inside the group) against the channel pass, all terms and sites, diagonal: 3.6e-16 (tolerance 1e-12)
+  ok   the same on a solo path: 4.5e-17 (tolerance 1e-12)
+  terms at t = .45, window 0: {'G': 4.972952, 'D': -3.812731, 'K_head': 0.088914, 'K_norm': 1.551792, 'K_qk': 0.93326, 'K_att': -1.724983, 'K_act': -2.619956, 'KL': 0.559897}
+  planted bugs, what the checks see (must be large):
+    projector dropped from tangent and adjoint: closure of L'' off by 1.3e-02
+    factor 2 forgotten: off by 3.8e-01
+  closure of the level,  4 nodes: 2.6e-01 nat
+  closure of the level,  6 nodes: 6.4e-02 nat
+  closure of the level,  8 nodes: 5.2e-03 nat
+  closure of the level, 12 nodes: 2.3e-03 nat
+  closure of the level, 24 nodes: 2.2e-05 nat
+  closure of the level, 48 nodes: 4.6e-11 nat
+  ok   closure of the level at 48 nodes (random weights and a sign code make a rough path: the error above is quadrature): 4.6e-11 (tolerance 1e-05)
+  solo rays, sites 1, 2, 21, 54, 55 (stream starts after the coded group, original network after it):
+  ok   site 1: I_D = 0 on the full path, and ray = full path, 8 nodes: 2.0e-15 (tolerance 1e-09)
+  ok   site 1: closure against L(e_i) at 32 nodes (at 8 nodes: 9.0e-04): 7.1e-08 (tolerance 1e-06)
+  ok   site 2: I_D = 0 on the full path, and ray = full path, 8 nodes: 1.5e-14 (tolerance 1e-09)
+  ok   site 2: closure against L(e_i) at 32 nodes (at 8 nodes: 1.6e-03): 4.7e-08 (tolerance 1e-06)
+  ok   site 21: I_D = 0 on the full path, and ray = full path, 8 nodes: 6.9e-18 (tolerance 1e-09)
+  ok   site 21: closure against L(e_i) at 32 nodes (at 8 nodes: 7.4e-15): 1.2e-16 (tolerance 1e-06)
+  ok   site 54: I_D = 0 on the full path, and ray = full path, 8 nodes: 8.7e-19 (tolerance 1e-09)
+  ok   site 54: closure against L(e_i) at 32 nodes (at 8 nodes: 2.0e-16): 2.0e-16 (tolerance 1e-06)
+  ok   site 55: I_D = 0 on the full path, and ray = full path, 8 nodes: 1.7e-18 (tolerance 1e-09)
+  ok   site 55: closure against L(e_i) at 32 nodes (at 8 nodes: 1.6e-16): 1.5e-16 (tolerance 1e-06)
+D. the lab's square against the diagonal, two-branch example (the convention difference of SPEC.md section 3)
+  b = 0.03: gap -0.004694 | square: GN +0.001346, DIRECT -0.006040 | diagonal: gap_G -0.000605, I_D -0.004089
+  ok   the square closes too: 3.5e-17 (tolerance 1e-12)
+  ok   at one state D(t) = 2 DIRECT_uv(t, t): 0.0e+00 (tolerance 1e-15)
+  b = 0.07: gap +0.004048 | square: GN +0.010319, DIRECT -0.006271 | diagonal: gap_G +0.008292, I_D -0.004244
+  ok   the square closes too: 2.6e-18 (tolerance 1e-12)
+  ok   at one state D(t) = 2 DIRECT_uv(t, t): 0.0e+00 (tolerance 1e-15)
+ALL OK

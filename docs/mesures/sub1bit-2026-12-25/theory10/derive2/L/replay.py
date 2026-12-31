@@ -1,0 +1,4 @@
+"""replays quad.adapt on the points of rough2.npz (one FIT train window, CPU): nodes against closure, and the largest move of a term from the finest estimate. Terms are not printed"""
+import numpy as np, quad; from pathlib import Path
+z = np.load(Path(__file__).parent / "rough2.npz"); V = {float(t): (1 - t) * x[:7] for t, x in zip(z["t"], z["tot"])}; L1 = float(z["L1"]); gap = abs(L1 - z["Ls"].sum()); f = lambda t: (V[t], 0.); fin = quad.adapt(f, .01, 81); print(f"L(1) {L1:.4f} nat, |gap| {gap:.4f} nat")
+for nm in (17, 33, 49, 65, 81): R = quad.adapt(f, .01, nm); print(f"points {R['n']}: closure {abs(R['I'].sum() - L1):.4f} nat ({abs(R['I'].sum() - L1) / gap:.3f} of |gap|), estimate {R['err']:.4f}, largest term move from {fin['n']} points {np.abs(R['I'] - fin['I']).max():.4f} nat ({np.abs(R['I'] - fin['I']).max() / gap:.3f}); smallest panel {min(p[2] - p[1] for p in R['P']):.4f}")

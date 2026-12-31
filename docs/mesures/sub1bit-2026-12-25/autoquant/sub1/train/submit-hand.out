@@ -1,0 +1,6 @@
+sub1bit-stacked-channels-l4x1-c128-s0: job script of 15187 bytes
+  bucket: Pier-Jean/jobs-artifacts → /out
+l4x1 at 0.80 $/h = 0.0133 $/min; ceiling 3h → at worst 2.40 $
+sub1bit-stacked-channels-l4x1-c128-s0 on l4x1: https://huggingface.co/jobs/Pier-Jean/6b35fcd196fdc27e8a62d4e3
+  id 6b35fcd196fdc27e8a62d4e3
+follow: uv run ops/run.py monitor 6b35fcd196fdc27e8a62d4e3 --flavor l4x1

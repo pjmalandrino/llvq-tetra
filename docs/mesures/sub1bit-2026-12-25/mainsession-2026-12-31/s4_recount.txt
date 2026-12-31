@@ -1,0 +1,11 @@
+old 7      7 panels, rms E 11.15e-3 RR 0.92 PR 0.81 RP 0.64 PP 0.57 SS 0.53 MM 0.52 | signs RR 7
+new 18     18 panels, rms E 5.66e-3 RR 0.54 PR 0.55 RP 0.61 PP 0.43 SS 0.35 MM 0.40 | signs RR 14
+new with 1 6 panels, rms E 10.51e-3 RR 0.64 PR 0.50 RP 0.56 PP 0.42 SS 0.46 MM 0.30 | signs RR 4
+all 24     24 panels, rms E 7.18e-3 RR 0.59 PR 0.52 RP 0.58 PP 0.42 SS 0.41 MM 0.34 | signs RR 18
+share of the RR residual by panel: n07 0.81 n21 0.07 n20 0.03 n16 0.02 n14 0.01
+R1(RR) without the 1 worst panels: 0.81 (rms E 3.93e-3)
+R1(RR) without the 2 worst panels: 0.88 (rms E 3.99e-3)
+R1(RR) without the 3 worst panels: 0.90 (rms E 4.01e-3)
+mean SE^2 of E over mean E^2: 0.10 ; panels with |E| under 2 SE: 8 of 18
+paired: panels where |E - RR| exceeds 2 SE of the difference: 4 of 18 ; rms of E - RR 3.83e-3, rms SE of the difference 1.24e-3
+ratio |RR| / |E| on the panels with |E| above 2 SE: [ 0.17  0.77  0.79  0.81  1.32  0.71  0.26 -0.53  0.92  0.91]
