@@ -1,0 +1,95 @@
+V0 windows 16. By construction, worst window and set, nat: R = Q - REAL: 6.6e-07; R = F - FS: 0.0e+00; plain coded forward of F/fixed.py - REAL: 0.0e+00; fixed sources of F/fixed.py - FS: 0.0e+00; R = 0 in every group - NORESP: 1.5e-07
+   REAL and FS finite: True; solo losses and stream sizes finite: True; ../V/ finite on the four networks read here: True; CUT, RECON, NORESP finite: True
+   sizes as read (neurons, value rows, output columns, rank q, rank k): container [(1464, 480, 960, 336, 240)], CUT blocks 1 to 27 [(1464, 480, 960, 336, 240)]: as announced
+   external reference: the 28 stream errors the build logged on its calibration windows, worst relative gap 0.0e+00
+V0 HOLDS
+rel = (L_X - L_REAL) / L_REAL, L = mean KL(original || X), nat. D = mean KL(REAL || X). J = (L_CUT - L_REAL) - (L_FS - L_RECON). Same 16 windows for the two containers
+full, .970 b/w
+  REAL    L 0.950 [0.865, 1.031]  top-1 with the original 0.565  cross-entropy 3.624
+  FS      L 2.935 [2.627, 3.258]  top-1 with the original 0.375  cross-entropy 5.641  rel  +2.090 [+1.923, +2.262]  D 1.483  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.482
+  CUT     L 1.185 [1.048, 1.326]  top-1 with the original 0.546  cross-entropy 3.869  rel  +0.248 [+0.173, +0.332]  D 0.487  D / D_FS 0.328 [0.305, 0.352]  top-1 with REAL 0.664
+  RECON   L 3.800 [3.470, 4.135]  top-1 with the original 0.286  cross-entropy 6.491  rel  +3.001 [+2.824, +3.166]  D 2.061  D / D_FS 1.390 [1.298, 1.477]  top-1 with REAL 0.381
+  NORESP  L 0.450 [0.409, 0.493]  top-1 with the original 0.655  cross-entropy 3.151  rel  -0.526 [-0.546, -0.507]  D 0.871  D / D_FS 0.587 [0.548, 0.635]  top-1 with REAL 0.554
+  L_FS / L_REAL 3.090 [2.923, 3.262]; J +1.100 [+0.995, +1.210] nat, positive on 16 windows of 16; J / L_REAL +1.158 [+1.047, +1.264]
+full, .5 b/w, from ../V/
+  REAL    L 2.472 [2.332, 2.603]  top-1 with the original 0.324  cross-entropy 5.133
+  FS      L 7.040 [6.668, 7.428]  top-1 with the original 0.118  cross-entropy 9.699  rel  +1.848 [+1.772, +1.929]  D 1.923  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.296
+  CUT     L 2.679 [2.534, 2.819]  top-1 with the original 0.346  cross-entropy 5.360  rel  +0.084 [+0.059, +0.107]  D 0.361  D / D_FS 0.188 [0.178, 0.198]  top-1 with REAL 0.647
+  RECON   L 8.407 [7.995, 8.833]  top-1 with the original 0.057  cross-entropy 11.025  rel  +2.401 [+2.319, +2.488]  D 3.072  D / D_FS 1.597 [1.552, 1.644]  top-1 with REAL 0.160
+  L_FS / L_REAL 2.848 [2.772, 2.929]; J +1.573 [+1.464, +1.681] nat, positive on 16 windows of 16; J / L_REAL +0.637 [+0.590, +0.684]
+  paired: FS over REAL at .970 minus at .5 b/w +0.242 [+0.095, +0.387]; CUT at .970 b/w: PARTIAL
+attn, .970 b/w
+  REAL    L 0.404 [0.371, 0.437]  top-1 with the original 0.691  cross-entropy 3.087
+  FS      L 0.702 [0.629, 0.785]  top-1 with the original 0.615  cross-entropy 3.388  rel  +0.737 [+0.656, +0.825]  D 0.176  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.784
+  CUT     L 0.410 [0.373, 0.447]  top-1 with the original 0.687  cross-entropy 3.096  rel  +0.015 [-0.009, +0.038]  D 0.074  D / D_FS 0.423 [0.395, 0.453]  top-1 with REAL 0.847
+  RECON   L 0.892 [0.793, 1.005]  top-1 with the original 0.574  cross-entropy 3.587  rel  +1.207 [+1.078, +1.342]  D 0.270  D / D_FS 1.536 [1.437, 1.630]  top-1 with REAL 0.736
+  NORESP  L 0.197 [0.181, 0.213]  top-1 with the original 0.749  cross-entropy 2.916  rel  -0.513 [-0.544, -0.479]  D 0.403  D / D_FS 2.294 [2.091, 2.487]  top-1 with REAL 0.679
+  L_FS / L_REAL 1.737 [1.656, 1.825]; J +0.196 [+0.163, +0.234] nat, positive on 16 windows of 16; J / L_REAL +0.486 [+0.419, +0.552]
+attn, .5 b/w, from ../V/
+  REAL    L 1.286 [1.191, 1.382]  top-1 with the original 0.477  cross-entropy 3.940
+  FS      L 2.662 [2.471, 2.876]  top-1 with the original 0.330  cross-entropy 5.332  rel  +1.070 [+1.005, +1.141]  D 0.596  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.566
+  CUT     L 1.455 [1.351, 1.561]  top-1 with the original 0.455  cross-entropy 4.119  rel  +0.132 [+0.114, +0.151]  D 0.110  D / D_FS 0.184 [0.170, 0.197]  top-1 with REAL 0.812
+  RECON   L 2.608 [2.399, 2.838]  top-1 with the original 0.332  cross-entropy 5.277  rel  +1.028 [+0.965, +1.098]  D 0.555  D / D_FS 0.931 [0.911, 0.952]  top-1 with REAL 0.585
+  L_FS / L_REAL 2.070 [2.005, 2.141]; J +0.115 [+0.082, +0.149] nat, positive on 15 windows of 16; J / L_REAL +0.090 [+0.068, +0.110]
+  paired: FS over REAL at .970 minus at .5 b/w -0.333 [-0.416, -0.265]; CUT at .970 b/w: PREDICTS
+mlp, .970 b/w
+  REAL    L 0.767 [0.699, 0.835]  top-1 with the original 0.588  cross-entropy 3.470
+  FS      L 1.981 [1.762, 2.207]  top-1 with the original 0.472  cross-entropy 4.685  rel  +1.583 [+1.460, +1.727]  D 0.850  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.612
+  CUT     L 0.996 [0.890, 1.105]  top-1 with the original 0.571  cross-entropy 3.703  rel  +0.299 [+0.240, +0.359]  D 0.325  D / D_FS 0.382 [0.350, 0.413]  top-1 with REAL 0.729
+  RECON   L 1.985 [1.770, 2.199]  top-1 with the original 0.455  cross-entropy 4.671  rel  +1.588 [+1.471, +1.717]  D 0.756  D / D_FS 0.890 [0.831, 0.955]  top-1 with REAL 0.606
+  NORESP  L 0.391 [0.351, 0.430]  top-1 with the original 0.691  cross-entropy 3.096  rel  -0.490 [-0.524, -0.452]  D 0.760  D / D_FS 0.893 [0.834, 0.964]  top-1 with REAL 0.613
+  L_FS / L_REAL 2.583 [2.460, 2.727]; J +0.233 [+0.185, +0.285] nat, positive on 16 windows of 16; J / L_REAL +0.304 [+0.247, +0.364]
+mlp, .5 b/w, from ../V/
+  REAL    L 1.423 [1.320, 1.527]  top-1 with the original 0.475  cross-entropy 4.111
+  FS      L 3.747 [3.473, 4.035]  top-1 with the original 0.308  cross-entropy 6.446  rel  +1.633 [+1.578, +1.682]  D 1.164  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.486
+  CUT     L 1.374 [1.274, 1.482]  top-1 with the original 0.498  cross-entropy 4.074  rel  -0.034 [-0.064, -0.012]  D 0.261  D / D_FS 0.224 [0.213, 0.235]  top-1 with REAL 0.729
+  RECON   L 4.576 [4.242, 4.914]  top-1 with the original 0.219  cross-entropy 7.264  rel  +2.215 [+2.148, +2.276]  D 1.797  D / D_FS 1.544 [1.506, 1.583]  top-1 with REAL 0.359
+  L_FS / L_REAL 2.633 [2.578, 2.682]; J +0.780 [+0.713, +0.853] nat, positive on 16 windows of 16; J / L_REAL +0.548 [+0.507, +0.583]
+  paired: FS over REAL at .970 minus at .5 b/w -0.050 [-0.165, +0.088]; CUT at .970 b/w: PARTIAL
+early, .970 b/w
+  REAL    L 0.412 [0.370, 0.453]  top-1 with the original 0.704  cross-entropy 3.108
+  FS      L 1.271 [1.135, 1.404]  top-1 with the original 0.519  cross-entropy 3.994  rel  +2.082 [+1.972, +2.184]  D 0.705  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.618
+  CUT     L 0.737 [0.646, 0.830]  top-1 with the original 0.619  cross-entropy 3.446  rel  +0.788 [+0.663, +0.925]  D 0.326  D / D_FS 0.463 [0.416, 0.516]  top-1 with REAL 0.744
+  RECON   L 1.156 [1.037, 1.275]  top-1 with the original 0.535  cross-entropy 3.869  rel  +1.805 [+1.684, +1.924]  D 0.559  D / D_FS 0.793 [0.737, 0.845]  top-1 with REAL 0.652
+  NORESP  L 0.004 [0.003, 0.004]  top-1 with the original 0.963  cross-entropy 2.727  rel  -0.991 [-0.992, -0.990]  D 0.500  D / D_FS 0.709 [0.671, 0.753]  top-1 with REAL 0.705
+  L_FS / L_REAL 3.082 [2.972, 3.184]; J +0.211 [+0.173, +0.252] nat, positive on 16 windows of 16; J / L_REAL +0.511 [+0.420, +0.600]
+early, .5 b/w, from ../V/
+  REAL    L 1.507 [1.375, 1.634]  top-1 with the original 0.473  cross-entropy 4.199
+  FS      L 2.746 [2.570, 2.921]  top-1 with the original 0.315  cross-entropy 5.473  rel  +0.822 [+0.763, +0.889]  D 0.819  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.521
+  CUT     L 1.818 [1.706, 1.925]  top-1 with the original 0.424  cross-entropy 4.523  rel  +0.207 [+0.151, +0.267]  D 0.260  D / D_FS 0.318 [0.287, 0.350]  top-1 with REAL 0.723
+  RECON   L 2.883 [2.692, 3.064]  top-1 with the original 0.298  cross-entropy 5.607  rel  +0.913 [+0.859, +0.973]  D 0.958  D / D_FS 1.170 [1.123, 1.215]  top-1 with REAL 0.479
+  L_FS / L_REAL 1.822 [1.763, 1.889]; J +0.448 [+0.393, +0.502] nat, positive on 16 windows of 16; J / L_REAL +0.297 [+0.247, +0.352]
+  paired: FS over REAL at .970 minus at .5 b/w +1.259 [+1.136, +1.378]; CUT at .970 b/w: FAILS
+late, .970 b/w
+  REAL    L 0.577 [0.520, 0.636]  top-1 with the original 0.648  cross-entropy 3.259
+  FS      L 1.442 [1.264, 1.636]  top-1 with the original 0.537  cross-entropy 4.115  rel  +1.498 [+1.355, +1.662]  D 0.489  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.701
+  CUT     L 0.696 [0.619, 0.777]  top-1 with the original 0.626  cross-entropy 3.377  rel  +0.207 [+0.161, +0.251]  D 0.146  D / D_FS 0.299 [0.280, 0.322]  top-1 with REAL 0.812
+  RECON   L 1.409 [1.241, 1.587]  top-1 with the original 0.528  cross-entropy 4.080  rel  +1.442 [+1.308, +1.582]  D 0.438  D / D_FS 0.896 [0.853, 0.944]  top-1 with REAL 0.699
+  NORESP  L 0.443 [0.402, 0.485]  top-1 with the original 0.655  cross-entropy 3.143  rel  -0.233 [-0.259, -0.207]  D 0.400  D / D_FS 0.818 [0.755, 0.887]  top-1 with REAL 0.674
+  L_FS / L_REAL 2.498 [2.355, 2.662]; J +0.087 [+0.056, +0.121] nat, positive on 15 windows of 16; J / L_REAL +0.150 [+0.095, +0.212]
+late, .5 b/w, from ../V/
+  REAL    L 1.503 [1.412, 1.600]  top-1 with the original 0.444  cross-entropy 4.166
+  FS      L 4.456 [4.117, 4.818]  top-1 with the original 0.287  cross-entropy 7.112  rel  +1.964 [+1.878, +2.044]  D 1.152  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.489
+  CUT     L 1.655 [1.543, 1.773]  top-1 with the original 0.446  cross-entropy 4.333  rel  +0.101 [+0.085, +0.117]  D 0.157  D / D_FS 0.136 [0.129, 0.143]  top-1 with REAL 0.768
+  RECON   L 4.598 [4.275, 4.940]  top-1 with the original 0.260  cross-entropy 7.249  rel  +2.059 [+1.978, +2.137]  D 1.289  D / D_FS 1.119 [1.100, 1.141]  top-1 with REAL 0.459
+  L_FS / L_REAL 2.964 [2.878, 3.044]; J +0.294 [+0.271, +0.316] nat, positive on 16 windows of 16; J / L_REAL +0.196 [+0.177, +0.216]
+  paired: FS over REAL at .970 minus at .5 b/w -0.465 [-0.600, -0.310]; CUT at .970 b/w: PARTIAL
+VERDICTS
+  W1  FS over REAL above 1.5 on full, 3.090 [2.923, 3.262]: HOLDS. Other sets, no verdict: attn 1.737 [1.656, 1.825], mlp 2.583 [2.460, 2.727], early 3.082 [2.972, 3.184], late 2.498 [2.355, 2.662]
+  W2  FS over REAL lower at .970 than at .5 b/w, full, +0.242 [+0.095, +0.387]: KILLED
+  W3  CUT predicts the loss of full: PARTIAL. Count: 1 sets of 5 (full PARTIAL, attn PREDICTS, mlp PARTIAL, early FAILS, late PARTIAL)
+  W4  J above 0 on full, +1.100 [+0.995, +1.210] nat: HOLDS
+REPORTED, no verdict
+  sum of the 55 solo losses, .970 b/w 1.424 [1.295, 1.556] nat, attention 0.344, MLP 1.080; the largest group 3, 0.132
+  REAL over that sum 0.667 [0.631, 0.706], FS over that sum 2.061 [1.932, 2.196]. At .5 b/w on the FIRST lot, other windows: 1.20 and 3.41
+  attn  REAL over the sum of its solo losses 1.175 [1.124, 1.228], FS 2.040 [1.897, 2.204]
+  mlp   REAL over the sum of its solo losses 0.710 [0.676, 0.748], FS 1.834 [1.715, 1.959]
+  early REAL over the sum of its solo losses 0.575 [0.535, 0.623], FS 1.773 [1.636, 1.929]
+  late  REAL over the sum of its solo losses 0.816 [0.778, 0.848], FS 2.038 [1.877, 2.227]
+  NORESP over REAL: full 0.474 [0.454, 0.493], attn 0.487 [0.456, 0.521], mlp 0.510 [0.476, 0.548], early 0.009 [0.008, 0.010], late 0.767 [0.741, 0.793]
+  |h - h*| / |h*|, median over positions, mean over the groups of a quarter of depth (input of the groups 2 to 13, 14 to 27, 28 to 41, 42 to 55) and over windows
+  full  .970 b/w  REAL 0.304  0.352  0.353  0.309 | FS 0.388  0.604  0.686  0.606    .5 b/w, first lot  REAL 0.388  0.539  0.573  0.518 | FS 0.515  0.870  0.995  0.923
+  attn  .970 b/w  REAL 0.188  0.279  0.297  0.255 | FS 0.203  0.334  0.381  0.322    .5 b/w, first lot  REAL 0.222  0.407  0.456  0.411 | FS 0.246  0.495  0.626  0.591
+  mlp   .970 b/w  REAL 0.297  0.351  0.348  0.296 | FS 0.326  0.473  0.540  0.492    .5 b/w, first lot  REAL 0.346  0.471  0.485  0.438 | FS 0.386  0.631  0.756  0.728
+  early .970 b/w  REAL 0.304  0.352  0.324  0.235 | FS 0.388  0.604  0.595  0.438    .5 b/w, first lot  REAL 0.388  0.539  0.602  0.504 | FS 0.515  0.870  0.851  0.642
+  late  .970 b/w  REAL 0.000  0.000  0.203  0.250 | FS 0.000  0.000  0.254  0.362    .5 b/w, first lot  REAL 0.000  0.000  0.266  0.380 | FS 0.000  0.000  0.373  0.654

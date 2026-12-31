@@ -1,0 +1,29 @@
+Lot F, 44 windows of 2,048 tokens. Brackets: 4000 resamplings of the windows. One seed.
+                      HAND          S2        S2vo      PAIRvo
+KL                  0.9439      0.8538      0.9180      0.9227
+perplexity           31.52       28.68       30.80       30.90
+cross-entropy       3.4506      3.3561      3.4275      3.4308
+top-1 %              56.85       58.72       57.62       56.99
+original ppl         12.58
+PAIRvo minus S2vo
+    KL            +0.0046 [-0.0013, +0.0104], better on 18 of 44
+    top-1         -0.0063 [-0.0094, -0.0032], better on 11 of 44  SEPARATED
+    cross-entropy +0.0033 [-0.0040, +0.0101], better on 19 of 44
+PAIRvo minus HAND
+    KL            -0.0213 [-0.0301, -0.0129], better on 34 of 44  SEPARATED
+    top-1         +0.0014 [-0.0023, +0.0053], better on 22 of 44
+    cross-entropy -0.0198 [-0.0297, -0.0104], better on 31 of 44  SEPARATED
+S2vo minus HAND
+    KL            -0.0259 [-0.0331, -0.0186], better on 40 of 44  SEPARATED
+    top-1         +0.0077 [+0.0046, +0.0108], better on 33 of 44  SEPARATED
+    cross-entropy -0.0231 [-0.0315, -0.0151], better on 36 of 44  SEPARATED
+PAIRvo minus S2
+    KL            +0.0688 [+0.0602, +0.0776], better on 1 of 44  SEPARATED
+    top-1         -0.0173 [-0.0212, -0.0134], better on 5 of 44  SEPARATED
+    cross-entropy +0.0747 [+0.0641, +0.0854], better on 1 of 44  SEPARATED
+S2vo minus S2
+    KL            +0.0642 [+0.0576, +0.0710], better on 0 of 44  SEPARATED
+    top-1         -0.0110 [-0.0143, -0.0079], better on 5 of 44  SEPARATED
+    cross-entropy +0.0714 [+0.0624, +0.0801], better on 0 of 44  SEPARATED
+P1  PAIRvo has a lower KL on F than S2vo: NOT SEPARATED
+P2  (reported) lower than the hand recipe: PAIRvo HOLDS, S2vo HOLDS

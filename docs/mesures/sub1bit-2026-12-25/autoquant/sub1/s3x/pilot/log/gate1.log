@@ -1,0 +1,9 @@
+Thu Dec 31 18:49:56 CET 2026
+18:49  up 42 days, 12:11, 1 user, load averages: 2.41 2.24 2.14
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1312.70it/s]
+[   13.1] started
+[   51.3] gate1 block 3 at 360: worst relative gap to S1 over 16 windows 0.0e+00
+[   74.0] gate1 block 3 at 600: worst relative gap to S1 over 16 windows 0.0e+00
+[  107.1] gate1 block 4 at 360: worst relative gap to S1 over 16 windows 0.0e+00
+[  128.9] gate1 block 4 at 600: worst relative gap to S1 over 16 windows 0.0e+00
+[  129.1] gate1 PASS 129 s, peak RSS 3.02 GB, GPU 7.16 GB

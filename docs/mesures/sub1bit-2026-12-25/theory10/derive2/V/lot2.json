@@ -1,0 +1,39 @@
+{
+ "split": "train",
+ "chunks": [
+  215,
+  1133,
+  438,
+  662,
+  305,
+  321,
+  1119,
+  1029,
+  28,
+  625,
+  494,
+  903,
+  413,
+  994,
+  4,
+  44
+ ],
+ "tokens": "0..1023 of each 2,048-token chunk",
+ "sha256": "83f6de4ca31405dc40eae8d9a0bfe62f72474a6787a35c4cac5e2cf5cf538293",
+ "rule": "draw_lot2.py",
+ "excluded_from": [
+  "autoquant/lots.json",
+  "autoquant/sub1/design/lots.json",
+  "theory10/choice/lots.json",
+  "theory10/choice2/lots.json",
+  "theory10/choice3q/lots.json",
+  "theory10/choice3s/lots.json",
+  "theory10/derive2/G/fit_lot.json",
+  "theory10/derive2/N/lot.json",
+  "theory10/derive2/P/lot.json",
+  "theory10/interact/lots.json",
+  "theory10/refpoint/lots.json",
+  "autoquant/sub1/build/gate/uniform28/result.json"
+ ],
+ "free_before": 662
+}

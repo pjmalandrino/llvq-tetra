@@ -1,0 +1,14 @@
+{
+ "original, V20 perplexity": {
+  "observed": 11.817639905125596,
+  "wanted": 11.8176,
+  "tolerance": 0.001,
+  "ok": true
+ },
+ "PAIRvo, V20 perplexity against PAIRvo.log": {
+  "observed": 27.812983751619463,
+  "wanted": 27.812984,
+  "tolerance": 0.027812984000000002,
+  "ok": true
+ }
+}

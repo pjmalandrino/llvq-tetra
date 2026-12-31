@@ -7818,3 +7818,439 @@ ShamAN-Q 22.96. Without any training the product reads about 550 and the direct 
      the prereg of step 2). Arrays above 700 KB stay on the Mac; `mainsession-2026-12-31/window_means.csv`
      gives every network's loss by window for F, G, H, S, T, U (2,384 rows). `R` is pushed as it stands,
      sealed, paused twice, running, unread. Nothing was changed in CERVEAU.md, ETAT.md or HISTORIQUE.md.
+     Done at 14:01: commit a2122d4f (348 files, by explicit paths), pushed with 741e776f and b066e121,
+     a526f410..a2122d4f on `claude/brave-goldberg-req98w`. Scanned before the push: no token, no address.
+
+406. AGENT 2'S REVIEW OF THE PUSH (commit a2122d4f), RERUN AND CHECKED (2026-12-31, 14:15; his text and his
+     script `agent2-2026-12-31/relire_pr73.py` pasted by the operator; my run of it on
+     `mainsession-2026-12-31/window_means.csv` in `mainsession-2026-12-31/agent2_relire_pr73_out.txt`, rc 0,
+     his own assertions pass). His figures are *computed* from the measured per-window losses of `S/`; no
+     new pass of the model. Every figure of his I looked at reproduces.
+     (a) THE SHARE OF STRUCTURE DEPENDS ON THE ORDER, and he is right. The four networks of `S/` are the
+     four corners of a square: FS 7.249 (original response), CUT 2.776 (structure), RECON 8.692
+     (reconstruction alone), REAL 2.556 (both). FS to CUT to REAL: +4.473 then +.220, structure gets .953.
+     FS to RECON to REAL: -1.443 then +6.137, structure gets 1.308. So "structure carries 95 %" (my words
+     at 13:26 and in the note, section 4) is true for one order only; the four numbers are the result.
+     The split of the lost answer along the real trajectory (gains -.485 and -.029) is another quantity,
+     a property of that trajectory, and stands as written; it is not a share of the loss.
+     (b) His interaction, in gain: J = (L_CUT - L_REAL) - (L_FS - L_RECON) = 1.663 [1.535, 1.799] nat on
+     the full model, positive on 16 windows of 16, and positive on 16 of 16 in each of the five sets
+     (attention .118, MLP .751, early .485, late .308). Reconstruction alone hurts or does nothing
+     (full -1.443, MLP -.792, early -.153, late -.149, attention +.051); after the structure it helps in
+     four sets (+.220, +.170, +.332, +.159; MLP -.041). Its origin is not known.
+     (c) His identity on the outputs, derived again by me: KL(p || x) - KL(p || r) = KL(r || x) + (r - p)
+     . (z_x - z_r), exact at each position (the normalising constants cancel because r - p sums to 0).
+     It resolves the tension of point 401 at the level of the outputs: CUT is at .387 nat from REAL with
+     an orientation term of -.168; REFIT is nearer, .266, with +.497. REFIT gains .122 in distance and
+     loses .664 in the direction that matters for the original, on 16 windows of 16. Why the blocks
+     move the outputs that way stays open; he says so.
+     (d) On arXiv:2609.11716 he corrects my reading: their rotation of the update error at equal norm
+     tests ORIENTATION; my family `T/` changes the norm of the total update as well. For an inherited
+     error d and an increment u the energy changes by |u|^2 + 2 <d, u>: a negative product slows the
+     growth without reversing it. This is the reading of point 404, said better. He also says the
+     authors follow the KL in their interventions; my second reader had found it only qualitative.
+     (e) On 4 bits he corrects my sentence "the effect should disappear": if nothing is removed, CUT is
+     the original, so CUT = FS and RECON = REAL and J = 0 by construction, but FS = REAL does not follow;
+     for small errors the difference is of second order, so the RATIO can tend to 1. Taken.
+     (f) His proposals, in his order: the interaction before and after the head (logits added:
+     z_add = z_CUT + z_RECON - z_FS, then J split in two exact terms); then new windows and the .970 b/w
+     container, with the sign of J, FS over REAL, CUT's relative loss and the distance to REAL's outputs
+     sealed again; a permuted mask of the same size for the MLPs and another subspace of the same rank
+     for the attentions, same clean source. (g) On AutoQuant: two arms on the same card for a scientific
+     statement at the full budget, one arm for a product reading; the result is about S2, not S3.
+
+407. THE CONFIRMATION OF THE STRUCTURE RESULT IS COMMISSIONED (2026-12-31, 14:15; `theory10/derive2/V/`, Opus
+     agent, CPU only, nothing run). Three parts, after agent 2's proposals of point 406. A: 16 NEW train
+     windows, the five sets, FS, CUT, RECON, REAL. B: two structures of the same size as the coder's, a
+     random one (696 random neurons; a random subspace of the coder's rank in the coder's metric) and
+     the next one (neurons ranked 697 to 1,392; singular directions r + 1 to 2r). C: on the full model,
+     the logits added, z_CUT + z_RECON - z_FS, and the exact split of J before and after the head.
+     Lines fixed by me in the brief, before any number: A1, FS over REAL above 1.5 in the five sets; A2,
+     CUT predicts `full` within 15 %; A3, J above 0 in the five sets; B1 and B2, the coder's choice
+     matters for the loss and for the outputs (the random structure is further from REAL than CUT), the
+     same for the next structure. The agent also scopes, from the code only, what running `F/` and `S/`
+     on the .970 b/w container of the hand recipe would take.
+
+408. THE REST TEST IS READ: THE THREE LINES ARE KILLED (2026-12-31, 14:53; `theory10/derive2/R/`,
+     `read_rest_all.txt`, sealed reader; NOT recounted by separate code, I say so). Lock of the stage `new`:
+     67 s lost at 12:26, then 1,859 + 1,683 + 3,366 s across two pauses at checkpoints, rc 0 at 14:52:31,
+     no STOP; seal verified. Not void: DIRECT rebuilt from the pairs against `P/real.npz` R1 .997; bare E
+     against `S4/new.npz` 6.8e-5 of the node's rms. *Measured*, 72 bare ordered pairs of the 18 new
+     quadruplets without group 1, 16 windows.
+     A1 KILLED: the sign of gamma U is right on .42 [.31, .58] of the pairs, the constant "negative" on
+     .64 [.50, .76]; the difference is -.22, [-.40, -.04] with the windows fixed. gamma is positive in .22
+     of the pairs only. A2 KILLED: R1 of gamma U on the rest is -.05 [-.14, .04]; the orthogonal remainder
+     has 1.02 of the rms of the rest. B1 KILLED: the scalar-gain rest has R1 -.16 [-1.19, .32], no better
+     than its sign surrogates. On the 6 quadruplets with group 1 the same three readings.
+     So my conjecture of point 370 (the rest inherits the sign of the up part when the damages overlap)
+     is dead, and a one-number gain does not describe the rest at the scale of pairs either, which agrees
+     with point 394 at the scale of the network. The constant "negative" itself is right on .64 of the new
+     pairs, against .75 on the old ones.
+     My sealed forecasts: A1 killed, yes (my 55 % case); A2 holds or partial at 75 %, MISSED; B1 holds at
+     55 %, MISSED.
+     This closes the diagnostics on quadruplets for today: swap 2 (point 389) and this test both end at
+     the resolution of the lot or below it.
+     Card: build of `V/` since 14:52:33.
+
+409. THE CONFIRMATION IS READ: THE STRUCTURE RESULT HOLDS ON NEW WINDOWS, AND IT IS THE CODER'S CHOICE THAT
+     COUNTS, NOT THE AMOUNT REMOVED (2026-12-31, 15:04; `theory10/derive2/V/`, `read_confirm.txt`; recount by
+     me in `mainsession-2026-12-31/confirm_recount.py/.txt`, same figures). Lock: build 242 s, gate 61 s (57
+     checks), seal 14:58:03, fit 62 s, run 246 s, rc 0, no STOP; seal verified. *Measured*, 16 NEW train
+     windows (`V/lot2.json`, chunks 215, 1133, 438, 662, 305, 321, 1119, 1029, 28, 625, 494, 903, 413, 994,
+     4, 44), nat. V0 HOLDS (identities 5e-7; sizes 696 neurons and ranks 168, 120, 120, 168).
+     Part A, the readings of point 401 again:
+     | set | REAL | FS | FS / REAL | CUT, rel | J |
+     | full | 2.472 | 7.040 | 2.85 [2.77, 2.93] | +.084 [.059, .107] | 1.573 [1.467, 1.682] |
+     | attn | 1.286 | 2.662 | 2.07 | +.132 [.113, .151] | .115 |
+     | mlp | 1.423 | 3.747 | 2.63 | -.034 [-.062, -.012] | .780 |
+     | early | 1.507 | 2.746 | 1.82 [1.76, 1.89] | +.207 [.150, .268] | .448 |
+     | late | 1.503 | 4.456 | 2.96 | +.101 [.085, .118] | .294 |
+     Sealed verdicts. A1 HOLDS (five sets). A2 HOLDS: CUT predicts the full model, +8.4 %, as +8.6 % on the
+     first lot. A2c: 3 of 5, DOES NOT COMPOSE (`attn` is now PARTIAL, its bracket ends at .151; `early`
+     +20.7 %). A3 HOLDS: J above 0 in the five sets (15 or 16 windows of 16).
+     Part B, on `full`, all eight lines HOLD. Structures of the coder's size: a random one gives a loss
+     40 % UNDER the real one (1.473; it answers so little that it is close to no response, 1.259 at
+     point 402) and outputs 3.76 [3.51, 4.02] times further from REAL than CUT; the coder's next choice
+     -27 % and 4.24 times. At matched amplitude (one number a group, under one probe): random +104 % in
+     loss and 10.9 [10.2, 11.7] times further in outputs, WORSE than FS itself (2.06 of FS's distance);
+     next choice +43 % and 7.0 times. Block-local, exploratory: CUT answers with the size of the coded
+     group (.76 of the original's under the text's own variation, for both) and a cosine of .84 with the
+     coded answer; the random and the next structures answer with .30 to .37 of the size and a cosine of
+     .06 to .19. The kept neurons hold .60 of the coder's score in the MLPs, the kept subspaces .99 for q
+     and k; a random choice holds .22 and .08 to .16.
+     Part C, no verdict: of J = 1.573, the part after the head (what would remain if the logits added) is
+     .186 [.139, .229] and the part before the head 1.387 [1.278, 1.511]: the interaction of structure and
+     reconstruction is made inside the network, not by the softmax. The added logits are at 1.32 nat from
+     REAL, 3.7 times further than CUT; the logit defect is .87 of the distance between FS and REAL.
+     My sealed forecasts: A1, A2, A3 yes; A2c no, as forecast; the eight B lines yes (I gave 50 to 90 %),
+     and the random structure under the real loss, yes; the part before the head positive, yes; the
+     added logits nearer to REAL than CUT at 40 %, no.
+     What it says. On new text of the same split the level, the gap to fixed sources and the interaction
+     repeat within a few percent. A structure of the same size chosen otherwise does not describe the
+     coded block, with or without rescaling: what a coded block keeps of the original answer is the
+     answer along the directions its coder kept. What it does not say: one rate, one coder, one model;
+     the rescaling is one number a group under one probe; the random subspace is one family of
+     alternatives.
+     Scoping by the agent, from the code only: the .970 b/w container of the hand recipe
+     (`autoquant/sub1/build/gate/uniform28`: 1,464 neurons of 3,072, q and k of ranks 336 and 240, 480
+     value channels of 1,024) can be read by `F/` for about 1 minute of card and by `S/` for about 6,
+     with a loader and the stored first-position vectors from block 3 on.
+
+410. THE SAME NETWORKS ON THE .970 B/W CONTAINER ARE COMMISSIONED (2026-12-31, 15:05; `theory10/derive2/W/`,
+     the agent of `V/` resumed, CPU only, nothing run). Object: the untrained hand recipe,
+     `autoquant/sub1/build/gate/uniform28`. Windows: the 16 of `V/lot2.json`, so every number pairs with
+     `V/`. Networks: REAL, FS, CUT, RECON, no response, in the five sets, and each group coded alone on
+     the full set. Lines fixed by me in the message, before any number: W1, FS over REAL above 1.5 on the
+     full model; W2, that ratio is lower at .970 than at .5 b/w on the same windows; W3, CUT predicts the
+     full model within 15 %; W4, J above 0. Written in the brief: that container was coded block after
+     block on the damaged stream with compensating re-fits, the .5 one a group at a time inside the
+     original model, so W2 mixes the rate, the form of the structure and the mode of calibration.
+
+411. AGENT 2'S RETURN ON THE CONFIRMATION (2026-12-31, 15:22; pasted by the operator; his text is his). He
+     takes points 409 and 410 as read. Two reserves, both right. (a) On "3 of 5": by point values the
+     attention set is inside 15 % (+13.2 %); the sealed criterion is on the bracket, [.113, .151], which
+     ends above .15, so the sealed count is 3 of 5 and the count by point values 4 of 5. Both are to be
+     written. (b) The random structure at -40 % under the real loss is a hybrid network that keeps the
+     real coder's clean-stream errors; it does not say a random coder would be better. Kept as written.
+     His proposal for S3.x, recorded as his: describe a candidate by its clean error E_i, the subspace P_i
+     its structure keeps, and the further change of its response R_i, and allocate on the three. My
+     reserve: a prediction through these networks costs a pass of the model, as much as measuring the
+     candidate itself, so its worth is in what it says about WHERE to spend bits, not in a cheaper price.
+     The link to test once `W/` is read: S2 beats S1 because the in-place price sees two things the
+     isolated price cannot, the damping of a group's error by the coded groups after it, and the
+     amplification that returns when a group gets its response back. Not designed yet.
+
+412. A QUICK LOOK FOR S3.x ON STORED PRICES, NO NEW RUN (2026-12-31, 15:25; asked by the operator, "une idée
+     rapide sans lancer un chantier"; `mainsession-2026-12-31/s3x_quick.py/.txt`, CPU, seconds).
+     EXPLORATORY, post hoc, *computed* from `autoquant/sub1/prices/{s1,R,L}.npz` (seed 0, the .970 b/w hand
+     recipe, 16 train windows, 84 groups = 28 blocks x q+k, v+o, MLP). Isolated cost of each group at its
+     hand level (S1), in-place gradient in the assembled hand model (R, what S2 uses), and the older Lost
+     Response prediction of that gradient (L, what S3 used).
+     Sums over the 84 groups: isolated 1.208 nat, in place 1.811, the older prediction 2.289.
+     rho = in place over isolated, by group: q+k from -.52 to 3.51 (median .91), v+o from .25 to 5.41
+     (median 2.55), MLP from .69 to 2.92 (median 1.48). It is a property of the group, not noise: the
+     first 8 windows against the last 8, Spearman .95. It does not follow depth (Spearman -.04; only the
+     MLPs draw an arch, 1.1 at both ends and about 2 in the middle) and the kind of group carries .23 of
+     the variance of its logarithm.
+     Ranking the in-place price: the isolated price gives Spearman .84, the older Lost Response
+     prediction .85, the isolated price times one factor a kind .85. In size (R1, no fitted scale): the
+     isolated price .85, one factor a kind .60, the older prediction .24.
+     Reading. There is something to predict (a factor from .25 to 5 that is stable and proper to each
+     group) and nothing we have predicts it: S3's predictor ranks no better than the isolated price and
+     is worse in size, which is consistent with S3 ending behind S2 (.8775 against .8538, point 374).
+     So S3.x has a clear target, rho by group, and a clear bar, Spearman .85. The cheap test of today's
+     theory against that bar: on the hand container, the fall when one group is restored, in the real
+     coded model (the truth) and in the structure-only network, 84 groups, about 10 minutes of card with
+     the loader that `W/` brings. Not launched.
+
+413. `W/` IS WRITTEN AND ITS REFERENCE CHECK FAILS: NOTHING IS SEALED (2026-12-31, 15:30; `theory10/derive2/W/`,
+     Opus agent). The agent's loader for the .970 b/w container matched the recipe's own loader on random
+     tokens on the CPU (28 block exits, gap 0). Its added stage `ref` compares, on the build's 128
+     calibration windows, the stream errors the build logged with those of this loader: worst relative gap
+     .25 at block 2, tolerance 1e-4, rc 1 after 114 s of lock. Block 2 is the last block before the stored
+     first-position vectors start. No gate, no seal, no loss read. The agent is resumed to find the cause
+     (what the build logs and when, which build the log belongs to, the windows), with leave to run the
+     stage `ref` alone, 4 times at most, and the order not to loosen the tolerance. My `LINES.md` with
+     forecasts is written and not sealed (W1 70 %, W2 60 %, W3 35 %, W4 75 %).
+
+414. THE SECOND CONTAINER IS READ: THE GAP TO FIXED SOURCES EXISTS ON THE SHIPPED RECIPE TOO, AND IT IS NOT
+     SMALLER THERE (2026-12-31, 15:48; `theory10/derive2/W/`, `read_second.txt`; recount by me in
+     `mainsession-2026-12-31/second_recount.py/.txt`, same figures). Object: the untrained hand recipe at
+     .970 b/w (`autoquant/sub1/build/gate/uniform28`: 1,464 neurons of 3,072, q and k of ranks 336 and 240,
+     480 value channels), the 16 windows of `V/lot2.json`, losses against the plain original.
+     Lock: ref 114 s (failed: it compared with the plain original, while the build's logged errors use a
+     teacher that carries the stored first-position vectors) then 203 s (28 gaps of 0 with the build's
+     teacher, tolerance unchanged, loader unchanged); gate 57 s, 44 checks; seal 15:42:54; run 277 s, rc 0.
+     *Measured*. V0 HOLDS (identities 7e-7; sizes as read; external reference 0).
+     | set | REAL | FS | FS / REAL | the same at .5 b/w | CUT, rel | J |
+     | full | .950 | 2.935 | 3.09 [2.92, 3.26] | 2.85 | +.248 [.173, .332] | 1.100 [.995, 1.210] |
+     | attn | .404 | .702 | 1.74 | 2.07 | +.015 [-.009, .038] | .196 |
+     | mlp | .767 | 1.981 | 2.58 | 2.63 | +.299 | .233 |
+     | early | .412 | 1.271 | 3.08 | 1.82 | +.788 [.663, .925] | .211 |
+     | late | .577 | 1.442 | 2.50 | 2.96 | +.207 | .087 |
+     Sealed verdicts. W1 HOLDS: fixed sources cost 3.09 times the real model on the shipped recipe. W2
+     KILLED: the ratio is HIGHER than at .5 b/w on the same windows, +.242 [.095, .387], not lower. W3
+     PARTIAL: CUT is 24.8 % over on the full model, and predicts 1 set of 5 (attention, +1.5 %; `early`
+     FAILS at +79 %). W4 HOLDS: J positive, 16 windows of 16.
+     Reported. The sum of the 55 solo losses is 1.424; REAL is .667 [.631, .706] of it (1.20 at .5 b/w on
+     the first lot): on this container the joint loss is UNDER the sum of the groups alone. FS is 2.06
+     times that sum. With no response at all, .450, about half of REAL as at .5 b/w (the partial sets of
+     that network also silence the original groups and are not read). The damage along REAL is .30 to
+     .35 of the stream's norm (.39 to .57 at .5 b/w); along FS .39 to .69.
+     My sealed forecasts: W1 yes (70 %); W2 at 60 %, MISSED, the sign is the other one; W3 partial, my
+     40 % case; W4 yes; REAL over the solo sum under 1.2, yes.
+     Reading, inside the seal's own caution. The fact of point 387 holds on a second object of ours, the
+     recipe as shipped. The story "less is removed, so the effect shrinks" is NOT supported by this pair.
+     But the pair does not isolate the rate: this container was coded block after block on the damaged
+     stream with re-fits that aim at that stream, so (i) each group alone on the clean stream is at a
+     disadvantage, which is why the joint loss is under the solo sum, and (ii) FS removes the damage those
+     re-fits were made for and keeps the correction. Where CUT fails most is where those re-fits matter
+     most (the early half, +79 %): CUT has the structure and none of the compensation. So on the shipped
+     recipe the gap between fixed sources and the real model has two parts that this design does not
+     separate, the lost answer of the structure and the compensation by sequential re-fits.
+
+415. THE SHORT TEST FOR S3.x IS COMMISSIONED (2026-12-31, 16:14; operator's go: "Go test s3.x";
+     `theory10/derive2/X/`, the agent of `W/` resumed, nothing run). On the untrained hand recipe at .970
+     b/w, the 16 windows of `V/lot2.json`, AutoQuant's 84 groups (28 blocks x q+k, v+o, MLP). For each
+     group: TRUE, the exact fall of the loss when that group alone is put back to the original in the
+     assembled model; SOLO, its loss alone; GRAD, AutoQuant's in-place gradient recomputed here (what S2
+     uses); CUTW and FSW, the same fall as TRUE in the structure-only network and in the fixed-source
+     network. Lines fixed by me in the message, before any number: X1, reported, how well GRAD and SOLO
+     rank TRUE (the room S3.x has); X2, CUTW ranks TRUE better than SOLO; X3, better than GRAD; X4, better
+     than FSW. Limits written in the brief: restoring a group is not moving it one level; CUTW and FSW
+     cost a pass a group, as much as TRUE, so a held line is about understanding and not a cheaper
+     selector. About 15 minutes of card expected.
+
+416. THE SHORT TEST FOR S3.x IS SEALED AND STARTED (2026-12-31, 16:26:59; `theory10/derive2/X/`; `LINES.md`,
+     `SEAL.sha256` by me). Agent's gate on the GPU, 84 s, first run: identities; GRAD, reimplemented,
+     against central differences on two groups (3e-5 and 5e-4 relative) and against AutoQuant's stored
+     `R.npz` on two of its own windows under its conventions (4e-6). Definitions kept in the seal:
+     "restored" puts back the original q and k (own key at position 0), or v and o (own value), or the
+     whole MLP; block 0's attention is coded, as in the stored prices; the two halves of an attention do
+     not add (a cross term sits in TRUE, CUTW and FSW of both halves and in neither SOLO). Added by the
+     agent, no verdict: GRAD - SOLO, which equals TRUE if the loss is quadratic and needs no pass a group.
+     My forecasts in the seal: GRAD ranks TRUE at .90 or more 60 %; SOLO between .70 and .90 60 %; X2
+     50 %; X3 20 %; X4 55 %; GRAD - SOLO better than GRAD 60 %. And what each outcome means for S3.x,
+     written before the run. About 13 minutes of lock expected.
+
+417. THE SHORT TEST FOR S3.x IS READ: TODAY'S THEORY NETWORKS DO NOT RANK THE IN-PLACE VALUE OF A GROUP, THE
+     GRADIENT OF S2 DOES AT .83, AND THE EXACT VALUE COSTS 84 PASSES (2026-12-31, 16:44; `theory10/derive2/X/`,
+     `read_inplace.txt`; recount by me in `mainsession-2026-12-31/inplace_recount.py/.txt`, same figures).
+     Lock: gate 84 s, run 977 s, rc 0, no STOP; seal verified. *Measured*, untrained hand recipe at .970
+     b/w, 16 windows of `V/lot2.json`, AutoQuant's 84 groups, block 0's attention coded (full loss .980).
+     X0 HOLDS (W's three losses reproduced; restoring every group gives 0).
+     TRUE = the fall of the loss when one group alone is put back to the original in the assembled model.
+     Sums over the 84 groups: TRUE .628 nat, SOLO 1.689, GRAD 1.782, CUTW .668, FSW 2.854. In place a
+     group is worth .25 (q+k), .44 (v+o), .49 (MLP) of its isolated cost, by medians; 12 groups of 84 are
+     worth nothing or less (6 q+k, 5 v+o, 1 MLP).
+     Ranking TRUE, Spearman, bracket over groups:
+     | price | all 84 | q+k | v+o | MLP |
+     | SOLO, isolated (S1's) | .575 [.41, .72] | -.22 | +.07 | -.05 |
+     | GRAD, in place, first order (S2's) | .831 [.72, .91] | .85 | .79 | .65 |
+     | GRAD - SOLO | .827 | | | |
+     | CUTW, structure-only network | .471 [.28, .63] | .66 | .34 | .27 |
+     | FSW, fixed-source network | .479 [.28, .65] | .77 | .25 | -.23 |
+     Sealed verdicts. X1, the bar: GRAD .831, SOLO .575. X2 UNDECIDED: CUTW minus SOLO -.103 [-.31, +.09].
+     X3 KILLED: CUTW minus GRAD -.359 [-.54, -.19]. X4 UNDECIDED: CUTW minus FSW -.008.
+     In size no price is right (R1 under 0 for all): GRAD is 2.8 times TRUE in sum, GRAD - SOLO a seventh.
+     Reported. Inside a kind the isolated price does not rank the in-place value at all (-.22, +.07, -.05);
+     its .575 is the difference between kinds. The ratio TRUE over SOLO is followed by GRAD over SOLO at
+     .91 (.90 to .94 inside kinds), by CUTW over SOLO at .22, by FSW over SOLO at .39. Where GRAD is
+     furthest from TRUE: the attention values of block 0 (.120 against .017), the MLPs of blocks 0, 2, 3
+     (.056, .070, .056 against .002, .003, .000) and of blocks 24 to 27 (about twice TRUE). AutoQuant's
+     stored prices, other windows: S1 ranks TRUE at .625, R at .817, the older Lost Response price at .633;
+     each stored price ranks its recomputed twin at .94 and .97.
+     My sealed forecasts: GRAD at .90 or more, MISSED (.83); SOLO between .70 and .90, MISSED (.575); X2
+     at 50 %, undecided; X3 at 20 %, killed; X4 at 55 %, undecided; GRAD - SOLO better than GRAD at 60 %,
+     no (equal).
+     What it says, as written before the run. (a) Today's networks do not explain S2's edge on the
+     shipped recipe: the structure-only price is no better than the isolated one and far behind the
+     gradient. On this container, coded block after block with compensating re-fits, CUT misses what
+     the re-fits do (point 414). (b) S2's edge over S1 is large and now measured against the truth: .83
+     against .58, and against 0 inside a kind. (c) There is room above S2: .83 is not 1, and the gradient
+     overvalues the early MLPs and the last ones. (d) The truth itself is cheap for this move: 84 passes.
+     So the candidate for S3.x that comes out of this is not a predictor: it is the measured in-place
+     value in place of the gradient in S2's formula. Limit: restoring a whole group is not moving it one
+     level, and neither price sees the curve across levels in place.
+
+418. AGENT 2'S RETURN ON THE S3.x TEST, AND MY POSITION (2026-12-31, 17:28; pasted by the operator; his text
+     is his). His line: S2 stays the provisional engine; the measured in-place value ("S4") is the local
+     experimental truth, an instrument and not a destination; S3 carries the aim, to predict the cost of
+     a finite change from what is known locally during encoding, without assembling the model; use the 84
+     measurements to find what Lost Response misses (sequential compensation, direction, curvature) and
+     freeze the new predictions before another container. I agree with the aim and the order of roles.
+     Where I add: one arm built with the measured value in S2's formula is not a new engine, it is the
+     CEILING of the whole S3 programme in that formula. If pricing with the truth does not beat S2 after
+     the build, no predictor of that truth can, and S3's target is the wrong one (the curve across
+     levels, or the move itself, would be what matters). So that one arm, about an hour of Mac, decides
+     whether the intellectual effort has something to win. Not launched; the operator decides.
+     What the 84 measurements already say S3 must contain: the in-place value is a quarter to a half of
+     the isolated cost and 12 groups are worth nothing, which only the compensating re-fits explain
+     (points 414, 417); the first-order gradient is 2.8 times too large in sum, so curvature is of the
+     size of the value itself; and the structure-only answer, right at .5 b/w, is not enough here.
+     A look I tried and drop: `W/ref.json` holds gaps, not the builder's logged stream errors, so it
+     cannot say whether a quantity already known during encoding ranks the in-place value. By block (28
+     points), GRAD ranks TRUE at .71 and SOLO at .13 (*computed* from `X/inplace.npz`).
+
+419. AGENT 2 ON S3.x: HE IS RIGHT THAT "S4" IS NOT A CEILING; HIS TOY BENCH RE-READ; HIS QWEN PILOT IS BEING
+     SCOPED (2026-12-31, 17:51; his note and archive pasted by the operator, kept in
+     `agent2-2026-12-31/S3x-CPU/`; his text is his).
+     (a) My sentence of point 418 ("the ceiling of the whole S3 programme") is WRONG and withdrawn. The
+     selector decides how many bits to add, not whether to restore a group whole. His counterexample,
+     checked: gains G_A(t) = 10 t and G_B(t) = 16 t - 8 t^2 along the fraction t restored; at t = 1, A
+     wins 10 to 8; at t = 1/2, B wins 6 to 5. A price that is exact at full restoration can choose worse
+     than a rougher one. Only the best allocation actually evaluated on a closed menu is a ceiling on that
+     menu. (b) He also corrects "only the compensating re-fits explain the 12 groups worth nothing"
+     (point 417): two fixed errors of opposite sign can cancel, and removing one can raise the loss with
+     no re-fit at all. Taken; the sentence was too strong.
+     (c) His toy bench, *computed* by him, re-read by me from his CSV with his reader (CSV only, not
+     regenerated): 48 small residual networks of the last lot, 56 transfers each at constant budget.
+     Median rank correlation with the measured change, then mean KL gain: his two-group re-fitted price
+     .817 and .00959; group alone, float, .802 and .00915; S1 .796 and .00895; S2 .660 and .00717; S4
+     .433 and .00519; the best choice observed .01262. His main criterion FAILS, as he says: against the
+     group alone +.00045 [-.00048, +.00138]. Against S2 +.00242 [.00085, .00398]. These are toys without
+     attention, not Qwen; there S1 is strong and S2 weak, the reverse of our measurements.
+     (d) His proposal for Qwen: price each LEVEL directly, locally, from two groups (the attention at the
+     candidate level, then the following MLP re-fitted on its output), with controls that isolate the
+     lost response and the re-fit; test it on equal-budget transfers of value channels (360 / 480 / 600)
+     between pairs of blocks, predicted by S2, S4 and the local arms before any build.
+     Started, CPU only, no model pass, no build (Opus agent, `autoquant/sub1/s3x/`): the S4 allocation by
+     the existing solver against S2's; his menu arithmetic checked with the builder's accounting; the
+     scope and the cost of his pilot from the builder's code; where S2 and S4 disagree on his 12 pairs.
+     Nothing is to be built or read on F without the operator's word.
+
+420. THE S3.x PILOT IS SCOPED; S4 AGAINST S2 COMPUTED; NOTHING BUILT (2026-12-31, 18:04;
+     `autoquant/sub1/s3x/{SCOPE.md,s4_compare.md,pairs_s2_s4.md,menu.out}`, Opus agent, CPU only, no model
+     pass; spot-checked by me on its files: the S4 table differs from `alloc_S2.json` on 31 groups, the
+     menu lines, the 12 pairs). All *computed* from stored arrays, times *estimated* from measured logs.
+     (a) The sealed solver gives back `alloc_S1.json` and `alloc_S2.json` byte for byte. With TRUE in
+     place of R, the allocation "S4" differs from S2 on 31 of 84 groups (1 q+k, 13 v+o, 17 MLP) and from
+     HAND on 70; 427,133,120 bits, the builder's account passes; against S2 it moves 28.4 Mbit, mostly
+     from v+o to MLP. The 12 groups priced at the floor all fall to their lowest level; the value of the
+     floor does not matter from 1e-9 nat to a tenth of the median. But S4 is NOISY: resampling the 16
+     windows of TRUE changes a median of 16 groups, and only 3 of the 31 differences with S2 are stable
+     at 95 %. So an S4 arm would mostly test noise; it is dropped.
+     (b) Agent 2's menu: the v+o costs 2,258,112 / 3,004,992 / 3,751,872 bits are exact on blocks 3 to 27
+     (step 746,880); blocks 0 to 2 cost 2,252,352 / 2,997,312 / 3,742,272; the 24 orientations bill
+     exactly 427,198,208. His MLP pair is 298,560 bits OVER the cap, not a leftover; the builder refuses.
+     (c) On his 12 pairs, S2 and S4 disagree in sign on 4: (3, 15), (8, 20), (11, 23), (14, 26); only
+     (8, 20) is stable for both under resampling. The predicted differences are small: summed |D| over
+     the 12 pairs 75e-3 nat for S2, 32e-3 for S4, 17e-3 for S1.
+     (d) His local price can be computed with the builder's own functions (`prices/s1.py`, `one_block`);
+     about 80 lines are missing. About 54 s a block, 24 minutes for 25 blocks, 3 levels, 4 arms. One
+     allocation costs 2,253 s to build and 127 s to read (arm X). His clean prefix departs seriously from
+     the build, where a re-fit mostly faces inherited error (.106 of the stream's energy at block 25);
+     the agent proposes HAND's prefix instead, at low cost.
+     (e) Power, the real risk: between two built arms the 95 % half-width on F was .0067 to .0117 nat; S2
+     predicted -.274 for its own arm and F gave -.090, a third. Three pairs, or even the 4 disagreements,
+     predict under the noise. Rebuild noise is unmeasured, one seed.
+     Minimal pilot proposed by the agent: local prices with HAND's prefix (25 min); freeze the signs, stop
+     if the summed predicted difference on the disagreeing pairs is under .010 nat or fewer than 3 pairs
+     disagree; else two builds that differ only on those pairs, read on F (78 min). About 1 h 45, or 25
+     min if it stops. My amendment, for power: after the same 25 minutes of local prices, let each price
+     (S2's and the two-group one) choose its own best v+o allocation on the 25 blocks at the hand budget
+     with the sealed solver, and build those two; the allocations then differ on many blocks, as S1's and
+     S2's arms did, instead of on a few pairs. Same cost. Nothing is launched: the operator decides.
+
+421. GO FOR THE S3.x PILOT, MY VARIANT (2026-12-31, 18:41; operator's words: "Go", then "Ta variante").
+     Commissioned to the scoping agent (`autoquant/sub1/s3x/pilot/`): menu = the v+o groups, channels 360 /
+     480 / 600 / 720, q+k and MLP at the hand level, budget 427,198,208 bits. Two selectors under the same
+     sealed solver: S2vo (S2's stored price on this menu) and PAIRvo (agent 2's two-group local price,
+     computed with the builder's own functions on HAND's coded prefix: the attention at the candidate
+     level, float, then the block's MLP re-fitted on it). Control arms SOLO, ORIG, FROZEN, priced, not
+     built. Stop rule fixed now: no build if the two tables differ on fewer than 5 blocks or if their
+     difference under S2's own price is under .010 nat. Line P1 fixed now: PAIRvo's arm has a lower KL on
+     F than S2vo's, paired bracket excluding 0. Then two builds like the arms of 2026-12-30, read on F
+     (validation chunks 20 to 63); the confirmation lot and the test stay closed. Expected: prices 25 min
+     of card, two builds 78 min. Disk: 16 GB free, two arms take 3.4 GB.
+
+422. THE S3.x PILOT IS SEALED AND ITS PRICES ARE RUNNING (2026-12-31, 18:55:40; `autoquant/sub1/s3x/pilot/`,
+     Opus agent; `LINES.md`, `SEAL.sha256` by me). Agent's gates on the GPU, 137 and 134 s: its code,
+     configured as S1 does, gives back S1's stored v+o prices on blocks 3 and 4 at 360 and 600 (gap 0);
+     block 4, coded with the dose, equals HAND's saved weights; at 480 the arms ORIG, FROZEN and PAIR
+     coincide. Its departures, kept in the seal: neurons chosen again as in the build, no dose (full
+     closed form), float, one following group; "normalised" is the builder's own loss, agent 2's version
+     is reported only. S2vo's table, known before the seal (channels by block): 720 480 480 480 720 480
+     600 720 360 480 480 360 360 360 360 360 360 360 480 480 600 360 480 360 360 600 600 600.
+     My forecasts in the seal: the stop rule ends the pilot 30 %; if built, P1 holds 20 %, killed 20 %,
+     not separated 60 %; S2vo under the hand recipe on F 85 %, PAIRvo 75 %. A second seal will hold the
+     two tables before any build. Prices: 30 to 40 minutes of lock expected.
+
+423. THE LOCAL PRICES ARE IN, THE STOP RULE SAYS BUILD, THE TWO ARMS ARE STARTED (2026-12-31, 19:28;
+     `autoquant/sub1/s3x/pilot/`, `tables.out`; second seal `SEAL-2.sha256` at 19:27:32 with the tables).
+     Stage `prices`: 1,861 s of lock, rc 0, no price printed. *Computed* by `tables.py` from `local.npz`
+     and the stored prices; no F read yet.
+     Channels by block, 0 to 27. S2vo: 720 480 480 480 720 480 600 720 360 480 480 360 360 360 360 360 360
+     360 480 480 600 360 480 360 360 600 600 600. PAIRvo: 720 480 600 720 720 720 600 720 480 600 600 480
+     360 360 360 360 360 360 360 480 360 480 360 360 360 360 360 360. They differ on 14 blocks of 28: the
+     local price moves channels to blocks 2 to 11 and takes them from blocks 18 to 27; S2 does the
+     reverse at the end of the model. Under S2's own price PAIRvo is .0244 nat above S2vo (.010 wanted):
+     the stop rule says build. PAIRvo's table moves on 2 blocks (median) when its 16 windows are resampled.
+     The four local arms nearly agree with one another: Spearman of PAIR with FROZEN .97, with ORIG .98,
+     with SOLO .98 over the 84 cells; so on this menu the re-fit of the following MLP and the lost
+     response change the local price very little, as on agent 2's toys, and the pilot compares, in fact,
+     a local stream-error price on HAND's prefix against S2's in-place gradient. Against S2's price the
+     local ones rank at .86 over the cells but only .40 to .51 across blocks at a given level. S1's own
+     price agrees with the local ones at .07 to .25 across blocks.
+     Both launches passed the launcher's refusals in a dry run; S2vo then PAIRvo, about 40 minutes each.
+
+424. THE S3.x PILOT IS READ: P1 IS NOT SEPARATED, AND THE LOCAL PRICE DOES NOT BEAT S2 (2026-12-31, 20:46;
+     `autoquant/sub1/s3x/pilot/`, sealed reader `read_pilot.py` -> `read_pilot.out`; independent recount
+     `mainsession-2026-12-31/pilot_recount.py/.txt`, own bootstrap and a t interval, same values).
+     Both arms rc 0. Lock: S2vo 2,310 s (19:28:00 to 20:06:30), PAIRvo 2,309 s (20:06:34 to 20:45:03);
+     the pilot used 6,751 s of Mac GPU in all (gates 271, prices 1,861, arms 4,619). 0 $.
+     Seals checked after the run: every file of `SEAL.sha256`, `SEAL-2.sha256` and `TABLES.sha256` is OK
+     (the one "improperly formatted" line of each seal is its date line). The evaluation's gates passed:
+     original V20 perplexity 11.81764, each arm's V20 perplexity equal to its build log.
+     *Measured*, lot F, 44 windows of 2,048 tokens, one seed, 4,000 resamplings:
+                        HAND      S2 (full menu)   S2vo      PAIRvo
+       KL (nat)        .9439      .8538            .9180     .9227
+       perplexity      31.52      28.68            30.80     30.90
+       cross-entropy   3.4506     3.3561           3.4275    3.4308
+       top-1 (%)       56.85      58.72            57.62     56.99
+     P1 (PAIRvo has a lower KL on F than S2vo): NOT SEPARATED. PAIRvo minus S2vo +.0046 [-.0013, +.0104],
+     PAIRvo better on 18 of 44. The point value is against the local price. Top-1 on the same positions
+     is separated against it: -.63 point [-.94, -.32]. Cross-entropy +.0033 [-.0040, +.0101].
+     P2 (reported): both arms are under the hand recipe. S2vo -.0259 [-.0331, -.0186], 40 of 44;
+     PAIRvo -.0213 [-.0301, -.0129], 34 of 44. Neither reaches the stored S2 arm: S2vo +.0642
+     [+.0576, +.0710], PAIRvo +.0688 [+.0602, +.0776].
+     My sealed forecasts: not separated 60 % (it is), each arm under HAND 85 % and 75 % (both are),
+     neither reaches S2 85 % (neither does).
+     What it says, in the terms fixed before the run: this menu and one seed cannot tell the two prices
+     apart on KL, and nothing follows about agent 2's architecture. What it does not allow: saying the
+     local price is as good as S2. The two tables differ on 14 blocks of 28 and the local one loses .63
+     point of top-1, separated; it moves channels from blocks 18 to 27 to blocks 2 to 11, and a price
+     in relative squared error of a block's output does not see the head.
+     Three facts beside the lines, *computed* from the same files:
+     (a) The v+o menu alone gives 29 % of S2's gain over the hand recipe (-.0259 of -.0901). The rest
+         comes from q+k ranks and MLP neurons, where no local price has been built (agent 2's MLP pair
+         is 298,560 bits over the cap, point 420).
+     (b) S2's price overstates the gain by the same factor everywhere it has been read. Predicted
+         against HAND (`tables.out`): S2vo -.0844, PAIRvo -.0600. Realised: -.0259 and -.0213, so 31 %
+         and 36 %. The full S2 arm realised about a third (pilot LINES). In X (point 417) the in-place
+         values sum to .628 against 1.782 for the gradient, 35 %. Four readings between 31 and 36 %.
+         Not a law: four numbers, one container, one model.
+     (c) The predicted gap between the two allocations under S2's price was .0244; the realised gap is
+         .0046, 19 % of it, same sign, not separated.
+     Not built: FROZEN and ORIG. Their tables rank like PAIR's at .97 to .98 and would not be told apart
+     from PAIRvo at this half-width (.006). Not read: the confirmation lot, the test split. No spending.

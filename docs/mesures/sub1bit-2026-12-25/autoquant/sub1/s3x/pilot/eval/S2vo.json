@@ -1,0 +1,26 @@
+{
+ "name": "S2vo",
+ "run": "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/s3x/pilot/arms/S2vo",
+ "label": "measured",
+ "dtype": "float32",
+ "V20": {
+  "windows": 20,
+  "kl": 0.8914467585558106,
+  "top1": 0.5851001465559355,
+  "ce": 3.3134454161497224,
+  "ppl": 27.479641355242748,
+  "ce_original": 2.4695933224241964,
+  "ppl_original": 11.817639905125596,
+  "sha256": "0c12ac7db688f4e2d8e1874cf6458cb5b5077cd5e655aaf1b1a8532a4171f995"
+ },
+ "F": {
+  "windows": 44,
+  "kl": 0.91802205505513,
+  "top1": 0.5762201891903895,
+  "ce": 3.427476891192495,
+  "ppl": 30.798835819361802,
+  "ce_original": 2.5323067363013902,
+  "ppl_original": 12.58249718948519,
+  "sha256": "72b430790a0f164a1bdd06327c2cd005d98d75b574d9e4e4a6d1c7c5e36e773c"
+ }
+}

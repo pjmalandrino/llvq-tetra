@@ -1,0 +1,40 @@
+
+ round 24 networks
+Avg baseline KL 0.128006 [0.124376, 0.131474] avg oracle gain 0.013367 [0.011495, 0.015290]
+median rank full restore vs refit next 0.333333 [0.261905, 0.440476]
+median rank derivative vs refit next 0.654762 [0.595238, 0.714286]
+median rank ridge vs refit next 0.488095 [0.404762, 0.619048]
+negative restore 42
+S1 median rho 0.812714 [0.769720, 0.859672] mean regret 0.003033 [0.001720, 0.004503] mean gain 0.010333 positive/abstain/negative 23 0 1
+S2 median rho 0.705605 [0.603623, 0.752905] mean regret 0.003937 [0.002511, 0.005456] mean gain 0.00943 positive/abstain/negative 23 0 1
+S4 median rho 0.481476 [0.384689, 0.555707] mean regret 0.006948 [0.005106, 0.008835] mean gain 0.006419 positive/abstain/negative 19 0 5
+fixed median rho 0.647437 [0.615789, 0.675871] mean regret 0.006069 [0.004128, 0.008253] mean gain 0.007297 positive/abstain/negative 22 0 2
+orig median rho 0.617362 [0.543404, 0.672317] mean regret 0.007377 [0.005186, 0.009835] mean gain 0.005989 positive/abstain/negative 22 0 2
+ridge median rho 0.584245 [0.537252, 0.689132] mean regret 0.007527 [0.005184, 0.010117] mean gain 0.00584 positive/abstain/negative 21 0 3
+ridge_add median rho 0.574573 [0.513876, 0.688653] mean regret 0.007496 [0.005275, 0.009956] mean gain 0.005871 positive/abstain/negative 22 0 2
+ridge minus fixed delta gain -0.001457 [-0.005223, 0.002268] wins/draw/loss 8 5 11 median delta rho -0.052563 [-0.150171, 0.099522]
+ridge minus orig delta gain -0.000150 [-0.002328, 0.001973] wins/draw/loss 7 12 5 median delta rho 0.010731 [-0.021668, 0.028571]
+ridge minus S2 delta gain -0.003590 [-0.006606, -0.000829] wins/draw/loss 6 1 17 median delta rho -0.073718 [-0.147437, 0.061176]
+ridge minus S4 delta gain -0.000579 [-0.003661, 0.002201] wins/draw/loss 12 2 10 median delta rho 0.224675 [0.021736, 0.249009]
+ridge minus ridge_add delta gain -0.000031 [-0.001667, 0.001317] wins/draw/loss 8 13 3 median delta rho 0.005605 [-0.001572, 0.019275]
+S2 minus S4 delta gain 0.003011 [0.000980, 0.005172] wins/draw/loss 13 8 3 median delta rho 0.165038 [0.131511, 0.320506]
+
+ float 24 networks
+Avg baseline KL 0.113075 [0.109641, 0.116414] avg oracle gain 0.010790 [0.009476, 0.012126]
+median rank full restore vs refit next 0.607143 [0.428571, 0.738095]
+median rank derivative vs refit next 0.785714 [0.666667, 0.857143]
+median rank ridge vs refit next 0.678571 [0.595238, 0.761905]
+negative restore 16
+S1 median rho 0.872010 [0.842925, 0.905947] mean regret 0.001868 [0.001007, 0.002940] mean gain 0.008922 positive/abstain/negative 24 0 0
+S2 median rho 0.829016 [0.749214, 0.870813] mean regret 0.002896 [0.001890, 0.004013] mean gain 0.007895 positive/abstain/negative 24 0 0
+S4 median rho 0.620882 [0.543746, 0.707519] mean regret 0.004064 [0.002823, 0.005483] mean gain 0.006726 positive/abstain/negative 23 0 1
+fixed median rho 0.768284 [0.721873, 0.795352] mean regret 0.003714 [0.002365, 0.005249] mean gain 0.007077 positive/abstain/negative 23 0 1
+orig median rho 0.747471 [0.704511, 0.802666] mean regret 0.003427 [0.002232, 0.004745] mean gain 0.007363 positive/abstain/negative 23 0 1
+ridge median rho 0.732399 [0.672727, 0.819275] mean regret 0.002897 [0.001967, 0.003920] mean gain 0.007893 positive/abstain/negative 23 0 1
+ridge_add median rho 0.739986 [0.650991, 0.818387] mean regret 0.002926 [0.002054, 0.003927] mean gain 0.007864 positive/abstain/negative 23 0 1
+ridge minus fixed delta gain 0.000817 [-0.001008, 0.002705] wins/draw/loss 12 2 10 median delta rho -0.064935 [-0.116131, 0.022898]
+ridge minus orig delta gain 0.000530 [-0.000349, 0.001628] wins/draw/loss 5 14 5 median delta rho -0.011176 [-0.025974, 0.008066]
+ridge minus S2 delta gain -0.000001 [-0.001450, 0.001400] wins/draw/loss 13 2 9 median delta rho -0.096241 [-0.163705, -0.006904]
+ridge minus S4 delta gain 0.001167 [-0.000438, 0.002776] wins/draw/loss 18 1 5 median delta rho 0.152802 [0.084484, 0.185646]
+ridge minus ridge_add delta gain 0.000029 [-0.000587, 0.000659] wins/draw/loss 4 15 5 median delta rho 0.003452 [-0.005468, 0.011483]
+S2 minus S4 delta gain 0.001169 [0.000135, 0.002455] wins/draw/loss 8 12 4 median delta rho 0.154340 [0.101640, 0.254340]

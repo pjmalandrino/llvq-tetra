@@ -1,0 +1,13 @@
+TRUE sum 0.6279880854495478 at or under 0: 12 ['1 vo', '2 vo', '3 mlp', '5 qk', '7 qk', '12 qk', '17 vo', '21 vo', '22 qk', '26 qk', '26 vo', '27 qk'] median 0.004630112542531872
+S1 and S2 tables reproduced, byte for byte
+floor 4.630112542531873e-05 groups floored 12 ['1 vo', '2 vo', '3 mlp', '5 qk', '7 qk', '12 qk', '17 vo', '21 vo', '22 qk', '26 qk', '26 vo', '27 qk']
+groups S2/S3 34 S2/X 42
+S2 F minus HAND -0.0901 | predicted change {'S1': -0.1621, 'S2': -0.2735, 'S4': -0.0957}
+S3 F minus HAND -0.0664 | predicted change {'S1': -0.1333, 'S2': -0.1385, 'S4': -0.0148}
+X F minus HAND +0.0847 | predicted change {'S1': 0.1256, 'S2': 0.0804, 'S4': 0.0113}
+S4 table predicted change {'S1': -0.118, 'S2': -0.2144, 'S4': -0.1242}
+S2 HAND -0.0901 half-width 0.0096
+S3 HAND -0.0664 half-width 0.0108
+X HAND +0.0847 half-width 0.0076
+S3 S2 +0.0237 half-width 0.0067
+X S2 +0.1747 half-width 0.0117

@@ -1,0 +1,15 @@
+base (16, 4, 256) kl (16, 5, 84, 256) grad (16, 84) finite True
+full-model losses REAL 0.9804 CUT 1.3342 FS 3.2668
+sums over 84 groups, nat: {'TRUE': 0.628, 'CUTW': 0.668, 'FSW': 2.8541, 'SOLO': 1.6894, 'GRAD': 1.7818, 'GRAD-SOLO': 0.0924}
+SOLO       Spearman with TRUE 0.575 [0.401, 0.724] groups drawn, [0.451, 0.669] windows drawn | R1 -3.174
+GRAD       Spearman with TRUE 0.831 [0.723, 0.913] groups drawn, [0.757, 0.893] windows drawn | R1 -2.195
+GRAD-SOLO  Spearman with TRUE 0.827 [0.735, 0.892] groups drawn, [0.661, 0.886] windows drawn | R1 -0.670
+CUTW       Spearman with TRUE 0.471 [0.273, 0.631] groups drawn, [0.363, 0.517] windows drawn | R1 -3.395
+FSW        Spearman with TRUE 0.479 [0.272, 0.651] groups drawn, [0.356, 0.533] windows drawn | R1 -23.261
+Spearman(CUTW) - Spearman(SOLO): -0.103 [-0.313, +0.092]
+Spearman(CUTW) - Spearman(GRAD): -0.359 [-0.547, -0.193]
+Spearman(CUTW) - Spearman(FSW): -0.008 [-0.191, +0.194]
+Spearman(GRAD-SOLO) - Spearman(GRAD): -0.003 [-0.118, +0.112]
+q+k  TRUE sum 0.0440 SOLO sum 0.1650 | rho = TRUE/SOLO median 0.25 [-0.99, 2.18] | Spearman with TRUE: SOLO -0.22 GRAD 0.85 CUTW 0.66 FSW 0.77
+v+o  TRUE sum 0.1600 SOLO sum 0.4440 | rho = TRUE/SOLO median 0.44 [-0.27, 1.42] | Spearman with TRUE: SOLO 0.07 GRAD 0.79 CUTW 0.34 FSW 0.25
+MLP  TRUE sum 0.4241 SOLO sum 1.0804 | rho = TRUE/SOLO median 0.49 [-0.00, 1.34] | Spearman with TRUE: SOLO -0.05 GRAD 0.65 CUTW 0.27 FSW -0.23

@@ -1,0 +1,33 @@
+Thu Dec 31 18:55:40 CET 2026
+18:55  up 42 days, 12:17, 1 user, load averages: 1.71 1.90 1.99
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1143.54it/s]
+[    8.5] started
+[   69.0] block 0 61 s, peak RSS 3.03 GB, GPU 9.27 GB
+[  129.4] block 1 60 s, peak RSS 3.03 GB, GPU 9.27 GB
+[  190.4] block 2 61 s, peak RSS 3.03 GB, GPU 7.12 GB
+[  252.2] block 3 62 s, peak RSS 3.03 GB, GPU 8.20 GB
+[  314.1] block 4 62 s, peak RSS 3.03 GB, GPU 8.20 GB
+[  376.6] block 5 63 s, peak RSS 3.03 GB, GPU 9.28 GB
+[  441.0] block 6 64 s, peak RSS 3.03 GB, GPU 8.20 GB
+[  509.8] block 7 69 s, peak RSS 3.05 GB, GPU 8.20 GB
+[  581.9] block 8 72 s, peak RSS 3.11 GB, GPU 8.20 GB
+[  652.1] block 9 70 s, peak RSS 3.15 GB, GPU 8.20 GB
+[  720.8] block 10 69 s, peak RSS 3.15 GB, GPU 8.20 GB
+[  788.5] block 11 68 s, peak RSS 3.15 GB, GPU 8.20 GB
+[  855.5] block 12 67 s, peak RSS 3.15 GB, GPU 8.20 GB
+[  922.0] block 13 67 s, peak RSS 3.15 GB, GPU 8.20 GB
+[  988.3] block 14 66 s, peak RSS 3.15 GB, GPU 8.20 GB
+[ 1054.7] block 15 66 s, peak RSS 3.15 GB, GPU 8.20 GB
+[ 1120.9] block 16 66 s, peak RSS 3.15 GB, GPU 8.20 GB
+[ 1187.4] block 17 66 s, peak RSS 3.15 GB, GPU 8.20 GB
+[ 1254.0] block 18 67 s, peak RSS 3.20 GB, GPU 9.28 GB
+[ 1321.0] block 19 67 s, peak RSS 3.20 GB, GPU 8.20 GB
+[ 1388.0] block 20 67 s, peak RSS 3.21 GB, GPU 9.28 GB
+[ 1455.0] block 21 67 s, peak RSS 3.21 GB, GPU 9.28 GB
+[ 1521.9] block 22 67 s, peak RSS 3.21 GB, GPU 9.28 GB
+[ 1589.0] block 23 67 s, peak RSS 3.22 GB, GPU 8.20 GB
+[ 1656.1] block 24 67 s, peak RSS 3.22 GB, GPU 8.20 GB
+[ 1722.6] block 25 67 s, peak RSS 3.22 GB, GPU 8.20 GB
+[ 1789.6] block 26 67 s, peak RSS 3.22 GB, GPU 8.20 GB
+[ 1856.3] block 27 67 s, peak RSS 3.22 GB, GPU 9.28 GB
+[ 1856.3] local.npz written, no price printed

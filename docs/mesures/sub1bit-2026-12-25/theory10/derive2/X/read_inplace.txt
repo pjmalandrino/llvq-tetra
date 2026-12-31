@@ -1,0 +1,56 @@
+X0 windows 16, arrays finite True. Identities, worst window, nat:
+   REAL: block 0's attention put back, against ../W/'s program: 6.6e-07
+   REAL: every group put back, loss: 0.0e+00
+   REAL: both halves of block 9's attention, then block 20's MLP put back, against ../W/'s program without that group, worst: 7.7e-07
+   FS: block 0's attention put back, against ../W/'s program: 0.0e+00
+   FS: every group put back, loss: 0.0e+00
+   FS: both halves of block 9's attention, then block 20's MLP put back, against ../W/'s program without that group, worst: 0.0e+00
+   CUT: block 0's attention put back, against ../W/'s program: 6.0e-07
+   CUT: every group put back, loss: 0.0e+00
+   CUT: both halves of block 9's attention, then block 20's MLP put back, against ../W/'s program without that group, worst: 7.3e-07
+   OWN: against ../W/'s forward of the container: 0.0e+00
+   REAL: ../W/'s program here against second.npz: 0.0e+00
+   FS: ../W/'s program here against second.npz: 0.0e+00
+   CUT: ../W/'s program here against second.npz: 0.0e+00
+   the same groups back from the stored stream and by the whole forward, worst of 4: 2.4e-07
+X0 HOLDS
+every group coded, loss, nat: REAL 0.980, CUT 1.334, FS 3.267, OWN 0.981
+sum over the 84 groups, nat: TRUE 0.628, SOLO 1.689, GRAD 1.782, CUTW 0.668, FSW 2.854, GRAD - SOLO 0.092
+groups with TRUE at or under 0: 12 of 84 (q+k 6, v+o 5, MLP 1)
+Every bracket: 84 groups resampled, then `windows`: 16 windows resampled
+Spearman with TRUE, and R1 = 1 - sum (TRUE - P)^2 / sum TRUE^2, no fitted scale
+  SOLO        Spearman 0.575 [0.409, 0.715] windows [0.451, 0.676]   R1 -3.174 [-9.138, -0.470] windows [-4.310, -2.035]
+  GRAD        Spearman 0.831 [0.718, 0.913] windows [0.758, 0.892]   R1 -2.195 [-6.093, -0.593] windows [-4.063, -0.982]
+  CUTW        Spearman 0.471 [0.276, 0.634] windows [0.370, 0.513]   R1 -3.395 [-10.439, -0.409] windows [-5.025, -2.077]
+  FSW         Spearman 0.479 [0.277, 0.649] windows [0.360, 0.533]   R1 -23.261 [-51.614, -10.237] windows [-28.225, -17.719]
+  GRAD - SOLO Spearman 0.827 [0.737, 0.893] windows [0.665, 0.888]   R1 -0.670 [-3.967, +0.621] windows [-1.423, -0.195]
+VERDICTS
+  X1  the bar: the lines SOLO and GRAD above. No verdict
+  X2  the structure-only price ranks better than the isolated one: Spearman(CUTW) - Spearman(SOLO) -0.103 [-0.306, +0.092] windows [-0.256, +0.016]: UNDECIDED
+  X3  better than AutoQuant's gradient: Spearman(CUTW) - Spearman(GRAD) -0.359 [-0.543, -0.192] windows [-0.492, -0.278]: KILLED
+  X4  better than the fixed sources: Spearman(CUTW) - Spearman(FSW) -0.008 [-0.189, +0.181] windows [-0.085, +0.076]: UNDECIDED
+REPORTED, no verdict
+  the same differences in R1: CUTW - SOLO -0.220 [-2.133, +1.077] windows [-1.531, +0.927]; CUTW - GRAD -1.200 [-6.953, +1.005] windows [-3.053, +0.933]; CUTW - FSW +19.867 [+9.492, +41.762] windows [+14.774, +24.021]
+  GRAD - SOLO is the second-order value of TRUE when L is quadratic in the errors. Its Spearman minus that of GRAD -0.003 [-0.115, +0.110] windows [-0.211, +0.109], of SOLO +0.253 [+0.076, +0.433] windows [+0.016, +0.415], of CUTW +0.356 [+0.176, +0.556] windows [+0.218, +0.453]
+  by kind, 28 groups each: Spearman with TRUE, then R1
+    q+k  sum TRUE +0.044 | SOLO -0.218 [-0.608, +0.228] windows [-0.374, +0.067] R1 -1.12 | GRAD +0.846 [+0.611, +0.954] windows [+0.753, +0.946] R1 -1.99 | CUTW +0.664 [+0.358, +0.846] windows [+0.401, +0.772] R1 -6.81 | FSW +0.768 [+0.482, +0.926] windows [+0.463, +0.818] R1 -48.89 | GRAD - SOLO +0.914 [+0.753, +0.976] windows [+0.777, +0.949] R1 +0.61
+    v+o  sum TRUE +0.160 | SOLO +0.066 [-0.339, +0.470] windows [-0.130, +0.230] R1 -6.76 | GRAD +0.787 [+0.541, +0.921] windows [+0.656, +0.874] R1 -9.68 | CUTW +0.344 [-0.082, +0.648] windows [+0.107, +0.407] R1 -13.46 | FSW +0.246 [-0.166, +0.607] windows [+0.051, +0.366] R1 -54.54 | GRAD - SOLO +0.828 [+0.595, +0.942] windows [+0.649, +0.914] R1 +0.75
+    MLP  sum TRUE +0.424 | SOLO -0.047 [-0.485, +0.428] windows [-0.195, +0.098] R1 -2.67 | GRAD +0.648 [+0.305, +0.863] windows [+0.459, +0.791] R1 -0.95 | CUTW +0.267 [-0.170, +0.636] windows [+0.044, +0.421] R1 -1.54 | FSW -0.232 [-0.565, +0.148] windows [-0.431, -0.097] R1 -16.76 | GRAD - SOLO +0.706 [+0.367, +0.907] windows [+0.559, +0.905] R1 -0.97
+  rho = TRUE / SOLO, range -0.99 (block 22 q+k) to +2.18 (block 21 q+k); q+k median +0.25, -0.99 to +2.18, v+o median +0.44, -0.27 to +1.42, MLP median +0.49, -0.00 to +1.34
+    Spearman of rho with CUTW / SOLO +0.215 [-0.041, +0.432] windows [+0.109, +0.311]; inside kinds q+k +0.62, v+o +0.05, MLP -0.24
+    Spearman of rho with FSW / SOLO +0.387 [+0.166, +0.577] windows [+0.250, +0.436]; inside kinds q+k +0.75, v+o +0.11, MLP +0.11
+    Spearman of rho with GRAD / SOLO +0.907 [+0.831, +0.947] windows [+0.861, +0.937]; inside kinds q+k +0.91, v+o +0.90, MLP +0.94
+  the 10 groups where GRAD is furthest from TRUE, nat
+    group        TRUE     GRAD     SOLO     CUTW      FSW  GRAD-SOLO
+     0 v+o   +0.0170  +0.1199  +0.1404  +0.1257  +0.2572  +0.0204
+    27 MLP   +0.0615  +0.1243  +0.1273  +0.0325  -0.0512  +0.0030
+    26 MLP   +0.0376  +0.0773  +0.0958  +0.0570  +0.0552  +0.0185
+     0 MLP   +0.0018  +0.0566  +0.0490  -0.0144  +0.0966  -0.0076
+     0 q+k   +0.0149  +0.0288  +0.0488  +0.0187  +0.0411  +0.0200
+    25 MLP   +0.0201  +0.0475  +0.0519  +0.0312  +0.0302  +0.0044
+     3 MLP   -0.0002  +0.0557  +0.0291  +0.0050  +0.0875  -0.0265
+    24 MLP   +0.0169  +0.0390  +0.0457  +0.0346  +0.1019  +0.0067
+     4 MLP   +0.0186  +0.0439  +0.0456  +0.0272  +0.0962  +0.0018
+     2 MLP   +0.0029  +0.0696  +0.0286  -0.0061  +0.0726  -0.0409
+  TRUE under the container's own first position against TRUE: Spearman 0.9995, largest gap 4.7e-03 nat, sum 0.625
+  AutoQuant's stored prices, OTHER windows (16 of 2,048 tokens), against TRUE and against the same price here: S1 0.625 and 0.940; R 0.817 and 0.970; L 0.633

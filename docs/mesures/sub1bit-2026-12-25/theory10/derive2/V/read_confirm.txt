@@ -1,0 +1,116 @@
+V0 windows 16. By construction, worst window and set, nat: R = Q - REAL: 5.0e-07; R = F - FS: 0.0e+00; plain coded forward of F/fixed.py - REAL: 0.0e+00; fixed sources of F/fixed.py - FS: 0.0e+00; REAL and FS finite: True; sizes: neurons [696] (coder 696), ranks 168/120/120/168, singular value r + 1 over r, worst 7.7e-07; CUT against S/, relative 0.0e+00; new networks finite: True: HOLDS
+rel = (L_X - L_REAL) / L_REAL, L = mean KL(original || X), nat. D = mean KL(REAL || X). PREDICTS: bracket of rel inside [-.15, +.15]; FAILS: wholly outside [-.30, +.30]; else PARTIAL
+full
+  REAL       L 2.472 [2.332, 2.603]  top-1 with the original 0.324  cross-entropy 5.133
+  FS         L 7.040 [6.668, 7.428]  top-1 with the original 0.118  cross-entropy 9.699  rel  +1.848 [+1.772, +1.929]  FAILS      D 1.923  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.296
+  CUT        L 2.679 [2.534, 2.819]  top-1 with the original 0.346  cross-entropy 5.360  rel  +0.084 [+0.059, +0.107]  PREDICTS   D 0.361  D / D_FS 0.188 [0.178, 0.198]  top-1 with REAL 0.647
+  RECON      L 8.407 [7.995, 8.833]  top-1 with the original 0.057  cross-entropy 11.025  rel  +2.401 [+2.319, +2.488]  (FAILS)    D 3.072  D / D_FS 1.597 [1.552, 1.644]  top-1 with REAL 0.160
+  CUT_perm   L 1.473 [1.359, 1.595]  top-1 with the original 0.438  cross-entropy 4.135  rel  -0.404 [-0.432, -0.376]  FAILS      D 1.356  D / D_FS 0.705 [0.656, 0.755]  top-1 with REAL 0.419
+  CUT_next   L 1.808 [1.686, 1.939]  top-1 with the original 0.407  cross-entropy 4.476  rel  -0.269 [-0.291, -0.246]  PARTIAL    D 1.532  D / D_FS 0.797 [0.740, 0.855]  top-1 with REAL 0.396
+  CUT_perm_s L 5.042 [4.711, 5.402]  top-1 with the original 0.136  cross-entropy 7.669  rel  +1.040 [+0.932, +1.151]  FAILS      D 3.951  D / D_FS 2.055 [1.943, 2.167]  top-1 with REAL 0.114
+  CUT_next_s L 3.525 [3.318, 3.734]  top-1 with the original 0.272  cross-entropy 6.148  rel  +0.426 [+0.377, +0.476]  FAILS      D 2.531  D / D_FS 1.317 [1.237, 1.393]  top-1 with REAL 0.247
+  L_FS / L_REAL 2.848 [2.772, 2.929]; J = (L_CUT - L_REAL) - (L_FS - L_RECON) +1.573 [+1.464, +1.681] nat, positive on 16 windows of 16
+attn
+  REAL       L 1.286 [1.191, 1.382]  top-1 with the original 0.477  cross-entropy 3.940
+  FS         L 2.662 [2.471, 2.876]  top-1 with the original 0.330  cross-entropy 5.332  rel  +1.070 [+1.005, +1.141]  FAILS      D 0.596  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.566
+  CUT        L 1.455 [1.351, 1.561]  top-1 with the original 0.455  cross-entropy 4.119  rel  +0.132 [+0.114, +0.151]  PARTIAL    D 0.110  D / D_FS 0.184 [0.170, 0.197]  top-1 with REAL 0.812
+  RECON      L 2.608 [2.399, 2.838]  top-1 with the original 0.332  cross-entropy 5.277  rel  +1.028 [+0.965, +1.098]  (FAILS)    D 0.555  D / D_FS 0.931 [0.911, 0.952]  top-1 with REAL 0.585
+  CUT_perm   L 0.749 [0.700, 0.799]  top-1 with the original 0.596  cross-entropy 3.410  rel  -0.418 [-0.437, -0.397]  FAILS      D 0.424  D / D_FS 0.711 [0.655, 0.768]  top-1 with REAL 0.654
+  CUT_next   L 0.791 [0.736, 0.848]  top-1 with the original 0.588  cross-entropy 3.449  rel  -0.385 [-0.406, -0.362]  FAILS      D 0.441  D / D_FS 0.741 [0.682, 0.795]  top-1 with REAL 0.651
+  CUT_perm_s L 7.279 [6.366, 8.302]  top-1 with the original 0.060  cross-entropy 9.981  rel  +4.660 [+3.832, +5.591]  FAILS      D 6.087  D / D_FS 10.212 [8.394, 12.256]  top-1 with REAL 0.067
+  CUT_next_s L 1.283 [1.191, 1.385]  top-1 with the original 0.494  cross-entropy 3.954  rel  -0.003 [-0.047, +0.044]  PREDICTS   D 0.695  D / D_FS 1.167 [1.069, 1.253]  top-1 with REAL 0.576
+  L_FS / L_REAL 2.070 [2.005, 2.141]; J = (L_CUT - L_REAL) - (L_FS - L_RECON) +0.115 [+0.082, +0.149] nat, positive on 15 windows of 16
+mlp
+  REAL       L 1.423 [1.320, 1.527]  top-1 with the original 0.475  cross-entropy 4.111
+  FS         L 3.747 [3.473, 4.035]  top-1 with the original 0.308  cross-entropy 6.446  rel  +1.633 [+1.578, +1.682]  FAILS      D 1.164  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.486
+  CUT        L 1.374 [1.274, 1.482]  top-1 with the original 0.498  cross-entropy 4.074  rel  -0.034 [-0.064, -0.012]  PREDICTS   D 0.261  D / D_FS 0.224 [0.213, 0.235]  top-1 with REAL 0.729
+  RECON      L 4.576 [4.242, 4.914]  top-1 with the original 0.219  cross-entropy 7.264  rel  +2.215 [+2.148, +2.276]  (FAILS)    D 1.797  D / D_FS 1.544 [1.506, 1.583]  top-1 with REAL 0.359
+  CUT_perm   L 1.375 [1.251, 1.512]  top-1 with the original 0.449  cross-entropy 4.077  rel  -0.034 [-0.076, +0.008]  PREDICTS   D 0.949  D / D_FS 0.816 [0.773, 0.867]  top-1 with REAL 0.525
+  CUT_next   L 1.913 [1.756, 2.083]  top-1 with the original 0.393  cross-entropy 4.633  rel  +0.344 [+0.300, +0.387]  PARTIAL    D 1.172  D / D_FS 1.007 [0.955, 1.068]  top-1 with REAL 0.474
+  CUT_perm_s L 2.446 [2.232, 2.686]  top-1 with the original 0.345  cross-entropy 5.148  rel  +0.719 [+0.638, +0.800]  FAILS      D 1.581  D / D_FS 1.359 [1.289, 1.439]  top-1 with REAL 0.380
+  CUT_next_s L 3.892 [3.656, 4.142]  top-1 with the original 0.236  cross-entropy 6.616  rel  +1.735 [+1.670, +1.809]  FAILS      D 2.387  D / D_FS 2.051 [1.958, 2.165]  top-1 with REAL 0.286
+  L_FS / L_REAL 2.633 [2.578, 2.682]; J = (L_CUT - L_REAL) - (L_FS - L_RECON) +0.780 [+0.713, +0.853] nat, positive on 16 windows of 16
+early
+  REAL       L 1.507 [1.375, 1.634]  top-1 with the original 0.473  cross-entropy 4.199
+  FS         L 2.746 [2.570, 2.921]  top-1 with the original 0.315  cross-entropy 5.473  rel  +0.822 [+0.763, +0.889]  FAILS      D 0.819  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.521
+  CUT        L 1.818 [1.706, 1.925]  top-1 with the original 0.424  cross-entropy 4.523  rel  +0.207 [+0.151, +0.267]  PARTIAL    D 0.260  D / D_FS 0.318 [0.287, 0.350]  top-1 with REAL 0.723
+  RECON      L 2.883 [2.692, 3.064]  top-1 with the original 0.298  cross-entropy 5.607  rel  +0.913 [+0.859, +0.973]  (FAILS)    D 0.958  D / D_FS 1.170 [1.123, 1.215]  top-1 with REAL 0.479
+  CUT_perm   L 0.646 [0.586, 0.711]  top-1 with the original 0.628  cross-entropy 3.328  rel  -0.571 [-0.601, -0.538]  FAILS      D 0.712  D / D_FS 0.870 [0.792, 0.954]  top-1 with REAL 0.622
+  CUT_next   L 0.815 [0.742, 0.897]  top-1 with the original 0.586  cross-entropy 3.506  rel  -0.459 [-0.489, -0.425]  FAILS      D 0.649  D / D_FS 0.793 [0.724, 0.866]  top-1 with REAL 0.625
+  CUT_perm_s L 3.640 [3.398, 3.876]  top-1 with the original 0.206  cross-entropy 6.363  rel  +1.415 [+1.257, +1.645]  FAILS      D 2.106  D / D_FS 2.573 [2.333, 2.902]  top-1 with REAL 0.290
+  CUT_next_s L 1.733 [1.609, 1.861]  top-1 with the original 0.422  cross-entropy 4.457  rel  +0.150 [+0.102, +0.204]  PARTIAL    D 0.784  D / D_FS 0.958 [0.899, 1.025]  top-1 with REAL 0.547
+  L_FS / L_REAL 1.822 [1.763, 1.889]; J = (L_CUT - L_REAL) - (L_FS - L_RECON) +0.448 [+0.393, +0.502] nat, positive on 16 windows of 16
+late
+  REAL       L 1.503 [1.412, 1.600]  top-1 with the original 0.444  cross-entropy 4.166
+  FS         L 4.456 [4.117, 4.818]  top-1 with the original 0.287  cross-entropy 7.112  rel  +1.964 [+1.878, +2.044]  FAILS      D 1.152  D / D_FS 1.000 [1.000, 1.000]  top-1 with REAL 0.489
+  CUT        L 1.655 [1.543, 1.773]  top-1 with the original 0.446  cross-entropy 4.333  rel  +0.101 [+0.085, +0.117]  PREDICTS   D 0.157  D / D_FS 0.136 [0.129, 0.143]  top-1 with REAL 0.768
+  RECON      L 4.598 [4.275, 4.940]  top-1 with the original 0.260  cross-entropy 7.249  rel  +2.059 [+1.978, +2.137]  (FAILS)    D 1.289  D / D_FS 1.119 [1.100, 1.141]  top-1 with REAL 0.459
+  CUT_perm   L 1.390 [1.281, 1.509]  top-1 with the original 0.454  cross-entropy 4.055  rel  -0.076 [-0.103, -0.046]  PREDICTS   D 0.621  D / D_FS 0.539 [0.513, 0.563]  top-1 with REAL 0.571
+  CUT_next   L 1.663 [1.548, 1.785]  top-1 with the original 0.425  cross-entropy 4.337  rel  +0.106 [+0.082, +0.131]  PREDICTS   D 0.795  D / D_FS 0.690 [0.658, 0.722]  top-1 with REAL 0.519
+  CUT_perm_s L 2.845 [2.628, 3.074]  top-1 with the original 0.318  cross-entropy 5.518  rel  +0.892 [+0.808, +0.994]  FAILS      D 1.880  D / D_FS 1.632 [1.525, 1.755]  top-1 with REAL 0.349
+  CUT_next_s L 2.994 [2.796, 3.204]  top-1 with the original 0.327  cross-entropy 5.651  rel  +0.992 [+0.919, +1.070]  FAILS      D 1.846  D / D_FS 1.603 [1.521, 1.679]  top-1 with REAL 0.354
+  L_FS / L_REAL 2.964 [2.878, 3.044]; J = (L_CUT - L_REAL) - (L_FS - L_RECON) +0.294 [+0.271, +0.316] nat, positive on 16 windows of 16
+VERDICTS
+  A1   FS over REAL above 1.5 in the five sets: HOLDS (5 of 5; missing: none)
+  A2   CUT on full: PREDICTS
+  A2c  CUT DOES NOT COMPOSE (3 of 5: full PREDICTS, attn PARTIAL, mlp PREDICTS, early PARTIAL, late PREDICTS)
+  A3   J above 0 in the five sets: HOLDS (5 of 5; missing: none)
+  B1   loss, full: |rel(CUT_perm)| - |rel(CUT)| +0.321 [+0.275, +0.365]: HOLDS
+  B2   outputs, full: D(CUT_perm) / D(CUT) 3.756 [3.507, 4.017]: HOLDS
+  B1n  loss, full: |rel(CUT_next)| - |rel(CUT)| +0.185 [+0.150, +0.222]: HOLDS
+  B2n  outputs, full: D(CUT_next) / D(CUT) 4.243 [3.951, 4.568]: HOLDS
+  B4   loss, full: |rel(CUT_perm_s)| - |rel(CUT)| +0.956 [+0.860, +1.058]: HOLDS
+  B3   outputs, full: D(CUT_perm_s) / D(CUT) 10.942 [10.232, 11.666]: HOLDS
+  B4n  loss, full: |rel(CUT_next_s)| - |rel(CUT)| +0.342 [+0.290, +0.394]: HOLDS
+  B3n  outputs, full: D(CUT_next_s) / D(CUT) 7.010 [6.560, 7.483]: HOLDS
+PART C, set full, no verdict. z_add = z_CUT + z_RECON - z_FS, position by position
+  J                                              +1.573 [+1.464, +1.681] nat
+  after the head,  L_CUT + L_RECON - L_FS - L_add  +0.186 [+0.139, +0.229] nat, positive on 15 windows of 16, over J +0.118 [+0.088, +0.147]
+  before the head, L_add - L_REAL                  +1.387 [+1.278, +1.511] nat, positive on 16 windows of 16
+  the split closes, worst window                 0.0e+00 nat; the four losses formed again by slices, worst position 9.5e-06 nat
+  L_add 3.859 [3.649, 4.060], L_REAL 2.472 [2.332, 2.603]
+  KL(REAL || add) 1.324 [1.253, 1.399], KL(REAL || CUT) 0.361 [0.342, 0.382], ratio 3.666 [3.408, 3.927]
+  logit defect |z_add - z_REAL| / |z_FS - z_REAL|, centred: mean over positions 0.878 [0.847, 0.907], median 0.849, ratio of the mean norms 0.866 [0.838, 0.894]
+EXPLORATORY, no verdict. Share of the coder's own score held by each structure on its calibration windows, mean over blocks: CUT / CUT_perm / CUT_next
+  MLP, energy of the neurons 0.597 / 0.220 / 0.189; q 0.991 / 0.081 / 0.005; k 0.986 / 0.115 / 0.008; v 0.823 / 0.117 / 0.095; o 0.914 / 0.164 / 0.056
+  neurons common to CUT and CUT_perm, mean of 28 blocks: 156 of 696
+  Each group alone, groups 2 to 55, means over groups, 8 fit windows. CLEAN: values in place of changes. size = |dR| / |dF|; gain = <dR - dF, dF> / <dF, dF>; cosines of dR with dF and with dQ. Same size and another cosine = a difference of direction
+  probe    groups       n |               coded Q               |                 CUT                 |              CUT_perm               |              CUT_next              
+                          |   size    gain  cos(dF)  cos(dQ)   |   size    gain  cos(dF)  cos(dQ)   |   size    gain  cos(dF)  cos(dQ)   |   size    gain  cos(dF)  cos(dQ)  
+  CLEAN    all         54 |  0.818  -0.346    0.796    1.000   |  0.798  -0.363    0.793    0.878   |  0.327  -0.883    0.268    0.223   |  0.325  -0.902    0.233    0.083  
+  CLEAN    attention   27 |  0.796  -0.374    0.785    1.000   |  0.829  -0.320    0.818    0.901   |  0.199  -0.992    0.043    0.047   |  0.227  -0.994    0.025    0.004  
+  CLEAN    MLP         27 |  0.841  -0.319    0.807    1.000   |  0.767  -0.407    0.768    0.856   |  0.456  -0.774    0.494    0.399   |  0.423  -0.810    0.441    0.161  
+  CLEAN    early       26 |  0.792  -0.389    0.770    1.000   |  0.768  -0.419    0.752    0.851   |  0.335  -0.882    0.259    0.205   |  0.330  -0.891    0.246    0.089  
+  CLEAN    late        28 |  0.843  -0.307    0.820    1.000   |  0.826  -0.312    0.831    0.904   |  0.320  -0.883    0.277    0.240   |  0.320  -0.912    0.222    0.077  
+  ISO_0.5  all         54 |  0.640  -0.685    0.476    1.000   |  0.617  -0.624    0.598    0.727   |  0.288  -0.888    0.241    0.137   |  0.438  -0.886    0.242    0.019  
+  ISO_0.5  attention   27 |  0.558  -0.787    0.377    1.000   |  0.573  -0.692    0.530    0.650   |  0.111  -1.000    0.002    0.003   |  0.409  -0.997    0.008    0.000  
+  ISO_0.5  MLP         27 |  0.721  -0.583    0.575    1.000   |  0.660  -0.557    0.667    0.805   |  0.466  -0.776    0.479    0.271   |  0.466  -0.775    0.477    0.039  
+  ISO_0.5  early       26 |  0.604  -0.718    0.456    1.000   |  0.584  -0.663    0.571    0.724   |  0.285  -0.887    0.242    0.130   |  0.425  -0.880    0.251    0.021  
+  ISO_0.5  late        28 |  0.673  -0.655    0.495    1.000   |  0.647  -0.589    0.623    0.730   |  0.291  -0.889    0.239    0.144   |  0.450  -0.892    0.233    0.018  
+  NAT_0.5  all         54 |  0.756  -0.458    0.712    1.000   |  0.763  -0.414    0.765    0.844   |  0.296  -0.886    0.251    0.190   |  0.371  -0.898    0.235    0.059  
+  NAT_0.5  attention   27 |  0.699  -0.531    0.670    1.000   |  0.765  -0.419    0.758    0.826   |  0.134  -0.999    0.011    0.011   |  0.308  -0.995    0.015    0.003  
+  NAT_0.5  MLP         27 |  0.812  -0.385    0.754    1.000   |  0.762  -0.409    0.772    0.861   |  0.458  -0.774    0.490    0.368   |  0.434  -0.801    0.455    0.115  
+  NAT_0.5  early       26 |  0.732  -0.489    0.695    1.000   |  0.743  -0.444    0.746    0.830   |  0.291  -0.885    0.253    0.185   |  0.359  -0.892    0.244    0.064  
+  NAT_0.5  late        28 |  0.777  -0.429    0.728    1.000   |  0.782  -0.387    0.782    0.857   |  0.301  -0.888    0.249    0.194   |  0.383  -0.904    0.227    0.054  
+  Matched size: c = |dCUT| / |dR| under NAT_0.5, one number a group, group 1 at 1. In brackets, smallest and largest. Then the same ratio under ISO_0.5, not used
+  stand-in   groups     n |            c, NAT_0.5            c, ISO_0.5
+  CUT_perm_s att early 13 |   7.63 [  3.17,  15.53]     6.30 [  2.58,   9.98]
+  CUT_perm_s att late  14 |   5.51 [  3.12,   8.80]     5.38 [  2.66,   9.87]
+  CUT_perm_s MLP early 13 |   1.55 [  1.37,   1.66]     1.31 [  1.21,   1.43]
+  CUT_perm_s MLP late  14 |   1.81 [  1.59,   3.27]     1.53 [  1.38,   2.04]
+  CUT_next_s att early 13 |   3.05 [  2.05,   5.08]     1.58 [  1.05,   2.46]
+  CUT_next_s att late  14 |   2.30 [  1.54,   3.65]     1.50 [  0.76,   4.08]
+  CUT_next_s MLP early 13 |   1.60 [  1.39,   1.75]     1.28 [  1.18,   1.43]
+  CUT_next_s MLP late  14 |   1.97 [  1.68,   3.91]     1.64 [  1.37,   3.54]
+  With c in place: size = c |dR| / |dF| and gain = c <dR, dF> / <dF, dF> - 1, means over groups. Do equal sizes give equal gains? Under NAT_0.5 the sizes are those of CUT by construction
+  probe    groups     n |  CUT: size    gain | CUT_perm_s: size    gain | CUT_next_s: size    gain | rms gain difference to CUT: perm_s  next_s
+  ISO_0.5  all       54 |       0.617  -0.624 |             0.710  -0.813 |             0.917  -0.802 |                              0.231   0.228
+  ISO_0.5  att early 13 |       0.553  -0.709 |             0.665  -0.998 |             1.060  -0.991 |                              0.295   0.288
+  ISO_0.5  att late  14 |       0.592  -0.676 |             0.620  -0.998 |             0.985  -0.993 |                              0.331   0.327
+  ISO_0.5  MLP early 13 |       0.615  -0.617 |             0.728  -0.649 |             0.769  -0.620 |                              0.042   0.030
+  ISO_0.5  MLP late  14 |       0.703  -0.501 |             0.824  -0.608 |             0.855  -0.604 |                              0.114   0.130
+  NAT_0.5  all       54 |       0.763  -0.414 |             0.763  -0.809 |             0.763  -0.822 |                              0.438   0.446
+  NAT_0.5  att early 13 |       0.768  -0.413 |             0.768  -0.992 |             0.768  -0.991 |                              0.581   0.581
+  NAT_0.5  att late  14 |       0.762  -0.425 |             0.762  -0.991 |             0.762  -0.986 |                              0.569   0.565
+  NAT_0.5  MLP early 13 |       0.718  -0.475 |             0.718  -0.644 |             0.718  -0.659 |                              0.172   0.186
+  NAT_0.5  MLP late  14 |       0.802  -0.348 |             0.802  -0.612 |             0.802  -0.653 |                              0.275   0.319

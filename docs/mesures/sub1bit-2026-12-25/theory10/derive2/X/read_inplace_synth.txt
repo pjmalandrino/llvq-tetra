@@ -1,0 +1,55 @@
+ok   CUTW the best price | {'X0': 'HOLDS', 'X2': 'HOLDS', 'X3': 'HOLDS', 'X4': 'HOLDS'}
+  full print of this case:
+    X0 windows 16, arrays finite True. Identities, worst window, nat:
+       a: 0.0e+00
+       b: 0.0e+00
+       c: 0.0e+00
+    X0 HOLDS
+    every group coded, loss, nat: REAL 0.999, CUT 1.199, FS 2.997, OWN 0.999
+    sum over the 84 groups, nat: TRUE 1.405, SOLO 1.552, GRAD 1.519, CUTW 1.426, FSW 1.613, GRAD - SOLO -0.032
+    groups with TRUE at or under 0: 0 of 84 (q+k 0, v+o 0, MLP 0)
+    Every bracket: 84 groups resampled, then `windows`: 16 windows resampled
+    Spearman with TRUE, and R1 = 1 - sum (TRUE - P)^2 / sum TRUE^2, no fitted scale
+      SOLO        Spearman 0.845 [0.749, 0.906] windows [0.845, 0.845]   R1 +0.790 [+0.536, +0.910] windows [+0.790, +0.790]
+      GRAD        Spearman 0.952 [0.908, 0.972] windows [0.952, 0.952]   R1 +0.892 [+0.792, +0.971] windows [+0.892, +0.892]
+      CUTW        Spearman 0.994 [0.986, 0.997] windows [0.994, 0.994]   R1 +0.995 [+0.992, +0.998] windows [+0.995, +0.995]
+      FSW         Spearman 0.828 [0.728, 0.891] windows [0.828, 0.828]   R1 +0.630 [+0.154, +0.870] windows [+0.630, +0.630]
+      GRAD - SOLO Spearman 0.158 [-0.099, 0.395] windows [0.158, 0.158]   R1 -0.039 [-0.825, +0.397] windows [-0.039, -0.039]
+    VERDICTS
+      X1  the bar: the lines SOLO and GRAD above. No verdict
+      X2  the structure-only price ranks better than the isolated one: Spearman(CUTW) - Spearman(SOLO) +0.149 [+0.088, +0.242] windows [+0.149, +0.149]: HOLDS
+      X3  better than AutoQuant's gradient: Spearman(CUTW) - Spearman(GRAD) +0.043 [+0.022, +0.082] windows [+0.043, +0.043]: HOLDS
+      X4  better than the fixed sources: Spearman(CUTW) - Spearman(FSW) +0.166 [+0.104, +0.263] windows [+0.166, +0.166]: HOLDS
+    REPORTED, no verdict
+      the same differences in R1: CUTW - SOLO +0.205 [+0.086, +0.458] windows [+0.205, +0.205]; CUTW - GRAD +0.104 [+0.026, +0.200] windows [+0.104, +0.104]; CUTW - FSW +0.366 [+0.124, +0.842] windows [+0.366, +0.366]
+      GRAD - SOLO is the second-order value of TRUE when L is quadratic in the errors. Its Spearman minus that of GRAD -0.793 [-1.041, -0.558] windows [-0.793, -0.793], of SOLO -0.686 [-0.967, -0.409] windows [-0.686, -0.686], of CUTW -0.836 [-1.091, -0.599] windows [-0.836, -0.836]
+      by kind, 28 groups each: Spearman with TRUE, then R1
+        q+k  sum TRUE +0.519 | SOLO +0.884 [+0.734, +0.950] windows [+0.884, +0.884] R1 +0.76 | GRAD +0.933 [+0.821, +0.975] windows [+0.933, +0.933] R1 +0.95 | CUTW +0.998 [+0.984, +1.000] windows [+0.998, +0.998] R1 +1.00 | FSW +0.813 [+0.595, +0.920] windows [+0.813, +0.813] R1 +0.67 | GRAD - SOLO +0.165 [-0.283, +0.583] windows [+0.165, +0.165] R1 -0.39
+        v+o  sum TRUE +0.428 | SOLO +0.836 [+0.612, +0.944] windows [+0.836, +0.836] R1 +0.65 | GRAD +0.963 [+0.892, +0.986] windows [+0.963, +0.963] R1 +0.98 | CUTW +0.992 [+0.959, +0.999] windows [+0.992, +0.992] R1 +1.00 | FSW +0.846 [+0.679, +0.923] windows [+0.846, +0.846] R1 +0.44 | GRAD - SOLO -0.018 [-0.497, +0.380] windows [-0.018, -0.018] R1 -0.58
+        MLP  sum TRUE +0.458 | SOLO +0.797 [+0.532, +0.930] windows [+0.797, +0.797] R1 +0.92 | GRAD +0.959 [+0.878, +0.985] windows [+0.959, +0.959] R1 +0.77 | CUTW +0.981 [+0.920, +0.995] windows [+0.981, +0.981] R1 +0.99 | FSW +0.847 [+0.616, +0.963] windows [+0.847, +0.847] R1 +0.71 | GRAD - SOLO +0.333 [-0.119, +0.700] windows [+0.333, +0.333] R1 +0.70
+      rho = TRUE / SOLO, range +0.26 (block 13 q+k) to +5.96 (block 27 v+o); q+k median +1.02, +0.26 to +2.33, v+o median +0.94, +0.27 to +5.96, MLP median +0.94, +0.32 to +4.88
+        Spearman of rho with CUTW / SOLO +0.975 [+0.946, +0.988] windows [+0.975, +0.975]; inside kinds q+k +0.98, v+o +0.98, MLP +0.96
+        Spearman of rho with FSW / SOLO +0.711 [+0.565, +0.814] windows [+0.711, +0.711]; inside kinds q+k +0.82, v+o +0.70, MLP +0.56
+        Spearman of rho with GRAD / SOLO +0.883 [+0.812, +0.923] windows [+0.883, +0.883]; inside kinds q+k +0.84, v+o +0.84, MLP +0.91
+      the 10 groups where GRAD is furthest from TRUE, nat
+        group        TRUE     GRAD     SOLO     CUTW      FSW  GRAD-SOLO
+        27 MLP   +0.1130  +0.0868  +0.1786  +0.1242  +0.0861  +0.0918
+         0 MLP   +0.0527  +0.0367  +0.0737  +0.0505  +0.1143  +0.0370
+        25 q+k   +0.0289  +0.0207  +0.0472  +0.0310  +0.0196  +0.0264
+         5 q+k   +0.0950  +0.0929  +0.1124  +0.0953  +0.1061  +0.0195
+        19 q+k   +0.0394  +0.0825  +0.0241  +0.0365  +0.0445  -0.0584
+         5 MLP   +0.0301  +0.0280  +0.0418  +0.0351  +0.0154  +0.0138
+         4 q+k   +0.0137  +0.0151  +0.0234  +0.0139  +0.0118  +0.0083
+        11 q+k   +0.0268  +0.0154  +0.0350  +0.0287  +0.0516  +0.0196
+        23 v+o   +0.0781  +0.0706  +0.0706  +0.0762  +0.0521  -0.0000
+        10 q+k   +0.0071  +0.0061  +0.0146  +0.0074  +0.0207  +0.0085
+      TRUE under the container's own first position against TRUE: Spearman 1.0000, largest gap 0.0e+00 nat, sum 1.405
+      AutoQuant's stored prices, OTHER windows (16 of 2,048 tokens), against TRUE and against the same price here: S1 0.845 and 1.000; R 0.952 and 1.000; L 0.828
+ok   SOLO as good as CUTW | {'X0': 'HOLDS', 'X2': 'UNDECIDED', 'X3': 'HOLDS', 'X4': 'HOLDS'}
+ok   GRAD better than CUTW | {'X0': 'HOLDS', 'X2': 'UNDECIDED', 'X3': 'KILLED', 'X4': 'UNDECIDED'}
+ok   SOLO and FS better than CUTW | {'X0': 'HOLDS', 'X2': 'KILLED', 'X3': 'KILLED', 'X4': 'KILLED'}
+ok   L quadratic: GRAD = TRUE + SOLO | {'X0': 'HOLDS', 'X2': 'HOLDS', 'X3': 'HOLDS', 'X4': 'HOLDS'}
+ok   planted fault: an identity at 1e-4 | {'X0': 'FAILS'}
+ok   planted fault: a value not finite | {'X0': 'FAILS'}
+ok   Spearman with a tie, R1 of the zero price and of the exact one
+ALL OK

@@ -1,0 +1,42 @@
+hand                         total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+b0_360                       total 426,453,248 rc 0 | cap 427198208 bits, unused 744960
+   block 0: 480 minus 360 = 744,960; 600 minus 480 = 744,960
+b1_360                       total 426,453,248 rc 0 | cap 427198208 bits, unused 744960
+   block 1: 480 minus 360 = 744,960; 600 minus 480 = 744,960
+b2_360                       total 426,453,248 rc 0 | cap 427198208 bits, unused 744960
+   block 2: 480 minus 360 = 744,960; 600 minus 480 = 744,960
+b3_360                       total 426,451,328 rc 0 | cap 427198208 bits, unused 746880
+   block 3: 480 minus 360 = 746,880; 600 minus 480 = 746,880
+b15_360                      total 426,451,328 rc 0 | cap 427198208 bits, unused 746880
+   block 15: 480 minus 360 = 746,880; 600 minus 480 = 746,880
+b27_360                      total 426,451,328 rc 0 | cap 427198208 bits, unused 746880
+   block 27: 480 minus 360 = 746,880; 600 minus 480 = 746,880
+pair3_360_600                total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair3_600_360                total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair4_360_600                total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair4_600_360                total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair5_360_600                total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair5_600_360                total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair6_360_600                total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair6_600_360                total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair7_360_600                total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair7_600_360                total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair8_360_600                total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair8_600_360                total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair9_360_600                total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair9_600_360                total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair10_360_600               total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair10_600_360               total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair11_360_600               total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair11_600_360               total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair12_360_600               total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair12_600_360               total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair13_360_600               total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair13_600_360               total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair14_360_600               total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+pair14_600_360               total 427,198,208 rc 0 | cap 427198208 bits, unused 0
+all 12 pairs moved at once, mixed orientations: (427198208, 0, 'cap 427198208 bits, unused 0')
+pairs off the HAND budget: 0 of 24
+mlp_1128                     total 425,108,288 rc 0 | cap 427198208 bits, unused 2089920
+mlp_pair                     total 427,496,768 rc 1 | the table is over the cap: 427496768 bits for 427198208, 298560 too many
+mlp_two_down_one_up          total 425,406,848 rc 0 | cap 427198208 bits, unused 1791360

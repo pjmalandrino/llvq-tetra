@@ -1,0 +1,5 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1215.04it/s]
+[  18.2] GATE PASS original, V20 perplexity observed 11.817639905125596 wanted 11.8176 tolerance 0.001
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2980.67it/s]
+[  37.6] GATE PASS S2vo, V20 perplexity against S2vo.log observed 27.479641355242748 wanted 27.479641 tolerance 0.027479641000000003
+[  77.0] S2vo {"windows": 44, "kl": 0.91802205505513, "top1": 0.5762201891903895, "ce": 3.427476891192495, "ppl": 30.798835819361802, "ce_original": 2.5323067363013902, "ppl_original": 12.58249718948519, "sha256": "72b430790a0f164a1bdd06327c2cd005d98d75b574d9e4e4a6d1c7c5e36e773c"}
