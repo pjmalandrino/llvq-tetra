@@ -1,0 +1,18 @@
+stored tables S1, S3, S3ROB reproduced from the stored prices
+groups changed against the stored table: median [least, most]; loss under the stored 16-window prices: summed price for S1 and S3, points of the weakest gain fraction for S3ROB
+16 windows redrawn with replacement, S1 cells only         | S1  7.0 [4, 14] loss 0.09% max 0.43% | S3  8.0 [0, 13] loss 0.10% max 0.41% | S3ROB  8.0 [2, 15] loss 0.80% max 3.42%
+12 of the 16 windows, S1 cells only                        | S1  5.0 [0, 9] loss 0.02% max 0.18% | S3  6.0 [2, 10] loss 0.05% max 0.16% | S3ROB  6.5 [2, 13] loss 0.40% max 0.96%
+8 of the 16 windows, S1 cells only                         | S1  8.0 [3, 16] loss 0.16% max 0.32% | S3  6.0 [2, 12] loss 0.09% max 0.25% | S3ROB  8.0 [4, 14] loss 0.89% max 2.12%
+4 of the 16 windows, S1 cells only                         | S1 11.5 [4, 17] loss 0.30% max 0.81% | S3 10.0 [2, 16] loss 0.26% max 0.80% | S3ROB 12.0 [8, 19] loss 2.15% max 6.38%
+2 of the 16 windows, S1 cells only                         | S1 17.0 [6, 24] loss 0.76% max 2.28% | S3 14.0 [4, 21] loss 0.58% max 1.42% | S3ROB 16.0 [9, 23] loss 4.23% max 8.56%
+the first 8 windows, S1 cells only                         | S1  6.0 [6, 6] loss 0.11% max 0.11% | S3  5.0 [5, 5] loss 0.09% max 0.09% | S3ROB  6.0 [6, 6] loss 0.71% max 0.71%
+S1 gain over HAND read on the 8 windows not used: 16.71% [14.33%, 18.37%]; chosen and read on all 16: 17.16%
+ends and hand (v+o, MLP lose level 2); error median 1.8% max 8.6% | S1  7.0 [7, 7] loss 0.08% max 0.08% | S3  6.0 [6, 6] loss 0.12% max 0.12% | S3ROB 10.0 [10, 10] loss 0.47% max 0.47%
+ends only, hand read on the line; error median 3.1% max 15.6% | S1 17.0 [17, 17] loss 0.62% max 0.62% | S3 15.0 [15, 15] loss 0.52% max 0.52% | S3ROB 16.0 [16, 16] loss 3.95% max 3.95%
+hand and top; error median 2.9% max 30.7%                  | S1 17.0 [17, 17] loss 0.85% max 0.85% | S3 21.0 [21, 21] loss 0.88% max 0.88% | S3ROB 23.0 [23, 23] loss 6.44% max 6.44%
+hand and bottom; error median 5.8% max 57.7%               | S1 14.0 [14, 14] loss 0.39% max 0.39% | S3 15.0 [15, 15] loss 0.40% max 0.40% | S3ROB 14.0 [14, 14] loss 9.50% max 9.50%
+q+k hand and bottom, the rest whole; error median 2.6% max 17.2% | S1  0.0 [0, 0] loss 0.00% max 0.00% | S3  0.0 [0, 0] loss 0.00% max 0.00% | S3ROB  0.0 [0, 0] loss 0.00% max 0.00%
+q+k hand and bottom, the rest ends and hand; error median 2.3% max 17.2% | S1  7.0 [7, 7] loss 0.08% max 0.08% | S3  6.0 [6, 6] loss 0.12% max 0.12% | S3ROB 10.0 [10, 10] loss 0.47% max 0.47%
+hand only, curve of the kind from 5 blocks; error median 1.5% max 90.5% | S1 16.0 [16, 16] loss 0.67% max 0.67% | S3 13.0 [13, 13] loss 0.64% max 0.64% | S3ROB 15.0 [15, 15] loss 4.88% max 4.88%
+hand only, curve of the kind from 28 blocks; error median 1.4% max 96.1% | S1 19.0 [19, 19] loss 0.50% max 0.50% | S3 11.0 [11, 11] loss 0.57% max 0.57% | S3ROB 15.0 [15, 15] loss 4.31% max 4.31%
+levels used (counts 0..3) {'S1': {'qk': [26, 1, 1, 0], 'vo': [11, 13, 3, 1], 'mlp': [10, 5, 7, 6]}, 'S3': {'qk': [24, 3, 1, 0], 'vo': [12, 2, 8, 6], 'mlp': [11, 6, 7, 4]}, 'S3ROB': {'qk': [27, 0, 1, 0], 'vo': [8, 7, 10, 3], 'mlp': [10, 9, 3, 6]}}

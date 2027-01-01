@@ -1,0 +1,4 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 933.28it/s]
+[   46.9] attn KL(original || original with the stored first position) 0.0012060851411476304 matquant 9cd44618900b0c33
+[  302.4] attn block 3 {'qk0': 0.00597, 'qk1': 0.00574, 'qk2': 0.00448, 'vo0': 0.00815, 'vo1': 0.00657, 'vo2': 0.00489, 'vo3': 0.00406} 251 s, peak RSS 5.88 GB
+[  302.9] attn DONE

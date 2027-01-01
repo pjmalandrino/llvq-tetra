@@ -1,0 +1,12 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1017.13it/s]
+[   7.7] lots checked by sha256: {'V20': (20, 2048), 'F': (44, 2048), 'C4': (44, 2048)} ARC 300
+[  18.5] GATE PASS original, V20 perplexity observed 11.817639905125596 wanted 11.8176 tolerance 0.001
+[  21.3] GATE PASS original, ARC letters, largest gap to the pilot's log-probabilities observed 3.8623809814453125e-05 wanted 0.0 tolerance 0.01
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3019.66it/s]
+[  40.4] S3MENU_LA_s0 V20 {"windows": 20, "kl": 0.7592939114949321, "top1": 0.6044699560332194, "ce": 3.173540054447535, "ppl": 23.891913501021623, "ce_original": 2.4695933224241964, "ppl_original": 11.817639905125596, "sha256": "0c12ac7db688f4e2d8e1874cf6458cb5b5077cd5e655aaf1b1a8532a4171f995"}
+[  40.4] GATE PASS S3MENU_LA_s0, V20 perplexity against S3MENU_LA_s0.log observed 23.891913501021623 wanted 23.891914 tolerance 0.023891914
+[  81.3] S3MENU_LA_s0 F {"windows": 44, "kl": 0.7595479154499908, "top1": 0.5964826575476306, "ce": 3.255663307901051, "ppl": 25.936812922394516, "ce_original": 2.5323067363013902, "ppl_original": 12.58249718948519, "sha256": "72b430790a0f164a1bdd06327c2cd005d98d75b574d9e4e4a6d1c7c5e36e773c"}
+[ 123.2] S3MENU_LA_s0 C4 {"windows": 44, "kl": 1.337111459575606, "top1": 0.4388351023671005, "ce": 4.358943877028649, "ppl": 78.17452889422437, "ce_original": 3.047347735750382, "ppl_original": 21.059415151799215, "sha256": "60f7bccd27d53d53583397d1adb17952aa6286faf0b20c7355108d8508b0c534"}
+[ 126.5] S3MENU_LA_s0 ARC {"questions": 300, "letter_kl": 0.6833945720848198, "accuracy": 0.21, "accuracy_original": 0.62, "letter_agreement": 0.18}
+[ 126.5] S3MENU_LA_s0 saved
+[ 126.5] done, GPU driver memory 7.17 GB

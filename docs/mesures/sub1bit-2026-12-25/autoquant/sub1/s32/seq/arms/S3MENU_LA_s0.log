@@ -1,0 +1,38 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1129.98it/s]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3634.58it/s]
+[   50.8] step window 4.54 s with curvature, 0.85 s without, mean of blocks 2 and 27: 32 windows for 36.0 min; expected end at 77 min
+[   60.8] arm /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/arms/S3MENU_s0, tail real, blocks 2-27, 32 windows for the step, 32 for its curvature, 8 to choose, 4 for audit
+[  250.0] block 2: damping 30.0; select KL 0.79766 -> 0.77969 (predicted -0.02980); audit 0.87061 -> 0.85149; local error 0.07817 -> 0.08851; largest change 0.73; gradients 169.7 rest 15.1 s
+[  436.1] block 3: damping 10.0; select KL 0.77969 -> 0.76460 (predicted -0.03644); audit 0.85149 -> 0.84045; local error 0.09743 -> 0.12007; largest change 0.74; gradients 167.8 rest 17.7 s
+[  619.6] block 4: damping 10.0; select KL 0.76460 -> 0.75440 (predicted -0.02438); audit 0.84045 -> 0.82381; local error 0.12085 -> 0.12081; largest change 0.56; gradients 165.8 rest 17.2 s
+[  797.1] block 5: damping 30.0; select KL 0.75440 -> 0.75277 (predicted -0.01620); audit 0.82381 -> 0.82337; local error 0.14042 -> 0.14465; largest change 0.54; gradients 163.4 rest 13.5 s
+[  974.6] block 6: damping 10.0; select KL 0.75277 -> 0.74705 (predicted -0.01448); audit 0.82337 -> 0.81956; local error 0.15220 -> 0.15333; largest change 0.77; gradients 161.4 rest 15.6 s
+[ 1147.1] block 7: KEPT AS BUILT; select KL 0.74705 -> 0.74705 (predicted +0.00000); audit 0.81956 -> 0.81956; local error 0.16967 -> 0.16967; largest change 0.00; gradients 159.6 rest 12.4 s
+[ 1316.6] block 8: KEPT AS BUILT; select KL 0.74705 -> 0.74705 (predicted +0.00000); audit 0.81956 -> 0.81956; local error 0.17893 -> 0.17893; largest change 0.00; gradients 157.1 rest 11.8 s
+[ 1484.0] block 9: damping 30.0; select KL 0.74705 -> 0.74645 (predicted -0.01677); audit 0.81956 -> 0.81571; local error 0.16496 -> 0.17259; largest change 0.65; gradients 155.4 rest 11.5 s
+[ 1648.9] block 10: damping 30.0; select KL 0.74645 -> 0.74087 (predicted -0.01665); audit 0.81571 -> 0.81325; local error 0.15939 -> 0.15973; largest change 0.55; gradients 153.4 rest 11.0 s
+[ 1811.3] block 11: damping 30.0; select KL 0.74087 -> 0.73868 (predicted -0.00892); audit 0.81325 -> 0.80928; local error 0.14711 -> 0.15191; largest change 0.33; gradients 151.3 rest 10.6 s
+[ 1973.2] block 12: damping 10.0; select KL 0.73868 -> 0.73396 (predicted -0.01324); audit 0.80928 -> 0.79993; local error 0.15780 -> 0.15642; largest change 0.64; gradients 149.3 rest 12.1 s
+[ 2131.0] block 13: damping 30.0; select KL 0.73396 -> 0.73347 (predicted -0.00643); audit 0.79993 -> 0.80390; local error 0.16066 -> 0.16517; largest change 0.26; gradients 147.6 rest 9.7 s
+[ 2288.6] block 14: damping 10.0; select KL 0.73347 -> 0.72998 (predicted -0.01156); audit 0.80390 -> 0.79695; local error 0.16141 -> 0.16346; largest change 0.55; gradients 145.8 rest 11.2 s
+[ 2443.4] block 15: damping 10.0; select KL 0.72998 -> 0.72574 (predicted -0.01129); audit 0.79695 -> 0.79321; local error 0.18561 -> 0.18902; largest change 0.61; gradients 143.5 rest 10.8 s
+[ 2594.1] block 16: damping 30.0; select KL 0.72574 -> 0.72409 (predicted -0.00466); audit 0.79321 -> 0.79031; local error 0.17180 -> 0.17481; largest change 0.36; gradients 141.7 rest 8.5 s
+[ 2744.3] block 17: damping 10.0; select KL 0.72409 -> 0.72340 (predicted -0.00568); audit 0.79031 -> 0.78807; local error 0.17543 -> 0.17737; largest change 0.30; gradients 139.9 rest 9.8 s
+[ 2895.3] block 18: damping 1.0; select KL 0.72340 -> 0.71767 (predicted -0.01814); audit 0.78807 -> 0.78440; local error 0.16665 -> 0.17442; largest change 1.20; gradients 137.9 rest 12.5 s
+[ 3042.4] block 19: damping 3.0; select KL 0.71767 -> 0.71449 (predicted -0.01158); audit 0.78440 -> 0.78315; local error 0.17161 -> 0.17201; largest change 0.75; gradients 136.1 rest 10.5 s
+[ 3185.4] block 20: damping 10.0; select KL 0.71449 -> 0.71277 (predicted -0.00516); audit 0.78315 -> 0.78005; local error 0.16196 -> 0.16410; largest change 0.27; gradients 134.0 rest 8.5 s
+[ 3327.0] block 21: damping 3.0; select KL 0.71277 -> 0.71146 (predicted -0.00697); audit 0.78005 -> 0.77970; local error 0.15437 -> 0.15509; largest change 0.48; gradients 131.8 rest 9.3 s
+[ 3464.9] block 22: damping 10.0; select KL 0.71146 -> 0.71090 (predicted -0.00257); audit 0.77970 -> 0.77794; local error 0.14022 -> 0.14068; largest change 0.24; gradients 129.9 rest 7.5 s
+[ 3599.9] block 23: damping 10.0; select KL 0.71090 -> 0.71072 (predicted -0.00230); audit 0.77794 -> 0.77763; local error 0.13704 -> 0.13734; largest change 0.14; gradients 127.7 rest 6.9 s
+[ 3733.3] block 24: damping 10.0; select KL 0.71072 -> 0.71001 (predicted -0.00241); audit 0.77763 -> 0.77669; local error 0.12253 -> 0.12283; largest change 0.13; gradients 126.3 rest 6.6 s
+[ 3865.1] block 25: damping 3.0; select KL 0.71001 -> 0.70935 (predicted -0.00580); audit 0.77669 -> 0.77628; local error 0.11848 -> 0.11902; largest change 0.33; gradients 124.0 rest 7.3 s
+[ 3995.3] block 26: damping 3.0; select KL 0.70935 -> 0.70790 (predicted -0.00506); audit 0.77628 -> 0.77420; local error 0.10905 -> 0.10973; largest change 0.29; gradients 122.4 rest 7.4 s
+[ 4124.4] block 27: damping 0.3; select KL 0.70790 -> 0.70656 (predicted -0.00610); audit 0.77420 -> 0.77215; local error 0.14984 -> 0.15043; largest change 0.22; gradients 120.1 rest 8.5 s
+[ 4125.8] assembled model, before -> after: sel 0.79766 -> 0.70656, aud 0.87061 -> 0.77215
+[ 4128.1] codes unchanged: o and down differ by row and column scales, up by row scales, every other tensor bit-identical
+[ 4129.7] compressed window 4/20: running ppl 20.3738, 0.4 s a window
+[ 4131.3] compressed window 8/20: running ppl 18.8492, 0.4 s a window
+[ 4132.9] compressed window 12/20: running ppl 20.6193, 0.4 s a window
+[ 4134.5] compressed window 16/20: running ppl 23.2672, 0.4 s a window
+[ 4136.1] compressed window 20/20: running ppl 23.8919, 0.4 s a window
+[ 4136.1] perplexity 23.891914 on 20 windows

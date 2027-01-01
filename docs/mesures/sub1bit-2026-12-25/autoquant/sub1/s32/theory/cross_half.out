@@ -1,0 +1,42 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 379.84it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2760.92it/s]
+Qwen/Qwen3-0.6B-Base: read as qwen3, q and k norms present; formula against the model's own forward pass on 28 blocks, largest relative difference 5.6e-07
+[   34] half loaded cpu
+[  127] window 0 t0.5 s+1 r+1 KL 0.7402 hidden 0.302
+[  147] window 0 t0.5 s+1 r+0 KL 2.0999 hidden 0.567
+[  256] window 0 t0.5 s-1 r+0 KL 0.3205 hidden 0.284
+[  264] window 0 t0.5 s-1 r-1 KL 1.0145 hidden 0.498
+[  284] window 0 t0.5 s+1 r-1 KL 7.7022 hidden 1.002
+[  334] window 0 t0.5 s-1 r+1 KL 0.2074 hidden 0.221
+[  337] window 0 along F* s+1 KL 3.4357 hidden 0.621
+[  339] window 0 along F* s-1 KL 0.0912 hidden 0.283
+[  341] window 0 orthogonal s+1 KL 1.1775 hidden 0.471
+[  343] window 0 orthogonal s-1 KL 1.6078 hidden 0.508
+[  390] window 1 t0.5 s+1 r+1 KL 0.7726 hidden 0.317
+[  394] window 1 t0.5 s+1 r+0 KL 2.0944 hidden 0.608
+[  398] window 1 t0.5 s-1 r+0 KL 0.3379 hidden 0.282
+[  406] window 1 t0.5 s-1 r-1 KL 1.1499 hidden 0.520
+[  429] window 1 t0.5 s+1 r-1 KL 6.2433 hidden 1.034
+[  436] window 1 t0.5 s-1 r+1 KL 0.2078 hidden 0.219
+[  574] window 1 along F* s+1 KL 3.3810 hidden 0.670
+[  577] window 1 along F* s-1 KL 0.0672 hidden 0.262
+[  580] window 1 orthogonal s+1 KL 1.1850 hidden 0.511
+[  585] window 1 orthogonal s-1 KL 1.7976 hidden 0.509
+means over 2 windows
+  t0.5 s+1 r+1       0.7564
+  t0.5 s+1 r+0       2.0972
+  t0.5 s-1 r+0       0.3292
+  t0.5 s-1 r-1       1.0822
+  t0.5 s+1 r-1       6.9728
+  t0.5 s-1 r+1       0.2076
+  along F* s+1       3.4084
+  along F* s-1       0.0792
+  orthogonal s+1     1.1813
+  orthogonal s-1     1.7027
+t0.5: fixed/live + 2.773 - 0.304 | O (r = 0) +0.926, O over the four r!=0 +0.789 | R -0.968, R at s + -1.111, at s - -0.826 | live odd part -0.179
+half log ratio fixed(+)/fixed(-): {'along F*': 1.881, 'orthogonal': -0.183}
+parity weight 0 att: cos(d+, d-) -0.467; <S,F*> < 0 in 27/27, pooled -0.124 of |F*|2; <S,e> 4e+06 against <odd part,e> 3.71e+06; <even part of d,e> 1.51e+06
+parity weight 0 mlp: cos(d+, d-) -0.476; <S,F*> < 0 in 27/27, pooled -0.088 of |F*|2; <S,e> 6.86e+06 against <odd part,e> 7.71e+06; <even part of d,e> 3.13e+04
+parity weight 1 att: cos(d+, d-) -0.509; <S,F*> < 0 in 27/27, pooled -0.128 of |F*|2; <S,e> 148 against <odd part,e> 113; <even part of d,e> 12.2
+parity weight 1 mlp: cos(d+, d-) -0.513; <S,F*> < 0 in 27/27, pooled -0.154 of |F*|2; <S,e> 239 against <odd part,e> 242; <even part of d,e> -23.1

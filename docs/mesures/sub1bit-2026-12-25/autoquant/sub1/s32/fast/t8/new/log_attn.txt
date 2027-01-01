@@ -1,0 +1,4 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 948.01it/s]
+[   43.0] attn ready, matquant 9cd44618900b0c33 coder threads 2
+[  345.5] attn block 1 {'qk0': 0.00532, 'qk1': 0.00388, 'qk2': 0.00332, 'vo0': 0.01042, 'vo1': 0.00728, 'vo2': 0.00599, 'vo3': 0.00406} 300.0 s {'originals': 3.1, 'Hessians': 6.1, 'metric': 8.2, 'coder': 145.7, 'coder, wait included': 145.7, 'q, k, v (coder inside)': 97.2, 'solve and code o (coder inside)': 64.7, 'tail': 80.3, 'solve o for q+k': 12.8, 'KL reading': 27.5} peak RSS 6.02 GB
+[  346.3] attn DONE

@@ -1,0 +1,4 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 596.47it/s]
+[   32.1] attn_04 ready, matquant 9cd44618900b0c33
+[  193.2] attn_04 block 4 {'qk:192/144': 0.00834, 'qk:144/96': 0.00936, 'vo:840': 0.00506, 'qk:336/240': 0.00579} 153 s, peak RSS 5.63 GB
+[  193.6] attn_04 DONE

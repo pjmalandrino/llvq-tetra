@@ -1,0 +1,23 @@
+agent 2's table comes back from S1+L+REP: yes
+
+(a) share of each price's best gain; then gain on F by S1, R, M2X, each with its F scale (FITTED ON F)
+ S1+R      S1 0.940 R 0.940 L 0.896 REP 0.878 M2X 0.952 | F KL by S1 0.8404 R 0.8384 M2X 0.8394 | bits 426992576 | v+o 18-27 +5.2 Mbit, all v+o +9.7 | vs S3ROB 16 vs S2 19
+ S1+M2X    S1 0.954 R 0.925 L 0.914 REP 0.872 M2X 0.954 | F KL by S1 0.8388 R 0.8400 M2X 0.8392 | bits 427142336 | v+o 18-27 +5.2 Mbit, all v+o +7.5 | vs S3ROB 18 vs S2 23
+ S1+R+REP  S1 0.929 R 0.929 L 0.874 REP 0.928 M2X 0.938 | F KL by S1 0.8416 R 0.8396 M2X 0.8409 | bits 427145216 | v+o 18-27 +6.7 Mbit, all v+o +11.9 | vs S3ROB 16 vs S2 17
+ S1+L+REP  S1 0.952 R 0.799 L 0.951 REP 0.952 M2X 0.841 | F KL by S1 0.8390 R 0.8542 M2X 0.8515 | bits 427143296 | v+o 18-27 +2.2 Mbit, all v+o +6.0 | vs S3ROB 0 vs S2 28
+ S1        S1 1.000 R 0.670 L 0.875 REP 0.859 M2X 0.760 | F KL by S1 0.8337 R 0.8687 M2X 0.8604 | bits 427131008 | v+o 18-27 +0.0 Mbit, all v+o -4.5 | vs S3ROB 22 vs S2 37
+ S2*       S1 0.782 R 1.000 L 0.750 REP 0.722 M2X 0.967 | F KL by S1 0.8578 R 0.8316 M2X 0.8377 | bits 427140608 | v+o 18-27 +7.5 Mbit, all v+o +16.4 | vs S3ROB 28 vs S2 0
+    q [480, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240]
+    c [720, 480, 600, 480, 720, 600, 600, 720, 360, 600, 600, 480, 360, 360, 480, 480, 360, 360, 480, 480, 600, 480, 480, 360, 600, 720, 720, 720]
+    n [1848, 1464, 1848, 1848, 1848, 1464, 1464, 1464, 1128, 1128, 1128, 1128, 1128, 1128, 1128, 1128, 1464, 1128, 1464, 1848, 1848, 1464, 1464, 1848, 1848, 1848, 2280, 2280]
+   window resampling, S1+R not repeated (MILP); the two prices' own stability is 7 to 8 groups
+
+(b) WIDER MENU, S1 price, new levels by log-linear extension of the last two measured levels (ESTIMATED), S1's gain and F KL with S1's F scale
+   isolated KL left at the top of the menu: 0 v+o at 720 0.0318 (of 0.0970 at hand), 27 MLP at 2280 0.0499 (0.1052), 26 MLP 0.0336 (0.0710), 0 MLP 0.0226 (0.0413)
+   menu as it is                    S1 gain 0.2073  F KL 0.8337  new levels used 0: []
+   + v+o of block 0 at 840, 960     S1 gain 0.2235  F KL 0.8251  new levels used 1: ['0vo:960']
+   + MLP 26, 27 at 2664, 3048       S1 gain 0.2243  F KL 0.8247  new levels used 2: ['26mlp:3048', '27mlp:3048']
+   + both                           S1 gain 0.2403  F KL 0.8162  new levels used 3: ['0vo:960', '26mlp:2664', '27mlp:3048']
+   + q+k at 192/144, 144/96         S1 gain 0.2279  F KL 0.8228  new levels used 25: ['1qk:(144, 96)', '2qk:(144, 96)', '3qk:(144, 96)', '4qk:(144, 96)', '5qk:(144, 96)', '6qk:(144, 96)', '7qk:(144, 96)', '8qk:(144, 96)', '9qk:(144, 96)', '10qk:(144, 96)', '11qk:(144, 96)', '12qk:(144, 96)']
+   + all of these                   S1 gain 0.2641  F KL 0.8036  new levels used 28: ['0vo:960', '1qk:(144, 96)', '2qk:(144, 96)', '3qk:(144, 96)', '4qk:(144, 96)', '5qk:(144, 96)', '6qk:(144, 96)', '7qk:(144, 96)', '8qk:(144, 96)', '9qk:(144, 96)', '10qk:(144, 96)', '11qk:(144, 96)']
+   + every new level everywhere     S1 gain 0.2680  F KL 0.8015  new levels used 33: ['0vo:960', '1qk:(144, 96)', '2qk:(144, 96)', '3qk:(144, 96)', '4qk:(144, 96)', '5qk:(144, 96)', '6qk:(144, 96)', '7qk:(144, 96)', '8qk:(144, 96)', '9qk:(144, 96)', '10qk:(144, 96)', '11qk:(144, 96)']

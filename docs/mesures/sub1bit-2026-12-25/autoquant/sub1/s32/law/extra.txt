@@ -1,0 +1,5 @@
+F separated pairs 13 wrong: {'S1': [], 'R': [], 'L': ['S3/S2', 'S3ROB/S3'], 'REP': ['S3/S2'], 'M2R': [], 'M2X': [], 'M2REP': ['S3/S2'], 'M2S': []}
+V20 separated pairs 14 wrong: {'S1': ['S3ROB/S2'], 'R': [], 'L': ['S3/S2', 'S3ROB/S2', 'S3ROB/S3'], 'REP': ['S3/S2', 'S3ROB/S2'], 'M2R': [], 'M2X': [], 'M2REP': ['S3/S2', 'S3ROB/S2'], 'M2S': ['S3ROB/S2']}
+C4 separated pairs 5 wrong: {'S1': [], 'R': ['S3ROB/S2'], 'L': ['S3ROB/S3'], 'REP': [], 'M2R': ['S3ROB/S2'], 'M2X': ['S3ROB/S2'], 'M2REP': [], 'M2S': []}
+S1 table on F by each price with its F scale: {'S1': 0.8337, 'R': 0.8687, 'L': 0.8643, 'REP': 0.8466, 'M2R': 0.8769, 'M2X': 0.8604, 'M2REP': 0.8475, 'M2S': 0.8353}
+S3ROB, same: {'S1': 0.839, 'R': 0.8542, 'L': 0.8574, 'REP': 0.8361, 'M2R': 0.8585, 'M2X': 0.8515, 'M2REP': 0.8361, 'M2S': 0.8409} measured .8472

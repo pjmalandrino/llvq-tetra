@@ -1,0 +1,5 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 492.61it/s]
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3773.55it/s]
+[  441.0] arm ../../build/arms/S3ROB_s0, tail real, blocks 27-27, 24 windows for the step, 24 for its curvature, 6 to choose, 6 for audit
+[  807.9] block 27: damping 1.0; select KL 0.80898 -> 0.77176 (predicted -0.04479); audit 0.86011 -> 0.82314; local error 0.12852 -> 0.14553; largest change 0.49; gradients 302.2 rest 63.9 s
+[  813.6] codes unchanged: o and down differ by row and column scales, up by row scales, every other tensor bit-identical

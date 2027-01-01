@@ -8254,3 +8254,489 @@ ShamAN-Q 22.96. Without any training the product reads about 550 and the direct 
          .0046, 19 % of it, same sign, not separated.
      Not built: FROZEN and ORIG. Their tables rank like PAIR's at .97 to .98 and would not be told apart
      from PAIRvo at this half-width (.006). Not read: the confirmation lot, the test split. No spending.
+
+425. AGENT 2'S S3ROB ARM IS SEALED AND STARTED (2026-12-31, 22:00; operator's words: "Envoie sur ça", on his
+     kit `AutoQuant-S3x-Claude.zip`, kept whole in `agent2-2026-12-31/AutoQuant-S3x-Claude/`; sealed folder
+     `autoquant/sub1/s3x/s3rob/`, seal at 21:59:24, start at 21:59:35, PID 28216, lock `sub1-S3ROB_s0`).
+     His proposal: one new arm on the full menu, table `S3_ROBUST.json` (sha256 36a6b499...9272). The
+     selector keeps, under the cap, the allocation whose worst share of the accessible score gain is
+     highest over three prices: S1, S3's Lost Response slope, and REP (the same slope after a virtual
+     re-fit of `o` and `down`, from M2). It opens neither `R.npz` nor any validation result.
+     Checked by me before the seal, CPU only: his `SHA256SUMS` all OK; his three solver files read, then
+     `verifier.py` run isolated: the table comes back byte for byte (minimum share .9511701); the
+     builder's `--account-only` gives 427,143,296 bits, unused 54,912. The table differs from S3 on 20
+     groups, from S2 on 28; the last MLP gets 2,280 neurons (S3: 1,128; S2: 2,280).
+     Lines, his, sealed as he wrote them in `compare.py`: on F, upper bound of KL against S3 below 0 and
+     mean KL below .865651; guards: top-1 on F against S2 above -.50 point (lower bound), KL on C4
+     against S3 below +.020 (upper bound), top-1 on C4 against S3 above -.50 point. My forecasts in the
+     seal: mean KL .861 (.840 to .875); both main lines 45 %; the five lines 25 %; beats S2 8 %.
+     Historic launcher `build/run_arm.sh`, historic builder and options, seed 0, no training; lots V20,
+     F, C4, ARC through `eval_lots.py`, which refuses the test split and chunks from 64 on. 0 $.
+     Expected: build about 2,230 s, reading about 130 s, end near 22:39.
+     Correction taken from his report: my "factor of one third wherever it was read" (point 424, fact b)
+     was selective. The S3 arm realised 48 % [40, 56] of S2's predicted gain, the control arm X 105 %.
+     The share is not a constant, and multiplying every price by a third changes no choice.
+
+426. S3ROB IS READ: IT BEATS S3, EQUALS S2 ON F WITHOUT S2'S GRADIENT, AND FAILS ONE OF ITS OWN GUARDS
+     (2026-12-31, 22:41; arm `build/arms/S3ROB_s0`, `build/eval/S3ROB_s0.npz`; sealed reader, agent 2's
+     `compare.py`, output `s3x/s3rob/compare.out`; independent recount
+     `mainsession-2026-12-31/s3rob_recount.py/.txt`, own bootstrap and a t interval, same verdicts).
+     rc 0. Build 2,275 s, reading 127 s, lock 2,402 s (21:59:35 to 22:39:37). 0 $. Seal checked after
+     the run: every line OK. Gates passed: original V20 perplexity 11.81764, ARC letters gap 3.9e-5, the
+     arm's V20 perplexity equal to its build log (26.210144). 427,143,296 bits, .969894 b/w.
+     *Measured*, 44 windows of F and of C4, one seed, no training:
+                        HAND      S2        S3        S3ROB
+       F  KL (nat)     .94391    .85381    .87749    .84721
+       F  perplexity   31.52     28.68     29.37     28.53
+       F  top-1 (%)    56.85     58.72     57.96     58.44
+       C4 KL (nat)     1.78158   1.56072   1.55689   1.53583
+       C4 top-1 (%)    39.00     41.02     41.67     41.50
+       V20 perplexity  28.13     25.89     26.82     26.21
+     Sealed lines, his:
+       M1 HOLDS. KL on F against S3 -.0303 [-.0368, -.0238], lower on 40 of 44.
+       M2 HOLDS. Mean KL on F .84721, below the midpoint .86565.
+       G1 FAILS. Top-1 on F against S2 -.28 point [-.59, +.00]; the lower bound wanted was above -.50.
+       G2 HOLDS. KL on C4 against S3 -.0211 [-.0311, -.0100].
+       G3 HOLDS. Top-1 on C4 against S3 -.16 point [-.47, +.16].
+       "Prioritise a replication if the five hold": NO by the sealed rule, four of five.
+       Reported apart, "beats S2 on F": NOT SEPARATED, -.0066 [-.0139, +.0009], lower on 27 of 44.
+     Beside the lines, same files: against S2 on C4 the KL is lower by .0249 [.0120, .0386] and top-1
+     higher by .48 point [.25, .74], both separated. On V20 (20 windows, the builder's gate lot) S2 stays
+     ahead: KL +.0099 [+.0041, +.0157]. ARC, diagnostic only: letter KL .667 against .529 (HAND), .517
+     (S2), .587 (S3); accuracy .203 against .233, .230, .197. The gain over HAND on F is .0967, the
+     largest of the arms built (S2 .0901, S3 .0664); it is 44 % of what S2's price predicted (.219).
+     My sealed forecasts: mean KL .861 in .840 to .875 (.847, inside, better than the centre); M1 55 %
+     (holds); M2 50 % (holds); G1 45 % (fails); G2 80 % and G3 70 % (hold); the five 25 % (no); beats
+     S2 separated 8 % (no). I gave 45 % to "S2 ahead, separated": wrong, the point value is on S3ROB's side.
+     What can be said: an allocation chosen without the assembled hand model, without its gradient and
+     without any validation result reaches S2's level on F and passes it on C4, at the same bits, with no
+     training. What cannot: that the selector is better than S2 (not separated on F, behind on V20 and
+     on the ARC letters), nor that the result is clean of selection: agent 2 designed the table after
+     the readings of six arms on F, with S2's price as a development diagnostic. One seed; rebuild
+     noise unmeasured; 20 groups changed against S3, so nothing is credited to the last MLP alone.
+     Not done: any replication, the `S3_swap` diagnostic, any read of the confirmation lot or the test.
+
+427. NIGHT OF 2027-01-01 OPENED: RESEARCH PHASE, S3.2 IS THE TARGET; S3ROB WITH THE LOCAL TRAINING SEALED AND
+     STARTED; FIVE OPUS AGENTS ON CPU (main session, 2027-01-01, 00:50). Operator's words (about 00:30):
+     "On reste en phase de recherche et d'optimisation. Les réplications et confirmations attendront le gel de
+     la méthode. Conserve les références existantes [S2, S3, S3ROB]. Exploite le Mac jusqu'à 6 h 30 pour
+     chercher une version supérieure de S3ROB, avec priorité à la qualité, à l'intégration de la sensibilité de
+     sortie et à la compensation séquentielle prédictive. Essaie également S3ROB entraîné localement si le temps
+     le permet. En parallèle, poursuis la théorie fondamentale sur CPU. Liberté d'exploration, hypothèses écrites
+     avant mesure, zéro dépense, test et confirmation fermés." Targets he names as ambitions at the same bits:
+     F KL under .80, F top-1 above 60 %, C4 KL under 1.45. Also: "Tu peux aussi lancer des théoriciens. Math
+     pour travailler notre loi par rapport aux résultats obtenus".
+     Disk, on his word ("Fait du ménage sur le disque", "Les work tree Claude aussi tu peux dégager"): the build
+     folders of four worktrees deleted and the twelve worktrees with no uncommitted file removed with
+     `git worktree remove` (their branches are kept); 13 GB free became 38 GB. Kept: `sub1bit` (the runs import
+     it) and the nine worktrees that hold uncommitted files (inkling-brouillon, inkling-courbe, inkling-cuda,
+     inkling-mac-nuit 6.6 GB of raw logits, inkling-pass, inkling-res, lewm-granularite, mac-inkling 17 GB of raw
+     logits, space-l40s): not removed, the operator decides.
+     Trained arm: `autoquant/sub1/s32/train/` (LINES.md with lines T1 to T5 and my forecasts, night_train.sh,
+     SEAL.sha256 at 00:46:47). It reads the Mac reference of step 2 (CH48_s0 and CH48_s0_g2048 as HANDT) on the
+     four lots, then runs `train/run_train.sh S3ROB S3_ROBUST.json 0` (128 and 192 block steps, 2,048 global
+     steps). Started 00:46:54, lock taken by PID 34491, expected end about 02:40, 0 dollar. Limits written before:
+     the reference was built by rcompile_ch.sh and the arm by recipe_alloc.py; trained S2 exists on the L4 only.
+     Agents (Opus, CPU only, brief `autoquant/sub1/s32/BRIEF-COMMON.md`, each writes and hashes HYPOTHESES.md
+     before computing): `s32/out/` output-sensitivity price; `s32/seq/` predictive sequential readjustment;
+     `s32/fast/` the 101 minutes of the price pass; `s32/law/` the law against the results obtained;
+     `s32/theory/` why Lost Response works and what price it prescribes. Nothing they deliver is a result until
+     the main session has checked the raw files.
+
+428. THE LAW AGAINST THE BUILT ARMS: THE ISOLATED PRICE TRACKS THE SIX ARMS BEST, AND THE MENU'S BOUNDS ARE THE
+     LEAD (Opus agent, `autoquant/sub1/s32/law/REPORT.md`, hypotheses hashed 00:51:33 before any computation, seal
+     verified; read and recounted by the main session, 2027-01-01, 01:06). Stored arrays only, no model, nothing
+     new read on any lot. Limits first: six arms besides HAND, one seed, rebuild noise unmeasured; the agent
+     wrote its hypotheses already knowing the arm means; the arm that maximises S1 was NEVER built, so S1 has
+     not paid the winner's curse R and L paid on their own optimum.
+     Recounted by me with separate code (`mainsession-2027-01-01/law_recount.py`, `.txt`), *computed* from
+     `prices/s1.csv` and the tables against the *measured* F gains: S1-predicted gain against HAND, and realised:
+     S2 .1621 / .0901 (.56), S3 .1333 / .0664 (.50), S3ROB .1973 / .0967 (.49), X -.1256 / -.0847 (.67),
+     S2vo .0607 / .0259 (.43), PAIRvo .0508 / .0213 (.42). One scale .532 leaves .0091 nat rms over the six
+     arms. Same numbers as the agent's. Not recounted by me: its figures for R (.024 rms), L (.021), REP (.022),
+     the placebo (S1's weights times random noise as wide as log(R/S1) fit as well as R; S1's weights shuffled
+     among blocks inside a kind never reach .009 in 4,000 draws), and the curvature table.
+     What the agent reports beyond that (its numbers, *computed*):
+     (a) Curvature: S2's formula w(1 - r) has twice the right slope if a level scales the group's error; the
+         form R(1 - t) - S1(1 - t)^2 with t = sqrt r, no fitted number, predicts F at .0205 rms against .099.
+         It moves 4 groups of S2's table only: it corrects the level, not the choice.
+     (b) Top-1 has no price of its own: what goes with it on WikiText (late v+o bits, R) is reversed on C4.
+     (c) The present menu is nearly used up: read through the scale fitted on F (diagnostic, not a rule), S1's
+         best table gives .834 and S3ROB already holds 95 % of that gain. At S1's optimum a Mbit is worth
+         2.6e-3 nat; the last step of the menu is still worth 28.0e-3 on block 0 v+o, 10.4 on MLP 27, 5.1 on
+         MLP 26, and the last q+k step 1.0 to 1.7 in most blocks. Its *estimated* reading of a wider menu
+         (log-linear extension of S1): about .80 with all three widenings. Weakest number of the report.
+     This meets what I had read in the tables at 00:55 (27 q+k groups of 28 at the floor in S3ROB) and the sixth
+     agent opened on it (`s32/menu/`, brief at 00:56); the law agent's levels were passed to it at 01:05.
+     Its hypotheses: H1c failed (it expected S1 to miss the control X; S1 handles X best), H3b failed, H5 failed
+     (optimising the corrected formula with L or REP is no better). Tables it leaves, both passing the account
+     gate: `table_S1.json` (= alloc_S1, 427,131,008 bits) and `table_S1R.json` (max-min of S1 and R, needs the
+     assembled hand model, chosen after seeing the arms).
+     Decision of the main session for the queue after the trained arm: the wide menu first, then the S1 arm
+     (40 min; it is the sharpest test of "the isolated price is the law that tracks": S1 reads .834 through the
+     fitted scale, the in-place prices .860 to .877, S3ROB measured .847). S1R is not queued: it needs the hand
+     model.
+
+429. WHY LOST RESPONSE HAS ITS SIGN: A ONE-GROUP IDENTITY, AND A MIRROR TEST THAT COULD HAVE KILLED IT AND DID
+     NOT (Opus agent, `autoquant/sub1/s32/theory/`: DERIVATION.md, PRESCRIPTION.md, REPORT.md; HYPOTHESES.md
+     hashed 00:53:40 and HYPOTHESES-2.md 00:58:12, both verified; raw output `mirror.out` read by the main
+     session, 2027-01-01, 01:20). CPU only, WikiText-2 train windows, the .5 b/w container only, 0 dollar.
+     The identity (*proved*, one group, same input damage d). With F the original group, Q the coded one,
+     E(h) = Q(h) - F(h) the error AS A FUNCTION of the input, e = E(h*) at the clean input, DF and DE the changes
+     of F and E under the damage, a = <DE, DF>/|DF|^2:
+       |DF + e|^2 - |DF + E(h)|^2 = -2 a |DF|^2 + (|e|^2 - |E(h)|^2).
+     Fixed sources minus real: the first term is odd in E, the second even. So the saving of the real network is
+     carried by the SIGN of a (the coded group answers less to damage than the original, a < 0), not by the size
+     of the error. For a coder that removes a part M: the removed part is silent, the damage cannot corrupt it,
+     while fixed sources keep subtracting its clean output.
+     The mirror test (*measured*, 2 windows, sealed before the run): Q_t = F + t E, so that +t and -t have the
+     same clean error norm at every group and token. Ratio of the KL under fixed sources to the KL live, mean
+     of the two windows, read by me in `mirror.out` (window 0, window 1):
+       real coder   t +.5: 2.77 (2.837, 2.711)   +.25: 2.16 (2.041, 2.272)   -.25: .53 (.535, .518)   -.5: .30 (.316, .294)
+       pure removal t +.5: 3.08                  +.25: 2.13                  -.25: .58                -.5: .41
+     Its lines M1 to M4: M2, M3, M4 hold; M1 holds in direction and lands ABOVE its intervals (2.77 for at most
+     2.5). Refutation condition (a ratio above 1 at -.5 or under 1 at +.5): not met. White noise of equal clean
+     error energy: 1.16 against 3.07 for the coder (1 window).
+     What I add on reading the raw lines, not in the agent's report: the flip is carried mostly by the FIXED
+     side. Live KL is close on both sides (.74 at +.5, 1.01 at -.5; .19 and .21 at +-.25) while fixed sources
+     go from 2.10 to .32. So the mirrored error is about as harmful live, and far less harmful frozen. Not
+     explained; to put to the theorist.
+     Limits: for small t oddness is automatic for any smooth error function, so only the sign and its survival
+     at half scale are information; 2 windows, no interval; the mirrored coders are not codable weights; the
+     .970 container not run; novelty of the test not searched.
+     What failed (its own list): pure removal at full scale reads 1.02 (both networks near the ceiling, 8.5 to
+     8.7 nat; the half-scale version was run after seeing this); "the kept part corrects, the removed part is
+     noise" fails, so no derived reconciliation with arXiv:2609.11716; an energy recursion predicts an
+     amplification of 1.73 against 2.42 measured; clean errors do not cancel across blocks (coherence 1.10);
+     low-rank transport is second order. The SIZE of the lost response is not derived: the rate is read on
+     `T/dose.npz`, post hoc, and misses by up to 56 % with another pooling.
+     Prescription for the selector (PRESCRIPTION.md): price a move, not a restoration; with a slope w and
+     t = sqrt(s(m)/s(h)), gain = w(1 - t) - s(h)(1 - t)^2, i.e. cost P(m) = s(m) + (w - 2 s(h)) t; S2, S3 and
+     REP use (1 - t^2), twice too steep. With R this is the law agent's .0205 rms (same figure found by the two
+     agents independently). Not to be fed L or REP as stored (level 37 % high). Without the assembled model the
+     nearest price is S1 itself. Open tension it names: S1 does not rank single restorations inside a kind
+     (point 417) yet predicts whole rebuilt arms best.
+     The agent broke the load rule once (a CPU run started at load 8.7, paused after three minutes).
+
+430. THE WIDE MENU IS READY AND ITS PRICE PASS IS QUEUED BEHIND THE TRAINED ARM (Opus agent,
+     `autoquant/sub1/s32/menu/`: REPORT.md, HYPOTHESES.md hashed 00:53:18, ADDENDUM.md hashed 01:07:00 after
+     the placeholder solves and before any real price, SEAL.sha256 verified by the launcher; main session,
+     2027-01-01, 01:20). Nothing priced yet: every gain is *estimated* from S1 curves extrapolated from the two
+     nearest stored levels (error on known levels: 1 to 7 % high in median, -5 to +33 % on one cell).
+     68 new cells: q+k 192/144 and 144/96 on blocks 1 to 27 and 576/408 on block 0; v+o 840, 960, 1,020 on
+     block 0 and 840 on blocks 4 and 25; MLP 2,664 on blocks 0, 2, 3, 4, 26, 27 and 3,048 on 26, 27. Checked by
+     the agent on CPU: the solver gives S3_ROBUST.json byte for byte on the old menu; the builder's account gate
+     passes on the new levels with the predicted bits; dry runs of three blocks on CPU.
+     On extrapolated prices the S3ROB rule would put 23 of 28 q+k groups under 240/168 (17 at 144/96), free
+     16.6 Mbit, send 14.0 to MLP neurons and 2.6 to v+o. Worst-price gain over S3ROB's: +12.1 % with everything,
+     +3.1 % with the ceilings alone. Its forecast for the arm on F: KL .835, interval .815 to .860 (S3ROB .847);
+     it does not expect to go under .80. Kill line written before pricing: no build if the worst-price gain on
+     measured prices is under +10 %.
+     Main risk (agent's, and mine): the q+k price is one isolated block with `o` refitted and left uncoded;
+     23 low-rank blocks together have never been built.
+     `launch_menu.sh` started by me at 01:19:34; it waits on the lock held by the training (PID 35308). About
+     28 min of GPU once it has the lock, no block started after 34 min. The S1 arm follows.
+
+431. WHICH SIDE CARRIES THE MIRROR FLIP: TWO EFFECTS, ORIENTATION AND RESPONSE, AND BOTH HOLD AT .970 B/W (same
+     agent, on my follow-up of 01:21; `s32/theory/REPORT-3.md`, addendum in DERIVATION.md, HYPOTHESES-3.md hashed
+     01:21:57 and -4.md 01:45:11; raw `cross_half.out`, `cross_hand.out`, `read_forget.out` read by the main
+     session, 2027-01-01, 02:04). *Measured*, CPU, 2 train windows a container, no interval, KL in nat.
+     Crossed networks h + F(h) + t (s e + r DE), s the sign of the frozen clean error, r the sign of its moving
+     part (r = 0 is fixed sources):
+       s, r           .5 b/w t .5    .970 t .5    .970 t 1
+       +,+ live          .756          .352        1.081
+       +,0 fixed        2.097          .896        3.267
+       +,- crossed      6.973         3.680       14.914
+       -,+ crossed       .208          .237        2.161
+       -,0 fixed         .329          .291        1.315
+       -,- live         1.082          .914        5.488
+     Fixed over live at .970: 3.02 at +1 (as `W/second.npz`), 2.55 at +.5, .32 at -.5, .24 at -1. So the mirror
+     result holds on the container we ship.
+     Reading, the agent's, which the raw lines support: (i) ORIENTATION sets the level of fixed sources. Damage
+     of either sign makes a block lose part of its clean answer F* (<DF, F*> < 0 in 54 groups of 54 on both
+     roads), and the coder's clean error also points against F* (cosine -.55 and -.22 for attention and MLP at
+     weight 0, -.59 and -.50 at weight 1): the two add up. Direct test at .5 b/w under fixed sources, equal norm
+     per token: the error's part along F* costs 3.41 with the coder's sign and .079 flipped; the part orthogonal
+     to F* costs 1.18 and 1.70. (ii) RESPONSE makes the gap between fixed and live at a given sign. Neither
+     "alignment alone" (predicted 2.10 and .33 for the crossed networks) nor "response alone" (1.08 and .76)
+     gives the crossed readings 6.97 and .208: both are needed. My supposed mechanism (cross terms changing sign
+     with e) was wrong as written: under a linear answer d and DF would flip too; only the even part can split.
+     In plain words: a coded block says LESS of what the original block said, and a damaged stream also makes a
+     block say less of it. Frozen errors count that loss twice. The live coded block does not.
+     Refuted by the agent, useful to know: a single gain g on every coded answer at .970 is no free lever (best
+     tried .9 for -0.3 %; 1.1 costs +0.9 %). The additive split is not a law (response -1.31 or -.47 depending
+     on the frozen sign). At full dose on .970 the (-,+) crossing costs more than fixed. Confound at .970: `o`
+     and `down` were refitted on the damaged stream. The load rule was passed at times (load above 8).
+     Its decisive experiment is sealed and NOT started: `s32/theory/duel/launch_duel.sh` (seal 01:53:50), real
+     coder against white noise of equal clean error energy, 16 windows, both containers, about 7 min of GPU;
+     main line: joint over solo-sum of noise divided by that of the coder above 1.5, refuted under 1.3.
+     Trained arm, progress only (not a reading): the block stage ended at 4,330 s with a V20 perplexity of
+     22.192 (log line); the global stage started at 02:02:32.
+
+432. S3ROB WITH THE LOCAL TRAINING IS READ: ITS ADVANTAGE OVER THE HAND RECIPE SURVIVES, IT KEEPS LESS OF IT THAN
+     S2 DID, AND TRAINED S2 STAYS AHEAD ON F (main session, 2027-01-01, 02:25; `autoquant/sub1/s32/train/`:
+     LINES.md and reader sealed before, `read_train.out`; recount by a t interval with separate code in
+     `mainsession-2027-01-01/train_recount.txt`, same verdicts). Run: reference read 204 s; block stage 4,330 s;
+     global stage 1,085 s; reading 265 s; lock 5,685 s for the arm; end 02:25:03, rc 0, 0 dollar. Seal verified
+     after the run. *Measured*, one seed, 44 windows on F and C4, 20 on V20.
+                            V20 ppl   F KL     F ppl    F top-1   C4 KL     C4 top-1
+       HAND trained (Mac)   20.277   .60237   22.206   64.59    1.24039   46.15
+       S3ROB trained (Mac)  19.530   .56724   21.473   64.96    1.11185   47.92
+       HAND trained (L4)    20.309   .60400   22.169   64.62    1.24960   46.25
+       S2 trained (L4)      19.498   .56184   21.329   65.36    1.15698   47.17
+       after the block stage only: HAND (Mac) .75860, S3ROB (Mac) .69280, S2 (L4) .69415 on F.
+     Device check first: the hand recipe trained on the Mac and on the L4 differ by -.0016 nat on F
+     [-.0057, +.0027], not separated. So the L4 arm of S2 is a usable neighbour, still cross-device.
+     Lines: T1 HOLDS (F KL against trained HAND -.0351 [-.0399, -.0301], 42 of 44). T2 HOLDS (.56724 for at most
+     .5718). T3 FAILS, and the other way: trained S2 is ahead on F, +.0054 [+.0021, +.0088], 31 of 44 windows for
+     S2. T4 HOLDS (C4 KL -.1285 [-.1390, -.1188], 44 of 44). T5 HOLDS (F top-1 +.38 point [+.09, +.65]).
+     Beside the lines, against trained S2 (cross-device): C4 KL -.0451 [-.0525, -.0376] and C4 top-1 +.75 point
+     [+.44, +1.07], both for S3ROB; F top-1 -.40 point [-.62, -.18] for S2; V20 KL +.0008, not separated.
+     Share of the untrained gain kept after training: S3ROB .363 (.0351 of .0967), S2 .468 (.0422 of .0901).
+     After the block stage alone S3ROB and S2 are level on F (-.0014, not separated): the gap appears in the
+     global stage.
+     My sealed forecasts: F KL .559 in [.540, .580]: .567, inside, on the weak side. Share kept 47 % in
+     [30, 65]: 36 %, inside. V20 19.6 in [19.3, 19.95]: 19.53. T1 85 % (holds), T2 60 % (holds), T3 15 %
+     (fails), T4 80 % (holds), T5 75 % (holds). The trained hand reference .604 in [.590, .620]: .602.
+     What can be said: the allocation found without the hand model is worth -.035 nat on F and -.129 on C4 after
+     the same training, at the same bits. What cannot: that it beats S2 once trained. Untrained S3ROB was .007
+     under S2 on F (not separated); trained it is .005 over (separated). On C4 it leads before and after. So
+     the untrained F ranking of two close allocations does not carry over to the trained model; the C4 ranking
+     did. One seed each; S2 was trained on another device.
+     The wide-menu price pass took the lock at 02:25:19 (PID 40344).
+
+433. THE READJUSTMENT AGENT DELIVERS A LOOK-AHEAD PASS, SEALED AND QUEUED BEFORE THE S1 ARM (Opus agent,
+     `autoquant/sub1/s32/seq/`: REPORT.md, DIFF.md, readjust.py, run_readjust.sh, HYPOTHESES.md hashed 00:53:09,
+     HYPOTHESES-2.md 01:33:47, CODE.sha256 verified; main session, 2027-01-01, 02:29). Nothing read on any lot.
+     It chose the builder side, and says why the price side was dropped: a sequential price of a finite level
+     change needs every option coded on the damaged stream (S1 took 101 min for the clean one), and the cheap
+     versions exist already (PAIRvo, REP).
+     What the builder does today (its reading of the code): the refits of `o` and `down` read the coded stream
+     and aim at the clean state in relative squared error, every output direction counting the same; only the
+     dose of `down` looks at the output, through ORIGINAL downstream blocks. Its example, from the S3ROB build
+     log: at block 27 the `down` solve lowers the local error (.1275 to .1223) and at dose 1 raises the KL
+     (.875 to .915).
+     The pass: a second visit of a built arm; blocks 2 to 27 in order; the scales already billed at 16 bits take
+     one damped Gauss-Newton step on KL(original || assembled model), damping or refusal chosen on 8 other train
+     windows; no code and no bit changes. CPU, train windows held out (*measured* by the agent, not recounted):
+     block 27 alone .8601 to .8231; blocks 22 to 24 .8097 to .7667, with gains that overlap (-.033, -.007,
+     -.003); the real downstream beats the original downstream on 8 windows of 8. Gate: with `--null` the 28
+     recon files come back byte-identical. Its first version (move the whole `o` and `down`, code them again)
+     FAILED: coding an already coded matrix again costs +.015 and +.006 nat at block 27 with no step at all.
+     Said before the result, by the agent and by me: this is not a zero-gradient arm but one second-order step
+     a block on numbers the format stores; it is not a selector and should help any table; it moves the same
+     numbers as the global training stage, so little may remain after that stage; C4 is where it could lose.
+     Queue changed by me at 02:29: the S1 launcher, which was only waiting for the lock, was stopped by its PID
+     (47650, exit 143, nothing built) so that this pass runs first. Lines LA1 to LA4 and my forecasts in
+     `s32/arms/LINES-LA.md`, seal 02:29:44 (F KL .775 in [.735, .820]; under .80 at 70 %). Launcher started
+     02:29:47, waiting on the price pass (PID 40344). The S1 arm stays sealed (`LINES-S1.md`, 02:26:09) for later.
+
+434. THE OUTPUT-PRICE AGENT DELIVERS AN INSTRUMENT, NOT YET A PRICE; NOT LAUNCHED FOR NOW (Opus agent,
+     `autoquant/sub1/s32/out/`: REPORT.md, price_out.py, solve_s32.py, launch_price.sh, three hypotheses files
+     hashed 00:5x, 02:22:46 and 02:34:02, SEAL.sha256 verified; main session, 2027-01-01, 02:45). Delivered at
+     02:45, after the 02:20 asked. CPU only; the stored F results were used to judge the instrument, no number
+     fitted on them.
+     It departs from agent 2's formula: the price is the exact finite change of the final KL when one group
+     changes level, read on a REHEARSED build (block by block, original weights plus noise of the coder's
+     measured size, `o` and `down` solved again on the damaged stream). No hand model, no coder, no validation
+     token; it still needs the S1 cells, so the 101 minutes are not saved.
+     Its CPU checks (*measured* by the agent on a few windows, not recounted by me): the rehearsed KL ranks the
+     7 tables already read on F at Spearman .93, S3ROB first and X last; rehearsed HAND 1.285 against 1.124
+     real on the same 4 windows; one group restored alone against the true in-place value .71 (S1 .63, S3's
+     slope .63, HAND's own gradient .82), .51 inside the MLPs (S1 .03). Fails on blocks 0 to 2 (block 2 v+o
+     rehearsed -.165 for -.003 true; its correction did not cure it; those blocks keep the scaled S3 price by a
+     rule written before). Resolution: S2 and S3 come out inverted; tables closer than about .03 nat are not
+     told apart. Top-1 is not ranked (.36).
+     Its own sealed forecast for the main arm: F KL .835 (.815 to .860), separated under S3ROB 35 %, under .80
+     5 %. GPU: about 31 min of pricing (+-40 %, never run on MPS), then 40 min of arm.
+     Decision of the main session: not queued now. At 71 min for a forecast its own author calls a coin flip, it
+     goes after the look-ahead pass and the wide menu, whose expected gains are larger. Its side remark is kept:
+     the builder's dose of `down` at block 27 is 0 in most arms (the closed-form `down` is rejected there),
+     which is the same symptom the readjustment agent read (point 433).
+     Price pass of the wide menu at 02:45: 14 attention blocks of 28 and the 6 MLP blocks done, every gate at
+     ratio 1.00000 with the same codes.
+
+435. THE WIDE MENU IS PRICED: ALL 68 CELLS MEASURED, AND THE THREE PRICES PROMISE +25 % OVER S3ROB'S GAIN; ARM
+     S3MENU SEALED AND QUEUED (main session, 2027-01-01, 02:55; `s32/menu/launch.out`, `solve.log`,
+     `s32/arms/LINES-MENU.md`, seal 02:54:57). Price pass: lock 02:25:19 to 02:54:30, 1,751 s of GPU, three
+     processes, 0 dollar; the hand level priced again on the first block of each process gives the stored price
+     at ratio 1.00000 with the same codes (four gates). WikiText-2 train only.
+     Solver (sealed by the agent; its gate gives S3_ROBUST.json byte for byte on the old menu): table S3MENU,
+     sha256 60e2841b..., 427,128,320 bits, 69,888 unused, account gate passed. Max-min .93881 (S1 .9388,
+     S3 .9391, REP .9403). *Computed* summed gain over HAND against S3ROB's: S1 .2466 against .1973 (+25.0 %),
+     S3 +25.2 %, REP +31.8 %. The agent's estimate on extrapolated curves was +12.1 %, its kill line +10 %.
+     What moved against S3ROB: 43 groups; q+k gives back 18.0 Mbit (19 groups at 144/96, 5 at 192/144, 3 stay at
+     240/168, block 0 goes UP to 576/408), the MLPs take 16.1 (2,664 neurons on blocks 0, 2, 26, 27), value
+     channels 1.9 (block 0 at 1,020, block 4 at 840). No group takes 3,048 neurons nor 960 channels.
+     My sealed forecast: F KL .822 in [.800, .850]; better than S3ROB and separated 70 %; under .80 12 %; worse
+     and separated (low-rank q+k together cost more than priced alone) 8 %.
+     The look-ahead pass on S3ROB took the lock at 02:54:50 (PID 48528). S3MENU waits behind it.
+
+436. THE PRICE PASS CAN BE MADE 1.2 TO 1.6 TIMES FASTER WITH THE SAME TABLES, NO MORE; AND THE PRICES DEPEND ON
+     THE DEVICE (Opus agent, `autoquant/sub1/s32/fast/`: REPORT.md, PROFILE.md, s1_fast.py, four hashed
+     hypotheses files, SEAL.sha256 verified; main session, 2027-01-01, 03:20). CPU and logs only.
+     Where the 6,054 s went (*measured* from the logs for the coder lock, *estimated* for the GPU share): the
+     single coder lock was held 82 % of the span (94 % while four processes ran), and the GPU work is about as
+     large (about 4,000 s against 3,900 s of coder), 60 % of it the network tail and the KL reading. So a faster
+     coder alone leaves the GPU as the limit. Its own hypothesis (2,400 s) is refuted.
+     `s1_fast.py` gives the same prices and hand-level codes as `s1.py` bit for bit on CPU (blocks 1 and 3;
+     `compare_t8.txt` read by me: eight cells "bit for bit"). *Estimated* S1 at 3,850 to 5,060 s against 6,054;
+     S1 + L 4,180 to 5,390 s; REP 550 to 650 s on top. No GPU clock of the new pass exists.
+     Effect on the tables (*computed*): the exact changes move 0 groups of S1, S3, S3ROB; 8 price windows in
+     place of 16 would cut S1 to 2,600 to 3,420 s and move 8, 6, 8 groups (redrawing the 16 windows moves 7, 8,
+     8). Dropped because they move the tables: a ratio estimator, one position in 2 or 4, L maps on 16 windows.
+     A finding to keep for every comparison of close tables: the same price computed on CPU differs from the
+     stored MPS price by up to 7.7 % on attention cells and 2.2 % on MLP cells (block 1, 2 windows), and almost
+     all q and k codes differ; cause not found. A random .5 % on every price already moves 3 to 4.5 groups.
+     It asks for an 11 to 13 min GPU check (`gpu_check.sh`), low priority: not queued tonight.
+     THE LOOK-AHEAD PASS IS SLOWER THAN ASKED. Its own first line: 4.90 s a step window with curvature on MPS, so
+     its floor of 32 windows gives "expected end at 82 min" for a 36 min budget. Started 02:54:50, so the end is
+     about 04:17, then the reading. Left running: on its 4 audit windows (train, not a lot) the KL goes .898 to
+     .829 over blocks 2 to 6 (each step accepted, dampings 30, 10, 3, 30, 10), then blocks 7 and 8 are kept as
+     built. Consequence for the queue: S3MENU is read about 05:00; the pass on S3MENU must be cut to fit before
+     06:30; the S1 arm, the output price, the theorist's duel and the GPU clock check do not fit tonight.
+
+437. THE LOOK-AHEAD PASS ON S3ROB IS READ: F KL .755, THE THREE TARGETS OF THE NIGHT ARE MET ON THIS ARM, AND IT IS
+     A LIGHT OPTIMISATION, NOT A ZERO-GRADIENT ARM (main session, 2027-01-01, 04:05; `s32/arms/LINES-LA.md` sealed
+     02:29:44, seal verified after the run, reader `read_pair.py`, output `read_LA.out`; arm
+     `s32/seq/arms/S3ROB_LA_s0`, reading `s32/seq/eval/S3ROB_LA_s0.npz`). Run: lock 02:54:50 to 04:04:28, 4,178 s
+     (pass 4,031 s for 26 blocks at 32 step windows, then the reading), rc 0, 0 dollar. *Measured*, one seed, 44
+     windows on F and C4, 20 on V20. Same table, same codes, same bits as S3ROB (427,143,296).
+                    V20 ppl   F KL     F ppl    F top-1   C4 KL     C4 top-1   ARC letters KL / acc
+       S3ROB_LA     23.869   .75458   25.901   60.05    1.38447   43.20      .729 / .200
+       S3ROB        26.210   .84721   28.532   58.44    1.53583   41.50      .667 / .203
+       S2           25.891   .85381   28.677   58.72    1.56072   41.02      .517 / .230
+       HAND         28.131   .94391   31.519   56.85    1.78158   39.00      .529 / .233
+     Lines: LA1 HOLDS (F KL against S3ROB -.0926 [-.0989, -.0862], 44 windows of 44). LA2 HOLDS (.7546 under
+     .80). LA3 HOLDS (C4 KL -.1514 [-.1633, -.1400], 44 of 44): the pass does not overfit WikiText against C4.
+     LA4 HOLDS by a hair (F top-1 60.05 %; +1.61 points [+1.31, +1.88] over S3ROB). C4 top-1 +1.70 points
+     [+1.34, +2.05]. Against S2: F KL -.0992, C4 KL -.1763, both on 44 windows of 44. The operator's three
+     targets (F KL under .80, F top-1 above 60 %, C4 KL under 1.45) are met by this arm.
+     The one reading that goes the wrong way: the KL on the ARC letters rises (.729 against .667 for S3ROB, .529
+     for HAND), accuracy .200 (diagnostic lot, 300 questions).
+     Per block (log): every step accepted but blocks 7, 8, 9; the pass's own audit KL (4 train windows) goes
+     .898 to .787; the gains are largest at blocks 2 to 4 (-.022, -.024, -.017) and small but steady from block
+     10 on; the local squared error of most blocks RISES while the KL falls (block 3: .102 to .120), which is
+     the agent's point that the builder's local objective is not the output's.
+     My sealed forecasts: F KL .775 in [.735, .820]: .755, inside and better than the centre. C4 KL 1.47 in
+     [1.39, 1.55]: 1.384, better than my range. Top-1 59.6 in [58.8, 60.6]: 60.05. V20 24.6 in [23.6, 25.6]:
+     23.87. LA1 90 %, LA2 70 %, LA3 70 % hold; LA4, which I gave 30 %, holds.
+     What must be said beside the number: (i) it is one damped Gauss-Newton step a block on the KL to the
+     original, on WikiText-2 train windows (32 for the step, 8 to choose the damping): an optimisation, cheaper
+     in data than the training stages (128 and 2,048 windows) but not in time. (ii) At about the same GPU time,
+     the block-stage training of the same table gives .6928 on F (72 min, point 432) and the global stage then
+     .5672 in 18 min more; so the pass is NOT a better use of 70 min than the existing training. What it shows
+     is where the untrained builder loses: .09 nat of the .847 are in scales the closed-form refits set by a
+     local criterion. (iii) It is not a selector and says nothing on S3ROB against S2. (iv) One seed; the 8
+     selection windows and the acceptance rule were fixed by the agent before the run.
+     Queue: S3MENU took the lock at 04:04:37 (PID 50522). The same pass on S3MENU is sealed (`LINES-LAMENU.md`,
+     04:05:18) and chained to start when S3MENU is read; expected end about 05:55.
+
+438. THE WIDE-MENU ARM IS READ: NOT SEPARATED FROM S3ROB ON F, CLEARLY BETTER ON C4; THE PRICES OVERSTATED THE F
+     GAIN (main session, 2027-01-01, 04:45; `s32/arms/LINES-MENU.md` sealed 02:54:57, seal verified after the
+     run, reader `read_arm.py`, output `read_MENU.out`; arm `build/arms/S3MENU_s0`). Run: lock 04:04:37 to
+     04:45:27, 2,450 s (build 2,323 s, reading 127 s), rc 0, 0 dollar. *Measured*, one seed, no training.
+                  V20 ppl   F KL     F top-1   C4 KL     C4 top-1   ARC letters KL / acc
+       S3MENU     25.706   .84290   58.26    1.44877   42.57      .629 / .213
+       S3ROB      26.210   .84721   58.44    1.53583   41.50      .667 / .203
+       S2         25.891   .85381   58.72    1.56072   41.02      .517 / .230
+     Lines: M1 FAILS as written: F KL against S3ROB -.0043 [-.0092, +.0007], 25 windows of 44, not separated.
+     M2 FAILS (.843, not under .80). M3 HOLDS: C4 KL -.0871 [-.0975, -.0770], 44 windows of 44, and C4 top-1
+     +1.06 points [+.79, +1.34]. M4 (worse and separated) does not happen. F top-1 -.18 point, not separated.
+     Against S2 on F: -.0109 [-.0183, -.0038], separated; F top-1 -.46 point [-.74, -.19] for S2.
+     My sealed forecasts: F KL .822 in [.800, .850]: .843, inside at the weak edge; M1 70 %: fails. C4 KL 1.50
+     in [1.44, 1.57]: 1.449, inside on the good side. The menu agent's .835 in [.815, .860]: inside.
+     Predicted against realised: the three prices promised +25 % over S3ROB's summed gain. On F the gain over
+     HAND is .1010 against .0967 (+4 %); on C4 it is .3328 against .2458 (+35 %). Read through the scale of
+     point 428 (.532), the extra S1 gain of .049 should have given about -.026 on F; it gives -.004. So the
+     isolated price, the best of the night's laws on six arms, overstates this move sixfold on F: the first
+     arm built near S1's own optimum direction pays the bill the law agent warned of. On C4 the same move pays
+     more than on any arm before. Not explained. Candidates, untested: 24 low-rank q+k blocks together cost
+     more on WikiText than priced one by one; or the F gain of more MLP neurons saturates where C4's does not.
+     What can be said: at the same bits, the wide menu is the best untrained arm on C4 (1.449 against 1.536) and
+     level with S3ROB on F. The C4 target (under 1.45) is met by the allocation alone.
+     The same look-ahead pass on S3MENU took the lock at 04:45:29 (PID 53761), end about 05:55. The theorist's
+     duel is queued behind it (about 7 min).
+
+439. THE LOOK-AHEAD PASS ON THE WIDE MENU IS READ: SAME F AS S3ROB + PASS, BEST C4 OF THE NIGHT; THE PASS ERASES
+     THE TABLE'S EDGE ON F AND HALF OF IT ON C4 (main session, 2027-01-01, 05:58; `s32/arms/LINES-LAMENU.md`
+     sealed 04:05:18 before S3MENU was read, seal verified after the run, reader `read_pair.py`, output
+     `read_LAMENU.out`; arm `s32/seq/arms/S3MENU_LA_s0`). Run: lock 04:45:29 to 05:56:41, 4,272 s (pass
+     4,136 s, reading 127 s), rc 0, 0 dollar. *Measured*, one seed. Same codes and bits as S3MENU; blocks 7
+     and 8 kept as built; selection KL .79766 -> .70656.
+                    V20 ppl   F KL     F top-1   C4 KL     C4 top-1   ARC letters KL / acc
+       S3MENU_LA    23.892   .75955   59.65    1.33711   43.88      .683 / .210
+       S3ROB_LA     23.869   .75458   60.05    1.38447   43.20      .729 / .200
+       S3MENU       25.706   .84290   58.26    1.44877   42.57      .629 / .213
+       S3ROB        26.210   .84721   58.44    1.53583   41.50      .667 / .203
+     Lines: LM1 FAILS: F KL against S3ROB_LA +.0050 [-.0022, +.0149], lower on 20 windows of 44, not separated.
+     LM2 HOLDS: against S3MENU -.0834 [-.0938, -.0700], 43 of 44. LM3 HOLDS: C4 KL against S3ROB_LA -.0474
+     [-.0622, -.0278], 41 of 44; C4 top-1 +.68 point [+.33, +1.02]. LM4 FAILS: F KL .7596 (not under .75), F
+     top-1 59.65 (not above 60). F top-1 against S3ROB_LA: -.40 point [-.76, -.03], separated, for S3ROB_LA.
+     My sealed forecasts: factor .90 on S3MENU's F KL: .901 read. F KL .740 in [.705, .780]: .760, inside (the
+     miss is the S3MENU forecast, not the factor). LM1 45 %: fails. LM2 85 %: holds. LM3 45 %: holds. LM4 50 %:
+     fails. Share of S3MENU's edge over S3ROB kept after the pass: 50 % forecast; on C4 54 % (.0474 of .0871),
+     on F none (the edge was not separated before either).
+     Reading, as written before the run: the pass and the allocation repair partly the same thing. The pass
+     gains less on the better table: F -.0834 against -.0926, C4 -.1117 against -.1514. Same pattern as under
+     training (point 432: S3ROB kept 36 % of its untrained gain). So once the scales are readjusted in the
+     output metric, a better table is worth about half of what it shows untrained on C4 and nothing measurable
+     on F. Against the first reference of the night (S3ROB untrained): F KL -.0877, F top-1 +1.21, C4 KL
+     -.1987, C4 top-1 +2.38.
+     State of the night's best, at .970 bit, no training stage: on F, S3ROB + pass (.7546, 60.05 %); on C4,
+     wide menu + pass (1.337, 43.88 %); the two are level on F KL and V20. Targets: F KL under .80 met by
+     both; F top-1 above 60 % met by S3ROB + pass only; C4 under 1.45 met by both, and by S3MENU alone.
+     GPU time of the two last arms of the night: S3MENU 2,450 s, its pass 4,272 s. The theorist's duel took
+     the lock at 05:57:02.
+
+440. THE DUEL IS READ: AT EQUAL ERROR ENERGY, WHITE NOISE IS CHEAPER GROUP BY GROUP AND DEARER ASSEMBLED, AND THE
+     LOST RESPONSE BELONGS TO THE CODER'S ERROR, NOT TO THE NETWORK (main session, 2027-01-01, 06:05; theory agent's
+     kit `s32/theory/duel/`, predictions sealed 01:23, seal 01:53:50 verified after the run; outputs
+     `read_half.out`, `read_hand.out`; my recount `mainsession-2027-01-01/duel_recount.txt`, per-window t
+     intervals, agrees on every figure). Run: lock 05:57:02 to 06:04:29, 447 s, rc 0, 0 dollar. *Measured*, 16
+     train windows a container, ONE noise draw, noise matched to the coder's clean error energy group by group
+     (ratio median .997, range to 1.020; the first group carries no noise). Forward passes only.
+                               sum of solos   joint   fixed sources   no response   joint/solos          fixed/joint
+       .5 b/w    coder            2.128       2.556      7.249          1.259      1.20 [1.11, 1.30]    2.84 [2.75, 2.93]
+       .5 b/w    noise            1.395       2.682      2.743           .375      1.92 [1.85, 2.00]    1.02 [ .99, 1.06]
+       .970 HAND coder            1.424        .950      2.935           .450       .67 [ .63,  .71]    3.09 [2.92, 3.27]
+       .970 HAND noise             .958       1.696      1.788           .274      1.77 [1.71, 1.83]    1.05 [1.03, 1.08]
+     Lines: D1 HOLDS on both (noise cheaper alone: -.733 [-.888, -.583] and -.466 [-.572, -.367], 16 windows
+     of 16). D2 FAILS at .5 as written (joint, noise minus coder +.126 [-.092, +.331], not separated) and HOLDS
+     at .970 (+.746 [+.658, +.827], 16 of 16). D3 HOLDS on both: 1.60 [1.50, 1.71] at .5 (at the edge: my t
+     interval gives a lower end of 1.49) and 2.65 [2.51, 2.79] at .970. D4 HOLDS on both: response effect R of
+     the coder -.990 and -.957, of the noise -.018 and -.033. The derivation is not refuted (its two kill
+     lines: D3 upper end under 1.3, or R of the noise under -.7). Rival 1 (near-additivity belongs to the
+     network or to the size of the error) is refuted. Rival 2 (the coder's errors are just better placed) is
+     refuted by D1.
+     What it says in plain words. (a) Fixing the sources costs the coder a factor 2.8 to 3.1 and the noise a
+     factor 1.02 to 1.05: the lost response exists only for the coder's error. A network fed noise of the same
+     size does not repair it downstream. (b) At .970 the coder's assembled loss is two thirds of the sum of its
+     solo losses, and the noise's is 1.77 times its sum: the coder's errors partly cancel through the live
+     network, the noise's compound. (c) So at equal energy an isolated price prefers noise (by 33 to 34 %) and
+     the assembled model prefers the coder (by 44 % at .970; level at .5). An isolated price misranks any
+     choice between removing structure and rounding coarser. The present menu only trades structure for
+     structure, so this says nothing on tonight's tables.
+     Limits: one noise draw, one model, 16 windows; calibrated white noise is not a real rounding coder; the
+     size of the effect (2.8 to 3.1) is still not derived.
+
+441. THE FAST PRICE PASS IS CHECKED ON THE GPU: BIT FOR BIT THE SAME PRICES, 1.35 TO 1.57 TIMES FASTER ON BLOCK 3;
+     AND THE NIGHT IS CLOSED (main session, 2027-01-01, 06:20; fast agent's `s32/fast/gpu_check.sh`, seal
+     verified by the launcher, output `s32/fast/gpu_check.out`, cells in `s32/fast/gpu/`). Run: lock
+     06:04:49 to 06:19:41, 892 s, rc 0, 0 dollar. *Measured*, block 3, 128 calibration and 16 price windows,
+     WikiText-2 train only.
+     Equality: the 11 prices of block 3 (4 v+o, 3 q+k, 4 MLP) are bit for bit the same on the new path, on the
+     old path run on the same device, and in the stored prices of the night of 2026-12-30; codes equal on
+     every entry; the side-by-side run gives the same again. Worst difference 0.0000 % in the three
+     comparisons.
+     Clock, block 3: old path 139 s (attention) + 155 s (MLP) = 294 s one after the other; new path 117.8 +
+     99.4 = 217 s (1.35 times faster); new path with the two processes side by side 187 s of wall clock
+     (1.57 times). Inside the agent's estimate of 1.2 to 1.6 (point 436); its hypothesis of 2,400 s for the
+     whole pass stays refuted. Times 28 blocks the side-by-side figure gives 5,240 s, an upper estimate
+     (*computed*; block 3 has 25 blocks of tail behind it against 13.5 on average), against 6,054 s for the
+     old pass. The tail of the network and the KL reading are the price itself and do not shrink.
+     GPU time of the night under the lock (*measured*, sum of the lock spans): trained S3ROB 5,685 s, menu
+     prices 1,751 s, pass on S3ROB 4,178 s, S3MENU arm 2,450 s, pass on S3MENU 4,272 s, duel 447 s, this
+     check 892 s: 19,675 s, 5 h 28 min. Spent: 0 dollar. Test split and validation chunks 64 to 127 not read.
+     Sealed and not run: the S1 arm (`s32/arms/LINES-S1.md`), the output price (`s32/out/launch_price.sh`).
+     Nothing is pushed: points 425 to 441 wait for the operator's word.

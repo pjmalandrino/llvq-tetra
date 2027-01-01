@@ -1,0 +1,6 @@
+1128 x 1032, 1 threads: 26.64 s, same codes as the first True
+1128 x 1032, 2 threads: 18.46 s, same codes as the first True
+2280 x 1032, 1 threads: 62.28 s, same codes as the first True
+2280 x 1032, 2 threads: 29.68 s, same codes as the first True
+1024 x 2280, 1 threads: 66.45 s, same codes as the first True
+1024 x 2280, 2 threads: 38.61 s, same codes as the first True

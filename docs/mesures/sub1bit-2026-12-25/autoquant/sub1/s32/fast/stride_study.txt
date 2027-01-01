@@ -1,0 +1,15 @@
+stored tables S1, S3, S3ROB reproduced from the stored prices
+positions_attn_01 qk: spread of a position over its mean [6.699999809265137, 8.100000381469727, 9.199999809265137], neighbour correlation 0.07
+positions_attn_01 qk: spread of a position over its mean [16.0, 18.0, 21.899999618530273], neighbour correlation 0.02
+positions_attn_01 vo: spread of a position over its mean [9.800000190734863, 13.5, 12.199999809265137, 15.699999809265137], neighbour correlation 0.03
+positions_attn_01 vo: spread of a position over its mean [9.5, 11.5, 15.600000381469727, 19.0], neighbour correlation 0.07
+positions_mlp_00 mlp: spread of a position over its mean [5.800000190734863, 6.0, 3.700000047683716, 6.800000190734863], neighbour correlation 0.24
+positions_mlp_00 mlp: spread of a position over its mean [4.800000190734863, 5.0, 5.099999904632568, 5.400000095367432], neighbour correlation 0.34
+positions_mlp_01 mlp: spread of a position over its mean [6.300000190734863, 7.199999809265137, 7.099999904632568, 7.900000095367432], neighbour correlation 0.08
+positions_mlp_01 mlp: spread of a position over its mean [3.9000000953674316, 4.800000190734863, 5.199999809265137, 6.0], neighbour correlation 0.14
+one position in 2: relative error of a window, one sigma {'qk': 0.309, 'vo': 0.394, 'mlp': 0.172} over 16 windows {'qk': 0.0773, 'vo': 0.0984, 'mlp': 0.0429}
+   tables, 16 windows, one position in 2, S1 cells only    | S1  8.0 [2, 16] loss 0.12% max 0.32% | S3  8.0 [2, 17] loss 0.13% max 0.40% | S3ROB  8.5 [4, 13] loss 1.02% max 2.72%
+one position in 4: relative error of a window, one sigma {'qk': 0.551, 'vo': 0.537, 'mlp': 0.241} over 16 windows {'qk': 0.1376, 'vo': 0.1343, 'mlp': 0.0602}
+   tables, 16 windows, one position in 4, S1 cells only    | S1 12.0 [7, 19] loss 0.28% max 0.72% | S3 14.0 [6, 20] loss 0.46% max 0.75% | S3ROB 14.0 [6, 20] loss 3.01% max 5.93%
+one position in 8: relative error of a window, one sigma {'qk': 0.838, 'vo': 0.808, 'mlp': 0.32} over 16 windows {'qk': 0.2094, 'vo': 0.202, 'mlp': 0.08}
+   tables, 16 windows, one position in 8, S1 cells only    | S1 15.0 [9, 22] loss 0.57% max 1.72% | S3 17.0 [11, 29] loss 0.75% max 1.43% | S3ROB 18.0 [11, 27] loss 5.91% max 9.74%

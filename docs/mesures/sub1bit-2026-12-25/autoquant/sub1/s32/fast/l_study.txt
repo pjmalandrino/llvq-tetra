@@ -1,0 +1,4 @@
+stored tables S1, S3, S3ROB reproduced from the stored prices
+slopes with 16 against 128 calibration windows, same 4 price windows: sums 2.537 2.344; gap median 6.7%, 90 % 24.6%; 77 groups above the floor; rank correlation 0.9919
+16 calibration windows: L of 16 price windows plus the shift seen on 4 | S1  0.0 [0, 0] loss 0.00% max 0.00% | S3  8.0 [8, 8] loss 0.27% max 0.27% | S3ROB  2.0 [2, 2] loss 0.12% max 0.12%
+for scale: L of the 16 price windows redrawn               | S1  0.0 [0, 0] loss 0.00% max 0.00% | S3  6.5 [2, 12] loss 0.11% max 0.56% | S3ROB  4.0 [0, 10] loss 0.43% max 2.49%

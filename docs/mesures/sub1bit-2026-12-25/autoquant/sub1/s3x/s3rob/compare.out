@@ -1,0 +1,44 @@
+F KL, PPL, top1 percent
+HAND 0.943907 31.519443 56.849269
+S2 0.853814 28.676864 58.724519
+S3 0.877488 29.370562 57.955101
+candidate 0.847213 28.532345 58.4414
+C4 KL, PPL, top1 percent
+HAND 1.781581 122.238869 38.999423
+S2 1.560722 98.050734 41.020118
+S3 1.556886 97.882361 41.667407
+candidate 1.535826 95.473007 41.503087
+candidate minus HAND point and 95 percent paired window intervals
+F_kl [-0.096694 -0.108486 -0.085099]
+F_ce [-0.099566 -0.112452 -0.086714]
+F_top1 [1.59213  1.158014 2.011813]
+C4_kl [-0.245755 -0.266422 -0.227324]
+C4_ce [-0.247134 -0.269748 -0.227289]
+C4_top1 [2.503664 2.213855 2.789032]
+candidate minus S2 point and 95 percent paired window intervals
+F_kl [-0.006601 -0.013866  0.000901]
+F_ce [-0.005052 -0.014618  0.004821]
+F_top1 [-0.283119 -0.593996  0.002276]
+C4_kl [-0.024897 -0.038559 -0.012036]
+C4_ce [-0.026641 -0.040176 -0.012919]
+C4_top1 [0.482968 0.254225 0.744993]
+candidate minus S3 point and 95 percent paired window intervals
+F_kl [-0.030275 -0.036773 -0.023825]
+F_ce [-0.028955 -0.037254 -0.020534]
+F_top1 [0.486299 0.156548 0.818271]
+C4_kl [-0.021061 -0.031149 -0.010019]
+C4_ce [-0.024923 -0.036623 -0.012394]
+C4_top1 [-0.16432  -0.472976  0.157686]
+midpoint 0.8656509339429519
+F KL beats S3 True
+F KL below midpoint True
+F top1 lower bound vs S2 > -0.5 pp False
+C4 KL upper bound vs S3 < +0.020 True
+C4 top1 lower bound vs S3 > -0.5 pp True
+prioritize replication if all true False
+F KL upper bound vs S2 < 0 False
+ARC, 300 existing questions, diagnostic only
+HAND KL letters 0.528982 accuracy 0.23333
+S2 KL letters 0.516689 accuracy 0.23
+S3 KL letters 0.587085 accuracy 0.19667
+candidate KL letters 0.666858 accuracy 0.20333

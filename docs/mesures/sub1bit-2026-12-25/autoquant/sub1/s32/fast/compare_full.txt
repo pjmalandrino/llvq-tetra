@@ -1,0 +1,15 @@
+attn_01 | codes equal at the hand level (share of entries): {'k': 1.0, 'o': 1.0, 'q': 1.0, 'v': 1.0}
+   vo0 0.0092665 0.0092722 mean +0.062%, worst window 0.074%
+   vo1 0.0080096 0.0080145 mean +0.061%, worst window 0.072%
+   vo2 0.0054604 0.0054641 mean +0.068%, worst window 0.084%
+   vo3 0.0041714 0.0041744 mean +0.072%, worst window 0.073%
+   qk0 0.0045404 0.0045434 mean +0.065%, worst window 0.075%
+   qk1 0.0037384 0.0037406 mean +0.059%, worst window 0.068%
+   qk2 0.0030292 0.0030308 mean +0.051%, worst window 0.065%
+   mlp0 0.0414161 0.0414264 mean +0.025%, worst window 0.030%
+   mlp1 0.0329069 0.0329133 mean +0.020%, worst window 0.023%
+   mlp2 0.0235128 0.0235185 mean +0.024%, worst window 0.026%
+   mlp3 0.0178561 0.0178610 mean +0.028%, worst window 0.038%
+worst difference of a price 0.0718%
+old attn block 1: 378 s
+new attn block 1: 706.1 s

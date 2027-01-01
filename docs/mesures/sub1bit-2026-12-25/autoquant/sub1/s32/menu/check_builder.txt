@@ -1,0 +1,24 @@
+PASS qk (144, 96) block 0 | builder 304604288 | menu 304604288 | rc 0
+PASS qk (144, 96) block 5 | builder 304604288 | menu 304604288 | rc 0
+PASS qk (192, 144) block 0 | builder 305098880 | menu 305098880 | rc 0
+PASS qk (192, 144) block 5 | builder 305098880 | menu 305098880 | rc 0
+PASS qk (576, 408) block 0 | builder 308560256 | menu 308560256 | rc 0
+PASS qk (576, 408) block 5 | builder 308560256 | menu 308560256 | rc 0
+PASS vo 840 block 0 | builder 307831424 | menu 307831424 | rc 0
+PASS vo 840 block 5 | builder 307839104 | menu 307839104 | rc 0
+PASS vo 960 block 0 | builder 308576384 | menu 308576384 | rc 0
+PASS vo 960 block 5 | builder 308585984 | menu 308585984 | rc 0
+PASS vo 1020 block 0 | builder 308948864 | menu 308948864 | rc 0
+PASS vo 1020 block 5 | builder 308959424 | menu 308959424 | rc 0
+PASS mlp 2664 block 0 | builder 314405504 | menu 314405504 | rc 0
+PASS mlp 2664 block 5 | builder 314405504 | menu 314405504 | rc 0
+PASS mlp 3048 block 0 | builder 316793984 | menu 316793984 | rc 0
+PASS mlp 3048 block 5 | builder 316793984 | menu 316793984 | rc 0
+limit {'q': 120, 'k': 84} -> (1, "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/s32/menu/gate/limit_k84.json, block 5: {'q': 120, 'k': 84, 'c': 360, 'n': 1128} is not a row the recipe can code")
+limit {'c': 1024} -> (1, "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/s32/menu/gate/limit_c1024.json, block 5: {'q': 168, 'k': 120, 'c': 1024, 'n': 1128} is not a row the recipe can code")
+limit {'c': 850} -> (1, "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/s32/menu/gate/limit_c850.json, block 5: {'q': 168, 'k': 120, 'c': 850, 'n': 1128} is not a row the recipe can code")
+limit {'q': 1024, 'k': 408} -> (1, "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/s32/menu/gate/limit_q1024.json, block 5: {'q': 1024, 'k': 408, 'c': 360, 'n': 1128} is not a row the recipe can code")
+over the cap -> (782988224, 1, 'the table is over the cap: 782988224 bits for 427198208, 355790016 too many')
+placeholder/PLACEHOLDER.json -> (427169984, 0, 'cap 427198208 bits, unused 28224')
+placeholder/PLACEHOLDER-OLDNORM.json -> (427197440, 0, 'cap 427198208 bits, unused 768')
+ALL PASS

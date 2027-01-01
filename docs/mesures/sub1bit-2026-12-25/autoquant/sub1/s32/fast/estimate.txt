@@ -1,0 +1,6 @@
+coder 4.33 s a million weights at 4 threads; KL reading 2.71 s for 16 windows of one cell
+estimated seconds                     coder GPU attn  GPU mlp    GPU       span: 1.15 to 1.51 x the busier one
+old                                    3906     2430     1573   4003                      4603 to  6054
+new, 10 threads, the 308 cells         1736     2307     1290   3597                      4136 to  5440
+  and q+k top on demand                1616     2058     1290   3347                      3850 to  5063
+  and 8 price windows                  1616     1414      848   2262                      2601 to  3421

@@ -1,0 +1,39 @@
+[   21.9] sink stored from block 3; energy around the constant (k, v, leaving state) 0:0.2645/0.9305/0.7104 1:0.2803/0.7156/0.5052 2:0.0568/0.1041/0.0084 3:0.0001/0.0010/0.0084 4:0.0000/0.0005/0.0084 5:0.0000/0.0004/0.0084 6:0.0000/0.0006/0.0084 7:0.0000/0.0004/0.0084 8:0.0000/0.0003/0.0084 9:0.0000/0.0002/0.0084 10:0.0000/0.0002/0.0084 11:0.0000/0.0003/0.0084 12:0.0000/0.0004/0.0084 13:0.0000/0.0003/0.0084 14:0.0000/0.0004/0.0085 15:0.0000/0.0006/0.0085 16:0.0000/0.0003/0.0085 17:0.0000/0.0004/0.0085 18:0.0000/0.0005/0.0084 19:0.0001/0.0006/0.0084 20:0.0001/0.0008/0.0084 21:0.0001/0.0016/0.0084 22:0.0001/0.0016/0.0084 23:0.0001/0.0022/0.0083 24:0.0001/0.0037/0.0083 25:0.0001/0.0032/0.0083 26:0.0001/0.0048/0.0089 27:0.0001/0.0040/0.2182
+[   39.0] block 0 q: q products E 0.0642 b/w 0.510 | 7.9 s
+[   41.7] block 0 k: k products E 0.0413 b/w 0.488 | 2.6 s
+[   41.7] block 0 v: v value-channels E 1.0000 b/w 0.000 | 0.0 s
+[   41.8] block 0 metric: q first token 0.000 of the weight, 1987 effective tokens, shrinkage 0.001; k first token 0.001 of the weight, 2338 effective tokens, shrinkage 0.001; 480 value channels of 1024 kept, 0.837 of the output energy, by head [67, 81, 81, 66, 49, 19, 77, 40]; v output metric condition 1 at most; E under plain H q 0.0680 k 0.0545 v 1.0000; 7 s so far
+[   44.7] block 0 refit o: held-out 0.02351 -> 0.02150, ridge 1.0 of the mean diagonal, 2.9 s
+[   56.9] block 0 q: q products E 0.0814 b/w 0.369 | 3.7 s
+[   59.5] block 0 k: k products E 0.0556 b/w 0.299 | 2.5 s
+[   59.6] block 0 v: v value-channels E 1.0000 b/w 0.000 | 0.0 s
+[   59.6] block 0 metric: q first token 0.000 of the weight, 1987 effective tokens, shrinkage 0.001; k first token 0.001 of the weight, 2338 effective tokens, shrinkage 0.001; 480 value channels of 1024 kept, 0.837 of the output energy, by head [67, 81, 81, 66, 49, 19, 77, 40]; v output metric condition 1 at most; E under plain H q 0.0800 k 0.0683 v 1.0000; 7 s so far
+[   62.2] block 0 refit o: held-out 0.03076 -> 0.02697, ridge 1.0 of the mean diagonal, 2.6 s
+[   86.6] block 0 q: q products E 0.0179 b/w 1.712 | 16.5 s
+[  102.1] block 0 k: k products E 0.0133 b/w 1.622 | 15.4 s
+[  102.2] block 0 v: v value-channels E 1.0000 b/w 0.000 | 0.0 s
+[  102.2] block 0 metric: q first token 0.000 of the weight, 1987 effective tokens, shrinkage 0.001; k first token 0.001 of the weight, 2338 effective tokens, shrinkage 0.001; 480 value channels of 1024 kept, 0.837 of the output energy, by head [67, 81, 81, 66, 49, 19, 77, 40]; v output metric condition 1 at most; E under plain H q 0.0245 k 0.0205 v 1.0000; 8 s so far
+[  105.9] block 0 refit o: held-out 0.00643 -> 0.00623, ridge 1.0 of the mean diagonal, 3.6 s
+[  120.3] block 0 q: q products E 1.0000 b/w 0.000 | 0.0 s
+[  120.4] block 0 k: k products E 1.0000 b/w 0.000 | 0.0 s
+[  133.1] block 0 v: v value-channels E 0.0515 b/w 1.667 | 12.6 s
+[  133.1] block 0 metric: q first token 0.000 of the weight, 1987 effective tokens, shrinkage 0.001; k first token 0.001 of the weight, 2338 effective tokens, shrinkage 0.001; 840 value channels of 1024 kept, 0.974 of the output energy, by head [127, 108, 123, 114, 102, 35, 117, 114]; v output metric condition 1 at most; E under plain H q 1.0000 k 1.0000 v 0.0543; 8 s so far
+[  136.2] block 0 refit o: held-out 0.02780 -> 0.01890, ridge 0.1 of the mean diagonal, 2.5 s
+[  160.8] block 0 o: o value-channels E 0.0131 b/w 1.661 | 24.6 s
+[  176.3] block 0 q: q products E 1.0000 b/w 0.000 | 0.0 s
+[  176.4] block 0 k: k products E 1.0000 b/w 0.000 | 0.0 s
+[  187.0] block 0 v: v value-channels E 0.0341 b/w 1.905 | 10.5 s
+[  187.0] block 0 metric: q first token 0.000 of the weight, 1987 effective tokens, shrinkage 0.001; k first token 0.001 of the weight, 2338 effective tokens, shrinkage 0.001; 960 value channels of 1024 kept, 0.996 of the output energy, by head [128, 126, 128, 127, 128, 70, 125, 128]; v output metric condition 1 at most; E under plain H q 1.0000 k 1.0000 v 0.0359; 9 s so far
+[  189.7] block 0 refit o: held-out 0.01864 -> 0.01128, ridge 0.1 of the mean diagonal, 2.2 s
+[  215.4] block 0 o: o value-channels E 0.0137 b/w 1.897 | 25.7 s
+[  224.2] block 0 q: q products E 1.0000 b/w 0.000 | 0.0 s
+[  224.2] block 0 k: k products E 1.0000 b/w 0.000 | 0.0 s
+[  233.6] block 0 v: v value-channels E 0.0318 b/w 2.024 | 9.3 s
+[  233.6] block 0 metric: q first token 0.000 of the weight, 1987 effective tokens, shrinkage 0.001; k first token 0.001 of the weight, 2338 effective tokens, shrinkage 0.001; 1020 value channels of 1024 kept, 1.000 of the output energy, by head [128, 128, 128, 128, 128, 125, 127, 128]; v output metric condition 1 at most; E under plain H q 1.0000 k 1.0000 v 0.0334; 9 s so far
+[  236.0] block 0 refit o: held-out 0.01784 -> 0.01033, ridge 0.1 of the mean diagonal, 1.9 s
+[  258.0] block 0 o: o value-channels E 0.0113 b/w 2.016 | 22.0 s
+[  282.8] block 0 q: q products E 0.0338 b/w 1.005 | 18.3 s
+[  292.7] block 0 k: k products E 0.0235 b/w 0.961 | 9.8 s
+[  292.7] block 0 v: v value-channels E 1.0000 b/w 0.000 | 0.0 s
+[  292.8] block 0 metric: q first token 0.000 of the weight, 1987 effective tokens, shrinkage 0.001; k first token 0.001 of the weight, 2338 effective tokens, shrinkage 0.001; 480 value channels of 1024 kept, 0.837 of the output energy, by head [67, 81, 81, 66, 49, 19, 77, 40]; v output metric condition 1 at most; E under plain H q 0.0426 k 0.0347 v 1.0000; 9 s so far
+[  296.5] block 0 refit o: held-out 0.01323 -> 0.01253, ridge 1.0 of the mean diagonal, 3.7 s

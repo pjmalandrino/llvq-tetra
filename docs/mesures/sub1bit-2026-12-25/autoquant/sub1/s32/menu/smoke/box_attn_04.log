@@ -1,0 +1,22 @@
+[   32.1] sink stored from block 3; energy around the constant (k, v, leaving state) 0:0.2645/0.9305/0.7104 1:0.2803/0.7156/0.5052 2:0.0568/0.1041/0.0084 3:0.0001/0.0010/0.0084 4:0.0000/0.0005/0.0084 5:0.0000/0.0004/0.0084 6:0.0000/0.0006/0.0084 7:0.0000/0.0004/0.0084 8:0.0000/0.0003/0.0084 9:0.0000/0.0002/0.0084 10:0.0000/0.0002/0.0084 11:0.0000/0.0003/0.0084 12:0.0000/0.0004/0.0084 13:0.0000/0.0003/0.0084 14:0.0000/0.0004/0.0085 15:0.0000/0.0006/0.0085 16:0.0000/0.0003/0.0085 17:0.0000/0.0004/0.0085 18:0.0000/0.0005/0.0084 19:0.0001/0.0006/0.0084 20:0.0001/0.0008/0.0084 21:0.0001/0.0016/0.0084 22:0.0001/0.0016/0.0084 23:0.0001/0.0022/0.0083 24:0.0001/0.0037/0.0083 25:0.0001/0.0032/0.0083 26:0.0001/0.0048/0.0089 27:0.0001/0.0040/0.2182
+[   51.2] block 4 q: q products E 0.0096 b/w 0.581 | 6.3 s
+[   55.7] block 4 k: k products E 0.0449 b/w 0.583 | 4.4 s
+[   55.8] block 4 v: v value-channels E 1.0000 b/w 0.000 | 0.0 s
+[   55.9] block 4 metric: position 0 out; q 4926 effective tokens, shrinkage 0.000; k 4040 effective tokens, shrinkage 0.001; 480 value channels of 1024 kept, 0.900 of the output energy, by head [19, 49, 126, 36, 45, 76, 46, 83]; v output metric condition 1 at most; E under plain H q 0.0787 k 0.0735 v 1.0000; 3 s so far
+[   60.9] block 4 refit o: held-out 0.00981 -> 0.00777, ridge 1.0 of the mean diagonal, 5.0 s
+[   76.4] block 4 q: q products E 0.0118 b/w 0.440 | 4.4 s
+[   78.7] block 4 k: k products E 0.0597 b/w 0.394 | 2.3 s
+[   78.7] block 4 v: v value-channels E 1.0000 b/w 0.000 | 0.0 s
+[   78.8] block 4 metric: position 0 out; q 4926 effective tokens, shrinkage 0.000; k 4040 effective tokens, shrinkage 0.001; 480 value channels of 1024 kept, 0.900 of the output energy, by head [19, 49, 126, 36, 45, 76, 46, 83]; v output metric condition 1 at most; E under plain H q 0.0939 k 0.0950 v 1.0000; 4 s so far
+[   81.0] block 4 refit o: held-out 0.01334 -> 0.01012, ridge 1.0 of the mean diagonal, 2.2 s
+[   88.3] block 4 q: q products E 1.0000 b/w 0.000 | 0.0 s
+[   88.3] block 4 k: k products E 1.0000 b/w 0.000 | 0.0 s
+[   97.5] block 4 v: v value-channels E 0.0504 b/w 1.667 | 9.1 s
+[   97.5] block 4 metric: position 0 out; q 4926 effective tokens, shrinkage 0.000; k 4040 effective tokens, shrinkage 0.001; 840 value channels of 1024 kept, 0.986 of the output energy, by head [34, 107, 128, 103, 118, 128, 94, 128]; v output metric condition 1 at most; E under plain H q 1.0000 k 1.0000 v 0.0638; 4 s so far
+[  102.5] block 4 refit o: held-out 0.00363 -> 0.00273, ridge 1.0 of the mean diagonal, 4.5 s
+[  133.8] block 4 o: o value-channels E 0.0496 b/w 1.661 | 31.2 s
+[  156.2] block 4 q: q products E 0.0059 b/w 1.005 | 12.1 s
+[  165.6] block 4 k: k products E 0.0299 b/w 0.961 | 9.3 s
+[  165.7] block 4 v: v value-channels E 1.0000 b/w 0.000 | 0.0 s
+[  165.7] block 4 metric: position 0 out; q 4926 effective tokens, shrinkage 0.000; k 4040 effective tokens, shrinkage 0.001; 480 value channels of 1024 kept, 0.900 of the output energy, by head [19, 49, 126, 36, 45, 76, 46, 83]; v output metric condition 1 at most; E under plain H q 0.0503 k 0.0500 v 1.0000; 4 s so far
+[  168.8] block 4 refit o: held-out 0.00581 -> 0.00487, ridge 1.0 of the mean diagonal, 3.1 s

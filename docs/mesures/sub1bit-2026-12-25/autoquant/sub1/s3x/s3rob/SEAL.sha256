@@ -1,0 +1,15 @@
+7935b0fdc769e7c2e20afeae0e36e972bef9a15d15d4a2a0a80081f6c0a411a8  LINES.md
+36a6b49938cc7f3f67fad11e28f80153ec31bca5d2955daa1e164cb164e99272  S3_ROBUST.json
+d38a7cdb7b8a1bfeb98d3c2406ae8f09027d9eb90138afaf1fe69166f669a85c  compare.py
+cff4895fb33ee83e11947ac3bfbc080e62b6e9793f0deae622c1c5f817fa39ae  ../../build/run_arm.sh
+8fd35295520480b6fb84d40f54ead350f5c94b0e4abb0aca70c93cdf3534061b  ../../build/lock.sh
+483f7102fa66de12a5ba2bce58b72e59b6da524ff68b2d2cda07fd95f687b769  ../../build/recipe_alloc.py
+271312dccf948b675995eb42fc78d77af9c5302c132d53cdb9ddca82d67493ad  ../../build/eval_lots.py
+94727f57ab873076910f59bc8bada61cbe9719f0c6db355848406587405a2dac  ../../build/eval/HAND_s0.npz
+fcf88ae874faa65eadf771e7b37a9cc437cac69df2085178b2f3224fb58b8608  ../../build/eval/S2_s0.npz
+5f381e37506f0e2e9670760b4d016315ae53444603ba461dfbdbd0d0680c0339  ../../build/eval/S3_s0.npz
+76343f7b6d1dbf627147855f76c2b6d9914fc7e3c9ad3c5f1dba049761b789d7  ../../build/eval/HAND_s0.json
+95e310f674e678be7e2b58a010c0a11023dc2dfab4b537ad79a3faa94e890eb2  ../../build/eval/S2_s0.json
+8a0c14b4a3633b432d84c04157040e9c44bda104af3ab16f095bb51fb12d8913  ../../build/eval/S3_s0.json
+7aac2c275f34e2377873a467fb93dbecd06c43d4257912034fd158868f3e91a2  ../../design/lots.json
+Thu Dec 31 21:59:24 CET 2026

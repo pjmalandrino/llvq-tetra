@@ -1,0 +1,40 @@
+allocation /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/s32/arms/S3MENU.json, sha256 60e2841b529c8bcc9e5d8b6b74cc1bfa9e1821d701addc4a833e24fcfc4bb3a1
+    block  0: ranks q 576, k 408; 1020 value channels; 2664 neurons
+    block  1: ranks q 144, k 96; 480 value channels; 1464 neurons
+    block  2: ranks q 192, k 144; 360 value channels; 2664 neurons
+    block  3: ranks q 144, k 96; 480 value channels; 2280 neurons
+    block  4: ranks q 144, k 96; 840 value channels; 1848 neurons
+    block  5: ranks q 144, k 96; 600 value channels; 1464 neurons
+    block  6: ranks q 240, k 168; 600 value channels; 1464 neurons
+    block  7: ranks q 144, k 96; 600 value channels; 1464 neurons
+    block  8: ranks q 144, k 96; 360 value channels; 1128 neurons
+    block  9: ranks q 144, k 96; 480 value channels; 1128 neurons
+    block 10: ranks q 144, k 96; 480 value channels; 1128 neurons
+    block 11: ranks q 192, k 144; 480 value channels; 1128 neurons
+    block 12: ranks q 192, k 144; 360 value channels; 1128 neurons
+    block 13: ranks q 144, k 96; 360 value channels; 1128 neurons
+    block 14: ranks q 144, k 96; 480 value channels; 1128 neurons
+    block 15: ranks q 144, k 96; 480 value channels; 1128 neurons
+    block 16: ranks q 240, k 168; 360 value channels; 1464 neurons
+    block 17: ranks q 144, k 96; 600 value channels; 1128 neurons
+    block 18: ranks q 192, k 144; 480 value channels; 1464 neurons
+    block 19: ranks q 144, k 96; 480 value channels; 1848 neurons
+    block 20: ranks q 192, k 144; 480 value channels; 1848 neurons
+    block 21: ranks q 240, k 168; 600 value channels; 1464 neurons
+    block 22: ranks q 144, k 96; 480 value channels; 1848 neurons
+    block 23: ranks q 144, k 96; 360 value channels; 1848 neurons
+    block 24: ranks q 144, k 96; 600 value channels; 1848 neurons
+    block 25: ranks q 144, k 96; 720 value channels; 1848 neurons
+    block 26: ranks q 144, k 96; 600 value channels; 2664 neurons
+    block 27: ranks q 144, k 96; 480 value channels; 2664 neurons
+account, whole model, in bits              codes          scales       constants         indices  first position           total      b/w
+    q                                   30750720          997376            1792               0               0        31749888  0.072093
+    k                                   14211072          514048            1792               0               0        14726912  0.033440
+    v                                   30340800          235200             896           28672               0        30605568  0.069495
+    o                                   60211200          929152             896               0               0        61141248  0.138831
+    gate                                95505408          740352             896               0               0        96246656  0.218543
+    up                                  95505408          740352             896               0               0        96246656  0.218543
+    down                                94765056          458752             896          555264               0        95779968  0.217483
+    first                                      0               0               0               0          631424          631424  0.001434
+    sum                                421289664         4615232            8064          583936          631424       427128320  0.969860
+cap 427198208 bits, unused 69888

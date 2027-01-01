@@ -1,0 +1,19 @@
+attn_01 | codes equal at the hand level (share of entries): {'k': 0.0, 'o': 0.53125, 'q': 0.03522, 'v': 0.55208}
+   vo0 0.0092028 0.0092722 mean +0.755%, worst window 1.471%
+   vo1 0.0077138 0.0080145 mean +3.898%, worst window 6.709%
+   vo2 0.0058712 0.0054641 mean -6.933%, worst window 8.777%
+   vo3 0.0045228 0.0041744 mean -7.703%, worst window 14.120%
+   qk0 0.0046940 0.0045434 mean -3.208%, worst window 6.756%
+   qk1 0.0036163 0.0037406 mean +3.436%, worst window 4.236%
+   qk2 0.0031168 0.0030308 mean -2.762%, worst window 11.263%
+mlp_00 | codes equal at the hand level (share of entries): {'down': 0.75691, 'gate': 1.0, 'up': 1.0}
+   mlp0 0.0689732 0.0689428 mean -0.044%, worst window 0.087%
+   mlp1 0.0542396 0.0542490 mean +0.017%, worst window 0.032%
+   mlp2 0.0385883 0.0386113 mean +0.059%, worst window 0.462%
+   mlp3 0.0287946 0.0289260 mean +0.456%, worst window 0.690%
+mlp_01 | codes equal at the hand level (share of entries): {'down': 0.52357, 'gate': 1.0, 'up': 1.0}
+   mlp0 0.0414829 0.0414264 mean -0.136%, worst window 0.527%
+   mlp1 0.0326854 0.0329133 mean +0.697%, worst window 1.664%
+   mlp2 0.0230645 0.0235185 mean +1.968%, worst window 4.389%
+   mlp3 0.0174750 0.0178610 mean +2.209%, worst window 3.597%
+worst difference of a price 7.7030%

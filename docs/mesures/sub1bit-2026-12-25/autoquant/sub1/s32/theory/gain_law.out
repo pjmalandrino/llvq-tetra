@@ -1,0 +1,12 @@
+T dose 0.03: rate d ln L / d a over [-.25, 0] 3.55, over [0, +.25] 8.48
+T dose 0.1: rate d ln L / d a over [-.25, 0] 4.08, over [0, +.25] 8.84
+T dose 0.3: rate d ln L / d a over [-.25, 0] 5.11, over [0, +.25] 6.14
+T dose 1.0: rate d ln L / d a over [-.25, 0] 2.19, over [0, +.25] 1.94
+coder t +0.50: gain pooled -0.205, mean over groups -0.287; ratio measured 2.773 (windows [2.84, 2.71]), rate implied 3.56 (mean gain); predicted with T's rate at dose .3: 4.327 (mean gain) 2.845 (pooled)
+coder t +0.25: gain pooled -0.112, mean over groups -0.151; ratio measured 2.163 (windows [2.04, 2.27]), rate implied 5.12 (mean gain); predicted with T's rate at dose .3: 2.159 (mean gain) 1.776 (pooled)
+coder t -0.25: gain pooled +0.110, mean over groups +0.154; ratio measured 0.527 (windows [0.54, 0.52]), rate implied 4.16 (mean gain); predicted with T's rate at dose .3: 0.388 (mean gain) 0.508 (pooled)
+coder t -0.50: gain pooled +0.190, mean over groups +0.300; ratio measured 0.304 (windows [0.32, 0.29]), rate implied 3.96 (mean gain); predicted with T's rate at dose .3: 0.158 (mean gain) 0.311 (pooled)
+CUT   t +0.50: gain pooled -0.179, mean over groups -0.257; ratio measured 3.077 (windows [3.21, 2.96]), rate implied 4.38 (mean gain); predicted with T's rate at dose .3: 3.715 (mean gain) 2.499 (pooled)
+CUT   t +0.25: gain pooled -0.098, mean over groups -0.134; ratio measured 2.128 (windows [2.07, 2.18]), rate implied 5.63 (mean gain); predicted with T's rate at dose .3: 1.985 (mean gain) 1.651 (pooled)
+CUT   t -0.25: gain pooled +0.104, mean over groups +0.139; ratio measured 0.579 (windows [0.6, 0.56]), rate implied 3.94 (mean gain); predicted with T's rate at dose .3: 0.427 (mean gain) 0.529 (pooled)
+CUT   t -0.50: gain pooled +0.193, mean over groups +0.273; ratio measured 0.406 (windows [0.41, 0.4]), rate implied 3.30 (mean gain); predicted with T's rate at dose .3: 0.187 (mean gain) 0.306 (pooled)

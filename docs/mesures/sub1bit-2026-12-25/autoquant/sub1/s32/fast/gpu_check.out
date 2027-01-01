@@ -1,0 +1,112 @@
+s1_fast.py: OK
+old.py: OK
+compare.py: OK
+gpu_check.sh: OK
+../../prices/common.py: OK
+../../prices/s1.py: OK
+../../build/lock.sh: OK
+2027-01-01 05:58:46 load 2.63
+2027-01-01 05:58:46 waiting on PID 55703
+2027-01-01 06:04:49 lock taken by 58427
+2027-01-01 06:04:49 START /private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/bin/python s1_fast.py mlp 3 3
+2027-01-01 06:07:07 END rc=0 wall 138 s, log gpu/new/log_mlp.txt
+2027-01-01 06:07:07 START /private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/bin/python s1_fast.py attn 3 3
+2027-01-01 06:09:40 END rc=0 wall 153 s, log gpu/new/log_attn.txt
+2027-01-01 06:09:40 START /private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/bin/python old.py mlp 3 3
+2027-01-01 06:12:49 END rc=0 wall 189 s, log gpu/old/log_mlp.txt
+2027-01-01 06:12:49 START /private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/bin/python old.py attn 3 3
+2027-01-01 06:15:42 END rc=0 wall 173 s, log gpu/old/log_attn.txt
+2027-01-01 06:15:42 START /private/tmp/claude-501/s/968707556597/scratchpad/sub1bit-venv/bin/python s1_fast.py attn 3 3
+2027-01-01 06:19:41 END rc=0 wall 239 s, log gpu/both/log_attn.txt
+2027-01-01 06:19:41 side by side rc 0
+2027-01-01 06:19:41 lock released after 892 s
+attn_03 | codes equal at the hand level (share of entries): {'k': 1.0, 'o': 1.0, 'q': 1.0, 'sink_v': 1.0, 'v': 1.0}
+   vo0 0.0071654 0.0071654 mean +0.000%, worst window 0.000%, bit for bit
+   vo1 0.0053085 0.0053085 mean +0.000%, worst window 0.000%, bit for bit
+   vo2 0.0041466 0.0041466 mean +0.000%, worst window 0.000%, bit for bit
+   vo3 0.0033605 0.0033605 mean +0.000%, worst window 0.000%, bit for bit
+   qk0 0.0066855 0.0066855 mean +0.000%, worst window 0.000%, bit for bit
+   qk1 0.0052377 0.0052377 mean +0.000%, worst window 0.000%, bit for bit
+   qk2 0.0039726 0.0039726 mean +0.000%, worst window 0.000%, bit for bit
+mlp_03 | codes equal at the hand level (share of entries): {'down': 1.0, 'gate': 1.0, 'up': 1.0}
+   mlp0 0.0503744 0.0503744 mean +0.000%, worst window 0.000%, bit for bit
+   mlp1 0.0386669 0.0386669 mean +0.000%, worst window 0.000%, bit for bit
+   mlp2 0.0279221 0.0279221 mean +0.000%, worst window 0.000%, bit for bit
+   mlp3 0.0197206 0.0197206 mean +0.000%, worst window 0.000%, bit for bit
+worst difference of a price 0.0000%
+old attn block 3: 139 s
+old mlp block 3: 155 s
+new attn block 3: 117.8 s
+new mlp block 3: 99.4 s
+attn_03 | codes equal at the hand level (share of entries): {'k': 1.0, 'o': 1.0, 'q': 1.0, 'sink_v': 1.0, 'v': 1.0}
+   vo0 0.0071654 0.0071654 mean +0.000%, worst window 0.000%, bit for bit
+   vo1 0.0053085 0.0053085 mean +0.000%, worst window 0.000%, bit for bit
+   vo2 0.0041466 0.0041466 mean +0.000%, worst window 0.000%, bit for bit
+   vo3 0.0033605 0.0033605 mean +0.000%, worst window 0.000%, bit for bit
+   qk0 0.0066855 0.0066855 mean +0.000%, worst window 0.000%, bit for bit
+   qk1 0.0052377 0.0052377 mean +0.000%, worst window 0.000%, bit for bit
+   qk2 0.0039726 0.0039726 mean +0.000%, worst window 0.000%, bit for bit
+mlp_03 | codes equal at the hand level (share of entries): {'down': 1.0, 'gate': 1.0, 'up': 1.0}
+   mlp0 0.0503744 0.0503744 mean +0.000%, worst window 0.000%, bit for bit
+   mlp1 0.0386669 0.0386669 mean +0.000%, worst window 0.000%, bit for bit
+   mlp2 0.0279221 0.0279221 mean +0.000%, worst window 0.000%, bit for bit
+   mlp3 0.0197206 0.0197206 mean +0.000%, worst window 0.000%, bit for bit
+worst difference of a price 0.0000%
+prices attn block 0: 295 s
+prices attn block 1: 283 s
+prices attn block 2: 383 s
+prices attn block 3: 546 s
+prices attn block 4: 532 s
+prices attn block 5: 495 s
+prices attn block 6: 465 s
+prices attn block 7: 502 s
+prices attn block 8: 482 s
+prices attn block 9: 509 s
+prices attn block 10: 434 s
+prices attn block 11: 272 s
+prices attn block 12: 238 s
+prices attn block 13: 227 s
+prices attn block 14: 155 s
+prices attn block 15: 157 s
+prices mlp block 0: 268 s
+prices mlp block 1: 237 s
+prices mlp block 2: 219 s
+prices mlp block 3: 333 s
+prices mlp block 4: 313 s
+prices mlp block 5: 369 s
+prices mlp block 6: 355 s
+prices mlp block 7: 331 s
+prices mlp block 8: 357 s
+prices mlp block 9: 355 s
+prices mlp block 10: 333 s
+prices mlp block 11: 295 s
+prices mlp block 12: 326 s
+prices mlp block 13: 375 s
+prices mlp block 14: 304 s
+prices mlp block 15: 249 s
+new attn block 3: 117.8 s
+new mlp block 3: 99.4 s
+attn_03 | codes equal at the hand level (share of entries): {'k': 1.0, 'o': 1.0, 'q': 1.0, 'sink_v': 1.0, 'v': 1.0}
+   vo0 0.0071654 0.0071654 mean +0.000%, worst window 0.000%, bit for bit
+   vo1 0.0053085 0.0053085 mean +0.000%, worst window 0.000%, bit for bit
+   vo2 0.0041466 0.0041466 mean +0.000%, worst window 0.000%, bit for bit
+   vo3 0.0033605 0.0033605 mean +0.000%, worst window 0.000%, bit for bit
+   qk0 0.0066855 0.0066855 mean +0.000%, worst window 0.000%, bit for bit
+   qk1 0.0052377 0.0052377 mean +0.000%, worst window 0.000%, bit for bit
+   qk2 0.0039726 0.0039726 mean +0.000%, worst window 0.000%, bit for bit
+mlp_03 | codes equal at the hand level (share of entries): {'down': 1.0, 'gate': 1.0, 'up': 1.0}
+   mlp0 0.0503744 0.0503744 mean +0.000%, worst window 0.000%, bit for bit
+   mlp1 0.0386669 0.0386669 mean +0.000%, worst window 0.000%, bit for bit
+   mlp2 0.0279221 0.0279221 mean +0.000%, worst window 0.000%, bit for bit
+   mlp3 0.0197206 0.0197206 mean +0.000%, worst window 0.000%, bit for bit
+worst difference of a price 0.0000%
+new attn block 3: 117.8 s
+new mlp block 3: 99.4 s
+both attn block 3: 187.2 s
+both mlp block 3: 140.9 s
+[  234.1] attn block 3 {'qk0': 0.00669, 'qk1': 0.00524, 'qk2': 0.00397, 'vo0': 0.00717, 'vo1': 0.00531, 'vo2': 0.00415, 'vo3': 0.00336} 187.2 s {'originals': 4.7, 'Hessians': 11.1, 'metric': 14.6, 'coder': 37.2, 'coder, wait included': 57.8, 'q, k, v (coder inside)': 38.3, 'solve and code o (coder inside)': 37.6, 'tail': 47.7, 'solve o for q+k': 11.8, 'KL reading': 20.6} peak RSS 3.02 GB, GPU 11.4
+[  187.8] mlp block 3 {'mlp0': 0.05037, 'mlp1': 0.03867, 'mlp2': 0.02792, 'mlp3': 0.01972} 140.9 s {'originals': 4.6, 'energy': 0.6, 'Hessians': 0.3, 'coder': 50.3, 'coder, wait included': 52.2, 'solve down': 32.8, 'tail': 25.6, 'KL reading': 23.8} peak RSS 3.03 GB, GPU 9.31 GB
+[  148.5] attn block 3 {'qk0': 0.00669, 'qk1': 0.00524, 'qk2': 0.00397, 'vo0': 0.00717, 'vo1': 0.00531, 'vo2': 0.00415, 'vo3': 0.00336} 117.8 s {'originals': 2.6, 'Hessians': 5.3, 'metric': 12.4, 'coder': 21.6, 'coder, wait included': 21.6, 'q, k, v (coder inside)': 16.1, 'solve and code o (coder inside)': 17.4, 'tail': 37.3, 'solve o for q+k': 9.0, 'KL reading': 17.7} peak RSS 3.02 GB, GPU 11.46 
+[  134.0] mlp block 3 {'mlp0': 0.05037, 'mlp1': 0.03867, 'mlp2': 0.02792, 'mlp3': 0.01972} 99.4 s {'originals': 3.0, 'energy': 0.6, 'Hessians': 0.2, 'coder': 41.0, 'coder, wait included': 41.0, 'solve down': 19.6, 'tail': 22.5, 'KL reading': 11.7} peak RSS 3.02 GB, GPU 9.31 GB
+[  167.9] attn block 3 {'qk0': 0.00669, 'qk1': 0.00524, 'qk2': 0.00397, 'vo0': 0.00717, 'vo1': 0.00531, 'vo2': 0.00415, 'vo3': 0.00336} 139 s, peak RSS 3.01 GB, GPU 9.31 GB
+[  184.4] mlp block 3 {'mlp0': 0.05037, 'mlp1': 0.03867, 'mlp2': 0.02792, 'mlp3': 0.01972} 155 s, peak RSS 2.99 GB, GPU 8.24 GB

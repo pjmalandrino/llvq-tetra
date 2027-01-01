@@ -1,0 +1,10 @@
+[   28.1] sink stored from block 3; energy around the constant (k, v, leaving state) 0:0.2645/0.9305/0.7104 1:0.2803/0.7156/0.5052 2:0.0568/0.1041/0.0084 3:0.0001/0.0010/0.0084 4:0.0000/0.0005/0.0084 5:0.0000/0.0004/0.0084 6:0.0000/0.0006/0.0084 7:0.0000/0.0004/0.0084 8:0.0000/0.0003/0.0084 9:0.0000/0.0002/0.0084 10:0.0000/0.0002/0.0084 11:0.0000/0.0003/0.0084 12:0.0000/0.0004/0.0084 13:0.0000/0.0003/0.0084 14:0.0000/0.0004/0.0085 15:0.0000/0.0006/0.0085 16:0.0000/0.0003/0.0085 17:0.0000/0.0004/0.0085 18:0.0000/0.0005/0.0084 19:0.0001/0.0006/0.0084 20:0.0001/0.0008/0.0084 21:0.0001/0.0016/0.0084 22:0.0001/0.0016/0.0084 23:0.0001/0.0022/0.0083 24:0.0001/0.0037/0.0083 25:0.0001/0.0032/0.0083 26:0.0001/0.0048/0.0089 27:0.0001/0.0040/0.2182
+[  147.1] block 27 gate+up: gate whole-neurons E 0.6139 b/w 1.761 | up whole-neurons E 0.3375 b/w 1.761 | 78.2 s
+[  155.8] block 27 solve down: held-out loss 0.00189 -> 0.00159, ridge 1e+00 of the mean diagonal, 6.8 s
+[  199.8] block 27 down: down whole-neurons E 0.0033 b/w 1.750 | 43.8 s
+[  277.5] block 27 gate+up: gate whole-neurons E 0.5268 b/w 2.015 | up whole-neurons E 0.2180 b/w 2.015 | 77.1 s
+[  283.0] block 27 solve down: held-out loss 0.00159 -> 0.00146, ridge 1e+00 of the mean diagonal, 4.7 s
+[  332.0] block 27 down: down whole-neurons E 0.0021 b/w 2.001 | 48.8 s
+[  368.2] block 27 gate+up: gate whole-neurons E 0.7735 b/w 0.968 | up whole-neurons E 0.5800 b/w 0.968 | 35.3 s
+[  374.8] block 27 solve down: held-out loss 0.00482 -> 0.00364, ridge 1e+00 of the mean diagonal, 6.0 s
+[  403.1] block 27 down: down whole-neurons E 0.0056 b/w 0.964 | 28.1 s

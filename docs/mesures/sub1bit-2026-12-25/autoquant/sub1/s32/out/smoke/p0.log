@@ -1,0 +1,16 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 491.21it/s]
+[   30.2] prep 0 {'gate': 0.0093, 'up': 0.0312, 'v': 0.0277} o, down 0.0198 0.0257 energy kept v [0.82, 0.88, 0.926, 0.961] mlp [0.658, 0.737, 0.815, 0.892]
+[   32.3] prep 1 {'gate': 0.0042, 'up': 0.0286, 'v': 0.0202} o, down 0.0237 0.0114 energy kept v [0.907, 0.945, 0.97, 0.986] mlp [0.882, 0.913, 0.942, 0.968]
+[   55.5] prep 13 {'gate': 0.0125, 'up': 0.0311, 'v': 0.0127} o, down 0.0548 0.0531 energy kept v [0.928, 0.956, 0.974, 0.986] mlp [0.677, 0.763, 0.843, 0.915]
+[   82.2] prep 27 {'gate': 0.0044, 'up': 0.0134, 'v': 0.0432} o, down 0.054 0.0076 energy kept v [0.853, 0.907, 0.946, 0.973] mlp [0.975, 0.984, 0.991, 0.996]
+[  214.9] P1 base: rehearsed KL 1.9233 top-1 0.4805 rehearsal and other writers 123 s
+[  216.3] P1 block 3 done
+[  217.6] P1 block 7 done
+[  218.4] P1 block 11 done
+[  219.4] P1 block 15 done
+[  220.1] P1 block 19 done
+[  220.9] P1 block 23 done
+[  228.9] P1 block 26 done
+[  234.3] P1 block 27 done
+[  234.3] P1 price 29 s
+[  234.3] DONE

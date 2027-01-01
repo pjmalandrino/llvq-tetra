@@ -1,0 +1,43 @@
+{
+ "name": "S3MENU_s0",
+ "run": "/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/build/arms/S3MENU_s0",
+ "label": "measured",
+ "dtype": "float32",
+ "arc": {
+  "questions": 300,
+  "letter_kl": 0.6284791808467376,
+  "accuracy": 0.21333333333333335,
+  "accuracy_original": 0.62,
+  "letter_agreement": 0.19333333333333333
+ },
+ "V20": {
+  "windows": 20,
+  "kl": 0.8301567500397103,
+  "top1": 0.5914264777723497,
+  "ce": 3.2467078476088935,
+  "ppl": 25.705573796021287,
+  "ce_original": 2.4695933224241964,
+  "ppl_original": 11.817639905125596,
+  "sha256": "0c12ac7db688f4e2d8e1874cf6458cb5b5077cd5e655aaf1b1a8532a4171f995"
+ },
+ "F": {
+  "windows": 44,
+  "kl": 0.8429047042798229,
+  "top1": 0.5826486654527692,
+  "ce": 3.3433667895556423,
+  "ppl": 28.314294681848057,
+  "ce_original": 2.5323067363013902,
+  "ppl_original": 12.58249718948519,
+  "sha256": "72b430790a0f164a1bdd06327c2cd005d98d75b574d9e4e4a6d1c7c5e36e773c"
+ },
+ "C4": {
+  "windows": 44,
+  "kl": 1.4487741463774912,
+  "top1": 0.4256561708931029,
+  "ce": 4.469746537519165,
+  "ppl": 87.33458416751033,
+  "ce_original": 3.047347735750382,
+  "ppl_original": 21.059415151799215,
+  "sha256": "60f7bccd27d53d53583397d1adb17952aa6286faf0b20c7355108d8508b0c534"
+ }
+}

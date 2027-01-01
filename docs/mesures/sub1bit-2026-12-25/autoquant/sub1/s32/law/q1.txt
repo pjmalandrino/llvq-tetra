@@ -1,0 +1,89 @@
+PREDICTED gain against HAND, nat (computed)
+arm            S1        R        L      REP  | realised: F KL   C4 KL  V20 KL | F top1  C4 top1 V20 top1 (points)
+S2         0.1621   0.2735   0.3045   0.3001  |         0.0901  0.2209  0.0881 |    1.88    2.02    1.81
+S3         0.1333   0.1385   0.4062   0.3036  |         0.0664  0.2247  0.0531 |    1.11    2.67    1.08
+S3ROB      0.1973   0.2186   0.3864   0.3956  |         0.0967  0.2458  0.0782 |    1.59    2.50    1.44
+X         -0.1256  -0.0804  -0.2611  -0.1341  |        -0.0847 -0.1016 -0.0796 |   -1.01   -1.30   -1.06
+S2vo       0.0607   0.0844   0.1925   0.0898  |         0.0259     nan  0.0270 |    0.77     nan    0.85
+PAIRvo     0.0508   0.0600   0.1911   0.0572  |         0.0213     nan  0.0211 |    0.14     nan    0.24
+
+RATIO realised/predicted
+F   S1   S2:0.56 S3:0.50 S3ROB:0.49 X:0.67 S2vo:0.43 PAIRvo:0.42 | max/min without X 1.33
+F   R    S2:0.33 S3:0.48 S3ROB:0.44 X:1.05 S2vo:0.31 PAIRvo:0.35 | max/min without X 1.56
+F   L    S2:0.30 S3:0.16 S3ROB:0.25 X:0.32 S2vo:0.13 PAIRvo:0.11 | max/min without X 2.66
+F   REP  S2:0.30 S3:0.22 S3ROB:0.24 X:0.63 S2vo:0.29 PAIRvo:0.37 | max/min without X 1.70
+C4  S1   S2:1.36 S3:1.69 S3ROB:1.25 X:0.81 S2vo:nan PAIRvo:nan | max/min without X 1.35
+C4  R    S2:0.81 S3:1.62 S3ROB:1.12 X:1.26 S2vo:nan PAIRvo:nan | max/min without X 2.01
+C4  L    S2:0.73 S3:0.55 S3ROB:0.64 X:0.39 S2vo:nan PAIRvo:nan | max/min without X 1.31
+C4  REP  S2:0.74 S3:0.74 S3ROB:0.62 X:0.76 S2vo:nan PAIRvo:nan | max/min without X 1.19
+V20 S1   S2:0.54 S3:0.40 S3ROB:0.40 X:0.63 S2vo:0.45 PAIRvo:0.42 | max/min without X 1.37
+V20 R    S2:0.32 S3:0.38 S3ROB:0.36 X:0.99 S2vo:0.32 PAIRvo:0.35 | max/min without X 1.20
+V20 L    S2:0.29 S3:0.13 S3ROB:0.20 X:0.30 S2vo:0.14 PAIRvo:0.11 | max/min without X 2.62
+V20 REP  S2:0.29 S3:0.18 S3ROB:0.20 X:0.59 S2vo:0.30 PAIRvo:0.37 | max/min without X 2.11
+
+Spearman (exact two-sided p over permutations), Kendall pairs right; six arms, four on C4
+F   kl   S1   rho +1.00 p 0.003 pairs 15/15 | without X rho +1.00 p 0.017 | one scale 0.532 rms left 0.0091
+F   kl   R    rho +0.94 p 0.017 pairs 14/15 | without X rho +0.90 p 0.083 | one scale 0.410 rms left 0.0238
+F   kl   L    rho +0.83 p 0.058 pairs 13/15 | without X rho +0.70 p 0.233 | one scale 0.224 rms left 0.0209
+F   kl   REP  rho +0.94 p 0.017 pairs 14/15 | without X rho +0.90 p 0.083 | one scale 0.273 rms left 0.0216
+F   top1 S1   rho +0.94 p 0.017 pairs 14/15 | without X rho +0.90 p 0.083 | one scale 9.009 rms left 0.2522
+F   top1 R    rho +1.00 p 0.003 pairs 15/15 | without X rho +1.00 p 0.017 | one scale 7.353 rms left 0.2277
+F   top1 L    rho +0.77 p 0.103 pairs 12/15 | without X rho +0.60 p 0.350 | one scale 3.780 rms left 0.4212
+F   top1 REP  rho +0.83 p 0.058 pairs 13/15 | without X rho +0.70 p 0.233 | one scale 4.730 rms left 0.3344
+C4  kl   S1   rho +0.80 p 0.333 pairs 5/6 | without X rho +0.50 p 1.000 | one scale 1.286 rms left 0.0408
+C4  kl   R    rho +0.40 p 0.750 pairs 4/6 | without X rho -0.50 p 1.000 | one scale 1.035 rms left 0.0529
+C4  kl   L    rho +0.80 p 0.333 pairs 5/6 | without X rho +0.50 p 1.000 | one scale 0.589 rms left 0.0353
+C4  kl   REP  rho +1.00 p 0.083 pairs 6/6 | without X rho +1.00 p 0.333 | one scale 0.688 rms left 0.0176
+C4  top1 S1   rho +0.40 p 0.750 pairs 4/6 | without X rho -0.50 p 1.000 | one scale 13.574 rms left 0.4906
+C4  top1 R    rho +0.20 p 0.917 pairs 3/6 | without X rho -1.00 p 0.333 | one scale 10.617 rms left 0.7822
+C4  top1 L    rho +1.00 p 0.083 pairs 6/6 | without X rho +1.00 p 0.333 | one scale 6.325 rms left 0.1910
+C4  top1 REP  rho +0.80 p 0.333 pairs 5/6 | without X rho +0.50 p 1.000 | one scale 7.236 rms left 0.3472
+V20 kl   S1   rho +0.94 p 0.017 pairs 14/15 | without X rho +0.90 p 0.083 | one scale 0.472 rms left 0.0121
+V20 kl   R    rho +1.00 p 0.003 pairs 15/15 | without X rho +1.00 p 0.017 | one scale 0.368 rms left 0.0212
+V20 kl   L    rho +0.77 p 0.103 pairs 12/15 | without X rho +0.60 p 0.350 | one scale 0.198 rms left 0.0212
+V20 kl   REP  rho +0.83 p 0.058 pairs 13/15 | without X rho +0.70 p 0.233 | one scale 0.239 rms left 0.0233
+V20 top1 S1   rho +0.94 p 0.017 pairs 14/15 | without X rho +0.90 p 0.083 | one scale 8.755 rms left 0.2563
+V20 top1 R    rho +1.00 p 0.003 pairs 15/15 | without X rho +1.00 p 0.017 | one scale 7.126 rms left 0.2490
+V20 top1 L    rho +0.77 p 0.103 pairs 12/15 | without X rho +0.60 p 0.350 | one scale 3.709 rms left 0.3864
+V20 top1 REP  rho +0.83 p 0.058 pairs 13/15 | without X rho +0.70 p 0.233 | one scale 4.552 rms left 0.3692
+
+PAIRS of arms on F KL: sign of each price and separation of the realised difference (5,000 draws)
+S3     -S2      realised -0.0237 [-0.0300,-0.0172] sep S1 -0.0287 R -0.1350 L +0.1017! REP +0.0035!
+S3ROB  -S2      realised +0.0066 [-0.0008,+0.0142]     S1 +0.0353 R -0.0549! L +0.0819 REP +0.0955
+S3ROB  -S3      realised +0.0303 [+0.0238,+0.0367] sep S1 +0.0640 R +0.0802 L -0.0198! REP +0.0920
+X      -S2      realised -0.1747 [-0.1862,-0.1634] sep S1 -0.2877 R -0.3539 L -0.5656 REP -0.4342
+X      -S3      realised -0.1511 [-0.1632,-0.1393] sep S1 -0.2590 R -0.2189 L -0.6674 REP -0.4377
+X      -S3ROB   realised -0.1813 [-0.1952,-0.1675] sep S1 -0.3229 R -0.2990 L -0.6475 REP -0.5296
+S2vo   -S2      realised -0.0642 [-0.0709,-0.0575] sep S1 -0.1014 R -0.1891 L -0.1120 REP -0.2103
+S2vo   -S3      realised -0.0405 [-0.0474,-0.0337] sep S1 -0.0727 R -0.0541 L -0.2138 REP -0.2138
+S2vo   -S3ROB   realised -0.0708 [-0.0798,-0.0617] sep S1 -0.1367 R -0.1342 L -0.1939 REP -0.3057
+S2vo   -X       realised +0.1105 [+0.1029,+0.1188] sep S1 +0.1863 R +0.1648 L +0.4536 REP +0.2239
+PAIRvo -S2      realised -0.0688 [-0.0777,-0.0604] sep S1 -0.1113 R -0.2136 L -0.1134 REP -0.2429
+PAIRvo -S3      realised -0.0452 [-0.0526,-0.0381] sep S1 -0.0825 R -0.0785 L -0.2151 REP -0.2464
+PAIRvo -S3ROB   realised -0.0754 [-0.0850,-0.0666] sep S1 -0.1465 R -0.1587 L -0.1952 REP -0.3384
+PAIRvo -X       realised +0.1059 [+0.0967,+0.1153] sep S1 +0.1764 R +0.1404 L +0.4523 REP +0.1912
+PAIRvo -S2vo    realised -0.0046 [-0.0103,+0.0011]     S1 -0.0099 R -0.0244 L -0.0013 REP -0.0327
+
+PER WINDOW: gain against HAND's own KL on the window
+F  S2      mean +0.0901 sd 0.0325 cv 0.36 share of windows with the mean's sign 1.00 rho with HAND KL +0.60  R2 of a constant share of HAND's KL +0.36  slope +0.149
+F  S3      mean +0.0664 sd 0.0366 cv 0.55 share of windows with the mean's sign 0.95 rho with HAND KL +0.70  R2 of a constant share of HAND's KL +0.33  slope +0.195
+F  S3ROB   mean +0.0967 sd 0.0398 cv 0.41 share of windows with the mean's sign 0.98 rho with HAND KL +0.75  R2 of a constant share of HAND's KL +0.41  slope +0.214
+F  X       mean -0.0847 sd 0.0258 cv 0.30 share of windows with the mean's sign 1.00 rho with HAND KL -0.11  R2 of a constant share of HAND's KL -0.17  slope -0.013
+F  S2vo    mean +0.0259 sd 0.0250 cv 0.97 share of windows with the mean's sign 0.91 rho with HAND KL +0.58  R2 of a constant share of HAND's KL +0.16  slope +0.107
+F  PAIRvo  mean +0.0213 sd 0.0304 cv 1.43 share of windows with the mean's sign 0.77 rho with HAND KL +0.54  R2 of a constant share of HAND's KL +0.11  slope +0.130
+   correlation of gains across windows ['S2', 'S3', 'S3ROB', 'X', 'S2vo', 'PAIRvo'] 
+ [[ 1.    0.79  0.76  0.09  0.71  0.55]
+ [ 0.79  1.    0.83  0.09  0.76  0.72]
+ [ 0.76  0.83  1.   -0.02  0.6   0.61]
+ [ 0.09  0.09 -0.02  1.    0.41  0.34]
+ [ 0.71  0.76  0.6   0.41  1.    0.76]
+ [ 0.55  0.72  0.61  0.34  0.76  1.  ]]
+C4 S2      mean +0.2209 sd 0.0773 cv 0.35 share of windows with the mean's sign 1.00 rho with HAND KL +0.48  R2 of a constant share of HAND's KL +0.30  slope +0.201
+C4 S3      mean +0.2247 sd 0.0665 cv 0.30 share of windows with the mean's sign 1.00 rho with HAND KL +0.58  R2 of a constant share of HAND's KL +0.36  slope +0.184
+C4 S3ROB   mean +0.2458 sd 0.0690 cv 0.28 share of windows with the mean's sign 1.00 rho with HAND KL +0.41  R2 of a constant share of HAND's KL +0.32  slope +0.175
+C4 X       mean -0.1016 sd 0.0693 cv 0.68 share of windows with the mean's sign 0.98 rho with HAND KL -0.12  R2 of a constant share of HAND's KL +0.11  slope -0.120
+   correlation of gains across windows ['S2', 'S3', 'S3ROB', 'X'] 
+ [[ 1.    0.81  0.81 -0.43]
+ [ 0.81  1.    0.86 -0.2 ]
+ [ 0.81  0.86  1.   -0.35]
+ [-0.43 -0.2  -0.35  1.  ]]

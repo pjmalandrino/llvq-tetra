@@ -1,0 +1,53 @@
+HYPOTHESES.md: OK
+ADDENDUM.md: OK
+menu.py: OK
+price_menu.py: OK
+solve_menu.py: OK
+families.py: OK
+launch_menu.sh: OK
+../../prices/common.py: OK
+../../prices/s1.npz: OK
+../../prices/windows.json: OK
+2027-01-01 01:19:34 load 6.34
+2027-01-01 01:19:34 waiting on PID 35308
+2027-01-01 02:25:19 lock taken by 40344
+2027-01-01 02:25:19 START bash /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/s32/menu/launch_menu.sh shards
+2027-01-01 02:54:30 END rc=0 wall 1751 s, log /Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/s32/menu/shards.log
+2027-01-01 02:54:30 lock released after 1751 s
+[  436.4] GATE block 0 hand level again: 0.0222537 stored 0.0222537 ratio 1.00000 same codes {'q': True, 'k': True}
+[ 1745.5] attn_00 DONE
+[  345.2] GATE block 14 hand level again: 0.0037120 stored 0.0037120 ratio 1.00000 same codes {'q': True, 'k': True}
+[ 1650.1] attn_14 DONE
+[  229.5] GATE block 0 hand level again: 0.0413043 stored 0.0413043 ratio 1.00000 same codes None
+[  550.2] mlp_00 DONE
+[  395.2] GATE block 26 hand level again: 0.0710226 stored 0.0710226 ratio 1.00000 same codes None
+[  590.2] mlp_26 DONE
+gate: the old menu gives S3_ROBUST.json byte for byte, 36a6b49938cc7f3f
+cells: {'stored': 308, 'measured': 68, 'estimated': 0}
+bits 427,128,320 unused 69,888; max-min 0.93881 bound 0.93881; fractions {'S1': 0.9388, 'S3': 0.9391, 'REP': 0.9403}
+summed gain over HAND, new / S3ROB: {'S1': '0.2466 / 0.1973 (+25.0%)', 'S3': '0.4839 / 0.3864 (+25.2%)', 'REP': '0.5213 / 0.3956 (+31.8%)'} worst +25.0%
+Mbit against S3ROB by kind: {'qk': -18.0, 'vo': 1.86, 'mlp': 16.12} groups changed 43
+  counts qk {'(144, 96)': 19, '(192, 144)': 5, '(240, 168)': 3, '(336, 240)': 0, '(480, 336)': 0, '(576, 408)': 1}
+  counts vo {'360': 6, '480': 12, '600': 7, '720': 1, '840': 1, '960': 0, '1020': 1}
+  counts mlp {'1128': 9, '1464': 7, '1848': 7, '2280': 1, '2664': 4, '3048': 0}
+chosen new cells by source: {'measured': 31, 'estimated': 0}
+  q  576  144  192  144  144  144  240  144  144  144  144  192  192  144  144  144  240  144  192  144  192  240  144  144  144  144  144  144
+  k  408   96  144   96   96   96  168   96   96   96   96  144  144   96   96   96  168   96  144   96  144  168   96   96   96   96   96   96
+  c 1020  480  360  480  840  600  600  600  360  480  480  480  360  360  480  480  360  600  480  480  480  600  480  360  600  720  600  480
+  n 2664 1464 2664 2280 1848 1464 1464 1464 1128 1128 1128 1128 1128 1128 1128 1128 1464 1128 1464 1848 1848 1464 1848 1848 1848 1848 2664 2664
+/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/s32/menu/table/S3MENU.json 60e2841b529c8bcc9e5d8b6b74cc1bfa9e1821d701addc4a833e24fcfc4bb3a1 1 s
+
+variant, the old menu's optima as yardstick (S3ROB scores .9512 there and stays feasible, so no price can lose):
+bits 427,162,496 unused 35,712; max-min 1.20640 bound 1.20640; fractions {'S1': 1.2065, 'S3': 1.2064, 'REP': 1.2076}
+summed gain over HAND, new / S3ROB: {'S1': '0.2501 / 0.1973 (+26.7%)', 'S3': '0.4901 / 0.3864 (+26.8%)', 'REP': '0.5020 / 0.3956 (+26.9%)'} worst +26.7%
+Mbit against S3ROB by kind: {'qk': -15.72, 'vo': -0.38, 'mlp': 16.12} groups changed 39
+  counts qk {'(144, 96)': 16, '(192, 144)': 6, '(240, 168)': 5, '(336, 240)': 0, '(480, 336)': 0, '(576, 408)': 1}
+  counts vo {'360': 11, '480': 5, '600': 9, '720': 1, '840': 1, '960': 0, '1020': 1}
+  counts mlp {'1128': 9, '1464': 8, '1848': 6, '2280': 1, '2664': 3, '3048': 1}
+chosen new cells by source: {'measured': 29, 'estimated': 0}
+  q  576  144  192  144  144  144  240  144  240  144  144  192  240  192  144  144  240  192  192  144  192  240  144  144  144  144  144  144
+  k  408   96  144   96   96   96  168   96  168   96   96  144  168  144   96   96  168  144  144   96  144  168   96   96   96   96   96   96
+  c 1020  480  360  600  840  600  600  600  360  360  480  600  360  360  480  360  360  600  360  480  480  600  360  360  600  720  600  360
+  n 2664 1464 2664 2280 1848 1464 1464 1464 1128 1128 1128 1128 1128 1128 1128 1128 1464 1128 1464 1848 1848 1464 1464 1848 1848 1848 2664 3048
+/Users/pjmalandrino/llvq-sub1bit-runs/autoquant/sub1/s32/menu/table/S3MENU-OLDNORM.json 07fe0d1ee0c9c6641836622cfba1032ace1b1136241afe88b447ae58923f6e34
+cap 427198208 bits, unused 69888

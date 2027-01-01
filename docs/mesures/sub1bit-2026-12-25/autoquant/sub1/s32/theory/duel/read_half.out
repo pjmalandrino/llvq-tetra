@@ -1,0 +1,8 @@
+half windows 16 noise level median 0.243
+coder: sum of solos 2.128, joint 2.556, fixed 7.249, no response 1.259 | joint / solos 1.201 [1.112, 1.301] | fixed / joint 2.836 [2.746, 2.928]
+noise: sum of solos 1.395, joint 2.682, fixed 2.743, no response 0.375 | joint / solos 1.922 [1.852, 1.997] | fixed / joint 1.023 [0.994, 1.055]
+D1 solos, noise - coder (wanted below 0): -0.733 [-0.888, -0.583]
+D2 joint, noise - coder (wanted above 0): 0.126 [-0.092, 0.331]
+D3 (joint/solos) noise over coder (wanted above 1.5): 1.601 [1.501, 1.712]
+D4 coder: R -0.990 [-1.015, -0.965] | O 1.029 [0.988, 1.067] | six losses {'+1+1': 0.771, '+1+0': 2.533, '+1-1': 7.862, '-1+1': 0.212, '-1+0': 0.324, '-1-1': 1.092}
+D4 noise: R -0.018 [-0.034, -0.002] | O 0.087 [0.058, 0.114] | six losses {'+1+1': 0.423, '+1+0': 0.451, '+1-1': 0.836, '-1+1': 0.694, '-1+0': 0.379, '-1-1': 0.378}

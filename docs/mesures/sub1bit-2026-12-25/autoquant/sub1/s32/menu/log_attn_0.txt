@@ -1,0 +1,18 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 817.66it/s]
+[   38.4] attn_00 ready, matquant 9cd44618900b0c33
+[  436.4] GATE block 0 hand level again: 0.0222537 stored 0.0222537 ratio 1.00000 same codes {'q': True, 'k': True}
+[  436.4] attn_00 block 0 {'qk:576/408': 0.01204, 'vo:840': 0.01726, 'vo:960': 0.0132, 'vo:1020': 0.01123, 'qk:336/240': 0.02225} 398 s, peak RSS 3.14 GB, GPU 9.45 GB
+[  559.4] attn_00 block 1 {'qk:192/144': 0.00564, 'qk:144/96': 0.00697} 123 s, peak RSS 3.14 GB, GPU 9.31 GB
+[  656.1] attn_00 block 2 {'qk:192/144': 0.00558, 'qk:144/96': 0.00693} 96 s, peak RSS 3.14 GB, GPU 9.48 GB
+[  794.8] attn_00 block 3 {'qk:192/144': 0.00717, 'qk:144/96': 0.00819} 138 s, peak RSS 3.14 GB, GPU 9.35 GB
+[ 1056.4] attn_00 block 4 {'qk:192/144': 0.00801, 'qk:144/96': 0.00945, 'vo:840': 0.00433} 261 s, peak RSS 3.14 GB, GPU 9.45 GB
+[ 1168.4] attn_00 block 5 {'qk:192/144': 0.00716, 'qk:144/96': 0.0084} 112 s, peak RSS 3.14 GB, GPU 9.35 GB
+[ 1256.6] attn_00 block 6 {'qk:192/144': 0.00569, 'qk:144/96': 0.00705} 88 s, peak RSS 3.14 GB, GPU 9.35 GB
+[ 1341.1] attn_00 block 7 {'qk:192/144': 0.00624, 'qk:144/96': 0.00763} 84 s, peak RSS 3.14 GB, GPU 9.35 GB
+[ 1417.8] attn_00 block 8 {'qk:192/144': 0.00594, 'qk:144/96': 0.00688} 76 s, peak RSS 3.14 GB, GPU 9.35 GB
+[ 1492.0] attn_00 block 9 {'qk:192/144': 0.00563, 'qk:144/96': 0.00652} 74 s, peak RSS 3.14 GB, GPU 9.35 GB
+[ 1570.2] attn_00 block 10 {'qk:192/144': 0.00533, 'qk:144/96': 0.00633} 78 s, peak RSS 3.14 GB, GPU 9.35 GB
+[ 1642.9] attn_00 block 11 {'qk:192/144': 0.00565, 'qk:144/96': 0.00718} 72 s, peak RSS 3.14 GB, GPU 9.35 GB
+[ 1696.6] attn_00 block 12 {'qk:192/144': 0.00678, 'qk:144/96': 0.00826} 53 s, peak RSS 3.14 GB, GPU 9.35 GB
+[ 1745.1] attn_00 block 13 {'qk:192/144': 0.00557, 'qk:144/96': 0.00665} 48 s, peak RSS 3.14 GB, GPU 9.35 GB
+[ 1745.5] attn_00 DONE

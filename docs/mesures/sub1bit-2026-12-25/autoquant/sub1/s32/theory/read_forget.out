@@ -1,0 +1,8 @@
+real road weight 0 att: Q1 -<DF,F*> > 0 in 27/27, pooled 0.229 of |F*|2 | cos(e,F*) -0.545 | Q2 share of <DF,e> through F* 0.377 | <DF,e> over <d,e> 1.61
+real road weight 0 mlp: Q1 -<DF,F*> > 0 in 27/27, pooled 0.145 of |F*|2 | cos(e,F*) -0.216 | Q2 share of <DF,e> through F* 0.546 | <DF,e> over <d,e> -162.98
+real road weight 1 att: Q1 -<DF,F*> > 0 in 27/27, pooled 0.263 of |F*|2 | cos(e,F*) -0.592 | Q2 share of <DF,e> through F* 0.479 | <DF,e> over <d,e> 7.23
+real road weight 1 mlp: Q1 -<DF,F*> > 0 in 27/27, pooled 0.387 of |F*|2 | cos(e,F*) -0.500 | Q2 share of <DF,e> through F* 0.662 | <DF,e> over <d,e> -5.80
+fixed road weight 0 att: Q1 -<DF,F*> > 0 in 27/27, pooled 0.605 of |F*|2 | cos(e,F*) -0.545 | Q2 share of <DF,e> through F* 0.579 | <DF,e> over <d,e> 1.37
+fixed road weight 0 mlp: Q1 -<DF,F*> > 0 in 27/27, pooled 0.458 of |F*|2 | cos(e,F*) -0.216 | Q2 share of <DF,e> through F* 0.701 | <DF,e> over <d,e> 16.64
+fixed road weight 1 att: Q1 -<DF,F*> > 0 in 27/27, pooled 0.558 of |F*|2 | cos(e,F*) -0.592 | Q2 share of <DF,e> through F* 0.658 | <DF,e> over <d,e> 6.74
+fixed road weight 1 mlp: Q1 -<DF,F*> > 0 in 27/27, pooled 0.629 of |F*|2 | cos(e,F*) -0.500 | Q2 share of <DF,e> through F* 0.774 | <DF,e> over <d,e> -4.94

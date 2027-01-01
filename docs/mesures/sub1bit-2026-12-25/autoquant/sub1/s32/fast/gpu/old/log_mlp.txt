@@ -1,0 +1,4 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1096.26it/s]
+[   24.3] mlp KL(original || original with the stored first position) 0.0011950750272726966 matquant 9cd44618900b0c33
+[  184.4] mlp block 3 {'mlp0': 0.05037, 'mlp1': 0.03867, 'mlp2': 0.02792, 'mlp3': 0.01972} 155 s, peak RSS 2.99 GB, GPU 8.24 GB
+[  184.6] mlp DONE

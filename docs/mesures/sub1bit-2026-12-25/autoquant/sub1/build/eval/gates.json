@@ -34,5 +34,17 @@
   "wanted": 30.55527,
   "tolerance": 0.030555270000000002,
   "ok": true
+ },
+ "S3ROB_s0, V20 perplexity against S3ROB_s0.log": {
+  "observed": 26.210143801282175,
+  "wanted": 26.210144,
+  "tolerance": 0.026210144,
+  "ok": true
+ },
+ "S3MENU_s0, V20 perplexity against S3MENU_s0.log": {
+  "observed": 25.705573796021287,
+  "wanted": 25.705574,
+  "tolerance": 0.025705574,
+  "ok": true
  }
 }
